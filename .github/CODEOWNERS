@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Default owner across the repository.
+* @Entropitron
+
+# High-risk build, CI, startup, and security policy surfaces.
+/.github/ @Entropitron
+/SECURITY.md @Entropitron
+/CMakeLists.txt @Entropitron
+/GNUmakefile @Entropitron
+/build_files/ @Entropitron
+/source/creator/ @Entropitron
+/scripts/ @Entropitron
