@@ -25,6 +25,7 @@
 #include "BPY_extern.hh"
 #include "bpy_capi_utils.hh"
 #include "bpy_operator_function.hh"
+#include "bpy_report_capture.hh"
 #include "bpy_rna.hh" /* for setting argument properties & type method `get_rna_type`. */
 
 #include "RNA_access.hh"
@@ -342,6 +343,9 @@ static std::optional<wmOperatorStatus> bpy_op_fn_call_impl(const char *opname,
         BPy_reports_write_stdout(reports, nullptr);
         BKE_report_print_level_set(reports, level);
       }
+
+      /* Capture operator reports before clearing when Blinder worker capture is enabled. */
+      BPY_report_capture_record(reports, opname);
 
       BKE_reports_clear(reports);
       if ((reports->flag & RPT_FREE) == 0) {
