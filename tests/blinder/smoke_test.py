@@ -166,7 +166,8 @@ def test_bmesh_and_export_roundtrip(blinder_bin: str) -> None:
                     bm.free()
 
                     mat = bpy.data.materials.new("AgentPBR")
-                    mat.use_nodes = True
+                    if mat.node_tree is None:
+                        mat.use_nodes = True
                     bsdf = mat.node_tree.nodes.get("Principled BSDF")
                     bsdf.inputs["Base Color"].default_value = (0.2, 0.6, 0.8, 1.0)
                     bsdf.inputs["Metallic"].default_value = 0.25

@@ -46,8 +46,8 @@ jobs:
             libfftw3-dev liblzo2-dev liblzma-dev zlib1g-dev libbz2-dev \
             libsqlite3-dev libbullet-dev libexpat1-dev libyaml-cpp-dev \
             libminizip-dev libpystring-dev libxxhash-dev
-          python3.13 -m ensurepip --upgrade || true
-          python3.13 -m pip install --break-system-packages --ignore-installed numpy
+          sudo python3.13 -m ensurepip --upgrade || true
+          sudo python3.13 -m pip install --break-system-packages --ignore-installed numpy
 
       - name: Cache compiled third-party dependencies (OCIO, OIIO, fmt, Eigen)
         id: cache-deps
