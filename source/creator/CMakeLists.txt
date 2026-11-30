@@ -361,6 +361,11 @@ else()
     target_compile_definitions(blender-launcher PRIVATE -D_UNICODE -DUNICODE)
     target_link_libraries(blender-launcher Pathcch.lib)
   endif()
+  # Blinder: the file people run is `blinder`. The CMake target stays
+  # `blender` so in-tree references keep working. The Python-module
+  # branch above keeps OUTPUT_NAME `__init__`. macOS sets OUTPUT_NAME
+  # back to `Blender` later; that bundle name is tied to install paths.
+  set_target_properties(blender PROPERTIES OUTPUT_NAME blinder)
 endif()
 
 if(WITH_BUILDINFO)
@@ -848,7 +853,7 @@ if(UNIX AND NOT APPLE)
 
     # none of the other files are needed currently
   elseif(WITH_INSTALL_PORTABLE)
-    set(BLENDER_BIN "blender")
+    set(BLENDER_BIN "blinder")
     install(
       TARGETS blender
       DESTINATION "."
@@ -888,7 +893,7 @@ if(UNIX AND NOT APPLE)
     endif()
   else()
     # main blender binary
-    set(BLENDER_BIN "bin/blender")
+    set(BLENDER_BIN "bin/blinder")
     install(
       TARGETS blender
       DESTINATION "./bin"
@@ -2226,7 +2231,7 @@ endif()
 # Setup launcher
 
 if(WIN32 AND NOT WITH_PYTHON_MODULE)
-  set(BLENDER_BIN "blender.exe")
+  set(BLENDER_BIN "blinder.exe")
   install(
     TARGETS blender blender-launcher
     COMPONENT Blender
