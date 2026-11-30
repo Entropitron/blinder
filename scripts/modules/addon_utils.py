@@ -63,7 +63,10 @@ def _initialize_once():
 
     # Enable "core" add-ons first as other add-ons may import them, see: #161928.
     # Sort for a stable order between sessions.
+    is_agent_headless = _bpy.app.build_options.blinder_agent
     for module_name in sorted(_addons_hidden_core):
+        if is_agent_headless and module_name == "bl_pkg":
+            continue
         enable(
             module_name,
             # Ensured by `_initialize_extensions_repos_once`.

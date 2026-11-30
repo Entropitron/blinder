@@ -404,7 +404,9 @@ set(CMAKE_FIND_FRAMEWORK FIRST)
 # ---------------------------------------------------------------------
 # Set compiler and linker flags.
 
-set(EXETYPE MACOSX_BUNDLE)
+if(NOT WITH_HEADLESS)
+  set(EXETYPE MACOSX_BUNDLE)
+endif()
 
 string(APPEND CMAKE_C_FLAGS_RELEASE " -mdynamic-no-pic")
 string(APPEND CMAKE_CXX_FLAGS_RELEASE " -mdynamic-no-pic")
@@ -490,7 +492,7 @@ if(PLATFORM_BUNDLED_LIBRARIES)
   # For the installed Python module and installed Blender executable, we set the
   # rpath to the location where install step will copy the shared libraries.
   set(CMAKE_SKIP_INSTALL_RPATH FALSE)
-  if(WITH_PYTHON_MODULE)
+  if(WITH_PYTHON_MODULE OR WITH_HEADLESS)
     list(APPEND CMAKE_INSTALL_RPATH "@loader_path/lib")
   else()
     list(APPEND CMAKE_INSTALL_RPATH "@loader_path/../Resources/lib")
@@ -507,7 +509,11 @@ if(PLATFORM_BUNDLED_LIBRARIES)
   list(JOIN PLATFORM_BUNDLED_LIBRARY_DIRS ":" _library_paths)
   # Intentionally double "$$" which expands into "$" when instantiated.
   set(PLATFORM_ENV_BUILD "DYLD_LIBRARY_PATH=\"${_library_paths}:$$DYLD_LIBRARY_PATH\"")
-  set(PLATFORM_ENV_INSTALL "DYLD_LIBRARY_PATH=${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/Blender.app/Contents/Resources/lib/:$$DYLD_LIBRARY_PATH")
+  if(WITH_HEADLESS)
+    set(PLATFORM_ENV_INSTALL "DYLD_LIBRARY_PATH=${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/lib/:$$DYLD_LIBRARY_PATH")
+  else()
+    set(PLATFORM_ENV_INSTALL "DYLD_LIBRARY_PATH=${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/Blender.app/Contents/Resources/lib/:$$DYLD_LIBRARY_PATH")
+  endif()
   unset(_library_paths)
 endif()
 

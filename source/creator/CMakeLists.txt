@@ -115,6 +115,10 @@ if(WITH_HEADLESS)
   add_definitions(-DWITH_HEADLESS)
 endif()
 
+if(WITH_BLINDER_AGENT)
+  add_definitions(-DWITH_BLINDER_AGENT)
+endif()
+
 if(WITH_SDL)
   add_definitions(-DWITH_SDL)
 endif()
@@ -444,6 +448,10 @@ elseif(APPLE)
       set(TARGETDIR_VER ${PYTHON_SITE_PACKAGES}/bpy/${BLENDER_VERSION})
       set(TARGETDIR_LIB ${PYTHON_SITE_PACKAGES}/bpy/lib)
     endif()
+  elseif(WITH_HEADLESS)
+    set(TARGETDIR_VER "${BLENDER_VERSION}")
+    set(TARGETDIR_LIB "lib")
+    set(TARGETDIR_TEXT ".")
   else()
     set(TARGETDIR_VER "Blender.app/Contents/Resources/${BLENDER_VERSION}")
     set(TARGETDIR_LIB "Blender.app/Contents/Resources/lib")
@@ -1835,80 +1843,89 @@ elseif(WIN32)
     windows_process_platform_bundled_libraries("${PLATFORM_BUNDLED_LIBRARIES}")
   endif()
 elseif(APPLE)
-  if(NOT WITH_PYTHON_MODULE)
-    # Uppercase name for app bundle.
-    set_target_properties(blender PROPERTIES OUTPUT_NAME Blender)
-  endif()
+  if(WITH_HEADLESS AND NOT WITH_PYTHON_MODULE)
+    # Headless macOS builds emit a plain CLI `blinder` executable instead of an `.app` bundle.
+    set(BLENDER_BIN "bin/blinder")
+    install(
+      TARGETS blender
+      DESTINATION "."
+    )
+  else()
+    if(NOT WITH_PYTHON_MODULE)
+      # Uppercase name for app bundle.
+      set_target_properties(blender PROPERTIES OUTPUT_NAME Blender)
+    endif()
 
-  set(OSX_APP_SOURCEDIR ${CMAKE_SOURCE_DIR}/release/darwin/Blender.app)
+    set(OSX_APP_SOURCEDIR ${CMAKE_SOURCE_DIR}/release/darwin/Blender.app)
 
-  # Setup `Info.plist`.
-  execute_process(
-    COMMAND date "+%Y-%m-%d"
-    OUTPUT_VARIABLE BLENDER_DATE
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-  )
+    # Setup `Info.plist`.
+    execute_process(
+      COMMAND date "+%Y-%m-%d"
+      OUTPUT_VARIABLE BLENDER_DATE
+      OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
 
-  set_target_properties(blender PROPERTIES
-    MACOSX_BUNDLE_INFO_PLIST ${OSX_APP_SOURCEDIR}/Contents/Info.plist
-    MACOSX_BUNDLE_SHORT_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH}"
-    MACOSX_BUNDLE_LONG_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH} ${BLENDER_DATE}"
-  )
-
-  # Xcode Archiving support for distributing the application (Testflight, App Store Connect, etc...)
-  set_target_properties(blender PROPERTIES
-    XCODE_ATTRIBUTE_SKIP_INSTALL "NO"
-    XCODE_ATTRIBUTE_INSTALL_PATH "$(LOCAL_APPS_DIR)"
-  )
-
-  if(WITH_BLENDER_THUMBNAILER)
-    set(OSX_THUMBNAILER_SOURCEDIR ${OSX_APP_SOURCEDIR}/Contents/PlugIns/blender-thumbnailer.appex)
-    set_target_properties(blender-thumbnailer PROPERTIES
-      BUNDLE_EXTENSION appex
-      MACOSX_BUNDLE_INFO_PLIST ${OSX_THUMBNAILER_SOURCEDIR}/Contents/Info.plist
+    set_target_properties(blender PROPERTIES
+      MACOSX_BUNDLE_INFO_PLIST ${OSX_APP_SOURCEDIR}/Contents/Info.plist
       MACOSX_BUNDLE_SHORT_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH}"
       MACOSX_BUNDLE_LONG_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH} ${BLENDER_DATE}"
     )
-  endif()
 
-  # Gather the date in finder-style.
-  execute_process(
-    COMMAND date "+%m/%d/%Y/%H:%M"
-    OUTPUT_VARIABLE SETFILE_DATE
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-  )
-
-  # Give the bundle actual creation/modification date.
-  #
-  # Note that the directory might not yet exist, which happens when CMAKE is first run.
-  if(NOT EXISTS ${EXECUTABLE_OUTPUT_PATH}/Blender.app)
-    file(MAKE_DIRECTORY ${EXECUTABLE_OUTPUT_PATH}/Blender.app)
-  endif()
-  execute_process(
-    COMMAND SetFile -d ${SETFILE_DATE} -m ${SETFILE_DATE} ${EXECUTABLE_OUTPUT_PATH}/Blender.app
-  )
-
-  set(BLENDER_BIN "bin/blender")
-  install(
-    TARGETS blender
-    DESTINATION "."
-  )
-
-  install(
-    FILES ${OSX_APP_SOURCEDIR}/Contents/PkgInfo
-    DESTINATION "Blender.app/Contents"
-  )
-
-  install_dir(
-    ${OSX_APP_SOURCEDIR}/Contents/Resources
-    "Blender.app/Contents"
-  )
-
-  if(WITH_BLENDER_THUMBNAILER)
-    install(
-      TARGETS blender-thumbnailer
-      DESTINATION "./Blender.app/Contents/PlugIns"
+    # Xcode Archiving support for distributing the application (Testflight, App Store Connect, etc...)
+    set_target_properties(blender PROPERTIES
+      XCODE_ATTRIBUTE_SKIP_INSTALL "NO"
+      XCODE_ATTRIBUTE_INSTALL_PATH "$(LOCAL_APPS_DIR)"
     )
+
+    if(WITH_BLENDER_THUMBNAILER)
+      set(OSX_THUMBNAILER_SOURCEDIR ${OSX_APP_SOURCEDIR}/Contents/PlugIns/blender-thumbnailer.appex)
+      set_target_properties(blender-thumbnailer PROPERTIES
+        BUNDLE_EXTENSION appex
+        MACOSX_BUNDLE_INFO_PLIST ${OSX_THUMBNAILER_SOURCEDIR}/Contents/Info.plist
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH}"
+        MACOSX_BUNDLE_LONG_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH} ${BLENDER_DATE}"
+      )
+    endif()
+
+    # Gather the date in finder-style.
+    execute_process(
+      COMMAND date "+%m/%d/%Y/%H:%M"
+      OUTPUT_VARIABLE SETFILE_DATE
+      OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+
+    # Give the bundle actual creation/modification date.
+    #
+    # Note that the directory might not yet exist, which happens when CMAKE is first run.
+    if(NOT EXISTS ${EXECUTABLE_OUTPUT_PATH}/Blender.app)
+      file(MAKE_DIRECTORY ${EXECUTABLE_OUTPUT_PATH}/Blender.app)
+    endif()
+    execute_process(
+      COMMAND SetFile -d ${SETFILE_DATE} -m ${SETFILE_DATE} ${EXECUTABLE_OUTPUT_PATH}/Blender.app
+    )
+
+    set(BLENDER_BIN "bin/blender")
+    install(
+      TARGETS blender
+      DESTINATION "."
+    )
+
+    install(
+      FILES ${OSX_APP_SOURCEDIR}/Contents/PkgInfo
+      DESTINATION "Blender.app/Contents"
+    )
+
+    install_dir(
+      ${OSX_APP_SOURCEDIR}/Contents/Resources
+      "Blender.app/Contents"
+    )
+
+    if(WITH_BLENDER_THUMBNAILER)
+      install(
+        TARGETS blender-thumbnailer
+        DESTINATION "./Blender.app/Contents/PlugIns"
+      )
+    endif()
   endif()
 
   if(PLATFORM_BUNDLED_LIBRARIES AND TARGETDIR_LIB)
@@ -1964,10 +1981,16 @@ elseif(APPLE)
       @ONLY
     )
     unset(PYTHON_EXECUTABLE_NAME_ONLY)
+    if(WITH_HEADLESS)
+      set(_sysinfo_dest ".")
+    else()
+      set(_sysinfo_dest "Blender.app/Contents/Resources")
+    endif()
     install(
       PROGRAMS ${CMAKE_BINARY_DIR}/release/darwin/scripts/blender-system-info.sh
-      DESTINATION "Blender.app/Contents/Resources"
+      DESTINATION "${_sysinfo_dest}"
     )
+    unset(_sysinfo_dest)
   endif()
 
 endif()

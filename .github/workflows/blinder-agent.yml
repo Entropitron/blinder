@@ -1,0 +1,132 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Blinder Agent Build & Smoke Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: blinder-agent-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux-x64-agent:
+    name: Linux x64 (blinder_agent)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install system build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y software-properties-common
+          sudo add-apt-repository -y ppa:deadsnakes/ppa
+          sudo apt-get update
+          sudo apt-get install -y \
+            gcc-14 g++-14 libstdc++-14-dev \
+            cmake ninja-build ccache pkg-config \
+            python3.13 python3.13-dev python3.13-venv \
+            libopenimageio-dev openimageio-tools \
+            libopenexr-dev libimath-dev libtbb-dev libepoxy-dev \
+            libgmp-dev libpugixml-dev libfreetype-dev libzstd-dev \
+            libwebp-dev libopenjp2-7-dev libjpeg-dev libpng-dev libtiff-dev \
+            libshaderc-dev libvulkan-dev libegl-dev libgl-dev \
+            libfftw3-dev liblzo2-dev liblzma-dev zlib1g-dev libbz2-dev \
+            libsqlite3-dev libbullet-dev libexpat1-dev libyaml-cpp-dev \
+            libminizip-dev libpystring-dev libxxhash-dev libopencv-core-dev
+          python3.13 -m ensurepip --upgrade || true
+          python3.13 -m pip install --break-system-packages --ignore-installed numpy
+
+      - name: Cache compiled third-party dependencies (OCIO, fmt, Eigen)
+        id: cache-deps
+        uses: actions/cache@v4
+        with:
+          path: /opt/blinder-deps
+          key: blinder-deps-ubuntu2404-ocio2.5.0-fmt12.1.0-eigen5
+
+      - name: Build third-party dependencies (if not cached)
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        run: |
+          sudo mkdir -p /opt/blinder-deps
+          sudo chown "$USER:$USER" /opt/blinder-deps
+          mkdir -p /tmp/deps && cd /tmp/deps
+
+          # Eigen 5 headers
+          curl -sSL https://gitlab.com/libeigen/eigen/-/archive/8a1083e9bf41b91fdea6546681f806154efdc25a/eigen-8a1083e9bf41b91fdea6546681f806154efdc25a.tar.gz -o eigen.tar.gz
+          tar -xf eigen.tar.gz
+          cmake -S eigen-8a1083e9bf41b91fdea6546681f806154efdc25a -B eigen-build \
+            -DCMAKE_INSTALL_PREFIX=/opt/blinder-deps \
+            -DBUILD_TESTING=OFF -DEIGEN_BUILD_TESTING=OFF -DEIGEN_BUILD_DOC=OFF \
+            -DEIGEN_BUILD_DEMOS=OFF -DEIGEN_BUILD_BLAS=OFF -DEIGEN_BUILD_LAPACK=OFF
+          cmake --install eigen-build
+
+          # fmt 12.1.0
+          curl -sSL https://github.com/fmtlib/fmt/archive/refs/tags/12.1.0.tar.gz -o fmt.tar.gz
+          tar -xf fmt.tar.gz
+          cmake -G Ninja -S fmt-12.1.0 -B fmt-build \
+            -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/opt/blinder-deps \
+            -DFMT_TEST=OFF -DFMT_DOC=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+          ninja -C fmt-build && ninja -C fmt-build install
+
+          # OpenColorIO 2.5.0
+          curl -sSL https://github.com/AcademySoftwareFoundation/OpenColorIO/archive/v2.5.0.tar.gz -o ocio.tar.gz
+          tar -xf ocio.tar.gz
+          cmake -G Ninja -S OpenColorIO-2.5.0 -B ocio-build \
+            -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/blinder-deps \
+            -DOCIO_BUILD_APPS=OFF -DOCIO_BUILD_TESTS=OFF -DOCIO_BUILD_GPU_TESTS=OFF \
+            -DOCIO_BUILD_PYTHON=OFF -DOCIO_BUILD_DOCS=OFF -DOCIO_INSTALL_EXT_PACKAGES=MISSING
+          ninja -C ocio-build && ninja -C ocio-build install
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: blinder-ccache-linux-x64-${{ github.sha }}
+          restore-keys: |
+            blinder-ccache-linux-x64-
+
+      - name: Configure, build, and install Blinder (agent preset)
+        env:
+          CCACHE_MAXSIZE: 4G
+          LD_LIBRARY_PATH: /opt/blinder-deps/lib
+        run: |
+          PY_SITE=$(python3.13 -c "import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))")
+          cmake -G Ninja -S . -B build_agent \
+            -C build_files/cmake/config/blinder_agent.cmake \
+            -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_PREFIX_PATH=/opt/blinder-deps \
+            -DEigen3_DIR=/opt/blinder-deps/share/eigen3/cmake \
+            -Dfmt_DIR=/opt/blinder-deps/lib/cmake/fmt \
+            -DOpenColorIO_DIR=/opt/blinder-deps/lib/cmake/OpenColorIO \
+            -DCMAKE_CXX_FLAGS="-isystem /opt/blinder-deps/include" \
+            -DWITH_LIBS_PRECOMPILED=OFF \
+            -DWITH_INSTALL_PORTABLE=ON \
+            -DWITH_PYTHON_INSTALL=OFF \
+            -DPYTHON_VERSION=3.13 \
+            -DPYTHON_SITE_PACKAGES="${PY_SITE}" \
+            -DCMAKE_INSTALL_PREFIX="$PWD/install_agent" \
+            -DCMAKE_BUILD_TYPE=Release
+          ninja -C build_agent
+          ninja -C build_agent install
+          ccache -s
+
+      - name: Run Blinder Phase 1 smoke tests
+        env:
+          LD_LIBRARY_PATH: /opt/blinder-deps/lib
+        run: |
+          python3 tests/blinder/smoke_test.py "$PWD/install_agent/blinder"

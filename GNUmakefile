@@ -17,6 +17,7 @@ Blender Convenience Targets
    * lite:          Disable non essential features for a smaller binary and faster build.
    * release:       Complete build with all options enabled including CUDA and Optix, matching the releases on blender.org
    * headless:      Build without an interface (renderfarm or server automation).
+   * agent:         Build headless Blinder CLI tuned for AI-agent 3D workflows.
    * cycles:        Build Cycles standalone only, without Blender.
    * bpy:           Build as a python module which can be loaded from python directly.
    * developer:     Enable faster builds, error checking and tests, recommended for developers.
@@ -312,6 +313,10 @@ ifneq "$(filter headless, $(MAKECMDGOALS))" ""
 	BUILD_DIR:=$(BUILD_DIR)_headless
 	CMAKE_CONFIG_ARGS:=-C"$(BLENDER_DIR)/build_files/cmake/config/blender_headless.cmake" $(CMAKE_CONFIG_ARGS)
 endif
+ifneq "$(filter agent, $(MAKECMDGOALS))" ""
+	BUILD_DIR:=$(BUILD_DIR)_agent
+	CMAKE_CONFIG_ARGS:=-C"$(BLENDER_DIR)/build_files/cmake/config/blinder_agent.cmake" $(CMAKE_CONFIG_ARGS)
+endif
 
 ifneq "$(filter developer, $(MAKECMDGOALS))" ""
 	CMAKE_CONFIG_ARGS:=-C"$(BLENDER_DIR)/build_files/cmake/config/blender_developer.cmake" $(CMAKE_CONFIG_ARGS)
@@ -354,8 +359,13 @@ endif
 # Allow passing in own BLENDER_BIN so developers who don't
 # use the default build path can still use utility helpers.
 ifeq ($(OS), Darwin)
-	BLENDER_BIN?="$(BUILD_DIR)/bin/Blender.app/Contents/MacOS/Blender"
-	BLENDER_BIN_DIR?="$(BUILD_DIR)/bin/Blender.app/Contents/MacOS/Blender"
+	ifneq "$(filter headless agent, $(MAKECMDGOALS))" ""
+		BLENDER_BIN?="$(BUILD_DIR)/bin/blinder"
+		BLENDER_BIN_DIR?="$(BUILD_DIR)/bin"
+	else
+		BLENDER_BIN?="$(BUILD_DIR)/bin/Blender.app/Contents/MacOS/Blender"
+		BLENDER_BIN_DIR?="$(BUILD_DIR)/bin/Blender.app/Contents/MacOS/Blender"
+	endif
 else
 	BLENDER_BIN?="$(BUILD_DIR)/bin/blinder"
 	BLENDER_BIN_DIR?="$(BUILD_DIR)/bin"
@@ -435,6 +445,7 @@ lite: all
 release: all
 cycles: all
 headless: all
+agent: all
 bpy: all
 developer: all
 ninja: all

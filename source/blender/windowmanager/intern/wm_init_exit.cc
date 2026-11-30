@@ -292,7 +292,11 @@ void WM_init(bContext *C, int argc, const char **argv)
   read_homefile_params.use_data = true;
   read_homefile_params.use_userdef = true;
   read_homefile_params.use_factory_settings = G.factory_startup;
+#ifdef WITH_BLINDER_AGENT
+  read_homefile_params.use_empty_data = true;
+#else
   read_homefile_params.use_empty_data = false;
+#endif
   read_homefile_params.filepath_startup_override = nullptr;
   read_homefile_params.app_template_override = WM_init_state_app_template_get();
   read_homefile_params.is_first_time = true;
@@ -363,7 +367,9 @@ void WM_init(bContext *C, int argc, const char **argv)
 
   ED_render_clear_mtex_copybuf();
 
+#ifndef WITH_BLINDER_AGENT
   wm_history_file_read();
+#endif
 
   if (!G.background) {
     ui::string_search::read_recent_searches_file();

@@ -674,6 +674,14 @@ if(WITH_CODEC_FFMPEG)
   add_definitions(-DWITH_FFMPEG)
 endif()
 
+if(WITH_HEADLESS)
+  add_definitions(-DWITH_HEADLESS)
+endif()
+
+if(WITH_BLINDER_AGENT)
+  add_definitions(-DWITH_BLINDER_AGENT)
+endif()
+
 if(WITH_PYTHON)
   list(APPEND INC
     ../python

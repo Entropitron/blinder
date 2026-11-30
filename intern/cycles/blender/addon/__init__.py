@@ -132,7 +132,6 @@ cli_commands = []
 
 def register():
     from bpy.utils import register_class
-    from . import ui
     from . import operators
     from . import properties
     from . import presets
@@ -146,7 +145,9 @@ def register():
     engine.init()
 
     properties.register()
-    ui.register()
+    if not bpy.app.build_options.blinder_agent:
+        from . import ui
+        ui.register()
     operators.register()
     presets.register()
 
@@ -160,7 +161,6 @@ def register():
 
 def unregister():
     from bpy.utils import unregister_class
-    from . import ui
     from . import operators
     from . import properties
     from . import presets
@@ -171,7 +171,9 @@ def unregister():
         bpy.utils.unregister_cli_command(cmd)
     cli_commands.clear()
 
-    ui.unregister()
+    if not bpy.app.build_options.blinder_agent:
+        from . import ui
+        ui.unregister()
     operators.unregister()
     properties.unregister()
     presets.unregister()

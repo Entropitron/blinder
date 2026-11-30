@@ -109,20 +109,46 @@ switch to `git merge --no-ff upstream/main` and stop replacing snapshots.
 Build
 -----
 
-Follow Blender's instructions:
-<https://developer.blender.org/docs/handbook/building_blender/>
+Supported platforms are **Linux** (`linux_x64`, `linux_arm64`) and **macOS**
+(`macos_arm64`). Windows is not a target platform for Blinder.
 
-The CMake target is still named `blender`. The executable you run is
-`blinder` (on macOS the app bundle stays `Blender.app`; see below).
+For headless AI-agent builds, use the `blinder_agent.cmake` preset (or
+`make agent ninja ccache`). This configures `WITH_HEADLESS=ON` and
+`WITH_BLINDER_AGENT=ON`, emits a plain `blinder` CLI binary on both Linux and
+`macos_arm64` (no `.app` bundle), enables headless Metal offscreen contexts on
+macOS, and turns on deterministic agent defaults:
+
+- Background/headless mode, factory startup, and offline mode by default
+  (overridable with explicit CLI flags such as `--online-mode`).
+- Empty scene on startup (no default Cube, Camera, or Light).
+- Non-zero exit code (`1`) on uncaught Python exceptions by default
+  (overridable with `--python-exit-code 0`).
+- Fast startup: skips loading `bl_ui` panel modules, default GUI keymaps,
+  recent-files history, and UI-only add-ons (`bl_pkg`, `pose_library`), while
+  keeping core 3D geometry/UV/rigging/Cycles/IO operators ready.
 
 ```
-mkdir build && cd build
-cmake -DWITH_HEADLESS=ON ..
-cmake --build . --target blender
-./bin/blinder --background --python-expr "import bpy; print(bpy.app.version_string)"
+cmake -G Ninja -C build_files/cmake/config/blinder_agent.cmake -S . -B build_agent
+cmake --build build_agent
+cmake --install build_agent --prefix ./install_agent
+./install_agent/blinder --python-expr "import bpy; print(bpy.app.version_string, len(bpy.data.objects))"
 ```
 
-`GNUmakefile` looks for `bin/blinder` on Linux.
+Pass `-DWITH_CYCLES=OFF` for faster development builds, or enable optional
+precompiled libraries (such as `-DWITH_USD=ON -DWITH_EMBREE=ON`) when
+available. General upstream build prerequisites are documented in Blender's
+build handbook: <https://developer.blender.org/docs/handbook/building_blender/>
+
+Run the Phase 1 smoke test suite against the installed binary:
+
+```
+python3 tests/blinder/smoke_test.py ./install_agent/blinder
+```
+
+The CMake target stays named `blender` so in-tree references keep working.
+The executable you run is `blinder` (`GNUmakefile` resolves `bin/blinder` on
+Linux and on macOS for `make agent` / `make headless`; non-headless macOS
+builds still produce `Blender.app`).
 
 Branding
 --------
