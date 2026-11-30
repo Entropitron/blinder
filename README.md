@@ -65,6 +65,23 @@ bpy.ops.export_scene.gltf(filepath='box.glb', export_format='GLB')
 No `-b`, `--factory-startup`, `--offline-mode`, or `--python-exit-code 1` flags
 are needed on agent builds — those are already the defaults.
 
+### Persistent Worker Mode (`blinder -c serve`)
+
+Start a long-lived headless JSON-RPC 2.0 worker over fd-isolated `stdio` (or a
+`0600` Unix domain socket via `--socket /path/to/blinder.sock`) to avoid
+per-step process startup and keep scenes hot in memory across agent turns:
+
+```bash
+./install_agent/blinder -c serve --default-timeout 30 --max-objects 5000
+```
+
+Supported JSON-RPC methods: `ping`, `info`, `exec` (with optional persistent
+`namespace`, `return_expr`, `timeout_s`, and transactional `rollback_on_error`),
+`op.call`, `scene.summary`, `scene.reset`, `checkpoint.create`,
+`checkpoint.list`, `checkpoint.restore`, and `shutdown`. Every `exec` and
+`op.call` response includes captured Python stdout/stderr and structured C++
+`ReportList` entries (`type`, `message`, `source`, `session_uid`).
+
 ## Building from Source
 
 Use the `blinder_agent.cmake` preset (or `make agent ninja ccache`):
@@ -100,24 +117,29 @@ General upstream build documentation is in Blender's
 
 ## Testing
 
-Run the end-to-end headless smoke test suite against an installed binary:
+Run the end-to-end headless smoke and persistent worker test suites against an
+installed binary:
 
 ```bash
 python3 tests/blinder/smoke_test.py ./install_agent/blinder
+python3 tests/blinder/worker_test.py ./install_agent/blinder
 ```
 
-This verifies branding, agent startup defaults, empty scene state, UI/add-on
-skipping, non-zero Python exit codes and overrides, `bmesh` + Principled BSDF
-export round-trips (glTF/GLB, OBJ, STL, PLY, FBX), and Cycles headless CPU
-rendering.
+`smoke_test.py` verifies branding, agent startup defaults, empty scene state,
+UI/add-on skipping, non-zero Python exit codes and overrides, `bmesh` +
+Principled BSDF export round-trips (glTF/GLB, OBJ, STL, PLY, FBX), and Cycles
+headless CPU rendering. `worker_test.py` verifies `blinder -c serve` over both
+fd-isolated `stdio` and Unix sockets, JSON-RPC error semantics, structured C++
+`ReportList` capture, `memfile_undo` checkpoints and transactional rollback,
+wall-clock timeouts, object budgets, and clean signal shutdown.
 
 ## Roadmap
 
-- **Phase 1 (in progress)**: Headless agent build preset, fast deterministic
-  empty startup, plain macOS CLI + headless Metal, CI, and smoke tests.
-- **Phase 2**: Persistent JSON-RPC worker (`blinder -c serve`), fd-isolated
-  stdio/socket protocol, structured `ReportList` capture, transactional
-  checkpoints (`memfile_undo`), and budgets/timeouts.
+- **Phase 1 (done)**: Headless agent build preset, fast deterministic empty
+  startup, plain macOS CLI + headless Metal, CI, and smoke tests.
+- **Phase 2 (done)**: Persistent JSON-RPC worker (`blinder -c serve`),
+  fd-isolated stdio/socket protocol, structured `ReportList` capture,
+  transactional checkpoints (`memfile_undo`), and budgets/timeouts.
 - **Phase 3**: Fix headless view-layer update overhead (`bpy_op_view_layer_update`),
   stateless ID-addressed `blinder` Python API, and decouple remaining key
   operators from 3D viewport context.
