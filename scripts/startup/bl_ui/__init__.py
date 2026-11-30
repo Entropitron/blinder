@@ -100,13 +100,46 @@ _modules = [
 
 import bpy
 
-if bpy.app.build_options.freestyle:
-    _modules.append("properties_freestyle")
+_is_agent_headless = bpy.app.build_options.blinder_agent
 
-__import__(name=__name__, fromlist=_modules)
-_namespace = globals()
-_modules_loaded = [_namespace[name] for name in _modules]
-del _namespace
+if _is_agent_headless:
+    _modules = []
+    _modules_loaded = []
+else:
+    if bpy.app.build_options.freestyle:
+        _modules.append("properties_freestyle")
+
+    __import__(name=__name__, fromlist=_modules)
+    _namespace = globals()
+    _modules_loaded = [_namespace[name] for name in _modules]
+    del _namespace
+
+
+def _make_agent_stub_menu(idname):
+    return type(
+        idname,
+        (bpy.types.Menu,),
+        {
+            "bl_idname": idname,
+            "bl_label": idname,
+            "draw": lambda self, _context: None,
+        },
+    )
+
+
+_agent_stub_classes = (
+    (
+        _make_agent_stub_menu("TOPBAR_MT_file_import"),
+        _make_agent_stub_menu("TOPBAR_MT_file_export"),
+        _make_agent_stub_menu("NODE_MT_category_shader_output"),
+        _make_agent_stub_menu("IMAGE_MT_uvs"),
+        _make_agent_stub_menu("VIEW3D_MT_editor_menus"),
+        _make_agent_stub_menu("VIEW3D_MT_edit_mesh"),
+        _make_agent_stub_menu("VIEW3D_MT_armature_add"),
+    )
+    if _is_agent_headless
+    else ()
+)
 
 
 # Bypass the caching mechanism in the "Format" panel to make sure it is properly translated on language update.
@@ -120,6 +153,12 @@ def register():
     from bpy.utils import register_class
     for cls in classes:
         register_class(cls)
+
+    if _is_agent_headless:
+        for cls in _agent_stub_classes:
+            register_class(cls)
+        return
+
     for mod in _modules_loaded:
         for cls in mod.classes:
             register_class(cls)
@@ -182,6 +221,15 @@ def register():
 
 def unregister():
     from bpy.utils import unregister_class
+
+    if _is_agent_headless:
+        for cls in reversed(_agent_stub_classes):
+            if cls.is_registered:
+                unregister_class(cls)
+        for cls in reversed(classes):
+            if cls.is_registered:
+                unregister_class(cls)
+        return
 
     properties_paint_common.unregister()
 

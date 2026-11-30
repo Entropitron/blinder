@@ -19,6 +19,10 @@
 #ifdef WITH_VULKAN_BACKEND
 #  include "GHOST_ContextVK.hh"
 #endif
+#if defined(WITH_METAL_BACKEND) && defined(__APPLE__)
+class GHOST_Context;
+GHOST_Context *ghost_create_metal_offscreen_context(const GHOST_ContextParams &context_params);
+#endif
 #include "GHOST_ContextNone.hh"
 
 class GHOST_WindowNULL;
@@ -176,6 +180,12 @@ class GHOST_SystemHeadless : public GHOST_System {
         }
 
         return context;
+      }
+#endif
+
+#if defined(WITH_METAL_BACKEND) && defined(__APPLE__)
+      case GHOST_kDrawingContextTypeMetal: {
+        return ghost_create_metal_offscreen_context(context_params_offscreen);
       }
 #endif
 

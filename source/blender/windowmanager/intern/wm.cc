@@ -472,10 +472,12 @@ void WM_keyconfig_init(bContext *C)
     /* Create default key config, only initialize once,
      * it's persistent across sessions. */
     if (!(wm->runtime->defaultconf->flag & KEYCONF_INIT_DEFAULT)) {
+#ifndef WITH_BLINDER_AGENT
       wm_window_keymap(wm->runtime->defaultconf);
       ED_spacetypes_keymap(wm->runtime->defaultconf);
 
       WM_keyconfig_reload(C);
+#endif
 
       wm->runtime->defaultconf->flag |= KEYCONF_INIT_DEFAULT;
     }

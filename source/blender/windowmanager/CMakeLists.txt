@@ -128,6 +128,10 @@ else()
   )
 endif()
 
+if(WITH_BLINDER_AGENT)
+  add_definitions(-DWITH_BLINDER_AGENT)
+endif()
+
 if(WITH_GHOST_WAYLAND)
   list(APPEND SRC
     intern/wm_window_icon.cc

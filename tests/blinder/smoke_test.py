@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""End-to-end smoke tests for headless Blinder agent builds.
+
+Usage:
+    python3 tests/blinder/smoke_test.py /path/to/blinder
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import textwrap
+import time
+
+
+def run_blinder(blinder_bin: str, args: list[str], timeout: int = 120) -> tuple[subprocess.CompletedProcess[str], float]:
+    start = time.monotonic()
+    proc = subprocess.run(
+        [blinder_bin, *args],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    elapsed = time.monotonic() - start
+    return proc, elapsed
+
+
+def extract_json_marker(stdout: str, marker: str = "BLINDER_SMOKE_JSON:") -> dict:
+    for line in stdout.splitlines():
+        if line.startswith(marker):
+            return json.loads(line[len(marker):])
+    raise AssertionError(f"Expected marker {marker!r} in stdout.\nSTDOUT:\n{stdout}")
+
+
+def test_version(blinder_bin: str) -> None:
+    proc, elapsed = run_blinder(blinder_bin, ["--version"])
+    assert proc.returncode == 0, f"--version failed ({proc.returncode}):\n{proc.stderr}"
+    assert "Blinder" in proc.stdout, f"Expected 'Blinder' in --version output:\n{proc.stdout}"
+    first_line = proc.stdout.splitlines()[0].strip()
+    print(f"[PASS] version ({elapsed:.3f}s): {first_line}")
+
+
+def test_agent_startup_defaults(blinder_bin: str) -> None:
+    expr = textwrap.dedent(
+        """\
+        import json, sys, bpy, addon_utils
+
+        enabled_addons = sorted(
+            mod for mod in addon_utils.modules_refresh.__globals__.get("_addons_hidden_core", ())
+            if addon_utils.check(mod)[1]
+        )
+        pref_addons = sorted(a.module for a in bpy.context.preferences.addons)
+        payload = {
+            "background": bpy.app.background,
+            "factory_startup": bpy.app.factory_startup,
+            "online_access": bpy.app.online_access,
+            "headless": bpy.app.build_options.headless,
+            "blinder_agent": bpy.app.build_options.blinder_agent,
+            "cycles": bpy.app.build_options.cycles,
+            "objects": len(bpy.data.objects),
+            "meshes": len(bpy.data.meshes),
+            "cameras": len(bpy.data.cameras),
+            "lights": len(bpy.data.lights),
+            "has_scene": bpy.context.scene is not None,
+            "has_view_layer": bpy.context.view_layer is not None,
+            "has_collection": bpy.context.scene.collection is not None,
+            "ui_view3d_loaded": "bl_ui.space_view3d" in sys.modules,
+            "bl_pkg_loaded": "bl_pkg" in sys.modules,
+            "ops_gltf": hasattr(bpy.ops.export_scene, "gltf"),
+            "ops_obj": hasattr(bpy.ops.wm, "obj_export"),
+            "ops_stl": hasattr(bpy.ops.wm, "stl_export"),
+            "ops_ply": hasattr(bpy.ops.wm, "ply_export"),
+            "ops_fbx": hasattr(bpy.ops.export_scene, "fbx"),
+            "pref_addons": pref_addons,
+            "hidden_enabled": enabled_addons,
+        }
+        print("BLINDER_SMOKE_JSON:" + json.dumps(payload))
+        """
+    )
+    proc, elapsed = run_blinder(blinder_bin, ["--python-expr", expr])
+    assert proc.returncode == 0, (
+        f"startup defaults script failed ({proc.returncode}):\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    )
+    data = extract_json_marker(proc.stdout)
+
+    assert data["background"] is True, f"Expected background=True, got {data}"
+    assert data["factory_startup"] is True, f"Expected factory_startup=True, got {data}"
+    assert data["online_access"] is False, f"Expected online_access=False, got {data}"
+    assert data["headless"] is True, f"Expected build_options.headless=True, got {data}"
+    assert data["blinder_agent"] is True, f"Expected build_options.blinder_agent=True, got {data}"
+
+    assert data["objects"] == 0, f"Expected empty startup scene (0 objects), got {data}"
+    assert data["meshes"] == 0, f"Expected 0 meshes on startup, got {data}"
+    assert data["cameras"] == 0, f"Expected 0 cameras on startup, got {data}"
+    assert data["lights"] == 0, f"Expected 0 lights on startup, got {data}"
+    assert data["has_scene"] and data["has_view_layer"] and data["has_collection"], data
+
+    assert data["ui_view3d_loaded"] is False, f"Expected UI panels skipped in agent mode: {data}"
+    assert data["bl_pkg_loaded"] is False, f"Expected bl_pkg skipped in agent mode: {data}"
+    assert data["ops_gltf"] is True, f"Expected glTF exporter registered: {data}"
+    assert data["ops_obj"] is True, f"Expected OBJ exporter registered: {data}"
+    assert data["ops_stl"] is True, f"Expected STL exporter registered: {data}"
+    assert data["ops_ply"] is True, f"Expected PLY exporter registered: {data}"
+    assert data["ops_fbx"] is True, f"Expected FBX exporter registered: {data}"
+
+    print(f"[PASS] agent_startup_defaults ({elapsed:.3f}s): empty scene, offline factory, UI skipped, all IO ops ready")
+
+
+def test_python_exit_code_defaults(blinder_bin: str) -> None:
+    proc, elapsed = run_blinder(blinder_bin, ["--python-expr", "raise RuntimeError('expected failure')"])
+    assert proc.returncode != 0, (
+        f"Expected non-zero exit code by default on Python exception, got {proc.returncode}"
+    )
+
+    proc_override, elapsed_override = run_blinder(
+        blinder_bin,
+        ["--python-exit-code", "0", "--python-expr", "raise RuntimeError('ignored failure')"],
+    )
+    assert proc_override.returncode == 0, (
+        f"Expected --python-exit-code 0 override to exit 0, got {proc_override.returncode}"
+    )
+    print(f"[PASS] python_exit_code ({elapsed:.3f}s fail->{proc.returncode}, {elapsed_override:.3f}s override->0)")
+
+
+def test_online_mode_override(blinder_bin: str) -> None:
+    expr = "import json, bpy; print('BLINDER_SMOKE_JSON:' + json.dumps({'online': bpy.app.online_access}))"
+    proc, elapsed = run_blinder(blinder_bin, ["--online-mode", "--python-expr", expr])
+    assert proc.returncode == 0, f"--online-mode failed ({proc.returncode}):\n{proc.stderr}"
+    data = extract_json_marker(proc.stdout)
+    assert data["online"] is True, f"Expected --online-mode to enable online_access: {data}"
+    print(f"[PASS] online_mode_override ({elapsed:.3f}s)")
+
+
+def test_bmesh_and_export_roundtrip(blinder_bin: str) -> None:
+    with tempfile.TemporaryDirectory(prefix="blinder_smoke_") as tmpdir:
+        script_path = os.path.join(tmpdir, "export_roundtrip.py")
+        with open(script_path, "w", encoding="utf-8") as fh:
+            fh.write(
+                textwrap.dedent(
+                    f"""\
+                    import json
+                    import os
+                    import bmesh
+                    import bpy
+
+                    outdir = {tmpdir!r}
+
+                    # Build a UV-mapped procedural cube via bmesh + Principled BSDF material.
+                    mesh = bpy.data.meshes.new("AgentCubeMesh")
+                    bm = bmesh.new()
+                    bmesh.ops.create_cube(bm, size=2.0)
+                    uv_layer = bm.loops.layers.uv.new("UVMap")
+                    for face in bm.faces:
+                        for loop in face.loops:
+                            co = loop.vert.co
+                            loop[uv_layer].uv = (co.x * 0.5 + 0.5, co.y * 0.5 + 0.5)
+                    bm.to_mesh(mesh)
+                    bm.free()
+
+                    mat = bpy.data.materials.new("AgentPBR")
+                    if mat.node_tree is None:
+                        mat.use_nodes = True
+                    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+                    bsdf.inputs["Base Color"].default_value = (0.2, 0.6, 0.8, 1.0)
+                    bsdf.inputs["Metallic"].default_value = 0.25
+                    bsdf.inputs["Roughness"].default_value = 0.4
+                    mesh.materials.append(mat)
+
+                    obj = bpy.data.objects.new("AgentCube", mesh)
+                    bpy.context.scene.collection.objects.link(obj)
+                    bpy.context.view_layer.update()
+
+                    glb_path = os.path.join(outdir, "cube.glb")
+                    obj_path = os.path.join(outdir, "cube.obj")
+                    stl_path = os.path.join(outdir, "cube.stl")
+                    ply_path = os.path.join(outdir, "cube.ply")
+                    fbx_path = os.path.join(outdir, "cube.fbx")
+
+                    bpy.ops.export_scene.gltf(filepath=glb_path, export_format='GLB')
+                    bpy.ops.wm.obj_export(filepath=obj_path)
+                    bpy.ops.wm.stl_export(filepath=stl_path)
+                    bpy.ops.wm.ply_export(filepath=ply_path)
+                    bpy.ops.export_scene.fbx(filepath=fbx_path)
+
+                    # Re-import glTF into a fresh empty scene to verify geometry integrity.
+                    for o in list(bpy.data.objects):
+                        bpy.data.objects.remove(o, do_unlink=True)
+                    for m in list(bpy.data.meshes):
+                        bpy.data.meshes.remove(m)
+
+                    bpy.ops.import_scene.gltf(filepath=glb_path)
+                    imported_meshes = [o.data for o in bpy.data.objects if o.type == 'MESH']
+                    assert len(imported_meshes) == 1, f"Expected 1 imported mesh, got {{len(imported_meshes)}}"
+                    reimported = imported_meshes[0]
+
+                    payload = {{
+                        "glb_bytes": os.path.getsize(glb_path),
+                        "obj_bytes": os.path.getsize(obj_path),
+                        "stl_bytes": os.path.getsize(stl_path),
+                        "ply_bytes": os.path.getsize(ply_path),
+                        "fbx_bytes": os.path.getsize(fbx_path),
+                        "reimported_verts": len(reimported.vertices),
+                        "reimported_polys": len(reimported.polygons),
+                    }}
+                    print("BLINDER_SMOKE_JSON:" + json.dumps(payload))
+                    """
+                )
+            )
+
+        proc, elapsed = run_blinder(blinder_bin, ["--python", script_path])
+        assert proc.returncode == 0, (
+            f"export roundtrip failed ({proc.returncode}):\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        )
+        data = extract_json_marker(proc.stdout)
+
+        for key in ("glb_bytes", "obj_bytes", "stl_bytes", "ply_bytes", "fbx_bytes"):
+            assert data[key] > 0, f"Expected non-empty output for {key}: {data}"
+        assert data["reimported_verts"] >= 8, data
+        assert data["reimported_polys"] >= 6, data
+
+        with open(os.path.join(tmpdir, "cube.glb"), "rb") as fh:
+            assert fh.read(4) == b"glTF", "Invalid GLB magic header"
+        with open(os.path.join(tmpdir, "cube.ply"), "rb") as fh:
+            assert fh.read(3) == b"ply", "Invalid PLY header"
+        with open(os.path.join(tmpdir, "cube.fbx"), "rb") as fh:
+            assert fh.read(18) == b"Kaydara FBX Binary", "Invalid FBX binary header"
+
+        print(
+            f"[PASS] bmesh_and_export_roundtrip ({elapsed:.3f}s): "
+            f"glb={data['glb_bytes']}B obj={data['obj_bytes']}B stl={data['stl_bytes']}B "
+            f"ply={data['ply_bytes']}B fbx={data['fbx_bytes']}B"
+        )
+
+
+def test_cycles_headless_render(blinder_bin: str) -> None:
+    with tempfile.TemporaryDirectory(prefix="blinder_render_") as tmpdir:
+        out_png = os.path.join(tmpdir, "render.png")
+        script_path = os.path.join(tmpdir, "cycles_render.py")
+        with open(script_path, "w", encoding="utf-8") as fh:
+            fh.write(
+                textwrap.dedent(
+                    f"""\
+                    import json
+                    import os
+                    import bmesh
+                    import bpy
+                    from mathutils import Vector
+
+                    if not bpy.app.build_options.cycles:
+                        print("BLINDER_SMOKE_JSON:" + json.dumps({{"skipped": True}}))
+                        raise SystemExit(0)
+
+                    scene = bpy.context.scene
+                    mesh = bpy.data.meshes.new("CubeMesh")
+                    bm = bmesh.new()
+                    bmesh.ops.create_cube(bm, size=2.0)
+                    bm.to_mesh(mesh)
+                    bm.free()
+                    cube = bpy.data.objects.new("Cube", mesh)
+                    scene.collection.objects.link(cube)
+
+                    cam_data = bpy.data.cameras.new("Cam")
+                    cam = bpy.data.objects.new("Cam", cam_data)
+                    cam.location = Vector((4.0, -4.0, 3.0))
+                    cam.rotation_euler = (Vector((0.0, 0.0, 0.0)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+                    scene.collection.objects.link(cam)
+                    scene.camera = cam
+
+                    light_data = bpy.data.lights.new("Sun", type='SUN')
+                    light_data.energy = 3.0
+                    light = bpy.data.objects.new("Sun", light_data)
+                    light.location = Vector((5.0, -5.0, 8.0))
+                    scene.collection.objects.link(light)
+
+                    scene.render.engine = 'CYCLES'
+                    scene.cycles.device = 'CPU'
+                    scene.cycles.samples = 2
+                    scene.cycles.use_denoising = False
+                    scene.render.resolution_x = 32
+                    scene.render.resolution_y = 32
+                    scene.render.resolution_percentage = 100
+                    scene.render.image_settings.file_format = 'PNG'
+                    scene.render.filepath = {out_png!r}
+
+                    bpy.ops.render.render(write_still=True)
+                    print("BLINDER_SMOKE_JSON:" + json.dumps({{"skipped": False, "png_bytes": os.path.getsize({out_png!r})}}))
+                    """
+                )
+            )
+
+        proc, elapsed = run_blinder(blinder_bin, ["--python", script_path])
+        assert proc.returncode == 0, (
+            f"cycles headless render failed ({proc.returncode}):\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        )
+        data = extract_json_marker(proc.stdout)
+        if data.get("skipped"):
+            print("[SKIP] cycles_headless_render (built with WITH_CYCLES=OFF)")
+            return
+
+        assert data["png_bytes"] > 0, data
+        with open(out_png, "rb") as fh:
+            assert fh.read(8) == b"\x89PNG\r\n\x1a\n", "Output file is not a valid PNG"
+        print(f"[PASS] cycles_headless_render ({elapsed:.3f}s): {data['png_bytes']}B PNG")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run Blinder headless agent smoke tests.")
+    parser.add_argument("blinder_bin", help="Path to the built blinder executable.")
+    args = parser.parse_args()
+
+    blinder_bin = os.path.abspath(args.blinder_bin)
+    if not os.path.isfile(blinder_bin):
+        print(f"Error: blinder executable not found: {blinder_bin}", file=sys.stderr)
+        return 2
+
+    test_version(blinder_bin)
+    test_agent_startup_defaults(blinder_bin)
+    test_python_exit_code_defaults(blinder_bin)
+    test_online_mode_override(blinder_bin)
+    test_bmesh_and_export_roundtrip(blinder_bin)
+    test_cycles_headless_render(blinder_bin)
+    print("All Blinder smoke tests passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

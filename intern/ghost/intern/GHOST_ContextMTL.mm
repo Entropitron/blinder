@@ -435,3 +435,22 @@ void GHOST_ContextMTL::metalSwapBuffers()
                               drawable);
   }
 }
+
+GHOST_Context *ghost_create_metal_offscreen_context(const GHOST_ContextParams &context_params)
+{
+  @autoreleasepool {
+    id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+    if (!device) {
+      return nullptr;
+    }
+    [device release];
+  }
+
+  GHOST_Context *context = new GHOST_ContextMTL(context_params, nullptr, nullptr);
+  if (context->initializeDrawingContext()) {
+    return context;
+  }
+
+  delete context;
+  return nullptr;
+}

@@ -183,7 +183,11 @@ ApplicationState app_state = []() {
   app_state.signal.use_crash_handler = true;
   app_state.signal.use_console_crash_handler = false;
   app_state.signal.use_abort_handler = true;
+#ifdef WITH_BLINDER_AGENT
+  app_state.exit_code_on_error.python = 1;
+#else
   app_state.exit_code_on_error.python = 0;
+#endif
   app_state.main_arg_deferred = nullptr;
   return app_state;
 }();
@@ -495,6 +499,16 @@ int main(int argc,
 
   BKE_blender_globals_init(); /* `blender.cc` */
 
+#ifdef WITH_BLINDER_AGENT
+  /* Deterministic, offline, headless defaults for Blinder agent builds.
+   * Explicit CLI flags (such as --online-mode or --python-exit-code 0) still override. */
+  G.background = true;
+  G.factory_startup = true;
+  G.f |= G_FLAG_USERPREF_NO_SAVE_ON_EXIT;
+  G.f &= ~G_FLAG_INTERNET_ALLOW;
+  G.f |= G_FLAG_INTERNET_OVERRIDE_PREF_OFFLINE;
+#endif
+
   BKE_cpp_types_init();
   fn::multi_function::register_common_functions();
   compositor::init();
@@ -585,8 +599,8 @@ int main(int argc,
   BKE_particle_init_rng();
   /* End second initialization. */
 
-#if defined(WITH_PYTHON_MODULE) || defined(WITH_HEADLESS)
-  /* Python module mode ALWAYS runs in background-mode (for now). */
+#if defined(WITH_PYTHON_MODULE) || defined(WITH_HEADLESS) || defined(WITH_BLINDER_AGENT)
+  /* Python module, headless, and agent builds always run in background mode. */
   G.background = true;
   /* Manually using `--background` also forces the audio device. */
   BKE_sound_force_device("None");

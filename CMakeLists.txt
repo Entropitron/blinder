@@ -388,6 +388,10 @@ endif()
 # Misc...
 option(WITH_HEADLESS "Build without graphical support (renderfarm, server mode only)" OFF)
 mark_as_advanced(WITH_HEADLESS)
+option(WITH_BLINDER_AGENT
+  "Enable Blinder headless AI-agent defaults (empty-scene startup, offline factory mode, fast script loading, non-zero Python exit code)"
+  OFF
+)
 
 option(WITH_QUADRIFLOW "Build with QuadriFlow remesher support" ON)
 
@@ -2649,6 +2653,10 @@ if(FIRST_RUN)
     info_cfg_option(WITH_PYTHON_MODULE)
     info_cfg_option(WITH_PYTHON_SAFETY)
   endif()
+
+  info_cfg_text("Headless / Agent:")
+  info_cfg_option(WITH_HEADLESS)
+  info_cfg_option(WITH_BLINDER_AGENT)
 
   info_cfg_text("Modifiers:")
   info_cfg_option(WITH_MOD_FLUID)
