@@ -2,16 +2,18 @@
 <component type="desktop">
     <id>org.blender.Blender</id>
     <launchable type="desktop-id">blender.desktop</launchable>
-    <name>Blender</name>
-    <summary>Free and open source 3D creation suite</summary>
+    <name>Blinder</name>
+    <summary>Headless-first 3D creation suite for AI agents (fork of Blender)</summary>
     <metadata_license>CC0-1.0</metadata_license>
     <project_license>GPL-3.0</project_license>
     <description>
         <p>
-            Blender is the free and open source 3D creation suite. It supports
-            the entirety of the 3D pipeline — modeling, rigging, animation,
-            simulation, rendering, compositing, motion tracking, and video
-            editing.
+            Blinder is a fork of Blender for AI agents. It is headless-first
+            and is not affiliated with the Blender Foundation. Blender, the
+            upstream project, is the free and open source 3D creation suite.
+            It supports the entirety of the 3D pipeline — modeling, rigging,
+            animation, simulation, rendering, compositing, motion tracking,
+            and video editing.
         </p>
 
         <p>

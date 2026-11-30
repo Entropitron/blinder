@@ -213,9 +213,9 @@ void GHOST_XrGraphicsBindingVulkan::initFromGhostContext(GHOST_Context &ghost_ct
   /* Create a new VkInstance that is compatible with OpenXR */
   VkApplicationInfo vk_application_info = {VK_STRUCTURE_TYPE_APPLICATION_INFO,
                                            nullptr,
-                                           "Blender",
+                                           "Blinder",
                                            VK_MAKE_VERSION(1, 0, 0),
-                                           "BlenderXR",
+                                           "BlinderXR",
                                            VK_MAKE_VERSION(1, 0, 0),
                                            VK_MAKE_VERSION(1, 1, 0)};
   VkInstanceCreateInfo vk_instance_create_info = {VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
