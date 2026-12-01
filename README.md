@@ -52,6 +52,74 @@ Nodes, Cycles, and `.blend` compatibility:
 
 ## Quickstart
 
+### Download Prebuilt Release (Linux `x64` & macOS `arm64`)
+
+Prebuilt releases are self-contained, relocatable tarballs with embedded Python
+3.13 + NumPy and all non-system shared libraries bundled (no system Python,
+Homebrew runtime, or `LD_LIBRARY_PATH` required):
+
+```bash
+# 1. Download a release tarball from GitHub Releases and unpack anywhere
+tar -xzf blinder-<version>-linux-x64.tar.gz   # or macos-arm64
+cd blinder-<version>-linux-x64
+
+# 2. Verify it runs standalone
+./blinder --version
+
+# 3. Print ready-to-paste MCP configs for Cursor, Claude Code, Claude Desktop, and Codex CLI
+./print-mcp-config.sh
+```
+
+### Connect to an AI Agent via MCP (`blinder -c mcp`)
+
+Run Blinder directly as a zero-dependency **Model Context Protocol (MCP)** stdio
+server for Cursor, Claude Code, Claude Desktop, Codex CLI, or any MCP-compatible
+agent harness:
+
+- **Cursor (`.cursor/mcp.json`) / Claude Desktop (`claude_desktop_config.json`)**:
+
+```json
+{
+  "mcpServers": {
+    "blinder": {
+      "command": "/ABS/PATH/TO/blinder",
+      "args": ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
+    }
+  }
+}
+```
+
+- **Claude Code**:
+
+```bash
+claude mcp add blinder -- /ABS/PATH/TO/blinder -c mcp --default-timeout 60 --max-objects 5000
+```
+
+- **Codex CLI (`~/.codex/config.toml`)**:
+
+```toml
+[mcp_servers.blinder]
+command = "/ABS/PATH/TO/blinder"
+args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
+```
+
+`blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
+exposes 27 schema-validated tools (with read-only/destructive annotations),
+returns **vision-native base64 PNG `image` blocks** directly from
+`blinder_render_view` and `blinder_render_multiview` (supporting `beauty`,
+`clay`, `face_orientation`, `uv_checker`, `wireframe`, and `object_id`
+segmentation masks), builds declarative Shader & Geometry Node graphs plus 8
+curated procedural PBR presets (`blinder_build_shader`,
+`blinder_build_geometry_nodes`, `blinder_inspect_nodes`, `blinder_patch_nodes`),
+provides exact BVH spatial queries & placement (`blinder_spatial_check`,
+`blinder_spatial_raycast`, `blinder_spatial_place`), supports scene/asset I/O
+(`blinder_import_asset`, `blinder_open_blend`, `blinder_save_blend`), serves 5
+live `blinder://` resources and 3 workflow prompts, and includes
+`blinder_introspect` for live Blender 5.3 operator, RNA, node-socket, and
+`blinder.*` API discovery.
+
+### One-Shot Headless Scripts
+
 Run a procedural Python script using Blinder's stateless, ID-addressed Python
 API against an empty headless scene (no global selection state, no `bpy.ops`
 boilerplate):
@@ -73,37 +141,6 @@ blinder.export_gltf('box.glb', targets=[box])
 No `-b`, `--factory-startup`, `--offline-mode`, or `--python-exit-code 1` flags
 are needed on agent builds — those are already the defaults. Raw `bpy` and
 `bmesh` continue to work unchanged alongside `blinder`.
-
-### Native MCP Server (`blinder -c mcp`)
-
-Run Blinder directly as a zero-dependency **Model Context Protocol (MCP)** stdio
-server for Cursor, Claude, Codex, or any MCP-compatible agent harness:
-
-```json
-{
-  "mcpServers": {
-    "blinder": {
-      "command": "/path/to/install_agent/blinder",
-      "args": ["-c", "mcp", "--default-timeout", "30", "--max-objects", "5000"]
-    }
-  }
-}
-```
-
-`blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
-exposes 27 schema-validated tools (with read-only/destructive annotations),
-returns **vision-native base64 PNG `image` blocks** directly from
-`blinder_render_view` and `blinder_render_multiview` (supporting `beauty`,
-`clay`, `face_orientation`, `uv_checker`, `wireframe`, and `object_id`
-segmentation masks), builds declarative Shader & Geometry Node graphs plus 8
-curated procedural PBR presets (`blinder_build_shader`,
-`blinder_build_geometry_nodes`, `blinder_inspect_nodes`, `blinder_patch_nodes`),
-provides exact BVH spatial queries & placement (`blinder_spatial_check`,
-`blinder_spatial_raycast`, `blinder_spatial_place`), supports scene/asset I/O
-(`blinder_import_asset`, `blinder_open_blend`, `blinder_save_blend`), serves 5
-live `blinder://` resources and 3 workflow prompts, and includes
-`blinder_introspect` for live Blender 5.3 operator, RNA, node-socket, and
-`blinder.*` API discovery.
 
 ### Persistent Worker Mode (`blinder -c serve`)
 
@@ -145,6 +182,18 @@ cmake -G Ninja \
 
 ninja -C build_agent
 ninja -C build_agent install
+```
+
+To package an installed build into a self-contained relocatable `.tar.gz` (with
+bundled Python 3.13 + NumPy, rewritten `$ORIGIN`/`@rpath` shared libraries,
+`INSTALL.md`, `print-mcp-config.sh`, and a clean-env self-check):
+
+```bash
+python3 build_files/blinder/package_release.py \
+  --install-dir ./install_agent \
+  --output-dir ./dist \
+  --python-bin python3.13 \
+  --extra-lib-dir /opt/blinder-deps/lib
 ```
 
 Useful CMake overrides:

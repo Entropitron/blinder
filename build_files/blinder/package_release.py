@@ -1,0 +1,683 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Package a portable Blinder install directory into a self-contained relocatable release tarball.
+
+Handles both Linux (`linux-x64` / `linux-arm64`) and macOS (`macos-arm64`):
+  1. Stages the portable `ninja install` tree (`blinder`, `5.3/`, `license/`).
+  2. Bundles an embedded Python 3.x standard library + `numpy` under `<bundle>/<ver>/python/`
+     so Blinder automatically sets `PYTHONHOME` to the bundle with zero host Python requirement.
+  3. Recursively bundles non-system shared libraries into `<bundle>/lib/` and rewrites
+     `$ORIGIN` (Linux via `patchelf`) or `@rpath` / `@executable_path` + ad-hoc codesign
+     (macOS via `install_name_tool` + `codesign`) so `./blinder` runs with zero
+     `LD_LIBRARY_PATH` / `DYLD_LIBRARY_PATH`.
+  4. Adds `INSTALL.md` and `print-mcp-config.sh` for one-step Cursor / Claude / Codex setup.
+  5. Self-verifies the staged bundle inside a clean stripped environment (`env -i`) before
+     emitting `<name>.tar.gz` and `<name>.tar.gz.sha256`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import platform
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+# Core OS / ABI-locked Linux shared libraries that MUST come from the host OS.
+_LINUX_SYSTEM_LIB_PREFIXES = (
+    "linux-vdso.so",
+    "ld-linux",
+    "libc.so",
+    "libm.so",
+    "libmvec.so",
+    "libdl.so",
+    "librt.so",
+    "libpthread.so",
+    "libresolv.so",
+    "libutil.so",
+    "libanl.so",
+    "libnsl.so",
+    "libnss_",
+    "libcrypt.so",
+    "libgcc_s.so",
+    "libstdc++.so",
+    "libGL.so",
+    "libGLX.so",
+    "libGLdispatch.so",
+    "libEGL.so",
+    "libOpenGL.so",
+    "libX11",
+    "libxcb",
+    "libXau.so",
+    "libXdmcp.so",
+    "libXext.so",
+    "libXfixes.so",
+    "libXrender.so",
+    "libdrm.so",
+    "libgbm.so",
+    "libwayland-",
+)
+
+_PYTHON_PRUNE_DIRS = frozenset(
+    {
+        "__pycache__",
+        "test",
+        "tests",
+        "idlelib",
+        "tkinter",
+        "turtledemo",
+        "ensurepip",
+        "lib2to3",
+        "pydoc_data",
+        "venv",
+    }
+)
+
+
+def _run(cmd: list[str], *, env: dict[str, str] | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(cmd, env=env, text=True, capture_output=True, check=check)
+
+
+def _detect_platform_slug() -> str:
+    sys_name = platform.system().lower()
+    arch = platform.machine().lower()
+    if arch in ("x86_64", "amd64"):
+        arch_slug = "x64"
+    elif arch in ("aarch64", "arm64"):
+        arch_slug = "arm64"
+    else:
+        arch_slug = arch
+    if sys_name == "darwin":
+        return f"macos-{arch_slug}"
+    return f"{sys_name}-{arch_slug}"
+
+
+def _detect_blinder_version(blinder_bin: Path, extra_lib_dirs: list[Path]) -> tuple[str, str]:
+    env = os.environ.copy()
+    if extra_lib_dirs and platform.system() == "Linux":
+        prev = env.get("LD_LIBRARY_PATH", "")
+        env["LD_LIBRARY_PATH"] = ":".join([str(p) for p in extra_lib_dirs] + ([prev] if prev else []))
+    proc = _run([str(blinder_bin), "--version"], env=env)
+    m = re.search(r"Blinder\s+(\d+\.\d+\.\d+)", proc.stdout)
+    if not m:
+        raise RuntimeError(f"Could not parse Blinder version from --version output:\n{proc.stdout}")
+    full_ver = m.group(1)
+    major_minor = ".".join(full_ver.split(".")[:2])
+    return full_ver, major_minor
+
+
+def _ignore_junk(_src: str, names: list[str]) -> set[str]:
+    return {n for n in names if n == "__pycache__" or n.endswith((".pyc", ".pyo"))}
+
+
+def _bundle_python(
+    bundle_dir: Path,
+    major_minor: str,
+    python_bin: str,
+) -> Path:
+    """Ensure `<bundle>/<major_minor>/python/` holds Python stdlib + lib-dynload + numpy."""
+    py_root = bundle_dir / major_minor / "python"
+    existing_py_libs = list((py_root / "lib").glob("python3.*")) if (py_root / "lib").is_dir() else []
+    if existing_py_libs and (existing_py_libs[0] / "os.py").is_file():
+        print(f"      Using pre-installed embedded Python at {existing_py_libs[0]}")
+        sitecustomize = existing_py_libs[0] / "sitecustomize.py"
+        if not sitecustomize.exists():
+            sitecustomize.write_text(
+                "import os, site\n"
+                "_sp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'site-packages')\n"
+                "if os.path.isdir(_sp):\n"
+                "    site.addsitedir(_sp)\n",
+                encoding="utf-8",
+            )
+        return py_root
+
+    probe = _run(
+        [
+            python_bin,
+            "-c",
+            (
+                "import json, os, sys, sysconfig, numpy\n"
+                "info = {\n"
+                "  'ver': f'{sys.version_info.major}.{sys.version_info.minor}',\n"
+                "  'stdlib': sysconfig.get_path('stdlib'),\n"
+                "  'platstdlib': sysconfig.get_path('platstdlib'),\n"
+                "  'numpy_dir': os.path.dirname(numpy.__file__),\n"
+                "  'numpy_parent': os.path.dirname(os.path.dirname(numpy.__file__)),\n"
+                "}\n"
+                "try:\n"
+                "  import certifi\n"
+                "  info['certifi_dir'] = os.path.dirname(certifi.__file__)\n"
+                "except Exception:\n"
+                "  info['certifi_dir'] = None\n"
+                "print(json.dumps(info))\n"
+            ),
+        ]
+    )
+    import json
+
+    info = json.loads(probe.stdout.strip())
+    py_ver = info["ver"]
+    stdlib_src = Path(info["stdlib"])
+    platstdlib_src = Path(info["platstdlib"])
+    numpy_src = Path(info["numpy_dir"])
+
+    py_root = bundle_dir / major_minor / "python"
+    py_lib_dst = py_root / "lib" / f"python{py_ver}"
+    if py_lib_dst.exists():
+        shutil.rmtree(py_lib_dst)
+    py_lib_dst.mkdir(parents=True, exist_ok=True)
+
+    def ignore_stdlib(src: str, names: list[str]) -> set[str]:
+        rel = Path(src).relative_to(stdlib_src) if Path(src).is_relative_to(stdlib_src) else Path(".")
+        ignored = {n for n in names if n == "__pycache__" or n.endswith((".pyc", ".pyo"))}
+        if rel == Path("."):
+            ignored |= {n for n in names if n in _PYTHON_PRUNE_DIRS or n.startswith("config-")}
+            ignored |= {n for n in names if n in ("site-packages", "dist-packages")}
+        return ignored
+
+    shutil.copytree(stdlib_src, py_lib_dst, symlinks=False, dirs_exist_ok=True, ignore=ignore_stdlib)
+
+    # Copy lib-dynload if platstdlib differs from stdlib.
+    dynload_src = platstdlib_src / "lib-dynload"
+    dynload_dst = py_lib_dst / "lib-dynload"
+    if dynload_src.is_dir() and not dynload_dst.exists():
+        shutil.copytree(dynload_src, dynload_dst, symlinks=False, ignore=_ignore_junk)
+
+    # Copy numpy (and any numpy.libs wheel auditwheel directory if present) into site-packages.
+    site_dst = py_lib_dst / "site-packages"
+    site_dst.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(
+        numpy_src,
+        site_dst / "numpy",
+        symlinks=False,
+        ignore=lambda s, ns: {
+            n
+            for n in ns
+            if n in ("__pycache__", "tests", "testing") or n.endswith((".pyc", ".pyo", ".a"))
+        },
+    )
+    numpy_parent = Path(info["numpy_parent"])
+    for extra_dir in numpy_parent.glob("numpy*.libs"):
+        if extra_dir.is_dir():
+            shutil.copytree(extra_dir, site_dst / extra_dir.name, symlinks=False, ignore=_ignore_junk)
+
+    if info.get("certifi_dir"):
+        cert_src = Path(info["certifi_dir"])
+        if cert_src.is_dir():
+            shutil.copytree(cert_src, site_dst / "certifi", symlinks=False, ignore=_ignore_junk)
+
+    # Debian/Ubuntu Python's site.py searches `dist-packages` instead of `site-packages`.
+    # Adding a minimal `sitecustomize.py` guarantees `site-packages` is registered on all platforms.
+    sitecustomize = py_lib_dst / "sitecustomize.py"
+    sitecustomize.write_text(
+        "import os, site\n"
+        "_sp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'site-packages')\n"
+        "if os.path.isdir(_sp):\n"
+        "    site.addsitedir(_sp)\n",
+        encoding="utf-8",
+    )
+
+    return py_root
+
+
+def _is_linux_system_lib(soname: str) -> bool:
+    return any(soname.startswith(prefix) for prefix in _LINUX_SYSTEM_LIB_PREFIXES)
+
+
+def _parse_ldd(binary: Path, env: dict[str, str]) -> list[tuple[str, Path]]:
+    proc = _run(["ldd", str(binary)], env=env, check=False)
+    results: list[tuple[str, Path]] = []
+    for line in proc.stdout.splitlines():
+        line = line.strip()
+        if "=>" not in line:
+            continue
+        left, right = line.split("=>", 1)
+        soname = left.strip()
+        right = right.strip()
+        if right.startswith("not found"):
+            raise RuntimeError(f"Unresolved shared library {soname!r} required by {binary}")
+        path_str = right.split("(", 1)[0].strip()
+        if path_str and os.path.isfile(path_str):
+            results.append((soname, Path(path_str)))
+    return results
+
+
+def _rel_origin_rpath(binary: Path, lib_dir: Path) -> str:
+    rel = os.path.relpath(lib_dir, binary.parent)
+    if rel == ".":
+        return "$ORIGIN"
+    return f"$ORIGIN/{rel}"
+
+
+def _bundle_linux_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list[Path]) -> int:
+    if shutil.which("patchelf") is None:
+        raise RuntimeError("'patchelf' is required on Linux to rewrite RPATH for relocatable bundles")
+
+    lib_dir = bundle_dir / "lib"
+    lib_dir.mkdir(parents=True, exist_ok=True)
+
+    ldd_env = os.environ.copy()
+    search_dirs = [str(p) for p in extra_lib_dirs if p.is_dir()]
+    if ldd_env.get("LD_LIBRARY_PATH"):
+        search_dirs.append(ldd_env["LD_LIBRARY_PATH"])
+    if search_dirs:
+        ldd_env["LD_LIBRARY_PATH"] = ":".join(search_dirs)
+
+    # Seed scan queue with blinder binary + all compiled Python extensions inside the bundle.
+    queue: list[Path] = [blinder_bin]
+    for ext in bundle_dir.rglob("*.so"):
+        if ext.is_file() and not ext.is_symlink():
+            queue.append(ext)
+
+    scanned: set[Path] = set()
+    bundled_sonames: dict[str, Path] = {}
+
+    bundle_real = bundle_dir.resolve()
+    while queue:
+        cur = queue.pop(0)
+        real_cur = cur.resolve()
+        if real_cur in scanned:
+            continue
+        scanned.add(real_cur)
+
+        for soname, resolved_path in _parse_ldd(cur, ldd_env):
+            if _is_linux_system_lib(soname):
+                continue
+            real_dep = resolved_path.resolve()
+            if real_dep.is_relative_to(bundle_real):
+                queue.append(real_dep)
+                continue
+            dst = lib_dir / soname
+            if soname not in bundled_sonames:
+                shutil.copy2(real_dep, dst)
+                os.chmod(dst, 0o755)
+                bundled_sonames[soname] = dst
+                queue.append(dst)
+
+    # Patch RPATH on main binary, all bundled libs, and Python extension modules.
+    _run(["patchelf", "--set-rpath", "$ORIGIN/lib", str(blinder_bin)])
+    for dst in bundled_sonames.values():
+        _run(["patchelf", "--set-rpath", "$ORIGIN", str(dst)])
+
+    for ext in (bundle_dir).rglob("*.so"):
+        if ext.parent == lib_dir or not ext.is_file() or ext.is_symlink():
+            continue
+        cur_rpath = _run(["patchelf", "--print-rpath", str(ext)], check=False).stdout.strip()
+        target_rpath = _rel_origin_rpath(ext, lib_dir)
+        parts = [p for p in cur_rpath.split(":") if p]
+        if target_rpath not in parts:
+            parts.insert(0, target_rpath)
+        _run(["patchelf", "--set-rpath", ":".join(parts), str(ext)])
+
+    return len(bundled_sonames)
+
+
+def _macos_otool_deps(binary: Path) -> list[str]:
+    proc = _run(["otool", "-L", str(binary)])
+    deps: list[str] = []
+    for line in proc.stdout.splitlines()[1:]:
+        dep = line.strip().split(" (", 1)[0].strip()
+        if dep:
+            deps.append(dep)
+    return deps
+
+
+def _macos_otool_rpaths(binary: Path) -> list[str]:
+    proc = _run(["otool", "-l", str(binary)])
+    rpaths: list[str] = []
+    lines = proc.stdout.splitlines()
+    for i, line in enumerate(lines):
+        if "cmd LC_RPATH" in line:
+            for j in range(i + 1, min(i + 6, len(lines))):
+                m = re.match(r"\s*path\s+(.+?)\s+\(offset", lines[j])
+                if m:
+                    rpaths.append(m.group(1))
+                    break
+    return rpaths
+
+
+def _resolve_macos_dep(dep: str, owner: Path, rpaths: list[str], extra_lib_dirs: list[Path]) -> Path | None:
+    if dep.startswith(("/System/Library/", "/usr/lib/")):
+        return None
+    if os.path.isabs(dep) and os.path.isfile(dep):
+        return Path(dep)
+
+    candidates: list[Path] = []
+    if dep.startswith("@loader_path/"):
+        candidates.append(owner.parent / dep[len("@loader_path/") :])
+    elif dep.startswith("@executable_path/"):
+        candidates.append(owner.parent / dep[len("@executable_path/") :])
+    elif dep.startswith("@rpath/"):
+        rel = dep[len("@rpath/") :]
+        for rp in rpaths:
+            if rp.startswith("@loader_path"):
+                base = owner.parent / rp[len("@loader_path") :].lstrip("/")
+            elif rp.startswith("@executable_path"):
+                base = owner.parent / rp[len("@executable_path") :].lstrip("/")
+            else:
+                base = Path(rp)
+            candidates.append(base / rel)
+        for d in extra_lib_dirs:
+            candidates.append(d / rel)
+            candidates.append(d / Path(rel).name)
+
+    base_name = Path(dep).name
+    for d in extra_lib_dirs:
+        candidates.append(d / base_name)
+        candidates.extend(d.glob(f"*/lib/{base_name}"))
+    for brew_root in (Path("/opt/homebrew/lib"), Path("/opt/homebrew/opt")):
+        if brew_root.is_dir():
+            if brew_root.name == "lib":
+                candidates.append(brew_root / base_name)
+            else:
+                candidates.extend(brew_root.glob(f"*/lib/{base_name}"))
+
+    for c in candidates:
+        if c.is_file():
+            return c
+    raise RuntimeError(f"Unresolved macOS dylib {dep!r} required by {owner}")
+
+
+def _bundle_macos_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list[Path]) -> int:
+    lib_dir = bundle_dir / "lib"
+    lib_dir.mkdir(parents=True, exist_ok=True)
+
+    queue: list[Path] = [blinder_bin]
+    for pattern in ("*.so", "*.dylib"):
+        for ext in bundle_dir.rglob(pattern):
+            if ext.is_file() and not ext.is_symlink():
+                queue.append(ext)
+
+    scanned: set[Path] = set()
+    bundled: dict[str, Path] = {}
+    rewrites: list[tuple[Path, str, str]] = []
+    bundle_real = bundle_dir.resolve()
+
+    while queue:
+        cur = queue.pop(0)
+        real_cur = cur.resolve()
+        if real_cur in scanned:
+            continue
+        scanned.add(real_cur)
+
+        rpaths = _macos_otool_rpaths(cur)
+        for dep in _macos_otool_deps(cur):
+            if dep.startswith(("/System/Library/", "/usr/lib/")):
+                continue
+            resolved = _resolve_macos_dep(dep, cur, rpaths, extra_lib_dirs)
+            if resolved is None:
+                continue
+            real_dep = resolved.resolve()
+            if real_dep == real_cur:
+                continue
+            if real_dep.is_relative_to(bundle_real):
+                queue.append(real_dep)
+                continue
+            dep_name = Path(dep).name
+            dst = lib_dir / dep_name
+            if dep_name not in bundled:
+                shutil.copy2(real_dep, dst)
+                os.chmod(dst, 0o755)
+                bundled[dep_name] = dst
+                queue.append(dst)
+            rewrites.append((cur, dep, f"@rpath/{dep_name}"))
+
+    modified: set[Path] = set()
+    for name, dst in bundled.items():
+        _run(["install_name_tool", "-id", f"@rpath/{name}", str(dst)])
+        if "@loader_path" not in _macos_otool_rpaths(dst):
+            _run(["install_name_tool", "-add_rpath", "@loader_path", str(dst)], check=False)
+        modified.add(dst)
+
+    if "@executable_path/lib" not in _macos_otool_rpaths(blinder_bin):
+        _run(["install_name_tool", "-add_rpath", "@executable_path/lib", str(blinder_bin)], check=False)
+    modified.add(blinder_bin)
+
+    for target, old_dep, new_dep in rewrites:
+        if old_dep != new_dep:
+            _run(["install_name_tool", "-change", old_dep, new_dep, str(target)])
+            modified.add(target)
+        if target != blinder_bin and target.parent != lib_dir:
+            rel = os.path.relpath(lib_dir, target.parent)
+            rp = f"@loader_path/{rel}" if rel != "." else "@loader_path"
+            if rp not in _macos_otool_rpaths(target):
+                _run(["install_name_tool", "-add_rpath", rp, str(target)], check=False)
+                modified.add(target)
+
+    # Ad-hoc codesign all modified Mach-O binaries so Apple Silicon AMFI allows execution.
+    for path in sorted(modified):
+        _run(["codesign", "--force", "--sign", "-", str(path)])
+
+    return len(bundled)
+
+
+def _write_bundle_docs(bundle_dir: Path, version: str, plat_slug: str) -> None:
+    install_md = f"""# Blinder {version} ({plat_slug}) — Quickstart
+
+This is a self-contained, relocatable headless **Blinder** build with bundled
+Python and shared libraries (no `LD_LIBRARY_PATH` or system Python required).
+
+## 1. Verify Installation
+
+```bash
+./blinder --version
+```
+
+## 2. Connect to an AI Agent via MCP (`blinder -c mcp`)
+
+Run `./print-mcp-config.sh` from this folder to print ready-to-paste MCP configs
+with your exact absolute path, or copy one of the snippets below (replacing
+`/ABS/PATH/TO/blinder` with the path to this folder's `blinder` binary):
+
+### Cursor (`.cursor/mcp.json`) / Claude Desktop (`claude_desktop_config.json`)
+
+```json
+{{
+  "mcpServers": {{
+    "blinder": {{
+      "command": "/ABS/PATH/TO/blinder",
+      "args": ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
+    }}
+  }}
+}}
+```
+
+### Claude Code
+
+```bash
+claude mcp add blinder -- /ABS/PATH/TO/blinder -c mcp --default-timeout 60 --max-objects 5000
+```
+
+### Codex CLI (`~/.codex/config.toml`)
+
+```toml
+[mcp_servers.blinder]
+command = "/ABS/PATH/TO/blinder"
+args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
+```
+
+## 3. Run Headless Scripts or Persistent Worker
+
+```bash
+# One-shot procedural Python script
+./blinder --python-expr "import blinder; c = blinder.create_cube('Box'); blinder.export_gltf('box.glb', targets=[c])"
+
+# Persistent JSON-RPC 2.0 worker
+./blinder -c serve --default-timeout 60 --max-objects 5000
+```
+"""
+    (bundle_dir / "INSTALL.md").write_text(install_md, encoding="utf-8")
+
+    helper_sh = """#!/usr/bin/env sh
+set -eu
+DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+BIN="$DIR/blinder"
+
+cat <<EOF
+=== Cursor (.cursor/mcp.json) / Claude Desktop ===
+{
+  "mcpServers": {
+    "blinder": {
+      "command": "$BIN",
+      "args": ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
+    }
+  }
+}
+
+=== Claude Code ===
+claude mcp add blinder -- "$BIN" -c mcp --default-timeout 60 --max-objects 5000
+
+=== Codex CLI (~/.codex/config.toml) ===
+[mcp_servers.blinder]
+command = "$BIN"
+args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
+EOF
+"""
+    helper_path = bundle_dir / "print-mcp-config.sh"
+    helper_path.write_text(helper_sh, encoding="utf-8")
+    helper_path.chmod(helper_path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+
+def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
+    """Verify the bundle launches cleanly in a stripped environment with zero LD_LIBRARY_PATH."""
+    clean_env = {
+        "PATH": "/usr/bin:/bin",
+        "HOME": "/tmp",
+    }
+    ver_proc = _run([str(blinder_bin), "--version"], env=clean_env, check=False)
+    if ver_proc.returncode != 0 or "Blinder" not in ver_proc.stdout:
+        raise RuntimeError(
+            f"Unexpected --version result (rc={ver_proc.returncode}) in clean env:\n"
+            f"STDOUT:\n{ver_proc.stdout}\nSTDERR:\n{ver_proc.stderr}"
+        )
+
+    check_code = (
+        "import json, os, sys, numpy, ssl, sqlite3, bz2, lzma, blinder, blinder.mcp; "
+        "norm = float(numpy.linalg.norm([3.0, 4.0])); "
+        "assert abs(norm - 5.0) < 1e-6; "
+        "c = blinder.create_cube('VerifyBox'); "
+        "print('VERIFY_JSON:' + json.dumps({"
+        "'prefix': os.path.realpath(sys.prefix), "
+        "'numpy': os.path.realpath(numpy.__file__), "
+        "'cube': c.name, "
+        "'blinder_tools': len(blinder.mcp.MCP_TOOLS)"
+        "}))"
+    )
+    py_proc = _run([str(blinder_bin), "--python-expr", check_code], env=clean_env, check=False)
+    marker = "VERIFY_JSON:"
+    parsed = None
+    for line in py_proc.stdout.splitlines():
+        if line.startswith(marker):
+            import json
+
+            parsed = json.loads(line[len(marker) :])
+            break
+    if py_proc.returncode != 0 or parsed is None:
+        raise RuntimeError(
+            f"Bundle Python self-verify failed (rc={py_proc.returncode}):\n"
+            f"STDOUT:\n{py_proc.stdout}\nSTDERR:\n{py_proc.stderr}"
+        )
+
+    bundle_real = str(bundle_dir.resolve())
+    if not parsed["prefix"].startswith(bundle_real):
+        raise RuntimeError(f"Expected bundled sys.prefix under {bundle_real}, got {parsed['prefix']}")
+    if not parsed["numpy"].startswith(bundle_real):
+        raise RuntimeError(f"Expected bundled numpy under {bundle_real}, got {parsed['numpy']}")
+    print(
+        f"[OK] Clean-env self-verify passed (zero LD_LIBRARY_PATH): "
+        f"prefix={parsed['prefix']}, numpy=OK, cube={parsed['cube']}, mcp_tools={parsed['blinder_tools']}"
+    )
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Package a relocatable Blinder release tarball.")
+    parser.add_argument("--install-dir", required=True, help="Path to portable ninja install directory.")
+    parser.add_argument("--output-dir", required=True, help="Directory to write tarball and checksum.")
+    parser.add_argument("--version", default="", help="Override release version slug (default: from blinder --version).")
+    parser.add_argument("--platform", default="", help="Override platform slug (e.g. linux-x64, macos-arm64).")
+    parser.add_argument("--python-bin", default=sys.executable, help="Python executable used to build Blinder.")
+    parser.add_argument(
+        "--extra-lib-dir",
+        action="append",
+        default=[],
+        help="Extra shared library search directory (repeatable, e.g. /opt/blinder-deps/lib).",
+    )
+    parser.add_argument("--keep-stage", action="store_true", help="Keep unpacked staged bundle directory.")
+    args = parser.parse_args()
+
+    install_dir = Path(args.install_dir).resolve()
+    out_dir = Path(args.output_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    extra_lib_dirs = [Path(p).resolve() for p in args.extra_lib_dir]
+
+    src_bin = install_dir / "blinder"
+    if not src_bin.is_file():
+        raise FileNotFoundError(f"Blinder binary not found at {src_bin}")
+
+    detected_ver, major_minor = _detect_blinder_version(src_bin, extra_lib_dirs)
+    version = args.version.strip() or detected_ver
+    plat_slug = args.platform.strip() or _detect_platform_slug()
+    bundle_name = f"blinder-{version}-{plat_slug}"
+    bundle_dir = out_dir / bundle_name
+
+    if bundle_dir.exists():
+        shutil.rmtree(bundle_dir)
+
+    print(f"[1/5] Staging {install_dir} -> {bundle_dir}")
+    shutil.copytree(install_dir, bundle_dir, symlinks=True, ignore=_ignore_junk)
+    blinder_bin = bundle_dir / "blinder"
+
+    print(f"[2/5] Bundling embedded Python runtime + numpy from {args.python_bin}")
+    _bundle_python(bundle_dir, major_minor, args.python_bin)
+
+    print(f"[3/5] Bundling non-system shared libraries and rewriting rpaths ({plat_slug})")
+    if platform.system() == "Linux":
+        lib_count = _bundle_linux_libs(bundle_dir, blinder_bin, extra_lib_dirs)
+    elif platform.system() == "Darwin":
+        lib_count = _bundle_macos_libs(bundle_dir, blinder_bin, extra_lib_dirs)
+    else:
+        raise RuntimeError(f"Unsupported packaging OS: {platform.system()}")
+    print(f"      Bundled {lib_count} shared libraries into {bundle_dir / 'lib'}")
+
+    _write_bundle_docs(bundle_dir, version, plat_slug)
+
+    print("[4/5] Running clean-environment self-verification")
+    _self_verify_bundle(bundle_dir, blinder_bin)
+
+    tarball = out_dir / f"{bundle_name}.tar.gz"
+    print(f"[5/5] Archiving {tarball}")
+    with tarfile.open(tarball, "w:gz", compresslevel=6) as tf:
+        tf.add(bundle_dir, arcname=bundle_name)
+
+    digest = _sha256_file(tarball)
+    sha_file = out_dir / f"{bundle_name}.tar.gz.sha256"
+    sha_file.write_text(f"{digest}  {tarball.name}\n", encoding="utf-8")
+
+    size_mb = tarball.stat().st_size / (1024 * 1024)
+    print(f"[DONE] {tarball} ({size_mb:.1f} MiB) sha256={digest}")
+
+    if not args.keep_stage:
+        shutil.rmtree(bundle_dir)
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

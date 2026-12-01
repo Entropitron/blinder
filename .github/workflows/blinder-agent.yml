@@ -37,7 +37,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             gcc-14 g++-14 libstdc++-14-dev \
-            cmake ninja-build ccache pkg-config \
+            cmake ninja-build ccache pkg-config patchelf \
             python3.13 python3.13-dev python3.13-venv \
             libopenexr-dev libimath-dev libtbb-dev libepoxy-dev \
             libgmp-dev libpugixml-dev libfreetype-dev libzstd-dev \
@@ -200,3 +200,18 @@ jobs:
           LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/agent_e2e_test.py "$PWD/install_agent/blinder"
+
+      - name: Verify self-contained relocatable release packaging
+        run: |
+          set -euo pipefail
+          python3 build_files/blinder/package_release.py \
+            --install-dir "$PWD/install_agent" \
+            --output-dir "$PWD/dist" \
+            --version "5.3.0-ci" \
+            --platform linux-x64 \
+            --python-bin python3.13 \
+            --extra-lib-dir /opt/blinder-deps/lib
+          rm -rf /tmp/verify-reloc && mkdir -p /tmp/verify-reloc
+          tar -xzf "$PWD/dist/blinder-5.3.0-ci-linux-x64.tar.gz" -C /tmp/verify-reloc
+          env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/smoke_test.py \
+            /tmp/verify-reloc/blinder-5.3.0-ci-linux-x64/blinder
