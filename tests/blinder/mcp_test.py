@@ -202,6 +202,9 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_qa_validate",
             "blinder_export_asset",
             "blinder_introspect",
+            "blinder_spatial_check",
+            "blinder_spatial_raycast",
+            "blinder_spatial_place",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
         for t in tools:
@@ -262,7 +265,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
         elapsed = time.monotonic() - start
         print(
             f"[PASS] test_mcp_lifecycle_resources_prompts_and_fd_isolation ({elapsed:.3f}s): "
-            f"17 tools, 4 resources, 2 prompts, fd 1 isolated to stderr, clean EOF exit 0"
+            f"{len(tool_names)} tools, 4 resources, 2 prompts, fd 1 isolated to stderr, clean EOF exit 0"
         )
     finally:
         client.force_close()
