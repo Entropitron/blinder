@@ -2303,6 +2303,64 @@ class BlinderWorker:
             set(),
         )
 
+    def _handle_report_generate(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import report as blinder_report
+
+        output_html = params.get("output_html")
+        if not isinstance(output_html, str) or not output_html.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'output_html' must be a non-empty file path")
+        allowed = {
+            "title",
+            "targets",
+            "qa_preset",
+            "ground_z",
+            "resolution",
+            "samples",
+            "include_turntable",
+            "turntable_frames",
+            "include_diagnostics",
+            "include_scene_ir",
+            "lighting_preset",
+            "create_dirs",
+        }
+        unknown = set(params.keys()) - allowed - {"output_html", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown report.generate params: {sorted(unknown)}")
+        kwargs = {key: params[key] for key in params if key in allowed}
+        if "resolution" in kwargs:
+            self._coerce_resolution(kwargs["resolution"])
+            kwargs["resolution"] = (int(kwargs["resolution"][0]), int(kwargs["resolution"][1]))
+        if "samples" in kwargs:
+            self._coerce_samples(kwargs["samples"])
+        if "turntable_frames" in kwargs:
+            frames = kwargs["turntable_frames"]
+            if isinstance(frames, bool) or not isinstance(frames, int) or frames < 1 or frames > 1024:
+                raise RpcError(ERR_INVALID_PARAMS, "'turntable_frames' must be an integer in [1..1024]")
+        if "ground_z" in kwargs:
+            ground_z = kwargs["ground_z"]
+            if isinstance(ground_z, bool) or not isinstance(ground_z, (int, float)):
+                raise RpcError(ERR_INVALID_PARAMS, "'ground_z' must be a finite number")
+        for flag in ("include_turntable", "include_diagnostics", "include_scene_ir", "create_dirs"):
+            if flag in kwargs and not isinstance(kwargs[flag], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{flag!r} must be a boolean")
+        if "title" in kwargs and kwargs["title"] is not None and not isinstance(kwargs["title"], str):
+            raise RpcError(ERR_INVALID_PARAMS, "'title' must be a string or null")
+        if "lighting_preset" in kwargs and kwargs["lighting_preset"] is not None and not isinstance(kwargs["lighting_preset"], str):
+            raise RpcError(ERR_INVALID_PARAMS, "'lighting_preset' must be a string or null")
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_report.generate_qa_report(output_html, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError, OSError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"report.generate failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_shutdown(self, _params: dict[str, Any]) -> dict[str, Any]:
         self.shutdown_requested = True
         return {"shutting_down": True, "request_count": self.request_count}
@@ -2380,6 +2438,7 @@ class BlinderWorker:
             "checkpoint.create": self._handle_checkpoint_create,
             "checkpoint.list": self._handle_checkpoint_list,
             "checkpoint.restore": self._handle_checkpoint_restore,
+            "report.generate": self._handle_report_generate,
             "shutdown": self._handle_shutdown,
         }
         handler = handlers.get(method)

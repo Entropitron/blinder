@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Startup registration for Blinder CLI subcommands (`serve`, `mcp`, `build`, `validate`, `render`, `inspect`)."""
+"""Startup registration for Blinder CLI subcommands (`serve`, `mcp`, `build`, `validate`, `render`, `inspect`, `report`)."""
 
 from __future__ import annotations
 
@@ -41,6 +41,11 @@ def _inspect_cli(argv: list[str]) -> int:
     return inspect_main(argv)
 
 
+def _report_cli(argv: list[str]) -> int:
+    from blinder.cli import report_main
+    return report_main(argv)
+
+
 def register() -> None:
     bo = bpy.app.build_options
     if not (getattr(bo, "blinder_agent", False) or getattr(bo, "headless", False)):
@@ -51,6 +56,7 @@ def register() -> None:
     _cli_handles.append(bpy.utils.register_cli_command("validate", _validate_cli))
     _cli_handles.append(bpy.utils.register_cli_command("render", _render_cli))
     _cli_handles.append(bpy.utils.register_cli_command("inspect", _inspect_cli))
+    _cli_handles.append(bpy.utils.register_cli_command("report", _report_cli))
 
 
 def unregister() -> None:
