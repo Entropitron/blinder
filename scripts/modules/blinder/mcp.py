@@ -77,6 +77,8 @@ SERVER_INSTRUCTIONS = (
     "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`, `.fbx`, `.obj`, `.stl`, `.ply`) with `blinder_import_asset`, "
     "inspect, compose, author VariantSets, or write non-destructive material override layers with `blinder_usd_stage`, "
     "validate via `blinder_inspect_mesh` / `blinder_qa_validate`, export to USD/glTF/engine profiles via `blinder_export_asset`, "
+    "Write one self-contained HTML lookdev and QA review with `blinder_generate_report` "
+    "(embedded beauty contact sheet, clay / face-orientation / UV / object-id diagnostics, turntable strip, findings, and Scene IR; no external assets). "
     "Generate watertight furniture and architecture with `blinder_generate_asset` "
     "(room shells, tables, chairs, cabinets, staircases, beveled enclosures) and populate surfaces with "
     "`blinder_scatter` (seeded BVH placement, no overlaps). "
@@ -383,7 +385,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "description": "What to introspect: 'api' (blinder.* Python API), 'operator' (bpy.ops.<cat>.<name>), 'rna' (bpy.types.<Name> + live node sockets), 'nodes' (search Shader/Geometry node bl_idnames), or 'profiles' (export profiles & QA presets).",
             },
             "name": {"type": "string", "description": "Target name for kind='operator' (e.g. 'mesh.bevel'), kind='rna' (e.g. 'GeometryNodeMeshCube' or 'BevelModifier'), or optional profile name for kind='profiles'."},
-            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, generators, nodes, scene_ir, usd_tools, animation, lighting, render, bake, textures, qa, export, introspect)."},
+            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, generators, nodes, scene_ir, usd_tools, animation, lighting, render, bake, textures, optimize, rigging, report, qa, export, introspect)."},
             "tree_type": {"type": "string", "enum": ["ALL", "SHADER", "GEOMETRY", "FUNCTION", "COMPOSITOR"], "default": "ALL", "description": "Tree filter for kind='nodes'."},
             "search": {"type": "string", "description": "Optional case-insensitive substring filter."},
             "include_sockets": {"type": "boolean", "default": True, "description": "Include live input/output sockets when kind='rna' targets a node type."},
@@ -906,6 +908,45 @@ MCP_TOOLS: list[dict[str, Any]] = [
         required=["action"],
         destructive=True,
     ),
+    _tool_def(
+        "blinder_generate_report",
+        "Write a single self-contained HTML5 visual QA and lookdev report for the current scene. "
+        "Beauty (front, right, back, iso), optional diagnostics (clay, face_orientation, uv_checker, object_id with legend), "
+        "an optional turntable strip, QA findings, spatial checks, and the extracted Scene IR are embedded as data-URI PNGs with no external assets. "
+        "Untrusted object names are HTML-escaped.",
+        {
+            "output_html": {"type": "string", "description": "Destination .html path. Parent directories are created when create_dirs is true."},
+            "title": {"type": "string", "description": "Report title. Defaults to the scene name."},
+            "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional mesh or object names. Defaults to the whole scene."},
+            "qa_preset": {
+                "type": "string",
+                "enum": ["game_realtime", "web_gltf", "print_3d", "film_vfx", "raw_mesh"],
+                "default": "game_realtime",
+            },
+            "ground_z": {"type": "number", "default": 0.0},
+            "resolution": {
+                "type": "array",
+                "items": {"type": "integer", "minimum": 4, "maximum": 4096},
+                "minItems": 2,
+                "maxItems": 2,
+                "default": [256, 256],
+                "description": "Render width and height.",
+            },
+            "samples": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 8},
+            "include_turntable": {"type": "boolean", "default": True},
+            "turntable_frames": {"type": "integer", "minimum": 1, "maximum": 1024, "default": 6},
+            "include_diagnostics": {"type": "boolean", "default": True},
+            "include_scene_ir": {"type": "boolean", "default": True},
+            "lighting_preset": {
+                "type": "string",
+                "description": "Optional lighting preset for beauty and turntable renders (studio_three_point, softbox_product, outdoor_sun_sky, dramatic_rim, gallery_top, hdri_environment).",
+            },
+            "create_dirs": {"type": "boolean", "default": True},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["output_html"],
+        idempotent=True,
+    ),
 ]
 
 _TOOL_INDEX = {t["name"]: t for t in MCP_TOOLS}
@@ -1123,7 +1164,7 @@ class BlinderMcpServer:
                 "3. Assign procedural PBR materials via `blinder_build_shader` (use presets like `brushed_metal`, `wood`, `ceramic`, `concrete`, `frosted_glass`, `fabric`, `matte_plastic`, `emissive_neon`, or a declarative graph). Bake them to portable image textures with `blinder_bake_material` before engine export.\n"
                 "4. Position multi-part assemblies with `blinder_spatial_place` (`snap_to_ground`, `place_on_top`, `align`) and verify zero clipping/floating via `blinder_spatial_check`.\n"
                 "5. Visually inspect via `blinder_render_multiview` (plus `mode: 'face_orientation'` or `'object_id'` if checking normals/parts).\n"
-                "6. Persist the editable scene with `blinder_save_scene` (`.blinder.json`), validate via `blinder_qa_validate`, fix any defects, and call `blinder_export_asset` with `qa_strict: true`."
+                "6. Persist the editable scene with `blinder_save_scene` (`.blinder.json`), validate via `blinder_qa_validate`, fix any defects, write a self-contained review with `blinder_generate_report`, and call `blinder_export_asset` with `qa_strict: true`."
             )
             return {
                 "description": "Guided Blinder asset creation, spatial verification, and QA-gated export workflow.",
@@ -1723,6 +1764,7 @@ class BlinderMcpServer:
                 "blinder_render_probe": "render.probe",
                 "blinder_bake_pbr": "bake.pbr",
                 "blinder_qa_validate": "qa.validate",
+                "blinder_generate_report": "report.generate",
                 "blinder_export_asset": "export.asset",
                 "blinder_build_geometry_nodes": "nodes.build_geometry",
                 "blinder_inspect_nodes": "nodes.inspect",

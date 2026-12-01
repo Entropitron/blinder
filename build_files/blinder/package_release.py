@@ -978,6 +978,7 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
 ./blinder -c validate out.glb --preset web_gltf --strict --json
 ./blinder -c render out.glb -o preview.png --resolution 256x256 --json
 ./blinder -c inspect out.glb --spatial --json
+./blinder -c report out.glb -o review.html --resolution 256x256 --json
 ```
 """ + _agent_kit_install_section(include_agent_kit) + _client_sdk_install_section(
         include_client_sdk, 5 if include_agent_kit else 4

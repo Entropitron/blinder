@@ -20,6 +20,7 @@ from . import (
     optimize,
     qa,
     render,
+    report,
     rigging,
     scene_ir,
     spatial,
@@ -145,6 +146,7 @@ from .render import (
     render_multiview,
     render_view,
 )
+from .report import generate_qa_report
 from .rigging import (
     bind_rigid,
     bind_skinned,
@@ -203,6 +205,7 @@ __all__ = [
     "optimize",
     "qa",
     "render",
+    "report",
     "rigging",
     "scene_ir",
     "spatial",
@@ -273,6 +276,7 @@ __all__ = [
     "extract_scene_ir",
     "generate_asset",
     "generate_lod_chain",
+    "generate_qa_report",
     "get_api_reference",
     "get_export_profile",
     "get_object",

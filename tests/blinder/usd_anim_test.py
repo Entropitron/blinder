@@ -507,7 +507,8 @@ def test_mcp_usd_and_animation_tools(blinder_bin: str) -> None:
         assert "blinder_rig" in names
         assert "blinder_optimize_mesh" in names
         assert "blinder_bake_material" in names
-        assert len(names) == 38, sorted(names)
+        assert "blinder_generate_report" in names
+        assert len(names) == 39, sorted(names)
         rig_schema = next(tool for tool in tools if tool["name"] == "blinder_rig")
         assert "set_pose" in rig_schema["inputSchema"]["properties"]["action"]["enum"]
         usd_schema = next(tool for tool in tools if tool["name"] == "blinder_usd_stage")
@@ -635,7 +636,7 @@ def test_mcp_usd_and_animation_tools(blinder_bin: str) -> None:
         elapsed = time.monotonic() - start
         print(
             f"[PASS] test_mcp_usd_and_animation_tools ({elapsed:.3f}s): "
-            f"38 tools, variant+lookdev USDA, animate/clear, inline turntable sheet {len(png)}B"
+            f"39 tools, variant+lookdev USDA, animate/clear, inline turntable sheet {len(png)}B"
         )
     finally:
         client.force_close()

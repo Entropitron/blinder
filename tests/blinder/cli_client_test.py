@@ -211,6 +211,7 @@ def test_cli_help(blinder_bin: str) -> None:
         "validate": ("--preset", "--check-spatial", "--ground-z", "--strict", "--json"),
         "render": ("--output", "--view", "--views", "--turntable", "--frames", "--mode", "--resolution", "--json"),
         "inspect": ("--mesh", "--spatial", "--usd-stage", "--json"),
+        "report": ("--output", "--title", "--qa-preset", "--resolution", "--samples", "--turntable-frames", "--no-turntable", "--no-diagnostics", "--lighting", "--strict", "--json"),
     }
     for command, flags in expected.items():
         proc = _run(blinder_bin, ["-c", command, "--help"], timeout=120)
@@ -218,7 +219,7 @@ def test_cli_help(blinder_bin: str) -> None:
         assert f"blinder -c {command}" in proc.stdout, proc.stdout
         for flag in flags:
             assert flag in proc.stdout, f"{command} --help missing {flag}:\n{proc.stdout}"
-    print(f"[PASS] test_cli_help ({time.monotonic() - start:.3f}s): build/validate/render/inspect --help exit 0")
+    print(f"[PASS] test_cli_help ({time.monotonic() - start:.3f}s): build/validate/render/inspect/report --help exit 0")
 
 
 def test_cli_build_validate_render_inspect(blinder_bin: str) -> None:

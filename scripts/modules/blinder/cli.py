@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""First-class one-shot CLI subcommands for Blinder (`build`, `validate`, `render`, `inspect`).
+"""First-class one-shot CLI subcommands for Blinder (`build`, `validate`, `render`, `inspect`, `report`).
 
 Each command is registered from ``scripts/startup/blinder_cli.py`` via
 ``bpy.utils.register_cli_command`` and is invoked as ``blinder -c <command>``.
@@ -649,3 +649,101 @@ def inspect_main(argv: list[str]) -> int:
     """Entry point for ``blinder -c inspect``."""
     parser = _build_inspect_parser()
     return _finish("inspect", argv, parser, _run_inspect)
+
+
+def _build_report_parser() -> _CLIParser:
+    from .lighting import LIGHTING_PRESETS
+    from .qa import QA_PRESETS
+
+    parser = _CLIParser(
+        prog="blinder -c report",
+        description="Write a self-contained HTML visual QA and lookdev report for a scene or asset.",
+    )
+    parser.add_argument("asset", help="Path to a .blinder.json scene or a 3D asset (.glb, .gltf, .obj, .stl, .ply, .fbx, .usd, .usda, .usdc, .usdz).")
+    parser.add_argument("-o", "--output", required=True, help="Output HTML report path.")
+    parser.add_argument("--title", default=None, help="Report title. Defaults to the scene name.")
+    parser.add_argument(
+        "--qa-preset",
+        default="game_realtime",
+        choices=sorted(QA_PRESETS),
+        help="QA preset (default: game_realtime).",
+    )
+    parser.add_argument(
+        "--resolution",
+        type=_parse_resolution,
+        default=(256, 256),
+        help="WxH render resolution (default: 256x256).",
+    )
+    parser.add_argument("--samples", type=int, default=8, help="Cycles samples (default: 8).")
+    parser.add_argument("--turntable-frames", type=int, default=6, help="Turntable frame count (default: 6).")
+    parser.add_argument("--no-turntable", action="store_true", help="Skip the turntable strip.")
+    parser.add_argument("--no-diagnostics", action="store_true", help="Skip clay, face, UV, and object-id renders.")
+    parser.add_argument(
+        "--lighting",
+        default=None,
+        choices=sorted(LIGHTING_PRESETS),
+        help="Optional lighting preset applied to beauty and turntable renders.",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit 1 when QA fails or spatial checks find intersections, floating, or sinking.",
+    )
+    parser.add_argument("--json", action="store_true", help="Emit a single JSON object on stdout.")
+    return parser
+
+
+def _run_report(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
+    from .report import generate_qa_report
+
+    path = _require_file(args.asset)
+    if args.samples < 1 or args.samples > 4096:
+        raise ValueError("--samples must be an integer in [1, 4096]")
+    if args.turntable_frames < 1:
+        raise ValueError("--turntable-frames must be >= 1")
+    if not args.output:
+        raise ValueError("--output is required")
+
+    if _is_scene_ir(path):
+        _load_scene_ir(path)
+        source_kind = "scene_ir"
+    else:
+        _import_external(path)
+        source_kind = "asset"
+
+    report = generate_qa_report(
+        args.output,
+        title=args.title,
+        qa_preset=args.qa_preset,
+        resolution=(int(args.resolution[0]), int(args.resolution[1])),
+        samples=int(args.samples),
+        include_turntable=not bool(args.no_turntable),
+        turntable_frames=int(args.turntable_frames),
+        include_diagnostics=not bool(args.no_diagnostics),
+        lighting_preset=args.lighting,
+        create_dirs=True,
+    )
+    spatial_ok = (not bool(report.get("has_intersections"))) and bool(report.get("all_grounded"))
+    passed = bool(report.get("qa_passed")) and spatial_ok
+    exit_code = 1 if (args.strict and not passed) else 0
+    payload = {
+        "ok": exit_code == 0,
+        "command": "report",
+        "exit_code": exit_code,
+        "scene": path,
+        "source_kind": source_kind,
+        "passed": passed,
+        "strict": bool(args.strict),
+        "report": report,
+    }
+    human = (
+        f"blinder report: passed={passed} preset={args.qa_preset} "
+        f"images={report.get('image_count')} bytes={report.get('bytes')} path={report.get('filepath')}"
+    )
+    return exit_code, payload, human
+
+
+def report_main(argv: list[str]) -> int:
+    """Entry point for ``blinder -c report``."""
+    parser = _build_report_parser()
+    return _finish("report", argv, parser, _run_report)

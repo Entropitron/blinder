@@ -421,6 +421,14 @@ class BlinderClient:
     def clear_lighting(self, **kwargs: Any) -> dict[str, Any]:
         return self.call("lighting.clear", _drop_none(kwargs))
 
+    def generate_qa_report(self, output_html: str, **kwargs: Any) -> dict[str, Any]:
+        """Ask the worker to write a self-contained HTML visual QA and lookdev report."""
+        return self.call(
+            "report.generate",
+            _drop_none({"output_html": output_html, **kwargs}),
+            timeout=self._rpc_timeout(kwargs.get("timeout_s")),
+        )
+
     def set_keyframes(self, target: str, keyframes: list[dict[str, Any]], **kwargs: Any) -> dict[str, Any]:
         return self.call("anim.set_keyframes", _drop_none({"target": target, "keyframes": keyframes, **kwargs}))
 

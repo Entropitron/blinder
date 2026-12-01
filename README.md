@@ -104,7 +104,7 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
 ```
 
 `blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
-exposes 38 schema-validated tools (with read-only/destructive annotations),
+exposes 39 schema-validated tools (with read-only/destructive annotations),
 returns **vision-native base64 PNG `image` blocks** directly from
 `blinder_render_view`, `blinder_render_multiview`, and `blinder_render_turntable`
 (supporting `beauty`, `clay`, `face_orientation`, `uv_checker`, `wireframe`, and
@@ -128,6 +128,7 @@ queries & placement (`blinder_spatial_check`, `blinder_spatial_raycast`,
 them with seeded BVH raycasts (`blinder_generate_asset`, `blinder_scatter`),
 cleans, decimates, remeshes, and writes USD LOD VariantSets
 (`blinder_optimize_mesh`),
+writes a self-contained HTML lookdev and QA review (`blinder_generate_report`, also `blinder -c report`),
 imports external 3D assets (`blinder_import_asset`),
 serves 7 live `blinder://` resources (including `blinder://scene/ir` and
 `blinder://lighting/presets`) and 3
@@ -184,7 +185,7 @@ Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `spatial.intersections`, `spatial.grounding`, `spatial.snap_to_ground`,
 `spatial.place_on_top`, `spatial.align`, `spatial.raycast`, `generators.catalog`,
 `generators.generate`, `generators.scatter`, `optimize.cleanup`, `optimize.decimate`,
-`optimize.remesh`, `optimize.lod_chain`, `optimize.usd_lod`, `nodes.presets`,
+`optimize.remesh`, `optimize.lod_chain`, `optimize.usd_lod`, `report.generate`, `nodes.presets`,
 `nodes.build_shader`, `nodes.create_material_preset`, `nodes.build_geometry`,
 `nodes.set_inputs`, `nodes.inspect`, `nodes.patch`, `introspect.api`, `introspect.operator`, `introspect.rna`,
 `introspect.nodes`, `qa.validate`, `export.profiles`, `export.asset`,
@@ -195,9 +196,9 @@ Every `exec` and `op.call` response includes captured Python stdout/stderr and
 structured C++ `ReportList` entries (`type`, `message`, `source`,
 `session_uid`).
 
-### One-shot CLI (`build`, `validate`, `render`, `inspect`)
+### One-shot CLI (`build`, `validate`, `render`, `inspect`, `report`)
 
-Alongside `serve` and `mcp`, agent builds register four one-shot commands.
+Alongside `serve` and `mcp`, agent builds register five one-shot commands.
 `--help` exits 0. `--json` prints one JSON object on stdout and isolates fd 1
 so C/C++ logs cannot corrupt it.
 
@@ -208,6 +209,7 @@ so C/C++ logs cannot corrupt it.
 ./install_agent/blinder -c render out.glb -o views/ --views front,iso --json
 ./install_agent/blinder -c render out.glb --turntable --frames 8 -o turntable/ --json
 ./install_agent/blinder -c inspect out.glb --spatial --json
+./install_agent/blinder -c report out.glb -o review.html --resolution 256x256 --samples 8 --json
 ```
 
 `build` compiles a `.blinder.json` scene, optionally runs IR exports and
@@ -216,6 +218,11 @@ failure, exit 2 on an error). `validate` accepts a scene or an external asset
 (`.glb`, `.gltf`, `.obj`, `.stl`, `.ply`, `.fbx`, `.usd`, `.usda`, `.usdc`,
 `.usdz`). `render` writes a still, a multiview sheet, or a turntable.
 `inspect` reports scene, mesh, USD-stage, and optional spatial data.
+`report` loads a `.blinder.json` scene or an external asset and writes one
+self-contained HTML file (inline CSS, base64 PNGs, escaped names) with a
+PASS/FAIL header, beauty contact sheet, optional diagnostics and turntable,
+QA findings, spatial checks, and Scene IR. `--strict` exits 1 when QA or
+spatial checks fail.
 
 ### External Python client (`blinder_client`)
 
@@ -366,12 +373,16 @@ python3 tests/blinder/perf_profile.py ./install_agent/blinder --json-out ./dist/
   standardized export profiles across glTF, USD, FBX, OBJ, STL, and PLY with
   strict/advisory QA gating, SHA-256 verification, manifests, and Phase 5
   worker RPC methods (`qa.validate`, `export.profiles`, `export.asset`).
-- `cli_client_test.py`: `blinder -c build|validate|render|inspect` (`--help`,
+- `cli_client_test.py`: `blinder -c build|validate|render|inspect|report` (`--help`,
   starter-scene GLB build, strict QA pass/fail, still / multiview / turntable
   PNGs, JSON inspect) and the zero-dependency `blinder_client` SDK over stdio,
   a launched Unix socket, and `connect_socket`.
+- `report_test.py`: self-contained `generate_qa_report` HTML (embedded PNGs,
+  escaped object names, beauty/diagnostics/turntable/QA/Scene IR, temp-dir
+  cleanup), `blinder -c report` help and strict JSON output, MCP
+  `blinder_generate_report`, and the client `generate_qa_report` method.
 - `mcp_test.py`: native `blinder -c mcp` stdio server handshake, fd-1
-  isolation, 38 typed tools, `blinder://` resources, prompts, vision-native
+  isolation, 39 typed tools, `blinder://` resources, prompts, vision-native
   base64 PNG outputs for `blinder_render_view` / `blinder_render_multiview` /
   `blinder_render_turntable`, strict QA error handling, checkpoint rollback,
   temp-dir cleanup, and live API/operator/RNA/node-socket introspection
@@ -467,7 +478,7 @@ python3 tests/blinder/perf_profile.py ./install_agent/blinder --json-out ./dist/
   `agent-kit/` skill (`SKILL.md` + starter `.blinder.json` templates) exercised
   by `tests/blinder/benchmark_suite.py`.
 - **CLI subcommands & Python client SDK (done)**: one-shot `blinder -c build`,
-  `validate`, `render`, and `inspect` (JSON stdout with fd-1 isolation) plus
+  `validate`, `render`, `inspect`, and `report` (JSON stdout with fd-1 isolation) plus
   the stdlib-only `blinder_client` package for `stdio` and Unix-socket workers.
 - **Studio lighting & lookdev backdrops (done)**: auto-scaled headless rigs
   (`studio_three_point`, `softbox_product`, Blender 5.3 Nishita
@@ -492,7 +503,11 @@ python3 tests/blinder/perf_profile.py ./install_agent/blinder --json-out ./dist/
   materials into portable image-backed Principled materials (base color, glTF ORM,
   tangent normal) via `bake_material_to_pbr`, `bake_scene_materials`, and
   `inspect_material_textures`, exposed as `textures.*` RPCs and `blinder_bake_material`.
-  38 MCP tools and 7 resources total.
+- **Self-contained visual QA report (done)**: `blinder.generate_qa_report`,
+  `blinder -c report`, worker RPC `report.generate`, the client
+  `generate_qa_report` method, and MCP `blinder_generate_report` write one
+  HTML file with embedded PNGs, escaped text, and Scene IR. 39 MCP tools and
+  7 resources total.
 
 ## Security
 
