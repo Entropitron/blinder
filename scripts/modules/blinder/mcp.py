@@ -1,0 +1,910 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Zero-dependency Model Context Protocol (MCP) stdio server for `blinder -c mcp`.
+
+Exposes Blinder's persistent headless worker over MCP (JSON-RPC 2.0 on fd-isolated stdio)
+with typed JSON-Schema tools, vision-native PNG image responses for renders, live API/RNA
+introspection, resources, and workflow prompts.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import faulthandler
+import json
+import os
+import shutil
+import signal
+import sys
+import tempfile
+import traceback
+from typing import Any, TextIO
+
+import bpy
+
+from .protocol import (
+    ERR_INTERNAL,
+    ERR_INVALID_PARAMS,
+    ERR_INVALID_REQUEST,
+    ERR_METHOD_NOT_FOUND,
+    RpcError,
+    format_error,
+    format_result,
+    parse_request_line,
+    to_jsonable,
+)
+from .server import (
+    DEFAULT_MAX_LINE_BYTES,
+    _ShutdownSignal,
+    _isolate_stdio_protocol_stream,
+    _write_ready_file,
+)
+from .worker import BlinderWorker, WorkerConfig
+
+# Ordered newest-first; if client requests any supported version we echo it, else negotiate latest.
+SUPPORTED_MCP_VERSIONS = (
+    "2025-11-25",
+    "2025-06-18",
+    "2025-03-26",
+    "2024-11-05",
+)
+DEFAULT_MCP_VERSION = "2025-03-26"
+DEFAULT_MAX_INLINE_IMAGE_BYTES = 8 * 1024 * 1024  # 8 MiB
+
+SERVER_INSTRUCTIONS = (
+    "Blinder is a headless-first Blender 5.3 runtime for AI agents. "
+    "Use `blinder_exec` with the pre-injected stateless `blinder` Python API "
+    "(prefer `with blinder.batch():` when creating/modifying multiple objects). "
+    "Use `blinder_render_view` or `blinder_render_multiview` to inspect your 3D asset visually "
+    "(PNG images are returned directly in the tool result). "
+    "Use `blinder_inspect_mesh` / `blinder_qa_validate` to verify topology, UVs, and materials, "
+    "and `blinder_export_asset` to export production assets (glTF, USD, FBX, OBJ, STL, PLY). "
+    "Use `blinder_introspect` whenever you need exact Blender 5.3 operator kwargs, RNA properties, "
+    "node sockets, or `blinder.*` function signatures."
+)
+
+
+def _tool_def(
+    name: str,
+    description: str,
+    properties: dict[str, Any],
+    *,
+    required: list[str] | None = None,
+    read_only: bool = False,
+    destructive: bool = False,
+    idempotent: bool = False,
+) -> dict[str, Any]:
+    schema: dict[str, Any] = {
+        "type": "object",
+        "properties": properties,
+        "additionalProperties": False,
+    }
+    if required:
+        schema["required"] = required
+    return {
+        "name": name,
+        "description": description,
+        "inputSchema": schema,
+        "annotations": {
+            "readOnlyHint": read_only,
+            "destructiveHint": destructive,
+            "idempotentHint": idempotent,
+            "openWorldHint": False,
+        },
+    }
+
+
+MCP_TOOLS: list[dict[str, Any]] = [
+    _tool_def(
+        "blinder_info",
+        "Return Blinder version, build options (Cycles, USD, I/O), memory RSS, worker limits, and current scene summary.",
+        {},
+        read_only=True,
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_exec",
+        "Execute Python code inside the persistent Blinder scene. `blinder`, `bpy`, `bmesh`, and `mathutils` are pre-injected. "
+        "Wrap multi-object edits in `with blinder.batch():` for fast batched updates. Set `rollback_on_error: true` to "
+        "automatically undo changes if execution fails or times out.",
+        {
+            "code": {"type": "string", "description": "Python source code to execute."},
+            "return_expr": {"type": "string", "description": "Optional Python expression evaluated after `code` as the returned result."},
+            "namespace": {"type": "string", "description": "Optional persistent namespace name to keep variables across calls."},
+            "rollback_on_error": {"type": "boolean", "default": False, "description": "Auto-checkpoint and roll back on exception, timeout, or budget error."},
+            "timeout_s": {"type": "number", "minimum": 0, "description": "Per-call wall-clock timeout in seconds (0 uses worker default)."},
+        },
+        required=["code"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_scene_summary",
+        "Return a concise summary of all objects, counts, render engine, and current frame in the live scene.",
+        {},
+        read_only=True,
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_scene_inspect",
+        "Return detailed structural inspection (transforms, world bounds, modifiers, materials, mesh/evaluated counts) for one object or the whole scene.",
+        {
+            "name": {"type": "string", "description": "Optional object name. Omit to inspect all objects."},
+            "evaluated": {"type": "boolean", "default": True, "description": "Include evaluated modifier geometry."},
+        },
+        read_only=True,
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_inspect_mesh",
+        "Run world-space geometric & topological diagnostics on one mesh object (watertight/manifold, non-manifold/boundary/wire edges, volume, surface area, UVs, issues).",
+        {
+            "name": {"type": "string", "description": "Mesh object name."},
+            "evaluated": {"type": "boolean", "default": True, "description": "Inspect evaluated mesh after modifiers."},
+        },
+        required=["name"],
+        read_only=True,
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_inspect_scene",
+        "Run holistic geometric & semantic diagnostics across all meshes in the scene, including global bounds and aggregated issues.",
+        {
+            "evaluated": {"type": "boolean", "default": True, "description": "Inspect evaluated meshes after modifiers."},
+        },
+        read_only=True,
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_scene_reset",
+        "Reset the scene to a clean empty factory state and establish a fresh baseline checkpoint.",
+        {},
+        destructive=True,
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_checkpoint_create",
+        "Save a named `memfile_undo` checkpoint of the current scene so you can roll back later.",
+        {
+            "name": {"type": "string", "description": "Checkpoint name (max 63 UTF-8 bytes)."},
+        },
+        required=["name"],
+    ),
+    _tool_def(
+        "blinder_checkpoint_list",
+        "List all available checkpoints on the undo stack and the active checkpoint index.",
+        {},
+        read_only=True,
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_checkpoint_restore",
+        "Restore the scene to a previously saved checkpoint by name or index.",
+        {
+            "name": {"type": "string", "description": "Checkpoint name to restore (most recent match)."},
+            "index": {"type": "integer", "minimum": 0, "description": "Checkpoint index to restore (alternative to name)."},
+        },
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_render_probe",
+        "Probe compiled Cycles GPU/CPU backends (Metal, OptiX, CUDA, HIP, oneAPI, CPU) and features (OpenImageDenoise, Embree, OSL).",
+        {
+            "prefer_gpu": {"type": "boolean", "default": True},
+            "apply": {"type": "boolean", "default": False, "description": "Apply the selected backend to scene Cycles preferences."},
+        },
+        read_only=True,
+    ),
+    _tool_def(
+        "blinder_render_view",
+        "Render an auto-framed diagnostic PNG of the scene or specific target objects from a named or custom camera angle, "
+        "returning the PNG image directly in the tool output for visual inspection.",
+        {
+            "filepath": {"type": "string", "description": "Optional output PNG path. If omitted, renders to a managed session file."},
+            "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional object names to frame. Defaults to all scene meshes."},
+            "view": {"type": "string", "default": "iso", "description": "Named view: front, right, back, left, top, bottom, iso, iso_back, iso_left, iso_front_left, iso_top."},
+            "azimuth_deg": {"type": "number", "description": "Custom camera azimuth in degrees (overrides view)."},
+            "elevation_deg": {"type": "number", "description": "Custom camera elevation in degrees."},
+            "resolution": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2, "default": [512, 512], "description": "[width, height] in pixels."},
+            "samples": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 16, "description": "Cycles samples per pixel."},
+            "lens": {"type": "number", "default": 50.0},
+            "margin": {"type": "number", "default": 1.15},
+            "transparent": {"type": "boolean", "default": False},
+            "auto_light": {"type": "boolean", "default": True},
+            "background_color": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 4, "description": "Optional RGB/RGBA background color when auto_light creates a world."},
+            "device": {"type": "string", "default": "AUTO", "description": "'AUTO', 'GPU', or 'CPU'."},
+            "use_denoising": {"type": "boolean", "default": False},
+            "inline_image": {"type": "boolean", "default": True, "description": "Include base64 PNG image directly in MCP tool content."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        read_only=True,
+    ),
+    _tool_def(
+        "blinder_render_multiview",
+        "Render auto-framed multi-angle diagnostic views and stitch them into a contact sheet PNG returned directly in the tool output.",
+        {
+            "output_dir": {"type": "string", "description": "Optional output directory. If omitted, uses a managed session directory."},
+            "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional object names to frame."},
+            "views": {"type": "array", "description": "List of named views (e.g. ['front','right','back','iso']) or {name, azimuth_deg, elevation_deg} dicts."},
+            "resolution": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2, "default": [384, 384], "description": "Per-view [width, height] in pixels."},
+            "samples": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 16},
+            "lens": {"type": "number", "default": 50.0},
+            "margin": {"type": "number", "default": 1.15},
+            "transparent": {"type": "boolean", "default": False},
+            "auto_light": {"type": "boolean", "default": True},
+            "background_color": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 4},
+            "device": {"type": "string", "default": "AUTO"},
+            "use_denoising": {"type": "boolean", "default": False},
+            "contact_sheet": {"type": "boolean", "default": True},
+            "contact_sheet_cols": {"type": "integer", "minimum": 1},
+            "prefix": {"type": "string", "default": "view"},
+            "inline_image": {"type": "boolean", "default": True, "description": "Include contact sheet (or first view) PNG directly in MCP tool content."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        read_only=True,
+    ),
+    _tool_def(
+        "blinder_bake_pbr",
+        "Synchronously bake PBR texture maps (base_color, metallic, roughness, normal, ao, emit, glossy, diffuse) and optional glTF ORM channel-packed texture.",
+        {
+            "target": {"type": "string", "description": "Target low-poly mesh object name (must have UVs)."},
+            "output_dir": {"type": "string", "description": "Directory to write baked texture PNGs."},
+            "maps": {"type": "array", "items": {"type": "string"}, "description": "List of maps to bake (default: ['base_color','metallic','roughness','normal','ao'])."},
+            "width": {"type": "integer", "minimum": 4, "maximum": 8192, "default": 1024},
+            "height": {"type": "integer", "minimum": 4, "maximum": 8192, "default": 1024},
+            "samples": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 16},
+            "margin": {"type": "integer", "minimum": 0, "default": 8},
+            "uv_layer": {"type": "string"},
+            "source_objects": {"type": "array", "items": {"type": "string"}, "description": "High-poly source object names for selected-to-active baking."},
+            "cage_extrusion": {"type": "number", "default": 0.05},
+            "max_ray_distance": {"type": "number", "default": 0.0},
+            "cage_object": {"type": "string"},
+            "normal_convention": {"type": "string", "enum": ["OPENGL", "DIRECTX"], "default": "OPENGL"},
+            "pack_orm": {"type": "boolean", "default": False, "description": "Pack R=AO, G=Roughness, B=Metallic into an ORM PNG."},
+            "device": {"type": "string", "default": "AUTO"},
+            "prefix": {"type": "string"},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["target", "output_dir"],
+    ),
+    _tool_def(
+        "blinder_qa_validate",
+        "Run deterministic pre-export QA validation on target objects (or whole scene) using a preset (game_realtime, web_gltf, print_3d, film_vfx, raw_mesh) and optional budget/rule overrides.",
+        {
+            "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional object names to validate."},
+            "preset": {"type": "string", "default": "game_realtime", "enum": ["game_realtime", "web_gltf", "print_3d", "film_vfx", "raw_mesh"]},
+            "evaluated": {"type": "boolean", "default": True},
+            "max_triangles": {"type": "integer", "minimum": 1},
+            "max_vertices": {"type": "integer", "minimum": 1},
+            "min_dimension": {"type": "number", "minimum": 0},
+            "max_dimension": {"type": "number", "exclusiveMinimum": 0},
+            "max_material_slots_per_mesh": {"type": "integer", "minimum": 1},
+            "rules": {"type": "object", "description": "Optional dict mapping QA rule names to 'error', 'warning', or null."},
+            "fail_on_warnings": {"type": "boolean", "default": False},
+            "include_mesh_reports": {"type": "boolean", "default": False},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        read_only=True,
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_export_asset",
+        "Export scene or target objects using a standardized profile (gltf_glb, gltf_separate, gltf_game, usd_standard, usd_arkit, fbx_standard, fbx_unreal, fbx_unity, obj_standard, stl_standard, stl_print_mm, ply_standard) with pre-export QA gating, SHA-256 verification, and optional manifest.",
+        {
+            "filepath": {"type": "string", "description": "Destination file path."},
+            "profile": {"type": "string", "description": "Standardized export profile name (inferred from extension if omitted)."},
+            "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional object names to export (preserves scene selection)."},
+            "qa_enabled": {"type": "boolean", "default": True},
+            "qa_preset": {"type": "string"},
+            "qa_strict": {"type": "boolean", "default": True, "description": "Block export if QA fails."},
+            "qa_options": {"type": "object"},
+            "options": {"type": "object", "description": "Per-call exporter keyword overrides."},
+            "create_dirs": {"type": "boolean", "default": True},
+            "write_manifest": {"type": "boolean", "default": False},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["filepath"],
+    ),
+    _tool_def(
+        "blinder_introspect",
+        "Inspect live Blinder Python API signatures, Blender 5.3 operator kwargs, bpy.types RNA properties & node sockets, available Shader/Geometry node types, or standardized export profiles.",
+        {
+            "kind": {
+                "type": "string",
+                "enum": ["api", "operator", "rna", "nodes", "profiles"],
+                "description": "What to introspect: 'api' (blinder.* Python API), 'operator' (bpy.ops.<cat>.<name>), 'rna' (bpy.types.<Name> + live node sockets), 'nodes' (search Shader/Geometry node bl_idnames), or 'profiles' (export profiles & QA presets).",
+            },
+            "name": {"type": "string", "description": "Target name for kind='operator' (e.g. 'mesh.bevel'), kind='rna' (e.g. 'GeometryNodeMeshCube' or 'BevelModifier'), or optional profile name for kind='profiles'."},
+            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, render, bake, qa, export, introspect)."},
+            "tree_type": {"type": "string", "enum": ["ALL", "SHADER", "GEOMETRY", "FUNCTION", "COMPOSITOR"], "default": "ALL", "description": "Tree filter for kind='nodes'."},
+            "search": {"type": "string", "description": "Optional case-insensitive substring filter."},
+            "include_sockets": {"type": "boolean", "default": True, "description": "Include live input/output sockets when kind='rna' targets a node type."},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 100},
+        },
+        required=["kind"],
+        read_only=True,
+        idempotent=True,
+    ),
+]
+
+_TOOL_INDEX = {t["name"]: t for t in MCP_TOOLS}
+
+MCP_RESOURCES: list[dict[str, Any]] = [
+    {
+        "uri": "blinder://info",
+        "name": "Blinder Runtime & Capabilities",
+        "description": "Live Blinder version, build options, render devices, memory usage, and worker limits.",
+        "mimeType": "application/json",
+    },
+    {
+        "uri": "blinder://scene/summary",
+        "name": "Current Scene Summary",
+        "description": "Live object list, counts, render engine, and frame info in the active scene.",
+        "mimeType": "application/json",
+    },
+    {
+        "uri": "blinder://api/reference",
+        "name": "Blinder Python API Reference",
+        "description": "Live introspected signatures and docstrings for all public `blinder.*` functions.",
+        "mimeType": "application/json",
+    },
+    {
+        "uri": "blinder://export/profiles",
+        "name": "Standardized Export Profiles & QA Presets",
+        "description": "All 12 export profiles with live format availability, coordinate systems, and 5 QA presets.",
+        "mimeType": "application/json",
+    },
+]
+
+MCP_PROMPTS: list[dict[str, Any]] = [
+    {
+        "name": "create_and_export_asset",
+        "description": "Guided workflow for generating a clean 3D asset, visually verifying it via multiview renders, passing QA, and exporting.",
+        "arguments": [
+            {"name": "asset_description", "description": "What 3D asset to build.", "required": True},
+            {"name": "export_profile", "description": "Target export profile (default: gltf_glb).", "required": False},
+            {"name": "output_path", "description": "Destination file path (default: asset.glb).", "required": False},
+        ],
+    },
+    {
+        "name": "inspect_and_fix_mesh",
+        "description": "Guided workflow for diagnosing topology, UV, material, and scale issues on a mesh and verifying fixes.",
+        "arguments": [
+            {"name": "object_name", "description": "Target mesh object name.", "required": True},
+            {"name": "qa_preset", "description": "QA preset (default: game_realtime).", "required": False},
+        ],
+    },
+]
+
+
+def _json_text_block(payload: Any) -> dict[str, Any]:
+    return {
+        "type": "text",
+        "text": json.dumps(to_jsonable(payload), indent=2, ensure_ascii=False),
+    }
+
+
+def _png_image_block(path: str, max_bytes: int) -> tuple[dict[str, Any] | None, str | None]:
+    if not os.path.isfile(path):
+        return None, f"Rendered image not found at {path!r}"
+    size = os.path.getsize(path)
+    if size <= 0:
+        return None, f"Rendered image is empty: {path!r}"
+    if size > max_bytes:
+        return None, f"Rendered image ({size} bytes) exceeds max_inline_image_bytes ({max_bytes}); saved at {path!r}"
+    with open(path, "rb") as fh:
+        b64 = base64.b64encode(fh.read()).decode("ascii")
+    return {"type": "image", "data": b64, "mimeType": "image/png"}, None
+
+
+class BlinderMcpServer:
+    """MCP 2025-03-26 JSON-RPC server backed by `BlinderWorker`."""
+
+    def __init__(
+        self,
+        worker: BlinderWorker,
+        *,
+        work_dir: str | None = None,
+        max_inline_image_bytes: int = DEFAULT_MAX_INLINE_IMAGE_BYTES,
+    ) -> None:
+        self.worker = worker
+        self.max_inline_image_bytes = max_inline_image_bytes
+        self.initialized = False
+        self.protocol_version = DEFAULT_MCP_VERSION
+        self._render_counter = 0
+
+        if work_dir:
+            os.makedirs(work_dir, exist_ok=True)
+            self.work_dir = os.path.abspath(work_dir)
+            self._owns_work_dir = False
+        else:
+            self.work_dir = tempfile.mkdtemp(prefix="blinder_mcp_")
+            self._owns_work_dir = True
+
+    def close(self) -> None:
+        if self._owns_work_dir and os.path.isdir(self.work_dir):
+            shutil.rmtree(self.work_dir, ignore_errors=True)
+
+    def _next_render_path(self, suffix: str) -> str:
+        self._render_counter += 1
+        return os.path.join(self.work_dir, f"render_{self._render_counter:04d}_{suffix}")
+
+    def _handle_initialize(self, params: dict[str, Any]) -> dict[str, Any]:
+        client_ver = params.get("protocolVersion")
+        if isinstance(client_ver, str) and client_ver in SUPPORTED_MCP_VERSIONS:
+            negotiated = client_ver
+        else:
+            negotiated = DEFAULT_MCP_VERSION
+        self.protocol_version = negotiated
+        self.initialized = True
+        return {
+            "protocolVersion": negotiated,
+            "capabilities": {
+                "tools": {"listChanged": False},
+                "resources": {"subscribe": False, "listChanged": False},
+                "prompts": {"listChanged": False},
+            },
+            "serverInfo": {
+                "name": "blinder",
+                "version": bpy.app.version_string,
+            },
+            "instructions": SERVER_INSTRUCTIONS,
+        }
+
+    def _handle_tools_list(self, _params: dict[str, Any]) -> dict[str, Any]:
+        return {"tools": MCP_TOOLS}
+
+    def _handle_resources_list(self, _params: dict[str, Any]) -> dict[str, Any]:
+        return {"resources": MCP_RESOURCES}
+
+    def _handle_resources_read(self, params: dict[str, Any]) -> dict[str, Any]:
+        uri = params.get("uri")
+        if not isinstance(uri, str) or not uri:
+            raise RpcError(ERR_INVALID_PARAMS, "'uri' must be a non-empty string")
+
+        if uri == "blinder://info":
+            payload = {
+                "runtime": self.worker.dispatch("info", {}),
+                "render_devices": self.worker.dispatch("render.probe", {"prefer_gpu": True, "apply": False}),
+            }
+        elif uri == "blinder://scene/summary":
+            payload = self.worker.dispatch("scene.summary", {})
+        elif uri == "blinder://api/reference":
+            payload = self.worker.dispatch("introspect.api", {})
+        elif uri == "blinder://export/profiles":
+            payload = self.worker.dispatch("export.profiles", {})
+        else:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown resource URI: {uri!r}")
+
+        return {
+            "contents": [
+                {
+                    "uri": uri,
+                    "mimeType": "application/json",
+                    "text": json.dumps(to_jsonable(payload), indent=2, ensure_ascii=False),
+                }
+            ]
+        }
+
+    def _handle_prompts_list(self, _params: dict[str, Any]) -> dict[str, Any]:
+        return {"prompts": MCP_PROMPTS}
+
+    def _handle_prompts_get(self, params: dict[str, Any]) -> dict[str, Any]:
+        name = params.get("name")
+        if not isinstance(name, str) or not name:
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty prompt name")
+        args = params.get("arguments") or {}
+        if not isinstance(args, dict):
+            raise RpcError(ERR_INVALID_PARAMS, "'arguments' must be an object")
+
+        if name == "create_and_export_asset":
+            desc = str(args.get("asset_description") or "a 3D asset")
+            profile = str(args.get("export_profile") or "gltf_glb")
+            out_path = str(args.get("output_path") or "asset.glb")
+            text = (
+                f"Create {desc} in Blinder and export it to `{out_path}` using profile `{profile}`.\n\n"
+                "Recommended steps:\n"
+                "1. Call `blinder_checkpoint_create` before major edits.\n"
+                "2. Build procedural geometry, UVs, and Principled PBR materials via `blinder_exec` inside `with blinder.batch():`.\n"
+                "3. Call `blinder_render_multiview` to visually inspect front/right/back/iso angles in the returned PNG.\n"
+                "4. Call `blinder_qa_validate` and fix any reported topology, UV, material, or scale errors.\n"
+                "5. Call `blinder_export_asset` with `qa_strict: true` and verify the exported file."
+            )
+            return {
+                "description": "Guided Blinder asset creation and QA-gated export workflow.",
+                "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+            }
+
+        if name == "inspect_and_fix_mesh":
+            obj_name = str(args.get("object_name") or "")
+            if not obj_name:
+                raise RpcError(ERR_INVALID_PARAMS, "Prompt 'inspect_and_fix_mesh' requires 'object_name'")
+            qa_preset = str(args.get("qa_preset") or "game_realtime")
+            text = (
+                f"Inspect mesh `{obj_name}` against QA preset `{qa_preset}` and fix any defects:\n"
+                f"1. Run `blinder_inspect_mesh(name={obj_name!r})` and `blinder_qa_validate(targets=[{obj_name!r}], preset={qa_preset!r})`.\n"
+                "2. Create a checkpoint with `blinder_checkpoint_create`.\n"
+                "3. Fix each error via `blinder_exec` (e.g. `blinder.recalc_normals`, `blinder.apply_transform`, `blinder.uv_smart_project`, `blinder.assign_material`).\n"
+                "4. Re-run `blinder_qa_validate` and `blinder_render_multiview` to confirm the fix."
+            )
+            return {
+                "description": "Guided mesh inspection and remediation workflow.",
+                "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+            }
+
+        raise RpcError(ERR_INVALID_PARAMS, f"Unknown prompt: {name!r}")
+
+    def _call_introspect_tool(self, args: dict[str, Any]) -> dict[str, Any]:
+        kind = args.get("kind")
+        if kind == "api":
+            p: dict[str, Any] = {}
+            if "module" in args:
+                p["module"] = args["module"]
+            if "search" in args:
+                p["search"] = args["search"]
+            return self.worker.dispatch("introspect.api", p)
+        if kind == "operator":
+            name = args.get("name")
+            if not isinstance(name, str) or not name:
+                raise RpcError(ERR_INVALID_PARAMS, "kind='operator' requires 'name' (e.g. 'mesh.bevel')")
+            return self.worker.dispatch("introspect.operator", {"operator": name})
+        if kind == "rna":
+            name = args.get("name")
+            if not isinstance(name, str) or not name:
+                raise RpcError(ERR_INVALID_PARAMS, "kind='rna' requires 'name' (e.g. 'GeometryNodeMeshCube')")
+            p = {"type_name": name}
+            if "search" in args:
+                p["search"] = args["search"]
+            if "include_sockets" in args:
+                p["include_sockets"] = args["include_sockets"]
+            return self.worker.dispatch("introspect.rna", p)
+        if kind == "nodes":
+            p = {}
+            for k in ("tree_type", "search", "limit"):
+                if k in args:
+                    p[k] = args[k]
+            return self.worker.dispatch("introspect.nodes", p)
+        if kind == "profiles":
+            p = {}
+            if "name" in args and args["name"] is not None:
+                p["name"] = args["name"]
+            return self.worker.dispatch("export.profiles", p)
+        raise RpcError(ERR_INVALID_PARAMS, f"Unknown introspect kind: {kind!r}")
+
+    def _handle_tools_call(self, params: dict[str, Any]) -> dict[str, Any]:
+        tool_name = params.get("name")
+        if not isinstance(tool_name, str) or tool_name not in _TOOL_INDEX:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown tool: {tool_name!r}")
+
+        raw_args = params.get("arguments", {})
+        if raw_args is None:
+            raw_args = {}
+        if not isinstance(raw_args, dict):
+            raise RpcError(ERR_INVALID_PARAMS, "'arguments' must be a JSON object")
+
+        schema_props = _TOOL_INDEX[tool_name]["inputSchema"]["properties"]
+        unknown_args = set(raw_args.keys()) - set(schema_props.keys())
+        if unknown_args:
+            return {
+                "content": [
+                    _json_text_block(
+                        {
+                            "error": f"Unknown arguments for {tool_name}: {sorted(unknown_args)}",
+                            "code": ERR_INVALID_PARAMS,
+                        }
+                    )
+                ],
+                "isError": True,
+            }
+
+        args = dict(raw_args)
+
+        try:
+            if tool_name == "blinder_render_view":
+                inline_image = args.pop("inline_image", True)
+                if not isinstance(inline_image, bool):
+                    raise RpcError(ERR_INVALID_PARAMS, "'inline_image' must be a boolean")
+                if not args.get("filepath"):
+                    raw_view = str(args.get("view", "iso"))
+                    view_label = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in raw_view).strip("_") or "view"
+                    args["filepath"] = self._next_render_path(f"{view_label}.png")
+                args.setdefault("resolution", [512, 512])
+                args.setdefault("samples", 16)
+                result = self.worker.dispatch("render.view", args)
+                content: list[dict[str, Any]] = []
+                if inline_image:
+                    view_info = result.get("view") if isinstance(result.get("view"), dict) else {}
+                    img_path = view_info.get("filepath") or args["filepath"]
+                    img_block, warn = _png_image_block(img_path, self.max_inline_image_bytes)
+                    if warn:
+                        result["inline_image_warning"] = warn
+                    content.append(_json_text_block(result))
+                    if img_block is not None:
+                        content.append(img_block)
+                else:
+                    content.append(_json_text_block(result))
+                return {"content": content, "isError": False}
+
+            if tool_name == "blinder_render_multiview":
+                inline_image = args.pop("inline_image", True)
+                if not isinstance(inline_image, bool):
+                    raise RpcError(ERR_INVALID_PARAMS, "'inline_image' must be a boolean")
+                if not args.get("output_dir"):
+                    args["output_dir"] = self._next_render_path("multiview")
+                args.setdefault("resolution", [384, 384])
+                args.setdefault("samples", 16)
+                args.setdefault("contact_sheet", True)
+                result = self.worker.dispatch("render.multiview", args)
+                content = []
+                img_blocks: list[dict[str, Any]] = []
+                if inline_image:
+                    sheet_path = result.get("contact_sheet")
+                    if isinstance(sheet_path, str) and sheet_path:
+                        block, warn = _png_image_block(sheet_path, self.max_inline_image_bytes)
+                        if warn:
+                            result["inline_image_warning"] = warn
+                        if block is not None:
+                            img_blocks.append(block)
+                    else:
+                        warnings: list[str] = []
+                        for view_entry in result.get("views", [])[:4]:
+                            vpath = view_entry.get("filepath")
+                            if isinstance(vpath, str):
+                                block, warn = _png_image_block(vpath, self.max_inline_image_bytes)
+                                if warn:
+                                    warnings.append(warn)
+                                if block is not None:
+                                    img_blocks.append(block)
+                        if warnings:
+                            result["inline_image_warnings"] = warnings
+                content.append(_json_text_block(result))
+                content.extend(img_blocks)
+                return {"content": content, "isError": False}
+
+            if tool_name == "blinder_introspect":
+                result = self._call_introspect_tool(args)
+                return {"content": [_json_text_block(result)], "isError": False}
+
+            direct_map = {
+                "blinder_info": "info",
+                "blinder_exec": "exec",
+                "blinder_scene_summary": "scene.summary",
+                "blinder_scene_inspect": "scene.inspect",
+                "blinder_inspect_mesh": "inspect.mesh",
+                "blinder_inspect_scene": "inspect.scene",
+                "blinder_scene_reset": "scene.reset",
+                "blinder_checkpoint_create": "checkpoint.create",
+                "blinder_checkpoint_list": "checkpoint.list",
+                "blinder_checkpoint_restore": "checkpoint.restore",
+                "blinder_render_probe": "render.probe",
+                "blinder_bake_pbr": "bake.pbr",
+                "blinder_qa_validate": "qa.validate",
+                "blinder_export_asset": "export.asset",
+            }
+            rpc_method = direct_map[tool_name]
+            result = self.worker.dispatch(rpc_method, args)
+            return {"content": [_json_text_block(result)], "isError": False}
+
+        except RpcError as exc:
+            err_payload: dict[str, Any] = {
+                "error": exc.message,
+                "code": exc.code,
+            }
+            if exc.data:
+                err_payload["data"] = exc.data
+            return {
+                "content": [_json_text_block(err_payload)],
+                "isError": True,
+            }
+        except Exception as exc:
+            return {
+                "content": [
+                    _json_text_block(
+                        {
+                            "error": f"{type(exc).__name__}: {exc}",
+                            "code": ERR_INTERNAL,
+                            "traceback": traceback.format_exc(),
+                        }
+                    )
+                ],
+                "isError": True,
+            }
+
+    def dispatch(self, method: str, params: dict[str, Any], *, is_notification: bool = False) -> Any:
+        if is_notification or method.startswith("notifications/"):
+            return None
+
+        handlers = {
+            "initialize": self._handle_initialize,
+            "ping": lambda _p: {},
+            "tools/list": self._handle_tools_list,
+            "tools/call": self._handle_tools_call,
+            "resources/list": self._handle_resources_list,
+            "resources/read": self._handle_resources_read,
+            "prompts/list": self._handle_prompts_list,
+            "prompts/get": self._handle_prompts_get,
+        }
+        handler = handlers.get(method)
+        if handler is None:
+            raise RpcError(ERR_METHOD_NOT_FOUND, f"Unknown MCP method: {method!r}")
+        return handler(params)
+
+
+def _process_mcp_line(server: BlinderMcpServer, raw_line: str) -> str | None:
+    req_id = None
+    is_notification = False
+    try:
+        req_id, method, params, is_notification = parse_request_line(raw_line)
+        result = server.dispatch(method, params, is_notification=is_notification)
+        if is_notification:
+            return None
+        return format_result(req_id, result)
+    except RpcError as exc:
+        if is_notification:
+            return None
+        err_id = exc.data.pop("id", req_id) if isinstance(exc.data, dict) else req_id
+        return format_error(err_id, exc.code, exc.message, exc.data)
+    except Exception as exc:
+        if is_notification:
+            return None
+        return format_error(
+            req_id,
+            ERR_INTERNAL,
+            f"Internal MCP server error: {exc}",
+            {"exception_type": type(exc).__name__, "traceback": traceback.format_exc()},
+        )
+
+
+def _serve_mcp_stream(
+    server: BlinderMcpServer,
+    reader: TextIO,
+    writer: TextIO,
+    max_line_bytes: int,
+) -> None:
+    while not server.worker.shutdown_requested:
+        line = reader.readline(max_line_bytes + 1)
+        if not line:
+            break
+        if len(line) > max_line_bytes and not line.endswith("\n"):
+            while True:
+                chunk = reader.readline(65536)
+                if not chunk or chunk.endswith("\n"):
+                    break
+            writer.write(
+                format_error(
+                    None,
+                    ERR_INVALID_REQUEST,
+                    f"MCP request frame exceeds max_line_bytes ({max_line_bytes})",
+                )
+                + "\n"
+            )
+            writer.flush()
+            continue
+
+        stripped = line.strip()
+        if not stripped:
+            continue
+
+        response = _process_mcp_line(server, stripped)
+        if response is not None:
+            writer.write(response + "\n")
+            writer.flush()
+
+
+def _build_arg_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="blinder -c mcp",
+        description="Run Blinder as a native Model Context Protocol (MCP) stdio server.",
+    )
+    parser.add_argument(
+        "--default-timeout",
+        type=float,
+        default=0.0,
+        help="Default per-request wall-clock timeout in seconds (0 disables).",
+    )
+    parser.add_argument(
+        "--max-rss-mb",
+        type=float,
+        default=0.0,
+        help="Soft resident memory budget in MiB checked before/after exec (0 disables).",
+    )
+    parser.add_argument(
+        "--max-objects",
+        type=int,
+        default=0,
+        help="Soft maximum bpy.data.objects budget (0 disables).",
+    )
+    parser.add_argument(
+        "--undo-steps",
+        type=int,
+        default=64,
+        help="Maximum memfile undo checkpoint depth (default: 64).",
+    )
+    parser.add_argument(
+        "--work-dir",
+        default=None,
+        help="Directory for auto-generated diagnostic renders (defaults to an auto-cleaned temp directory).",
+    )
+    parser.add_argument(
+        "--max-inline-image-bytes",
+        type=int,
+        default=DEFAULT_MAX_INLINE_IMAGE_BYTES,
+        help=f"Maximum PNG size in bytes to inline as base64 MCP image content (default: {DEFAULT_MAX_INLINE_IMAGE_BYTES}).",
+    )
+    parser.add_argument(
+        "--max-line-bytes",
+        type=int,
+        default=DEFAULT_MAX_LINE_BYTES,
+        help=f"Maximum JSON-RPC request frame size in bytes (default: {DEFAULT_MAX_LINE_BYTES}).",
+    )
+    parser.add_argument(
+        "--ready-file",
+        default=None,
+        help="Write a JSON readiness payload to this path once the MCP server is ready.",
+    )
+    return parser
+
+
+def mcp_main(argv: list[str]) -> int:
+    parser = _build_arg_parser()
+    args = parser.parse_args(argv)
+
+    try:
+        faulthandler.enable(file=sys.stderr, all_threads=False)
+    except Exception:
+        pass
+
+    proto_out = _isolate_stdio_protocol_stream()
+
+    config = WorkerConfig(
+        default_timeout_s=args.default_timeout,
+        max_rss_mb=args.max_rss_mb,
+        max_objects=args.max_objects,
+        undo_steps=args.undo_steps,
+        transport="mcp-stdio",
+    )
+    worker = BlinderWorker(config)
+    mcp_server = BlinderMcpServer(
+        worker,
+        work_dir=args.work_dir,
+        max_inline_image_bytes=args.max_inline_image_bytes,
+    )
+
+    def _handle_stop_signal(_signum, _frame):
+        worker.shutdown_requested = True
+        raise _ShutdownSignal()
+
+    prev_sigterm = signal.signal(signal.SIGTERM, _handle_stop_signal)
+    prev_sigint = signal.signal(signal.SIGINT, _handle_stop_signal)
+
+    try:
+        if args.ready_file:
+            _write_ready_file(args.ready_file, transport="mcp-stdio", socket_path=None)
+        _serve_mcp_stream(mcp_server, sys.stdin, proto_out, args.max_line_bytes)
+    except (_ShutdownSignal, KeyboardInterrupt):
+        pass
+    finally:
+        signal.signal(signal.SIGTERM, prev_sigterm)
+        signal.signal(signal.SIGINT, prev_sigint)
+        mcp_server.close()
+        worker.close()
+        try:
+            proto_out.flush()
+            proto_out.close()
+        except OSError:
+            pass
+
+    return 0
+
+
+__all__ = [
+    "BlinderMcpServer",
+    "DEFAULT_MCP_VERSION",
+    "MCP_PROMPTS",
+    "MCP_RESOURCES",
+    "MCP_TOOLS",
+    "SUPPORTED_MCP_VERSIONS",
+    "mcp_main",
+]
