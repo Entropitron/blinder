@@ -321,13 +321,28 @@ def _bundle_linux_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list
     return len(bundled_sonames)
 
 
+def _macos_otool_id(binary: Path) -> str | None:
+    proc = _run(["otool", "-D", str(binary)], check=False)
+    lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
+    if len(lines) >= 2:
+        return lines[1]
+    return None
+
+
 def _macos_otool_deps(binary: Path) -> list[str]:
+    own_id = _macos_otool_id(binary)
     proc = _run(["otool", "-L", str(binary)])
     deps: list[str] = []
+    skipped_self = False
     for line in proc.stdout.splitlines()[1:]:
         dep = line.strip().split(" (", 1)[0].strip()
-        if dep:
-            deps.append(dep)
+        if not dep:
+            continue
+        # `otool -L` on a dylib/shared module prints its own LC_ID_DYLIB as the first entry.
+        if not skipped_self and own_id and dep == own_id:
+            skipped_self = True
+            continue
+        deps.append(dep)
     return deps
 
 
@@ -345,7 +360,36 @@ def _macos_otool_rpaths(binary: Path) -> list[str]:
     return rpaths
 
 
-def _resolve_macos_dep(dep: str, owner: Path, rpaths: list[str], extra_lib_dirs: list[Path]) -> Path | None:
+def _macos_ensure_writable(path: Path) -> None:
+    mode = path.stat().st_mode
+    if not (mode & stat.S_IWUSR):
+        os.chmod(path, mode | stat.S_IWUSR)
+
+
+def _build_macos_lib_index(roots: list[Path]) -> dict[str, Path]:
+    index: dict[str, Path] = {}
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for dirpath, _dirnames, filenames in os.walk(root):
+            for fn in filenames:
+                if fn in index:
+                    continue
+                if fn.endswith((".dylib", ".so")) or ".dylib." in fn:
+                    p = Path(dirpath) / fn
+                    if p.is_file():
+                        index[fn] = p
+    return index
+
+
+def _resolve_macos_dep(
+    dep: str,
+    owner: Path,
+    blinder_bin: Path,
+    rpaths: list[str],
+    extra_lib_dirs: list[Path],
+    lib_index: dict[str, Path],
+) -> Path | None:
     if dep.startswith(("/System/Library/", "/usr/lib/")):
         return None
     if os.path.isabs(dep) and os.path.isfile(dep):
@@ -355,31 +399,28 @@ def _resolve_macos_dep(dep: str, owner: Path, rpaths: list[str], extra_lib_dirs:
     if dep.startswith("@loader_path/"):
         candidates.append(owner.parent / dep[len("@loader_path/") :])
     elif dep.startswith("@executable_path/"):
-        candidates.append(owner.parent / dep[len("@executable_path/") :])
+        candidates.append(blinder_bin.parent / dep[len("@executable_path/") :])
     elif dep.startswith("@rpath/"):
         rel = dep[len("@rpath/") :]
         for rp in rpaths:
             if rp.startswith("@loader_path"):
                 base = owner.parent / rp[len("@loader_path") :].lstrip("/")
             elif rp.startswith("@executable_path"):
-                base = owner.parent / rp[len("@executable_path") :].lstrip("/")
+                base = blinder_bin.parent / rp[len("@executable_path") :].lstrip("/")
             else:
                 base = Path(rp)
             candidates.append(base / rel)
+        candidates.append(owner.parent / rel)
+        candidates.append(blinder_bin.parent / "lib" / rel)
         for d in extra_lib_dirs:
             candidates.append(d / rel)
             candidates.append(d / Path(rel).name)
 
     base_name = Path(dep).name
-    for d in extra_lib_dirs:
-        candidates.append(d / base_name)
-        candidates.extend(d.glob(f"*/lib/{base_name}"))
-    for brew_root in (Path("/opt/homebrew/lib"), Path("/opt/homebrew/opt")):
-        if brew_root.is_dir():
-            if brew_root.name == "lib":
-                candidates.append(brew_root / base_name)
-            else:
-                candidates.extend(brew_root.glob(f"*/lib/{base_name}"))
+    candidates.append(owner.parent / base_name)
+    candidates.append(blinder_bin.parent / "lib" / base_name)
+    if base_name in lib_index:
+        candidates.append(lib_index[base_name])
 
     for c in candidates:
         if c.is_file():
@@ -391,6 +432,9 @@ def _bundle_macos_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list
     lib_dir = bundle_dir / "lib"
     lib_dir.mkdir(parents=True, exist_ok=True)
 
+    search_roots = [bundle_dir, *extra_lib_dirs, Path("/opt/homebrew/lib"), Path("/opt/homebrew/opt")]
+    lib_index = _build_macos_lib_index(search_roots)
+
     queue: list[Path] = [blinder_bin]
     for pattern in ("*.so", "*.dylib"):
         for ext in bundle_dir.rglob(pattern):
@@ -400,7 +444,9 @@ def _bundle_macos_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list
     scanned: set[Path] = set()
     bundled: dict[str, Path] = {}
     rewrites: list[tuple[Path, str, str]] = []
+    rpath_users: set[Path] = {blinder_bin.resolve()}
     bundle_real = bundle_dir.resolve()
+    lib_dir_real = lib_dir.resolve()
 
     while queue:
         cur = queue.pop(0)
@@ -409,55 +455,97 @@ def _bundle_macos_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list
             continue
         scanned.add(real_cur)
 
-        rpaths = _macos_otool_rpaths(cur)
-        for dep in _macos_otool_deps(cur):
+        rpaths = _macos_otool_rpaths(real_cur)
+        for dep in _macos_otool_deps(real_cur):
             if dep.startswith(("/System/Library/", "/usr/lib/")):
                 continue
-            resolved = _resolve_macos_dep(dep, cur, rpaths, extra_lib_dirs)
+            resolved = _resolve_macos_dep(dep, real_cur, blinder_bin, rpaths, extra_lib_dirs, lib_index)
             if resolved is None:
                 continue
             real_dep = resolved.resolve()
             if real_dep == real_cur:
                 continue
+            if dep.startswith("@rpath/"):
+                rpath_users.add(real_cur)
             if real_dep.is_relative_to(bundle_real):
+                # If a bundled lib lives directly inside `<bundle>/lib`, keep it there;
+                # normalize any absolute/non-@rpath reference to `@rpath/<name>`.
+                if real_dep.parent == lib_dir_real:
+                    dep_name = resolved.name
+                    if dep != f"@rpath/{dep_name}":
+                        rewrites.append((real_cur, dep, f"@rpath/{dep_name}"))
+                        rpath_users.add(real_cur)
                 queue.append(real_dep)
                 continue
             dep_name = Path(dep).name
             dst = lib_dir / dep_name
-            if dep_name not in bundled:
+            if dep_name not in bundled and not dst.exists():
                 shutil.copy2(real_dep, dst)
                 os.chmod(dst, 0o755)
                 bundled[dep_name] = dst
+                lib_index[dep_name] = dst
                 queue.append(dst)
-            rewrites.append((cur, dep, f"@rpath/{dep_name}"))
+            rewrites.append((real_cur, dep, f"@rpath/{dep_name}"))
+            rpath_users.add(real_cur)
 
     modified: set[Path] = set()
-    for name, dst in bundled.items():
-        _run(["install_name_tool", "-id", f"@rpath/{name}", str(dst)])
-        if "@loader_path" not in _macos_otool_rpaths(dst):
-            _run(["install_name_tool", "-add_rpath", "@loader_path", str(dst)], check=False)
-        modified.add(dst)
 
-    if "@executable_path/lib" not in _macos_otool_rpaths(blinder_bin):
-        _run(["install_name_tool", "-add_rpath", "@executable_path/lib", str(blinder_bin)], check=False)
-    modified.add(blinder_bin)
+    def _strip_abs_rpaths(target: Path) -> None:
+        for rp in _macos_otool_rpaths(target):
+            if rp.startswith("/"):
+                _macos_ensure_writable(target)
+                _run(["install_name_tool", "-delete_rpath", rp, str(target)], check=False)
+                modified.add(target)
+
+    # Normalize install IDs and rpaths on all real dylibs in `<bundle>/lib`.
+    for dst in sorted(lib_dir.iterdir()):
+        if not dst.is_file() or dst.is_symlink():
+            continue
+        real_dst = dst.resolve()
+        _strip_abs_rpaths(real_dst)
+        cur_id = _macos_otool_id(real_dst)
+        desired_id = f"@rpath/{dst.name}"
+        if cur_id != desired_id:
+            _macos_ensure_writable(real_dst)
+            _run(["install_name_tool", "-id", desired_id, str(real_dst)])
+            modified.add(real_dst)
+        if "@loader_path" not in _macos_otool_rpaths(real_dst):
+            _macos_ensure_writable(real_dst)
+            _run(["install_name_tool", "-add_rpath", "@loader_path", str(real_dst)], check=False)
+            modified.add(real_dst)
+
+    blinder_real = blinder_bin.resolve()
+    _strip_abs_rpaths(blinder_real)
+    if "@executable_path/lib" not in _macos_otool_rpaths(blinder_real):
+        _macos_ensure_writable(blinder_real)
+        _run(["install_name_tool", "-add_rpath", "@executable_path/lib", str(blinder_real)], check=False)
+        modified.add(blinder_real)
 
     for target, old_dep, new_dep in rewrites:
         if old_dep != new_dep:
+            _macos_ensure_writable(target)
             _run(["install_name_tool", "-change", old_dep, new_dep, str(target)])
             modified.add(target)
-        if target != blinder_bin and target.parent != lib_dir:
-            rel = os.path.relpath(lib_dir, target.parent)
-            rp = f"@loader_path/{rel}" if rel != "." else "@loader_path"
-            if rp not in _macos_otool_rpaths(target):
-                _run(["install_name_tool", "-add_rpath", rp, str(target)], check=False)
-                modified.add(target)
+
+    for target in sorted(rpath_users):
+        if target == blinder_real or target.parent == lib_dir_real:
+            continue
+        _strip_abs_rpaths(target)
+        rel = os.path.relpath(lib_dir_real, target.parent)
+        rp = f"@loader_path/{rel}" if rel != "." else "@loader_path"
+        if rp not in _macos_otool_rpaths(target):
+            _macos_ensure_writable(target)
+            _run(["install_name_tool", "-add_rpath", rp, str(target)], check=False)
+            modified.add(target)
 
     # Ad-hoc codesign all modified Mach-O binaries so Apple Silicon AMFI allows execution.
     for path in sorted(modified):
-        _run(["codesign", "--force", "--sign", "-", str(path)])
+        if path.is_file() and not path.is_symlink():
+            _macos_ensure_writable(path)
+            _run(["codesign", "--force", "--sign", "-", str(path)])
 
-    return len(bundled)
+    total_lib_files = sum(1 for p in lib_dir.iterdir() if p.is_file() and not p.is_symlink())
+    return total_lib_files
 
 
 def _write_bundle_docs(bundle_dir: Path, version: str, plat_slug: str) -> None:
