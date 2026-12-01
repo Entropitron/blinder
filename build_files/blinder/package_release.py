@@ -55,16 +55,36 @@ _LINUX_SYSTEM_LIB_PREFIXES = (
     "libGLdispatch.so",
     "libEGL.so",
     "libOpenGL.so",
+    "libGLU.so",
+    "libglapi.so",
+    # MaterialXRenderGlsl/Hw (1.39) links OpenGL::GL + X11::Xt. OpenSubdiv's
+    # osdGPU library links the X extension set below. These come from the host
+    # driver/display stack (Blender's release checker treats them as external).
+    # Ubuntu's libgl-dev does not install libopengl0, so headless CI often has
+    # no libOpenGL.so.0 / libXt.so.6 even when the rest of the build succeeded.
+    "libICE.so",
+    "libSM.so",
+    "libXt.so",
     "libX11",
+    "libXxf86vm.so",
+    "libXi.so",
+    "libXrandr.so",
+    "libXcursor.so",
+    "libXinerama.so",
+    "libXmu.so",
     "libxcb",
     "libXau.so",
     "libXdmcp.so",
     "libXext.so",
     "libXfixes.so",
     "libXrender.so",
+    "libxkbcommon.so",
     "libdrm.so",
     "libgbm.so",
     "libwayland-",
+    "libuuid.so",
+    "libze_loader.so",
+    "libbsd.so",
 )
 
 _PYTHON_PRUNE_DIRS = frozenset(
@@ -233,6 +253,10 @@ def _is_linux_system_lib(soname: str) -> bool:
     return any(soname.startswith(prefix) for prefix in _LINUX_SYSTEM_LIB_PREFIXES)
 
 
+# Host sonames already reported as missing, so packaging logs one line each.
+_SKIPPED_HOST_LIBS: set[str] = set()
+
+
 def _parse_ldd(binary: Path, env: dict[str, str]) -> list[tuple[str, Path]]:
     proc = _run(["ldd", str(binary)], env=env, check=False)
     results: list[tuple[str, Path]] = []
@@ -244,6 +268,18 @@ def _parse_ldd(binary: Path, env: dict[str, str]) -> list[tuple[str, Path]]:
         soname = left.strip()
         right = right.strip()
         if right.startswith("not found"):
+            # Host GL/X11 libraries are intentionally not bundled. ldd reports
+            # them as "not found" on headless images that lack libopengl0 / libxt6
+            # (Ubuntu libgl-dev does not depend on libopengl0). Skip them here,
+            # before the caller would have ignored a resolved host library.
+            if _is_linux_system_lib(soname):
+                if soname not in _SKIPPED_HOST_LIBS:
+                    _SKIPPED_HOST_LIBS.add(soname)
+                    print(
+                        f"      Host library {soname} is not installed; "
+                        "leaving it unresolved (not bundled)"
+                    )
+                continue
             raise RuntimeError(f"Unresolved shared library {soname!r} required by {binary}")
         path_str = right.split("(", 1)[0].strip()
         if path_str and os.path.isfile(path_str):
