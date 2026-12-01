@@ -225,6 +225,14 @@ def configure_render(
     return probe
 
 
+def _is_lighting_rig_object(obj: bpy.types.Object) -> bool:
+    """True for backdrop/light objects owned by a Blinder lighting rig."""
+    try:
+        return bool(obj.get("blinder_lighting_rig"))
+    except (ReferenceError, AttributeError):
+        return False
+
+
 def _collect_target_corners(
     targets: api.ObjectRef | Iterable[api.ObjectRef] | None,
 ) -> tuple[list[Vector], dict[str, list[float]]]:
@@ -237,13 +245,20 @@ def _collect_target_corners(
         if not objs:
             raise ValueError("targets must not be empty; pass targets=None to frame the scene")
     else:
+        # Cyclorama meshes are tagged and must not pull the camera away from the subject.
         objs = [
             o
             for o in api.list_objects()
-            if o.type in ("MESH", "CURVE", "SURFACE", "META", "FONT", "VOLUME") and not o.hide_render
+            if o.type in ("MESH", "CURVE", "SURFACE", "META", "FONT", "VOLUME")
+            and not o.hide_render
+            and not _is_lighting_rig_object(o)
         ]
         if not objs:
-            objs = [o for o in api.list_objects() if not o.hide_render]
+            objs = [
+                o
+                for o in api.list_objects()
+                if not o.hide_render and not _is_lighting_rig_object(o) and o.type not in ("LIGHT", "CAMERA")
+            ]
 
     if not objs:
         # Empty scene fallback: unit cube around origin.
@@ -710,6 +725,7 @@ def render_multiview(
     transparent: bool = False,
     auto_light: bool = True,
     background_color: Sequence[float] = (0.08, 0.08, 0.09, 1.0),
+    lighting_preset: str | None = None,
     device: str = "AUTO",
     use_denoising: bool | str = "AUTO",
     contact_sheet: bool = True,
@@ -717,7 +733,12 @@ def render_multiview(
     prefix: str = "view",
     mode: str = "beauty",
 ) -> dict[str, Any]:
-    """Render one or more auto-framed Cycles diagnostic views cleanly without mutating scene state."""
+    """Render one or more auto-framed Cycles diagnostic views cleanly without mutating scene state.
+
+    An existing ``BlinderLightingRig`` (or any light tagged ``blinder_lighting_rig``) is left
+    in place instead of adding the flat fallback studio rig. ``lighting_preset`` temporarily
+    builds that preset for the render and removes it before returning.
+    """
     scene = bpy.context.scene
     if scene is None:
         raise RuntimeError("No active scene available")
@@ -764,6 +785,8 @@ def render_multiview(
     prev_world = scene.world
     temp_world: bpy.types.World | None = None
     cam_obj: bpy.types.Object | None = None
+    temp_preset = False
+    hidden_rig: list[str] = []
 
     try:
         device_report = configure_render(
@@ -781,7 +804,23 @@ def render_multiview(
         scene.render.use_sequencer = False
         scene.render.use_compositing = False
 
-        if auto_light and mode_key != "object_id":
+        from . import lighting as lighting_mod
+
+        if lighting_preset and mode_key != "object_id":
+            if not isinstance(lighting_preset, str) or not lighting_preset.strip():
+                raise ValueError("'lighting_preset' must be a preset name or None")
+            for obj in list(bpy.data.objects):
+                if obj.get("blinder_lighting_rig") and not obj.hide_render:
+                    obj.hide_render = True
+                    hidden_rig.append(obj.name)
+            temp_preset = True
+            lighting_mod.setup_lighting(
+                lighting_preset.strip(),
+                targets=targets,
+                collection_name="__blinder_render_lighting",
+                replace=True,
+            )
+        elif auto_light and mode_key != "object_id" and not lighting_mod.scene_has_lighting_rig(scene):
             temp_objs, prev_world, temp_world = _create_studio_rig(
                 scene, center, radius, background_color
             )
@@ -861,14 +900,46 @@ def render_multiview(
             res_payload["object_id_legend"] = legend
         return res_payload
     finally:
-        scene.camera = prev_state["camera"]
-        if cam_obj is not None:
-            api.delete(cam_obj, purge_data=True)
-        if temp_objs:
-            api.delete(temp_objs, purge_data=True)
-        scene.world = prev_world
-        if temp_world is not None and temp_world.users == 0:
-            bpy.data.worlds.remove(temp_world)
+        # Camera teardown, temporary preset removal, and render-state restore are
+        # independent: a failure in one must not skip unhiding the caller's rig
+        # or putting the previous world back.
+        try:
+            scene.camera = prev_state["camera"]
+            if cam_obj is not None:
+                api.delete(cam_obj, purge_data=True)
+            if temp_objs:
+                api.delete(temp_objs, purge_data=True)
+        finally:
+            try:
+                if temp_preset:
+                    from . import lighting as lighting_mod
+
+                    try:
+                        lighting_mod.clear_lighting(
+                            collection_name="__blinder_render_lighting",
+                            reset_world=True,
+                        )
+                    except Exception:
+                        pass
+            finally:
+                for name in hidden_rig:
+                    hidden = bpy.data.objects.get(name)
+                    if hidden is not None:
+                        try:
+                            hidden.hide_render = False
+                        except ReferenceError:
+                            pass
+                try:
+                    if prev_world is None or prev_world.name in bpy.data.worlds:
+                        scene.world = prev_world
+                except ReferenceError:
+                    scene.world = None
+                if temp_world is not None:
+                    try:
+                        if temp_world.users == 0:
+                            bpy.data.worlds.remove(temp_world)
+                    except ReferenceError:
+                        pass
 
         scene.render.engine = prev_state["engine"]
         scene.render.resolution_x = prev_state["res_x"]
@@ -905,6 +976,7 @@ def render_view(
     transparent: bool = False,
     auto_light: bool = True,
     background_color: Sequence[float] = (0.08, 0.08, 0.09, 1.0),
+    lighting_preset: str | None = None,
     device: str = "AUTO",
     use_denoising: bool | str = "AUTO",
     mode: str = "beauty",
@@ -927,6 +999,7 @@ def render_view(
             transparent=transparent,
             auto_light=auto_light,
             background_color=background_color,
+            lighting_preset=lighting_preset,
             device=device,
             use_denoising=use_denoising,
             contact_sheet=False,

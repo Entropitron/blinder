@@ -1078,6 +1078,7 @@ class BlinderWorker:
             "use_scene_animation",
             "frame_start",
             "frame_end",
+            "lighting_preset",
         }
         unknown = set(params.keys()) - allowed - {"output_dir", "timeout_s"}
         if unknown:
@@ -1144,6 +1145,7 @@ class BlinderWorker:
             "device",
             "use_denoising",
             "mode",
+            "lighting_preset",
         }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
@@ -1198,6 +1200,7 @@ class BlinderWorker:
             "contact_sheet_cols",
             "prefix",
             "mode",
+            "lighting_preset",
         }
         unknown = set(params.keys()) - allowed - {"output_dir", "timeout_s"}
         if unknown:
@@ -1708,6 +1711,82 @@ class BlinderWorker:
         except (ValueError, TypeError) as exc:
             raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
 
+    def _handle_lighting_presets(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import lighting as blinder_lighting
+
+        if params:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown lighting.presets params: {sorted(params.keys())}")
+        return blinder_lighting.list_lighting_presets()
+
+    def _handle_lighting_setup(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import lighting as blinder_lighting
+
+        preset = params.get("preset", "studio_three_point")
+        if not isinstance(preset, str) or not preset.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'preset' must be a non-empty lighting preset name")
+        allowed = {
+            "targets",
+            "intensity",
+            "rotation_deg",
+            "color_temp_shift",
+            "background_color",
+            "backdrop",
+            "backdrop_color",
+            "backdrop_roughness",
+            "hdri_path",
+            "sun_elevation_deg",
+            "sun_rotation_deg",
+            "air_density",
+            "dust_density",
+            "strength",
+            "collection_name",
+            "replace",
+        }
+        unknown = set(params.keys()) - allowed - {"preset", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown lighting.setup params: {sorted(unknown)}")
+        kwargs = {key: params[key] for key in params if key in allowed}
+        for flag in ("backdrop", "replace"):
+            if flag in kwargs and not isinstance(kwargs[flag], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{flag!r} must be a boolean")
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_lighting.setup_lighting(preset, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError, OSError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"lighting.setup failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_lighting_clear(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import lighting as blinder_lighting
+
+        allowed = {"collection_name", "reset_world"}
+        unknown = set(params.keys()) - allowed - {"timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown lighting.clear params: {sorted(unknown)}")
+        kwargs = {key: params[key] for key in params if key in allowed}
+        if "reset_world" in kwargs and not isinstance(kwargs["reset_world"], bool):
+            raise RpcError(ERR_INVALID_PARAMS, "'reset_world' must be a boolean")
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_lighting.clear_lighting(**kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"lighting.clear failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_shutdown(self, _params: dict[str, Any]) -> dict[str, Any]:
         self.shutdown_requested = True
         return {"shutting_down": True, "request_count": self.request_count}
@@ -1761,6 +1840,9 @@ class BlinderWorker:
             "render.probe": self._handle_render_probe,
             "render.view": self._handle_render_view,
             "render.multiview": self._handle_render_multiview,
+            "lighting.presets": self._handle_lighting_presets,
+            "lighting.setup": self._handle_lighting_setup,
+            "lighting.clear": self._handle_lighting_clear,
             "bake.pbr": self._handle_bake_pbr,
             "checkpoint.create": self._handle_checkpoint_create,
             "checkpoint.list": self._handle_checkpoint_list,

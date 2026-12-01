@@ -104,7 +104,7 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
 ```
 
 `blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
-exposes 32 schema-validated tools (with read-only/destructive annotations),
+exposes 33 schema-validated tools (with read-only/destructive annotations),
 returns **vision-native base64 PNG `image` blocks** directly from
 `blinder_render_view`, `blinder_render_multiview`, and `blinder_render_turntable`
 (supporting `beauty`, `clay`, `face_orientation`, `uv_checker`, `wireframe`, and
@@ -112,7 +112,9 @@ returns **vision-native base64 PNG `image` blocks** directly from
 git-diffable **Scene IR (`.blinder.json`)** (`blinder_compile_scene`,
 `blinder_save_scene`, `blinder_load_scene`, `blinder_patch_scene`, including
 `animation` clips), authors headless keyframes and object/camera turntables
-(`blinder_animate`), inspects and composes non-destructive **OpenUSD** sublayer
+(`blinder_animate`), sets up auto-scaled studio, Nishita-sky, and HDRI lighting
+rigs (`blinder_setup_lighting`, including an optional cyclorama backdrop),
+inspects and composes non-destructive **OpenUSD** sublayer
 stages and authors VariantSets plus UsdPreviewSurface material-override layers
 (`blinder_usd_stage` actions `inspect`, `compose`, `variant_set`,
 `material_override`),
@@ -121,7 +123,8 @@ presets (`blinder_build_shader`, `blinder_build_geometry_nodes`,
 `blinder_inspect_nodes`, `blinder_patch_nodes`), provides exact BVH spatial
 queries & placement (`blinder_spatial_check`, `blinder_spatial_raycast`,
 `blinder_spatial_place`), imports external 3D assets (`blinder_import_asset`),
-serves 6 live `blinder://` resources (including `blinder://scene/ir`) and 3
+serves 7 live `blinder://` resources (including `blinder://scene/ir` and
+`blinder://lighting/presets`) and 3
 workflow prompts, and includes `blinder_introspect` for live Blender 5.3
 operator, RNA, node-socket, and `blinder.*` API discovery. Legacy binary
 `.blend` files are intentionally retired from Blinder's public API and MCP
@@ -168,7 +171,8 @@ Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `scene_ir.compile`, `scene_ir.extract`, `scene_ir.save`, `scene_ir.load`,
 `scene_ir.patch`, `usd.inspect`, `usd.compose`, `usd.variant_set`,
 `usd.material_override`, `anim.set_keyframes`, `anim.turntable`,
-`anim.render_turntable`, `anim.clear`, `inspect.mesh`, `inspect.scene`,
+`anim.render_turntable`, `anim.clear`, `lighting.presets`, `lighting.setup`,
+`lighting.clear`, `inspect.mesh`, `inspect.scene`,
 `spatial.intersections`, `spatial.grounding`, `spatial.snap_to_ground`,
 `spatial.place_on_top`, `spatial.align`, `spatial.raycast`, `nodes.presets`,
 `nodes.build_shader`, `nodes.create_material_preset`, `nodes.build_geometry`,
@@ -295,6 +299,7 @@ python3 tests/blinder/agent_eyes_test.py ./install_agent/blinder
 python3 tests/blinder/nodes_test.py ./install_agent/blinder
 python3 tests/blinder/scene_ir_test.py ./install_agent/blinder
 python3 tests/blinder/usd_anim_test.py ./install_agent/blinder
+python3 tests/blinder/lighting_test.py ./install_agent/blinder
 python3 tests/blinder/agent_e2e_test.py ./install_agent/blinder
 python3 tests/blinder/benchmark_suite.py ./install_agent/blinder
 ```
@@ -329,7 +334,7 @@ python3 tests/blinder/benchmark_suite.py ./install_agent/blinder
   PNGs, JSON inspect) and the zero-dependency `blinder_client` SDK over stdio,
   a launched Unix socket, and `connect_socket`.
 - `mcp_test.py`: native `blinder -c mcp` stdio server handshake, fd-1
-  isolation, 32 typed tools, `blinder://` resources, prompts, vision-native
+  isolation, 33 typed tools, `blinder://` resources, prompts, vision-native
   base64 PNG outputs for `blinder_render_view` / `blinder_render_multiview` /
   `blinder_render_turntable`, strict QA error handling, checkpoint rollback,
   temp-dir cleanup, and live API/operator/RNA/node-socket introspection
@@ -349,6 +354,10 @@ python3 tests/blinder/benchmark_suite.py ./install_agent/blinder
   cameras/lights/worlds, Scene IR `animation` round-trip, and the
   `blinder_animate` / `blinder_render_turntable` / extended `blinder_usd_stage`
   MCP tools.
+- `lighting_test.py`: auto-scaled studio, product, Nishita sky, rim, and gallery
+  rigs render distinct non-black Cycles frames, HDRI load and missing-path
+  errors, cyclorama framing, `clear_lighting`, Scene IR `lighting` round-trip,
+  and `blinder_setup_lighting` / `blinder://lighting/presets`.
 - `nodes_test.py`: declarative Cycles shader graph compilation (`ShaderNodeMix`
   RGBA socket resolution, `Math` duplicate socket indexing, `ColorRamp`,
   Principled BSDF legacy alias mapping, atomic error cleanup), 8 Cycles-verified
@@ -408,10 +417,16 @@ python3 tests/blinder/benchmark_suite.py ./install_agent/blinder
   `anim.render_turntable`, `anim.clear`, `blinder_animate`,
   `blinder_render_turntable`), Scene IR `animation` clips, and the bundled
   `agent-kit/` skill (`SKILL.md` + starter `.blinder.json` templates) exercised
-  by `tests/blinder/benchmark_suite.py`. 32 MCP tools total.
+  by `tests/blinder/benchmark_suite.py`.
 - **CLI subcommands & Python client SDK (done)**: one-shot `blinder -c build`,
   `validate`, `render`, and `inspect` (JSON stdout with fd-1 isolation) plus
   the stdlib-only `blinder_client` package for `stdio` and Unix-socket workers.
+- **Studio lighting & lookdev backdrops (done)**: auto-scaled headless rigs
+  (`studio_three_point`, `softbox_product`, Blender 5.3 Nishita
+  `outdoor_sun_sky`, `dramatic_rim`, `gallery_top`, `hdri_environment`),
+  optional cyclorama backdrops, Scene IR `lighting`, and
+  `blinder_setup_lighting` plus `blinder://lighting/presets`. 33 MCP tools and
+  7 resources total.
 
 ## Security
 

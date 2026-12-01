@@ -66,8 +66,11 @@ SERVER_INSTRUCTIONS = (
     "and Geometry Nodes with `blinder_build_geometry_nodes` / `blinder_inspect_nodes` / `blinder_patch_nodes`. "
     "Eliminate floating or clipping parts using `blinder_spatial_place` (`snap_to_ground`, `place_on_top`, `align`) "
     "and verify zero collisions/floating via `blinder_spatial_check` and `blinder_spatial_raycast`. "
+    "Light a subject with `blinder_setup_lighting` (studio three-point, product softbox, Blender 5.3 Nishita sky, "
+    "dramatic rim, gallery spot, or an HDRI) and read presets from `blinder://lighting/presets`. "
     "Visually verify assets with `blinder_render_view` / `blinder_render_multiview` (returns base64 PNGs directly; "
     "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, or object_id segmentation). "
+    "An existing Blinder lighting rig is respected by renders instead of being replaced by the fallback studio light. "
     "Keyframe transforms and spin a subject with `blinder_animate`, then render an orbit or animated contact sheet via `blinder_render_turntable`. "
     "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`, `.fbx`, `.obj`, `.stl`, `.ply`) with `blinder_import_asset`, "
     "inspect, compose, author VariantSets, or write non-destructive material override layers with `blinder_usd_stage`, "
@@ -223,6 +226,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "margin": {"type": "number", "default": 1.15},
             "transparent": {"type": "boolean", "default": False},
             "auto_light": {"type": "boolean", "default": True},
+            "lighting_preset": {"type": "string", "description": "Optional lighting preset applied only for this render, then removed. Existing Blinder lighting rigs are kept when this is omitted."},
             "background_color": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 4, "description": "Optional RGB/RGBA background color when auto_light creates a world."},
             "device": {"type": "string", "default": "AUTO", "description": "'AUTO', 'GPU', or 'CPU'."},
             "use_denoising": {"type": "boolean", "default": False},
@@ -250,6 +254,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "margin": {"type": "number", "default": 1.15},
             "transparent": {"type": "boolean", "default": False},
             "auto_light": {"type": "boolean", "default": True},
+            "lighting_preset": {"type": "string", "description": "Optional lighting preset applied only for this render, then removed."},
             "background_color": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 4},
             "device": {"type": "string", "default": "AUTO"},
             "use_denoising": {"type": "boolean", "default": False},
@@ -339,7 +344,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "description": "What to introspect: 'api' (blinder.* Python API), 'operator' (bpy.ops.<cat>.<name>), 'rna' (bpy.types.<Name> + live node sockets), 'nodes' (search Shader/Geometry node bl_idnames), or 'profiles' (export profiles & QA presets).",
             },
             "name": {"type": "string", "description": "Target name for kind='operator' (e.g. 'mesh.bevel'), kind='rna' (e.g. 'GeometryNodeMeshCube' or 'BevelModifier'), or optional profile name for kind='profiles'."},
-            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, nodes, scene_ir, usd_tools, animation, render, bake, qa, export, introspect)."},
+            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, nodes, scene_ir, usd_tools, animation, lighting, render, bake, qa, export, introspect)."},
             "tree_type": {"type": "string", "enum": ["ALL", "SHADER", "GEOMETRY", "FUNCTION", "COMPOSITOR"], "default": "ALL", "description": "Tree filter for kind='nodes'."},
             "search": {"type": "string", "description": "Optional case-insensitive substring filter."},
             "include_sockets": {"type": "boolean", "default": True, "description": "Include live input/output sockets when kind='rna' targets a node type."},
@@ -525,7 +530,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_patch_scene",
-        "Apply a structured diff patch (`metadata`, `upsert_materials`, `remove_materials`, `upsert_objects`, `remove_objects`, `set_constraints`, `add_constraints`, `set_animation`, `set_exports`) to the current Scene IR or a `.blinder.json` file, returning the diff and recompiling.",
+        "Apply a structured diff patch (`metadata`, `upsert_materials`, `remove_materials`, `upsert_objects`, `remove_objects`, `set_constraints`, `add_constraints`, `set_animation`, `set_lighting`, `set_exports`) to the current Scene IR or a `.blinder.json` file, returning the diff and recompiling.",
         {
             "patch": {"type": "object", "description": "Structured Scene IR patch dict."},
             "filepath": {"type": "string", "description": "Optional `.blinder.json` file to patch (and save back to disk when save=true). Omit to patch the live session IR."},
@@ -642,8 +647,49 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "frame_end": {"type": "integer"},
             "inline_image": {"type": "boolean", "default": True, "description": "Include the contact sheet (or first frame) PNG directly in MCP tool content."},
             "timeout_s": {"type": "number", "minimum": 0},
+            "lighting_preset": {"type": "string", "description": "Optional lighting preset applied for the turntable frames, then removed."},
         },
         read_only=True,
+    ),
+    _tool_def(
+        "blinder_setup_lighting",
+        "Set up, clear, or list curated headless lighting rigs and lookdev backdrops. "
+        "`action: 'setup'` builds an auto-scaled preset (studio_three_point, softbox_product, outdoor_sun_sky Nishita sky, "
+        "dramatic_rim, gallery_top, or hdri_environment). `action: 'clear'` removes only tagged Blinder lighting rig objects. "
+        "`action: 'presets'` returns the catalog. Optional backdrop builds a curved studio cyclorama under the subject.",
+        {
+            "action": {
+                "type": "string",
+                "enum": ["setup", "clear", "presets"],
+                "description": "Lighting operation.",
+            },
+            "preset": {"type": "string", "description": "Preset name for action='setup' (default studio_three_point)."},
+            "targets": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Optional subject object names. Omit to fit all non-rig meshes (or unit bounds if the scene is empty).",
+            },
+            "intensity": {"type": "number", "minimum": 0, "default": 1.0},
+            "rotation_deg": {"type": "number", "default": 0.0, "description": "Yaw of area/spot rigs, added to Nishita sun rotation, or HDRI Z rotation."},
+            "color_temp_shift": {"type": "number", "default": 0.0, "description": "Warm (positive) or cool (negative) shift for rig lights, roughly -1 to 1."},
+            "background_color": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 4},
+            "backdrop": {"type": "boolean", "default": False, "description": "Add a matte curved cyclorama under the subject."},
+            "backdrop_color": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 4},
+            "backdrop_roughness": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.65},
+            "hdri_path": {"type": "string", "description": "Required for preset hdri_environment. HDR, EXR, or other environment image."},
+            "sun_elevation_deg": {"type": "number", "default": 35.0, "description": "Nishita sun elevation in degrees for outdoor_sun_sky."},
+            "sun_rotation_deg": {"type": "number", "default": 45.0, "description": "Nishita sun rotation in degrees for outdoor_sun_sky."},
+            "air_density": {"type": "number", "minimum": 0, "default": 1.0},
+            "dust_density": {"type": "number", "minimum": 0, "default": 1.0, "description": "Nishita aerosol/dust density (Blender 5.3 RNA aerosol_density)."},
+            "strength": {"type": "number", "minimum": 0, "default": 1.0, "description": "World background strength multiplier."},
+            "collection_name": {"type": "string", "default": "BlinderLightingRig"},
+            "replace": {"type": "boolean", "default": True, "description": "Replace an existing Blinder lighting rig in collection_name."},
+            "reset_world": {"type": "boolean", "default": False, "description": "When action='clear', also remove the tagged lighting world."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["action"],
+        destructive=True,
+        idempotent=True,
     ),
 ]
 
@@ -684,6 +730,12 @@ MCP_RESOURCES: list[dict[str, Any]] = [
         "uri": "blinder://materials/presets",
         "name": "Procedural PBR Material Presets",
         "description": "Curated procedural Cycles PBR material presets and customizable parameter defaults.",
+        "mimeType": "application/json",
+    },
+    {
+        "uri": "blinder://lighting/presets",
+        "name": "Studio Lighting & Lookdev Presets",
+        "description": "Curated headless lighting rigs (three-point, product softbox, Nishita sky, dramatic rim, gallery, HDRI) and default parameters.",
         "mimeType": "application/json",
     },
 ]
@@ -818,6 +870,8 @@ class BlinderMcpServer:
             payload = self.worker.dispatch("export.profiles", {})
         elif uri == "blinder://materials/presets":
             payload = self.worker.dispatch("nodes.presets", {})
+        elif uri == "blinder://lighting/presets":
+            payload = self.worker.dispatch("lighting.presets", {})
         else:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown resource URI: {uri!r}")
 
@@ -1183,6 +1237,43 @@ class BlinderMcpServer:
                     result = self.worker.dispatch("anim.clear", p)
                 else:
                     raise RpcError(ERR_INVALID_PARAMS, f"Unknown animation action: {action!r}")
+                return {"content": [_json_text_block(result)], "isError": False}
+
+            if tool_name == "blinder_setup_lighting":
+                action = args.get("action")
+                if action == "presets":
+                    result = self.worker.dispatch("lighting.presets", {})
+                elif action == "setup":
+                    p = {
+                        k: args[k]
+                        for k in (
+                            "preset",
+                            "targets",
+                            "intensity",
+                            "rotation_deg",
+                            "color_temp_shift",
+                            "background_color",
+                            "backdrop",
+                            "backdrop_color",
+                            "backdrop_roughness",
+                            "hdri_path",
+                            "sun_elevation_deg",
+                            "sun_rotation_deg",
+                            "air_density",
+                            "dust_density",
+                            "strength",
+                            "collection_name",
+                            "replace",
+                            "timeout_s",
+                        )
+                        if k in args
+                    }
+                    result = self.worker.dispatch("lighting.setup", p)
+                elif action == "clear":
+                    p = {k: args[k] for k in ("collection_name", "reset_world", "timeout_s") if k in args}
+                    result = self.worker.dispatch("lighting.clear", p)
+                else:
+                    raise RpcError(ERR_INVALID_PARAMS, f"Unknown lighting action: {action!r}")
                 return {"content": [_json_text_block(result)], "isError": False}
 
             if tool_name == "blinder_render_turntable":

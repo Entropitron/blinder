@@ -408,6 +408,19 @@ class BlinderClient:
             timeout=self._rpc_timeout(kwargs.get("timeout_s")),
         )
 
+    def lighting_presets(self) -> dict[str, Any]:
+        return self.call("lighting.presets")
+
+    def setup_lighting(self, preset: str = "studio_three_point", **kwargs: Any) -> dict[str, Any]:
+        return self.call(
+            "lighting.setup",
+            _drop_none({"preset": preset, **kwargs}),
+            timeout=self._rpc_timeout(kwargs.get("timeout_s")),
+        )
+
+    def clear_lighting(self, **kwargs: Any) -> dict[str, Any]:
+        return self.call("lighting.clear", _drop_none(kwargs))
+
     def set_keyframes(self, target: str, keyframes: list[dict[str, Any]], **kwargs: Any) -> dict[str, Any]:
         return self.call("anim.set_keyframes", _drop_none({"target": target, "keyframes": keyframes, **kwargs}))
 

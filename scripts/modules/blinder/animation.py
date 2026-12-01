@@ -557,6 +557,7 @@ def render_turntable(
     use_scene_animation: bool = False,
     frame_start: int | None = None,
     frame_end: int | None = None,
+    lighting_preset: str | None = None,
 ) -> dict[str, Any]:
     """Render evenly spaced turntable frames and an optional stitched contact sheet.
 
@@ -611,6 +612,7 @@ def render_turntable(
                 mode=mode_key,
                 device="AUTO",
                 use_denoising=False,
+                lighting_preset=lighting_preset,
             )
             view_info = view["view"]
             image_paths.append(view_info["filepath"])

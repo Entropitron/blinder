@@ -217,6 +217,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_usd_stage",
             "blinder_animate",
             "blinder_render_turntable",
+            "blinder_setup_lighting",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
         for t in tools:
@@ -224,7 +225,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             assert t["inputSchema"]["additionalProperties"] is False
             assert isinstance(t["annotations"]["readOnlyHint"], bool)
 
-        # 4. resources/list & resources/read for all 6 URIs.
+        # 4. resources/list & resources/read for all 7 URIs.
         res_list = client.call("resources/list")["result"]["resources"]
         uris = [r["uri"] for r in res_list]
         assert set(uris) == {
@@ -234,6 +235,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder://api/reference",
             "blinder://export/profiles",
             "blinder://materials/presets",
+            "blinder://lighting/presets",
         }
         for uri in uris:
             read_resp = client.call("resources/read", {"uri": uri})
