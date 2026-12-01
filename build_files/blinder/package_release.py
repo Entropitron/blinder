@@ -14,7 +14,8 @@ Handles both Linux (`linux-x64` / `linux-arm64`) and macOS (`macos-arm64`):
      (macOS via `install_name_tool` + `codesign`) so `./blinder` runs with zero
      `LD_LIBRARY_PATH` / `DYLD_LIBRARY_PATH`.
   4. Adds `INSTALL.md`, `print-mcp-config.sh`, and (when present) `agent-kit/SKILL.md`
-     plus starter `.blinder.json` templates for one-step Cursor / Claude / Codex setup.
+     plus starter `.blinder.json` templates, and bundles `scripts/blinder_client/`
+     as `<staging>/sdk/blinder_client/` for one-step Cursor / Claude / Codex setup.
   5. Self-verifies the staged bundle inside a clean stripped environment (`env -i`) before
      emitting `<name>.tar.gz` and `<name>.tar.gz.sha256`.
 """
@@ -779,6 +780,32 @@ def _resolve_agent_kit_dir(explicit: str | None) -> Path | None:
     return None
 
 
+def _resolve_client_sdk_dir() -> Path | None:
+    """Locate the zero-dependency ``blinder_client`` package, if the repo has one.
+
+    Auto-detected next to the agent kit as ``<repo>/scripts/blinder_client``.
+    """
+    auto = Path(__file__).resolve().parents[2] / "scripts" / "blinder_client"
+    if (auto / "__init__.py").is_file() and (auto / "blinder_client.py").is_file():
+        return auto
+    return None
+
+
+def _bundle_client_sdk(bundle_dir: Path, sdk_dir: Path | None) -> bool:
+    """Copy the external Python client into ``<staging>/sdk/blinder_client``."""
+    if sdk_dir is None:
+        return False
+    dest_root = bundle_dir / "sdk"
+    dest = dest_root / "blinder_client"
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest_root.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(sdk_dir, dest, symlinks=False, ignore=_ignore_junk)
+    if not (dest / "blinder_client.py").is_file():
+        raise FileNotFoundError(f"Client SDK at {sdk_dir} is missing blinder_client.py")
+    return True
+
+
 def _bundle_agent_kit(bundle_dir: Path, kit_dir: Path | None) -> bool:
     """Copy the agent kit into ``<staging>/agent-kit`` (SKILL.md + templates)."""
     if kit_dir is None:
@@ -816,7 +843,40 @@ Point your agent at `agent-kit/SKILL.md`, then load a template:
 """
 
 
-def _write_bundle_docs(bundle_dir: Path, version: str, plat_slug: str, *, include_agent_kit: bool = False) -> None:
+def _client_sdk_install_section(included: bool, section_no: int) -> str:
+    if not included:
+        return ""
+    return f"""
+## {section_no}. Python Client SDK (`sdk/blinder_client`)
+
+This bundle includes a zero-dependency Python client for `blinder -c serve`.
+It does not import `bpy`. Point `PYTHONPATH` at the `sdk` directory (or copy
+`sdk/blinder_client` onto your path):
+
+```python
+import sys
+sys.path.insert(0, "sdk")
+from blinder_client import BlinderClient
+
+with BlinderClient("./blinder", transport="stdio", timeout=120, default_timeout=30) as client:
+    print(client.ping())
+    print(client.info()["blinder_version"])
+```
+
+`transport="unix"` launches a Unix-socket worker. `BlinderClient.connect_socket(path)`
+attaches to one that is already running. Worker failures raise `BlinderClientError`
+(`code`, `message`, `data`, `reports`).
+"""
+
+
+def _write_bundle_docs(
+    bundle_dir: Path,
+    version: str,
+    plat_slug: str,
+    *,
+    include_agent_kit: bool = False,
+    include_client_sdk: bool = False,
+) -> None:
     install_md = f"""# Blinder {version} ({plat_slug}) — Quickstart
 
 This is a self-contained, relocatable headless **Blinder** build with bundled
@@ -869,8 +929,16 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
 
 # Persistent JSON-RPC 2.0 worker
 ./blinder -c serve --default-timeout 60 --max-objects 5000
+
+# One-shot scene build, QA, render, and inspect (add --json for a single stdout JSON object)
+./blinder -c build scene.blinder.json -o out.glb --profile gltf_glb --json
+./blinder -c validate out.glb --preset web_gltf --strict --json
+./blinder -c render out.glb -o preview.png --resolution 256x256 --json
+./blinder -c inspect out.glb --spatial --json
 ```
-""" + _agent_kit_install_section(include_agent_kit)
+""" + _agent_kit_install_section(include_agent_kit) + _client_sdk_install_section(
+        include_client_sdk, 5 if include_agent_kit else 4
+    )
     (bundle_dir / "INSTALL.md").write_text(install_md, encoding="utf-8")
 
     helper_sh = """#!/usr/bin/env sh
@@ -1045,7 +1113,20 @@ def main() -> int:
     else:
         print("      No agent kit directory found; skipping agent-kit/")
 
-    _write_bundle_docs(bundle_dir, version, plat_slug, include_agent_kit=include_agent_kit)
+    client_sdk_dir = _resolve_client_sdk_dir()
+    include_client_sdk = _bundle_client_sdk(bundle_dir, client_sdk_dir)
+    if include_client_sdk:
+        print(f"      Bundled Python client SDK from {client_sdk_dir} -> {bundle_dir / 'sdk' / 'blinder_client'}")
+    else:
+        print("      No blinder_client SDK found; skipping sdk/blinder_client/")
+
+    _write_bundle_docs(
+        bundle_dir,
+        version,
+        plat_slug,
+        include_agent_kit=include_agent_kit,
+        include_client_sdk=include_client_sdk,
+    )
 
     print("[4/5] Running clean-environment self-verification")
     _self_verify_bundle(bundle_dir, blinder_bin)

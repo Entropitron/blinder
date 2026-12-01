@@ -180,6 +180,49 @@ Every `exec` and `op.call` response includes captured Python stdout/stderr and
 structured C++ `ReportList` entries (`type`, `message`, `source`,
 `session_uid`).
 
+### One-shot CLI (`build`, `validate`, `render`, `inspect`)
+
+Alongside `serve` and `mcp`, agent builds register four one-shot commands.
+`--help` exits 0. `--json` prints one JSON object on stdout and isolates fd 1
+so C/C++ logs cannot corrupt it.
+
+```bash
+./install_agent/blinder -c build scene.blinder.json -o out.glb --profile gltf_glb --json
+./install_agent/blinder -c validate out.glb --preset web_gltf --strict --json
+./install_agent/blinder -c render out.glb -o preview.png --view iso --resolution 256x256 --json
+./install_agent/blinder -c render out.glb -o views/ --views front,iso --json
+./install_agent/blinder -c render out.glb --turntable --frames 8 -o turntable/ --json
+./install_agent/blinder -c inspect out.glb --spatial --json
+```
+
+`build` compiles a `.blinder.json` scene, optionally runs IR exports and
+`--output`/`--profile`, then runs spatial and QA checks (exit 1 on a strict QA
+failure, exit 2 on an error). `validate` accepts a scene or an external asset
+(`.glb`, `.gltf`, `.obj`, `.stl`, `.ply`, `.fbx`, `.usd`, `.usda`, `.usdc`,
+`.usdz`). `render` writes a still, a multiview sheet, or a turntable.
+`inspect` reports scene, mesh, USD-stage, and optional spatial data.
+
+### External Python client (`blinder_client`)
+
+`scripts/blinder_client/` is a zero-dependency SDK (no `bpy` import) for driving
+`blinder -c serve` from another Python process. Release bundles copy it to
+`sdk/blinder_client/`.
+
+```python
+import sys
+sys.path.insert(0, "scripts")  # or "sdk" in a release bundle
+from blinder_client import BlinderClient
+
+with BlinderClient("./install_agent/blinder", transport="stdio", timeout=120) as client:
+    client.compile_scene(spec)
+    client.qa_validate(preset="web_gltf")
+    client.export_asset("out.glb", profile="gltf_glb", qa_strict=True)
+```
+
+`transport="unix"` launches a socket worker. `BlinderClient.connect_socket(path)`
+attaches to one that is already listening. RPC failures raise `BlinderClientError`
+with `code`, `message`, `data`, and `reports`.
+
 ## Building from Source
 
 For the full production stack (**OpenUSD + MaterialX + Draco + meshoptimizer +
@@ -206,7 +249,8 @@ To package an installed build into a self-contained relocatable `.tar.gz` (with
 bundled Python 3.13 + NumPy, rewritten `$ORIGIN`/`@rpath` shared libraries,
 `INSTALL.md`, `print-mcp-config.sh`, the `agent-kit/` skill (`SKILL.md` plus
 starter `.blinder.json` templates when `scripts/blinder_agent_kit/` is present),
-and a clean-env self-check):
+the zero-dependency `sdk/blinder_client/` Python client (when
+`scripts/blinder_client/` is present), and a clean-env self-check):
 
 ```bash
 python3 build_files/blinder/package_release.py \
@@ -246,6 +290,7 @@ python3 tests/blinder/phase3_test.py ./install_agent/blinder
 python3 tests/blinder/phase4_test.py ./install_agent/blinder
 python3 tests/blinder/phase5_test.py ./install_agent/blinder
 python3 tests/blinder/mcp_test.py ./install_agent/blinder
+python3 tests/blinder/cli_client_test.py ./install_agent/blinder
 python3 tests/blinder/agent_eyes_test.py ./install_agent/blinder
 python3 tests/blinder/nodes_test.py ./install_agent/blinder
 python3 tests/blinder/scene_ir_test.py ./install_agent/blinder
@@ -279,6 +324,10 @@ python3 tests/blinder/benchmark_suite.py ./install_agent/blinder
   standardized export profiles across glTF, USD, FBX, OBJ, STL, and PLY with
   strict/advisory QA gating, SHA-256 verification, manifests, and Phase 5
   worker RPC methods (`qa.validate`, `export.profiles`, `export.asset`).
+- `cli_client_test.py`: `blinder -c build|validate|render|inspect` (`--help`,
+  starter-scene GLB build, strict QA pass/fail, still / multiview / turntable
+  PNGs, JSON inspect) and the zero-dependency `blinder_client` SDK over stdio,
+  a launched Unix socket, and `connect_socket`.
 - `mcp_test.py`: native `blinder -c mcp` stdio server handshake, fd-1
   isolation, 32 typed tools, `blinder://` resources, prompts, vision-native
   base64 PNG outputs for `blinder_render_view` / `blinder_render_multiview` /
@@ -360,6 +409,9 @@ python3 tests/blinder/benchmark_suite.py ./install_agent/blinder
   `blinder_render_turntable`), Scene IR `animation` clips, and the bundled
   `agent-kit/` skill (`SKILL.md` + starter `.blinder.json` templates) exercised
   by `tests/blinder/benchmark_suite.py`. 32 MCP tools total.
+- **CLI subcommands & Python client SDK (done)**: one-shot `blinder -c build`,
+  `validate`, `render`, and `inspect` (JSON stdout with fd-1 isolation) plus
+  the stdlib-only `blinder_client` package for `stdio` and Unix-socket workers.
 
 ## Security
 

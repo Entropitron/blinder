@@ -298,6 +298,7 @@ jobs:
             tests/blinder/phase4_test.py \
             tests/blinder/phase5_test.py \
             tests/blinder/mcp_test.py \
+            tests/blinder/cli_client_test.py \
             tests/blinder/agent_eyes_test.py \
             tests/blinder/nodes_test.py \
             tests/blinder/scene_ir_test.py \
