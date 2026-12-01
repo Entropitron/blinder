@@ -1,0 +1,618 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Exact 3D spatial reasoning, BVH collision/grounding checks, raycasting, and placement for AI agents."""
+
+from __future__ import annotations
+
+import math
+from typing import Any, Iterable, Sequence
+
+import bmesh
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+from . import api
+
+_AXIS_INDEX = {"X": 0, "Y": 1, "Z": 2}
+
+
+def _build_world_mesh_bvh(
+    obj: bpy.types.Object,
+    depsgraph: bpy.types.Depsgraph,
+    *,
+    evaluated: bool = True,
+) -> dict[str, Any] | None:
+    """Build a triangulated world-space BVHTree and tight vertex AABB for a mesh object."""
+    if obj.type != "MESH" or obj.data is None:
+        return None
+    obj_eval = obj.evaluated_get(depsgraph) if evaluated else obj
+    world_mat = obj_eval.matrix_world.copy()
+
+    eval_mesh = None
+    bm = bmesh.new()
+    try:
+        if evaluated:
+            eval_mesh = obj_eval.to_mesh()
+            mesh_src = eval_mesh
+        else:
+            mesh_src = obj.data
+
+        bm.from_mesh(mesh_src)
+        if len(bm.verts) == 0:
+            return None
+
+        bmesh.ops.transform(bm, matrix=world_mat, verts=bm.verts)
+        if len(bm.faces) > 0:
+            bmesh.ops.triangulate(bm, faces=bm.faces)
+        bm.verts.ensure_lookup_table()
+        bm.faces.ensure_lookup_table()
+
+        min_v = Vector((float("inf"), float("inf"), float("inf")))
+        max_v = Vector((float("-inf"), float("-inf"), float("-inf")))
+        verts: list[Vector] = []
+        for v in bm.verts:
+            co = v.co.copy()
+            verts.append(co)
+            if co.x < min_v.x:
+                min_v.x = co.x
+            if co.y < min_v.y:
+                min_v.y = co.y
+            if co.z < min_v.z:
+                min_v.z = co.z
+            if co.x > max_v.x:
+                max_v.x = co.x
+            if co.y > max_v.y:
+                max_v.y = co.y
+            if co.z > max_v.z:
+                max_v.z = co.z
+
+        bvh = BVHTree.FromBMesh(bm) if len(bm.faces) > 0 else None
+        face_centers = [f.calc_center_median().copy() for f in bm.faces]
+        return {
+            "object": obj,
+            "name": obj.name,
+            "bvh": bvh,
+            "min": min_v,
+            "max": max_v,
+            "center": (min_v + max_v) * 0.5,
+            "dimensions": max_v - min_v,
+            "verts": verts,
+            "face_centers": face_centers,
+        }
+    finally:
+        bm.free()
+        if eval_mesh is not None:
+            obj_eval.to_mesh_clear()
+
+
+def _detect_surface_touch(
+    a: dict[str, Any],
+    b: dict[str, Any],
+    eps: float,
+) -> tuple[int, Vector] | None:
+    """Detect coplanar/flush contact within `eps` when strict triangle-triangle overlap is empty."""
+    ov_min_x = max(a["min"].x, b["min"].x) - eps
+    ov_min_y = max(a["min"].y, b["min"].y) - eps
+    ov_min_z = max(a["min"].z, b["min"].z) - eps
+    ov_max_x = min(a["max"].x, b["max"].x) + eps
+    ov_max_y = min(a["max"].y, b["max"].y) + eps
+    ov_max_z = min(a["max"].z, b["max"].z) + eps
+
+    contacts: list[Vector] = []
+    for src, dst_bvh in ((a, b["bvh"]), (b, a["bvh"])):
+        checked = 0
+        for pt in (*src["verts"], *src["face_centers"]):
+            if (
+                ov_min_x <= pt.x <= ov_max_x
+                and ov_min_y <= pt.y <= ov_max_y
+                and ov_min_z <= pt.z <= ov_max_z
+            ):
+                loc, _normal, _idx, _dist = dst_bvh.find_nearest(pt, eps)
+                if loc is not None:
+                    contacts.append((pt + loc) * 0.5)
+                    if len(contacts) >= 64:
+                        break
+                checked += 1
+                if checked >= 512:
+                    break
+        if len(contacts) >= 64:
+            break
+
+    if not contacts:
+        return None
+    acc = Vector((0.0, 0.0, 0.0))
+    for c in contacts:
+        acc += c
+    return len(contacts), acc / float(len(contacts))
+
+
+def _bounds_dict(min_v: Vector, max_v: Vector) -> dict[str, list[float]]:
+    center = (min_v + max_v) * 0.5
+    dims = max_v - min_v
+    return {
+        "min": [round(float(min_v.x), 6), round(float(min_v.y), 6), round(float(min_v.z), 6)],
+        "max": [round(float(max_v.x), 6), round(float(max_v.y), 6), round(float(max_v.z), 6)],
+        "center": [round(float(center.x), 6), round(float(center.y), 6), round(float(center.z), 6)],
+        "dimensions": [round(float(dims.x), 6), round(float(dims.y), 6), round(float(dims.z), 6)],
+    }
+
+
+def _resolve_mesh_targets(
+    targets: api.ObjectRef | Iterable[api.ObjectRef] | None,
+) -> list[bpy.types.Object]:
+    if targets is None:
+        return [o for o in api.list_objects() if o.type == "MESH" and o.data is not None]
+    resolved = api._resolve_objects(targets)
+    if not resolved:
+        raise ValueError("targets must not be empty; pass targets=None to query all scene meshes")
+    meshes = [o for o in resolved if o.type == "MESH" and o.data is not None]
+    meshes.sort(key=lambda o: o.name)
+    return meshes
+
+
+def _is_ancestor(a: bpy.types.Object, b: bpy.types.Object) -> bool:
+    cur = a.parent
+    while cur is not None:
+        if cur == b:
+            return True
+        cur = cur.parent
+    return False
+
+
+def _translate_world(obj: bpy.types.Object, delta_world: Vector) -> None:
+    """Shift `obj` by a world-space translation delta, accounting for any parent transform."""
+    if obj.parent is None:
+        obj.location = obj.location + delta_world
+    else:
+        api.sync()
+        mat = obj.matrix_world.copy()
+        mat.translation = mat.translation + delta_world
+        obj.matrix_world = mat
+
+
+def check_intersections(
+    targets: api.ObjectRef | Iterable[api.ObjectRef] | None = None,
+    *,
+    evaluated: bool = True,
+    ignore_parent_child: bool = False,
+    touch_epsilon: float = 1e-4,
+    include_touching: bool = False,
+) -> dict[str, Any]:
+    """Detect exact BVH mesh-vs-mesh intersections (distinguishing flush contact from penetration)."""
+    if not isinstance(touch_epsilon, (int, float)) or isinstance(touch_epsilon, bool) or touch_epsilon < 0:
+        raise ValueError("'touch_epsilon' must be a non-negative number")
+    eps = float(touch_epsilon)
+
+    objs = _resolve_mesh_targets(targets)
+    api.sync()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+
+    entries: list[dict[str, Any]] = []
+    for obj in objs:
+        info = _build_world_mesh_bvh(obj, depsgraph, evaluated=evaluated)
+        if info is not None and info["bvh"] is not None:
+            entries.append(info)
+
+    intersections: list[dict[str, Any]] = []
+    touching: list[dict[str, Any]] = []
+
+    n = len(entries)
+    for i in range(n):
+        a = entries[i]
+        for j in range(i + 1, n):
+            b = entries[j]
+            if ignore_parent_child and (_is_ancestor(a["object"], b["object"]) or _is_ancestor(b["object"], a["object"])):
+                continue
+
+            # Broadphase AABB overlap check.
+            ox = min(a["max"].x, b["max"].x) - max(a["min"].x, b["min"].x)
+            oy = min(a["max"].y, b["max"].y) - max(a["min"].y, b["min"].y)
+            oz = min(a["max"].z, b["max"].z) - max(a["min"].z, b["min"].z)
+            if ox < -eps or oy < -eps or oz < -eps:
+                continue
+
+            min_axis_overlap = min(ox, oy, oz)
+            strict_pairs = a["bvh"].overlap(b["bvh"])
+            if strict_pairs:
+                classification = "touching" if min_axis_overlap <= eps else "intersecting"
+                acc = Vector((0.0, 0.0, 0.0))
+                sample_count = min(len(strict_pairs), 256)
+                for idx_a, idx_b in strict_pairs[:sample_count]:
+                    acc += (a["face_centers"][idx_a] + b["face_centers"][idx_b]) * 0.5
+                contact_center = acc / float(sample_count)
+                pair_count = len(strict_pairs)
+            elif eps > 0.0:
+                touch_hit = _detect_surface_touch(a, b, eps)
+                if touch_hit is None:
+                    continue
+                classification = "touching"
+                pair_count, contact_center = touch_hit
+            else:
+                continue
+
+            record = {
+                "object_a": a["name"],
+                "object_b": b["name"],
+                "classification": classification,
+                "overlapping_triangle_pairs": pair_count,
+                "aabb_overlap_size": [round(max(ox, 0.0), 6), round(max(oy, 0.0), 6), round(max(oz, 0.0), 6)],
+                "min_overlap_depth": round(max(min_axis_overlap, 0.0), 6),
+                "contact_center": [
+                    round(float(contact_center.x), 6),
+                    round(float(contact_center.y), 6),
+                    round(float(contact_center.z), 6),
+                ],
+            }
+            if classification == "touching":
+                touching.append(record)
+            else:
+                intersections.append(record)
+
+    result: dict[str, Any] = {
+        "checked_objects": [e["name"] for e in entries],
+        "has_intersections": len(intersections) > 0,
+        "intersection_count": len(intersections),
+        "touching_count": len(touching),
+        "intersections": intersections,
+    }
+    if include_touching:
+        result["touching"] = touching
+    return result
+
+
+def _sample_bottom_xy_points(min_v: Vector, max_v: Vector) -> list[tuple[float, float]]:
+    cx = (min_v.x + max_v.x) * 0.5
+    cy = (min_v.y + max_v.y) * 0.5
+    dx = (max_v.x - min_v.x) * 0.35
+    dy = (max_v.y - min_v.y) * 0.35
+    pts = [(cx, cy)]
+    if dx > 1e-6 or dy > 1e-6:
+        pts.extend(
+            [
+                (cx - dx, cy - dy),
+                (cx + dx, cy - dy),
+                (cx - dx, cy + dy),
+                (cx + dx, cy + dy),
+            ]
+        )
+    return pts
+
+
+def check_grounding(
+    targets: api.ObjectRef | Iterable[api.ObjectRef] | None = None,
+    *,
+    ground_z: float = 0.0,
+    tolerance: float = 1e-3,
+    evaluated: bool = True,
+) -> dict[str, Any]:
+    """Classify each mesh object as 'grounded', 'supported', 'floating', or 'sinking'."""
+    if not isinstance(tolerance, (int, float)) or isinstance(tolerance, bool) or tolerance < 0:
+        raise ValueError("'tolerance' must be a non-negative number")
+    tol = float(tolerance)
+    gz = float(ground_z)
+
+    target_objs = _resolve_mesh_targets(targets)
+    all_scene_meshes = [o for o in api.list_objects() if o.type == "MESH" and o.data is not None]
+
+    api.sync()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+
+    bvh_by_name: dict[str, dict[str, Any]] = {}
+    for obj in all_scene_meshes:
+        info = _build_world_mesh_bvh(obj, depsgraph, evaluated=evaluated)
+        if info is not None:
+            bvh_by_name[obj.name] = info
+
+    objects_report: list[dict[str, Any]] = []
+    counts = {"grounded": 0, "supported": 0, "floating": 0, "sinking": 0}
+    down = Vector((0.0, 0.0, -1.0))
+
+    for obj in target_objs:
+        info = bvh_by_name.get(obj.name)
+        if info is None:
+            continue
+        min_z = float(info["min"].z)
+        gap_ground = min_z - gz
+
+        # Probe for any supporting mesh directly beneath this object's footprint.
+        best_support: dict[str, Any] | None = None
+        sample_pts = _sample_bottom_xy_points(info["min"], info["max"])
+        ray_start_z = min_z + tol + 1e-4
+
+        for other_name, other in bvh_by_name.items():
+            if other_name == obj.name or other["bvh"] is None:
+                continue
+            # XY broadphase + must extend below or near our bottom.
+            if (
+                other["max"].x < info["min"].x - tol
+                or other["min"].x > info["max"].x + tol
+                or other["max"].y < info["min"].y - tol
+                or other["min"].y > info["max"].y + tol
+                or other["min"].z > min_z + tol
+            ):
+                continue
+
+            for sx, sy in sample_pts:
+                origin = Vector((sx, sy, ray_start_z))
+                hit_loc, _norm, _idx, dist = other["bvh"].ray_cast(origin, down)
+                if hit_loc is not None:
+                    support_gap = min_z - float(hit_loc.z)
+                    if support_gap >= -tol:
+                        if best_support is None or support_gap < best_support["gap_z"]:
+                            best_support = {
+                                "object": other_name,
+                                "surface_z": round(float(hit_loc.z), 6),
+                                "gap_z": round(float(support_gap), 6),
+                            }
+
+        if gap_ground < -tol:
+            status = "sinking"
+        elif abs(gap_ground) <= tol:
+            status = "grounded"
+        elif best_support is not None and abs(best_support["gap_z"]) <= tol:
+            status = "supported"
+        else:
+            status = "floating"
+
+        counts[status] += 1
+        entry: dict[str, Any] = {
+            "object": obj.name,
+            "status": status,
+            "min_z": round(min_z, 6),
+            "gap_to_ground": round(gap_ground, 6),
+            "bounds_world": _bounds_dict(info["min"], info["max"]),
+        }
+        if status == "supported" and best_support is not None:
+            entry["supported_by"] = best_support["object"]
+            entry["support_surface_z"] = best_support["surface_z"]
+            entry["support_gap_z"] = best_support["gap_z"]
+        elif best_support is not None:
+            entry["nearest_support"] = best_support
+        objects_report.append(entry)
+
+    return {
+        "ground_z": gz,
+        "tolerance": tol,
+        "summary": counts,
+        "all_grounded_or_supported": (counts["floating"] == 0 and counts["sinking"] == 0),
+        "objects": objects_report,
+    }
+
+
+def snap_to_ground(
+    targets: api.ObjectRef | Iterable[api.ObjectRef],
+    *,
+    ground_z: float = 0.0,
+    evaluated: bool = True,
+) -> list[dict[str, Any]]:
+    """Translate each mesh object vertically so its tight world-space `min_z` rests exactly at `ground_z`."""
+    objs = _resolve_mesh_targets(targets)
+    gz = float(ground_z)
+    api.sync()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+
+    results: list[dict[str, Any]] = []
+    for obj in objs:
+        info = _build_world_mesh_bvh(obj, depsgraph, evaluated=evaluated)
+        if info is None:
+            raise ValueError(f"Mesh {obj.name!r} has no vertices")
+        prev_min_z = float(info["min"].z)
+        delta_z = gz - prev_min_z
+        _translate_world(obj, Vector((0.0, 0.0, delta_z)))
+        results.append(
+            {
+                "object": obj.name,
+                "prev_min_z": round(prev_min_z, 6),
+                "new_min_z": round(gz, 6),
+                "delta_z": round(delta_z, 6),
+            }
+        )
+    api.sync()
+    return results
+
+
+def place_on_top(
+    target: api.ObjectRef,
+    support: api.ObjectRef,
+    *,
+    offset: float = 0.0,
+    align_xy: str | None = None,
+    evaluated: bool = True,
+) -> dict[str, Any]:
+    """Place `target` flush on top of `support` using exact raycast + tight world-space bounds."""
+    if align_xy is not None and align_xy not in ("center",):
+        raise ValueError(f"align_xy must be None or 'center', got {align_xy!r}")
+
+    target_obj = api.get_object(target)
+    support_obj = api.get_object(support)
+    if target_obj == support_obj:
+        raise ValueError("target and support must be distinct objects")
+
+    api.sync()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    t_info = _build_world_mesh_bvh(target_obj, depsgraph, evaluated=evaluated)
+    s_info = _build_world_mesh_bvh(support_obj, depsgraph, evaluated=evaluated)
+    if t_info is None:
+        raise ValueError(f"Target {target_obj.name!r} is not a non-empty mesh")
+    if s_info is None:
+        raise ValueError(f"Support {support_obj.name!r} is not a non-empty mesh")
+
+    dx = 0.0
+    dy = 0.0
+    if align_xy == "center":
+        dx = float(s_info["center"].x - t_info["center"].x)
+        dy = float(s_info["center"].y - t_info["center"].y)
+
+    # Probe exact support top Z under target's resulting XY footprint via downward raycasts.
+    shifted_min = t_info["min"] + Vector((dx, dy, 0.0))
+    shifted_max = t_info["max"] + Vector((dx, dy, 0.0))
+    sample_pts = _sample_bottom_xy_points(shifted_min, shifted_max)
+    ray_origin_z = float(s_info["max"].z) + 1.0
+    down = Vector((0.0, 0.0, -1.0))
+
+    hit_zs: list[float] = []
+    if s_info["bvh"] is not None:
+        for sx, sy in sample_pts:
+            hit_loc, _norm, _idx, _dist = s_info["bvh"].ray_cast(Vector((sx, sy, ray_origin_z)), down)
+            if hit_loc is not None:
+                hit_zs.append(float(hit_loc.z))
+
+    # Use highest surface hit underneath footprint so target never clips into raised features;
+    # fall back to support's tight AABB max_z if target XY does not overlap support.
+    support_z = max(hit_zs) if hit_zs else float(s_info["max"].z)
+    dz = (support_z + float(offset)) - float(t_info["min"].z)
+
+    delta = Vector((dx, dy, dz))
+    _translate_world(target_obj, delta)
+    api.sync()
+
+    updated = _build_world_mesh_bvh(target_obj, bpy.context.evaluated_depsgraph_get(), evaluated=evaluated)
+    return {
+        "target": target_obj.name,
+        "support": support_obj.name,
+        "support_surface_z": round(support_z, 6),
+        "used_raycast": len(hit_zs) > 0,
+        "delta": [round(dx, 6), round(dy, 6), round(dz, 6)],
+        "new_bounds_world": _bounds_dict(updated["min"], updated["max"]) if updated else None,
+    }
+
+
+def align_objects(
+    targets: Sequence[api.ObjectRef],
+    *,
+    axis: str = "X",
+    mode: str = "CENTER",
+    reference: api.ObjectRef | None = None,
+    evaluated: bool = True,
+) -> list[dict[str, Any]]:
+    """Align or evenly distribute mesh objects along `axis` ('X'|'Y'|'Z') by tight world bounds."""
+    axis_key = str(axis).upper()
+    if axis_key not in _AXIS_INDEX:
+        raise ValueError(f"axis must be 'X', 'Y', or 'Z', got {axis!r}")
+    mode_key = str(mode).upper()
+    if mode_key not in ("MIN", "CENTER", "MAX", "DISTRIBUTE"):
+        raise ValueError(f"mode must be 'MIN', 'CENTER', 'MAX', or 'DISTRIBUTE', got {mode!r}")
+
+    ax = _AXIS_INDEX[axis_key]
+    objs = api._resolve_objects(targets)
+    if len(objs) < 2 and reference is None:
+        raise ValueError("align_objects requires at least 2 targets (or 1 target with a reference)")
+
+    api.sync()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    infos: list[dict[str, Any]] = []
+    for obj in objs:
+        info = _build_world_mesh_bvh(obj, depsgraph, evaluated=evaluated)
+        if info is None:
+            raise ValueError(f"Object {obj.name!r} is not a non-empty mesh")
+        infos.append(info)
+
+    def _coord(info: dict[str, Any], key: str) -> float:
+        if key == "MIN":
+            return float(info["min"][ax])
+        if key == "MAX":
+            return float(info["max"][ax])
+        return float(info["center"][ax])
+
+    deltas: list[dict[str, Any]] = []
+    if mode_key == "DISTRIBUTE":
+        if len(infos) < 3:
+            raise ValueError("DISTRIBUTE mode requires at least 3 targets")
+        ordered = sorted(infos, key=lambda it: float(it["center"][ax]))
+        start_c = float(ordered[0]["center"][ax])
+        end_c = float(ordered[-1]["center"][ax])
+        step = (end_c - start_c) / float(len(ordered) - 1)
+        for idx, info in enumerate(ordered):
+            target_c = start_c + step * idx
+            shift = target_c - float(info["center"][ax])
+            if abs(shift) > 1e-9:
+                vec = Vector((0.0, 0.0, 0.0))
+                vec[ax] = shift
+                _translate_world(info["object"], vec)
+            deltas.append({"object": info["name"], "axis": axis_key, "delta": round(shift, 6)})
+    else:
+        if reference is not None:
+            ref_obj = api.get_object(reference)
+            ref_info = _build_world_mesh_bvh(ref_obj, depsgraph, evaluated=evaluated)
+            if ref_info is None:
+                raise ValueError(f"Reference {ref_obj.name!r} is not a non-empty mesh")
+            ref_val = _coord(ref_info, mode_key)
+        else:
+            ref_val = _coord(infos[0], mode_key)
+
+        for info in infos:
+            shift = ref_val - _coord(info, mode_key)
+            if abs(shift) > 1e-9:
+                vec = Vector((0.0, 0.0, 0.0))
+                vec[ax] = shift
+                _translate_world(info["object"], vec)
+            deltas.append({"object": info["name"], "axis": axis_key, "delta": round(shift, 6)})
+
+    api.sync()
+    return deltas
+
+
+def raycast(
+    origin: Sequence[float],
+    direction: Sequence[float],
+    *,
+    max_distance: float = 1000.0,
+    targets: api.ObjectRef | Iterable[api.ObjectRef] | None = None,
+    evaluated: bool = True,
+) -> dict[str, Any]:
+    """Cast a world-space ray against scene meshes (or `targets`) using evaluated BVH trees."""
+    orig = Vector((float(origin[0]), float(origin[1]), float(origin[2])))
+    dir_raw = Vector((float(direction[0]), float(direction[1]), float(direction[2])))
+    if dir_raw.length < 1e-12:
+        raise ValueError("Ray direction must be a non-zero vector")
+    dir_norm = dir_raw.normalized()
+    max_dist = float(max_distance)
+    if not math.isfinite(max_dist) or max_dist <= 0.0:
+        raise ValueError("'max_distance' must be a finite positive number")
+
+    objs = _resolve_mesh_targets(targets)
+    api.sync()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+
+    best: dict[str, Any] | None = None
+    best_dist = max_dist
+
+    for obj in objs:
+        info = _build_world_mesh_bvh(obj, depsgraph, evaluated=evaluated)
+        if info is None or info["bvh"] is None:
+            continue
+        loc, norm, face_idx, dist = info["bvh"].ray_cast(orig, dir_norm, best_dist)
+        if loc is not None and dist <= best_dist:
+            best_dist = float(dist)
+            best = {
+                "hit": True,
+                "object": obj.name,
+                "location": [round(float(loc.x), 6), round(float(loc.y), 6), round(float(loc.z), 6)],
+                "normal": [round(float(norm.x), 6), round(float(norm.y), 6), round(float(norm.z), 6)],
+                "distance": round(float(dist), 6),
+                "face_index": int(face_idx),
+            }
+
+    if best is None:
+        return {
+            "hit": False,
+            "object": None,
+            "location": None,
+            "normal": None,
+            "distance": None,
+            "face_index": None,
+        }
+    return best
+
+
+__all__ = [
+    "align_objects",
+    "check_grounding",
+    "check_intersections",
+    "place_on_top",
+    "raycast",
+    "snap_to_ground",
+]
