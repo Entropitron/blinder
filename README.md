@@ -79,10 +79,12 @@ per-step process startup and keep scenes hot in memory across agent turns:
 Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `blinder`, `bpy`, `bmesh`, `mathutils`, optional persistent `namespace`,
 `return_expr`, `timeout_s`, and transactional `rollback_on_error`), `op.call`,
-`scene.summary`, `scene.inspect`, `scene.reset`, `checkpoint.create`,
-`checkpoint.list`, `checkpoint.restore`, and `shutdown`. Every `exec` and
-`op.call` response includes captured Python stdout/stderr and structured C++
-`ReportList` entries (`type`, `message`, `source`, `session_uid`).
+`scene.summary`, `scene.inspect`, `scene.reset`, `inspect.mesh`,
+`inspect.scene`, `render.probe`, `render.view`, `render.multiview`,
+`bake.pbr`, `checkpoint.create`, `checkpoint.list`, `checkpoint.restore`, and
+`shutdown`. Every `exec` and `op.call` response includes captured Python
+stdout/stderr and structured C++ `ReportList` entries (`type`, `message`,
+`source`, `session_uid`).
 
 ## Building from Source
 
@@ -119,13 +121,14 @@ General upstream build documentation is in Blender's
 
 ## Testing
 
-Run the end-to-end headless smoke, persistent worker, and Phase 3 API test
-suites against an installed binary:
+Run the end-to-end headless smoke, persistent worker, Phase 3 API, and Phase 4
+render/bake/inspection test suites against an installed binary:
 
 ```bash
 python3 tests/blinder/smoke_test.py ./install_agent/blinder
 python3 tests/blinder/worker_test.py ./install_agent/blinder
 python3 tests/blinder/phase3_test.py ./install_agent/blinder
+python3 tests/blinder/phase4_test.py ./install_agent/blinder
 ```
 
 - `smoke_test.py`: branding, agent startup defaults, empty scene state,
@@ -141,6 +144,12 @@ python3 tests/blinder/phase3_test.py ./install_agent/blinder
   `transform.*_orientation`, `mesh.bevel`), stateless `blinder.*` primitives,
   modifiers, UV/mesh ops, materials, targeted exports, selection-preservation
   invariants, and `scene.inspect` worker integration.
+- `phase4_test.py`: headless Cycles GPU/CPU device probe & fallback,
+  geometric/topological mesh & scene inspection (`inspect_mesh_geometry`,
+  `inspect_scene`), synchronous self-bake & high-to-low PBR baking (`bake_pbr`
+  with metallic Base Color bypass, 16-bit normals, and glTF ORM packing),
+  auto-framed multi-view diagnostic renders + contact sheets, and Phase 4
+  worker RPC methods.
 
 ## Roadmap
 
@@ -153,9 +162,10 @@ python3 tests/blinder/phase3_test.py ./install_agent/blinder
   `blinder.batch()` deferred depsgraph updates, decoupled headless snap /
   orientation / bevel operators, and stateless ID-addressed `blinder` Python
   API (`scripts/modules/blinder/api.py` + `scene.inspect` RPC).
-- **Phase 4**: Headless GPU/CPU probe with graceful fallback, synchronous PBR
-  texture baking, geometric/semantic inspection, and auto-framed multi-view
-  diagnostic renders.
+- **Phase 4 (done)**: Headless Cycles GPU/CPU probe with graceful CPU fallback,
+  synchronous PBR texture baking (self-bake, high-to-low, metallic Base Color
+  bypass, 16-bit normals, ORM packing), geometric/semantic mesh & scene
+  inspection, and auto-framed multi-view diagnostic renders with contact sheets.
 - **Phase 5**: Standardized export profiles (glTF, USD, FBX, OBJ, STL, PLY) and
   pre-export asset QA validation.
 

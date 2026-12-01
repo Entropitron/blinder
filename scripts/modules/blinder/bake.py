@@ -1,0 +1,521 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Synchronous headless PBR texture baking (self-bake and high-to-low) via Cycles."""
+
+from __future__ import annotations
+
+import os
+import time
+from typing import Any, Iterable, Sequence
+
+import bpy
+import numpy as np
+
+from . import api
+from .render import _restore_cycles_prefs, _snapshot_cycles_prefs, probe_render_devices
+
+# Map specifications: (mode, bake_type_or_socket, colorspace, bit_depth, pass_filter)
+_MAP_SPECS: dict[str, tuple[str, str, str, str, set[str] | None]] = {
+    "base_color": ("PRINCIPLED_BYPASS", "Base Color", "sRGB", "8", None),
+    "albedo": ("PRINCIPLED_BYPASS", "Base Color", "sRGB", "8", None),
+    "metallic": ("PRINCIPLED_BYPASS", "Metallic", "Non-Color", "8", None),
+    "roughness": ("CYCLES", "ROUGHNESS", "Non-Color", "8", None),
+    "normal": ("CYCLES", "NORMAL", "Non-Color", "16", None),
+    "ao": ("CYCLES", "AO", "Non-Color", "8", None),
+    "diffuse": ("CYCLES", "DIFFUSE", "sRGB", "8", {"COLOR"}),
+    "emit": ("CYCLES", "EMIT", "sRGB", "8", None),
+    "combined": ("CYCLES", "COMBINED", "sRGB", "8", None),
+}
+
+
+def _save_image_png(img: bpy.types.Image, filepath: str, *, bit_depth: str = "8", colorspace: str = "sRGB") -> int:
+    """Save an already-baked/populated image as PNG without mutating its colorspace_settings.
+
+    NOTE: Setting `img.colorspace_settings.name` on an unsaved generated image triggers
+    `IMA_SIGNAL_COLORMANAGE`, which reloads the generated buffer and wipes baked pixels to 0!
+    Always set `colorspace_settings.name` BEFORE baking or writing pixels.
+    """
+    scene = bpy.context.scene
+    if bit_depth == "16" and scene is not None:
+        vs = scene.view_settings
+        prev_fmt = scene.render.image_settings.file_format
+        prev_mode = scene.render.image_settings.color_mode
+        prev_depth = scene.render.image_settings.color_depth
+        prev_vt = vs.view_transform
+        prev_look = vs.look
+        prev_exposure = vs.exposure
+        prev_gamma = vs.gamma
+        prev_curve = vs.use_curve_mapping
+        prev_wb = getattr(vs, "use_white_balance", False)
+        try:
+            scene.render.image_settings.file_format = "PNG"
+            scene.render.image_settings.color_mode = "RGB"
+            scene.render.image_settings.color_depth = "16"
+            if colorspace == "Non-Color":
+                # Neutralize the entire display pipeline so 16-bit data maps pass through bit-for-bit.
+                vs.view_transform = "Raw"
+                vs.exposure = 0.0
+                vs.gamma = 1.0
+                vs.use_curve_mapping = False
+                if hasattr(vs, "use_white_balance"):
+                    vs.use_white_balance = False
+            img.save_render(filepath=filepath, scene=scene)
+        finally:
+            scene.render.image_settings.file_format = prev_fmt
+            scene.render.image_settings.color_mode = prev_mode
+            scene.render.image_settings.color_depth = prev_depth
+            # Restore view_transform BEFORE look so view-specific looks (e.g. AgX) remain valid.
+            vs.view_transform = prev_vt
+            try:
+                vs.look = prev_look
+            except Exception:
+                pass
+            vs.exposure = prev_exposure
+            vs.gamma = prev_gamma
+            vs.use_curve_mapping = prev_curve
+            if hasattr(vs, "use_white_balance"):
+                vs.use_white_balance = prev_wb
+    else:
+        img.filepath_raw = filepath
+        img.file_format = "PNG"
+        img.save()
+    return os.path.getsize(filepath)
+
+
+class _PrincipledBypassGuard:
+    """Temporarily routes a Principled BSDF input socket to Material Output via Emission.
+
+    Enables accurate PBR `base_color` (including metallic surfaces where Cycles DIFFUSE is black)
+    and `metallic` baking (which Cycles has no built-in bake pass for) without mutating materials.
+    """
+
+    def __init__(self, materials: Sequence[bpy.types.Material], socket_name: str) -> None:
+        self.materials = list(materials)
+        self.socket_name = socket_name
+        self._restores: list[tuple[bpy.types.NodeTree, list[Any], list[tuple[Any, Any]]]] = []
+
+    def __enter__(self) -> _PrincipledBypassGuard:
+        for mat in self.materials:
+            if mat is None:
+                continue
+            if not mat.use_nodes:
+                mat.use_nodes = True
+            nt = mat.node_tree
+            if nt is None:
+                continue
+
+            out_node = next(
+                (n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output),
+                None,
+            ) or next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
+            if out_node is None:
+                raise ValueError(
+                    f"Material {mat.name!r} has no Material Output node; cannot bake {self.socket_name!r}"
+                )
+
+            surf_in = out_node.inputs["Surface"]
+            # Prefer the Principled BSDF connected to the active Material Output; fall back to a single Principled.
+            bsdf = None
+            if surf_in.is_linked:
+                linked_node = surf_in.links[0].from_node
+                if linked_node is not None and linked_node.type == "BSDF_PRINCIPLED":
+                    bsdf = linked_node
+            if bsdf is None:
+                principled_nodes = [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"]
+                if len(principled_nodes) == 1:
+                    bsdf = principled_nodes[0]
+            if bsdf is None or self.socket_name not in bsdf.inputs:
+                raise ValueError(
+                    f"Material {mat.name!r} has no Principled BSDF with socket {self.socket_name!r}; "
+                    "cannot run PBR bypass bake"
+                )
+            orig_links = [(link.from_socket, link.to_socket) for link in list(surf_in.links)]
+            added_nodes: list[Any] = []
+
+            emit_node = nt.nodes.new("ShaderNodeEmission")
+            emit_node.inputs["Strength"].default_value = 1.0
+            added_nodes.append(emit_node)
+
+            src_sock = bsdf.inputs[self.socket_name]
+            if src_sock.is_linked:
+                from_sock = src_sock.links[0].from_socket
+                nt.links.new(from_sock, emit_node.inputs["Color"])
+            else:
+                val = src_sock.default_value
+                if isinstance(val, (int, float)):
+                    f = float(val)
+                    emit_node.inputs["Color"].default_value = (f, f, f, 1.0)
+                else:
+                    emit_node.inputs["Color"].default_value = api._rgba(val)
+
+            for link in list(surf_in.links):
+                nt.links.remove(link)
+            nt.links.new(emit_node.outputs["Emission"], surf_in)
+            self._restores.append((nt, added_nodes, orig_links))
+        return self
+
+    def __exit__(self, _exc_type, _exc, _tb) -> bool:
+        for nt, added_nodes, orig_links in reversed(self._restores):
+            for node in added_nodes:
+                try:
+                    nt.nodes.remove(node)
+                except Exception:
+                    pass
+            for from_sock, to_sock in orig_links:
+                try:
+                    nt.links.new(from_sock, to_sock)
+                except Exception:
+                    pass
+        self._restores.clear()
+        return False
+
+
+def _attach_target_image_nodes(
+    target_obj: bpy.types.Object,
+    image: bpy.types.Image,
+) -> tuple[list[tuple[bpy.types.NodeTree, Any, Any]], bpy.types.Material | None]:
+    """Ensure every material on `target_obj` has an active ShaderNodeTexImage pointing at `image`."""
+    mesh = target_obj.data
+    temp_mat: bpy.types.Material | None = None
+    if len(mesh.materials) == 0:
+        temp_mat = api.create_pbr_material("__blinder_bake_target_mat")
+        mesh.materials.append(temp_mat)
+    elif any(mat is None for mat in mesh.materials):
+        raise ValueError(
+            f"Target mesh {target_obj.name!r} has an empty (None) material slot; "
+            "assign a material to every slot before baking"
+        )
+
+    created: list[tuple[bpy.types.NodeTree, Any, Any]] = []
+    seen_mats: set[int] = set()
+    for mat in mesh.materials:
+        if mat is None:
+            continue
+        ptr = mat.as_pointer()
+        if ptr in seen_mats:
+            continue
+        seen_mats.add(ptr)
+        if not mat.use_nodes:
+            mat.use_nodes = True
+        nt = mat.node_tree
+        prev_active = nt.nodes.active
+        tex_node = nt.nodes.new("ShaderNodeTexImage")
+        tex_node.image = image
+        for n in nt.nodes:
+            n.select = False
+        tex_node.select = True
+        nt.nodes.active = tex_node
+        created.append((nt, tex_node, prev_active))
+    return created, temp_mat
+
+
+def _cleanup_target_image_nodes(
+    target_obj: bpy.types.Object,
+    created: list[tuple[bpy.types.NodeTree, Any, Any]],
+    temp_mat: bpy.types.Material | None,
+) -> None:
+    for nt, tex_node, prev_active in reversed(created):
+        try:
+            nt.nodes.remove(tex_node)
+            if prev_active is not None:
+                nt.nodes.active = prev_active
+        except Exception:
+            pass
+    if temp_mat is not None:
+        try:
+            target_obj.data.materials.clear()
+        except Exception:
+            pass
+        if temp_mat.users == 0:
+            bpy.data.materials.remove(temp_mat)
+
+
+def _pack_orm_texture(
+    *,
+    ao_arr: np.ndarray | None,
+    roughness_arr: np.ndarray | None,
+    metallic_arr: np.ndarray | None,
+    width: int,
+    height: int,
+    output_path: str,
+) -> dict[str, Any]:
+    """Pack R=AO, G=Roughness, B=Metallic into a single glTF 2.0 ORM PNG."""
+    orm = np.empty((height, width, 4), dtype=np.float32)
+    orm[:, :, 0] = ao_arr[:, :, 0] if ao_arr is not None else 1.0
+    orm[:, :, 1] = roughness_arr[:, :, 0] if roughness_arr is not None else 1.0
+    orm[:, :, 2] = metallic_arr[:, :, 0] if metallic_arr is not None else 0.0
+    orm[:, :, 3] = 1.0
+
+    img = bpy.data.images.new("__blinder_orm_tmp", width=width, height=height, alpha=False, float_buffer=False)
+    try:
+        img.colorspace_settings.name = "Non-Color"
+        img.pixels.foreach_set(orm.ravel())
+        size_bytes = _save_image_png(img, output_path, bit_depth="8", colorspace="Non-Color")
+    finally:
+        bpy.data.images.remove(img)
+
+    return {
+        "filepath": output_path,
+        "colorspace": "Non-Color",
+        "channels": {"R": "ao", "G": "roughness", "B": "metallic"},
+        "channels_baked": [
+            name
+            for name, arr in (("ao", ao_arr), ("roughness", roughness_arr), ("metallic", metallic_arr))
+            if arr is not None
+        ],
+        "channels_defaulted": [
+            name
+            for name, arr in (("ao", ao_arr), ("roughness", roughness_arr), ("metallic", metallic_arr))
+            if arr is None
+        ],
+        "width": width,
+        "height": height,
+        "bytes": size_bytes,
+    }
+
+
+def bake_pbr(
+    target: api.ObjectRef,
+    output_dir: str,
+    *,
+    maps: Sequence[str] = ("base_color", "roughness", "metallic", "normal", "ao"),
+    width: int = 1024,
+    height: int = 1024,
+    samples: int = 16,
+    margin: int = 8,
+    uv_layer: str | None = None,
+    source_objects: Iterable[api.ObjectRef] | None = None,
+    cage_extrusion: float = 0.05,
+    max_ray_distance: float = 0.0,
+    cage_object: api.ObjectRef | None = None,
+    normal_convention: str = "OPENGL",
+    pack_orm: bool = False,
+    device: str = "AUTO",
+    prefix: str | None = None,
+) -> dict[str, Any]:
+    """Synchronously bake PBR texture maps for `target` via Cycles (self-bake or high-to-low)."""
+    scene = bpy.context.scene
+    if scene is None:
+        raise RuntimeError("No active scene available")
+
+    target_obj = api.get_object(target)
+    mesh = api._require_mesh(target_obj)
+    if not mesh.uv_layers:
+        raise ValueError(
+            f"Target mesh {target_obj.name!r} has no UV layer; unwrap UVs (e.g. blinder.uv_smart_project) before baking"
+        )
+
+    w, h = int(width), int(height)
+    if w <= 0 or h <= 0:
+        raise ValueError(f"Invalid bake dimensions: {w}x{h}")
+
+    norm_conv = str(normal_convention).upper()
+    if norm_conv not in ("OPENGL", "DIRECTX"):
+        raise ValueError(f"normal_convention must be 'OPENGL' or 'DIRECTX', got {normal_convention!r}")
+    normal_g = "POS_Y" if norm_conv == "OPENGL" else "NEG_Y"
+
+    requested_maps: list[str] = []
+    for m in maps:
+        key = str(m).strip().lower()
+        if key not in _MAP_SPECS:
+            raise ValueError(f"Unsupported bake map {m!r}; supported: {sorted(_MAP_SPECS)}")
+        if key not in requested_maps:
+            requested_maps.append(key)
+    if not requested_maps:
+        raise ValueError("maps must contain at least one bake map name")
+
+    sources: list[bpy.types.Object] = []
+    if source_objects is not None:
+        sources = api._resolve_objects(source_objects)
+        if not sources:
+            raise ValueError("source_objects must not be empty when provided")
+        if any(s == target_obj for s in sources):
+            raise ValueError("source_objects must not include the target object itself")
+
+    cage_obj = api.get_object(cage_object) if cage_object is not None else None
+    use_selected_to_active = len(sources) > 0
+
+    if uv_layer is not None and uv_layer not in mesh.uv_layers:
+        raise KeyError(f"UV layer {uv_layer!r} not found on {target_obj.name!r}")
+    active_uv_name = uv_layer if uv_layer is not None else mesh.uv_layers.active.name
+
+    os.makedirs(output_dir, exist_ok=True)
+    file_prefix = prefix if prefix is not None else target_obj.name
+    safe_prefix = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in file_prefix)
+
+    started = time.monotonic()
+
+    prev_state = {
+        "engine": scene.render.engine,
+        "samples": scene.cycles.samples if hasattr(scene, "cycles") else None,
+        "device": scene.cycles.device if hasattr(scene, "cycles") else None,
+        "use_denoising": scene.cycles.use_denoising if hasattr(scene, "cycles") else None,
+        "use_adaptive_sampling": scene.cycles.use_adaptive_sampling if hasattr(scene, "cycles") else None,
+        "cycles_prefs": _snapshot_cycles_prefs(),
+        "target_hide_render": bool(target_obj.hide_render),
+        "bake_use_selected_to_active": scene.render.bake.use_selected_to_active,
+        "bake_cage_extrusion": scene.render.bake.cage_extrusion,
+        "bake_max_ray_distance": scene.render.bake.max_ray_distance,
+        "bake_use_cage": scene.render.bake.use_cage,
+        "bake_cage_object": scene.render.bake.cage_object,
+        "bake_margin": scene.render.bake.margin,
+        "bake_normal_g": scene.render.bake.normal_g,
+        "bake_pass_direct": scene.render.bake.use_pass_direct,
+        "bake_pass_indirect": scene.render.bake.use_pass_indirect,
+        "bake_pass_color": scene.render.bake.use_pass_color,
+        "prev_uv_active": mesh.uv_layers.active,
+    }
+
+    # Shader source materials for Principled bypass passes (base_color / metallic).
+    shader_source_objs = sources if use_selected_to_active else [target_obj]
+    shader_materials: list[bpy.types.Material] = []
+    seen_mat_ptrs: set[int] = set()
+    for src_obj in shader_source_objs:
+        for mat in getattr(src_obj.data, "materials", ()):
+            if mat is not None and mat.as_pointer() not in seen_mat_ptrs:
+                seen_mat_ptrs.add(mat.as_pointer())
+                shader_materials.append(mat)
+
+    baked_results: dict[str, dict[str, Any]] = {}
+    orm_buffers: dict[str, np.ndarray] = {}
+
+    try:
+        dev_mode = str(device).upper()
+        if dev_mode not in ("AUTO", "GPU", "CPU"):
+            raise ValueError(f"device must be 'AUTO', 'GPU', or 'CPU', got {device!r}")
+        device_report = probe_render_devices(prefer_gpu=(dev_mode != "CPU"), apply=True)
+        if not device_report["cycles_available"]:
+            raise RuntimeError("Cycles is not compiled or enabled in this Blinder build")
+
+        scene.render.engine = "CYCLES"
+        scene.cycles.device = device_report["selected_device"]
+        scene.cycles.samples = max(int(samples), 1)
+        scene.cycles.use_adaptive_sampling = False
+        scene.cycles.use_denoising = False
+
+        # Ensure the target mesh is enabled for rendering during bake even if hidden in scene.
+        target_obj.hide_render = False
+        mesh.uv_layers.active = mesh.uv_layers[active_uv_name]
+
+        scene.render.bake.use_selected_to_active = use_selected_to_active
+        scene.render.bake.cage_extrusion = float(cage_extrusion)
+        scene.render.bake.max_ray_distance = float(max_ray_distance)
+        scene.render.bake.use_cage = cage_obj is not None
+        scene.render.bake.cage_object = cage_obj
+        scene.render.bake.margin = int(margin)
+        scene.render.bake.normal_g = normal_g
+
+        selection_objs = [*sources, target_obj] if use_selected_to_active else [target_obj]
+
+        with api._scoped_selection(selection_objs, active=target_obj, mode="OBJECT"):
+            for map_name in requested_maps:
+                mode, spec_arg, colorspace, bit_depth, pass_filter = _MAP_SPECS[map_name]
+                float_buf = bit_depth == "16"
+                img = bpy.data.images.new(
+                    f"__blinder_bake_{map_name}",
+                    width=w,
+                    height=h,
+                    alpha=False,
+                    float_buffer=float_buf,
+                )
+                img.colorspace_settings.name = colorspace
+                created_nodes, temp_mat = _attach_target_image_nodes(target_obj, img)
+                try:
+                    bake_kwargs: dict[str, Any] = {
+                        "width": w,
+                        "height": h,
+                        "margin": int(margin),
+                        "use_selected_to_active": use_selected_to_active,
+                        "cage_extrusion": float(cage_extrusion),
+                        "max_ray_distance": float(max_ray_distance),
+                        "use_clear": True,
+                        "uv_layer": active_uv_name,
+                    }
+
+                    if mode == "PRINCIPLED_BYPASS":
+                        with _PrincipledBypassGuard(shader_materials, spec_arg):
+                            res = bpy.ops.object.bake(type="EMIT", **bake_kwargs)
+                    else:
+                        if pass_filter is not None:
+                            bake_kwargs["pass_filter"] = set(pass_filter)
+                        if spec_arg == "NORMAL":
+                            bake_kwargs["normal_space"] = "TANGENT"
+                            bake_kwargs["normal_r"] = "POS_X"
+                            bake_kwargs["normal_g"] = normal_g
+                            bake_kwargs["normal_b"] = "POS_Z"
+                        res = bpy.ops.object.bake(type=spec_arg, **bake_kwargs)
+
+                    if "FINISHED" not in res:
+                        raise RuntimeError(f"Bake map {map_name!r} failed: {sorted(res)}")
+
+                    if pack_orm and map_name in ("ao", "roughness", "metallic"):
+                        buf = np.empty(w * h * 4, dtype=np.float32)
+                        img.pixels.foreach_get(buf)
+                        orm_buffers[map_name] = buf.reshape((h, w, 4))
+
+                    out_path = os.path.abspath(os.path.join(output_dir, f"{safe_prefix}_{map_name}.png"))
+                    size_bytes = _save_image_png(img, out_path, bit_depth=bit_depth, colorspace=colorspace)
+                    baked_results[map_name] = {
+                        "filepath": out_path,
+                        "colorspace": colorspace,
+                        "bit_depth": int(bit_depth),
+                        "width": w,
+                        "height": h,
+                        "bytes": size_bytes,
+                    }
+                finally:
+                    _cleanup_target_image_nodes(target_obj, created_nodes, temp_mat)
+                    bpy.data.images.remove(img)
+
+        orm_info: dict[str, Any] | None = None
+        if pack_orm:
+            orm_path = os.path.abspath(os.path.join(output_dir, f"{safe_prefix}_orm.png"))
+            orm_info = _pack_orm_texture(
+                ao_arr=orm_buffers.get("ao"),
+                roughness_arr=orm_buffers.get("roughness"),
+                metallic_arr=orm_buffers.get("metallic"),
+                width=w,
+                height=h,
+                output_path=orm_path,
+            )
+
+        duration_ms = round((time.monotonic() - started) * 1000.0, 3)
+        return {
+            "target": target_obj.name,
+            "sources": [s.name for s in sources],
+            "uv_layer": active_uv_name,
+            "resolution": [w, h],
+            "samples": int(samples),
+            "normal_convention": norm_conv,
+            "device": device_report,
+            "maps": baked_results,
+            "orm": orm_info,
+            "duration_ms": duration_ms,
+        }
+    finally:
+        target_obj.hide_render = prev_state["target_hide_render"]
+        mesh.uv_layers.active = prev_state["prev_uv_active"]
+        scene.render.engine = prev_state["engine"]
+        if hasattr(scene, "cycles") and prev_state["samples"] is not None:
+            scene.cycles.samples = prev_state["samples"]
+            scene.cycles.device = prev_state["device"]
+            scene.cycles.use_denoising = prev_state["use_denoising"]
+            scene.cycles.use_adaptive_sampling = prev_state["use_adaptive_sampling"]
+        _restore_cycles_prefs(prev_state["cycles_prefs"])
+        scene.render.bake.use_selected_to_active = prev_state["bake_use_selected_to_active"]
+        scene.render.bake.cage_extrusion = prev_state["bake_cage_extrusion"]
+        scene.render.bake.max_ray_distance = prev_state["bake_max_ray_distance"]
+        scene.render.bake.use_cage = prev_state["bake_use_cage"]
+        scene.render.bake.cage_object = prev_state["bake_cage_object"]
+        scene.render.bake.margin = prev_state["bake_margin"]
+        scene.render.bake.normal_g = prev_state["bake_normal_g"]
+        scene.render.bake.use_pass_direct = prev_state["bake_pass_direct"]
+        scene.render.bake.use_pass_indirect = prev_state["bake_pass_indirect"]
+        scene.render.bake.use_pass_color = prev_state["bake_pass_color"]
+
+
+__all__ = [
+    "bake_pbr",
+]

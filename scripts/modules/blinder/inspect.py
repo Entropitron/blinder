@@ -1,0 +1,393 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Geometric and semantic mesh/scene inspection for headless AI-agent verification."""
+
+from __future__ import annotations
+
+from collections import deque
+from typing import Any
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+from . import api
+
+_DEGENERATE_FACE_AREA = 1e-8
+_ZERO_EDGE_LEN_SQ = 1e-14
+_DEGENERATE_UV_AREA = 1e-10
+_UNIT_EPS = 1e-4
+
+
+def _count_connected_components(bm: bmesh.types.BMesh) -> int:
+    """Count connected vertex components via BFS without modifying `bm`."""
+    visited: set[int] = set()
+    components = 0
+    for vert in bm.verts:
+        idx = vert.index
+        if idx in visited:
+            continue
+        components += 1
+        queue: deque[bmesh.types.BMVert] = deque([vert])
+        visited.add(idx)
+        while queue:
+            cur = queue.popleft()
+            for edge in cur.link_edges:
+                other = edge.other_vert(cur)
+                oidx = other.index
+                if oidx not in visited:
+                    visited.add(oidx)
+                    queue.append(other)
+    return components
+
+
+def _polygon_uv_area(uvs: list[tuple[float, float]]) -> float:
+    n = len(uvs)
+    if n < 3:
+        return 0.0
+    area2 = 0.0
+    u0, v0 = uvs[0]
+    for i in range(1, n - 1):
+        u1, v1 = uvs[i]
+        u2, v2 = uvs[i + 1]
+        area2 += (u1 - u0) * (v2 - v0) - (v1 - v0) * (u2 - u0)
+    return abs(area2) * 0.5
+
+
+def inspect_mesh_geometry(
+    target: api.ObjectRef,
+    *,
+    evaluated: bool = True,
+    _depsgraph: bpy.types.Depsgraph | None = None,
+) -> dict[str, Any]:
+    """Return detailed geometric, topological, UV, and transform diagnostics for a mesh object."""
+    obj = api.get_object(target)
+    if obj.type != "MESH" or not isinstance(obj.data, bpy.types.Mesh):
+        raise TypeError(f"Object {obj.name!r} is type {obj.type!r}, expected 'MESH'")
+
+    if _depsgraph is None:
+        api.sync()
+    depsgraph = _depsgraph if _depsgraph is not None else bpy.context.evaluated_depsgraph_get()
+    obj_eval = obj.evaluated_get(depsgraph) if evaluated else obj
+
+    world_mat = obj_eval.matrix_world.copy()
+    det = world_mat.determinant()
+
+    eval_mesh = None
+    bm = bmesh.new()
+    try:
+        if evaluated:
+            eval_mesh = obj_eval.to_mesh()
+            mesh_src = eval_mesh
+        else:
+            mesh_src = obj.data
+
+        bm.from_mesh(mesh_src)
+        bm.verts.index_update()
+
+        # Transform a copy of vertices into world space for accurate area/volume metrics.
+        bmesh.ops.transform(bm, matrix=world_mat, verts=bm.verts)
+        bm.normal_update()
+
+        vert_count = len(bm.verts)
+        edge_count = len(bm.edges)
+        face_count = len(bm.faces)
+
+        tri_count = 0
+        quad_count = 0
+        ngon_count = 0
+        degenerate_faces = 0
+        surface_area = 0.0
+        smooth_faces = 0
+
+        for face in bm.faces:
+            n_verts = len(face.verts)
+            tri_count += max(n_verts - 2, 0)
+            if n_verts == 4:
+                quad_count += 1
+            elif n_verts > 4:
+                ngon_count += 1
+            area = face.calc_area()
+            surface_area += area
+            if area < _DEGENERATE_FACE_AREA:
+                degenerate_faces += 1
+            if face.smooth:
+                smooth_faces += 1
+
+        loose_verts = sum(1 for v in bm.verts if len(v.link_edges) == 0)
+        non_manifold_verts = sum(1 for v in bm.verts if len(v.link_edges) > 0 and not v.is_manifold)
+
+        loose_edges = 0
+        wire_edges = 0
+        boundary_edges = 0
+        non_manifold_edges = 0
+        non_contiguous_edges = 0
+        zero_length_edges = 0
+        for edge in bm.edges:
+            n_faces = len(edge.link_faces)
+            if n_faces == 0:
+                loose_edges += 1
+                wire_edges += 1
+            elif n_faces == 1:
+                boundary_edges += 1
+            elif not edge.is_manifold:
+                non_manifold_edges += 1
+            elif not edge.is_contiguous:
+                non_contiguous_edges += 1
+            if (edge.verts[0].co - edge.verts[1].co).length_squared < _ZERO_EDGE_LEN_SQ:
+                zero_length_edges += 1
+
+        connected_components = _count_connected_components(bm) if vert_count > 0 else 0
+        is_manifold = (
+            (face_count > 0)
+            and (non_manifold_edges == 0)
+            and (non_manifold_verts == 0)
+            and (non_contiguous_edges == 0)
+        )
+        is_watertight = (
+            (face_count > 0)
+            and is_manifold
+            and (boundary_edges == 0)
+            and (loose_edges == 0)
+            and (loose_verts == 0)
+        )
+
+        signed_volume = float(bm.calc_volume(signed=True)) if face_count > 0 else 0.0
+        # Account for negative-determinant world transforms: `bmesh.ops.transform` mirrors
+        # vertex positions without flipping loop winding, so divide out the transform sign.
+        unmirrored_volume = -signed_volume if det < 0.0 else signed_volume
+        inverted_normals_suspected = bool(is_watertight and unmirrored_volume < -1e-9)
+
+        # UV diagnostics on active UV layer.
+        uv_layer = bm.loops.layers.uv.active
+        uv_layer_names = [uv.name for uv in mesh_src.uv_layers]
+        active_uv_name = mesh_src.uv_layers.active.name if mesh_src.uv_layers.active else None
+        has_uvs = uv_layer is not None and face_count > 0
+        uv_bounds: dict[str, float] | None = None
+        uv_out_of_unit = False
+        zero_area_uv_faces = 0
+
+        if has_uvs:
+            min_u = float("inf")
+            min_v = float("inf")
+            max_u = float("-inf")
+            max_v = float("-inf")
+            for face in bm.faces:
+                coords = []
+                for loop in face.loops:
+                    u, v = loop[uv_layer].uv.x, loop[uv_layer].uv.y
+                    coords.append((u, v))
+                    if u < min_u:
+                        min_u = u
+                    if v < min_v:
+                        min_v = v
+                    if u > max_u:
+                        max_u = u
+                    if v > max_v:
+                        max_v = v
+                if _polygon_uv_area(coords) < _DEGENERATE_UV_AREA:
+                    zero_area_uv_faces += 1
+            if min_u != float("inf"):
+                uv_bounds = {
+                    "min_u": round(min_u, 6),
+                    "min_v": round(min_v, 6),
+                    "max_u": round(max_u, 6),
+                    "max_v": round(max_v, 6),
+                }
+                uv_out_of_unit = (
+                    min_u < -_UNIT_EPS
+                    or min_v < -_UNIT_EPS
+                    or max_u > 1.0 + _UNIT_EPS
+                    or max_v > 1.0 + _UNIT_EPS
+                )
+    finally:
+        bm.free()
+        if eval_mesh is not None:
+            obj_eval.to_mesh_clear()
+
+    scale = [float(s) for s in obj.scale]
+    rot = [float(r) for r in obj.rotation_euler]
+    has_unapplied_scale = any(abs(s - 1.0) > _UNIT_EPS for s in scale)
+    has_negative_scale = det < 0.0 or any(s < 0.0 for s in scale)
+    has_unapplied_rotation = any(abs(r) > _UNIT_EPS for r in rot)
+
+    materials = [m.name if m is not None else None for m in obj.data.materials]
+    has_material = any(m is not None for m in materials)
+    smooth_ratio = round(smooth_faces / face_count, 4) if face_count > 0 else 0.0
+
+    issues: list[str] = []
+    if vert_count == 0 or face_count == 0:
+        issues.append("empty_mesh")
+    if not is_manifold:
+        issues.append("non_manifold")
+    if boundary_edges > 0:
+        issues.append("open_boundary")
+    if inverted_normals_suspected:
+        issues.append("inverted_normals_suspected")
+    if degenerate_faces > 0:
+        issues.append("degenerate_faces")
+    if zero_length_edges > 0:
+        issues.append("zero_length_edges")
+    if loose_verts > 0:
+        issues.append("loose_vertices")
+    if loose_edges > 0:
+        issues.append("loose_edges")
+    if face_count > 0 and not has_uvs:
+        issues.append("missing_uvs")
+    if uv_out_of_unit:
+        issues.append("uv_out_of_unit_square")
+    if zero_area_uv_faces > 0:
+        issues.append("zero_area_uv_faces")
+    if not has_material:
+        issues.append("missing_material")
+    if has_negative_scale:
+        issues.append("negative_scale")
+    elif has_unapplied_scale:
+        issues.append("unapplied_scale")
+
+    world_bounds = api.bounds(obj, world_space=True, evaluated=evaluated, _depsgraph=depsgraph)
+
+    return {
+        "name": obj.name,
+        "evaluated": bool(evaluated),
+        "counts": {
+            "vertices": vert_count,
+            "edges": edge_count,
+            "faces": face_count,
+            "triangles": tri_count,
+            "quads": quad_count,
+            "ngons": ngon_count,
+            "loose_vertices": loose_verts,
+            "loose_edges": loose_edges,
+        },
+        "topology": {
+            "is_manifold": is_manifold,
+            "is_watertight": is_watertight,
+            "boundary_edges": boundary_edges,
+            "non_manifold_edges": non_manifold_edges,
+            "non_manifold_verts": non_manifold_verts,
+            "non_contiguous_edges": non_contiguous_edges,
+            "wire_edges": wire_edges,
+            "degenerate_faces": degenerate_faces,
+            "zero_length_edges": zero_length_edges,
+            "connected_components": connected_components,
+        },
+        "metrics": {
+            "surface_area": round(surface_area, 6),
+            "signed_volume": round(signed_volume, 6),
+            "inverted_normals_suspected": inverted_normals_suspected,
+            "bounds_world": world_bounds,
+        },
+        "uvs": {
+            "layers": uv_layer_names,
+            "active_layer": active_uv_name,
+            "has_uvs": has_uvs,
+            "bounds": uv_bounds,
+            "out_of_unit_square": uv_out_of_unit,
+            "zero_area_uv_faces": zero_area_uv_faces,
+        },
+        "shading": {
+            "smooth_face_ratio": smooth_ratio,
+            "materials": materials,
+            "has_material": has_material,
+        },
+        "transform": {
+            "location": [round(float(v), 6) for v in obj.location],
+            "rotation_euler": [round(r, 6) for r in rot],
+            "scale": [round(s, 6) for s in scale],
+            "has_unapplied_scale": has_unapplied_scale,
+            "has_negative_scale": has_negative_scale,
+            "has_unapplied_rotation": has_unapplied_rotation,
+        },
+        "issues": issues,
+    }
+
+
+def inspect_scene(*, evaluated: bool = True) -> dict[str, Any]:
+    """Return a holistic semantic & geometric diagnostic summary of the current scene."""
+    scene = bpy.context.scene
+    api.sync()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+
+    objects = api.list_objects()
+    counts_by_type: dict[str, int] = {}
+    mesh_reports: list[dict[str, Any]] = []
+    other_objects: list[dict[str, Any]] = []
+    all_issues: list[dict[str, Any]] = []
+
+    total_verts = 0
+    total_tris = 0
+
+    scene_min = Vector((float("inf"), float("inf"), float("inf")))
+    scene_max = Vector((float("-inf"), float("-inf"), float("-inf")))
+    has_bounds = False
+
+    for obj in objects:
+        counts_by_type[obj.type] = counts_by_type.get(obj.type, 0) + 1
+        if obj.type == "MESH" and obj.data is not None:
+            rep = inspect_mesh_geometry(obj, evaluated=evaluated, _depsgraph=depsgraph)
+            mesh_reports.append(rep)
+            total_verts += rep["counts"]["vertices"]
+            total_tris += rep["counts"]["triangles"]
+            if rep["counts"]["vertices"] > 0:
+                b = rep["metrics"]["bounds_world"]
+                bmin = Vector(b["min"])
+                bmax = Vector(b["max"])
+                scene_min.x = min(scene_min.x, bmin.x)
+                scene_min.y = min(scene_min.y, bmin.y)
+                scene_min.z = min(scene_min.z, bmin.z)
+                scene_max.x = max(scene_max.x, bmax.x)
+                scene_max.y = max(scene_max.y, bmax.y)
+                scene_max.z = max(scene_max.z, bmax.z)
+                has_bounds = True
+            for issue in rep["issues"]:
+                all_issues.append({"object": obj.name, "issue": issue})
+        else:
+            other_objects.append(
+                {
+                    "name": obj.name,
+                    "type": obj.type,
+                    "location": [round(float(v), 6) for v in obj.location],
+                }
+            )
+
+    if has_bounds:
+        center = (scene_min + scene_max) * 0.5
+        dims = scene_max - scene_min
+        radius = (scene_max - center).length
+        scene_bounds: dict[str, Any] | None = {
+            "min": [round(scene_min.x, 6), round(scene_min.y, 6), round(scene_min.z, 6)],
+            "max": [round(scene_max.x, 6), round(scene_max.y, 6), round(scene_max.z, 6)],
+            "center": [round(center.x, 6), round(center.y, 6), round(center.z, 6)],
+            "dimensions": [round(dims.x, 6), round(dims.y, 6), round(dims.z, 6)],
+            "bounding_sphere_radius": round(float(radius), 6),
+        }
+    else:
+        scene_bounds = None
+
+    return {
+        "scene_name": scene.name if scene is not None else None,
+        "render_engine": scene.render.engine if scene is not None else None,
+        "active_camera": scene.camera.name if (scene is not None and scene.camera is not None) else None,
+        "object_count": len(objects),
+        "counts_by_type": counts_by_type,
+        "totals": {
+            "mesh_objects": len(mesh_reports),
+            "vertices": total_verts,
+            "triangles": total_tris,
+            "materials": len(bpy.data.materials),
+            "images": len(bpy.data.images),
+        },
+        "bounds_world": scene_bounds,
+        "meshes": mesh_reports,
+        "other_objects": other_objects,
+        "issues": all_issues,
+    }
+
+
+__all__ = [
+    "inspect_mesh_geometry",
+    "inspect_scene",
+]
