@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from . import api, bake, export, inspect, introspect, mcp, qa, render, spatial
+from . import api, bake, export, inspect, introspect, mcp, nodes, qa, render, spatial
 from .api import (
     add_modifier,
     apply_all_modifiers,
@@ -69,6 +69,16 @@ from .introspect import (
     get_api_reference,
     list_node_types,
 )
+from .nodes import (
+    MATERIAL_PRESETS,
+    build_geometry_nodes,
+    build_shader_graph,
+    create_material_preset,
+    inspect_node_tree,
+    list_material_presets,
+    patch_node_tree,
+    set_geometry_node_inputs,
+)
 from .protocol import PROTOCOL_VERSION
 from .qa import AssetValidationError, QA_PRESETS, validate_asset
 from .render import (
@@ -91,6 +101,7 @@ from .spatial import (
 __all__ = [
     "AssetValidationError",
     "EXPORT_PROFILES",
+    "MATERIAL_PRESETS",
     "NAMED_VIEWS",
     "PROTOCOL_VERSION",
     "QA_PRESETS",
@@ -101,6 +112,7 @@ __all__ = [
     "inspect",
     "introspect",
     "mcp",
+    "nodes",
     "qa",
     "render",
     "spatial",
@@ -113,6 +125,8 @@ __all__ = [
     "bake_pbr",
     "batch",
     "bounds",
+    "build_geometry_nodes",
+    "build_shader_graph",
     "check_grounding",
     "check_intersections",
     "clear_parent",
@@ -126,6 +140,7 @@ __all__ = [
     "create_grid",
     "create_icosphere",
     "create_light",
+    "create_material_preset",
     "create_mesh",
     "create_pbr_material",
     "create_plane",
@@ -145,21 +160,25 @@ __all__ = [
     "get_export_profile",
     "get_object",
     "inspect_mesh_geometry",
+    "inspect_node_tree",
     "inspect_object",
     "inspect_scene",
     "is_batch_deferred",
     "join",
     "list_export_profiles",
+    "list_material_presets",
     "list_node_types",
     "list_objects",
     "look_at",
     "merge_by_distance",
+    "patch_node_tree",
     "place_on_top",
     "probe_render_devices",
     "raycast",
     "recalc_normals",
     "render_multiview",
     "render_view",
+    "set_geometry_node_inputs",
     "set_origin",
     "set_parent",
     "set_transform",
