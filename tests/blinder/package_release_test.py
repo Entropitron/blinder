@@ -12,7 +12,7 @@ packaged binary) are ignored.
 from __future__ import annotations
 
 import importlib.util
-import sys
+import tempfile
 from pathlib import Path
 
 
@@ -99,6 +99,39 @@ def main() -> int:
     pxr_so = Path("/bundle/5.3/python/lib/python3.13/site-packages/pxr/Usd.so")
     assert pkg._rel_origin_rpath(pxr_so, Path("/bundle/lib")) == "$ORIGIN/../../../../../../lib"
     assert pkg._rel_origin_rpath(Path("/bundle/lib/libusd_ms.so"), Path("/bundle/lib")) == "$ORIGIN"
+
+    sibling_name = "PyMaterialXRender.cpython-313-x86_64-linux-gnu.so"
+    with tempfile.TemporaryDirectory() as tmp:
+        owner = Path(tmp) / "PyMaterialXRenderGlsl.cpython-313-x86_64-linux-gnu.so"
+        sibling = Path(tmp) / sibling_name
+        owner.write_bytes(b"")
+        sibling.write_bytes(b"")
+        colocated = pkg._parse_ldd_output(
+            f"\t{sibling_name} => not found\n"
+            "\tlibMaterialXRenderGlsl.so.1 => /bin/ls (0x1)\n"
+            "\tlibOpenGL.so.0 => not found\n",
+            owner,
+        )
+        assert colocated == [
+            (sibling_name, sibling),
+            ("libMaterialXRenderGlsl.so.1", Path("/bin/ls")),
+        ]
+
+    try:
+        pkg._parse_ldd_output(f"\t{sibling_name} => not found\n", usd)
+    except RuntimeError as exc:
+        assert sibling_name in str(exc)
+    else:
+        raise AssertionError("missing MaterialX sibling outside its directory must fail packaging")
+
+    harvest_rpath = "$ORIGIN/../../../../../../lib"
+    merged = pkg._merge_linux_rpath(
+        f"{harvest_rpath}:/opt/blinder-deps/lib",
+        harvest_rpath,
+    )
+    assert merged == f"{harvest_rpath}:$ORIGIN"
+    assert pkg._merge_linux_rpath("$ORIGIN", "$ORIGIN") == "$ORIGIN"
+    assert pkg._merge_linux_rpath("", "$ORIGIN/../lib") == "$ORIGIN/../lib:$ORIGIN"
 
     print("[PASS] package_release host-library classification")
     return 0

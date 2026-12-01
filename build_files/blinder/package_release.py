@@ -323,13 +323,33 @@ def _note_skipped_host_lib(soname: str, binary: Path) -> None:
     )
 
 
+def _colocated_dependency(binary: Path, soname: str) -> Path | None:
+    """Return a DT_NEEDED file that already sits next to `binary`.
+
+    MaterialX's PyMaterialX modules link each other by filename
+    (`PyMaterialXRender.cpython-313-x86_64-linux-gnu.so` and the rest of that
+    directory). Harvest rewrites their RPATH to the shared-library folder, so
+    `ldd` reports the sibling as "not found" even though the install tree
+    already contains it. Only absolute owners are considered, so unit tests
+    that pass relative fake paths cannot accidentally match the cwd.
+    """
+    if not binary.is_absolute():
+        return None
+    candidate = binary.parent / soname
+    if candidate.is_file():
+        return candidate
+    return None
+
+
 def _parse_ldd_output(stdout: str, binary: Path) -> list[tuple[str, Path]]:
     """Parse `ldd` stdout into (soname, resolved path) pairs.
 
     Host GL/X11/GPU-driver libraries and any unresolved dependency of an
     optional GPU device plugin are skipped. ldd reports those as "not found"
     on headless images (Ubuntu libgl-dev does not install libopengl0, and the
-    NVIDIA/ROCm drivers are absent). Every other unresolved library is an error.
+    NVIDIA/ROCm drivers are absent). A dependency that already lives in the
+    same directory as `binary` is kept (it is part of the install tree, not a
+    missing host library). Every other unresolved library is an error.
     """
     results: list[tuple[str, Path]] = []
     optional_owner = _is_optional_gpu_plugin(binary)
@@ -341,6 +361,10 @@ def _parse_ldd_output(stdout: str, binary: Path) -> list[tuple[str, Path]]:
         soname = left.strip()
         right = right.strip()
         if right.startswith("not found"):
+            colocated = _colocated_dependency(binary, soname)
+            if colocated is not None:
+                results.append((soname, colocated))
+                continue
             if _is_linux_system_lib(soname) or optional_owner:
                 _note_skipped_host_lib(soname, binary)
                 continue
@@ -361,6 +385,23 @@ def _rel_origin_rpath(binary: Path, lib_dir: Path) -> str:
     if rel == ".":
         return "$ORIGIN"
     return f"$ORIGIN/{rel}"
+
+
+def _merge_linux_rpath(cur_rpath: str, target_rpath: str) -> str:
+    """Keep relative rpaths, prepend `<bundle>/lib`, and include `$ORIGIN`.
+
+    `$ORIGIN` is required so co-located Python extension modules (MaterialX
+    PyMaterialX*.so siblings, and any pxr module that DT_NEEDs a neighbor)
+    resolve under `env -i` with an empty `LD_LIBRARY_PATH`. Absolute rpaths
+    are dropped because they point at the build machine.
+    """
+    parts = [p for p in cur_rpath.split(":") if p and not p.startswith("/")]
+    if target_rpath not in parts:
+        parts.insert(0, target_rpath)
+    if "$ORIGIN" not in parts:
+        insert_at = 1 if parts and parts[0] == target_rpath else 0
+        parts.insert(insert_at, "$ORIGIN")
+    return ":".join(parts)
 
 
 def _ensure_writable(path: Path) -> None:
@@ -481,12 +522,9 @@ def _bundle_linux_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list
             continue
         cur_rpath = _run(["patchelf", "--print-rpath", str(ext)], check=False).stdout.strip()
         target_rpath = _rel_origin_rpath(ext, lib_dir)
-        # Keep only relative $ORIGIN rpaths and prepend the path to `<bundle>/lib`.
-        parts = [p for p in cur_rpath.split(":") if p and not p.startswith("/")]
-        if target_rpath not in parts:
-            parts.insert(0, target_rpath)
+        merged = _merge_linux_rpath(cur_rpath, target_rpath)
         _ensure_writable(ext)
-        _run(["patchelf", "--set-rpath", ":".join(parts), str(ext)])
+        _run(["patchelf", "--set-rpath", merged, str(ext)])
 
     return total_libs
 
