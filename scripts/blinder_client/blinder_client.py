@@ -430,6 +430,24 @@ class BlinderClient:
     def clear_animation(self, **kwargs: Any) -> dict[str, Any]:
         return self.call("anim.clear", _drop_none(kwargs))
 
+    def create_armature(self, name: str, bones: list[dict[str, Any]], **kwargs: Any) -> dict[str, Any]:
+        return self.call("rig.create", _drop_none({"name": name, "bones": bones, **kwargs}))
+
+    def bind_rigid(self, mesh: str, armature: str, bone: str, **kwargs: Any) -> dict[str, Any]:
+        return self.call("rig.bind_rigid", _drop_none({"mesh": mesh, "armature": armature, "bone": bone, **kwargs}))
+
+    def bind_skinned(self, mesh: str, armature: str, **kwargs: Any) -> dict[str, Any]:
+        return self.call("rig.bind_skinned", _drop_none({"mesh": mesh, "armature": armature, **kwargs}))
+
+    def set_pose(self, armature: str, poses: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
+        return self.call("rig.set_pose", _drop_none({"armature": armature, "poses": poses, **kwargs}))
+
+    def reset_pose(self, armature: str, **kwargs: Any) -> dict[str, Any]:
+        return self.call("rig.reset_pose", _drop_none({"armature": armature, **kwargs}))
+
+    def inspect_rig(self, armature: str, **kwargs: Any) -> dict[str, Any]:
+        return self.call("rig.inspect", _drop_none({"armature": armature, **kwargs}))
+
     def usd_inspect(self, filepath: str, **kwargs: Any) -> dict[str, Any]:
         return self.call("usd.inspect", _drop_none({"filepath": filepath, **kwargs}))
 

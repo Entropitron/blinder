@@ -221,8 +221,18 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_generate_asset",
             "blinder_scatter",
             "blinder_optimize_mesh",
+            "blinder_rig",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
+        rig_schema = next(tool for tool in tools if tool["name"] == "blinder_rig")
+        assert rig_schema["inputSchema"]["properties"]["action"]["enum"] == [
+            "create",
+            "bind_rigid",
+            "bind_skinned",
+            "set_pose",
+            "reset_pose",
+            "inspect",
+        ]
         for t in tools:
             assert t["inputSchema"]["type"] == "object"
             assert t["inputSchema"]["additionalProperties"] is False
@@ -500,6 +510,19 @@ def test_serve_introspect_rpcs(blinder_bin: str) -> None:
 
         nodes_r = client.call("introspect.nodes", {"tree_type": "GEOMETRY", "search": "MeshCube"})
         assert "result" in nodes_r and any(n["bl_idname"] == "GeometryNodeMeshCube" for n in nodes_r["result"]["nodes"])
+
+        rig_r = client.call(
+            "rig.create",
+            {"name": "ServeHinge", "bones": [{"name": "Root", "head": [0, 0, 0], "tail": [0, 0, 1]}]},
+        )
+        assert rig_r["result"]["armature"] == "ServeHinge" and len(rig_r["result"]["bones"]) == 1
+        inspected = client.call("rig.inspect", {"armature": "ServeHinge"})
+        assert inspected["result"]["bones"][0]["name"] == "Root"
+        posed = client.call(
+            "rig.set_pose",
+            {"armature": "ServeHinge", "poses": {"Root": {"rotation_degrees": [0, 0, 25]}}, "frame": 1},
+        )
+        assert posed["result"]["frame"] == 1 and "Root" in posed["result"]["posed_bones"]
 
         client.call("shutdown")
         assert client.close_eof() == 0

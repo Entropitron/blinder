@@ -2080,6 +2080,118 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"optimize.usd_lod failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _call_rig(
+        self,
+        method: str,
+        fn: Any,
+        params: dict[str, Any],
+        known: set[str],
+        optional: set[str],
+    ) -> dict[str, Any]:
+        unknown = set(params.keys()) - known - {"timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown {method} params: {sorted(unknown)}")
+        kwargs = {key: params[key] for key in optional if key in params}
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = fn(**kwargs)
+            if isinstance(result, dict):
+                result = dict(result)
+                result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"{method} failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_rig_create(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import rigging as blinder_rigging
+
+        if not isinstance(params.get("name"), str) or not params["name"].strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty armature name")
+        if not isinstance(params.get("bones"), list) or not params["bones"]:
+            raise RpcError(ERR_INVALID_PARAMS, "'bones' must be a non-empty list")
+        return self._call_rig(
+            "rig.create",
+            lambda **kwargs: blinder_rigging.create_armature(params["name"], params["bones"], **kwargs),
+            params,
+            {"name", "bones", "location", "rotation", "collection", "replace"},
+            {"location", "rotation", "collection", "replace"},
+        )
+
+    def _handle_rig_bind_rigid(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import rigging as blinder_rigging
+
+        for key in ("mesh", "armature", "bone"):
+            if not isinstance(params.get(key), str) or not params[key].strip():
+                raise RpcError(ERR_INVALID_PARAMS, f"{key!r} must be a non-empty string")
+        return self._call_rig(
+            "rig.bind_rigid",
+            lambda **kwargs: blinder_rigging.bind_rigid(params["mesh"], params["armature"], params["bone"], **kwargs),
+            params,
+            {"mesh", "armature", "bone", "method", "keep_transform"},
+            {"method", "keep_transform"},
+        )
+
+    def _handle_rig_bind_skinned(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import rigging as blinder_rigging
+
+        for key in ("mesh", "armature"):
+            if not isinstance(params.get(key), str) or not params[key].strip():
+                raise RpcError(ERR_INVALID_PARAMS, f"{key!r} must be a non-empty string")
+        return self._call_rig(
+            "rig.bind_skinned",
+            lambda **kwargs: blinder_rigging.bind_skinned(params["mesh"], params["armature"], **kwargs),
+            params,
+            {"mesh", "armature", "method", "falloff"},
+            {"method", "falloff"},
+        )
+
+    def _handle_rig_set_pose(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import rigging as blinder_rigging
+
+        if not isinstance(params.get("armature"), str) or not params["armature"].strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'armature' must be a non-empty string")
+        if not isinstance(params.get("poses"), dict) or not params["poses"]:
+            raise RpcError(ERR_INVALID_PARAMS, "'poses' must be a non-empty dict")
+        return self._call_rig(
+            "rig.set_pose",
+            lambda **kwargs: blinder_rigging.set_pose(params["armature"], params["poses"], **kwargs),
+            params,
+            {"armature", "poses", "frame", "interpolation"},
+            {"frame", "interpolation"},
+        )
+
+    def _handle_rig_reset_pose(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import rigging as blinder_rigging
+
+        if not isinstance(params.get("armature"), str) or not params["armature"].strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'armature' must be a non-empty string")
+        return self._call_rig(
+            "rig.reset_pose",
+            lambda **_kwargs: blinder_rigging.reset_pose(params["armature"]),
+            params,
+            {"armature"},
+            set(),
+        )
+
+    def _handle_rig_inspect(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import rigging as blinder_rigging
+
+        if not isinstance(params.get("armature"), str) or not params["armature"].strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'armature' must be a non-empty string")
+        return self._call_rig(
+            "rig.inspect",
+            lambda **_kwargs: blinder_rigging.inspect_rig(params["armature"]),
+            params,
+            {"armature"},
+            set(),
+        )
+
     def _handle_shutdown(self, _params: dict[str, Any]) -> dict[str, Any]:
         self.shutdown_requested = True
         return {"shutting_down": True, "request_count": self.request_count}
@@ -2145,6 +2257,12 @@ class BlinderWorker:
             "optimize.remesh": self._handle_optimize_remesh,
             "optimize.lod_chain": self._handle_optimize_lod_chain,
             "optimize.usd_lod": self._handle_optimize_usd_lod,
+            "rig.create": self._handle_rig_create,
+            "rig.bind_rigid": self._handle_rig_bind_rigid,
+            "rig.bind_skinned": self._handle_rig_bind_skinned,
+            "rig.set_pose": self._handle_rig_set_pose,
+            "rig.reset_pose": self._handle_rig_reset_pose,
+            "rig.inspect": self._handle_rig_inspect,
             "checkpoint.create": self._handle_checkpoint_create,
             "checkpoint.list": self._handle_checkpoint_list,
             "checkpoint.restore": self._handle_checkpoint_restore,

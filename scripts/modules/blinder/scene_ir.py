@@ -20,7 +20,7 @@ from typing import Any
 
 import bpy
 
-from . import api, export, inspect as inspect_mod, lighting, nodes, spatial
+from . import api, export, inspect as inspect_mod, lighting, nodes, rigging, spatial
 
 SCENE_IR_VERSION = "1.0"
 _SCENE_IR_PROP = "blinder_scene_ir"
@@ -308,6 +308,10 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         lighting_spec = lighting.normalize_lighting_spec(spec.get("lighting"))
     else:
         lighting_spec = None
+    rigs = rigging.normalize_rigs(spec.get("rigs", []))
+    for rig in rigs:
+        if rig["name"] in seen_names:
+            raise ValueError(f"Rig name {rig['name']!r} collides with an object name")
 
     normalized = {
         "schema_version": SCENE_IR_VERSION,
@@ -318,6 +322,7 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         "objects": copy.deepcopy(objects),
         "constraints": copy.deepcopy(constraints),
         "animation": animation,
+        "rigs": rigs,
         "lighting": lighting_spec,
         "exports": copy.deepcopy(exports),
     }
@@ -640,6 +645,10 @@ def compile_scene_ir(
         for anim_entry in normalized["animation"]:
             animation_applied.append(_apply_animation(anim_entry))
 
+        rigs_applied: list[dict[str, Any]] = []
+        for rig_spec in normalized["rigs"]:
+            rigs_applied.append(rigging.apply_rig_spec(rig_spec))
+
         lighting_result: dict[str, Any] | None = None
         if normalized.get("lighting"):
             light_spec = dict(normalized["lighting"])
@@ -678,6 +687,7 @@ def compile_scene_ir(
             "objects_created": list(objects_map.keys()),
             "constraints_applied": constraints_applied,
             "animation_applied": animation_applied,
+            "rigs": rigs_applied,
             "lighting": lighting_result,
             "scene_bounds": scene_info.get("bounds"),
             "object_count": scene_info.get("object_count", len(objects_map)),
@@ -860,7 +870,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
 
     objects_out: list[dict[str, Any]] = []
     for obj in api.list_objects():
-        if bool(obj.get(lighting.RIG_PROP)):
+        if bool(obj.get(lighting.RIG_PROP)) or bool(obj.get(rigging.RIG_PROP)):
             continue
         if obj.name in turntable_rigs and obj.type in ("EMPTY", "CAMERA"):
             continue
@@ -955,19 +965,28 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         else:
             continue
 
-        entry["location"] = _round_vec(obj.location)
-        entry["rotation"] = _round_vec(obj.rotation_euler)
-        if obj.type not in ("CAMERA", "LIGHT"):
-            entry["scale"] = _round_vec(obj.scale)
-
-        if obj.parent is not None and obj.parent.name in turntable_rigs:
-            world = obj.matrix_world
-            entry["location"] = _round_vec(world.to_translation())
-            entry["rotation"] = _round_vec(world.to_euler("XYZ"))
+        rig_parent = obj.parent is not None and bool(obj.parent.get(rigging.RIG_PROP))
+        if rig_parent or obj.get(rigging._BIND_ARMATURE):
+            location, rotation, scale = rigging.bind_rest_transform(obj)
+            entry["location"] = location
+            entry["rotation"] = rotation
             if obj.type not in ("CAMERA", "LIGHT"):
-                entry["scale"] = _round_vec(world.to_scale())
-        elif obj.parent is not None:
-            entry["parent"] = obj.parent.name
+                entry["scale"] = scale
+        else:
+            entry["location"] = _round_vec(obj.location)
+            entry["rotation"] = _round_vec(obj.rotation_euler)
+            if obj.type not in ("CAMERA", "LIGHT"):
+                entry["scale"] = _round_vec(obj.scale)
+
+        if not rig_parent and not obj.get(rigging._BIND_ARMATURE):
+            if obj.parent is not None and obj.parent.name in turntable_rigs:
+                world = obj.matrix_world
+                entry["location"] = _round_vec(world.to_translation())
+                entry["rotation"] = _round_vec(world.to_euler("XYZ"))
+                if obj.type not in ("CAMERA", "LIGHT"):
+                    entry["scale"] = _round_vec(world.to_scale())
+            elif obj.parent is not None:
+                entry["parent"] = obj.parent.name
 
         if obj.type == "MESH":
             if obj.data.polygons:
@@ -996,6 +1015,8 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
                     if inspected_gn.get("modifier_inputs"):
                         gn_rec["inputs"] = inspected_gn["modifier_inputs"]
                     gn_out.append(gn_rec)
+                elif mod.type == "ARMATURE" and getattr(mod, "object", None) is not None and bool(mod.object.get(rigging.RIG_PROP)):
+                    continue
                 elif mod.type != "NODES":
                     mods_out.append(
                         {
@@ -1080,6 +1101,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         "objects": objects_out,
         "constraints": constraints_out,
         "animation": animation_out,
+        "rigs": rigging.extract_rigs(),
         "lighting": lighting.current_lighting_spec(),
         "exports": copy.deepcopy(stored.get("exports", [])),
     }
@@ -1158,6 +1180,7 @@ def patch_scene_ir(
       - `set_constraints`: replace entire constraints list
       - `add_constraints`: append constraints
       - `set_animation`: replace the entire animation list (keyframes and turntables)
+      - `set_rigs`: replace the articulated rig list, or null to clear it
       - `set_lighting`: replace the lighting preset dict, or null to clear it
       - `set_exports`: replace entire exports list
     """
@@ -1172,6 +1195,7 @@ def patch_scene_ir(
         "set_constraints",
         "add_constraints",
         "set_animation",
+        "set_rigs",
         "set_lighting",
         "set_exports",
     }
@@ -1244,6 +1268,21 @@ def patch_scene_ir(
                         continue
                 pruned_anim.append(entry)
             doc["animation"] = pruned_anim
+        if "set_rigs" not in patch:
+            pruned_rigs: list[dict[str, Any]] = []
+            for rig in doc.get("rigs", []):
+                if not isinstance(rig, dict):
+                    continue
+                cloned = copy.deepcopy(rig)
+                cloned["bindings"] = [
+                    binding
+                    for binding in cloned.get("bindings", [])
+                    if not (isinstance(binding, dict) and binding.get("mesh") in remove_set)
+                ]
+                if cloned.get("name") in remove_set:
+                    continue
+                pruned_rigs.append(cloned)
+            doc["rigs"] = pruned_rigs
 
     by_name = {o["name"]: i for i, o in enumerate(doc["objects"])}
     for obj_patch in patch.get("upsert_objects") or []:
@@ -1269,6 +1308,8 @@ def patch_scene_ir(
         doc["constraints"].extend(copy.deepcopy(patch["add_constraints"]))
     if "set_animation" in patch:
         doc["animation"] = copy.deepcopy(patch["set_animation"])
+    if "set_rigs" in patch:
+        doc["rigs"] = copy.deepcopy(patch["set_rigs"])
     if "set_lighting" in patch:
         doc["lighting"] = copy.deepcopy(patch["set_lighting"])
     if "set_exports" in patch:
@@ -1321,6 +1362,7 @@ def diff_scene_ir(spec_a: dict[str, Any], spec_b: dict[str, Any]) -> dict[str, A
         },
         "constraints_changed": a["constraints"] != b["constraints"],
         "animation_changed": a["animation"] != b["animation"],
+        "rigs_changed": a.get("rigs") != b.get("rigs"),
         "lighting_changed": a.get("lighting") != b.get("lighting"),
         "exports_changed": a["exports"] != b["exports"],
     }
