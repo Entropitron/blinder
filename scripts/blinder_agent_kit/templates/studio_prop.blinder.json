@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.0",
+  "name": "StudioProp",
+  "units": "meters",
+  "qa_preset": "game_realtime",
+  "materials": {
+    "PedestalWood": {
+      "preset": "wood",
+      "params": {"scale": 5.0, "roughness": 0.4}
+    },
+    "TrophyMetal": {
+      "preset": "brushed_metal",
+      "params": {"roughness": 0.24, "base_color": [0.78, 0.74, 0.66, 1.0]}
+    },
+    "TrophyCeramic": {
+      "preset": "ceramic",
+      "params": {"base_color": [0.93, 0.91, 0.86, 1.0], "roughness": 0.14}
+    },
+    "TrophyGlaze": {
+      "graph": {
+        "nodes": [
+          {"id": "coord", "type": "ShaderNodeTexCoord"},
+          {"id": "noise", "type": "ShaderNodeTexNoise", "inputs": {"Scale": 4.5, "Detail": 3.0, "Roughness": 0.45}},
+          {
+            "id": "mix",
+            "type": "ShaderNodeMix",
+            "properties": {"data_type": "RGBA"},
+            "inputs": {
+              "A": [0.16, 0.31, 0.52, 1.0],
+              "B": [0.94, 0.9, 0.8, 1.0]
+            }
+          },
+          {
+            "id": "bsdf",
+            "type": "ShaderNodeBsdfPrincipled",
+            "inputs": {
+              "Metallic": 0.04,
+              "Roughness": 0.18,
+              "Coat Weight": 0.72,
+              "Coat Roughness": 0.08
+            }
+          },
+          {"id": "out", "type": "ShaderNodeOutputMaterial"}
+        ],
+        "links": [
+          ["coord.Object", "noise.Vector"],
+          ["noise.Fac", "mix.Factor"],
+          ["mix.Result", "bsdf.Base Color"],
+          ["bsdf.BSDF", "out.Surface"]
+        ]
+      }
+    }
+  },
+  "objects": [
+    {
+      "name": "WoodPedestal",
+      "kind": "cube",
+      "params": {"size": 1.0},
+      "location": [0.0, 0.0, 0.6],
+      "scale": [0.52, 0.38, 0.09],
+      "apply_scale": true,
+      "uv_project": "smart",
+      "material": "PedestalWood"
+    },
+    {
+      "name": "MetalFoot",
+      "kind": "cylinder",
+      "params": {"radius": 0.1, "depth": 0.032, "segments": 20, "cap_tris": true},
+      "location": [0.0, 0.0, 1.0],
+      "shade_smooth": true,
+      "uv_project": "smart",
+      "material": "TrophyMetal",
+      "modifiers": [
+        {"name": "FootBevel", "type": "BEVEL", "params": {"width": 0.0015, "segments": 2}, "apply": false}
+      ]
+    },
+    {
+      "name": "MetalStem",
+      "kind": "cylinder",
+      "params": {"radius": 0.016, "depth": 0.26, "segments": 16, "cap_tris": true},
+      "location": [0.0, 0.0, 1.4],
+      "shade_smooth": true,
+      "uv_project": "smart",
+      "material": "TrophyMetal"
+    },
+    {
+      "name": "CeramicShade",
+      "kind": "cone",
+      "params": {"radius1": 0.1, "radius2": 0.045, "depth": 0.13, "segments": 20, "cap_tris": true},
+      "location": [0.0, 0.0, 1.8],
+      "shade_smooth": true,
+      "uv_project": "smart",
+      "material": "TrophyCeramic"
+    },
+    {
+      "name": "GlazeFinial",
+      "kind": "uv_sphere",
+      "params": {"radius": 0.028, "segments": 16, "rings": 10},
+      "location": [0.0, 0.0, 2.1],
+      "shade_smooth": true,
+      "uv_project": "smart",
+      "material": "TrophyGlaze"
+    },
+    {
+      "name": "AccentLeft",
+      "kind": "cube",
+      "params": {"size": 0.042},
+      "location": [-0.19, 0.08, 1.0],
+      "uv_project": "smart",
+      "material": "TrophyCeramic"
+    },
+    {
+      "name": "AccentRight",
+      "kind": "cube",
+      "params": {"size": 0.042},
+      "location": [0.19, -0.06, 1.0],
+      "uv_project": "smart",
+      "material": "TrophyCeramic"
+    },
+    {
+      "name": "HeroCamera",
+      "kind": "camera",
+      "location": [0.85, -1.15, 0.72],
+      "params": {"lens": 50.0, "look_at_point": [0.0, 0.0, 0.45]}
+    },
+    {
+      "name": "KeyLight",
+      "kind": "light",
+      "location": [0.9, -0.7, 1.6],
+      "params": {
+        "light_type": "AREA",
+        "energy": 180.0,
+        "size": 0.8,
+        "color": [1.0, 0.97, 0.93],
+        "look_at_point": [0.0, 0.0, 0.4]
+      }
+    }
+  ],
+  "constraints": [
+    {"type": "snap_to_ground", "targets": ["WoodPedestal"], "ground_z": 0.0},
+    {"type": "place_on_top", "target": "MetalFoot", "support": "WoodPedestal", "align_xy": "center"},
+    {"type": "place_on_top", "target": "MetalStem", "support": "MetalFoot", "align_xy": "center"},
+    {"type": "place_on_top", "target": "CeramicShade", "support": "MetalStem", "align_xy": "center"},
+    {"type": "place_on_top", "target": "GlazeFinial", "support": "CeramicShade", "align_xy": "center"},
+    {"type": "place_on_top", "target": "AccentLeft", "support": "WoodPedestal"},
+    {"type": "place_on_top", "target": "AccentRight", "support": "WoodPedestal"},
+    {"type": "align", "targets": ["AccentLeft", "AccentRight"], "axis": "Y", "mode": "CENTER", "reference": "WoodPedestal"}
+  ]
+}

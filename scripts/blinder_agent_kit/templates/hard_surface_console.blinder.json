@@ -1,0 +1,171 @@
+{
+  "schema_version": "1.0",
+  "name": "HardSurfaceConsole",
+  "units": "meters",
+  "qa_preset": "game_realtime",
+  "materials": {
+    "ChassisMetal": {
+      "preset": "brushed_metal",
+      "params": {"roughness": 0.3, "base_color": [0.55, 0.58, 0.62, 1.0]}
+    },
+    "DeckPlastic": {
+      "preset": "matte_plastic",
+      "params": {"base_color": [0.08, 0.1, 0.12, 1.0], "roughness": 0.46}
+    },
+    "EmissiveNeon": {
+      "preset": "emissive_neon",
+      "params": {"color": [0.15, 0.82, 1.0, 1.0], "strength": 6.0}
+    },
+    "ScreenGlow": {
+      "graph": {
+        "nodes": [
+          {
+            "id": "bsdf",
+            "type": "ShaderNodeBsdfPrincipled",
+            "inputs": {
+              "Base Color": [0.02, 0.08, 0.1, 1.0],
+              "Metallic": 0.0,
+              "Roughness": 0.28,
+              "Emission Color": [0.15, 0.82, 1.0, 1.0],
+              "Emission Strength": 6.0
+            }
+          },
+          {"id": "out", "type": "ShaderNodeOutputMaterial"}
+        ],
+        "links": [["bsdf.BSDF", "out.Surface"]]
+      }
+    }
+  },
+  "objects": [
+    {
+      "name": "Chassis",
+      "kind": "cube",
+      "params": {"size": 1.0},
+      "location": [0.0, 0.0, 0.4],
+      "scale": [1.16, 0.64, 0.07],
+      "apply_scale": true,
+      "uv_project": "smart",
+      "material": "ChassisMetal",
+      "modifiers": [
+        {"name": "ChassisBevel", "type": "BEVEL", "params": {"width": 0.004, "segments": 2}, "apply": false}
+      ]
+    },
+    {
+      "name": "AngledDeck",
+      "kind": "cube",
+      "params": {"size": 1.0},
+      "location": [-0.26, 0.05, 0.8],
+      "rotation": [0.3, 0.0, 0.0],
+      "scale": [0.46, 0.34, 0.032],
+      "apply_scale": true,
+      "uv_project": "smart",
+      "material": "DeckPlastic"
+    },
+    {
+      "name": "ScreenBezel",
+      "kind": "cube",
+      "params": {"size": 1.0},
+      "location": [0.3, 0.04, 0.8],
+      "scale": [0.4, 0.26, 0.016],
+      "apply_scale": true,
+      "uv_project": "smart",
+      "material": "ChassisMetal"
+    },
+    {
+      "name": "DisplayScreen",
+      "kind": "cube",
+      "params": {"size": 1.0},
+      "location": [0.3, 0.04, 1.0],
+      "scale": [0.32, 0.2, 0.008],
+      "apply_scale": true,
+      "uv_project": "smart",
+      "material": "ScreenGlow"
+    },
+    {
+      "name": "FinArray",
+      "kind": "cube",
+      "params": {"size": 0.02},
+      "location": [-0.1, -0.24, 0.6],
+      "uv_project": "smart",
+      "material": "DeckPlastic",
+      "geometry_nodes": [
+        {
+          "name": "FinArrayGN",
+          "group_name": "FinArrayGN",
+          "apply_modifier": true,
+          "inputs": {"Count": 6},
+          "spec": {
+            "interface": {
+              "inputs": [
+                {"name": "Geometry", "type": "GEOMETRY"},
+                {"name": "Count", "type": "INT", "default": 6}
+              ],
+              "outputs": [{"name": "Geometry", "type": "GEOMETRY"}]
+            },
+            "nodes": [
+              {"id": "in", "type": "NodeGroupInput"},
+              {"id": "line", "type": "GeometryNodeMeshLine", "inputs": {"Offset": [0.048, 0.0, 0.0]}},
+              {"id": "fin", "type": "GeometryNodeMeshCube", "inputs": {"Size": [0.012, 0.036, 0.028]}},
+              {"id": "inst", "type": "GeometryNodeInstanceOnPoints"},
+              {"id": "realize", "type": "GeometryNodeRealizeInstances"},
+              {"id": "out", "type": "NodeGroupOutput"}
+            ],
+            "links": [
+              ["in.Count", "line.Count"],
+              ["line.Mesh", "inst.Points"],
+              ["fin.Mesh", "inst.Instance"],
+              ["inst.Instances", "realize.Geometry"],
+              ["realize.Geometry", "out.Geometry"]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "IndicatorLeft",
+      "kind": "cylinder",
+      "params": {"radius": 0.014, "depth": 0.02, "segments": 12, "cap_tris": true},
+      "location": [-0.5, 0.26, 0.8],
+      "shade_smooth": true,
+      "uv_project": "smart",
+      "material": "ScreenGlow"
+    },
+    {
+      "name": "IndicatorRight",
+      "kind": "cylinder",
+      "params": {"radius": 0.014, "depth": 0.02, "segments": 12, "cap_tris": true},
+      "location": [0.5, 0.22, 0.8],
+      "shade_smooth": true,
+      "uv_project": "smart",
+      "material": "ScreenGlow"
+    },
+    {
+      "name": "ConsoleCamera",
+      "kind": "camera",
+      "location": [1.05, -1.15, 0.72],
+      "params": {"lens": 45.0, "look_at_point": [0.0, 0.0, 0.12]}
+    },
+    {
+      "name": "FillLight",
+      "kind": "light",
+      "location": [0.4, -0.8, 1.1],
+      "params": {
+        "light_type": "AREA",
+        "energy": 120.0,
+        "size": 0.6,
+        "color": [0.9, 0.95, 1.0],
+        "look_at_point": [0.0, 0.0, 0.12]
+      }
+    }
+  ],
+  "constraints": [
+    {"type": "snap_to_ground", "targets": ["Chassis"], "ground_z": 0.0},
+    {"type": "place_on_top", "target": "AngledDeck", "support": "Chassis"},
+    {"type": "place_on_top", "target": "ScreenBezel", "support": "Chassis"},
+    {"type": "place_on_top", "target": "DisplayScreen", "support": "ScreenBezel", "align_xy": "center"},
+    {"type": "place_on_top", "target": "FinArray", "support": "Chassis"},
+    {"type": "place_on_top", "target": "IndicatorLeft", "support": "Chassis"},
+    {"type": "place_on_top", "target": "IndicatorRight", "support": "Chassis"},
+    {"type": "align", "targets": ["IndicatorLeft", "IndicatorRight"], "axis": "Y", "mode": "CENTER"}
+  ]
+}
