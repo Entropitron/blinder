@@ -6,7 +6,27 @@
 
 from __future__ import annotations
 
-from . import api, bake, export, inspect, introspect, mcp, nodes, qa, render, scene_ir, spatial, usd_tools
+from . import (
+    animation,
+    api,
+    bake,
+    export,
+    inspect,
+    introspect,
+    mcp,
+    nodes,
+    qa,
+    render,
+    scene_ir,
+    spatial,
+    usd_tools,
+)
+from .animation import (
+    clear_animation,
+    create_turntable,
+    render_turntable,
+    set_keyframes,
+)
 from .api import (
     add_modifier,
     apply_all_modifiers,
@@ -110,6 +130,8 @@ from .spatial import (
 )
 from .usd_tools import (
     compose_usd_layers,
+    create_usd_material_override_layer,
+    create_usd_variant_set,
     inspect_usd_stage,
     is_usd_python_available,
 )
@@ -123,6 +145,7 @@ __all__ = [
     "QA_PRESETS",
     "RENDER_MODES",
     "SCENE_IR_VERSION",
+    "animation",
     "api",
     "bake",
     "export",
@@ -148,6 +171,7 @@ __all__ = [
     "build_shader_graph",
     "check_grounding",
     "check_intersections",
+    "clear_animation",
     "clear_parent",
     "clear_scene",
     "compile_scene_ir",
@@ -165,6 +189,9 @@ __all__ = [
     "create_mesh",
     "create_pbr_material",
     "create_plane",
+    "create_turntable",
+    "create_usd_material_override_layer",
+    "create_usd_variant_set",
     "create_uv_sphere",
     "delete",
     "describe_operator",
@@ -205,9 +232,11 @@ __all__ = [
     "raycast",
     "recalc_normals",
     "render_multiview",
+    "render_turntable",
     "render_view",
     "save_scene_ir",
     "set_geometry_node_inputs",
+    "set_keyframes",
     "set_origin",
     "set_parent",
     "set_transform",

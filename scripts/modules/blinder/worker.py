@@ -907,6 +907,215 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"usd.compose failed: {exc}") from exc
 
+    def _handle_usd_variant_set(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import usd_tools
+
+        output_usda = params.get("output_usda") or params.get("filepath")
+        prim_path = params.get("prim_path")
+        variant_set_name = params.get("variant_set_name")
+        variants = params.get("variants")
+        if not isinstance(output_usda, str) or not output_usda.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'output_usda' must be a non-empty .usda file path")
+        if not isinstance(prim_path, str) or not prim_path.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'prim_path' must be an absolute prim path")
+        if not isinstance(variant_set_name, str) or not variant_set_name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'variant_set_name' must be a non-empty string")
+        if not isinstance(variants, dict) or not variants:
+            raise RpcError(ERR_INVALID_PARAMS, "'variants' must be a non-empty object")
+        unknown = set(params.keys()) - {
+            "output_usda",
+            "filepath",
+            "prim_path",
+            "variant_set_name",
+            "variants",
+            "default_variant",
+            "base_layer",
+            "up_axis",
+            "meters_per_unit",
+            "relative_paths",
+            "create_dirs",
+        }
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown usd.variant_set params: {sorted(unknown)}")
+        try:
+            return usd_tools.create_usd_variant_set(
+                output_usda,
+                prim_path,
+                variant_set_name,
+                variants,
+                default_variant=params.get("default_variant"),
+                base_layer=params.get("base_layer"),
+                up_axis=str(params.get("up_axis", "Y")),
+                meters_per_unit=float(params.get("meters_per_unit", 1.0)),
+                relative_paths=bool(params.get("relative_paths", True)),
+                create_dirs=bool(params.get("create_dirs", True)),
+            )
+        except (ValueError, TypeError, OSError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"usd.variant_set failed: {exc}") from exc
+
+    def _handle_usd_material_override(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import usd_tools
+
+        output_usda = params.get("output_usda") or params.get("filepath")
+        target_layer = params.get("target_layer")
+        bindings = params.get("bindings")
+        if not isinstance(output_usda, str) or not output_usda.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'output_usda' must be a non-empty .usda file path")
+        if not isinstance(target_layer, str) or not target_layer.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'target_layer' must be a non-empty USD layer path")
+        if not isinstance(bindings, list) or not bindings:
+            raise RpcError(ERR_INVALID_PARAMS, "'bindings' must be a non-empty list")
+        unknown = set(params.keys()) - {
+            "output_usda",
+            "filepath",
+            "target_layer",
+            "bindings",
+            "up_axis",
+            "meters_per_unit",
+            "relative_paths",
+            "create_dirs",
+        }
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown usd.material_override params: {sorted(unknown)}")
+        try:
+            return usd_tools.create_usd_material_override_layer(
+                output_usda,
+                target_layer,
+                bindings,
+                up_axis=str(params.get("up_axis", "Y")),
+                meters_per_unit=float(params.get("meters_per_unit", 1.0)),
+                relative_paths=bool(params.get("relative_paths", True)),
+                create_dirs=bool(params.get("create_dirs", True)),
+            )
+        except (ValueError, TypeError, OSError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"usd.material_override failed: {exc}") from exc
+
+    def _coerce_resolution(self, value: Any) -> None:
+        if (
+            not isinstance(value, (list, tuple))
+            or len(value) != 2
+            or any(not isinstance(v, int) or isinstance(v, bool) or v < 4 or v > 4096 for v in value)
+        ):
+            raise RpcError(ERR_INVALID_PARAMS, "'resolution' must be [width, height] in [4..4096]")
+
+    def _coerce_samples(self, value: Any) -> None:
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1 or value > 4096:
+            raise RpcError(ERR_INVALID_PARAMS, "'samples' must be an integer in [1..4096]")
+
+    def _handle_anim_set_keyframes(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import animation
+
+        target = params.get("target")
+        keyframes = params.get("keyframes")
+        if not isinstance(target, str) or not target.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be a non-empty object name")
+        if not isinstance(keyframes, list) or not keyframes:
+            raise RpcError(ERR_INVALID_PARAMS, "'keyframes' must be a non-empty list")
+        unknown = set(params.keys()) - {"target", "keyframes", "interpolation", "frame_start", "frame_end", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown anim.set_keyframes params: {sorted(unknown)}")
+        kwargs: dict[str, Any] = {}
+        if "interpolation" in params:
+            kwargs["interpolation"] = params["interpolation"]
+        if "frame_start" in params:
+            kwargs["frame_start"] = params["frame_start"]
+        if "frame_end" in params:
+            kwargs["frame_end"] = params["frame_end"]
+        try:
+            return animation.set_keyframes(target, keyframes, **kwargs)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"anim.set_keyframes failed: {exc}") from exc
+
+    def _handle_anim_turntable(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import animation
+
+        unknown = set(params.keys()) - {
+            "targets",
+            "frames",
+            "start_frame",
+            "axis",
+            "revolutions",
+            "mode",
+            "rig_name",
+            "timeout_s",
+        }
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown anim.turntable params: {sorted(unknown)}")
+        kwargs: dict[str, Any] = {}
+        for key in ("frames", "start_frame", "axis", "revolutions", "mode", "rig_name"):
+            if key in params:
+                kwargs[key] = params[key]
+        try:
+            return animation.create_turntable(params.get("targets"), **kwargs)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"anim.turntable failed: {exc}") from exc
+
+    def _handle_anim_render_turntable(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import animation
+
+        output_dir = params.get("output_dir")
+        if not isinstance(output_dir, str) or not output_dir:
+            raise RpcError(ERR_INVALID_PARAMS, "'output_dir' must be a non-empty string")
+        allowed = {
+            "targets",
+            "frames",
+            "elevation_deg",
+            "resolution",
+            "samples",
+            "mode",
+            "engine",
+            "contact_sheet",
+            "sheet_columns",
+            "start_angle_deg",
+            "use_scene_animation",
+            "frame_start",
+            "frame_end",
+        }
+        unknown = set(params.keys()) - allowed - {"output_dir", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown anim.render_turntable params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        if "resolution" in kwargs:
+            self._coerce_resolution(kwargs["resolution"])
+        if "samples" in kwargs:
+            self._coerce_samples(kwargs["samples"])
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = animation.render_turntable(output_dir, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(
+                ERR_EXECUTION, f"anim.render_turntable failed: {exc}", {"reports": self._drain_reports()}
+            ) from exc
+
+    def _handle_anim_clear(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import animation
+
+        unknown = set(params.keys()) - {"targets", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown anim.clear params: {sorted(unknown)}")
+        try:
+            return animation.clear_animation(params.get("targets"))
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"anim.clear failed: {exc}") from exc
+
     def _handle_render_probe(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import render as blinder_render
 
@@ -1521,6 +1730,12 @@ class BlinderWorker:
             "scene_ir.patch": self._handle_scene_ir_patch,
             "usd.inspect": self._handle_usd_inspect,
             "usd.compose": self._handle_usd_compose,
+            "usd.variant_set": self._handle_usd_variant_set,
+            "usd.material_override": self._handle_usd_material_override,
+            "anim.set_keyframes": self._handle_anim_set_keyframes,
+            "anim.turntable": self._handle_anim_turntable,
+            "anim.render_turntable": self._handle_anim_render_turntable,
+            "anim.clear": self._handle_anim_clear,
             "inspect.mesh": self._handle_inspect_mesh,
             "inspect.scene": self._handle_inspect_scene,
             "spatial.intersections": self._handle_spatial_intersections,
