@@ -184,7 +184,7 @@ else:
     # 4. Round-trip import_asset for .usda and .usdz in clean scenes.
     blinder.clear_scene()
     imp_usda = blinder.import_asset(usda_path)
-    assert len(imp_usda["imported_objects"]) >= 2, imp_usda
+    assert len(imp_usda) >= 2, [o.name for o in imp_usda]
     usda_meshes = [o for o in blinder.list_objects() if o.type == "MESH"]
     assert len(usda_meshes) == 2, [o.name for o in usda_meshes]
 

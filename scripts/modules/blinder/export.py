@@ -388,10 +388,12 @@ def _draco_available() -> bool:
 
 def _operator_availability(operator_id: str) -> tuple[bool, str | None]:
     cat_name, op_name = operator_id.split(".", 1)
-    if operator_id == "wm.usd_export":
-        if not bool(getattr(bpy.app.build_options, "usd", False)) or not hasattr(bpy.types, "WM_OT_usd_export"):
-            return False, "USD export is disabled in this Blinder build (WITH_USD=OFF)"
-        return True, None
+    # C operators such as WM_OT_usd_export are not published on bpy.types
+    # (their RNA base, OperatorProperties, is not in the public namespace).
+    # Registration is visible through bpy.ops.*.get_rna_type(), which raises
+    # KeyError when the operator was not compiled in.
+    if operator_id == "wm.usd_export" and not bool(getattr(bpy.app.build_options, "usd", False)):
+        return False, "USD export is disabled in this Blinder build (WITH_USD=OFF)"
 
     bo = bpy.app.build_options
     build_flag_map = {
