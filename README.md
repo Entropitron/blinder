@@ -104,7 +104,7 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
 ```
 
 `blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
-exposes 36 schema-validated tools (with read-only/destructive annotations),
+exposes 37 schema-validated tools (with read-only/destructive annotations),
 returns **vision-native base64 PNG `image` blocks** directly from
 `blinder_render_view`, `blinder_render_multiview`, and `blinder_render_turntable`
 (supporting `beauty`, `clay`, `face_orientation`, `uv_checker`, `wireframe`, and
@@ -112,7 +112,9 @@ returns **vision-native base64 PNG `image` blocks** directly from
 git-diffable **Scene IR (`.blinder.json`)** (`blinder_compile_scene`,
 `blinder_save_scene`, `blinder_load_scene`, `blinder_patch_scene`, including
 `animation` clips), authors headless keyframes and object/camera turntables
-(`blinder_animate`), sets up auto-scaled studio, Nishita-sky, and HDRI lighting
+(`blinder_animate`), builds articulated armatures and poses mechanical joints
+(`blinder_rig`: rigid vertex-group or bone-parent binds, distance skinning,
+keyframes, and rig inspection), sets up auto-scaled studio, Nishita-sky, and HDRI lighting
 rigs (`blinder_setup_lighting`, including an optional cyclorama backdrop),
 inspects and composes non-destructive **OpenUSD** sublayer
 stages and authors VariantSets plus UsdPreviewSurface material-override layers
@@ -175,7 +177,9 @@ Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `scene_ir.compile`, `scene_ir.extract`, `scene_ir.save`, `scene_ir.load`,
 `scene_ir.patch`, `usd.inspect`, `usd.compose`, `usd.variant_set`,
 `usd.material_override`, `anim.set_keyframes`, `anim.turntable`,
-`anim.render_turntable`, `anim.clear`, `lighting.presets`, `lighting.setup`,
+`anim.render_turntable`, `anim.clear`, `rig.create`, `rig.bind_rigid`,
+`rig.bind_skinned`, `rig.set_pose`, `rig.reset_pose`, `rig.inspect`,
+`lighting.presets`, `lighting.setup`,
 `lighting.clear`, `inspect.mesh`, `inspect.scene`,
 `spatial.intersections`, `spatial.grounding`, `spatial.snap_to_ground`,
 `spatial.place_on_top`, `spatial.align`, `spatial.raycast`, `generators.catalog`,
@@ -325,6 +329,7 @@ python3 tests/blinder/nodes_test.py ./install_agent/blinder
 python3 tests/blinder/scene_ir_test.py ./install_agent/blinder
 python3 tests/blinder/usd_anim_test.py ./install_agent/blinder
 python3 tests/blinder/lighting_test.py ./install_agent/blinder
+python3 tests/blinder/rigging_test.py ./install_agent/blinder
 python3 tests/blinder/agent_e2e_test.py ./install_agent/blinder
 python3 tests/blinder/benchmark_suite.py ./install_agent/blinder
 python3 tests/blinder/perf_profile.py ./install_agent/blinder --json-out ./dist/perf-profile.json
@@ -360,7 +365,7 @@ python3 tests/blinder/perf_profile.py ./install_agent/blinder --json-out ./dist/
   PNGs, JSON inspect) and the zero-dependency `blinder_client` SDK over stdio,
   a launched Unix socket, and `connect_socket`.
 - `mcp_test.py`: native `blinder -c mcp` stdio server handshake, fd-1
-  isolation, 33 typed tools, `blinder://` resources, prompts, vision-native
+  isolation, 37 typed tools, `blinder://` resources, prompts, vision-native
   base64 PNG outputs for `blinder_render_view` / `blinder_render_multiview` /
   `blinder_render_turntable`, strict QA error handling, checkpoint rollback,
   temp-dir cleanup, and live API/operator/RNA/node-socket introspection
@@ -384,6 +389,10 @@ python3 tests/blinder/perf_profile.py ./install_agent/blinder --json-out ./dist/
   rigs render distinct non-black Cycles frames, HDRI load and missing-path
   errors, cyclorama framing, `clear_lighting`, Scene IR `lighting` round-trip,
   and `blinder_setup_lighting` / `blinder://lighting/presets`.
+- `rigging_test.py`: articulated 3-bone robot arm, rigid binds, 90° evaluated
+  deformation, linear joint interpolation at the midpoint frame, animated glTF
+  skins, smooth skinned-cylinder bend, Scene IR `rigs` round-trip, and
+  `blinder_rig` / `rig.*` client calls. Mode and selection are restored.
 - `nodes_test.py`: declarative Cycles shader graph compilation (`ShaderNodeMix`
   RGBA socket resolution, `Math` duplicate socket indexing, `ColorRamp`,
   Principled BSDF legacy alias mapping, atomic error cleanup), 8 Cycles-verified
@@ -468,7 +477,11 @@ python3 tests/blinder/perf_profile.py ./install_agent/blinder --json-out ./dist/
   voxel-remeshes to a watertight surface, builds LOD0..N chains with optional
   high-to-low normal bakes, and writes a master `#usda 1.0` file whose `LOD`
   VariantSet references each LOD layer. Scene IR objects accept an `optimize`
-  block. 36 MCP tools and 7 resources total.
+  block.
+- **Articulated rigging (done)**: `blinder.rigging` builds headless armatures,
+  binds rigid links (`weights` for glTF/USD skins, or `bone_parent`) and
+  distance-based skins, poses and keyframes joints, and round-trips through
+  Scene IR `rigs` plus `rig.*` / `blinder_rig`. 37 MCP tools and 7 resources total.
 
 ## Security
 

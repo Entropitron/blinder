@@ -81,6 +81,8 @@ SERVER_INSTRUCTIONS = (
     "Optimize meshes with `blinder_optimize_mesh`: weld and fix normals (`cleanup`), hit a triangle budget "
     "(`decimate`), rebuild a watertight surface (`remesh`), build an LOD chain with optional high-to-low normal bakes "
     "(`lod_chain`), or write a USDA LOD VariantSet that references each LOD layer (`usd_lod`). "
+    "Articulate mechanical assemblies with `blinder_rig`: build an armature, bind rigid links or a smooth skin, "
+    "pose and keyframe joints, reset the pose, or inspect rest and posed world-space bones. "
     "Query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
     "Note: legacy `.blend` files are retired from Blinder's public scene format; persist editable scenes as `.blinder.json` and exchange geometry as USD or glTF."
 )
@@ -822,6 +824,57 @@ MCP_TOOLS: list[dict[str, Any]] = [
         required=["action", "target"],
         destructive=True,
     ),
+    _tool_def(
+        "blinder_rig",
+        "Author articulated mechanical rigs. `action: 'create'` builds an armature from bone head/tail pairs "
+        "(optional parent, connected, roll, XYZ or quaternion rotation mode, and degree rotation limits). "
+        "`bind_rigid` attaches one mesh to a bone with a glTF/USD-ready vertex group (`method: 'weights'`, the default) "
+        "or `parent_type='BONE'` (`method: 'bone_parent'`). `bind_skinned` computes deterministic distance weights "
+        "(`method: 'envelope'` or `'nearest_bone'`) and adds an Armature modifier. `set_pose` writes pose channels "
+        "and, when `frame` is set, inserts linearly interpolated joint keyframes. `reset_pose` restores identity. "
+        "`inspect` returns rest and posed world-space joints, constraints, and bound meshes.",
+        {
+            "action": {
+                "type": "string",
+                "enum": ["create", "bind_rigid", "bind_skinned", "set_pose", "reset_pose", "inspect"],
+                "description": "Rig operation.",
+            },
+            "name": {"type": "string", "description": "Armature name for action='create'."},
+            "bones": {
+                "type": "array",
+                "items": {"type": "object"},
+                "description": "Bone dicts {name, head, tail, parent?, connected?, roll?, rotation_mode?, limits?} for action='create'.",
+            },
+            "location": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "rotation": {
+                "type": "array",
+                "items": {"type": "number"},
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Armature object rotation in radians (XYZ).",
+            },
+            "collection": {"type": "string"},
+            "replace": {"type": "boolean", "default": True},
+            "mesh": {"type": "string", "description": "Mesh object to bind."},
+            "armature": {"type": "string", "description": "Armature object name."},
+            "bone": {"type": "string", "description": "Bone name for action='bind_rigid'."},
+            "method": {
+                "type": "string",
+                "description": "bind_rigid: weights (default) or bone_parent. bind_skinned: envelope (default) or nearest_bone.",
+            },
+            "keep_transform": {"type": "boolean", "default": True},
+            "falloff": {"type": "number", "exclusiveMinimum": 0, "default": 1.0},
+            "poses": {
+                "type": "object",
+                "description": "Map of bone name to {location?, rotation?, rotation_degrees?, scale?} for action='set_pose'.",
+            },
+            "frame": {"type": "integer", "description": "When set, insert pose keyframes on this frame."},
+            "interpolation": {"type": "string", "default": "LINEAR"},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["action"],
+        destructive=True,
+    ),
 ]
 
 _TOOL_INDEX = {t["name"]: t for t in MCP_TOOLS}
@@ -1488,6 +1541,30 @@ class BlinderMcpServer:
                     result = self.worker.dispatch("optimize.usd_lod", {k: args[k] for k in keys if k in args})
                 else:
                     raise RpcError(ERR_INVALID_PARAMS, f"Unknown optimize action: {action!r}")
+                return {"content": [_json_text_block(result)], "isError": False}
+
+            if tool_name == "blinder_rig":
+                action = args.get("action")
+                if action == "create":
+                    p = {k: args[k] for k in ("name", "bones", "location", "rotation", "collection", "replace", "timeout_s") if k in args}
+                    result = self.worker.dispatch("rig.create", p)
+                elif action == "bind_rigid":
+                    p = {k: args[k] for k in ("mesh", "armature", "bone", "method", "keep_transform", "timeout_s") if k in args}
+                    result = self.worker.dispatch("rig.bind_rigid", p)
+                elif action == "bind_skinned":
+                    p = {k: args[k] for k in ("mesh", "armature", "method", "falloff", "timeout_s") if k in args}
+                    result = self.worker.dispatch("rig.bind_skinned", p)
+                elif action == "set_pose":
+                    p = {k: args[k] for k in ("armature", "poses", "frame", "interpolation", "timeout_s") if k in args}
+                    result = self.worker.dispatch("rig.set_pose", p)
+                elif action == "reset_pose":
+                    p = {k: args[k] for k in ("armature", "timeout_s") if k in args}
+                    result = self.worker.dispatch("rig.reset_pose", p)
+                elif action == "inspect":
+                    p = {k: args[k] for k in ("armature", "timeout_s") if k in args}
+                    result = self.worker.dispatch("rig.inspect", p)
+                else:
+                    raise RpcError(ERR_INVALID_PARAMS, f"Unknown rig action: {action!r}")
                 return {"content": [_json_text_block(result)], "isError": False}
 
             if tool_name == "blinder_scatter":
