@@ -302,6 +302,7 @@ jobs:
             tests/blinder/agent_eyes_test.py \
             tests/blinder/nodes_test.py \
             tests/blinder/scene_ir_test.py \
+            tests/blinder/generators_test.py \
             tests/blinder/usd_anim_test.py \
             tests/blinder/lighting_test.py \
             tests/blinder/benchmark_suite.py \

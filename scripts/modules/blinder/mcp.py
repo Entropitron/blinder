@@ -75,7 +75,10 @@ SERVER_INSTRUCTIONS = (
     "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`, `.fbx`, `.obj`, `.stl`, `.ply`) with `blinder_import_asset`, "
     "inspect, compose, author VariantSets, or write non-destructive material override layers with `blinder_usd_stage`, "
     "validate via `blinder_inspect_mesh` / `blinder_qa_validate`, export to USD/glTF/engine profiles via `blinder_export_asset`, "
-    "and query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
+    "Generate watertight furniture and architecture with `blinder_generate_asset` "
+    "(room shells, tables, chairs, cabinets, staircases, beveled enclosures) and populate surfaces with "
+    "`blinder_scatter` (seeded BVH placement, no overlaps). "
+    "Query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
     "Note: legacy `.blend` files are retired from Blinder's public scene format; persist editable scenes as `.blinder.json` and exchange geometry as USD or glTF."
 )
 
@@ -344,7 +347,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "description": "What to introspect: 'api' (blinder.* Python API), 'operator' (bpy.ops.<cat>.<name>), 'rna' (bpy.types.<Name> + live node sockets), 'nodes' (search Shader/Geometry node bl_idnames), or 'profiles' (export profiles & QA presets).",
             },
             "name": {"type": "string", "description": "Target name for kind='operator' (e.g. 'mesh.bevel'), kind='rna' (e.g. 'GeometryNodeMeshCube' or 'BevelModifier'), or optional profile name for kind='profiles'."},
-            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, nodes, scene_ir, usd_tools, animation, lighting, render, bake, qa, export, introspect)."},
+            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, generators, nodes, scene_ir, usd_tools, animation, lighting, render, bake, qa, export, introspect)."},
             "tree_type": {"type": "string", "enum": ["ALL", "SHADER", "GEOMETRY", "FUNCTION", "COMPOSITOR"], "default": "ALL", "description": "Tree filter for kind='nodes'."},
             "search": {"type": "string", "description": "Optional case-insensitive substring filter."},
             "include_sockets": {"type": "boolean", "default": True, "description": "Include live input/output sockets when kind='rna' targets a node type."},
@@ -690,6 +693,73 @@ MCP_TOOLS: list[dict[str, Any]] = [
         required=["action"],
         destructive=True,
         idempotent=True,
+    ),
+    _tool_def(
+        "blinder_generate_asset",
+        "Generate a watertight parametric assembly (room_shell, table, chair, cabinet, staircase, beveled_enclosure) or list the generator catalog. "
+        "Assemblies rest on z=0, use outward normals, unit scale, and UVs, and do not interpenetrate.",
+        {
+            "action": {
+                "type": "string",
+                "enum": ["generate", "catalog"],
+                "default": "generate",
+                "description": "Use 'catalog' to list generators. Omit or use 'generate' with 'kind' to build an assembly.",
+            },
+            "kind": {
+                "type": "string",
+                "enum": ["room_shell", "table", "chair", "cabinet", "staircase", "beveled_enclosure"],
+                "description": "Parametric assembly kind. Required unless action is 'catalog'.",
+            },
+            "name": {"type": "string", "description": "Root object name."},
+            "params": {"type": "object", "description": "Kind-specific dimensions and flags (see the catalog)."},
+            "location": {
+                "type": "array",
+                "items": {"type": "number"},
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "World location of the footprint center. Parts rest on this Z.",
+            },
+            "materials": {
+                "type": "object",
+                "description": "Optional map of part role to a material name, RGB(A) color, or PBR dict.",
+            },
+            "collection": {"type": "string", "description": "Optional collection name."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_scatter",
+        "Deterministically scatter prototype meshes onto the upward-facing surface of an object using BVH raycasts. "
+        "Instances sit flush on the hit (offset by local min_z) and are rejected when they violate min_spacing.",
+        {
+            "surface": {"type": "string", "description": "Mesh or assembly root to scatter onto."},
+            "prototypes": {
+                "type": "array",
+                "items": {"type": "string"},
+                "minItems": 1,
+                "description": "Prototype mesh object names to duplicate.",
+            },
+            "count": {"type": "integer", "minimum": 1, "default": 12},
+            "seed": {"type": "integer", "default": 42, "description": "RNG seed. The same seed reproduces the same placements."},
+            "min_spacing": {"type": "number", "minimum": 0, "default": 0.15},
+            "margin": {"type": "number", "minimum": 0, "default": 0.05},
+            "align_to_normal": {"type": "boolean", "default": True},
+            "random_yaw": {"type": "boolean", "default": True},
+            "scale_range": {
+                "type": "array",
+                "items": {"type": "number"},
+                "minItems": 2,
+                "maxItems": 2,
+                "default": [0.85, 1.15],
+            },
+            "max_attempts": {"type": "integer", "minimum": 1},
+            "collection": {"type": "string"},
+            "prefix": {"type": "string", "default": "Scatter"},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["surface", "prototypes"],
+        destructive=True,
     ),
 ]
 
@@ -1274,6 +1344,40 @@ class BlinderMcpServer:
                     result = self.worker.dispatch("lighting.clear", p)
                 else:
                     raise RpcError(ERR_INVALID_PARAMS, f"Unknown lighting action: {action!r}")
+                return {"content": [_json_text_block(result)], "isError": False}
+
+            if tool_name == "blinder_generate_asset":
+                action = args.get("action", "generate")
+                if action == "catalog" or not args.get("kind"):
+                    result = self.worker.dispatch("generators.catalog", {})
+                elif action == "generate":
+                    p = {k: args[k] for k in ("kind", "name", "params", "location", "materials", "collection", "timeout_s") if k in args}
+                    result = self.worker.dispatch("generators.generate", p)
+                else:
+                    raise RpcError(ERR_INVALID_PARAMS, f"Unknown generate action: {action!r}")
+                return {"content": [_json_text_block(result)], "isError": False}
+
+            if tool_name == "blinder_scatter":
+                p = {
+                    k: args[k]
+                    for k in (
+                        "surface",
+                        "prototypes",
+                        "count",
+                        "seed",
+                        "min_spacing",
+                        "margin",
+                        "align_to_normal",
+                        "random_yaw",
+                        "scale_range",
+                        "max_attempts",
+                        "collection",
+                        "prefix",
+                        "timeout_s",
+                    )
+                    if k in args
+                }
+                result = self.worker.dispatch("generators.scatter", p)
                 return {"content": [_json_text_block(result)], "isError": False}
 
             if tool_name == "blinder_render_turntable":
