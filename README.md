@@ -264,8 +264,27 @@ python3 build_files/blinder/package_release.py \
   --install-dir ./install_agent \
   --output-dir ./dist \
   --python-bin python3.13 \
-  --extra-lib-dir /opt/blinder-deps/lib
+  --extra-lib-dir /opt/blinder-deps/lib \
+  --strip-binaries \
+  --report-json ./dist/size-report.json
 ```
+
+Packaging slims the tarball by default:
+
+- `--prune-gui-scripts` (default on, opt out with `--no-prune-gui-scripts`) removes
+  GUI-only payload headless Blinder does not load: `datafiles/icons`,
+  `datafiles/locale`, `datafiles/studiolights/matcap`, `datafiles/assets/brushes`,
+  interface-theme / keyconfig / tracking presets, and the `ui_translate`,
+  `pose_library`, `viewport_vr_preview`, and `copy_global_transform` add-ons.
+  `addons_core/bl_pkg` is removed only when `scripts/startup` does not import it
+  (agent builds skip that add-on).
+- `--strip-binaries` is opt-in. On Linux it runs `strip --strip-unneeded` on ELF
+  shared libraries and the `blinder` executable (`--strip-debug` if the stronger
+  pass is refused). On macOS it runs `strip -x` before ad-hoc `codesign`. Missing
+  `strip`, or a binary that cannot be stripped, is skipped.
+- `--report-json PATH` writes `total_uncompressed_bytes`, `tarball_bytes`,
+  `compression_ratio` (uncompressed / tarball), prune and strip savings, and the
+  largest directories and files. The same breakdown is printed as a table.
 
 Useful CMake overrides:
 
@@ -305,6 +324,7 @@ python3 tests/blinder/usd_anim_test.py ./install_agent/blinder
 python3 tests/blinder/lighting_test.py ./install_agent/blinder
 python3 tests/blinder/agent_e2e_test.py ./install_agent/blinder
 python3 tests/blinder/benchmark_suite.py ./install_agent/blinder
+python3 tests/blinder/perf_profile.py ./install_agent/blinder --json-out ./dist/perf-profile.json
 ```
 
 - `smoke_test.py`: branding, agent startup defaults, empty scene state,
@@ -377,6 +397,13 @@ python3 tests/blinder/benchmark_suite.py ./install_agent/blinder
   worker, checks spatial integrity and QA, renders a 2-view beauty contact
   sheet, exports `gltf_glb` with `qa_strict=True`, and composes a `#usda 1.0`
   wrapper stage.
+- `perf_profile.py`: cold CLI startup (`--version`, `import blinder`), warm
+  `blinder -c serve` time-to-ping and per-RPC latency (`scene_ir.compile` of
+  `studio_prop.blinder.json`, spatial checks, QA, `gltf_glb` export, `64x64`
+  render), MCP handshake plus `blinder_generate_asset` / `blinder_spatial_check` /
+  `blinder_render_view`, and RSS from the `info` RPC. It also checks the
+  packaging size-report and GUI-prune helpers. `--max-cold-ms` (default 5000)
+  and `--max-warm-call-ms` (default 2000) are sanity ceilings.
 
 ## Roadmap
 

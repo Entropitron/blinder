@@ -309,6 +309,10 @@ jobs:
             tests/blinder/agent_e2e_test.py \
             tests/blinder/usd_stack_test.py:--require-full
 
+      - name: Run Blinder performance profile
+        run: |
+          python3 tests/blinder/perf_profile.py "$PWD/install_agent/blinder"
+
       - name: Verify self-contained relocatable release packaging
         if: github.event_name != 'pull_request' || steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true'
         run: |
@@ -326,7 +330,9 @@ jobs:
             --output-dir "$PWD/dist" \
             --version "5.3.0-ci" \
             --platform linux-x64 \
-            --extra-lib-dir "$PWD/lib/linux_x64"
+            --extra-lib-dir "$PWD/lib/linux_x64" \
+            --strip-binaries \
+            --report-json "$PWD/dist/size-report.json"
           rm -rf /tmp/verify-reloc && mkdir -p /tmp/verify-reloc
           tar -xzf "$PWD/dist/blinder-5.3.0-ci-linux-x64.tar.gz" -C /tmp/verify-reloc
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/smoke_test.py \
