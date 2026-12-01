@@ -13,6 +13,7 @@ from . import (
     export,
     inspect,
     introspect,
+    lighting,
     mcp,
     nodes,
     qa,
@@ -84,6 +85,12 @@ from .export import (
     list_export_profiles,
 )
 from .inspect import inspect_mesh_geometry, inspect_scene
+from .lighting import (
+    LIGHTING_PRESETS,
+    clear_lighting,
+    list_lighting_presets,
+    setup_lighting,
+)
 from .introspect import (
     describe_operator,
     describe_rna_type,
@@ -139,6 +146,7 @@ from .usd_tools import (
 __all__ = [
     "AssetValidationError",
     "EXPORT_PROFILES",
+    "LIGHTING_PRESETS",
     "MATERIAL_PRESETS",
     "NAMED_VIEWS",
     "PROTOCOL_VERSION",
@@ -151,6 +159,7 @@ __all__ = [
     "export",
     "inspect",
     "introspect",
+    "lighting",
     "mcp",
     "nodes",
     "qa",
@@ -172,6 +181,7 @@ __all__ = [
     "check_grounding",
     "check_intersections",
     "clear_animation",
+    "clear_lighting",
     "clear_parent",
     "clear_scene",
     "compile_scene_ir",
@@ -219,6 +229,7 @@ __all__ = [
     "is_usd_python_available",
     "join",
     "list_export_profiles",
+    "list_lighting_presets",
     "list_material_presets",
     "list_node_types",
     "list_objects",
@@ -236,6 +247,7 @@ __all__ = [
     "render_view",
     "save_scene_ir",
     "set_geometry_node_inputs",
+    "setup_lighting",
     "set_keyframes",
     "set_origin",
     "set_parent",

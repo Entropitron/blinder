@@ -20,7 +20,7 @@ from typing import Any
 
 import bpy
 
-from . import api, export, inspect as inspect_mod, nodes, spatial
+from . import api, export, inspect as inspect_mod, lighting, nodes, spatial
 
 SCENE_IR_VERSION = "1.0"
 _SCENE_IR_PROP = "blinder_scene_ir"
@@ -273,6 +273,10 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"exports[{idx}] must be a dict with 'filepath'")
 
     animation = _validate_animation(spec.get("animation", []))
+    if "lighting" in spec:
+        lighting_spec = lighting.normalize_lighting_spec(spec.get("lighting"))
+    else:
+        lighting_spec = None
 
     normalized = {
         "schema_version": SCENE_IR_VERSION,
@@ -283,6 +287,7 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         "objects": copy.deepcopy(objects),
         "constraints": copy.deepcopy(constraints),
         "animation": animation,
+        "lighting": lighting_spec,
         "exports": copy.deepcopy(exports),
     }
     return normalized
@@ -540,6 +545,15 @@ def compile_scene_ir(
         for anim_entry in normalized["animation"]:
             animation_applied.append(_apply_animation(anim_entry))
 
+        lighting_result: dict[str, Any] | None = None
+        if normalized.get("lighting"):
+            light_spec = dict(normalized["lighting"])
+            preset_name = str(light_spec.pop("preset"))
+            light_targets = light_spec.pop("targets", None)
+            if light_spec.get("hdri_path"):
+                light_spec["hdri_path"] = _resolve_rel_path(str(light_spec["hdri_path"]), base_dir)
+            lighting_result = lighting.setup_lighting(preset_name, targets=light_targets, **light_spec)
+
         api.sync()
 
         if bpy.context.scene is not None:
@@ -569,6 +583,7 @@ def compile_scene_ir(
             "objects_created": list(objects_map.keys()),
             "constraints_applied": constraints_applied,
             "animation_applied": animation_applied,
+            "lighting": lighting_result,
             "scene_bounds": scene_info.get("bounds"),
             "object_count": scene_info.get("object_count", len(objects_map)),
             "exports": export_results,
@@ -720,6 +735,8 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
 
     materials_out: dict[str, Any] = {}
     for mat in bpy.data.materials:
+        if bool(mat.get(lighting.RIG_PROP)):
+            continue
         if mat.name in stored_mats and not include_node_graphs:
             materials_out[mat.name] = copy.deepcopy(stored_mats[mat.name])
             continue
@@ -748,6 +765,8 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
 
     objects_out: list[dict[str, Any]] = []
     for obj in api.list_objects():
+        if bool(obj.get(lighting.RIG_PROP)):
+            continue
         if obj.name in turntable_rigs and obj.type in ("EMPTY", "CAMERA"):
             continue
         base_rec = copy.deepcopy(stored_objs_by_name.get(obj.name, {}))
@@ -945,6 +964,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         "objects": objects_out,
         "constraints": constraints_out,
         "animation": animation_out,
+        "lighting": lighting.current_lighting_spec(),
         "exports": copy.deepcopy(stored.get("exports", [])),
     }
 
@@ -1022,6 +1042,7 @@ def patch_scene_ir(
       - `set_constraints`: replace entire constraints list
       - `add_constraints`: append constraints
       - `set_animation`: replace the entire animation list (keyframes and turntables)
+      - `set_lighting`: replace the lighting preset dict, or null to clear it
       - `set_exports`: replace entire exports list
     """
     if not isinstance(patch, dict):
@@ -1035,6 +1056,7 @@ def patch_scene_ir(
         "set_constraints",
         "add_constraints",
         "set_animation",
+        "set_lighting",
         "set_exports",
     }
     unknown = set(patch.keys()) - allowed_keys
@@ -1131,6 +1153,8 @@ def patch_scene_ir(
         doc["constraints"].extend(copy.deepcopy(patch["add_constraints"]))
     if "set_animation" in patch:
         doc["animation"] = copy.deepcopy(patch["set_animation"])
+    if "set_lighting" in patch:
+        doc["lighting"] = copy.deepcopy(patch["set_lighting"])
     if "set_exports" in patch:
         doc["exports"] = copy.deepcopy(patch["set_exports"])
 
@@ -1181,6 +1205,7 @@ def diff_scene_ir(spec_a: dict[str, Any], spec_b: dict[str, Any]) -> dict[str, A
         },
         "constraints_changed": a["constraints"] != b["constraints"],
         "animation_changed": a["animation"] != b["animation"],
+        "lighting_changed": a.get("lighting") != b.get("lighting"),
         "exports_changed": a["exports"] != b["exports"],
     }
 
