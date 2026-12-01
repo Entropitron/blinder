@@ -258,22 +258,76 @@ def _rel_origin_rpath(binary: Path, lib_dir: Path) -> str:
     return f"$ORIGIN/{rel}"
 
 
+def _ensure_writable(path: Path) -> None:
+    mode = path.stat().st_mode
+    if not (mode & stat.S_IWUSR):
+        os.chmod(path, mode | stat.S_IWUSR)
+
+
+def _dir_size_bytes(path: Path) -> int:
+    total = 0
+    if path.is_file() or path.is_symlink():
+        return path.lstat().st_size
+    for dirpath, _dirnames, filenames in os.walk(path):
+        for fn in filenames:
+            p = Path(dirpath) / fn
+            try:
+                total += p.lstat().st_size
+            except OSError:
+                pass
+    return total
+
+
+def _slim_headless_bundle(bundle_dir: Path, major_minor: str) -> float:
+    """Remove GUI-only datafiles (sculpt brush .blends, viewport matcaps, UI icons/locales)."""
+    prune_relpaths = [
+        Path(major_minor) / "datafiles" / "assets" / "brushes",
+        Path(major_minor) / "datafiles" / "studiolights" / "matcap",
+        Path(major_minor) / "datafiles" / "icons",
+        Path(major_minor) / "datafiles" / "locale",
+    ]
+    saved_bytes = 0
+    for rel in prune_relpaths:
+        target = bundle_dir / rel
+        if target.exists():
+            saved_bytes += _dir_size_bytes(target)
+            if target.is_dir():
+                shutil.rmtree(target)
+            else:
+                target.unlink()
+    return saved_bytes / (1024 * 1024)
+
+
+def _is_elf_shared_lib(path: Path) -> bool:
+    name = path.name
+    return name.endswith(".so") or ".so." in name
+
+
 def _bundle_linux_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list[Path]) -> int:
     if shutil.which("patchelf") is None:
         raise RuntimeError("'patchelf' is required on Linux to rewrite RPATH for relocatable bundles")
 
     lib_dir = bundle_dir / "lib"
     lib_dir.mkdir(parents=True, exist_ok=True)
+    lib_dir_real = lib_dir.resolve()
 
     ldd_env = os.environ.copy()
-    search_dirs = [str(p) for p in extra_lib_dirs if p.is_dir()]
+    search_dirs: list[str] = [str(lib_dir_real)]
+    for p in extra_lib_dirs:
+        if p.is_dir():
+            search_dirs.append(str(p))
+            for sub in sorted(p.glob("*/lib")):
+                if sub.is_dir():
+                    search_dirs.append(str(sub))
     if ldd_env.get("LD_LIBRARY_PATH"):
         search_dirs.append(ldd_env["LD_LIBRARY_PATH"])
-    if search_dirs:
-        ldd_env["LD_LIBRARY_PATH"] = ":".join(search_dirs)
+    ldd_env["LD_LIBRARY_PATH"] = ":".join(search_dirs)
 
-    # Seed scan queue with blinder binary + all compiled Python extensions inside the bundle.
+    # Seed scan queue with blinder binary + pre-installed lib/*.so* + all compiled Python/addon extensions.
     queue: list[Path] = [blinder_bin]
+    for p in lib_dir.iterdir():
+        if p.is_file() and not p.is_symlink() and _is_elf_shared_lib(p):
+            queue.append(p)
     for ext in bundle_dir.rglob("*.so"):
         if ext.is_file() and not ext.is_symlink():
             queue.append(ext)
@@ -289,7 +343,7 @@ def _bundle_linux_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list
             continue
         scanned.add(real_cur)
 
-        for soname, resolved_path in _parse_ldd(cur, ldd_env):
+        for soname, resolved_path in _parse_ldd(real_cur, ldd_env):
             if _is_linux_system_lib(soname):
                 continue
             real_dep = resolved_path.resolve()
@@ -297,28 +351,39 @@ def _bundle_linux_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list
                 queue.append(real_dep)
                 continue
             dst = lib_dir / soname
-            if soname not in bundled_sonames:
+            if soname not in bundled_sonames and not dst.exists():
                 shutil.copy2(real_dep, dst)
                 os.chmod(dst, 0o755)
                 bundled_sonames[soname] = dst
                 queue.append(dst)
 
-    # Patch RPATH on main binary, all bundled libs, and Python extension modules.
+    # Patch RPATH on main binary, all real libs in `<bundle>/lib`, and extension modules.
+    _ensure_writable(blinder_bin)
     _run(["patchelf", "--set-rpath", "$ORIGIN/lib", str(blinder_bin)])
-    for dst in bundled_sonames.values():
-        _run(["patchelf", "--set-rpath", "$ORIGIN", str(dst)])
 
-    for ext in (bundle_dir).rglob("*.so"):
-        if ext.parent == lib_dir or not ext.is_file() or ext.is_symlink():
+    total_libs = 0
+    for dst in sorted(lib_dir.iterdir()):
+        if not dst.is_file() or dst.is_symlink() or not _is_elf_shared_lib(dst):
+            continue
+        _ensure_writable(dst)
+        _run(["patchelf", "--set-rpath", "$ORIGIN", str(dst)])
+        total_libs += 1
+
+    for ext in bundle_dir.rglob("*.so"):
+        if not ext.is_file() or ext.is_symlink():
+            continue
+        if ext.resolve().parent == lib_dir_real:
             continue
         cur_rpath = _run(["patchelf", "--print-rpath", str(ext)], check=False).stdout.strip()
         target_rpath = _rel_origin_rpath(ext, lib_dir)
-        parts = [p for p in cur_rpath.split(":") if p]
+        # Keep only relative $ORIGIN rpaths and prepend the path to `<bundle>/lib`.
+        parts = [p for p in cur_rpath.split(":") if p and not p.startswith("/")]
         if target_rpath not in parts:
             parts.insert(0, target_rpath)
+        _ensure_writable(ext)
         _run(["patchelf", "--set-rpath", ":".join(parts), str(ext)])
 
-    return len(bundled_sonames)
+    return total_libs
 
 
 def _macos_otool_id(binary: Path) -> str | None:
@@ -649,15 +714,23 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
         )
 
     check_code = (
-        "import json, os, sys, numpy, ssl, sqlite3, bz2, lzma, blinder, blinder.mcp; "
+        "import json, os, sys, bpy, numpy, ssl, sqlite3, bz2, lzma, blinder, blinder.mcp; "
         "norm = float(numpy.linalg.norm([3.0, 4.0])); "
         "assert abs(norm - 5.0) < 1e-6; "
         "c = blinder.create_cube('VerifyBox'); "
+        "bo = bpy.app.build_options; "
+        "caps = blinder.probe_render_devices()['capabilities']; "
+        "profs = blinder.list_export_profiles(); "
         "print('VERIFY_JSON:' + json.dumps({"
         "'prefix': os.path.realpath(sys.prefix), "
         "'numpy': os.path.realpath(numpy.__file__), "
         "'cube': c.name, "
-        "'blinder_tools': len(blinder.mcp.MCP_TOOLS)"
+        "'blinder_tools': len(blinder.mcp.MCP_TOOLS), "
+        "'usd': bool(bo.usd), "
+        "'opensubdiv': bool(getattr(bo, 'opensubdiv', False)), "
+        "'embree': bool(caps.get('embree', False)), "
+        "'oidn': bool(caps.get('openimagedenoise', False)), "
+        "'draco': bool(profs['gltf_draco']['available'])"
         "}))"
     )
     py_proc = _run([str(blinder_bin), "--python-expr", check_code], env=clean_env, check=False)
@@ -682,7 +755,9 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
         raise RuntimeError(f"Expected bundled numpy under {bundle_real}, got {parsed['numpy']}")
     print(
         f"[OK] Clean-env self-verify passed (zero LD_LIBRARY_PATH): "
-        f"prefix={parsed['prefix']}, numpy=OK, cube={parsed['cube']}, mcp_tools={parsed['blinder_tools']}"
+        f"prefix={parsed['prefix']}, numpy=OK, cube={parsed['cube']}, mcp_tools={parsed['blinder_tools']}, "
+        f"usd={parsed['usd']}, draco={parsed['draco']}, embree={parsed['embree']}, "
+        f"oidn={parsed['oidn']}, opensubdiv={parsed['opensubdiv']}"
     )
 
 
@@ -708,6 +783,11 @@ def main() -> int:
         help="Extra shared library search directory (repeatable, e.g. /opt/blinder-deps/lib).",
     )
     parser.add_argument("--keep-stage", action="store_true", help="Keep unpacked staged bundle directory.")
+    parser.add_argument(
+        "--no-slim",
+        action="store_true",
+        help="Keep GUI-only datafiles (sculpt brush .blends, viewport matcaps, UI icons).",
+    )
     args = parser.parse_args()
 
     install_dir = Path(args.install_dir).resolve()
@@ -731,6 +811,9 @@ def main() -> int:
     print(f"[1/5] Staging {install_dir} -> {bundle_dir}")
     shutil.copytree(install_dir, bundle_dir, symlinks=True, ignore=_ignore_junk)
     blinder_bin = bundle_dir / "blinder"
+    if not args.no_slim:
+        saved_mb = _slim_headless_bundle(bundle_dir, major_minor)
+        print(f"      Pruned {saved_mb:.1f} MiB of GUI-only datafiles (brushes, matcaps, icons)")
 
     print(f"[2/5] Bundling embedded Python runtime + numpy from {args.python_bin}")
     _bundle_python(bundle_dir, major_minor, args.python_bin)

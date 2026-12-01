@@ -307,7 +307,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_export_asset",
-        "Export scene or target objects using a standardized profile (gltf_glb, gltf_separate, gltf_game, usd_standard, usd_arkit, fbx_standard, fbx_unreal, fbx_unity, obj_standard, stl_standard, stl_print_mm, ply_standard) with pre-export QA gating, SHA-256 verification, and optional manifest.",
+        "Export scene or target objects using a standardized profile (gltf_glb, gltf_separate, gltf_game, gltf_draco, usd_standard, usd_ascii, usd_arkit, fbx_standard, fbx_unreal, fbx_unity, obj_standard, stl_standard, stl_print_mm, ply_standard) with pre-export QA gating, SHA-256 verification, and optional manifest.",
         {
             "filepath": {"type": "string", "description": "Destination file path."},
             "profile": {"type": "string", "description": "Standardized export profile name (inferred from extension if omitted)."},
