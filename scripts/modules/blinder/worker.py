@@ -688,6 +688,7 @@ class BlinderWorker:
             "background_color",
             "device",
             "use_denoising",
+            "mode",
         }
         unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
         if unknown:
@@ -741,6 +742,7 @@ class BlinderWorker:
             "contact_sheet",
             "contact_sheet_cols",
             "prefix",
+            "mode",
         }
         unknown = set(params.keys()) - allowed - {"output_dir", "timeout_s"}
         if unknown:
@@ -845,6 +847,115 @@ class BlinderWorker:
 
         evaluated = bool(params.get("evaluated", True))
         return blinder_inspect.inspect_scene(evaluated=evaluated)
+
+    def _handle_spatial_intersections(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import spatial as blinder_spatial
+
+        allowed = {"targets", "evaluated", "ignore_parent_child", "touch_epsilon", "include_touching"}
+        unknown = set(params.keys()) - allowed - {"timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown spatial.intersections params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        for bkey in ("evaluated", "ignore_parent_child", "include_touching"):
+            if bkey in kwargs and not isinstance(kwargs[bkey], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{bkey!r} must be a boolean")
+        timeout_s = self._effective_timeout(params)
+        try:
+            with self._timeout_guard(timeout_s):
+                return blinder_spatial.check_intersections(**kwargs)
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc)) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_spatial_grounding(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import spatial as blinder_spatial
+
+        allowed = {"targets", "ground_z", "tolerance", "evaluated"}
+        unknown = set(params.keys()) - allowed - {"timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown spatial.grounding params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        if "evaluated" in kwargs and not isinstance(kwargs["evaluated"], bool):
+            raise RpcError(ERR_INVALID_PARAMS, "'evaluated' must be a boolean")
+        timeout_s = self._effective_timeout(params)
+        try:
+            with self._timeout_guard(timeout_s):
+                return blinder_spatial.check_grounding(**kwargs)
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc)) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_spatial_snap_to_ground(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import spatial as blinder_spatial
+
+        targets = params.get("targets")
+        if targets is None:
+            raise RpcError(ERR_INVALID_PARAMS, "'targets' is required")
+        allowed = {"targets", "ground_z", "evaluated"}
+        unknown = set(params.keys()) - allowed
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown spatial.snap_to_ground params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed and k != "targets"}
+        try:
+            return {"snapped": blinder_spatial.snap_to_ground(targets, **kwargs)}
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_spatial_place_on_top(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import spatial as blinder_spatial
+
+        target = params.get("target")
+        support = params.get("support")
+        if not isinstance(target, str) or not target:
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be a non-empty object name")
+        if not isinstance(support, str) or not support:
+            raise RpcError(ERR_INVALID_PARAMS, "'support' must be a non-empty object name")
+        allowed = {"offset", "align_xy", "evaluated"}
+        unknown = set(params.keys()) - allowed - {"target", "support"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown spatial.place_on_top params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        try:
+            return blinder_spatial.place_on_top(target, support, **kwargs)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_spatial_align(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import spatial as blinder_spatial
+
+        targets = params.get("targets")
+        if not isinstance(targets, list) or not targets:
+            raise RpcError(ERR_INVALID_PARAMS, "'targets' must be a non-empty list of object names")
+        allowed = {"axis", "mode", "reference", "evaluated"}
+        unknown = set(params.keys()) - allowed - {"targets"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown spatial.align params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        try:
+            return {"aligned": blinder_spatial.align_objects(targets, **kwargs)}
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_spatial_raycast(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import spatial as blinder_spatial
+
+        origin = params.get("origin")
+        direction = params.get("direction")
+        if not isinstance(origin, (list, tuple)) or len(origin) != 3:
+            raise RpcError(ERR_INVALID_PARAMS, "'origin' must be a [x, y, z] list")
+        if not isinstance(direction, (list, tuple)) or len(direction) != 3:
+            raise RpcError(ERR_INVALID_PARAMS, "'direction' must be a [x, y, z] list")
+        allowed = {"max_distance", "targets", "evaluated"}
+        unknown = set(params.keys()) - allowed - {"origin", "direction"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown spatial.raycast params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        try:
+            return blinder_spatial.raycast(origin, direction, **kwargs)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
 
     def _handle_qa_validate(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import qa as blinder_qa
@@ -1035,6 +1146,12 @@ class BlinderWorker:
             "scene.reset": self._handle_scene_reset,
             "inspect.mesh": self._handle_inspect_mesh,
             "inspect.scene": self._handle_inspect_scene,
+            "spatial.intersections": self._handle_spatial_intersections,
+            "spatial.grounding": self._handle_spatial_grounding,
+            "spatial.snap_to_ground": self._handle_spatial_snap_to_ground,
+            "spatial.place_on_top": self._handle_spatial_place_on_top,
+            "spatial.align": self._handle_spatial_align,
+            "spatial.raycast": self._handle_spatial_raycast,
             "introspect.api": self._handle_introspect_api,
             "introspect.operator": self._handle_introspect_operator,
             "introspect.rna": self._handle_introspect_rna,

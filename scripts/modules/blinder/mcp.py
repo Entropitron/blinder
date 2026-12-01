@@ -216,6 +216,12 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "background_color": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 4, "description": "Optional RGB/RGBA background color when auto_light creates a world."},
             "device": {"type": "string", "default": "AUTO", "description": "'AUTO', 'GPU', or 'CPU'."},
             "use_denoising": {"type": "boolean", "default": False},
+            "mode": {
+                "type": "string",
+                "enum": ["beauty", "clay", "face_orientation", "uv_checker", "wireframe", "object_id"],
+                "default": "beauty",
+                "description": "Diagnostic render mode: 'beauty', 'clay' (matte+AO), 'face_orientation' (blue=outward, red=flipped), 'uv_checker', 'wireframe', or 'object_id' (flat segmentation mask + color legend).",
+            },
             "inline_image": {"type": "boolean", "default": True, "description": "Include base64 PNG image directly in MCP tool content."},
             "timeout_s": {"type": "number", "minimum": 0},
         },
@@ -240,6 +246,12 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "contact_sheet": {"type": "boolean", "default": True},
             "contact_sheet_cols": {"type": "integer", "minimum": 1},
             "prefix": {"type": "string", "default": "view"},
+            "mode": {
+                "type": "string",
+                "enum": ["beauty", "clay", "face_orientation", "uv_checker", "wireframe", "object_id"],
+                "default": "beauty",
+                "description": "Diagnostic render mode: 'beauty', 'clay', 'face_orientation', 'uv_checker', 'wireframe', or 'object_id'.",
+            },
             "inline_image": {"type": "boolean", "default": True, "description": "Include contact sheet (or first view) PNG directly in MCP tool content."},
             "timeout_s": {"type": "number", "minimum": 0},
         },
@@ -317,7 +329,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "description": "What to introspect: 'api' (blinder.* Python API), 'operator' (bpy.ops.<cat>.<name>), 'rna' (bpy.types.<Name> + live node sockets), 'nodes' (search Shader/Geometry node bl_idnames), or 'profiles' (export profiles & QA presets).",
             },
             "name": {"type": "string", "description": "Target name for kind='operator' (e.g. 'mesh.bevel'), kind='rna' (e.g. 'GeometryNodeMeshCube' or 'BevelModifier'), or optional profile name for kind='profiles'."},
-            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, render, bake, qa, export, introspect)."},
+            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, render, bake, qa, export, introspect)."},
             "tree_type": {"type": "string", "enum": ["ALL", "SHADER", "GEOMETRY", "FUNCTION", "COMPOSITOR"], "default": "ALL", "description": "Tree filter for kind='nodes'."},
             "search": {"type": "string", "description": "Optional case-insensitive substring filter."},
             "include_sockets": {"type": "boolean", "default": True, "description": "Include live input/output sockets when kind='rna' targets a node type."},
@@ -326,6 +338,57 @@ MCP_TOOLS: list[dict[str, Any]] = [
         required=["kind"],
         read_only=True,
         idempotent=True,
+    ),
+    _tool_def(
+        "blinder_spatial_check",
+        "Check 3D spatial integrity across meshes: exact BVH mesh-vs-mesh intersections/clipping and grounding/support status (grounded, supported, floating, sinking).",
+        {
+            "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional mesh names. Defaults to all scene meshes."},
+            "check_intersections": {"type": "boolean", "default": True},
+            "check_grounding": {"type": "boolean", "default": True},
+            "ground_z": {"type": "number", "default": 0.0},
+            "tolerance": {"type": "number", "default": 0.001, "minimum": 0},
+            "touch_epsilon": {"type": "number", "default": 0.0001, "minimum": 0},
+            "ignore_parent_child": {"type": "boolean", "default": False},
+            "include_touching": {"type": "boolean", "default": False},
+            "evaluated": {"type": "boolean", "default": True},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        read_only=True,
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_spatial_raycast",
+        "Cast a world-space ray against evaluated scene meshes (or specific targets) using exact BVH trees.",
+        {
+            "origin": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "direction": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "max_distance": {"type": "number", "default": 1000.0, "exclusiveMinimum": 0},
+            "targets": {"type": "array", "items": {"type": "string"}},
+            "evaluated": {"type": "boolean", "default": True},
+        },
+        required=["origin", "direction"],
+        read_only=True,
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_spatial_place",
+        "Deterministically position meshes without floating or clipping: 'snap_to_ground', 'place_on_top' (raycast onto support surface), or 'align' (MIN/CENTER/MAX/DISTRIBUTE along X/Y/Z).",
+        {
+            "action": {"type": "string", "enum": ["snap_to_ground", "place_on_top", "align"]},
+            "targets": {"type": "array", "items": {"type": "string"}, "description": "Target mesh names for 'snap_to_ground' or 'align'."},
+            "target": {"type": "string", "description": "Target mesh name for 'place_on_top'."},
+            "support": {"type": "string", "description": "Supporting mesh name for 'place_on_top'."},
+            "ground_z": {"type": "number", "default": 0.0},
+            "offset": {"type": "number", "default": 0.0, "description": "Vertical offset for 'place_on_top'."},
+            "align_xy": {"type": "string", "enum": ["center"], "description": "Optional XY centering for 'place_on_top'."},
+            "axis": {"type": "string", "enum": ["X", "Y", "Z"], "default": "X"},
+            "mode": {"type": "string", "enum": ["MIN", "CENTER", "MAX", "DISTRIBUTE"], "default": "CENTER"},
+            "reference": {"type": "string", "description": "Optional reference mesh for 'align'."},
+            "evaluated": {"type": "boolean", "default": True},
+        },
+        required=["action"],
+        destructive=True,
     ),
 ]
 
@@ -665,6 +728,47 @@ class BlinderMcpServer:
 
             if tool_name == "blinder_introspect":
                 result = self._call_introspect_tool(args)
+                return {"content": [_json_text_block(result)], "isError": False}
+
+            if tool_name == "blinder_spatial_check":
+                do_inter = args.get("check_intersections", True)
+                do_ground = args.get("check_grounding", True)
+                if not isinstance(do_inter, bool) or not isinstance(do_ground, bool):
+                    raise RpcError(ERR_INVALID_PARAMS, "'check_intersections' and 'check_grounding' must be booleans")
+                out: dict[str, Any] = {}
+                if do_inter:
+                    inter_p = {
+                        k: args[k]
+                        for k in ("targets", "evaluated", "ignore_parent_child", "touch_epsilon", "include_touching", "timeout_s")
+                        if k in args
+                    }
+                    out["intersections"] = self.worker.dispatch("spatial.intersections", inter_p)
+                if do_ground:
+                    ground_p = {
+                        k: args[k]
+                        for k in ("targets", "ground_z", "tolerance", "evaluated", "timeout_s")
+                        if k in args
+                    }
+                    out["grounding"] = self.worker.dispatch("spatial.grounding", ground_p)
+                return {"content": [_json_text_block(out)], "isError": False}
+
+            if tool_name == "blinder_spatial_raycast":
+                result = self.worker.dispatch("spatial.raycast", args)
+                return {"content": [_json_text_block(result)], "isError": False}
+
+            if tool_name == "blinder_spatial_place":
+                action = args.get("action")
+                if action == "snap_to_ground":
+                    p = {k: args[k] for k in ("targets", "ground_z", "evaluated") if k in args}
+                    result = self.worker.dispatch("spatial.snap_to_ground", p)
+                elif action == "place_on_top":
+                    p = {k: args[k] for k in ("target", "support", "offset", "align_xy", "evaluated") if k in args}
+                    result = self.worker.dispatch("spatial.place_on_top", p)
+                elif action == "align":
+                    p = {k: args[k] for k in ("targets", "axis", "mode", "reference", "evaluated") if k in args}
+                    result = self.worker.dispatch("spatial.align", p)
+                else:
+                    raise RpcError(ERR_INVALID_PARAMS, f"Unknown spatial placement action: {action!r}")
                 return {"content": [_json_text_block(result)], "isError": False}
 
             direct_map = {

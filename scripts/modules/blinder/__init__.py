@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from . import api, bake, export, inspect, introspect, mcp, qa, render
+from . import api, bake, export, inspect, introspect, mcp, qa, render, spatial
 from .api import (
     add_modifier,
     apply_all_modifiers,
@@ -73,10 +73,19 @@ from .protocol import PROTOCOL_VERSION
 from .qa import AssetValidationError, QA_PRESETS, validate_asset
 from .render import (
     NAMED_VIEWS,
+    RENDER_MODES,
     configure_render,
     probe_render_devices,
     render_multiview,
     render_view,
+)
+from .spatial import (
+    align_objects,
+    check_grounding,
+    check_intersections,
+    place_on_top,
+    raycast,
+    snap_to_ground,
 )
 
 __all__ = [
@@ -85,6 +94,7 @@ __all__ = [
     "NAMED_VIEWS",
     "PROTOCOL_VERSION",
     "QA_PRESETS",
+    "RENDER_MODES",
     "api",
     "bake",
     "export",
@@ -93,7 +103,9 @@ __all__ = [
     "mcp",
     "qa",
     "render",
+    "spatial",
     "add_modifier",
+    "align_objects",
     "apply_all_modifiers",
     "apply_modifier",
     "apply_transform",
@@ -101,6 +113,8 @@ __all__ = [
     "bake_pbr",
     "batch",
     "bounds",
+    "check_grounding",
+    "check_intersections",
     "clear_parent",
     "clear_scene",
     "configure_render",
@@ -140,7 +154,9 @@ __all__ = [
     "list_objects",
     "look_at",
     "merge_by_distance",
+    "place_on_top",
     "probe_render_devices",
+    "raycast",
     "recalc_normals",
     "render_multiview",
     "render_view",
@@ -148,6 +164,7 @@ __all__ = [
     "set_parent",
     "set_transform",
     "shade_smooth",
+    "snap_to_ground",
     "sync",
     "triangulate",
     "uv_pack_islands",
