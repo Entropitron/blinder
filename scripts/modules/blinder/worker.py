@@ -367,6 +367,23 @@ class BlinderWorker:
 
     def _handle_info(self, _params: dict[str, Any]) -> dict[str, Any]:
         bo = bpy.app.build_options
+        try:
+            import _cycles  # type: ignore[import-not-found]
+            with_embree = bool(getattr(_cycles, "with_embree", False))
+            with_oidn = bool(getattr(_cycles, "with_openimagedenoise", False))
+        except Exception:
+            with_embree = False
+            with_oidn = False
+        try:
+            import MaterialX  # type: ignore[import-not-found]  # noqa: F401
+            with_materialx = True
+        except Exception:
+            with_materialx = False
+        try:
+            import io_scene_gltf2  # type: ignore[import-not-found]
+            with_draco = bool(io_scene_gltf2.is_draco_available())
+        except Exception:
+            with_draco = False
         return {
             "protocol_version": PROTOCOL_VERSION,
             "blinder_version": bpy.app.version_string,
@@ -380,11 +397,16 @@ class BlinderWorker:
                 "headless": bool(bo.headless),
                 "blinder_agent": bool(bo.blinder_agent),
                 "cycles": bool(bo.cycles),
+                "embree": with_embree,
+                "openimagedenoise": with_oidn,
+                "opensubdiv": bool(getattr(bo, "opensubdiv", False)),
                 "io_wavefront_obj": bool(bo.io_wavefront_obj),
                 "io_stl": bool(bo.io_stl),
                 "io_ply": bool(bo.io_ply),
                 "io_fbx": bool(bo.io_fbx),
                 "usd": bool(bo.usd),
+                "materialx": with_materialx,
+                "draco": with_draco,
             },
             "memory_rss_mb": get_process_rss_mb(),
             "limits": {

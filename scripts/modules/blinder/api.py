@@ -1386,13 +1386,34 @@ def export_fbx(
     )
 
 
+def _usd_operator_registered(py_id: str) -> bool:
+    """True when this build compiled in the named USD operator.
+
+    C operators are not exposed as bpy.types classes. ``bpy.ops`` still
+    synthesizes a callable for an unknown id, so registration has to be
+    confirmed with ``get_rna_type()`` (KeyError when WITH_USD is off).
+    """
+    if not bool(getattr(bpy.app.build_options, "usd", False)):
+        return False
+    cat_name, op_name = py_id.split(".", 1)
+    cat = getattr(bpy.ops, cat_name, None)
+    op_fn = getattr(cat, op_name, None) if cat is not None else None
+    if op_fn is None:
+        return False
+    try:
+        op_fn.get_rna_type()
+    except (AttributeError, KeyError, RuntimeError):
+        return False
+    return True
+
+
 def export_usd(
     filepath: str,
     *,
     targets: ObjectRef | Iterable[ObjectRef] | None = None,
     **kwargs: Any,
 ) -> str:
-    if not bool(getattr(bpy.app.build_options, "usd", False)) or not hasattr(bpy.types, "WM_OT_usd_export"):
+    if not _usd_operator_registered("wm.usd_export"):
         raise RuntimeError(
             "USD export is not available in this Blinder build (WITH_USD=OFF). "
             "Rebuild with -DWITH_USD=ON to enable USD/USDZ export."
@@ -1448,7 +1469,7 @@ def import_asset(
             )
 
     if fmt == "USD":
-        if not bool(getattr(bpy.app.build_options, "usd", False)) or not hasattr(bpy.types, "WM_OT_usd_import"):
+        if not _usd_operator_registered("wm.usd_import"):
             raise RuntimeError(
                 "USD import is not available in this Blinder build (WITH_USD=OFF). "
                 "Rebuild with -DWITH_USD=ON to enable USD/USDZ import."

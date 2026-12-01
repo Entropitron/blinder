@@ -55,16 +55,74 @@ _LINUX_SYSTEM_LIB_PREFIXES = (
     "libGLdispatch.so",
     "libEGL.so",
     "libOpenGL.so",
+    "libGLU.so",
+    "libglapi.so",
+    # MaterialXRenderGlsl/Hw (1.39) links OpenGL::GL + X11::Xt. OpenSubdiv's
+    # osdGPU library links the X extension set below. These come from the host
+    # driver/display stack (Blender's release checker treats them as external).
+    # Ubuntu's libgl-dev does not install libopengl0, so headless CI often has
+    # no libOpenGL.so.0 / libXt.so.6 even when the rest of the build succeeded.
+    "libICE.so",
+    "libSM.so",
+    "libXt.so",
     "libX11",
+    "libXxf86vm.so",
+    "libXi.so",
+    "libXrandr.so",
+    "libXcursor.so",
+    "libXinerama.so",
+    "libXmu.so",
     "libxcb",
     "libXau.so",
     "libXdmcp.so",
     "libXext.so",
     "libXfixes.so",
     "libXrender.so",
+    "libxkbcommon.so",
     "libdrm.so",
     "libgbm.so",
     "libwayland-",
+    "libuuid.so",
+    "libze_loader.so",
+    "libbsd.so",
+    # GPU driver / ICD runtimes. Optional device plugins (OIDN CUDA/HIP/SYCL,
+    # Embree SYCL, HIPRT) DT_NEED these, but they are supplied by the host
+    # driver and are dlopen'd only when that device is used. Copying them into
+    # the bundle would pin a driver that does not match the user's GPU, and
+    # headless CI images do not have them installed (ldd reports "not found").
+    "libcuda.so",
+    "libnvidia-ml.so",
+    "libnvidia-ptxjitcompiler.so",
+    "libnvidia-nvvm.so",
+    "libnvcuvid.so",
+    "libnvidia-encode.so",
+    "libcudadebugger.so",
+    "libamdhip64.so",
+    "libhiprtc.so",
+    "libamd_comgr.so",
+    "libhsa-runtime64.so",
+    "libhsakmt.so",
+    "librocprofiler-register.so",
+    "libdrm_amdgpu.so",
+    "libdrm_radeon.so",
+    "librocm_smi64.so",
+    "libOpenCL.so",
+    "libze_intel_gpu.so",
+    "libigdgmm.so",
+)
+
+# Device plugins that OIDN / Embree / HIPRT dlopen. A missing dependency here
+# disables that GPU device; it must not abort packaging of the CPU build.
+_OPTIONAL_GPU_PLUGIN_PREFIXES = (
+    "libOpenImageDenoise_device_cuda",
+    "libOpenImageDenoise_device_hip",
+    "libOpenImageDenoise_device_sycl",
+    "libembree4_sycl",
+    "libembree_rthwif",
+    "libsycl",
+    "libur_",
+    "libpi_",
+    "libhiprt",
 )
 
 _PYTHON_PRUNE_DIRS = frozenset(
@@ -233,10 +291,69 @@ def _is_linux_system_lib(soname: str) -> bool:
     return any(soname.startswith(prefix) for prefix in _LINUX_SYSTEM_LIB_PREFIXES)
 
 
-def _parse_ldd(binary: Path, env: dict[str, str]) -> list[tuple[str, Path]]:
-    proc = _run(["ldd", str(binary)], env=env, check=False)
+def _is_host_driver_lib(dep: str) -> bool:
+    """True when `dep` is a host OS or GPU-driver library on Linux or macOS."""
+    base = Path(dep).name
+    for prefix in _LINUX_SYSTEM_LIB_PREFIXES:
+        if base.startswith(prefix):
+            return True
+        if prefix.endswith(".so"):
+            dylib_prefix = prefix[: -len(".so")] + ".dylib"
+            if base.startswith(dylib_prefix):
+                return True
+    return False
+
+
+def _is_optional_gpu_plugin(binary: Path) -> bool:
+    name = binary.name
+    return any(name.startswith(prefix) for prefix in _OPTIONAL_GPU_PLUGIN_PREFIXES)
+
+
+# Host sonames already reported as missing, so packaging logs one line each.
+_SKIPPED_HOST_LIBS: set[str] = set()
+
+
+def _note_skipped_host_lib(soname: str, binary: Path) -> None:
+    if soname in _SKIPPED_HOST_LIBS:
+        return
+    _SKIPPED_HOST_LIBS.add(soname)
+    print(
+        f"      Host library {soname} is not installed "
+        f"(required by {binary.name}); leaving it unresolved (not bundled)"
+    )
+
+
+def _colocated_dependency(binary: Path, soname: str) -> Path | None:
+    """Return a DT_NEEDED file that already sits next to `binary`.
+
+    MaterialX's PyMaterialX modules link each other by filename
+    (`PyMaterialXRender.cpython-313-x86_64-linux-gnu.so` and the rest of that
+    directory). Harvest rewrites their RPATH to the shared-library folder, so
+    `ldd` reports the sibling as "not found" even though the install tree
+    already contains it. Only absolute owners are considered, so unit tests
+    that pass relative fake paths cannot accidentally match the cwd.
+    """
+    if not binary.is_absolute():
+        return None
+    candidate = binary.parent / soname
+    if candidate.is_file():
+        return candidate
+    return None
+
+
+def _parse_ldd_output(stdout: str, binary: Path) -> list[tuple[str, Path]]:
+    """Parse `ldd` stdout into (soname, resolved path) pairs.
+
+    Host GL/X11/GPU-driver libraries and any unresolved dependency of an
+    optional GPU device plugin are skipped. ldd reports those as "not found"
+    on headless images (Ubuntu libgl-dev does not install libopengl0, and the
+    NVIDIA/ROCm drivers are absent). A dependency that already lives in the
+    same directory as `binary` is kept (it is part of the install tree, not a
+    missing host library). Every other unresolved library is an error.
+    """
     results: list[tuple[str, Path]] = []
-    for line in proc.stdout.splitlines():
+    optional_owner = _is_optional_gpu_plugin(binary)
+    for line in stdout.splitlines():
         line = line.strip()
         if "=>" not in line:
             continue
@@ -244,11 +361,23 @@ def _parse_ldd(binary: Path, env: dict[str, str]) -> list[tuple[str, Path]]:
         soname = left.strip()
         right = right.strip()
         if right.startswith("not found"):
+            colocated = _colocated_dependency(binary, soname)
+            if colocated is not None:
+                results.append((soname, colocated))
+                continue
+            if _is_linux_system_lib(soname) or optional_owner:
+                _note_skipped_host_lib(soname, binary)
+                continue
             raise RuntimeError(f"Unresolved shared library {soname!r} required by {binary}")
         path_str = right.split("(", 1)[0].strip()
         if path_str and os.path.isfile(path_str):
             results.append((soname, Path(path_str)))
     return results
+
+
+def _parse_ldd(binary: Path, env: dict[str, str]) -> list[tuple[str, Path]]:
+    proc = _run(["ldd", str(binary)], env=env, check=False)
+    return _parse_ldd_output(proc.stdout, binary)
 
 
 def _rel_origin_rpath(binary: Path, lib_dir: Path) -> str:
@@ -258,22 +387,93 @@ def _rel_origin_rpath(binary: Path, lib_dir: Path) -> str:
     return f"$ORIGIN/{rel}"
 
 
+def _merge_linux_rpath(cur_rpath: str, target_rpath: str) -> str:
+    """Keep relative rpaths, prepend `<bundle>/lib`, and include `$ORIGIN`.
+
+    `$ORIGIN` is required so co-located Python extension modules (MaterialX
+    PyMaterialX*.so siblings, and any pxr module that DT_NEEDs a neighbor)
+    resolve under `env -i` with an empty `LD_LIBRARY_PATH`. Absolute rpaths
+    are dropped because they point at the build machine.
+    """
+    parts = [p for p in cur_rpath.split(":") if p and not p.startswith("/")]
+    if target_rpath not in parts:
+        parts.insert(0, target_rpath)
+    if "$ORIGIN" not in parts:
+        insert_at = 1 if parts and parts[0] == target_rpath else 0
+        parts.insert(insert_at, "$ORIGIN")
+    return ":".join(parts)
+
+
+def _ensure_writable(path: Path) -> None:
+    mode = path.stat().st_mode
+    if not (mode & stat.S_IWUSR):
+        os.chmod(path, mode | stat.S_IWUSR)
+
+
+def _dir_size_bytes(path: Path) -> int:
+    total = 0
+    if path.is_file() or path.is_symlink():
+        return path.lstat().st_size
+    for dirpath, _dirnames, filenames in os.walk(path):
+        for fn in filenames:
+            p = Path(dirpath) / fn
+            try:
+                total += p.lstat().st_size
+            except OSError:
+                pass
+    return total
+
+
+def _slim_headless_bundle(bundle_dir: Path, major_minor: str) -> float:
+    """Remove GUI-only datafiles (sculpt brush .blends, viewport matcaps, UI icons/locales)."""
+    prune_relpaths = [
+        Path(major_minor) / "datafiles" / "assets" / "brushes",
+        Path(major_minor) / "datafiles" / "studiolights" / "matcap",
+        Path(major_minor) / "datafiles" / "icons",
+        Path(major_minor) / "datafiles" / "locale",
+    ]
+    saved_bytes = 0
+    for rel in prune_relpaths:
+        target = bundle_dir / rel
+        if target.exists():
+            saved_bytes += _dir_size_bytes(target)
+            if target.is_dir():
+                shutil.rmtree(target)
+            else:
+                target.unlink()
+    return saved_bytes / (1024 * 1024)
+
+
+def _is_elf_shared_lib(path: Path) -> bool:
+    name = path.name
+    return name.endswith(".so") or ".so." in name
+
+
 def _bundle_linux_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list[Path]) -> int:
     if shutil.which("patchelf") is None:
         raise RuntimeError("'patchelf' is required on Linux to rewrite RPATH for relocatable bundles")
 
     lib_dir = bundle_dir / "lib"
     lib_dir.mkdir(parents=True, exist_ok=True)
+    lib_dir_real = lib_dir.resolve()
 
     ldd_env = os.environ.copy()
-    search_dirs = [str(p) for p in extra_lib_dirs if p.is_dir()]
+    search_dirs: list[str] = [str(lib_dir_real)]
+    for p in extra_lib_dirs:
+        if p.is_dir():
+            search_dirs.append(str(p))
+            for sub in sorted(p.glob("*/lib")):
+                if sub.is_dir():
+                    search_dirs.append(str(sub))
     if ldd_env.get("LD_LIBRARY_PATH"):
         search_dirs.append(ldd_env["LD_LIBRARY_PATH"])
-    if search_dirs:
-        ldd_env["LD_LIBRARY_PATH"] = ":".join(search_dirs)
+    ldd_env["LD_LIBRARY_PATH"] = ":".join(search_dirs)
 
-    # Seed scan queue with blinder binary + all compiled Python extensions inside the bundle.
+    # Seed scan queue with blinder binary + pre-installed lib/*.so* + all compiled Python/addon extensions.
     queue: list[Path] = [blinder_bin]
+    for p in lib_dir.iterdir():
+        if p.is_file() and not p.is_symlink() and _is_elf_shared_lib(p):
+            queue.append(p)
     for ext in bundle_dir.rglob("*.so"):
         if ext.is_file() and not ext.is_symlink():
             queue.append(ext)
@@ -289,7 +489,7 @@ def _bundle_linux_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list
             continue
         scanned.add(real_cur)
 
-        for soname, resolved_path in _parse_ldd(cur, ldd_env):
+        for soname, resolved_path in _parse_ldd(real_cur, ldd_env):
             if _is_linux_system_lib(soname):
                 continue
             real_dep = resolved_path.resolve()
@@ -297,28 +497,36 @@ def _bundle_linux_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list
                 queue.append(real_dep)
                 continue
             dst = lib_dir / soname
-            if soname not in bundled_sonames:
+            if soname not in bundled_sonames and not dst.exists():
                 shutil.copy2(real_dep, dst)
                 os.chmod(dst, 0o755)
                 bundled_sonames[soname] = dst
                 queue.append(dst)
 
-    # Patch RPATH on main binary, all bundled libs, and Python extension modules.
+    # Patch RPATH on main binary, all real libs in `<bundle>/lib`, and extension modules.
+    _ensure_writable(blinder_bin)
     _run(["patchelf", "--set-rpath", "$ORIGIN/lib", str(blinder_bin)])
-    for dst in bundled_sonames.values():
-        _run(["patchelf", "--set-rpath", "$ORIGIN", str(dst)])
 
-    for ext in (bundle_dir).rglob("*.so"):
-        if ext.parent == lib_dir or not ext.is_file() or ext.is_symlink():
+    total_libs = 0
+    for dst in sorted(lib_dir.iterdir()):
+        if not dst.is_file() or dst.is_symlink() or not _is_elf_shared_lib(dst):
+            continue
+        _ensure_writable(dst)
+        _run(["patchelf", "--set-rpath", "$ORIGIN", str(dst)])
+        total_libs += 1
+
+    for ext in bundle_dir.rglob("*.so"):
+        if not ext.is_file() or ext.is_symlink():
+            continue
+        if ext.resolve().parent == lib_dir_real:
             continue
         cur_rpath = _run(["patchelf", "--print-rpath", str(ext)], check=False).stdout.strip()
         target_rpath = _rel_origin_rpath(ext, lib_dir)
-        parts = [p for p in cur_rpath.split(":") if p]
-        if target_rpath not in parts:
-            parts.insert(0, target_rpath)
-        _run(["patchelf", "--set-rpath", ":".join(parts), str(ext)])
+        merged = _merge_linux_rpath(cur_rpath, target_rpath)
+        _ensure_writable(ext)
+        _run(["patchelf", "--set-rpath", merged, str(ext)])
 
-    return len(bundled_sonames)
+    return total_libs
 
 
 def _macos_otool_id(binary: Path) -> str | None:
@@ -425,6 +633,11 @@ def _resolve_macos_dep(
     for c in candidates:
         if c.is_file():
             return c
+    # Same host driver / optional-plugin rule as Linux ldd: a missing NVIDIA,
+    # ROCm, or OpenCL dylib must not fail the relocatable macOS bundle.
+    if _is_host_driver_lib(dep) or _is_optional_gpu_plugin(owner):
+        _note_skipped_host_lib(Path(dep).name, owner)
+        return None
     raise RuntimeError(f"Unresolved macOS dylib {dep!r} required by {owner}")
 
 
@@ -649,15 +862,23 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
         )
 
     check_code = (
-        "import json, os, sys, numpy, ssl, sqlite3, bz2, lzma, blinder, blinder.mcp; "
+        "import json, os, sys, bpy, numpy, ssl, sqlite3, bz2, lzma, blinder, blinder.mcp; "
         "norm = float(numpy.linalg.norm([3.0, 4.0])); "
         "assert abs(norm - 5.0) < 1e-6; "
         "c = blinder.create_cube('VerifyBox'); "
+        "bo = bpy.app.build_options; "
+        "caps = blinder.probe_render_devices()['capabilities']; "
+        "profs = blinder.list_export_profiles(); "
         "print('VERIFY_JSON:' + json.dumps({"
         "'prefix': os.path.realpath(sys.prefix), "
         "'numpy': os.path.realpath(numpy.__file__), "
         "'cube': c.name, "
-        "'blinder_tools': len(blinder.mcp.MCP_TOOLS)"
+        "'blinder_tools': len(blinder.mcp.MCP_TOOLS), "
+        "'usd': bool(bo.usd), "
+        "'opensubdiv': bool(getattr(bo, 'opensubdiv', False)), "
+        "'embree': bool(caps.get('embree', False)), "
+        "'oidn': bool(caps.get('openimagedenoise', False)), "
+        "'draco': bool(profs['gltf_draco']['available'])"
         "}))"
     )
     py_proc = _run([str(blinder_bin), "--python-expr", check_code], env=clean_env, check=False)
@@ -682,7 +903,9 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
         raise RuntimeError(f"Expected bundled numpy under {bundle_real}, got {parsed['numpy']}")
     print(
         f"[OK] Clean-env self-verify passed (zero LD_LIBRARY_PATH): "
-        f"prefix={parsed['prefix']}, numpy=OK, cube={parsed['cube']}, mcp_tools={parsed['blinder_tools']}"
+        f"prefix={parsed['prefix']}, numpy=OK, cube={parsed['cube']}, mcp_tools={parsed['blinder_tools']}, "
+        f"usd={parsed['usd']}, draco={parsed['draco']}, embree={parsed['embree']}, "
+        f"oidn={parsed['oidn']}, opensubdiv={parsed['opensubdiv']}"
     )
 
 
@@ -708,6 +931,11 @@ def main() -> int:
         help="Extra shared library search directory (repeatable, e.g. /opt/blinder-deps/lib).",
     )
     parser.add_argument("--keep-stage", action="store_true", help="Keep unpacked staged bundle directory.")
+    parser.add_argument(
+        "--no-slim",
+        action="store_true",
+        help="Keep GUI-only datafiles (sculpt brush .blends, viewport matcaps, UI icons).",
+    )
     args = parser.parse_args()
 
     install_dir = Path(args.install_dir).resolve()
@@ -731,6 +959,9 @@ def main() -> int:
     print(f"[1/5] Staging {install_dir} -> {bundle_dir}")
     shutil.copytree(install_dir, bundle_dir, symlinks=True, ignore=_ignore_junk)
     blinder_bin = bundle_dir / "blinder"
+    if not args.no_slim:
+        saved_mb = _slim_headless_bundle(bundle_dir, major_minor)
+        print(f"      Pruned {saved_mb:.1f} MiB of GUI-only datafiles (brushes, matcaps, icons)")
 
     print(f"[2/5] Bundling embedded Python runtime + numpy from {args.python_bin}")
     _bundle_python(bundle_dir, major_minor, args.python_bin)

@@ -19,187 +19,126 @@ permissions:
 
 jobs:
   linux-x64-agent:
-    name: Linux x64 (blinder_agent)
+    name: Linux x64 (blinder_agent_full)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
+      - name: Free disk space for precompiled 5.3 libraries and build tree
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h /
+
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           lfs: true
           persist-credentials: false
 
-      - name: Install system build dependencies
+      - name: Install build and packaging tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y software-properties-common
-          sudo add-apt-repository -y ppa:deadsnakes/ppa
-          sudo apt-get update
-          sudo apt-get install -y \
+          sudo apt-get install -y -o Acquire::Retries=5 --fix-missing \
             gcc-14 g++-14 libstdc++-14-dev \
-            cmake ninja-build ccache pkg-config patchelf \
-            python3.13 python3.13-dev python3.13-venv \
-            libopenexr-dev libimath-dev libtbb-dev libepoxy-dev \
-            libgmp-dev libpugixml-dev libfreetype-dev libzstd-dev \
-            libwebp-dev libopenjp2-7-dev libjpeg-dev libpng-dev libtiff-dev \
-            libegl-dev libgl-dev \
-            libfftw3-dev liblzo2-dev liblzma-dev zlib1g-dev libbz2-dev \
-            libsqlite3-dev libbullet-dev libexpat1-dev libyaml-cpp-dev \
-            libminizip-dev libpystring-dev libxxhash-dev
-          sudo python3.13 -m ensurepip --upgrade || true
-          sudo python3.13 -m pip install --break-system-packages --ignore-installed numpy
+            cmake ninja-build ccache pkg-config patchelf git-lfs \
+            libegl-dev libgl-dev
+          git lfs install
 
-      - name: Cache compiled third-party dependencies (OCIO, OIIO, fmt, Eigen)
-        id: cache-deps
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - name: Restore precompiled Linux x64 libraries cache
+        id: cache-linux-libs
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: /opt/blinder-deps
-          key: blinder-deps-ubuntu2404-ocio2.5.0-oiio3.1.16.0-fmt12.1.0-eigen5
+          path: lib/linux_x64
+          key: blinder-lib-linux-x64-v5.3-1
 
-      - name: Build third-party dependencies (if not cached)
-        if: steps.cache-deps.outputs.cache-hit != 'true'
+      - name: Fetch precompiled Linux x64 libraries (if not cached)
+        if: steps.cache-linux-libs.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
-          sudo mkdir -p /opt/blinder-deps
-          sudo chown "$USER:$USER" /opt/blinder-deps
-          mkdir -p /tmp/deps && cd /tmp/deps
+          rm -rf lib/linux_x64
+          git clone --depth 1 --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-linux_x64.git lib/linux_x64 || \
+          git clone --depth 1 --branch main \
+            https://projects.blender.org/blender/lib-linux_x64.git lib/linux_x64
+          rm -rf lib/linux_x64/.git/lfs/objects
 
-          # Eigen 5 headers
-          curl -fsSL https://gitlab.com/libeigen/eigen/-/archive/8a1083e9bf41b91fdea6546681f806154efdc25a/eigen-8a1083e9bf41b91fdea6546681f806154efdc25a.tar.gz -o eigen.tar.gz
-          echo "cc28a84fdec496c6777596350ea805519bf10f717d21044ae6ba3dd562183a26  eigen.tar.gz" | sha256sum -c -
-          tar -xf eigen.tar.gz
-          cmake -S eigen-8a1083e9bf41b91fdea6546681f806154efdc25a -B eigen-build \
-            -DCMAKE_INSTALL_PREFIX=/opt/blinder-deps \
-            -DBUILD_TESTING=OFF -DEIGEN_BUILD_TESTING=OFF -DEIGEN_BUILD_DOC=OFF \
-            -DEIGEN_BUILD_DEMOS=OFF -DEIGEN_BUILD_BLAS=OFF -DEIGEN_BUILD_LAPACK=OFF
-          cmake --install eigen-build
+      - name: Save precompiled Linux x64 libraries cache
+        if: steps.cache-linux-libs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: lib/linux_x64
+          key: blinder-lib-linux-x64-v5.3-1
 
-          # fmt 12.1.0
-          curl -fsSL https://github.com/fmtlib/fmt/archive/refs/tags/12.1.0.tar.gz -o fmt.tar.gz
-          echo "ea7de4299689e12b6dddd392f9896f08fb0777ac7168897a244a6d6085043fea  fmt.tar.gz" | sha256sum -c -
-          tar -xf fmt.tar.gz
-          cmake -G Ninja -S fmt-12.1.0 -B fmt-build \
-            -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX=/opt/blinder-deps \
-            -DFMT_TEST=OFF -DFMT_DOC=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON
-          ninja -C fmt-build && ninja -C fmt-build install
-
-          # OpenColorIO 2.5.0
-          curl -fsSL https://github.com/AcademySoftwareFoundation/OpenColorIO/archive/v2.5.0.tar.gz -o ocio.tar.gz
-          echo "124e2bfa8a9071959d6ddbb64ffbf78d3f6fe3c923ae23e96a6bbadde1af55b6  ocio.tar.gz" | sha256sum -c -
-          tar -xf ocio.tar.gz
-          cmake -G Ninja -S OpenColorIO-2.5.0 -B ocio-build \
-            -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 \
-            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/blinder-deps \
-            -DOCIO_BUILD_APPS=OFF -DOCIO_BUILD_TESTS=OFF -DOCIO_BUILD_GPU_TESTS=OFF \
-            -DOCIO_BUILD_PYTHON=OFF -DOCIO_BUILD_DOCS=OFF -DOCIO_INSTALL_EXT_PACKAGES=MISSING
-          ninja -C ocio-build && ninja -C ocio-build install
-
-          # OpenImageIO 3.1.16.0
-          curl -fsSL https://github.com/AcademySoftwareFoundation/OpenImageIO/archive/refs/tags/v3.1.16.0.tar.gz -o oiio.tar.gz
-          echo "5af7221be05bbe69d7ec4eb74b5656c6d15b8d1a332410d6af937b1df48647c0  oiio.tar.gz" | sha256sum -c -
-          tar -xf oiio.tar.gz
-          cmake -G Ninja -S OpenImageIO-3.1.16.0 -B oiio-build \
-            -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX=/opt/blinder-deps \
-            -DCMAKE_PREFIX_PATH=/opt/blinder-deps \
-            -DOIIO_BUILD_TOOLS=ON -DOIIO_BUILD_TESTS=OFF -DUSE_PYTHON=OFF \
-            -DINSTALL_DOCS=OFF -DINSTALL_FONTS=OFF -DBUILD_DOCS=OFF \
-            -DUSE_QT=OFF -DUSE_OPENCV=OFF -DUSE_FFMPEG=OFF -DUSE_GIF=OFF \
-            -DUSE_HEIF=OFF -DUSE_LIBRAW=OFF -DUSE_DCMTK=OFF -DUSE_PTEX=OFF \
-            -DUSE_OPENVDB=OFF -DUSE_FREETYPE=OFF -DUSE_JXL=OFF -DUSE_UHDR=OFF \
-            -DOpenImageIO_BUILD_MISSING_DEPS=all
-          ninja -C oiio-build && ninja -C oiio-build install
-
-      - name: Cache ccache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - name: Restore ccache
+        id: cache-ccache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ccache
-          key: blinder-ccache-linux-x64-${{ github.sha }}
+          key: blinder-ccache-linux-x64-full-${{ github.sha }}
           restore-keys: |
-            blinder-ccache-linux-x64-
+            blinder-ccache-linux-x64-full-
 
-      - name: Configure, build, and install Blinder (agent preset)
+      - name: Configure, build, and install Blinder (full USD/glTF/Cycles preset)
         env:
           CCACHE_MAXSIZE: 4G
-          LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
-          PY_SITE=$(python3.13 -c "import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))")
           cmake -G Ninja -S . -B build_agent \
-            -C build_files/cmake/config/blinder_agent.cmake \
+            -C build_files/cmake/config/blinder_agent_full.cmake \
             -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DCMAKE_PREFIX_PATH=/opt/blinder-deps \
-            -DEigen3_DIR=/opt/blinder-deps/share/eigen3/cmake \
-            -Dfmt_DIR=/opt/blinder-deps/lib/cmake/fmt \
-            -DOpenColorIO_DIR=/opt/blinder-deps/lib/cmake/OpenColorIO \
-            -DOpenImageIO_DIR=/opt/blinder-deps/lib/cmake/OpenImageIO \
-            -DCMAKE_CXX_FLAGS="-isystem /opt/blinder-deps/include" \
-            -DWITH_LIBS_PRECOMPILED=OFF \
             -DWITH_INSTALL_PORTABLE=ON \
-            -DWITH_PYTHON_INSTALL=OFF \
-            -DPYTHON_VERSION=3.13 \
-            -DPYTHON_SITE_PACKAGES="${PY_SITE}" \
+            -DWITH_PYTHON_INSTALL=ON \
             -DCMAKE_INSTALL_PREFIX="$PWD/install_agent" \
             -DCMAKE_BUILD_TYPE=Release
           ninja -C build_agent
           ninja -C build_agent install
           ccache -s
 
+      - name: Save ccache
+        if: ${{ !cancelled() && steps.cache-ccache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ccache
+          key: blinder-ccache-linux-x64-full-${{ github.sha }}
+
       - name: Run Blinder Phase 1 smoke tests
-        env:
-          LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/smoke_test.py "$PWD/install_agent/blinder"
 
       - name: Run Blinder Phase 2 persistent worker tests
-        env:
-          LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/worker_test.py "$PWD/install_agent/blinder"
 
       - name: Run Blinder Phase 3 headless API & batching tests
-        env:
-          LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/phase3_test.py "$PWD/install_agent/blinder"
 
       - name: Run Blinder Phase 4 render, bake & inspection tests
-        env:
-          LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/phase4_test.py "$PWD/install_agent/blinder"
 
       - name: Run Blinder Phase 5 export profiles & asset QA tests
-        env:
-          LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/phase5_test.py "$PWD/install_agent/blinder"
 
       - name: Run Blinder MCP server & live introspection tests
-        env:
-          LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/mcp_test.py "$PWD/install_agent/blinder"
 
       - name: Run Blinder Agent Eyes spatial & diagnostic render tests
-        env:
-          LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/agent_eyes_test.py "$PWD/install_agent/blinder"
 
       - name: Run Blinder declarative Shader & Geometry Nodes tests
-        env:
-          LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/nodes_test.py "$PWD/install_agent/blinder"
 
       - name: Run Blinder full agent E2E MCP workflow tests
-        env:
-          LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/agent_e2e_test.py "$PWD/install_agent/blinder"
+
+      - name: Run Blinder full OpenUSD, MaterialX, Draco, Embree, OIDN & OpenSubdiv tests
+        run: |
+          python3 tests/blinder/usd_stack_test.py --require-full "$PWD/install_agent/blinder"
 
       - name: Verify self-contained relocatable release packaging
         run: |
@@ -209,9 +148,10 @@ jobs:
             --output-dir "$PWD/dist" \
             --version "5.3.0-ci" \
             --platform linux-x64 \
-            --python-bin python3.13 \
-            --extra-lib-dir /opt/blinder-deps/lib
+            --extra-lib-dir "$PWD/lib/linux_x64"
           rm -rf /tmp/verify-reloc && mkdir -p /tmp/verify-reloc
           tar -xzf "$PWD/dist/blinder-5.3.0-ci-linux-x64.tar.gz" -C /tmp/verify-reloc
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/smoke_test.py \
+            /tmp/verify-reloc/blinder-5.3.0-ci-linux-x64/blinder
+          env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/usd_stack_test.py --require-full \
             /tmp/verify-reloc/blinder-5.3.0-ci-linux-x64/blinder

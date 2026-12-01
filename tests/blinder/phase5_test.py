@@ -484,6 +484,7 @@ def test_export_profiles_catalog_and_all_formats(blinder_bin: str) -> None:
             "fbx_standard",
             "fbx_unity",
             "fbx_unreal",
+            "gltf_draco",
             "gltf_game",
             "gltf_glb",
             "gltf_separate",
@@ -492,6 +493,7 @@ def test_export_profiles_catalog_and_all_formats(blinder_bin: str) -> None:
             "stl_print_mm",
             "stl_standard",
             "usd_arkit",
+            "usd_ascii",
             "usd_standard",
         ]
         assert data["profile_names"] == expected_profiles, data["profile_names"]

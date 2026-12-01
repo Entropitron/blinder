@@ -30,6 +30,11 @@ RENDER_MODES: tuple[str, ...] = (
     "object_id",
 )
 
+# Emission color diagnostics encode the answer in exact pixels. OIDN (AUTO when
+# compiled in) softens those patterns at low sample counts — the UV checker std
+# drops from ~0.259 to ~0.248 — so they stay undenoised, like object_id.
+_NO_DENOISE_MODES = frozenset({"face_orientation", "uv_checker", "object_id"})
+
 # Canonical diagnostic viewpoints: (azimuth_deg from -Y around +Z, elevation_deg from XY plane).
 # Azimuth 0 = looking from -Y toward +Y (standard Blender Front view).
 NAMED_VIEWS: dict[str, tuple[float, float]] = {
@@ -766,7 +771,7 @@ def render_multiview(
             samples=samples,
             resolution=resolution,
             transparent=transparent,
-            use_denoising=False if mode_key == "object_id" else use_denoising,
+            use_denoising=False if mode_key in _NO_DENOISE_MODES else use_denoising,
             file_format="PNG",
             color_mode="RGBA" if transparent else "RGB",
             color_depth="8",

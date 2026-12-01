@@ -170,19 +170,25 @@ structured C++ `ReportList` entries (`type`, `message`, `source`,
 
 ## Building from Source
 
-Use the `blinder_agent.cmake` preset (or `make agent ninja ccache`):
+For the full production stack (**OpenUSD + MaterialX + Draco + meshoptimizer +
+Embree 4 + OpenImageDenoise + OpenSubdiv**) using Blender's precompiled 5.3
+libraries (`lib/linux_x64` or `lib/macos_arm64`), use `blinder_agent_full.cmake`:
 
 ```bash
 cmake -G Ninja \
-  -C build_files/cmake/config/blinder_agent.cmake \
+  -C build_files/cmake/config/blinder_agent_full.cmake \
   -S . -B build_agent \
   -DWITH_INSTALL_PORTABLE=ON \
+  -DWITH_PYTHON_INSTALL=ON \
   -DCMAKE_INSTALL_PREFIX="$PWD/install_agent" \
   -DCMAKE_BUILD_TYPE=Release
 
 ninja -C build_agent
 ninja -C build_agent install
 ```
+
+For minimal Linux builds using system packages without precompiled libraries,
+use `build_files/cmake/config/blinder_agent.cmake` with `-DWITH_LIBS_PRECOMPILED=OFF`.
 
 To package an installed build into a self-contained relocatable `.tar.gz` (with
 bundled Python 3.13 + NumPy, rewritten `$ORIGIN`/`@rpath` shared libraries,
