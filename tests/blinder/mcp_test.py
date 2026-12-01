@@ -210,8 +210,11 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_inspect_nodes",
             "blinder_patch_nodes",
             "blinder_import_asset",
-            "blinder_open_blend",
-            "blinder_save_blend",
+            "blinder_compile_scene",
+            "blinder_save_scene",
+            "blinder_load_scene",
+            "blinder_patch_scene",
+            "blinder_usd_stage",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
         for t in tools:
@@ -219,12 +222,13 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             assert t["inputSchema"]["additionalProperties"] is False
             assert isinstance(t["annotations"]["readOnlyHint"], bool)
 
-        # 4. resources/list & resources/read for all 5 URIs.
+        # 4. resources/list & resources/read for all 6 URIs.
         res_list = client.call("resources/list")["result"]["resources"]
         uris = [r["uri"] for r in res_list]
         assert set(uris) == {
             "blinder://info",
             "blinder://scene/summary",
+            "blinder://scene/ir",
             "blinder://api/reference",
             "blinder://export/profiles",
             "blinder://materials/presets",
@@ -255,9 +259,9 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
         assert "HeroMesh" in p2["messages"][0]["content"]["text"]
         p3 = client.call(
             "prompts/get",
-            {"name": "import_review_and_reexport", "arguments": {"input_path": "prop.blend", "output_path": "prop.glb"}},
+            {"name": "import_review_and_reexport", "arguments": {"input_path": "prop.blinder.json", "output_path": "prop.glb"}},
         )["result"]
-        assert "blinder_open_blend" in p3["messages"][0]["content"]["text"]
+        assert "blinder_load_scene" in p3["messages"][0]["content"]["text"]
 
         # 6. FD 1 isolation: raw os.write(1, ...) must NEVER corrupt MCP stdio JSON-RPC stream.
         noise_res = client.call_tool(

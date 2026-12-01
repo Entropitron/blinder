@@ -18,7 +18,6 @@ Design principles:
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import math
 import os
 from typing import Any, Iterable, Iterator, Sequence
@@ -350,6 +349,8 @@ def clear_scene(*, purge_orphans: bool = True) -> None:
     """Remove all objects from the current scene and optionally purge orphan data-blocks."""
     for obj in list(bpy.data.objects):
         bpy.data.objects.remove(obj, do_unlink=True)
+    if bpy.context.scene is not None and "blinder_scene_ir" in bpy.context.scene:
+        del bpy.context.scene["blinder_scene_ir"]
     if purge_orphans:
         bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
 
@@ -1511,74 +1512,6 @@ def import_asset(
     return imported
 
 
-def open_blend(filepath: str) -> dict[str, Any]:
-    """Open an existing `.blend` file into the current headless Blinder session."""
-    if not isinstance(filepath, str) or not filepath.strip():
-        raise ValueError("'filepath' must be a non-empty file path")
-    abs_path = os.path.abspath(filepath)
-    if not os.path.isfile(abs_path):
-        raise FileNotFoundError(f".blend file not found: {abs_path!r}")
-
-    res = bpy.ops.wm.open_mainfile(filepath=abs_path, load_ui=False)
-    if "FINISHED" not in res:
-        raise RuntimeError(f"open_mainfile({abs_path!r}) failed: {sorted(res)}")
-
-    sync()
-    scene = bpy.context.scene
-    objs = sorted(scene.objects, key=lambda o: o.name) if scene is not None else []
-    return {
-        "filepath": abs_path,
-        "scene_name": scene.name if scene is not None else None,
-        "object_count": len(objs),
-        "mesh_count": sum(1 for o in objs if o.type == "MESH"),
-        "material_count": len(bpy.data.materials),
-        "objects": [{"name": o.name, "type": o.type} for o in objs],
-    }
-
-
-def save_blend(
-    filepath: str,
-    *,
-    compress: bool = True,
-    pack_resources: bool = False,
-    copy: bool = False,
-    create_dirs: bool = True,
-) -> dict[str, Any]:
-    """Save the current Blinder session to a `.blend` file and return file metadata + SHA-256."""
-    if not isinstance(filepath, str) or not filepath.strip():
-        raise ValueError("'filepath' must be a non-empty file path")
-    abs_path = os.path.abspath(filepath)
-    if create_dirs:
-        parent = os.path.dirname(abs_path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-
-    if pack_resources:
-        bpy.ops.file.pack_all()
-
-    res = bpy.ops.wm.save_as_mainfile(
-        filepath=abs_path,
-        compress=bool(compress),
-        copy=bool(copy),
-    )
-    if "FINISHED" not in res:
-        raise RuntimeError(f"save_as_mainfile({abs_path!r}) failed: {sorted(res)}")
-
-    h = hashlib.sha256()
-    with open(abs_path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            h.update(chunk)
-
-    return {
-        "filepath": abs_path,
-        "bytes": os.path.getsize(abs_path),
-        "sha256": h.hexdigest(),
-        "compressed": bool(compress),
-        "packed_resources": bool(pack_resources),
-        "copy": bool(copy),
-    }
-
-
 __all__ = [
     "add_modifier",
     "apply_all_modifiers",
@@ -1617,9 +1550,7 @@ __all__ = [
     "list_objects",
     "look_at",
     "merge_by_distance",
-    "open_blend",
     "recalc_normals",
-    "save_blend",
     "set_origin",
     "set_parent",
     "set_transform",

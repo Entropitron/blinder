@@ -17,9 +17,11 @@ from scratch, verifying every stage end-to-end:
      `place_on_top`) and zero-clipping/zero-floating verification (`blinder_spatial_check`).
   6. Vision-native renders (`blinder_render_multiview` in `beauty`, `face_orientation`,
      and `object_id` with exact legend entries).
-  7. `.blend` persistence round-trip (`blinder_save_blend` -> `blinder_scene_reset` ->
-     `blinder_open_blend`, verifying objects/materials survive and checkpoints re-arm).
-  8. Strict QA-gated export (`blinder_qa_validate` + `blinder_export_asset` `gltf_glb`
+  7. `.blinder.json` Scene IR persistence round-trip (`blinder_save_scene` ->
+     `blinder_scene_reset` -> `blinder_load_scene` -> `blinder_patch_scene`, verifying
+     objects/materials/geometry survive losslessly and checkpoints stay active).
+  8. Non-destructive OpenUSD sublayer stage composition (`blinder_usd_stage`),
+     strict QA-gated export (`blinder_qa_validate` + `blinder_export_asset` `gltf_glb`
      with `qa_strict=True`) and `blinder_import_asset` round-trip verification.
 """
 
@@ -111,8 +113,9 @@ def test_hero_asset_agent_loop_and_io_roundtrips(blinder_bin: str) -> None:
         )["result"]
         client.notify("notifications/initialized")
         instr = init["instructions"]
-        for needle in ("blinder_build_shader", "blinder_spatial_place", "blinder_open_blend", "object_id"):
+        for needle in ("blinder_compile_scene", "blinder_save_scene", "blinder_usd_stage", "blinder_build_shader", "blinder_spatial_place", "object_id"):
             assert needle in instr, f"Missing {needle!r} in SERVER_INSTRUCTIONS"
+        assert "blinder_open_blend" not in instr and "blinder_save_blend" not in instr, instr
 
         p3 = client.call(
             "prompts/get",
@@ -220,26 +223,49 @@ with blinder.batch():
         assert len(id_payload["object_id_legend"]) == 6
         assert len(id_content) == 2 and parse_png_header(base64.b64decode(id_content[1]["data"])) == (96, 64)
 
-        # 7. Save .blend -> reset scene -> reopen .blend round-trip!
-        blend_path = os.path.join(tmp, "hero_lamp.blend")
-        save_res, _ = client.tool("blinder_save_blend", {"filepath": blend_path, "compress": True})
-        assert os.path.isfile(blend_path) and save_res["bytes"] > 1000 and len(save_res["sha256"]) == 64
+        # 7. Save `.blinder.json` Scene IR -> reset scene -> load `.blinder.json` -> live patch!
+        ir_path = os.path.join(tmp, "hero_lamp.blinder.json")
+        save_res, _ = client.tool("blinder_save_scene", {"filepath": ir_path})
+        assert os.path.isfile(ir_path) and save_res["bytes"] > 500 and len(save_res["sha256"]) == 64
+        saved_doc = json.loads(open(ir_path, "r", encoding="utf-8").read())
+        assert saved_doc["schema_version"] == "1.0" and len(saved_doc["objects"]) == 6
 
         client.tool("blinder_scene_reset")
         empty_sum, _ = client.tool("blinder_scene_summary")
         assert empty_sum["object_count"] == 0
 
-        open_res, _ = client.tool("blinder_open_blend", {"filepath": blend_path})
-        assert open_res["mesh_count"] == 6 and open_res["material_count"] >= 4, open_res
+        load_res, _ = client.tool("blinder_load_scene", {"filepath": ir_path})
+        assert len(load_res["objects_created"]) == 6 and len(load_res["materials_created"]) >= 4, load_res
 
-        # Verify checkpoints still work cleanly after open_blend replaced WindowManager!
-        client.tool("blinder_checkpoint_create", {"name": "post_open"})
+        # Apply a declarative Scene IR patch (metadata + verify zero regressions on recompile).
+        patch_res, _ = client.tool(
+            "blinder_patch_scene",
+            {"filepath": ir_path, "patch": {"metadata": {"name": "HeroLampV2", "qa_preset": "game_realtime"}}},
+        )
+        assert "name" in patch_res["diff"]["metadata_changed"], patch_res["diff"]
+        assert patch_res["compiled"] is not None and len(patch_res["compiled"]["objects_created"]) == 6
+
+        # Verify checkpoints still work cleanly after Scene IR load & patch.
+        client.tool("blinder_checkpoint_create", {"name": "post_ir_load"})
         client.tool("blinder_exec", {"code": "blinder.create_cube('TempExtra', size=1.0)"})
-        client.tool("blinder_checkpoint_restore", {"name": "post_open"})
+        client.tool("blinder_checkpoint_restore", {"name": "post_ir_load"})
         restored_sum, _ = client.tool("blinder_scene_summary")
         assert restored_sum["object_count"] == 6
 
-        # 8. Strict QA-gated GLB export + clean import round-trip!
+        # 8. Compose a non-destructive OpenUSD sublayer stage + strict QA-gated GLB export + clean import round-trip!
+        stage_path = os.path.join(tmp, "hero_lamp_shot.usda")
+        usd_res, _ = client.tool(
+            "blinder_usd_stage",
+            {
+                "action": "compose",
+                "output_usda": stage_path,
+                "sublayers": ["lookdev.usda", "hero_lamp_geo.usdc"],
+                "default_prim": "HeroLamp",
+            },
+        )
+        assert os.path.isfile(stage_path) and "subLayers" in open(stage_path, "r", encoding="utf-8").read()
+        assert usd_res["sublayers"] == ["./lookdev.usda", "./hero_lamp_geo.usdc"], usd_res
+
         glb_path = os.path.join(tmp, "hero_lamp.glb")
         exp_res, _ = client.tool(
             "blinder_export_asset",
@@ -257,7 +283,7 @@ with blinder.batch():
         print(
             f"[PASS] test_hero_asset_agent_loop_and_io_roundtrips ({elapsed:.3f}s): "
             f"6-part GN+PBR assembly, 0 clipping/floating, beauty/object_id PNGs, "
-            f".blend save/open ({save_res['bytes']}B) + post-open checkpoint, strict GLB export + re-import"
+            f".blinder.json save/load/patch ({save_res['bytes']}B) + USDA sublayer compose, strict GLB export + re-import"
         )
     finally:
         client.force_close()

@@ -2,11 +2,11 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Blinder headless AI-agent runtime, stateless Python API, and persistent worker package."""
+"""Blinder headless AI-agent runtime, stateless Python API, Scene IR, and persistent worker package."""
 
 from __future__ import annotations
 
-from . import api, bake, export, inspect, introspect, mcp, nodes, qa, render, spatial
+from . import api, bake, export, inspect, introspect, mcp, nodes, qa, render, scene_ir, spatial, usd_tools
 from .api import (
     add_modifier,
     apply_all_modifiers,
@@ -45,9 +45,7 @@ from .api import (
     list_objects,
     look_at,
     merge_by_distance,
-    open_blend,
     recalc_normals,
-    save_blend,
     set_origin,
     set_parent,
     set_transform,
@@ -92,6 +90,16 @@ from .render import (
     render_multiview,
     render_view,
 )
+from .scene_ir import (
+    SCENE_IR_VERSION,
+    compile_scene_ir,
+    diff_scene_ir,
+    extract_scene_ir,
+    load_scene_ir,
+    patch_scene_ir,
+    save_scene_ir,
+    validate_scene_ir,
+)
 from .spatial import (
     align_objects,
     check_grounding,
@@ -99,6 +107,11 @@ from .spatial import (
     place_on_top,
     raycast,
     snap_to_ground,
+)
+from .usd_tools import (
+    compose_usd_layers,
+    inspect_usd_stage,
+    is_usd_python_available,
 )
 
 __all__ = [
@@ -109,6 +122,7 @@ __all__ = [
     "PROTOCOL_VERSION",
     "QA_PRESETS",
     "RENDER_MODES",
+    "SCENE_IR_VERSION",
     "api",
     "bake",
     "export",
@@ -118,7 +132,9 @@ __all__ = [
     "nodes",
     "qa",
     "render",
+    "scene_ir",
     "spatial",
+    "usd_tools",
     "add_modifier",
     "align_objects",
     "apply_all_modifiers",
@@ -134,6 +150,8 @@ __all__ = [
     "check_intersections",
     "clear_parent",
     "clear_scene",
+    "compile_scene_ir",
+    "compose_usd_layers",
     "configure_render",
     "create_camera",
     "create_cone",
@@ -151,6 +169,7 @@ __all__ = [
     "delete",
     "describe_operator",
     "describe_rna_type",
+    "diff_scene_ir",
     "duplicate",
     "export_asset",
     "export_fbx",
@@ -159,6 +178,7 @@ __all__ = [
     "export_ply",
     "export_stl",
     "export_usd",
+    "extract_scene_ir",
     "get_api_reference",
     "get_export_profile",
     "get_object",
@@ -167,23 +187,26 @@ __all__ = [
     "inspect_node_tree",
     "inspect_object",
     "inspect_scene",
+    "inspect_usd_stage",
     "is_batch_deferred",
+    "is_usd_python_available",
     "join",
     "list_export_profiles",
     "list_material_presets",
     "list_node_types",
     "list_objects",
+    "load_scene_ir",
     "look_at",
     "merge_by_distance",
-    "open_blend",
     "patch_node_tree",
+    "patch_scene_ir",
     "place_on_top",
     "probe_render_devices",
     "raycast",
     "recalc_normals",
     "render_multiview",
     "render_view",
-    "save_blend",
+    "save_scene_ir",
     "set_geometry_node_inputs",
     "set_origin",
     "set_parent",
@@ -196,4 +219,5 @@ __all__ = [
     "uv_smart_project",
     "uv_unwrap",
     "validate_asset",
+    "validate_scene_ir",
 ]

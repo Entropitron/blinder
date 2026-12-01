@@ -104,19 +104,24 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
 ```
 
 `blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
-exposes 27 schema-validated tools (with read-only/destructive annotations),
+exposes 30 schema-validated tools (with read-only/destructive annotations),
 returns **vision-native base64 PNG `image` blocks** directly from
 `blinder_render_view` and `blinder_render_multiview` (supporting `beauty`,
 `clay`, `face_orientation`, `uv_checker`, `wireframe`, and `object_id`
-segmentation masks), builds declarative Shader & Geometry Node graphs plus 8
-curated procedural PBR presets (`blinder_build_shader`,
-`blinder_build_geometry_nodes`, `blinder_inspect_nodes`, `blinder_patch_nodes`),
-provides exact BVH spatial queries & placement (`blinder_spatial_check`,
-`blinder_spatial_raycast`, `blinder_spatial_place`), supports scene/asset I/O
-(`blinder_import_asset`, `blinder_open_blend`, `blinder_save_blend`), serves 5
-live `blinder://` resources and 3 workflow prompts, and includes
-`blinder_introspect` for live Blender 5.3 operator, RNA, node-socket, and
-`blinder.*` API discovery.
+segmentation masks), compiles, saves, loads, and patches plain-text
+git-diffable **Scene IR (`.blinder.json`)** (`blinder_compile_scene`,
+`blinder_save_scene`, `blinder_load_scene`, `blinder_patch_scene`), inspects
+and composes non-destructive **OpenUSD** sublayer stages (`blinder_usd_stage`),
+builds declarative Shader & Geometry Node graphs plus 8 curated procedural PBR
+presets (`blinder_build_shader`, `blinder_build_geometry_nodes`,
+`blinder_inspect_nodes`, `blinder_patch_nodes`), provides exact BVH spatial
+queries & placement (`blinder_spatial_check`, `blinder_spatial_raycast`,
+`blinder_spatial_place`), imports external 3D assets (`blinder_import_asset`),
+serves 6 live `blinder://` resources (including `blinder://scene/ir`) and 3
+workflow prompts, and includes `blinder_introspect` for live Blender 5.3
+operator, RNA, node-socket, and `blinder.*` API discovery. Legacy binary
+`.blend` files are intentionally retired from Blinder's public API and MCP
+contract in favor of plain-text `.blinder.json` Scene IR, OpenUSD, and glTF 2.0.
 
 ### One-Shot Headless Scripts
 
@@ -156,7 +161,8 @@ Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `blinder`, `bpy`, `bmesh`, `mathutils`, optional persistent `namespace`,
 `return_expr`, `timeout_s`, and transactional `rollback_on_error`), `op.call`,
 `scene.summary`, `scene.inspect`, `scene.reset`, `scene.import_asset`,
-`scene.open_blend`, `scene.save_blend`, `inspect.mesh`, `inspect.scene`,
+`scene_ir.compile`, `scene_ir.extract`, `scene_ir.save`, `scene_ir.load`,
+`scene_ir.patch`, `usd.inspect`, `usd.compose`, `inspect.mesh`, `inspect.scene`,
 `spatial.intersections`, `spatial.grounding`, `spatial.snap_to_ground`,
 `spatial.place_on_top`, `spatial.align`, `spatial.raycast`, `nodes.presets`,
 `nodes.build_shader`, `nodes.create_material_preset`, `nodes.build_geometry`,
