@@ -6,10 +6,12 @@
 
 from __future__ import annotations
 
+import colorsys
+import contextlib
 import math
 import os
 import time
-from typing import Any, Iterable, Sequence
+from typing import Any, Iterable, Iterator, Sequence
 
 import bpy
 import numpy as np
@@ -18,6 +20,15 @@ from mathutils import Vector
 from . import api
 
 _GPU_BACKEND_PRIORITY = ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI")
+
+RENDER_MODES: tuple[str, ...] = (
+    "beauty",
+    "clay",
+    "face_orientation",
+    "uv_checker",
+    "wireframe",
+    "object_id",
+)
 
 # Canonical diagnostic viewpoints: (azimuth_deg from -Y around +Z, elevation_deg from XY plane).
 # Azimuth 0 = looking from -Y toward +Y (standard Blender Front view).
@@ -467,6 +478,221 @@ def _build_contact_sheet(
     return output_path
 
 
+def _srgb_to_linear(c: float) -> float:
+    if c <= 0.04045:
+        return c / 12.92
+    return ((c + 0.055) / 1.055) ** 2.4
+
+
+def _object_id_srgb_color(index: int) -> tuple[float, float, float]:
+    # Golden-ratio hue stepping yields maximally distinct saturated colors for any N objects.
+    hue = (index * 0.6180339887498949 + 0.05) % 1.0
+    sat = 0.82 if (index % 2 == 0) else 0.68
+    val = 0.92 if (index % 3 != 2) else 0.78
+    r, g, b = colorsys.hsv_to_rgb(hue, sat, val)
+    return (round(r, 4), round(g, 4), round(b, 4))
+
+
+def _mix_rgba_sockets(mix_node: bpy.types.Node) -> tuple[bpy.types.NodeSocket, bpy.types.NodeSocket, bpy.types.NodeSocket]:
+    rgba_in = [s for s in mix_node.inputs if s.type == "RGBA"]
+    rgba_out = [s for s in mix_node.outputs if s.type == "RGBA"]
+    return rgba_in[0], rgba_in[1], rgba_out[0]
+
+
+def _build_diagnostic_material(mode: str) -> bpy.types.Material:
+    mat = bpy.data.materials.new(name=f"__blinder_diag_{mode}")
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+
+    if mode == "clay":
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        ao.samples = 8
+        ao.inputs["Color"].default_value = (0.72, 0.73, 0.76, 1.0)
+        ao.inputs["Distance"].default_value = 0.5
+        bsdf.inputs["Roughness"].default_value = 0.65
+        if "Specular IOR Level" in bsdf.inputs:
+            bsdf.inputs["Specular IOR Level"].default_value = 0.25
+        nt.links.new(ao.outputs["Color"], bsdf.inputs["Base Color"])
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+        return mat
+
+    if mode == "face_orientation":
+        geom = nt.nodes.new("ShaderNodeNewGeometry")
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        in_a, in_b, res_out = _mix_rgba_sockets(mix)
+        # Front-facing = vivid blue; back-facing / inverted = vivid red.
+        in_a.default_value = (_srgb_to_linear(0.12), _srgb_to_linear(0.38), _srgb_to_linear(0.96), 1.0)
+        in_b.default_value = (_srgb_to_linear(0.96), _srgb_to_linear(0.10), _srgb_to_linear(0.10), 1.0)
+        nt.links.new(geom.outputs["Backfacing"], mix.inputs["Factor"])
+
+        # Subtle facing-angle shading (0.65..1.0) preserves 3D form while keeping R vs B unambiguous.
+        dot = nt.nodes.new("ShaderNodeVectorMath")
+        dot.operation = "DOT_PRODUCT"
+        nt.links.new(geom.outputs["Normal"], dot.inputs[0])
+        nt.links.new(geom.outputs["Incoming"], dot.inputs[1])
+
+        abs_node = nt.nodes.new("ShaderNodeMath")
+        abs_node.operation = "ABSOLUTE"
+        nt.links.new(dot.outputs["Value"], abs_node.inputs[0])
+
+        mul_add = nt.nodes.new("ShaderNodeMath")
+        mul_add.operation = "MULTIPLY_ADD"
+        mul_add.inputs[1].default_value = 0.35
+        mul_add.inputs[2].default_value = 0.65
+        nt.links.new(abs_node.outputs["Value"], mul_add.inputs[0])
+
+        emit = nt.nodes.new("ShaderNodeEmission")
+        nt.links.new(res_out, emit.inputs["Color"])
+        nt.links.new(mul_add.outputs["Value"], emit.inputs["Strength"])
+        nt.links.new(emit.outputs["Emission"], out.inputs["Surface"])
+        return mat
+
+    if mode == "uv_checker":
+        tex_coord = nt.nodes.new("ShaderNodeTexCoord")
+        checker = nt.nodes.new("ShaderNodeTexChecker")
+        checker.inputs["Scale"].default_value = 16.0
+        checker.inputs["Color1"].default_value = (0.90, 0.90, 0.92, 1.0)
+        checker.inputs["Color2"].default_value = (0.10, 0.14, 0.22, 1.0)
+        nt.links.new(tex_coord.outputs["UV"], checker.inputs["Vector"])
+
+        emit = nt.nodes.new("ShaderNodeEmission")
+        emit.inputs["Strength"].default_value = 1.0
+        nt.links.new(checker.outputs["Color"], emit.inputs["Color"])
+        nt.links.new(emit.outputs["Emission"], out.inputs["Surface"])
+        return mat
+
+    if mode == "wireframe":
+        wf = nt.nodes.new("ShaderNodeWireframe")
+        wf.use_pixel_size = True
+        wf.inputs["Size"].default_value = 1.5
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        in_a, in_b, res_out = _mix_rgba_sockets(mix)
+        in_a.default_value = (0.78, 0.80, 0.83, 1.0)
+        in_b.default_value = (0.02, 0.02, 0.03, 1.0)
+        nt.links.new(wf.outputs["Factor"], mix.inputs["Factor"])
+
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        bsdf.inputs["Roughness"].default_value = 0.65
+        nt.links.new(res_out, bsdf.inputs["Base Color"])
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+        return mat
+
+    if mode == "object_id":
+        obj_info = nt.nodes.new("ShaderNodeObjectInfo")
+        emit = nt.nodes.new("ShaderNodeEmission")
+        emit.inputs["Strength"].default_value = 1.0
+        nt.links.new(obj_info.outputs["Color"], emit.inputs["Color"])
+        nt.links.new(emit.outputs["Emission"], out.inputs["Surface"])
+        return mat
+
+    raise ValueError(f"Unsupported diagnostic render mode: {mode!r}")
+
+
+@contextlib.contextmanager
+def _diagnostic_render_override(
+    scene: bpy.types.Scene,
+    mode: str,
+    targets: api.ObjectRef | Iterable[api.ObjectRef] | None,
+) -> Iterator[list[dict[str, Any]] | None]:
+    """Non-destructively apply diagnostic Cycles shader/color/world overrides and restore on exit."""
+    if mode == "beauty":
+        yield None
+        return
+
+    view_layer = bpy.context.view_layer
+    if view_layer is None:
+        raise RuntimeError("No active view layer available")
+
+    prev_override = view_layer.material_override
+    prev_colors: list[tuple[bpy.types.Object, tuple[float, float, float, float]]] = []
+    prev_world = scene.world
+    temp_world: bpy.types.World | None = None
+    diag_mat = _build_diagnostic_material(mode)
+
+    neutralize_cm = mode in ("face_orientation", "uv_checker", "object_id")
+    vs = scene.view_settings
+    prev_cm = (
+        vs.view_transform,
+        vs.look,
+        vs.exposure,
+        vs.gamma,
+        vs.use_curve_mapping,
+        getattr(vs, "use_white_balance", False),
+    )
+
+    legend: list[dict[str, Any]] | None = None
+    try:
+        if mode == "object_id":
+            if targets is not None:
+                mesh_objs = sorted(
+                    [o for o in api._resolve_objects(targets) if o.type == "MESH"],
+                    key=lambda o: o.name,
+                )
+            else:
+                mesh_objs = sorted(
+                    [o for o in api.list_objects() if o.type == "MESH" and not o.hide_render],
+                    key=lambda o: o.name,
+                )
+            legend = []
+            for idx, obj in enumerate(mesh_objs):
+                prev_colors.append((obj, tuple(float(c) for c in obj.color)))
+                sr, sg, sb = _object_id_srgb_color(idx)
+                obj.color = (_srgb_to_linear(sr), _srgb_to_linear(sg), _srgb_to_linear(sb), 1.0)
+                hex_code = f"#{int(round(sr * 255)):02X}{int(round(sg * 255)):02X}{int(round(sb * 255)):02X}"
+                legend.append(
+                    {
+                        "object": obj.name,
+                        "color_rgb": [sr, sg, sb],
+                        "color_hex": hex_code,
+                    }
+                )
+
+            temp_world = bpy.data.worlds.new("__blinder_object_id_world")
+            bg = next((n for n in temp_world.node_tree.nodes if n.type == "BACKGROUND"), None)
+            if bg is not None:
+                bg.inputs["Color"].default_value = (0.0, 0.0, 0.0, 1.0)
+                bg.inputs["Strength"].default_value = 0.0
+            scene.world = temp_world
+
+        if neutralize_cm:
+            vs.view_transform = "Standard"
+            vs.look = "None"
+            vs.exposure = 0.0
+            vs.gamma = 1.0
+            vs.use_curve_mapping = False
+            if hasattr(vs, "use_white_balance"):
+                vs.use_white_balance = False
+
+        view_layer.material_override = diag_mat
+        yield legend
+    finally:
+        view_layer.material_override = prev_override
+        for obj, orig_col in prev_colors:
+            try:
+                obj.color = orig_col
+            except ReferenceError:
+                pass
+        if temp_world is not None:
+            scene.world = prev_world
+            if temp_world.users == 0:
+                bpy.data.worlds.remove(temp_world)
+        if neutralize_cm:
+            # Restore view_transform before look (look depends on active view_transform).
+            vs.view_transform = prev_cm[0]
+            vs.look = prev_cm[1]
+            vs.exposure = prev_cm[2]
+            vs.gamma = prev_cm[3]
+            vs.use_curve_mapping = prev_cm[4]
+            if hasattr(vs, "use_white_balance"):
+                vs.use_white_balance = prev_cm[5]
+        if diag_mat.users == 0:
+            bpy.data.materials.remove(diag_mat)
+
+
 def render_multiview(
     output_dir: str,
     *,
@@ -484,6 +710,7 @@ def render_multiview(
     contact_sheet: bool = True,
     contact_sheet_cols: int = 3,
     prefix: str = "view",
+    mode: str = "beauty",
 ) -> dict[str, Any]:
     """Render one or more auto-framed Cycles diagnostic views cleanly without mutating scene state."""
     scene = bpy.context.scene
@@ -491,6 +718,9 @@ def render_multiview(
         raise RuntimeError("No active scene available")
     if not views:
         raise ValueError("views must contain at least one viewpoint")
+    mode_key = str(mode).strip().lower()
+    if mode_key not in RENDER_MODES:
+        raise ValueError(f"Unknown render mode {mode!r}; supported modes: {list(RENDER_MODES)}")
 
     os.makedirs(output_dir, exist_ok=True)
     started = time.monotonic()
@@ -536,7 +766,7 @@ def render_multiview(
             samples=samples,
             resolution=resolution,
             transparent=transparent,
-            use_denoising=use_denoising,
+            use_denoising=False if mode_key == "object_id" else use_denoising,
             file_format="PNG",
             color_mode="RGBA" if transparent else "RGB",
             color_depth="8",
@@ -546,7 +776,7 @@ def render_multiview(
         scene.render.use_sequencer = False
         scene.render.use_compositing = False
 
-        if auto_light:
+        if auto_light and mode_key != "object_id":
             temp_objs, prev_world, temp_world = _create_studio_rig(
                 scene, center, radius, background_color
             )
@@ -563,45 +793,46 @@ def render_multiview(
         rendered_views: list[dict[str, Any]] = []
         image_paths: list[str] = []
 
-        for idx, spec in enumerate(views):
-            vname, az, el = _resolve_view_spec(spec)
-            cam_loc, cam_euler, dist = _compute_camera_pose(
-                corners,
-                center,
-                azimuth_deg=az,
-                elevation_deg=el,
-                lens=float(lens),
-                sensor_width=float(cam_data.sensor_width),
-                width=w,
-                height=h,
-                margin=float(margin),
-            )
-            cam_obj.location = cam_loc
-            cam_obj.rotation_euler = cam_euler
+        with _diagnostic_render_override(scene, mode_key, targets) as legend:
+            for idx, spec in enumerate(views):
+                vname, az, el = _resolve_view_spec(spec)
+                cam_loc, cam_euler, dist = _compute_camera_pose(
+                    corners,
+                    center,
+                    azimuth_deg=az,
+                    elevation_deg=el,
+                    lens=float(lens),
+                    sensor_width=float(cam_data.sensor_width),
+                    width=w,
+                    height=h,
+                    margin=float(margin),
+                )
+                cam_obj.location = cam_loc
+                cam_obj.rotation_euler = cam_euler
 
-            safe_name = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in vname)
-            filename = f"{safe_prefix}_{idx:02d}_{safe_name}.png"
-            out_path = os.path.abspath(os.path.join(output_dir, filename))
-            scene.render.filepath = out_path
-            bpy.ops.render.render(write_still=True)
+                safe_name = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in vname)
+                filename = f"{safe_prefix}_{idx:02d}_{safe_name}.png"
+                out_path = os.path.abspath(os.path.join(output_dir, filename))
+                scene.render.filepath = out_path
+                bpy.ops.render.render(write_still=True)
 
-            if not os.path.isfile(out_path):
-                raise RuntimeError(f"Render did not write expected output file: {out_path}")
-            image_paths.append(out_path)
-            rendered_views.append(
-                {
-                    "name": vname,
-                    "azimuth_deg": az,
-                    "elevation_deg": el,
-                    "filepath": out_path,
-                    "camera_location": [round(float(v), 6) for v in cam_loc],
-                    "target_center": bounds["center"],
-                    "distance": round(float(dist), 6),
-                    "width": w,
-                    "height": h,
-                    "bytes": os.path.getsize(out_path),
-                }
-            )
+                if not os.path.isfile(out_path):
+                    raise RuntimeError(f"Render did not write expected output file: {out_path}")
+                image_paths.append(out_path)
+                rendered_views.append(
+                    {
+                        "name": vname,
+                        "azimuth_deg": az,
+                        "elevation_deg": el,
+                        "filepath": out_path,
+                        "camera_location": [round(float(v), 6) for v in cam_loc],
+                        "target_center": bounds["center"],
+                        "distance": round(float(dist), 6),
+                        "width": w,
+                        "height": h,
+                        "bytes": os.path.getsize(out_path),
+                    }
+                )
 
         sheet_path: str | None = None
         if contact_sheet and len(image_paths) > 1:
@@ -613,13 +844,17 @@ def render_multiview(
             )
 
         duration_ms = round((time.monotonic() - started) * 1000.0, 3)
-        return {
+        res_payload: dict[str, Any] = {
+            "mode": mode_key,
             "device": device_report,
             "bounds_world": bounds,
             "views": rendered_views,
             "contact_sheet": sheet_path,
             "duration_ms": duration_ms,
         }
+        if legend is not None:
+            res_payload["object_id_legend"] = legend
+        return res_payload
     finally:
         scene.camera = prev_state["camera"]
         if cam_obj is not None:
@@ -667,6 +902,7 @@ def render_view(
     background_color: Sequence[float] = (0.08, 0.08, 0.09, 1.0),
     device: str = "AUTO",
     use_denoising: bool | str = "AUTO",
+    mode: str = "beauty",
 ) -> dict[str, Any]:
     """Render a single auto-framed diagnostic PNG directly to `filepath`."""
     abs_path = os.path.abspath(filepath)
@@ -690,6 +926,7 @@ def render_view(
             use_denoising=use_denoising,
             contact_sheet=False,
             prefix=tmp_prefix,
+            mode=mode,
         )
         rendered = res["views"][0]
         rendered_tmp = rendered["filepath"]
@@ -703,16 +940,21 @@ def render_view(
                 pass
     rendered["filepath"] = abs_path
     rendered["bytes"] = os.path.getsize(abs_path)
-    return {
+    out: dict[str, Any] = {
+        "mode": res["mode"],
         "device": res["device"],
         "bounds_world": res["bounds_world"],
         "view": rendered,
         "duration_ms": res["duration_ms"],
     }
+    if "object_id_legend" in res:
+        out["object_id_legend"] = res["object_id_legend"]
+    return out
 
 
 __all__ = [
     "NAMED_VIEWS",
+    "RENDER_MODES",
     "configure_render",
     "probe_render_devices",
     "render_multiview",
