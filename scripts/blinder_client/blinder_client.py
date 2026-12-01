@@ -472,6 +472,37 @@ class BlinderClient:
         )
         return self.call("usd.material_override", params)
 
+    def cleanup_mesh(self, target: str, **kwargs: Any) -> dict[str, Any]:
+        return self.call("optimize.cleanup", _drop_none({"target": target, **kwargs}))
+
+    def decimate_mesh(self, target: str, **kwargs: Any) -> dict[str, Any]:
+        return self.call(
+            "optimize.decimate",
+            _drop_none({"target": target, **kwargs}),
+            timeout=self._rpc_timeout(kwargs.get("timeout_s")),
+        )
+
+    def remesh_voxel(self, target: str, **kwargs: Any) -> dict[str, Any]:
+        return self.call(
+            "optimize.remesh",
+            _drop_none({"target": target, **kwargs}),
+            timeout=self._rpc_timeout(kwargs.get("timeout_s")),
+        )
+
+    def generate_lod_chain(self, target: str, **kwargs: Any) -> dict[str, Any]:
+        return self.call(
+            "optimize.lod_chain",
+            _drop_none({"target": target, **kwargs}),
+            timeout=self._rpc_timeout(kwargs.get("timeout_s")),
+        )
+
+    def export_usd_lod_asset(self, target: str, output_dir: str, **kwargs: Any) -> dict[str, Any]:
+        return self.call(
+            "optimize.usd_lod",
+            _drop_none({"target": target, "output_dir": output_dir, **kwargs}),
+            timeout=self._rpc_timeout(kwargs.get("timeout_s")),
+        )
+
     def _start(self) -> None:
         if not self.blinder_bin:
             raise BlinderClientError(-32000, "blinder_bin is required to launch a worker")

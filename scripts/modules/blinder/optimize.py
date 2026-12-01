@@ -1,0 +1,882 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Stateless mesh cleanup, decimation, voxel remesh, and USD LOD chains.
+
+Every operation addresses a mesh by name or object handle. Selection, active
+object, and mode are left unchanged: edits go through `bmesh` or through
+`blinder.api` helpers that scope `bpy.ops` and restore caller state.
+"""
+
+from __future__ import annotations
+
+import os
+from typing import Any, Sequence
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+from . import api
+
+ObjectRef = api.ObjectRef
+
+CLEANUP_KEYS = frozenset(
+    {"merge_distance", "remove_loose", "dissolve_degenerate", "recalc_normals", "triangulate"}
+)
+DECIMATE_KEYS = frozenset({"target_triangles", "ratio", "mode", "preserve_uvs", "triangulate"})
+REMESH_KEYS = frozenset({"voxel_size", "adaptivity", "smooth_normals", "project_uvs"})
+_DECIMATE_MODES = frozenset({"COLLAPSE", "UNSUBDIVIDE", "DISSOLVE"})
+_MIN_COLLAPSE_RATIO = 0.01
+
+
+def _counts_from_bmesh(bm: bmesh.types.BMesh) -> dict[str, int]:
+    bm.verts.ensure_lookup_table()
+    bm.edges.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    triangles = 0
+    for face in bm.faces:
+        triangles += max(len(face.verts) - 2, 0)
+    return {
+        "vertices": len(bm.verts),
+        "edges": len(bm.edges),
+        "faces": len(bm.faces),
+        "triangles": triangles,
+    }
+
+
+def _counts_from_mesh(mesh: bpy.types.Mesh) -> dict[str, int]:
+    mesh.update()
+    mesh.calc_loop_triangles()
+    return {
+        "vertices": len(mesh.vertices),
+        "edges": len(mesh.edges),
+        "faces": len(mesh.polygons),
+        "triangles": len(mesh.loop_triangles),
+    }
+
+
+def _ensure_single_user_mesh(obj: bpy.types.Object) -> bpy.types.Mesh:
+    mesh = api._require_mesh(obj)
+    if mesh.users > 1:
+        obj.data = mesh.copy()
+        mesh = obj.data
+    return mesh
+
+
+def _triangle_count(obj: bpy.types.Object) -> int:
+    return _counts_from_mesh(api._require_mesh(obj))["triangles"]
+
+
+def _has_uvs(obj: bpy.types.Object) -> bool:
+    mesh = api._require_mesh(obj)
+    return bool(mesh.uv_layers)
+
+
+def _clamp_collapse_ratio(ratio: float) -> float:
+    if ratio > 1.0:
+        return 1.0
+    if ratio < _MIN_COLLAPSE_RATIO:
+        return _MIN_COLLAPSE_RATIO
+    return float(ratio)
+
+
+def _validate_explicit_ratio(ratio: float) -> float:
+    value = float(ratio)
+    if not (value > 0.0 and value <= 1.0):
+        raise ValueError(f"ratio must be in (0.0, 1.0], got {ratio!r}")
+    return value
+
+
+def _resolve_collapse_ratio(
+    obj: bpy.types.Object,
+    *,
+    target_triangles: int | None,
+    ratio: float | None,
+) -> tuple[float, int, int | None]:
+    if (target_triangles is None) == (ratio is None):
+        raise ValueError("Provide exactly one of target_triangles or ratio")
+    before = _triangle_count(obj)
+    if before <= 0:
+        raise ValueError(f"Mesh {obj.name!r} has no triangles to decimate")
+    if target_triangles is not None:
+        budget = int(target_triangles)
+        if budget <= 0:
+            raise ValueError(f"target_triangles must be > 0, got {target_triangles!r}")
+        applied = _clamp_collapse_ratio(budget / float(before))
+        return applied, before, budget
+    assert ratio is not None
+    applied = _validate_explicit_ratio(ratio)
+    return applied, before, None
+
+
+def _apply_decimate_modifier(
+    obj: bpy.types.Object,
+    *,
+    mode: str,
+    ratio: float,
+    triangulate: bool,
+) -> None:
+    decimate_mode = str(mode).upper()
+    if decimate_mode not in _DECIMATE_MODES:
+        raise ValueError(f"mode must be one of {sorted(_DECIMATE_MODES)}, got {mode!r}")
+    props: dict[str, Any] = {"decimate_type": decimate_mode}
+    if decimate_mode == "COLLAPSE":
+        props["ratio"] = float(ratio)
+        props["use_collapse_triangulate"] = bool(triangulate)
+    elif decimate_mode == "UNSUBDIVIDE":
+        props["iterations"] = 2
+    else:
+        props["angle_limit"] = 0.087266  # 5 degrees; planar dissolve
+    mod = api.add_modifier(obj, "DECIMATE", name="BlinderDecimate", **props)
+    mod_name = mod.name
+    try:
+        api.apply_modifier(obj, mod_name)
+    finally:
+        current = bpy.data.objects.get(obj.name)
+        if current is not None and mod_name in current.modifiers:
+            current.modifiers.remove(current.modifiers[mod_name])
+
+
+def _apply_remesh_modifier(obj: bpy.types.Object, *, voxel_size: float, adaptivity: float, smooth: bool) -> None:
+    mod = api.add_modifier(
+        obj,
+        "REMESH",
+        name="BlinderRemesh",
+        mode="VOXEL",
+        voxel_size=float(voxel_size),
+        adaptivity=float(adaptivity),
+        use_smooth_shade=bool(smooth),
+    )
+    mod_name = mod.name
+    try:
+        api.apply_modifier(obj, mod_name)
+    finally:
+        current = bpy.data.objects.get(obj.name)
+        if current is not None and mod_name in current.modifiers:
+            current.modifiers.remove(current.modifiers[mod_name])
+
+
+def _copy_target(
+    target: ObjectRef,
+    copy_name: str | None,
+    collection: api.CollectionRef | None = None,
+) -> tuple[bpy.types.Object, bpy.types.Object]:
+    source = api.get_object(target)
+    api._require_mesh(source)
+    if copy_name is None:
+        _ensure_single_user_mesh(source)
+        return source, source
+    if not isinstance(copy_name, str) or not copy_name.strip():
+        raise ValueError("copy_name must be a non-empty string")
+    if copy_name in bpy.data.objects:
+        raise ValueError(f"Object {copy_name!r} already exists")
+    duplicate = api.duplicate(source, name=copy_name, linked=False, collection=collection)
+    _ensure_single_user_mesh(duplicate)
+    return source, duplicate
+
+
+def validate_optimize_spec(spec: Any, *, object_name: str = "object") -> dict[str, Any]:
+    """Validate a Scene IR `optimize` block without touching the scene."""
+    if not isinstance(spec, dict):
+        raise TypeError(f"Object {object_name!r} optimize spec must be a dict")
+    unknown = set(spec.keys()) - {"cleanup", "decimate", "remesh"}
+    if unknown:
+        raise ValueError(
+            f"Object {object_name!r} optimize has unknown keys {sorted(unknown)}; "
+            "expected any of 'cleanup', 'decimate', 'remesh'"
+        )
+    sections = {
+        "cleanup": CLEANUP_KEYS,
+        "decimate": DECIMATE_KEYS,
+        "remesh": REMESH_KEYS,
+    }
+    for section, allowed in sections.items():
+        if section not in spec or spec[section] is None:
+            continue
+        block = spec[section]
+        if not isinstance(block, dict):
+            raise TypeError(f"Object {object_name!r} optimize.{section} must be a dict")
+        bad = set(block.keys()) - allowed
+        if bad:
+            raise ValueError(
+                f"Object {object_name!r} optimize.{section} has unknown keys {sorted(bad)}; "
+                f"expected any of {sorted(allowed)}"
+            )
+    return spec
+
+
+def cleanup_mesh(
+    target: ObjectRef,
+    *,
+    merge_distance: float = 0.0001,
+    remove_loose: bool = True,
+    dissolve_degenerate: bool = True,
+    recalc_normals: bool = True,
+    triangulate: bool = False,
+) -> dict[str, Any]:
+    """Weld, delete loose geometry, dissolve degenerates, and optionally triangulate via `bmesh`.
+
+    The call does not change selection, the active object, or object mode.
+    """
+    obj = api.get_object(target)
+    mesh = _ensure_single_user_mesh(obj)
+    distance = float(merge_distance)
+    if distance < 0.0:
+        raise ValueError(f"merge_distance must be >= 0, got {merge_distance!r}")
+
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        before = _counts_from_bmesh(bm)
+        if distance > 0.0 and bm.verts:
+            bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=distance)
+        if remove_loose:
+            loose_verts = [vert for vert in bm.verts if not vert.link_edges]
+            if loose_verts:
+                bmesh.ops.delete(bm, geom=loose_verts, context="VERTS")
+            loose_edges = [edge for edge in bm.edges if not edge.link_faces]
+            if loose_edges:
+                bmesh.ops.delete(bm, geom=loose_edges, context="EDGES")
+        if dissolve_degenerate and bm.edges:
+            bmesh.ops.dissolve_degenerate(bm, edges=list(bm.edges), dist=distance if distance > 0.0 else 1e-6)
+        if recalc_normals and bm.faces:
+            bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        if triangulate and bm.faces:
+            bmesh.ops.triangulate(bm, faces=list(bm.faces), quad_method="BEAUTY", ngon_method="BEAUTY")
+        after = _counts_from_bmesh(bm)
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+    return {"object": obj, "before": before, "after": after}
+
+
+def decimate_mesh(
+    target: ObjectRef,
+    *,
+    target_triangles: int | None = None,
+    ratio: float | None = None,
+    mode: str = "COLLAPSE",
+    preserve_uvs: bool = True,
+    triangulate: bool = False,
+    copy_name: str | None = None,
+) -> dict[str, Any]:
+    """Decimate `target` in place, or a duplicate when `copy_name` is set.
+
+    `target_triangles` becomes a collapse ratio from the current triangulated
+    face count, clamped to [0.01, 1.0]. An explicit `ratio` must be in (0.0, 1.0].
+    Existing UV layers are kept. When the mesh has no UVs and `preserve_uvs` is
+    true, Smart UV Project runs after decimation. Normals are made outward.
+    """
+    decimate_mode = str(mode).upper()
+    if decimate_mode not in _DECIMATE_MODES:
+        raise ValueError(f"mode must be one of {sorted(_DECIMATE_MODES)}, got {mode!r}")
+    source, obj = _copy_target(target, copy_name)
+    if decimate_mode != "COLLAPSE":
+        if target_triangles is None and ratio is None:
+            raise ValueError("Provide ratio or target_triangles to choose a collapse amount")
+        if target_triangles is not None and ratio is not None:
+            raise ValueError("Provide exactly one of target_triangles or ratio")
+        before = _triangle_count(obj)
+        applied_ratio = 1.0
+        requested_budget = int(target_triangles) if target_triangles is not None else None
+        _apply_decimate_modifier(obj, mode=decimate_mode, ratio=1.0, triangulate=triangulate)
+    else:
+        applied_ratio, before, requested_budget = _resolve_collapse_ratio(
+            obj,
+            target_triangles=target_triangles,
+            ratio=ratio,
+        )
+        if applied_ratio < 1.0 - 1e-8:
+            _apply_decimate_modifier(obj, mode="COLLAPSE", ratio=applied_ratio, triangulate=triangulate)
+        elif triangulate:
+            api.triangulate(obj)
+    api.recalc_normals(obj, inside=False)
+    if preserve_uvs and not _has_uvs(obj):
+        api.uv_smart_project(obj)
+    after = _triangle_count(obj)
+    achieved = (after / float(before)) if before else 1.0
+    return {
+        "object": obj,
+        "source": source,
+        "before_triangles": before,
+        "after_triangles": after,
+        "achieved_ratio": round(achieved, 6),
+        "target_triangles": requested_budget,
+    }
+
+
+def _is_watertight(obj: bpy.types.Object) -> bool:
+    mesh = api._require_mesh(obj)
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        if not bm.faces or not bm.verts:
+            return False
+        for vert in bm.verts:
+            if not vert.is_manifold or not vert.link_edges:
+                return False
+        for edge in bm.edges:
+            if len(edge.link_faces) != 2 or not edge.is_manifold or not edge.is_contiguous:
+                return False
+        return True
+    finally:
+        bm.free()
+
+
+def remesh_voxel(
+    target: ObjectRef,
+    *,
+    voxel_size: float = 0.05,
+    adaptivity: float = 0.0,
+    smooth_normals: bool = True,
+    project_uvs: bool = True,
+    copy_name: str | None = None,
+) -> dict[str, Any]:
+    """Replace `target` (or a duplicate) with a voxel remesh and report watertightness."""
+    size = float(voxel_size)
+    adapt = float(adaptivity)
+    if size <= 0.0:
+        raise ValueError(f"voxel_size must be > 0, got {voxel_size!r}")
+    if adapt < 0.0 or adapt > 1.0:
+        raise ValueError(f"adaptivity must be in [0, 1], got {adaptivity!r}")
+    source, obj = _copy_target(target, copy_name)
+    before = _counts_from_mesh(obj.data)
+    _apply_remesh_modifier(obj, voxel_size=size, adaptivity=adapt, smooth=bool(smooth_normals))
+    api.recalc_normals(obj, inside=False)
+    if smooth_normals:
+        api.shade_smooth(obj, smooth=True)
+    if project_uvs:
+        api.uv_smart_project(obj)
+    after = _counts_from_mesh(obj.data)
+    return {
+        "object": obj,
+        "source": source,
+        "before": before,
+        "after": after,
+        "watertight": _is_watertight(obj),
+        "voxel_size": size,
+        "adaptivity": adapt,
+    }
+
+
+def _as_ratio_list(ratios: Sequence[float]) -> list[float]:
+    if isinstance(ratios, (str, bytes)) or not isinstance(ratios, (list, tuple)) or not ratios:
+        raise ValueError("ratios must be a non-empty sequence of floats in (0.0, 1.0]")
+    parsed: list[float] = []
+    for ratio in ratios:
+        parsed.append(_validate_explicit_ratio(float(ratio)))
+    return parsed
+
+
+def _as_budget_list(target_triangles: Any, count: int) -> list[int] | None:
+    if target_triangles is None:
+        return None
+    if isinstance(target_triangles, bool):
+        raise TypeError("target_triangles must be an int or a list of ints")
+    if isinstance(target_triangles, int):
+        if count != 1:
+            raise ValueError(
+                "target_triangles as a single integer requires a one-level chain; "
+                "pass a list with one budget per ratio"
+            )
+        if target_triangles <= 0:
+            raise ValueError("target_triangles must be > 0")
+        return [int(target_triangles)]
+    if isinstance(target_triangles, (list, tuple)):
+        if len(target_triangles) != count:
+            raise ValueError(
+                f"target_triangles length ({len(target_triangles)}) must match ratios length ({count})"
+            )
+        budgets: list[int] = []
+        for value in target_triangles:
+            budget = int(value)
+            if budget <= 0:
+                raise ValueError(f"target_triangles entries must be > 0, got {value!r}")
+            budgets.append(budget)
+        return budgets
+    raise TypeError("target_triangles must be an int or a list of ints")
+
+
+def _planned_reduction(prev_ratio: float | None, ratio: float, prev_budget: int | None, budget: int | None) -> bool:
+    if prev_ratio is None:
+        return False
+    if budget is not None and prev_budget is not None:
+        return budget < prev_budget
+    if ratio < prev_ratio - 1e-8:
+        return True
+    if budget is not None and prev_budget is None and ratio <= prev_ratio:
+        return True
+    return False
+
+
+def _force_fewer_triangles(obj: bpy.types.Object, previous_triangles: int) -> int:
+    current = _triangle_count(obj)
+    for _ in range(4):
+        if current < previous_triangles:
+            return current
+        if current <= 4:
+            break
+        desired = max(previous_triangles - 1, 4)
+        tighter = _clamp_collapse_ratio(desired / float(current))
+        if tighter >= 0.999:
+            tighter = 0.5
+        _apply_decimate_modifier(obj, mode="COLLAPSE", ratio=tighter, triangulate=False)
+        api.recalc_normals(obj, inside=False)
+        current = _triangle_count(obj)
+    return current
+
+
+def _bake_normal_from_high(
+    low: bpy.types.Object,
+    high: bpy.types.Object,
+    output_dir: str,
+    resolution: int,
+) -> str:
+    from . import bake
+
+    if not _has_uvs(low):
+        api.uv_smart_project(low)
+    if not _has_uvs(high):
+        api.uv_smart_project(high)
+    extent = max((float(axis) for axis in low.dimensions), default=1.0)
+    cage = max(extent * 0.03, 0.001)
+    hidden: list[tuple[bpy.types.Object, bool, bool]] = []
+    for other in list(bpy.data.objects):
+        if other.type != "MESH" or other in (low, high):
+            continue
+        hidden.append((other, bool(other.hide_render), bool(other.hide_viewport)))
+        other.hide_render = True
+        other.hide_viewport = True
+    low.hide_render = False
+    low.hide_viewport = False
+    high.hide_render = False
+    high.hide_viewport = False
+    try:
+        baked = bake.bake_pbr(
+            low,
+            output_dir,
+            maps=["normal"],
+            width=int(resolution),
+            height=int(resolution),
+            samples=1,
+            margin=2,
+            source_objects=[high],
+            cage_extrusion=cage,
+            prefix=low.name,
+        )
+    finally:
+        for other, hide_render, hide_viewport in hidden:
+            try:
+                other.hide_render = hide_render
+                other.hide_viewport = hide_viewport
+            except ReferenceError:
+                pass
+    normal = baked.get("maps", {}).get("normal")
+    if not isinstance(normal, dict) or not normal.get("filepath"):
+        raise RuntimeError(f"Normal bake for {low.name!r} did not produce a file")
+    return str(normal["filepath"])
+
+
+def generate_lod_chain(
+    target: ObjectRef,
+    *,
+    ratios: Sequence[float] = (1.0, 0.5, 0.25),
+    target_triangles: int | Sequence[int] | None = None,
+    prefix: str | None = None,
+    collection: api.CollectionRef | None = None,
+    keep_source: bool = True,
+    bake_normals: bool = False,
+    bake_output_dir: str | None = None,
+    bake_resolution: int = 512,
+) -> dict[str, Any]:
+    """Build LOD0..N mesh copies. A leading ratio of 1.0 copies the source unchanged.
+
+    Later tiers decimate from fresh copies of the source to each ratio, or to a
+    parallel `target_triangles` list. When `bake_normals` is set, each lower LOD
+    receives a tangent-space normal map baked from LOD0.
+    """
+    source = api.get_object(target)
+    api._require_mesh(source)
+    ratio_list = _as_ratio_list(ratios)
+    budgets = _as_budget_list(target_triangles, len(ratio_list))
+    if bake_normals and (not isinstance(bake_output_dir, str) or not bake_output_dir.strip()):
+        raise ValueError("bake_output_dir is required when bake_normals=True")
+    resolution = int(bake_resolution)
+    if resolution <= 0:
+        raise ValueError(f"bake_resolution must be > 0, got {bake_resolution!r}")
+    lod_prefix = prefix if isinstance(prefix, str) and prefix.strip() else source.name
+    planned_names = [f"{lod_prefix}_LOD{level}" for level in range(len(ratio_list))]
+    collisions = [name for name in planned_names if name in bpy.data.objects]
+    if collisions:
+        raise ValueError(f"LOD object names already exist: {collisions}")
+
+    source_triangles = _triangle_count(source)
+    lods: list[dict[str, Any]] = []
+    lod_objects: list[bpy.types.Object] = []
+    previous_triangles: int | None = None
+    previous_ratio: float | None = None
+    previous_budget: int | None = None
+    for level, ratio in enumerate(ratio_list):
+        budget = budgets[level] if budgets is not None else None
+        _source_obj, lod_obj = _copy_target(source, planned_names[level], collection)
+        if budget is not None or ratio < 1.0 - 1e-8:
+            decimate_mesh(
+                lod_obj,
+                target_triangles=budget,
+                ratio=None if budget is not None else ratio,
+                mode="COLLAPSE",
+                preserve_uvs=True,
+                triangulate=False,
+                copy_name=None,
+            )
+        if _planned_reduction(previous_ratio, ratio, previous_budget, budget) and previous_triangles is not None:
+            current = _triangle_count(lod_obj)
+            if current >= previous_triangles:
+                current = _force_fewer_triangles(lod_obj, previous_triangles)
+            if current >= previous_triangles:
+                raise RuntimeError(
+                    f"LOD{level} ({lod_obj.name}) has {current} triangles, "
+                    f"which is not below LOD{level - 1} ({previous_triangles})"
+                )
+        counts = _counts_from_mesh(lod_obj.data)
+        entry = {
+            "level": level,
+            "name": lod_obj.name,
+            "ratio": ratio if budget is None else round(counts["triangles"] / float(source_triangles), 6) if source_triangles else 1.0,
+            "triangles": counts["triangles"],
+            "vertices": counts["vertices"],
+        }
+        lods.append(entry)
+        lod_objects.append(lod_obj)
+        previous_triangles = counts["triangles"]
+        previous_ratio = ratio
+        previous_budget = budget
+
+    if bake_normals:
+        assert bake_output_dir is not None
+        os.makedirs(bake_output_dir, exist_ok=True)
+        high = lod_objects[0]
+        for lod_obj, entry in zip(lod_objects[1:], lods[1:]):
+            entry["normal_map"] = _bake_normal_from_high(lod_obj, high, bake_output_dir, resolution)
+
+    if not keep_source:
+        if all(lod_obj != source for lod_obj in lod_objects):
+            api.delete(source)
+
+    return {
+        "source": source if keep_source else source.name,
+        "lod_count": len(lods),
+        "lods": lods,
+    }
+
+
+def _safe_stem(name: str) -> str:
+    cleaned = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in str(name).strip())
+    cleaned = cleaned.strip("_.") or "Asset"
+    return cleaned
+
+
+def _fmt_num(value: float) -> str:
+    number = float(value)
+    if abs(number) < 1e-8:
+        return "0"
+    text = f"{number:.6f}".rstrip("0").rstrip(".")
+    return text if text not in ("", "-") else "0"
+
+
+def _fmt_tuple(values: Sequence[float]) -> str:
+    return "(" + ", ".join(_fmt_num(v) for v in values) + ")"
+
+
+def _chunked(values: Sequence[str], width: int = 8) -> str:
+    if not values:
+        return "[]"
+    lines = []
+    for start in range(0, len(values), width):
+        lines.append(", ".join(values[start : start + width]))
+    if len(lines) == 1:
+        return "[" + lines[0] + "]"
+    return "[\n            " + ",\n            ".join(lines) + "\n        ]"
+
+
+def _blender_to_usd(co: Vector) -> tuple[float, float, float]:
+    """Blender Z-up, Y-forward point to USD Y-up, -Z-forward."""
+    return (float(co.x), float(co.z), float(-co.y))
+
+
+def _write_mesh_to_usda(obj: bpy.types.Object, filepath: str, prim_path: str) -> str:
+    """Write one self-contained `#usda 1.0` mesh layer. Used when the USD exporter is off."""
+    mesh = api._require_mesh(obj)
+    mesh.update()
+    if len(mesh.polygons) == 0 or len(mesh.vertices) == 0:
+        raise ValueError(f"Cannot export empty mesh {obj.name!r} to USDA")
+
+    parts = [part for part in str(prim_path).split("/") if part]
+    if not parts:
+        raise ValueError(f"prim_path must contain a prim name, got {prim_path!r}")
+    root_name = parts[-1]
+    normal_mat = obj.matrix_world.to_3x3().inverted_safe().transposed()
+    world = obj.matrix_world
+
+    points = []
+    for vert in mesh.vertices:
+        points.append(_fmt_tuple(_blender_to_usd(world @ vert.co)))
+
+    counts: list[str] = []
+    indices: list[str] = []
+    normals: list[str] = []
+    uvs: list[str] = []
+    uv_layer = mesh.uv_layers.active
+    for poly in mesh.polygons:
+        counts.append(str(int(poly.loop_total)))
+        normal = (normal_mat @ poly.normal).normalized()
+        normal_usd = _fmt_tuple(_blender_to_usd(normal))
+        for loop_index in poly.loop_indices:
+            indices.append(str(int(mesh.loops[loop_index].vertex_index)))
+            normals.append(normal_usd)
+            if uv_layer is not None:
+                uv = uv_layer.data[loop_index].uv
+                uvs.append(_fmt_tuple((float(uv.x), float(uv.y))))
+
+    lines = [
+        "#usda 1.0",
+        "(",
+        f'    defaultPrim = "{root_name}"',
+        "    metersPerUnit = 1",
+        '    upAxis = "Y"',
+        ")",
+        "",
+        f'def Xform "{root_name}"',
+        "{",
+        '    def Mesh "Geom"',
+        "    {",
+        "        uniform token orientation = \"rightHanded\"",
+        "        uniform token subdivisionScheme = \"none\"",
+        f"        int[] faceVertexCounts = {_chunked(counts)}",
+        f"        int[] faceVertexIndices = {_chunked(indices)}",
+        f"        point3f[] points = {_chunked(points, 4)}",
+        f"        normal3f[] normals = {_chunked(normals, 4)} (",
+        '            interpolation = "faceVarying"',
+        "        )",
+    ]
+    if uvs:
+        lines.extend(
+            [
+                f"        texCoord2f[] primvars:st = {_chunked(uvs, 4)} (",
+                '            interpolation = "faceVarying"',
+                "        )",
+            ]
+        )
+    lines.extend(["    }", "}", ""])
+    abs_path = os.path.abspath(filepath)
+    os.makedirs(os.path.dirname(abs_path) or ".", exist_ok=True)
+    with open(abs_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write("\n".join(lines))
+    return abs_path
+
+
+def _is_usda_ascii(path: str) -> bool:
+    try:
+        with open(path, "rb") as handle:
+            head = handle.read(128)
+    except OSError:
+        return False
+    return head.lstrip().startswith(b"#usda 1.0")
+
+
+def _native_usd_profile(profile: str) -> tuple[bool, str]:
+    from . import export as export_mod
+
+    key = profile
+    if profile in ("usd_ascii", "usda", "usd"):
+        key = "usd_standard"
+    try:
+        info = export_mod.get_export_profile(key)
+    except KeyError:
+        return False, "usd_standard"
+    if info.get("format") != "USD" or not info.get("available"):
+        return False, key
+    return True, key
+
+
+def _export_lod_layer(
+    obj: bpy.types.Object,
+    filepath: str,
+    prim_path: str,
+    *,
+    profile: str,
+    native_ready: bool,
+    native_profile: str,
+) -> bool:
+    """Export one LOD. Returns True when Blender's USD exporter wrote a usable ASCII layer."""
+    if native_ready:
+        from . import export as export_mod
+
+        try:
+            export_mod.export_asset(
+                filepath,
+                profile=native_profile,
+                targets=[obj],
+                qa_enabled=False,
+                create_dirs=True,
+                write_manifest=False,
+            )
+            if _is_usda_ascii(filepath):
+                return True
+        except Exception:
+            pass
+    _write_mesh_to_usda(obj, filepath, prim_path)
+    if not _is_usda_ascii(filepath):
+        raise RuntimeError(f"LOD layer {filepath!r} is not a #usda 1.0 file (profile {profile!r})")
+    return False
+
+
+def _pxr_open_ok(path: str) -> bool:
+    from . import usd_tools
+
+    if not usd_tools.is_usd_python_available():
+        return False
+    from pxr import Usd  # type: ignore[import-not-found]
+
+    stage = Usd.Stage.Open(os.path.abspath(path))
+    return stage is not None
+
+
+def export_usd_lod_asset(
+    target: ObjectRef,
+    output_dir: str,
+    *,
+    name: str | None = None,
+    ratios: Sequence[float] = (1.0, 0.5, 0.25),
+    profile: str = "usd_ascii",
+    prim_path: str = "/Asset",
+    default_variant: str = "LOD0",
+    clean_temp_lods: bool = True,
+) -> dict[str, Any]:
+    """Generate a LOD chain and a master USDA VariantSet that references each LOD layer.
+
+    When this Blender build includes the USD exporter, each LOD is written with it.
+    Otherwise (and if a native ASCII export is unusable) each LOD is a self-contained
+    `#usda 1.0` mesh layer written in Python. The master file always comes from
+    `usd_tools.create_usd_variant_set`.
+    """
+    if not isinstance(output_dir, str) or not output_dir.strip():
+        raise ValueError("output_dir must be a non-empty directory path")
+    source = api.get_object(target)
+    api._require_mesh(source)
+    stem = _safe_stem(name or source.name)
+    os.makedirs(output_dir, exist_ok=True)
+    chain = generate_lod_chain(
+        source,
+        ratios=ratios,
+        prefix=stem,
+        keep_source=True,
+        bake_normals=False,
+    )
+    native_ready, native_profile = _native_usd_profile(str(profile))
+    lod_files: list[str] = []
+    used_native = True
+    variants: dict[str, dict[str, str]] = {}
+    try:
+        for entry in chain["lods"]:
+            lod_obj = api.get_object(entry["name"])
+            filename = f"{stem}_LOD{entry['level']}.usda"
+            filepath = os.path.join(output_dir, filename)
+            native_used = _export_lod_layer(
+                lod_obj,
+                filepath,
+                prim_path,
+                profile=str(profile),
+                native_ready=native_ready,
+                native_profile=native_profile,
+            )
+            used_native = used_native and native_used
+            abs_file = os.path.abspath(filepath)
+            lod_files.append(abs_file)
+            variants[f"LOD{entry['level']}"] = {"reference": abs_file}
+        if not native_ready:
+            used_native = False
+        master_path = os.path.join(output_dir, f"{stem}_lods.usda")
+        from . import usd_tools
+
+        master = usd_tools.create_usd_variant_set(
+            master_path,
+            prim_path,
+            "LOD",
+            variants,
+            default_variant=default_variant,
+            up_axis="Y",
+            meters_per_unit=1.0,
+            relative_paths=True,
+        )
+        pxr_ok = bool(master.get("pxr_validated"))
+        if pxr_ok:
+            pxr_ok = all(_pxr_open_ok(path) for path in lod_files)
+        elif usd_tools.is_usd_python_available():
+            pxr_ok = _pxr_open_ok(master["filepath"]) and all(_pxr_open_ok(path) for path in lod_files)
+    finally:
+        if clean_temp_lods:
+            for entry in chain["lods"]:
+                lod_obj = bpy.data.objects.get(entry["name"])
+                if lod_obj is not None and lod_obj != source:
+                    api.delete(lod_obj)
+
+    return {
+        "master_usda": os.path.abspath(master_path),
+        "lod_files": lod_files,
+        "lods": chain["lods"],
+        "used_native_usd_exporter": bool(used_native),
+        "pxr_validated": bool(pxr_ok),
+    }
+
+
+def apply_object_optimize(target: ObjectRef, spec: dict[str, Any]) -> dict[str, Any]:
+    """Apply a Scene IR optimize block in place: cleanup, then decimate, then remesh."""
+    obj = api.get_object(target)
+    api._require_mesh(obj)
+    validated = validate_optimize_spec(spec, object_name=obj.name)
+    applied: dict[str, Any] = {}
+    if isinstance(validated.get("cleanup"), dict):
+        applied["cleanup"] = cleanup_mesh(obj, **validated["cleanup"])
+    if isinstance(validated.get("decimate"), dict) and validated["decimate"]:
+        applied["decimate"] = decimate_mesh(obj, **validated["decimate"])
+    elif isinstance(validated.get("decimate"), dict) and not validated["decimate"]:
+        pass
+    if isinstance(validated.get("remesh"), dict):
+        kwargs = dict(validated["remesh"])
+        applied["remesh"] = remesh_voxel(obj, **kwargs)
+    return applied
+
+
+def rpc_view(result: dict[str, Any]) -> dict[str, Any]:
+    """Replace live Blender objects with their names for JSON-RPC responses."""
+    out = dict(result)
+    for key in ("object", "source"):
+        value = out.get(key)
+        if isinstance(value, bpy.types.Object):
+            try:
+                out[key] = value.name
+            except ReferenceError:
+                out[key] = None
+    before = out.get("before")
+    after = out.get("after")
+    if isinstance(before, dict):
+        out["before"] = dict(before)
+    if isinstance(after, dict):
+        out["after"] = dict(after)
+    lods = out.get("lods")
+    if isinstance(lods, list):
+        out["lods"] = [dict(entry) for entry in lods]
+    return out
+
+
+__all__ = [
+    "cleanup_mesh",
+    "decimate_mesh",
+    "export_usd_lod_asset",
+    "generate_lod_chain",
+    "remesh_voxel",
+]

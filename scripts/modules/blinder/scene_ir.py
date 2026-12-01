@@ -259,6 +259,12 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         mat_ref = obj_def.get("material")
         if mat_ref is not None and not isinstance(mat_ref, str):
             raise TypeError(f"Object {name!r} 'material' must be a string or null")
+        if "optimize" in obj_def and obj_def["optimize"] is not None:
+            if kind in ("camera", "light", "empty"):
+                raise ValueError(f"Object {name!r} kind {kind!r} cannot carry an optimize block")
+            from . import optimize as optimize_mod
+
+            optimize_mod.validate_optimize_spec(obj_def["optimize"], object_name=name)
 
     constraints = spec.get("constraints", [])
     if not isinstance(constraints, list):
@@ -465,6 +471,10 @@ def _build_object(
             api.uv_smart_project(obj)
         elif uv_mode == "unwrap":
             api.uv_unwrap(obj)
+        if obj_def.get("optimize"):
+            from . import optimize as optimize_mod
+
+            optimize_mod.apply_object_optimize(obj, obj_def["optimize"])
 
     mat_ref = obj_def.get("material")
     if mat_ref is not None:

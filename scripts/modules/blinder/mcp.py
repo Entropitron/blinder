@@ -78,6 +78,9 @@ SERVER_INSTRUCTIONS = (
     "Generate watertight furniture and architecture with `blinder_generate_asset` "
     "(room shells, tables, chairs, cabinets, staircases, beveled enclosures) and populate surfaces with "
     "`blinder_scatter` (seeded BVH placement, no overlaps). "
+    "Optimize meshes with `blinder_optimize_mesh`: weld and fix normals (`cleanup`), hit a triangle budget "
+    "(`decimate`), rebuild a watertight surface (`remesh`), build an LOD chain with optional high-to-low normal bakes "
+    "(`lod_chain`), or write a USDA LOD VariantSet that references each LOD layer (`usd_lod`). "
     "Query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
     "Note: legacy `.blend` files are retired from Blinder's public scene format; persist editable scenes as `.blinder.json` and exchange geometry as USD or glTF."
 )
@@ -761,6 +764,64 @@ MCP_TOOLS: list[dict[str, Any]] = [
         required=["surface", "prototypes"],
         destructive=True,
     ),
+    _tool_def(
+        "blinder_optimize_mesh",
+        "Clean, decimate, voxel-remesh, or build an automatic LOD chain for one mesh, including a USD LOD VariantSet. "
+        "`cleanup` welds doubles, drops loose geometry, dissolves degenerates, and recalculates outward normals. "
+        "`decimate` collapses to `ratio` or `target_triangles` and keeps existing UVs. "
+        "`remesh` runs a voxel remesh and reports whether the result is watertight. "
+        "`lod_chain` writes LOD0..N copies (ratio 1.0 copies the source) and can bake tangent normals from LOD0. "
+        "`usd_lod` exports each LOD as a #usda 1.0 layer and a master file with variantSets = \"LOD\".",
+        {
+            "action": {
+                "type": "string",
+                "enum": ["cleanup", "decimate", "remesh", "lod_chain", "usd_lod"],
+                "description": "Optimization operation.",
+            },
+            "target": {"type": "string", "description": "Mesh object name."},
+            "merge_distance": {"type": "number", "minimum": 0, "default": 0.0001},
+            "remove_loose": {"type": "boolean", "default": True},
+            "dissolve_degenerate": {"type": "boolean", "default": True},
+            "recalc_normals": {"type": "boolean", "default": True},
+            "triangulate": {"type": "boolean", "default": False},
+            "target_triangles": {
+                "description": "Triangle budget. An integer for decimate, or an array of integers aligned with ratios for lod_chain.",
+            },
+            "ratio": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Collapse ratio in (0, 1]."},
+            "mode": {
+                "type": "string",
+                "enum": ["COLLAPSE", "UNSUBDIVIDE", "DISSOLVE"],
+                "default": "COLLAPSE",
+            },
+            "preserve_uvs": {"type": "boolean", "default": True},
+            "copy_name": {"type": "string", "description": "Duplicate the mesh under this name before decimate or remesh."},
+            "voxel_size": {"type": "number", "exclusiveMinimum": 0, "default": 0.05},
+            "adaptivity": {"type": "number", "minimum": 0, "maximum": 1, "default": 0},
+            "smooth_normals": {"type": "boolean", "default": True},
+            "project_uvs": {"type": "boolean", "default": True},
+            "ratios": {
+                "type": "array",
+                "items": {"type": "number"},
+                "minItems": 1,
+                "description": "LOD ratios relative to the source. 1.0 copies the source as that LOD.",
+            },
+            "prefix": {"type": "string", "description": "LOD object name prefix. Defaults to the source object name."},
+            "collection": {"type": "string"},
+            "keep_source": {"type": "boolean", "default": True},
+            "bake_normals": {"type": "boolean", "default": False},
+            "bake_output_dir": {"type": "string", "description": "Directory for high-to-low tangent normal maps. Required when bake_normals is true."},
+            "bake_resolution": {"type": "integer", "minimum": 1, "default": 512},
+            "output_dir": {"type": "string", "description": "Directory for usd_lod layers and the master VariantSet."},
+            "name": {"type": "string", "description": "Asset name used for LOD filenames. Defaults to the object name."},
+            "profile": {"type": "string", "default": "usd_ascii", "description": "Export profile. usd_ascii always yields #usda 1.0 layers."},
+            "prim_path": {"type": "string", "default": "/Asset"},
+            "default_variant": {"type": "string", "default": "LOD0"},
+            "clean_temp_lods": {"type": "boolean", "default": True, "description": "Delete generated LOD objects after usd_lod export."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["action", "target"],
+        destructive=True,
+    ),
 ]
 
 _TOOL_INDEX = {t["name"]: t for t in MCP_TOOLS}
@@ -1355,6 +1416,78 @@ class BlinderMcpServer:
                     result = self.worker.dispatch("generators.generate", p)
                 else:
                     raise RpcError(ERR_INVALID_PARAMS, f"Unknown generate action: {action!r}")
+                return {"content": [_json_text_block(result)], "isError": False}
+
+            if tool_name == "blinder_optimize_mesh":
+                action = args.get("action")
+                target = args.get("target")
+                if not isinstance(target, str) or not target.strip():
+                    raise RpcError(ERR_INVALID_PARAMS, "'target' must be an object name")
+                if action == "cleanup":
+                    keys = (
+                        "target",
+                        "merge_distance",
+                        "remove_loose",
+                        "dissolve_degenerate",
+                        "recalc_normals",
+                        "triangulate",
+                        "timeout_s",
+                    )
+                    result = self.worker.dispatch("optimize.cleanup", {k: args[k] for k in keys if k in args})
+                elif action == "decimate":
+                    keys = (
+                        "target",
+                        "target_triangles",
+                        "ratio",
+                        "mode",
+                        "preserve_uvs",
+                        "triangulate",
+                        "copy_name",
+                        "timeout_s",
+                    )
+                    result = self.worker.dispatch("optimize.decimate", {k: args[k] for k in keys if k in args})
+                elif action == "remesh":
+                    keys = (
+                        "target",
+                        "voxel_size",
+                        "adaptivity",
+                        "smooth_normals",
+                        "project_uvs",
+                        "copy_name",
+                        "timeout_s",
+                    )
+                    result = self.worker.dispatch("optimize.remesh", {k: args[k] for k in keys if k in args})
+                elif action == "lod_chain":
+                    keys = (
+                        "target",
+                        "ratios",
+                        "target_triangles",
+                        "prefix",
+                        "collection",
+                        "keep_source",
+                        "bake_normals",
+                        "bake_output_dir",
+                        "bake_resolution",
+                        "timeout_s",
+                    )
+                    result = self.worker.dispatch("optimize.lod_chain", {k: args[k] for k in keys if k in args})
+                elif action == "usd_lod":
+                    if not isinstance(args.get("output_dir"), str) or not args["output_dir"].strip():
+                        raise RpcError(ERR_INVALID_PARAMS, "action='usd_lod' requires 'output_dir'")
+                    keys = (
+                        "target",
+                        "output_dir",
+                        "name",
+                        "ratios",
+                        "profile",
+                        "prim_path",
+                        "default_variant",
+                        "clean_temp_lods",
+                        "timeout_s",
+                    )
+                    result = self.worker.dispatch("optimize.usd_lod", {k: args[k] for k in keys if k in args})
+                else:
+                    raise RpcError(ERR_INVALID_PARAMS, f"Unknown optimize action: {action!r}")
                 return {"content": [_json_text_block(result)], "isError": False}
 
             if tool_name == "blinder_scatter":
