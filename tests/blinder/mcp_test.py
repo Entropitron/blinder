@@ -209,6 +209,9 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_build_geometry_nodes",
             "blinder_inspect_nodes",
             "blinder_patch_nodes",
+            "blinder_import_asset",
+            "blinder_open_blend",
+            "blinder_save_blend",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
         for t in tools:
@@ -235,7 +238,11 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
 
         # 5. prompts/list & prompts/get.
         prompts = client.call("prompts/list")["result"]["prompts"]
-        assert {p["name"] for p in prompts} == {"create_and_export_asset", "inspect_and_fix_mesh"}
+        assert {p["name"] for p in prompts} == {
+            "create_and_export_asset",
+            "inspect_and_fix_mesh",
+            "import_review_and_reexport",
+        }
         p1 = client.call(
             "prompts/get",
             {"name": "create_and_export_asset", "arguments": {"asset_description": "a coffee mug", "export_profile": "gltf_glb"}},
@@ -246,6 +253,11 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             {"name": "inspect_and_fix_mesh", "arguments": {"object_name": "HeroMesh"}},
         )["result"]
         assert "HeroMesh" in p2["messages"][0]["content"]["text"]
+        p3 = client.call(
+            "prompts/get",
+            {"name": "import_review_and_reexport", "arguments": {"input_path": "prop.blend", "output_path": "prop.glb"}},
+        )["result"]
+        assert "blinder_open_blend" in p3["messages"][0]["content"]["text"]
 
         # 6. FD 1 isolation: raw os.write(1, ...) must NEVER corrupt MCP stdio JSON-RPC stream.
         noise_res = client.call_tool(
@@ -270,7 +282,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
         elapsed = time.monotonic() - start
         print(
             f"[PASS] test_mcp_lifecycle_resources_prompts_and_fd_isolation ({elapsed:.3f}s): "
-            f"{len(tool_names)} tools, {len(uris)} resources, 2 prompts, fd 1 isolated to stderr, clean EOF exit 0"
+            f"{len(tool_names)} tools, {len(uris)} resources, {len(prompts)} prompts, fd 1 isolated to stderr, clean EOF exit 0"
         )
     finally:
         client.force_close()

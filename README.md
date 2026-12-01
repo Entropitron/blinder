@@ -91,13 +91,17 @@ server for Cursor, Claude, Codex, or any MCP-compatible agent harness:
 ```
 
 `blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
-exposes 20 schema-validated tools (with read-only/destructive annotations),
+exposes 27 schema-validated tools (with read-only/destructive annotations),
 returns **vision-native base64 PNG `image` blocks** directly from
 `blinder_render_view` and `blinder_render_multiview` (supporting `beauty`,
 `clay`, `face_orientation`, `uv_checker`, `wireframe`, and `object_id`
-segmentation masks), provides exact BVH spatial queries & placement
-(`blinder_spatial_check`, `blinder_spatial_raycast`, `blinder_spatial_place`),
-serves live `blinder://` resources and workflow prompts, and includes
+segmentation masks), builds declarative Shader & Geometry Node graphs plus 8
+curated procedural PBR presets (`blinder_build_shader`,
+`blinder_build_geometry_nodes`, `blinder_inspect_nodes`, `blinder_patch_nodes`),
+provides exact BVH spatial queries & placement (`blinder_spatial_check`,
+`blinder_spatial_raycast`, `blinder_spatial_place`), supports scene/asset I/O
+(`blinder_import_asset`, `blinder_open_blend`, `blinder_save_blend`), serves 5
+live `blinder://` resources and 3 workflow prompts, and includes
 `blinder_introspect` for live Blender 5.3 operator, RNA, node-socket, and
 `blinder.*` API discovery.
 
@@ -114,10 +118,12 @@ per-step process startup and keep scenes hot in memory across agent turns:
 Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `blinder`, `bpy`, `bmesh`, `mathutils`, optional persistent `namespace`,
 `return_expr`, `timeout_s`, and transactional `rollback_on_error`), `op.call`,
-`scene.summary`, `scene.inspect`, `scene.reset`, `inspect.mesh`,
-`inspect.scene`, `spatial.intersections`, `spatial.grounding`,
-`spatial.snap_to_ground`, `spatial.place_on_top`, `spatial.align`,
-`spatial.raycast`, `introspect.api`, `introspect.operator`, `introspect.rna`,
+`scene.summary`, `scene.inspect`, `scene.reset`, `scene.import_asset`,
+`scene.open_blend`, `scene.save_blend`, `inspect.mesh`, `inspect.scene`,
+`spatial.intersections`, `spatial.grounding`, `spatial.snap_to_ground`,
+`spatial.place_on_top`, `spatial.align`, `spatial.raycast`, `nodes.presets`,
+`nodes.build_shader`, `nodes.create_material_preset`, `nodes.build_geometry`,
+`nodes.set_inputs`, `nodes.inspect`, `nodes.patch`, `introspect.api`, `introspect.operator`, `introspect.rna`,
 `introspect.nodes`, `qa.validate`, `export.profiles`, `export.asset`,
 `render.probe`, `render.view`, `render.multiview`, `bake.pbr`,
 `checkpoint.create`, `checkpoint.list`, `checkpoint.restore`, and `shutdown`.
@@ -216,6 +222,11 @@ python3 tests/blinder/agent_eyes_test.py ./install_agent/blinder
   procedural PBR material presets, declarative Geometry Nodes with Blender 5.3
   `mod.properties.inputs` binding, lossless inspect round-trip & incremental
   patching, and `serve` / `mcp` integration.
+- `agent_e2e_test.py`: full autonomous agent MCP loop building a 6-part hero
+  assembly (batch geometry + baked Geometry Nodes + curated PBR presets +
+  spatial placement & zero-clipping/floating checks + beauty & `object_id`
+  renders + `.blend` save/open round-trip with post-open checkpoints + strict
+  QA-gated GLB export & re-import).
 
 ## Roadmap
 

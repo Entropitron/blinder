@@ -661,6 +661,108 @@ class BlinderWorker:
     def _handle_scene_reset(self, _params: dict[str, Any]) -> dict[str, Any]:
         return self._reset_scene()
 
+    def _handle_scene_import_asset(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import api as blinder_api
+
+        filepath = params.get("filepath")
+        if not isinstance(filepath, str) or not filepath.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty file path")
+        allowed = {"format", "collection", "options"}
+        unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene.import_asset params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        if "options" in kwargs and kwargs["options"] is not None and not isinstance(kwargs["options"], dict):
+            raise RpcError(ERR_INVALID_PARAMS, "'options' must be an object")
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                imported = blinder_api.import_asset(filepath, **kwargs)
+            self._check_budgets("post_import")
+            imported_meshes = [o for o in imported if o.type == "MESH"]
+            agg_bounds: dict[str, Any] | None = None
+            if imported_meshes:
+                per = [blinder_api.bounds(o) for o in imported_meshes]
+                bmin = [min(p["min"][i] for p in per) for i in range(3)]
+                bmax = [max(p["max"][i] for p in per) for i in range(3)]
+                agg_bounds = {
+                    "min": [round(v, 6) for v in bmin],
+                    "max": [round(v, 6) for v in bmax],
+                    "center": [round((bmin[i] + bmax[i]) * 0.5, 6) for i in range(3)],
+                    "dimensions": [round(bmax[i] - bmin[i], 6) for i in range(3)],
+                }
+            return {
+                "filepath": os.path.abspath(filepath),
+                "imported_count": len(imported),
+                "imported_objects": [{"name": o.name, "type": o.type} for o in imported],
+                "bounds_world": agg_bounds,
+                "reports": self._drain_reports(),
+            }
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except RpcError:
+            raise
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"scene.import_asset failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_scene_open_blend(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import api as blinder_api
+
+        filepath = params.get("filepath")
+        if not isinstance(filepath, str) or not filepath.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty file path")
+        unknown = set(params.keys()) - {"filepath", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene.open_blend params: {sorted(unknown)}")
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_api.open_blend(filepath)
+            # open_mainfile replaces the WindowManager; clear stale namespaces & re-arm checkpoints.
+            self._namespaces.clear()
+            if self.config.undo_steps > 0:
+                bpy.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
+            self._ensure_baseline_checkpoint()
+            self._check_budgets("post_open")
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except RpcError:
+            raise
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"scene.open_blend failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_scene_save_blend(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import api as blinder_api
+
+        filepath = params.get("filepath")
+        if not isinstance(filepath, str) or not filepath.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty file path")
+        allowed = {"compress", "pack_resources", "copy", "create_dirs"}
+        unknown = set(params.keys()) - allowed - {"filepath"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene.save_blend params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        for bk in allowed:
+            if bk in kwargs and not isinstance(kwargs[bk], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{bk!r} must be a boolean")
+        self._drain_reports()
+        try:
+            result = blinder_api.save_blend(filepath, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except (ValueError, TypeError, OSError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"scene.save_blend failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_render_probe(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import render as blinder_render
 
@@ -1267,6 +1369,9 @@ class BlinderWorker:
             "scene.summary": self._handle_scene_summary,
             "scene.inspect": self._handle_scene_inspect,
             "scene.reset": self._handle_scene_reset,
+            "scene.import_asset": self._handle_scene_import_asset,
+            "scene.open_blend": self._handle_scene_open_blend,
+            "scene.save_blend": self._handle_scene_save_blend,
             "inspect.mesh": self._handle_inspect_mesh,
             "inspect.scene": self._handle_inspect_scene,
             "spatial.intersections": self._handle_spatial_intersections,

@@ -55,15 +55,19 @@ DEFAULT_MCP_VERSION = "2025-03-26"
 DEFAULT_MAX_INLINE_IMAGE_BYTES = 8 * 1024 * 1024  # 8 MiB
 
 SERVER_INSTRUCTIONS = (
-    "Blinder is a headless-first Blender 5.3 runtime for AI agents. "
-    "Use `blinder_exec` with the pre-injected stateless `blinder` Python API "
-    "(prefer `with blinder.batch():` when creating/modifying multiple objects). "
-    "Use `blinder_render_view` or `blinder_render_multiview` to inspect your 3D asset visually "
-    "(PNG images are returned directly in the tool result). "
-    "Use `blinder_inspect_mesh` / `blinder_qa_validate` to verify topology, UVs, and materials, "
-    "and `blinder_export_asset` to export production assets (glTF, USD, FBX, OBJ, STL, PLY). "
-    "Use `blinder_introspect` whenever you need exact Blender 5.3 operator kwargs, RNA properties, "
-    "node sockets, or `blinder.*` function signatures."
+    "Blinder is a headless-first Blender 5.3 runtime built for AI agents. "
+    "Build and edit geometry with `blinder_exec` using the pre-injected stateless `blinder` API "
+    "(wrap multi-object edits in `with blinder.batch():` and create checkpoints via `blinder_checkpoint_create` before major steps). "
+    "Author Cycles materials declaratively with `blinder_build_shader` (supports 8 curated procedural PBR presets: "
+    "brushed_metal, wood, concrete, frosted_glass, ceramic, fabric, matte_plastic, emissive_neon, or custom {nodes, links} graphs) "
+    "and Geometry Nodes with `blinder_build_geometry_nodes` / `blinder_inspect_nodes` / `blinder_patch_nodes`. "
+    "Eliminate floating or clipping parts using `blinder_spatial_place` (`snap_to_ground`, `place_on_top`, `align`) "
+    "and verify zero collisions/floating via `blinder_spatial_check` and `blinder_spatial_raycast`. "
+    "Visually verify assets with `blinder_render_view` / `blinder_render_multiview` (returns base64 PNGs directly; "
+    "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, or object_id segmentation). "
+    "Load/save scenes with `blinder_open_blend`, `blinder_save_blend`, and `blinder_import_asset`, "
+    "validate via `blinder_inspect_mesh` / `blinder_qa_validate`, export via `blinder_export_asset`, "
+    "and query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`."
 )
 
 
@@ -459,6 +463,46 @@ MCP_TOOLS: list[dict[str, Any]] = [
         required=["target", "patch"],
         destructive=True,
     ),
+    _tool_def(
+        "blinder_import_asset",
+        "Import an external 3D asset (glTF/GLB, OBJ, STL, PLY, FBX, or USD when compiled) into the current scene without mutating selection state; returns newly imported object names and world bounds.",
+        {
+            "filepath": {"type": "string", "description": "Path to the 3D asset file to import."},
+            "format": {
+                "type": "string",
+                "enum": ["AUTO", "GLTF", "OBJ", "STL", "PLY", "FBX", "USD"],
+                "default": "AUTO",
+            },
+            "collection": {"type": "string", "description": "Optional collection name to place imported objects into."},
+            "options": {"type": "object", "description": "Optional format-specific Blender importer kwargs."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["filepath"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_open_blend",
+        "Open an existing .blend file into the persistent Blinder session (re-arms checkpoints and returns loaded object/material counts).",
+        {
+            "filepath": {"type": "string", "description": "Path to the .blend file to open."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["filepath"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_save_blend",
+        "Save the current Blinder scene to a .blend file (optionally packing external resources and compressing) and return byte size and SHA-256.",
+        {
+            "filepath": {"type": "string", "description": "Destination .blend path."},
+            "compress": {"type": "boolean", "default": True},
+            "pack_resources": {"type": "boolean", "default": False},
+            "copy": {"type": "boolean", "default": False},
+            "create_dirs": {"type": "boolean", "default": True},
+        },
+        required=["filepath"],
+        destructive=True,
+    ),
 ]
 
 _TOOL_INDEX = {t["name"]: t for t in MCP_TOOLS}
@@ -499,7 +543,7 @@ MCP_RESOURCES: list[dict[str, Any]] = [
 MCP_PROMPTS: list[dict[str, Any]] = [
     {
         "name": "create_and_export_asset",
-        "description": "Guided workflow for generating a clean 3D asset, visually verifying it via multiview renders, passing QA, and exporting.",
+        "description": "Guided workflow for generating a clean 3D asset with procedural materials, spatial placement verification, diagnostic renders, QA, and export.",
         "arguments": [
             {"name": "asset_description", "description": "What 3D asset to build.", "required": True},
             {"name": "export_profile", "description": "Target export profile (default: gltf_glb).", "required": False},
@@ -508,10 +552,19 @@ MCP_PROMPTS: list[dict[str, Any]] = [
     },
     {
         "name": "inspect_and_fix_mesh",
-        "description": "Guided workflow for diagnosing topology, UV, material, and scale issues on a mesh and verifying fixes.",
+        "description": "Guided workflow for diagnosing topology, normals, UVs, clipping/floating, and scale issues on a mesh and verifying fixes.",
         "arguments": [
             {"name": "object_name", "description": "Target mesh object name.", "required": True},
             {"name": "qa_preset", "description": "QA preset (default: game_realtime).", "required": False},
+        ],
+    },
+    {
+        "name": "import_review_and_reexport",
+        "description": "Guided workflow for importing an existing 3D asset (.glb/.fbx/.obj/.stl/.blend), auditing geometry/spatial integrity/visuals, fixing defects, and re-exporting.",
+        "arguments": [
+            {"name": "input_path", "description": "Path to existing .blend, .glb, .gltf, .fbx, .obj, .stl, or .ply file.", "required": True},
+            {"name": "output_path", "description": "Destination path for cleaned export (default: cleaned.glb).", "required": False},
+            {"name": "export_profile", "description": "Target export profile (default: gltf_glb).", "required": False},
         ],
     },
 ]
@@ -647,13 +700,14 @@ class BlinderMcpServer:
                 f"Create {desc} in Blinder and export it to `{out_path}` using profile `{profile}`.\n\n"
                 "Recommended steps:\n"
                 "1. Call `blinder_checkpoint_create` before major edits.\n"
-                "2. Build procedural geometry, UVs, and Principled PBR materials via `blinder_exec` inside `with blinder.batch():`.\n"
-                "3. Call `blinder_render_multiview` to visually inspect front/right/back/iso angles in the returned PNG.\n"
-                "4. Call `blinder_qa_validate` and fix any reported topology, UV, material, or scale errors.\n"
-                "5. Call `blinder_export_asset` with `qa_strict: true` and verify the exported file."
+                "2. Build procedural geometry & UVs via `blinder_exec` inside `with blinder.batch():` (or `blinder_build_geometry_nodes`).\n"
+                "3. Assign procedural PBR materials via `blinder_build_shader` (use presets like `brushed_metal`, `wood`, `ceramic`, `concrete`, `frosted_glass`, `fabric`, `matte_plastic`, `emissive_neon`, or a declarative graph).\n"
+                "4. Position multi-part assemblies with `blinder_spatial_place` (`snap_to_ground`, `place_on_top`, `align`) and verify zero clipping/floating via `blinder_spatial_check`.\n"
+                "5. Visually inspect via `blinder_render_multiview` (plus `mode: 'face_orientation'` or `'object_id'` if checking normals/parts).\n"
+                "6. Call `blinder_qa_validate`, fix any defects, and call `blinder_export_asset` with `qa_strict: true`."
             )
             return {
-                "description": "Guided Blinder asset creation and QA-gated export workflow.",
+                "description": "Guided Blinder asset creation, spatial verification, and QA-gated export workflow.",
                 "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
             }
 
@@ -664,13 +718,38 @@ class BlinderMcpServer:
             qa_preset = str(args.get("qa_preset") or "game_realtime")
             text = (
                 f"Inspect mesh `{obj_name}` against QA preset `{qa_preset}` and fix any defects:\n"
-                f"1. Run `blinder_inspect_mesh(name={obj_name!r})` and `blinder_qa_validate(targets=[{obj_name!r}], preset={qa_preset!r})`.\n"
-                "2. Create a checkpoint with `blinder_checkpoint_create`.\n"
-                "3. Fix each error via `blinder_exec` (e.g. `blinder.recalc_normals`, `blinder.apply_transform`, `blinder.uv_smart_project`, `blinder.assign_material`).\n"
-                "4. Re-run `blinder_qa_validate` and `blinder_render_multiview` to confirm the fix."
+                f"1. Run `blinder_inspect_mesh(name={obj_name!r})`, `blinder_spatial_check(targets=[{obj_name!r}])`, and `blinder_qa_validate(targets=[{obj_name!r}], preset={qa_preset!r})`.\n"
+                f"2. Render `blinder_render_multiview(targets=[{obj_name!r}], mode='face_orientation')` and `mode='uv_checker'` to visually verify normals and UVs.\n"
+                "3. Create a checkpoint with `blinder_checkpoint_create`.\n"
+                "4. Fix each error via `blinder_exec` (`blinder.recalc_normals`, `blinder.apply_transform`, `blinder.uv_smart_project`), `blinder_build_shader`, or `blinder_spatial_place`.\n"
+                "5. Re-run `blinder_qa_validate` and `blinder_render_multiview(mode='beauty')` to confirm the fix."
             )
             return {
-                "description": "Guided mesh inspection and remediation workflow.",
+                "description": "Guided mesh inspection, visual diagnostics, and remediation workflow.",
+                "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+            }
+
+        if name == "import_review_and_reexport":
+            in_path = str(args.get("input_path") or "")
+            if not in_path:
+                raise RpcError(ERR_INVALID_PARAMS, "Prompt 'import_review_and_reexport' requires 'input_path'")
+            out_path = str(args.get("output_path") or "cleaned.glb")
+            profile = str(args.get("export_profile") or "gltf_glb")
+            load_step = (
+                f"`blinder_open_blend(filepath={in_path!r})`"
+                if in_path.lower().endswith(".blend")
+                else f"`blinder_import_asset(filepath={in_path!r})`"
+            )
+            text = (
+                f"Load `{in_path}`, audit it in Blinder, fix any geometry/spatial/material issues, and export to `{out_path}` ({profile}):\n"
+                f"1. Load the asset using {load_step} and inspect via `blinder_inspect_scene` and `blinder_spatial_check`.\n"
+                "2. Visually audit with `blinder_render_multiview` (`mode='beauty'` and `mode='face_orientation'`).\n"
+                "3. Run `blinder_qa_validate` and create a checkpoint with `blinder_checkpoint_create` before applying fixes.\n"
+                "4. Fix any inverted normals, unapplied transforms, floating/intersecting parts, or missing UVs/materials.\n"
+                f"5. Export cleanly with `blinder_export_asset(filepath={out_path!r}, profile={profile!r}, qa_strict=True)`."
+            )
+            return {
+                "description": "Guided external asset import, audit, remediation, and re-export workflow.",
                 "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
             }
 
@@ -871,6 +950,9 @@ class BlinderMcpServer:
                 "blinder_inspect_mesh": "inspect.mesh",
                 "blinder_inspect_scene": "inspect.scene",
                 "blinder_scene_reset": "scene.reset",
+                "blinder_import_asset": "scene.import_asset",
+                "blinder_open_blend": "scene.open_blend",
+                "blinder_save_blend": "scene.save_blend",
                 "blinder_checkpoint_create": "checkpoint.create",
                 "blinder_checkpoint_list": "checkpoint.list",
                 "blinder_checkpoint_restore": "checkpoint.restore",
