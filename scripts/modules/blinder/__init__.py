@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from . import api, bake, inspect, render
+from . import api, bake, export, inspect, qa, render
 from .api import (
     add_modifier,
     apply_all_modifiers,
@@ -36,6 +36,7 @@ from .api import (
     export_obj,
     export_ply,
     export_stl,
+    export_usd,
     get_object,
     inspect_object,
     is_batch_deferred,
@@ -55,8 +56,15 @@ from .api import (
     uv_unwrap,
 )
 from .bake import bake_pbr
+from .export import (
+    EXPORT_PROFILES,
+    export_asset,
+    get_export_profile,
+    list_export_profiles,
+)
 from .inspect import inspect_mesh_geometry, inspect_scene
 from .protocol import PROTOCOL_VERSION
+from .qa import AssetValidationError, QA_PRESETS, validate_asset
 from .render import (
     NAMED_VIEWS,
     configure_render,
@@ -66,11 +74,16 @@ from .render import (
 )
 
 __all__ = [
+    "AssetValidationError",
+    "EXPORT_PROFILES",
     "NAMED_VIEWS",
     "PROTOCOL_VERSION",
+    "QA_PRESETS",
     "api",
     "bake",
+    "export",
     "inspect",
+    "qa",
     "render",
     "add_modifier",
     "apply_all_modifiers",
@@ -97,17 +110,21 @@ __all__ = [
     "create_uv_sphere",
     "delete",
     "duplicate",
+    "export_asset",
     "export_fbx",
     "export_gltf",
     "export_obj",
     "export_ply",
     "export_stl",
+    "export_usd",
+    "get_export_profile",
     "get_object",
     "inspect_mesh_geometry",
     "inspect_object",
     "inspect_scene",
     "is_batch_deferred",
     "join",
+    "list_export_profiles",
     "list_objects",
     "look_at",
     "merge_by_distance",
@@ -124,4 +141,5 @@ __all__ = [
     "uv_pack_islands",
     "uv_smart_project",
     "uv_unwrap",
+    "validate_asset",
 ]

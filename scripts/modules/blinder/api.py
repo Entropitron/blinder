@@ -1384,6 +1384,26 @@ def export_fbx(
     )
 
 
+def export_usd(
+    filepath: str,
+    *,
+    targets: ObjectRef | Iterable[ObjectRef] | None = None,
+    **kwargs: Any,
+) -> str:
+    if not bool(getattr(bpy.app.build_options, "usd", False)) or not hasattr(bpy.types, "WM_OT_usd_export"):
+        raise RuntimeError(
+            "USD export is not available in this Blinder build (WITH_USD=OFF). "
+            "Rebuild with -DWITH_USD=ON to enable USD/USDZ export."
+        )
+    return _run_scoped_export(
+        bpy.ops.wm.usd_export,
+        filepath,
+        targets=targets,
+        selection_kwarg="selected_objects_only",
+        kwargs=kwargs,
+    )
+
+
 __all__ = [
     "add_modifier",
     "apply_all_modifiers",
@@ -1413,6 +1433,7 @@ __all__ = [
     "export_obj",
     "export_ply",
     "export_stl",
+    "export_usd",
     "get_object",
     "inspect_object",
     "is_batch_deferred",

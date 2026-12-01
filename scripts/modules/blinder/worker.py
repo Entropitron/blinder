@@ -30,6 +30,7 @@ from .protocol import (
     ERR_METHOD_NOT_FOUND,
     ERR_OPERATOR,
     ERR_TIMEOUT,
+    ERR_VALIDATION,
     PROTOCOL_VERSION,
     RpcError,
     to_jsonable,
@@ -845,6 +846,112 @@ class BlinderWorker:
         evaluated = bool(params.get("evaluated", True))
         return blinder_inspect.inspect_scene(evaluated=evaluated)
 
+    def _handle_qa_validate(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import qa as blinder_qa
+
+        allowed = {
+            "targets",
+            "preset",
+            "evaluated",
+            "max_triangles",
+            "max_vertices",
+            "min_dimension",
+            "max_dimension",
+            "max_material_slots_per_mesh",
+            "rules",
+            "fail_on_warnings",
+            "include_mesh_reports",
+        }
+        unknown = set(params.keys()) - allowed - {"timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown qa.validate params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        for bool_key in ("evaluated", "fail_on_warnings", "include_mesh_reports"):
+            if bool_key in kwargs and not isinstance(kwargs[bool_key], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{bool_key!r} must be a boolean")
+        timeout_s = self._effective_timeout(params)
+        try:
+            with self._timeout_guard(timeout_s):
+                return blinder_qa.validate_asset(**kwargs)
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc)) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"qa.validate failed: {exc}") from exc
+
+    def _handle_export_profiles(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import export as blinder_export
+        from . import qa as blinder_qa
+
+        unknown = set(params.keys()) - {"name"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown export.profiles params: {sorted(unknown)}")
+        name = params.get("name")
+        if name is not None:
+            if not isinstance(name, str) or not name:
+                raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty profile name")
+            try:
+                return {"profile": blinder_export.get_export_profile(name)}
+            except KeyError as exc:
+                raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        return {
+            "profiles": blinder_export.list_export_profiles(),
+            "qa_presets": {
+                k: {
+                    "description": v["description"],
+                    "limits": dict(v["limits"]),
+                }
+                for k, v in blinder_qa.QA_PRESETS.items()
+            },
+        }
+
+    def _handle_export_asset(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import export as blinder_export
+        from . import qa as blinder_qa
+
+        filepath = params.get("filepath")
+        if not isinstance(filepath, str) or not filepath:
+            raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty string")
+        allowed = {
+            "profile",
+            "targets",
+            "qa_enabled",
+            "qa_preset",
+            "qa_strict",
+            "qa_options",
+            "options",
+            "create_dirs",
+            "write_manifest",
+        }
+        unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown export.asset params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        for bool_key in ("qa_enabled", "qa_strict", "create_dirs", "write_manifest"):
+            if bool_key in kwargs and not isinstance(kwargs[bool_key], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{bool_key!r} must be a boolean")
+
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_export.export_asset(filepath, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except blinder_qa.AssetValidationError as exc:
+            raise RpcError(
+                ERR_VALIDATION,
+                str(exc),
+                {"qa": exc.report, "reports": self._drain_reports()},
+            ) from exc
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"export.asset failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_shutdown(self, _params: dict[str, Any]) -> dict[str, Any]:
         self.shutdown_requested = True
         return {"shutting_down": True, "request_count": self.request_count}
@@ -861,6 +968,9 @@ class BlinderWorker:
             "scene.reset": self._handle_scene_reset,
             "inspect.mesh": self._handle_inspect_mesh,
             "inspect.scene": self._handle_inspect_scene,
+            "qa.validate": self._handle_qa_validate,
+            "export.profiles": self._handle_export_profiles,
+            "export.asset": self._handle_export_asset,
             "render.probe": self._handle_render_probe,
             "render.view": self._handle_render_view,
             "render.multiview": self._handle_render_multiview,

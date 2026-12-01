@@ -170,3 +170,9 @@ jobs:
           LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/phase4_test.py "$PWD/install_agent/blinder"
+
+      - name: Run Blinder Phase 5 export profiles & asset QA tests
+        env:
+          LD_LIBRARY_PATH: /opt/blinder-deps/lib
+        run: |
+          python3 tests/blinder/phase5_test.py "$PWD/install_agent/blinder"
