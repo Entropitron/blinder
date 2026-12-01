@@ -66,6 +66,29 @@ No `-b`, `--factory-startup`, `--offline-mode`, or `--python-exit-code 1` flags
 are needed on agent builds — those are already the defaults. Raw `bpy` and
 `bmesh` continue to work unchanged alongside `blinder`.
 
+### Native MCP Server (`blinder -c mcp`)
+
+Run Blinder directly as a zero-dependency **Model Context Protocol (MCP)** stdio
+server for Cursor, Claude, Codex, or any MCP-compatible agent harness:
+
+```json
+{
+  "mcpServers": {
+    "blinder": {
+      "command": "/path/to/install_agent/blinder",
+      "args": ["-c", "mcp", "--default-timeout", "30", "--max-objects", "5000"]
+    }
+  }
+}
+```
+
+`blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
+exposes 17 schema-validated tools (with read-only/destructive annotations),
+returns **vision-native base64 PNG `image` blocks** directly from
+`blinder_render_view` and `blinder_render_multiview`, serves live `blinder://`
+resources and workflow prompts, and includes `blinder_introspect` for live
+Blender 5.3 operator, RNA, node-socket, and `blinder.*` API discovery.
+
 ### Persistent Worker Mode (`blinder -c serve`)
 
 Start a long-lived headless JSON-RPC 2.0 worker over fd-isolated `stdio` (or a
@@ -80,7 +103,8 @@ Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `blinder`, `bpy`, `bmesh`, `mathutils`, optional persistent `namespace`,
 `return_expr`, `timeout_s`, and transactional `rollback_on_error`), `op.call`,
 `scene.summary`, `scene.inspect`, `scene.reset`, `inspect.mesh`,
-`inspect.scene`, `qa.validate`, `export.profiles`, `export.asset`,
+`inspect.scene`, `introspect.api`, `introspect.operator`, `introspect.rna`,
+`introspect.nodes`, `qa.validate`, `export.profiles`, `export.asset`,
 `render.probe`, `render.view`, `render.multiview`, `bake.pbr`,
 `checkpoint.create`, `checkpoint.list`, `checkpoint.restore`, and `shutdown`.
 Every `exec` and `op.call` response includes captured Python stdout/stderr and
@@ -132,6 +156,7 @@ python3 tests/blinder/worker_test.py ./install_agent/blinder
 python3 tests/blinder/phase3_test.py ./install_agent/blinder
 python3 tests/blinder/phase4_test.py ./install_agent/blinder
 python3 tests/blinder/phase5_test.py ./install_agent/blinder
+python3 tests/blinder/mcp_test.py ./install_agent/blinder
 ```
 
 - `smoke_test.py`: branding, agent startup defaults, empty scene state,
@@ -159,6 +184,12 @@ python3 tests/blinder/phase5_test.py ./install_agent/blinder
   standardized export profiles across glTF, USD, FBX, OBJ, STL, and PLY with
   strict/advisory QA gating, SHA-256 verification, manifests, and Phase 5
   worker RPC methods (`qa.validate`, `export.profiles`, `export.asset`).
+- `mcp_test.py`: native `blinder -c mcp` stdio server handshake, fd-1
+  isolation, 17 typed tools, `blinder://` resources, prompts, vision-native
+  base64 PNG outputs for `blinder_render_view` / `blinder_render_multiview`,
+  strict QA error handling, checkpoint rollback, temp-dir cleanup, and live
+  API/operator/RNA/node-socket introspection (`blinder_introspect` and
+  `introspect.*` worker RPCs).
 
 ## Roadmap
 
@@ -180,6 +211,10 @@ python3 tests/blinder/phase5_test.py ./install_agent/blinder
   `fbx_unreal`, `fbx_unity`, `obj_standard`, `stl_standard`, `stl_print_mm`,
   `ply_standard`) and pre-export asset QA validation (`validate_asset`,
   `export_asset`, `qa.validate`, `export.profiles`, `export.asset`).
+- **Native MCP Server & Live Introspection (done)**: Zero-dependency
+  `blinder -c mcp` stdio server with vision-native base64 PNG render outputs,
+  `blinder://` resources, workflow prompts, and live Blender 5.3 API/operator/
+  RNA/node-socket introspection (`blinder.introspect`).
 
 ## Security
 

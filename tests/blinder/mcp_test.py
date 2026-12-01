@@ -1,0 +1,508 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""End-to-end tests for Blinder's native MCP server (`blinder -c mcp`) and live introspection.
+
+Usage:
+    python3 tests/blinder/mcp_test.py /path/to/blinder
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import queue
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from typing import Any
+
+
+ERR_METHOD_NOT_FOUND = -32601
+ERR_INVALID_PARAMS = -32602
+ERR_VALIDATION = -32005
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+RPC_TIMEOUT_S = 180.0
+
+
+def parse_png_dimensions(raw: bytes) -> tuple[int, int]:
+    if len(raw) < 24 or raw[:8] != PNG_SIGNATURE or raw[12:16] != b"IHDR":
+        raise AssertionError(f"Invalid PNG bytes (len={len(raw)}, head={raw[:16]!r})")
+    w, h = struct.unpack(">II", raw[16:24])
+    return w, h
+
+
+class StdioJsonRpcClient:
+    """Minimal newline-delimited JSON-RPC 2.0 client for `blinder -c mcp` / `blinder -c serve`."""
+
+    def __init__(self, blinder_bin: str, subcommand: str, extra_args: list[str] | None = None) -> None:
+        cmd = [blinder_bin, "-c", subcommand, *(extra_args or [])]
+        self.proc = subprocess.Popen(
+            cmd,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+        )
+        self._stdout_q: queue.Queue[str | None] = queue.Queue()
+        self._stderr_lines: list[str] = []
+        self._next_id = 0
+
+        def _pump_stdout() -> None:
+            assert self.proc.stdout is not None
+            for line in self.proc.stdout:
+                self._stdout_q.put(line)
+            self._stdout_q.put(None)
+
+        def _pump_stderr() -> None:
+            assert self.proc.stderr is not None
+            for line in self.proc.stderr:
+                self._stderr_lines.append(line)
+
+        self._t_out = threading.Thread(target=_pump_stdout, daemon=True)
+        self._t_err = threading.Thread(target=_pump_stderr, daemon=True)
+        self._t_out.start()
+        self._t_err.start()
+
+    @property
+    def stderr_text(self) -> str:
+        return "".join(self._stderr_lines)
+
+    def notify(self, method: str, params: dict[str, Any] | None = None) -> None:
+        payload: dict[str, Any] = {"jsonrpc": "2.0", "method": method}
+        if params is not None:
+            payload["params"] = params
+        assert self.proc.stdin is not None
+        self.proc.stdin.write(json.dumps(payload) + "\n")
+        self.proc.stdin.flush()
+
+    def call(
+        self,
+        method: str,
+        params: dict[str, Any] | None = None,
+        *,
+        req_id: Any | None = None,
+        timeout: float = RPC_TIMEOUT_S,
+    ) -> dict[str, Any]:
+        if req_id is None:
+            self._next_id += 1
+            req_id = self._next_id
+        payload: dict[str, Any] = {"jsonrpc": "2.0", "id": req_id, "method": method}
+        if params is not None:
+            payload["params"] = params
+        assert self.proc.stdin is not None
+        self.proc.stdin.write(json.dumps(payload) + "\n")
+        self.proc.stdin.flush()
+        try:
+            line = self._stdout_q.get(timeout=timeout)
+        except queue.Empty as exc:
+            raise AssertionError(
+                f"Timed out waiting for {method!r} response.\nSTDERR:\n{self.stderr_text}"
+            ) from exc
+        if line is None:
+            raise AssertionError(f"EOF waiting for {method!r}.\nSTDERR:\n{self.stderr_text}")
+        resp = json.loads(line)
+        if resp.get("id") != req_id:
+            raise AssertionError(f"Mismatched JSON-RPC id {resp.get('id')!r} != {req_id!r}: {resp}")
+        return resp
+
+    def call_tool(self, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
+        resp = self.call("tools/call", {"name": name, "arguments": arguments or {}})
+        assert "result" in resp, f"Expected tool result for {name}, got: {resp}"
+        return resp["result"]
+
+    def close_eof(self, timeout: float = 15.0) -> int:
+        if self.proc.stdin is not None and not self.proc.stdin.closed:
+            self.proc.stdin.close()
+        return self.proc.wait(timeout=timeout)
+
+    def force_close(self) -> None:
+        if self.proc.poll() is None:
+            try:
+                if self.proc.stdin is not None and not self.proc.stdin.closed:
+                    self.proc.stdin.close()
+                self.proc.wait(timeout=10.0)
+            except Exception:
+                self.proc.kill()
+                self.proc.wait(timeout=10.0)
+
+
+def test_mcp_help(blinder_bin: str) -> None:
+    start = time.monotonic()
+    proc = subprocess.run([blinder_bin, "-c", "mcp", "--help"], capture_output=True, text=True, timeout=60)
+    elapsed = time.monotonic() - start
+    assert proc.returncode == 0, f"mcp --help failed ({proc.returncode}): {proc.stderr}"
+    assert "blinder -c mcp" in proc.stdout and "--work-dir" in proc.stdout, proc.stdout
+    print(f"[PASS] test_mcp_help ({elapsed:.3f}s): usage text on stdout, exit 0")
+
+
+def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> None:
+    tmp = tempfile.mkdtemp(prefix="blinder_mcp_life_")
+    ready_file = os.path.join(tmp, "ready.json")
+    client = StdioJsonRpcClient(blinder_bin, "mcp", ["--ready-file", ready_file])
+    start = time.monotonic()
+    try:
+        # 1. Handshake & version negotiation.
+        init_resp = client.call(
+            "initialize",
+            {
+                "protocolVersion": "2025-03-26",
+                "capabilities": {},
+                "clientInfo": {"name": "blinder-test", "version": "1.0"},
+            },
+            req_id="init-1",
+        )
+        assert "result" in init_resp, init_resp
+        init_res = init_resp["result"]
+        assert init_res["protocolVersion"] == "2025-03-26"
+        assert init_res["serverInfo"]["name"] == "blinder"
+        assert "tools" in init_res["capabilities"]
+        assert "resources" in init_res["capabilities"]
+        assert "prompts" in init_res["capabilities"]
+        assert len(init_res["instructions"]) > 40
+
+        assert os.path.isfile(ready_file)
+        ready_data = json.loads(open(ready_file, "r", encoding="utf-8").read())
+        assert ready_data["ready"] is True and ready_data["transport"] == "mcp-stdio"
+
+        # 2. Notifications emit no response; ping returns {}.
+        client.notify("notifications/initialized")
+        client.notify("notifications/cancelled", {"requestId": "nonexistent"})
+        ping_resp = client.call("ping")
+        assert ping_resp["result"] == {}, ping_resp
+
+        # 3. tools/list schema & annotation checks.
+        tools_resp = client.call("tools/list")
+        tools = tools_resp["result"]["tools"]
+        tool_names = {t["name"] for t in tools}
+        expected_tools = {
+            "blinder_info",
+            "blinder_exec",
+            "blinder_scene_summary",
+            "blinder_scene_inspect",
+            "blinder_inspect_mesh",
+            "blinder_inspect_scene",
+            "blinder_scene_reset",
+            "blinder_checkpoint_create",
+            "blinder_checkpoint_list",
+            "blinder_checkpoint_restore",
+            "blinder_render_probe",
+            "blinder_render_view",
+            "blinder_render_multiview",
+            "blinder_bake_pbr",
+            "blinder_qa_validate",
+            "blinder_export_asset",
+            "blinder_introspect",
+        }
+        assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
+        for t in tools:
+            assert t["inputSchema"]["type"] == "object"
+            assert t["inputSchema"]["additionalProperties"] is False
+            assert isinstance(t["annotations"]["readOnlyHint"], bool)
+
+        # 4. resources/list & resources/read for all 4 URIs.
+        res_list = client.call("resources/list")["result"]["resources"]
+        uris = [r["uri"] for r in res_list]
+        assert set(uris) == {
+            "blinder://info",
+            "blinder://scene/summary",
+            "blinder://api/reference",
+            "blinder://export/profiles",
+        }
+        for uri in uris:
+            read_resp = client.call("resources/read", {"uri": uri})
+            contents = read_resp["result"]["contents"]
+            assert len(contents) == 1 and contents[0]["uri"] == uri and contents[0]["mimeType"] == "application/json"
+            parsed = json.loads(contents[0]["text"])
+            assert isinstance(parsed, dict) and len(parsed) > 0
+
+        # 5. prompts/list & prompts/get.
+        prompts = client.call("prompts/list")["result"]["prompts"]
+        assert {p["name"] for p in prompts} == {"create_and_export_asset", "inspect_and_fix_mesh"}
+        p1 = client.call(
+            "prompts/get",
+            {"name": "create_and_export_asset", "arguments": {"asset_description": "a coffee mug", "export_profile": "gltf_glb"}},
+        )["result"]
+        assert "coffee mug" in p1["messages"][0]["content"]["text"]
+        p2 = client.call(
+            "prompts/get",
+            {"name": "inspect_and_fix_mesh", "arguments": {"object_name": "HeroMesh"}},
+        )["result"]
+        assert "HeroMesh" in p2["messages"][0]["content"]["text"]
+
+        # 6. FD 1 isolation: raw os.write(1, ...) must NEVER corrupt MCP stdio JSON-RPC stream.
+        noise_res = client.call_tool(
+            "blinder_exec",
+            {"code": "import os; os.write(1, b'MCP_RAW_FD1_NOISE\\n'); print('py_stdout_ok')", "return_expr": "42"},
+        )
+        assert noise_res["isError"] is False
+        exec_payload = json.loads(noise_res["content"][0]["text"])
+        assert exec_payload["result"] == 42
+        assert "py_stdout_ok" in exec_payload["stdout"]
+
+        # 7. Unknown MCP method returns -32601; unknown tool returns -32602.
+        unk_method = client.call("nope/method")
+        assert unk_method["error"]["code"] == ERR_METHOD_NOT_FOUND
+        unk_tool = client.call("tools/call", {"name": "no_such_tool", "arguments": {}})
+        assert unk_tool["error"]["code"] == ERR_INVALID_PARAMS
+
+        rc = client.close_eof()
+        assert rc == 0, f"MCP server exited with {rc}"
+        assert "MCP_RAW_FD1_NOISE" in client.stderr_text
+
+        elapsed = time.monotonic() - start
+        print(
+            f"[PASS] test_mcp_lifecycle_resources_prompts_and_fd_isolation ({elapsed:.3f}s): "
+            f"17 tools, 4 resources, 2 prompts, fd 1 isolated to stderr, clean EOF exit 0"
+        )
+    finally:
+        client.force_close()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_mcp_live_introspection(blinder_bin: str) -> None:
+    client = StdioJsonRpcClient(blinder_bin, "mcp")
+    start = time.monotonic()
+    try:
+        client.call("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}})
+        client.notify("notifications/initialized")
+
+        # 1. API reference filtered by module & search.
+        api_res = json.loads(client.call_tool("blinder_introspect", {"kind": "api", "module": "export"})["content"][0]["text"])
+        fn_names = {f["name"] for f in api_res["functions"]}
+        assert "blinder.export_asset" in fn_names and "blinder.list_export_profiles" in fn_names, fn_names
+
+        cube_res = json.loads(client.call_tool("blinder_introspect", {"kind": "api", "search": "create_cube"})["content"][0]["text"])
+        assert any(f["name"] == "blinder.create_cube" and "size:" in f["signature"] for f in cube_res["functions"]), cube_res
+
+        # 2. Operator RNA introspection.
+        op_res = json.loads(client.call_tool("blinder_introspect", {"kind": "operator", "name": "mesh.bevel"})["content"][0]["text"])
+        op_prop_ids = {p["identifier"] for p in op_res["properties"]}
+        assert {"offset", "segments"}.issubset(op_prop_ids), op_prop_ids
+
+        # 3. RNA struct + live GeometryNode socket introspection with zero leaked node groups!
+        bev_rna = json.loads(client.call_tool("blinder_introspect", {"kind": "rna", "name": "BevelModifier", "search": "width"})["content"][0]["text"])
+        assert any(p["identifier"] == "width" for p in bev_rna["properties"]), bev_rna
+
+        cube_node = json.loads(client.call_tool("blinder_introspect", {"kind": "rna", "name": "GeometryNodeMeshCube"})["content"][0]["text"])
+        assert "sockets" in cube_node, cube_node
+        in_names = [s["name"] for s in cube_node["sockets"]["inputs"]]
+        out_names = [s["name"] for s in cube_node["sockets"]["outputs"]]
+        assert "Size" in in_names and "Mesh" in out_names, (in_names, out_names)
+
+        # Confirm temporary introspect node group was cleaned up.
+        ng_check = json.loads(
+            client.call_tool("blinder_exec", {"code": "pass", "return_expr": "len(bpy.data.node_groups)"})["content"][0]["text"]
+        )
+        assert ng_check["result"] == 0, f"Leaked temporary node groups: {ng_check}"
+
+        # 4. Node type discovery across Shader and Geometry trees.
+        sh_nodes = json.loads(
+            client.call_tool("blinder_introspect", {"kind": "nodes", "tree_type": "SHADER", "search": "Principled"})["content"][0]["text"]
+        )
+        assert any(n["bl_idname"] == "ShaderNodeBsdfPrincipled" for n in sh_nodes["nodes"]), sh_nodes
+
+        geo_nodes = json.loads(
+            client.call_tool("blinder_introspect", {"kind": "nodes", "tree_type": "GEOMETRY", "search": "Extrude"})["content"][0]["text"]
+        )
+        assert any(n["bl_idname"] == "GeometryNodeExtrudeMesh" for n in geo_nodes["nodes"]), geo_nodes
+
+        # 5. Export profiles lookup via introspect tool.
+        profs = json.loads(client.call_tool("blinder_introspect", {"kind": "profiles", "name": "stl_print_mm"})["content"][0]["text"])
+        assert profs["profile"]["options"]["global_scale"] == 1000.0
+
+        assert client.close_eof() == 0
+        elapsed = time.monotonic() - start
+        print(
+            f"[PASS] test_mcp_live_introspection ({elapsed:.3f}s): "
+            f"blinder API, mesh.bevel op, BevelModifier, GeometryNodeMeshCube sockets (0 leaked node groups), shader/geo nodes"
+        )
+    finally:
+        client.force_close()
+
+
+def test_mcp_vision_render_qa_checkpoint_and_export_loop(blinder_bin: str) -> None:
+    tmp = tempfile.mkdtemp(prefix="blinder_mcp_loop_")
+    client = StdioJsonRpcClient(blinder_bin, "mcp")
+    start = time.monotonic()
+    auto_render_dir: str | None = None
+    try:
+        client.call("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "agent", "version": "1"}})
+        client.notify("notifications/initialized")
+
+        # 1. Build a beveled red PBR cube via blinder_exec.
+        build = client.call_tool(
+            "blinder_exec",
+            {
+                "code": (
+                    "with blinder.batch():\n"
+                    "    cube = blinder.create_cube('HeroCube', size=2.0, calc_uvs=True)\n"
+                    "    blinder.add_modifier(cube, 'BEVEL', width=0.15, segments=1)\n"
+                    "    mat = blinder.create_pbr_material('RedPaint', base_color=(0.85, 0.15, 0.12), roughness=0.35)\n"
+                    "    blinder.assign_material(cube, mat)\n"
+                ),
+                "return_expr": "blinder.inspect_object('HeroCube')['evaluated_mesh']['vertices']",
+            },
+        )
+        assert build["isError"] is False, build
+        assert json.loads(build["content"][0]["text"])["result"] == 24
+
+        # 2. Save checkpoint before any risky edits.
+        cp = client.call_tool("blinder_checkpoint_create", {"name": "clean_hero"})
+        assert cp["isError"] is False
+
+        # 3. Vision-native single render (auto-managed filepath, inline base64 PNG!).
+        rv = client.call_tool(
+            "blinder_render_view",
+            {"targets": ["HeroCube"], "view": "iso", "resolution": [128, 96], "samples": 4},
+        )
+        assert rv["isError"] is False, rv
+        assert len(rv["content"]) == 2, f"Expected text + image blocks, got {len(rv['content'])}"
+        assert rv["content"][0]["type"] == "text"
+        assert rv["content"][1]["type"] == "image" and rv["content"][1]["mimeType"] == "image/png"
+        rv_meta = json.loads(rv["content"][0]["text"])
+        rv_path = rv_meta["view"]["filepath"]
+        auto_render_dir = os.path.dirname(rv_path)
+        assert os.path.isfile(rv_path)
+        w, h = parse_png_dimensions(base64.b64decode(rv["content"][1]["data"]))
+        assert (w, h) == (128, 96), (w, h)
+
+        # 3b. inline_image=False returns text only (no image block).
+        rv_no_img = client.call_tool(
+            "blinder_render_view",
+            {"targets": ["HeroCube"], "view": "front", "resolution": [64, 64], "samples": 2, "inline_image": False},
+        )
+        assert rv_no_img["isError"] is False and len(rv_no_img["content"]) == 1
+
+        # 4. Vision-native multiview render + contact sheet PNG!
+        mv = client.call_tool(
+            "blinder_render_multiview",
+            {
+                "targets": ["HeroCube"],
+                "views": ["front", "iso"],
+                "resolution": [64, 64],
+                "samples": 4,
+                "contact_sheet": True,
+            },
+        )
+        assert mv["isError"] is False, mv
+        assert len(mv["content"]) == 2 and mv["content"][1]["type"] == "image"
+        sheet_w, sheet_h = parse_png_dimensions(base64.b64decode(mv["content"][1]["data"]))
+        assert sheet_w >= 128 and sheet_h >= 64, (sheet_w, sheet_h)
+
+        # 5. QA validate + strict export to GLB with manifest.
+        qa_ok = client.call_tool("blinder_qa_validate", {"targets": ["HeroCube"], "preset": "web_gltf"})
+        assert qa_ok["isError"] is False
+        assert json.loads(qa_ok["content"][0]["text"])["passed"] is True
+
+        glb_path = os.path.join(tmp, "hero.glb")
+        exp_ok = client.call_tool(
+            "blinder_export_asset",
+            {"filepath": glb_path, "profile": "gltf_glb", "targets": ["HeroCube"], "write_manifest": True},
+        )
+        assert exp_ok["isError"] is False, exp_ok
+        exp_meta = json.loads(exp_ok["content"][0]["text"])
+        assert os.path.isfile(glb_path) and exp_meta["size_bytes"] > 0
+        assert os.path.isfile(exp_meta["manifest_path"])
+
+        # 6. Break material -> strict export returns MCP isError=True (-32005) and writes NO file.
+        client.call_tool("blinder_exec", {"code": "bpy.data.objects['HeroCube'].data.materials.clear()"})
+        blocked_path = os.path.join(tmp, "blocked.glb")
+        exp_fail = client.call_tool(
+            "blinder_export_asset",
+            {"filepath": blocked_path, "profile": "gltf_glb", "targets": ["HeroCube"], "qa_strict": True},
+        )
+        assert exp_fail["isError"] is True, exp_fail
+        fail_payload = json.loads(exp_fail["content"][0]["text"])
+        assert fail_payload["code"] == ERR_VALIDATION, fail_payload
+        assert fail_payload["data"]["qa"]["passed"] is False
+        assert not os.path.exists(blocked_path)
+
+        # 7. Unknown argument on a valid tool returns isError=True (not a server crash).
+        bad_arg = client.call_tool("blinder_qa_validate", {"not_a_param": 123})
+        assert bad_arg["isError"] is True
+
+        # 8. Restore checkpoint -> QA passes again!
+        rest = client.call_tool("blinder_checkpoint_restore", {"name": "clean_hero"})
+        assert rest["isError"] is False
+        qa_restored = client.call_tool("blinder_qa_validate", {"targets": ["HeroCube"], "preset": "web_gltf"})
+        assert json.loads(qa_restored["content"][0]["text"])["passed"] is True
+
+        # 9. EOF cleanly exits 0 and removes auto-created temp render dir.
+        assert client.close_eof() == 0
+        assert auto_render_dir is not None and not os.path.exists(auto_render_dir), (
+            f"Auto-created MCP work dir was not cleaned up: {auto_render_dir}"
+        )
+
+        elapsed = time.monotonic() - start
+        print(
+            f"[PASS] test_mcp_vision_render_qa_checkpoint_and_export_loop ({elapsed:.3f}s): "
+            f"view PNG 128x96 + sheet {sheet_w}x{sheet_h}, GLB {exp_meta['size_bytes']}B, strict QA isError, checkpoint restore, temp dir cleaned"
+        )
+    finally:
+        client.force_close()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_serve_introspect_rpcs(blinder_bin: str) -> None:
+    client = StdioJsonRpcClient(blinder_bin, "serve")
+    start = time.monotonic()
+    try:
+        api_r = client.call("introspect.api", {"module": "qa"})
+        assert "result" in api_r and any(f["name"] == "blinder.validate_asset" for f in api_r["result"]["functions"])
+
+        op_r = client.call("introspect.operator", {"operator": "wm.stl_export"})
+        assert "result" in op_r and any(p["identifier"] == "global_scale" for p in op_r["result"]["properties"])
+
+        rna_r = client.call("introspect.rna", {"type_name": "ShaderNodeBsdfPrincipled"})
+        assert "result" in rna_r and "sockets" in rna_r["result"]
+        assert any(s["name"] == "Base Color" for s in rna_r["result"]["sockets"]["inputs"])
+
+        nodes_r = client.call("introspect.nodes", {"tree_type": "GEOMETRY", "search": "MeshCube"})
+        assert "result" in nodes_r and any(n["bl_idname"] == "GeometryNodeMeshCube" for n in nodes_r["result"]["nodes"])
+
+        client.call("shutdown")
+        assert client.close_eof() == 0
+        elapsed = time.monotonic() - start
+        print(
+            f"[PASS] test_serve_introspect_rpcs ({elapsed:.3f}s): "
+            f"introspect.api/operator/rna/nodes verified over blinder -c serve"
+        )
+    finally:
+        client.force_close()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run Blinder MCP server & live introspection tests.")
+    parser.add_argument("blinder_bin", help="Path to installed Blinder executable")
+    args = parser.parse_args()
+
+    if not os.path.isfile(args.blinder_bin):
+        print(f"ERROR: Blinder binary not found: {args.blinder_bin}", file=sys.stderr)
+        return 2
+
+    tests = [
+        test_mcp_help,
+        test_mcp_lifecycle_resources_prompts_and_fd_isolation,
+        test_mcp_live_introspection,
+        test_mcp_vision_render_qa_checkpoint_and_export_loop,
+        test_serve_introspect_rpcs,
+    ]
+    for fn in tests:
+        fn(args.blinder_bin)
+
+    print("All Blinder MCP tests passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
