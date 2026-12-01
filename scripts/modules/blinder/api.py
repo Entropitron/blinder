@@ -18,7 +18,9 @@ Design principles:
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import math
+import os
 from typing import Any, Iterable, Iterator, Sequence
 
 import _bpy
@@ -1404,6 +1406,158 @@ def export_usd(
     )
 
 
+_IMPORT_EXT_MAP: dict[str, str] = {
+    ".glb": "GLTF",
+    ".gltf": "GLTF",
+    ".obj": "OBJ",
+    ".stl": "STL",
+    ".ply": "PLY",
+    ".fbx": "FBX",
+    ".usd": "USD",
+    ".usda": "USD",
+    ".usdc": "USD",
+    ".usdz": "USD",
+}
+
+
+def import_asset(
+    filepath: str,
+    *,
+    format: str = "AUTO",
+    collection: str | bpy.types.Collection | None = None,
+    options: dict[str, Any] | None = None,
+) -> list[bpy.types.Object]:
+    """Import an external 3D asset (glTF/GLB, OBJ, STL, PLY, FBX, USD) without mutating selection state.
+
+    Returns the list of newly imported objects sorted by name.
+    """
+    if not isinstance(filepath, str) or not filepath.strip():
+        raise ValueError("'filepath' must be a non-empty file path")
+    abs_path = os.path.abspath(filepath)
+    if not os.path.isfile(abs_path):
+        raise FileNotFoundError(f"Asset file not found: {abs_path!r}")
+
+    fmt = str(format).upper().strip()
+    if fmt == "AUTO":
+        ext = os.path.splitext(abs_path)[1].lower()
+        fmt = _IMPORT_EXT_MAP.get(ext, "")
+        if not fmt:
+            raise ValueError(
+                f"Cannot infer import format from extension {ext!r}; "
+                f"supported extensions: {sorted(_IMPORT_EXT_MAP)}"
+            )
+
+    if fmt == "USD":
+        if not bool(getattr(bpy.app.build_options, "usd", False)) or not hasattr(bpy.types, "WM_OT_usd_import"):
+            raise RuntimeError(
+                "USD import is not available in this Blinder build (WITH_USD=OFF). "
+                "Rebuild with -DWITH_USD=ON to enable USD/USDZ import."
+            )
+        op = bpy.ops.wm.usd_import
+    elif fmt == "GLTF":
+        op = bpy.ops.import_scene.gltf
+    elif fmt == "OBJ":
+        op = bpy.ops.wm.obj_import
+    elif fmt == "STL":
+        op = bpy.ops.wm.stl_import
+    elif fmt == "PLY":
+        op = bpy.ops.wm.ply_import
+    elif fmt == "FBX":
+        op = bpy.ops.import_scene.fbx
+    else:
+        raise ValueError(f"Unsupported import format {format!r}; expected AUTO, GLTF, OBJ, STL, PLY, FBX, or USD")
+
+    params: dict[str, Any] = dict(options or {})
+    params["filepath"] = abs_path
+
+    before_ptrs = {o.as_pointer() for o in bpy.data.objects}
+    with _scoped_selection([]):
+        res = op(**params)
+        if "FINISHED" not in res:
+            raise RuntimeError(f"Import ({fmt}) of {abs_path!r} failed: {sorted(res)}")
+
+    imported = [o for o in bpy.data.objects if o.as_pointer() not in before_ptrs]
+    imported.sort(key=lambda o: o.name)
+
+    if collection is not None and imported:
+        target_col = _resolve_collection(collection)
+        for obj in imported:
+            for col in list(obj.users_collection):
+                col.objects.unlink(obj)
+            target_col.objects.link(obj)
+
+    sync()
+    return imported
+
+
+def open_blend(filepath: str) -> dict[str, Any]:
+    """Open an existing `.blend` file into the current headless Blinder session."""
+    if not isinstance(filepath, str) or not filepath.strip():
+        raise ValueError("'filepath' must be a non-empty file path")
+    abs_path = os.path.abspath(filepath)
+    if not os.path.isfile(abs_path):
+        raise FileNotFoundError(f".blend file not found: {abs_path!r}")
+
+    res = bpy.ops.wm.open_mainfile(filepath=abs_path, load_ui=False)
+    if "FINISHED" not in res:
+        raise RuntimeError(f"open_mainfile({abs_path!r}) failed: {sorted(res)}")
+
+    sync()
+    scene = bpy.context.scene
+    objs = sorted(scene.objects, key=lambda o: o.name) if scene is not None else []
+    return {
+        "filepath": abs_path,
+        "scene_name": scene.name if scene is not None else None,
+        "object_count": len(objs),
+        "mesh_count": sum(1 for o in objs if o.type == "MESH"),
+        "material_count": len(bpy.data.materials),
+        "objects": [{"name": o.name, "type": o.type} for o in objs],
+    }
+
+
+def save_blend(
+    filepath: str,
+    *,
+    compress: bool = True,
+    pack_resources: bool = False,
+    copy: bool = False,
+    create_dirs: bool = True,
+) -> dict[str, Any]:
+    """Save the current Blinder session to a `.blend` file and return file metadata + SHA-256."""
+    if not isinstance(filepath, str) or not filepath.strip():
+        raise ValueError("'filepath' must be a non-empty file path")
+    abs_path = os.path.abspath(filepath)
+    if create_dirs:
+        parent = os.path.dirname(abs_path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+
+    if pack_resources:
+        bpy.ops.file.pack_all()
+
+    res = bpy.ops.wm.save_as_mainfile(
+        filepath=abs_path,
+        compress=bool(compress),
+        copy=bool(copy),
+    )
+    if "FINISHED" not in res:
+        raise RuntimeError(f"save_as_mainfile({abs_path!r}) failed: {sorted(res)}")
+
+    h = hashlib.sha256()
+    with open(abs_path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+
+    return {
+        "filepath": abs_path,
+        "bytes": os.path.getsize(abs_path),
+        "sha256": h.hexdigest(),
+        "compressed": bool(compress),
+        "packed_resources": bool(pack_resources),
+        "copy": bool(copy),
+    }
+
+
 __all__ = [
     "add_modifier",
     "apply_all_modifiers",
@@ -1435,13 +1589,16 @@ __all__ = [
     "export_stl",
     "export_usd",
     "get_object",
+    "import_asset",
     "inspect_object",
     "is_batch_deferred",
     "join",
     "list_objects",
     "look_at",
     "merge_by_distance",
+    "open_blend",
     "recalc_normals",
+    "save_blend",
     "set_origin",
     "set_parent",
     "set_transform",
