@@ -489,10 +489,10 @@ class BlinderWorker:
             raise RpcError(ERR_EXECUTION, f"{type(exc).__name__}: {exc}", err_data) from exc
         finally:
             sys.stdin = prev_stdin
-            # Ensure a misbehaving script never leaves deferred view-layer updates stuck on.
-            defer_set = getattr(_bpy, "_blinder_defer_view_layer_update_set", None)
-            if defer_set is not None:
-                defer_set(False)
+            # Ensure a misbehaving or timed-out script never leaves batch deferral stuck on.
+            from . import api as blinder_api
+
+            blinder_api._reset_batch_state(flush_if_dirty=True)
 
         # If user code replaced the WindowManager (e.g. open_mainfile / read_factory_settings),
         # re-apply undo depth and clear persistent namespaces to avoid dangling ID wrappers.
@@ -647,10 +647,12 @@ class BlinderWorker:
             except KeyError as exc:
                 raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
 
+        blinder_api.sync()
+        depsgraph = bpy.context.evaluated_depsgraph_get() if evaluated else None
         return {
             "scene_name": bpy.context.scene.name if bpy.context.scene else None,
             "objects": [
-                blinder_api.inspect_object(obj, evaluated=evaluated)
+                blinder_api.inspect_object(obj, evaluated=evaluated, _depsgraph=depsgraph)
                 for obj in blinder_api.list_objects()
             ],
         }

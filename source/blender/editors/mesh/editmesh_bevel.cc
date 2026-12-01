@@ -459,7 +459,9 @@ static void edbm_bevel_exit(bContext *C, wmOperator *op)
     for (BevelObjectStore &ob_store : opdata->ob_store) {
       EDBM_redo_state_free(&ob_store.mesh_backup);
     }
-    ED_region_draw_cb_exit(region->runtime->type, opdata->draw_handle_pixel);
+    if (region != nullptr && opdata->draw_handle_pixel != nullptr) {
+      ED_region_draw_cb_exit(region->runtime->type, opdata->draw_handle_pixel);
+    }
     G.moving = 0;
   }
   MEM_delete(opdata);

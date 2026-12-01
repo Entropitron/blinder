@@ -174,8 +174,9 @@ static wmOperatorStatus select_orientation_exec(bContext *C, wmOperator *op)
   WM_event_add_notifier(C, NC_SCENE | ND_TOOLSETTINGS, nullptr);
   WM_event_add_notifier(C, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
 
-  wmMsgBus *mbus = CTX_wm_message_bus(C);
-  WM_msg_publish_rna_prop(mbus, &scene->id, scene, TransformOrientationSlot, type);
+  if (wmMsgBus *mbus = CTX_wm_message_bus(C)) {
+    WM_msg_publish_rna_prop(mbus, &scene->id, scene, TransformOrientationSlot, type);
+  }
 
   return OPERATOR_FINISHED;
 }
@@ -228,8 +229,9 @@ static wmOperatorStatus delete_orientation_exec(bContext *C, wmOperator * /*op*/
 
   WM_event_add_notifier(C, NC_SCENE | NA_EDITED, scene);
 
-  wmMsgBus *mbus = CTX_wm_message_bus(C);
-  WM_msg_publish_rna_prop(mbus, &scene->id, scene, Scene, transform_orientation_slots);
+  if (wmMsgBus *mbus = CTX_wm_message_bus(C)) {
+    WM_msg_publish_rna_prop(mbus, &scene->id, scene, Scene, transform_orientation_slots);
+  }
 
   return OPERATOR_FINISHED;
 }
@@ -293,8 +295,9 @@ static wmOperatorStatus create_orientation_exec(bContext *C, wmOperator *op)
   }
 
   if (use) {
-    wmMsgBus *mbus = CTX_wm_message_bus(C);
-    WM_msg_publish_rna_prop(mbus, &scene->id, scene, Scene, transform_orientation_slots);
+    if (wmMsgBus *mbus = CTX_wm_message_bus(C)) {
+      WM_msg_publish_rna_prop(mbus, &scene->id, scene, Scene, transform_orientation_slots);
+    }
     WM_event_add_notifier(C, NC_SCENE | NA_EDITED, scene);
   }
 

@@ -62,6 +62,19 @@ def is_batch_deferred() -> bool:
     return bool(fn()) if fn is not None else False
 
 
+def _reset_batch_state(*, flush_if_dirty: bool = True) -> None:
+    """Reset module-level batch nesting state and C++ deferral flag (used on worker request exit)."""
+    global _batch_depth, _batch_prev_deferred
+    set_fn = getattr(_bpy, "_blinder_defer_view_layer_update_set", None)
+    was_deferred = _batch_depth > 0 or is_batch_deferred()
+    _batch_depth = 0
+    _batch_prev_deferred = False
+    if set_fn is not None:
+        set_fn(False)
+    if flush_if_dirty and was_deferred:
+        sync()
+
+
 @contextlib.contextmanager
 def batch(*, flush_on_exit: bool = True) -> Iterator[None]:
     """Defer per-`bpy.ops` depsgraph evaluation across a block and sync once on exit.
@@ -72,18 +85,21 @@ def batch(*, flush_on_exit: bool = True) -> Iterator[None]:
     """
     global _batch_depth, _batch_prev_deferred
     set_fn = getattr(_bpy, "_blinder_defer_view_layer_update_set", None)
-    if _batch_depth == 0 and set_fn is not None:
-        _batch_prev_deferred = bool(set_fn(True))
-    _batch_depth += 1
+    entered = False
     try:
+        if _batch_depth == 0 and set_fn is not None:
+            _batch_prev_deferred = bool(set_fn(True))
+        _batch_depth += 1
+        entered = True
         yield
     finally:
-        _batch_depth -= 1
-        if _batch_depth == 0:
-            if set_fn is not None:
-                set_fn(_batch_prev_deferred)
-            if flush_on_exit and not _batch_prev_deferred:
-                sync()
+        if entered:
+            _batch_depth = max(_batch_depth - 1, 0)
+            if _batch_depth == 0:
+                if set_fn is not None:
+                    set_fn(_batch_prev_deferred)
+                if flush_on_exit and not _batch_prev_deferred:
+                    sync()
 
 
 # ---------------------------------------------------------------------------
@@ -191,6 +207,11 @@ def _scoped_selection(
                 obj.select_set(False)
         for obj in targets:
             obj.select_set(True)
+            if not obj.select_get():
+                raise ValueError(
+                    f"Object {obj.name!r} could not be selected "
+                    "(check hide_viewport, hide_select, or collection visibility)"
+                )
         view_layer.objects.active = target_active
 
         if mode != "OBJECT" and target_active is not None:
@@ -271,11 +292,15 @@ def delete(
             "CAMERA": bpy.data.cameras,
             "LIGHT": bpy.data.lights,
             "CURVE": bpy.data.curves,
+            "CURVES": getattr(bpy.data, "hair_curves", None),
             "ARMATURE": bpy.data.armatures,
             "FONT": bpy.data.curves,
             "SURFACE": bpy.data.curves,
             "META": bpy.data.metaballs,
             "LATTICE": bpy.data.lattices,
+            "POINTCLOUD": getattr(bpy.data, "pointclouds", None),
+            "VOLUME": getattr(bpy.data, "volumes", None),
+            "GREASEPENCIL": getattr(bpy.data, "grease_pencils", None),
         }
         for obj_type, datablock in candidate_data:
             try:
@@ -733,6 +758,8 @@ def apply_transform(
         )
         if "FINISHED" not in res:
             raise RuntimeError(f"transform_apply failed: {sorted(res)}")
+    if is_batch_deferred():
+        sync()
     return objs
 
 
@@ -776,6 +803,8 @@ def set_origin(
     finally:
         if prev_cursor is not None and not isinstance(origin, str) and scene is not None:
             scene.cursor.location = prev_cursor
+    if is_batch_deferred():
+        sync()
     return objs
 
 
@@ -858,6 +887,8 @@ def apply_modifier(target: ObjectRef, modifier_name: str) -> bpy.types.Object:
         res = bpy.ops.object.modifier_apply(modifier=modifier_name)
         if "FINISHED" not in res:
             raise RuntimeError(f"modifier_apply({modifier_name!r}) failed: {sorted(res)}")
+    if is_batch_deferred():
+        sync()
     return obj
 
 
@@ -872,6 +903,8 @@ def apply_all_modifiers(target: ObjectRef) -> bpy.types.Object:
             res = bpy.ops.object.modifier_apply(modifier=mod_name)
             if "FINISHED" not in res:
                 raise RuntimeError(f"modifier_apply({mod_name!r}) failed: {sorted(res)}")
+    if is_batch_deferred():
+        sync()
     return obj
 
 
@@ -891,6 +924,8 @@ def join(
             raise RuntimeError(f"object.join failed: {sorted(res)}")
     if name is not None:
         primary.name = name
+    if is_batch_deferred():
+        sync()
     return primary
 
 
@@ -904,9 +939,11 @@ def shade_smooth(
     flag = bool(smooth)
     for obj in objs:
         mesh = _require_mesh(obj)
-        n = len(mesh.polygons)
-        if n > 0:
-            mesh.polygons.foreach_set("use_smooth", [flag] * n)
+        if len(mesh.polygons) > 0:
+            if flag:
+                mesh.shade_smooth()
+            else:
+                mesh.shade_flat()
             mesh.update()
     return objs
 
@@ -1084,7 +1121,8 @@ def create_pbr_material(
     mat = bpy.data.materials.get(name) if replace else None
     if mat is None:
         mat = bpy.data.materials.new(name=name)
-    mat.use_nodes = True
+    if not mat.use_nodes:
+        mat.use_nodes = True
     nt = mat.node_tree
     bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
     if bsdf is None:
@@ -1152,14 +1190,14 @@ def bounds(
     *,
     world_space: bool = True,
     evaluated: bool = True,
+    _depsgraph: bpy.types.Depsgraph | None = None,
 ) -> dict[str, list[float]]:
     """Compute axis-aligned bounding box `{min, max, center, dimensions}` for `target`."""
     obj = get_object(target)
-    # World matrices stay stale until a depsgraph flush, including objects with no modifiers.
-    if world_space or evaluated:
+    if _depsgraph is None and (world_space or evaluated):
         sync()
     if evaluated:
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = _depsgraph if _depsgraph is not None else bpy.context.evaluated_depsgraph_get()
         src = obj.evaluated_get(depsgraph)
     else:
         src = obj
@@ -1179,15 +1217,21 @@ def bounds(
     return {"min": bmin, "max": bmax, "center": center, "dimensions": dims}
 
 
-def inspect_object(target: ObjectRef, *, evaluated: bool = True) -> dict[str, Any]:
+def inspect_object(
+    target: ObjectRef,
+    *,
+    evaluated: bool = True,
+    _depsgraph: bpy.types.Depsgraph | None = None,
+) -> dict[str, Any]:
     """Return a JSON-serializable structural report for one object."""
     obj = get_object(target)
-    # `world_location` reads `matrix_world`, which is not refreshed by assigning `location`.
-    sync()
+    if _depsgraph is None:
+        sync()
     if evaluated:
-        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph = _depsgraph if _depsgraph is not None else bpy.context.evaluated_depsgraph_get()
         obj_eval = obj.evaluated_get(depsgraph)
     else:
+        depsgraph = _depsgraph
         obj_eval = obj
 
     info: dict[str, Any] = {
@@ -1200,7 +1244,7 @@ def inspect_object(target: ObjectRef, *, evaluated: bool = True) -> dict[str, An
         "rotation_euler": [round(float(v), 6) for v in obj.rotation_euler],
         "scale": [round(float(v), 6) for v in obj.scale],
         "world_location": [round(float(v), 6) for v in obj_eval.matrix_world.translation],
-        "bounds_world": bounds(obj, world_space=True, evaluated=evaluated),
+        "bounds_world": bounds(obj, world_space=True, evaluated=evaluated, _depsgraph=depsgraph),
         "modifiers": [{"name": m.name, "type": m.type} for m in obj.modifiers],
         "materials": [m.name if m is not None else None for m in getattr(obj.data, "materials", ())],
     }
@@ -1250,6 +1294,8 @@ def _run_scoped_export(
     params["filepath"] = str(filepath)
     if targets is not None:
         objs = _resolve_objects(targets)
+        if not objs:
+            raise ValueError("targets must not be empty; pass targets=None to export the entire scene")
         params[selection_kwarg] = True
         with _scoped_selection(objs):
             res = op_fn(**params)

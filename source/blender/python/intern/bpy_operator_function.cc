@@ -98,12 +98,21 @@ static void bpy_op_view_layer_update(bContext *C)
     view_layer = BKE_view_layer_default_view(scene);
   }
 
-  if (view_layer != nullptr && scene != nullptr) {
-    /* Sync only the active view layer rather than every scene in `bmain`. */
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    if (defer_eval) {
-      return;
+  if (defer_eval) {
+    /* In `blinder.batch()` mode, keep base/collection lists synced without rebuilding depsgraphs. */
+    if (view_layer != nullptr && scene != nullptr) {
+      BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
     }
+    else {
+      BKE_main_view_layers_synced_ensure(bmain);
+    }
+    return;
+  }
+
+  BKE_main_view_layers_synced_ensure(bmain);
+
+  if (view_layer != nullptr && scene != nullptr) {
+    /* Update only the active/default view layer of the active scene. */
     Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
     if (depsgraph && !DEG_is_evaluating(depsgraph)) {
       DEG_make_active(depsgraph);
@@ -111,10 +120,6 @@ static void bpy_op_view_layer_update(bContext *C)
     }
   }
   else {
-    BKE_main_view_layers_synced_ensure(bmain);
-    if (defer_eval) {
-      return;
-    }
     /* No active scene/view layer: fall back to updating all view layers in all scenes. */
     for (Scene &scene_iter : bmain->scenes) {
       for (ViewLayer &vl : scene_iter.view_layers) {
