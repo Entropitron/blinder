@@ -195,6 +195,12 @@ jobs:
         run: |
           python3 tests/blinder/nodes_test.py "$PWD/install_agent/blinder"
 
+      - name: Run Blinder full agent E2E MCP workflow tests
+        env:
+          LD_LIBRARY_PATH: /opt/blinder-deps/lib
+        run: |
+          python3 tests/blinder/agent_e2e_test.py "$PWD/install_agent/blinder"
+
       - name: Verify self-contained relocatable release packaging
         run: |
           set -euo pipefail
