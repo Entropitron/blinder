@@ -152,3 +152,9 @@ jobs:
           LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/smoke_test.py "$PWD/install_agent/blinder"
+
+      - name: Run Blinder Phase 2 persistent worker tests
+        env:
+          LD_LIBRARY_PATH: /opt/blinder-deps/lib
+        run: |
+          python3 tests/blinder/worker_test.py "$PWD/install_agent/blinder"

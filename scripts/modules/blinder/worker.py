@@ -1,0 +1,653 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Stateful headless worker engine for `blinder -c serve`."""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import os
+import resource
+import signal
+import sys
+import time
+import traceback
+from dataclasses import dataclass
+from typing import Any
+
+import _bpy
+import bmesh
+import bpy
+import mathutils
+
+from .protocol import (
+    ERR_BUDGET_EXCEEDED,
+    ERR_CHECKPOINT,
+    ERR_EXECUTION,
+    ERR_INVALID_PARAMS,
+    ERR_METHOD_NOT_FOUND,
+    ERR_OPERATOR,
+    ERR_TIMEOUT,
+    PROTOCOL_VERSION,
+    RpcError,
+    to_jsonable,
+)
+
+BASELINE_CHECKPOINT_NAME = "__blinder_initial__"
+
+
+class RequestTimeoutError(BaseException):
+    """Raised via SIGALRM when a single worker request exceeds its wall-clock timeout.
+
+    Inherits from BaseException so user `except Exception:` blocks inside `exec` cannot swallow it.
+    """
+
+
+@dataclass
+class WorkerConfig:
+    default_timeout_s: float = 0.0
+    max_rss_mb: float = 0.0
+    max_objects: int = 0
+    undo_steps: int = 64
+    transport: str = "stdio"
+
+
+def get_process_rss_mb() -> float:
+    """Return current resident set size in MiB (Linux /proc/self/statm with POSIX fallback)."""
+    try:
+        with open("/proc/self/statm", "r", encoding="ascii") as fh:
+            parts = fh.read().split()
+        if len(parts) >= 2:
+            rss_pages = int(parts[1])
+            page_size = os.sysconf("SC_PAGE_SIZE")
+            return round((rss_pages * page_size) / (1024.0 * 1024.0), 2)
+    except OSError:
+        pass
+
+    # Fallback (macOS ru_maxrss is in bytes; Linux is in KiB).
+    maxrss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    if sys.platform == "darwin":
+        return round(maxrss / (1024.0 * 1024.0), 2)
+    return round(maxrss / 1024.0, 2)
+
+
+class BlinderWorker:
+    """Persistent single-threaded Blender/Blinder worker handling JSON-RPC 2.0 requests."""
+
+    def __init__(self, config: WorkerConfig) -> None:
+        self.config = config
+        self.started_at = time.monotonic()
+        self.request_count = 0
+        self.shutdown_requested = False
+        self._namespaces: dict[str, dict[str, Any]] = {}
+        self._internal_tx_counter = 0
+
+        # Configure undo stack capacity and establish clean baseline checkpoint.
+        if config.undo_steps > 0:
+            bpy.context.preferences.edit.undo_steps = min(max(config.undo_steps, 4), 256)
+        self._ensure_baseline_checkpoint()
+
+        # Enable structured C++ ReportList capture and drain any startup noise.
+        self._set_report_capture(True)
+        self._drain_reports()
+
+    def close(self) -> None:
+        self._set_report_capture(False)
+
+    @staticmethod
+    def _set_report_capture(enabled: bool) -> None:
+        fn = getattr(_bpy, "_blinder_report_capture_set", None)
+        if fn is not None:
+            fn(bool(enabled))
+
+    @staticmethod
+    def _drain_reports() -> list[dict[str, Any]]:
+        fn = getattr(_bpy, "_blinder_report_capture_drain", None)
+        if fn is not None:
+            return list(fn())
+        # Fallback if C++ hook is absent (e.g. non-patched build): read WM reports only.
+        wm = bpy.context.window_manager
+        if wm is None:
+            return []
+        return [
+            {
+                "type": str(r.type),
+                "message": str(r.message),
+                "source": "wm",
+                "session_uid": int(r.session_uid),
+            }
+            for r in wm.reports
+        ]
+
+    def _ensure_baseline_checkpoint(self) -> None:
+        wm = bpy.context.window_manager
+        if wm is None:
+            return
+        if wm.undo_stack is None or len(wm.undo_stack.steps) == 0:
+            bpy.ops.ed.undo_push(message=BASELINE_CHECKPOINT_NAME)
+
+    def _ensure_object_mode_for_checkpoint(self) -> None:
+        obj = getattr(bpy.context, "active_object", None)
+        if obj is not None and obj.mode != "OBJECT":
+            try:
+                bpy.ops.object.mode_set(mode="OBJECT")
+            except Exception as exc:
+                raise RpcError(
+                    ERR_CHECKPOINT,
+                    f"Cannot create/restore memfile checkpoint while object {obj.name!r} is in {obj.mode} mode: {exc}",
+                ) from exc
+
+    def _checkpoint_steps_info(self) -> dict[str, Any]:
+        wm = bpy.context.window_manager
+        stack = wm.undo_stack if wm is not None else None
+        if stack is None:
+            return {"active_index": -1, "steps": []}
+        active_idx = int(stack.active_index)
+        steps = [
+            {
+                "index": idx,
+                "name": step.name,
+                "type": step.type,
+                "active": idx == active_idx,
+            }
+            for idx, step in enumerate(stack.steps)
+        ]
+        return {"active_index": active_idx, "steps": steps}
+
+    def _create_checkpoint(self, name: str) -> dict[str, Any]:
+        if not name or not isinstance(name, str):
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty string")
+        if len(name.encode("utf-8")) > 63:
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be at most 63 UTF-8 bytes for UndoStep.name")
+        self._ensure_object_mode_for_checkpoint()
+        res = bpy.ops.ed.undo_push(message=name)
+        if "FINISHED" not in res:
+            raise RpcError(ERR_CHECKPOINT, f"undo_push did not finish: {sorted(res)}")
+        info = self._checkpoint_steps_info()
+        return {
+            "name": name,
+            "index": info["active_index"],
+            "total_steps": len(info["steps"]),
+        }
+
+    def _restore_checkpoint(self, *, name: str | None = None, index: int | None = None) -> dict[str, Any]:
+        if index is None and name is None:
+            raise RpcError(ERR_INVALID_PARAMS, "Provide either 'name' or 'index'")
+
+        # Always leave Edit mode BEFORE inspecting undo indices, because mode_set pushes
+        # an undo step and may shift/evict steps under U.undosteps.
+        self._ensure_object_mode_for_checkpoint()
+
+        info = self._checkpoint_steps_info()
+        steps = info["steps"]
+        if not steps:
+            raise RpcError(ERR_CHECKPOINT, "No checkpoints exist on undo stack")
+
+        target_index: int | None = None
+        if index is not None:
+            if not isinstance(index, int) or isinstance(index, bool) or index < 0 or index >= len(steps):
+                raise RpcError(ERR_CHECKPOINT, f"Checkpoint index {index!r} out of range [0..{len(steps) - 1}]")
+            target_index = index
+        else:
+            # Match from the end so the most recent checkpoint with `name` wins.
+            for step in reversed(steps):
+                if step["name"] == name:
+                    target_index = step["index"]
+                    break
+            if target_index is None:
+                raise RpcError(ERR_CHECKPOINT, f"Checkpoint {name!r} not found")
+
+        # Clear persistent user namespaces BEFORE undo so pre/post handlers never see freed IDs.
+        self._namespaces.clear()
+
+        active_index = info["active_index"]
+        target_name = steps[target_index]["name"]
+
+        if target_index <= active_index:
+            # Snapshot any uncommitted Python mutations (e.g. `bpy.data` edits made via `exec`
+            # without an explicit `undo_push`) onto the undo stack first. This ensures:
+            # 1. Restoring to the currently active checkpoint (`target_index == active_index`)
+            #    still discards uncommitted Python edits instead of being a no-op.
+            # 2. Blender's incremental `memfile_undo` decoder sees every ID mutated since
+            #    `active_index` and restores them cleanly from `target_index`.
+            push_res = bpy.ops.ed.undo_push(message="__blinder_pre_restore__")
+            if "FINISHED" not in push_res:
+                raise RpcError(ERR_CHECKPOINT, f"pre-restore undo_push failed: {sorted(push_res)}")
+            pushed_info = self._checkpoint_steps_info()
+            pushed_steps = pushed_info["steps"]
+            evicted = (active_index + 2) - len(pushed_steps)
+            adjusted_target = target_index - max(evicted, 0)
+            if (
+                adjusted_target < 0
+                or adjusted_target >= len(pushed_steps)
+                or pushed_steps[adjusted_target]["name"] != target_name
+            ):
+                raise RpcError(
+                    ERR_CHECKPOINT,
+                    f"Checkpoint {target_name!r} was evicted by undo_steps limit during restore",
+                )
+            res = bpy.ops.ed.undo_history(item=adjusted_target)
+            if "FINISHED" not in res:
+                raise RpcError(ERR_CHECKPOINT, f"undo_history(item={adjusted_target}) failed: {sorted(res)}")
+        else:
+            res = bpy.ops.ed.undo_history(item=target_index)
+            if "FINISHED" not in res:
+                raise RpcError(ERR_CHECKPOINT, f"undo_history(item={target_index}) failed: {sorted(res)}")
+
+        updated = self._checkpoint_steps_info()
+        restored_step = updated["steps"][updated["active_index"]]
+        return {
+            "restored": restored_step,
+            "active_index": updated["active_index"],
+            "total_steps": len(updated["steps"]),
+        }
+
+    def _reset_scene(self) -> dict[str, Any]:
+        # Full factory reset to a clean empty scene and fresh baseline checkpoint.
+        self._namespaces.clear()
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        if self.config.undo_steps > 0:
+            bpy.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
+        # Re-establish step 0 as clean baseline.
+        bpy.ops.ed.undo_push(message=BASELINE_CHECKPOINT_NAME)
+        return {
+            "reset": True,
+            "scene": self._scene_summary(),
+            "checkpoints": self._checkpoint_steps_info(),
+        }
+
+    def _check_budgets(self, stage: str) -> None:
+        if self.config.max_rss_mb > 0:
+            rss_mb = get_process_rss_mb()
+            if rss_mb > self.config.max_rss_mb:
+                raise RpcError(
+                    ERR_BUDGET_EXCEEDED,
+                    f"RSS memory budget exceeded ({stage}): {rss_mb:.2f} MiB > {self.config.max_rss_mb:.2f} MiB",
+                    {"budget": "rss_mb", "current": rss_mb, "limit": self.config.max_rss_mb, "stage": stage},
+                )
+        if self.config.max_objects > 0:
+            obj_count = len(bpy.data.objects)
+            if obj_count > self.config.max_objects:
+                raise RpcError(
+                    ERR_BUDGET_EXCEEDED,
+                    f"Object count budget exceeded ({stage}): {obj_count} > {self.config.max_objects}",
+                    {"budget": "objects", "current": obj_count, "limit": self.config.max_objects, "stage": stage},
+                )
+
+    @staticmethod
+    def _scene_summary() -> dict[str, Any]:
+        scene = bpy.context.scene
+        objects = []
+        for obj in bpy.data.objects:
+            entry: dict[str, Any] = {
+                "name": obj.name,
+                "type": obj.type,
+                "location": [round(float(v), 6) for v in obj.location],
+                "rotation_euler": [round(float(v), 6) for v in obj.rotation_euler],
+                "scale": [round(float(v), 6) for v in obj.scale],
+            }
+            if obj.type == "MESH" and obj.data is not None:
+                entry["vertices"] = len(obj.data.vertices)
+                entry["polygons"] = len(obj.data.polygons)
+            objects.append(entry)
+
+        return {
+            "scene_name": scene.name if scene is not None else None,
+            "render_engine": scene.render.engine if scene is not None else None,
+            "frame_current": int(scene.frame_current) if scene is not None else None,
+            "object_count": len(bpy.data.objects),
+            "mesh_count": len(bpy.data.meshes),
+            "material_count": len(bpy.data.materials),
+            "camera_count": len(bpy.data.cameras),
+            "light_count": len(bpy.data.lights),
+            "collection_count": len(bpy.data.collections),
+            "objects": objects,
+        }
+
+    @contextlib.contextmanager
+    def _timeout_guard(self, timeout_s: float):
+        if timeout_s <= 0 or not hasattr(signal, "SIGALRM"):
+            yield
+            return
+
+        def _on_alarm(_signum, _frame):
+            raise RequestTimeoutError(f"Request timed out after {timeout_s:.3f}s")
+
+        prev_handler = signal.signal(signal.SIGALRM, _on_alarm)
+        signal.setitimer(signal.ITIMER_REAL, timeout_s)
+        try:
+            yield
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0.0)
+            signal.signal(signal.SIGALRM, prev_handler)
+
+    def _effective_timeout(self, params: dict[str, Any]) -> float:
+        raw = params.get("timeout_s", self.config.default_timeout_s)
+        if raw is None:
+            return 0.0
+        if not isinstance(raw, (int, float)) or raw < 0:
+            raise RpcError(ERR_INVALID_PARAMS, "'timeout_s' must be a non-negative number")
+        return float(raw)
+
+    def _get_exec_namespace(self, ns_name: str | None) -> dict[str, Any]:
+        base = {
+            "__builtins__": __builtins__,
+            "bpy": bpy,
+            "bmesh": bmesh,
+            "mathutils": mathutils,
+        }
+        if not ns_name:
+            return base
+        ns = self._namespaces.get(ns_name)
+        if ns is None:
+            ns = dict(base)
+            self._namespaces[ns_name] = ns
+        else:
+            ns.setdefault("bpy", bpy)
+            ns.setdefault("bmesh", bmesh)
+            ns.setdefault("mathutils", mathutils)
+        return ns
+
+    def _handle_ping(self, _params: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "pong": True,
+            "protocol_version": PROTOCOL_VERSION,
+            "blinder_version": bpy.app.version_string,
+            "pid": os.getpid(),
+            "uptime_s": round(time.monotonic() - self.started_at, 4),
+            "request_count": self.request_count,
+        }
+
+    def _handle_info(self, _params: dict[str, Any]) -> dict[str, Any]:
+        bo = bpy.app.build_options
+        return {
+            "protocol_version": PROTOCOL_VERSION,
+            "blinder_version": bpy.app.version_string,
+            "version_tuple": list(bpy.app.version),
+            "pid": os.getpid(),
+            "transport": self.config.transport,
+            "background": bool(bpy.app.background),
+            "factory_startup": bool(bpy.app.factory_startup),
+            "online_access": bool(bpy.app.online_access),
+            "build_options": {
+                "headless": bool(bo.headless),
+                "blinder_agent": bool(bo.blinder_agent),
+                "cycles": bool(bo.cycles),
+                "io_wavefront_obj": bool(bo.io_wavefront_obj),
+                "io_stl": bool(bo.io_stl),
+                "io_ply": bool(bo.io_ply),
+                "io_fbx": bool(bo.io_fbx),
+                "usd": bool(bo.usd),
+            },
+            "memory_rss_mb": get_process_rss_mb(),
+            "limits": {
+                "default_timeout_s": self.config.default_timeout_s,
+                "max_rss_mb": self.config.max_rss_mb,
+                "max_objects": self.config.max_objects,
+                "undo_steps": self.config.undo_steps,
+            },
+            "scene": self._scene_summary(),
+            "checkpoints": self._checkpoint_steps_info(),
+        }
+
+    def _handle_exec(self, params: dict[str, Any]) -> dict[str, Any]:
+        code = params.get("code")
+        if not isinstance(code, str):
+            raise RpcError(ERR_INVALID_PARAMS, "'code' must be a string")
+
+        return_expr = params.get("return_expr")
+        if return_expr is not None and not isinstance(return_expr, str):
+            raise RpcError(ERR_INVALID_PARAMS, "'return_expr' must be a string when provided")
+
+        namespace_name = params.get("namespace")
+        if namespace_name is not None and not isinstance(namespace_name, str):
+            raise RpcError(ERR_INVALID_PARAMS, "'namespace' must be a string when provided")
+
+        rollback_on_error = bool(params.get("rollback_on_error", False))
+        timeout_s = self._effective_timeout(params)
+        self._check_budgets("pre_exec")
+
+        tx_checkpoint: str | None = None
+        if rollback_on_error:
+            self._internal_tx_counter += 1
+            tx_checkpoint = f"__blinder_tx_{self._internal_tx_counter}"
+            self._create_checkpoint(tx_checkpoint)
+
+        self._drain_reports()
+        stdout_buf = io.StringIO()
+        stderr_buf = io.StringIO()
+        ns = self._get_exec_namespace(namespace_name)
+        ns.pop("result", None)
+        wm_before = bpy.context.window_manager.as_pointer() if bpy.context.window_manager else 0
+
+        start = time.monotonic()
+        prev_stdin = sys.stdin
+        sys.stdin = io.StringIO("")
+        try:
+            with (
+                contextlib.redirect_stdout(stdout_buf),
+                contextlib.redirect_stderr(stderr_buf),
+                self._timeout_guard(timeout_s),
+            ):
+                compiled = compile(code, "<blinder-exec>", "exec")
+                exec(compiled, ns, ns)
+                if return_expr:
+                    value = eval(compile(return_expr, "<blinder-eval>", "eval"), ns, ns)
+                else:
+                    value = ns.get("result")
+        except RequestTimeoutError as exc:
+            duration_ms = round((time.monotonic() - start) * 1000.0, 3)
+            reports = self._drain_reports()
+            rolled_back = False
+            rollback_error: str | None = None
+            if tx_checkpoint is not None:
+                try:
+                    self._restore_checkpoint(name=tx_checkpoint)
+                    rolled_back = True
+                except Exception as rb_exc:
+                    rolled_back = False
+                    rollback_error = str(rb_exc)
+            err_data: dict[str, Any] = {
+                "stdout": stdout_buf.getvalue(),
+                "stderr": stderr_buf.getvalue(),
+                "reports": reports,
+                "duration_ms": duration_ms,
+                "rolled_back": rolled_back,
+            }
+            if rollback_error:
+                err_data["rollback_error"] = rollback_error
+            raise RpcError(ERR_TIMEOUT, str(exc), err_data) from exc
+        except Exception as exc:
+            duration_ms = round((time.monotonic() - start) * 1000.0, 3)
+            reports = self._drain_reports()
+            rolled_back = False
+            rollback_error = None
+            if tx_checkpoint is not None:
+                try:
+                    self._restore_checkpoint(name=tx_checkpoint)
+                    rolled_back = True
+                except Exception as rb_exc:
+                    rolled_back = False
+                    rollback_error = str(rb_exc)
+            err_data = {
+                "exception_type": type(exc).__name__,
+                "traceback": traceback.format_exc(),
+                "stdout": stdout_buf.getvalue(),
+                "stderr": stderr_buf.getvalue(),
+                "reports": reports,
+                "duration_ms": duration_ms,
+                "rolled_back": rolled_back,
+            }
+            if rollback_error:
+                err_data["rollback_error"] = rollback_error
+            raise RpcError(ERR_EXECUTION, f"{type(exc).__name__}: {exc}", err_data) from exc
+        finally:
+            sys.stdin = prev_stdin
+
+        # If user code replaced the WindowManager (e.g. open_mainfile / read_factory_settings),
+        # re-apply undo depth and clear persistent namespaces to avoid dangling ID wrappers.
+        wm_after = bpy.context.window_manager.as_pointer() if bpy.context.window_manager else 0
+        if wm_after != wm_before:
+            self._namespaces.clear()
+            if self.config.undo_steps > 0:
+                bpy.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
+            self._ensure_baseline_checkpoint()
+
+        duration_ms = round((time.monotonic() - start) * 1000.0, 3)
+        reports = self._drain_reports()
+        try:
+            self._check_budgets("post_exec")
+        except RpcError as exc:
+            if tx_checkpoint is not None:
+                try:
+                    self._restore_checkpoint(name=tx_checkpoint)
+                    exc.data["rolled_back"] = True
+                except Exception as rb_exc:
+                    exc.data["rolled_back"] = False
+                    exc.data["rollback_error"] = str(rb_exc)
+            exc.data["reports"] = reports
+            exc.data["duration_ms"] = duration_ms
+            raise
+
+        return {
+            "result": to_jsonable(value),
+            "stdout": stdout_buf.getvalue(),
+            "stderr": stderr_buf.getvalue(),
+            "reports": reports,
+            "duration_ms": duration_ms,
+            "memory_rss_mb": get_process_rss_mb(),
+        }
+
+    def _handle_op_call(self, params: dict[str, Any]) -> dict[str, Any]:
+        operator = params.get("operator")
+        if not isinstance(operator, str) or "." not in operator:
+            raise RpcError(ERR_INVALID_PARAMS, "'operator' must be in '<category>.<name>' format")
+
+        cat_name, op_name = operator.split(".", 1)
+        kwargs = params.get("kwargs", {})
+        if kwargs is None:
+            kwargs = {}
+        if not isinstance(kwargs, dict):
+            raise RpcError(ERR_INVALID_PARAMS, "'kwargs' must be an object")
+
+        exec_context = params.get("context", "EXEC_DEFAULT")
+        if not isinstance(exec_context, str):
+            raise RpcError(ERR_INVALID_PARAMS, "'context' must be a string")
+
+        rollback_on_error = bool(params.get("rollback_on_error", False))
+        timeout_s = self._effective_timeout(params)
+        self._check_budgets("pre_op")
+
+        category = getattr(bpy.ops, cat_name, None)
+        if category is None:
+            raise RpcError(ERR_OPERATOR, f"Unknown operator category: {cat_name!r}")
+        op_fn = getattr(category, op_name, None)
+        if op_fn is None:
+            raise RpcError(ERR_OPERATOR, f"Unknown operator: {operator!r}")
+
+        tx_checkpoint: str | None = None
+        if rollback_on_error:
+            self._internal_tx_counter += 1
+            tx_checkpoint = f"__blinder_tx_{self._internal_tx_counter}"
+            self._create_checkpoint(tx_checkpoint)
+
+        self._drain_reports()
+        stdout_buf = io.StringIO()
+        stderr_buf = io.StringIO()
+        start = time.monotonic()
+
+        try:
+            with (
+                contextlib.redirect_stdout(stdout_buf),
+                contextlib.redirect_stderr(stderr_buf),
+                self._timeout_guard(timeout_s),
+            ):
+                status = op_fn(exec_context, **kwargs)
+        except RequestTimeoutError as exc:
+            duration_ms = round((time.monotonic() - start) * 1000.0, 3)
+            reports = self._drain_reports()
+            rolled_back = False
+            if tx_checkpoint is not None:
+                try:
+                    self._restore_checkpoint(name=tx_checkpoint)
+                    rolled_back = True
+                except Exception:
+                    rolled_back = False
+            raise RpcError(
+                ERR_TIMEOUT,
+                str(exc),
+                {"reports": reports, "duration_ms": duration_ms, "rolled_back": rolled_back},
+            ) from exc
+        except Exception as exc:
+            duration_ms = round((time.monotonic() - start) * 1000.0, 3)
+            reports = self._drain_reports()
+            rolled_back = False
+            if tx_checkpoint is not None:
+                try:
+                    self._restore_checkpoint(name=tx_checkpoint)
+                    rolled_back = True
+                except Exception:
+                    rolled_back = False
+            raise RpcError(
+                ERR_OPERATOR,
+                f"Operator {operator!r} failed: {exc}",
+                {
+                    "exception_type": type(exc).__name__,
+                    "reports": reports,
+                    "stdout": stdout_buf.getvalue(),
+                    "stderr": stderr_buf.getvalue(),
+                    "duration_ms": duration_ms,
+                    "rolled_back": rolled_back,
+                },
+            ) from exc
+
+        duration_ms = round((time.monotonic() - start) * 1000.0, 3)
+        reports = self._drain_reports()
+        return {
+            "operator": operator,
+            "status": sorted(status) if isinstance(status, (set, frozenset)) else to_jsonable(status),
+            "reports": reports,
+            "stdout": stdout_buf.getvalue(),
+            "stderr": stderr_buf.getvalue(),
+            "duration_ms": duration_ms,
+        }
+
+    def _handle_checkpoint_create(self, params: dict[str, Any]) -> dict[str, Any]:
+        return self._create_checkpoint(params.get("name"))
+
+    def _handle_checkpoint_list(self, _params: dict[str, Any]) -> dict[str, Any]:
+        return self._checkpoint_steps_info()
+
+    def _handle_checkpoint_restore(self, params: dict[str, Any]) -> dict[str, Any]:
+        return self._restore_checkpoint(name=params.get("name"), index=params.get("index"))
+
+    def _handle_scene_summary(self, _params: dict[str, Any]) -> dict[str, Any]:
+        return self._scene_summary()
+
+    def _handle_scene_reset(self, _params: dict[str, Any]) -> dict[str, Any]:
+        return self._reset_scene()
+
+    def _handle_shutdown(self, _params: dict[str, Any]) -> dict[str, Any]:
+        self.shutdown_requested = True
+        return {"shutting_down": True, "request_count": self.request_count}
+
+    def dispatch(self, method: str, params: dict[str, Any]) -> Any:
+        self.request_count += 1
+        handlers = {
+            "ping": self._handle_ping,
+            "info": self._handle_info,
+            "exec": self._handle_exec,
+            "op.call": self._handle_op_call,
+            "scene.summary": self._handle_scene_summary,
+            "scene.reset": self._handle_scene_reset,
+            "checkpoint.create": self._handle_checkpoint_create,
+            "checkpoint.list": self._handle_checkpoint_list,
+            "checkpoint.restore": self._handle_checkpoint_restore,
+            "shutdown": self._handle_shutdown,
+        }
+        handler = handlers.get(method)
+        if handler is None:
+            raise RpcError(ERR_METHOD_NOT_FOUND, f"Unknown method: {method!r}")
+        return handler(params)

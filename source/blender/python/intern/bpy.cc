@@ -42,6 +42,7 @@
 #include "bpy_library.hh"
 #include "bpy_operator.hh"
 #include "bpy_props.hh"
+#include "bpy_report_capture.hh"
 #include "bpy_rna.hh"
 #include "bpy_rna_data.hh"
 #include "bpy_rna_gizmo.hh"
@@ -853,6 +854,10 @@ void BPy_init_modules(bContext *C)
   /* Register command functions. */
   PYMODULE_ADD_METHOD(mod, &BPY_cli_command_register_def);
   PYMODULE_ADD_METHOD(mod, &BPY_cli_command_unregister_def);
+
+  /* Register Blinder structured report capture hooks. */
+  PYMODULE_ADD_METHOD(mod, &BPY_report_capture_set_def);
+  PYMODULE_ADD_METHOD(mod, &BPY_report_capture_drain_def);
 
 #undef PYMODULE_ADD_METHOD
 

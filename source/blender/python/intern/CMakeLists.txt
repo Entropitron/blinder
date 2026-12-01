@@ -51,6 +51,7 @@ set(SRC
   bpy_operator_wrap.cc
   bpy_path.cc
   bpy_props.cc
+  bpy_report_capture.cc
   bpy_rna.cc
   bpy_rna_anim.cc
   bpy_rna_array.cc
@@ -100,6 +101,7 @@ set(SRC
   bpy_operator_wrap.hh
   bpy_path.hh
   bpy_props.hh
+  bpy_report_capture.hh
   bpy_rna.hh
   bpy_rna_anim.hh
   bpy_rna_callback.hh
