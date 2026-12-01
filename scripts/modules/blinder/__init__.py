@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from . import api, bake, export, inspect, qa, render
+from . import api, bake, export, inspect, introspect, mcp, qa, render
 from .api import (
     add_modifier,
     apply_all_modifiers,
@@ -63,6 +63,12 @@ from .export import (
     list_export_profiles,
 )
 from .inspect import inspect_mesh_geometry, inspect_scene
+from .introspect import (
+    describe_operator,
+    describe_rna_type,
+    get_api_reference,
+    list_node_types,
+)
 from .protocol import PROTOCOL_VERSION
 from .qa import AssetValidationError, QA_PRESETS, validate_asset
 from .render import (
@@ -83,6 +89,8 @@ __all__ = [
     "bake",
     "export",
     "inspect",
+    "introspect",
+    "mcp",
     "qa",
     "render",
     "add_modifier",
@@ -109,6 +117,8 @@ __all__ = [
     "create_plane",
     "create_uv_sphere",
     "delete",
+    "describe_operator",
+    "describe_rna_type",
     "duplicate",
     "export_asset",
     "export_fbx",
@@ -117,6 +127,7 @@ __all__ = [
     "export_ply",
     "export_stl",
     "export_usd",
+    "get_api_reference",
     "get_export_profile",
     "get_object",
     "inspect_mesh_geometry",
@@ -125,6 +136,7 @@ __all__ = [
     "is_batch_deferred",
     "join",
     "list_export_profiles",
+    "list_node_types",
     "list_objects",
     "look_at",
     "merge_by_distance",

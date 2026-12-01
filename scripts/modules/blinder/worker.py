@@ -952,6 +952,73 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"export.asset failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _handle_introspect_api(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import introspect as blinder_introspect
+
+        unknown = set(params.keys()) - {"module", "search"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown introspect.api params: {sorted(unknown)}")
+        try:
+            return blinder_introspect.get_api_reference(
+                module=params.get("module"),
+                search=params.get("search"),
+            )
+        except (ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_introspect_operator(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import introspect as blinder_introspect
+
+        unknown = set(params.keys()) - {"operator"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown introspect.operator params: {sorted(unknown)}")
+        op_id = params.get("operator")
+        if not isinstance(op_id, str) or not op_id:
+            raise RpcError(ERR_INVALID_PARAMS, "'operator' must be a non-empty '<category>.<name>' string")
+        try:
+            return blinder_introspect.describe_operator(op_id)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_introspect_rna(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import introspect as blinder_introspect
+
+        unknown = set(params.keys()) - {"type_name", "search", "include_sockets"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown introspect.rna params: {sorted(unknown)}")
+        type_name = params.get("type_name")
+        if not isinstance(type_name, str) or not type_name:
+            raise RpcError(ERR_INVALID_PARAMS, "'type_name' must be a non-empty bpy.types name")
+        include_sockets = params.get("include_sockets", True)
+        if not isinstance(include_sockets, bool):
+            raise RpcError(ERR_INVALID_PARAMS, "'include_sockets' must be a boolean")
+        try:
+            return blinder_introspect.describe_rna_type(
+                type_name,
+                search=params.get("search"),
+                include_sockets=include_sockets,
+            )
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_introspect_nodes(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import introspect as blinder_introspect
+
+        unknown = set(params.keys()) - {"tree_type", "search", "limit"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown introspect.nodes params: {sorted(unknown)}")
+        kwargs: dict[str, Any] = {}
+        if "tree_type" in params:
+            kwargs["tree_type"] = params["tree_type"]
+        if "search" in params:
+            kwargs["search"] = params["search"]
+        if "limit" in params:
+            kwargs["limit"] = params["limit"]
+        try:
+            return blinder_introspect.list_node_types(**kwargs)
+        except (ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
     def _handle_shutdown(self, _params: dict[str, Any]) -> dict[str, Any]:
         self.shutdown_requested = True
         return {"shutting_down": True, "request_count": self.request_count}
@@ -968,6 +1035,10 @@ class BlinderWorker:
             "scene.reset": self._handle_scene_reset,
             "inspect.mesh": self._handle_inspect_mesh,
             "inspect.scene": self._handle_inspect_scene,
+            "introspect.api": self._handle_introspect_api,
+            "introspect.operator": self._handle_introspect_operator,
+            "introspect.rna": self._handle_introspect_rna,
+            "introspect.nodes": self._handle_introspect_nodes,
             "qa.validate": self._handle_qa_validate,
             "export.profiles": self._handle_export_profiles,
             "export.asset": self._handle_export_asset,

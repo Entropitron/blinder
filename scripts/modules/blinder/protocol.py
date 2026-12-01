@@ -94,7 +94,7 @@ def parse_request_line(raw_line: str) -> tuple[Any, str, dict[str, Any], bool]:
 
     is_notification = "id" not in payload
     req_id = payload.get("id", None)
-    if not is_notification and not (req_id is None or isinstance(req_id, (str, int))):
+    if not is_notification and (isinstance(req_id, bool) or not (req_id is None or isinstance(req_id, (str, int)))):
         raise RpcError(ERR_INVALID_REQUEST, "Request 'id' must be a string, integer, or null")
 
     if payload.get("jsonrpc") != "2.0":

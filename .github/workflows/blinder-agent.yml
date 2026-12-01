@@ -176,3 +176,9 @@ jobs:
           LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/phase5_test.py "$PWD/install_agent/blinder"
+
+      - name: Run Blinder MCP server & live introspection tests
+        env:
+          LD_LIBRARY_PATH: /opt/blinder-deps/lib
+        run: |
+          python3 tests/blinder/mcp_test.py "$PWD/install_agent/blinder"
