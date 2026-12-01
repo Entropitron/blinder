@@ -104,7 +104,7 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
 ```
 
 `blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
-exposes 33 schema-validated tools (with read-only/destructive annotations),
+exposes 35 schema-validated tools (with read-only/destructive annotations),
 returns **vision-native base64 PNG `image` blocks** directly from
 `blinder_render_view`, `blinder_render_multiview`, and `blinder_render_turntable`
 (supporting `beauty`, `clay`, `face_orientation`, `uv_checker`, `wireframe`, and
@@ -122,7 +122,9 @@ builds declarative Shader & Geometry Node graphs plus 8 curated procedural PBR
 presets (`blinder_build_shader`, `blinder_build_geometry_nodes`,
 `blinder_inspect_nodes`, `blinder_patch_nodes`), provides exact BVH spatial
 queries & placement (`blinder_spatial_check`, `blinder_spatial_raycast`,
-`blinder_spatial_place`), imports external 3D assets (`blinder_import_asset`),
+`blinder_spatial_place`), builds watertight parametric assemblies and scatters
+them with seeded BVH raycasts (`blinder_generate_asset`, `blinder_scatter`),
+imports external 3D assets (`blinder_import_asset`),
 serves 7 live `blinder://` resources (including `blinder://scene/ir` and
 `blinder://lighting/presets`) and 3
 workflow prompts, and includes `blinder_introspect` for live Blender 5.3
@@ -174,7 +176,8 @@ Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `anim.render_turntable`, `anim.clear`, `lighting.presets`, `lighting.setup`,
 `lighting.clear`, `inspect.mesh`, `inspect.scene`,
 `spatial.intersections`, `spatial.grounding`, `spatial.snap_to_ground`,
-`spatial.place_on_top`, `spatial.align`, `spatial.raycast`, `nodes.presets`,
+`spatial.place_on_top`, `spatial.align`, `spatial.raycast`, `generators.catalog`,
+`generators.generate`, `generators.scatter`, `nodes.presets`,
 `nodes.build_shader`, `nodes.create_material_preset`, `nodes.build_geometry`,
 `nodes.set_inputs`, `nodes.inspect`, `nodes.patch`, `introspect.api`, `introspect.operator`, `introspect.rna`,
 `introspect.nodes`, `qa.validate`, `export.profiles`, `export.asset`,
@@ -425,7 +428,11 @@ python3 tests/blinder/benchmark_suite.py ./install_agent/blinder
   (`studio_three_point`, `softbox_product`, Blender 5.3 Nishita
   `outdoor_sun_sky`, `dramatic_rim`, `gallery_top`, `hdri_environment`),
   optional cyclorama backdrops, Scene IR `lighting`, and
-  `blinder_setup_lighting` plus `blinder://lighting/presets`. 33 MCP tools and
+  `blinder_setup_lighting` plus `blinder://lighting/presets`.
+- **Parametric generators & BVH scatter (done)**: `blinder.generators` builds
+  watertight room shells, tables, chairs, cabinets, staircases, and beveled
+  enclosures, plus deterministic scatter onto upward surfaces. Scene IR accepts
+  `"kind": "generator"` and `scatter_on_surface` constraints. 35 MCP tools and
   7 resources total.
 
 ## Security

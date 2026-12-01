@@ -1786,6 +1786,106 @@ class BlinderWorker:
             raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"lighting.clear failed: {exc}", {"reports": self._drain_reports()}) from exc
+    def _handle_generators_catalog(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import generators as blinder_generators
+
+        if params:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown generators.catalog params: {sorted(params)}")
+        return blinder_generators.list_generators()
+
+    def _handle_generators_generate(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import generators as blinder_generators
+
+        allowed = {"kind", "name", "params", "location", "materials", "collection", "timeout_s"}
+        unknown = set(params.keys()) - allowed
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown generators.generate params: {sorted(unknown)}")
+        kind = params.get("kind")
+        if not isinstance(kind, str) or not kind.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'kind' must be a generator name")
+        gen_params = params.get("params", {})
+        if gen_params is None:
+            gen_params = {}
+        if not isinstance(gen_params, dict):
+            raise RpcError(ERR_INVALID_PARAMS, "'params' must be an object")
+        call = dict(gen_params)
+        if "name" in params and params["name"] is not None:
+            if not isinstance(params["name"], str) or not params["name"].strip():
+                raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty string")
+            call["name"] = params["name"]
+        if "location" in params and params["location"] is not None:
+            call["location"] = params["location"]
+        if "materials" in params and params["materials"] is not None:
+            if not isinstance(params["materials"], dict):
+                raise RpcError(ERR_INVALID_PARAMS, "'materials' must be an object")
+            call["materials"] = params["materials"]
+        if "collection" in params and params["collection"] is not None:
+            call["collection"] = params["collection"]
+        timeout_s = self._effective_timeout(params)
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_generators.generate_asset(kind, **call)
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc)) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"generators.generate failed: {exc}") from exc
+        return {
+            "kind": result["kind"],
+            "name": result["root"].name,
+            "root": result["root"].name,
+            "parts": {role: part.name for role, part in result["parts"].items()},
+            "bounds_world": result["bounds_world"],
+            "params": result["params"],
+        }
+
+    def _handle_generators_scatter(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import generators as blinder_generators
+
+        allowed = {
+            "surface",
+            "prototypes",
+            "count",
+            "seed",
+            "min_spacing",
+            "margin",
+            "align_to_normal",
+            "random_yaw",
+            "scale_range",
+            "max_attempts",
+            "collection",
+            "prefix",
+            "timeout_s",
+        }
+        unknown = set(params.keys()) - allowed
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown generators.scatter params: {sorted(unknown)}")
+        if not isinstance(params.get("surface"), str) or not params["surface"].strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'surface' must be an object name")
+        prototypes = params.get("prototypes")
+        if isinstance(prototypes, str):
+            prototypes = [prototypes]
+        if not isinstance(prototypes, list) or not prototypes:
+            raise RpcError(ERR_INVALID_PARAMS, "'prototypes' must be a non-empty list of object names")
+        kwargs = {key: params[key] for key in allowed - {"surface", "prototypes", "timeout_s"} if key in params}
+        timeout_s = self._effective_timeout(params)
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_generators.scatter_on_surface(params["surface"], prototypes, **kwargs)
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc)) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"generators.scatter failed: {exc}") from exc
+        return {
+            "surface": result["surface"],
+            "requested": result["requested"],
+            "placed_count": result["placed_count"],
+            "objects": [obj.name for obj in result["objects"]],
+            "seed": result["seed"],
+        }
 
     def _handle_shutdown(self, _params: dict[str, Any]) -> dict[str, Any]:
         self.shutdown_requested = True
@@ -1844,6 +1944,9 @@ class BlinderWorker:
             "lighting.setup": self._handle_lighting_setup,
             "lighting.clear": self._handle_lighting_clear,
             "bake.pbr": self._handle_bake_pbr,
+            "generators.catalog": self._handle_generators_catalog,
+            "generators.generate": self._handle_generators_generate,
+            "generators.scatter": self._handle_generators_scatter,
             "checkpoint.create": self._handle_checkpoint_create,
             "checkpoint.list": self._handle_checkpoint_list,
             "checkpoint.restore": self._handle_checkpoint_restore,

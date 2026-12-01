@@ -38,8 +38,8 @@ _PRIMITIVE_BUILDERS = {
     "light": api.create_light,
 }
 
-_VALID_OBJECT_KINDS = frozenset(set(_PRIMITIVE_BUILDERS.keys()) | {"mesh", "import"})
-_VALID_CONSTRAINT_TYPES = frozenset({"snap_to_ground", "place_on_top", "align"})
+_VALID_OBJECT_KINDS = frozenset(set(_PRIMITIVE_BUILDERS.keys()) | {"mesh", "import", "generator"})
+_VALID_CONSTRAINT_TYPES = frozenset({"snap_to_ground", "place_on_top", "align", "scatter_on_surface"})
 _VALID_ANIMATION_TYPES = frozenset({"keyframes", "turntable"})
 _VALID_INTERPOLATIONS = frozenset(
     {
@@ -243,6 +243,19 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
             fp = obj_def.get("filepath")
             if not isinstance(fp, str) or not fp.strip():
                 raise ValueError(f"Import object {name!r} requires a non-empty 'filepath'")
+        elif kind == "generator":
+            from . import generators as generators_mod
+
+            generator_kind = obj_def.get("generator")
+            if not isinstance(generator_kind, str) or generator_kind not in generators_mod.GENERATOR_CATALOG:
+                raise ValueError(
+                    f"Object {name!r} generator must be one of {sorted(generators_mod.GENERATOR_CATALOG)}, "
+                    f"got {generator_kind!r}"
+                )
+            if "params" in obj_def and obj_def["params"] is not None and not isinstance(obj_def["params"], dict):
+                raise TypeError(f"Object {name!r} generator 'params' must be a dict")
+            if "materials" in obj_def and obj_def["materials"] is not None and not isinstance(obj_def["materials"], dict):
+                raise TypeError(f"Object {name!r} generator 'materials' must be a dict")
         mat_ref = obj_def.get("material")
         if mat_ref is not None and not isinstance(mat_ref, str):
             raise TypeError(f"Object {name!r} 'material' must be a string or null")
@@ -264,6 +277,18 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"constraints[{idx}] place_on_top requires 'target' and 'support'")
         if ctype == "align" and not c.get("targets"):
             raise ValueError(f"constraints[{idx}] align requires 'targets'")
+        if ctype == "scatter_on_surface":
+            if not isinstance(c.get("surface"), str) or not c.get("surface").strip():
+                raise ValueError(f"constraints[{idx}] scatter_on_surface requires a non-empty 'surface'")
+            protos = c.get("prototypes")
+            if isinstance(protos, str):
+                protos = [protos]
+            if (
+                not isinstance(protos, list)
+                or not protos
+                or not all(isinstance(item, str) and item.strip() for item in protos)
+            ):
+                raise ValueError(f"constraints[{idx}] scatter_on_surface requires non-empty 'prototypes'")
 
     exports = spec.get("exports", [])
     if not isinstance(exports, list):
@@ -290,6 +315,9 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         "lighting": lighting_spec,
         "exports": copy.deepcopy(exports),
     }
+    for constraint in normalized["constraints"]:
+        if constraint.get("type") == "scatter_on_surface" and isinstance(constraint.get("prototypes"), str):
+            constraint["prototypes"] = [constraint["prototypes"]]
     return normalized
 
 
@@ -362,6 +390,24 @@ def _build_object(
             scale=scale,
             collection=collection,
         )
+    elif kind == "generator":
+        from . import generators as generators_mod
+
+        generator_kind = obj_def.get("generator")
+        if not isinstance(generator_kind, str) or not generator_kind.strip():
+            raise ValueError(f"Object {name!r} is missing generator kind")
+        gen_params = dict(params)
+        for reserved in ("name", "location", "collection", "materials"):
+            gen_params.pop(reserved, None)
+        gen_params["location"] = location
+        if obj_def.get("materials") is not None:
+            gen_params["materials"] = obj_def["materials"]
+        if collection is not None:
+            gen_params["collection"] = collection
+        generated = generators_mod.generate_asset(generator_kind, name=name, **gen_params)
+        obj = generated["root"]
+        if any(abs(component) > 1e-8 for component in rotation):
+            obj.rotation_euler = rotation
     elif kind == "import":
         abs_fp = _resolve_rel_path(obj_def["filepath"], base_dir)
         imported_objs = api.import_asset(abs_fp, collection=collection)
@@ -479,6 +525,38 @@ def _apply_constraint(c: dict[str, Any]) -> dict[str, Any]:
             reference=c.get("reference"),
         )
         return {"type": ctype, "result": res}
+    if ctype == "scatter_on_surface":
+        from . import generators as generators_mod
+
+        prototypes = c.get("prototypes")
+        if isinstance(prototypes, str):
+            prototypes = [prototypes]
+        kwargs: dict[str, Any] = {
+            "count": int(c.get("count", 12)),
+            "seed": int(c.get("seed", 42)),
+            "min_spacing": float(c.get("min_spacing", 0.15)),
+            "margin": float(c.get("margin", 0.05)),
+            "align_to_normal": bool(c.get("align_to_normal", True)),
+            "random_yaw": bool(c.get("random_yaw", True)),
+            "prefix": str(c.get("prefix", "Scatter")),
+        }
+        if c.get("scale_range") is not None:
+            kwargs["scale_range"] = tuple(c["scale_range"])
+        if c.get("max_attempts") is not None:
+            kwargs["max_attempts"] = int(c["max_attempts"])
+        if c.get("collection") is not None:
+            kwargs["collection"] = c["collection"]
+        res = generators_mod.scatter_on_surface(c["surface"], prototypes, **kwargs)
+        return {
+            "type": ctype,
+            "result": {
+                "surface": res["surface"],
+                "requested": res["requested"],
+                "placed_count": res["placed_count"],
+                "objects": [obj.name for obj in res["objects"]],
+                "seed": res["seed"],
+            },
+        }
     raise ValueError(f"Unknown constraint type: {ctype!r}")
 
 
@@ -523,9 +601,16 @@ def compile_scene_ir(
         objects_map: dict[str, bpy.types.Object] = {}
         with api.batch():
             for obj_def in normalized["objects"]:
-                obj = _build_object(obj_def, base_dir=base_dir, materials_map=materials_map)
-                objects_map[obj_def["name"]] = obj
-                created_objs.append(obj)
+                before_names = set(bpy.data.objects.keys())
+                try:
+                    obj = _build_object(obj_def, base_dir=base_dir, materials_map=materials_map)
+                    objects_map[obj_def["name"]] = obj
+                finally:
+                    for new_name in bpy.data.objects.keys():
+                        if new_name not in before_names:
+                            created = bpy.data.objects.get(new_name)
+                            if created is not None and created not in created_objs:
+                                created_objs.append(created)
 
             # Resolve parent links once all objects exist.
             for obj_def in normalized["objects"]:
@@ -769,13 +854,34 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
             continue
         if obj.name in turntable_rigs and obj.type in ("EMPTY", "CAMERA"):
             continue
+        if obj.get("blinder_generated_part") or obj.get("blinder_scatter_instance"):
+            continue
         base_rec = copy.deepcopy(stored_objs_by_name.get(obj.name, {}))
+        if obj.get("blinder_generator") and not (base_rec and base_rec.get("kind") == "generator"):
+            raw_params = obj.get("blinder_generator_params")
+            parsed_params: dict[str, Any] = {}
+            if isinstance(raw_params, str) and raw_params:
+                try:
+                    loaded = json.loads(raw_params)
+                    if isinstance(loaded, dict):
+                        parsed_params = loaded
+                except json.JSONDecodeError:
+                    parsed_params = {}
+            base_rec = {
+                "kind": "generator",
+                "generator": str(obj["blinder_generator"]),
+                "params": parsed_params,
+            }
         entry: dict[str, Any] = {"name": obj.name}
 
         if base_rec and base_rec.get("kind") in _VALID_OBJECT_KINDS:
             entry["kind"] = base_rec["kind"]
             if "params" in base_rec:
                 entry["params"] = base_rec["params"]
+            if base_rec.get("kind") == "generator":
+                entry["generator"] = base_rec.get("generator")
+                if "materials" in base_rec:
+                    entry["materials"] = copy.deepcopy(base_rec["materials"])
             if "filepath" in base_rec:
                 entry["filepath"] = base_rec["filepath"]
             if "uv_project" in base_rec:

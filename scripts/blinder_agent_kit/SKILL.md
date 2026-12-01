@@ -79,9 +79,9 @@ Replace the whole list with `set_animation`.
 
 ## MCP tools
 
-`blinder -c mcp` exposes these 33 tools:
+`blinder -c mcp` exposes these 35 tools:
 
-`blinder_info`, `blinder_exec`, `blinder_scene_summary`, `blinder_scene_inspect`, `blinder_inspect_mesh`, `blinder_inspect_scene`, `blinder_scene_reset`, `blinder_checkpoint_create`, `blinder_checkpoint_list`, `blinder_checkpoint_restore`, `blinder_render_probe`, `blinder_render_view`, `blinder_render_multiview`, `blinder_bake_pbr`, `blinder_qa_validate`, `blinder_export_asset`, `blinder_introspect`, `blinder_spatial_check`, `blinder_spatial_raycast`, `blinder_spatial_place`, `blinder_build_shader`, `blinder_build_geometry_nodes`, `blinder_inspect_nodes`, `blinder_patch_nodes`, `blinder_import_asset`, `blinder_compile_scene`, `blinder_save_scene`, `blinder_load_scene`, `blinder_patch_scene`, `blinder_usd_stage` (`inspect`, `compose`, `variant_set`, `material_override`), `blinder_animate` (`set_keyframes`, `turntable`, `clear`), `blinder_render_turntable`, `blinder_setup_lighting` (`setup`, `clear`, `presets`).
+`blinder_info`, `blinder_exec`, `blinder_scene_summary`, `blinder_scene_inspect`, `blinder_inspect_mesh`, `blinder_inspect_scene`, `blinder_scene_reset`, `blinder_checkpoint_create`, `blinder_checkpoint_list`, `blinder_checkpoint_restore`, `blinder_render_probe`, `blinder_render_view`, `blinder_render_multiview`, `blinder_bake_pbr`, `blinder_qa_validate`, `blinder_export_asset`, `blinder_introspect`, `blinder_spatial_check`, `blinder_spatial_raycast`, `blinder_spatial_place`, `blinder_build_shader`, `blinder_build_geometry_nodes`, `blinder_inspect_nodes`, `blinder_patch_nodes`, `blinder_import_asset`, `blinder_compile_scene`, `blinder_save_scene`, `blinder_load_scene`, `blinder_patch_scene`, `blinder_usd_stage` (`inspect`, `compose`, `variant_set`, `material_override`), `blinder_animate` (`set_keyframes`, `turntable`, `clear`), `blinder_render_turntable`, `blinder_setup_lighting` (`setup`, `clear`, `presets`), `blinder_generate_asset`, `blinder_scatter`.
 
 ## Starter templates
 
