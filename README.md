@@ -104,14 +104,18 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
 ```
 
 `blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
-exposes 30 schema-validated tools (with read-only/destructive annotations),
+exposes 32 schema-validated tools (with read-only/destructive annotations),
 returns **vision-native base64 PNG `image` blocks** directly from
-`blinder_render_view` and `blinder_render_multiview` (supporting `beauty`,
-`clay`, `face_orientation`, `uv_checker`, `wireframe`, and `object_id`
-segmentation masks), compiles, saves, loads, and patches plain-text
+`blinder_render_view`, `blinder_render_multiview`, and `blinder_render_turntable`
+(supporting `beauty`, `clay`, `face_orientation`, `uv_checker`, `wireframe`, and
+`object_id` segmentation masks), compiles, saves, loads, and patches plain-text
 git-diffable **Scene IR (`.blinder.json`)** (`blinder_compile_scene`,
-`blinder_save_scene`, `blinder_load_scene`, `blinder_patch_scene`), inspects
-and composes non-destructive **OpenUSD** sublayer stages (`blinder_usd_stage`),
+`blinder_save_scene`, `blinder_load_scene`, `blinder_patch_scene`, including
+`animation` clips), authors headless keyframes and object/camera turntables
+(`blinder_animate`), inspects and composes non-destructive **OpenUSD** sublayer
+stages and authors VariantSets plus UsdPreviewSurface material-override layers
+(`blinder_usd_stage` actions `inspect`, `compose`, `variant_set`,
+`material_override`),
 builds declarative Shader & Geometry Node graphs plus 8 curated procedural PBR
 presets (`blinder_build_shader`, `blinder_build_geometry_nodes`,
 `blinder_inspect_nodes`, `blinder_patch_nodes`), provides exact BVH spatial
@@ -162,7 +166,9 @@ Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `return_expr`, `timeout_s`, and transactional `rollback_on_error`), `op.call`,
 `scene.summary`, `scene.inspect`, `scene.reset`, `scene.import_asset`,
 `scene_ir.compile`, `scene_ir.extract`, `scene_ir.save`, `scene_ir.load`,
-`scene_ir.patch`, `usd.inspect`, `usd.compose`, `inspect.mesh`, `inspect.scene`,
+`scene_ir.patch`, `usd.inspect`, `usd.compose`, `usd.variant_set`,
+`usd.material_override`, `anim.set_keyframes`, `anim.turntable`,
+`anim.render_turntable`, `anim.clear`, `inspect.mesh`, `inspect.scene`,
 `spatial.intersections`, `spatial.grounding`, `spatial.snap_to_ground`,
 `spatial.place_on_top`, `spatial.align`, `spatial.raycast`, `nodes.presets`,
 `nodes.build_shader`, `nodes.create_material_preset`, `nodes.build_geometry`,
@@ -198,7 +204,9 @@ use `build_files/cmake/config/blinder_agent.cmake` with `-DWITH_LIBS_PRECOMPILED
 
 To package an installed build into a self-contained relocatable `.tar.gz` (with
 bundled Python 3.13 + NumPy, rewritten `$ORIGIN`/`@rpath` shared libraries,
-`INSTALL.md`, `print-mcp-config.sh`, and a clean-env self-check):
+`INSTALL.md`, `print-mcp-config.sh`, the `agent-kit/` skill (`SKILL.md` plus
+starter `.blinder.json` templates when `scripts/blinder_agent_kit/` is present),
+and a clean-env self-check):
 
 ```bash
 python3 build_files/blinder/package_release.py \
@@ -239,6 +247,11 @@ python3 tests/blinder/phase4_test.py ./install_agent/blinder
 python3 tests/blinder/phase5_test.py ./install_agent/blinder
 python3 tests/blinder/mcp_test.py ./install_agent/blinder
 python3 tests/blinder/agent_eyes_test.py ./install_agent/blinder
+python3 tests/blinder/nodes_test.py ./install_agent/blinder
+python3 tests/blinder/scene_ir_test.py ./install_agent/blinder
+python3 tests/blinder/usd_anim_test.py ./install_agent/blinder
+python3 tests/blinder/agent_e2e_test.py ./install_agent/blinder
+python3 tests/blinder/benchmark_suite.py ./install_agent/blinder
 ```
 
 - `smoke_test.py`: branding, agent startup defaults, empty scene state,
@@ -267,16 +280,26 @@ python3 tests/blinder/agent_eyes_test.py ./install_agent/blinder
   strict/advisory QA gating, SHA-256 verification, manifests, and Phase 5
   worker RPC methods (`qa.validate`, `export.profiles`, `export.asset`).
 - `mcp_test.py`: native `blinder -c mcp` stdio server handshake, fd-1
-  isolation, 20 typed tools, `blinder://` resources, prompts, vision-native
-  base64 PNG outputs for `blinder_render_view` / `blinder_render_multiview`,
-  strict QA error handling, checkpoint rollback, temp-dir cleanup, and live
-  API/operator/RNA/node-socket introspection (`blinder_introspect` and
-  `introspect.*` worker RPCs).
+  isolation, 32 typed tools, `blinder://` resources, prompts, vision-native
+  base64 PNG outputs for `blinder_render_view` / `blinder_render_multiview` /
+  `blinder_render_turntable`, strict QA error handling, checkpoint rollback,
+  temp-dir cleanup, and live API/operator/RNA/node-socket introspection
+  (`blinder_introspect` and `introspect.*` worker RPCs).
 - `agent_eyes_test.py`: BVH mesh intersection & flush-touching detection,
   rotated-mesh tight grounding & deterministic placement (`snap_to_ground`,
   `place_on_top`, `align_objects`, `raycast`), pixel-verified diagnostic Cycles
   render modes (`face_orientation`, `uv_checker`, `wireframe`, `clay`,
   `object_id` with linked duplicates), state restoration, and MCP integration.
+- `scene_ir_test.py`: declarative `.blinder.json` compile, save/load round-trip,
+  patch/diff, transactional rollback, arbitrary-mesh extract, and OpenUSD
+  sublayer compose/inspect through MCP.
+- `usd_anim_test.py`: USDA VariantSets and non-destructive UsdPreviewSurface
+  material-override layers, headless keyframes (Blender 5.3 channelbag
+  interpolation, selection preserved), object and camera turntables,
+  `clear_animation` action cleanup, turntable contact sheets with no leaked
+  cameras/lights/worlds, Scene IR `animation` round-trip, and the
+  `blinder_animate` / `blinder_render_turntable` / extended `blinder_usd_stage`
+  MCP tools.
 - `nodes_test.py`: declarative Cycles shader graph compilation (`ShaderNodeMix`
   RGBA socket resolution, `Math` duplicate socket indexing, `ColorRamp`,
   Principled BSDF legacy alias mapping, atomic error cleanup), 8 Cycles-verified
@@ -288,6 +311,11 @@ python3 tests/blinder/agent_eyes_test.py ./install_agent/blinder
   spatial placement & zero-clipping/floating checks + beauty & `object_id`
   renders + `.blend` save/open round-trip with post-open checkpoints + strict
   QA-gated GLB export & re-import).
+- `benchmark_suite.py`: loads every bundled Agent Kit starter scene
+  (`scripts/blinder_agent_kit/templates/*.blinder.json`) through one persistent
+  worker, checks spatial integrity and QA, renders a 2-view beauty contact
+  sheet, exports `gltf_glb` with `qa_strict=True`, and composes a `#usda 1.0`
+  wrapper stage.
 
 ## Roadmap
 
@@ -324,6 +352,14 @@ python3 tests/blinder/agent_eyes_test.py ./install_agent/blinder
   inspection, and incremental patching (`blinder.nodes`, `nodes.*` RPCs, and
   `blinder_build_shader` / `blinder_build_geometry_nodes` / `blinder_inspect_nodes`
   / `blinder_patch_nodes` MCP tools + `blinder://materials/presets`).
+- **USD VariantSets, animation, and Agent Kit (done)**: non-destructive USDA
+  VariantSets and UsdPreviewSurface lookdev layers (`usd.variant_set`,
+  `usd.material_override`, `blinder_usd_stage`), headless keyframes and
+  object/camera turntables (`anim.set_keyframes`, `anim.turntable`,
+  `anim.render_turntable`, `anim.clear`, `blinder_animate`,
+  `blinder_render_turntable`), Scene IR `animation` clips, and the bundled
+  `agent-kit/` skill (`SKILL.md` + starter `.blinder.json` templates) exercised
+  by `tests/blinder/benchmark_suite.py`. 32 MCP tools total.
 
 ## Security
 

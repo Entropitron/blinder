@@ -13,7 +13,8 @@ Handles both Linux (`linux-x64` / `linux-arm64`) and macOS (`macos-arm64`):
      `$ORIGIN` (Linux via `patchelf`) or `@rpath` / `@executable_path` + ad-hoc codesign
      (macOS via `install_name_tool` + `codesign`) so `./blinder` runs with zero
      `LD_LIBRARY_PATH` / `DYLD_LIBRARY_PATH`.
-  4. Adds `INSTALL.md` and `print-mcp-config.sh` for one-step Cursor / Claude / Codex setup.
+  4. Adds `INSTALL.md`, `print-mcp-config.sh`, and (when present) `agent-kit/SKILL.md`
+     plus starter `.blinder.json` templates for one-step Cursor / Claude / Codex setup.
   5. Self-verifies the staged bundle inside a clean stripped environment (`env -i`) before
      emitting `<name>.tar.gz` and `<name>.tar.gz.sha256`.
 """
@@ -761,7 +762,61 @@ def _bundle_macos_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list
     return total_lib_files
 
 
-def _write_bundle_docs(bundle_dir: Path, version: str, plat_slug: str) -> None:
+def _resolve_agent_kit_dir(explicit: str | None) -> Path | None:
+    """Locate the Blinder Agent Kit directory to bundle, if one is available.
+
+    An explicit ``--agent-kit-dir`` must exist. Otherwise the kit is auto-detected
+    next to the repository root as ``scripts/blinder_agent_kit``.
+    """
+    if explicit is not None and str(explicit).strip():
+        path = Path(explicit).expanduser().resolve()
+        if not path.is_dir():
+            raise FileNotFoundError(f"Agent kit directory not found: {path}")
+        return path
+    auto = Path(__file__).resolve().parents[2] / "scripts" / "blinder_agent_kit"
+    if auto.is_dir():
+        return auto
+    return None
+
+
+def _bundle_agent_kit(bundle_dir: Path, kit_dir: Path | None) -> bool:
+    """Copy the agent kit into ``<staging>/agent-kit`` (SKILL.md + templates)."""
+    if kit_dir is None:
+        return False
+    dest = bundle_dir / "agent-kit"
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(kit_dir, dest, symlinks=False, ignore=_ignore_junk)
+    if not (dest / "SKILL.md").is_file():
+        raise FileNotFoundError(f"Agent kit at {kit_dir} is missing SKILL.md")
+    return True
+
+
+def _agent_kit_install_section(included: bool) -> str:
+    if not included:
+        return ""
+    return """
+## 4. Blinder Agent Kit
+
+This bundle includes `agent-kit/SKILL.md`, a drop-in skill for Cursor, Claude Code,
+and Codex. It teaches Blinder's declarative `.blinder.json` Scene IR workflow
+(compile, patch, PBR presets, spatial placement, render checks, USD compose, strict export).
+
+Starter scenes live in `agent-kit/templates/`:
+
+- `studio_prop.blinder.json` — ceramic and brushed-metal studio trophy lamp (`game_realtime`)
+- `architectural_room.blinder.json` — sunlit gallery alcove (`web_gltf`)
+- `hard_surface_console.blinder.json` — beveled sci-fi control console (`game_realtime`)
+
+Point your agent at `agent-kit/SKILL.md`, then load a template:
+
+```bash
+./blinder --python-expr "import blinder; print(blinder.load_scene_ir('agent-kit/templates/studio_prop.blinder.json')['name'])"
+```
+"""
+
+
+def _write_bundle_docs(bundle_dir: Path, version: str, plat_slug: str, *, include_agent_kit: bool = False) -> None:
     install_md = f"""# Blinder {version} ({plat_slug}) — Quickstart
 
 This is a self-contained, relocatable headless **Blinder** build with bundled
@@ -815,7 +870,7 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
 # Persistent JSON-RPC 2.0 worker
 ./blinder -c serve --default-timeout 60 --max-objects 5000
 ```
-"""
+""" + _agent_kit_install_section(include_agent_kit)
     (bundle_dir / "INSTALL.md").write_text(install_md, encoding="utf-8")
 
     helper_sh = """#!/usr/bin/env sh
@@ -936,6 +991,14 @@ def main() -> int:
         action="store_true",
         help="Keep GUI-only datafiles (sculpt brush .blends, viewport matcaps, UI icons).",
     )
+    parser.add_argument(
+        "--agent-kit-dir",
+        default=None,
+        help=(
+            "Directory containing SKILL.md and templates/ to bundle as <staging>/agent-kit/. "
+            "Default: auto-detect <repo>/scripts/blinder_agent_kit when that directory exists."
+        ),
+    )
     args = parser.parse_args()
 
     install_dir = Path(args.install_dir).resolve()
@@ -975,7 +1038,14 @@ def main() -> int:
         raise RuntimeError(f"Unsupported packaging OS: {platform.system()}")
     print(f"      Bundled {lib_count} shared libraries into {bundle_dir / 'lib'}")
 
-    _write_bundle_docs(bundle_dir, version, plat_slug)
+    agent_kit_dir = _resolve_agent_kit_dir(args.agent_kit_dir)
+    include_agent_kit = _bundle_agent_kit(bundle_dir, agent_kit_dir)
+    if include_agent_kit:
+        print(f"      Bundled agent kit from {agent_kit_dir} -> {bundle_dir / 'agent-kit'}")
+    else:
+        print("      No agent kit directory found; skipping agent-kit/")
+
+    _write_bundle_docs(bundle_dir, version, plat_slug, include_agent_kit=include_agent_kit)
 
     print("[4/5] Running clean-environment self-verification")
     _self_verify_bundle(bundle_dir, blinder_bin)

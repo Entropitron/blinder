@@ -1,0 +1,161 @@
+{
+  "schema_version": "1.0",
+  "name": "ArchitecturalRoom",
+  "units": "meters",
+  "qa_preset": "web_gltf",
+  "materials": {
+    "ShellConcrete": {
+      "preset": "concrete",
+      "params": {"base_color": [0.62, 0.61, 0.58, 1.0], "roughness": 0.82, "scale": 7.0}
+    },
+    "Oak": {
+      "preset": "wood",
+      "params": {"scale": 4.0, "roughness": 0.38}
+    },
+    "GalleryCeramic": {
+      "preset": "ceramic",
+      "params": {"base_color": [0.9, 0.89, 0.86, 1.0], "roughness": 0.18}
+    },
+    "EmissiveNeon": {
+      "preset": "emissive_neon",
+      "params": {"color": [1.0, 0.72, 0.38, 1.0], "strength": 4.0}
+    },
+    "LampGlow": {
+      "graph": {
+        "nodes": [
+          {
+            "id": "bsdf",
+            "type": "ShaderNodeBsdfPrincipled",
+            "inputs": {
+              "Base Color": [1.0, 0.78, 0.48, 1.0],
+              "Metallic": 0.0,
+              "Roughness": 0.34,
+              "Emission Color": [1.0, 0.72, 0.38, 1.0],
+              "Emission Strength": 4.0
+            }
+          },
+          {"id": "out", "type": "ShaderNodeOutputMaterial"}
+        ],
+        "links": [["bsdf.BSDF", "out.Surface"]]
+      }
+    }
+  },
+  "objects": [
+    {
+      "name": "FloorSlab",
+      "kind": "cube",
+      "params": {"size": 1.0},
+      "location": [0.0, 0.0, 0.4],
+      "scale": [3.6, 2.8, 0.08],
+      "apply_scale": true,
+      "uv_project": "smart",
+      "material": "ShellConcrete"
+    },
+    {
+      "name": "BackWall",
+      "kind": "cube",
+      "params": {"size": 1.0},
+      "location": [0.0, 1.22, 1.4],
+      "scale": [3.4, 0.1, 2.0],
+      "apply_scale": true,
+      "uv_project": "smart",
+      "material": "ShellConcrete"
+    },
+    {
+      "name": "SideWall",
+      "kind": "cube",
+      "params": {"size": 1.0},
+      "location": [-1.55, -0.05, 1.4],
+      "scale": [0.1, 2.15, 2.0],
+      "apply_scale": true,
+      "uv_project": "smart",
+      "material": "ShellConcrete"
+    },
+    {
+      "name": "Plinth",
+      "kind": "cube",
+      "params": {"size": 1.0},
+      "location": [0.2, -0.1, 1.0],
+      "scale": [0.56, 0.5, 0.42],
+      "apply_scale": true,
+      "uv_project": "smart",
+      "material": "Oak"
+    },
+    {
+      "name": "FramedArtwork",
+      "kind": "cube",
+      "params": {"size": 1.0},
+      "location": [0.2, -0.1, 1.6],
+      "scale": [0.4, 0.028, 0.3],
+      "apply_scale": true,
+      "uv_project": "smart",
+      "material": "GalleryCeramic"
+    },
+    {
+      "name": "Nameplate",
+      "kind": "cube",
+      "params": {"size": 1.0},
+      "location": [0.32, -0.32, 1.0],
+      "scale": [0.18, 0.07, 0.018],
+      "apply_scale": true,
+      "uv_project": "smart",
+      "material": "Oak"
+    },
+    {
+      "name": "LampBase",
+      "kind": "cylinder",
+      "params": {"radius": 0.07, "depth": 0.028, "segments": 16, "cap_tris": true},
+      "location": [-1.15, -0.72, 1.0],
+      "shade_smooth": true,
+      "uv_project": "smart",
+      "material": "GalleryCeramic"
+    },
+    {
+      "name": "LampPole",
+      "kind": "cylinder",
+      "params": {"radius": 0.012, "depth": 0.7, "segments": 12, "cap_tris": true},
+      "location": [-1.15, -0.72, 1.6],
+      "shade_smooth": true,
+      "uv_project": "smart",
+      "material": "Oak"
+    },
+    {
+      "name": "LampShade",
+      "kind": "cylinder",
+      "params": {"radius": 0.075, "depth": 0.055, "segments": 16, "cap_tris": true},
+      "location": [-1.15, -0.72, 2.2],
+      "shade_smooth": true,
+      "uv_project": "smart",
+      "material": "LampGlow"
+    },
+    {
+      "name": "SunLight",
+      "kind": "light",
+      "location": [2.4, -1.8, 3.2],
+      "params": {
+        "light_type": "SUN",
+        "energy": 4.0,
+        "color": [1.0, 0.95, 0.88],
+        "look_at_point": [0.0, 0.0, 0.8]
+      }
+    },
+    {
+      "name": "RoomCamera",
+      "kind": "camera",
+      "location": [1.7, -2.1, 1.45],
+      "params": {"lens": 35.0, "look_at_point": [0.0, 0.15, 0.8]}
+    }
+  ],
+  "constraints": [
+    {"type": "snap_to_ground", "targets": ["FloorSlab"], "ground_z": 0.0},
+    {"type": "place_on_top", "target": "BackWall", "support": "FloorSlab"},
+    {"type": "place_on_top", "target": "SideWall", "support": "FloorSlab"},
+    {"type": "place_on_top", "target": "Plinth", "support": "FloorSlab"},
+    {"type": "place_on_top", "target": "FramedArtwork", "support": "Plinth", "align_xy": "center"},
+    {"type": "place_on_top", "target": "Nameplate", "support": "Plinth"},
+    {"type": "align", "targets": ["FramedArtwork", "Nameplate"], "axis": "X", "mode": "CENTER", "reference": "Plinth"},
+    {"type": "place_on_top", "target": "LampBase", "support": "FloorSlab"},
+    {"type": "place_on_top", "target": "LampPole", "support": "LampBase", "align_xy": "center"},
+    {"type": "place_on_top", "target": "LampShade", "support": "LampPole", "align_xy": "center"}
+  ]
+}
