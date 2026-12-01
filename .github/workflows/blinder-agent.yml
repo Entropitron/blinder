@@ -23,35 +23,97 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - name: Free disk space for precompiled 5.3 libraries and build tree
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          lfs: false
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Compute prebuilt install cache key
+        id: bin-key
+        run: |
+          set -euo pipefail
+          # Hash LFS pointers before any `git lfs pull`. Save reuses this exact
+          # key so the post-pull file bytes cannot change the cache key.
+          echo "key=blinder-install-linux-x64-full-v1-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Detect packaging script changes
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pkg=false
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            # Blobless fetch of the base tip (~1s). Tree diff does not need a merge-base.
+            # GitHub smart HTTP expects the same basic header as actions/checkout.
+            basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+            echo "::add-mask::${basic_auth}"
+            git -c "http.extraheader=AUTHORIZATION: basic ${basic_auth}" \
+              fetch --filter=blob:none --no-tags --depth=1 origin "${{ github.base_ref }}"
+            if git diff --name-only FETCH_HEAD HEAD -- build_files/blinder | grep -q .; then
+              pkg=true
+            fi
+          fi
+          echo "blinder_pkg=${pkg}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore prebuilt Blinder install
+        id: cache-bin
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: install_agent
+          key: ${{ steps.bin-key.outputs.key }}
+
+      # install_agent/blinder is linked with CMAKE_INSTALL_RPATH=$ORIGIN/lib
+      # (build_files/cmake/platform/platform_unix.cmake, only when
+      # PLATFORM_BUNDLED_LIBRARIES is set). ninja install copies those
+      # precompiled .so files from lib/linux_x64 into install_agent/lib.
+      # The cached tree is therefore self-contained: tests do not need
+      # lib/linux_x64 or LD_LIBRARY_PATH. Packaging still consults
+      # lib/linux_x64 for any transitive library that was not copied.
+
+      - name: Free disk space for precompiled libraries and the build tree
+        if: steps.cache-bin.outputs.cache-hit != 'true'
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
           df -h /
 
-      - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          lfs: true
-          persist-credentials: false
-
       - name: Install build and packaging tools
+        if: steps.cache-bin.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y -o Acquire::Retries=5 --fix-missing \
             gcc-14 g++-14 libstdc++-14-dev \
             cmake ninja-build ccache pkg-config patchelf git-lfs \
             libegl-dev libgl-dev
+
+      - name: Fetch Git LFS datafiles
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Checkout drops credentials (persist-credentials: false). LFS still
+          # needs them when the repository is private. GitHub smart HTTP expects
+          # the same basic header as actions/checkout.
+          basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::${basic_auth}"
+          git config --local http.extraheader "AUTHORIZATION: basic ${basic_auth}"
           git lfs install
+          git lfs pull
+          git config --local --unset-all http.extraheader
 
       - name: Restore precompiled Linux x64 libraries cache
         id: cache-linux-libs
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
           key: blinder-lib-linux-x64-v5.3-1
 
       - name: Fetch precompiled Linux x64 libraries (if not cached)
-        if: steps.cache-linux-libs.outputs.cache-hit != 'true'
+        if: (steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request') && steps.cache-linux-libs.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           rm -rf lib/linux_x64
@@ -62,7 +124,7 @@ jobs:
           rm -rf lib/linux_x64/.git/lfs/objects
 
       - name: Save precompiled Linux x64 libraries cache
-        if: steps.cache-linux-libs.outputs.cache-hit != 'true'
+        if: (steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request') && steps.cache-linux-libs.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
@@ -70,6 +132,7 @@ jobs:
 
       - name: Restore ccache
         id: cache-ccache
+        if: steps.cache-bin.outputs.cache-hit != 'true'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ccache
@@ -78,6 +141,7 @@ jobs:
             blinder-ccache-linux-x64-full-
 
       - name: Configure, build, and install Blinder (full USD/glTF/Cycles preset)
+        if: steps.cache-bin.outputs.cache-hit != 'true'
         env:
           CCACHE_MAXSIZE: 4G
         run: |
@@ -92,57 +156,165 @@ jobs:
           ninja -C build_agent
           ninja -C build_agent install
           ccache -s
+          test -x "$PWD/install_agent/blinder"
+          test -d "$PWD/install_agent/lib"
 
       - name: Save ccache
-        if: ${{ !cancelled() && steps.cache-ccache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && steps.cache-bin.outputs.cache-hit != 'true' && steps.cache-ccache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ccache
           key: blinder-ccache-linux-x64-full-${{ github.sha }}
 
-      - name: Run Blinder Phase 1 smoke tests
-        run: |
-          python3 tests/blinder/smoke_test.py "$PWD/install_agent/blinder"
+      - name: Save prebuilt Blinder install
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: install_agent
+          key: ${{ steps.bin-key.outputs.key }}
 
-      - name: Run Blinder Phase 2 persistent worker tests
+      - name: Sync PR scripts into the cached install
+        if: steps.cache-bin.outputs.cache-hit == 'true'
         run: |
-          python3 tests/blinder/worker_test.py "$PWD/install_agent/blinder"
+          python3 - <<'PY'
+          import os
+          import shutil
+          import sys
+          from pathlib import Path
 
-      - name: Run Blinder Phase 3 headless API & batching tests
-        run: |
-          python3 tests/blinder/phase3_test.py "$PWD/install_agent/blinder"
+          root = Path("install_agent")
+          versions = sorted(
+              p for p in root.iterdir()
+              if p.is_dir() and p.name[:1].isdigit() and (p / "scripts").is_dir()
+          )
+          if len(versions) != 1:
+              sys.exit(f"expected one versioned scripts directory under install_agent, found {versions}")
+          src = Path("scripts")
+          dst = versions[0] / "scripts"
+          if not (root / "blinder").is_file() or not (root / "lib").is_dir():
+              sys.exit("cached install_agent is missing blinder or lib/ ($ORIGIN/lib)")
 
-      - name: Run Blinder Phase 4 render, bake & inspection tests
-        run: |
-          python3 tests/blinder/phase4_test.py "$PWD/install_agent/blinder"
+          # Matches source/creator/CMakeLists.txt install(DIRECTORY scripts):
+          # site/ is excluded (sitecustomize.py goes to the bundled site-packages
+          # when WITH_PYTHON_INSTALL=ON), freestyle/ is excluded because
+          # blinder_agent.cmake sets WITH_FREESTYLE=OFF, and the bl_pkg dev
+          # tree is excluded. addons_core/cycles is NOT in scripts/; ninja
+          # install copies it from intern/cycles via delayed_install, so a
+          # cache hit must keep the generated addon.
+          exclude_dir_names = {".git", ".gitea", ".github", "__pycache__", "site"}
+          exclude_rels = {
+              Path("freestyle"),
+              Path("addons_core/bl_pkg/tests"),
+              Path("addons_core/bl_pkg/example_extension"),
+          }
+          exclude_files = {
+              Path(".gitignore"),
+              Path(".arcconfig"),
+              Path("addons_core/bl_pkg/Makefile"),
+          }
+          protect_roots = (
+              Path("addons_core/cycles"),
+              Path("addons_core/hydra_cycles"),
+          )
 
-      - name: Run Blinder Phase 5 export profiles & asset QA tests
-        run: |
-          python3 tests/blinder/phase5_test.py "$PWD/install_agent/blinder"
+          def rel_of(path: Path) -> Path:
+              return path if path != Path(".") else Path()
 
-      - name: Run Blinder MCP server & live introspection tests
-        run: |
-          python3 tests/blinder/mcp_test.py "$PWD/install_agent/blinder"
+          def ignored(rel: Path) -> bool:
+              if not rel.parts:
+                  return False
+              if any(part in exclude_dir_names for part in rel.parts):
+                  return True
+              if rel.suffix == ".pyc" or rel.name.endswith(".pyc"):
+                  return True
+              if rel in exclude_files:
+                  return True
+              return any(rel == ex or ex in rel.parents for ex in exclude_rels)
 
-      - name: Run Blinder Agent Eyes spatial & diagnostic render tests
-        run: |
-          python3 tests/blinder/agent_eyes_test.py "$PWD/install_agent/blinder"
+          def protected(rel: Path) -> bool:
+              return any(rel == root or root in rel.parents for root in protect_roots)
 
-      - name: Run Blinder declarative Shader & Geometry Nodes tests
-        run: |
-          python3 tests/blinder/nodes_test.py "$PWD/install_agent/blinder"
+          copied_files: set[Path] = set()
+          copied_dirs: set[Path] = {Path()}
+          for dirpath, dirnames, filenames in os.walk(src):
+              rel_dir = Path(dirpath).relative_to(src)
+              if rel_dir == Path("."):
+                  rel_dir = Path()
+              dirnames[:] = [name for name in dirnames if not ignored(rel_dir / name)]
+              if ignored(rel_dir):
+                  dirnames.clear()
+                  continue
+              target_dir = dst / rel_dir
+              target_dir.mkdir(parents=True, exist_ok=True)
+              copied_dirs.add(rel_dir)
+              for name in filenames:
+                  rel = rel_dir / name
+                  if ignored(rel):
+                      continue
+                  shutil.copy2(src / rel, target_dir / name)
+                  copied_files.add(rel)
 
-      - name: Run Blinder full agent E2E MCP workflow tests
-        run: |
-          python3 tests/blinder/agent_e2e_test.py "$PWD/install_agent/blinder"
+          for dirpath, dirnames, filenames in os.walk(dst, topdown=False):
+              rel_dir = Path(dirpath).relative_to(dst)
+              if rel_dir == Path("."):
+                  rel_dir = Path()
+              for name in filenames:
+                  rel = rel_dir / name
+                  if rel in copied_files or protected(rel):
+                      continue
+                  (dst / rel).unlink()
+              if rel_dir.parts and rel_dir not in copied_dirs and not protected(rel_dir):
+                  try:
+                      dirpath_p = Path(dirpath)
+                      dirpath_p.rmdir()
+                  except OSError:
+                      pass
+          print(f"synced {len(copied_files)} scripts into {dst}")
+          PY
 
-      - name: Run Blinder full OpenUSD, MaterialX, Draco, Embree, OIDN & OpenSubdiv tests
-        run: |
-          python3 tests/blinder/usd_stack_test.py --require-full "$PWD/install_agent/blinder"
-
-      - name: Verify self-contained relocatable release packaging
+      - name: Install headless runtime libraries
+        if: steps.cache-bin.outputs.cache-hit == 'true'
         run: |
           set -euo pipefail
+          # ubuntu-24.04 GitHub runners do not preinstall libegl1 or libgl1
+          # (Ubuntu2404-Readme apt list). Headless Cycles uses EGL.
+          missing=()
+          dpkg -s libegl1 >/dev/null 2>&1 || missing+=(libegl1)
+          dpkg -s libgl1 >/dev/null 2>&1 || missing+=(libgl1)
+          if [ "${#missing[@]}" -gt 0 ]; then
+            sudo apt-get update
+            sudo apt-get install -y -o Acquire::Retries=5 --fix-missing "${missing[@]}"
+          fi
+
+      - name: Run Blinder test suites in parallel
+        run: |
+          python3 tests/blinder/run_suite.py --jobs 4 \
+            --blinder "$PWD/install_agent/blinder" \
+            tests/blinder/package_release_test.py \
+            tests/blinder/smoke_test.py \
+            tests/blinder/worker_test.py \
+            tests/blinder/phase3_test.py \
+            tests/blinder/phase4_test.py \
+            tests/blinder/phase5_test.py \
+            tests/blinder/mcp_test.py \
+            tests/blinder/agent_eyes_test.py \
+            tests/blinder/nodes_test.py \
+            tests/blinder/agent_e2e_test.py \
+            tests/blinder/usd_stack_test.py:--require-full
+
+      - name: Verify self-contained relocatable release packaging
+        if: github.event_name != 'pull_request' || steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true'
+        run: |
+          set -euo pipefail
+          if ! command -v patchelf >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y -o Acquire::Retries=5 --fix-missing patchelf
+          fi
+          if [ ! -d "$PWD/lib/linux_x64" ] || [ -z "$(ls -A "$PWD/lib/linux_x64")" ]; then
+            echo "lib/linux_x64 is required for package_release.py --extra-lib-dir" >&2
+            exit 1
+          fi
           python3 build_files/blinder/package_release.py \
             --install-dir "$PWD/install_agent" \
             --output-dir "$PWD/dist" \
