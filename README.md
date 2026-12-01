@@ -3,6 +3,14 @@ SPDX-FileCopyrightText: 2026 Entropitron
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="doc/blinder/assets/logo/blinder-logo-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="doc/blinder/assets/logo/blinder-logo-light.png" />
+    <img alt="Blinder" src="doc/blinder/assets/logo/blinder-logo-light.png" width="460" />
+  </picture>
+</p>
+
 # Blinder
 
 **Blinder** is a headless-first fork of [Blender](https://www.blender.org) 5.3.0
