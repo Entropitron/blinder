@@ -202,6 +202,12 @@ python3 tests/blinder/agent_eyes_test.py ./install_agent/blinder
   `place_on_top`, `align_objects`, `raycast`), pixel-verified diagnostic Cycles
   render modes (`face_orientation`, `uv_checker`, `wireframe`, `clay`,
   `object_id` with linked duplicates), state restoration, and MCP integration.
+- `nodes_test.py`: declarative Cycles shader graph compilation (`ShaderNodeMix`
+  RGBA socket resolution, `Math` duplicate socket indexing, `ColorRamp`,
+  Principled BSDF legacy alias mapping, atomic error cleanup), 8 Cycles-verified
+  procedural PBR material presets, declarative Geometry Nodes with Blender 5.3
+  `mod.properties.inputs` binding, lossless inspect round-trip & incremental
+  patching, and `serve` / `mcp` integration.
 
 ## Roadmap
 
@@ -232,6 +238,12 @@ python3 tests/blinder/agent_eyes_test.py ./install_agent/blinder
   (`blinder.spatial`), plus non-destructive Cycles diagnostic modes (`clay`,
   `face_orientation`, `uv_checker`, `wireframe`, `object_id` segmentation with
   color legend) across Python, `serve`, and MCP.
+- **Declarative Shader & Geometry Nodes Builder (done)**: Declarative JSON/Python
+  graph compiler, 8 curated procedural PBR material presets, Blender 5.3
+  enabled-socket & `GeometryNodesModifierInterface` binding, lossless tree
+  inspection, and incremental patching (`blinder.nodes`, `nodes.*` RPCs, and
+  `blinder_build_shader` / `blinder_build_geometry_nodes` / `blinder_inspect_nodes`
+  / `blinder_patch_nodes` MCP tools + `blinder://materials/presets`).
 
 ## Security
 
