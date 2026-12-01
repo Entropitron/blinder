@@ -1,0 +1,651 @@
+# SPDX-FileCopyrightText: 2026 Blinder Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""First-class one-shot CLI subcommands for Blinder (`build`, `validate`, `render`, `inspect`).
+
+Each command is registered from ``scripts/startup/blinder_cli.py`` via
+``bpy.utils.register_cli_command`` and is invoked as ``blinder -c <command>``.
+Pass ``--json`` to emit one machine-readable JSON object on stdout. When
+``--json`` is set, C/C++ Blender logs are diverted away from fd 1 with
+``blinder.server._isolate_stdio_protocol_stream`` so the JSON line stays intact.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import traceback
+from typing import Any, TextIO
+
+_ASSET_EXTS = {
+    ".glb",
+    ".gltf",
+    ".obj",
+    ".stl",
+    ".ply",
+    ".fbx",
+    ".usd",
+    ".usda",
+    ".usdc",
+    ".usdz",
+}
+_USD_EXTS = {".usd", ".usda", ".usdc", ".usdz"}
+_RENDER_MODES = ("beauty", "clay", "face_orientation", "uv_checker", "wireframe", "object_id")
+
+
+def _is_scene_ir(path: str) -> bool:
+    return path.lower().endswith(".blinder.json")
+
+
+def _ext(path: str) -> str:
+    return os.path.splitext(path)[1].lower()
+
+
+def _parse_resolution(text: str) -> tuple[int, int]:
+    raw = text.strip().lower().replace(" ", "")
+    if "x" in raw:
+        parts = raw.split("x")
+    elif "," in raw:
+        parts = raw.split(",")
+    else:
+        raise argparse.ArgumentTypeError("resolution must look like WxH (e.g. 256x256)")
+    if len(parts) != 2 or not parts[0] or not parts[1]:
+        raise argparse.ArgumentTypeError("resolution must look like WxH (e.g. 256x256)")
+    try:
+        width, height = int(parts[0]), int(parts[1])
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("resolution must look like WxH (e.g. 256x256)") from exc
+    if width < 4 or height < 4 or width > 4096 or height > 4096:
+        raise argparse.ArgumentTypeError("resolution width and height must be in [4, 4096]")
+    return width, height
+
+
+def _dumps(payload: dict[str, Any]) -> str:
+    return json.dumps(payload, separators=(",", ":"), ensure_ascii=False, default=str)
+
+
+def _emit(payload: dict[str, Any], *, json_mode: bool, proto: TextIO | None, human: str) -> None:
+    if json_mode:
+        stream = proto if proto is not None else sys.stdout
+        stream.write(_dumps(payload) + "\n")
+        stream.flush()
+        return
+    print(human)
+
+
+def _error_payload(command: str, exc: BaseException) -> dict[str, Any]:
+    return {
+        "ok": False,
+        "command": command,
+        "exit_code": 2,
+        "error": {
+            "type": type(exc).__name__,
+            "message": str(exc),
+            "traceback": traceback.format_exc(),
+        },
+    }
+
+
+def _open_json_stream(enabled: bool) -> TextIO | None:
+    if not enabled:
+        return None
+    from .server import _isolate_stdio_protocol_stream
+
+    return _isolate_stdio_protocol_stream()
+
+
+def _require_file(path: str) -> str:
+    abs_path = os.path.abspath(path)
+    if not os.path.isfile(abs_path):
+        raise FileNotFoundError(f"File not found: {abs_path}")
+    return abs_path
+
+
+def _load_scene_ir(path: str, *, run_exports: bool = False) -> dict[str, Any]:
+    from . import scene_ir
+
+    return scene_ir.load_scene_ir(path, clear=True, run_exports=run_exports)
+
+
+def _import_external(path: str) -> dict[str, Any]:
+    from . import api
+
+    ext = _ext(path)
+    if ext not in _ASSET_EXTS:
+        raise ValueError(
+            f"Unsupported asset extension {ext!r}. Expected a .blinder.json scene or one of {sorted(_ASSET_EXTS)}"
+        )
+    api.clear_scene()
+    imported = api.import_asset(path)
+    return {
+        "filepath": os.path.abspath(path),
+        "imported_count": len(imported),
+        "imported_objects": [{"name": obj.name, "type": obj.type} for obj in imported],
+    }
+
+
+def _spatial_report(ground_z: float) -> dict[str, Any]:
+    from . import spatial
+
+    intersections = spatial.check_intersections()
+    grounding = spatial.check_grounding(ground_z=ground_z)
+    return {
+        "intersections": intersections,
+        "grounding": grounding,
+        "ok": (not intersections.get("has_intersections")) and bool(grounding.get("all_grounded_or_supported")),
+    }
+
+
+def _qa_report(preset: str) -> dict[str, Any]:
+    from . import qa
+
+    if preset not in qa.QA_PRESETS:
+        raise ValueError(f"Unknown QA preset {preset!r}. Expected one of {sorted(qa.QA_PRESETS)}")
+    return qa.validate_asset(preset=preset)
+
+
+def _read_scene_preset(path: str) -> str:
+    with open(path, "r", encoding="utf-8") as handle:
+        spec = json.load(handle)
+    if not isinstance(spec, dict):
+        raise ValueError("Scene IR file must contain a JSON object")
+    preset = spec.get("qa_preset") or "web_gltf"
+    if not isinstance(preset, str) or not preset.strip():
+        return "web_gltf"
+    return preset
+
+
+class _CLIParser(argparse.ArgumentParser):
+    """Argument parser that keeps ``--json`` stdout to a single object, including usage errors."""
+
+    command_name: str = "blinder"
+    json_mode: bool = False
+
+    def error(self, message: str) -> None:
+        if not self.json_mode:
+            super().error(message)
+        human = f"blinder {self.command_name}: error: {message}"
+        try:
+            self.print_usage(sys.stderr)
+        except Exception:
+            pass
+        print(human, file=sys.stderr)
+        payload = {
+            "ok": False,
+            "command": self.command_name,
+            "exit_code": 2,
+            "error": {"type": "ArgumentError", "message": str(message)},
+        }
+        proto = _open_json_stream(True)
+        try:
+            _emit(payload, json_mode=True, proto=proto, human=human)
+        finally:
+            try:
+                proto.flush()
+            except Exception:
+                pass
+        self.exit(2)
+
+
+def _finish(command: str, argv: list[str], parser: argparse.ArgumentParser, runner) -> int:
+    if isinstance(parser, _CLIParser):
+        parser.command_name = command
+        parser.json_mode = "--json" in argv
+    args = parser.parse_args(list(argv))
+    proto = _open_json_stream(bool(getattr(args, "json", False)))
+    try:
+        code, payload, human = runner(args)
+    except Exception as exc:
+        code = 2
+        payload = _error_payload(command, exc)
+        human = f"blinder {command}: error: {exc}"
+        print(human, file=sys.stderr)
+        try:
+            sys.stderr.flush()
+        except Exception:
+            pass
+    _emit(payload, json_mode=bool(args.json), proto=proto, human=human)
+    if proto is not None:
+        try:
+            proto.flush()
+        except Exception:
+            pass
+    return int(code)
+
+
+def _build_build_parser() -> _CLIParser:
+    parser = _CLIParser(
+        prog="blinder -c build",
+        description="Compile a .blinder.json scene, optionally export it, and run spatial + QA validation.",
+    )
+    parser.add_argument("scene", help="Path to a .blinder.json Scene IR file.")
+    parser.add_argument("--output", "-o", default=None, help="Export the compiled scene to this path.")
+    parser.add_argument(
+        "--profile",
+        default=None,
+        help="Export profile used with --output (for example gltf_glb, usd_ascii). Inferred from the extension when omitted.",
+    )
+    parser.add_argument(
+        "--run-exports",
+        action="store_true",
+        help="Also run export jobs declared inside the Scene IR.",
+    )
+    parser.add_argument(
+        "--qa-preset",
+        default=None,
+        help="QA preset override. Defaults to the qa_preset stored in the scene file.",
+    )
+    parser.add_argument(
+        "--no-qa-strict",
+        action="store_true",
+        help="Do not fail the process when QA reports errors (the report is still returned).",
+    )
+    parser.add_argument("--save-ir", default=None, help="Write the compiled scene back out as .blinder.json.")
+    parser.add_argument("--json", action="store_true", help="Emit a single JSON object on stdout.")
+    return parser
+
+
+def _run_build(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
+    from . import export as export_mod
+    from . import qa
+    from . import scene_ir
+
+    scene_path = _require_file(args.scene)
+    if not _is_scene_ir(scene_path):
+        raise ValueError(f"build expects a .blinder.json file, got {scene_path!r}")
+    if args.profile and not args.output:
+        raise ValueError("--profile requires --output")
+
+    preset = args.qa_preset or _read_scene_preset(scene_path)
+    if preset not in qa.QA_PRESETS:
+        raise ValueError(f"Unknown QA preset {preset!r}. Expected one of {sorted(qa.QA_PRESETS)}")
+
+    compiled = _load_scene_ir(scene_path, run_exports=bool(args.run_exports))
+    spatial = _spatial_report(0.0)
+    qa_report = _qa_report(preset)
+    qa_strict = not bool(args.no_qa_strict)
+
+    export_result: dict[str, Any] | None = None
+    export_error: str | None = None
+    if args.output:
+        try:
+            export_result = export_mod.export_asset(
+                args.output,
+                profile=args.profile,
+                qa_enabled=True,
+                qa_preset=preset,
+                qa_strict=qa_strict,
+            )
+            if isinstance(export_result.get("qa"), dict):
+                qa_report = export_result["qa"]
+        except qa.AssetValidationError as exc:
+            qa_report = exc.report
+            export_error = str(exc)
+
+    saved = None
+    if args.save_ir:
+        saved = scene_ir.save_scene_ir(args.save_ir)
+
+    qa_passed = bool(qa_report.get("passed"))
+    exit_code = 1 if (qa_strict and not qa_passed) else 0
+    payload = {
+        "ok": exit_code == 0,
+        "command": "build",
+        "exit_code": exit_code,
+        "scene": scene_path,
+        "qa_preset": preset,
+        "qa_strict": qa_strict,
+        "qa_passed": qa_passed,
+        "spatial_ok": bool(spatial.get("ok")),
+        "compiled": compiled,
+        "spatial": spatial,
+        "qa": qa_report,
+        "export": export_result,
+        "export_error": export_error,
+        "saved_ir": saved,
+    }
+    export_path = export_result.get("filepath") if isinstance(export_result, dict) else None
+    human = (
+        f"blinder build: ok={payload['ok']} scene={compiled.get('name')} "
+        f"objects={compiled.get('object_count')} qa_passed={qa_passed} "
+        f"spatial_ok={payload['spatial_ok']} export={export_path or '-'}"
+    )
+    return exit_code, payload, human
+
+
+def build_main(argv: list[str]) -> int:
+    """Entry point for ``blinder -c build``."""
+    parser = _build_build_parser()
+    return _finish("build", argv, parser, _run_build)
+
+
+def _build_validate_parser() -> _CLIParser:
+    parser = _CLIParser(
+        prog="blinder -c validate",
+        description="QA-validate a .blinder.json scene or an external 3D asset.",
+    )
+    parser.add_argument("asset", help="Path to a .blinder.json scene or a 3D asset.")
+    parser.add_argument("--preset", default="web_gltf", help="QA preset (default: web_gltf).")
+    parser.add_argument(
+        "--check-spatial",
+        action="store_true",
+        help="Also run intersection and grounding checks.",
+    )
+    parser.add_argument("--ground-z", type=float, default=0.0, help="Ground plane Z used with --check-spatial.")
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit 1 when QA fails or, with --check-spatial, when spatial checks fail.",
+    )
+    parser.add_argument("--json", action="store_true", help="Emit a single JSON object on stdout.")
+    return parser
+
+
+def _run_validate(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
+    path = _require_file(args.asset)
+    if _is_scene_ir(path):
+        loaded: dict[str, Any] = _load_scene_ir(path)
+        kind = "scene_ir"
+    else:
+        loaded = _import_external(path)
+        kind = "asset"
+    qa_report = _qa_report(args.preset)
+    spatial = _spatial_report(float(args.ground_z)) if args.check_spatial else None
+    passed = bool(qa_report.get("passed"))
+    if spatial is not None:
+        passed = passed and bool(spatial.get("ok"))
+    exit_code = 1 if (args.strict and not passed) else 0
+    payload = {
+        "ok": exit_code == 0,
+        "command": "validate",
+        "exit_code": exit_code,
+        "scene": path,
+        "kind": kind,
+        "preset": args.preset,
+        "passed": passed,
+        "qa_passed": bool(qa_report.get("passed")),
+        "spatial_ok": None if spatial is None else bool(spatial.get("ok")),
+        "loaded": loaded,
+        "qa": qa_report,
+        "spatial": spatial,
+    }
+    human = (
+        f"blinder validate: passed={passed} preset={args.preset} kind={kind} "
+        f"errors={qa_report.get('summary', {}).get('error_count')} path={path}"
+    )
+    return exit_code, payload, human
+
+
+def validate_main(argv: list[str]) -> int:
+    """Entry point for ``blinder -c validate``."""
+    parser = _build_validate_parser()
+    return _finish("validate", argv, parser, _run_validate)
+
+
+def _build_render_parser() -> _CLIParser:
+    parser = _CLIParser(
+        prog="blinder -c render",
+        description="Render a still, a multiview contact sheet, or a turntable from a scene or asset.",
+    )
+    parser.add_argument("asset", help="Path to a .blinder.json scene or a 3D asset.")
+    parser.add_argument(
+        "--output",
+        "-o",
+        default=None,
+        help="Output PNG path (single view) or directory (multiview / turntable). Required unless --turntable.",
+    )
+    parser.add_argument("--view", default="iso", help="Named view for a single still (default: iso).")
+    parser.add_argument("--views", default=None, help="Comma-separated views for a multiview render.")
+    parser.add_argument("--turntable", action="store_true", help="Render an orbiting turntable instead of a still.")
+    parser.add_argument("--frames", type=int, default=8, help="Turntable frame count (default: 8).")
+    parser.add_argument("--mode", default="beauty", choices=_RENDER_MODES, help="Diagnostic shading mode (default: beauty).")
+    parser.add_argument(
+        "--resolution",
+        type=_parse_resolution,
+        default=(256, 256),
+        help="WxH resolution (default: 256x256).",
+    )
+    parser.add_argument("--samples", type=int, default=16, help="Cycles samples (default: 16).")
+    parser.add_argument(
+        "--contact-sheet",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Write a contact sheet for multiview and turntable renders (default: on).",
+    )
+    parser.add_argument("--json", action="store_true", help="Emit a single JSON object on stdout.")
+    return parser
+
+
+def _output_paths_from_render(kind: str, result: dict[str, Any]) -> tuple[list[str], str | None]:
+    if kind == "view":
+        view = result.get("view") if isinstance(result.get("view"), dict) else {}
+        path = view.get("filepath")
+        return ([path] if isinstance(path, str) else []), None
+    if kind == "multiview":
+        paths = []
+        for view in result.get("views") or []:
+            if isinstance(view, dict) and isinstance(view.get("filepath"), str):
+                paths.append(view["filepath"])
+        sheet = result.get("contact_sheet")
+        return paths, sheet if isinstance(sheet, str) else None
+    frames = []
+    for frame in result.get("frames") or []:
+        if isinstance(frame, dict) and isinstance(frame.get("filepath"), str):
+            frames.append(frame["filepath"])
+    sheet = result.get("contact_sheet")
+    return frames, sheet if isinstance(sheet, str) else None
+
+
+def _run_render(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
+    from . import animation
+    from . import render as render_mod
+
+    path = _require_file(args.asset)
+    if args.samples < 1 or args.samples > 4096:
+        raise ValueError("--samples must be an integer in [1, 4096]")
+    if args.frames < 1:
+        raise ValueError("--frames must be >= 1")
+    if args.turntable and args.views:
+        raise ValueError("Pass either --turntable or --views, not both")
+    if not args.turntable and not args.output:
+        raise ValueError("--output is required unless --turntable is set")
+
+    if _is_scene_ir(path):
+        _load_scene_ir(path)
+        source_kind = "scene_ir"
+    else:
+        _import_external(path)
+        source_kind = "asset"
+
+    resolution = (int(args.resolution[0]), int(args.resolution[1]))
+    contact_sheet = bool(args.contact_sheet)
+    if args.turntable:
+        output_dir = os.path.abspath(args.output or "blinder_turntable")
+        result = animation.render_turntable(
+            output_dir,
+            frames=int(args.frames),
+            resolution=resolution,
+            samples=int(args.samples),
+            mode=args.mode,
+            contact_sheet=contact_sheet,
+        )
+        render_kind = "turntable"
+    elif args.views:
+        view_names = [part.strip() for part in str(args.views).split(",") if part.strip()]
+        if not view_names:
+            raise ValueError("--views must list at least one view name")
+        output = os.path.abspath(args.output)
+        output_dir = os.path.dirname(output) or "." if output.lower().endswith(".png") else output
+        result = render_mod.render_multiview(
+            output_dir,
+            views=view_names,
+            resolution=resolution,
+            samples=int(args.samples),
+            mode=args.mode,
+            contact_sheet=contact_sheet,
+        )
+        render_kind = "multiview"
+    else:
+        output = os.path.abspath(args.output)
+        if output.endswith(os.sep) or os.path.isdir(output):
+            output = os.path.join(output, f"{args.view}.png")
+        result = render_mod.render_view(
+            output,
+            view=args.view,
+            resolution=resolution,
+            samples=int(args.samples),
+            mode=args.mode,
+        )
+        render_kind = "view"
+
+    outputs, sheet = _output_paths_from_render(render_kind, result)
+    payload = {
+        "ok": True,
+        "command": "render",
+        "exit_code": 0,
+        "scene": path,
+        "source_kind": source_kind,
+        "render_kind": render_kind,
+        "mode": args.mode,
+        "resolution": [resolution[0], resolution[1]],
+        "samples": int(args.samples),
+        "outputs": outputs,
+        "contact_sheet": sheet,
+        "result": result,
+    }
+    human = (
+        f"blinder render: kind={render_kind} mode={args.mode} "
+        f"outputs={len(outputs)} contact_sheet={sheet or '-'}"
+    )
+    return 0, payload, human
+
+
+def render_main(argv: list[str]) -> int:
+    """Entry point for ``blinder -c render``."""
+    parser = _build_render_parser()
+    return _finish("render", argv, parser, _run_render)
+
+
+def _build_inspect_parser() -> _CLIParser:
+    parser = _CLIParser(
+        prog="blinder -c inspect",
+        description="Inspect a .blinder.json scene, a USD stage, or an external 3D asset.",
+    )
+    parser.add_argument("file", help="Path to a .blinder.json scene, USD stage, or 3D asset.")
+    parser.add_argument("--mesh", default=None, help="Inspect one mesh (Blender object name, or USD prim name).")
+    parser.add_argument("--spatial", action="store_true", help="Include intersection and grounding checks.")
+    parser.add_argument(
+        "--usd-stage",
+        action="store_true",
+        help="Inspect USD stages with pxr when available (falls back to import otherwise).",
+    )
+    parser.add_argument("--json", action="store_true", help="Emit a single JSON object on stdout.")
+    return parser
+
+
+def _inspect_usd(path: str, mesh_name: str | None) -> dict[str, Any]:
+    from . import usd_tools
+
+    stage = usd_tools.inspect_usd_stage(path)
+    if mesh_name:
+        matched = [
+            prim
+            for prim in stage.get("prims", [])
+            if prim.get("name") == mesh_name or str(prim.get("path", "")).endswith("/" + mesh_name)
+        ]
+        stage = dict(stage)
+        stage["mesh_filter"] = mesh_name
+        stage["matched_prims"] = matched
+    return stage
+
+
+def _run_inspect(args: argparse.Namespace) -> tuple[int, dict[str, Any], str]:
+    from . import inspect as inspect_mod
+    from . import usd_tools
+
+    path = _require_file(args.file)
+    ext = _ext(path)
+    kind: str
+    usd_stage: dict[str, Any] | None = None
+    loaded: dict[str, Any] | None = None
+    scene_report: dict[str, Any] | None = None
+    mesh_report: dict[str, Any] | None = None
+    use_stage = ext in _USD_EXTS and (bool(args.usd_stage) or usd_tools.is_usd_python_available())
+
+    if _is_scene_ir(path):
+        loaded = _load_scene_ir(path)
+        kind = "scene_ir"
+    elif use_stage:
+        try:
+            usd_stage = _inspect_usd(path, args.mesh)
+            kind = "usd_stage"
+        except Exception:
+            if args.usd_stage and not usd_tools.is_usd_python_available():
+                loaded = _import_external(path)
+                kind = "asset"
+            elif args.usd_stage:
+                raise
+            else:
+                loaded = _import_external(path)
+                kind = "asset"
+        else:
+            # Grounding and intersections need the meshes in the live scene.
+            if args.spatial:
+                loaded = _import_external(path)
+    else:
+        loaded = _import_external(path)
+        kind = "asset"
+
+    if kind != "usd_stage":
+        if args.mesh:
+            mesh_report = inspect_mod.inspect_mesh_geometry(args.mesh)
+        else:
+            scene_report = inspect_mod.inspect_scene()
+    elif loaded is not None and args.mesh:
+        mesh_report = inspect_mod.inspect_mesh_geometry(args.mesh)
+
+    spatial = _spatial_report(0.0) if args.spatial and loaded is not None else None
+    if kind == "scene_ir" and isinstance(loaded, dict):
+        summary = {
+            "name": loaded.get("name"),
+            "object_count": loaded.get("object_count"),
+            "objects": loaded.get("objects_created"),
+        }
+    elif isinstance(loaded, dict):
+        summary = {
+            "imported_count": loaded.get("imported_count"),
+            "objects": [item.get("name") for item in loaded.get("imported_objects", [])],
+        }
+    elif isinstance(usd_stage, dict):
+        summary = {
+            "prim_count": usd_stage.get("prim_count"),
+            "mesh_count": usd_stage.get("mesh_count"),
+            "default_prim": usd_stage.get("default_prim"),
+        }
+    else:
+        summary = {}
+
+    payload = {
+        "ok": True,
+        "command": "inspect",
+        "exit_code": 0,
+        "scene": path,
+        "kind": kind,
+        "summary": summary,
+        "usd": usd_stage,
+        "scene_report": scene_report,
+        "mesh": mesh_report,
+        "spatial": spatial,
+    }
+    count = summary.get("object_count", summary.get("imported_count", summary.get("prim_count")))
+    human = f"blinder inspect: kind={kind} count={count} mesh={args.mesh or '-'} spatial={bool(spatial)} path={path}"
+    return 0, payload, human
+
+
+def inspect_main(argv: list[str]) -> int:
+    """Entry point for ``blinder -c inspect``."""
+    parser = _build_inspect_parser()
+    return _finish("inspect", argv, parser, _run_inspect)
