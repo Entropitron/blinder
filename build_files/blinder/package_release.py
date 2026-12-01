@@ -16,14 +16,20 @@ Handles both Linux (`linux-x64` / `linux-arm64`) and macOS (`macos-arm64`):
   4. Adds `INSTALL.md`, `print-mcp-config.sh`, and (when present) `agent-kit/SKILL.md`
      plus starter `.blinder.json` templates, and bundles `scripts/blinder_client/`
      as `<staging>/sdk/blinder_client/` for one-step Cursor / Claude / Codex setup.
-  5. Self-verifies the staged bundle inside a clean stripped environment (`env -i`) before
-     emitting `<name>.tar.gz` and `<name>.tar.gz.sha256`.
+  5. Optionally strips local symbols (`--strip-binaries`) and prunes GUI-only
+     datafiles, presets, and add-ons that headless Blinder never loads
+     (`--prune-gui-scripts`, on by default). `addons_core/bl_pkg` is removed only
+     when startup scripts do not import it.
+  6. Self-verifies the staged bundle inside a clean stripped environment (`env -i`) before
+     emitting `<name>.tar.gz`, `<name>.tar.gz.sha256`, and an optional `--report-json`
+     size breakdown.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import platform
 import re
@@ -125,6 +131,30 @@ _OPTIONAL_GPU_PLUGIN_PREFIXES = (
     "libur_",
     "libpi_",
     "libhiprt",
+)
+
+# Headless Blinder never reads these GUI-only payloads. Paths are relative to
+# the version directory (for example `5.3/datafiles/icons`).
+_GUI_PRUNE_REL_PATHS = (
+    "datafiles/icons",
+    "datafiles/locale",
+    "datafiles/studiolights/matcap",
+    "datafiles/assets/brushes",
+    "scripts/presets/interface_theme",
+    "scripts/presets/keyconfig",
+    "scripts/presets/tracking_camera",
+    "scripts/presets/tracking_track_color",
+    "scripts/addons_core/ui_translate",
+    "scripts/addons_core/pose_library",
+    "scripts/addons_core/viewport_vr_preview",
+    "scripts/addons_core/copy_global_transform",
+)
+_BL_PKG_REL_PATH = "scripts/addons_core/bl_pkg"
+_VERSION_DIR_RE = re.compile(r"^\d+\.\d+$")
+_STARTUP_IMPORT_RE_CACHE: dict[str, re.Pattern[str]] = {}
+_STARTUP_STDERR_PROBLEM_RE = re.compile(
+    r"(traceback|modulenotfounderror|importerror|\berror\b|\bwarning\b|was not found|internal error)",
+    re.IGNORECASE,
 )
 
 _PYTHON_PRUNE_DIRS = frozenset(
@@ -643,7 +673,14 @@ def _resolve_macos_dep(
     raise RuntimeError(f"Unresolved macOS dylib {dep!r} required by {owner}")
 
 
-def _bundle_macos_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list[Path]) -> int:
+def _bundle_macos_libs(
+    bundle_dir: Path,
+    blinder_bin: Path,
+    extra_lib_dirs: list[Path],
+    *,
+    strip_binaries: bool = False,
+    strip_stats: dict[str, object] | None = None,
+) -> int:
     lib_dir = bundle_dir / "lib"
     lib_dir.mkdir(parents=True, exist_ok=True)
 
@@ -752,6 +789,12 @@ def _bundle_macos_libs(bundle_dir: Path, blinder_bin: Path, extra_lib_dirs: list
             _macos_ensure_writable(target)
             _run(["install_name_tool", "-add_rpath", rp, str(target)], check=False)
             modified.add(target)
+
+    # Strip local symbols before ad-hoc codesign. `strip -x` invalidates an
+    # existing signature, so every stripped file is added to the codesign set.
+    # Non-strippable binaries are ignored.
+    if strip_binaries:
+        strip_macos_binaries(bundle_dir, blinder_bin, modified, strip_stats)
 
     # Ad-hoc codesign all modified Mach-O binaries so Apple Silicon AMFI allows execution.
     for path in sorted(modified):
@@ -971,6 +1014,405 @@ EOF
     helper_path.chmod(helper_path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
+def _fmt_bytes(num_bytes: int) -> str:
+    value = float(num_bytes)
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if value < 1024.0 or unit == "TiB":
+            if unit == "B":
+                return f"{int(value)} {unit}"
+            return f"{value:.1f} {unit}"
+        value /= 1024.0
+    return f"{num_bytes} B"
+
+
+def _version_dirs(bundle_dir: Path) -> list[Path]:
+    if not bundle_dir.is_dir():
+        return []
+    return sorted(path for path in bundle_dir.iterdir() if path.is_dir() and _VERSION_DIR_RE.match(path.name))
+
+
+def _tree_bytes(path: Path) -> int:
+    if path.is_symlink():
+        return 0
+    if path.is_file():
+        try:
+            return path.stat().st_size
+        except OSError:
+            return 0
+    total = 0
+    for dirpath, _dirnames, filenames in os.walk(path, followlinks=False):
+        for name in filenames:
+            file_path = Path(dirpath) / name
+            if file_path.is_symlink():
+                continue
+            try:
+                total += file_path.stat().st_size
+            except OSError:
+                continue
+    return total
+
+
+def _startup_import_pattern(module_name: str) -> re.Pattern[str]:
+    cached = _STARTUP_IMPORT_RE_CACHE.get(module_name)
+    if cached is None:
+        cached = re.compile(
+            rf"^\s*(?:import\s+{re.escape(module_name)}\b|from\s+{re.escape(module_name)}(?:\s|\.))",
+            re.MULTILINE,
+        )
+        _STARTUP_IMPORT_RE_CACHE[module_name] = cached
+    return cached
+
+
+def startup_imports_module(version_root: Path, module_name: str) -> bool:
+    """Return True when a `scripts/startup` file imports `module_name`.
+
+    Comments are ignored, so a prose mention of the module does not count.
+    `scripts/modules` lazy imports (for example `addon_utils` loading `bl_pkg`
+    only while refreshing extension manifests) are not startup imports. Agent
+    builds skip enabling `bl_pkg` entirely.
+    """
+    startup = version_root / "scripts" / "startup"
+    if not startup.is_dir():
+        return False
+    pattern = _startup_import_pattern(module_name)
+    for py_file in startup.rglob("*.py"):
+        if not py_file.is_file() or py_file.is_symlink():
+            continue
+        try:
+            text = py_file.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        code = re.sub(r"(?m)#.*$", "", text)
+        if pattern.search(code):
+            return True
+    return False
+
+
+def gui_prune_relative_paths(version_root: Path) -> list[str]:
+    """Relative paths under `version_root` that headless packaging may delete."""
+    paths = list(_GUI_PRUNE_REL_PATHS)
+    if startup_imports_module(version_root, "bl_pkg"):
+        return paths
+    paths.append(_BL_PKG_REL_PATH)
+    return paths
+
+
+def prune_gui_payload(bundle_dir: Path) -> tuple[list[str], int]:
+    """Delete GUI-only payload. Returns `(relative_paths, bytes_removed)`."""
+    pruned_paths: list[str] = []
+    pruned_bytes = 0
+    for version_root in _version_dirs(bundle_dir):
+        for rel in gui_prune_relative_paths(version_root):
+            target = version_root / rel
+            if not target.exists() and not target.is_symlink():
+                continue
+            removed = _tree_bytes(target)
+            if target.is_symlink() or target.is_file():
+                target.unlink()
+            else:
+                shutil.rmtree(target)
+            rel_out = f"{version_root.name}/{rel}"
+            pruned_paths.append(rel_out)
+            pruned_bytes += removed
+    return pruned_paths, pruned_bytes
+
+
+def _is_elf(path: Path) -> bool:
+    try:
+        with path.open("rb") as handle:
+            return handle.read(4) == b"\x7fELF"
+    except OSError:
+        return False
+
+
+def _rel_to_bundle(bundle_dir: Path, path: Path) -> str:
+    try:
+        return path.resolve().relative_to(bundle_dir.resolve()).as_posix()
+    except ValueError:
+        return path.name
+
+
+def _try_strip(path: Path, flags: list[str]) -> tuple[bool, int]:
+    """Run `strip` on one file. Failures leave packaging going and save nothing.
+
+    A missing `strip` binary, a non-writable file, or a non-strippable payload
+    returns `(False, 0)` instead of aborting the package.
+    """
+    if shutil.which("strip") is None or not path.is_file() or path.is_symlink():
+        return False, 0
+    try:
+        _macos_ensure_writable(path)
+        before = path.stat().st_size
+    except OSError:
+        return False, 0
+    try:
+        proc = _run(["strip", *flags, str(path)], check=False)
+    except OSError:
+        return False, 0
+    if proc.returncode != 0:
+        return False, 0
+    try:
+        after = path.stat().st_size
+    except OSError:
+        return True, 0
+    return True, max(0, before - after)
+
+
+def _iter_shared_libraries(bundle_dir: Path) -> list[Path]:
+    found: list[Path] = []
+    seen: set[tuple[int, int]] = set()
+    for path in bundle_dir.rglob("*"):
+        if not path.is_file() or path.is_symlink():
+            continue
+        name = path.name
+        if not (name.endswith(".so") or ".so." in name or name.endswith(".dylib")):
+            continue
+        try:
+            stat_result = path.stat()
+        except OSError:
+            continue
+        key = (stat_result.st_dev, stat_result.st_ino)
+        if key in seen:
+            continue
+        seen.add(key)
+        found.append(path)
+    return found
+
+
+def strip_linux_bundle(
+    bundle_dir: Path,
+    blinder_bin: Path,
+    strip_stats: dict[str, object],
+    *,
+    announce: bool = True,
+) -> None:
+    """`strip --strip-unneeded` shared ELF objects and the main executable.
+
+    The executable falls back to `strip --strip-debug` when `--strip-unneeded`
+    is refused. Missing `strip` or a non-strippable file is skipped.
+    """
+    files = strip_stats.setdefault("stripped_files", [])
+    if not isinstance(files, list):
+        raise TypeError("strip_stats['stripped_files'] must be a list")
+    if shutil.which("strip") is None:
+        strip_stats["strip_available"] = False
+        if announce:
+            print("      strip not found; skipping --strip-binaries")
+        return
+    strip_stats["strip_available"] = True
+    saved_total = 0
+    stripped = 0
+    if blinder_bin.is_file() and not blinder_bin.is_symlink() and _is_elf(blinder_bin):
+        ok, saved = _try_strip(blinder_bin, ["--strip-unneeded"])
+        if not ok:
+            ok, saved = _try_strip(blinder_bin, ["--strip-debug"])
+        if ok:
+            files.append(_rel_to_bundle(bundle_dir, blinder_bin))
+            saved_total += saved
+            stripped += 1
+    for lib in _iter_shared_libraries(bundle_dir):
+        if lib.resolve() == blinder_bin.resolve():
+            continue
+        if not _is_elf(lib):
+            continue
+        ok, saved = _try_strip(lib, ["--strip-unneeded"])
+        if not ok:
+            continue
+        files.append(_rel_to_bundle(bundle_dir, lib))
+        saved_total += saved
+        stripped += 1
+    previous = strip_stats.get("stripped_bytes_saved", 0)
+    strip_stats["stripped_bytes_saved"] = int(previous) + saved_total
+    if announce:
+        print(f"      Stripped {stripped} ELF files, saved {_fmt_bytes(saved_total)}")
+
+
+def strip_macos_binaries(
+    bundle_dir: Path,
+    blinder_bin: Path,
+    pending_codesign: set[Path],
+    strip_stats: dict[str, object] | None = None,
+) -> None:
+    """`strip -x` Mach-O binaries before the caller ad-hoc codesigns them."""
+    if shutil.which("strip") is None:
+        print("      strip not found; skipping --strip-binaries")
+        if strip_stats is not None:
+            strip_stats["strip_available"] = False
+        return
+    if strip_stats is not None:
+        strip_stats["strip_available"] = True
+    candidates: list[Path] = []
+    if blinder_bin.is_file() and not blinder_bin.is_symlink():
+        candidates.append(blinder_bin)
+    candidates.extend(_iter_shared_libraries(bundle_dir))
+    lib_dir = bundle_dir / "lib"
+    if lib_dir.is_dir():
+        for entry in lib_dir.iterdir():
+            if entry.is_file() and not entry.is_symlink():
+                candidates.append(entry)
+    seen: set[tuple[int, int]] = set()
+    files: list[str] = []
+    if strip_stats is not None:
+        current = strip_stats.setdefault("stripped_files", [])
+        if isinstance(current, list):
+            files = current
+    saved_total = 0
+    stripped = 0
+    for path in candidates:
+        try:
+            stat_result = path.stat()
+        except OSError:
+            continue
+        key = (stat_result.st_dev, stat_result.st_ino)
+        if key in seen:
+            continue
+        seen.add(key)
+        ok, saved = _try_strip(path, ["-x"])
+        if not ok:
+            continue
+        pending_codesign.add(path.resolve())
+        if strip_stats is not None:
+            files.append(_rel_to_bundle(bundle_dir, path))
+        saved_total += saved
+        stripped += 1
+    if strip_stats is not None:
+        previous = strip_stats.get("stripped_bytes_saved", 0)
+        strip_stats["stripped_bytes_saved"] = int(previous) + saved_total
+    print(f"      Stripped {stripped} Mach-O files (-x), saved {_fmt_bytes(saved_total)}")
+
+
+def directory_breakdown(bundle_dir: Path, total_bytes: int) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
+    """Depth-1 and depth-2 sizes plus the 20 largest files, paths relative to the bundle."""
+    dir_sizes: dict[str, int] = {}
+    files: list[tuple[str, int]] = []
+    if bundle_dir.is_dir():
+        for dirpath, _dirnames, filenames in os.walk(bundle_dir, followlinks=False):
+            current = Path(dirpath)
+            for name in filenames:
+                file_path = current / name
+                if file_path.is_symlink():
+                    continue
+                try:
+                    size = file_path.stat().st_size
+                except OSError:
+                    continue
+                rel_file = file_path.relative_to(bundle_dir).as_posix()
+                files.append((rel_file, size))
+                parts = Path(rel_file).parts
+                # Root entries (the `blinder` executable) and real directories only.
+                # A file that lives directly in a directory must not show up as its own directory.
+                dir_sizes[parts[0]] = dir_sizes.get(parts[0], 0) + size
+                if len(parts) >= 3:
+                    child = f"{parts[0]}/{parts[1]}"
+                    dir_sizes[child] = dir_sizes.get(child, 0) + size
+    top_directories = [
+        {
+            "path": path,
+            "bytes": size,
+            "pct": round((100.0 * size / total_bytes), 2) if total_bytes else 0.0,
+        }
+        for path, size in sorted(dir_sizes.items(), key=lambda item: (-item[1], item[0]))
+    ]
+    largest_files = [
+        {"path": path, "bytes": size}
+        for path, size in sorted(files, key=lambda item: (-item[1], item[0]))[:20]
+    ]
+    return top_directories, largest_files
+
+
+def build_size_report(
+    bundle_dir: Path,
+    *,
+    tarball_bytes: int,
+    pruned_paths: list[str],
+    pruned_bytes: int,
+    stripped_files: list[str],
+    stripped_bytes_saved: int,
+) -> dict[str, object]:
+    total = _tree_bytes(bundle_dir)
+    top_directories, largest_files = directory_breakdown(bundle_dir, total)
+    if tarball_bytes > 0:
+        ratio = round(total / tarball_bytes, 6)
+    else:
+        ratio = 0.0
+    return {
+        "total_uncompressed_bytes": total,
+        "tarball_bytes": tarball_bytes,
+        "compression_ratio": ratio,
+        "pruned_paths": list(pruned_paths),
+        "pruned_bytes": pruned_bytes,
+        "stripped_files": list(stripped_files),
+        "stripped_bytes_saved": stripped_bytes_saved,
+        "top_directories": top_directories,
+        "largest_files": largest_files,
+    }
+
+
+def _format_table(headers: tuple[str, ...], rows: list[tuple[str, ...]], *, right_align_from: int = 1) -> list[str]:
+    widths = [len(header) for header in headers]
+    for row in rows:
+        for index, cell in enumerate(row):
+            widths[index] = max(widths[index], len(cell))
+
+    def emit(row: tuple[str, ...]) -> str:
+        cells: list[str] = []
+        for index, cell in enumerate(row):
+            if index >= right_align_from:
+                cells.append(cell.rjust(widths[index]))
+            else:
+                cells.append(cell.ljust(widths[index]))
+        return "  ".join(cells)
+
+    rule = "  ".join("-" * width for width in widths)
+    return [emit(headers), rule, *[emit(row) for row in rows], rule]
+
+
+def format_size_report(report: dict[str, object]) -> str:
+    """Concise stdout table for a `build_size_report` payload."""
+    total = int(report["total_uncompressed_bytes"])
+    tarball = int(report["tarball_bytes"])
+    ratio = float(report["compression_ratio"])
+    pruned_paths = [str(path) for path in list(report["pruned_paths"])]
+    stripped_files = list(report["stripped_files"])
+    lines = [
+        "Package size report",
+        f"  uncompressed   {_fmt_bytes(total):>12}  ({total} bytes)",
+        f"  tarball        {_fmt_bytes(tarball):>12}  ({tarball} bytes)",
+        f"  compression    {ratio:>11.2f}x  (uncompressed / tarball)",
+        f"  pruned         {_fmt_bytes(int(report['pruned_bytes'])):>12}  ({len(pruned_paths)} paths)",
+        f"  strip saved    {_fmt_bytes(int(report['stripped_bytes_saved'])):>12}  ({len(stripped_files)} files)",
+        "",
+        "Top directories",
+    ]
+    top_directories = list(report["top_directories"])
+    shown_dirs = top_directories[:15]
+    dir_rows = [
+        (str(entry["path"]), str(int(entry["bytes"])), f"{float(entry['pct']):.2f}%")
+        for entry in shown_dirs
+    ]
+    lines.extend(_format_table(("path", "bytes", "pct"), dir_rows))
+    if len(top_directories) > len(shown_dirs):
+        lines.append(f"… {len(top_directories) - len(shown_dirs)} more directories in the JSON report")
+    lines.extend(["", "Largest files"])
+    file_rows = [(str(entry["path"]), str(int(entry["bytes"]))) for entry in list(report["largest_files"])]
+    lines.extend(_format_table(("path", "bytes"), file_rows))
+    if pruned_paths:
+        lines.append("")
+        lines.append("Pruned paths")
+        for path in pruned_paths:
+            lines.append(f"  {path}")
+    return "\n".join(lines)
+
+
+def _startup_stderr_problems(stderr: str) -> list[str]:
+    problems: list[str] = []
+    for line in stderr.splitlines():
+        stripped = line.strip()
+        if stripped and _STARTUP_STDERR_PROBLEM_RE.search(stripped):
+            problems.append(stripped)
+    return problems
+
+
 def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
     """Verify the bundle launches cleanly in a stripped environment with zero LD_LIBRARY_PATH."""
     clean_env = {
@@ -978,7 +1420,8 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
         "HOME": "/tmp",
     }
     ver_proc = _run([str(blinder_bin), "--version"], env=clean_env, check=False)
-    if ver_proc.returncode != 0 or "Blinder" not in ver_proc.stdout:
+    ver_problems = _startup_stderr_problems(ver_proc.stderr)
+    if ver_proc.returncode != 0 or "Blinder" not in ver_proc.stdout or ver_problems:
         raise RuntimeError(
             f"Unexpected --version result (rc={ver_proc.returncode}) in clean env:\n"
             f"STDOUT:\n{ver_proc.stdout}\nSTDERR:\n{ver_proc.stderr}"
@@ -1013,7 +1456,8 @@ def _self_verify_bundle(bundle_dir: Path, blinder_bin: Path) -> None:
 
             parsed = json.loads(line[len(marker) :])
             break
-    if py_proc.returncode != 0 or parsed is None:
+    py_problems = _startup_stderr_problems(py_proc.stderr)
+    if py_proc.returncode != 0 or parsed is None or py_problems:
         raise RuntimeError(
             f"Bundle Python self-verify failed (rc={py_proc.returncode}):\n"
             f"STDOUT:\n{py_proc.stdout}\nSTDERR:\n{py_proc.stderr}"
@@ -1060,6 +1504,34 @@ def main() -> int:
         help="Keep GUI-only datafiles (sculpt brush .blends, viewport matcaps, UI icons).",
     )
     parser.add_argument(
+        "--strip-binaries",
+        action="store_true",
+        help=(
+            "Strip local symbols when the `strip` tool is available. "
+            "Linux: `strip --strip-unneeded` on ELF shared libraries and the main executable "
+            "(executable falls back to `strip --strip-debug`). "
+            "macOS: `strip -x` before ad-hoc codesign. Non-strippable binaries are skipped."
+        ),
+    )
+    parser.add_argument(
+        "--prune-gui-scripts",
+        dest="prune_gui_scripts",
+        action="store_true",
+        default=True,
+        help="Remove GUI-only datafiles, presets, and add-ons that headless Blinder does not load (default).",
+    )
+    parser.add_argument(
+        "--no-prune-gui-scripts",
+        dest="prune_gui_scripts",
+        action="store_false",
+        help="Keep GUI-only datafiles, presets, and add-ons in the release bundle.",
+    )
+    parser.add_argument(
+        "--report-json",
+        default="",
+        help="Write a JSON size breakdown (uncompressed bytes, tarball, prune/strip savings, largest paths).",
+    )
+    parser.add_argument(
         "--agent-kit-dir",
         default=None,
         help=(
@@ -1087,24 +1559,56 @@ def main() -> int:
     if bundle_dir.exists():
         shutil.rmtree(bundle_dir)
 
-    print(f"[1/5] Staging {install_dir} -> {bundle_dir}")
+    print(f"[1/6] Staging {install_dir} -> {bundle_dir}")
     shutil.copytree(install_dir, bundle_dir, symlinks=True, ignore=_ignore_junk)
     blinder_bin = bundle_dir / "blinder"
     if not args.no_slim:
         saved_mb = _slim_headless_bundle(bundle_dir, major_minor)
         print(f"      Pruned {saved_mb:.1f} MiB of GUI-only datafiles (brushes, matcaps, icons)")
 
-    print(f"[2/5] Bundling embedded Python runtime + numpy from {args.python_bin}")
+    print(f"[2/6] Bundling embedded Python runtime + numpy from {args.python_bin}")
     _bundle_python(bundle_dir, major_minor, args.python_bin)
 
-    print(f"[3/5] Bundling non-system shared libraries and rewriting rpaths ({plat_slug})")
+    strip_stats: dict[str, object] = {"stripped_files": [], "stripped_bytes_saved": 0}
+    print(f"[3/6] Bundling non-system shared libraries and rewriting rpaths ({plat_slug})")
     if platform.system() == "Linux":
         lib_count = _bundle_linux_libs(bundle_dir, blinder_bin, extra_lib_dirs)
     elif platform.system() == "Darwin":
-        lib_count = _bundle_macos_libs(bundle_dir, blinder_bin, extra_lib_dirs)
+        lib_count = _bundle_macos_libs(
+            bundle_dir,
+            blinder_bin,
+            extra_lib_dirs,
+            strip_binaries=args.strip_binaries,
+            strip_stats=strip_stats,
+        )
     else:
         raise RuntimeError(f"Unsupported packaging OS: {platform.system()}")
     print(f"      Bundled {lib_count} shared libraries into {bundle_dir / 'lib'}")
+
+    pruned_paths: list[str] = []
+    pruned_bytes = 0
+    print("[4/6] Stripping binaries and pruning headless-unused GUI payload")
+    if args.strip_binaries and platform.system() == "Linux":
+        # patchelf has already rewritten RPATH. Strip after that, and before self-verify.
+        strip_linux_bundle(bundle_dir, blinder_bin, strip_stats)
+    elif args.strip_binaries and platform.system() == "Darwin":
+        if strip_stats.get("strip_available") is False:
+            print("      macOS binary strip skipped (strip not found); ad-hoc codesign still ran")
+        else:
+            print("      macOS strip -x already ran before ad-hoc codesign")
+    else:
+        print("      Binary strip skipped (pass --strip-binaries to enable)")
+
+    if args.prune_gui_scripts:
+        for version_root in _version_dirs(bundle_dir):
+            if startup_imports_module(version_root, "bl_pkg"):
+                print(f"      Keeping {version_root.name}/{_BL_PKG_REL_PATH} (imported by startup scripts)")
+            else:
+                print(f"      Startup scripts do not import bl_pkg; pruning {version_root.name}/{_BL_PKG_REL_PATH}")
+        pruned_paths, pruned_bytes = prune_gui_payload(bundle_dir)
+        print(f"      Pruned {len(pruned_paths)} paths, {_fmt_bytes(pruned_bytes)}")
+    else:
+        print("      GUI prune skipped (--no-prune-gui-scripts)")
 
     agent_kit_dir = _resolve_agent_kit_dir(args.agent_kit_dir)
     include_agent_kit = _bundle_agent_kit(bundle_dir, agent_kit_dir)
@@ -1128,17 +1632,34 @@ def main() -> int:
         include_client_sdk=include_client_sdk,
     )
 
-    print("[4/5] Running clean-environment self-verification")
+    print("[5/6] Running clean-environment self-verification")
     _self_verify_bundle(bundle_dir, blinder_bin)
 
     tarball = out_dir / f"{bundle_name}.tar.gz"
-    print(f"[5/5] Archiving {tarball}")
+    print(f"[6/6] Archiving {tarball}")
     with tarfile.open(tarball, "w:gz", compresslevel=6) as tf:
         tf.add(bundle_dir, arcname=bundle_name)
 
     digest = _sha256_file(tarball)
     sha_file = out_dir / f"{bundle_name}.tar.gz.sha256"
     sha_file.write_text(f"{digest}  {tarball.name}\n", encoding="utf-8")
+
+    stripped_files = strip_stats.get("stripped_files", [])
+    stripped_saved = strip_stats.get("stripped_bytes_saved", 0)
+    report = build_size_report(
+        bundle_dir,
+        tarball_bytes=tarball.stat().st_size,
+        pruned_paths=pruned_paths,
+        pruned_bytes=pruned_bytes,
+        stripped_files=list(stripped_files) if isinstance(stripped_files, list) else [],
+        stripped_bytes_saved=int(stripped_saved) if isinstance(stripped_saved, int) else 0,
+    )
+    print(format_size_report(report))
+    if args.report_json:
+        report_path = Path(args.report_json).expanduser().resolve()
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print(f"[REPORT] {report_path}")
 
     size_mb = tarball.stat().st_size / (1024 * 1024)
     print(f"[DONE] {tarball} ({size_mb:.1f} MiB) sha256={digest}")
