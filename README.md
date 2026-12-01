@@ -44,26 +44,27 @@ Nodes, Cycles, and `.blend` compatibility:
 
 ## Quickstart
 
-Run a procedural Python script against an empty headless scene:
+Run a procedural Python script using Blinder's stateless, ID-addressed Python
+API against an empty headless scene (no global selection state, no `bpy.ops`
+boilerplate):
 
 ```bash
 ./install_agent/blinder --python-expr "
-import bmesh, bpy
+import blinder
 
-mesh = bpy.data.meshes.new('BoxMesh')
-bm = bmesh.new()
-bmesh.ops.create_cube(bm, size=2.0)
-bm.to_mesh(mesh)
-bm.free()
+with blinder.batch():
+    box = blinder.create_cube('Box', size=2.0)
+    blinder.add_modifier(box, 'BEVEL', width=0.1, segments=2)
+    mat = blinder.create_pbr_material('Paint', base_color=(0.2, 0.5, 0.9), roughness=0.3)
+    blinder.assign_material(box, mat)
 
-obj = bpy.data.objects.new('Box', mesh)
-bpy.context.scene.collection.objects.link(obj)
-bpy.ops.export_scene.gltf(filepath='box.glb', export_format='GLB')
+blinder.export_gltf('box.glb', targets=[box])
 "
 ```
 
 No `-b`, `--factory-startup`, `--offline-mode`, or `--python-exit-code 1` flags
-are needed on agent builds — those are already the defaults.
+are needed on agent builds — those are already the defaults. Raw `bpy` and
+`bmesh` continue to work unchanged alongside `blinder`.
 
 ### Persistent Worker Mode (`blinder -c serve`)
 
@@ -75,9 +76,10 @@ per-step process startup and keep scenes hot in memory across agent turns:
 ./install_agent/blinder -c serve --default-timeout 30 --max-objects 5000
 ```
 
-Supported JSON-RPC methods: `ping`, `info`, `exec` (with optional persistent
-`namespace`, `return_expr`, `timeout_s`, and transactional `rollback_on_error`),
-`op.call`, `scene.summary`, `scene.reset`, `checkpoint.create`,
+Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
+`blinder`, `bpy`, `bmesh`, `mathutils`, optional persistent `namespace`,
+`return_expr`, `timeout_s`, and transactional `rollback_on_error`), `op.call`,
+`scene.summary`, `scene.inspect`, `scene.reset`, `checkpoint.create`,
 `checkpoint.list`, `checkpoint.restore`, and `shutdown`. Every `exec` and
 `op.call` response includes captured Python stdout/stderr and structured C++
 `ReportList` entries (`type`, `message`, `source`, `session_uid`).
@@ -117,21 +119,28 @@ General upstream build documentation is in Blender's
 
 ## Testing
 
-Run the end-to-end headless smoke and persistent worker test suites against an
-installed binary:
+Run the end-to-end headless smoke, persistent worker, and Phase 3 API test
+suites against an installed binary:
 
 ```bash
 python3 tests/blinder/smoke_test.py ./install_agent/blinder
 python3 tests/blinder/worker_test.py ./install_agent/blinder
+python3 tests/blinder/phase3_test.py ./install_agent/blinder
 ```
 
-`smoke_test.py` verifies branding, agent startup defaults, empty scene state,
-UI/add-on skipping, non-zero Python exit codes and overrides, `bmesh` +
-Principled BSDF export round-trips (glTF/GLB, OBJ, STL, PLY, FBX), and Cycles
-headless CPU rendering. `worker_test.py` verifies `blinder -c serve` over both
-fd-isolated `stdio` and Unix sockets, JSON-RPC error semantics, structured C++
-`ReportList` capture, `memfile_undo` checkpoints and transactional rollback,
-wall-clock timeouts, object budgets, and clean signal shutdown.
+- `smoke_test.py`: branding, agent startup defaults, empty scene state,
+  UI/add-on skipping, non-zero Python exit codes and overrides, `bmesh` +
+  Principled BSDF export round-trips (glTF/GLB, OBJ, STL, PLY, FBX), and Cycles
+  headless CPU rendering.
+- `worker_test.py`: `blinder -c serve` over fd-isolated `stdio` and Unix
+  sockets, JSON-RPC error semantics, structured C++ `ReportList` capture,
+  `memfile_undo` checkpoints and transactional rollback, wall-clock timeouts,
+  object budgets, and clean signal shutdown.
+- `phase3_test.py`: `bpy_op_view_layer_update` multi-scene scoping and
+  `blinder.batch()` speedup, decoupled headless operators (`view3d.snap_*`,
+  `transform.*_orientation`, `mesh.bevel`), stateless `blinder.*` primitives,
+  modifiers, UV/mesh ops, materials, targeted exports, selection-preservation
+  invariants, and `scene.inspect` worker integration.
 
 ## Roadmap
 
@@ -140,9 +149,10 @@ wall-clock timeouts, object budgets, and clean signal shutdown.
 - **Phase 2 (done)**: Persistent JSON-RPC worker (`blinder -c serve`),
   fd-isolated stdio/socket protocol, structured `ReportList` capture,
   transactional checkpoints (`memfile_undo`), and budgets/timeouts.
-- **Phase 3**: Fix headless view-layer update overhead (`bpy_op_view_layer_update`),
-  stateless ID-addressed `blinder` Python API, and decouple remaining key
-  operators from 3D viewport context.
+- **Phase 3 (done)**: Optimized headless `bpy_op_view_layer_update` +
+  `blinder.batch()` deferred depsgraph updates, decoupled headless snap /
+  orientation / bevel operators, and stateless ID-addressed `blinder` Python
+  API (`scripts/modules/blinder/api.py` + `scene.inspect` RPC).
 - **Phase 4**: Headless GPU/CPU probe with graceful fallback, synchronous PBR
   texture baking, geometric/semantic inspection, and auto-framed multi-view
   diagnostic renders.

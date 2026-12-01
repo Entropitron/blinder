@@ -174,8 +174,9 @@ static wmOperatorStatus select_orientation_exec(bContext *C, wmOperator *op)
   WM_event_add_notifier(C, NC_SCENE | ND_TOOLSETTINGS, nullptr);
   WM_event_add_notifier(C, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
 
-  wmMsgBus *mbus = CTX_wm_message_bus(C);
-  WM_msg_publish_rna_prop(mbus, &scene->id, scene, TransformOrientationSlot, type);
+  if (wmMsgBus *mbus = CTX_wm_message_bus(C)) {
+    WM_msg_publish_rna_prop(mbus, &scene->id, scene, TransformOrientationSlot, type);
+  }
 
   return OPERATOR_FINISHED;
 }
@@ -192,6 +193,14 @@ static wmOperatorStatus select_orientation_invoke(bContext *C,
   return OPERATOR_INTERFACE;
 }
 
+static bool select_orientation_poll(bContext *C)
+{
+  if (ED_operator_view3d_active(C)) {
+    return true;
+  }
+  return G.background && (CTX_data_scene(C) != nullptr);
+}
+
 static void TRANSFORM_OT_select_orientation(wmOperatorType *ot)
 {
   PropertyRNA *prop;
@@ -205,7 +214,7 @@ static void TRANSFORM_OT_select_orientation(wmOperatorType *ot)
   /* API callbacks. */
   ot->invoke = select_orientation_invoke;
   ot->exec = select_orientation_exec;
-  ot->poll = ED_operator_view3d_active;
+  ot->poll = select_orientation_poll;
 
   prop = RNA_def_property(ot->srna, "orientation", PROP_ENUM, PROP_NONE);
   RNA_def_property_ui_text(prop, "Orientation", "Transformation orientation");
@@ -220,8 +229,9 @@ static wmOperatorStatus delete_orientation_exec(bContext *C, wmOperator * /*op*/
 
   WM_event_add_notifier(C, NC_SCENE | NA_EDITED, scene);
 
-  wmMsgBus *mbus = CTX_wm_message_bus(C);
-  WM_msg_publish_rna_prop(mbus, &scene->id, scene, Scene, transform_orientation_slots);
+  if (wmMsgBus *mbus = CTX_wm_message_bus(C)) {
+    WM_msg_publish_rna_prop(mbus, &scene->id, scene, Scene, transform_orientation_slots);
+  }
 
   return OPERATOR_FINISHED;
 }
@@ -235,11 +245,14 @@ static wmOperatorStatus delete_orientation_invoke(bContext *C,
 
 static bool delete_orientation_poll(bContext *C)
 {
-  if (ED_operator_areaactive(C) == 0) {
+  if (!ED_operator_areaactive(C) && !G.background) {
     return false;
   }
 
   Scene *scene = CTX_data_scene(C);
+  if (scene == nullptr) {
+    return false;
+  }
   return ((scene->orientation_slots[SCE_ORIENT_DEFAULT].type >= V3D_ORIENT_CUSTOM) &&
           (scene->orientation_slots[SCE_ORIENT_DEFAULT].index_custom != -1));
 }
@@ -282,14 +295,23 @@ static wmOperatorStatus create_orientation_exec(bContext *C, wmOperator *op)
   }
 
   if (use) {
-    wmMsgBus *mbus = CTX_wm_message_bus(C);
-    WM_msg_publish_rna_prop(mbus, &scene->id, scene, Scene, transform_orientation_slots);
+    if (wmMsgBus *mbus = CTX_wm_message_bus(C)) {
+      WM_msg_publish_rna_prop(mbus, &scene->id, scene, Scene, transform_orientation_slots);
+    }
     WM_event_add_notifier(C, NC_SCENE | NA_EDITED, scene);
   }
 
   WM_event_add_notifier(C, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
 
   return OPERATOR_FINISHED;
+}
+
+static bool create_orientation_poll(bContext *C)
+{
+  if (ED_operator_areaactive(C)) {
+    return true;
+  }
+  return G.background && (CTX_data_scene(C) != nullptr);
 }
 
 static void TRANSFORM_OT_create_orientation(wmOperatorType *ot)
@@ -302,7 +324,7 @@ static void TRANSFORM_OT_create_orientation(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = create_orientation_exec;
-  ot->poll = ED_operator_areaactive;
+  ot->poll = create_orientation_poll;
 
   RNA_def_string(
       ot->srna, "name", nullptr, MAX_NAME, "Name", "Name of the new custom orientation");

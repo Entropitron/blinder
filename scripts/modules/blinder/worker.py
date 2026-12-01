@@ -332,8 +332,11 @@ class BlinderWorker:
         return float(raw)
 
     def _get_exec_namespace(self, ns_name: str | None) -> dict[str, Any]:
+        import blinder as blinder_mod
+
         base = {
             "__builtins__": __builtins__,
+            "blinder": blinder_mod,
             "bpy": bpy,
             "bmesh": bmesh,
             "mathutils": mathutils,
@@ -345,6 +348,7 @@ class BlinderWorker:
             ns = dict(base)
             self._namespaces[ns_name] = ns
         else:
+            ns.setdefault("blinder", blinder_mod)
             ns.setdefault("bpy", bpy)
             ns.setdefault("bmesh", bmesh)
             ns.setdefault("mathutils", mathutils)
@@ -485,6 +489,10 @@ class BlinderWorker:
             raise RpcError(ERR_EXECUTION, f"{type(exc).__name__}: {exc}", err_data) from exc
         finally:
             sys.stdin = prev_stdin
+            # Ensure a misbehaving or timed-out script never leaves batch deferral stuck on.
+            from . import api as blinder_api
+
+            blinder_api._reset_batch_state(flush_if_dirty=True)
 
         # If user code replaced the WindowManager (e.g. open_mainfile / read_factory_settings),
         # re-apply undo depth and clear persistent namespaces to avoid dangling ID wrappers.
@@ -626,6 +634,29 @@ class BlinderWorker:
     def _handle_scene_summary(self, _params: dict[str, Any]) -> dict[str, Any]:
         return self._scene_summary()
 
+    def _handle_scene_inspect(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import api as blinder_api
+
+        evaluated = bool(params.get("evaluated", True))
+        target = params.get("name")
+        if target is not None:
+            if not isinstance(target, str):
+                raise RpcError(ERR_INVALID_PARAMS, "'name' must be a string when provided")
+            try:
+                return {"object": blinder_api.inspect_object(target, evaluated=evaluated)}
+            except KeyError as exc:
+                raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+        blinder_api.sync()
+        depsgraph = bpy.context.evaluated_depsgraph_get() if evaluated else None
+        return {
+            "scene_name": bpy.context.scene.name if bpy.context.scene else None,
+            "objects": [
+                blinder_api.inspect_object(obj, evaluated=evaluated, _depsgraph=depsgraph)
+                for obj in blinder_api.list_objects()
+            ],
+        }
+
     def _handle_scene_reset(self, _params: dict[str, Any]) -> dict[str, Any]:
         return self._reset_scene()
 
@@ -641,6 +672,7 @@ class BlinderWorker:
             "exec": self._handle_exec,
             "op.call": self._handle_op_call,
             "scene.summary": self._handle_scene_summary,
+            "scene.inspect": self._handle_scene_inspect,
             "scene.reset": self._handle_scene_reset,
             "checkpoint.create": self._handle_checkpoint_create,
             "checkpoint.list": self._handle_checkpoint_list,
