@@ -85,6 +85,44 @@ _LINUX_SYSTEM_LIB_PREFIXES = (
     "libuuid.so",
     "libze_loader.so",
     "libbsd.so",
+    # GPU driver / ICD runtimes. Optional device plugins (OIDN CUDA/HIP/SYCL,
+    # Embree SYCL, HIPRT) DT_NEED these, but they are supplied by the host
+    # driver and are dlopen'd only when that device is used. Copying them into
+    # the bundle would pin a driver that does not match the user's GPU, and
+    # headless CI images do not have them installed (ldd reports "not found").
+    "libcuda.so",
+    "libnvidia-ml.so",
+    "libnvidia-ptxjitcompiler.so",
+    "libnvidia-nvvm.so",
+    "libnvcuvid.so",
+    "libnvidia-encode.so",
+    "libcudadebugger.so",
+    "libamdhip64.so",
+    "libhiprtc.so",
+    "libamd_comgr.so",
+    "libhsa-runtime64.so",
+    "libhsakmt.so",
+    "librocprofiler-register.so",
+    "libdrm_amdgpu.so",
+    "libdrm_radeon.so",
+    "librocm_smi64.so",
+    "libOpenCL.so",
+    "libze_intel_gpu.so",
+    "libigdgmm.so",
+)
+
+# Device plugins that OIDN / Embree / HIPRT dlopen. A missing dependency here
+# disables that GPU device; it must not abort packaging of the CPU build.
+_OPTIONAL_GPU_PLUGIN_PREFIXES = (
+    "libOpenImageDenoise_device_cuda",
+    "libOpenImageDenoise_device_hip",
+    "libOpenImageDenoise_device_sycl",
+    "libembree4_sycl",
+    "libembree_rthwif",
+    "libsycl",
+    "libur_",
+    "libpi_",
+    "libhiprt",
 )
 
 _PYTHON_PRUNE_DIRS = frozenset(
@@ -253,14 +291,49 @@ def _is_linux_system_lib(soname: str) -> bool:
     return any(soname.startswith(prefix) for prefix in _LINUX_SYSTEM_LIB_PREFIXES)
 
 
+def _is_host_driver_lib(dep: str) -> bool:
+    """True when `dep` is a host OS or GPU-driver library on Linux or macOS."""
+    base = Path(dep).name
+    for prefix in _LINUX_SYSTEM_LIB_PREFIXES:
+        if base.startswith(prefix):
+            return True
+        if prefix.endswith(".so"):
+            dylib_prefix = prefix[: -len(".so")] + ".dylib"
+            if base.startswith(dylib_prefix):
+                return True
+    return False
+
+
+def _is_optional_gpu_plugin(binary: Path) -> bool:
+    name = binary.name
+    return any(name.startswith(prefix) for prefix in _OPTIONAL_GPU_PLUGIN_PREFIXES)
+
+
 # Host sonames already reported as missing, so packaging logs one line each.
 _SKIPPED_HOST_LIBS: set[str] = set()
 
 
-def _parse_ldd(binary: Path, env: dict[str, str]) -> list[tuple[str, Path]]:
-    proc = _run(["ldd", str(binary)], env=env, check=False)
+def _note_skipped_host_lib(soname: str, binary: Path) -> None:
+    if soname in _SKIPPED_HOST_LIBS:
+        return
+    _SKIPPED_HOST_LIBS.add(soname)
+    print(
+        f"      Host library {soname} is not installed "
+        f"(required by {binary.name}); leaving it unresolved (not bundled)"
+    )
+
+
+def _parse_ldd_output(stdout: str, binary: Path) -> list[tuple[str, Path]]:
+    """Parse `ldd` stdout into (soname, resolved path) pairs.
+
+    Host GL/X11/GPU-driver libraries and any unresolved dependency of an
+    optional GPU device plugin are skipped. ldd reports those as "not found"
+    on headless images (Ubuntu libgl-dev does not install libopengl0, and the
+    NVIDIA/ROCm drivers are absent). Every other unresolved library is an error.
+    """
     results: list[tuple[str, Path]] = []
-    for line in proc.stdout.splitlines():
+    optional_owner = _is_optional_gpu_plugin(binary)
+    for line in stdout.splitlines():
         line = line.strip()
         if "=>" not in line:
             continue
@@ -268,23 +341,19 @@ def _parse_ldd(binary: Path, env: dict[str, str]) -> list[tuple[str, Path]]:
         soname = left.strip()
         right = right.strip()
         if right.startswith("not found"):
-            # Host GL/X11 libraries are intentionally not bundled. ldd reports
-            # them as "not found" on headless images that lack libopengl0 / libxt6
-            # (Ubuntu libgl-dev does not depend on libopengl0). Skip them here,
-            # before the caller would have ignored a resolved host library.
-            if _is_linux_system_lib(soname):
-                if soname not in _SKIPPED_HOST_LIBS:
-                    _SKIPPED_HOST_LIBS.add(soname)
-                    print(
-                        f"      Host library {soname} is not installed; "
-                        "leaving it unresolved (not bundled)"
-                    )
+            if _is_linux_system_lib(soname) or optional_owner:
+                _note_skipped_host_lib(soname, binary)
                 continue
             raise RuntimeError(f"Unresolved shared library {soname!r} required by {binary}")
         path_str = right.split("(", 1)[0].strip()
         if path_str and os.path.isfile(path_str):
             results.append((soname, Path(path_str)))
     return results
+
+
+def _parse_ldd(binary: Path, env: dict[str, str]) -> list[tuple[str, Path]]:
+    proc = _run(["ldd", str(binary)], env=env, check=False)
+    return _parse_ldd_output(proc.stdout, binary)
 
 
 def _rel_origin_rpath(binary: Path, lib_dir: Path) -> str:
@@ -526,6 +595,11 @@ def _resolve_macos_dep(
     for c in candidates:
         if c.is_file():
             return c
+    # Same host driver / optional-plugin rule as Linux ldd: a missing NVIDIA,
+    # ROCm, or OpenCL dylib must not fail the relocatable macOS bundle.
+    if _is_host_driver_lib(dep) or _is_optional_gpu_plugin(owner):
+        _note_skipped_host_lib(Path(dep).name, owner)
+        return None
     raise RuntimeError(f"Unresolved macOS dylib {dep!r} required by {owner}")
 
 
