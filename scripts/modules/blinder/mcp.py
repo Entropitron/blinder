@@ -55,19 +55,24 @@ DEFAULT_MCP_VERSION = "2025-03-26"
 DEFAULT_MAX_INLINE_IMAGE_BYTES = 8 * 1024 * 1024  # 8 MiB
 
 SERVER_INSTRUCTIONS = (
-    "Blinder is a headless-first Blender 5.3 runtime built for AI agents. "
-    "Build and edit geometry with `blinder_exec` using the pre-injected stateless `blinder` API "
+    "Blinder is a headless-first, USD/glTF-native Blender 5.3 runtime built for AI agents. "
+    "Prefer authoring and versioning scenes as declarative plain-text Scene IR (`.blinder.json`) using "
+    "`blinder_compile_scene`, `blinder_patch_scene`, `blinder_save_scene`, and `blinder_load_scene` "
+    "(inspect live state anytime via resource `blinder://scene/ir`). "
+    "For custom geometry or procedural scripts, use `blinder_exec` with the pre-injected stateless `blinder` API "
     "(wrap multi-object edits in `with blinder.batch():` and create checkpoints via `blinder_checkpoint_create` before major steps). "
-    "Author Cycles materials declaratively with `blinder_build_shader` (supports 8 curated procedural PBR presets: "
+    "Author Cycles/MaterialX materials declaratively with `blinder_build_shader` (supports 8 curated procedural PBR presets: "
     "brushed_metal, wood, concrete, frosted_glass, ceramic, fabric, matte_plastic, emissive_neon, or custom {nodes, links} graphs) "
     "and Geometry Nodes with `blinder_build_geometry_nodes` / `blinder_inspect_nodes` / `blinder_patch_nodes`. "
     "Eliminate floating or clipping parts using `blinder_spatial_place` (`snap_to_ground`, `place_on_top`, `align`) "
     "and verify zero collisions/floating via `blinder_spatial_check` and `blinder_spatial_raycast`. "
     "Visually verify assets with `blinder_render_view` / `blinder_render_multiview` (returns base64 PNGs directly; "
     "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, or object_id segmentation). "
-    "Load/save scenes with `blinder_open_blend`, `blinder_save_blend`, and `blinder_import_asset`, "
-    "validate via `blinder_inspect_mesh` / `blinder_qa_validate`, export via `blinder_export_asset`, "
-    "and query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`."
+    "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`, `.fbx`, `.obj`, `.stl`, `.ply`) with `blinder_import_asset`, "
+    "inspect or compose non-destructive OpenUSD sublayer stages with `blinder_usd_stage`, "
+    "validate via `blinder_inspect_mesh` / `blinder_qa_validate`, export to USD/glTF/engine profiles via `blinder_export_asset`, "
+    "and query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
+    "Note: legacy `.blend` files are retired from Blinder's public scene format; persist editable scenes as `.blinder.json` and exchange geometry as USD or glTF."
 )
 
 
@@ -333,7 +338,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "description": "What to introspect: 'api' (blinder.* Python API), 'operator' (bpy.ops.<cat>.<name>), 'rna' (bpy.types.<Name> + live node sockets), 'nodes' (search Shader/Geometry node bl_idnames), or 'profiles' (export profiles & QA presets).",
             },
             "name": {"type": "string", "description": "Target name for kind='operator' (e.g. 'mesh.bevel'), kind='rna' (e.g. 'GeometryNodeMeshCube' or 'BevelModifier'), or optional profile name for kind='profiles'."},
-            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, render, bake, qa, export, introspect)."},
+            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, nodes, scene_ir, usd_tools, render, bake, qa, export, introspect)."},
             "tree_type": {"type": "string", "enum": ["ALL", "SHADER", "GEOMETRY", "FUNCTION", "COMPOSITOR"], "default": "ALL", "description": "Tree filter for kind='nodes'."},
             "search": {"type": "string", "description": "Optional case-insensitive substring filter."},
             "include_sockets": {"type": "boolean", "default": True, "description": "Include live input/output sockets when kind='rna' targets a node type."},
@@ -481,26 +486,77 @@ MCP_TOOLS: list[dict[str, Any]] = [
         destructive=True,
     ),
     _tool_def(
-        "blinder_open_blend",
-        "Open an existing .blend file into the persistent Blinder session (re-arms checkpoints and returns loaded object/material counts).",
+        "blinder_compile_scene",
+        "Compile a declarative Blinder Scene IR JSON spec ({blinder_ir, materials, objects, constraints, exports}) directly into the live headless scene with transactional rollback on error.",
         {
-            "filepath": {"type": "string", "description": "Path to the .blend file to open."},
+            "spec": {"type": "object", "description": "Declarative Scene IR object (materials, objects, constraints, exports)."},
+            "clear": {"type": "boolean", "default": True, "description": "Clear existing scene before compiling."},
+            "base_dir": {"type": "string", "description": "Optional base directory for resolving relative import/export paths."},
+            "run_exports": {"type": "boolean", "default": False, "description": "Run declared export entries after compilation."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["spec"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_save_scene",
+        "Save the current scene (or an explicit Scene IR spec) as a human-readable, git-diffable `.blinder.json` Scene IR file and return byte size and SHA-256.",
+        {
+            "filepath": {"type": "string", "description": "Destination `.blinder.json` path."},
+            "spec": {"type": "object", "description": "Optional explicit Scene IR spec to save instead of extracting the live scene."},
+            "include_node_graphs": {"type": "boolean", "default": True},
+            "create_dirs": {"type": "boolean", "default": True},
+        },
+        required=["filepath"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_load_scene",
+        "Load a `.blinder.json` Scene IR file from disk and compile it cleanly into the live Blinder session.",
+        {
+            "filepath": {"type": "string", "description": "Path to the `.blinder.json` Scene IR file."},
+            "clear": {"type": "boolean", "default": True},
+            "run_exports": {"type": "boolean", "default": False},
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["filepath"],
         destructive=True,
     ),
     _tool_def(
-        "blinder_save_blend",
-        "Save the current Blinder scene to a .blend file (optionally packing external resources and compressing) and return byte size and SHA-256.",
+        "blinder_patch_scene",
+        "Apply a structured diff patch (`metadata`, `upsert_materials`, `remove_materials`, `upsert_objects`, `remove_objects`, `set_constraints`, `add_constraints`, `set_exports`) to the current Scene IR or a `.blinder.json` file, returning the diff and recompiling.",
         {
-            "filepath": {"type": "string", "description": "Destination .blend path."},
-            "compress": {"type": "boolean", "default": True},
-            "pack_resources": {"type": "boolean", "default": False},
-            "copy": {"type": "boolean", "default": False},
+            "patch": {"type": "object", "description": "Structured Scene IR patch dict."},
+            "filepath": {"type": "string", "description": "Optional `.blinder.json` file to patch (and save back to disk when save=true). Omit to patch the live session IR."},
+            "spec": {"type": "object", "description": "Optional inline Scene IR spec to patch instead of filepath or live scene."},
+            "save": {"type": "boolean", "default": True},
+            "recompile": {"type": "boolean", "default": True},
+            "clear": {"type": "boolean", "default": True},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["patch"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_usd_stage",
+        "Inspect an OpenUSD stage (`.usd`/`.usda`/`.usdc`/`.usdz`) natively without modifying the live scene (`action: 'inspect'`), or compose a non-destructive `#usda 1.0` sublayer stage (`action: 'compose'`).",
+        {
+            "action": {"type": "string", "enum": ["inspect", "compose"], "description": "USD stage operation."},
+            "filepath": {"type": "string", "description": "USD file path to inspect (for action='inspect') or destination `.usda` path (for action='compose')."},
+            "output_usda": {"type": "string", "description": "Alias for `filepath` when action='compose'."},
+            "max_prims": {"type": "integer", "minimum": 1, "default": 500, "description": "Max prims returned for action='inspect'."},
+            "sublayers": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Ordered USD layer paths (strongest opinion first) for action='compose'.",
+            },
+            "up_axis": {"type": "string", "enum": ["Y", "Z"], "default": "Y"},
+            "meters_per_unit": {"type": "number", "exclusiveMinimum": 0, "default": 1.0},
+            "default_prim": {"type": "string"},
+            "relative_paths": {"type": "boolean", "default": True},
             "create_dirs": {"type": "boolean", "default": True},
         },
-        required=["filepath"],
+        required=["action"],
         destructive=True,
     ),
 ]
@@ -521,6 +577,12 @@ MCP_RESOURCES: list[dict[str, Any]] = [
         "mimeType": "application/json",
     },
     {
+        "uri": "blinder://scene/ir",
+        "name": "Current Scene IR (.blinder.json)",
+        "description": "Declarative, plain-text, git-diffable Scene IR snapshot of the active headless scene.",
+        "mimeType": "application/json",
+    },
+    {
         "uri": "blinder://api/reference",
         "name": "Blinder Python API Reference",
         "description": "Live introspected signatures and docstrings for all public `blinder.*` functions.",
@@ -529,7 +591,7 @@ MCP_RESOURCES: list[dict[str, Any]] = [
     {
         "uri": "blinder://export/profiles",
         "name": "Standardized Export Profiles & QA Presets",
-        "description": "All 12 export profiles with live format availability, coordinate systems, and 5 QA presets.",
+        "description": "All export profiles (USD, MaterialX, glTF/Draco, engine targets) with live format availability and 5 QA presets.",
         "mimeType": "application/json",
     },
     {
@@ -543,7 +605,7 @@ MCP_RESOURCES: list[dict[str, Any]] = [
 MCP_PROMPTS: list[dict[str, Any]] = [
     {
         "name": "create_and_export_asset",
-        "description": "Guided workflow for generating a clean 3D asset with procedural materials, spatial placement verification, diagnostic renders, QA, and export.",
+        "description": "Guided workflow for generating a clean 3D asset via Scene IR / procedural tools, verifying placement and visuals, QA-validating, and exporting to USD/glTF.",
         "arguments": [
             {"name": "asset_description", "description": "What 3D asset to build.", "required": True},
             {"name": "export_profile", "description": "Target export profile (default: gltf_glb).", "required": False},
@@ -560,9 +622,9 @@ MCP_PROMPTS: list[dict[str, Any]] = [
     },
     {
         "name": "import_review_and_reexport",
-        "description": "Guided workflow for importing an existing 3D asset (.glb/.fbx/.obj/.stl/.blend), auditing geometry/spatial integrity/visuals, fixing defects, and re-exporting.",
+        "description": "Guided workflow for loading an existing Scene IR (`.blinder.json`) or 3D asset (`.usd`/`.usda`/`.glb`/`.fbx`/`.obj`/`.stl`), auditing geometry/spatial integrity/visuals, fixing defects, and re-exporting.",
         "arguments": [
-            {"name": "input_path", "description": "Path to existing .blend, .glb, .gltf, .fbx, .obj, .stl, or .ply file.", "required": True},
+            {"name": "input_path", "description": "Path to existing .blinder.json, .usd, .usda, .usdc, .usdz, .glb, .gltf, .fbx, .obj, .stl, or .ply file.", "required": True},
             {"name": "output_path", "description": "Destination path for cleaned export (default: cleaned.glb).", "required": False},
             {"name": "export_profile", "description": "Target export profile (default: gltf_glb).", "required": False},
         ],
@@ -662,6 +724,8 @@ class BlinderMcpServer:
             }
         elif uri == "blinder://scene/summary":
             payload = self.worker.dispatch("scene.summary", {})
+        elif uri == "blinder://scene/ir":
+            payload = self.worker.dispatch("scene_ir.extract", {})
         elif uri == "blinder://api/reference":
             payload = self.worker.dispatch("introspect.api", {})
         elif uri == "blinder://export/profiles":
@@ -699,12 +763,12 @@ class BlinderMcpServer:
             text = (
                 f"Create {desc} in Blinder and export it to `{out_path}` using profile `{profile}`.\n\n"
                 "Recommended steps:\n"
-                "1. Call `blinder_checkpoint_create` before major edits.\n"
-                "2. Build procedural geometry & UVs via `blinder_exec` inside `with blinder.batch():` (or `blinder_build_geometry_nodes`).\n"
+                "1. Author the scene declaratively via `blinder_compile_scene` (`.blinder.json` Scene IR with primitives, materials, modifiers, and spatial constraints) or call `blinder_checkpoint_create` before procedural edits via `blinder_exec`.\n"
+                "2. Build custom geometry & UVs via `blinder_exec` inside `with blinder.batch():` (or `blinder_build_geometry_nodes`).\n"
                 "3. Assign procedural PBR materials via `blinder_build_shader` (use presets like `brushed_metal`, `wood`, `ceramic`, `concrete`, `frosted_glass`, `fabric`, `matte_plastic`, `emissive_neon`, or a declarative graph).\n"
                 "4. Position multi-part assemblies with `blinder_spatial_place` (`snap_to_ground`, `place_on_top`, `align`) and verify zero clipping/floating via `blinder_spatial_check`.\n"
                 "5. Visually inspect via `blinder_render_multiview` (plus `mode: 'face_orientation'` or `'object_id'` if checking normals/parts).\n"
-                "6. Call `blinder_qa_validate`, fix any defects, and call `blinder_export_asset` with `qa_strict: true`."
+                "6. Persist the editable scene with `blinder_save_scene` (`.blinder.json`), validate via `blinder_qa_validate`, fix any defects, and call `blinder_export_asset` with `qa_strict: true`."
             )
             return {
                 "description": "Guided Blinder asset creation, spatial verification, and QA-gated export workflow.",
@@ -735,9 +799,10 @@ class BlinderMcpServer:
                 raise RpcError(ERR_INVALID_PARAMS, "Prompt 'import_review_and_reexport' requires 'input_path'")
             out_path = str(args.get("output_path") or "cleaned.glb")
             profile = str(args.get("export_profile") or "gltf_glb")
+            lower_in = in_path.lower()
             load_step = (
-                f"`blinder_open_blend(filepath={in_path!r})`"
-                if in_path.lower().endswith(".blend")
+                f"`blinder_load_scene(filepath={in_path!r})`"
+                if lower_in.endswith(".blinder.json") or lower_in.endswith(".json")
                 else f"`blinder_import_asset(filepath={in_path!r})`"
             )
             text = (
@@ -746,10 +811,10 @@ class BlinderMcpServer:
                 "2. Visually audit with `blinder_render_multiview` (`mode='beauty'` and `mode='face_orientation'`).\n"
                 "3. Run `blinder_qa_validate` and create a checkpoint with `blinder_checkpoint_create` before applying fixes.\n"
                 "4. Fix any inverted normals, unapplied transforms, floating/intersecting parts, or missing UVs/materials.\n"
-                f"5. Export cleanly with `blinder_export_asset(filepath={out_path!r}, profile={profile!r}, qa_strict=True)`."
+                f"5. Optionally save the updated Scene IR with `blinder_save_scene`, then export cleanly with `blinder_export_asset(filepath={out_path!r}, profile={profile!r}, qa_strict=True)`."
             )
             return {
-                "description": "Guided external asset import, audit, remediation, and re-export workflow.",
+                "description": "Guided external asset or Scene IR load, audit, remediation, and re-export workflow.",
                 "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
             }
 
@@ -942,6 +1007,31 @@ class BlinderMcpServer:
                     result = self.worker.dispatch("nodes.build_shader", p)
                 return {"content": [_json_text_block(result)], "isError": False}
 
+            if tool_name == "blinder_usd_stage":
+                action = args.get("action")
+                if action == "inspect":
+                    p = {k: args[k] for k in ("filepath", "max_prims") if k in args}
+                    result = self.worker.dispatch("usd.inspect", p)
+                elif action == "compose":
+                    p = {
+                        k: args[k]
+                        for k in (
+                            "output_usda",
+                            "filepath",
+                            "sublayers",
+                            "up_axis",
+                            "meters_per_unit",
+                            "default_prim",
+                            "relative_paths",
+                            "create_dirs",
+                        )
+                        if k in args
+                    }
+                    result = self.worker.dispatch("usd.compose", p)
+                else:
+                    raise RpcError(ERR_INVALID_PARAMS, f"Unknown USD stage action: {action!r}")
+                return {"content": [_json_text_block(result)], "isError": False}
+
             direct_map = {
                 "blinder_info": "info",
                 "blinder_exec": "exec",
@@ -951,8 +1041,10 @@ class BlinderMcpServer:
                 "blinder_inspect_scene": "inspect.scene",
                 "blinder_scene_reset": "scene.reset",
                 "blinder_import_asset": "scene.import_asset",
-                "blinder_open_blend": "scene.open_blend",
-                "blinder_save_blend": "scene.save_blend",
+                "blinder_compile_scene": "scene_ir.compile",
+                "blinder_save_scene": "scene_ir.save",
+                "blinder_load_scene": "scene_ir.load",
+                "blinder_patch_scene": "scene_ir.patch",
                 "blinder_checkpoint_create": "checkpoint.create",
                 "blinder_checkpoint_list": "checkpoint.list",
                 "blinder_checkpoint_restore": "checkpoint.restore",

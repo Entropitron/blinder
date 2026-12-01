@@ -730,60 +730,182 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"scene.import_asset failed: {exc}", {"reports": self._drain_reports()}) from exc
 
-    def _handle_scene_open_blend(self, params: dict[str, Any]) -> dict[str, Any]:
-        from . import api as blinder_api
+    def _handle_scene_ir_compile(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import scene_ir as blinder_ir
 
-        filepath = params.get("filepath")
-        if not isinstance(filepath, str) or not filepath.strip():
-            raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty file path")
-        unknown = set(params.keys()) - {"filepath", "timeout_s"}
+        spec = params.get("spec")
+        if not isinstance(spec, dict):
+            raise RpcError(ERR_INVALID_PARAMS, "'spec' must be a Scene IR object")
+        unknown = set(params.keys()) - {"spec", "clear", "base_dir", "run_exports", "timeout_s"}
         if unknown:
-            raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene.open_blend params: {sorted(unknown)}")
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene_ir.compile params: {sorted(unknown)}")
         timeout_s = self._effective_timeout(params)
         self._drain_reports()
         try:
             with self._timeout_guard(timeout_s):
-                result = blinder_api.open_blend(filepath)
-            # open_mainfile replaces the WindowManager; clear stale namespaces & re-arm checkpoints.
-            self._namespaces.clear()
-            if self.config.undo_steps > 0:
-                bpy.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
-            self._ensure_baseline_checkpoint()
-            self._check_budgets("post_open")
+                result = blinder_ir.compile_scene_ir(
+                    spec,
+                    clear=bool(params.get("clear", True)),
+                    base_dir=params.get("base_dir"),
+                    run_exports=bool(params.get("run_exports", False)),
+                )
+            self._check_budgets("post_scene_ir_compile")
             result["reports"] = self._drain_reports()
             return result
         except RequestTimeoutError as exc:
             raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
-        except (FileNotFoundError, ValueError, TypeError) as exc:
+        except (FileNotFoundError, KeyError, ValueError, TypeError) as exc:
             raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
         except RpcError:
             raise
         except Exception as exc:
-            raise RpcError(ERR_EXECUTION, f"scene.open_blend failed: {exc}", {"reports": self._drain_reports()}) from exc
+            raise RpcError(ERR_EXECUTION, f"scene_ir.compile failed: {exc}", {"reports": self._drain_reports()}) from exc
 
-    def _handle_scene_save_blend(self, params: dict[str, Any]) -> dict[str, Any]:
-        from . import api as blinder_api
+    def _handle_scene_ir_extract(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import scene_ir as blinder_ir
+
+        unknown = set(params.keys()) - {"include_node_graphs"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene_ir.extract params: {sorted(unknown)}")
+        return blinder_ir.extract_scene_ir(include_node_graphs=bool(params.get("include_node_graphs", True)))
+
+    def _handle_scene_ir_save(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import scene_ir as blinder_ir
 
         filepath = params.get("filepath")
         if not isinstance(filepath, str) or not filepath.strip():
             raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty file path")
-        allowed = {"compress", "pack_resources", "copy", "create_dirs"}
-        unknown = set(params.keys()) - allowed - {"filepath"}
+        unknown = set(params.keys()) - {"filepath", "spec", "include_node_graphs", "create_dirs"}
         if unknown:
-            raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene.save_blend params: {sorted(unknown)}")
-        kwargs = {k: params[k] for k in params if k in allowed}
-        for bk in allowed:
-            if bk in kwargs and not isinstance(kwargs[bk], bool):
-                raise RpcError(ERR_INVALID_PARAMS, f"{bk!r} must be a boolean")
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene_ir.save params: {sorted(unknown)}")
+        try:
+            return blinder_ir.save_scene_ir(
+                filepath,
+                spec=params.get("spec"),
+                include_node_graphs=bool(params.get("include_node_graphs", True)),
+                create_dirs=bool(params.get("create_dirs", True)),
+            )
+        except (ValueError, TypeError, OSError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"scene_ir.save failed: {exc}") from exc
+
+    def _handle_scene_ir_load(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import scene_ir as blinder_ir
+
+        filepath = params.get("filepath")
+        if not isinstance(filepath, str) or not filepath.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty file path")
+        unknown = set(params.keys()) - {"filepath", "clear", "run_exports", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene_ir.load params: {sorted(unknown)}")
+        timeout_s = self._effective_timeout(params)
         self._drain_reports()
         try:
-            result = blinder_api.save_blend(filepath, **kwargs)
+            with self._timeout_guard(timeout_s):
+                result = blinder_ir.load_scene_ir(
+                    filepath,
+                    clear=bool(params.get("clear", True)),
+                    run_exports=bool(params.get("run_exports", False)),
+                )
+            self._check_budgets("post_scene_ir_load")
             result["reports"] = self._drain_reports()
             return result
-        except (ValueError, TypeError, OSError) as exc:
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, KeyError, ValueError, TypeError) as exc:
             raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except RpcError:
+            raise
         except Exception as exc:
-            raise RpcError(ERR_EXECUTION, f"scene.save_blend failed: {exc}", {"reports": self._drain_reports()}) from exc
+            raise RpcError(ERR_EXECUTION, f"scene_ir.load failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_scene_ir_patch(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import scene_ir as blinder_ir
+
+        patch = params.get("patch")
+        if not isinstance(patch, dict):
+            raise RpcError(ERR_INVALID_PARAMS, "'patch' must be a dict")
+        unknown = set(params.keys()) - {"filepath", "spec", "patch", "save", "recompile", "clear", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown scene_ir.patch params: {sorted(unknown)}")
+        if "filepath" in params and "spec" in params:
+            raise RpcError(ERR_INVALID_PARAMS, "Provide at most one of 'filepath' or 'spec'")
+        target = params.get("filepath") if "filepath" in params else params.get("spec")
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_ir.patch_scene_ir(
+                    target,
+                    patch,
+                    save=bool(params.get("save", True)),
+                    recompile=bool(params.get("recompile", True)),
+                    clear=bool(params.get("clear", True)),
+                )
+            self._check_budgets("post_scene_ir_patch")
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (FileNotFoundError, KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except RpcError:
+            raise
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"scene_ir.patch failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_usd_inspect(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import usd_tools
+
+        filepath = params.get("filepath")
+        if not isinstance(filepath, str) or not filepath.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty file path")
+        unknown = set(params.keys()) - {"filepath", "max_prims"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown usd.inspect params: {sorted(unknown)}")
+        try:
+            return usd_tools.inspect_usd_stage(filepath, max_prims=int(params.get("max_prims", 500)))
+        except (FileNotFoundError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"usd.inspect failed: {exc}") from exc
+
+    def _handle_usd_compose(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import usd_tools
+
+        output_usda = params.get("output_usda") or params.get("filepath")
+        sublayers = params.get("sublayers")
+        if not isinstance(output_usda, str) or not output_usda.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'output_usda' must be a non-empty .usda file path")
+        if not isinstance(sublayers, list) or not sublayers:
+            raise RpcError(ERR_INVALID_PARAMS, "'sublayers' must be a non-empty list of USD layer paths")
+        unknown = set(params.keys()) - {
+            "output_usda",
+            "filepath",
+            "sublayers",
+            "up_axis",
+            "meters_per_unit",
+            "default_prim",
+            "relative_paths",
+            "create_dirs",
+        }
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown usd.compose params: {sorted(unknown)}")
+        try:
+            return usd_tools.compose_usd_layers(
+                output_usda,
+                sublayers,
+                up_axis=str(params.get("up_axis", "Y")),
+                meters_per_unit=float(params.get("meters_per_unit", 1.0)),
+                default_prim=params.get("default_prim"),
+                relative_paths=bool(params.get("relative_paths", True)),
+                create_dirs=bool(params.get("create_dirs", True)),
+            )
+        except (ValueError, TypeError, OSError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"usd.compose failed: {exc}") from exc
 
     def _handle_render_probe(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import render as blinder_render
@@ -1392,8 +1514,13 @@ class BlinderWorker:
             "scene.inspect": self._handle_scene_inspect,
             "scene.reset": self._handle_scene_reset,
             "scene.import_asset": self._handle_scene_import_asset,
-            "scene.open_blend": self._handle_scene_open_blend,
-            "scene.save_blend": self._handle_scene_save_blend,
+            "scene_ir.compile": self._handle_scene_ir_compile,
+            "scene_ir.extract": self._handle_scene_ir_extract,
+            "scene_ir.save": self._handle_scene_ir_save,
+            "scene_ir.load": self._handle_scene_ir_load,
+            "scene_ir.patch": self._handle_scene_ir_patch,
+            "usd.inspect": self._handle_usd_inspect,
+            "usd.compose": self._handle_usd_compose,
             "inspect.mesh": self._handle_inspect_mesh,
             "inspect.scene": self._handle_inspect_scene,
             "spatial.intersections": self._handle_spatial_intersections,
