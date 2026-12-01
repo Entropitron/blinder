@@ -1288,6 +1288,117 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"bake.pbr failed: {exc}", {"reports": self._drain_reports()}) from exc
 
+    def _texture_common_kwargs(self, params: dict[str, Any], allowed: set[str]) -> dict[str, Any]:
+        unknown = set(params.keys()) - allowed - {"timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown textures params: {sorted(unknown)}")
+        kwargs = {key: params[key] for key in params if key in allowed}
+        if "resolution" in kwargs:
+            value = kwargs["resolution"]
+            if isinstance(value, bool) or not isinstance(value, int) or value < 4 or value > 8192:
+                raise RpcError(ERR_INVALID_PARAMS, "'resolution' must be an integer in [4..8192]")
+        if "samples" in kwargs:
+            value = kwargs["samples"]
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1 or value > 4096:
+                raise RpcError(ERR_INVALID_PARAMS, "'samples' must be an integer in [1..4096]")
+        if "margin" in kwargs:
+            value = kwargs["margin"]
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0 or value > 64:
+                raise RpcError(ERR_INVALID_PARAMS, "'margin' must be an integer in [0..64]")
+        if "maps" in kwargs:
+            maps = kwargs["maps"]
+            if not isinstance(maps, list) or not maps or any(not isinstance(item, str) or not item for item in maps):
+                raise RpcError(ERR_INVALID_PARAMS, "'maps' must be a non-empty list of map names")
+        for flag in ("pack_orm", "assign", "auto_uv", "pack_into_blend"):
+            if flag in kwargs and not isinstance(kwargs[flag], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{flag!r} must be a boolean")
+        return kwargs
+
+    def _handle_textures_bake_material(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import textures as blinder_textures
+
+        target = params.get("target")
+        output_dir = params.get("output_dir")
+        if not isinstance(target, str) or not target:
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be a non-empty object name")
+        if not isinstance(output_dir, str) or not output_dir:
+            raise RpcError(ERR_INVALID_PARAMS, "'output_dir' must be a non-empty string")
+        kwargs = self._texture_common_kwargs(
+            {key: value for key, value in params.items() if key not in ("target", "output_dir")},
+            {
+                "resolution",
+                "samples",
+                "maps",
+                "pack_orm",
+                "material_name",
+                "assign",
+                "auto_uv",
+                "pack_into_blend",
+                "margin",
+            },
+        )
+        if "material_name" in kwargs and not isinstance(kwargs["material_name"], str):
+            raise RpcError(ERR_INVALID_PARAMS, "'material_name' must be a string")
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_textures.bake_material_to_pbr(target, output_dir, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError, FileNotFoundError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(
+                ERR_EXECUTION, f"textures.bake_material failed: {exc}", {"reports": self._drain_reports()}
+            ) from exc
+
+    def _handle_textures_bake_scene(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import textures as blinder_textures
+
+        output_dir = params.get("output_dir")
+        if not isinstance(output_dir, str) or not output_dir:
+            raise RpcError(ERR_INVALID_PARAMS, "'output_dir' must be a non-empty string")
+        kwargs = self._texture_common_kwargs(
+            {key: value for key, value in params.items() if key != "output_dir"},
+            {"targets", "resolution", "samples", "maps", "pack_orm", "assign", "auto_uv"},
+        )
+        if "targets" in kwargs and (
+            not isinstance(kwargs["targets"], list) or any(not isinstance(item, str) or not item for item in kwargs["targets"])
+        ):
+            raise RpcError(ERR_INVALID_PARAMS, "'targets' must be a list of object names")
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_textures.bake_scene_materials(output_dir, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError, FileNotFoundError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(
+                ERR_EXECUTION, f"textures.bake_scene failed: {exc}", {"reports": self._drain_reports()}
+            ) from exc
+
+    def _handle_textures_inspect(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import textures as blinder_textures
+
+        target = params.get("target")
+        if not isinstance(target, str) or not target:
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be a non-empty object or material name")
+        unknown = set(params.keys()) - {"target", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown textures.inspect params: {sorted(unknown)}")
+        try:
+            return blinder_textures.inspect_material_textures(target)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
     def _handle_inspect_mesh(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import inspect as blinder_inspect
 
@@ -2249,6 +2360,9 @@ class BlinderWorker:
             "lighting.setup": self._handle_lighting_setup,
             "lighting.clear": self._handle_lighting_clear,
             "bake.pbr": self._handle_bake_pbr,
+            "textures.bake_material": self._handle_textures_bake_material,
+            "textures.bake_scene": self._handle_textures_bake_scene,
+            "textures.inspect": self._handle_textures_inspect,
             "generators.catalog": self._handle_generators_catalog,
             "generators.generate": self._handle_generators_generate,
             "generators.scatter": self._handle_generators_scatter,
