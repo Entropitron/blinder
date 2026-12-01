@@ -23,6 +23,7 @@ from . import (
     rigging,
     scene_ir,
     spatial,
+    textures,
     usd_tools,
 )
 from .animation import (
@@ -81,6 +82,11 @@ from .api import (
     uv_unwrap,
 )
 from .bake import bake_pbr
+from .textures import (
+    bake_material_to_pbr,
+    bake_scene_materials,
+    inspect_material_textures,
+)
 from .export import (
     EXPORT_PROFILES,
     export_asset,
@@ -200,6 +206,7 @@ __all__ = [
     "rigging",
     "scene_ir",
     "spatial",
+    "textures",
     "usd_tools",
     "add_modifier",
     "align_objects",
@@ -207,7 +214,9 @@ __all__ = [
     "apply_modifier",
     "apply_transform",
     "assign_material",
+    "bake_material_to_pbr",
     "bake_pbr",
+    "bake_scene_materials",
     "batch",
     "bind_rigid",
     "bind_skinned",
@@ -268,6 +277,7 @@ __all__ = [
     "get_export_profile",
     "get_object",
     "import_asset",
+    "inspect_material_textures",
     "inspect_mesh_geometry",
     "inspect_rig",
     "inspect_node_tree",

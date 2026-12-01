@@ -448,6 +448,23 @@ class BlinderClient:
     def inspect_rig(self, armature: str, **kwargs: Any) -> dict[str, Any]:
         return self.call("rig.inspect", _drop_none({"armature": armature, **kwargs}))
 
+    def bake_material_to_pbr(self, target: str, output_dir: str, **kwargs: Any) -> dict[str, Any]:
+        return self.call(
+            "textures.bake_material",
+            _drop_none({"target": target, "output_dir": output_dir, **kwargs}),
+            timeout=self._rpc_timeout(kwargs.get("timeout_s")),
+        )
+
+    def bake_scene_materials(self, output_dir: str, **kwargs: Any) -> dict[str, Any]:
+        return self.call(
+            "textures.bake_scene",
+            _drop_none({"output_dir": output_dir, **kwargs}),
+            timeout=self._rpc_timeout(kwargs.get("timeout_s")),
+        )
+
+    def inspect_material_textures(self, target: str, **kwargs: Any) -> dict[str, Any]:
+        return self.call("textures.inspect", _drop_none({"target": target, **kwargs}))
+
     def usd_inspect(self, filepath: str, **kwargs: Any) -> dict[str, Any]:
         return self.call("usd.inspect", _drop_none({"filepath": filepath, **kwargs}))
 

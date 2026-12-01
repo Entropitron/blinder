@@ -199,6 +199,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_render_view",
             "blinder_render_multiview",
             "blinder_bake_pbr",
+            "blinder_bake_material",
             "blinder_qa_validate",
             "blinder_export_asset",
             "blinder_introspect",

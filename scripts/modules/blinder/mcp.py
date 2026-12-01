@@ -64,6 +64,8 @@ SERVER_INSTRUCTIONS = (
     "Author Cycles/MaterialX materials declaratively with `blinder_build_shader` (supports 8 curated procedural PBR presets: "
     "brushed_metal, wood, concrete, frosted_glass, ceramic, fabric, matte_plastic, emissive_neon, or custom {nodes, links} graphs) "
     "and Geometry Nodes with `blinder_build_geometry_nodes` / `blinder_inspect_nodes` / `blinder_patch_nodes`. "
+    "Bake any procedural material into a portable image-backed PBR material (base color, ORM, normal) with "
+    "`blinder_bake_material` so glTF, USD, Unity, and Unreal match the Cycles look. "
     "Eliminate floating or clipping parts using `blinder_spatial_place` (`snap_to_ground`, `place_on_top`, `align`) "
     "and verify zero collisions/floating via `blinder_spatial_check` and `blinder_spatial_raycast`. "
     "Light a subject with `blinder_setup_lighting` (studio three-point, product softbox, Blender 5.3 Nishita sky, "
@@ -305,6 +307,35 @@ MCP_TOOLS: list[dict[str, Any]] = [
         required=["target", "output_dir"],
     ),
     _tool_def(
+        "blinder_bake_material",
+        "Bake procedural Cycles materials into portable image-backed PBR materials (base color, roughness, metallic, normal, AO, and glTF ORM) that export to glTF, USD, Unity, and Unreal.",
+        {
+            "action": {
+                "type": "string",
+                "enum": ["bake_material", "bake_scene", "inspect"],
+                "description": "'bake_material' bakes one mesh, 'bake_scene' bakes every mesh into per-object folders, 'inspect' audits image textures versus procedural nodes.",
+            },
+            "target": {"type": "string", "description": "Mesh or material name. Required for bake_material and inspect."},
+            "output_dir": {"type": "string", "description": "Directory for baked PNGs. Required for bake_material and bake_scene."},
+            "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional mesh names for bake_scene. Defaults to every mesh except lighting rigs."},
+            "resolution": {"type": "integer", "minimum": 4, "maximum": 8192, "default": 512},
+            "samples": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 16},
+            "maps": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "PBR maps to bake. Default: base_color, roughness, metallic, normal, ao.",
+            },
+            "pack_orm": {"type": "boolean", "default": True, "description": "Pack R=AO, G=Roughness, B=Metallic and wire that ORM texture."},
+            "material_name": {"type": "string", "description": "Name of the baked Principled material. Defaults to '<object>_BakedPBR'."},
+            "assign": {"type": "boolean", "default": True, "description": "Assign the baked material to the mesh. The original material datablock is kept."},
+            "auto_uv": {"type": "boolean", "default": True, "description": "Smart-project UVs when the mesh has no UV map."},
+            "pack_into_blend": {"type": "boolean", "default": False, "description": "Pack baked images into the current Blender session."},
+            "margin": {"type": "integer", "minimum": 0, "maximum": 64, "default": 8},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["action"],
+    ),
+    _tool_def(
         "blinder_qa_validate",
         "Run deterministic pre-export QA validation on target objects (or whole scene) using a preset (game_realtime, web_gltf, print_3d, film_vfx, raw_mesh) and optional budget/rule overrides.",
         {
@@ -352,7 +383,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "description": "What to introspect: 'api' (blinder.* Python API), 'operator' (bpy.ops.<cat>.<name>), 'rna' (bpy.types.<Name> + live node sockets), 'nodes' (search Shader/Geometry node bl_idnames), or 'profiles' (export profiles & QA presets).",
             },
             "name": {"type": "string", "description": "Target name for kind='operator' (e.g. 'mesh.bevel'), kind='rna' (e.g. 'GeometryNodeMeshCube' or 'BevelModifier'), or optional profile name for kind='profiles'."},
-            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, generators, nodes, scene_ir, usd_tools, animation, lighting, render, bake, qa, export, introspect)."},
+            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, generators, nodes, scene_ir, usd_tools, animation, lighting, render, bake, textures, qa, export, introspect)."},
             "tree_type": {"type": "string", "enum": ["ALL", "SHADER", "GEOMETRY", "FUNCTION", "COMPOSITOR"], "default": "ALL", "description": "Tree filter for kind='nodes'."},
             "search": {"type": "string", "description": "Optional case-insensitive substring filter."},
             "include_sockets": {"type": "boolean", "default": True, "description": "Include live input/output sockets when kind='rna' targets a node type."},
@@ -1089,7 +1120,7 @@ class BlinderMcpServer:
                 "Recommended steps:\n"
                 "1. Author the scene declaratively via `blinder_compile_scene` (`.blinder.json` Scene IR with primitives, materials, modifiers, and spatial constraints) or call `blinder_checkpoint_create` before procedural edits via `blinder_exec`.\n"
                 "2. Build custom geometry & UVs via `blinder_exec` inside `with blinder.batch():` (or `blinder_build_geometry_nodes`).\n"
-                "3. Assign procedural PBR materials via `blinder_build_shader` (use presets like `brushed_metal`, `wood`, `ceramic`, `concrete`, `frosted_glass`, `fabric`, `matte_plastic`, `emissive_neon`, or a declarative graph).\n"
+                "3. Assign procedural PBR materials via `blinder_build_shader` (use presets like `brushed_metal`, `wood`, `ceramic`, `concrete`, `frosted_glass`, `fabric`, `matte_plastic`, `emissive_neon`, or a declarative graph). Bake them to portable image textures with `blinder_bake_material` before engine export.\n"
                 "4. Position multi-part assemblies with `blinder_spatial_place` (`snap_to_ground`, `place_on_top`, `align`) and verify zero clipping/floating via `blinder_spatial_check`.\n"
                 "5. Visually inspect via `blinder_render_multiview` (plus `mode: 'face_orientation'` or `'object_id'` if checking normals/parts).\n"
                 "6. Persist the editable scene with `blinder_save_scene` (`.blinder.json`), validate via `blinder_qa_validate`, fix any defects, and call `blinder_export_asset` with `qa_strict: true`."
@@ -1626,6 +1657,52 @@ class BlinderMcpServer:
                 content.append(_json_text_block(result))
                 content.extend(img_blocks)
                 return {"content": content, "isError": False}
+
+            if tool_name == "blinder_bake_material":
+                action = args.get("action")
+                if action == "bake_material":
+                    forwarded = {
+                        key: args[key]
+                        for key in (
+                            "target",
+                            "output_dir",
+                            "resolution",
+                            "samples",
+                            "maps",
+                            "pack_orm",
+                            "material_name",
+                            "assign",
+                            "auto_uv",
+                            "pack_into_blend",
+                            "margin",
+                            "timeout_s",
+                        )
+                        if key in args
+                    }
+                    result = self.worker.dispatch("textures.bake_material", forwarded)
+                elif action == "bake_scene":
+                    forwarded = {
+                        key: args[key]
+                        for key in (
+                            "output_dir",
+                            "targets",
+                            "resolution",
+                            "samples",
+                            "maps",
+                            "pack_orm",
+                            "assign",
+                            "auto_uv",
+                            "timeout_s",
+                        )
+                        if key in args
+                    }
+                    result = self.worker.dispatch("textures.bake_scene", forwarded)
+                elif action == "inspect":
+                    forwarded = {key: args[key] for key in ("target", "timeout_s") if key in args}
+                    result = self.worker.dispatch("textures.inspect", forwarded)
+                else:
+                    raise RpcError(ERR_INVALID_PARAMS, f"Unknown bake material action: {action!r}")
+                return {"content": [_json_text_block(result)], "isError": False}
 
             direct_map = {
                 "blinder_info": "info",

@@ -104,7 +104,7 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
 ```
 
 `blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
-exposes 37 schema-validated tools (with read-only/destructive annotations),
+exposes 38 schema-validated tools (with read-only/destructive annotations),
 returns **vision-native base64 PNG `image` blocks** directly from
 `blinder_render_view`, `blinder_render_multiview`, and `blinder_render_turntable`
 (supporting `beauty`, `clay`, `face_orientation`, `uv_checker`, `wireframe`, and
@@ -189,6 +189,7 @@ Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `nodes.set_inputs`, `nodes.inspect`, `nodes.patch`, `introspect.api`, `introspect.operator`, `introspect.rna`,
 `introspect.nodes`, `qa.validate`, `export.profiles`, `export.asset`,
 `render.probe`, `render.view`, `render.multiview`, `bake.pbr`,
+`textures.bake_material`, `textures.bake_scene`, `textures.inspect`,
 `checkpoint.create`, `checkpoint.list`, `checkpoint.restore`, and `shutdown`.
 Every `exec` and `op.call` response includes captured Python stdout/stderr and
 structured C++ `ReportList` entries (`type`, `message`, `source`,
@@ -321,6 +322,7 @@ python3 tests/blinder/smoke_test.py ./install_agent/blinder
 python3 tests/blinder/worker_test.py ./install_agent/blinder
 python3 tests/blinder/phase3_test.py ./install_agent/blinder
 python3 tests/blinder/phase4_test.py ./install_agent/blinder
+python3 tests/blinder/textures_test.py ./install_agent/blinder
 python3 tests/blinder/phase5_test.py ./install_agent/blinder
 python3 tests/blinder/mcp_test.py ./install_agent/blinder
 python3 tests/blinder/cli_client_test.py ./install_agent/blinder
@@ -348,6 +350,10 @@ python3 tests/blinder/perf_profile.py ./install_agent/blinder --json-out ./dist/
   `transform.*_orientation`, `mesh.bevel`), stateless `blinder.*` primitives,
   modifiers, UV/mesh ops, materials, targeted exports, selection-preservation
   invariants, and `scene.inspect` worker integration.
+- `textures_test.py`: bakes procedural presets (`wood`, `brushed_metal`) and custom
+  shader graphs into portable image-backed Principled materials (`bake_material_to_pbr`,
+  `bake_scene_materials`, `inspect_material_textures`), checks ORM/normal colorspaces and
+  pixel variance, and verifies a strict `gltf_glb` export embeds PNG textures.
 - `phase4_test.py`: headless Cycles GPU/CPU device probe & fallback,
   geometric/topological mesh & scene inspection (`inspect_mesh_geometry`,
   `inspect_scene`), synchronous self-bake & high-to-low PBR baking (`bake_pbr`
@@ -365,7 +371,7 @@ python3 tests/blinder/perf_profile.py ./install_agent/blinder --json-out ./dist/
   PNGs, JSON inspect) and the zero-dependency `blinder_client` SDK over stdio,
   a launched Unix socket, and `connect_socket`.
 - `mcp_test.py`: native `blinder -c mcp` stdio server handshake, fd-1
-  isolation, 37 typed tools, `blinder://` resources, prompts, vision-native
+  isolation, 38 typed tools, `blinder://` resources, prompts, vision-native
   base64 PNG outputs for `blinder_render_view` / `blinder_render_multiview` /
   `blinder_render_turntable`, strict QA error handling, checkpoint rollback,
   temp-dir cleanup, and live API/operator/RNA/node-socket introspection
@@ -481,7 +487,12 @@ python3 tests/blinder/perf_profile.py ./install_agent/blinder --json-out ./dist/
 - **Articulated rigging (done)**: `blinder.rigging` builds headless armatures,
   binds rigid links (`weights` for glTF/USD skins, or `bone_parent`) and
   distance-based skins, poses and keyframes joints, and round-trips through
-  Scene IR `rigs` plus `rig.*` / `blinder_rig`. 37 MCP tools and 7 resources total.
+  Scene IR `rigs` plus `rig.*` / `blinder_rig`.
+- **Baked PBR texture maps (done)**: `blinder.textures` turns procedural Cycles
+  materials into portable image-backed Principled materials (base color, glTF ORM,
+  tangent normal) via `bake_material_to_pbr`, `bake_scene_materials`, and
+  `inspect_material_textures`, exposed as `textures.*` RPCs and `blinder_bake_material`.
+  38 MCP tools and 7 resources total.
 
 ## Security
 

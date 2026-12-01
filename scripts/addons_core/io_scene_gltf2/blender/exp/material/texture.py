@@ -269,7 +269,16 @@ def __gather_name(blender_shader_sockets, export_settings):
 
 def __gather_sampler(blender_shader_sockets, export_settings):
     shader_nodes = [get_texture_node_from_socket(socket, export_settings) for socket in blender_shader_sockets]
-    if len(shader_nodes) > 1:
+    # ORM packing wires one image node to occlusion, roughness, and metallic.
+    # Those sockets repeat the same ShaderNodeTexImage; only distinct nodes are ambiguous.
+    distinct_nodes = []
+    for shader_node in shader_nodes:
+        if shader_node is None:
+            continue
+        if any(shader_node.shader_node == previous.shader_node for previous in distinct_nodes):
+            continue
+        distinct_nodes.append(shader_node)
+    if len(distinct_nodes) > 1:
         export_settings['log'].warning(
             "More than one shader node tex image used for a texture. "
             "The resulting glTF sampler will behave like the first shader node tex image."

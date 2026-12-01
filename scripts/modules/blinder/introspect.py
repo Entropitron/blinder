@@ -71,6 +71,7 @@ def get_api_reference(
         rigging,
         scene_ir,
         spatial,
+        textures,
         usd_tools,
     )
 
@@ -88,6 +89,7 @@ def get_api_reference(
         "optimize": optimize,
         "render": render,
         "bake": bake,
+        "textures": textures,
         "qa": qa,
         "export": export,
         "introspect": __import__(__name__, fromlist=["*"]),
