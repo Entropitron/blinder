@@ -390,6 +390,75 @@ MCP_TOOLS: list[dict[str, Any]] = [
         required=["action"],
         destructive=True,
     ),
+    _tool_def(
+        "blinder_build_shader",
+        "Build a Cycles material declaratively from either a curated procedural PBR preset (brushed_metal, wood, concrete, frosted_glass, ceramic, fabric, matte_plastic, emissive_neon) or a full node-graph spec {nodes, links} with automatic Blender 5.3 socket resolution and layout.",
+        {
+            "name": {"type": "string", "description": "Material name (optional when using a preset; defaults to Mat_<preset>)."},
+            "preset": {
+                "type": "string",
+                "enum": [
+                    "brushed_metal",
+                    "wood",
+                    "concrete",
+                    "frosted_glass",
+                    "ceramic",
+                    "fabric",
+                    "matte_plastic",
+                    "emissive_neon",
+                ],
+                "description": "Curated procedural PBR material preset. Mutually exclusive with 'spec'.",
+            },
+            "params": {"type": "object", "description": "Optional parameter overrides when using 'preset'."},
+            "spec": {"type": "object", "description": "Declarative shader graph spec {'nodes': [...], 'links': [...]}. Mutually exclusive with 'preset'."},
+            "assign_to": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Optional object names to assign the created material to.",
+            },
+            "replace": {"type": "boolean", "default": True},
+        },
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_build_geometry_nodes",
+        "Compile a declarative Geometry Nodes graph {interface, nodes, links} into a GeometryNodeTree, optionally attach it as a NODES modifier on a target object, bind named Blender 5.3 modifier_inputs, and optionally apply it.",
+        {
+            "name": {"type": "string", "description": "Geometry node group name."},
+            "spec": {"type": "object", "description": "Declarative Geometry Nodes spec {'interface': {...}, 'nodes': [...], 'links': [...]}."},
+            "target": {"type": "string", "description": "Optional target object name to attach the Geometry Nodes modifier to."},
+            "modifier_name": {"type": "string", "description": "Optional modifier name on 'target'."},
+            "modifier_inputs": {"type": "object", "description": "Optional named input values for the attached Geometry Nodes modifier."},
+            "apply_modifier": {"type": "boolean", "default": False},
+            "replace": {"type": "boolean", "default": True},
+        },
+        required=["name", "spec"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_inspect_nodes",
+        "Serialize an existing material's shader tree, a node group, or an object's Geometry Nodes modifier into Blinder's declarative JSON spec format (nodes, inputs, color ramps, interface sockets, links, and modifier inputs).",
+        {
+            "target": {"type": "string", "description": "Material name, node group name, or object name."},
+            "tree_type": {"type": "string", "enum": ["AUTO", "SHADER", "GEOMETRY", "NODE_GROUP"], "default": "AUTO"},
+            "modifier_name": {"type": "string", "description": "Optional Geometry Nodes modifier name when targeting an object."},
+        },
+        required=["target"],
+        read_only=True,
+        idempotent=True,
+    ),
+    _tool_def(
+        "blinder_patch_nodes",
+        "Incrementally edit an existing Shader or Geometry node tree (add/remove/update nodes, inputs, properties, color ramps, links, or Geometry Nodes modifier_inputs) without rebuilding from scratch.",
+        {
+            "target": {"type": "string", "description": "Material name, node group name, or object name."},
+            "patch": {"type": "object", "description": "Patch object with optional add_interface, remove_links, remove_nodes, add_nodes, update_nodes, add_links, modifier_inputs."},
+            "tree_type": {"type": "string", "enum": ["AUTO", "SHADER", "GEOMETRY", "NODE_GROUP"], "default": "AUTO"},
+            "modifier_name": {"type": "string", "description": "Optional Geometry Nodes modifier name when targeting an object."},
+        },
+        required=["target", "patch"],
+        destructive=True,
+    ),
 ]
 
 _TOOL_INDEX = {t["name"]: t for t in MCP_TOOLS}
@@ -417,6 +486,12 @@ MCP_RESOURCES: list[dict[str, Any]] = [
         "uri": "blinder://export/profiles",
         "name": "Standardized Export Profiles & QA Presets",
         "description": "All 12 export profiles with live format availability, coordinate systems, and 5 QA presets.",
+        "mimeType": "application/json",
+    },
+    {
+        "uri": "blinder://materials/presets",
+        "name": "Procedural PBR Material Presets",
+        "description": "Curated procedural Cycles PBR material presets and customizable parameter defaults.",
         "mimeType": "application/json",
     },
 ]
@@ -538,6 +613,8 @@ class BlinderMcpServer:
             payload = self.worker.dispatch("introspect.api", {})
         elif uri == "blinder://export/profiles":
             payload = self.worker.dispatch("export.profiles", {})
+        elif uri == "blinder://materials/presets":
+            payload = self.worker.dispatch("nodes.presets", {})
         else:
             raise RpcError(ERR_INVALID_PARAMS, f"Unknown resource URI: {uri!r}")
 
@@ -771,6 +848,21 @@ class BlinderMcpServer:
                     raise RpcError(ERR_INVALID_PARAMS, f"Unknown spatial placement action: {action!r}")
                 return {"content": [_json_text_block(result)], "isError": False}
 
+            if tool_name == "blinder_build_shader":
+                has_preset = "preset" in args and args["preset"] is not None
+                has_spec = "spec" in args and args["spec"] is not None
+                if has_preset == has_spec:
+                    raise RpcError(ERR_INVALID_PARAMS, "Provide exactly one of 'preset' or 'spec'")
+                if has_preset:
+                    p = {k: args[k] for k in ("preset", "name", "params", "assign_to", "replace") if k in args}
+                    result = self.worker.dispatch("nodes.create_material_preset", p)
+                else:
+                    if not args.get("name"):
+                        raise RpcError(ERR_INVALID_PARAMS, "'name' is required when building from 'spec'")
+                    p = {k: args[k] for k in ("name", "spec", "assign_to", "replace") if k in args}
+                    result = self.worker.dispatch("nodes.build_shader", p)
+                return {"content": [_json_text_block(result)], "isError": False}
+
             direct_map = {
                 "blinder_info": "info",
                 "blinder_exec": "exec",
@@ -786,6 +878,9 @@ class BlinderMcpServer:
                 "blinder_bake_pbr": "bake.pbr",
                 "blinder_qa_validate": "qa.validate",
                 "blinder_export_asset": "export.asset",
+                "blinder_build_geometry_nodes": "nodes.build_geometry",
+                "blinder_inspect_nodes": "nodes.inspect",
+                "blinder_patch_nodes": "nodes.patch",
             }
             rpc_method = direct_map[tool_name]
             result = self.worker.dispatch(rpc_method, args)

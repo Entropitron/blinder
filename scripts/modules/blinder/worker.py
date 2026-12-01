@@ -957,6 +957,129 @@ class BlinderWorker:
         except (KeyError, ValueError, TypeError) as exc:
             raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
 
+    def _handle_nodes_presets(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import nodes as blinder_nodes
+
+        if params:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown nodes.presets params: {sorted(params.keys())}")
+        return blinder_nodes.list_material_presets()
+
+    def _handle_nodes_build_shader(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import nodes as blinder_nodes
+
+        name = params.get("name")
+        spec = params.get("spec")
+        if not isinstance(name, str) or not name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty string")
+        if not isinstance(spec, dict):
+            raise RpcError(ERR_INVALID_PARAMS, "'spec' must be a declarative node-graph object")
+        allowed = {"assign_to", "replace"}
+        unknown = set(params.keys()) - allowed - {"name", "spec"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown nodes.build_shader params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        if "replace" in kwargs and not isinstance(kwargs["replace"], bool):
+            raise RpcError(ERR_INVALID_PARAMS, "'replace' must be a boolean")
+        try:
+            return blinder_nodes.build_shader_graph(name, spec, **kwargs)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_nodes_create_material_preset(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import nodes as blinder_nodes
+
+        preset = params.get("preset")
+        if not isinstance(preset, str) or not preset.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'preset' must be a non-empty preset name")
+        allowed = {"name", "params", "assign_to", "replace"}
+        unknown = set(params.keys()) - allowed - {"preset"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown nodes.create_material_preset params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        if "replace" in kwargs and not isinstance(kwargs["replace"], bool):
+            raise RpcError(ERR_INVALID_PARAMS, "'replace' must be a boolean")
+        try:
+            return blinder_nodes.create_material_preset(preset, **kwargs)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_nodes_build_geometry(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import nodes as blinder_nodes
+
+        name = params.get("name")
+        spec = params.get("spec")
+        if not isinstance(name, str) or not name.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty string")
+        if not isinstance(spec, dict):
+            raise RpcError(ERR_INVALID_PARAMS, "'spec' must be a declarative node-graph object")
+        allowed = {"target", "modifier_name", "modifier_inputs", "apply_modifier", "replace"}
+        unknown = set(params.keys()) - allowed - {"name", "spec"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown nodes.build_geometry params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        for bk in ("apply_modifier", "replace"):
+            if bk in kwargs and not isinstance(kwargs[bk], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{bk!r} must be a boolean")
+        try:
+            return blinder_nodes.build_geometry_nodes(name, spec, **kwargs)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_nodes_set_inputs(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import nodes as blinder_nodes
+
+        target = params.get("target")
+        modifier_name = params.get("modifier_name")
+        inputs = params.get("inputs")
+        if not isinstance(target, str) or not target:
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be a non-empty object name")
+        if not isinstance(modifier_name, str) or not modifier_name:
+            raise RpcError(ERR_INVALID_PARAMS, "'modifier_name' must be a non-empty modifier name")
+        if not isinstance(inputs, dict):
+            raise RpcError(ERR_INVALID_PARAMS, "'inputs' must be an object mapping socket names to values")
+        unknown = set(params.keys()) - {"target", "modifier_name", "inputs"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown nodes.set_inputs params: {sorted(unknown)}")
+        try:
+            return blinder_nodes.set_geometry_node_inputs(target, modifier_name, inputs)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_nodes_inspect(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import nodes as blinder_nodes
+
+        target = params.get("target")
+        if not isinstance(target, str) or not target:
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be a material, node group, or object name")
+        allowed = {"tree_type", "modifier_name"}
+        unknown = set(params.keys()) - allowed - {"target"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown nodes.inspect params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        try:
+            return blinder_nodes.inspect_node_tree(target, **kwargs)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_nodes_patch(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import nodes as blinder_nodes
+
+        target = params.get("target")
+        patch = params.get("patch")
+        if not isinstance(target, str) or not target:
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be a material, node group, or object name")
+        if not isinstance(patch, dict):
+            raise RpcError(ERR_INVALID_PARAMS, "'patch' must be a patch object")
+        allowed = {"tree_type", "modifier_name"}
+        unknown = set(params.keys()) - allowed - {"target", "patch"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown nodes.patch params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        try:
+            return blinder_nodes.patch_node_tree(target, patch, **kwargs)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
     def _handle_qa_validate(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import qa as blinder_qa
 
@@ -1152,6 +1275,13 @@ class BlinderWorker:
             "spatial.place_on_top": self._handle_spatial_place_on_top,
             "spatial.align": self._handle_spatial_align,
             "spatial.raycast": self._handle_spatial_raycast,
+            "nodes.presets": self._handle_nodes_presets,
+            "nodes.build_shader": self._handle_nodes_build_shader,
+            "nodes.create_material_preset": self._handle_nodes_create_material_preset,
+            "nodes.build_geometry": self._handle_nodes_build_geometry,
+            "nodes.set_inputs": self._handle_nodes_set_inputs,
+            "nodes.inspect": self._handle_nodes_inspect,
+            "nodes.patch": self._handle_nodes_patch,
             "introspect.api": self._handle_introspect_api,
             "introspect.operator": self._handle_introspect_operator,
             "introspect.rna": self._handle_introspect_rna,

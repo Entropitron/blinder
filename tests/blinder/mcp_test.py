@@ -205,6 +205,10 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_spatial_check",
             "blinder_spatial_raycast",
             "blinder_spatial_place",
+            "blinder_build_shader",
+            "blinder_build_geometry_nodes",
+            "blinder_inspect_nodes",
+            "blinder_patch_nodes",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
         for t in tools:
@@ -212,7 +216,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             assert t["inputSchema"]["additionalProperties"] is False
             assert isinstance(t["annotations"]["readOnlyHint"], bool)
 
-        # 4. resources/list & resources/read for all 4 URIs.
+        # 4. resources/list & resources/read for all 5 URIs.
         res_list = client.call("resources/list")["result"]["resources"]
         uris = [r["uri"] for r in res_list]
         assert set(uris) == {
@@ -220,6 +224,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder://scene/summary",
             "blinder://api/reference",
             "blinder://export/profiles",
+            "blinder://materials/presets",
         }
         for uri in uris:
             read_resp = client.call("resources/read", {"uri": uri})
@@ -265,7 +270,7 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
         elapsed = time.monotonic() - start
         print(
             f"[PASS] test_mcp_lifecycle_resources_prompts_and_fd_isolation ({elapsed:.3f}s): "
-            f"{len(tool_names)} tools, 4 resources, 2 prompts, fd 1 isolated to stderr, clean EOF exit 0"
+            f"{len(tool_names)} tools, {len(uris)} resources, 2 prompts, fd 1 isolated to stderr, clean EOF exit 0"
         )
     finally:
         client.force_close()

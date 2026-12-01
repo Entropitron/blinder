@@ -188,3 +188,9 @@ jobs:
           LD_LIBRARY_PATH: /opt/blinder-deps/lib
         run: |
           python3 tests/blinder/agent_eyes_test.py "$PWD/install_agent/blinder"
+
+      - name: Run Blinder declarative Shader & Geometry Nodes tests
+        env:
+          LD_LIBRARY_PATH: /opt/blinder-deps/lib
+        run: |
+          python3 tests/blinder/nodes_test.py "$PWD/install_agent/blinder"
