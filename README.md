@@ -104,7 +104,7 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
 ```
 
 `blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
-exposes 35 schema-validated tools (with read-only/destructive annotations),
+exposes 36 schema-validated tools (with read-only/destructive annotations),
 returns **vision-native base64 PNG `image` blocks** directly from
 `blinder_render_view`, `blinder_render_multiview`, and `blinder_render_turntable`
 (supporting `beauty`, `clay`, `face_orientation`, `uv_checker`, `wireframe`, and
@@ -124,6 +124,8 @@ presets (`blinder_build_shader`, `blinder_build_geometry_nodes`,
 queries & placement (`blinder_spatial_check`, `blinder_spatial_raycast`,
 `blinder_spatial_place`), builds watertight parametric assemblies and scatters
 them with seeded BVH raycasts (`blinder_generate_asset`, `blinder_scatter`),
+cleans, decimates, remeshes, and writes USD LOD VariantSets
+(`blinder_optimize_mesh`),
 imports external 3D assets (`blinder_import_asset`),
 serves 7 live `blinder://` resources (including `blinder://scene/ir` and
 `blinder://lighting/presets`) and 3
@@ -177,7 +179,8 @@ Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `lighting.clear`, `inspect.mesh`, `inspect.scene`,
 `spatial.intersections`, `spatial.grounding`, `spatial.snap_to_ground`,
 `spatial.place_on_top`, `spatial.align`, `spatial.raycast`, `generators.catalog`,
-`generators.generate`, `generators.scatter`, `nodes.presets`,
+`generators.generate`, `generators.scatter`, `optimize.cleanup`, `optimize.decimate`,
+`optimize.remesh`, `optimize.lod_chain`, `optimize.usd_lod`, `nodes.presets`,
 `nodes.build_shader`, `nodes.create_material_preset`, `nodes.build_geometry`,
 `nodes.set_inputs`, `nodes.inspect`, `nodes.patch`, `introspect.api`, `introspect.operator`, `introspect.rna`,
 `introspect.nodes`, `qa.validate`, `export.profiles`, `export.asset`,
@@ -459,8 +462,13 @@ python3 tests/blinder/perf_profile.py ./install_agent/blinder --json-out ./dist/
 - **Parametric generators & BVH scatter (done)**: `blinder.generators` builds
   watertight room shells, tables, chairs, cabinets, staircases, and beveled
   enclosures, plus deterministic scatter onto upward surfaces. Scene IR accepts
-  `"kind": "generator"` and `scatter_on_surface` constraints. 35 MCP tools and
-  7 resources total.
+  `"kind": "generator"` and `scatter_on_surface` constraints.
+- **Mesh optimization, auto-LOD, and USD LOD VariantSets (done)**: `blinder.optimize`
+  welds and repairs meshes, decimates to a triangle budget while keeping UVs,
+  voxel-remeshes to a watertight surface, builds LOD0..N chains with optional
+  high-to-low normal bakes, and writes a master `#usda 1.0` file whose `LOD`
+  VariantSet references each LOD layer. Scene IR objects accept an `optimize`
+  block. 36 MCP tools and 7 resources total.
 
 ## Security
 

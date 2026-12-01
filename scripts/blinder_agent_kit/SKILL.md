@@ -20,8 +20,9 @@ Connect with `blinder -c mcp`. Read live IR from the resource `blinder://scene/i
 3. **Shade** with `blinder_build_shader`: one curated preset or a `{nodes, links}` graph. Presets: `brushed_metal`, `wood`, `concrete`, `frosted_glass`, `ceramic`, `fabric`, `matte_plastic`, `emissive_neon`. Build modifiers and Geometry Nodes with `blinder_build_geometry_nodes`.
 4. **Place** with `blinder_spatial_place` (`snap_to_ground`, `place_on_top`, `align`). Confirm with `blinder_spatial_check` (`has_intersections` false, `all_grounded_or_supported` true).
 5. **Look** with `blinder_render_view` or `blinder_render_multiview`. Modes: `beauty`, `clay`, `face_orientation`, `uv_checker`, `wireframe`, `object_id`. Orbit a subject with `blinder_render_turntable` (`frames`, `elevation_deg`, `resolution`, `samples`, `mode`, `contact_sheet`, `sheet_columns`). Keyframe a spin first with `blinder_animate` (`action: "turntable"`, `axis`, `frames`, `mode: "object"|"camera"`) and set `use_scene_animation: true` on the render when you want those evaluated frames.
-6. **Gate** with `blinder_qa_validate` (`game_realtime`, `web_gltf`, `print_3d`, `film_vfx`, `raw_mesh`), then `blinder_export_asset(..., qa_strict=true)`.
-7. **Compose** non-destructive USD with `blinder_usd_stage`: `inspect` reads a stage, `compose` writes a `#usda 1.0` sublayer wrapper, `variant_set` authors a VariantSet, `material_override` writes a UsdPreviewSurface lookdev layer. None of these replace the `.blinder.json` source.
+6. **Optimize** a heavy mesh with `blinder_optimize_mesh`. `cleanup` welds doubles and fixes outward normals. `decimate` hits `ratio` or `target_triangles` and keeps UVs. `remesh` rebuilds a watertight voxel surface. `lod_chain` writes LOD0..N (a ratio of 1.0 copies the source) and can bake tangent normals from LOD0 onto the lower LODs. `usd_lod` writes `#usda 1.0` layers plus `<name>_lods.usda` with `variantSets = "LOD"`. The same `optimize` block (`cleanup`, `decimate`, `remesh`) can live on a Scene IR object and runs during compile.
+7. **Gate** with `blinder_qa_validate` (`game_realtime`, `web_gltf`, `print_3d`, `film_vfx`, `raw_mesh`), then `blinder_export_asset(..., qa_strict=true)`.
+8. **Compose** non-destructive USD with `blinder_usd_stage`: `inspect` reads a stage, `compose` writes a `#usda 1.0` sublayer wrapper, `variant_set` authors a VariantSet, `material_override` writes a UsdPreviewSurface lookdev layer. None of these replace the `.blinder.json` source.
 
 `web_gltf` (the default gate for `gltf_glb`) errors when a material does not connect a Principled BSDF to the surface. Presets other than `emissive_neon` already do. For neon that must pass strict glTF export, put `Emission Color` / `Emission Strength` on a Principled BSDF graph. Keep the `emissive_neon` preset in the library for looks where that rule is only a warning (`game_realtime`).
 
@@ -31,7 +32,7 @@ Connect with `blinder -c mcp`. Read live IR from the resource `blinder://scene/i
 
 Materials choose **exactly one** of `preset`, `pbr`, or `graph`. Preset overrides live in `params`. A `pbr` block accepts `base_color`, `metallic`, `roughness`, `emission`, `emission_strength`. A `graph` block is `{nodes, links}` with `"links": [["from.Socket", "to.Socket"]]`.
 
-Object `kind`: `cube`, `uv_sphere`, `icosphere`, `cylinder`, `cone`, `plane`, `grid`, `empty`, `camera`, `light`, `mesh`, `import`. Meshes need `verts` and `faces`. Dimensions go in `params` (`size`, `radius`, `depth`, `segments`, …). Use `location` / `rotation` (radians) / `scale`, `apply_scale: true` for non-uniform scale, `uv_project: "smart"`, `material`, `modifiers` (`{type, name, params, apply}`), and `geometry_nodes` (`{name, group_name, spec, inputs, apply_modifier}`).
+Object `kind`: `cube`, `uv_sphere`, `icosphere`, `cylinder`, `cone`, `plane`, `grid`, `empty`, `camera`, `light`, `mesh`, `import`, `generator`. Meshes need `verts` and `faces`. Dimensions go in `params` (`size`, `radius`, `depth`, `segments`, …). Use `location` / `rotation` (radians) / `scale`, `apply_scale: true` for non-uniform scale, `uv_project: "smart"`, `material`, `modifiers` (`{type, name, params, apply}`), `geometry_nodes` (`{name, group_name, spec, inputs, apply_modifier}`), and `optimize` (`{"cleanup": {}, "decimate": {"ratio": 0.5}, "remesh": {"voxel_size": 0.05}}`).
 
 Constraints:
 
@@ -79,9 +80,9 @@ Replace the whole list with `set_animation`.
 
 ## MCP tools
 
-`blinder -c mcp` exposes these 35 tools:
+`blinder -c mcp` exposes these 36 tools:
 
-`blinder_info`, `blinder_exec`, `blinder_scene_summary`, `blinder_scene_inspect`, `blinder_inspect_mesh`, `blinder_inspect_scene`, `blinder_scene_reset`, `blinder_checkpoint_create`, `blinder_checkpoint_list`, `blinder_checkpoint_restore`, `blinder_render_probe`, `blinder_render_view`, `blinder_render_multiview`, `blinder_bake_pbr`, `blinder_qa_validate`, `blinder_export_asset`, `blinder_introspect`, `blinder_spatial_check`, `blinder_spatial_raycast`, `blinder_spatial_place`, `blinder_build_shader`, `blinder_build_geometry_nodes`, `blinder_inspect_nodes`, `blinder_patch_nodes`, `blinder_import_asset`, `blinder_compile_scene`, `blinder_save_scene`, `blinder_load_scene`, `blinder_patch_scene`, `blinder_usd_stage` (`inspect`, `compose`, `variant_set`, `material_override`), `blinder_animate` (`set_keyframes`, `turntable`, `clear`), `blinder_render_turntable`, `blinder_setup_lighting` (`setup`, `clear`, `presets`), `blinder_generate_asset`, `blinder_scatter`.
+`blinder_info`, `blinder_exec`, `blinder_scene_summary`, `blinder_scene_inspect`, `blinder_inspect_mesh`, `blinder_inspect_scene`, `blinder_scene_reset`, `blinder_checkpoint_create`, `blinder_checkpoint_list`, `blinder_checkpoint_restore`, `blinder_render_probe`, `blinder_render_view`, `blinder_render_multiview`, `blinder_bake_pbr`, `blinder_qa_validate`, `blinder_export_asset`, `blinder_introspect`, `blinder_spatial_check`, `blinder_spatial_raycast`, `blinder_spatial_place`, `blinder_build_shader`, `blinder_build_geometry_nodes`, `blinder_inspect_nodes`, `blinder_patch_nodes`, `blinder_import_asset`, `blinder_compile_scene`, `blinder_save_scene`, `blinder_load_scene`, `blinder_patch_scene`, `blinder_usd_stage` (`inspect`, `compose`, `variant_set`, `material_override`), `blinder_animate` (`set_keyframes`, `turntable`, `clear`), `blinder_render_turntable`, `blinder_setup_lighting` (`setup`, `clear`, `presets`), `blinder_generate_asset`, `blinder_scatter`, `blinder_optimize_mesh` (`cleanup`, `decimate`, `remesh`, `lod_chain`, `usd_lod`).
 
 ## Starter templates
 

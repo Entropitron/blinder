@@ -1887,6 +1887,199 @@ class BlinderWorker:
             "seed": result["seed"],
         }
 
+    def _handle_optimize_cleanup(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import optimize as blinder_optimize
+
+        allowed = {
+            "target",
+            "merge_distance",
+            "remove_loose",
+            "dissolve_degenerate",
+            "recalc_normals",
+            "triangulate",
+            "timeout_s",
+        }
+        unknown = set(params.keys()) - allowed
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown optimize.cleanup params: {sorted(unknown)}")
+        target = params.get("target")
+        if not isinstance(target, str) or not target.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be an object name")
+        for flag in ("remove_loose", "dissolve_degenerate", "recalc_normals", "triangulate"):
+            if flag in params and not isinstance(params[flag], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{flag!r} must be a boolean")
+        kwargs = {key: params[key] for key in allowed - {"target", "timeout_s"} if key in params}
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_optimize.cleanup_mesh(target, **kwargs)
+            payload = blinder_optimize.rpc_view(result)
+            payload["reports"] = self._drain_reports()
+            return payload
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"optimize.cleanup failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_optimize_decimate(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import optimize as blinder_optimize
+
+        allowed = {
+            "target",
+            "target_triangles",
+            "ratio",
+            "mode",
+            "preserve_uvs",
+            "triangulate",
+            "copy_name",
+            "timeout_s",
+        }
+        unknown = set(params.keys()) - allowed
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown optimize.decimate params: {sorted(unknown)}")
+        target = params.get("target")
+        if not isinstance(target, str) or not target.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be an object name")
+        for flag in ("preserve_uvs", "triangulate"):
+            if flag in params and not isinstance(params[flag], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{flag!r} must be a boolean")
+        kwargs = {key: params[key] for key in allowed - {"target", "timeout_s"} if key in params}
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_optimize.decimate_mesh(target, **kwargs)
+            payload = blinder_optimize.rpc_view(result)
+            payload["reports"] = self._drain_reports()
+            return payload
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"optimize.decimate failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_optimize_remesh(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import optimize as blinder_optimize
+
+        allowed = {
+            "target",
+            "voxel_size",
+            "adaptivity",
+            "smooth_normals",
+            "project_uvs",
+            "copy_name",
+            "timeout_s",
+        }
+        unknown = set(params.keys()) - allowed
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown optimize.remesh params: {sorted(unknown)}")
+        target = params.get("target")
+        if not isinstance(target, str) or not target.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be an object name")
+        for flag in ("smooth_normals", "project_uvs"):
+            if flag in params and not isinstance(params[flag], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{flag!r} must be a boolean")
+        kwargs = {key: params[key] for key in allowed - {"target", "timeout_s"} if key in params}
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_optimize.remesh_voxel(target, **kwargs)
+            payload = blinder_optimize.rpc_view(result)
+            payload["reports"] = self._drain_reports()
+            return payload
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"optimize.remesh failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_optimize_lod_chain(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import optimize as blinder_optimize
+
+        allowed = {
+            "target",
+            "ratios",
+            "target_triangles",
+            "prefix",
+            "collection",
+            "keep_source",
+            "bake_normals",
+            "bake_output_dir",
+            "bake_resolution",
+            "timeout_s",
+        }
+        unknown = set(params.keys()) - allowed
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown optimize.lod_chain params: {sorted(unknown)}")
+        target = params.get("target")
+        if not isinstance(target, str) or not target.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be an object name")
+        for flag in ("keep_source", "bake_normals"):
+            if flag in params and not isinstance(params[flag], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{flag!r} must be a boolean")
+        kwargs = {key: params[key] for key in allowed - {"target", "timeout_s"} if key in params}
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_optimize.generate_lod_chain(target, **kwargs)
+            payload = blinder_optimize.rpc_view(result)
+            payload["reports"] = self._drain_reports()
+            return payload
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"optimize.lod_chain failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_optimize_usd_lod(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import optimize as blinder_optimize
+
+        allowed = {
+            "target",
+            "output_dir",
+            "name",
+            "ratios",
+            "profile",
+            "prim_path",
+            "default_variant",
+            "clean_temp_lods",
+            "timeout_s",
+        }
+        unknown = set(params.keys()) - allowed
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown optimize.usd_lod params: {sorted(unknown)}")
+        target = params.get("target")
+        output_dir = params.get("output_dir")
+        if not isinstance(target, str) or not target.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be an object name")
+        if not isinstance(output_dir, str) or not output_dir.strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'output_dir' must be a directory path")
+        if "clean_temp_lods" in params and not isinstance(params["clean_temp_lods"], bool):
+            raise RpcError(ERR_INVALID_PARAMS, "'clean_temp_lods' must be a boolean")
+        kwargs = {key: params[key] for key in allowed - {"target", "output_dir", "timeout_s"} if key in params}
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_optimize.export_usd_lod_asset(target, output_dir, **kwargs)
+            payload = blinder_optimize.rpc_view(result)
+            payload["reports"] = self._drain_reports()
+            return payload
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError, OSError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"optimize.usd_lod failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_shutdown(self, _params: dict[str, Any]) -> dict[str, Any]:
         self.shutdown_requested = True
         return {"shutting_down": True, "request_count": self.request_count}
@@ -1947,6 +2140,11 @@ class BlinderWorker:
             "generators.catalog": self._handle_generators_catalog,
             "generators.generate": self._handle_generators_generate,
             "generators.scatter": self._handle_generators_scatter,
+            "optimize.cleanup": self._handle_optimize_cleanup,
+            "optimize.decimate": self._handle_optimize_decimate,
+            "optimize.remesh": self._handle_optimize_remesh,
+            "optimize.lod_chain": self._handle_optimize_lod_chain,
+            "optimize.usd_lod": self._handle_optimize_usd_lod,
             "checkpoint.create": self._handle_checkpoint_create,
             "checkpoint.list": self._handle_checkpoint_list,
             "checkpoint.restore": self._handle_checkpoint_restore,
