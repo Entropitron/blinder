@@ -80,11 +80,12 @@ Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `blinder`, `bpy`, `bmesh`, `mathutils`, optional persistent `namespace`,
 `return_expr`, `timeout_s`, and transactional `rollback_on_error`), `op.call`,
 `scene.summary`, `scene.inspect`, `scene.reset`, `inspect.mesh`,
-`inspect.scene`, `render.probe`, `render.view`, `render.multiview`,
-`bake.pbr`, `checkpoint.create`, `checkpoint.list`, `checkpoint.restore`, and
-`shutdown`. Every `exec` and `op.call` response includes captured Python
-stdout/stderr and structured C++ `ReportList` entries (`type`, `message`,
-`source`, `session_uid`).
+`inspect.scene`, `qa.validate`, `export.profiles`, `export.asset`,
+`render.probe`, `render.view`, `render.multiview`, `bake.pbr`,
+`checkpoint.create`, `checkpoint.list`, `checkpoint.restore`, and `shutdown`.
+Every `exec` and `op.call` response includes captured Python stdout/stderr and
+structured C++ `ReportList` entries (`type`, `message`, `source`,
+`session_uid`).
 
 ## Building from Source
 
@@ -121,14 +122,16 @@ General upstream build documentation is in Blender's
 
 ## Testing
 
-Run the end-to-end headless smoke, persistent worker, Phase 3 API, and Phase 4
-render/bake/inspection test suites against an installed binary:
+Run the end-to-end headless smoke, persistent worker, Phase 3 API, Phase 4
+render/bake/inspection, and Phase 5 export/QA test suites against an installed
+binary:
 
 ```bash
 python3 tests/blinder/smoke_test.py ./install_agent/blinder
 python3 tests/blinder/worker_test.py ./install_agent/blinder
 python3 tests/blinder/phase3_test.py ./install_agent/blinder
 python3 tests/blinder/phase4_test.py ./install_agent/blinder
+python3 tests/blinder/phase5_test.py ./install_agent/blinder
 ```
 
 - `smoke_test.py`: branding, agent startup defaults, empty scene state,
@@ -150,6 +153,12 @@ python3 tests/blinder/phase4_test.py ./install_agent/blinder
   with metallic Base Color bypass, 16-bit normals, and glTF ORM packing),
   auto-framed multi-view diagnostic renders + contact sheets, and Phase 4
   worker RPC methods.
+- `phase5_test.py`: pre-export asset QA presets (`game_realtime`, `web_gltf`,
+  `print_3d`, `film_vfx`, `raw_mesh`) and defect detection (topology, UVs,
+  Principled shader graph, missing textures, NaN geometry, scale, budgets),
+  standardized export profiles across glTF, USD, FBX, OBJ, STL, and PLY with
+  strict/advisory QA gating, SHA-256 verification, manifests, and Phase 5
+  worker RPC methods (`qa.validate`, `export.profiles`, `export.asset`).
 
 ## Roadmap
 
@@ -166,8 +175,11 @@ python3 tests/blinder/phase4_test.py ./install_agent/blinder
   synchronous PBR texture baking (self-bake, high-to-low, metallic Base Color
   bypass, 16-bit normals, ORM packing), geometric/semantic mesh & scene
   inspection, and auto-framed multi-view diagnostic renders with contact sheets.
-- **Phase 5**: Standardized export profiles (glTF, USD, FBX, OBJ, STL, PLY) and
-  pre-export asset QA validation.
+- **Phase 5 (done)**: Standardized export profiles (`gltf_glb`,
+  `gltf_separate`, `gltf_game`, `usd_standard`, `usd_arkit`, `fbx_standard`,
+  `fbx_unreal`, `fbx_unity`, `obj_standard`, `stl_standard`, `stl_print_mm`,
+  `ply_standard`) and pre-export asset QA validation (`validate_asset`,
+  `export_asset`, `qa.validate`, `export.profiles`, `export.asset`).
 
 ## Security
 
