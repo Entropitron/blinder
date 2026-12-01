@@ -10,6 +10,7 @@
  */
 
 #include <Python.h>
+#include <atomic>
 #include <optional>
 
 #include "DNA_windowmanager_types.h"
@@ -78,21 +79,31 @@ static const char *opname_as_py(const char *opname, char opname_buf[OP_MAX_TYPEN
 /** \name Private Utility Functions
  * \{ */
 
+static std::atomic<bool> g_defer_view_layer_update{false};
+
 /**
  * Update view layer dependencies.
- * If there is no active view layer update all view layers.
+ * Updates only the active scene's active/default view layer when available instead of
+ * rebuilding depsgraphs across every scene in `bmain`, and skips full depsgraph evaluation
+ * while `blinder.batch()` deferred mode is active (keeping view-layer base lists synced).
  */
 static void bpy_op_view_layer_update(bContext *C)
 {
   Main *bmain = CTX_data_main(C);
+  Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
+  const bool defer_eval = g_defer_view_layer_update.load(std::memory_order_acquire);
 
-  BKE_main_view_layers_synced_ensure(bmain);
+  if (view_layer == nullptr && scene != nullptr) {
+    view_layer = BKE_view_layer_default_view(scene);
+  }
 
-  /* None in background mode. */
-  if (view_layer) {
-    /* Update the active view layer. */
-    Scene *scene = CTX_data_scene(C);
+  if (view_layer != nullptr && scene != nullptr) {
+    /* Sync only the active view layer rather than every scene in `bmain`. */
+    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+    if (defer_eval) {
+      return;
+    }
     Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
     if (depsgraph && !DEG_is_evaluating(depsgraph)) {
       DEG_make_active(depsgraph);
@@ -100,7 +111,11 @@ static void bpy_op_view_layer_update(bContext *C)
     }
   }
   else {
-    /* No active view layer: update all view layers in all scenes. */
+    BKE_main_view_layers_synced_ensure(bmain);
+    if (defer_eval) {
+      return;
+    }
+    /* No active scene/view layer: fall back to updating all view layers in all scenes. */
     for (Scene &scene_iter : bmain->scenes) {
       for (ViewLayer &vl : scene_iter.view_layers) {
         Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, &scene_iter, &vl);
@@ -112,6 +127,35 @@ static void bpy_op_view_layer_update(bContext *C)
     }
   }
 }
+
+static PyObject *bpy_defer_view_layer_update_set(PyObject * /*self*/, PyObject *args)
+{
+  int enabled = 0;
+  if (!PyArg_ParseTuple(args, "p:_blinder_defer_view_layer_update_set", &enabled)) {
+    return nullptr;
+  }
+  const bool prev = g_defer_view_layer_update.exchange(enabled != 0, std::memory_order_acq_rel);
+  return PyBool_FromLong(prev ? 1 : 0);
+}
+
+static PyObject *bpy_defer_view_layer_update_get(PyObject * /*self*/, PyObject * /*args*/)
+{
+  return PyBool_FromLong(g_defer_view_layer_update.load(std::memory_order_acquire) ? 1 : 0);
+}
+
+PyMethodDef BPY_defer_view_layer_update_set_def = {
+    "_blinder_defer_view_layer_update_set",
+    bpy_defer_view_layer_update_set,
+    METH_VARARGS,
+    "Enable or disable deferred view-layer depsgraph updates around bpy.ops calls.",
+};
+
+PyMethodDef BPY_defer_view_layer_update_get_def = {
+    "_blinder_defer_view_layer_update_get",
+    bpy_defer_view_layer_update_get,
+    METH_NOARGS,
+    "Return whether deferred view-layer depsgraph updates are currently enabled.",
+};
 
 static bool bpy_op_parse_args(PyObject *args, const char **r_context_str, bool *r_is_undo)
 {

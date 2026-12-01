@@ -316,10 +316,12 @@ static bool edbm_bevel_init(bContext *C, wmOperator *op, const bool is_modal)
       BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
       ob_store.mesh_backup = EDBM_redo_state_store(bm);
     }
-    opdata->draw_handle_pixel = ED_region_draw_cb_activate(region->runtime->type,
-                                                           ED_region_draw_mouse_line_cb,
-                                                           opdata->mcenter,
-                                                           REGION_DRAW_POST_PIXEL);
+    if (region != nullptr) {
+      opdata->draw_handle_pixel = ED_region_draw_cb_activate(region->runtime->type,
+                                                             ED_region_draw_mouse_line_cb,
+                                                             opdata->mcenter,
+                                                             REGION_DRAW_POST_PIXEL);
+    }
     G.moving = G_TRANSFORM_EDIT;
   }
 
@@ -531,6 +533,9 @@ static void edbm_bevel_calc_initial_length(wmOperator *op, const wmEvent *event,
 
 static wmOperatorStatus edbm_bevel_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
+  if (CTX_wm_region(C) == nullptr) {
+    return edbm_bevel_exec(C, op);
+  }
   RegionView3D *rv3d = CTX_wm_region_view3d(C);
 
   if (!edbm_bevel_init(C, op, true)) {

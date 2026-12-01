@@ -41,6 +41,7 @@
 #include "bpy_inline_shader_nodes.hh"
 #include "bpy_library.hh"
 #include "bpy_operator.hh"
+#include "bpy_operator_function.hh"
 #include "bpy_props.hh"
 #include "bpy_report_capture.hh"
 #include "bpy_rna.hh"
@@ -855,9 +856,11 @@ void BPy_init_modules(bContext *C)
   PYMODULE_ADD_METHOD(mod, &BPY_cli_command_register_def);
   PYMODULE_ADD_METHOD(mod, &BPY_cli_command_unregister_def);
 
-  /* Register Blinder structured report capture hooks. */
+  /* Register Blinder structured report capture and view-layer batching hooks. */
   PYMODULE_ADD_METHOD(mod, &BPY_report_capture_set_def);
   PYMODULE_ADD_METHOD(mod, &BPY_report_capture_drain_def);
+  PYMODULE_ADD_METHOD(mod, &BPY_defer_view_layer_update_set_def);
+  PYMODULE_ADD_METHOD(mod, &BPY_defer_view_layer_update_get_def);
 
 #undef PYMODULE_ADD_METHOD
 

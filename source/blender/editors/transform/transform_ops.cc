@@ -192,6 +192,14 @@ static wmOperatorStatus select_orientation_invoke(bContext *C,
   return OPERATOR_INTERFACE;
 }
 
+static bool select_orientation_poll(bContext *C)
+{
+  if (ED_operator_view3d_active(C)) {
+    return true;
+  }
+  return G.background && (CTX_data_scene(C) != nullptr);
+}
+
 static void TRANSFORM_OT_select_orientation(wmOperatorType *ot)
 {
   PropertyRNA *prop;
@@ -205,7 +213,7 @@ static void TRANSFORM_OT_select_orientation(wmOperatorType *ot)
   /* API callbacks. */
   ot->invoke = select_orientation_invoke;
   ot->exec = select_orientation_exec;
-  ot->poll = ED_operator_view3d_active;
+  ot->poll = select_orientation_poll;
 
   prop = RNA_def_property(ot->srna, "orientation", PROP_ENUM, PROP_NONE);
   RNA_def_property_ui_text(prop, "Orientation", "Transformation orientation");
@@ -235,11 +243,14 @@ static wmOperatorStatus delete_orientation_invoke(bContext *C,
 
 static bool delete_orientation_poll(bContext *C)
 {
-  if (ED_operator_areaactive(C) == 0) {
+  if (!ED_operator_areaactive(C) && !G.background) {
     return false;
   }
 
   Scene *scene = CTX_data_scene(C);
+  if (scene == nullptr) {
+    return false;
+  }
   return ((scene->orientation_slots[SCE_ORIENT_DEFAULT].type >= V3D_ORIENT_CUSTOM) &&
           (scene->orientation_slots[SCE_ORIENT_DEFAULT].index_custom != -1));
 }
@@ -292,6 +303,14 @@ static wmOperatorStatus create_orientation_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
+static bool create_orientation_poll(bContext *C)
+{
+  if (ED_operator_areaactive(C)) {
+    return true;
+  }
+  return G.background && (CTX_data_scene(C) != nullptr);
+}
+
 static void TRANSFORM_OT_create_orientation(wmOperatorType *ot)
 {
   /* Identifiers. */
@@ -302,7 +321,7 @@ static void TRANSFORM_OT_create_orientation(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = create_orientation_exec;
-  ot->poll = ED_operator_areaactive;
+  ot->poll = create_orientation_poll;
 
   RNA_def_string(
       ot->srna, "name", nullptr, MAX_NAME, "Name", "Name of the new custom orientation");

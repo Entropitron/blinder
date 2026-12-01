@@ -26,6 +26,7 @@
 #include "BKE_context.hh"
 #include "BKE_crazyspace.hh"
 #include "BKE_editmesh.hh"
+#include "BKE_global.hh"
 #include "BKE_layer.hh"
 #include "BKE_main.hh"
 #include "BKE_mball.hh"
@@ -739,6 +740,14 @@ static wmOperatorStatus snap_selected_to_cursor_exec(bContext *C, wmOperator *op
   return OPERATOR_CANCELLED;
 }
 
+static bool snap_headless_or_view3d_poll(bContext *C)
+{
+  if (ED_operator_view3d_active(C)) {
+    return true;
+  }
+  return G.background && (CTX_data_scene(C) != nullptr);
+}
+
 void VIEW3D_OT_snap_selected_to_cursor(wmOperatorType *ot)
 {
   /* identifiers */
@@ -748,7 +757,7 @@ void VIEW3D_OT_snap_selected_to_cursor(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = snap_selected_to_cursor_exec;
-  ot->poll = ED_operator_view3d_active;
+  ot->poll = snap_headless_or_view3d_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
@@ -797,7 +806,7 @@ void VIEW3D_OT_snap_selected_to_active(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = snap_selected_to_active_exec;
-  ot->poll = ED_operator_view3d_active;
+  ot->poll = snap_headless_or_view3d_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
@@ -982,7 +991,7 @@ static bool snap_curs_to_sel_ex(bContext *C, const int pivot_point, float r_curs
         /* special case for camera -- snap to bundles */
         if (ob_eval->type == OB_CAMERA) {
           /* snap to bundles should happen only when bundles are visible */
-          if (v3d->flag2 & V3D_SHOW_RECONSTRUCTION) {
+          if (v3d && (v3d->flag2 & V3D_SHOW_RECONSTRUCTION)) {
             bundle_midpoint(scene, DEG_get_original(ob_eval), vec);
           }
         }
@@ -1031,7 +1040,7 @@ void VIEW3D_OT_snap_cursor_to_selected(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = snap_curs_to_sel_exec;
-  ot->poll = ED_operator_view3d_active;
+  ot->poll = snap_headless_or_view3d_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER;
@@ -1080,7 +1089,7 @@ void VIEW3D_OT_snap_cursor_to_active(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = snap_curs_to_active_exec;
-  ot->poll = ED_operator_view3d_active;
+  ot->poll = snap_headless_or_view3d_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER;
@@ -1114,7 +1123,7 @@ void VIEW3D_OT_snap_cursor_to_center(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = snap_curs_to_center_exec;
-  ot->poll = ED_operator_view3d_active;
+  ot->poll = snap_headless_or_view3d_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER;
