@@ -213,9 +213,9 @@ jobs:
           brew install cmake ninja ccache git-lfs
           git lfs install
 
-      - name: Cache precompiled macOS arm64 libraries
+      - name: Restore precompiled macOS arm64 libraries cache
         id: cache-macos-libs
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/macos_arm64
           key: blinder-lib-macos-arm64-v5.3-1
@@ -230,8 +230,16 @@ jobs:
           git clone --depth 1 --branch main \
             https://projects.blender.org/blender/lib-macos_arm64.git lib/macos_arm64
 
-      - name: Cache ccache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - name: Save precompiled macOS arm64 libraries cache
+        if: steps.cache-macos-libs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: lib/macos_arm64
+          key: blinder-lib-macos-arm64-v5.3-1
+
+      - name: Restore ccache
+        id: cache-ccache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/Library/Caches/ccache
           key: blinder-ccache-macos-arm64-${{ github.sha }}
@@ -253,6 +261,13 @@ jobs:
           ninja -C build_agent
           ninja -C build_agent install
           ccache -s
+
+      - name: Save ccache
+        if: steps.cache-ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/Library/Caches/ccache
+          key: blinder-ccache-macos-arm64-${{ github.sha }}
 
       - name: Package self-contained relocatable tarball
         run: |
