@@ -83,11 +83,15 @@ server for Cursor, Claude, Codex, or any MCP-compatible agent harness:
 ```
 
 `blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
-exposes 17 schema-validated tools (with read-only/destructive annotations),
+exposes 20 schema-validated tools (with read-only/destructive annotations),
 returns **vision-native base64 PNG `image` blocks** directly from
-`blinder_render_view` and `blinder_render_multiview`, serves live `blinder://`
-resources and workflow prompts, and includes `blinder_introspect` for live
-Blender 5.3 operator, RNA, node-socket, and `blinder.*` API discovery.
+`blinder_render_view` and `blinder_render_multiview` (supporting `beauty`,
+`clay`, `face_orientation`, `uv_checker`, `wireframe`, and `object_id`
+segmentation masks), provides exact BVH spatial queries & placement
+(`blinder_spatial_check`, `blinder_spatial_raycast`, `blinder_spatial_place`),
+serves live `blinder://` resources and workflow prompts, and includes
+`blinder_introspect` for live Blender 5.3 operator, RNA, node-socket, and
+`blinder.*` API discovery.
 
 ### Persistent Worker Mode (`blinder -c serve`)
 
@@ -103,7 +107,9 @@ Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `blinder`, `bpy`, `bmesh`, `mathutils`, optional persistent `namespace`,
 `return_expr`, `timeout_s`, and transactional `rollback_on_error`), `op.call`,
 `scene.summary`, `scene.inspect`, `scene.reset`, `inspect.mesh`,
-`inspect.scene`, `introspect.api`, `introspect.operator`, `introspect.rna`,
+`inspect.scene`, `spatial.intersections`, `spatial.grounding`,
+`spatial.snap_to_ground`, `spatial.place_on_top`, `spatial.align`,
+`spatial.raycast`, `introspect.api`, `introspect.operator`, `introspect.rna`,
 `introspect.nodes`, `qa.validate`, `export.profiles`, `export.asset`,
 `render.probe`, `render.view`, `render.multiview`, `bake.pbr`,
 `checkpoint.create`, `checkpoint.list`, `checkpoint.restore`, and `shutdown`.
@@ -157,6 +163,7 @@ python3 tests/blinder/phase3_test.py ./install_agent/blinder
 python3 tests/blinder/phase4_test.py ./install_agent/blinder
 python3 tests/blinder/phase5_test.py ./install_agent/blinder
 python3 tests/blinder/mcp_test.py ./install_agent/blinder
+python3 tests/blinder/agent_eyes_test.py ./install_agent/blinder
 ```
 
 - `smoke_test.py`: branding, agent startup defaults, empty scene state,
@@ -185,11 +192,16 @@ python3 tests/blinder/mcp_test.py ./install_agent/blinder
   strict/advisory QA gating, SHA-256 verification, manifests, and Phase 5
   worker RPC methods (`qa.validate`, `export.profiles`, `export.asset`).
 - `mcp_test.py`: native `blinder -c mcp` stdio server handshake, fd-1
-  isolation, 17 typed tools, `blinder://` resources, prompts, vision-native
+  isolation, 20 typed tools, `blinder://` resources, prompts, vision-native
   base64 PNG outputs for `blinder_render_view` / `blinder_render_multiview`,
   strict QA error handling, checkpoint rollback, temp-dir cleanup, and live
   API/operator/RNA/node-socket introspection (`blinder_introspect` and
   `introspect.*` worker RPCs).
+- `agent_eyes_test.py`: BVH mesh intersection & flush-touching detection,
+  rotated-mesh tight grounding & deterministic placement (`snap_to_ground`,
+  `place_on_top`, `align_objects`, `raycast`), pixel-verified diagnostic Cycles
+  render modes (`face_orientation`, `uv_checker`, `wireframe`, `clay`,
+  `object_id` with linked duplicates), state restoration, and MCP integration.
 
 ## Roadmap
 
@@ -215,6 +227,11 @@ python3 tests/blinder/mcp_test.py ./install_agent/blinder
   `blinder -c mcp` stdio server with vision-native base64 PNG render outputs,
   `blinder://` resources, workflow prompts, and live Blender 5.3 API/operator/
   RNA/node-socket introspection (`blinder.introspect`).
+- **"Agent Eyes" — Spatial Reasoning & Diagnostic Render Passes (done)**:
+  Exact BVH collision/grounding checks, raycasting, and deterministic placement
+  (`blinder.spatial`), plus non-destructive Cycles diagnostic modes (`clay`,
+  `face_orientation`, `uv_checker`, `wireframe`, `object_id` segmentation with
+  color legend) across Python, `serve`, and MCP.
 
 ## Security
 
