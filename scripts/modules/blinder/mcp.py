@@ -68,8 +68,9 @@ SERVER_INSTRUCTIONS = (
     "and verify zero collisions/floating via `blinder_spatial_check` and `blinder_spatial_raycast`. "
     "Visually verify assets with `blinder_render_view` / `blinder_render_multiview` (returns base64 PNGs directly; "
     "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, or object_id segmentation). "
+    "Keyframe transforms and spin a subject with `blinder_animate`, then render an orbit or animated contact sheet via `blinder_render_turntable`. "
     "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`, `.fbx`, `.obj`, `.stl`, `.ply`) with `blinder_import_asset`, "
-    "inspect or compose non-destructive OpenUSD sublayer stages with `blinder_usd_stage`, "
+    "inspect, compose, author VariantSets, or write non-destructive material override layers with `blinder_usd_stage`, "
     "validate via `blinder_inspect_mesh` / `blinder_qa_validate`, export to USD/glTF/engine profiles via `blinder_export_asset`, "
     "and query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
     "Note: legacy `.blend` files are retired from Blinder's public scene format; persist editable scenes as `.blinder.json` and exchange geometry as USD or glTF."
@@ -338,7 +339,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "description": "What to introspect: 'api' (blinder.* Python API), 'operator' (bpy.ops.<cat>.<name>), 'rna' (bpy.types.<Name> + live node sockets), 'nodes' (search Shader/Geometry node bl_idnames), or 'profiles' (export profiles & QA presets).",
             },
             "name": {"type": "string", "description": "Target name for kind='operator' (e.g. 'mesh.bevel'), kind='rna' (e.g. 'GeometryNodeMeshCube' or 'BevelModifier'), or optional profile name for kind='profiles'."},
-            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, nodes, scene_ir, usd_tools, render, bake, qa, export, introspect)."},
+            "module": {"type": "string", "description": "Optional module filter for kind='api' (api, inspect, spatial, nodes, scene_ir, usd_tools, animation, render, bake, qa, export, introspect)."},
             "tree_type": {"type": "string", "enum": ["ALL", "SHADER", "GEOMETRY", "FUNCTION", "COMPOSITOR"], "default": "ALL", "description": "Tree filter for kind='nodes'."},
             "search": {"type": "string", "description": "Optional case-insensitive substring filter."},
             "include_sockets": {"type": "boolean", "default": True, "description": "Include live input/output sockets when kind='rna' targets a node type."},
@@ -524,7 +525,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_patch_scene",
-        "Apply a structured diff patch (`metadata`, `upsert_materials`, `remove_materials`, `upsert_objects`, `remove_objects`, `set_constraints`, `add_constraints`, `set_exports`) to the current Scene IR or a `.blinder.json` file, returning the diff and recompiling.",
+        "Apply a structured diff patch (`metadata`, `upsert_materials`, `remove_materials`, `upsert_objects`, `remove_objects`, `set_constraints`, `add_constraints`, `set_animation`, `set_exports`) to the current Scene IR or a `.blinder.json` file, returning the diff and recompiling.",
         {
             "patch": {"type": "object", "description": "Structured Scene IR patch dict."},
             "filepath": {"type": "string", "description": "Optional `.blinder.json` file to patch (and save back to disk when save=true). Omit to patch the live session IR."},
@@ -539,16 +540,34 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_usd_stage",
-        "Inspect an OpenUSD stage (`.usd`/`.usda`/`.usdc`/`.usdz`) natively without modifying the live scene (`action: 'inspect'`), or compose a non-destructive `#usda 1.0` sublayer stage (`action: 'compose'`).",
+        "Inspect an OpenUSD stage (`action: 'inspect'`), compose a non-destructive sublayer stage (`action: 'compose'`), author a VariantSet (`action: 'variant_set'`), or write a non-destructive UsdPreviewSurface material override layer (`action: 'material_override'`).",
         {
-            "action": {"type": "string", "enum": ["inspect", "compose"], "description": "USD stage operation."},
-            "filepath": {"type": "string", "description": "USD file path to inspect (for action='inspect') or destination `.usda` path (for action='compose')."},
-            "output_usda": {"type": "string", "description": "Alias for `filepath` when action='compose'."},
+            "action": {
+                "type": "string",
+                "enum": ["inspect", "compose", "variant_set", "material_override"],
+                "description": "USD stage operation.",
+            },
+            "filepath": {"type": "string", "description": "USD file path to inspect, or destination `.usda` path for compose / variant_set / material_override."},
+            "output_usda": {"type": "string", "description": "Destination `.usda` path for compose, variant_set, or material_override."},
             "max_prims": {"type": "integer", "minimum": 1, "default": 500, "description": "Max prims returned for action='inspect'."},
             "sublayers": {
                 "type": "array",
                 "items": {"type": "string"},
                 "description": "Ordered USD layer paths (strongest opinion first) for action='compose'.",
+            },
+            "prim_path": {"type": "string", "description": "Absolute prim path that receives the VariantSet (action='variant_set')."},
+            "variant_set_name": {"type": "string", "description": "VariantSet name (action='variant_set')."},
+            "variants": {
+                "type": "object",
+                "description": "Map of variant name to spec ({reference|payload, color|base_color, metallic, roughness, attributes}) for action='variant_set'.",
+            },
+            "default_variant": {"type": "string", "description": "Variant selected by default (action='variant_set')."},
+            "base_layer": {"type": "string", "description": "Optional weaker sublayer referenced by a variant set stage."},
+            "target_layer": {"type": "string", "description": "USD layer sublayered under a material override (action='material_override')."},
+            "bindings": {
+                "type": "array",
+                "items": {"type": "object"},
+                "description": "Material bindings ({prim_path, material_name, base_color?, metallic?, roughness?, emissive_color?, opacity?}) for action='material_override'.",
             },
             "up_axis": {"type": "string", "enum": ["Y", "Z"], "default": "Y"},
             "meters_per_unit": {"type": "number", "exclusiveMinimum": 0, "default": 1.0},
@@ -558,6 +577,73 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
         required=["action"],
         destructive=True,
+    ),
+    _tool_def(
+        "blinder_animate",
+        "Author headless animation: insert transform keyframes (`action: 'set_keyframes'`), build an object or camera turntable (`action: 'turntable'`), or clear animation (`action: 'clear'`). Rotation values are radians; keyframes may also use `rotation_degrees`.",
+        {
+            "action": {
+                "type": "string",
+                "enum": ["set_keyframes", "turntable", "clear"],
+                "description": "Animation operation.",
+            },
+            "target": {"type": "string", "description": "Object name for action='set_keyframes'."},
+            "targets": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Object names for action='turntable' or 'clear'. Omit to use all meshes (turntable) or every scene object (clear).",
+            },
+            "keyframes": {
+                "type": "array",
+                "items": {"type": "object"},
+                "description": "Keyframe dicts {frame, location?, rotation?, rotation_degrees?, scale?} for action='set_keyframes'.",
+            },
+            "interpolation": {"type": "string", "default": "LINEAR"},
+            "frame_start": {"type": "integer"},
+            "frame_end": {"type": "integer"},
+            "frames": {"type": "integer", "minimum": 1, "default": 36, "description": "Turntable frame count."},
+            "start_frame": {"type": "integer", "default": 1},
+            "axis": {"type": "string", "enum": ["X", "Y", "Z", "x", "y", "z"], "default": "Z"},
+            "revolutions": {"type": "number", "default": 1.0},
+            "mode": {"type": "string", "enum": ["object", "camera"], "default": "object"},
+            "rig_name": {"type": "string", "default": "BlinderTurntableRig"},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["action"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_render_turntable",
+        "Render evenly spaced turntable frames (or evaluated scene-animation frames) and return an optional stitched contact-sheet PNG inline, just like `blinder_render_multiview`.",
+        {
+            "output_dir": {"type": "string", "description": "Optional output directory. If omitted, uses a managed session directory."},
+            "targets": {"type": "array", "items": {"type": "string"}, "description": "Optional object names to frame."},
+            "frames": {"type": "integer", "minimum": 1, "default": 8},
+            "elevation_deg": {"type": "number", "default": 25.0},
+            "resolution": {
+                "type": "array",
+                "items": {"type": "integer"},
+                "minItems": 2,
+                "maxItems": 2,
+                "default": [256, 256],
+            },
+            "samples": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 8},
+            "mode": {
+                "type": "string",
+                "enum": ["beauty", "clay", "face_orientation", "uv_checker", "wireframe", "object_id"],
+                "default": "beauty",
+            },
+            "engine": {"type": "string", "default": "CYCLES"},
+            "contact_sheet": {"type": "boolean", "default": True},
+            "sheet_columns": {"type": "integer", "minimum": 1, "default": 4},
+            "start_angle_deg": {"type": "number", "default": 0.0},
+            "use_scene_animation": {"type": "boolean", "default": False},
+            "frame_start": {"type": "integer"},
+            "frame_end": {"type": "integer"},
+            "inline_image": {"type": "boolean", "default": True, "description": "Include the contact sheet (or first frame) PNG directly in MCP tool content."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        read_only=True,
     ),
 ]
 
@@ -1028,9 +1114,113 @@ class BlinderMcpServer:
                         if k in args
                     }
                     result = self.worker.dispatch("usd.compose", p)
+                elif action == "variant_set":
+                    p = {
+                        k: args[k]
+                        for k in (
+                            "output_usda",
+                            "filepath",
+                            "prim_path",
+                            "variant_set_name",
+                            "variants",
+                            "default_variant",
+                            "base_layer",
+                            "up_axis",
+                            "meters_per_unit",
+                            "relative_paths",
+                            "create_dirs",
+                        )
+                        if k in args
+                    }
+                    result = self.worker.dispatch("usd.variant_set", p)
+                elif action == "material_override":
+                    p = {
+                        k: args[k]
+                        for k in (
+                            "output_usda",
+                            "filepath",
+                            "target_layer",
+                            "bindings",
+                            "up_axis",
+                            "meters_per_unit",
+                            "relative_paths",
+                            "create_dirs",
+                        )
+                        if k in args
+                    }
+                    result = self.worker.dispatch("usd.material_override", p)
                 else:
                     raise RpcError(ERR_INVALID_PARAMS, f"Unknown USD stage action: {action!r}")
                 return {"content": [_json_text_block(result)], "isError": False}
+
+            if tool_name == "blinder_animate":
+                action = args.get("action")
+                if action == "set_keyframes":
+                    p = {
+                        k: args[k]
+                        for k in ("target", "keyframes", "interpolation", "frame_start", "frame_end", "timeout_s")
+                        if k in args
+                    }
+                    result = self.worker.dispatch("anim.set_keyframes", p)
+                elif action == "turntable":
+                    p = {
+                        k: args[k]
+                        for k in (
+                            "targets",
+                            "frames",
+                            "start_frame",
+                            "axis",
+                            "revolutions",
+                            "mode",
+                            "rig_name",
+                            "timeout_s",
+                        )
+                        if k in args
+                    }
+                    result = self.worker.dispatch("anim.turntable", p)
+                elif action == "clear":
+                    p = {k: args[k] for k in ("targets", "timeout_s") if k in args}
+                    result = self.worker.dispatch("anim.clear", p)
+                else:
+                    raise RpcError(ERR_INVALID_PARAMS, f"Unknown animation action: {action!r}")
+                return {"content": [_json_text_block(result)], "isError": False}
+
+            if tool_name == "blinder_render_turntable":
+                inline_image = args.pop("inline_image", True)
+                if not isinstance(inline_image, bool):
+                    raise RpcError(ERR_INVALID_PARAMS, "'inline_image' must be a boolean")
+                if not args.get("output_dir"):
+                    args["output_dir"] = self._next_render_path("turntable")
+                args.setdefault("resolution", [256, 256])
+                args.setdefault("samples", 8)
+                args.setdefault("frames", 8)
+                args.setdefault("contact_sheet", True)
+                result = self.worker.dispatch("anim.render_turntable", args)
+                content = []
+                img_blocks: list[dict[str, Any]] = []
+                if inline_image:
+                    sheet_path = result.get("contact_sheet")
+                    if isinstance(sheet_path, str) and sheet_path:
+                        block, warn = _png_image_block(sheet_path, self.max_inline_image_bytes)
+                        if warn:
+                            result["inline_image_warning"] = warn
+                        if block is not None:
+                            img_blocks.append(block)
+                    else:
+                        warnings: list[str] = []
+                        for frame_entry in result.get("frames", [])[:4]:
+                            fpath = frame_entry.get("filepath")
+                            if isinstance(fpath, str):
+                                block, warn = _png_image_block(fpath, self.max_inline_image_bytes)
+                                if warn:
+                                    warnings.append(warn)
+                                if block is not None:
+                                    img_blocks.append(block)
+                        if warnings:
+                            result["inline_image_warnings"] = warnings
+                content.append(_json_text_block(result))
+                content.extend(img_blocks)
+                return {"content": content, "isError": False}
 
             direct_map = {
                 "blinder_info": "info",

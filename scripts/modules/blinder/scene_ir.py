@@ -14,6 +14,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import math
 import os
 from typing import Any
 
@@ -39,6 +40,26 @@ _PRIMITIVE_BUILDERS = {
 
 _VALID_OBJECT_KINDS = frozenset(set(_PRIMITIVE_BUILDERS.keys()) | {"mesh", "import"})
 _VALID_CONSTRAINT_TYPES = frozenset({"snap_to_ground", "place_on_top", "align"})
+_VALID_ANIMATION_TYPES = frozenset({"keyframes", "turntable"})
+_VALID_INTERPOLATIONS = frozenset(
+    {
+        "CONSTANT",
+        "LINEAR",
+        "BEZIER",
+        "SINE",
+        "QUAD",
+        "CUBIC",
+        "QUART",
+        "QUINT",
+        "EXPO",
+        "CIRC",
+        "BACK",
+        "BOUNCE",
+        "ELASTIC",
+    }
+)
+_DEFAULT_TURNTABLE_RIG = "BlinderTurntableRig"
+_MESHLIKE_KINDS = frozenset(_VALID_OBJECT_KINDS - {"empty", "camera", "light"})
 
 
 def _vec3(val: Any, default: tuple[float, float, float]) -> tuple[float, float, float]:
@@ -51,6 +72,123 @@ def _vec3(val: Any, default: tuple[float, float, float]) -> tuple[float, float, 
 
 def _round_vec(vec: Any, ndigits: int = 6) -> list[float]:
     return [round(float(v), ndigits) for v in vec]
+
+
+def _vec3_list(val: Any, label: str) -> list[float]:
+    if not isinstance(val, (list, tuple)) or len(val) != 3:
+        raise ValueError(f"{label} must be a 3-vector, got {val!r}")
+    out = [float(val[0]), float(val[1]), float(val[2])]
+    if not all(math.isfinite(v) for v in out):
+        raise ValueError(f"{label} must be a finite 3-vector, got {val!r}")
+    return out
+
+
+def _as_frame_number(val: Any, label: str) -> int:
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise TypeError(f"{label} must be an integer frame, got {val!r}")
+    frame = int(val)
+    if abs(float(val) - frame) > 1e-6:
+        raise ValueError(f"{label} must be an integer frame, got {val!r}")
+    return frame
+
+
+def _validate_animation(animation: Any) -> list[dict[str, Any]]:
+    if animation is None:
+        return []
+    if not isinstance(animation, list):
+        raise TypeError("'animation' must be a list")
+    normalized: list[dict[str, Any]] = []
+    for idx, entry in enumerate(animation):
+        if not isinstance(entry, dict):
+            raise TypeError(f"animation[{idx}] must be a dict")
+        kind = entry.get("type")
+        if kind not in _VALID_ANIMATION_TYPES:
+            raise ValueError(
+                f"animation[{idx}] has unknown type {kind!r}. Valid: {sorted(_VALID_ANIMATION_TYPES)}"
+            )
+        if kind == "keyframes":
+            target = entry.get("target")
+            if not isinstance(target, str) or not target.strip():
+                raise ValueError(f"animation[{idx}] keyframes requires a non-empty 'target'")
+            keys = entry.get("keyframes")
+            if not isinstance(keys, list) or not keys:
+                raise ValueError(f"animation[{idx}] keyframes requires a non-empty 'keyframes' list")
+            keyframes_out: list[dict[str, Any]] = []
+            for key_index, key in enumerate(keys):
+                if not isinstance(key, dict) or "frame" not in key:
+                    raise ValueError(f"animation[{idx}].keyframes[{key_index}] must be a dict with 'frame'")
+                if "rotation" in key and "rotation_degrees" in key:
+                    raise ValueError(
+                        f"animation[{idx}].keyframes[{key_index}] must not set both 'rotation' and 'rotation_degrees'"
+                    )
+                channels = [name for name in ("location", "rotation", "rotation_degrees", "scale") if name in key]
+                if not channels:
+                    raise ValueError(
+                        f"animation[{idx}].keyframes[{key_index}] needs location, rotation, rotation_degrees, or scale"
+                    )
+                key_out: dict[str, Any] = {"frame": _as_frame_number(key["frame"], f"animation[{idx}].keyframes[{key_index}].frame")}
+                for name in channels:
+                    key_out[name] = _vec3_list(key[name], f"animation[{idx}].keyframes[{key_index}].{name}")
+                keyframes_out.append(key_out)
+            interpolation = str(entry.get("interpolation", "LINEAR")).upper()
+            if interpolation not in _VALID_INTERPOLATIONS:
+                raise ValueError(
+                    f"animation[{idx}] interpolation {interpolation!r} is unsupported. "
+                    f"Valid: {sorted(_VALID_INTERPOLATIONS)}"
+                )
+            item: dict[str, Any] = {
+                "type": "keyframes",
+                "target": target,
+                "interpolation": interpolation,
+                "keyframes": keyframes_out,
+            }
+            if entry.get("frame_start") is not None:
+                item["frame_start"] = _as_frame_number(entry["frame_start"], f"animation[{idx}].frame_start")
+            if entry.get("frame_end") is not None:
+                item["frame_end"] = _as_frame_number(entry["frame_end"], f"animation[{idx}].frame_end")
+            if "frame_start" in item and "frame_end" in item and item["frame_end"] < item["frame_start"]:
+                raise ValueError(
+                    f"animation[{idx}] frame_end ({item['frame_end']}) must be >= frame_start ({item['frame_start']})"
+                )
+            normalized.append(item)
+            continue
+        mode = str(entry.get("mode", "object")).lower()
+        if mode not in ("object", "camera"):
+            raise ValueError(f"animation[{idx}] turntable mode must be 'object' or 'camera', got {mode!r}")
+        axis = str(entry.get("axis", "Z")).upper()
+        if axis not in ("X", "Y", "Z"):
+            raise ValueError(f"animation[{idx}] turntable axis must be 'X', 'Y', or 'Z', got {axis!r}")
+        frames = _as_frame_number(entry.get("frames", 36), f"animation[{idx}].frames")
+        if frames < 1:
+            raise ValueError(f"animation[{idx}] turntable frames must be >= 1")
+        revolutions = float(entry.get("revolutions", 1.0))
+        if not math.isfinite(revolutions):
+            raise ValueError(f"animation[{idx}] turntable revolutions must be finite")
+        rig_name = str(entry.get("rig_name", _DEFAULT_TURNTABLE_RIG))
+        if not rig_name.strip():
+            raise ValueError(f"animation[{idx}] turntable rig_name must be a non-empty string")
+        item = {
+            "type": "turntable",
+            "frames": frames,
+            "start_frame": _as_frame_number(entry.get("start_frame", 1), f"animation[{idx}].start_frame"),
+            "axis": axis,
+            "revolutions": revolutions,
+            "mode": mode,
+            "rig_name": rig_name,
+        }
+        if entry.get("targets") is not None:
+            targets = entry["targets"]
+            if isinstance(targets, str):
+                targets = [targets]
+            if (
+                not isinstance(targets, list)
+                or not targets
+                or not all(isinstance(name, str) and name.strip() for name in targets)
+            ):
+                raise ValueError(f"animation[{idx}] turntable 'targets' must be a non-empty list of object names")
+            item["targets"] = list(targets)
+        normalized.append(item)
+    return normalized
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -134,6 +272,8 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(ex, dict) or not ex.get("filepath"):
             raise ValueError(f"exports[{idx}] must be a dict with 'filepath'")
 
+    animation = _validate_animation(spec.get("animation", []))
+
     normalized = {
         "schema_version": SCENE_IR_VERSION,
         "name": str(spec.get("name", "blinder_scene")),
@@ -142,6 +282,7 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         "materials": copy.deepcopy(materials),
         "objects": copy.deepcopy(objects),
         "constraints": copy.deepcopy(constraints),
+        "animation": animation,
         "exports": copy.deepcopy(exports),
     }
     return normalized
@@ -285,6 +426,29 @@ def _build_object(
     return obj
 
 
+def _apply_animation(entry: dict[str, Any]) -> dict[str, Any]:
+    from . import animation
+
+    if entry["type"] == "keyframes":
+        kwargs: dict[str, Any] = {"interpolation": entry.get("interpolation", "LINEAR")}
+        if "frame_start" in entry:
+            kwargs["frame_start"] = entry["frame_start"]
+        if "frame_end" in entry:
+            kwargs["frame_end"] = entry["frame_end"]
+        return animation.set_keyframes(entry["target"], entry["keyframes"], **kwargs)
+    if entry["type"] == "turntable":
+        return animation.create_turntable(
+            entry.get("targets"),
+            frames=int(entry.get("frames", 36)),
+            start_frame=int(entry.get("start_frame", 1)),
+            axis=str(entry.get("axis", "Z")),
+            revolutions=float(entry.get("revolutions", 1.0)),
+            mode=str(entry.get("mode", "object")),
+            rig_name=str(entry.get("rig_name", _DEFAULT_TURNTABLE_RIG)),
+        )
+    raise ValueError(f"Unknown animation type: {entry.get('type')!r}")
+
+
 def _apply_constraint(c: dict[str, Any]) -> dict[str, Any]:
     ctype = c["type"]
     if ctype == "snap_to_ground":
@@ -372,6 +536,10 @@ def compile_scene_ir(
         for c in normalized["constraints"]:
             constraints_applied.append(_apply_constraint(c))
 
+        animation_applied: list[dict[str, Any]] = []
+        for anim_entry in normalized["animation"]:
+            animation_applied.append(_apply_animation(anim_entry))
+
         api.sync()
 
         if bpy.context.scene is not None:
@@ -400,6 +568,7 @@ def compile_scene_ir(
             "materials_created": list(materials_map.keys()),
             "objects_created": list(objects_map.keys()),
             "constraints_applied": constraints_applied,
+            "animation_applied": animation_applied,
             "scene_bounds": scene_info.get("bounds"),
             "object_count": scene_info.get("object_count", len(objects_map)),
             "exports": export_results,
@@ -486,10 +655,51 @@ def _extract_modifier_params(mod: bpy.types.Modifier) -> dict[str, Any]:
     return params
 
 
+def _channel_radians(key: dict[str, Any], channel: str) -> list[float] | None:
+    if channel == "rotation":
+        if "rotation" in key:
+            return [float(v) for v in key["rotation"]]
+        if "rotation_degrees" in key:
+            return [math.radians(float(v)) for v in key["rotation_degrees"]]
+        return None
+    if channel in key:
+        return [float(v) for v in key[channel]]
+    return None
+
+
+def _authored_keyframes_match_live(stored: dict[str, Any], live: dict[str, Any]) -> bool:
+    """True when a stored Scene IR clip still describes the live transform fcurves."""
+    if str(stored.get("interpolation", "LINEAR")).upper() != str(live.get("interpolation", "LINEAR")).upper():
+        return False
+    stored_keys = stored.get("keyframes") or []
+    live_keys = live.get("keyframes") or []
+    if len(stored_keys) != len(live_keys):
+        return False
+    for stored_key, live_key in zip(stored_keys, live_keys):
+        if int(stored_key.get("frame", -1)) != int(live_key.get("frame", -2)):
+            return False
+        for channel in ("location", "rotation", "scale"):
+            authored = _channel_radians(stored_key, channel)
+            sampled = live_key.get(channel)
+            if authored is None and sampled is None:
+                continue
+            if authored is None or sampled is None or len(authored) != len(sampled):
+                return False
+            if any(abs(float(a) - float(b)) > 1e-4 for a, b in zip(authored, sampled)):
+                return False
+    return True
+
+
+def _rig_still_animated(entry: dict[str, Any]) -> bool:
+    rig_name = str(entry.get("rig_name") or _DEFAULT_TURNTABLE_RIG)
+    rig = bpy.data.objects.get(rig_name)
+    return bool(rig is not None and rig.animation_data is not None and rig.animation_data.action is not None)
+
+
 def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
     """Extract the current live Blinder scene into a plain-text `.blinder.json` Scene IR dict.
 
-    Preserves parametric primitives & constraints for objects compiled from a Scene IR,
+    Preserves parametric primitives, constraints, and animation for objects compiled from a Scene IR,
     while syncing live transforms, materials, modifiers, Geometry Nodes, and any newly
     created meshes so round-trip `extract_scene_ir` -> `compile_scene_ir` is lossless.
     """
@@ -501,6 +711,12 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         if isinstance(o, dict) and isinstance(o.get("name"), str)
     }
     stored_mats = stored.get("materials") if isinstance(stored.get("materials"), dict) else {}
+    stored_animation = stored.get("animation") if isinstance(stored.get("animation"), list) else []
+    turntable_rigs = {
+        str(entry.get("rig_name") or _DEFAULT_TURNTABLE_RIG)
+        for entry in stored_animation
+        if isinstance(entry, dict) and entry.get("type") == "turntable" and _rig_still_animated(entry)
+    }
 
     materials_out: dict[str, Any] = {}
     for mat in bpy.data.materials:
@@ -532,6 +748,8 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
 
     objects_out: list[dict[str, Any]] = []
     for obj in api.list_objects():
+        if obj.name in turntable_rigs and obj.type in ("EMPTY", "CAMERA"):
+            continue
         base_rec = copy.deepcopy(stored_objs_by_name.get(obj.name, {}))
         entry: dict[str, Any] = {"name": obj.name}
 
@@ -607,7 +825,13 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         if obj.type not in ("CAMERA", "LIGHT"):
             entry["scale"] = _round_vec(obj.scale)
 
-        if obj.parent is not None:
+        if obj.parent is not None and obj.parent.name in turntable_rigs:
+            world = obj.matrix_world
+            entry["location"] = _round_vec(world.to_translation())
+            entry["rotation"] = _round_vec(world.to_euler("XYZ"))
+            if obj.type not in ("CAMERA", "LIGHT"):
+                entry["scale"] = _round_vec(world.to_scale())
+        elif obj.parent is not None:
             entry["parent"] = obj.parent.name
 
         if obj.type == "MESH":
@@ -671,6 +895,47 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
             c = copy.deepcopy(c)
         constraints_out.append(c)
 
+    from . import animation as animation_mod
+
+    animation_out: list[dict[str, Any]] = []
+    covered_keyframes: set[str] = set()
+    for entry in stored_animation:
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("type") == "keyframes":
+            target_name = entry.get("target")
+            if target_name not in live_obj_names:
+                continue
+            live_keys = animation_mod._extract_keyframe_spec(target_name)
+            if live_keys is None:
+                continue
+            if _authored_keyframes_match_live(entry, live_keys):
+                animation_out.append(copy.deepcopy(entry))
+            else:
+                animation_out.append(live_keys)
+            covered_keyframes.add(str(target_name))
+            continue
+        if entry.get("type") != "turntable" or not _rig_still_animated(entry):
+            continue
+        targets = entry.get("targets")
+        if targets is None:
+            if any(obj.type == "MESH" for obj in api.list_objects()):
+                animation_out.append(copy.deepcopy(entry))
+            continue
+        if isinstance(targets, list):
+            kept_targets = [name for name in targets if name in live_obj_names]
+            if not kept_targets:
+                continue
+            cloned = copy.deepcopy(entry)
+            cloned["targets"] = kept_targets
+            animation_out.append(cloned)
+    for obj in api.list_objects():
+        if obj.name in covered_keyframes or obj.name in turntable_rigs:
+            continue
+        extracted_keys = animation_mod._extract_keyframe_spec(obj)
+        if extracted_keys is not None:
+            animation_out.append(extracted_keys)
+
     return {
         "schema_version": SCENE_IR_VERSION,
         "name": str(stored.get("name", bpy.context.scene.name if bpy.context.scene else "blinder_scene")),
@@ -679,6 +944,7 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         "materials": materials_out,
         "objects": objects_out,
         "constraints": constraints_out,
+        "animation": animation_out,
         "exports": copy.deepcopy(stored.get("exports", [])),
     }
 
@@ -755,6 +1021,7 @@ def patch_scene_ir(
       - `remove_objects`: `[obj_name, ...]`
       - `set_constraints`: replace entire constraints list
       - `add_constraints`: append constraints
+      - `set_animation`: replace the entire animation list (keyframes and turntables)
       - `set_exports`: replace entire exports list
     """
     if not isinstance(patch, dict):
@@ -767,6 +1034,7 @@ def patch_scene_ir(
         "remove_objects",
         "set_constraints",
         "add_constraints",
+        "set_animation",
         "set_exports",
     }
     unknown = set(patch.keys()) - allowed_keys
@@ -818,6 +1086,26 @@ def patch_scene_ir(
                     c["targets"] = rem
                 pruned.append(c)
             doc["constraints"] = pruned
+        if "set_animation" not in patch:
+            mesh_left = any(
+                isinstance(obj, dict) and obj.get("kind") in _MESHLIKE_KINDS for obj in doc["objects"]
+            )
+            pruned_anim: list[dict[str, Any]] = []
+            for entry in doc.get("animation", []):
+                if entry.get("type") == "keyframes" and entry.get("target") in remove_set:
+                    continue
+                if entry.get("type") == "turntable":
+                    targets = entry.get("targets")
+                    if isinstance(targets, list):
+                        kept_targets = [name for name in targets if name not in remove_set]
+                        if not kept_targets:
+                            continue
+                        entry = copy.deepcopy(entry)
+                        entry["targets"] = kept_targets
+                    elif not mesh_left:
+                        continue
+                pruned_anim.append(entry)
+            doc["animation"] = pruned_anim
 
     by_name = {o["name"]: i for i, o in enumerate(doc["objects"])}
     for obj_patch in patch.get("upsert_objects") or []:
@@ -841,6 +1129,8 @@ def patch_scene_ir(
         doc["constraints"] = copy.deepcopy(patch["set_constraints"])
     if "add_constraints" in patch:
         doc["constraints"].extend(copy.deepcopy(patch["add_constraints"]))
+    if "set_animation" in patch:
+        doc["animation"] = copy.deepcopy(patch["set_animation"])
     if "set_exports" in patch:
         doc["exports"] = copy.deepcopy(patch["set_exports"])
 
@@ -890,6 +1180,7 @@ def diff_scene_ir(spec_a: dict[str, Any], spec_b: dict[str, Any]) -> dict[str, A
             "modified": sorted(k for k in (set(objs_a) & set(objs_b)) if objs_a[k] != objs_b[k]),
         },
         "constraints_changed": a["constraints"] != b["constraints"],
+        "animation_changed": a["animation"] != b["animation"],
         "exports_changed": a["exports"] != b["exports"],
     }
 

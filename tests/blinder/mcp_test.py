@@ -215,6 +215,8 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
             "blinder_load_scene",
             "blinder_patch_scene",
             "blinder_usd_stage",
+            "blinder_animate",
+            "blinder_render_turntable",
         }
         assert tool_names == expected_tools, f"Mismatch: {tool_names ^ expected_tools}"
         for t in tools:

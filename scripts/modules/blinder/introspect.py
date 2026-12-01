@@ -56,7 +56,7 @@ def get_api_reference(
     search: str | None = None,
 ) -> dict[str, Any]:
     """Return live signatures and doc summaries for Blinder's public Python API."""
-    from . import api, bake, export, inspect as b_inspect, nodes, qa, render, scene_ir, spatial, usd_tools
+    from . import animation, api, bake, export, inspect as b_inspect, nodes, qa, render, scene_ir, spatial, usd_tools
 
     modules = {
         "api": api,
@@ -65,6 +65,7 @@ def get_api_reference(
         "nodes": nodes,
         "scene_ir": scene_ir,
         "usd_tools": usd_tools,
+        "animation": animation,
         "render": render,
         "bake": bake,
         "qa": qa,
