@@ -660,6 +660,191 @@ class BlinderWorker:
     def _handle_scene_reset(self, _params: dict[str, Any]) -> dict[str, Any]:
         return self._reset_scene()
 
+    def _handle_render_probe(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import render as blinder_render
+
+        prefer_gpu = bool(params.get("prefer_gpu", True))
+        apply_choice = bool(params.get("apply", False))
+        return blinder_render.probe_render_devices(prefer_gpu=prefer_gpu, apply=apply_choice)
+
+    def _handle_render_view(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import render as blinder_render
+
+        filepath = params.get("filepath")
+        if not isinstance(filepath, str) or not filepath:
+            raise RpcError(ERR_INVALID_PARAMS, "'filepath' must be a non-empty string")
+        allowed = {
+            "targets",
+            "view",
+            "azimuth_deg",
+            "elevation_deg",
+            "resolution",
+            "samples",
+            "lens",
+            "margin",
+            "transparent",
+            "auto_light",
+            "background_color",
+            "device",
+            "use_denoising",
+        }
+        unknown = set(params.keys()) - allowed - {"filepath", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown render.view params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        if "resolution" in kwargs:
+            res = kwargs["resolution"]
+            if (
+                not isinstance(res, (list, tuple))
+                or len(res) != 2
+                or any(not isinstance(v, int) or v < 4 or v > 4096 for v in res)
+            ):
+                raise RpcError(ERR_INVALID_PARAMS, "'resolution' must be [width, height] in [4..4096]")
+        if "samples" in kwargs:
+            s = kwargs["samples"]
+            if not isinstance(s, int) or isinstance(s, bool) or s < 1 or s > 4096:
+                raise RpcError(ERR_INVALID_PARAMS, "'samples' must be an integer in [1..4096]")
+
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_render.render_view(filepath, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"render.view failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_render_multiview(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import render as blinder_render
+
+        output_dir = params.get("output_dir")
+        if not isinstance(output_dir, str) or not output_dir:
+            raise RpcError(ERR_INVALID_PARAMS, "'output_dir' must be a non-empty string")
+        allowed = {
+            "targets",
+            "views",
+            "resolution",
+            "samples",
+            "lens",
+            "margin",
+            "transparent",
+            "auto_light",
+            "background_color",
+            "device",
+            "use_denoising",
+            "contact_sheet",
+            "contact_sheet_cols",
+            "prefix",
+        }
+        unknown = set(params.keys()) - allowed - {"output_dir", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown render.multiview params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        if "resolution" in kwargs:
+            res = kwargs["resolution"]
+            if (
+                not isinstance(res, (list, tuple))
+                or len(res) != 2
+                or any(not isinstance(v, int) or v < 4 or v > 4096 for v in res)
+            ):
+                raise RpcError(ERR_INVALID_PARAMS, "'resolution' must be [width, height] in [4..4096]")
+        if "samples" in kwargs:
+            s = kwargs["samples"]
+            if not isinstance(s, int) or isinstance(s, bool) or s < 1 or s > 4096:
+                raise RpcError(ERR_INVALID_PARAMS, "'samples' must be an integer in [1..4096]")
+
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_render.render_multiview(output_dir, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(
+                ERR_EXECUTION, f"render.multiview failed: {exc}", {"reports": self._drain_reports()}
+            ) from exc
+
+    def _handle_bake_pbr(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import bake as blinder_bake
+
+        target = params.get("target")
+        output_dir = params.get("output_dir")
+        if not isinstance(target, str) or not target:
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be a non-empty object name")
+        if not isinstance(output_dir, str) or not output_dir:
+            raise RpcError(ERR_INVALID_PARAMS, "'output_dir' must be a non-empty string")
+        allowed = {
+            "maps",
+            "width",
+            "height",
+            "samples",
+            "margin",
+            "uv_layer",
+            "source_objects",
+            "cage_extrusion",
+            "max_ray_distance",
+            "cage_object",
+            "normal_convention",
+            "pack_orm",
+            "device",
+            "prefix",
+        }
+        unknown = set(params.keys()) - allowed - {"target", "output_dir", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown bake.pbr params: {sorted(unknown)}")
+        kwargs = {k: params[k] for k in params if k in allowed}
+        for dim_key in ("width", "height"):
+            if dim_key in kwargs:
+                v = kwargs[dim_key]
+                if not isinstance(v, int) or isinstance(v, bool) or v < 4 or v > 8192:
+                    raise RpcError(ERR_INVALID_PARAMS, f"{dim_key!r} must be an integer in [4..8192]")
+        if "samples" in kwargs:
+            s = kwargs["samples"]
+            if not isinstance(s, int) or isinstance(s, bool) or s < 1 or s > 4096:
+                raise RpcError(ERR_INVALID_PARAMS, "'samples' must be an integer in [1..4096]")
+
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_bake.bake_pbr(target, output_dir, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"bake.pbr failed: {exc}", {"reports": self._drain_reports()}) from exc
+
+    def _handle_inspect_mesh(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import inspect as blinder_inspect
+
+        target = params.get("name")
+        if not isinstance(target, str) or not target:
+            raise RpcError(ERR_INVALID_PARAMS, "'name' must be a non-empty mesh object name")
+        evaluated = bool(params.get("evaluated", True))
+        try:
+            return blinder_inspect.inspect_mesh_geometry(target, evaluated=evaluated)
+        except (KeyError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+
+    def _handle_inspect_scene(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import inspect as blinder_inspect
+
+        evaluated = bool(params.get("evaluated", True))
+        return blinder_inspect.inspect_scene(evaluated=evaluated)
+
     def _handle_shutdown(self, _params: dict[str, Any]) -> dict[str, Any]:
         self.shutdown_requested = True
         return {"shutting_down": True, "request_count": self.request_count}
@@ -674,6 +859,12 @@ class BlinderWorker:
             "scene.summary": self._handle_scene_summary,
             "scene.inspect": self._handle_scene_inspect,
             "scene.reset": self._handle_scene_reset,
+            "inspect.mesh": self._handle_inspect_mesh,
+            "inspect.scene": self._handle_inspect_scene,
+            "render.probe": self._handle_render_probe,
+            "render.view": self._handle_render_view,
+            "render.multiview": self._handle_render_multiview,
+            "bake.pbr": self._handle_bake_pbr,
             "checkpoint.create": self._handle_checkpoint_create,
             "checkpoint.list": self._handle_checkpoint_list,
             "checkpoint.restore": self._handle_checkpoint_restore,
