@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from . import api
+from . import api, bake, inspect, render
 from .api import (
     add_modifier,
     apply_all_modifiers,
@@ -54,20 +54,35 @@ from .api import (
     uv_smart_project,
     uv_unwrap,
 )
+from .bake import bake_pbr
+from .inspect import inspect_mesh_geometry, inspect_scene
 from .protocol import PROTOCOL_VERSION
+from .render import (
+    NAMED_VIEWS,
+    configure_render,
+    probe_render_devices,
+    render_multiview,
+    render_view,
+)
 
 __all__ = [
+    "NAMED_VIEWS",
     "PROTOCOL_VERSION",
     "api",
+    "bake",
+    "inspect",
+    "render",
     "add_modifier",
     "apply_all_modifiers",
     "apply_modifier",
     "apply_transform",
     "assign_material",
+    "bake_pbr",
     "batch",
     "bounds",
     "clear_parent",
     "clear_scene",
+    "configure_render",
     "create_camera",
     "create_cone",
     "create_cube",
@@ -88,13 +103,18 @@ __all__ = [
     "export_ply",
     "export_stl",
     "get_object",
+    "inspect_mesh_geometry",
     "inspect_object",
+    "inspect_scene",
     "is_batch_deferred",
     "join",
     "list_objects",
     "look_at",
     "merge_by_distance",
+    "probe_render_devices",
     "recalc_normals",
+    "render_multiview",
+    "render_view",
     "set_origin",
     "set_parent",
     "set_transform",
