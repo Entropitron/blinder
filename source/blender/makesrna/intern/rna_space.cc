@@ -2376,14 +2376,21 @@ static void rna_SpaceTextEditor_text_set(PointerRNA *ptr,
   if (area) {
     ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
     if (region) {
+#ifdef WITH_UI_EDITORS
       ED_space_text_scroll_to_cursor(st, region, true);
+#endif
     }
   }
 }
 
 static bool rna_SpaceTextEditor_text_is_syntax_highlight_supported(SpaceText *space)
 {
+#ifdef WITH_UI_EDITORS
   return ED_text_is_syntax_highlight_supported(space->text);
+#else
+  UNUSED_VARS(space);
+  return false;
+#endif
 }
 
 static void rna_SpaceTextEditor_updateEdited(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
@@ -2398,7 +2405,12 @@ static void rna_SpaceTextEditor_updateEdited(Main * /*bmain*/, Scene * /*scene*/
 static int rna_SpaceTextEditor_visible_lines_get(PointerRNA *ptr)
 {
   const SpaceText *st = static_cast<SpaceText *>(ptr->data);
+#ifdef WITH_UI_EDITORS
   return ED_space_text_visible_lines_get(st);
+#else
+  UNUSED_VARS(st);
+  return 0;
+#endif
 }
 
 /* Space Properties */
@@ -2691,7 +2703,9 @@ static void rna_SpaceGraphEditor_display_mode_update(bContext *C, PointerRNA *pt
 
   /* for "Drivers" mode, enable all the necessary bits and pieces */
   if (sipo->mode == SIPO_MODE_DRIVERS) {
+#ifdef WITH_UI_EDITORS
     ED_drivers_editor_init(C, area);
+#endif
     ED_area_tag_redraw(area);
   }
 
@@ -3935,7 +3949,11 @@ const EnumPropertyItem *rna_SpaceSpreadsheet_attribute_domain_itemf(bContext * /
   auto component_type = bke::GeometryComponent::Type(
       sspreadsheet->geometry_id.geometry_component_type);
   if (sspreadsheet->geometry_id.object_eval_state == SPREADSHEET_OBJECT_EVAL_STATE_ORIGINAL) {
+#ifdef WITH_UI_EDITORS
     ID *used_id = ed::spreadsheet::get_current_id(sspreadsheet);
+#else
+    ID *used_id = nullptr;
+#endif
     if (used_id != nullptr) {
       if (GS(used_id->name) == ID_OB) {
         Object *used_object = id_cast<Object *>(used_id);
@@ -4038,7 +4056,11 @@ static int rna_iterator_SpaceSpreadsheet_tables_length(PointerRNA *ptr)
 static PointerRNA rna_SpreadsheetTables_active_get(PointerRNA *ptr)
 {
   SpaceSpreadsheet *sspreadsheet = ptr->data_as<SpaceSpreadsheet>();
+#ifdef WITH_UI_EDITORS
   SpreadsheetTable *table = ed::spreadsheet::get_active_table(*sspreadsheet);
+#else
+  SpreadsheetTable *table = nullptr;
+#endif
   return RNA_pointer_create_discrete(ptr->owner_id, RNA_SpreadsheetTable, table);
 }
 

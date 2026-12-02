@@ -26,6 +26,7 @@ set(WITH_SEQUENCER            OFF CACHE BOOL "" FORCE)
 # Repeated so the full preset keeps the editors off even if the base preset changes.
 set(WITH_SCULPT_PAINT         OFF CACHE BOOL "" FORCE)
 set(WITH_GREASE_PENCIL_EDITOR OFF CACHE BOOL "" FORCE)
+set(WITH_UI_EDITORS           OFF CACHE BOOL "" FORCE)
 
 set(WITH_LIBS_PRECOMPILED     ON  CACHE BOOL "" FORCE)
 set(WITH_USD                  ON  CACHE BOOL "" FORCE)

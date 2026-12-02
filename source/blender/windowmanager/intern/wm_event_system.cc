@@ -716,8 +716,10 @@ void wm_event_do_notifiers(bContext *C)
 
     if (clear_info_stats) {
       /* Only do once since adding notifiers is slow when there are many. */
+#ifdef WITH_UI_EDITORS
       ViewLayer *view_layer = CTX_data_view_layer(C);
       ED_info_stats_clear(wm, view_layer);
+#endif
       wm_event_add_notifier_intern(wm, CTX_wm_window(C), NC_SPACE | ND_SPACE_INFO, nullptr);
     }
 

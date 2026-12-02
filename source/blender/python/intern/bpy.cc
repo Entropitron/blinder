@@ -520,7 +520,9 @@ extern "C" const char *screen_context_dir[];
 #ifdef WITH_SEQUENCER
 extern "C" const char *sequencer_context_dir[];
 #endif
+#ifdef WITH_UI_EDITORS
 extern "C" const char *text_context_dir[];
+#endif
 extern "C" const char *view3d_context_dir[];
 
 /**
@@ -549,7 +551,9 @@ static PyObject *bpy_context_members(PyObject * /*self*/)
 #ifdef WITH_SEQUENCER
       {"sequencer", sequencer_context_dir},
 #endif
+#ifdef WITH_UI_EDITORS
       {"text", text_context_dir},
+#endif
       {"view3d", view3d_context_dir},
   };
 

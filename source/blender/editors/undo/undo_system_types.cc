@@ -63,7 +63,9 @@ void ED_undosys_type_init()
 #  endif
 
   /* Text editor */
+#ifdef WITH_UI_EDITORS
   BKE_UNDOSYS_TYPE_TEXT = BKE_undosys_type_append(ED_text_undosys_type);
+#endif
 
   /* Keep global undo last (as a fallback). */
   BKE_UNDOSYS_TYPE_MEMFILE = BKE_undosys_type_append(ED_memfile_undosys_type);

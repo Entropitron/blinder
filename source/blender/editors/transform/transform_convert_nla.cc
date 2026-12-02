@@ -987,7 +987,9 @@ static void special_aftertrans_update__nla(bContext *C, TransInfo *t)
   nlatrack_truncate_temporary_tracks(&ac);
 
   /* Perform after-transform validation. */
+#ifdef WITH_UI_EDITORS
   ED_nla_postop_refresh(&ac);
+#endif
 }
 
 /** \} */

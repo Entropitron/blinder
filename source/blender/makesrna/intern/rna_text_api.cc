@@ -90,6 +90,7 @@ void RNA_api_text(StructRNA *srna)
   parm = RNA_def_string(func, "text", "Text", 0, "", "");
   RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_OUTPUT);
 
+#ifdef WITH_UI_EDITORS
   func = RNA_def_function(
       srna, "is_syntax_highlight_supported", "ED_text_is_syntax_highlight_supported");
   RNA_def_function_return(func,
@@ -97,6 +98,7 @@ void RNA_api_text(StructRNA *srna)
   RNA_def_function_ui_description(func,
                                   "Returns True if the editor supports syntax highlighting "
                                   "for the current text data-block");
+#endif
 
   func = RNA_def_function(srna, "select_set", "rna_Text_select_set");
   RNA_def_function_ui_description(func, "Set selection range by line and character index");

@@ -4126,7 +4126,11 @@ static void keylist_from_graph_editor(bContext &C, AnimKeylist &keylist)
     return;
   }
 
+#ifdef WITH_UI_EDITORS
   ListBaseT<bAnimListElem> anim_data = ed::graph::get_editable_fcurves(ac);
+#else
+  ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
+#endif
 
   for (bAnimListElem &ale : anim_data) {
     FCurve *fcu = static_cast<FCurve *>(ale.key_data);
@@ -7501,7 +7505,9 @@ static wmOperatorStatus drivers_editor_show_exec(bContext *C, wmOperator *op)
 
   /* changes context! */
   if (WM_window_open_temp(C, IFACE_("Blender Drivers Editor"), SPACE_GRAPH, false)) {
+#ifdef WITH_UI_EDITORS
     ED_drivers_editor_init(C, CTX_wm_area(C));
+#endif
 
     /* activate driver F-Curve for the property under the cursor */
     if (but) {

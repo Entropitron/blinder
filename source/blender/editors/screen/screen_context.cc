@@ -713,19 +713,27 @@ static eContextResult screen_ctx_pose_object(const bContext *C, bContextDataResu
 static eContextResult screen_ctx_active_nla_track(const bContext *C, bContextDataResult *result)
 {
   PointerRNA ptr;
+#ifdef WITH_UI_EDITORS
   if (ANIM_nla_context_track_ptr(C, &ptr)) {
     CTX_data_pointer_set_ptr(result, &ptr);
     return CTX_RESULT_OK;
   }
+#else
+  UNUSED_VARS(C, result, ptr);
+#endif
   return CTX_RESULT_NO_DATA;
 }
 static eContextResult screen_ctx_active_nla_strip(const bContext *C, bContextDataResult *result)
 {
   PointerRNA ptr;
+#ifdef WITH_UI_EDITORS
   if (ANIM_nla_context_strip_ptr(C, &ptr)) {
     CTX_data_pointer_set_ptr(result, &ptr);
     return CTX_RESULT_OK;
   }
+#else
+  UNUSED_VARS(C, result, ptr);
+#endif
   return CTX_RESULT_NO_DATA;
 }
 static eContextResult screen_ctx_selected_nla_strips(const bContext *C, bContextDataResult *result)

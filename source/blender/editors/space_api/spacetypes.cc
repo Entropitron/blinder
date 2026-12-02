@@ -77,26 +77,36 @@ void ED_spacetypes_init()
   /* Create space types. */
   ED_spacetype_outliner();
   ED_spacetype_view3d();
+#ifdef WITH_UI_EDITORS
   ED_spacetype_ipo();
+#endif
   ED_spacetype_image();
   ED_spacetype_node();
   ED_spacetype_buttons();
+#ifdef WITH_UI_EDITORS
   ED_spacetype_info();
+#endif
   ED_spacetype_file();
+#ifdef WITH_UI_EDITORS
   ED_spacetype_action();
   ED_spacetype_nla();
   ED_spacetype_script();
   ED_spacetype_text();
+#endif
 #ifdef WITH_SEQUENCER
   vse::ED_spacetype_sequencer();
 #endif
+#ifdef WITH_UI_EDITORS
   ED_spacetype_console();
+#endif
   ED_spacetype_userpref();
   ED_spacetype_clip();
+#ifdef WITH_UI_EDITORS
   ED_spacetype_project();
   ED_spacetype_statusbar();
   ED_spacetype_topbar();
   spreadsheet::register_spacetype();
+#endif
 
   /* Register operator types for screen and all spaces. */
   ED_operatortypes_userpref();
@@ -180,8 +190,10 @@ void ED_spacemacros_init()
   ED_operatormacros_node();
   object::operatormacros_object();
   ED_operatormacros_file();
+#ifdef WITH_UI_EDITORS
   ED_operatormacros_graph();
   ED_operatormacros_action();
+#endif
   ED_operatormacros_clip();
   ED_operatormacros_curve();
   curves::operatormacros_curves();
@@ -196,7 +208,9 @@ void ED_spacemacros_init()
 #ifdef WITH_GREASE_PENCIL_EDITOR
   ED_operatormacros_grease_pencil();
 #endif
+#ifdef WITH_UI_EDITORS
   ED_operatormacros_nla();
+#endif
 
   /* Register dropboxes (can use macros). */
   ui::dropboxes_ui();

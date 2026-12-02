@@ -63,13 +63,21 @@ static ListBaseT<FModifier> *fmodifier_list_space_specific(const bContext *C)
   ScrArea *area = CTX_wm_area(C);
 
   if (area->spacetype == SPACE_GRAPH) {
+#ifdef WITH_UI_EDITORS
     FCurve *fcu = ANIM_graph_context_fcurve(C);
     return &fcu->modifiers;
+#else
+    return nullptr;
+#endif
   }
 
   if (area->spacetype == SPACE_NLA) {
+#ifdef WITH_UI_EDITORS
     NlaStrip *strip = ANIM_nla_context_strip(C);
     return &strip->modifiers;
+#else
+    return nullptr;
+#endif
   }
 
   /* This should not be called in any other space. */
@@ -90,8 +98,10 @@ static PointerRNA *fmodifier_get_pointers(const bContext *C, const Panel *panel,
   }
 
   if (C != nullptr && CTX_wm_space_graph(C)) {
+#ifdef WITH_UI_EDITORS
     const FCurve *fcu = ANIM_graph_context_fcurve(C);
     panel->layout->active_set(!(fcu->flag & FCURVE_MOD_OFF));
+#endif
   }
 
   return ptr;

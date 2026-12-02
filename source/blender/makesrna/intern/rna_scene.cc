@@ -1073,7 +1073,12 @@ static const char *rna_Scene_statistics_string_get(Scene *scene,
     return "";
   }
 
+#ifdef WITH_UI_EDITORS
   return ED_info_statistics_string(bmain, scene, view_layer);
+#else
+  UNUSED_VARS(bmain, scene, view_layer);
+  return "";
+#endif
 }
 
 static void rna_Scene_framelen_update(Main * /*bmain*/, Scene * /*active_scene*/, PointerRNA *ptr)
