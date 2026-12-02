@@ -52,7 +52,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y -o Acquire::Retries=5 --fix-missing \
             gcc-14 g++-14 libstdc++-14-dev \
-            cmake ninja-build ccache pkg-config patchelf git-lfs \
+            cmake ninja-build ccache pkg-config patchelf git-lfs mold \
             libegl-dev libgl-dev
           git lfs install
 

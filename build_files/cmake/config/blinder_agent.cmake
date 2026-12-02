@@ -30,13 +30,18 @@ set(WITH_UV_SLIM              ON  CACHE BOOL "")
 set(WITH_MOD_REMESH           ON  CACHE BOOL "")
 set(WITH_IK_SOLVER            ON  CACHE BOOL "")
 set(WITH_IK_ITASC             ON  CACHE BOOL "")
-set(WITH_BULLET               ON  CACHE BOOL "")
+# Headless asset generation does not drive the rigid-body simulator.
+set(WITH_BULLET               OFF CACHE BOOL "")
 set(WITH_IMAGE_WEBP           ON  CACHE BOOL "")
 set(WITH_IMAGE_OPENJPEG       ON  CACHE BOOL "")
 set(WITH_PUGIXML              ON  CACHE BOOL "")
 
 # Headless rendering and PBR texture baking.
 set(WITH_CYCLES               ON  CACHE BOOL "")
+# CPU Cycles only. Skip the CUDA host stub and the offline GLSL-as-C++
+# shader compile (hundreds of translation units, not used at runtime).
+set(WITH_CYCLES_DEVICE_CUDA   OFF CACHE BOOL "")
+set(WITH_GPU_SHADER_CPP_COMPILATION OFF CACHE BOOL "")
 # Linux uses headless EGL (`WITH_OPENGL_BACKEND`) and macOS uses Metal (`WITH_METAL_BACKEND`);
 # opt into Vulkan with `-DWITH_VULKAN_BACKEND=ON` when recent shaderc + Vulkan headers are available.
 set(WITH_VULKAN_BACKEND       OFF CACHE BOOL "")
