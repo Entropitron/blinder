@@ -211,11 +211,15 @@ def _ignore_junk(_src: str, names: list[str]) -> set[str]:
 
 def _bundle_python(
     bundle_dir: Path,
-    major_minor: str,
+    resource_dir: str,
     python_bin: str,
 ) -> Path:
-    """Ensure `<bundle>/<major_minor>/python/` holds Python stdlib + lib-dynload + numpy."""
-    py_root = bundle_dir / major_minor / "python"
+    """Ensure `<bundle>/<resource_dir>/python/` holds Python stdlib + lib-dynload + numpy.
+
+    The portable install directory is ``resources``, not the Blender version
+    (``5.3``). A preinstalled embedded interpreter there already includes numpy.
+    """
+    py_root = bundle_dir / resource_dir / "python"
     existing_py_libs = list((py_root / "lib").glob("python3.*")) if (py_root / "lib").is_dir() else []
     if existing_py_libs and (existing_py_libs[0] / "os.py").is_file():
         print(f"      Using pre-installed embedded Python at {existing_py_libs[0]}")
@@ -230,28 +234,36 @@ def _bundle_python(
             )
         return py_root
 
-    probe = _run(
-        [
-            python_bin,
-            "-c",
-            (
-                "import json, os, sys, sysconfig, numpy\n"
-                "info = {\n"
-                "  'ver': f'{sys.version_info.major}.{sys.version_info.minor}',\n"
-                "  'stdlib': sysconfig.get_path('stdlib'),\n"
-                "  'platstdlib': sysconfig.get_path('platstdlib'),\n"
-                "  'numpy_dir': os.path.dirname(numpy.__file__),\n"
-                "  'numpy_parent': os.path.dirname(os.path.dirname(numpy.__file__)),\n"
-                "}\n"
-                "try:\n"
-                "  import certifi\n"
-                "  info['certifi_dir'] = os.path.dirname(certifi.__file__)\n"
-                "except Exception:\n"
-                "  info['certifi_dir'] = None\n"
-                "print(json.dumps(info))\n"
-            ),
-        ]
-    )
+    try:
+        probe = _run(
+            [
+                python_bin,
+                "-c",
+                (
+                    "import json, os, sys, sysconfig, numpy\n"
+                    "info = {\n"
+                    "  'ver': f'{sys.version_info.major}.{sys.version_info.minor}',\n"
+                    "  'stdlib': sysconfig.get_path('stdlib'),\n"
+                    "  'platstdlib': sysconfig.get_path('platstdlib'),\n"
+                    "  'numpy_dir': os.path.dirname(numpy.__file__),\n"
+                    "  'numpy_parent': os.path.dirname(os.path.dirname(numpy.__file__)),\n"
+                    "}\n"
+                    "try:\n"
+                    "  import certifi\n"
+                    "  info['certifi_dir'] = os.path.dirname(certifi.__file__)\n"
+                    "except Exception:\n"
+                    "  info['certifi_dir'] = None\n"
+                    "print(json.dumps(info))\n"
+                ),
+            ]
+        )
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or exc.stdout or "").strip()
+        raise RuntimeError(
+            f"{python_bin} could not import numpy for {py_root}. "
+            "The portable install should already contain resources/python.\n"
+            f"{detail}"
+        ) from exc
     import json
 
     info = json.loads(probe.stdout.strip())
@@ -260,7 +272,7 @@ def _bundle_python(
     platstdlib_src = Path(info["platstdlib"])
     numpy_src = Path(info["numpy_dir"])
 
-    py_root = bundle_dir / major_minor / "python"
+    py_root = bundle_dir / resource_dir / "python"
     py_lib_dst = py_root / "lib" / f"python{py_ver}"
     if py_lib_dst.exists():
         shutil.rmtree(py_lib_dst)
@@ -456,13 +468,13 @@ def _dir_size_bytes(path: Path) -> int:
     return total
 
 
-def _slim_headless_bundle(bundle_dir: Path, major_minor: str) -> float:
+def _slim_headless_bundle(bundle_dir: Path, resource_dir: str) -> float:
     """Remove GUI-only datafiles (sculpt brush .blends, viewport matcaps, UI icons/locales)."""
     prune_relpaths = [
-        Path(major_minor) / "datafiles" / "assets" / "brushes",
-        Path(major_minor) / "datafiles" / "studiolights" / "matcap",
-        Path(major_minor) / "datafiles" / "icons",
-        Path(major_minor) / "datafiles" / "locale",
+        Path(resource_dir) / "datafiles" / "assets" / "brushes",
+        Path(resource_dir) / "datafiles" / "studiolights" / "matcap",
+        Path(resource_dir) / "datafiles" / "icons",
+        Path(resource_dir) / "datafiles" / "locale",
     ]
     saved_bytes = 0
     for rel in prune_relpaths:
@@ -1032,6 +1044,15 @@ def _version_dirs(bundle_dir: Path) -> list[Path]:
     return sorted(path for path in bundle_dir.iterdir() if path.is_dir() and _VERSION_DIR_RE.match(path.name))
 
 
+def _resource_dir_name(bundle_dir: Path) -> str:
+    """Name of the single portable resource directory (``resources``)."""
+    roots = _version_dirs(bundle_dir)
+    if len(roots) != 1:
+        names = [path.name for path in roots]
+        raise RuntimeError(f"expected one resources directory under {bundle_dir}, found {names}")
+    return roots[0].name
+
+
 def _tree_bytes(path: Path) -> int:
     if path.is_symlink():
         return 0
@@ -1551,7 +1572,7 @@ def main() -> int:
     if not src_bin.is_file():
         raise FileNotFoundError(f"Blinder binary not found at {src_bin}")
 
-    detected_ver, major_minor = _detect_blinder_version(src_bin, extra_lib_dirs)
+    detected_ver, _major_minor = _detect_blinder_version(src_bin, extra_lib_dirs)
     version = args.version.strip() or detected_ver
     plat_slug = args.platform.strip() or _detect_platform_slug()
     bundle_name = f"blinder-{version}-{plat_slug}"
@@ -1563,12 +1584,13 @@ def main() -> int:
     print(f"[1/6] Staging {install_dir} -> {bundle_dir}")
     shutil.copytree(install_dir, bundle_dir, symlinks=True, ignore=_ignore_junk)
     blinder_bin = bundle_dir / "blinder"
+    resource_dir = _resource_dir_name(bundle_dir)
     if not args.no_slim:
-        saved_mb = _slim_headless_bundle(bundle_dir, major_minor)
+        saved_mb = _slim_headless_bundle(bundle_dir, resource_dir)
         print(f"      Pruned {saved_mb:.1f} MiB of GUI-only datafiles (brushes, matcaps, icons)")
 
-    print(f"[2/6] Bundling embedded Python runtime + numpy from {args.python_bin}")
-    _bundle_python(bundle_dir, major_minor, args.python_bin)
+    print(f"[2/6] Bundling embedded Python runtime + numpy under {resource_dir}/python")
+    _bundle_python(bundle_dir, resource_dir, args.python_bin)
 
     strip_stats: dict[str, object] = {"stripped_files": [], "stripped_bytes_saved": 0}
     print(f"[3/6] Bundling non-system shared libraries and rewriting rpaths ({plat_slug})")
