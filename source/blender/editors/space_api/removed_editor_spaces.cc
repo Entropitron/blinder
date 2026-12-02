@@ -10,16 +10,30 @@
  */
 
 #include <algorithm>
+#include <string>
 
+#include "MEM_guardedalloc.h"
+
+#include "DNA_screen_types.h"
+#include "DNA_space_types.h"
+#include "DNA_userdef_types.h"
+
+#include "BLI_listbase.hh"
 #include "BLI_rect.hh"
+#include "BLI_string_utf8.hh"
 
 #include "BKE_movieclip.hh"
+#include "BKE_screen.hh"
+
+#include "BLO_read_write.hh"
 
 #include "ED_buttons.hh"
 #include "ED_clip.hh"
+#include "ED_space_api.hh"
 #include "ED_userpref.hh"
 
 #include "UI_interface_c.hh"
+#include "UI_interface_types.hh"
 
 namespace blender {
 
@@ -312,6 +326,222 @@ void ED_clip_view_lock_state_restore_no_jump(const bContext * /*C*/,
 }
 
 void ED_operatormacros_clip() {}
+
+struct SpaceProperties_Runtime {
+  char search_string[UI_MAX_NAME_STR];
+};
+
+struct SpaceUserPref_Runtime {
+  std::string search_string;
+};
+
+static void add_region(ListBaseT<ARegion> *regions, eRegion_Type region_type, eRegion_Alignment alignment)
+{
+  ARegion *region = BKE_area_region_new();
+  BLI_addtail(regions, region);
+  region->regiontype = region_type;
+  region->alignment = alignment;
+}
+
+static void add_region_type(SpaceType *st, int regionid)
+{
+  ARegionType *art = MEM_new_zeroed<ARegionType>("removed editor region");
+  art->regionid = regionid;
+  BLI_addhead(&st->regiontypes, art);
+}
+
+static SpaceLink *buttons_create(const ScrArea * /*area*/, const Scene * /*scene*/)
+{
+  SpaceProperties *sbuts = MEM_new<SpaceProperties>("initbuts");
+  sbuts->runtime = MEM_new<SpaceProperties_Runtime>(__func__);
+  sbuts->runtime->search_string[0] = '\0';
+  sbuts->spacetype = SPACE_PROPERTIES;
+  sbuts->mainb = sbuts->mainbuser = BCONTEXT_OBJECT;
+  sbuts->visible_tabs = uint(-1);
+
+  const int header_align = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
+  add_region(&sbuts->regionbase, RGN_TYPE_HEADER, header_align);
+  add_region(&sbuts->regionbase, RGN_TYPE_NAV_BAR, RGN_ALIGN_LEFT);
+  add_region(&sbuts->regionbase, RGN_TYPE_WINDOW, RGN_ALIGN_NONE);
+  return reinterpret_cast<SpaceLink *>(sbuts);
+}
+
+static void buttons_free(SpaceLink *sl)
+{
+  SpaceProperties *sbuts = reinterpret_cast<SpaceProperties *>(sl);
+  MEM_delete(sbuts->runtime);
+  sbuts->runtime = nullptr;
+}
+
+static SpaceLink *buttons_duplicate(SpaceLink *sl)
+{
+  SpaceProperties *copy = MEM_dupalloc(reinterpret_cast<SpaceProperties *>(sl));
+  copy->path = nullptr;
+  copy->texuser = nullptr;
+  copy->runtime = MEM_new<SpaceProperties_Runtime>(__func__);
+  copy->runtime->search_string[0] = '\0';
+  return reinterpret_cast<SpaceLink *>(copy);
+}
+
+static void buttons_blend_read_data(BlendDataReader * /*reader*/, SpaceLink *sl)
+{
+  SpaceProperties *sbuts = reinterpret_cast<SpaceProperties *>(sl);
+  sbuts->runtime = MEM_new<SpaceProperties_Runtime>(__func__);
+  sbuts->runtime->search_string[0] = '\0';
+  sbuts->path = nullptr;
+  sbuts->texuser = nullptr;
+  sbuts->mainbo = sbuts->mainb;
+  sbuts->mainbuser = sbuts->mainb;
+}
+
+static void buttons_blend_write(BlendWriter *writer, SpaceLink *sl)
+{
+  writer->write_struct_cast<SpaceProperties>(
+      sl, [](BlendStructWriter<SpaceProperties> &struct_writer) {
+        struct_writer.shallow_data.path = nullptr;
+        struct_writer.shallow_data.texuser = nullptr;
+        struct_writer.shallow_data.runtime = nullptr;
+      });
+}
+
+void ED_spacetype_buttons()
+{
+  std::unique_ptr<SpaceType> st = std::make_unique<SpaceType>();
+  st->spaceid = SPACE_PROPERTIES;
+  STRNCPY_UTF8(st->name, "Buttons");
+  st->struct_size = sizeof(SpaceProperties);
+  st->create = buttons_create;
+  st->free = buttons_free;
+  st->duplicate = buttons_duplicate;
+  st->blend_read_data = buttons_blend_read_data;
+  st->blend_write = buttons_blend_write;
+  add_region_type(st.get(), RGN_TYPE_WINDOW);
+  add_region_type(st.get(), RGN_TYPE_HEADER);
+  add_region_type(st.get(), RGN_TYPE_NAV_BAR);
+  BKE_spacetype_register(std::move(st));
+}
+
+static SpaceLink *userpref_create(const ScrArea * /*area*/, const Scene * /*scene*/)
+{
+  SpaceUserPref *spref = MEM_new<SpaceUserPref>("inituserpref");
+  spref->runtime = MEM_new<SpaceUserPref_Runtime>(__func__);
+  spref->spacetype = SPACE_USERPREF;
+  add_region(&spref->regionbase, RGN_TYPE_HEADER, RGN_ALIGN_BOTTOM);
+  add_region(&spref->regionbase, RGN_TYPE_UI, RGN_ALIGN_LEFT);
+  add_region(&spref->regionbase, RGN_TYPE_EXECUTE, RGN_ALIGN_BOTTOM | RGN_SPLIT_PREV);
+  add_region(&spref->regionbase, RGN_TYPE_WINDOW, RGN_ALIGN_NONE);
+  return reinterpret_cast<SpaceLink *>(spref);
+}
+
+static void userpref_free(SpaceLink *sl)
+{
+  SpaceUserPref *spref = reinterpret_cast<SpaceUserPref *>(sl);
+  MEM_delete(spref->runtime);
+  spref->runtime = nullptr;
+}
+
+static SpaceLink *userpref_duplicate(SpaceLink *sl)
+{
+  SpaceUserPref *copy = MEM_dupalloc(reinterpret_cast<SpaceUserPref *>(sl));
+  copy->runtime = MEM_new<SpaceUserPref_Runtime>(__func__);
+  return reinterpret_cast<SpaceLink *>(copy);
+}
+
+static void userpref_blend_read_data(BlendDataReader * /*reader*/, SpaceLink *sl)
+{
+  SpaceUserPref *spref = reinterpret_cast<SpaceUserPref *>(sl);
+  spref->runtime = MEM_new<SpaceUserPref_Runtime>(__func__);
+}
+
+static void userpref_blend_write(BlendWriter *writer, SpaceLink *sl)
+{
+  writer->write_struct_cast<SpaceUserPref>(
+      sl, [](BlendStructWriter<SpaceUserPref> &struct_writer) {
+        struct_writer.shallow_data.runtime = nullptr;
+      });
+}
+
+void ED_spacetype_userpref()
+{
+  std::unique_ptr<SpaceType> st = std::make_unique<SpaceType>();
+  st->spaceid = SPACE_USERPREF;
+  STRNCPY_UTF8(st->name, "Userpref");
+  st->struct_size = sizeof(SpaceUserPref);
+  st->create = userpref_create;
+  st->free = userpref_free;
+  st->duplicate = userpref_duplicate;
+  st->blend_read_data = userpref_blend_read_data;
+  st->blend_write = userpref_blend_write;
+  add_region_type(st.get(), RGN_TYPE_WINDOW);
+  add_region_type(st.get(), RGN_TYPE_HEADER);
+  add_region_type(st.get(), RGN_TYPE_UI);
+  add_region_type(st.get(), RGN_TYPE_EXECUTE);
+  BKE_spacetype_register(std::move(st));
+}
+
+static SpaceLink *clip_create(const ScrArea * /*area*/, const Scene * /*scene*/)
+{
+  SpaceClip *sc = MEM_new<SpaceClip>(__func__);
+  sc->spacetype = SPACE_CLIP;
+  const int header_align = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
+  add_region(&sc->regionbase, RGN_TYPE_HEADER, header_align);
+  add_region(&sc->regionbase, RGN_TYPE_TOOLS, RGN_ALIGN_LEFT);
+  add_region(&sc->regionbase, RGN_TYPE_UI, RGN_ALIGN_RIGHT);
+  add_region(&sc->regionbase, RGN_TYPE_CHANNELS, RGN_ALIGN_LEFT);
+  add_region(&sc->regionbase, RGN_TYPE_PREVIEW, RGN_ALIGN_NONE);
+  add_region(&sc->regionbase, RGN_TYPE_WINDOW, RGN_ALIGN_NONE);
+  return reinterpret_cast<SpaceLink *>(sc);
+}
+
+static void clip_free(SpaceLink *sl)
+{
+  reinterpret_cast<SpaceClip *>(sl)->clip = nullptr;
+}
+
+static SpaceLink *clip_duplicate(SpaceLink *sl)
+{
+  SpaceClip *copy = MEM_dupalloc(reinterpret_cast<SpaceClip *>(sl));
+  copy->scopes.track_search = nullptr;
+  copy->scopes.track_preview = nullptr;
+  copy->scopes.ok = false;
+  return reinterpret_cast<SpaceLink *>(copy);
+}
+
+static void clip_blend_read_data(BlendDataReader * /*reader*/, SpaceLink *sl)
+{
+  SpaceClip *sc = reinterpret_cast<SpaceClip *>(sl);
+  sc->scopes.track_search = nullptr;
+  sc->scopes.track_preview = nullptr;
+  sc->scopes.ok = false;
+}
+
+static void clip_blend_write(BlendWriter *writer, SpaceLink *sl)
+{
+  writer->write_struct_cast<SpaceClip>(sl, [](BlendStructWriter<SpaceClip> &struct_writer) {
+    struct_writer.shallow_data.scopes.track_search = nullptr;
+    struct_writer.shallow_data.scopes.track_preview = nullptr;
+  });
+}
+
+void ED_spacetype_clip()
+{
+  std::unique_ptr<SpaceType> st = std::make_unique<SpaceType>();
+  st->spaceid = SPACE_CLIP;
+  STRNCPY_UTF8(st->name, "Clip");
+  st->struct_size = sizeof(SpaceClip);
+  st->create = clip_create;
+  st->free = clip_free;
+  st->duplicate = clip_duplicate;
+  st->blend_read_data = clip_blend_read_data;
+  st->blend_write = clip_blend_write;
+  add_region_type(st.get(), RGN_TYPE_WINDOW);
+  add_region_type(st.get(), RGN_TYPE_PREVIEW);
+  add_region_type(st.get(), RGN_TYPE_UI);
+  add_region_type(st.get(), RGN_TYPE_TOOLS);
+  add_region_type(st.get(), RGN_TYPE_HEADER);
+  add_region_type(st.get(), RGN_TYPE_CHANNELS);
+  BKE_spacetype_register(std::move(st));
+}
 
 void uiTemplateTextureUser(ui::Layout * /*layout*/, bContext * /*C*/) {}
 

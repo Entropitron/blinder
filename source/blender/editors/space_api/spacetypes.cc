@@ -75,6 +75,9 @@ void ED_spacetypes_init()
   /* Create space types. */
   ED_spacetype_outliner();
   ED_spacetype_view3d();
+  ED_spacetype_buttons();
+  ED_spacetype_userpref();
+  ED_spacetype_clip();
 #ifdef WITH_UI_EDITORS
   ED_spacetype_ipo();
 #endif
