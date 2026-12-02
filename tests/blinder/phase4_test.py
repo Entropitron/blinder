@@ -1128,7 +1128,7 @@ def test_worker_phase4_rpc(blinder_bin: str) -> None:
                 session.request("scene_ir.compile", {"spec": spec, "clear": True}),
                 what="compile RpcCube",
             )
-            created_names = [obj.get("name") for obj in created.get("objects_created", [])]
+            created_names = created.get("objects_created", [])
             if "RpcCube" not in created_names:
                 raise AssertionError(f"compile did not create RpcCube:\n{_dump(created)}")
 

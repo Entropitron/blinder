@@ -601,9 +601,13 @@ def test_mcp_usd_and_animation_tools(blinder_bin: str) -> None:
             },
         )
         assert animated["object"] == "Box" and animated["keyframe_count"] == 6
+        assert animated["frames"] == [1, 10] and animated["frame_range"] == [1, 10], animated
+        assert animated["interpolation"] == "LINEAR"
+        # The current frame stays at 1, so the live location is the first key.
         sampled = client.tool("blinder_scene_summary")
         box = next(obj for obj in sampled["objects"] if obj["name"] == "Box")
-        assert [round(v, 4) for v in box["location"]] == [0.0, 4.0, 0.0], box
+        assert sampled["frame_current"] == 1, sampled
+        assert [round(v, 4) for v in box["location"]] == [0.0, 0.0, 0.0], box
 
         turned = client.tool(
             "blinder_animate",
