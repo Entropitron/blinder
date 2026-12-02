@@ -104,7 +104,7 @@ args = ["-c", "mcp", "--default-timeout", "60", "--max-objects", "5000"]
 ```
 
 `blinder -c mcp` isolates fd 1 so C/C++ logs never corrupt MCP stdio framing,
-exposes 39 schema-validated tools (with read-only/destructive annotations),
+exposes 40 schema-validated tools (with read-only/destructive annotations),
 returns **vision-native base64 PNG `image` blocks** directly from
 `blinder_render_view`, `blinder_render_multiview`, and `blinder_render_turntable`
 (supporting `beauty`, `clay`, `face_orientation`, `uv_checker`, `wireframe`, and
@@ -128,6 +128,8 @@ queries & placement (`blinder_spatial_check`, `blinder_spatial_raycast`,
 them with seeded BVH raycasts (`blinder_generate_asset`, `blinder_scatter`),
 cleans, decimates, remeshes, and writes USD LOD VariantSets
 (`blinder_optimize_mesh`),
+cuts, joins, and intersects meshes with the Exact or Float solver
+(`blinder_boolean`; Scene IR `booleans` bake the same result),
 writes a self-contained HTML lookdev and QA review (`blinder_generate_report`, also `blinder -c report`),
 imports external 3D assets (`blinder_import_asset`),
 serves 7 live `blinder://` resources (including `blinder://scene/ir` and
@@ -185,7 +187,7 @@ Supported JSON-RPC methods: `ping`, `info`, `exec` (with pre-injected
 `spatial.intersections`, `spatial.grounding`, `spatial.snap_to_ground`,
 `spatial.place_on_top`, `spatial.align`, `spatial.raycast`, `generators.catalog`,
 `generators.generate`, `generators.scatter`, `optimize.cleanup`, `optimize.decimate`,
-`optimize.remesh`, `optimize.lod_chain`, `optimize.usd_lod`, `report.generate`, `nodes.presets`,
+`optimize.remesh`, `optimize.lod_chain`, `optimize.usd_lod`, `boolean.apply`, `report.generate`, `nodes.presets`,
 `nodes.build_shader`, `nodes.create_material_preset`, `nodes.build_geometry`,
 `nodes.set_inputs`, `nodes.inspect`, `nodes.patch`, `introspect.api`, `introspect.operator`, `introspect.rna`,
 `introspect.nodes`, `qa.validate`, `export.profiles`, `export.asset`,
@@ -506,7 +508,12 @@ python3 tests/blinder/perf_profile.py ./install_agent/blinder --json-out ./dist/
 - **Self-contained visual QA report (done)**: `blinder.generate_qa_report`,
   `blinder -c report`, worker RPC `report.generate`, the client
   `generate_qa_report` method, and MCP `blinder_generate_report` write one
-  HTML file with embedded PNGs, escaped text, and Scene IR. 39 MCP tools and
+  HTML file with embedded PNGs, escaped text, and Scene IR.
+- **Mesh booleans (done)**: `blinder.mesh_boolean` applies DIFFERENCE, UNION, or
+  INTERSECT with the Exact (GMP) or Float solver and bakes the result into the
+  target mesh. Scene IR `booleans` run after placement constraints. Extract
+  stores the baked mesh and does not replay the cut. Exposed as `boolean.apply`,
+  the client `mesh_boolean` method, and MCP `blinder_boolean`. 40 MCP tools and
   7 resources total.
 
 ## Security

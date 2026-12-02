@@ -20,7 +20,7 @@ from typing import Any
 
 import bpy
 
-from . import api, export, inspect as inspect_mod, lighting, nodes, rigging, spatial
+from . import api, boolean, export, inspect as inspect_mod, lighting, nodes, rigging, spatial
 
 SCENE_IR_VERSION = "1.0"
 _SCENE_IR_PROP = "blinder_scene_ir"
@@ -304,6 +304,32 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"exports[{idx}] must be a dict with 'filepath'")
 
     animation = _validate_animation(spec.get("animation", []))
+    animated_names: set[str] = set()
+    for entry in animation:
+        if entry.get("type") == "keyframes" and isinstance(entry.get("target"), str):
+            animated_names.add(entry["target"])
+        if entry.get("type") == "turntable" and isinstance(entry.get("targets"), list):
+            animated_names.update(name for name in entry["targets"] if isinstance(name, str))
+    raw_booleans = spec.get("booleans", [])
+    if not isinstance(raw_booleans, list):
+        raise TypeError("'booleans' must be a list")
+    booleans: list[dict[str, Any]] = []
+    for idx, raw_op in enumerate(raw_booleans):
+        op = boolean.normalize_boolean_op(raw_op, index=idx)
+        if op["target"] not in seen_names:
+            raise ValueError(
+                f"booleans[{idx}] target {op['target']!r} is not an object in this Scene IR"
+            )
+        for cutter_name in op["cutters"]:
+            if cutter_name not in seen_names:
+                raise ValueError(
+                    f"booleans[{idx}] cutter {cutter_name!r} is not an object in this Scene IR"
+                )
+            if op["delete_cutters"] and cutter_name in animated_names:
+                raise ValueError(
+                    f"booleans[{idx}] deletes cutter {cutter_name!r}, which is also an animation target"
+                )
+        booleans.append(op)
     if "lighting" in spec:
         lighting_spec = lighting.normalize_lighting_spec(spec.get("lighting"))
     else:
@@ -324,6 +350,7 @@ def validate_scene_ir(spec: dict[str, Any]) -> dict[str, Any]:
         "animation": animation,
         "rigs": rigs,
         "lighting": lighting_spec,
+        "booleans": booleans,
         "exports": copy.deepcopy(exports),
     }
     for constraint in normalized["constraints"]:
@@ -641,6 +668,23 @@ def compile_scene_ir(
         for c in normalized["constraints"]:
             constraints_applied.append(_apply_constraint(c))
 
+        # Booleans run after placement constraints so cutters sit where the
+        # spec put them, and before animation so deleted cutters are not keyed.
+        booleans_applied: list[dict[str, Any]] = []
+        for op in normalized["booleans"]:
+            booleans_applied.append(
+                boolean.mesh_boolean(
+                    op["target"],
+                    op["cutters"],
+                    op["operation"],
+                    solver=op["solver"],
+                    delete_cutters=op["delete_cutters"],
+                    hide_cutters=op["hide_cutters"],
+                    hole_tolerant=op["hole_tolerant"],
+                    use_self=op["use_self"],
+                )
+            )
+
         animation_applied: list[dict[str, Any]] = []
         for anim_entry in normalized["animation"]:
             animation_applied.append(_apply_animation(anim_entry))
@@ -686,6 +730,7 @@ def compile_scene_ir(
             "materials_created": list(materials_map.keys()),
             "objects_created": list(objects_map.keys()),
             "constraints_applied": constraints_applied,
+            "booleans_applied": booleans_applied,
             "animation_applied": animation_applied,
             "rigs": rigs_applied,
             "lighting": lighting_result,
@@ -876,7 +921,10 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
             continue
         if obj.get("blinder_generated_part") or obj.get("blinder_scatter_instance"):
             continue
+        baked_boolean = bool(obj.get(boolean.BAKED_PROP))
         base_rec = copy.deepcopy(stored_objs_by_name.get(obj.name, {}))
+        if baked_boolean:
+            base_rec = {}
         if obj.get("blinder_generator") and not (base_rec and base_rec.get("kind") == "generator"):
             raw_params = obj.get("blinder_generator_params")
             parsed_params: dict[str, Any] = {}
@@ -1103,6 +1151,9 @@ def extract_scene_ir(*, include_node_graphs: bool = True) -> dict[str, Any]:
         "animation": animation_out,
         "rigs": rigging.extract_rigs(),
         "lighting": lighting.current_lighting_spec(),
+        # Boolean ops are destructive. The target mesh already contains the
+        # result, so extract does not replay them.
+        "booleans": [],
         "exports": copy.deepcopy(stored.get("exports", [])),
     }
 
@@ -1182,6 +1233,7 @@ def patch_scene_ir(
       - `set_animation`: replace the entire animation list (keyframes and turntables)
       - `set_rigs`: replace the articulated rig list, or null to clear it
       - `set_lighting`: replace the lighting preset dict, or null to clear it
+      - `set_booleans`: replace the boolean operation list, or null to clear it
       - `set_exports`: replace entire exports list
     """
     if not isinstance(patch, dict):
@@ -1197,6 +1249,7 @@ def patch_scene_ir(
         "set_animation",
         "set_rigs",
         "set_lighting",
+        "set_booleans",
         "set_exports",
     }
     unknown = set(patch.keys()) - allowed_keys
@@ -1283,6 +1336,26 @@ def patch_scene_ir(
                     continue
                 pruned_rigs.append(cloned)
             doc["rigs"] = pruned_rigs
+        if "set_booleans" not in patch:
+            pruned_booleans: list[dict[str, Any]] = []
+            for op in doc.get("booleans", []):
+                if not isinstance(op, dict):
+                    continue
+                if op.get("target") in remove_set:
+                    continue
+                cutters = op.get("cutters")
+                if isinstance(cutters, str):
+                    cutters = [cutters]
+                if not isinstance(cutters, list):
+                    continue
+                kept_cutters = [name for name in cutters if name not in remove_set]
+                if not kept_cutters:
+                    continue
+                if len(kept_cutters) != len(cutters):
+                    op = copy.deepcopy(op)
+                    op["cutters"] = kept_cutters
+                pruned_booleans.append(op)
+            doc["booleans"] = pruned_booleans
 
     by_name = {o["name"]: i for i, o in enumerate(doc["objects"])}
     for obj_patch in patch.get("upsert_objects") or []:
@@ -1312,6 +1385,8 @@ def patch_scene_ir(
         doc["rigs"] = copy.deepcopy(patch["set_rigs"])
     if "set_lighting" in patch:
         doc["lighting"] = copy.deepcopy(patch["set_lighting"])
+    if "set_booleans" in patch:
+        doc["booleans"] = [] if patch["set_booleans"] is None else copy.deepcopy(patch["set_booleans"])
     if "set_exports" in patch:
         doc["exports"] = copy.deepcopy(patch["set_exports"])
 
@@ -1364,6 +1439,7 @@ def diff_scene_ir(spec_a: dict[str, Any], spec_b: dict[str, Any]) -> dict[str, A
         "animation_changed": a["animation"] != b["animation"],
         "rigs_changed": a.get("rigs") != b.get("rigs"),
         "lighting_changed": a.get("lighting") != b.get("lighting"),
+        "booleans_changed": a.get("booleans") != b.get("booleans"),
         "exports_changed": a["exports"] != b["exports"],
     }
 

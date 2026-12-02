@@ -508,7 +508,7 @@ def test_mcp_usd_and_animation_tools(blinder_bin: str) -> None:
         assert "blinder_optimize_mesh" in names
         assert "blinder_bake_material" in names
         assert "blinder_generate_report" in names
-        assert len(names) == 39, sorted(names)
+        assert len(names) == 40, sorted(names)
         rig_schema = next(tool for tool in tools if tool["name"] == "blinder_rig")
         assert "set_pose" in rig_schema["inputSchema"]["properties"]["action"]["enum"]
         usd_schema = next(tool for tool in tools if tool["name"] == "blinder_usd_stage")

@@ -2303,6 +2303,49 @@ class BlinderWorker:
             set(),
         )
 
+    def _handle_boolean_apply(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import boolean as blinder_boolean
+
+        if not isinstance(params.get("target"), str) or not params["target"].strip():
+            raise RpcError(ERR_INVALID_PARAMS, "'target' must be a non-empty string")
+        cutters = params.get("cutters")
+        if isinstance(cutters, str):
+            cutters = [cutters]
+        if (
+            not isinstance(cutters, list)
+            or not cutters
+            or not all(isinstance(name, str) and name.strip() for name in cutters)
+        ):
+            raise RpcError(ERR_INVALID_PARAMS, "'cutters' must be a non-empty string or list of strings")
+        allowed = {
+            "operation",
+            "solver",
+            "delete_cutters",
+            "hide_cutters",
+            "hole_tolerant",
+            "use_self",
+        }
+        unknown = set(params.keys()) - allowed - {"target", "cutters", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown boolean.apply params: {sorted(unknown)}")
+        for flag in ("delete_cutters", "hide_cutters", "hole_tolerant", "use_self"):
+            if flag in params and not isinstance(params[flag], bool):
+                raise RpcError(ERR_INVALID_PARAMS, f"{flag!r} must be a boolean")
+        kwargs = {key: params[key] for key in params if key in allowed}
+        timeout_s = self._effective_timeout(params)
+        self._drain_reports()
+        try:
+            with self._timeout_guard(timeout_s):
+                result = blinder_boolean.mesh_boolean(params["target"], cutters, **kwargs)
+            result["reports"] = self._drain_reports()
+            return result
+        except RequestTimeoutError as exc:
+            raise RpcError(ERR_TIMEOUT, str(exc), {"reports": self._drain_reports()}) from exc
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc), {"reports": self._drain_reports()}) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"boolean.apply failed: {exc}", {"reports": self._drain_reports()}) from exc
+
     def _handle_report_generate(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import report as blinder_report
 
@@ -2438,6 +2481,7 @@ class BlinderWorker:
             "checkpoint.create": self._handle_checkpoint_create,
             "checkpoint.list": self._handle_checkpoint_list,
             "checkpoint.restore": self._handle_checkpoint_restore,
+            "boolean.apply": self._handle_boolean_apply,
             "report.generate": self._handle_report_generate,
             "shutdown": self._handle_shutdown,
         }
