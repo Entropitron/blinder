@@ -216,7 +216,9 @@ static void ensure_change_frame_keylist(bContext *C, FrameChangeModalData &op_da
     }
 
     case SPACE_GRAPH:
+#ifdef WITH_UI_EDITORS
       anim_data = ed::graph::get_editable_fcurves(ac);
+#endif
       break;
 
     default:

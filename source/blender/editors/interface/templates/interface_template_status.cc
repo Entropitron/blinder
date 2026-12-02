@@ -418,8 +418,12 @@ void uiTemplateStatusInfo(Layout *layout, bContext *C)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Layout &row = layout->row(true);
 
+#ifdef WITH_UI_EDITORS
   const char *status_info_txt = ED_info_statusbar_string_ex(
       bmain, scene, view_layer, (U.statusbar_flag & ~STATUSBAR_SHOW_VERSION));
+#else
+  const char *status_info_txt = "";
+#endif
   /* True when the status is populated (delimiters required for following items). */
   bool has_status_info = false;
 
@@ -512,15 +516,23 @@ void uiTemplateStatusInfo(Layout *layout, bContext *C)
         row.label("|", ICON_NONE);
         row.separator(-0.5f);
       }
+#ifdef WITH_UI_EDITORS
       const char *status_info_d_txt = ED_info_statusbar_string_ex(
           bmain, scene, view_layer, STATUSBAR_SHOW_VERSION);
+#else
+      const char *status_info_d_txt = "";
+#endif
       row.label(status_info_d_txt, ICON_NONE);
     }
     return;
   }
 
+#ifdef WITH_UI_EDITORS
   StringRefNull version_string = ED_info_statusbar_string_ex(
       bmain, scene, view_layer, STATUSBAR_SHOW_VERSION);
+#else
+  StringRefNull version_string = "";
+#endif
   std::string warning_message;
 
   /* Blender version part is shown as warning area when there are forward compatibility issues with

@@ -4527,7 +4527,11 @@ static void acf_nlaaction_color(bAnimContext * /*ac*/, bAnimListElem *ale, float
    *   strips backgrounds but here we're doing track list backgrounds instead
    *   so we ignore that and use our own when needed
    */
+#ifdef WITH_UI_EDITORS
   nla_action_get_color(ale->adt, static_cast<bAction *>(ale->data), color);
+#else
+  copy_v4_fl(color, 1.0f);
+#endif
 
   /* NOTE: since the return types only allow rgb, we cannot do the alpha-blending we'd
    * like for the solo-drawing case. Hence, this method isn't actually used for drawing
@@ -4550,7 +4554,11 @@ static void acf_nlaaction_backdrop(bAnimContext *ac, bAnimListElem *ale, float y
    *   strips backgrounds but here we're doing track list backgrounds instead
    *   so we ignore that and use our own when needed
    */
+#ifdef WITH_UI_EDITORS
   nla_action_get_color(adt, static_cast<bAction *>(ale->data), color);
+#else
+  copy_v4_fl(color, 1.0f);
+#endif
 
   if (adt && (adt->flag & ADT_NLA_EDIT_ON)) {
     color[3] = 1.0f;

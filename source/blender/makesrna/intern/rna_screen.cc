@@ -402,7 +402,12 @@ static void rna_View2D_view_to_region(View2D *v2d, float x, float y, bool clip, 
 
 static const char *rna_Screen_statusbar_info_get(bScreen * /*screen*/, Main *bmain, bContext *C)
 {
+#ifdef WITH_UI_EDITORS
   return ED_info_statusbar_string(bmain, CTX_data_scene(C), CTX_data_view_layer(C));
+#else
+  UNUSED_VARS(bmain, C);
+  return "";
+#endif
 }
 
 static void rna_Region_tag_refresh_ui(ARegion *region, ReportList *reports)

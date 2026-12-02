@@ -1072,7 +1072,9 @@ static bool view3d_localview_exit(const Depsgraph *depsgraph,
 
   MEM_delete(v3d->localvd);
   v3d->localvd = nullptr;
+#ifdef WITH_UI_EDITORS
   ED_view3d_local_stats_free(v3d);
+#endif
 
   for (ARegion &region : area->regionbase) {
     if (region.regiontype == RGN_TYPE_WINDOW) {

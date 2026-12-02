@@ -559,6 +559,13 @@ if(WITH_GREASE_PENCIL_EDITOR)
   add_definitions(-DWITH_GREASE_PENCIL_EDITOR)
 endif()
 
+# Interactive editors that headless modeling, nodes, and IO do not call.
+# Default ON so upstream builds are unchanged. The agent presets turn this off.
+option(WITH_UI_EDITORS "Enable interactive UI editors (graph, NLA, action, text, info, spreadsheet, and utility spaces)" ON)
+if(WITH_UI_EDITORS)
+  add_definitions(-DWITH_UI_EDITORS)
+endif()
+
 # Libraries.
 if(UNIX AND NOT APPLE)
   # Optionally build without pre-compiled libraries.
@@ -2596,6 +2603,7 @@ if(FIRST_RUN)
   info_cfg_option(WITH_SEQUENCER)
   info_cfg_option(WITH_SCULPT_PAINT)
   info_cfg_option(WITH_GREASE_PENCIL_EDITOR)
+  info_cfg_option(WITH_UI_EDITORS)
   info_cfg_option(WITH_GMP)
   info_cfg_option(WITH_HARU)
   info_cfg_option(WITH_IK_ITASC)

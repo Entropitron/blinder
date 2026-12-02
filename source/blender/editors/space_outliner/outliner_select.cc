@@ -840,7 +840,11 @@ static void tree_element_layer_collection_activate(bContext *C, TreeElement *te)
 static void tree_element_text_activate(bContext *C, TreeElement *te)
 {
   Text *text = reinterpret_cast<Text *>(te->store_elem->id);
+#ifdef WITH_UI_EDITORS
   ED_text_activate_in_screen(C, text);
+#else
+  UNUSED_VARS(C, text);
+#endif
 }
 
 void tree_element_activate(bContext *C,

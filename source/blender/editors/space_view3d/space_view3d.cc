@@ -274,7 +274,9 @@ static void view3d_free(SpaceLink *sl)
     MEM_delete(vd->localvd);
   }
 
+#ifdef WITH_UI_EDITORS
   ED_view3d_local_stats_free(vd);
+#endif
 
   if (vd->runtime.properties_storage_free) {
     vd->runtime.properties_storage_free(vd->runtime.properties_storage);
@@ -296,7 +298,9 @@ static void view3d_exit(wmWindowManager * /*wm*/, ScrArea *area)
 {
   BLI_assert(area->spacetype == SPACE_VIEW3D);
   View3D *v3d = area->spacedata.first_as<View3D>();
+#ifdef WITH_UI_EDITORS
   ED_view3d_local_stats_free(v3d);
+#endif
 }
 
 static SpaceLink *view3d_duplicate(SpaceLink *sl)
@@ -1534,7 +1538,9 @@ static void space_view3d_listener(const wmSpaceTypeListenerParams *params)
 static void space_view3d_refresh(const bContext *C, ScrArea *area)
 {
   View3D *v3d = area->spacedata.first_as<View3D>();
+#ifdef WITH_UI_EDITORS
   ED_view3d_local_stats_free(v3d);
+#endif
 
   if (v3d->localvd && v3d->localvd->runtime.flag & V3D_RUNTIME_LOCAL_MAYBE_EMPTY) {
     ED_localview_exit_if_empty(CTX_data_ensure_evaluated_depsgraph(C),
