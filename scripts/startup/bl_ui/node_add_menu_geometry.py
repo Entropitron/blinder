@@ -60,7 +60,6 @@ class NODE_MT_gn_curve_base(node_add_menu.NodeMenu):
         self.draw_menu(layout, path="Curve/Primitives")
         self.draw_menu(layout, path="Curve/Topology")
         layout.separator()
-        self.node_operator(layout, "GeometryNodeConstructCurves")
 
         self.draw_assets_for_catalog(layout, self.bl_label)
 
@@ -71,19 +70,7 @@ class NODE_MT_gn_curve_read_base(node_add_menu.NodeMenu):
 
     def draw(self, _context):
         layout = self.layout
-        self.node_operator(layout, "GeometryNodeInputCurveHandlePositions")
-        self.node_operator(layout, "GeometryNodeCurveLength")
-        self.node_operator(layout, "GeometryNodeInputTangent")
-        self.node_operator(layout, "GeometryNodeInputCurveTilt")
-        self.node_operator(layout, "GeometryNodeCurveEndpointSelection")
-        self.node_operator(layout, "GeometryNodeCurveHandleTypeSelection")
-        self.node_operator(layout, "GeometryNodeNURBSOrder")
-        self.node_operator(layout, "GeometryNodeNURBSWeight")
         layout.separator()
-        self.node_operator(layout, "GeometryNodeInputSplineCyclic")
-        self.node_operator(layout, "GeometryNodeSplineLength")
-        self.node_operator(layout, "GeometryNodeSplineParameter")
-        self.node_operator(layout, "GeometryNodeInputSplineResolution")
 
         self.draw_assets_for_catalog(layout, self.menu_path)
 
@@ -94,7 +81,6 @@ class NODE_MT_gn_curve_sample_base(node_add_menu.NodeMenu):
 
     def draw(self, _context):
         layout = self.layout
-        self.node_operator(layout, "GeometryNodeSampleCurve")
 
         self.draw_assets_for_catalog(layout, self.menu_path)
 
@@ -105,16 +91,6 @@ class NODE_MT_gn_curve_write_base(node_add_menu.NodeMenu):
 
     def draw(self, _context):
         layout = self.layout
-        self.node_operator(layout, "GeometryNodeSetCurveNormal")
-        self.node_operator(layout, "GeometryNodeSetCurveRadius")
-        self.node_operator(layout, "GeometryNodeSetCurveTilt")
-        self.node_operator(layout, "GeometryNodeSetCurveHandlePositions")
-        self.node_operator(layout, "GeometryNodeCurveSetHandles")
-        self.node_operator(layout, "GeometryNodeSetNURBSOrder")
-        self.node_operator(layout, "GeometryNodeSetNURBSWeight")
-        self.node_operator(layout, "GeometryNodeSetSplineCyclic")
-        self.node_operator(layout, "GeometryNodeSetSplineResolution")
-        self.node_operator(layout, "GeometryNodeCurveSplineType")
 
         self.draw_assets_for_catalog(layout, self.menu_path)
 
@@ -125,17 +101,6 @@ class NODE_MT_gn_curve_operations_base(node_add_menu.NodeMenu):
 
     def draw(self, _context):
         layout = self.layout
-        self.node_operator(layout, "GeometryNodeCurveToMesh")
-        self.node_operator(layout, "GeometryNodeCurveToPoints")
-        self.node_operator(layout, "GeometryNodeCurvesToGreasePencil")
-        self.node_operator(layout, "GeometryNodeDeformCurvesOnSurface")
-        self.node_operator(layout, "GeometryNodeFillCurve")
-        self.node_operator(layout, "GeometryNodeFilletCurve")
-        self.node_operator(layout, "GeometryNodeInterpolateCurves")
-        self.node_operator(layout, "GeometryNodeResampleCurve")
-        self.node_operator(layout, "GeometryNodeReverseCurve")
-        self.node_operator(layout, "GeometryNodeSubdivideCurve")
-        self.node_operator(layout, "GeometryNodeTrimCurve")
 
         self.draw_assets_for_catalog(layout, self.menu_path)
 
@@ -146,14 +111,6 @@ class NODE_MT_gn_curve_primitives_base(node_add_menu.NodeMenu):
 
     def draw(self, _context):
         layout = self.layout
-        self.node_operator(layout, "GeometryNodeCurveArc")
-        self.node_operator(layout, "GeometryNodeCurvePrimitiveBezierSegment")
-        self.node_operator(layout, "GeometryNodeCurvePrimitiveCircle")
-        self.node_operator(layout, "GeometryNodeCurvePrimitiveLine")
-        self.node_operator(layout, "GeometryNodeCurveQuadraticBezier")
-        self.node_operator(layout, "GeometryNodeCurvePrimitiveQuadrilateral")
-        self.node_operator(layout, "GeometryNodeCurveSpiral")
-        self.node_operator(layout, "GeometryNodeCurveStar")
 
         self.draw_assets_for_catalog(layout, self.menu_path)
 
@@ -164,9 +121,6 @@ class NODE_MT_gn_curve_topology_base(node_add_menu.NodeMenu):
 
     def draw(self, _context):
         layout = self.layout
-        self.node_operator(layout, "GeometryNodeCurveOfPoint")
-        self.node_operator(layout, "GeometryNodeOffsetPointInCurve")
-        self.node_operator(layout, "GeometryNodePointsOfCurve")
 
         self.draw_assets_for_catalog(layout, self.menu_path)
 
@@ -551,13 +505,11 @@ class NODE_MT_gn_mesh_operations_base(node_add_menu.NodeMenu):
         del context
         layout = self.layout
         self.node_operator(layout, "GeometryNodeDualMesh")
-        self.node_operator(layout, "GeometryNodeEdgePathsToCurves")
         self.node_operator(layout, "GeometryNodeEdgePathsToSelection")
         self.node_operator(layout, "GeometryNodeExtrudeMesh")
         self.node_operator(layout, "GeometryNodeFlipFaces")
         self.node_operator(layout, "GeometryNodeMeshBevel")
         self.node_operator(layout, "GeometryNodeMeshBoolean")
-        self.node_operator(layout, "GeometryNodeMeshToCurve")
         self.node_operator(layout, "GeometryNodeMeshToDensityGrid")
         self.node_operator(layout, "GeometryNodeMeshToPoints")
         self.node_operator(layout, "GeometryNodeMeshToSDFGrid")
@@ -645,7 +597,6 @@ class NODE_MT_gn_point_base(node_add_menu.NodeMenu):
         self.node_operator(layout, "GeometryNodeDistributePointsOnFaces")
         layout.separator()
         self.node_operator(layout, "GeometryNodePoints")
-        self.node_operator(layout, "GeometryNodePointsToCurves")
         self.node_operator(layout, "GeometryNodePointsToSDFGrid")
         self.node_operator(layout, "GeometryNodePointsToVertices")
         self.node_operator(layout, "GeometryNodePointsToVolume")
@@ -692,7 +643,6 @@ class NODE_MT_gn_utilities_text_base(node_add_menu.NodeMenu):
         layout.separator()
         self.node_operator(layout, "FunctionNodeFindInString")
         self.node_operator(layout, "FunctionNodeStringLength")
-        self.node_operator(layout, "GeometryNodeStringToCurves")
         self.node_operator(layout, "FunctionNodeStringToValue")
         self.node_operator(layout, "FunctionNodeValueToString")
         layout.separator()
