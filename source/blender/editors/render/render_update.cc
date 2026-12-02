@@ -53,7 +53,9 @@
 
 #include "ED_node.hh"
 #include "ED_node_preview.hh"
-#include "ED_paint.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_paint.hh"
+#endif
 #include "ED_render.hh"
 #include "ED_screen.hh"
 #include "ED_view3d.hh"
@@ -359,7 +361,9 @@ static void scene_changed(Main *bmain, Scene *scene)
   for (ob = bmain->objects.first(); ob; ob = static_cast<Object *>(ob->id.next)) {
     if (ob->mode & OB_MODE_TEXTURE_PAINT) {
       BKE_texpaint_slots_refresh_object(scene, ob);
+#  ifdef WITH_SCULPT_PAINT
       ED_paint_proj_mesh_data_check(*scene, *ob, nullptr, nullptr, nullptr, nullptr);
+#  endif
     }
   }
 }

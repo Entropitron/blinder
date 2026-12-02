@@ -57,7 +57,9 @@ const EnumPropertyItem rna_enum_stroke_depth_order_items[] = {
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
 
-#  include "ED_grease_pencil.hh"
+#  ifdef WITH_GREASE_PENCIL_EDITOR
+#    include "ED_grease_pencil.hh"
+#  endif
 
 namespace blender {
 
@@ -489,17 +491,25 @@ static void rna_GreasePencilLayer_parent_set(PointerRNA *ptr,
                                              PointerRNA value,
                                              ReportList * /*reports*/)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   bke::greasepencil::Layer &layer = static_cast<GreasePencilLayer *>(ptr->data)->wrap();
   Object *parent = static_cast<Object *>(value.data);
 
   ed::greasepencil::grease_pencil_layer_parent_set(layer, parent, layer.parent_bone_name(), false);
+#else
+  UNUSED_VARS(ptr, value);
+#endif
 }
 
 static void rna_GreasePencilLayer_bone_set(PointerRNA *ptr, const char *value)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   bke::greasepencil::Layer &layer = static_cast<GreasePencilLayer *>(ptr->data)->wrap();
 
   ed::greasepencil::grease_pencil_layer_parent_set(layer, layer.parent, value, false);
+#else
+  UNUSED_VARS(ptr, value);
+#endif
 }
 
 static void rna_GreasePencilLayer_tint_color_get(PointerRNA *ptr, float *values)

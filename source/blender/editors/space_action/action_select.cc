@@ -35,8 +35,10 @@
 #include "UI_view2d.hh"
 
 #include "ED_anim_api.hh"
-#include "ED_gpencil_legacy.hh"
-#include "ED_grease_pencil.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_gpencil_legacy.hh"
+#  include "ED_grease_pencil.hh"
+#endif
 #include "ED_keyframes_edit.hh"
 #include "ED_keyframes_keylist.hh"
 #include "ED_markers.hh"
@@ -311,10 +313,14 @@ static void deselect_action_keys(bAnimContext *ac, short test, eEditKeyframes_Se
   if (test) {
     for (bAnimListElem &ale : anim_data) {
       if (ale.type == ANIMTYPE_GPLAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
         if (ED_gpencil_layer_frame_select_check(static_cast<bGPDlayer *>(ale.data))) {
           sel = SELECT_SUBTRACT;
           break;
         }
+#else
+        /* No legacy Grease Pencil frames are reported selected. */
+#endif
       }
       else if (ale.type == ANIMTYPE_MASKLAYER) {
         if (ED_masklayer_frame_select_check(static_cast<MaskLayer *>(ale.data))) {
@@ -323,11 +329,15 @@ static void deselect_action_keys(bAnimContext *ac, short test, eEditKeyframes_Se
         }
       }
       else if (ale.type == ANIMTYPE_GREASE_PENCIL_LAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
         if (ed::greasepencil::has_any_frame_selected(
                 static_cast<GreasePencilLayer *>(ale.data)->wrap()))
         {
           sel = SELECT_SUBTRACT;
         }
+#else
+        /* No Grease Pencil frames are reported selected. */
+#endif
         break;
       }
       else {
@@ -347,14 +357,22 @@ static void deselect_action_keys(bAnimContext *ac, short test, eEditKeyframes_Se
   /* Now set the flags */
   for (bAnimListElem &ale : anim_data) {
     if (ale.type == ANIMTYPE_GPLAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_gpencil_layer_frame_select_set(static_cast<bGPDlayer *>(ale.data), sel);
+#else
+      /* Selection is left unchanged. */
+#endif
       ale.update |= ANIM_UPDATE_DEPS;
     }
     else if (ale.type == ANIMTYPE_MASKLAYER) {
       ED_masklayer_frame_select_set(static_cast<MaskLayer *>(ale.data), sel);
     }
     else if (ale.type == ANIMTYPE_GREASE_PENCIL_LAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ed::greasepencil::select_all_frames(static_cast<GreasePencilLayer *>(ale.data)->wrap(), sel);
+#else
+      /* Selection is left unchanged. */
+#endif
       ale.update |= ANIM_UPDATE_DEPS;
     }
     else {
@@ -462,24 +480,36 @@ static void box_select_elem(
     case ANIMTYPE_GREASE_PENCIL_DATABLOCK: {
       GreasePencil *grease_pencil = static_cast<GreasePencil *>(ale->data);
       for (bke::greasepencil::Layer *layer : grease_pencil->layers_for_write()) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
         ed::greasepencil::select_frames_range(
             layer->wrap().as_node(), xmin, xmax, sel_data->selectmode);
+#else
+        UNUSED_VARS(layer, xmin, xmax);
+#endif
       }
       ale->update |= ANIM_UPDATE_DEPS;
       break;
     }
     case ANIMTYPE_GREASE_PENCIL_LAYER_GROUP:
     case ANIMTYPE_GREASE_PENCIL_LAYER:
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ed::greasepencil::select_frames_range(
           static_cast<GreasePencilLayerTreeNode *>(ale->data)->wrap(),
           xmin,
           xmax,
           sel_data->selectmode);
+#else
+      /* Selection is left unchanged. */
+#endif
       ale->update |= ANIM_UPDATE_DEPS;
       break;
     case ANIMTYPE_GPLAYER: {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_gpencil_layer_frames_select_box(
           static_cast<bGPDlayer *>(ale->data), xmin, xmax, sel_data->selectmode);
+#else
+      /* Selection is left unchanged. */
+#endif
       ale->update |= ANIM_UPDATE_DEPS;
       break;
     }
@@ -737,20 +767,28 @@ static void region_select_elem(RegionSelectData *sel_data, bAnimListElem *ale, b
 
   switch (ale->type) {
     case ANIMTYPE_GPLAYER: {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_gpencil_layer_frames_select_region(&sel_data->ked,
                                             static_cast<bGPDlayer *>(ale->data),
                                             sel_data->mode,
                                             sel_data->selectmode);
+#else
+      /* Selection is left unchanged. */
+#endif
       ale->update |= ANIM_UPDATE_DEPS;
       break;
     }
     case ANIMTYPE_GREASE_PENCIL_LAYER_GROUP:
     case ANIMTYPE_GREASE_PENCIL_LAYER: {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ed::greasepencil::select_frames_region(
           &sel_data->ked,
           static_cast<GreasePencilLayerTreeNode *>(ale->data)->wrap(),
           sel_data->mode,
           sel_data->selectmode);
+#else
+      /* Selection is left unchanged. */
+#endif
       ale->update |= ANIM_UPDATE_DEPS;
       break;
     }
@@ -1100,13 +1138,21 @@ static void markers_selectkeys_between(bAnimContext *ac)
   for (bAnimListElem &ale : anim_data) {
     switch (ale.type) {
       case ANIMTYPE_GREASE_PENCIL_LAYER:
+#ifdef WITH_GREASE_PENCIL_EDITOR
         ed::greasepencil::select_frames_range(
             static_cast<GreasePencilLayerTreeNode *>(ale.data)->wrap(), min, max, SELECT_ADD);
+#else
+        /* Selection is left unchanged. */
+#endif
         ale.update |= ANIM_UPDATE_DEPS;
         break;
       case ANIMTYPE_GPLAYER:
+#ifdef WITH_GREASE_PENCIL_EDITOR
         ED_gpencil_layer_frames_select_box(
             static_cast<bGPDlayer *>(ale.data), min, max, SELECT_ADD);
+#else
+        /* Selection is left unchanged. */
+#endif
         ale.update |= ANIM_UPDATE_DEPS;
         break;
 
@@ -1154,12 +1200,20 @@ static void columnselect_action_keys(bAnimContext *ac, short mode)
         for (bAnimListElem &ale : anim_data) {
           switch (ale.type) {
             case ANIMTYPE_GPLAYER:
+#ifdef WITH_GREASE_PENCIL_EDITOR
               ED_gpencil_layer_make_cfra_list(
                   static_cast<bGPDlayer *>(ale.data), &ked.cfra_elem_list, true);
+#else
+              /* No legacy Grease Pencil columns are collected. */
+#endif
               break;
             case ANIMTYPE_GREASE_PENCIL_LAYER:
+#ifdef WITH_GREASE_PENCIL_EDITOR
               ed::greasepencil ::create_keyframe_edit_data_selected_frames_list(
                   &ked, static_cast<GreasePencilLayer *>(ale.data)->wrap());
+#else
+              /* No Grease Pencil columns are collected. */
+#endif
               break;
             default:
               /* Invalid channel type. */
@@ -1173,8 +1227,12 @@ static void columnselect_action_keys(bAnimContext *ac, short mode)
 
         for (bAnimListElem &ale : anim_data) {
           if (ale.datatype == ALE_GPFRAME) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
             ED_gpencil_layer_make_cfra_list(
                 static_cast<bGPDlayer *>(ale.data), &ked.cfra_elem_list, true);
+#else
+            /* No legacy Grease Pencil columns are collected. */
+#endif
           }
           else {
             ked.data = &ale;
@@ -1222,12 +1280,20 @@ static void columnselect_action_keys(bAnimContext *ac, short mode)
 
       /* select elements with frame number matching cfraelem */
       if (ale.type == ANIMTYPE_GPLAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
         ED_gpencil_select_frame(static_cast<bGPDlayer *>(ale.data), ce.cfra, SELECT_ADD);
+#else
+        /* Selection is left unchanged. */
+#endif
         ale.update |= ANIM_UPDATE_DEPS;
       }
       else if (ale.type == ANIMTYPE_GREASE_PENCIL_LAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
         ed::greasepencil::select_frame_at(
             static_cast<GreasePencilLayer *>(ale.data)->wrap(), ce.cfra, SELECT_ADD);
+#else
+        /* Selection is left unchanged. */
+#endif
         ale.update |= ANIM_UPDATE_DEPS;
       }
       else if (ale.type == ANIMTYPE_MASKLAYER) {
@@ -1545,16 +1611,24 @@ static void actkeys_select_leftright(bAnimContext *ac,
   for (bAnimListElem &ale : anim_data) {
     switch (ale.type) {
       case ANIMTYPE_GREASE_PENCIL_LAYER:
+#ifdef WITH_GREASE_PENCIL_EDITOR
         ed::greasepencil::select_frames_range(
             static_cast<GreasePencilLayerTreeNode *>(ale.data)->wrap(),
             ked.f1,
             ked.f2,
             select_mode);
+#else
+        /* Selection is left unchanged. */
+#endif
         ale.update |= ANIM_UPDATE_DEPS;
         break;
       case ANIMTYPE_GPLAYER:
+#ifdef WITH_GREASE_PENCIL_EDITOR
         ED_gpencil_layer_frames_select_box(
             static_cast<bGPDlayer *>(ale.data), ked.f1, ked.f2, select_mode);
+#else
+        /* Selection is left unchanged. */
+#endif
         ale.update |= ANIM_UPDATE_DEPS;
         break;
 
@@ -1727,17 +1801,29 @@ static void actkeys_mselect_single(bAnimContext *ac,
 
   /* select the nominated keyframe on the given frame */
   if (ale->type == ANIMTYPE_GPLAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ED_gpencil_select_frame(static_cast<bGPDlayer *>(ale->data), selx, select_mode);
+#else
+    /* Selection is left unchanged. */
+#endif
     ale->update |= ANIM_UPDATE_DEPS;
   }
   else if (ale->type == ANIMTYPE_GREASE_PENCIL_LAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ed::greasepencil::select_frame_at(
         static_cast<GreasePencilLayer *>(ale->data)->wrap(), selx, select_mode);
+#else
+    /* Selection is left unchanged. */
+#endif
     ale->update |= ANIM_UPDATE_DEPS;
   }
   else if (ale->type == ANIMTYPE_GREASE_PENCIL_LAYER_GROUP) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ed::greasepencil::select_frames_at(
         static_cast<GreasePencilLayerTreeGroup *>(ale->data)->wrap(), selx, select_mode);
+#else
+    /* Selection is left unchanged. */
+#endif
   }
   else if (ale->type == ANIMTYPE_GREASE_PENCIL_DATABLOCK) {
     ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
@@ -1751,8 +1837,12 @@ static void actkeys_mselect_single(bAnimContext *ac,
       if ((ale2.type != ANIMTYPE_GREASE_PENCIL_LAYER) || (ale2.id != ale->data)) {
         continue;
       }
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ed::greasepencil::select_frame_at(
           static_cast<GreasePencilLayer *>(ale2.data)->wrap(), selx, select_mode);
+#else
+      /* Selection is left unchanged. */
+#endif
       ale2.update |= ANIM_UPDATE_DEPS;
     }
   }
@@ -1771,7 +1861,11 @@ static void actkeys_mselect_single(bAnimContext *ac,
       for (bAnimListElem &ale2 : anim_data) {
         switch (ale2.type) {
           case ANIMTYPE_GPLAYER:
+#ifdef WITH_GREASE_PENCIL_EDITOR
             ED_gpencil_select_frame(static_cast<bGPDlayer *>(ale2.data), selx, select_mode);
+#else
+            /* Selection is left unchanged. */
+#endif
             ale2.update |= ANIM_UPDATE_DEPS;
             break;
 
@@ -1780,8 +1874,12 @@ static void actkeys_mselect_single(bAnimContext *ac,
             break;
 
           case ANIMTYPE_GREASE_PENCIL_LAYER:
+#ifdef WITH_GREASE_PENCIL_EDITOR
             ed::greasepencil::select_frame_at(
                 static_cast<GreasePencilLayer *>(ale2.data)->wrap(), selx, select_mode);
+#else
+            /* Selection is left unchanged. */
+#endif
             ale2.update |= ANIM_UPDATE_DEPS;
             break;
 
@@ -1826,15 +1924,23 @@ static void actkeys_mselect_column(bAnimContext *ac, eEditKeyframes_Select selec
   for (bAnimListElem &ale : anim_data) {
     /* select elements with frame number matching cfra */
     if (ale.type == ANIMTYPE_GPLAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_gpencil_select_frame(static_cast<bGPDlayer *>(ale.data), selx, select_mode);
+#else
+      /* Selection is left unchanged. */
+#endif
       ale.update |= ANIM_UPDATE_DEPS;
     }
     else if (ale.type == ANIMTYPE_MASKLAYER) {
       ED_mask_select_frame(static_cast<MaskLayer *>(ale.data), selx, select_mode);
     }
     else if (ale.type == ANIMTYPE_GREASE_PENCIL_LAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ed::greasepencil::select_frame_at(
           static_cast<GreasePencilLayer *>(ale.data)->wrap(), selx, select_mode);
+#else
+      /* Selection is left unchanged. */
+#endif
       ale.update |= ANIM_UPDATE_DEPS;
     }
     else {
@@ -1866,15 +1972,23 @@ static void actkeys_mselect_channel_only(bAnimContext *ac,
 
   /* select all keyframes in this channel */
   if (ale->type == ANIMTYPE_GPLAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ED_gpencil_select_frames(static_cast<bGPDlayer *>(ale->data), select_mode);
+#else
+    /* Selection is left unchanged. */
+#endif
     ale->update = ANIM_UPDATE_DEPS;
   }
   else if (ale->type == ANIMTYPE_MASKLAYER) {
     ED_mask_select_frames(static_cast<MaskLayer *>(ale->data), select_mode);
   }
   else if (ale->type == ANIMTYPE_GREASE_PENCIL_LAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ed::greasepencil::select_all_frames(static_cast<GreasePencilLayer *>(ale->data)->wrap(),
                                         select_mode);
+#else
+    /* Selection is left unchanged. */
+#endif
     ale->update |= ANIM_UPDATE_DEPS;
   }
   else {
@@ -1887,7 +2001,11 @@ static void actkeys_mselect_channel_only(bAnimContext *ac,
 
       for (bAnimListElem &ale2 : anim_data) {
         if (ale2.type == ANIMTYPE_GPLAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
           ED_gpencil_select_frames(static_cast<bGPDlayer *>(ale2.data), select_mode);
+#else
+          /* Selection is left unchanged. */
+#endif
           ale2.update |= ANIM_UPDATE_DEPS;
         }
         else if (ale2.type == ANIMTYPE_MASKLAYER) {
@@ -1978,10 +2096,14 @@ static wmOperatorStatus mouse_action_keys(bAnimContext *ac,
                                     eAnim_ChannelType(ale->type));
           }
           else if (ale->type == ANIMTYPE_GPLAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
             bGPdata *gpd = id_cast<bGPdata *>(ale->id);
             bGPDlayer *gpl = static_cast<bGPDlayer *>(ale->data);
 
             ED_gpencil_set_active_channel(gpd, gpl);
+#else
+            /* Active channel is left unchanged. */
+#endif
           }
           else if (ale->type == ANIMTYPE_ACTION_SLOT) {
             BLI_assert_msg(GS(ale->fcurve_owner_id->name) == ID_AC,
@@ -1999,17 +2121,25 @@ static wmOperatorStatus mouse_action_keys(bAnimContext *ac,
 
         /* Highlight the grease pencil channel, and set the corresponding layer as active. */
         if (ale != nullptr && ale->data != nullptr && ale->type == ANIMTYPE_GREASE_PENCIL_LAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
           ed::greasepencil::select_layer_channel(
               *reinterpret_cast<GreasePencil *>(ale->id),
               static_cast<bke::greasepencil::Layer *>(ale->data));
+#else
+          /* Active layer is left unchanged. */
+#endif
         }
 
         /* Highlight GPencil Layer (Legacy). */
         if (ale != nullptr && ale->data != nullptr && ale->type == ANIMTYPE_GPLAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
           bGPdata *gpd = id_cast<bGPdata *>(ale->id);
           bGPDlayer *gpl = static_cast<bGPDlayer *>(ale->data);
 
           ED_gpencil_set_active_channel(gpd, gpl);
+#else
+          /* Active channel is left unchanged. */
+#endif
         }
       }
       else if (ac->datatype == ANIMCONT_MASK) {

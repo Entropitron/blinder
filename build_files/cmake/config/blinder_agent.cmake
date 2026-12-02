@@ -74,6 +74,9 @@ set(WITH_INTERNATIONAL        OFF CACHE BOOL "")
 set(WITH_FREESTYLE            OFF CACHE BOOL "")
 # Video sequence editor is unused by headless asset generation.
 set(WITH_SEQUENCER            OFF CACHE BOOL "")
+# Interactive sculpt, paint, and grease pencil editors are unused headless.
+set(WITH_SCULPT_PAINT         OFF CACHE BOOL "")
+set(WITH_GREASE_PENCIL_EDITOR OFF CACHE BOOL "")
 set(WITH_LIBMV                OFF CACHE BOOL "")
 set(WITH_OPENTIMELINEIO       OFF CACHE BOOL "")
 set(WITH_POTRACE              OFF CACHE BOOL "")

@@ -162,8 +162,11 @@ class Wireframe : Overlay {
         if (show_surface_wire) {
           gpu::Batch *geom = DRW_cache_grease_pencil_face_wireframe_get(state.scene,
                                                                         ob_ref.object);
-          coloring.curves_ps_->draw(
-              geom, manager.unique_handle(ob_ref), res.select_id(ob_ref).get());
+          /* Null when the grease pencil cache was not built. */
+          if (geom) {
+            coloring.curves_ps_->draw(
+                geom, manager.unique_handle(ob_ref), res.select_id(ob_ref).get());
+          }
         }
         break;
       }

@@ -7,6 +7,7 @@
  */
 
 #include "BLI_listbase.hh"
+#include "BLI_utildefines.hh"
 
 #include "BKE_context.hh"
 #include "BKE_grease_pencil.hh"
@@ -22,7 +23,9 @@
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
-#include "ED_grease_pencil.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_grease_pencil.hh"
+#endif
 #include "ED_undo.hh"
 
 #include "WM_api.hh"
@@ -553,7 +556,12 @@ void LayerTreeView::build_tree()
 
 void template_grease_pencil_layer_tree(Layout *layout, bContext *C)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   GreasePencil *grease_pencil = ed::greasepencil::from_context(*C);
+#else
+  GreasePencil *grease_pencil = nullptr;
+  UNUSED_VARS(C);
+#endif
 
   if (grease_pencil == nullptr) {
     return;

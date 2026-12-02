@@ -1339,9 +1339,13 @@ static void v3d_editvertex_buts(
     if (ob->type == OB_GREASE_PENCIL) {
       using namespace ed::greasepencil;
       using namespace ed::curves;
-      Scene &scene = *CTX_data_scene(C);
       GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob->data);
+#ifdef WITH_GREASE_PENCIL_EDITOR
+      Scene &scene = *CTX_data_scene(C);
       Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(scene, grease_pencil);
+#else
+      Vector<MutableDrawingInfo> drawings;
+#endif
 
       status = threading::parallel_reduce(
           drawings.index_range(),
@@ -2110,9 +2114,13 @@ static void v3d_editvertex_buts(
     {
       using namespace ed::greasepencil;
       using namespace ed::curves;
-      Scene &scene = *CTX_data_scene(C);
       GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob->data);
+#ifdef WITH_GREASE_PENCIL_EDITOR
+      Scene &scene = *CTX_data_scene(C);
       Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(scene, grease_pencil);
+#else
+      Vector<MutableDrawingInfo> drawings;
+#endif
 
       auto apply_drawing = [&](const MutableDrawingInfo &info) {
         bke::CurvesGeometry &curves = info.drawing.strokes_for_write();
@@ -2798,9 +2806,13 @@ static void apply_to_active_object(
 
   if (ob->type == OB_GREASE_PENCIL) {
     using namespace ed::greasepencil;
-    Scene &scene = *CTX_data_scene(C);
     GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob->data);
+#ifdef WITH_GREASE_PENCIL_EDITOR
+    Scene &scene = *CTX_data_scene(C);
     Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(scene, grease_pencil);
+#else
+    Vector<MutableDrawingInfo> drawings;
+#endif
 
     threading::parallel_for_each(drawings, [&](const MutableDrawingInfo &info) {
       bke::CurvesGeometry &curves = info.drawing.strokes_for_write();
@@ -3191,9 +3203,13 @@ static void view3d_panel_curve_data(const bContext *C, Panel *panel)
 
   if (ob->type == OB_GREASE_PENCIL) {
     using namespace ed::greasepencil;
-    Scene &scene = *CTX_data_scene(C);
     GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob->data);
+#ifdef WITH_GREASE_PENCIL_EDITOR
+    Scene &scene = *CTX_data_scene(C);
     Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(scene, grease_pencil);
+#else
+    Vector<MutableDrawingInfo> drawings;
+#endif
 
     status = threading::parallel_reduce(
         drawings.index_range(),

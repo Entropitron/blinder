@@ -1044,6 +1044,7 @@ static void vgroup_grease_pencil_select_verts(const Scene &scene,
                                               const bool select,
                                               Object &object)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   using namespace bke;
   using namespace ed::greasepencil;
   const bke::AttrDomain selection_domain = ED_grease_pencil_edit_selection_domain_get(
@@ -1105,6 +1106,9 @@ static void vgroup_grease_pencil_select_verts(const Scene &scene,
   }
 
   DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
+#else
+  UNUSED_VARS(scene, tool_settings, def_group, select, object);
+#endif
 }
 
 /* only in editmode */
@@ -2445,7 +2449,12 @@ static void vgroup_assign_verts(Object *ob, Scene &scene, const int def_nr, cons
 
     {
       using namespace ed::greasepencil;
+#ifdef WITH_GREASE_PENCIL_EDITOR
       Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(scene, *grease_pencil);
+#else
+      Vector<MutableDrawingInfo> drawings;
+      UNUSED_VARS(scene);
+#endif
       for (MutableDrawingInfo info : drawings) {
         bke::greasepencil::assign_to_vertex_group(info.drawing, defgroup->name, weight);
       }
@@ -2677,7 +2686,12 @@ static void grease_pencil_clear_from_vgroup(Scene &scene,
     BKE_object_defgroup_remove(&ob, dg);
   }
   else {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(scene, grease_pencil);
+#else
+    Vector<MutableDrawingInfo> drawings;
+    UNUSED_VARS(scene);
+#endif
     for (const MutableDrawingInfo &info : drawings) {
       bke::greasepencil::remove_from_vertex_group(info.drawing, dg->name, use_selection);
     }

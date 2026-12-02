@@ -51,8 +51,12 @@ static void createTransGreasePencilVerts(bContext *C, TransInfo *t)
     CurvesTransformData *curves_transform_data = curves::create_curves_transform_custom_data(
         tc.custom.type);
 
+#ifdef WITH_GREASE_PENCIL_EDITOR
     curves_transform_data->drawings = ed::greasepencil::retrieve_editable_drawings_with_falloff(
         *scene, grease_pencil);
+#else
+    curves_transform_data->drawings = {};
+#endif
 
     if (animrig::is_autokey_on(scene)) {
       for (const int info_i : curves_transform_data->drawings.index_range()) {
@@ -69,8 +73,12 @@ static void createTransGreasePencilVerts(bContext *C, TransInfo *t)
           }
         }
       }
+#ifdef WITH_GREASE_PENCIL_EDITOR
       curves_transform_data->drawings = ed::greasepencil::retrieve_editable_drawings_with_falloff(
           *scene, grease_pencil);
+#else
+      curves_transform_data->drawings = {};
+#endif
     }
 
     all_curves_transform_data.append(curves_transform_data);
@@ -97,10 +105,15 @@ static void createTransGreasePencilVerts(bContext *C, TransInfo *t)
           curves);
       std::array<IndexMask, 3> selection_per_attribute;
 
+#ifdef WITH_GREASE_PENCIL_EDITOR
       const IndexMask editable_points = ed::greasepencil::retrieve_editable_points(
           *object, info.drawing, info.layer_index, curves_transform_data.memory);
       const IndexMask editable_strokes = ed::greasepencil::retrieve_editable_strokes(
           *object, info.drawing, info.layer_index, curves_transform_data.memory);
+#else
+      const IndexMask editable_points;
+      const IndexMask editable_strokes;
+#endif
 
       bezier_curves[layer_offset] = bke::curves::indices_for_type(curves.curve_types(),
                                                                   curves.curve_type_counts(),
@@ -213,10 +226,14 @@ static void createTransGreasePencilVerts(bContext *C, TransInfo *t)
         value_attribute = radii;
       }
 
+#ifdef WITH_GREASE_PENCIL_EDITOR
       const IndexMask affected_strokes = use_proportional_edit || use_individual_origins ?
                                              ed::greasepencil::retrieve_editable_strokes(
                                                  *object, info.drawing, info.layer_index, memory) :
                                              IndexMask();
+#else
+      const IndexMask affected_strokes;
+#endif
 
       CurvesTransformData &curves_transform_data = *static_cast<CurvesTransformData *>(
           tc.custom.type.data);

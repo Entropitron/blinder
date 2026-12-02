@@ -14,7 +14,9 @@
 
 #include "DNA_key_types.h"
 #include "ED_curves.hh"
-#include "ED_grease_pencil.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_grease_pencil.hh"
+#endif
 #include "ED_object.hh"
 #include "ED_screen.hh"
 #include "ED_select_utils.hh"
@@ -69,7 +71,9 @@
 #include "ED_asset_menu_utils.hh"
 #include "ED_geometry.hh"
 #include "ED_mesh.hh"
-#include "ED_sculpt.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_sculpt.hh"
+#endif
 
 #include "BLT_translation.hh"
 
@@ -612,6 +616,10 @@ static void store_result_geometry(const bContext &C,
                                   const RegionView3D *rv3d,
                                   bke::GeometrySet geometry)
 {
+#  ifndef WITH_SCULPT_PAINT
+  (void)op;
+  (void)rv3d;
+#  endif
   geometry.ensure_owns_direct_data();
   switch (object.type) {
     case OB_CURVES: {
@@ -668,6 +676,7 @@ static void store_result_geometry(const bContext &C,
         store_attributes_to_shape_keys(*new_mesh, *key);
       }
 
+#  ifdef WITH_SCULPT_PAINT
       if (object.mode == OB_MODE_SCULPT) {
         sculpt_paint::store_mesh_from_eval(op, scene, depsgraph, rv3d, object, new_mesh);
         if (Key *key = mesh.key) {
@@ -677,7 +686,9 @@ static void store_result_geometry(const bContext &C,
           remove_shape_key_attributes(mesh, *key);
         }
       }
-      else {
+      else
+#  endif
+      {
         if (Key *key = mesh.key) {
           /* Make sure to free the attributes before converting to #BMesh for edit mode; removing
            * attributes on #BMesh requires reallocating the dynamic AoS storage. */
@@ -712,6 +723,7 @@ static void store_result_geometry(const bContext &C,
       }
 
       bool inserted_new_keyframe = false;
+#  ifdef WITH_GREASE_PENCIL_EDITOR
       for (const int layer_i : editable_layer_indices) {
         bke::greasepencil::Layer &layer = grease_pencil.layer(layer_i);
         /* TODO: For now, we always create a blank keyframe, but it might be good to expose this as
@@ -720,6 +732,7 @@ static void store_result_geometry(const bContext &C,
         ed::greasepencil::ensure_active_keyframe(
             scene, grease_pencil, layer, duplicate_previous_key, inserted_new_keyframe);
       }
+#  endif
       GreasePencil *new_grease_pencil =
           geometry.get_component_for_write<bke::GreasePencilComponent>().get_for_write();
       if (!new_grease_pencil) {
@@ -735,11 +748,13 @@ static void store_result_geometry(const bContext &C,
         }
       }
       else {
+#  ifdef WITH_GREASE_PENCIL_EDITOR
         IndexMaskMemory memory;
         const IndexMask editable_layers = IndexMask::from_indices(editable_layer_indices.as_span(),
                                                                   memory);
         ed::greasepencil::apply_eval_grease_pencil_data(
             *new_grease_pencil, eval_frame, editable_layers, grease_pencil);
+#  endif
 
         /* There might be layers with empty names after evaluation. Make sure to rename them. */
         bke::greasepencil::ensure_non_empty_layer_names(bmain, grease_pencil);

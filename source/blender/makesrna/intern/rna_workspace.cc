@@ -32,7 +32,9 @@
 #  include "DNA_space_types.h"
 
 #  include "ED_asset.hh"
-#  include "ED_paint.hh"
+#  ifdef WITH_SCULPT_PAINT
+#    include "ED_paint.hh"
+#  endif
 #  ifdef WITH_SEQUENCER
 #    include "ED_sequencer.hh"
 #  endif
@@ -178,8 +180,13 @@ const EnumPropertyItem *rna_WorkSpace_tools_mode_itemf(bContext * /*C*/,
 
 static bool rna_WorkSpaceTool_use_paint_canvas_get(PointerRNA *ptr)
 {
+#  ifdef WITH_SCULPT_PAINT
   bToolRef *tref = static_cast<bToolRef *>(ptr->data);
   return ED_paint_brush_type_use_canvas(nullptr, tref);
+#  else
+  (void)ptr;
+  return false;
+#  endif
 }
 
 static int rna_WorkSpaceTool_index_get(PointerRNA *ptr)

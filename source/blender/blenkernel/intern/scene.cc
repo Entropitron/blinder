@@ -395,6 +395,10 @@ static void scene_copy_data(Main *bmain,
   scene_dst->runtime = MEM_new<SceneRuntime>(__func__);
 }
 
+#ifndef WITH_SEQUENCER
+static void sequencer_editing_free_file_data(Scene *scene);
+#endif
+
 static void scene_free_data(ID *id)
 {
   Scene *scene = id_cast<Scene *>(id);
@@ -402,6 +406,9 @@ static void scene_free_data(ID *id)
   const bool do_id_user = false;
 #ifdef WITH_SEQUENCER
   seq::editing_free(scene, do_id_user);
+#else
+  sequencer_editing_free_file_data(scene);
+  (void)do_id_user;
 #endif
 
   BKE_keyingsets_free(&scene->keyingsets);
@@ -1380,6 +1387,42 @@ static void direct_link_paint_helper(BlendDataReader *reader, const Scene *scene
   }
 }
 
+#ifndef WITH_SEQUENCER
+/** Free sequencer DNA the file reader allocated.
+ *
+ * `seq::editing_free` lives in the sequencer library. When that library is not
+ * linked, startup files still contain an `Editing` block and its channels.
+ * Nested strip data is not read in this configuration, so only the lists
+ * `scene_blend_read_data` actually loads are released.
+ */
+static void sequencer_free_loaded_strips(ListBaseT<Strip> *lb)
+{
+  for (Strip &strip : lb->items_mutable()) {
+    if (!strip.seqbase.is_empty()) {
+      sequencer_free_loaded_strips(&strip.seqbase);
+    }
+    MEM_delete(&strip);
+  }
+  lb->clear_no_delete();
+}
+
+static void sequencer_editing_free_file_data(Scene *scene)
+{
+  Editing *ed = scene->ed;
+  if (ed == nullptr) {
+    return;
+  }
+
+  sequencer_free_loaded_strips(&ed->seqbase);
+  BLI_freelistN(&ed->channels);
+  BLI_freelistN(&ed->metastack);
+  /* `Editing` was allocated by the file reader, not `MEM_new`, and its
+   * destructor is defined in the sequencer library. */
+  MEM_delete_void(static_cast<void *>(ed));
+  scene->ed = nullptr;
+}
+#endif
+
 static void link_recurs_seq(BlendDataReader *reader, ListBaseT<Strip> *lb)
 {
   BLO_read_struct_list(reader, Strip, lb);
@@ -1942,11 +1985,14 @@ void BKE_toolsettings_free(ToolSettings *toolsettings)
     BKE_curveprofile_free(toolsettings->custom_bevel_profile_preset);
   }
 
-#ifdef WITH_SEQUENCER
   if (toolsettings->sequencer_tool_settings) {
+#ifdef WITH_SEQUENCER
     seq::tool_settings_free(toolsettings->sequencer_tool_settings);
-  }
+#else
+    MEM_delete_void(static_cast<void *>(toolsettings->sequencer_tool_settings));
+    toolsettings->sequencer_tool_settings = nullptr;
 #endif
+  }
 
   MEM_delete(toolsettings);
 }
@@ -2150,6 +2196,8 @@ Scene *BKE_scene_duplicate(Main *bmain,
     remove_sequencer_fcurves(sce_copy);
 #ifdef WITH_SEQUENCER
     seq::editing_free(sce_copy, true);
+#else
+    sequencer_editing_free_file_data(sce_copy);
 #endif
   }
 

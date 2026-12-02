@@ -40,7 +40,9 @@
 #include "ED_image.hh"
 #include "ED_mask.hh"
 #include "ED_node.hh"
-#include "ED_paint.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_paint.hh"
+#endif
 #include "ED_render.hh"
 #include "ED_screen.hh"
 #include "ED_space_api.hh"
@@ -317,8 +319,10 @@ static void image_listener(const wmSpaceTypeListenerParams *params)
           ED_area_tag_redraw(area);
           break;
         case ND_MODE:
+#  ifdef WITH_SCULPT_PAINT
           ED_paint_cursor_start(&params->scene->toolsettings->imapaint.paint,
                                 ED_image_tools_paint_poll);
+#  endif
 
           if (wmn->subtype == NS_EDITMODE_MESH) {
             ED_area_tag_refresh(area);

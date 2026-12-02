@@ -67,7 +67,9 @@
 #include "ED_armature.hh"
 #include "ED_curve.hh"
 #include "ED_curves.hh"
-#include "ED_grease_pencil.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_grease_pencil.hh"
+#endif
 #include "ED_lattice.hh"
 #include "ED_mball.hh"
 #include "ED_mesh.hh"
@@ -1201,6 +1203,7 @@ static bool do_lasso_select_grease_pencil(const ViewContext *vc,
                                           const Span<int2> mcoords,
                                           const eSelectOp sel_op)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   Object *object = (vc->obedit ? vc->obedit : vc->obact);
   const Object *ob_eval = DEG_get_evaluated(vc->depsgraph, object);
   const GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
@@ -1242,6 +1245,10 @@ static bool do_lasso_select_grease_pencil(const ViewContext *vc,
                                              mcoords,
                                              memory);
       });
+#else
+  UNUSED_VARS(vc, mcoords, sel_op);
+  return false;
+#endif
 }
 
 static bool curves_select_lasso(const ViewContext &vc,
@@ -3380,6 +3387,7 @@ static bool ed_grease_pencil_select_pick(bContext *C,
                                          const int mval[2],
                                          const SelectPick_Params &params)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   /* Setup view context for argument to callbacks. */
   const ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
@@ -3530,6 +3538,10 @@ static bool ed_grease_pencil_select_pick(bContext *C,
   WM_event_add_notifier(C, NC_GEOM | ND_DATA, &grease_pencil);
 
   return true;
+#else
+  UNUSED_VARS(C, mval, params);
+  return false;
+#endif
 }
 
 static wmOperatorStatus view3d_select_exec(bContext *C, wmOperator *op)
@@ -4493,6 +4505,7 @@ static bool do_grease_pencil_box_select(const ViewContext *vc,
                                         const rcti *rect,
                                         const eSelectOp sel_op)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   Object *object = (vc->obedit ? vc->obedit : vc->obact);
   const Object *ob_eval = DEG_get_evaluated(vc->depsgraph, object);
   const GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
@@ -4534,6 +4547,10 @@ static bool do_grease_pencil_box_select(const ViewContext *vc,
                                            *rect,
                                            memory);
       });
+#else
+  UNUSED_VARS(vc, rect, sel_op);
+  return false;
+#endif
 }
 
 static bool do_curves_select_box(const ViewContext &vc,
@@ -5345,6 +5362,7 @@ static bool grease_pencil_circle_select(const ViewContext *vc,
                                         const int mval[2],
                                         const float rad)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   Object *object = (vc->obedit ? vc->obedit : vc->obact);
   const Object *ob_eval = DEG_get_evaluated(vc->depsgraph, object);
   const GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
@@ -5387,6 +5405,10 @@ static bool grease_pencil_circle_select(const ViewContext *vc,
                                               rad,
                                               memory);
       });
+#else
+  UNUSED_VARS(vc, sel_op, mval, rad);
+  return false;
+#endif
 }
 
 static bool curves_select_circle(const ViewContext &vc,

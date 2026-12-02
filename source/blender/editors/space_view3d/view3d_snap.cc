@@ -1222,8 +1222,13 @@ bool ED_view3d_minmax_verts(const Scene *scene, Object *obedit, float r_min[3], 
 
     std::optional<Bounds<float3>> bounds = std::nullopt;
 
+#ifdef WITH_GREASE_PENCIL_EDITOR
     const Vector<greasepencil::MutableDrawingInfo> drawings =
         greasepencil::retrieve_editable_drawings(*scene, grease_pencil);
+#else
+    const Vector<greasepencil::MutableDrawingInfo> drawings;
+    UNUSED_VARS(scene);
+#endif
     for (const greasepencil::MutableDrawingInfo info : drawings) {
       const bke::CurvesGeometry &curves = info.drawing.strokes();
       if (curves.is_empty()) {
@@ -1231,8 +1236,12 @@ bool ED_view3d_minmax_verts(const Scene *scene, Object *obedit, float r_min[3], 
       }
 
       IndexMaskMemory memory;
+#ifdef WITH_GREASE_PENCIL_EDITOR
       const IndexMask points = greasepencil::retrieve_editable_and_selected_points(
           ob_orig, info.drawing, info.layer_index, memory);
+#else
+      const IndexMask points;
+#endif
       if (points.is_empty()) {
         continue;
       }

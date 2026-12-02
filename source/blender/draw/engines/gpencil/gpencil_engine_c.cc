@@ -361,6 +361,7 @@ tObject *Instance::object_sync_do(Object *ob, ResourceHandleRange res_handle)
                                    ((grease_pencil.flag & GREASE_PENCIL_STROKE_ORDER_3D) != 0);
   tObject *tgp_ob = gpencil_object_cache_add(this, ob, use_stroke_order_3d, bounds);
 
+#ifdef WITH_GREASE_PENCIL_EDITOR
   int mat_ofs = 0;
   MaterialPool *matpool = gpencil_material_pool_create(this, ob, &mat_ofs, is_vertex_mode);
 
@@ -624,6 +625,10 @@ tObject *Instance::object_sync_do(Object *ob, ResourceHandleRange res_handle)
   if (last_pass) {
     drawcall_flush(*last_pass);
   }
+#else
+  /* Visible drawings are required to emit grease pencil strokes. */
+  ((void)is_vertex_mode, (void)do_onion, (void)do_multi_frame, (void)res_handle);
+#endif
 
   return tgp_ob;
 }

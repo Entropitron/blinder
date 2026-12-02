@@ -28,7 +28,9 @@
 #include "ED_mesh.hh"
 #include "ED_object.hh"
 #include "ED_screen.hh"
-#include "ED_sculpt.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_sculpt.hh"
+#endif
 
 #include "GEO_join_geometries.hh"
 
@@ -71,7 +73,11 @@ static Object *make_prim_init(bContext *C,
   switch (original_mode) {
     case CTX_MODE_SCULPT:
       obedit = CTX_data_active_object(C);
+#  ifdef WITH_SCULPT_PAINT
       ed::sculpt_paint::undo::geometry_begin(*scene, *obedit, op);
+#  else
+      (void)op;
+#  endif
       break;
     case CTX_MODE_EDIT_MESH:
       obedit = CTX_data_edit_object(C);
@@ -123,7 +129,9 @@ static void init_facesets(const Mesh *object_mesh, Mesh *primitive_mesh)
       primitive_attributes.lookup_or_add_for_write_span<int>(".sculpt_face_set",
                                                              bke::AttrDomain::Face);
 
+#  ifdef WITH_SCULPT_PAINT
   primitive_face_sets.span.fill(ed::sculpt_paint::face_set::find_next_available_id(*object_mesh));
+#  endif
   primitive_face_sets.finish();
 }
 
@@ -159,7 +167,9 @@ static void make_prim_finish(bContext *C,
                              int enter_editmode)
 {
   if (creation_data->original_mode == CTX_MODE_SCULPT) {
+#  ifdef WITH_SCULPT_PAINT
     ed::sculpt_paint::undo::geometry_end(*obedit);
+#  endif
   }
   else {
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);

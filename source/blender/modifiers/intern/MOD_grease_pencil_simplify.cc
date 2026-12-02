@@ -136,6 +136,7 @@ static void simplify_drawing(const GreasePencilSimplifyModifierData &mmd,
       break;
     }
     case MOD_GREASE_PENCIL_SIMPLIFY_MERGE: {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       const OffsetIndices points_by_curve = curves.points_by_curve();
       const Array<int> point_to_curve_map = curves.point_to_curve_map();
       const IndexMask points = IndexMask::from_predicate(
@@ -150,6 +151,10 @@ static void simplify_drawing(const GreasePencilSimplifyModifierData &mmd,
       drawing.strokes_for_write() = ed::greasepencil::curves_merge_by_distance(
           curves, mmd.distance, points, {});
       break;
+#else
+      /* Leave the input curves unchanged when the editor helper is unavailable. */
+      return;
+#endif
     }
     default:
       break;

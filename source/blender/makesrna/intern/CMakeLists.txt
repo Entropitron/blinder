@@ -473,7 +473,6 @@ set(LIB
   bf_editor_curve
   bf_editor_curves
   bf_editor_gizmo_library
-  bf_editor_gpencil_legacy
   bf_editor_io
   bf_editor_mesh
   bf_editor_object
@@ -481,7 +480,6 @@ set(LIB
   bf_editor_pointcloud
   bf_editor_render
   bf_editor_scene
-  bf_editor_sculpt_paint
   bf_editor_sound
   bf_editor_transform
   bf_editor_undo
@@ -492,6 +490,13 @@ set(LIB
   PUBLIC bf::dependencies::fmt
   PRIVATE bf::nodes::shader
 )
+
+if(WITH_GREASE_PENCIL_EDITOR)
+  list(APPEND LIB bf_editor_gpencil_legacy)
+endif()
+if(WITH_SCULPT_PAINT)
+  list(APPEND LIB bf_editor_sculpt_paint)
+endif()
 
 blender_add_lib(bf_rna "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 

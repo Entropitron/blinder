@@ -121,7 +121,9 @@ const EnumPropertyItem rna_enum_symmetrize_direction_items[] = {
 
 #  include "ED_gpencil_legacy.hh"
 #  include "ED_image.hh"
-#  include "ED_paint.hh"
+#  ifdef WITH_SCULPT_PAINT
+#    include "ED_paint.hh"
+#  endif
 #  include "ED_particle.hh"
 
 namespace blender {
@@ -399,7 +401,9 @@ static void rna_ImaPaint_mode_update(bContext *C, PointerRNA * /*ptr*/)
 
     /* We assume that changing the current mode will invalidate the uv layers
      * so we need to refresh display. */
+#  ifdef WITH_SCULPT_PAINT
     ED_paint_proj_mesh_data_check(*scene, *ob, nullptr, nullptr, nullptr, nullptr);
+#  endif
     WM_main_add_notifier(NC_OBJECT | ND_DRAW, nullptr);
   }
 }
@@ -413,7 +417,9 @@ static void rna_ImaPaint_stencil_update(bContext *C, PointerRNA * /*ptr*/)
   Object *ob = BKE_view_layer_active_object_get(view_layer);
 
   if (ob && ob->type == OB_MESH) {
+#  ifdef WITH_SCULPT_PAINT
     ED_paint_proj_mesh_data_check(*scene, *ob, nullptr, nullptr, nullptr, nullptr);
+#  endif
     WM_main_add_notifier(NC_OBJECT | ND_DRAW, nullptr);
   }
 }
@@ -430,7 +436,9 @@ static void rna_ImaPaint_canvas_update(bContext *C, PointerRNA * /*ptr*/)
   ED_space_image_sync(bmain, ima, false);
 
   if (ob && ob->type == OB_MESH) {
+#  ifdef WITH_SCULPT_PAINT
     ED_paint_proj_mesh_data_check(*scene, *ob, nullptr, nullptr, nullptr, nullptr);
+#  endif
     WM_main_add_notifier(NC_OBJECT | ND_DRAW, nullptr);
   }
 }

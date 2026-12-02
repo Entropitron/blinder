@@ -23,6 +23,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/blinder_agent.cmake")
 # Headless asset builds do not use the video sequence editor. Repeated here so
 # the full preset keeps it off even if the base preset changes.
 set(WITH_SEQUENCER            OFF CACHE BOOL "" FORCE)
+# Repeated so the full preset keeps the editors off even if the base preset changes.
+set(WITH_SCULPT_PAINT         OFF CACHE BOOL "" FORCE)
+set(WITH_GREASE_PENCIL_EDITOR OFF CACHE BOOL "" FORCE)
 
 set(WITH_LIBS_PRECOMPILED     ON  CACHE BOOL "" FORCE)
 set(WITH_USD                  ON  CACHE BOOL "" FORCE)

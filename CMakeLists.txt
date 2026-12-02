@@ -548,6 +548,17 @@ if(WITH_SEQUENCER)
   add_definitions(-DWITH_SEQUENCER)
 endif()
 
+# Sculpt/paint and grease pencil editors. Default ON so upstream builds are unchanged.
+# The Blinder agent presets turn these off. Data-block evaluation in blenkernel stays compiled.
+option(WITH_SCULPT_PAINT "Enable sculpt and paint editors" ON)
+option(WITH_GREASE_PENCIL_EDITOR "Enable grease pencil editors" ON)
+if(WITH_SCULPT_PAINT)
+  add_definitions(-DWITH_SCULPT_PAINT)
+endif()
+if(WITH_GREASE_PENCIL_EDITOR)
+  add_definitions(-DWITH_GREASE_PENCIL_EDITOR)
+endif()
+
 # Libraries.
 if(UNIX AND NOT APPLE)
   # Optionally build without pre-compiled libraries.
@@ -2583,6 +2594,8 @@ if(FIRST_RUN)
   info_cfg_option(WITH_FFTW3)
   info_cfg_option(WITH_FREESTYLE)
   info_cfg_option(WITH_SEQUENCER)
+  info_cfg_option(WITH_SCULPT_PAINT)
+  info_cfg_option(WITH_GREASE_PENCIL_EDITOR)
   info_cfg_option(WITH_GMP)
   info_cfg_option(WITH_HARU)
   info_cfg_option(WITH_IK_ITASC)

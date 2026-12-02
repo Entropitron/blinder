@@ -778,7 +778,9 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
 #  include "NOD_compositor_file_output.hh"
 #  include "NOD_nodes_srna.hh"
 
-#  include "ED_grease_pencil.hh"
+#  ifdef WITH_GREASE_PENCIL_EDITOR
+#    include "ED_grease_pencil.hh"
+#  endif
 #  include "ED_image.hh"
 #  include "ED_info.hh"
 #  include "ED_keyframing.hh"
@@ -850,7 +852,11 @@ static void rna_Gpencil_mask_point_update(bContext *C, PointerRNA *ptr)
 
   Object *ob = CTX_data_active_object(C);
   if (ob && ob->type == OB_GREASE_PENCIL) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ed::greasepencil::ensure_selection_domain(ts, ob);
+#else
+    /* Selection domain is left unchanged. */
+#endif
   }
 }
 
@@ -863,7 +869,11 @@ static void rna_Gpencil_mask_stroke_update(bContext *C, PointerRNA *ptr)
 
   Object *ob = CTX_data_active_object(C);
   if (ob && ob->type == OB_GREASE_PENCIL) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ed::greasepencil::ensure_selection_domain(ts, ob);
+#else
+    /* Selection domain is left unchanged. */
+#endif
   }
 }
 
@@ -876,7 +886,11 @@ static void rna_Gpencil_mask_segment_update(bContext *C, PointerRNA *ptr)
 
   Object *ob = CTX_data_active_object(C);
   if (ob && ob->type == OB_GREASE_PENCIL) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ed::greasepencil::ensure_selection_domain(ts, ob);
+#else
+    /* Selection domain is left unchanged. */
+#endif
   }
 }
 
@@ -889,7 +903,11 @@ static void rna_Gpencil_vertex_mask_point_update(bContext *C, PointerRNA *ptr)
 
   Object *ob = CTX_data_active_object(C);
   if (ob && ob->type == OB_GREASE_PENCIL) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ed::greasepencil::ensure_selection_domain(ts, ob);
+#else
+    /* Selection domain is left unchanged. */
+#endif
   }
 }
 
@@ -902,7 +920,11 @@ static void rna_Gpencil_vertex_mask_stroke_update(bContext *C, PointerRNA *ptr)
 
   Object *ob = CTX_data_active_object(C);
   if (ob && ob->type == OB_GREASE_PENCIL) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ed::greasepencil::ensure_selection_domain(ts, ob);
+#else
+    /* Selection domain is left unchanged. */
+#endif
   }
 }
 
@@ -915,7 +937,11 @@ static void rna_Gpencil_vertex_mask_segment_update(bContext *C, PointerRNA *ptr)
 
   Object *ob = CTX_data_active_object(C);
   if (ob && ob->type == OB_GREASE_PENCIL) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ed::greasepencil::ensure_selection_domain(ts, ob);
+#else
+    /* Selection domain is left unchanged. */
+#endif
   }
 }
 

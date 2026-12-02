@@ -11,14 +11,18 @@
 #include "ED_armature.hh"
 #include "ED_curve.hh"
 #include "ED_curves.hh"
-#include "ED_grease_pencil.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_grease_pencil.hh"
+#endif
 #include "ED_lattice.hh"
 #include "ED_mball.hh"
 #include "ED_mesh.hh"
 #include "ED_paint.hh"
 #include "ED_particle.hh"
 #include "ED_pointcloud.hh"
-#include "ED_sculpt.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_sculpt.hh"
+#endif
 #include "ED_text.hh"
 #include "ED_undo.hh"
 
@@ -41,16 +45,22 @@ void ED_undosys_type_init()
   BKE_undosys_type_append(ED_mesh_undosys_type);
   BKE_undosys_type_append(curves::undosys_type_register);
   BKE_undosys_type_append(pointcloud::undosys_type_register);
+#  ifdef WITH_GREASE_PENCIL_EDITOR
   BKE_undosys_type_append(ED_undosys_type_grease_pencil);
+#  endif
 
   /* Paint Modes */
   BKE_UNDOSYS_TYPE_IMAGE = BKE_undosys_type_append(ED_image_undosys_type);
 
+#  ifdef WITH_SCULPT_PAINT
   BKE_UNDOSYS_TYPE_SCULPT = BKE_undosys_type_append(ed::sculpt_paint::undo::register_type);
+#  endif
 
   BKE_UNDOSYS_TYPE_PARTICLE = BKE_undosys_type_append(ED_particle_undosys_type);
 
+#  ifdef WITH_SCULPT_PAINT
   BKE_UNDOSYS_TYPE_PAINTCURVE = BKE_undosys_type_append(ED_paintcurve_undosys_type);
+#  endif
 
   /* Text editor */
   BKE_UNDOSYS_TYPE_TEXT = BKE_undosys_type_append(ED_text_undosys_type);
