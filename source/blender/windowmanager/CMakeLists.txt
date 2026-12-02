@@ -6,7 +6,6 @@ set(INC
   PUBLIC .
   gizmo
   gizmo/intern
-  ../compositor
   ../editors/include
   ../editors/interface
   ../gpu

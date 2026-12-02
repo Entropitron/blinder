@@ -19,9 +19,11 @@
 
 #include "BLO_read_write.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_bundle_item.hh"
 #include "COM_conversion_operation.hh"
 #include "COM_node_operation.hh"
+#endif
 
 #include "UI_interface_layout.hh"
 #include "shader/node_shader_util.hh"
@@ -198,9 +200,9 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.set_default_remaining_outputs();
 }
 
+#ifdef WITH_COMPOSITOR
 using namespace blender::compositor;
 
-#ifdef WITH_COMPOSITOR
 class SeparateBundleOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;

@@ -27,9 +27,11 @@
 #include "BKE_node_socket_value.hh"
 #include "BKE_node_tree_reference_lifetimes.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
 #include "COM_result.hh"
 #include "COM_utilities.hh"
+#endif
 
 #include "GPU_material.hh"
 
@@ -408,9 +410,9 @@ class LazyFunctionForIndexSwitchNode : public LazyFunction {
   }
 };
 
+#ifdef WITH_COMPOSITOR
 using namespace blender::compositor;
 
-#ifdef WITH_COMPOSITOR
 class IndexSwitchOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;

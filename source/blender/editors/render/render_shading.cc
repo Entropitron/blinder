@@ -103,7 +103,9 @@
 #include "RE_engine.h"
 #include "RE_pipeline.h"
 
-#include "engines/eevee/eevee_lightcache.hh"
+#ifdef WITH_DRAW_ENGINES
+#  include "engines/eevee/eevee_lightcache.hh"
+#endif
 
 #include "render_intern.hh" /* own include */
 

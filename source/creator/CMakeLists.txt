@@ -3,11 +3,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 set(INC
-  ../blender/compositor
-  ../blender/compositor/algorithms
-  ../blender/compositor/cached_resources
-  ../blender/compositor/derived_resources
-  ../blender/compositor/utilities
   ../blender/editors/include
   ../blender/io/usd
   ../blender/makesrna

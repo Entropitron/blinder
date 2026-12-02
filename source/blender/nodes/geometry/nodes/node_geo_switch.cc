@@ -16,8 +16,10 @@
 
 #include "RNA_enum_types.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
 #include "COM_utilities.hh"
+#endif
 
 #include "FN_multi_function_builder.hh"
 
@@ -251,9 +253,9 @@ class LazyFunctionForSwitchNode : public LazyFunction {
   }
 };
 
+#ifdef WITH_COMPOSITOR
 using namespace blender::compositor;
 
-#ifdef WITH_COMPOSITOR
 class SwitchOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;

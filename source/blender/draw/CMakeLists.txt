@@ -11,10 +11,6 @@ set(INC
   ../gpu/intern
   ../makesrna
   ../render/intern
-  ../compositor
-  ../compositor/algorithms
-  ../compositor/cached_resources
-  ../compositor/derived_resources
 
   ../../../intern/opensubdiv
 )
@@ -765,17 +761,6 @@ set(GLSL_INC
   ../gpu/shaders/infos
   ../gpu/shaders/nodes
 
-  engines/gpencil
-  engines/gpencil/shaders
-  engines/gpencil/shaders/infos
-  engines/workbench
-  engines/workbench/shaders
-  engines/workbench/shaders/infos
-  engines/eevee
-  engines/eevee/shaders
-  engines/overlay
-  engines/overlay/shaders
-  engines/overlay/shaders/infos
   engines/select
   engines/select/shaders
   engines/select/shaders/infos

@@ -8,12 +8,7 @@ set(INC
   include
   ../intern
   ../../editors/include
-  ../../compositor
   ../../makesrna
-  ../../compositor/algorithms
-  ../../compositor/cached_resources
-  ../../compositor/derived_resources
-  ../../compositor/utilities
   ../../modifiers
   ../../io/common
   ../../io/csv

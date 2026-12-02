@@ -40,7 +40,7 @@ function(add_node_discovery
 endfunction()
 
 if(WITH_COMPOSITOR)
-  add_subdirectory(composite)
+  message(FATAL_ERROR "The compositor was removed from Blinder. Configure with -DWITH_COMPOSITOR=OFF.")
 endif()
 add_subdirectory(function)
 add_subdirectory(geometry)
@@ -58,8 +58,6 @@ set(INC
   function/include
   geometry/include
   ../animrig
-  ../compositor
-  ../compositor/cached_resources
   ../editors/include
   ../depsgraph
   ../makesrna

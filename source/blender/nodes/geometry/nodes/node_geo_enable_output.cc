@@ -18,8 +18,10 @@
 
 #include "RNA_enum_types.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
 #include "COM_result.hh"
+#endif
 
 namespace blender {
 
@@ -98,9 +100,9 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
   node->custom1 = SOCK_FLOAT;
 }
 
+#ifdef WITH_COMPOSITOR
 using namespace blender::compositor;
 
-#ifdef WITH_COMPOSITOR
 class EnableOutputOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;

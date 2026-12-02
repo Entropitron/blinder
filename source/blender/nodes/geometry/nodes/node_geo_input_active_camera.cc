@@ -4,7 +4,9 @@
 
 #include "DEG_depsgraph_query.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
+#endif
 
 #include "node_geometry_util.hh"
 
@@ -23,9 +25,9 @@ static void node_exec(GeoNodeExecParams params)
   params.set_output("Active Camera"_ustr, camera);
 }
 
+#ifdef WITH_COMPOSITOR
 using namespace blender::compositor;
 
-#ifdef WITH_COMPOSITOR
 class ActiveCameraOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;

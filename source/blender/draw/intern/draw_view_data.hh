@@ -17,15 +17,8 @@
 #include "DRW_render.hh"
 #include "draw_context_private.hh"
 
-#ifdef WITH_COMPOSITOR
-#  include "engines/compositor/compositor_engine.h"
-#endif
 #ifdef WITH_DRAW_ENGINES
-#  include "engines/eevee/eevee_engine.h"
-#  include "engines/gpencil/gpencil_engine.hh"
-#  include "engines/overlay/overlay_engine.h"
 #  include "engines/select/select_engine.hh"
-#  include "engines/workbench/workbench_engine.h"
 #endif
 #include "engines/external/external_engine.h"
 #include "engines/image/image_engine.h"
@@ -77,10 +70,6 @@ struct DRWViewData {
 
   /** Engines running for this viewport. nullptr if not enabled. */
 #ifdef WITH_DRAW_ENGINES
-  eevee::Engine eevee;
-  workbench::Engine workbench;
-  draw::gpencil::Engine grease_pencil;
-  draw::overlay::Engine overlay;
   draw::select::Engine object_select;
   draw::edit_select::Engine edit_select;
 #  ifdef WITH_DRAW_DEBUG
@@ -89,9 +78,6 @@ struct DRWViewData {
 #endif
   draw::external::Engine external;
   image_engine::Engine image;
-#ifdef WITH_COMPOSITOR
-  draw::compositor_engine::Engine compositor;
-#endif
 
   /**
    * Stores passes needed by the viewport compositor. Engines are expected to populate those in
@@ -116,28 +102,12 @@ struct DRWViewData {
 
     /* Render engines. Output to the render result frame-buffer. Mutually exclusive. */
 
-#ifdef WITH_DRAW_ENGINES
-    callback(eevee);
-    callback(workbench);
-#endif
     callback(external);
     callback(image);
 #ifdef WITH_DRAW_ENGINES
 #  ifdef WITH_DRAW_DEBUG
     callback(edit_select_debug);
 #  endif
-    /** Grease pencil. Merge its output to the render result frame-buffer. */
-    callback(grease_pencil);
-#endif
-#ifdef WITH_COMPOSITOR
-    /** GPU compositor. Processes render result and output to the render result frame-buffer. */
-    callback(compositor);
-#endif
-#ifdef WITH_DRAW_ENGINES
-    /** Overlays. Draw on a separate overlay frame-buffer. Can read render result. */
-    callback(overlay);
-
-    /** Selection. Are always enabled alone and have no interaction with other engines. */
     callback(object_select);
     callback(edit_select);
 #endif

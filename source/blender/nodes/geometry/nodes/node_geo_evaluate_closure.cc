@@ -26,11 +26,13 @@
 
 #include "BLO_read_write.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_closure.hh"
 #include "COM_conversion_operation.hh"
 #include "COM_node_operation.hh"
 #include "COM_utilities.hh"
 #include "COM_zone_tree_operation.hh"
+#endif
 
 #include "node_geometry_util.hh"
 #include "shader/node_shader_util.hh"
@@ -283,9 +285,9 @@ static void node_blend_read(bNodeTree & /*tree*/, bNode &node, BlendDataReader &
   socket_items::blend_read_data<EvaluateClosureOutputItemsAccessor>(&reader, node);
 }
 
+#ifdef WITH_COMPOSITOR
 using namespace blender::compositor;
 
-#ifdef WITH_COMPOSITOR
 class EvaluateClosureOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;

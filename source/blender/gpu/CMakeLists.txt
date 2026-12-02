@@ -16,16 +16,9 @@ set(INC
   ../editors/include
 
   # For `*_info.hh` includes.
-  ../compositor/shaders/infos
-  ../draw/engines/eevee
-  ../draw/engines/gpencil
-  ../draw/engines/gpencil/shaders/infos
   ../draw/engines/image/shaders/infos
-  ../draw/engines/overlay/shaders/infos
   ../draw/engines/select
   ../draw/engines/select/shaders/infos
-  ../draw/engines/workbench
-  ../draw/engines/workbench/shaders/infos
   ../draw/intern
   ../draw/intern/shaders
   metal/kernels

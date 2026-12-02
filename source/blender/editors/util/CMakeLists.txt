@@ -4,7 +4,6 @@
 
 set(INC
   ../include
-  ../space_sequencer
   ../../makesrna
   ../../nodes
   # RNA_prototypes.hh

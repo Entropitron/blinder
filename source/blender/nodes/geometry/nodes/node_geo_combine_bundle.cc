@@ -16,8 +16,10 @@
 
 #include "UI_interface_layout.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_bundle_item.hh"
 #include "COM_node_operation.hh"
+#endif
 
 #include "node_geometry_util.hh"
 #include "shader/node_shader_util.hh"
@@ -171,9 +173,9 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.set_output("Bundle"_ustr, std::move(bundle_ptr));
 }
 
+#ifdef WITH_COMPOSITOR
 using namespace blender::compositor;
 
-#ifdef WITH_COMPOSITOR
 class CombineBundleOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;
