@@ -167,6 +167,14 @@ set(GENSRC_CXXFLAGS "")
 if((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR (CMAKE_C_COMPILER_ID MATCHES "Clang"))
   set(GENSRC_CFLAGS "-Wno-missing-prototypes")
   set(GENSRC_CXXFLAGS "-Wno-missing-declarations")
+  # Generated RNA is property-dispatch glue. Compiling it at -O1 instead of the
+  # Release -O3 cuts the largest translation units (rna_nodetree_gen.cc is
+  # ~220k lines) by about 30% and shrinks .text. COMPILE_FLAGS is appended
+  # after CMAKE_CXX_FLAGS_<CONFIG>, so this -O1 wins on GCC and Clang.
+  # Hot paths (Cycles, mesh, geometry nodes) stay at -O3. Agent builds only.
+  if(WITH_BLINDER_AGENT)
+    string(APPEND GENSRC_CXXFLAGS " -O1")
+  endif()
 endif()
 if(CMAKE_C_COMPILER_ID MATCHES "Clang")
   string(APPEND GENSRC_FLAGS " -Wno-missing-variable-declarations")
