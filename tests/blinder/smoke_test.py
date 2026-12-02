@@ -40,6 +40,29 @@ def extract_json_marker(stdout: str, marker: str = "BLINDER_SMOKE_JSON:") -> dic
     raise AssertionError(f"Expected marker {marker!r} in stdout.\nSTDOUT:\n{stdout}")
 
 
+def test_srgb_display_icc_is_not_an_lfs_pointer() -> None:
+    """Preview PNGs embed this profile. A Git LFS pointer is 128 bytes and libpng rejects it."""
+    path = os.path.join(
+        os.path.dirname(__file__),
+        "..",
+        "..",
+        "release",
+        "datafiles",
+        "colormanagement",
+        "icc",
+        "srgb_rec709_display.icc",
+    )
+    path = os.path.abspath(path)
+    with open(path, "rb") as fh:
+        data = fh.read()
+    assert not data.startswith(b"version https://git-lfs.github.com/spec/v1"), (
+        f"{path} is a Git LFS pointer ({len(data)} bytes), not an ICC profile"
+    )
+    assert len(data) == 480, f"{path} is {len(data)} bytes, expected the 480-byte sRGB profile"
+    assert data[36:40] == b"acsp", f"{path} is missing the ICC acsp signature"
+    print(f"[PASS] srgb_display_icc ({len(data)} bytes, acsp)")
+
+
 def test_version(blinder_bin: str) -> None:
     proc, elapsed = run_blinder(blinder_bin, ["--version"])
     assert proc.returncode == 0, f"--version failed ({proc.returncode}):\n{proc.stderr}"
@@ -313,6 +336,7 @@ def main() -> int:
         print(f"Error: blinder executable not found: {blinder_bin}", file=sys.stderr)
         return 2
 
+    test_srgb_display_icc_is_not_an_lfs_pointer()
     test_version(blinder_bin)
     test_agent_startup_defaults(blinder_bin)
     test_python_exit_code_defaults(blinder_bin)
