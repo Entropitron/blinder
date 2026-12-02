@@ -98,13 +98,7 @@ if(WITH_IMAGE_OPENJPEG)
 endif()
 
 if(WITH_IMAGE_CINEON)
-  list(APPEND SRC
-    intern/format_dpx.cc
-  )
-  list(APPEND LIB
-    bf_imbuf_cineon
-  )
-  add_definitions(-DWITH_IMAGE_CINEON)
+  message(FATAL_ERROR "Cineon and DPX image support was removed from Blinder. Configure with -DWITH_IMAGE_CINEON=OFF.")
 endif()
 
 if(WITH_IMAGE_WEBP)
