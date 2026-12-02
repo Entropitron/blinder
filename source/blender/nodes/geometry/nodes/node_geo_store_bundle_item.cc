@@ -109,6 +109,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 using namespace blender::compositor;
 
+#ifdef WITH_COMPOSITOR
 class StoreBundleItemOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;
@@ -143,6 +144,7 @@ static NodeOperation *get_compositor_operation(Context &context, const bNode &no
 {
   return new StoreBundleItemOperation(context, node);
 }
+#endif
 
 static void node_rna(StructRNA *srna)
 {
@@ -183,7 +185,9 @@ static void node_register()
   ntype.geometry_node_execute = node_geo_exec;
   ntype.draw_buttons = node_layout;
   ntype.draw_buttons_ex = node_layout_ex;
+#ifdef WITH_COMPOSITOR
   ntype.get_compositor_operation = get_compositor_operation;
+#endif
   bke::node_type_storage(
       ntype, "NodeStoreBundleItem", node_free_standard_storage, node_copy_standard_storage);
   bke::node_register_type(ntype);

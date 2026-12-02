@@ -77,7 +77,9 @@
 #  include "SEQ_modifier.hh"
 #endif
 
-#include "COM_init.hh"
+#ifdef WITH_COMPOSITOR
+#  include "COM_init.hh"
+#endif
 
 #include "WM_api.hh"
 
@@ -513,7 +515,9 @@ int main(int argc,
 
   BKE_cpp_types_init();
   fn::multi_function::register_common_functions();
+#ifdef WITH_COMPOSITOR
   compositor::init();
+#endif
   BKE_idtype_init();
   BKE_modifier_init();
 #ifdef WITH_SEQUENCER

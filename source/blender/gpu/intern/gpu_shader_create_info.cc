@@ -710,8 +710,10 @@ using namespace blender::gpu::shader;
 /* Split functions to avoid stack overflow on windows. */
 static void init_compositor_infos()
 {
+#ifdef WITH_COMPOSITOR
 /* Declare, register and construct the infos. */
-#include "glsl_compositor_infos_list.hh"
+#  include "glsl_compositor_infos_list.hh"
+#endif
 }
 
 static void init_draw_infos()
@@ -722,22 +724,26 @@ static void init_draw_infos()
 
 static void init_eevee_infos()
 {
+#ifdef WITH_DRAW_ENGINES
 /* Declare, register and construct the infos. */
-#include "glsl_eevee_infos_list.hh"
+#  include "glsl_eevee_infos_list.hh"
 
   if (GPU_stencil_classify_buffer_workaround()) {
     /* WORKAROUND: Adding a dummy buffer that isn't used fixes a bug inside the Qualcomm driver. */
     eevee_deferred_tile_classify.storage_buf(
         12, Qualifier::read_write, "uint", "dummy_workaround_buf[]");
   }
+#endif
 }
 
 static void init_overlay_infos()
 {
+#ifdef WITH_DRAW_ENGINES
 /* Declare, register and construct the infos. */
-#include "glsl_select_id_infos_list.hh"
+#  include "glsl_select_id_infos_list.hh"
 /* Requires select id infos. */
-#include "glsl_overlay_infos_list.hh"
+#  include "glsl_overlay_infos_list.hh"
+#endif
 }
 
 static void init_image_infos()
@@ -748,14 +754,18 @@ static void init_image_infos()
 
 static void init_gpencil_infos()
 {
+#ifdef WITH_DRAW_ENGINES
 /* Declare, register and construct the infos. */
-#include "glsl_gpencil_infos_list.hh"
+#  include "glsl_gpencil_infos_list.hh"
+#endif
 }
 
 static void init_workbench_infos()
 {
+#ifdef WITH_DRAW_ENGINES
 /* Declare, register and construct the infos. */
-#include "glsl_workbench_infos_list.hh"
+#  include "glsl_workbench_infos_list.hh"
+#endif
 }
 
 static void init_gpu_infos()

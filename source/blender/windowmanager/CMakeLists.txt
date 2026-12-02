@@ -112,13 +112,16 @@ set(LIB
   PRIVATE bf::nodes
   PRIVATE bf::render
   bf_intern_ghost
-  bf_compositor
   PRIVATE bf::dependencies::optional::ffmpeg
   PRIVATE bf::dependencies::optional::audaspace
 )
 
 if(WITH_SEQUENCER)
   list(APPEND LIB PRIVATE bf::sequencer)
+endif()
+
+if(WITH_COMPOSITOR)
+  list(APPEND LIB bf_compositor)
 endif()
 
 if(WITH_HEADLESS)

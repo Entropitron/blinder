@@ -63,7 +63,6 @@ set(LIB
   PRIVATE bf::imbuf
   PRIVATE bf::imbuf::movie
   PRIVATE bf::intern::guardedalloc
-  bf_compositor
   bf_imbuf_openexr
   PRIVATE bf::intern::atomic
   PRIVATE bf::intern::clog
@@ -73,6 +72,10 @@ set(LIB
 
 if(WITH_SEQUENCER)
   list(APPEND LIB PRIVATE bf::sequencer)
+endif()
+
+if(WITH_COMPOSITOR)
+  list(APPEND LIB bf_compositor)
 endif()
 
 if(WITH_PYTHON)

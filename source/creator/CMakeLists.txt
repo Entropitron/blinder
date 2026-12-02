@@ -17,7 +17,6 @@ set(LIB
   PRIVATE bf::blenkernel
   PRIVATE bf::blenlib
   PRIVATE bf::bmesh
-  bf_compositor
   PRIVATE bf::depsgraph
   PRIVATE bf::dna
   PRIVATE bf::functions
@@ -33,6 +32,10 @@ set(LIB
 
 if(WITH_SEQUENCER)
   list(APPEND LIB PRIVATE bf::sequencer)
+endif()
+
+if(WITH_COMPOSITOR)
+  list(APPEND LIB bf_compositor)
 endif()
 
 if(HAVE_FEENABLEEXCEPT)

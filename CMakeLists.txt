@@ -566,6 +566,18 @@ if(WITH_UI_EDITORS)
   add_definitions(-DWITH_UI_EDITORS)
 endif()
 
+# The compositor evaluator and the viewport engines (EEVEE, Workbench, overlay,
+# grease pencil, selection). The draw manager stays: headless Cycles uses it for
+# the GPU context. Defaults match an upstream Blender build.
+option(WITH_COMPOSITOR "Enable the compositor evaluator" ON)
+if(WITH_COMPOSITOR)
+  add_definitions(-DWITH_COMPOSITOR)
+endif()
+option(WITH_DRAW_ENGINES "Enable viewport draw engines (EEVEE, Workbench, overlay, grease pencil, selection)" ON)
+if(WITH_DRAW_ENGINES)
+  add_definitions(-DWITH_DRAW_ENGINES)
+endif()
+
 # Libraries.
 if(UNIX AND NOT APPLE)
   # Optionally build without pre-compiled libraries.
@@ -2604,6 +2616,8 @@ if(FIRST_RUN)
   info_cfg_option(WITH_SCULPT_PAINT)
   info_cfg_option(WITH_GREASE_PENCIL_EDITOR)
   info_cfg_option(WITH_UI_EDITORS)
+  info_cfg_option(WITH_COMPOSITOR)
+  info_cfg_option(WITH_DRAW_ENGINES)
   info_cfg_option(WITH_GMP)
   info_cfg_option(WITH_HARU)
   info_cfg_option(WITH_IK_ITASC)

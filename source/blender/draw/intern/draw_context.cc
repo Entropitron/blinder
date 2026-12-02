@@ -82,6 +82,9 @@
 #include "WM_api.hh"
 #include "WM_toolsystem.hh"
 
+#include "RE_engine.h"
+#include "RE_pipeline.h"
+
 #include "DRW_render.hh"
 #include "draw_cache.hh"
 #include "draw_color_management.hh"
@@ -97,14 +100,18 @@
 /* only for callbacks */
 #include "draw_cache_impl.hh"
 
-#include "engines/compositor/compositor_engine.h"
-#include "engines/eevee/eevee_engine.h"
+#ifdef WITH_COMPOSITOR
+#  include "engines/compositor/compositor_engine.h"
+#endif
+#ifdef WITH_DRAW_ENGINES
+#  include "engines/eevee/eevee_engine.h"
+#  include "engines/gpencil/gpencil_engine.hh"
+#  include "engines/overlay/overlay_engine.h"
+#  include "engines/select/select_engine.hh"
+#  include "engines/workbench/workbench_engine.h"
+#endif
 #include "engines/external/external_engine.h"
-#include "engines/gpencil/gpencil_engine.hh"
 #include "engines/image/image_engine.h"
-#include "engines/overlay/overlay_engine.h"
-#include "engines/select/select_engine.hh"
-#include "engines/workbench/workbench_engine.h"
 
 #include "GPU_context.hh"
 
@@ -1383,11 +1390,13 @@ void DRWContext::engines_draw_scene()
     }
 #endif
 
+#ifdef WITH_DRAW_ENGINES
     if (&instance == view_data_active->overlay.instance && this->mode == DRWContext::VIEWPORT) {
       /* Mask the render result before the overlay engine. */
       drw_render_border_mask(*this);
       render_border_masked = true;
     }
+#endif
 
     GPU_debug_group_begin(instance.name_get().c_str());
     instance.draw(*DRW_manager_get());
@@ -1438,7 +1447,9 @@ void DRWContext::enable_engines(bool gpencil_engine_needed, RenderEngineType *re
     else {
       view_data.image.set_used(true);
     }
+#ifdef WITH_DRAW_ENGINES
     view_data.overlay.set_used(true);
+#endif
     return;
   }
 
@@ -1447,49 +1458,66 @@ void DRWContext::enable_engines(bool gpencil_engine_needed, RenderEngineType *re
     SpaceNode *snode = reinterpret_cast<SpaceNode *>(space_data);
     if ((snode->flag & SNODE_BACKDRAW) != 0) {
       view_data.image.set_used(true);
+#ifdef WITH_DRAW_ENGINES
       view_data.overlay.set_used(true);
+#endif
     }
     return;
   }
 
   if (ELEM(this->mode, DRWContext::SELECT_OBJECT, DRWContext::SELECT_OBJECT_MATERIAL)) {
+#ifdef WITH_DRAW_ENGINES
     view_data.grease_pencil.set_used(gpencil_engine_needed);
     view_data.object_select.set_used(true);
+#else
+    UNUSED_VARS(gpencil_engine_needed);
+#endif
     return;
   }
 
   if (ELEM(this->mode, DRWContext::SELECT_EDIT_MESH)) {
+#ifdef WITH_DRAW_ENGINES
     view_data.edit_select.set_used(true);
+#endif
     return;
   }
 
   if (ELEM(this->mode, DRWContext::DEPTH, DRWContext::DEPTH_ACTIVE_OBJECT)) {
+#ifdef WITH_DRAW_ENGINES
     view_data.grease_pencil.set_used(gpencil_engine_needed);
     view_data.overlay.set_used(true);
+#endif
     return;
   }
 
   /* Regular V3D drawing. */
   {
     const eDrawType drawtype = eDrawType(this->v3d->shading.type);
+#ifdef WITH_DRAW_ENGINES
     const bool use_xray = XRAY_ENABLED(this->v3d);
+#endif
 
     /* Base engine. */
     switch (drawtype) {
       case OB_WIRE:
       case OB_SOLID:
+#ifdef WITH_DRAW_ENGINES
         view_data.workbench.set_used(true);
+#endif
         break;
       case OB_MATERIAL:
       case OB_RENDER:
       default:
+#ifdef WITH_DRAW_ENGINES
         if (render_engine_type == &DRW_engine_viewport_eevee_type) {
           view_data.eevee.set_used(true);
         }
         else if (render_engine_type == &DRW_engine_viewport_workbench_type) {
           view_data.workbench.set_used(true);
         }
-        else if ((render_engine_type->flag & RE_INTERNAL) == 0) {
+        else
+#endif
+            if ((render_engine_type->flag & RE_INTERNAL) == 0) {
           view_data.external.set_used(true);
         }
         else {
@@ -1498,13 +1526,19 @@ void DRWContext::enable_engines(bool gpencil_engine_needed, RenderEngineType *re
         break;
     }
 
+#ifdef WITH_DRAW_ENGINES
     if ((drawtype >= OB_SOLID) || !use_xray) {
       view_data.grease_pencil.set_used(gpencil_engine_needed);
     }
+#endif
 
+#ifdef WITH_COMPOSITOR
     view_data.compositor.set_used(is_viewport_compositor_used());
+#endif
 
+#ifdef WITH_DRAW_ENGINES
     view_data.overlay.set_used(true);
+#endif
 
 #ifdef WITH_DRAW_DEBUG
     if (G.debug_value == 31) {
@@ -2068,6 +2102,10 @@ bool DRW_render_check_grease_pencil(Depsgraph *depsgraph, View3D *v3d)
 
 void DRW_render_gpencil(RenderEngine *engine, Depsgraph *depsgraph)
 {
+#ifndef WITH_DRAW_ENGINES
+  UNUSED_VARS(engine, depsgraph);
+  return;
+#else
   using namespace blender::draw;
   /* This function should only be called if there are grease pencil objects,
    * especially important to avoid failing in background renders without GPU context. */
@@ -2116,6 +2154,7 @@ void DRW_render_gpencil(RenderEngine *engine, Depsgraph *depsgraph)
   GPU_framebuffer_restore();
 
   DRW_render_context_disable(render);
+#endif
 }
 
 void DRW_render_to_image(
@@ -2426,6 +2465,10 @@ void DRW_draw_depth_loop(Depsgraph *depsgraph,
 
 void DRW_draw_select_id(Depsgraph *depsgraph, ARegion *region, View3D *v3d)
 {
+#ifndef WITH_DRAW_ENGINES
+  UNUSED_VARS(depsgraph, region, v3d);
+  return;
+#else
   SELECTID_Context *sel_ctx = DRW_select_engine_context_get();
   GPUViewport *viewport = WM_draw_region_get_viewport(region);
   if (!viewport) {
@@ -2478,6 +2521,7 @@ void DRW_draw_select_id(Depsgraph *depsgraph, ARegion *region, View3D *v3d)
   draw_ctx.engines_draw_scene();
 
   draw_ctx.release_data();
+#endif
 }
 
 bool DRW_draw_in_progress()
@@ -2538,21 +2582,25 @@ bool DRWContext::is_viewport_compositor_used() const
 
 void DRW_engines_register()
 {
+#ifdef WITH_DRAW_ENGINES
   RE_engines_register(&DRW_engine_viewport_eevee_type);
   RE_engines_register(&DRW_engine_viewport_workbench_type);
+#endif
 }
 
 void DRW_engines_free()
 {
+#ifdef WITH_DRAW_ENGINES
   eevee::Engine::free_static();
   workbench::Engine::free_static();
   draw::gpencil::Engine::free_static();
-  image_engine::Engine::free_static();
   draw::overlay::Engine::free_static();
   draw::edit_select::Engine::free_static();
-#ifdef WITH_DRAW_DEBUG
+#  ifdef WITH_DRAW_DEBUG
   draw::edit_select_debug::Engine::free_static();
+#  endif
 #endif
+  image_engine::Engine::free_static();
 }
 
 /** \} */

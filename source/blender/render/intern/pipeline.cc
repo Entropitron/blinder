@@ -63,8 +63,10 @@
 
 #include "NOD_composite.hh"
 
-#include "COM_node_group_operation.hh"
-#include "COM_render_context.hh"
+#ifdef WITH_COMPOSITOR
+#  include "COM_node_group_operation.hh"
+#  include "COM_render_context.hh"
+#endif
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -1364,6 +1366,7 @@ static void do_render_compositor(Render *re)
           /* If we have consistent depsgraph now would be a time to update them. */
         }
 
+#ifdef WITH_COMPOSITOR
         compositor::SideEffectOutputTypes needed_side_effects_outputs =
             compositor::SideEffectOutputTypes::FileOutputNode;
 
@@ -1386,6 +1389,7 @@ static void do_render_compositor(Render *re)
                                                             false));
         }
         compositor_render_context.save_file_outputs(re->pipeline_scene_eval);
+#endif
       }
     }
   }

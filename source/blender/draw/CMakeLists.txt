@@ -313,13 +313,16 @@ set(LIB
   PRIVATE bf::imbuf
   PRIVATE bf::intern::clog
   PRIVATE bf::intern::guardedalloc
-  bf_compositor
   PRIVATE bf::nodes
   PRIVATE bf::render
   PRIVATE bf::windowmanager
   PRIVATE bf::intern::atomic
   PRIVATE bf::dependencies::optional::opensubdiv
 )
+
+if(WITH_COMPOSITOR)
+  list(APPEND LIB bf_compositor)
+endif()
 
 set(SHADER_SRC_DRAW
   intern/shaders/draw_curves_infos.hh
@@ -788,24 +791,26 @@ set(GLSL_C "")
 foreach(GLSL_FILE ${SHADER_SRC_DRAW})
   glsl_to_c(${GLSL_FILE} GLSL_C GLSL_INC)
 endforeach()
-foreach(GLSL_FILE ${SHADER_SRC_EEVEE})
-  glsl_to_c(${GLSL_FILE} GLSL_C GLSL_INC)
-endforeach()
-foreach(GLSL_FILE ${SHADER_SRC_OVERLAY})
-  glsl_to_c(${GLSL_FILE} GLSL_C GLSL_INC)
-endforeach()
 foreach(GLSL_FILE ${SHADER_SRC_IMAGE})
   glsl_to_c(${GLSL_FILE} GLSL_C GLSL_INC)
 endforeach()
-foreach(GLSL_FILE ${SHADER_SRC_GPENCIL})
-  glsl_to_c(${GLSL_FILE} GLSL_C GLSL_INC)
-endforeach()
-foreach(GLSL_FILE ${SHADER_SRC_SELECT_ID})
-  glsl_to_c(${GLSL_FILE} GLSL_C GLSL_INC)
-endforeach()
-foreach(GLSL_FILE ${SHADER_SRC_WORKBENCH})
-  glsl_to_c(${GLSL_FILE} GLSL_C GLSL_INC)
-endforeach()
+if(WITH_DRAW_ENGINES)
+  foreach(GLSL_FILE ${SHADER_SRC_EEVEE})
+    glsl_to_c(${GLSL_FILE} GLSL_C GLSL_INC)
+  endforeach()
+  foreach(GLSL_FILE ${SHADER_SRC_OVERLAY})
+    glsl_to_c(${GLSL_FILE} GLSL_C GLSL_INC)
+  endforeach()
+  foreach(GLSL_FILE ${SHADER_SRC_GPENCIL})
+    glsl_to_c(${GLSL_FILE} GLSL_C GLSL_INC)
+  endforeach()
+  foreach(GLSL_FILE ${SHADER_SRC_SELECT_ID})
+    glsl_to_c(${GLSL_FILE} GLSL_C GLSL_INC)
+  endforeach()
+  foreach(GLSL_FILE ${SHADER_SRC_WORKBENCH})
+    glsl_to_c(${GLSL_FILE} GLSL_C GLSL_INC)
+  endforeach()
+endif()
 
 blender_add_lib(bf_draw_shaders "${GLSL_C}" "" "" "")
 blender_set_target_unity_build(bf_draw_shaders 10)
@@ -843,12 +848,14 @@ macro(generate_glsl_headers GLSL_SRC_VAR NAME)
 endmacro()
 
 generate_glsl_headers("${SHADER_SRC_DRAW}" "draw")
-generate_glsl_headers("${SHADER_SRC_EEVEE}" "eevee")
-generate_glsl_headers("${SHADER_SRC_OVERLAY}" "overlay")
 generate_glsl_headers("${SHADER_SRC_IMAGE}" "image")
-generate_glsl_headers("${SHADER_SRC_GPENCIL}" "gpencil")
-generate_glsl_headers("${SHADER_SRC_SELECT_ID}" "select_id")
-generate_glsl_headers("${SHADER_SRC_WORKBENCH}" "workbench")
+if(WITH_DRAW_ENGINES)
+  generate_glsl_headers("${SHADER_SRC_EEVEE}" "eevee")
+  generate_glsl_headers("${SHADER_SRC_OVERLAY}" "overlay")
+  generate_glsl_headers("${SHADER_SRC_GPENCIL}" "gpencil")
+  generate_glsl_headers("${SHADER_SRC_SELECT_ID}" "select_id")
+  generate_glsl_headers("${SHADER_SRC_WORKBENCH}" "workbench")
+endif()
 
 list(APPEND INC ${CMAKE_CURRENT_BINARY_DIR})
 
@@ -892,6 +899,13 @@ if(WITH_GTESTS)
       )
     endif()
   endif()
+endif()
+
+if(NOT WITH_DRAW_ENGINES)
+  list(FILTER SRC EXCLUDE REGEX "engines/(eevee|gpencil|overlay|workbench|select)/")
+endif()
+if(NOT WITH_COMPOSITOR)
+  list(FILTER SRC EXCLUDE REGEX "engines/compositor/")
 endif()
 
 blender_add_lib(bf_draw "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")

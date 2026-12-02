@@ -173,6 +173,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 using namespace blender::compositor;
 
+#ifdef WITH_COMPOSITOR
 class CombineBundleOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;
@@ -203,6 +204,7 @@ static NodeOperation *get_compositor_operation(Context &context, const bNode &no
 {
   return new CombineBundleOperation(context, node);
 }
+#endif
 
 static void node_gather_link_searches(GatherLinkSearchOpParams &params)
 {
@@ -262,7 +264,9 @@ static void node_register()
   ntype.register_operators = node_operators;
   ntype.blend_write_storage_content = node_blend_write;
   ntype.blend_data_read_storage_content = node_blend_read;
+#ifdef WITH_COMPOSITOR
   ntype.get_compositor_operation = get_compositor_operation;
+#endif
   bke::node_type_storage(ntype, "NodeCombineBundle", node_free_storage, node_copy_storage);
   bke::node_register_type(ntype);
 }

@@ -39,7 +39,9 @@ function(add_node_discovery
   add_library(${lib_name} ${output_file})
 endfunction()
 
-add_subdirectory(composite)
+if(WITH_COMPOSITOR)
+  add_subdirectory(composite)
+endif()
 add_subdirectory(function)
 add_subdirectory(geometry)
 add_subdirectory(shader)
@@ -205,7 +207,6 @@ set(LIB
   PRIVATE bf::gpu
   PRIVATE bf::imbuf
   PRIVATE bf::intern::guardedalloc
-  bf_nodes_composite
   bf_nodes_function
   bf_nodes_geometry
   bf_nodes_shader
@@ -217,6 +218,18 @@ set(LIB
   PRIVATE bf::dependencies::optional::gmp
   PRIVATE bf::dependencies::optional::bullet
 )
+
+if(WITH_COMPOSITOR)
+  list(APPEND LIB bf_nodes_composite)
+else()
+  # Tree-type registration stays. Node implementations and the evaluator do not.
+  list(APPEND INC composite/include)
+  list(APPEND SRC
+    composite/node_composite_tree.cc
+    composite/node_composite_util.cc
+    intern/node_composite_stubs.cc
+  )
+endif()
 
 if(WITH_FREESTYLE)
   add_definitions(-DWITH_FREESTYLE)

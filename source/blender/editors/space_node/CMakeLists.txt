@@ -70,11 +70,14 @@ set(LIB
   PRIVATE bf::gpu
   PRIVATE bf::imbuf
   PRIVATE bf::intern::guardedalloc
-  bf_compositor
   PRIVATE bf::nodes
   PRIVATE bf::render
   PRIVATE bf::windowmanager
 )
+
+if(WITH_COMPOSITOR)
+  list(APPEND LIB bf_compositor)
+endif()
 
 if(WITH_OPENIMAGEDENOISE)
   add_definitions(-DWITH_OPENIMAGEDENOISE)

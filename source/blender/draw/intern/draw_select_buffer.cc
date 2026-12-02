@@ -481,4 +481,24 @@ void DRW_select_buffer_context_create(Depsgraph *depsgraph,
 
 /** \} */
 
+#ifndef WITH_DRAW_ENGINES
+/* The selection engines are compiled out. Keep the buffer API linkable and inert. */
+static SELECTID_Context g_dummy_select_context;
+
+SELECTID_Context *DRW_select_engine_context_get()
+{
+  return &g_dummy_select_context;
+}
+
+gpu::FrameBuffer *DRW_engine_select_framebuffer_get()
+{
+  return nullptr;
+}
+
+gpu::Texture *DRW_engine_select_texture_get()
+{
+  return nullptr;
+}
+#endif
+
 }  // namespace blender

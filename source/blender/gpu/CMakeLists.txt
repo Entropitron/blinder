@@ -910,11 +910,13 @@ endif()
 blender_add_lib(bf_gpu "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::gpu ALIAS bf_gpu)
 target_link_libraries(bf_gpu PUBLIC
-  bf_compositor_shaders
   bf_draw_shaders
   bf_gpu_shaders
   bf_imbuf_opencolorio_shaders
 )
+if(WITH_COMPOSITOR)
+  target_link_libraries(bf_gpu PUBLIC bf_compositor_shaders)
+endif()
 
 # If `execinfo.h` exists on a *BSD system then also link in `libexecinfo`.
 # Needed for `backtrace` / `backtrace_symbols` (GNU extensions)

@@ -285,6 +285,7 @@ static void node_blend_read(bNodeTree & /*tree*/, bNode &node, BlendDataReader &
 
 using namespace blender::compositor;
 
+#ifdef WITH_COMPOSITOR
 class EvaluateClosureOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;
@@ -542,6 +543,7 @@ static NodeOperation *get_compositor_operation(Context &context, const bNode &no
 {
   return new EvaluateClosureOperation(context, node);
 }
+#endif
 
 static void node_register()
 {
@@ -560,7 +562,9 @@ static void node_register()
   ntype.register_operators = node_operators;
   ntype.blend_write_storage_content = node_blend_write;
   ntype.blend_data_read_storage_content = node_blend_read;
+#ifdef WITH_COMPOSITOR
   ntype.get_compositor_operation = get_compositor_operation;
+#endif
   bke::node_type_storage(ntype, "NodeEvaluateClosure", node_free_storage, node_copy_storage);
   bke::node_register_type(ntype);
 }

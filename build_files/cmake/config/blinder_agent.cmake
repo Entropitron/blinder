@@ -79,6 +79,8 @@ set(WITH_SCULPT_PAINT         OFF CACHE BOOL "")
 set(WITH_GREASE_PENCIL_EDITOR OFF CACHE BOOL "")
 # Graph, NLA, action, text, info, spreadsheet, and utility spaces are unused headless.
 set(WITH_UI_EDITORS           OFF CACHE BOOL "")
+set(WITH_COMPOSITOR           OFF CACHE BOOL "")
+set(WITH_DRAW_ENGINES         OFF CACHE BOOL "")
 set(WITH_LIBMV                OFF CACHE BOOL "")
 set(WITH_OPENTIMELINEIO       OFF CACHE BOOL "")
 set(WITH_POTRACE              OFF CACHE BOOL "")

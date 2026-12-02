@@ -75,6 +75,7 @@ class LazyFunctionForWarningNode : public LazyFunction {
 
 using namespace blender::compositor;
 
+#ifdef WITH_COMPOSITOR
 class WarningOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;
@@ -97,6 +98,7 @@ static NodeOperation *get_compositor_operation(Context &context, const bNode &no
 {
   return new WarningOperation(context, node);
 }
+#endif
 
 static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 {
@@ -140,7 +142,9 @@ static void node_register()
   ntype.declare = node_declare;
   ntype.labelfunc = node_label;
   ntype.draw_buttons = node_layout;
+#ifdef WITH_COMPOSITOR
   ntype.get_compositor_operation = get_compositor_operation;
+#endif
   bke::node_register_type(ntype);
 
   node_rna(ntype.rna_ext.srna);

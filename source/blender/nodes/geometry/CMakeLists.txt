@@ -356,7 +356,6 @@ set(LIB
   PRIVATE bf::imbuf::movie
   PRIVATE bf::intern::guardedalloc
   bf_nodes
-  bf_compositor
   bf_io_common
   bf_io_csv
   PRIVATE bf::intern::atomic
@@ -366,6 +365,10 @@ set(LIB
   PRIVATE bf::dependencies::optional::gmp
   PRIVATE bf::dependencies::optional::bullet
 )
+
+if(WITH_COMPOSITOR)
+  list(APPEND LIB bf_compositor)
+endif()
 
 if(WITH_IO_SPZ)
   list(APPEND LIB
