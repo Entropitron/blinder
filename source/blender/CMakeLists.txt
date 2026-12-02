@@ -161,7 +161,7 @@ if(WITH_BLENDER_THUMBNAILER)
 endif()
 
 if(WITH_IMAGE_CINEON)
-  add_subdirectory(imbuf/intern/cineon)
+  message(FATAL_ERROR "Cineon and DPX image support was removed from Blinder. Configure with -DWITH_IMAGE_CINEON=OFF.")
 endif()
 
 if(WITH_PYTHON)
