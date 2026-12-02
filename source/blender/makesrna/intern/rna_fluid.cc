@@ -42,7 +42,9 @@
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
 
-#  include "manta_fluid_API.h"
+#  ifdef WITH_FLUID
+#    include "manta_fluid_API.h"
+#  endif
 
 namespace blender {
 

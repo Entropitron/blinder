@@ -39,7 +39,6 @@ set(INC
   shaders
 
   ../../../intern/ghost
-  ../../../intern/mantaflow/extern
   ../../../intern/opensubdiv
 )
 

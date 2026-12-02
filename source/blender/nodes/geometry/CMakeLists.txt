@@ -18,7 +18,6 @@ set(INC
   ../../io/common
   ../../io/csv
   ../../io/ply
-  ../../io/spz
   ../../io/stl
   ../../io/wavefront_obj
   # RNA_prototypes.hh

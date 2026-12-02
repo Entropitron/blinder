@@ -52,9 +52,7 @@ add_subdirectory(xxhash)
 add_subdirectory(md4c)
 
 if(WITH_BULLET)
-  if(NOT WITH_SYSTEM_BULLET)
-    add_subdirectory(bullet2)
-  endif()
+  message(FATAL_ERROR "Bullet was removed from Blinder. Configure with -DWITH_BULLET=OFF.")
 endif()
 
 if(WITH_BINRELOC)
@@ -87,19 +85,15 @@ if(WITH_GTESTS)
 endif()
 
 if(WITH_AUDASPACE AND NOT WITH_SYSTEM_AUDASPACE)
-  set(AUDASPACE_CMAKE_CFG ${CMAKE_CURRENT_SOURCE_DIR}/audaspace/blender_config.cmake)
-  set(LIB_SUFFIX "")  # Quiet uninitialized warning.
-  add_subdirectory(audaspace)
-  unset(LIB_SUFFIX)
+  message(FATAL_ERROR "Audaspace was removed from Blinder. Configure with -DWITH_AUDASPACE=OFF.")
 endif()
 
 if(WITH_QUADRIFLOW)
-  set(QUADRIFLOW_CMAKE_CFG ${CMAKE_CURRENT_SOURCE_DIR}/quadriflow/blender_config.cmake)
-  add_subdirectory(quadriflow)
+  message(FATAL_ERROR "QuadriFlow was removed from Blinder. Configure with -DWITH_QUADRIFLOW=OFF.")
 endif()
 
 if(WITH_MOD_FLUID)
-  add_subdirectory(mantaflow)
+  message(FATAL_ERROR "Mantaflow was removed from Blinder. Configure with -DWITH_MOD_FLUID=OFF.")
 endif()
 
 if(WITH_VULKAN_BACKEND)

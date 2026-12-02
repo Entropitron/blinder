@@ -33,7 +33,7 @@ if(WITH_CYCLES)
 endif()
 
 if(WITH_BULLET)
-  add_subdirectory(rigidbody)
+  message(FATAL_ERROR "Bullet was removed from Blinder. Configure with -DWITH_BULLET=OFF.")
 endif()
 
 
@@ -46,7 +46,7 @@ if(WIN32)
 endif()
 
 if(WITH_MOD_FLUID)
-  add_subdirectory(mantaflow)
+  message(FATAL_ERROR "Mantaflow was removed from Blinder. Configure with -DWITH_MOD_FLUID=OFF.")
 endif()
 
 if(WITH_UV_SLIM)
@@ -54,7 +54,7 @@ if(WITH_UV_SLIM)
 endif()
 
 if(WITH_QUADRIFLOW)
-  add_subdirectory(quadriflow)
+  message(FATAL_ERROR "QuadriFlow was removed from Blinder. Configure with -DWITH_QUADRIFLOW=OFF.")
 endif()
 
 if(UNIX AND NOT APPLE)

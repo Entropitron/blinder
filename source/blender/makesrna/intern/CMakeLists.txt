@@ -281,8 +281,6 @@ set(INC
   ../../../../intern/clog
   ../../../../intern/cycles/blender
   ../../../../intern/memutil
-  ../../../../intern/mantaflow/extern
-
   # RNA_prototypes.hh
   ${CMAKE_CURRENT_BINARY_DIR}/../../makesrna/
   # dna_includes_as_strings.h
