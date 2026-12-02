@@ -19,6 +19,8 @@
 #include "ED_clip.hh"
 #include "ED_userpref.hh"
 
+#include "UI_interface_c.hh"
+
 namespace blender {
 
 void ED_operatortypes_userpref() {}
@@ -311,4 +313,53 @@ void ED_clip_view_lock_state_restore_no_jump(const bContext * /*C*/,
 
 void ED_operatormacros_clip() {}
 
+void uiTemplateTextureUser(ui::Layout * /*layout*/, bContext * /*C*/) {}
+
+void uiTemplateTextureShow(ui::Layout * /*layout*/,
+                           const bContext * /*C*/,
+                           PointerRNA * /*ptr*/,
+                           PropertyRNA * /*prop*/)
+{
+}
+
+void uiTemplateMovieClip(ui::Layout * /*layout*/,
+                         bContext * /*C*/,
+                         PointerRNA * /*ptr*/,
+                         StringRefNull /*propname*/,
+                         bool /*compact*/)
+{
+}
+
+void uiTemplateTrack(ui::Layout * /*layout*/, PointerRNA * /*ptr*/, StringRefNull /*propname*/) {}
+
+void uiTemplateMarker(ui::Layout * /*layout*/,
+                      PointerRNA * /*ptr*/,
+                      StringRefNull /*propname*/,
+                      PointerRNA * /*userptr*/,
+                      PointerRNA * /*trackptr*/,
+                      bool /*compact*/)
+{
+}
+
+void uiTemplateMovieclipInformation(ui::Layout * /*layout*/,
+                                    PointerRNA * /*ptr*/,
+                                    StringRefNull /*propname*/,
+                                    PointerRNA * /*userptr*/)
+{
+}
+
 }  // namespace blender
+
+extern "C" const char *buttons_context_dir[] = {
+    "texture_slot", "scene",    "world",     "object",           "mesh",
+    "armature",     "lattice",  "curve",     "meta_ball",        "light",
+    "speaker",      "lightprobe", "camera",  "material",         "material_slot",
+    "texture",      "texture_user", "texture_user_property", "texture_node", "bone",
+    "edit_bone",    "pose_bone", "particle_system", "particle_system_editable", "particle_settings",
+    "cloth",        "soft_body", "fluid",    "collision",        "brush",
+    "dynamic_paint", "line_style", "collection", "gpencil",      "grease_pencil",
+    "curves",       "pointcloud", "volume",  "strip",            "strip_modifier",
+    nullptr,
+};
+
+extern "C" const char *clip_context_dir[] = {"edit_movieclip", "edit_mask", nullptr};
