@@ -9,7 +9,9 @@
 
 #include "DEG_depsgraph_query.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
+#endif
 
 #include "node_geometry_util.hh"
 
@@ -135,9 +137,9 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.set_output("Orthographic Scale"_ustr, camera_params.ortho_scale);
 }
 
+#ifdef WITH_COMPOSITOR
 using namespace blender::compositor;
 
-#ifdef WITH_COMPOSITOR
 class CameraInfoOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;

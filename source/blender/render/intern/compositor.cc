@@ -925,20 +925,4 @@ void RE_compositor_free(Render &render)
 
 }  // namespace blender
 
-#else
-
-#include "intern/render_types.h"
-
-namespace blender {
-
-void Render::compositor_execute(const render::CompositorInputData /*input_data*/) {}
-
-void Render::compositor_free() {}
-
-void RE_compositor_execute(const render::CompositorInputData /*input_data*/) {}
-
-void RE_compositor_free(Render & /*render*/) {}
-
-}  // namespace blender
-
 #endif

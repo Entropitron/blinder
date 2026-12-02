@@ -100,15 +100,8 @@
 /* only for callbacks */
 #include "draw_cache_impl.hh"
 
-#ifdef WITH_COMPOSITOR
-#  include "engines/compositor/compositor_engine.h"
-#endif
 #ifdef WITH_DRAW_ENGINES
-#  include "engines/eevee/eevee_engine.h"
-#  include "engines/gpencil/gpencil_engine.hh"
-#  include "engines/overlay/overlay_engine.h"
 #  include "engines/select/select_engine.hh"
-#  include "engines/workbench/workbench_engine.h"
 #endif
 #include "engines/external/external_engine.h"
 #include "engines/image/image_engine.h"
@@ -2100,62 +2093,6 @@ bool DRW_render_check_grease_pencil(Depsgraph *depsgraph, View3D *v3d)
   return depsgraph_contains_visible_grease_pencil_geometry(depsgraph, false);
 }
 
-void DRW_render_gpencil(RenderEngine *engine, Depsgraph *depsgraph)
-{
-#ifndef WITH_DRAW_ENGINES
-  UNUSED_VARS(engine, depsgraph);
-  return;
-#else
-  using namespace blender::draw;
-  /* This function should only be called if there are grease pencil objects,
-   * especially important to avoid failing in background renders without GPU context. */
-  BLI_assert(DRW_render_check_grease_pencil(depsgraph));
-
-  Scene *scene = DEG_get_evaluated_scene(depsgraph);
-  ViewLayer *view_layer = DEG_get_evaluated_view_layer(depsgraph);
-  RenderResult *render_result = RE_engine_get_result(engine);
-  RenderLayer *render_layer = RE_GetRenderLayer(render_result, view_layer->name);
-  if (render_layer == nullptr) {
-    return;
-  }
-
-  Render *render = engine->re;
-
-  DRW_render_context_enable(render);
-
-  DRWContext draw_ctx(DRWContext::RENDER, depsgraph, {engine->resolution_x, engine->resolution_y});
-  draw_ctx.acquire_data();
-  draw_ctx.options.draw_background = scene->r.alphamode == R_ADDSKY;
-
-  /* Main rendering. */
-  rctf view_rect;
-  rcti render_rect;
-  RE_GetViewPlane(render, &view_rect, &render_rect);
-  if (BLI_rcti_is_empty(&render_rect)) {
-    BLI_rcti_init(&render_rect, 0, draw_ctx.size[0], 0, draw_ctx.size[1]);
-  }
-
-  for (RenderView *render_view = render_result->views.first(); render_view != nullptr;
-       render_view = render_view->next)
-  {
-    RE_SetActiveRenderView(render, render_view->name);
-    gpencil::Engine::render_to_image(engine, render_layer, render_rect);
-  }
-
-  command::StateSet::set();
-
-  GPU_depth_test(GPU_DEPTH_NONE);
-
-  gpu::TexturePool::get().reset(true);
-
-  draw_ctx.release_data();
-
-  /* Restore Drawing area. */
-  GPU_framebuffer_restore();
-
-  DRW_render_context_disable(render);
-#endif
-}
 
 void DRW_render_to_image(
     RenderEngine *engine,

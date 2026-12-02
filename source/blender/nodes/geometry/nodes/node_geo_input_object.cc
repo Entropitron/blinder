@@ -5,7 +5,9 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
+#endif
 
 #include "node_geometry_util.hh"
 
@@ -25,9 +27,9 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.set_output("Object"_ustr, object);
 }
 
+#ifdef WITH_COMPOSITOR
 using namespace blender::compositor;
 
-#ifdef WITH_COMPOSITOR
 class InputObjectOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;

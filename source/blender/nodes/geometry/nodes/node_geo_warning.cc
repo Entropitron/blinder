@@ -14,7 +14,9 @@
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
+#endif
 
 namespace blender {
 
@@ -73,9 +75,9 @@ class LazyFunctionForWarningNode : public LazyFunction {
   }
 };
 
+#ifdef WITH_COMPOSITOR
 using namespace blender::compositor;
 
-#ifdef WITH_COMPOSITOR
 class WarningOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;

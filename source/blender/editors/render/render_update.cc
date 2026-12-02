@@ -181,9 +181,6 @@ static void update_compositor(const DEGEditorUpdateContext *update_context)
   if (is_user_modified) {
     update_context->scene->runtime->compositor.cache.clear_frames();
   }
-
-  ED_node_compositor_job(
-      update_context->bmain, update_context->scene, update_context->view_layer, is_user_modified);
 }
 
 void ED_render_scene_update(const DEGEditorUpdateContext *update_ctx, const bool updated)

@@ -13,8 +13,10 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_bundle_item.hh"
 #include "COM_node_operation.hh"
+#endif
 
 namespace blender::nodes::node_geo_store_bundle_item_cc {
 
@@ -107,9 +109,9 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.set_output("Bundle"_ustr, std::move(bundle_ptr));
 }
 
+#ifdef WITH_COMPOSITOR
 using namespace blender::compositor;
 
-#ifdef WITH_COMPOSITOR
 class StoreBundleItemOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;

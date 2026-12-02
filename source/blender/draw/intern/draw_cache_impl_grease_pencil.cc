@@ -36,8 +36,8 @@
 #include "draw_cache.hh"
 #include "draw_cache_impl.hh"
 
-#include "../engines/gpencil/gpencil_defines.hh"
-#include "../engines/gpencil/gpencil_shader_shared.hh"
+#include "gpencil_defines.hh"
+#include "gpencil_shader_shared.hh"
 
 namespace blender::draw {
 

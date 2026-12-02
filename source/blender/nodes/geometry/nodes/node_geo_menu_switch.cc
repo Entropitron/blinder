@@ -32,9 +32,11 @@
 
 #include "WM_api.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
 #include "COM_result.hh"
 #include "COM_utilities.hh"
+#endif
 
 namespace blender {
 
@@ -518,9 +520,9 @@ class LazyFunctionForMenuSwitchSocketUsage : public lf::LazyFunction {
   }
 };
 
+#ifdef WITH_COMPOSITOR
 using namespace blender::compositor;
 
-#ifdef WITH_COMPOSITOR
 class MenuSwitchOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;

@@ -25,8 +25,6 @@
 
 namespace blender {
 
-void register_compositor_nodes() {}
-
 void register_node_type_cmp_custom_group(bke::bNodeType *ntype)
 {
   if (ntype->poll == nullptr) {

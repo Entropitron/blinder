@@ -35,8 +35,10 @@
 #include "BKE_node_runtime.hh"
 #include "BKE_node_tree_interface.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
 #include "COM_result.hh"
+#endif
 
 #include "MEM_guardedalloc.h"
 

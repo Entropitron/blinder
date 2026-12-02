@@ -14,7 +14,9 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
+#endif
 
 #include "node_geometry_util.hh"
 

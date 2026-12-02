@@ -608,11 +608,6 @@ void RE_FreeAllPersistentData()
 
 static void re_gpu_texture_caches_free(Render *re)
 {
-  /* Free persistent compositor that may be using these textures. */
-  if (re->compositor) {
-    RE_compositor_free(*re);
-  }
-
   /* Free textures. */
   if (re->result_has_gpu_texture_caches) {
     RenderResult *result = RE_AcquireResultWrite(re);
@@ -2003,9 +1998,6 @@ static void render_pipeline_free(Render *re)
     RE_engine_free(re->engine);
     re->engine = nullptr;
   }
-
-  /* Destroy compositor that was using pipeline depsgraph. */
-  RE_compositor_free(*re);
 
   /* Destroy pipeline depsgraph. */
   if (re->pipeline_depsgraph != nullptr) {

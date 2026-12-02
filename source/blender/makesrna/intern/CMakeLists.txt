@@ -272,7 +272,6 @@ set(INC
   ../../nodes/composite/include
   ../../nodes/function/include
   ../../nodes/geometry/include
-  ../../sequencer
   ../../simulation
   ../../windowmanager
   ../../editors/asset

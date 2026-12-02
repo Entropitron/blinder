@@ -15,7 +15,9 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
+#endif
 
 #include "node_geometry_util.hh"
 

@@ -51,8 +51,6 @@ Render::Render()
 
 Render::~Render()
 {
-  RE_compositor_free(*this);
-
   BKE_curvemapping_free_data(&r.mblur_shutter_curve);
 
   render_result_free(pushedresult);

@@ -9,7 +9,9 @@
 #include "UI_interface_c.hh"
 #include "UI_interface_layout.hh"
 
+#ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"
+#endif
 
 #include "node_geometry_util.hh"
 
@@ -40,9 +42,9 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.set_output("Font"_ustr, font);
 }
 
+#ifdef WITH_COMPOSITOR
 using namespace blender::compositor;
 
-#ifdef WITH_COMPOSITOR
 class InputFontOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;

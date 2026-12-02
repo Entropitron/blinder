@@ -5,14 +5,8 @@
 set(INC
   ../include
   ../io
-  ../../compositor
-  ../../compositor/algorithms
-  ../../compositor/cached_resources
-  ../../compositor/derived_resources
-  ../../compositor/utilities
   ../../makesrna
   ../../nodes/geometry/include
-  ../../sequencer
   ../asset
 
   # RNA_prototypes.hh
@@ -29,7 +23,6 @@ set(SRC
   link_drag_search.cc
   node_add.cc
   node_bundle_type_search.cc
-  node_compositor_job.cc
   node_context_path.cc
   node_copy_util.cc
   node_draw.cc
