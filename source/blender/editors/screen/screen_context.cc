@@ -41,7 +41,9 @@
 #include "ED_anim_api.hh"
 #include "ED_armature.hh"
 #include "ED_clip.hh"
-#include "ED_gpencil_legacy.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_gpencil_legacy.hh"
+#endif
 #include "ED_markers.hh"
 
 #ifdef WITH_SEQUENCER
@@ -782,7 +784,12 @@ static eContextResult screen_ctx_annotation_data(const bContext *C, bContextData
   bScreen *screen = CTX_wm_screen(C);
   ScrArea *area = CTX_wm_area(C);
   Scene *scene = WM_window_get_active_scene(win);
+#ifdef WITH_GREASE_PENCIL_EDITOR
   bGPdata *gpd = ED_annotation_data_get_active_direct(id_cast<ID *>(screen), area, scene);
+#else
+  bGPdata *gpd = nullptr;
+  UNUSED_VARS(win, screen, area, scene);
+#endif
 
   if (gpd) {
     CTX_data_id_pointer_set(result, &gpd->id);
@@ -800,8 +807,13 @@ static eContextResult screen_ctx_annotation_data_owner(const bContext *C,
 
   /* Pointer to which data/datablock owns the reference to the Grease Pencil data being used. */
   PointerRNA ptr;
+#ifdef WITH_GREASE_PENCIL_EDITOR
   bGPdata **gpd_ptr = ED_annotation_data_get_pointers_direct(
       id_cast<ID *>(screen), area, scene, &ptr);
+#else
+  bGPdata **gpd_ptr = nullptr;
+  UNUSED_VARS(win, screen, area, scene, ptr);
+#endif
 
   if (gpd_ptr) {
     CTX_data_pointer_set_ptr(result, &ptr);
@@ -816,7 +828,12 @@ static eContextResult screen_ctx_active_annotation_layer(const bContext *C,
   bScreen *screen = CTX_wm_screen(C);
   ScrArea *area = CTX_wm_area(C);
   Scene *scene = WM_window_get_active_scene(win);
+#ifdef WITH_GREASE_PENCIL_EDITOR
   bGPdata *gpd = ED_annotation_data_get_active_direct(id_cast<ID *>(screen), area, scene);
+#else
+  bGPdata *gpd = nullptr;
+  UNUSED_VARS(win, screen, area, scene);
+#endif
 
   if (gpd) {
     bGPDlayer *gpl = BKE_annotations_layer_active_get(gpd);

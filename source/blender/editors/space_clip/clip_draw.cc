@@ -29,7 +29,9 @@
 #include "BKE_tracking.hh"
 
 #include "ED_clip.hh"
-#include "ED_gpencil_legacy.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_gpencil_legacy.hh"
+#endif
 #include "ED_mask.hh"
 #include "ED_screen.hh"
 #include "ED_util.hh"
@@ -2031,13 +2033,21 @@ void clip_draw_grease_pencil(bContext *C, int onlyv2d)
         }
       }
 
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_annotation_draw_2dimage(C);
+#else
+      /* Annotations are not drawn when the Grease Pencil editor is disabled. */
+#endif
 
       GPU_matrix_pop();
     }
   }
   else {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ED_annotation_draw_view2d(C, false);
+#else
+    /* Annotations are not drawn when the Grease Pencil editor is disabled. */
+#endif
   }
 }
 

@@ -47,7 +47,9 @@
 #include "ED_curves.hh"
 #include "ED_gizmo_library.hh"
 #include "ED_gizmo_utils.hh"
-#include "ED_gpencil_legacy.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_gpencil_legacy.hh"
+#endif
 #include "ED_grease_pencil.hh"
 #include "ED_object.hh"
 #include "ED_particle.hh"
@@ -816,8 +818,12 @@ static int gizmo_3d_foreach_selected(const bContext *C,
           mat_local = obedit->world_to_object() * ob_iter->object_to_world();
         }
 
+#ifdef WITH_GREASE_PENCIL_EDITOR
         const Vector<ed::greasepencil::MutableDrawingInfo> drawings =
             ed::greasepencil::retrieve_editable_drawings(*scene, grease_pencil);
+#else
+        const Vector<ed::greasepencil::MutableDrawingInfo> drawings;
+#endif
         threading::parallel_for_each(
             drawings, [&](const ed::greasepencil::MutableDrawingInfo &info) {
               const bke::CurvesGeometry &curves = info.drawing.strokes();
@@ -830,8 +836,12 @@ static int gizmo_3d_foreach_selected(const bContext *C,
                   mat_local * grease_pencil.layer(info.layer_index).to_object_space(*ob_iter);
 
               IndexMaskMemory memory;
+#ifdef WITH_GREASE_PENCIL_EDITOR
               const IndexMask editable_points = ed::greasepencil::retrieve_editable_points(
                   *ob, info.drawing, info.layer_index, memory);
+#else
+              const IndexMask editable_points;
+#endif
               const IndexMask bezier_points = bke::curves::curve_type_point_selection(
                   curves, CURVE_TYPE_BEZIER, memory);
 

@@ -53,7 +53,9 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "ED_gpencil_legacy.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_gpencil_legacy.hh"
+#endif
 #include "ED_screen.hh"
 #include "ED_util.hh"
 #include "ED_view3d.hh"
@@ -319,7 +321,11 @@ static void screen_opengl_render_doit(OGLRender *oglrender, RenderResult *rr)
       GPU_matrix_translate_2f(scene->r.xsch / 2, scene->r.ysch / 2);
 
       G.f |= G_FLAG_RENDER_VIEWPORT;
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_annotation_draw_ex(scene, gpd, sizex, sizey, scene->r.cfra, SPACE_SEQ);
+#else
+      /* Annotations are not drawn when the Grease Pencil editor is disabled. */
+#endif
       G.f &= ~G_FLAG_RENDER_VIEWPORT;
 
       gp_rect = MEM_new_array_uninitialized<uchar>(4 * sizex * sizey, "offscreen rect");

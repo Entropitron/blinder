@@ -42,9 +42,13 @@
 #include "ED_armature.hh"
 #include "ED_gpencil_legacy.hh"
 #include "ED_outliner.hh"
-#include "ED_paint.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_paint.hh"
+#endif
 #include "ED_physics.hh"
-#include "ED_sculpt.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_sculpt.hh"
+#endif
 #include "ED_undo.hh"
 #include "ED_view3d.hh"
 
@@ -272,6 +276,9 @@ bool mode_set(bContext *C, eObjectMode mode)
 static bool ed_object_mode_generic_exit_ex(
     Main *bmain, Depsgraph *depsgraph, Scene *scene, Object *ob, bool only_test)
 {
+#  ifndef WITH_SCULPT_PAINT
+  (void)depsgraph;
+#  endif
   BLI_assert((bmain == nullptr) == only_test);
   if (ob->mode & OB_MODE_EDIT) {
     if (BKE_object_is_in_editmode(ob)) {
@@ -288,7 +295,9 @@ static bool ed_object_mode_generic_exit_ex(
       if (only_test) {
         return true;
       }
+#  ifdef WITH_SCULPT_PAINT
       ED_object_vpaintmode_exit_ex(*scene, *ob);
+#  endif
     }
   }
   else if (ob->mode & OB_MODE_WEIGHT_PAINT) {
@@ -298,7 +307,9 @@ static bool ed_object_mode_generic_exit_ex(
       if (only_test) {
         return true;
       }
+#  ifdef WITH_SCULPT_PAINT
       ED_object_wpaintmode_exit_ex(*scene, *ob);
+#  endif
     }
   }
   else if (ob->mode & OB_MODE_SCULPT) {
@@ -307,7 +318,9 @@ static bool ed_object_mode_generic_exit_ex(
       if (only_test) {
         return true;
       }
+#  ifdef WITH_SCULPT_PAINT
       sculpt_paint::object_sculpt_mode_exit(*bmain, *depsgraph, *scene, *ob);
+#  endif
     }
   }
   else if (ob->mode & OB_MODE_POSE) {
@@ -322,7 +335,9 @@ static bool ed_object_mode_generic_exit_ex(
     if (only_test) {
       return true;
     }
+#  ifdef WITH_SCULPT_PAINT
     ED_object_texture_paint_mode_exit_ex(*bmain, *scene, *ob);
+#  endif
   }
   else if (ob->mode & OB_MODE_PARTICLE_EDIT) {
     if (only_test) {

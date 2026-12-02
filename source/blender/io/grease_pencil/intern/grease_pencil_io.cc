@@ -146,8 +146,13 @@ std::optional<Bounds<float2>> GreasePencilExporter::compute_screen_space_drawing
   const Span<float3> positions = strokes.positions();
 
   IndexMaskMemory memory;
+#ifdef WITH_GREASE_PENCIL_EDITOR
   const IndexMask visible_strokes = ed::greasepencil::retrieve_visible_strokes(
       object, drawing, memory);
+#else
+  const IndexMask visible_strokes(strokes.curves_range());
+  (void)memory;
+#endif
 
   visible_strokes.foreach_index(
       [&](const int curve_i) {
@@ -546,6 +551,7 @@ void GreasePencilExporter::foreach_shape_in_layer(const Object &object,
                  false);
       }
       else {
+#ifdef WITH_GREASE_PENCIL_EDITOR
         const IndexMask single_curve_mask = IndexRange::from_single(i_curve);
 
         constexpr int corner_subdivisions = 3;
@@ -592,6 +598,7 @@ void GreasePencilExporter::foreach_shape_in_layer(const Object &object,
                  std::nullopt,
                  false,
                  true);
+#endif
       }
     }
   }

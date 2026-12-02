@@ -77,7 +77,9 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "ED_gpencil_legacy.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_gpencil_legacy.hh"
+#endif
 #include "ED_node.hh"
 #include "ED_node_preview.hh"
 #include "ED_screen.hh"
@@ -5043,7 +5045,11 @@ void node_draw_space(const bContext &C, ARegion &region)
 
     if (snode.overlay.flag & SN_OVERLAY_SHOW_OVERLAYS && snode.flag & SNODE_SHOW_GPENCIL) {
       /* Draw grease-pencil annotations. */
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_annotation_draw_view2d(&C, true);
+#else
+      /* Annotations are not drawn when the Grease Pencil editor is disabled. */
+#endif
     }
   }
   else {
@@ -5061,7 +5067,11 @@ void node_draw_space(const bContext &C, ARegion &region)
   if (snode.overlay.flag & SN_OVERLAY_SHOW_OVERLAYS) {
     if (snode.flag & SNODE_SHOW_GPENCIL && snode.treepath.last()) {
       /* Draw grease-pencil (screen strokes, and also paint-buffer). */
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_annotation_draw_view2d(&C, false);
+#else
+      /* Annotations are not drawn when the Grease Pencil editor is disabled. */
+#endif
     }
 
     /* Draw context path. */

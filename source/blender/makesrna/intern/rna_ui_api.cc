@@ -2759,10 +2759,12 @@ void RNA_api_ui_layout(StructRNA *srna)
   RNA_def_function_ui_description(func, "Show current project's asset library tree");
   RNA_def_function_flag(func, FUNC_USE_CONTEXT);
 
+#ifdef WITH_GREASE_PENCIL_EDITOR
   func = RNA_def_function(
       srna, "template_grease_pencil_layer_tree", "template_grease_pencil_layer_tree");
   RNA_def_function_ui_description(func, "View of the active Grease Pencil layer tree");
   RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+#endif
 
   func = RNA_def_function(srna, "template_node_tree_interface", "template_tree_interface");
   RNA_def_function_ui_description(func, "Show a node tree interface");

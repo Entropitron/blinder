@@ -51,7 +51,9 @@
 
 #include "ED_mesh.hh"
 #include "ED_object.hh"
-#include "ED_sculpt.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_sculpt.hh"
+#endif
 #include "ED_view3d.hh"
 
 #include "WM_api.hh"
@@ -935,7 +937,6 @@ static wmOperatorStatus mesh_reorder_vertices_spatial_exec(bContext *C, wmOperat
   Object *ob = ed::object::context_active_object(C);
 
   Mesh *mesh = id_cast<Mesh *>(ob->data);
-  Scene *scene = CTX_data_scene(C);
 
   if (ob->mode == OB_MODE_SCULPT && mesh->flag & ME_SCULPT_DYNAMIC_TOPOLOGY) {
     /* Dyntopo not supported. */
@@ -948,13 +949,18 @@ static wmOperatorStatus mesh_reorder_vertices_spatial_exec(bContext *C, wmOperat
   }
 
   if (ob->mode == OB_MODE_SCULPT) {
+#  ifdef WITH_SCULPT_PAINT
+    Scene *scene = CTX_data_scene(C);
     ed::sculpt_paint::undo::geometry_begin(*scene, *ob, op);
+#  endif
   }
 
   bke::mesh_apply_spatial_organization(*mesh);
 
   if (ob->mode == OB_MODE_SCULPT) {
+#  ifdef WITH_SCULPT_PAINT
     ed::sculpt_paint::undo::geometry_end(*ob);
+#  endif
   }
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);

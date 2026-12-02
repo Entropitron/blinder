@@ -37,13 +37,19 @@
 #include "ED_armature.hh"
 #include "ED_asset.hh"
 #include "ED_gpencil_legacy.hh"
-#include "ED_image.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_image.hh"
+#endif
 #include "ED_mesh.hh"
 #include "ED_object.hh"
-#include "ED_paint.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_paint.hh"
+#endif
 #include "ED_screen.hh"
 #include "ED_screen_types.hh"
-#include "ED_sculpt.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_sculpt.hh"
+#endif
 #include "ED_space_api.hh"
 #include "ED_util.hh"
 #include "ED_view3d.hh"
@@ -71,7 +77,9 @@ void ED_editors_init_for_undo(Main *bmain)
     Object *ob = BKE_view_layer_active_object_get(view_layer);
     if (ob && (ob->mode & OB_MODE_TEXTURE_PAINT)) {
       BKE_texpaint_slots_refresh_object(scene, ob);
+#  ifdef WITH_SCULPT_PAINT
       ED_paint_proj_mesh_data_check(*scene, *ob, nullptr, nullptr, nullptr, nullptr);
+#  endif
     }
 
     /* Stop animation from playing.
@@ -104,6 +112,9 @@ void ED_editors_init(bContext *C)
 {
   using namespace blender::ed;
   Depsgraph *depsgraph = CTX_data_expect_evaluated_depsgraph(C);
+#  ifndef WITH_SCULPT_PAINT
+  (void)depsgraph;
+#  endif
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   wmWindowManager *wm = CTX_wm_manager(C);
@@ -171,17 +182,25 @@ void ED_editors_init(bContext *C)
     else if (BKE_object_use_sculptsession(mode)) {
       if (obact == &ob) {
         if (mode == OB_MODE_SCULPT) {
+#  ifdef WITH_SCULPT_PAINT
           ed::sculpt_paint::object_sculpt_mode_enter(
               *bmain, *depsgraph, *scene, ob, true, reports);
+#  endif
         }
         else if (mode == OB_MODE_VERTEX_PAINT) {
+#  ifdef WITH_SCULPT_PAINT
           ED_object_vpaintmode_enter_ex(*bmain, *depsgraph, *scene, ob);
+#  endif
         }
         else if (mode == OB_MODE_WEIGHT_PAINT) {
+#  ifdef WITH_SCULPT_PAINT
           ED_object_wpaintmode_enter_ex(*bmain, *depsgraph, *scene, ob);
+#  endif
         }
         else if (mode == OB_MODE_TEXTURE_PAINT) {
+#  ifdef WITH_SCULPT_PAINT
           ED_object_texture_paint_mode_enter_ex(*bmain, *scene, *depsgraph, ob);
+#  endif
         }
         else {
           BLI_assert_unreachable();
@@ -206,7 +225,9 @@ void ED_editors_init(bContext *C)
 
   /* image editor paint mode */
   if (scene) {
+#  ifdef WITH_SCULPT_PAINT
     ED_space_image_paint_update(bmain, wm, scene);
+#  endif
   }
 
   /* Enforce a full redraw for the first time areas/regions get drawn. Further region init/refresh

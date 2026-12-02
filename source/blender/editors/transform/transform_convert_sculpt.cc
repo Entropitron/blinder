@@ -19,7 +19,9 @@
 #include "BKE_paint.hh"
 #include "BKE_report.hh"
 
-#include "ED_sculpt.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_sculpt.hh"
+#endif
 
 #include "transform.hh"
 #include "transform_convert.hh"
@@ -35,6 +37,10 @@ static void createTransSculpt(bContext *C, TransInfo *t)
   TransData *td;
   TransDataExtension *td_ext;
 
+#  ifndef WITH_SCULPT_PAINT
+  (void)C;
+#  endif
+
   Scene *scene = t->scene;
   if (!BKE_id_is_editable(t->bmain, &scene->id)) {
     BKE_report(t->reports, RPT_ERROR, "Cannot create transform on linked data");
@@ -46,9 +52,11 @@ static void createTransSculpt(bContext *C, TransInfo *t)
   SculptSession &ss = *ob.runtime->sculpt_session;
 
   /* Avoid editing locked shapes. */
+#  ifdef WITH_SCULPT_PAINT
   if (t->mode != TFM_DUMMY && !sculpt_paint::shape_key_check(ob, t->reports)) {
     return;
   }
+#  endif
 
   {
     BLI_assert(t->data_container_len == 1);
@@ -95,7 +103,9 @@ static void createTransSculpt(bContext *C, TransInfo *t)
   normalize_m3(td->axismtx);
 
   BLI_assert(!(t->options & CTX_PAINT_CURVE));
+#  ifdef WITH_SCULPT_PAINT
   sculpt_paint::init_transform(C, ob, t->mval, t->undo_name);
+#  endif
 }
 
 /** \} */
@@ -109,12 +119,16 @@ static void recalcData_sculpt(TransInfo *t)
   BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
   Object *ob = BKE_view_layer_active_object_get(t->view_layer);
 
+#  ifdef WITH_SCULPT_PAINT
   if (t->state == TRANS_CANCEL) {
     sculpt_paint::cancel_modal_transform(t->context, *ob);
   }
   else {
     sculpt_paint::update_modal_transform(t->context, *ob);
   }
+#  else
+  (void)ob;
+#  endif
 }
 
 static void special_aftertrans_update__sculpt(bContext *C, TransInfo *t)
@@ -128,7 +142,12 @@ static void special_aftertrans_update__sculpt(bContext *C, TransInfo *t)
   BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
   Object *ob = BKE_view_layer_active_object_get(t->view_layer);
   BLI_assert(!(t->options & CTX_PAINT_CURVE));
+#  ifdef WITH_SCULPT_PAINT
   sculpt_paint::end_transform(C, *ob);
+#  else
+  (void)C;
+  (void)ob;
+#  endif
 }
 
 /** \} */

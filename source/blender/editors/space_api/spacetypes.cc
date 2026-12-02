@@ -28,12 +28,16 @@
 #include "ED_clip.hh"
 #include "ED_curve.hh"
 #include "ED_curves.hh"
-#include "ED_curves_sculpt.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_curves_sculpt.hh"
+#endif
 #include "ED_fileselect.hh"
 #include "ED_geometry.hh"
 #include "ED_gizmo_library.hh"
-#include "ED_gpencil_legacy.hh"
-#include "ED_grease_pencil.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_gpencil_legacy.hh"
+#  include "ED_grease_pencil.hh"
+#endif
 #include "ED_lattice.hh"
 #include "ED_markers.hh"
 #include "ED_mask.hh"
@@ -41,13 +45,15 @@
 #include "ED_mesh.hh"
 #include "ED_node.hh"
 #include "ED_object.hh"
-#include "ED_paint.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_paint.hh"
+#  include "ED_sculpt.hh"
+#endif
 #include "ED_physics.hh"
 #include "ED_pointcloud.hh"
 #include "ED_render.hh"
 #include "ED_scene.hh"
 #include "ED_screen.hh"
-#include "ED_sculpt.hh"
 #ifdef WITH_SEQUENCER
 #  include "ED_sequencer.hh"
 #endif
@@ -102,16 +108,22 @@ void ED_spacetypes_init()
   ED_operatortypes_anim();
   ED_operatortypes_animchannels();
   asset::operatortypes_asset();
+#ifdef WITH_GREASE_PENCIL_EDITOR
   ED_operatortypes_gpencil_legacy();
   ED_operatortypes_grease_pencil();
+#endif
   object::operatortypes_object();
   ED_operatortypes_lattice();
   ED_operatortypes_mesh();
   geometry::operatortypes_geometry();
+#ifdef WITH_SCULPT_PAINT
   sculpt_paint::operatortypes_sculpt();
   ED_operatortypes_sculpt_curves();
+#endif
   ED_operatortypes_uvedit();
+#ifdef WITH_SCULPT_PAINT
   ED_operatortypes_paint();
+#endif
   ED_operatortypes_physics();
   ED_operatortypes_curve();
   curves::operatortypes_curves();
@@ -178,8 +190,12 @@ void ED_spacemacros_init()
 #ifdef WITH_SEQUENCER
   vse::ED_operatormacros_sequencer();
 #endif
+#ifdef WITH_SCULPT_PAINT
   ED_operatormacros_paint();
+#endif
+#ifdef WITH_GREASE_PENCIL_EDITOR
   ED_operatormacros_grease_pencil();
+#endif
   ED_operatormacros_nla();
 
   /* Register dropboxes (can use macros). */
@@ -197,8 +213,10 @@ void ED_spacetypes_keymap(wmKeyConfig *keyconf)
   ED_keymap_screen(keyconf);
   ED_keymap_anim(keyconf);
   ED_keymap_animchannels(keyconf);
+#ifdef WITH_GREASE_PENCIL_EDITOR
   ED_keymap_gpencil_legacy(keyconf);
   ED_keymap_grease_pencil(keyconf);
+#endif
   object::keymap_object(keyconf);
   ED_keymap_lattice(keyconf);
   ED_keymap_mesh(keyconf);
@@ -209,10 +227,14 @@ void ED_spacetypes_keymap(wmKeyConfig *keyconf)
   ED_keymap_armature(keyconf);
   ED_keymap_physics(keyconf);
   ED_keymap_metaball(keyconf);
+#ifdef WITH_SCULPT_PAINT
   ED_keymap_paint(keyconf);
+#endif
   ED_keymap_mask(keyconf);
   ED_keymap_marker(keyconf);
+#ifdef WITH_SCULPT_PAINT
   sculpt_paint::keymap_sculpt(keyconf);
+#endif
 
   ui::ED_keymap_view2d(keyconf);
   ui::keymap_ui(keyconf);

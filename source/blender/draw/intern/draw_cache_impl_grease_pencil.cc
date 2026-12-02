@@ -279,12 +279,13 @@ BLI_INLINE int32_t pack_rotation_aspect_hardness_miter(const float rot,
          cache->edit_lines == nullptr;
 }
 
-static IndexMask grease_pencil_get_editable_non_nurbs_curves(
+[[maybe_unused]] static IndexMask grease_pencil_get_editable_non_nurbs_curves(
     Object &object,
     const bke::greasepencil::Drawing &drawing,
     const int layer_index,
     IndexMaskMemory &memory)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   const bke::CurvesGeometry &curves = drawing.strokes();
   const IndexMask editable_strokes = ed::greasepencil::retrieve_editable_strokes(
       object, drawing, layer_index, memory);
@@ -296,11 +297,16 @@ static IndexMask grease_pencil_get_editable_non_nurbs_curves(
   return IndexMask::from_predicate(editable_strokes, memory, [&](const int64_t curve) {
     return types[curve] != CURVE_TYPE_NURBS;
   });
+#else
+  ((void)object, (void)drawing, (void)layer_index, (void)memory);
+  return IndexMask(0);
+#endif
 }
 
-static IndexMask grease_pencil_get_visible_non_nurbs_curves(
+[[maybe_unused]] static IndexMask grease_pencil_get_visible_non_nurbs_curves(
     Object &object, const bke::greasepencil::Drawing &drawing, IndexMaskMemory &memory)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   const bke::CurvesGeometry &curves = drawing.strokes();
 
   const IndexMask visible_strokes = ed::greasepencil::retrieve_visible_strokes(
@@ -313,6 +319,10 @@ static IndexMask grease_pencil_get_visible_non_nurbs_curves(
   return IndexMask::from_predicate(visible_strokes, memory, [&](const int64_t curve) {
     return types[curve] != CURVE_TYPE_NURBS;
   });
+#else
+  ((void)object, (void)drawing, (void)memory);
+  return IndexMask(0);
+#endif
 }
 
 static void index_buf_add_line_points(const bke::greasepencil::Drawing &drawing,
@@ -372,12 +382,13 @@ static void index_buf_add_points(const bke::greasepencil::Drawing &drawing,
   *r_drawing_start_offset += curves.points_num();
 }
 
-static IndexMask grease_pencil_get_editable_selected_nurbs_curves(
+[[maybe_unused]] static IndexMask grease_pencil_get_editable_selected_nurbs_curves(
     Object &object,
     const bke::greasepencil::Drawing &drawing,
     int layer_index,
     IndexMaskMemory &memory)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   const bke::CurvesGeometry &curves = drawing.strokes();
 
   if (!curves.has_curve_with_type(CURVE_TYPE_NURBS)) {
@@ -393,13 +404,19 @@ static IndexMask grease_pencil_get_editable_selected_nurbs_curves(
                                        CURVE_TYPE_NURBS,
                                        selected_editable_strokes,
                                        memory);
+#else
+  ((void)object, (void)drawing, (void)layer_index, (void)memory);
+  return IndexMask(0);
+#endif
 }
 
-static IndexMask grease_pencil_get_visible_nurbs_curves(Object &object,
-                                                        const bke::greasepencil::Drawing &drawing,
-                                                        int layer_index,
-                                                        IndexMaskMemory &memory)
+[[maybe_unused]] static IndexMask grease_pencil_get_visible_nurbs_curves(
+    Object &object,
+    const bke::greasepencil::Drawing &drawing,
+    int layer_index,
+    IndexMaskMemory &memory)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   const bke::CurvesGeometry &curves = drawing.strokes();
 
   if (!curves.has_curve_with_type(CURVE_TYPE_NURBS)) {
@@ -414,6 +431,10 @@ static IndexMask grease_pencil_get_visible_nurbs_curves(Object &object,
                                        CURVE_TYPE_NURBS,
                                        selected_editable_strokes,
                                        memory);
+#else
+  ((void)object, (void)drawing, (void)layer_index, (void)memory);
+  return IndexMask(0);
+#endif
 }
 
 static void grease_pencil_cache_add_nurbs(const bke::greasepencil::Drawing &drawing,
@@ -488,6 +509,7 @@ static void grease_pencil_weight_batch_ensure(Object &object,
                                               const GreasePencil &grease_pencil,
                                               const Scene &scene)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   using namespace blender::bke::greasepencil;
 
   constexpr float no_active_weight = 666.0f;
@@ -724,6 +746,10 @@ static void grease_pencil_weight_batch_ensure(Object &object,
   GPU_vertbuf_use(cache->edit_line_selection);
 
   cache->is_dirty = false;
+#else
+  /* Visible drawings are required to build this cache. */
+  ((void)object, (void)grease_pencil, (void)scene);
+#endif
 }
 
 static void index_buf_add_bezier_handle_lines(const IndexMask bezier_points,
@@ -789,6 +815,7 @@ static void grease_pencil_edit_batch_ensure(Object &object,
                                             const GreasePencil &grease_pencil,
                                             const Scene &scene)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   using namespace blender::bke::greasepencil;
   BLI_assert(grease_pencil.runtime != nullptr);
   GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
@@ -1168,6 +1195,10 @@ static void grease_pencil_edit_batch_ensure(Object &object,
   GPU_vertbuf_use(cache->edit_points_info);
 
   cache->is_dirty = false;
+#else
+  /* Visible drawings are required to build this cache. */
+  ((void)object, (void)grease_pencil, (void)scene);
+#endif
 }
 
 template<typename T>
@@ -1288,6 +1319,7 @@ static void grease_pencil_geom_batch_ensure(Object &object,
                                             const GreasePencil &grease_pencil,
                                             const Scene &scene)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   using namespace blender::bke::greasepencil;
   BLI_assert(grease_pencil.runtime != nullptr);
   GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
@@ -1831,12 +1863,17 @@ static void grease_pencil_geom_batch_ensure(Object &object,
   GPU_vertbuf_use(cache->vbo_col);
 
   cache->is_dirty = false;
+#else
+  /* Visible drawings are required to build this cache. */
+  ((void)object, (void)grease_pencil, (void)scene);
+#endif
 }
 
 static void grease_pencil_wire_batch_ensure(Object &object,
                                             const GreasePencil &grease_pencil,
                                             const Scene &scene)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   using namespace blender::bke::greasepencil;
 
   BLI_assert(grease_pencil.runtime != nullptr);
@@ -1929,6 +1966,10 @@ static void grease_pencil_wire_batch_ensure(Object &object,
       GPU_PRIM_LINE_STRIP, cache->vbo, ibo, GPU_BATCH_OWNS_INDEX);
 
   cache->is_dirty = false;
+#else
+  /* Visible drawings are required to build this cache. */
+  ((void)object, (void)grease_pencil, (void)scene);
+#endif
 }
 
 /** \} */

@@ -46,7 +46,9 @@
 #include "DEG_depsgraph.hh"
 
 #include "ED_screen.hh"
-#include "ED_sculpt.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_sculpt.hh"
+#endif
 #include "ED_space_api.hh"
 #include "ED_view3d.hh"
 
@@ -109,7 +111,6 @@ static bool object_remesh_poll(bContext *C)
 
 static wmOperatorStatus voxel_remesh_exec(bContext *C, wmOperator *op)
 {
-  const Scene &scene = *CTX_data_scene(C);
   Object *ob = CTX_data_active_object(C);
 
   Mesh *mesh = id_cast<Mesh *>(ob->data);
@@ -137,7 +138,10 @@ static wmOperatorStatus voxel_remesh_exec(bContext *C, wmOperator *op)
   }
 
   if (ob->mode == OB_MODE_SCULPT) {
+#  ifdef WITH_SCULPT_PAINT
+    const Scene &scene = *CTX_data_scene(C);
     sculpt_paint::undo::geometry_begin(scene, *ob, op);
+#  endif
   }
 
   if (mesh->flag & ME_REMESH_FIX_POLES && mesh->remesh_voxel_adaptivity <= 0.0f) {
@@ -164,7 +168,9 @@ static wmOperatorStatus voxel_remesh_exec(bContext *C, wmOperator *op)
   bke::mesh_apply_spatial_organization(*mesh);
 
   if (ob->mode == OB_MODE_SCULPT) {
+#  ifdef WITH_SCULPT_PAINT
     sculpt_paint::undo::geometry_end(*ob);
+#  endif
     BKE_sculptsession_free_pbvh(*ob);
   }
   BKE_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(ob->data), BKE_MESH_BATCH_DIRTY_ALL);
@@ -855,7 +861,6 @@ static void quadriflow_start_job(void *customdata, wmJobWorkerStatus *worker_sta
 
   Object *ob = qj->owner;
   Mesh *mesh = id_cast<Mesh *>(ob->data);
-  Scene &scene = *qj->scene;
   Mesh *new_mesh;
   Mesh *bisect_mesh;
 
@@ -901,7 +906,10 @@ static void quadriflow_start_job(void *customdata, wmJobWorkerStatus *worker_sta
   new_mesh = remesh_symmetry_mirror(qj->owner, new_mesh, qj->symmetry_axes);
 
   if (ob->mode == OB_MODE_SCULPT) {
+#  ifdef WITH_SCULPT_PAINT
+    Scene &scene = *qj->scene;
     sculpt_paint::undo::geometry_begin(scene, *ob, qj->op);
+#  endif
   }
 
   if (qj->preserve_attributes) {
@@ -913,7 +921,9 @@ static void quadriflow_start_job(void *customdata, wmJobWorkerStatus *worker_sta
   bke::mesh_smooth_set(*id_cast<Mesh *>(ob->data), qj->smooth_normals);
 
   if (ob->mode == OB_MODE_SCULPT) {
+#  ifdef WITH_SCULPT_PAINT
     sculpt_paint::undo::geometry_end(*ob);
+#  endif
     BKE_sculptsession_free_pbvh(*ob);
   }
   BKE_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(ob->data), BKE_MESH_BATCH_DIRTY_ALL);

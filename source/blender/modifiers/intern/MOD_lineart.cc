@@ -874,6 +874,7 @@ static void modify_geometry_set(ModifierData *md,
                                 const ModifierEvalContext *ctx,
                                 bke::GeometrySet *geometry_set)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   if (!geometry_set->has_grease_pencil()) {
     return;
   }
@@ -904,6 +905,10 @@ static void modify_geometry_set(ModifierData *md,
   }
 
   DEG_id_tag_update(&grease_pencil.id, ID_RECALC_GEOMETRY);
+#else
+  /* Leave the input geometry unchanged when the editor helpers are unavailable. */
+  ((void)md, (void)ctx, (void)geometry_set);
+#endif
 }
 
 static void blend_write(BlendWriter *writer, const ID * /*id_owner*/, const ModifierData *md)

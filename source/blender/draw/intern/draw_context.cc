@@ -1621,7 +1621,11 @@ static void drw_callbacks_post_scene_view3d(DRWContext &draw_ctx)
   if (do_annotations) {
     GPU_depth_test(GPU_DEPTH_NONE);
     /* XXX: as `scene->gpd` is not copied for copy-on-eval yet. */
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ED_annotation_draw_view3d(DEG_get_input_scene(depsgraph), depsgraph, v3d, region, true);
+#else
+    ((void)depsgraph);
+#endif
     GPU_depth_test(GPU_DEPTH_LESS_EQUAL);
   }
 
@@ -1657,7 +1661,11 @@ static void drw_callbacks_post_scene_view3d(DRWContext &draw_ctx)
     if (((v3d->flag2 & V3D_HIDE_OVERLAYS) == 0) && (do_annotations)) {
       GPU_depth_test(GPU_DEPTH_NONE);
       /* XXX: as `scene->gpd` is not copied for copy-on-eval yet */
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_annotation_draw_view3d(DEG_get_input_scene(depsgraph), depsgraph, v3d, region, false);
+#else
+      /* Skip screen-space annotation drawing. */
+#endif
     }
 
     if ((v3d->gizmo_flag & V3D_GIZMO_HIDE) == 0) {
@@ -1682,7 +1690,11 @@ static void drw_callbacks_post_scene_xr_surface(DRWContext &draw_ctx)
   if (v3d && ((v3d->flag2 & V3D_SHOW_ANNOTATION) != 0)) {
     GPU_depth_test(GPU_DEPTH_NONE);
     /* XXX: as `scene->gpd` is not copied for copy-on-eval yet */
+#ifdef WITH_GREASE_PENCIL_EDITOR
     ED_annotation_draw_view3d(DEG_get_input_scene(depsgraph), depsgraph, v3d, region, true);
+#else
+    ((void)depsgraph, (void)region);
+#endif
     GPU_depth_test(GPU_DEPTH_LESS_EQUAL);
   }
 
@@ -1763,7 +1775,11 @@ static void drw_callbacks_post_scene_2D(DRWContext &draw_ctx, View2D &v2d)
     wmOrtho2(v2d.cur.xmin, v2d.cur.xmax, v2d.cur.ymin, v2d.cur.ymax);
 
     if (do_annotations) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_annotation_draw_view2d(draw_ctx.evil_C, true);
+#else
+      /* Skip annotation drawing. */
+#endif
     }
 
     GPU_depth_test(GPU_DEPTH_NONE);
@@ -1778,7 +1794,11 @@ static void drw_callbacks_post_scene_2D(DRWContext &draw_ctx, View2D &v2d)
     GPU_depth_test(GPU_DEPTH_NONE);
 
     if (do_annotations) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_annotation_draw_view2d(draw_ctx.evil_C, false);
+#else
+      /* Skip annotation drawing. */
+#endif
     }
   }
 

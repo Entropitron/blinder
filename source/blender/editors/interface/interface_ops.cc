@@ -69,7 +69,9 @@
 
 #include "ED_object.hh"
 #include "ED_outliner.hh"
-#include "ED_paint.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_paint.hh"
+#endif
 #include "ED_undo.hh"
 
 /* for Copy As Driver */
@@ -2500,7 +2502,11 @@ static wmOperatorStatus drop_color_invoke(bContext *C, wmOperator *op, const wmE
       srgb_to_linearrgb_v3_v3(color, color);
     }
 
+#  ifdef WITH_SCULPT_PAINT
     ED_imapaint_bucket_fill(C, color, op, event->mval);
+#  else
+    (void)event;
+#  endif
   }
 
   ED_region_tag_redraw(region);

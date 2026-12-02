@@ -48,8 +48,10 @@
 #include "ANIM_fcurve.hh"
 #include "ANIM_keyframing.hh"
 #include "ED_anim_api.hh"
-#include "ED_gpencil_legacy.hh"
-#include "ED_grease_pencil.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_gpencil_legacy.hh"
+#  include "ED_grease_pencil.hh"
+#endif
 #include "ED_keyframes_edit.hh"
 #include "ED_keyframing.hh"
 #include "ED_markers.hh"
@@ -603,11 +605,13 @@ static eKeyPasteError paste_action_keys(bAnimContext *ac,
 
 /* ------------------- */
 
+#ifdef WITH_GREASE_PENCIL_EDITOR
 static ed::greasepencil::KeyframeClipboard &get_grease_pencil_keyframe_clipboard()
 {
   static ed::greasepencil::KeyframeClipboard clipboard;
   return clipboard;
 }
+#endif
 
 static wmOperatorStatus actkeys_copy_exec(bContext *C, wmOperator *op)
 {
@@ -620,6 +624,7 @@ static wmOperatorStatus actkeys_copy_exec(bContext *C, wmOperator *op)
 
   /* copy keyframes */
   if (ac.datatype == ANIMCONT_GPENCIL) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     if (ED_gpencil_anim_copybuf_copy(&ac) == false &&
         ed::greasepencil::grease_pencil_copy_keyframes(
             &ac, get_grease_pencil_keyframe_clipboard()) == false)
@@ -628,6 +633,10 @@ static wmOperatorStatus actkeys_copy_exec(bContext *C, wmOperator *op)
       BKE_report(op->reports, RPT_ERROR, "No keyframes copied to the internal clipboard");
       return OPERATOR_CANCELLED;
     }
+#else
+    BKE_report(op->reports, RPT_ERROR, "No keyframes copied to the internal clipboard");
+    return OPERATOR_CANCELLED;
+#endif
   }
   else if (ac.datatype == ANIMCONT_MASK) {
     /* FIXME: support this case. */
@@ -637,9 +646,13 @@ static wmOperatorStatus actkeys_copy_exec(bContext *C, wmOperator *op)
   else {
     /* Both copy function needs to be evaluated to account for mixed selection */
     const bool kf_ok = copy_action_keys(&ac);
+#ifdef WITH_GREASE_PENCIL_EDITOR
     const bool gpf_ok = ED_gpencil_anim_copybuf_copy(&ac) ||
                         ed::greasepencil::grease_pencil_copy_keyframes(
                             &ac, get_grease_pencil_keyframe_clipboard());
+#else
+    const bool gpf_ok = false;
+#endif
 
     if (!kf_ok && !gpf_ok) {
       BKE_report(op->reports, RPT_ERROR, "No keyframes copied to the internal clipboard");
@@ -685,6 +698,7 @@ static wmOperatorStatus actkeys_paste_exec(bContext *C, wmOperator *op)
 
   /* paste keyframes */
   if (ac.datatype == ANIMCONT_GPENCIL) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     if (ED_gpencil_anim_copybuf_paste(&ac, offset_mode) == false &&
         ed::greasepencil::grease_pencil_paste_keyframes(
             &ac, offset_mode, merge_mode, get_grease_pencil_keyframe_clipboard()) == false)
@@ -692,6 +706,10 @@ static wmOperatorStatus actkeys_paste_exec(bContext *C, wmOperator *op)
       BKE_report(op->reports, RPT_ERROR, "No data in the internal clipboard to paste");
       return OPERATOR_CANCELLED;
     }
+#else
+    BKE_report(op->reports, RPT_ERROR, "No data in the internal clipboard to paste");
+    return OPERATOR_CANCELLED;
+#endif
   }
   else if (ac.datatype == ANIMCONT_MASK) {
     /* FIXME: support this case. */
@@ -704,9 +722,13 @@ static wmOperatorStatus actkeys_paste_exec(bContext *C, wmOperator *op)
     /* Both paste function needs to be evaluated to account for mixed selection */
     const eKeyPasteError kf_empty = paste_action_keys(&ac, offset_mode, merge_mode, flipped);
     /* non-zero return means an error occurred while trying to paste */
+#ifdef WITH_GREASE_PENCIL_EDITOR
     gpframes_inbuf = ED_gpencil_anim_copybuf_paste(&ac, offset_mode) ||
                      ed::greasepencil::grease_pencil_paste_keyframes(
                          &ac, offset_mode, merge_mode, get_grease_pencil_keyframe_clipboard());
+#else
+    gpframes_inbuf = false;
+#endif
 
     /* Only report an error if nothing was pasted, i.e. when both FCurve and GPencil failed. */
     if (!gpframes_inbuf) {
@@ -1085,13 +1107,21 @@ static bool duplicate_action_keys(bAnimContext *ac)
       changed |= duplicate_fcurve_keys(static_cast<FCurve *>(ale.key_data));
     }
     else if (ale.type == ANIMTYPE_GPLAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_gpencil_layer_frames_duplicate(static_cast<bGPDlayer *>(ale.data));
       changed |= ED_gpencil_layer_frame_select_check(static_cast<bGPDlayer *>(ale.data));
+#else
+      changed |= false;
+#endif
     }
     else if (ale.type == ANIMTYPE_GREASE_PENCIL_LAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       changed |= ed::greasepencil::duplicate_selected_frames(
           *reinterpret_cast<GreasePencil *>(ale.id),
           static_cast<GreasePencilLayer *>(ale.data)->wrap());
+#else
+      changed |= false;
+#endif
     }
     else if (ale.type == ANIMTYPE_MASKLAYER) {
       changed |= ED_masklayer_frames_duplicate(ac->bmain, static_cast<MaskLayer *>(ale.data));
@@ -1168,12 +1198,20 @@ static bool delete_action_keys(bAnimContext *ac)
     bool changed = false;
 
     if (ale.type == ANIMTYPE_GPLAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       changed = ED_gpencil_layer_frames_delete(static_cast<bGPDlayer *>(ale.data));
+#else
+      changed = false;
+#endif
     }
     else if (ale.type == ANIMTYPE_GREASE_PENCIL_LAYER) {
       GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(ale.id);
+#ifdef WITH_GREASE_PENCIL_EDITOR
       changed = ed::greasepencil::remove_all_selected_frames(
           *grease_pencil, static_cast<GreasePencilLayer *>(ale.data)->wrap());
+#else
+      changed = false;
+#endif
 
       if (changed) {
         DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
@@ -1788,13 +1826,21 @@ static void setkeytype_action_keys(bAnimContext *ac, eBezTriple_KeyframeType mod
   for (bAnimListElem &ale : anim_data) {
     switch (ale.type) {
       case ANIMTYPE_GPLAYER:
+#ifdef WITH_GREASE_PENCIL_EDITOR
         ED_gpencil_layer_frames_keytype_set(static_cast<bGPDlayer *>(ale.data), mode);
+#else
+        /* Key type is left unchanged. */
+#endif
         ale.update |= ANIM_UPDATE_DEPS;
         break;
 
       case ANIMTYPE_GREASE_PENCIL_LAYER:
+#ifdef WITH_GREASE_PENCIL_EDITOR
         ed::greasepencil::set_selected_frames_type(
             static_cast<GreasePencilLayer *>(ale.data)->wrap(), mode);
+#else
+        /* Key type is left unchanged. */
+#endif
         ale.update |= ANIM_UPDATE_DEPS;
         break;
 
@@ -2030,14 +2076,23 @@ static void snap_action_keys(bAnimContext *ac, short mode)
   /* snap keyframes */
   for (bAnimListElem &ale : anim_data) {
     if (ale.type == ANIMTYPE_GPLAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_gpencil_layer_snap_frames(static_cast<bGPDlayer *>(ale.data), ac->scene, mode);
+#else
+      /* Frames are left unsnapped. */
+#endif
     }
     else if (ale.type == ANIMTYPE_GREASE_PENCIL_LAYER) {
       GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(ale.id);
       GreasePencilLayer *layer = static_cast<GreasePencilLayer *>(ale.data);
 
+#ifdef WITH_GREASE_PENCIL_EDITOR
       const bool changed = ed::greasepencil::snap_selected_frames(
           *grease_pencil, layer->wrap(), *(ac->scene), static_cast<eEditKeyframes_Snap>(mode));
+#else
+      const bool changed = false;
+      UNUSED_VARS(layer);
+#endif
 
       if (changed) {
         DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
@@ -2167,14 +2222,23 @@ static void mirror_action_keys(bAnimContext *ac, short mode)
   /* mirror keyframes */
   for (bAnimListElem &ale : anim_data) {
     if (ale.type == ANIMTYPE_GPLAYER) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ED_gpencil_layer_mirror_frames(static_cast<bGPDlayer *>(ale.data), ac->scene, mode);
+#else
+      /* Frames are left unmirrored. */
+#endif
     }
     else if (ale.type == ANIMTYPE_GREASE_PENCIL_LAYER) {
       GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(ale.id);
       GreasePencilLayer *layer = static_cast<GreasePencilLayer *>(ale.data);
 
+#ifdef WITH_GREASE_PENCIL_EDITOR
       const bool changed = ed::greasepencil::mirror_selected_frames(
           *grease_pencil, layer->wrap(), *(ac->scene), static_cast<eEditKeyframes_Mirror>(mode));
+#else
+      const bool changed = false;
+      UNUSED_VARS(layer);
+#endif
 
       if (changed) {
         DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);

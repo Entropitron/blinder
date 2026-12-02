@@ -87,7 +87,9 @@
 #include "ED_mesh.hh"
 #include "ED_node.hh"
 #include "ED_object.hh"
-#include "ED_paint.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_paint.hh"
+#endif
 #include "ED_render.hh"
 #include "ED_scene.hh"
 #include "ED_screen.hh"
@@ -209,8 +211,10 @@ static wmOperatorStatus material_slot_add_exec(bContext *C, wmOperator * /*op*/)
   BKE_object_material_slot_add(bmain, ob);
 
   if (ob->mode & OB_MODE_TEXTURE_PAINT) {
+#  ifdef WITH_SCULPT_PAINT
     Scene *scene = CTX_data_scene(C);
     ED_paint_proj_mesh_data_check(*scene, *ob, nullptr, nullptr, nullptr, nullptr);
+#  endif
     WM_event_add_notifier(C, NC_SCENE | ND_TOOLSETTINGS, nullptr);
   }
 
@@ -273,8 +277,10 @@ static wmOperatorStatus material_slot_remove_exec(bContext *C, wmOperator * /*op
   BKE_object_material_slot_remove(CTX_data_main(C), ob);
 
   if (ob->mode & OB_MODE_TEXTURE_PAINT) {
+#  ifdef WITH_SCULPT_PAINT
     Scene *scene = CTX_data_scene(C);
     ED_paint_proj_mesh_data_check(*scene, *ob, nullptr, nullptr, nullptr, nullptr);
+#  endif
     WM_event_add_notifier(C, NC_SCENE | ND_TOOLSETTINGS, nullptr);
   }
 
@@ -722,8 +728,10 @@ static wmOperatorStatus material_slot_remove_unused_exec(bContext *C, wmOperator
 
   Object *ob_active = CTX_data_active_object(C);
   if (ob_active->mode & OB_MODE_TEXTURE_PAINT) {
+#  ifdef WITH_SCULPT_PAINT
     Scene *scene = CTX_data_scene(C);
     ED_paint_proj_mesh_data_check(*scene, *ob_active, nullptr, nullptr, nullptr, nullptr);
+#  endif
     WM_event_add_notifier(C, NC_SCENE | ND_TOOLSETTINGS, nullptr);
   }
 
@@ -769,8 +777,10 @@ static wmOperatorStatus material_slot_remove_all_exec(bContext *C, wmOperator *o
   BKE_reportf(op->reports, RPT_INFO, "Removed %d materials", removed);
 
   if (ob_active->mode == OB_MODE_TEXTURE_PAINT) {
+#  ifdef WITH_SCULPT_PAINT
     Scene *scene = CTX_data_scene(C);
     ED_paint_proj_mesh_data_check(*scene, *ob_active, nullptr, nullptr, nullptr, nullptr);
+#  endif
     WM_event_add_notifier(C, NC_SCENE | ND_TOOLSETTINGS, nullptr);
   }
 

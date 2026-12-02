@@ -2026,7 +2026,11 @@ static PointerRNA rna_SpaceImageEditor_uvedit_get(PointerRNA *ptr)
 static void rna_SpaceImageEditor_mode_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   if (scene != nullptr) {
+#  ifdef WITH_SCULPT_PAINT
     ED_space_image_paint_update(bmain, bmain->wm.first(), scene);
+#  else
+    (void)bmain;
+#  endif
   }
 
   /* The mode defines the tool. */

@@ -2913,7 +2913,9 @@ static wmOperatorStatus image_flip_exec(bContext *C, wmOperator *op)
   ED_image_undo_push_begin_with_image(op->type->name, ima, ibuf, &iuser);
 
   if (is_paint) {
+#  ifdef WITH_SCULPT_PAINT
     ED_imapaint_clear_partial_redraw();
+#  endif
   }
 
   const int size_x = ibuf->x;
@@ -3022,7 +3024,9 @@ static wmOperatorStatus image_rotate_orthogonal_exec(bContext *C, wmOperator *op
   ED_image_undo_push_begin_with_image(op->type->name, ima, ibuf, &iuser);
 
   if (is_paint) {
+#  ifdef WITH_SCULPT_PAINT
     ED_imapaint_clear_partial_redraw();
+#  endif
   }
 
   if (!IMB_rotate_orthogonal(ibuf, degrees)) {
@@ -3242,7 +3246,9 @@ static wmOperatorStatus image_invert_exec(bContext *C, wmOperator *op)
   ED_image_undo_push_begin_with_image(op->type->name, ima, ibuf, &iuser);
 
   if (is_paint) {
+#  ifdef WITH_SCULPT_PAINT
     ED_imapaint_clear_partial_redraw();
+#  endif
   }
 
   /* TODO: make this into an IMB_invert_channels(ibuf,r,g,b,a) method!? */
@@ -3359,7 +3365,9 @@ static wmOperatorStatus image_scale_exec(bContext *C, wmOperator *op)
   const bool is_paint = ((sima != nullptr) && (sima->mode == SI_MODE_PAINT));
 
   if (is_paint) {
+#  ifdef WITH_SCULPT_PAINT
     ED_imapaint_clear_partial_redraw();
+#  endif
   }
 
   const bool is_scaling_all = RNA_boolean_get(op->ptr, "all_udims");

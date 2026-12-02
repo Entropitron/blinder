@@ -66,7 +66,6 @@ set(LIB
   PRIVATE bf::dna
   bf_editor_mesh
   bf_editor_metaball
-  bf_editor_grease_pencil
   PRIVATE bf::functions
   PRIVATE bf::geometry
   PRIVATE bf::gpu
@@ -84,6 +83,10 @@ endif()
 
 if(WITH_EXPERIMENTAL_FEATURES)
   add_definitions(-DWITH_SIMULATION_DATABLOCK)
+endif()
+
+if(WITH_GREASE_PENCIL_EDITOR)
+  list(APPEND LIB bf_editor_grease_pencil)
 endif()
 
 blender_add_lib(bf_editor_object "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")

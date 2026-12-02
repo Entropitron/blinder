@@ -33,7 +33,9 @@
 
 #include "BKE_annotations.h"
 #include "DNA_gpencil_legacy_types.h"
-#include "ED_gpencil_legacy.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_gpencil_legacy.hh"
+#endif
 
 #include "mesh_intern.hh" /* own include */
 
@@ -75,7 +77,11 @@ static wmOperatorStatus edbm_fit_edge_loops_to_annotation_exec(bContext *C, wmOp
   RNA_boolean_get_array(op->ptr, "lock", lock);
   bool changed_multi = false;
 
+#ifdef WITH_GREASE_PENCIL_EDITOR
   bGPdata *gpd = ED_annotation_data_get_active(C);
+#else
+  bGPdata *gpd = nullptr;
+#endif
   bGPDlayer *gpl = gpd ? BKE_annotations_layer_active_get(gpd) : nullptr;
   bGPDframe *gpf = gpl ? gpl->actframe : nullptr;
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);

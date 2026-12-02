@@ -37,7 +37,9 @@
 
 #include "ED_mesh.hh"
 #include "ED_object.hh"
-#include "ED_paint.hh"
+#ifdef WITH_SCULPT_PAINT
+#  include "ED_paint.hh"
+#endif
 #include "ED_screen.hh"
 
 #include "GEO_mesh_split_edges.hh"
@@ -400,8 +402,10 @@ static wmOperatorStatus mesh_uv_texture_add_exec(bContext *C, wmOperator *op)
   }
 
   if (ob->mode & OB_MODE_TEXTURE_PAINT) {
+#  ifdef WITH_SCULPT_PAINT
     Scene *scene = CTX_data_scene(C);
     ED_paint_proj_mesh_data_check(*scene, *ob, nullptr, nullptr, nullptr, nullptr);
+#  endif
     WM_event_add_notifier(C, NC_SCENE | ND_TOOLSETTINGS, nullptr);
   }
 
@@ -432,8 +436,10 @@ static wmOperatorStatus mesh_uv_texture_remove_exec(bContext *C, wmOperator *op)
   }
 
   if (ob->mode & OB_MODE_TEXTURE_PAINT) {
+#  ifdef WITH_SCULPT_PAINT
     Scene *scene = CTX_data_scene(C);
     ED_paint_proj_mesh_data_check(*scene, *ob, nullptr, nullptr, nullptr, nullptr);
+#  endif
     WM_event_add_notifier(C, NC_SCENE | ND_TOOLSETTINGS, nullptr);
   }
 

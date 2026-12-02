@@ -85,8 +85,10 @@
 
 #include "ED_armature.hh"
 #include "ED_curve.hh"
-#include "ED_gpencil_legacy.hh"
-#include "ED_grease_pencil.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_gpencil_legacy.hh"
+#  include "ED_grease_pencil.hh"
+#endif
 #include "ED_mesh.hh"
 #include "ED_object.hh"
 #include "ED_screen.hh"
@@ -765,13 +767,25 @@ static bool parent_set_with_depsgraph(ReportList *reports,
   }
   else if (is_armature_parent && (ob->type == OB_GREASE_PENCIL) && (par->type == OB_ARMATURE)) {
     if (partype == PAR_ARMATURE_NAME) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ed::greasepencil::add_armature_vertex_groups(*ob, *par);
+#else
+      /* Armature vertex groups are not generated without the Grease Pencil editor. */
+#endif
     }
     else if (partype == PAR_ARMATURE_ENVELOPE) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ed::greasepencil::add_armature_envelope_weights(*scene, *ob, *par);
+#else
+      /* Envelope weights are not generated without the Grease Pencil editor. */
+#endif
     }
     else if (partype == PAR_ARMATURE_AUTO) {
+#ifdef WITH_GREASE_PENCIL_EDITOR
       ed::greasepencil::add_armature_automatic_weights(*scene, *ob, *par);
+#else
+      /* Automatic weights are not generated without the Grease Pencil editor. */
+#endif
     }
     /* get corrected inverse */
     ob->partype = PAROBJECT;

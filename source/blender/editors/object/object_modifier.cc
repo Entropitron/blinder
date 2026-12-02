@@ -88,7 +88,9 @@
 #include "RNA_prototypes.hh"
 
 #include "ED_armature.hh"
-#include "ED_grease_pencil.hh"
+#ifdef WITH_GREASE_PENCIL_EDITOR
+#  include "ED_grease_pencil.hh"
+#endif
 #include "ED_node.hh"
 #include "ED_object.hh"
 #include "ED_object_vgroup.hh"
@@ -953,6 +955,7 @@ static bool apply_grease_pencil_for_modifier(Depsgraph *depsgraph,
   GreasePencil &grease_pencil_result =
       *eval_geometry_set.get_component_for_write<GreasePencilComponent>().get_for_write();
 
+#ifdef WITH_GREASE_PENCIL_EDITOR
   ed::greasepencil::apply_eval_grease_pencil_data(grease_pencil_result,
                                                   eval_frame,
                                                   grease_pencil_orig.layers().index_range(),
@@ -963,6 +966,10 @@ static bool apply_grease_pencil_for_modifier(Depsgraph *depsgraph,
   bke::greasepencil::ensure_non_empty_layer_names(*bmain, grease_pencil_result);
   BKE_object_material_from_eval_data(bmain, ob, &grease_pencil_result.id);
   return true;
+#else
+  UNUSED_VARS(grease_pencil_result);
+  return false;
+#endif
 }
 
 static bool apply_grease_pencil_for_modifier_all_keyframes(Depsgraph *depsgraph,
@@ -971,6 +978,7 @@ static bool apply_grease_pencil_for_modifier_all_keyframes(Depsgraph *depsgraph,
                                                            GreasePencil &grease_pencil_orig,
                                                            ModifierData *md)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   using namespace bke;
   using namespace bke::greasepencil;
   Main *bmain = DEG_get_bmain(depsgraph);
@@ -1044,6 +1052,10 @@ static bool apply_grease_pencil_for_modifier_all_keyframes(Depsgraph *depsgraph,
 
   WM_cursor_wait(false);
   return changed;
+#else
+  UNUSED_VARS(depsgraph, scene, ob, grease_pencil_orig, md);
+  return false;
+#endif
 }
 
 static bool modifier_apply_obdata(ReportList *reports,

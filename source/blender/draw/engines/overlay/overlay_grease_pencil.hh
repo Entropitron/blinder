@@ -319,6 +319,7 @@ class GreasePencil : Overlay {
                                  ResourceHandleRange res_handle,
                                  select::ID select_id = select::SelectMap::select_invalid_id())
   {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     using namespace blender::ed::greasepencil;
     blender::GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<blender::GreasePencil>(
         *ob);
@@ -444,6 +445,10 @@ class GreasePencil : Overlay {
         t_offset += num_stroke_vertices * 2;
       });
     }
+#else
+    /* Visible drawings are required for this grease pencil draw path. */
+    ((void)res, (void)pass, (void)scene, (void)ob, (void)res_handle, (void)select_id);
+#endif
   }
 
  private:
@@ -535,6 +540,7 @@ class GreasePencil : Overlay {
 
   void draw_material_names(const ObjectRef &ob_ref, const State &state, Resources &res)
   {
+#ifdef WITH_GREASE_PENCIL_EDITOR
     Object &object = *ob_ref.object;
 
     uchar4 color;
@@ -592,6 +598,10 @@ class GreasePencil : Overlay {
         }
       }
     }
+#else
+    /* Skip material-name labels, which are drawn from visible drawings. */
+    ((void)ob_ref, (void)state, (void)res);
+#endif
   }
 };
 

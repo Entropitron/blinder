@@ -175,6 +175,7 @@ static void modify_drawing(const GreasePencilOutlineModifierData &omd,
                            bke::greasepencil::Drawing &drawing,
                            const float4x4 &viewmat)
 {
+#ifdef WITH_GREASE_PENCIL_EDITOR
   modifier::greasepencil::ensure_no_bezier_curves(drawing);
 
   if (drawing.strokes().curve_num == 0) {
@@ -226,6 +227,10 @@ static void modify_drawing(const GreasePencilOutlineModifierData &omd,
 
   drawing.strokes_for_write() = std::move(curves);
   drawing.tag_topology_changed();
+#else
+  /* Leave the input curves unchanged when the editor helper is unavailable. */
+  ((void)omd, (void)ctx, (void)drawing, (void)viewmat);
+#endif
 }
 
 static void modify_geometry_set(ModifierData *md,
