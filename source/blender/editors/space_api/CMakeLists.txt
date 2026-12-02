@@ -13,6 +13,7 @@ set(INC_SYS
 
 set(SRC
   spacetypes.cc
+  removed_editor_spaces.cc
 )
 
 set(LIB
@@ -21,13 +22,10 @@ set(LIB
   PRIVATE bf::blenlib
   PRIVATE bf::dna
   bf_editor_geometry
-  bf_editor_space_buttons
-  bf_editor_space_clip
   bf_editor_space_file
   bf_editor_space_image
   bf_editor_space_node
   bf_editor_space_outliner
-  bf_editor_space_userpref
   bf_editor_space_view3d
   PRIVATE bf::gpu
   PRIVATE bf::intern::guardedalloc

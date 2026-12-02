@@ -40,6 +40,7 @@ set(SRC
   intern/asset_temp_id_consumer.cc
   intern/asset_type.cc
   intern/asset_ui_utils.cc
+  intern/asset_userpref_libraries.cc
   intern/custom_asset_library_list_ui.cc
 
   ED_asset_catalog.hh

@@ -25,7 +25,6 @@
 #include "ED_anim_api.hh"
 #include "ED_armature.hh"
 #include "ED_asset.hh"
-#include "ED_clip.hh"
 #include "ED_curve.hh"
 #include "ED_curves.hh"
 #ifdef WITH_SCULPT_PAINT
@@ -60,7 +59,6 @@
 #include "ED_sound.hh"
 #include "ED_space_api.hh"
 #include "ED_transform.hh"
-#include "ED_userpref.hh"
 #include "ED_util.hh"
 #include "ED_uvedit.hh"
 
@@ -82,7 +80,6 @@ void ED_spacetypes_init()
 #endif
   ED_spacetype_image();
   ED_spacetype_node();
-  ED_spacetype_buttons();
 #ifdef WITH_UI_EDITORS
   ED_spacetype_info();
 #endif
@@ -99,8 +96,6 @@ void ED_spacetypes_init()
 #ifdef WITH_UI_EDITORS
   ED_spacetype_console();
 #endif
-  ED_spacetype_userpref();
-  ED_spacetype_clip();
 #ifdef WITH_UI_EDITORS
   ED_spacetype_project();
   ED_spacetype_statusbar();
@@ -109,7 +104,6 @@ void ED_spacetypes_init()
 #endif
 
   /* Register operator types for screen and all spaces. */
-  ED_operatortypes_userpref();
   ED_operatortypes_workspace();
   ED_operatortypes_scene();
   ED_operatortypes_scene_compositor();
@@ -194,7 +188,6 @@ void ED_spacemacros_init()
   ED_operatormacros_graph();
   ED_operatormacros_action();
 #endif
-  ED_operatormacros_clip();
   ED_operatormacros_curve();
   curves::operatormacros_curves();
   pointcloud::operatormacros_pointcloud();
