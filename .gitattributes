@@ -103,6 +103,9 @@
 *.dat filter=lfs diff=lfs merge=lfs -text
 *.csv filter=lfs diff=lfs merge=lfs -text
 *.icc filter=lfs diff=lfs merge=lfs -text
+# This profile is embedded in preview PNGs. Store the 480-byte file in git
+# so a checkout without Git LFS smudge still has a profile libpng will accept.
+release/datafiles/colormanagement/icc/srgb_rec709_display.icc !filter !diff !merge binary
 *.avif filter=lfs diff=lfs merge=lfs -text
 *.heic filter=lfs diff=lfs merge=lfs -text
 *.car filter=lfs diff=lfs merge=lfs -text
