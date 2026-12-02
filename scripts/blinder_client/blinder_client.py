@@ -421,6 +421,14 @@ class BlinderClient:
     def clear_lighting(self, **kwargs: Any) -> dict[str, Any]:
         return self.call("lighting.clear", _drop_none(kwargs))
 
+    def mesh_boolean(self, target: str, cutters: str | list[str], **kwargs: Any) -> dict[str, Any]:
+        """Apply a DIFFERENCE, UNION, or INTERSECT boolean and bake it into ``target``."""
+        return self.call(
+            "boolean.apply",
+            _drop_none({"target": target, "cutters": cutters, **kwargs}),
+            timeout=self._rpc_timeout(kwargs.get("timeout_s")),
+        )
+
     def generate_qa_report(self, output_html: str, **kwargs: Any) -> dict[str, Any]:
         """Ask the worker to write a self-contained HTML visual QA and lookdev report."""
         return self.call(

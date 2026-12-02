@@ -300,7 +300,7 @@ def test_mcp_bake_material(blinder_bin: str) -> None:
         tools = client.call("tools/list")["result"]["tools"]
         names = {tool["name"] for tool in tools}
         assert "blinder_bake_material" in names
-        assert len(names) == 39, sorted(names)
+        assert len(names) == 40, sorted(names)
         schema = next(tool for tool in tools if tool["name"] == "blinder_bake_material")
         assert schema["inputSchema"]["properties"]["action"]["enum"] == ["bake_material", "bake_scene", "inspect"]
 

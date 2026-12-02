@@ -10,6 +10,7 @@ from . import (
     animation,
     api,
     bake,
+    boolean,
     export,
     generators,
     inspect,
@@ -83,6 +84,7 @@ from .api import (
     uv_unwrap,
 )
 from .bake import bake_pbr
+from .boolean import mesh_boolean
 from .textures import (
     bake_material_to_pbr,
     bake_scene_materials,
@@ -195,6 +197,7 @@ __all__ = [
     "animation",
     "api",
     "bake",
+    "boolean",
     "export",
     "generators",
     "inspect",
@@ -300,6 +303,7 @@ __all__ = [
     "load_scene_ir",
     "look_at",
     "merge_by_distance",
+    "mesh_boolean",
     "patch_node_tree",
     "patch_scene_ir",
     "place_on_top",

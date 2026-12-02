@@ -85,6 +85,7 @@ SERVER_INSTRUCTIONS = (
     "Optimize meshes with `blinder_optimize_mesh`: weld and fix normals (`cleanup`), hit a triangle budget "
     "(`decimate`), rebuild a watertight surface (`remesh`), build an LOD chain with optional high-to-low normal bakes "
     "(`lod_chain`), or write a USDA LOD VariantSet that references each LOD layer (`usd_lod`). "
+    "Cut, join, or intersect meshes with `blinder_boolean` (Exact GMP or Float solver; the result is baked into the target). "
     "Articulate mechanical assemblies with `blinder_rig`: build an armature, bind rigid links or a smooth skin, "
     "pose and keyframe joints, reset the pose, or inspect rest and posed world-space bones. "
     "Query live Blender 5.3 APIs/operators/RNA/node sockets via `blinder_introspect`. "
@@ -906,6 +907,40 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "timeout_s": {"type": "number", "minimum": 0},
         },
         required=["action"],
+        destructive=True,
+    ),
+    _tool_def(
+        "blinder_boolean",
+        "Apply a mesh boolean and bake it into the target. `operation` is DIFFERENCE (default), UNION, or INTERSECT. "
+        "`solver` is EXACT (GMP, default) or FLOAT. The agent build does not include the Manifold solver. "
+        "Cutters are applied in order. `delete_cutters` removes them; `hide_cutters` hides them from viewport and render. "
+        "Scene IR `booleans` run the same operation after placement constraints. Extract writes the baked mesh and does not replay the cut.",
+        {
+            "target": {"type": "string", "description": "Mesh object that receives the boolean."},
+            "cutters": {
+                "description": "Cutter mesh name, or a list of cutter mesh names applied in order.",
+            },
+            "operation": {
+                "type": "string",
+                "enum": ["DIFFERENCE", "UNION", "INTERSECT"],
+                "default": "DIFFERENCE",
+            },
+            "solver": {
+                "type": "string",
+                "enum": ["EXACT", "FLOAT"],
+                "default": "EXACT",
+            },
+            "delete_cutters": {"type": "boolean", "default": False},
+            "hide_cutters": {"type": "boolean", "default": False},
+            "hole_tolerant": {
+                "type": "boolean",
+                "default": False,
+                "description": "Exact solver only. Slower, better when operands have holes.",
+            },
+            "use_self": {"type": "boolean", "default": False, "description": "Allow self-intersection in the operands."},
+            "timeout_s": {"type": "number", "minimum": 0},
+        },
+        required=["target", "cutters"],
         destructive=True,
     ),
     _tool_def(
@@ -1764,6 +1799,7 @@ class BlinderMcpServer:
                 "blinder_render_probe": "render.probe",
                 "blinder_bake_pbr": "bake.pbr",
                 "blinder_qa_validate": "qa.validate",
+                "blinder_boolean": "boolean.apply",
                 "blinder_generate_report": "report.generate",
                 "blinder_export_asset": "export.asset",
                 "blinder_build_geometry_nodes": "nodes.build_geometry",
