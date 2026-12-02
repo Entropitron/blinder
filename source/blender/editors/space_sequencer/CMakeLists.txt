@@ -78,6 +78,7 @@ if(WITH_INPUT_IME)
 endif()
 
 blender_add_lib(bf_editor_space_sequencer "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+# Unity batches collide on file-scope macros, using-directives, or internal symbols.
 
 # RNA_prototypes.hh dna_type_offsets.h
 add_dependencies(bf_editor_space_sequencer bf_rna)

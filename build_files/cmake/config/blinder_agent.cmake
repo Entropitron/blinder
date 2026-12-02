@@ -30,7 +30,8 @@ set(WITH_UV_SLIM              ON  CACHE BOOL "")
 set(WITH_MOD_REMESH           ON  CACHE BOOL "")
 set(WITH_IK_SOLVER            ON  CACHE BOOL "")
 set(WITH_IK_ITASC             ON  CACHE BOOL "")
-set(WITH_BULLET               ON  CACHE BOOL "")
+# No rigid-body callers in the headless agent (~145 translation units, ~4.5 MB of archives).
+set(WITH_BULLET               OFF CACHE BOOL "")
 set(WITH_IMAGE_WEBP           ON  CACHE BOOL "")
 set(WITH_IMAGE_OPENJPEG       ON  CACHE BOOL "")
 set(WITH_PUGIXML              ON  CACHE BOOL "")
@@ -85,6 +86,10 @@ set(WITH_CYCLES_DEVICE_OPTIX  OFF CACHE BOOL "")
 set(WITH_CYCLES_DEVICE_ONEAPI OFF CACHE BOOL "")
 set(WITH_CYCLES_DEVICE_HIP    OFF CACHE BOOL "")
 set(WITH_CYCLES_DEVICE_HIPRT  OFF CACHE BOOL "")
+# Headless agent preset does not need the CUDA host stub.
+set(WITH_CYCLES_DEVICE_CUDA   OFF CACHE BOOL "")
+# Offline GLSL-as-C++ checks (~252 translation units) are not needed to ship the agent.
+set(WITH_GPU_SHADER_CPP_COMPILATION OFF CACHE BOOL "")
 
 # Optional heavy/precompiled-library dependencies default OFF so the preset
 # configures cleanly with system packages; enable via -D when libraries are present.
@@ -102,3 +107,7 @@ set(WITH_MESHOPTIMIZER        OFF CACHE BOOL "")
 set(WITH_KTX                  OFF CACHE BOOL "")
 set(WITH_LLVM                 OFF CACHE BOOL "")
 set(WITH_TBB_MALLOC_PROXY     OFF CACHE BOOL "")
+
+# Generated RNA is off the Cycles/mesh/geometry hot path. Compiling it at -O1
+# (GCC/Clang, Release/RelWithDebInfo) shortens rna_nodetree_gen.cc and shrinks .text.
+set(WITH_RNA_OPTIMIZE_FOR_COMPILE_TIME ON CACHE BOOL "")

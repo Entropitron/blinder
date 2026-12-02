@@ -61,6 +61,7 @@ endif()
 
 
 blender_add_lib(bf_editor_space_image "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+blender_set_target_unity_build(bf_editor_space_image 10)
 
 # RNA_prototypes.hh dna_type_offsets.h
 add_dependencies(bf_editor_space_image bf_rna)

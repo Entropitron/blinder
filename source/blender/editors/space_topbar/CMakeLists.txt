@@ -30,6 +30,7 @@ set(LIB
 
 
 blender_add_lib(bf_editor_space_topbar "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+blender_set_target_unity_build(bf_editor_space_topbar 10)
 
 
 # RNA_prototypes.hh dna_type_offsets.h

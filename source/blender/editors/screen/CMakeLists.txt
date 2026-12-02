@@ -63,6 +63,7 @@ if(WITH_INPUT_IME)
 endif()
 
 blender_add_lib(bf_editor_screen "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+blender_set_target_unity_build(bf_editor_screen 10)
 
 # RNA_prototypes.hh
 add_dependencies(bf_editor_screen bf_rna)

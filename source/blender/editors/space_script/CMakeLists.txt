@@ -39,3 +39,4 @@ endif()
 
 
 blender_add_lib(bf_editor_space_script "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+blender_set_target_unity_build(bf_editor_space_script 10)

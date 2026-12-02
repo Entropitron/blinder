@@ -169,6 +169,7 @@ if(WITH_INPUT_IME)
 endif()
 
 blender_add_lib(bf_editor_interface "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+# Unity batches collide on file-scope macros, using-directives, or internal symbols.
 
 # RNA_prototypes.hh
 add_dependencies(bf_editor_interface bf_rna)

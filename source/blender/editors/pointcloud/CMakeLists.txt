@@ -37,4 +37,5 @@ set(LIB
 )
 
 blender_add_lib(bf_editor_pointcloud "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+# Unity batches collide on file-scope macros, using-directives, or internal symbols.
 add_dependencies(bf_editor_pointcloud bf_rna)

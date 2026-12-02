@@ -81,5 +81,16 @@ endif()
 
 blender_add_lib(bf_editor_asset "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 
+# These files define file-scope statics (often `CLG_LogRef LOG`) or
+# macros whose bodies differ. CMake would otherwise batch them with
+# neighbors and fail the unity build. Excluded files stay normal TUs.
+set_source_files_properties(
+  intern/asset_indexer_remote_file_status.cc
+  intern/asset_indexer_remote_listing.cc
+  intern/asset_indexer_remote_listing_v1.cc
+  PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
+)
+blender_set_target_unity_build(bf_editor_asset 10)
+
 # RNA_prototypes.hh
 add_dependencies(bf_editor_asset bf_rna)

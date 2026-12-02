@@ -39,6 +39,7 @@ set(LIB
 )
 
 blender_add_lib(bf_editor_space_nla "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+blender_set_target_unity_build(bf_editor_space_nla 10)
 
 # RNA_prototypes.hh dna_type_offsets.h
 add_dependencies(bf_editor_space_nla bf_rna)

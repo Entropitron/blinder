@@ -58,6 +58,7 @@ endif()
 
 
 blender_add_lib(bf_editor_physics "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+blender_set_target_unity_build(bf_editor_physics 10)
 
 # RNA_prototypes.hh
 add_dependencies(bf_editor_physics bf_rna)

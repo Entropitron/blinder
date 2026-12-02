@@ -137,3 +137,5 @@ if(WITH_HARU)
 endif()
 
 blender_add_lib(bf_editor_io "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+
+# Unity batches collide on file-scope macros, using-directives, or internal symbols.

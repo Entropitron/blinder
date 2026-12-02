@@ -47,5 +47,7 @@ endif()
 
 blender_add_lib(bf_editor_curve "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 
+# Unity batches collide on file-scope macros, using-directives, or internal symbols.
+
 # RNA_prototypes.hh
 add_dependencies(bf_editor_curve bf_rna)

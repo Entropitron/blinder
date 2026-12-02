@@ -87,6 +87,7 @@ if(WITH_EXPERIMENTAL_FEATURES)
 endif()
 
 blender_add_lib(bf_editor_object "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+# Unity batches collide on file-scope macros, using-directives, or internal symbols.
 
 # RNA_prototypes.hh
 add_dependencies(bf_editor_object bf_rna)

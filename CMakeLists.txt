@@ -258,6 +258,18 @@ else()
   set(WITH_UNITY_BUILD OFF)
 endif()
 
+# Generated RNA (*_gen.cc) is very large and is not on the Cycles, mesh, or
+# geometry hot path. For GCC/Clang Release and RelWithDebInfo, compile those
+# files at -O1 (appended after CMAKE_CXX_FLAGS_<CONFIG>, so it overrides -O3/-O2).
+# Default OFF for a normal Blender build; the Blinder agent preset turns it ON.
+option(WITH_RNA_OPTIMIZE_FOR_COMPILE_TIME "\
+Compile generated RNA (*_gen.cc) at -O1 with GCC/Clang in Release and RelWithDebInfo.\n\
+Cuts makesrna compile time (about 30% on rna_nodetree_gen.cc) and shrinks RNA .text\n\
+without changing Cycles, mesh, or geometry hot loops."
+  OFF
+)
+mark_as_advanced(WITH_RNA_OPTIMIZE_FOR_COMPILE_TIME)
+
 if(COMMAND target_precompile_headers)
   # Disabling is needed for `./tools/utils_maintenance/code_clean.py` to function.
   option(WITH_COMPILER_PRECOMPILED_HEADERS "\

@@ -773,6 +773,8 @@ endif()
 # endif()
 
 blender_add_lib(bf_blenkernel "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+
+# Unity batches collide on file-scope macros, using-directives, or internal symbols.
 add_library(bf::blenkernel ALIAS bf_blenkernel)
 
 # RNA_prototypes.hh

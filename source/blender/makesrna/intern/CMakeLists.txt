@@ -194,6 +194,28 @@ if(GENSRC_CXXFLAGS)
   set_source_files_properties(${GENSRC_CXX} PROPERTIES COMPILE_FLAGS "${GENSRC_CXXFLAGS}")
 endif()
 
+# -O1 is a source COMPILE_OPTIONS entry, which CMake places after
+# CMAKE_CXX_FLAGS_<CONFIG> on the compiler command line, so it overrides the
+# earlier -O3 (Release) or -O2 (RelWithDebInfo). A non-empty COMPILE_OPTIONS
+# property also keeps these files out of unity batches. rna_nodetree_gen.cc is
+# skipped explicitly so it is never merged with other RNA sources.
+if(WITH_RNA_OPTIMIZE_FOR_COMPILE_TIME)
+  if((CMAKE_CXX_COMPILER_ID STREQUAL "GNU") OR (CMAKE_CXX_COMPILER_ID MATCHES "Clang"))
+    if(CMAKE_CONFIGURATION_TYPES)
+      set_source_files_properties(${GENSRC_CXX} PROPERTIES
+        COMPILE_OPTIONS "$<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>:-O1>"
+      )
+    elseif((CMAKE_BUILD_TYPE STREQUAL "Release") OR (CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo"))
+      set_source_files_properties(${GENSRC_CXX} PROPERTIES COMPILE_OPTIONS "-O1")
+    endif()
+  endif()
+endif()
+
+set_source_files_properties(
+  "${CMAKE_CURRENT_BINARY_DIR}/rna_nodetree_gen.cc"
+  PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
+)
+
 unset(GENSRC_C)
 unset(GENSRC_CXX)
 unset(GENSRC_FLAGS)
@@ -483,6 +505,20 @@ set(LIB
 )
 
 blender_add_lib(bf_rna "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+
+# Hand-written RNA sources are small. Generated *_gen.cc files keep their own
+# per-source flags (warning suppressions and optional -O1); CMake will not
+# combine sources that have COMPILE_FLAGS or COMPILE_OPTIONS into a unity file.
+# `rna_access.cc`, `rna_access_compare_override.cc`, and `rna_define.cc` each
+# define `static CLG_LogRef LOG` in namespace blender, so only one of them can
+# share a unity batch. The other two stay separate translation units.
+# Batch size 8 matches the memory budget used for other heavy modules.
+set_source_files_properties(
+  rna_access_compare_override.cc
+  rna_define.cc
+  PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
+)
+blender_set_target_unity_build(bf_rna 8)
 
 target_compile_definitions(bf_rna PRIVATE RNA_RUNTIME)
 

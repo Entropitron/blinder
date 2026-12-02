@@ -35,6 +35,7 @@ set(LIB
 
 
 blender_add_lib(bf_editor_scene "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+blender_set_target_unity_build(bf_editor_scene 10)
 
 # RNA_prototypes.hh
 add_dependencies(bf_editor_scene bf_rna)
