@@ -369,14 +369,20 @@ def test_mcp_agent_eyes_workflow(blinder_bin: str) -> None:
         client.call("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "eyes-test", "version": "1"}})
         client.notify("notifications/initialized")
 
-        # 1. Create a floating pedestal & floating cube via blinder_exec.
+        # 1. Create a floating pedestal and a floating cube.
         client.call_tool(
-            "blinder_exec",
+            "blinder_compile_scene",
             {
-                "code": (
-                    "blinder.create_cube('Pedestal', size=2.0, location=(0.0, 0.0, 2.5))\n"
-                    "blinder.create_cube('TopBox', size=0.8, location=(2.0, 1.0, 6.0))\n"
-                )
+                "clear": True,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Eyes",
+                    "units": "meters",
+                    "objects": [
+                        {"name": "Pedestal", "kind": "cube", "params": {"size": 2.0}, "location": [0.0, 0.0, 2.5]},
+                        {"name": "TopBox", "kind": "cube", "params": {"size": 0.8}, "location": [2.0, 1.0, 6.0]},
+                    ],
+                },
             },
         )
 

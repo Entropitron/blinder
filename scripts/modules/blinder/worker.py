@@ -13,14 +13,11 @@ import resource
 import signal
 import sys
 import time
-import traceback
 from dataclasses import dataclass
 from typing import Any
 
 import _bpy
-import bmesh
 import bpy
-import mathutils
 
 from .protocol import (
     ERR_BUDGET_EXCEEDED,
@@ -82,7 +79,6 @@ class BlinderWorker:
         self.started_at = time.monotonic()
         self.request_count = 0
         self.shutdown_requested = False
-        self._namespaces: dict[str, dict[str, Any]] = {}
         self._internal_tx_counter = 0
 
         # Configure undo stack capacity and establish clean baseline checkpoint.
@@ -200,9 +196,6 @@ class BlinderWorker:
             if target_index is None:
                 raise RpcError(ERR_CHECKPOINT, f"Checkpoint {name!r} not found")
 
-        # Clear persistent user namespaces BEFORE undo so pre/post handlers never see freed IDs.
-        self._namespaces.clear()
-
         active_index = info["active_index"]
         target_name = steps[target_index]["name"]
 
@@ -247,7 +240,6 @@ class BlinderWorker:
 
     def _reset_scene(self) -> dict[str, Any]:
         # Full factory reset to a clean empty scene and fresh baseline checkpoint.
-        self._namespaces.clear()
         bpy.ops.wm.read_factory_settings(use_empty=True)
         if self.config.undo_steps > 0:
             bpy.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
@@ -332,29 +324,6 @@ class BlinderWorker:
             raise RpcError(ERR_INVALID_PARAMS, "'timeout_s' must be a non-negative number")
         return float(raw)
 
-    def _get_exec_namespace(self, ns_name: str | None) -> dict[str, Any]:
-        import blinder as blinder_mod
-
-        base = {
-            "__builtins__": __builtins__,
-            "blinder": blinder_mod,
-            "bpy": bpy,
-            "bmesh": bmesh,
-            "mathutils": mathutils,
-        }
-        if not ns_name:
-            return base
-        ns = self._namespaces.get(ns_name)
-        if ns is None:
-            ns = dict(base)
-            self._namespaces[ns_name] = ns
-        else:
-            ns.setdefault("blinder", blinder_mod)
-            ns.setdefault("bpy", bpy)
-            ns.setdefault("bmesh", bmesh)
-            ns.setdefault("mathutils", mathutils)
-        return ns
-
     def _handle_ping(self, _params: dict[str, Any]) -> dict[str, Any]:
         return {
             "pong": True,
@@ -417,138 +386,6 @@ class BlinderWorker:
             },
             "scene": self._scene_summary(),
             "checkpoints": self._checkpoint_steps_info(),
-        }
-
-    def _handle_exec(self, params: dict[str, Any]) -> dict[str, Any]:
-        code = params.get("code")
-        if not isinstance(code, str):
-            raise RpcError(ERR_INVALID_PARAMS, "'code' must be a string")
-
-        return_expr = params.get("return_expr")
-        if return_expr is not None and not isinstance(return_expr, str):
-            raise RpcError(ERR_INVALID_PARAMS, "'return_expr' must be a string when provided")
-
-        namespace_name = params.get("namespace")
-        if namespace_name is not None and not isinstance(namespace_name, str):
-            raise RpcError(ERR_INVALID_PARAMS, "'namespace' must be a string when provided")
-
-        rollback_on_error = bool(params.get("rollback_on_error", False))
-        timeout_s = self._effective_timeout(params)
-        self._check_budgets("pre_exec")
-
-        tx_checkpoint: str | None = None
-        if rollback_on_error:
-            self._internal_tx_counter += 1
-            tx_checkpoint = f"__blinder_tx_{self._internal_tx_counter}"
-            self._create_checkpoint(tx_checkpoint)
-
-        self._drain_reports()
-        stdout_buf = io.StringIO()
-        stderr_buf = io.StringIO()
-        ns = self._get_exec_namespace(namespace_name)
-        ns.pop("result", None)
-        wm_before = bpy.context.window_manager.as_pointer() if bpy.context.window_manager else 0
-
-        start = time.monotonic()
-        prev_stdin = sys.stdin
-        sys.stdin = io.StringIO("")
-        try:
-            with (
-                contextlib.redirect_stdout(stdout_buf),
-                contextlib.redirect_stderr(stderr_buf),
-                self._timeout_guard(timeout_s),
-            ):
-                compiled = compile(code, "<blinder-exec>", "exec")
-                exec(compiled, ns, ns)
-                if return_expr:
-                    value = eval(compile(return_expr, "<blinder-eval>", "eval"), ns, ns)
-                else:
-                    value = ns.get("result")
-        except RequestTimeoutError as exc:
-            duration_ms = round((time.monotonic() - start) * 1000.0, 3)
-            reports = self._drain_reports()
-            rolled_back = False
-            rollback_error: str | None = None
-            if tx_checkpoint is not None:
-                try:
-                    self._restore_checkpoint(name=tx_checkpoint)
-                    rolled_back = True
-                except Exception as rb_exc:
-                    rolled_back = False
-                    rollback_error = str(rb_exc)
-            err_data: dict[str, Any] = {
-                "stdout": stdout_buf.getvalue(),
-                "stderr": stderr_buf.getvalue(),
-                "reports": reports,
-                "duration_ms": duration_ms,
-                "rolled_back": rolled_back,
-            }
-            if rollback_error:
-                err_data["rollback_error"] = rollback_error
-            raise RpcError(ERR_TIMEOUT, str(exc), err_data) from exc
-        except Exception as exc:
-            duration_ms = round((time.monotonic() - start) * 1000.0, 3)
-            reports = self._drain_reports()
-            rolled_back = False
-            rollback_error = None
-            if tx_checkpoint is not None:
-                try:
-                    self._restore_checkpoint(name=tx_checkpoint)
-                    rolled_back = True
-                except Exception as rb_exc:
-                    rolled_back = False
-                    rollback_error = str(rb_exc)
-            err_data = {
-                "exception_type": type(exc).__name__,
-                "traceback": traceback.format_exc(),
-                "stdout": stdout_buf.getvalue(),
-                "stderr": stderr_buf.getvalue(),
-                "reports": reports,
-                "duration_ms": duration_ms,
-                "rolled_back": rolled_back,
-            }
-            if rollback_error:
-                err_data["rollback_error"] = rollback_error
-            raise RpcError(ERR_EXECUTION, f"{type(exc).__name__}: {exc}", err_data) from exc
-        finally:
-            sys.stdin = prev_stdin
-            # Ensure a misbehaving or timed-out script never leaves batch deferral stuck on.
-            from . import api as blinder_api
-
-            blinder_api._reset_batch_state(flush_if_dirty=True)
-
-        # If user code replaced the WindowManager (e.g. open_mainfile / read_factory_settings),
-        # re-apply undo depth and clear persistent namespaces to avoid dangling ID wrappers.
-        wm_after = bpy.context.window_manager.as_pointer() if bpy.context.window_manager else 0
-        if wm_after != wm_before:
-            self._namespaces.clear()
-            if self.config.undo_steps > 0:
-                bpy.context.preferences.edit.undo_steps = min(max(self.config.undo_steps, 4), 256)
-            self._ensure_baseline_checkpoint()
-
-        duration_ms = round((time.monotonic() - start) * 1000.0, 3)
-        reports = self._drain_reports()
-        try:
-            self._check_budgets("post_exec")
-        except RpcError as exc:
-            if tx_checkpoint is not None:
-                try:
-                    self._restore_checkpoint(name=tx_checkpoint)
-                    exc.data["rolled_back"] = True
-                except Exception as rb_exc:
-                    exc.data["rolled_back"] = False
-                    exc.data["rollback_error"] = str(rb_exc)
-            exc.data["reports"] = reports
-            exc.data["duration_ms"] = duration_ms
-            raise
-
-        return {
-            "result": to_jsonable(value),
-            "stdout": stdout_buf.getvalue(),
-            "stderr": stderr_buf.getvalue(),
-            "reports": reports,
-            "duration_ms": duration_ms,
-            "memory_rss_mb": get_process_rss_mb(),
         }
 
     def _handle_op_call(self, params: dict[str, Any]) -> dict[str, Any]:
@@ -2413,7 +2250,6 @@ class BlinderWorker:
         handlers = {
             "ping": self._handle_ping,
             "info": self._handle_info,
-            "exec": self._handle_exec,
             "op.call": self._handle_op_call,
             "scene.summary": self._handle_scene_summary,
             "scene.inspect": self._handle_scene_inspect,

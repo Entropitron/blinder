@@ -300,18 +300,29 @@ def test_mcp_bake_material(blinder_bin: str) -> None:
         tools = client.call("tools/list")["result"]["tools"]
         names = {tool["name"] for tool in tools}
         assert "blinder_bake_material" in names
-        assert len(names) == 40, sorted(names)
+        assert len(names) == 39, sorted(names)
         schema = next(tool for tool in tools if tool["name"] == "blinder_bake_material")
         assert schema["inputSchema"]["properties"]["action"]["enum"] == ["bake_material", "bake_scene", "inspect"]
 
         client.tool("blinder_scene_reset")
         client.tool(
-            "blinder_exec",
+            "blinder_compile_scene",
             {
-                "code": (
-                    "cube = blinder.create_cube('McpWood', size=1.0, calc_uvs=False)\n"
-                    "blinder.create_material_preset('wood', 'McpWoodMat', assign_to=cube)\n"
-                )
+                "clear": True,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Textures",
+                    "units": "meters",
+                    "materials": {"McpWoodMat": {"preset": "wood"}},
+                    "objects": [
+                        {
+                            "name": "McpWood",
+                            "kind": "cube",
+                            "params": {"size": 1.0, "calc_uvs": False},
+                            "material": "McpWoodMat",
+                        }
+                    ],
+                },
             },
         )
         before = client.tool("blinder_bake_material", {"action": "inspect", "target": "McpWood"})

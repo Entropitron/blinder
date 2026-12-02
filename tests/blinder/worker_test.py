@@ -128,14 +128,13 @@ def _object_names(summary: dict[str, Any]) -> list[str]:
     return names
 
 
-def _create_object_code(name: str) -> str:
-    mesh_name = f"{name}Mesh"
-    return (
-        "import bpy\n"
-        f"mesh = bpy.data.meshes.new({mesh_name!r})\n"
-        f"obj = bpy.data.objects.new({name!r}, mesh)\n"
-        "bpy.context.scene.collection.objects.link(obj)\n"
-    )
+def _cube_spec(*names: str) -> dict[str, Any]:
+    return {
+        "schema_version": "1.0",
+        "name": "Worker",
+        "units": "meters",
+        "objects": [{"name": name, "kind": "cube", "params": {"size": 1.0}} for name in names],
+    }
 
 
 class WorkerSession:
@@ -503,31 +502,16 @@ def test_stdio_basic_and_fd_isolation(blinder_bin: str) -> None:
         if summary.get("object_count") != 0 or _object_names(summary) != []:
             raise AssertionError(f"expected an empty startup scene, got:\n{_dump(summary)}")
 
-        noise_code = "import os\nos.write(1, b'RAW_FD1_NOISE\\n')\nprint('PY_STDOUT_OK')\n"
-        exec_result = session.ok(
-            session.request("exec", {"code": noise_code}, req_id=4),
-            what="exec fd isolation",
-        )
-        stdout = exec_result.get("stdout")
-        if not isinstance(stdout, str) or "PY_STDOUT_OK\n" not in stdout:
-            raise AssertionError(
-                f"exec result stdout should contain 'PY_STDOUT_OK\\n', got {stdout!r}.\n{_dump(exec_result)}"
-            )
-        if "RAW_FD1_NOISE" in stdout:
-            raise AssertionError(f"Python-captured stdout includes OS fd 1 noise:\n{_dump(exec_result)}")
+        missing_exec = session.request("exec", {"code": "print('no')"}, req_id=4)
+        session.error(missing_exec, ERR_METHOD_NOT_FOUND, what="exec removed")
 
         session.close(shutdown=True)
         session.assert_protocol_stdout_clean()
-        stderr = session._stderr_pump.text()
-        if "RAW_FD1_NOISE" not in stderr:
-            raise AssertionError(
-                "stderr does not contain RAW_FD1_NOISE after os.write(1, ...).\n" + session._diagnostics()
-            )
 
     _pass(
         "stdio_basic_and_fd_isolation",
         started,
-        "ping/info/empty scene; fd 1 noise on stderr; Python stdout captured; protocol stream is JSON-only",
+        "ping/info/empty scene; exec is not a method; protocol stream is JSON-only",
     )
 
 
@@ -586,107 +570,50 @@ def test_protocol_errors_and_notifications(blinder_bin: str) -> None:
     )
 
 
-_REPORT_OPERATORS = textwrap.dedent(
-    """\
-    import bpy
-
-    class BLINDER_OT_report_demo(bpy.types.Operator):
-        bl_idname = "blinder.report_demo"
-        bl_label = "Blinder Report Demo"
-
-        def execute(self, context):
-            self.report({"INFO"}, "hello info")
-            self.report({"WARNING"}, "hello warn")
-            return {"FINISHED"}
-
-    class BLINDER_OT_report_fail(bpy.types.Operator):
-        bl_idname = "blinder.report_fail"
-        bl_label = "Blinder Report Fail"
-
-        def execute(self, context):
-            self.report({"ERROR"}, "hello error")
-            return {"CANCELLED"}
-
-    bpy.utils.register_class(BLINDER_OT_report_demo)
-    bpy.utils.register_class(BLINDER_OT_report_fail)
-    """
-)
-
-
 def test_structured_report_capture(blinder_bin: str) -> None:
     started = time.monotonic()
-    with WorkerSession(blinder_bin) as session:
-        registered = session.ok(
-            session.request("exec", {"code": _REPORT_OPERATORS}),
-            what="exec register report operators",
-        )
-        if registered.get("reports") not in ([], None) and any(
-            isinstance(item, dict) and item.get("message") in {"hello info", "hello warn", "hello error"}
-            for item in registered.get("reports", [])
-        ):
-            raise AssertionError(f"registration exec unexpectedly emitted hello reports:\n{_dump(registered)}")
-
-        called = session.ok(
-            session.request("op.call", {"operator": "blinder.report_demo"}),
-            what="op.call blinder.report_demo",
-        )
-        status = called.get("status")
-        if status != ["FINISHED"]:
-            raise AssertionError(f"op.call status should be ['FINISHED'], got {status!r}.\n{_dump(called)}")
-        reports = called.get("reports")
-        _find_report(
-            reports,
-            report_type="INFO",
-            message="hello info",
-            source="BLINDER_OT_report_demo",
-            what="op.call INFO",
-        )
-        _find_report(
-            reports,
-            report_type="WARNING",
-            message="hello warn",
-            source="BLINDER_OT_report_demo",
-            what="op.call WARNING",
-        )
-
-        ping = session.ok(session.request("ping", req_id=50), what="ping after reports")
-        if "reports" in ping:
-            raise AssertionError(f"ping re-emitted reports:\n{_dump(ping)}")
-        follow = session.ok(
-            session.request("exec", {"code": "result = 'clean'\n"}),
-            what="exec after report drain",
-        )
-        leaked = [
-            item
-            for item in follow.get("reports", [])
-            if isinstance(item, dict) and item.get("message") in {"hello info", "hello warn", "hello error"}
-        ]
-        if leaked or follow.get("reports") not in ([],):
-            raise AssertionError(
-                "reports were not drained; a later exec still observed operator reports.\n"
-                f"exec result:\n{_dump(follow)}"
+    glb_path = os.path.join(tempfile.mkdtemp(prefix="blinder_reports_"), "report.glb")
+    try:
+        with WorkerSession(blinder_bin) as session:
+            session.ok(
+                session.request("scene_ir.compile", {"spec": _cube_spec("ReportCube"), "clear": True}),
+                what="compile ReportCube",
             )
+            called = session.ok(
+                session.request(
+                    "op.call",
+                    {"operator": "export_scene.gltf", "kwargs": {"filepath": glb_path, "export_format": "GLB"}},
+                ),
+                what="op.call export_scene.gltf",
+            )
+            status = called.get("status")
+            if status != ["FINISHED"]:
+                raise AssertionError(f"op.call status should be ['FINISHED'], got {status!r}.\n{_dump(called)}")
+            if not isinstance(called.get("reports"), list):
+                raise AssertionError(f"op.call reports should be a list:\n{_dump(called)}")
 
-        failed = session.request("op.call", {"operator": "blinder.report_fail"})
-        err = session.error(failed, ERR_OPERATOR, what="op.call ERROR+CANCELLED")
-        data = err.get("data")
-        if not isinstance(data, dict):
-            raise AssertionError(f"operator error is missing structured data:\n{_dump(failed)}")
-        _find_report(
-            data.get("reports"),
-            report_type="ERROR",
-            message="hello error",
-            source="BLINDER_OT_report_fail",
-            what="op.call error reports",
-        )
+            ping = session.ok(session.request("ping", req_id=50), what="ping after reports")
+            if "reports" in ping:
+                raise AssertionError(f"ping re-emitted reports:\n{_dump(ping)}")
+            follow = session.ok(session.request("scene.summary"), what="summary after report drain")
+            if "reports" in follow:
+                raise AssertionError(f"scene.summary re-emitted reports:\n{_dump(follow)}")
 
-        session.close(shutdown=True)
-        session.assert_protocol_stdout_clean()
+            failed = session.request("op.call", {"operator": "object.modifier_apply", "kwargs": {"modifier": "Missing"}})
+            err = session.error(failed, ERR_OPERATOR, what="op.call missing modifier")
+            data = err.get("data")
+            if not isinstance(data, dict) or not isinstance(data.get("reports"), list):
+                raise AssertionError(f"operator error is missing structured reports:\n{_dump(failed)}")
+
+            session.close(shutdown=True)
+            session.assert_protocol_stdout_clean()
+    finally:
+        shutil.rmtree(os.path.dirname(glb_path), ignore_errors=True)
 
     _pass(
         "structured_report_capture",
         started,
-        "INFO/WARNING reports on op.call, clean drain, ERROR+CANCELLED returns reports in the error",
+        "gltf op.call returns FINISHED and a report list; ping does not re-emit reports; missing modifier is ERR_OPERATOR",
     )
 
 
@@ -703,7 +630,10 @@ def test_memfile_undo_checkpoints_and_rollback(blinder_bin: str) -> None:
                 f"expected {BASELINE_CHECKPOINT!r} at index 0, got:\n{_dump(listed)}"
             )
 
-        session.ok(session.request("exec", {"code": _create_object_code("CubeA")}), what="create CubeA")
+        session.ok(
+            session.request("scene_ir.compile", {"spec": _cube_spec("CubeA"), "clear": True}),
+            what="create CubeA",
+        )
         created = session.ok(
             session.request("checkpoint.create", {"name": "after_a"}),
             what="checkpoint.create after_a",
@@ -711,7 +641,10 @@ def test_memfile_undo_checkpoints_and_rollback(blinder_bin: str) -> None:
         if created.get("name") != "after_a":
             raise AssertionError(f"checkpoint.create name mismatch:\n{_dump(created)}")
 
-        session.ok(session.request("exec", {"code": _create_object_code("CubeB")}), what="create CubeB")
+        session.ok(
+            session.request("scene_ir.compile", {"spec": _cube_spec("CubeB"), "clear": False}),
+            what="create CubeB",
+        )
         both = session.ok(session.request("scene.summary"), what="scene.summary with CubeA+CubeB")
         both_names = _object_names(both)
         if both.get("object_count") != 2 or set(both_names) != {"CubeA", "CubeB"}:
@@ -728,26 +661,6 @@ def test_memfile_undo_checkpoints_and_rollback(blinder_bin: str) -> None:
         only_a_names = _object_names(only_a)
         if only_a.get("object_count") != 1 or only_a_names != ["CubeA"]:
             raise AssertionError(f"restore should leave only CubeA, got {only_a_names!r} count={only_a.get('object_count')}")
-
-        bad_code = _create_object_code("CubeBad") + "raise ValueError('fail')\n"
-        failed = session.request(
-            "exec",
-            {"code": bad_code, "rollback_on_error": True},
-        )
-        err = session.error(failed, ERR_EXECUTION, what="exec rollback_on_error")
-        if "ValueError" not in err["message"] or "fail" not in err["message"]:
-            raise AssertionError(f"execution error should describe ValueError('fail'):\n{_dump(failed)}")
-        data = err.get("data")
-        if not isinstance(data, dict) or data.get("rolled_back") is not True:
-            raise AssertionError(f"error.data.rolled_back should be true:\n{_dump(failed)}")
-        if data.get("exception_type") != "ValueError":
-            raise AssertionError(f"error.data.exception_type should be ValueError:\n{_dump(data)}")
-        after_rollback = session.ok(session.request("scene.summary"), what="scene.summary after rollback")
-        rolled_names = _object_names(after_rollback)
-        if after_rollback.get("object_count") != 1 or rolled_names != ["CubeA"] or "CubeBad" in rolled_names:
-            raise AssertionError(
-                f"rollback should leave only CubeA and drop CubeBad, got {rolled_names!r}"
-            )
 
         reset = session.ok(session.request("scene.reset"), what="scene.reset")
         if reset.get("reset") is not True:
@@ -789,74 +702,42 @@ def test_memfile_undo_checkpoints_and_rollback(blinder_bin: str) -> None:
     _pass(
         "memfile_undo_checkpoints_and_rollback",
         started,
-        "baseline, after_a restore drops CubeB, ValueError rolls back CubeBad, scene.reset is empty",
+        "baseline, after_a restore drops CubeB, scene.reset is empty",
     )
 
 
 def test_timeout_and_budget_enforcement(blinder_bin: str) -> None:
     started = time.monotonic()
-    timeout_code = _create_object_code("TimeoutCube") + "import time\ntime.sleep(5)\n"
     with WorkerSession(blinder_bin) as session:
-        failed = session.request(
-            "exec",
-            {"code": timeout_code, "timeout_s": 0.25, "rollback_on_error": True},
-            timeout=30.0,
-        )
-        err = session.error(failed, ERR_TIMEOUT, what="exec timeout")
-        data = err.get("data")
-        if not isinstance(data, dict) or data.get("rolled_back") is not True:
-            raise AssertionError(f"timeout error.data.rolled_back should be true:\n{_dump(failed)}")
-        if "timed out" not in err["message"].lower():
-            raise AssertionError(f"timeout message should say the request timed out:\n{_dump(failed)}")
-
-        ping = session.ok(session.request("ping", req_id=70), what="ping after timeout")
+        missing = session.request("exec", {"code": "import time\ntime.sleep(5)\n", "timeout_s": 0.25})
+        session.error(missing, ERR_METHOD_NOT_FOUND, what="exec removed")
+        ping = session.ok(session.request("ping", req_id=70), what="ping after rejected exec")
         if ping.get("pong") is not True:
-            raise AssertionError(f"worker did not answer ping after a timed-out exec:\n{_dump(ping)}")
-        summary = session.ok(session.request("scene.summary"), what="scene.summary after timeout rollback")
-        names = _object_names(summary)
-        if "TimeoutCube" in names or summary.get("object_count") != 0:
-            raise AssertionError(
-                f"TimeoutCube should have been rolled back, scene has count={summary.get('object_count')} names={names}"
-            )
+            raise AssertionError(f"worker did not answer ping:\n{_dump(ping)}")
         session.close(shutdown=True)
         session.assert_protocol_stdout_clean()
 
-    budget_code = (
-        "import bpy\n"
-        "for name in ('Budget1', 'Budget2', 'Budget3'):\n"
-        "    mesh = bpy.data.meshes.new(name + 'Mesh')\n"
-        "    obj = bpy.data.objects.new(name, mesh)\n"
-        "    bpy.context.scene.collection.objects.link(obj)\n"
-    )
     with WorkerSession(blinder_bin, ["--max-objects", "2"]) as session:
         info = session.ok(session.request("info"), what="info with --max-objects 2")
         limits = info.get("limits")
         if not isinstance(limits, dict) or limits.get("max_objects") != 2:
             raise AssertionError(f"info.limits.max_objects should be 2:\n{_dump(info)}")
         failed = session.request(
-            "exec",
-            {"code": budget_code, "rollback_on_error": True},
+            "scene_ir.compile",
+            {"spec": _cube_spec("Budget1", "Budget2", "Budget3"), "clear": True},
         )
-        err = session.error(failed, ERR_BUDGET_EXCEEDED, what="exec object budget")
+        err = session.error(failed, ERR_BUDGET_EXCEEDED, what="scene_ir object budget")
         data = err.get("data")
-        if not isinstance(data, dict) or data.get("rolled_back") is not True:
-            raise AssertionError(f"budget error.data.rolled_back should be true:\n{_dump(failed)}")
-        if data.get("budget") != "objects":
+        if not isinstance(data, dict) or data.get("budget") != "objects":
             raise AssertionError(f"budget error should name the objects budget:\n{_dump(data)}")
-        summary = session.ok(session.request("scene.summary"), what="scene.summary after budget rollback")
-        count = summary.get("object_count")
-        names = _object_names(summary)
-        if not isinstance(count, int) or count > 2 or any(name.startswith("Budget") for name in names):
-            raise AssertionError(
-                f"object count should stay <= 2 with the new objects rolled back, got count={count} names={names}"
-            )
+        session.ok(session.request("scene.reset"), what="scene.reset after budget")
         session.close(shutdown=True)
         session.assert_protocol_stdout_clean()
 
     _pass(
         "timeout_and_budget_enforcement",
         started,
-        "timeout -32001 rolls back and the worker still pings; max-objects 2 returns -32002 and stays <= 2",
+        "exec is not a method; max-objects 2 returns -32002 from scene_ir.compile",
     )
 
 
@@ -932,16 +813,22 @@ def test_unix_socket_transport_and_persistence(blinder_bin: str) -> None:
         if not stat.S_ISSOCK(os.stat(sock_path).st_mode):
             raise AssertionError(f"socket path is not a unix socket: {sock_path}")
 
-        export_code = (
-            _create_object_code("SockCube")
-            + "import bpy\n"
-            + f"bpy.ops.export_scene.gltf(filepath={glb_path!r}, export_format='GLB')\n"
-        )
         client1 = UnixClient(sock_path)
         clients.append(client1)
-        created = client1.request("exec", {"code": export_code}, timeout=STARTUP_TIMEOUT_S)
+        created = client1.request(
+            "scene_ir.compile",
+            {"spec": _cube_spec("SockCube"), "clear": True},
+            timeout=STARTUP_TIMEOUT_S,
+        )
         if "error" in created:
-            raise AssertionError(f"client 1 exec failed:\n{_dump(created)}\n{_tail(pumps[1].text())}")
+            raise AssertionError(f"client 1 compile failed:\n{_dump(created)}\n{_tail(pumps[1].text())}")
+        exported = client1.request(
+            "export.asset",
+            {"filepath": glb_path, "profile": "gltf_glb", "targets": ["SockCube"], "qa_enabled": False},
+            timeout=STARTUP_TIMEOUT_S,
+        )
+        if "error" in exported:
+            raise AssertionError(f"client 1 export failed:\n{_dump(exported)}\n{_tail(pumps[1].text())}")
         client1.close()
 
         client2 = UnixClient(sock_path)
@@ -1001,41 +888,18 @@ def test_hardening_edge_cases(blinder_bin: str) -> None:
     """Verify timeout BaseException isolation, sys.stdin isolation, max-line-bytes, and SIGTERM."""
     started = time.monotonic()
 
-    # 1. Timeout cannot be swallowed by `except Exception:`, stdin is isolated, oversized line rejected.
+    # 1. Arbitrary Python is not a worker method. Oversized lines are still rejected.
     with WorkerSession(blinder_bin, extra_args=["--max-line-bytes", "512"]) as client:
-        # Attempt to swallow timeout via `except Exception:`.
-        swallow_resp = client.request(
-            "exec",
-            {
-                "code": (
-                    "import time\n"
-                    "try:\n"
-                    "    time.sleep(5)\n"
-                    "except Exception:\n"
-                    "    result = 'swallowed'\n"
-                ),
-                "timeout_s": 0.25,
-            },
-            timeout=10.0,
-        )
-        client.error(swallow_resp, -32001, what="timeout must not be swallowed by except Exception")
+        missing = client.request("exec", {"code": "import sys\nresult = sys.stdin.read()\n"})
+        client.error(missing, ERR_METHOD_NOT_FOUND, what="exec removed")
 
-        # Attempt to steal the next JSON-RPC request via `sys.stdin.read()`.
-        # Pipeline both requests back-to-back before reading either response.
-        req_a = json.dumps(
-            {
-                "jsonrpc": "2.0",
-                "id": 701,
-                "method": "exec",
-                "params": {"code": "import sys\nresult = sys.stdin.read()\n"},
-            }
-        )
+        req_a = json.dumps({"jsonrpc": "2.0", "id": 701, "method": "ping", "params": {}})
         req_b = json.dumps({"jsonrpc": "2.0", "id": 702, "method": "ping", "params": {}})
         client._write(req_a + "\n" + req_b + "\n")
-        resp_a = client.read_response(15.0, what="pipelined stdin exec")
-        resp_b = client.read_response(15.0, what="pipelined ping")
-        if resp_a.get("id") != 701 or resp_a.get("result", {}).get("result") != "":
-            raise AssertionError(f"sys.stdin inside exec should return empty string:\n{_dump(resp_a)}")
+        resp_a = client.read_response(15.0, what="pipelined ping a")
+        resp_b = client.read_response(15.0, what="pipelined ping b")
+        if resp_a.get("id") != 701 or resp_a.get("result", {}).get("pong") is not True:
+            raise AssertionError(f"pipelined ping a failed:\n{_dump(resp_a)}")
         if resp_b.get("id") != 702 or resp_b.get("result", {}).get("pong") is not True:
             raise AssertionError(f"pipelined ping was stolen or corrupted:\n{_dump(resp_b)}")
 
@@ -1063,7 +927,7 @@ def test_hardening_edge_cases(blinder_bin: str) -> None:
     _pass(
         "hardening_edge_cases",
         started,
-        "BaseException timeout uncatchable by Exception; stdin isolated; oversized frame -32600; SIGTERM exits 0",
+        "exec is not a method; pipelined pings stay ordered; oversized frame -32600; SIGTERM exits 0",
     )
 
 

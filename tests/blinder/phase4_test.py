@@ -1098,21 +1098,23 @@ def test_worker_phase4_rpc(blinder_bin: str) -> None:
     started = time.monotonic()
     tmp = tempfile.mkdtemp(prefix="blinder_phase4_rpc_")
     try:
-        code = textwrap.dedent(
-            """\
-            cube = blinder.create_cube("RpcCube", location=(2.0, -1.0, 0.5), size=2.0)
-            material = blinder.create_pbr_material(
-                "RpcMat",
-                base_color=(0.8, 0.2, 0.1),
-                metallic=0.9,
-                roughness=0.25,
-            )
-            blinder.assign_material(cube, material)
-            result = cube.name
-            """
-        )
-        if "import blinder" in code:
-            raise AssertionError("worker exec script must not import blinder explicitly")
+        spec = {
+            "schema_version": "1.0",
+            "name": "Phase4",
+            "units": "meters",
+            "materials": {
+                "RpcMat": {"pbr": {"base_color": [0.8, 0.2, 0.1, 1.0], "metallic": 0.9, "roughness": 0.25}}
+            },
+            "objects": [
+                {
+                    "name": "RpcCube",
+                    "kind": "cube",
+                    "params": {"size": 2.0},
+                    "location": [2.0, -1.0, 0.5],
+                    "material": "RpcMat",
+                }
+            ],
+        }
 
         bake_dir = os.path.join(tmp, "bake")
         view_path = os.path.join(tmp, "view.png")
@@ -1123,11 +1125,12 @@ def test_worker_phase4_rpc(blinder_bin: str) -> None:
                 raise AssertionError(f"worker ping failed:\n{_dump(ping)}")
 
             created = session.ok(
-                session.request("exec", {"code": code, "return_expr": "result"}),
-                what="exec create mesh",
+                session.request("scene_ir.compile", {"spec": spec, "clear": True}),
+                what="compile RpcCube",
             )
-            if created.get("result") != "RpcCube":
-                raise AssertionError(f"exec did not create RpcCube:\n{_dump(created)}")
+            created_names = created.get("objects_created", [])
+            if "RpcCube" not in created_names:
+                raise AssertionError(f"compile did not create RpcCube:\n{_dump(created)}")
 
             probe = session.ok(session.request("render.probe", {}), what="render.probe")
             for key in ("cycles_available", "selected_device", "active_backend", "devices", "capabilities"):

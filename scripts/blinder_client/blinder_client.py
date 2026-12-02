@@ -279,25 +279,6 @@ class BlinderClient:
     def shutdown(self) -> dict[str, Any]:
         return self.call("shutdown")
 
-    def exec(
-        self,
-        code: str,
-        return_expr: str | None = None,
-        namespace: str | None = None,
-        rollback_on_error: bool = True,
-        timeout_s: float | None = None,
-    ) -> dict[str, Any]:
-        params = _drop_none(
-            {
-                "code": code,
-                "return_expr": return_expr,
-                "namespace": namespace,
-                "rollback_on_error": rollback_on_error,
-                "timeout_s": timeout_s,
-            }
-        )
-        return self.call("exec", params, timeout=self._rpc_timeout(timeout_s))
-
     def scene_summary(self) -> dict[str, Any]:
         return self.call("scene.summary")
 

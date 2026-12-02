@@ -508,7 +508,7 @@ def test_mcp_usd_and_animation_tools(blinder_bin: str) -> None:
         assert "blinder_optimize_mesh" in names
         assert "blinder_bake_material" in names
         assert "blinder_generate_report" in names
-        assert len(names) == 40, sorted(names)
+        assert len(names) == 39, sorted(names)
         rig_schema = next(tool for tool in tools if tool["name"] == "blinder_rig")
         assert "set_pose" in rig_schema["inputSchema"]["properties"]["action"]["enum"]
         usd_schema = next(tool for tool in tools if tool["name"] == "blinder_usd_stage")
@@ -574,7 +574,18 @@ def test_mcp_usd_and_animation_tools(blinder_bin: str) -> None:
         assert look["binding_count"] == 1 and look["materials"] == ["StudioPaint"]
 
         client.tool("blinder_scene_reset")
-        client.tool("blinder_exec", {"code": "blinder.create_cube('Box', size=1.0, location=(0.0, 0.0, 0.0))"})
+        client.tool(
+            "blinder_compile_scene",
+            {
+                "clear": True,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Anim",
+                    "units": "meters",
+                    "objects": [{"name": "Box", "kind": "cube", "params": {"size": 1.0}, "location": [0.0, 0.0, 0.0]}],
+                },
+            },
+        )
         animated = client.tool(
             "blinder_animate",
             {
@@ -590,11 +601,13 @@ def test_mcp_usd_and_animation_tools(blinder_bin: str) -> None:
             },
         )
         assert animated["object"] == "Box" and animated["keyframe_count"] == 6
-        sampled = client.tool(
-            "blinder_exec",
-            {"code": "import bpy\nbpy.context.scene.frame_set(10)\nresult = [round(v, 4) for v in bpy.data.objects['Box'].location]"},
-        )
-        assert sampled["result"] == [0.0, 4.0, 0.0], sampled
+        assert animated["frames"] == [1, 10] and animated["frame_range"] == [1, 10], animated
+        assert animated["interpolation"] == "LINEAR"
+        # The current frame stays at 1, so the live location is the first key.
+        sampled = client.tool("blinder_scene_summary")
+        box = next(obj for obj in sampled["objects"] if obj["name"] == "Box")
+        assert sampled["frame_current"] == 1, sampled
+        assert [round(v, 4) for v in box["location"]] == [0.0, 0.0, 0.0], box
 
         turned = client.tool(
             "blinder_animate",
@@ -609,7 +622,18 @@ def test_mcp_usd_and_animation_tools(blinder_bin: str) -> None:
         assert "blinder.render_turntable" in fn_names and "blinder.create_turntable" in fn_names
 
         client.tool("blinder_scene_reset")
-        client.tool("blinder_exec", {"code": "blinder.create_cube('Hero', size=1.0, location=(0.0, 0.0, 0.5))"})
+        client.tool(
+            "blinder_compile_scene",
+            {
+                "clear": True,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Anim",
+                    "units": "meters",
+                    "objects": [{"name": "Hero", "kind": "cube", "params": {"size": 1.0}, "location": [0.0, 0.0, 0.5]}],
+                },
+            },
+        )
         raw = client.tool_raw(
             "blinder_render_turntable",
             {

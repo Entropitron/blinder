@@ -486,7 +486,18 @@ def test_mcp_and_serve_nodes_workflow(blinder_bin: str) -> None:
         assert "brushed_metal" in presets and "frosted_glass" in presets and len(presets) == 8
 
         # 2. Create object + apply brushed_metal preset via blinder_build_shader.
-        mcp.call_tool("blinder_exec", {"code": "blinder.clear_scene(); blinder.create_cube('Widget', size=1.0)"})
+        mcp.call_tool(
+            "blinder_compile_scene",
+            {
+                "clear": True,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Nodes",
+                    "units": "meters",
+                    "objects": [{"name": "Widget", "kind": "cube", "params": {"size": 1.0}}],
+                },
+            },
+        )
         sh_res = mcp.call_tool(
             "blinder_build_shader",
             {"preset": "brushed_metal", "name": "WidgetMetal", "params": {"roughness": 0.22}, "assign_to": ["Widget"]},

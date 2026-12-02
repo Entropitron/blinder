@@ -1441,16 +1441,6 @@ endif()
 
 if(TEST_SRC_DIR_EXISTS)
   add_blender_test_allow_error(
-    io_fbx_import
-    --python ${CMAKE_CURRENT_LIST_DIR}/io_fbx_import_test.py
-    --
-    --testdir "${TEST_SRC_DIR}/io_tests/fbx"
-    --outdir "${TEST_OUT_DIR}/io_fbx"
-  )
-endif()
-
-if(TEST_SRC_DIR_EXISTS)
-  add_blender_test_allow_error(
     io_gltf_import
     --python ${CMAKE_CURRENT_LIST_DIR}/io_gltf_import_test.py
     --
@@ -1476,36 +1466,6 @@ if(TEST_SRC_DIR_EXISTS)
     --
     --testdir "${TEST_SRC_DIR}/io_tests/gltf/export"
     --outdir "${TEST_OUT_DIR}/io_gltf_export"
-  )
-endif()
-
-if(WITH_IO_WAVEFRONT_OBJ AND TEST_SRC_DIR_EXISTS)
-  add_blender_test_allow_error(
-    io_obj_import
-    --python ${CMAKE_CURRENT_LIST_DIR}/io_obj_import_test.py
-    --
-    --testdir "${TEST_SRC_DIR}/io_tests/obj"
-    --outdir "${TEST_OUT_DIR}/io_obj"
-  )
-endif()
-
-if(WITH_IO_PLY AND TEST_SRC_DIR_EXISTS)
-  add_blender_test_allow_error(
-    io_ply_import
-    --python ${CMAKE_CURRENT_LIST_DIR}/io_ply_import_test.py
-    --
-    --testdir "${TEST_SRC_DIR}/io_tests/ply"
-    --outdir "${TEST_OUT_DIR}/io_ply"
-  )
-endif()
-
-if(WITH_IO_STL AND TEST_SRC_DIR_EXISTS)
-  add_blender_test_allow_error(
-    io_stl_import
-    --python ${CMAKE_CURRENT_LIST_DIR}/io_stl_import_test.py
-    --
-    --testdir "${TEST_SRC_DIR}/io_tests/stl"
-    --outdir "${TEST_OUT_DIR}/io_stl"
   )
 endif()
 

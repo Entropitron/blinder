@@ -349,7 +349,7 @@ def test_mcp_and_client_optimize(blinder_bin: str) -> None:
         tools = client.call("tools/list")["result"]["tools"]
         names = {tool["name"] for tool in tools}
         assert "blinder_optimize_mesh" in names
-        assert len(names) == 40, sorted(names)
+        assert len(names) == 39, sorted(names)
         schema = next(tool for tool in tools if tool["name"] == "blinder_optimize_mesh")
         assert schema["inputSchema"]["properties"]["action"]["enum"] == [
             "cleanup",
@@ -360,8 +360,22 @@ def test_mcp_and_client_optimize(blinder_bin: str) -> None:
         ]
 
         client.tool(
-            "blinder_exec",
-            {"code": "blinder.create_uv_sphere('McpSphere', segments=24, rings=12, radius=1.0, calc_uvs=True)"},
+            "blinder_compile_scene",
+            {
+                "clear": True,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Optimize",
+                    "units": "meters",
+                    "objects": [
+                        {
+                            "name": "McpSphere",
+                            "kind": "uv_sphere",
+                            "params": {"segments": 24, "rings": 12, "radius": 1.0, "calc_uvs": True},
+                        }
+                    ],
+                },
+            },
         )
         cleaned = client.tool("blinder_optimize_mesh", {"action": "cleanup", "target": "McpSphere"})
         assert cleaned["object"] == "McpSphere"
@@ -408,7 +422,15 @@ def test_mcp_and_client_optimize(blinder_bin: str) -> None:
         shutil.rmtree(tmp, ignore_errors=True)
 
     with BlinderClient(blinder_bin, transport="stdio", timeout=180) as rpc:
-        rpc.exec("import blinder\nblinder.create_cube('ClientCube', size=1.0)\n", rollback_on_error=False)
+        rpc.compile_scene(
+            {
+                "schema_version": "1.0",
+                "name": "Optimize",
+                "units": "meters",
+                "objects": [{"name": "ClientCube", "kind": "cube", "params": {"size": 1.0}}],
+            },
+            clear=True,
+        )
         cleaned = rpc.cleanup_mesh("ClientCube")
         assert cleaned["object"] == "ClientCube"
         assert cleaned["after"]["vertices"] == 8
