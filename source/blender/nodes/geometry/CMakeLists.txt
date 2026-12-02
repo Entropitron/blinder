@@ -67,7 +67,6 @@ set(SRC
   nodes/node_geo_curve_topology_curve_of_point.cc
   nodes/node_geo_curve_topology_points_of_curve.cc
   nodes/node_geo_curve_trim.cc
-  nodes/node_geo_curves_to_grease_pencil.cc
   nodes/node_geo_deform_curves_on_surface.cc
   nodes/node_geo_delete_geometry.cc
   nodes/node_geo_distribute_points_on_faces.cc
@@ -99,13 +98,6 @@ set(SRC
   nodes/node_geo_gizmo_dial.cc
   nodes/node_geo_gizmo_linear.cc
   nodes/node_geo_gizmo_transform.cc
-  nodes/node_geo_grease_pencil_color.cc
-  nodes/node_geo_grease_pencil_draw_time.cc
-  nodes/node_geo_grease_pencil_fill_id.cc
-  nodes/node_geo_grease_pencil_opacity.cc
-  nodes/node_geo_grease_pencil_stroke_softness.cc
-  nodes/node_geo_grease_pencil_stroke_visibility.cc
-  nodes/node_geo_grease_pencil_to_curves.cc
   nodes/node_geo_image.cc
   nodes/node_geo_image_info.cc
   nodes/node_geo_image_texture.cc
@@ -220,9 +212,6 @@ set(SRC
   nodes/node_geo_set_curve_tilt.cc
   nodes/node_geo_set_geometry_bundle.cc
   nodes/node_geo_set_geometry_name.cc
-  nodes/node_geo_set_grease_pencil_color.cc
-  nodes/node_geo_set_grease_pencil_depth_mode.cc
-  nodes/node_geo_set_grease_pencil_softness.cc
   nodes/node_geo_set_id.cc
   nodes/node_geo_set_instance_transform.cc
   nodes/node_geo_set_material.cc
