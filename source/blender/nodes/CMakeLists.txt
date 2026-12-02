@@ -45,7 +45,6 @@ endif()
 add_subdirectory(function)
 add_subdirectory(geometry)
 add_subdirectory(shader)
-add_subdirectory(texture)
 
 set(INC
   PUBLIC .
@@ -54,7 +53,6 @@ set(INC
   geometry
   intern
   shader
-  texture
   function/include
   geometry/include
   ../animrig
@@ -94,6 +92,7 @@ set(SRC
   intern/math_functions.cc
   intern/node_caller_ui.cc
   intern/node_common.cc
+  intern/node_texture_removed.cc
   intern/node_declaration.cc
   intern/node_exec.cc
   intern/node_geometry_exec.cc
@@ -208,7 +207,6 @@ set(LIB
   bf_nodes_function
   bf_nodes_geometry
   bf_nodes_shader
-  bf_nodes_texture
   PRIVATE bf::extern::xxhash
   PRIVATE bf::render
   PRIVATE bf::windowmanager
