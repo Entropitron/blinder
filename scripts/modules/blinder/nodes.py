@@ -13,6 +13,7 @@ from typing import Any, Iterable
 import bpy
 
 from . import api
+from .node_allowlist import node_type_allowed
 from .protocol import to_jsonable
 
 _SOCKET_TYPE_MAP: dict[str, str] = {
@@ -558,6 +559,12 @@ def _compile_graph_into_tree(
         node_type = node_type.strip()
         if node_type in _REMOVED_NODE_HINTS:
             raise ValueError(f"Unsupported node type {node_type!r}: {_REMOVED_NODE_HINTS[node_type]}")
+        if not node_type_allowed(node_type):
+            raise ValueError(
+                f"Unsupported node type {node_type!r}. "
+                "Blinder compiles the shader nodes materials and lighting build, "
+                "and geometry nodes other than volume, grease pencil, and simulation zones."
+            )
 
         try:
             node = node_tree.nodes.new(type=node_type)
@@ -1607,6 +1614,12 @@ def patch_node_tree(
         node_type = str(nspec.get("type", "")).strip()
         if node_type in _REMOVED_NODE_HINTS:
             raise ValueError(f"Unsupported node type {node_type!r}: {_REMOVED_NODE_HINTS[node_type]}")
+        if not node_type_allowed(node_type):
+            raise ValueError(
+                f"Unsupported node type {node_type!r}. "
+                "Blinder compiles the shader nodes materials and lighting build, "
+                "and geometry nodes other than volume, grease pencil, and simulation zones."
+            )
         node = nt.nodes.new(type=node_type)
         node.name = node_id
         _apply_node_config(node, nspec, warnings=warnings)
