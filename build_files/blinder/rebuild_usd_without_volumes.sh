@@ -4,7 +4,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Build OpenUSD 26.08 the way build_files/build_environment/cmake/usd.cmake does,
-# with PXR_ENABLE_OPENVDB_SUPPORT=OFF, and replace the precompiled USD in LIBDIR.
+# with OpenVDB and Vulkan off, and replace the precompiled USD in LIBDIR.
+# Blinder does not use Hydra or Vulkan, and the CI lib snapshot has no
+# VulkanHeaders, ShaderC, or SPIRV-Reflect packages.
 # The Blender lib-linux_x64 snapshot ships a monolithic libusd_ms that DT_NEEDs
 # libopenvdb.so. Blinder does not ship OpenVDB, so that library has to be rebuilt.
 #
@@ -149,7 +151,7 @@ cmake -G Ninja -S "${WORK}/src" -B "${WORK}/build" \
   -DPXR_BUILD_MONOLITHIC=ON \
   -DPXR_ENABLE_OSL_SUPPORT=OFF \
   -DPXR_ENABLE_GL_SUPPORT=ON \
-  -DPXR_ENABLE_VULKAN_SUPPORT=ON \
+  -DPXR_ENABLE_VULKAN_SUPPORT=OFF \
   -DPXR_BUILD_OPENIMAGEIO_PLUGIN=ON \
   -DPXR_BUILD_OPENCOLORIO_PLUGIN=OFF \
   -DPXR_ENABLE_PTEX_SUPPORT=OFF \
@@ -159,13 +161,7 @@ cmake -G Ninja -S "${WORK}/src" -B "${WORK}/build" \
   -DTBB_INCLUDE_DIRS="${LIBDIR}/tbb/include" \
   -DTBB_LIBRARIES="${tbb_lib}" \
   -DTBB_LIBRARIES_DEBUG="${tbb_lib}" \
-  -DTBB_LIBRARIES_RELEASE="${tbb_lib}" \
-  -DVulkanHeaders_ROOT="${LIBDIR}/vulkan_headers" \
-  -DVulkanLoader_ROOT="${LIBDIR}/vulkan_loader" \
-  -DVulkanUtilityLibraries_ROOT="${LIBDIR}/vulkan_headers" \
-  -DVulkanMemoryAllocator_ROOT="${LIBDIR}/vulkan_memory_allocator" \
-  -DShaderC_ROOT="${LIBDIR}/shaderc" \
-  -DSpirvReflect_ROOT="${LIBDIR}/spirv_reflect"
+  -DTBB_LIBRARIES_RELEASE="${tbb_lib}"
 
 ninja -C "${WORK}/build" install
 overlay "$STAGING"
