@@ -399,25 +399,25 @@ if(UNIX AND NOT APPLE)
   if(WITH_PYTHON_MODULE)
     if(WITH_INSTALL_PORTABLE)
       set(TARGETDIR_BPY "bpy")
-      set(TARGETDIR_VER "bpy/${BLENDER_VERSION}")
+      set(TARGETDIR_VER "bpy/resources")
       set(TARGETDIR_LIB "bpy/lib")
     else()
       set(TARGETDIR_BPY ${PYTHON_SITE_PACKAGES}/bpy)
-      set(TARGETDIR_VER ${PYTHON_SITE_PACKAGES}/bpy/${BLENDER_VERSION})
+      set(TARGETDIR_VER ${PYTHON_SITE_PACKAGES}/bpy/resources)
       set(TARGETDIR_LIB ${PYTHON_SITE_PACKAGES}/bpy/lib)
     endif()
   else()
     if(WITH_INSTALL_PORTABLE)
-      set(TARGETDIR_VER "${BLENDER_VERSION}")
+      set(TARGETDIR_VER "resources")
       set(TARGETDIR_TEXT ".")
       set(TARGETDIR_LIB "lib")
     else()
-      set(TARGETDIR_VER "share/blender/${BLENDER_VERSION}")
+      set(TARGETDIR_VER "share/blender/resources")
       set(TARGETDIR_TEXT "share/doc/blender")
       if(CMAKE_INSTALL_LIBDIR)
-        set(TARGETDIR_VER_LIBS "${CMAKE_INSTALL_LIBDIR}/blender/${BLENDER_VERSION}")
+        set(TARGETDIR_VER_LIBS "${CMAKE_INSTALL_LIBDIR}/blender/resources")
       else()
-        set(TARGETDIR_VER_LIBS "lib/blender/${BLENDER_VERSION}")
+        set(TARGETDIR_VER_LIBS "lib/blender/resources")
       endif()
     endif()
   endif()
@@ -425,12 +425,12 @@ if(UNIX AND NOT APPLE)
 elseif(WIN32)
   if(WITH_PYTHON_MODULE)
     set(TARGETDIR_BPY ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/bpy)
-    set(TARGETDIR_VER ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/bpy/${BLENDER_VERSION})
+    set(TARGETDIR_VER ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/bpy/resources)
     # Important the DLL's are next to `__init__.pyd` otherwise it won't load.
     set(TARGETDIR_LIB ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/bpy)
     set(TARGETDIR_EXE ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/bpy)
   else()
-    set(TARGETDIR_VER "${BLENDER_VERSION}")
+    set(TARGETDIR_VER "resources")
     set(TARGETDIR_TEXT ".")
     set(TARGETDIR_LIB "blender.shared")
     set(TARGETDIR_EXE ".")
@@ -440,21 +440,21 @@ elseif(APPLE)
   if(WITH_PYTHON_MODULE)
     if(WITH_INSTALL_PORTABLE)
       set(TARGETDIR_BPY "bpy")
-      set(TARGETDIR_VER "bpy/${BLENDER_VERSION}")
+      set(TARGETDIR_VER "bpy/resources")
       set(TARGETDIR_LIB "bpy/lib")
     else()
       # Paths defined in terms of `site-packages` since the `site-packages`
       # directory can be a symbolic-link (brew for example).
       set(TARGETDIR_BPY ${PYTHON_SITE_PACKAGES}/bpy)
-      set(TARGETDIR_VER ${PYTHON_SITE_PACKAGES}/bpy/${BLENDER_VERSION})
+      set(TARGETDIR_VER ${PYTHON_SITE_PACKAGES}/bpy/resources)
       set(TARGETDIR_LIB ${PYTHON_SITE_PACKAGES}/bpy/lib)
     endif()
   elseif(WITH_HEADLESS)
-    set(TARGETDIR_VER "${BLENDER_VERSION}")
+    set(TARGETDIR_VER "resources")
     set(TARGETDIR_LIB "lib")
     set(TARGETDIR_TEXT ".")
   else()
-    set(TARGETDIR_VER "Blender.app/Contents/Resources/${BLENDER_VERSION}")
+    set(TARGETDIR_VER "Blender.app/Contents/Resources/resources")
     set(TARGETDIR_LIB "Blender.app/Contents/Resources/lib")
     set(TARGETDIR_TEXT "Blender.app/Contents/Resources/text")
   endif()
@@ -1409,7 +1409,7 @@ elseif(WIN32)
 
       install(
         DIRECTORY ${LIBDIR}/python/${_PYTHON_VERSION_NO_DOTS}/lib
-        DESTINATION ${BLENDER_VERSION}/python/
+        DESTINATION ${TARGETDIR_VER}/python/
         CONFIGURATIONS Release;RelWithDebInfo;MinSizeRel
         PATTERN "*_d.*" EXCLUDE                 # * debug libraries *
         PATTERN "__pycache__" EXCLUDE           # * any cache *
@@ -1419,7 +1419,7 @@ elseif(WIN32)
 
       install(
         DIRECTORY ${LIBDIR}/python/${_PYTHON_VERSION_NO_DOTS}/lib
-        DESTINATION ${BLENDER_VERSION}/python/
+        DESTINATION ${TARGETDIR_VER}/python/
         CONFIGURATIONS Debug
         PATTERN "__pycache__" EXCLUDE           # * any cache *
         PATTERN "*.pyc" EXCLUDE                 # * any cache *
@@ -1428,7 +1428,7 @@ elseif(WIN32)
 
       install(
         DIRECTORY ${LIBDIR}/python/${_PYTHON_VERSION_NO_DOTS}/DLLs
-        DESTINATION ${BLENDER_VERSION}/python
+        DESTINATION ${TARGETDIR_VER}/python
         CONFIGURATIONS Release;RelWithDebInfo;MinSizeRel
         PATTERN "*.pdb" EXCLUDE
         PATTERN "*_d.*" EXCLUDE
@@ -1436,7 +1436,7 @@ elseif(WIN32)
 
       install(
         DIRECTORY ${LIBDIR}/python/${_PYTHON_VERSION_NO_DOTS}/DLLs
-        DESTINATION ${BLENDER_VERSION}/python
+        DESTINATION ${TARGETDIR_VER}/python
         CONFIGURATIONS Debug
       )
 
@@ -1445,7 +1445,7 @@ elseif(WIN32)
           ${LIBDIR}/python/${_PYTHON_VERSION_NO_DOTS}/bin/python${_PYTHON_VERSION_NO_DOTS}.dll
           ${LIBDIR}/python/${_PYTHON_VERSION_NO_DOTS}/bin/python3.dll
           ${LIBDIR}/python/${_PYTHON_VERSION_NO_DOTS}/bin/python.exe
-        DESTINATION ${BLENDER_VERSION}/python/bin
+        DESTINATION ${TARGETDIR_VER}/python/bin
         CONFIGURATIONS Release;RelWithDebInfo;MinSizeRel
       )
       install(
@@ -1453,7 +1453,7 @@ elseif(WIN32)
           ${LIBDIR}/python/${_PYTHON_VERSION_NO_DOTS}/bin/python${_PYTHON_VERSION_NO_DOTS}_d.dll
           ${LIBDIR}/python/${_PYTHON_VERSION_NO_DOTS}/bin/python3_d.dll
           ${LIBDIR}/python/${_PYTHON_VERSION_NO_DOTS}/bin/python_d.exe
-        DESTINATION ${BLENDER_VERSION}/python/bin
+        DESTINATION ${TARGETDIR_VER}/python/bin
         CONFIGURATIONS Debug
       )
 

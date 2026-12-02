@@ -177,7 +177,7 @@ def test_package_release_helpers() -> dict[str, Any]:
 
     with tempfile.TemporaryDirectory(prefix="blinder_pkg_helpers_") as tmp:
         root = Path(tmp)
-        version = root / "5.3"
+        version = root / "resources"
         startup = version / "scripts" / "startup"
         startup.mkdir(parents=True)
         (startup / "bl_ui").mkdir()
@@ -208,7 +208,7 @@ def test_package_release_helpers() -> dict[str, Any]:
         assert pruned_bytes >= 2048
 
         kept = root / "kept"
-        kept_version = kept / "4.2"
+        kept_version = kept / "resources"
         kept_startup = kept_version / "scripts" / "startup"
         kept_startup.mkdir(parents=True)
         (kept_startup / "uses_bl_pkg.py").write_text("def load():\n    import bl_pkg\n", encoding="utf-8")

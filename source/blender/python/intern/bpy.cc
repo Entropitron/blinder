@@ -83,7 +83,7 @@ static PyObject *bpy_script_paths(PyObject * /*self*/)
   PyObject *ret = PyTuple_New(2);
   PyObject *item;
 
-  std::optional<std::string> path = BKE_appdir_folder_id(BLENDER_SYSTEM_SCRIPTS, nullptr);
+  std::optional<std::string> path = BKE_appdir_folder_id(BLINDER_SYSTEM_SCRIPTS, nullptr);
   item = PyC_UnicodeFromStdStr(path.value_or(""));
   BLI_assert(item != nullptr);
   PyTuple_SET_ITEM(ret, 0, item);
@@ -278,10 +278,10 @@ PyDoc_STRVAR(
 static PyObject *bpy_system_resource(PyObject * /*self*/, PyObject *args, PyObject *kw)
 {
   const PyC_StringEnumItems type_items[] = {
-      {BLENDER_SYSTEM_DATAFILES, "DATAFILES"},
-      {BLENDER_SYSTEM_SCRIPTS, "SCRIPTS"},
-      {BLENDER_SYSTEM_EXTENSIONS, "EXTENSIONS"},
-      {BLENDER_SYSTEM_PYTHON, "PYTHON"},
+      {BLINDER_SYSTEM_DATAFILES, "DATAFILES"},
+      {BLINDER_SYSTEM_SCRIPTS, "SCRIPTS"},
+      {BLINDER_SYSTEM_EXTENSIONS, "EXTENSIONS"},
+      {BLINDER_SYSTEM_PYTHON, "PYTHON"},
       {0, nullptr},
   };
   PyC_StringEnum type = {type_items};
@@ -773,7 +773,7 @@ void BPy_init_modules(bContext *C)
   PyObject *mod;
 
   /* Needs to be first since this dir is needed for future modules */
-  const std::optional<std::string> modpath = BKE_appdir_folder_id(BLENDER_SYSTEM_SCRIPTS,
+  const std::optional<std::string> modpath = BKE_appdir_folder_id(BLINDER_SYSTEM_SCRIPTS,
                                                                   "modules");
   if (modpath.has_value()) {
     // printf("bpy: found module path '%s'.\n", modpath);

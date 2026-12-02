@@ -6,8 +6,8 @@
 """Package a portable Blinder install directory into a self-contained relocatable release tarball.
 
 Handles both Linux (`linux-x64` / `linux-arm64`) and macOS (`macos-arm64`):
-  1. Stages the portable `ninja install` tree (`blinder`, `5.3/`, `license/`).
-  2. Bundles an embedded Python 3.x standard library + `numpy` under `<bundle>/<ver>/python/`
+  1. Stages the portable `ninja install` tree (`blinder`, `resources/`, `license/`).
+  2. Bundles an embedded Python 3.x standard library + `numpy` under `<bundle>/resources/python/`
      so Blinder automatically sets `PYTHONHOME` to the bundle with zero host Python requirement.
   3. Recursively bundles non-system shared libraries into `<bundle>/lib/` and rewrites
      `$ORIGIN` (Linux via `patchelf`) or `@rpath` / `@executable_path` + ad-hoc codesign
@@ -134,7 +134,7 @@ _OPTIONAL_GPU_PLUGIN_PREFIXES = (
 )
 
 # Headless Blinder never reads these GUI-only payloads. Paths are relative to
-# the version directory (for example `5.3/datafiles/icons`).
+# the resource directory (for example `resources/datafiles/icons`).
 _GUI_PRUNE_REL_PATHS = (
     "datafiles/icons",
     "datafiles/locale",
@@ -150,7 +150,7 @@ _GUI_PRUNE_REL_PATHS = (
     "scripts/addons_core/copy_global_transform",
 )
 _BL_PKG_REL_PATH = "scripts/addons_core/bl_pkg"
-_VERSION_DIR_RE = re.compile(r"^\d+\.\d+$")
+_VERSION_DIR_RE = re.compile(r"^resources$")
 _STARTUP_IMPORT_RE_CACHE: dict[str, re.Pattern[str]] = {}
 _STARTUP_STDERR_PROBLEM_RE = re.compile(
     r"(traceback|modulenotfounderror|importerror|\berror\b|\bwarning\b|was not found|internal error)",

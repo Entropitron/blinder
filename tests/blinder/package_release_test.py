@@ -96,7 +96,7 @@ def main() -> int:
     else:
         raise AssertionError("missing macOS libopenvdb must fail packaging")
 
-    pxr_so = Path("/bundle/5.3/python/lib/python3.13/site-packages/pxr/Usd.so")
+    pxr_so = Path("/bundle/resources/python/lib/python3.13/site-packages/pxr/Usd.so")
     assert pkg._rel_origin_rpath(pxr_so, Path("/bundle/lib")) == "$ORIGIN/../../../../../../lib"
     assert pkg._rel_origin_rpath(Path("/bundle/lib/libusd_ms.so"), Path("/bundle/lib")) == "$ORIGIN"
 
