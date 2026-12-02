@@ -1505,6 +1505,7 @@ std::optional<std::string> rna_ColorManagedInputColorspaceSettings_path(const Po
   }
 
   /* Search VSE for ImageStrips/MovieStrips. */
+#ifdef WITH_SEQUENCER
   if (GS(ptr->owner_id->name) == ID_SCE) {
     Scene *scene = id_cast<Scene *>(ptr->owner_id);
     if (scene->ed) {
@@ -1517,6 +1518,7 @@ std::optional<std::string> rna_ColorManagedInputColorspaceSettings_path(const Po
       }
     }
   }
+#endif
 
   return std::nullopt;
 }
