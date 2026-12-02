@@ -1216,6 +1216,49 @@ function(msgfmt_simple
   set_source_files_properties(${_file_to} PROPERTIES GENERATED TRUE)
 endfunction()
 
+# True when `package_dir` has no compiled extensions, or every `*.so` matches
+# `PYTHON_EXECUTABLE`'s EXT_SUFFIX. A Debian `python3/dist-packages` tree can
+# hold CPython 3.12 modules while the bundled interpreter is 3.13; copying
+# that tree makes `import numpy` fail inside Blinder.
+function(blinder_check_python_extension_abi package_dir out_ok out_message)
+  if(NOT PYTHON_EXECUTABLE OR NOT IS_DIRECTORY "${package_dir}")
+    set(${out_ok} TRUE PARENT_SCOPE)
+    set(${out_message} "" PARENT_SCOPE)
+    return()
+  endif()
+  set(_py_abi [=[
+import pathlib, sys, sysconfig
+root = pathlib.Path(sys.argv[1])
+suffix = sysconfig.get_config_var("EXT_SUFFIX") or ""
+bad = []
+if suffix and root.is_dir():
+    for so in root.rglob("*.so"):
+        if not so.name.endswith(suffix):
+            bad.append(so.name)
+            if len(bad) == 4:
+                break
+if bad:
+    print(
+        "extension ABI mismatch: %s (PYTHON_EXECUTABLE expects %s)"
+        % (", ".join(bad), suffix),
+        file=sys.stderr,
+    )
+    raise SystemExit(3)
+]=])
+  execute_process(
+    COMMAND "${PYTHON_EXECUTABLE}" -c "${_py_abi}" "${package_dir}"
+    RESULT_VARIABLE _rc
+    ERROR_VARIABLE _err
+    OUTPUT_QUIET
+  )
+  if(_rc EQUAL 3)
+    set(${out_ok} FALSE PARENT_SCOPE)
+  else()
+    set(${out_ok} TRUE PARENT_SCOPE)
+  endif()
+  set(${out_message} "${_err}" PARENT_SCOPE)
+endfunction()
+
 function(find_python_package
     package
     relative_inc_dir
@@ -1226,15 +1269,20 @@ function(find_python_package
   # Set but invalid.
   if((NOT ${PYTHON_${_upper_package}_PATH} STREQUAL "") AND
      (NOT ${PYTHON_${_upper_package}_PATH} MATCHES NOTFOUND))
-    # if(NOT EXISTS "${PYTHON_${_upper_package}_PATH}/${package}")
-    #   message(
-    #     WARNING
-    #     "PYTHON_${_upper_package}_PATH is invalid, ${package} not found in "
-    #     "'${PYTHON_${_upper_package}_PATH}' "
-    #     "WITH_PYTHON_INSTALL_${_upper_package} option will be ignored when installing Python"
-    #   )
-    #   set(WITH_PYTHON_INSTALL${_upper_package} OFF)
-    # endif()
+    blinder_check_python_extension_abi(
+      "${PYTHON_${_upper_package}_PATH}/${package}"
+      _abi_ok
+      _abi_msg
+    )
+    if(NOT _abi_ok)
+      message(WARNING
+        "PYTHON_${_upper_package}_PATH '${PYTHON_${_upper_package}_PATH}' "
+        "does not match ${PYTHON_EXECUTABLE}:\n${_abi_msg}\n"
+        "The 'WITH_PYTHON_INSTALL_${_upper_package}' option will be ignored "
+        "when installing Python."
+      )
+      set(WITH_PYTHON_INSTALL_${_upper_package} OFF PARENT_SCOPE)
+    endif()
     # Not set, so initialize.
   else()
     string(REPLACE "." ";" _PY_VER_SPLIT "${PYTHON_VERSION}")
@@ -1242,24 +1290,125 @@ function(find_python_package
 
     # re-cache
     unset(PYTHON_${_upper_package}_PATH CACHE)
-    find_path(PYTHON_${_upper_package}_PATH
-      NAMES
-        ${package}
-      HINTS
-        "${PYTHON_LIBPATH}/"
-        "${PYTHON_LIBPATH}/python${PYTHON_VERSION}/"
-        "${PYTHON_LIBPATH}/python${_PY_VER_MAJOR}/"
-      PATH_SUFFIXES
-        site-packages
-        dist-packages
-        vendor-packages
-      NO_DEFAULT_PATH
-      DOC
-        "Path to python site-packages or dist-packages containing '${package}' module"
+    unset(PYTHON_${_upper_package}_PATH)
+    set(_pkg_rejected FALSE)
+    set(_found_via_py FALSE)
+
+    # Ask the interpreter that will actually run the modules. Searching
+    # `${PYTHON_LIBPATH}/python3/` finds the distro's unversioned tree, which
+    # on Debian is a different CPython than `PYTHON_EXECUTABLE`.
+    if(PYTHON_EXECUTABLE)
+      set(_py_locate [=[
+import importlib, pathlib, sys, sysconfig
+name = sys.argv[1]
+try:
+    mod = importlib.import_module(name)
+except Exception as exc:
+    print(exc, file=sys.stderr)
+    raise SystemExit(2)
+path = pathlib.Path(getattr(mod, "__file__", "") or "").resolve()
+if not path.name:
+    print("no file for " + name, file=sys.stderr)
+    raise SystemExit(2)
+if path.name == "__init__.py":
+    package_dir = path.parent
+    site = package_dir.parent
+else:
+    site = path.parent
+    package_dir = path
+suffix = sysconfig.get_config_var("EXT_SUFFIX") or ""
+bad = []
+if suffix and package_dir.is_dir():
+    for so in package_dir.rglob("*.so"):
+        if not so.name.endswith(suffix):
+            bad.append(so.name)
+            if len(bad) == 4:
+                break
+if bad:
+    print(
+        "extension ABI mismatch: %s (PYTHON_EXECUTABLE expects %s)"
+        % (", ".join(bad), suffix),
+        file=sys.stderr,
     )
+    raise SystemExit(3)
+print("BLINDER_PY_PKG:" + str(site))
+]=])
+      execute_process(
+        COMMAND "${PYTHON_EXECUTABLE}" -c "${_py_locate}" "${package}"
+        RESULT_VARIABLE _py_pkg_rc
+        OUTPUT_VARIABLE _py_pkg_out
+        ERROR_VARIABLE _py_pkg_err
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+      )
+      if(_py_pkg_rc EQUAL 3)
+        set(_pkg_rejected TRUE)
+        message(WARNING
+          "Python package '${package}' imported by ${PYTHON_EXECUTABLE} "
+          "was rejected:\n${_py_pkg_err}\n"
+          "The 'WITH_PYTHON_INSTALL_${_upper_package}' option will be ignored "
+          "when installing Python.\n"
+          "The build will be usable, only add-ons that depend on this package "
+          "won't be functional."
+        )
+        set(WITH_PYTHON_INSTALL_${_upper_package} OFF PARENT_SCOPE)
+        set(PYTHON_${_upper_package}_PATH "PYTHON_${_upper_package}_PATH-NOTFOUND"
+            CACHE PATH "Path to python site-packages or dist-packages containing '${package}' module")
+      elseif(_py_pkg_rc EQUAL 0)
+        string(REGEX MATCH "BLINDER_PY_PKG:([^\r\n]+)" _py_pkg_match "${_py_pkg_out}")
+        if(_py_pkg_match AND EXISTS "${CMAKE_MATCH_1}/${package}")
+          set(PYTHON_${_upper_package}_PATH "${CMAKE_MATCH_1}"
+              CACHE PATH "Path to python site-packages or dist-packages containing '${package}' module" FORCE)
+          set(_found_via_py TRUE)
+          message(STATUS "${package} found at '${CMAKE_MATCH_1}' via ${PYTHON_EXECUTABLE}")
+        endif()
+      endif()
+    endif()
+
+    if((NOT _pkg_rejected) AND
+       ((PYTHON_${_upper_package}_PATH STREQUAL "") OR
+        (PYTHON_${_upper_package}_PATH MATCHES NOTFOUND)))
+      find_path(PYTHON_${_upper_package}_PATH
+        NAMES
+          ${package}
+        HINTS
+          "${PYTHON_LIBPATH}/"
+          "${PYTHON_LIBPATH}/python${PYTHON_VERSION}/"
+          "${PYTHON_LIBPATH}/python${_PY_VER_MAJOR}/"
+        PATH_SUFFIXES
+          site-packages
+          dist-packages
+          vendor-packages
+        NO_DEFAULT_PATH
+        DOC
+          "Path to python site-packages or dist-packages containing '${package}' module"
+      )
+      if(EXISTS "${PYTHON_${_upper_package}_PATH}")
+        blinder_check_python_extension_abi(
+          "${PYTHON_${_upper_package}_PATH}/${package}"
+          _abi_ok
+          _abi_msg
+        )
+        if(NOT _abi_ok)
+          set(_pkg_rejected TRUE)
+          unset(PYTHON_${_upper_package}_PATH CACHE)
+          set(PYTHON_${_upper_package}_PATH "PYTHON_${_upper_package}_PATH-NOTFOUND"
+              CACHE PATH "Path to python site-packages or dist-packages containing '${package}' module")
+          message(WARNING
+            "Python package '${package}' path does not match ${PYTHON_EXECUTABLE}:\n${_abi_msg}\n"
+            "The 'WITH_PYTHON_INSTALL_${_upper_package}' option will be ignored "
+            "when installing Python.\n"
+            "The build will be usable, only add-ons that depend on this package "
+            "won't be functional."
+          )
+          set(WITH_PYTHON_INSTALL_${_upper_package} OFF PARENT_SCOPE)
+        endif()
+      endif()
+    endif()
     mark_as_advanced(PYTHON_${_upper_package}_PATH)
 
-    if(NOT EXISTS "${PYTHON_${_upper_package}_PATH}")
+    if(_pkg_rejected)
+      # Warning already reported.
+    elseif(NOT EXISTS "${PYTHON_${_upper_package}_PATH}")
       message(WARNING
         "Python package '${package}' path could not be found in:\n"
         "'${PYTHON_LIBPATH}/python${PYTHON_VERSION}/site-packages/${package}', "
@@ -1275,32 +1424,47 @@ function(find_python_package
       )
       set(WITH_PYTHON_INSTALL_${_upper_package} OFF PARENT_SCOPE)
     else()
-      message(STATUS "${package} found at '${PYTHON_${_upper_package}_PATH}'")
+      if(NOT _found_via_py)
+        message(STATUS "${package} found at '${PYTHON_${_upper_package}_PATH}'")
+      endif()
 
       if(NOT "${relative_inc_dir}" STREQUAL "")
         set(_relative_inc_dir "${package}/${relative_inc_dir}")
+        set(_package_inc "${PYTHON_${_upper_package}_PATH}/${_relative_inc_dir}")
         unset(PYTHON_${_upper_package}_INCLUDE_DIRS CACHE)
-        find_path(PYTHON_${_upper_package}_INCLUDE_DIRS
-          NAMES
-            "${_relative_inc_dir}"
-          HINTS
-            "${PYTHON_LIBPATH}/"
-            "${PYTHON_LIBPATH}/python${PYTHON_VERSION}/"
-            "${PYTHON_LIBPATH}/python${_PY_VER_MAJOR}/"
-          PATH_SUFFIXES
-            "site-packages/"
-            "dist-packages/"
-            "vendor-packages/"
-          NO_DEFAULT_PATH
-          DOC
-            "\
+        if(EXISTS "${_package_inc}")
+          set(PYTHON_${_upper_package}_INCLUDE_DIRS "${_package_inc}"
+              CACHE PATH "Path to the include directory of the ${package} module")
+        else()
+          find_path(PYTHON_${_upper_package}_INCLUDE_DIRS
+            NAMES
+              "${_relative_inc_dir}"
+            HINTS
+              "${PYTHON_LIBPATH}/"
+              "${PYTHON_LIBPATH}/python${PYTHON_VERSION}/"
+              "${PYTHON_LIBPATH}/python${_PY_VER_MAJOR}/"
+            PATH_SUFFIXES
+              "site-packages/"
+              "dist-packages/"
+              "vendor-packages/"
+            NO_DEFAULT_PATH
+            DOC
+              "\
 Path to python site-packages or dist-packages containing '${package}' module header files"
-        )
+          )
+          if(EXISTS "${PYTHON_${_upper_package}_INCLUDE_DIRS}")
+            set(_temp "${PYTHON_${_upper_package}_INCLUDE_DIRS}/${package}/${relative_inc_dir}")
+            unset(PYTHON_${_upper_package}_INCLUDE_DIRS CACHE)
+            set(PYTHON_${_upper_package}_INCLUDE_DIRS "${_temp}"
+                CACHE PATH "Path to the include directory of the ${package} module")
+          endif()
+        endif()
         mark_as_advanced(PYTHON_${_upper_package}_INCLUDE_DIRS)
 
         if(NOT EXISTS "${PYTHON_${_upper_package}_INCLUDE_DIRS}")
           message(WARNING
             "Python package '${package}' include dir path could not be found in:\n"
+            "'${PYTHON_${_upper_package}_PATH}/${_relative_inc_dir}', "
             "'${PYTHON_LIBPATH}/python${PYTHON_VERSION}/site-packages/${_relative_inc_dir}', "
             "'${PYTHON_LIBPATH}/python${_PY_VER_MAJOR}/site-packages/${_relative_inc_dir}', "
             "'${PYTHON_LIBPATH}/python${PYTHON_VERSION}/dist-packages/${_relative_inc_dir}', "
@@ -1314,11 +1478,6 @@ Path to python site-packages or dist-packages containing '${package}' module hea
           )
           set(WITH_PYTHON_${_upper_package} OFF PARENT_SCOPE)
         else()
-          set(_temp "${PYTHON_${_upper_package}_INCLUDE_DIRS}/${package}/${relative_inc_dir}")
-          unset(PYTHON_${_upper_package}_INCLUDE_DIRS CACHE)
-          set(PYTHON_${_upper_package}_INCLUDE_DIRS "${_temp}"
-              CACHE PATH "Path to the include directory of the ${package} module")
-
           message(STATUS
             "${package} include files found at '${PYTHON_${_upper_package}_INCLUDE_DIRS}'"
           )

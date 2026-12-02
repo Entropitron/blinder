@@ -992,10 +992,25 @@ if(UNIX AND NOT APPLE)
       unset(_py_inc_suffix)
 
       if(WITH_PYTHON_INSTALL_NUMPY)
-        # Install to the same directory as the source, so debian-like
-        # distributions are happy with their policy.
+        # Install where this interpreter actually searches. Debian's site.py
+        # uses dist-packages; a wheel that lives in site-packages must still
+        # be copied into that directory or `import numpy` fails inside Blinder.
         set(_suffix "site-packages")
-        if(${PYTHON_NUMPY_PATH} MATCHES "dist-packages")
+        if(PYTHON_EXECUTABLE)
+          execute_process(
+            COMMAND "${PYTHON_EXECUTABLE}" -c
+              "import site\npkgs = [p for p in site.getsitepackages() if p.endswith(('site-packages', 'dist-packages'))]\nprint(pkgs[-1].rstrip('/').rsplit('/', 1)[-1] if pkgs else '')"
+            OUTPUT_VARIABLE _py_pkg_suffix
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+            RESULT_VARIABLE _py_pkg_suffix_rc
+          )
+          if(_py_pkg_suffix_rc EQUAL 0 AND
+             (_py_pkg_suffix STREQUAL "site-packages" OR _py_pkg_suffix STREQUAL "dist-packages"))
+            set(_suffix "${_py_pkg_suffix}")
+          endif()
+        endif()
+        if(_suffix STREQUAL "site-packages" AND ${PYTHON_NUMPY_PATH} MATCHES "dist-packages")
           set(_suffix "dist-packages")
         endif()
         install(
@@ -1012,17 +1027,31 @@ if(UNIX AND NOT APPLE)
           PATTERN "*.h" EXCLUDE           # some includes are not in include dirs
           PATTERN "*.a" EXCLUDE           # ./core/lib/libnpymath.a - for linking, we don't need.
         )
-        install(
-          DIRECTORY ${PYTHON_NUMPY_PATH}/Cython
-          DESTINATION ${TARGETDIR_VER}/python/${_target_LIB}/python${PYTHON_VERSION}/${_suffix}
-          PATTERN "__pycache__" EXCLUDE           # * any cache *
-          PATTERN "*.pyc" EXCLUDE                 # * any cache *
-          PATTERN "*.pyo" EXCLUDE                 # * any cache *
-        )
-        install(
-          FILES ${PYTHON_NUMPY_PATH}/cython.py
-          DESTINATION ${TARGETDIR_VER}/python/${_target_LIB}/python${PYTHON_VERSION}/${_suffix}
-        )
+        # Wheels keep OpenBLAS in a sibling `numpy.libs` directory. The
+        # extension RPATH is `$ORIGIN/../../numpy.libs`.
+        if(EXISTS "${PYTHON_NUMPY_PATH}/numpy.libs")
+          install(
+            DIRECTORY ${PYTHON_NUMPY_PATH}/numpy.libs
+            DESTINATION ${TARGETDIR_VER}/python/${_target_LIB}/python${PYTHON_VERSION}/${_suffix}
+          )
+        endif()
+        # A wheel NumPy tree does not ship Cython beside it. Skip the copy
+        # instead of failing the install when the finder picked that tree.
+        if(EXISTS "${PYTHON_NUMPY_PATH}/Cython")
+          install(
+            DIRECTORY ${PYTHON_NUMPY_PATH}/Cython
+            DESTINATION ${TARGETDIR_VER}/python/${_target_LIB}/python${PYTHON_VERSION}/${_suffix}
+            PATTERN "__pycache__" EXCLUDE           # * any cache *
+            PATTERN "*.pyc" EXCLUDE                 # * any cache *
+            PATTERN "*.pyo" EXCLUDE                 # * any cache *
+          )
+        endif()
+        if(EXISTS "${PYTHON_NUMPY_PATH}/cython.py")
+          install(
+            FILES ${PYTHON_NUMPY_PATH}/cython.py
+            DESTINATION ${TARGETDIR_VER}/python/${_target_LIB}/python${PYTHON_VERSION}/${_suffix}
+          )
+        endif()
         unset(_suffix)
       endif()
 

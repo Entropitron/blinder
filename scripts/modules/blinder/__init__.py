@@ -32,6 +32,7 @@ from .animation import (
     clear_animation,
     create_turntable,
     render_turntable,
+    set_frame,
     set_keyframes,
 )
 from .api import (
@@ -312,6 +313,7 @@ __all__ = [
     "set_geometry_node_inputs",
     "set_pose",
     "setup_lighting",
+    "set_frame",
     "set_keyframes",
     "set_origin",
     "set_parent",

@@ -869,6 +869,24 @@ class BlinderWorker:
         except Exception as exc:
             raise RpcError(ERR_EXECUTION, f"anim.set_keyframes failed: {exc}") from exc
 
+    def _handle_anim_set_frame(self, params: dict[str, Any]) -> dict[str, Any]:
+        from . import animation
+
+        if "frame" not in params:
+            raise RpcError(ERR_INVALID_PARAMS, "'frame' is required")
+        unknown = set(params.keys()) - {"frame", "targets", "timeout_s"}
+        if unknown:
+            raise RpcError(ERR_INVALID_PARAMS, f"Unknown anim.set_frame params: {sorted(unknown)}")
+        kwargs: dict[str, Any] = {}
+        if "targets" in params:
+            kwargs["targets"] = params["targets"]
+        try:
+            return animation.set_frame(params["frame"], **kwargs)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise RpcError(ERR_INVALID_PARAMS, str(exc)) from exc
+        except Exception as exc:
+            raise RpcError(ERR_EXECUTION, f"anim.set_frame failed: {exc}") from exc
+
     def _handle_anim_turntable(self, params: dict[str, Any]) -> dict[str, Any]:
         from . import animation
 
@@ -2265,6 +2283,7 @@ class BlinderWorker:
             "usd.variant_set": self._handle_usd_variant_set,
             "usd.material_override": self._handle_usd_material_override,
             "anim.set_keyframes": self._handle_anim_set_keyframes,
+            "anim.set_frame": self._handle_anim_set_frame,
             "anim.turntable": self._handle_anim_turntable,
             "anim.render_turntable": self._handle_anim_render_turntable,
             "anim.clear": self._handle_anim_clear,

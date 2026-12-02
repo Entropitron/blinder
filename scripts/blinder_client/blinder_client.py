@@ -421,6 +421,10 @@ class BlinderClient:
     def set_keyframes(self, target: str, keyframes: list[dict[str, Any]], **kwargs: Any) -> dict[str, Any]:
         return self.call("anim.set_keyframes", _drop_none({"target": target, "keyframes": keyframes, **kwargs}))
 
+    def set_frame(self, frame: int, **kwargs: Any) -> dict[str, Any]:
+        """Set the current frame and return the transforms evaluated there."""
+        return self.call("anim.set_frame", _drop_none({"frame": frame, **kwargs}))
+
     def create_turntable(self, **kwargs: Any) -> dict[str, Any]:
         return self.call("anim.turntable", _drop_none(kwargs))
 
