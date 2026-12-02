@@ -71,7 +71,7 @@ Flags read from `scripts/modules/blinder/mcp.py`:
 | `--max-line-bytes` | `16777216` |
 | `--ready-file` | unset; when set, writes a JSON readiness file once the server is ready |
 
-A client launches the same binary. This is the Cursor / Claude Desktop shape:
+A client launches the same binary. This is the Grok Build / Claude Desktop shape:
 
 ```json
 {
