@@ -40,6 +40,3 @@ if(WIN32)
   )
 endif()
 
-if(APPLE)
-  harvest(external_blosc blosc/lib openvdb/lib "*.a")
-endif()

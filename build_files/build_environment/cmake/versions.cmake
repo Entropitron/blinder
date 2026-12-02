@@ -430,15 +430,6 @@ set(NANOBIND_HOMEPAGE https://github.com/wjakob/nanobind)
 set(NANOBIND_LICENSE SPDX:BSD-3-Clause)
 set(NANOBIND_COPYRIGHT "2023, Wenzel Jakob")
 
-set(OPENVDB_VERSION 13.0.0)
-set(OPENVDB_NAME OpenVDB)
-set(OPENVDB_URI https://github.com/AcademySoftwareFoundation/openvdb/archive/v${OPENVDB_VERSION}.tar.gz)
-set(OPENVDB_HASH 7a10f529ed12d9e3ed6d3fd50f157378)
-set(OPENVDB_HASH_TYPE MD5)
-set(OPENVDB_FILE openvdb-${OPENVDB_VERSION}.tar.gz)
-set(OPENVDB_HOMEPAGE http://www.openvdb.org/)
-set(OPENVDB_LICENSE SPDX:MPL-2.0)
-set(OPENVDB_COPYRIGHT "Copyright Contributors to the OpenVDB Project")
 
 # ------------------------------------------------------------------------------
 # Python Modules
