@@ -94,7 +94,7 @@ if(WITH_USD)
   # USD links libMaterialX, when using pre-compiled libraries
   # ensures `usd_ms` can find `MaterialXRender` and friends.
   #
-  # NOTE: This is _only_ needed when linking blender before the install target runs.
+  # NOTE: This is _only_ needed when linking blinder before the install target runs.
   # Once MATERIALX libraries have been copied into `TARGETDIR_LIB` then Blender will link.
   # Don't rely on this though as failing on a fresh build is no good and the library
   # files could get outdated too.
@@ -300,16 +300,16 @@ if(WITH_BUILDINFO)
   add_dependencies(buildinfoobj buildinfo)
 endif()
 
-add_c_and_cxx_flags_custom_test(blender)
+add_c_and_cxx_flags_custom_test(blinder)
 
-# message(STATUS "Configuring blender")
+# message(STATUS "Configuring blinder")
 if(WITH_PYTHON_MODULE)
   add_definitions(-DWITH_PYTHON_MODULE)
 
   # Creates `./bpy/__init__.so` which can be imported as a Python module.
   #
   # Note that 'SHARED' works on Linux and Windows, but not MACOS which _must_ be 'MODULE'.
-  add_library(blender MODULE ${SRC})
+  add_library(blinder MODULE ${SRC})
 
 
   get_property(GENERATOR_IS_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
@@ -320,7 +320,7 @@ if(WITH_PYTHON_MODULE)
   endif()
 
   set_target_properties(
-    blender
+    blinder
     PROPERTIES
       PREFIX ""
       OUTPUT_NAME __init__
@@ -330,7 +330,7 @@ if(WITH_PYTHON_MODULE)
   unset(BPY_OUTPUT_DIRECTORY)
 
   if(APPLE)
-    set_target_properties(blender PROPERTIES MACOSX_BUNDLE TRUE)
+    set_target_properties(blinder PROPERTIES MACOSX_BUNDLE TRUE)
     if(WITH_BLENDER_THUMBNAILER)
       set_target_properties(blender-thumbnailer PROPERTIES MACOSX_BUNDLE TRUE)
     endif()
@@ -339,19 +339,19 @@ if(WITH_PYTHON_MODULE)
   if(WIN32)
     # Python modules use this.
     set_target_properties(
-      blender
+      blinder
       PROPERTIES
       SUFFIX ".pyd"
     )
   endif()
 
 else()
-  add_executable(blender ${EXETYPE} ${SRC})
+  add_executable(blinder ${EXETYPE} ${SRC})
   if(WITH_CPU_CHECK)
     # blender_cpu_check *NEEDS* to be linked first, there can be no exceptions
     # to this, this is to ensure this will be the first code to run once the
-    # blender binary has been loaded by the OS.
-    target_link_libraries(blender PRIVATE blender_cpu_check)
+    # blinder binary has been loaded by the OS.
+    target_link_libraries(blinder PRIVATE blender_cpu_check)
   endif()
   if(WIN32)
     add_executable(blender-launcher WIN32
@@ -367,15 +367,15 @@ else()
     target_link_libraries(blender-launcher Pathcch.lib)
   endif()
   # Blinder: the file people run is `blinder`. The CMake target stays
-  # `blender` so in-tree references keep working. The Python-module
+  # `blinder` so in-tree references keep working. The Python-module
   # branch above keeps OUTPUT_NAME `__init__`. macOS sets OUTPUT_NAME
   # back to `Blender` later; that bundle name is tied to install paths.
-  set_target_properties(blender PROPERTIES OUTPUT_NAME blinder)
+  set_target_properties(blinder PROPERTIES OUTPUT_NAME blinder)
 endif()
 
 if(WITH_BUILDINFO)
   # Explicitly say that the executable depends on the `buildinfo`.
-  add_dependencies(blender buildinfo)
+  add_dependencies(blinder buildinfo)
 endif()
 
 
@@ -460,7 +460,7 @@ elseif(APPLE)
   endif()
   set(TARGETDIR_SITE_PACKAGES "${TARGETDIR_VER}/python/lib/python${PYTHON_VERSION}/site-packages")
   # Skip re-linking on CPACK / install.
-  set_target_properties(blender PROPERTIES BUILD_WITH_INSTALL_RPATH true)
+  set_target_properties(blinder PROPERTIES BUILD_WITH_INSTALL_RPATH true)
   if(WITH_BLENDER_THUMBNAILER)
     set_target_properties(blender-thumbnailer PROPERTIES BUILD_WITH_INSTALL_RPATH true)
   endif()
@@ -475,7 +475,7 @@ endif()
 # Install Targets (Generic, All Platforms)
 
 if(WITH_PYTHON)
-  # install(CODE "message(\"copying blender scripts...\")")
+  # install(CODE "message(\"copying blinder scripts...\")")
 
   # do not install freestyle dir if disabled
   if(NOT WITH_FREESTYLE)
@@ -604,7 +604,7 @@ if(WITH_INTERNATIONAL)
     locales
     DEPENDS ${_all_mo_files}
   )
-  add_dependencies(blender locales)
+  add_dependencies(blinder locales)
 
   # Generate INSTALL rules.
   install(
@@ -794,7 +794,7 @@ if(NOT ("${_install_cmd}" STREQUAL ""))
   # Message to display after building.
   cmake_path(ABSOLUTE_PATH TARGETDIR_VER BASE_DIRECTORY ${CMAKE_INSTALL_PREFIX} NORMALIZE OUTPUT_VARIABLE _install_dst)
   add_custom_command(
-    TARGET blender POST_BUILD
+    TARGET blinder POST_BUILD
     COMMAND
       ${CMAKE_COMMAND} -E echo
       "Run: \\\"${_install_cmd}\\\" to copy runtime files and scripts to: ${_install_dst}"
@@ -850,12 +850,12 @@ if(UNIX AND NOT APPLE)
   if(WITH_PYTHON_MODULE)
     if(WITH_INSTALL_PORTABLE)
       install(
-        TARGETS blender
+        TARGETS blinder
         DESTINATION ${TARGETDIR_BPY}
       )
     else()
       install(
-        TARGETS blender
+        TARGETS blinder
         LIBRARY DESTINATION ${TARGETDIR_BPY}
       )
     endif()
@@ -864,7 +864,7 @@ if(UNIX AND NOT APPLE)
   elseif(WITH_INSTALL_PORTABLE)
     set(BLENDER_BIN "blinder")
     install(
-      TARGETS blender
+      TARGETS blinder
       DESTINATION "."
     )
 
@@ -901,10 +901,10 @@ if(UNIX AND NOT APPLE)
       )
     endif()
   else()
-    # main blender binary
+    # main blinder binary
     set(BLENDER_BIN "bin/blinder")
     install(
-      TARGETS blender
+      TARGETS blinder
       DESTINATION "./bin"
     )
     # Misc files.
@@ -1289,12 +1289,12 @@ elseif(WIN32)
       )
       if(PDBCOPY_EXECUTABLE)
         add_custom_command(
-          TARGET blender POST_BUILD
+          TARGET blinder POST_BUILD
           COMMAND
             ${CMAKE_COMMAND} -E
             rm -f ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/blender_public.pdb
           COMMAND
-            ${PDBCOPY_EXECUTABLE} $<TARGET_PDB_FILE:blender>
+            ${PDBCOPY_EXECUTABLE} $<TARGET_PDB_FILE:blinder>
             ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/blender_public.pdb -p
           COMMENT "Stripping PDB file..."
         )
@@ -1316,7 +1316,7 @@ elseif(WIN32)
       )
     else()
       install(
-        FILES $<TARGET_PDB_FILE:blender>
+        FILES $<TARGET_PDB_FILE:blinder>
         DESTINATION "."
         RENAME blender.pdb
         CONFIGURATIONS Release
@@ -1856,7 +1856,7 @@ elseif(WIN32)
 
   if(WITH_PYTHON_MODULE AND TARGETDIR_BPY)
     install(
-      TARGETS blender
+      TARGETS blinder
       LIBRARY DESTINATION ${TARGETDIR_BPY}
     )
   endif()
@@ -1869,13 +1869,13 @@ elseif(APPLE)
     # Headless macOS builds emit a plain CLI `blinder` executable instead of an `.app` bundle.
     set(BLENDER_BIN "bin/blinder")
     install(
-      TARGETS blender
+      TARGETS blinder
       DESTINATION "."
     )
   else()
     if(NOT WITH_PYTHON_MODULE)
       # Uppercase name for app bundle.
-      set_target_properties(blender PROPERTIES OUTPUT_NAME Blender)
+      set_target_properties(blinder PROPERTIES OUTPUT_NAME Blender)
     endif()
 
     set(OSX_APP_SOURCEDIR ${CMAKE_SOURCE_DIR}/release/darwin/Blender.app)
@@ -1887,14 +1887,14 @@ elseif(APPLE)
       OUTPUT_STRIP_TRAILING_WHITESPACE
     )
 
-    set_target_properties(blender PROPERTIES
+    set_target_properties(blinder PROPERTIES
       MACOSX_BUNDLE_INFO_PLIST ${OSX_APP_SOURCEDIR}/Contents/Info.plist
       MACOSX_BUNDLE_SHORT_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH}"
       MACOSX_BUNDLE_LONG_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH} ${BLENDER_DATE}"
     )
 
     # Xcode Archiving support for distributing the application (Testflight, App Store Connect, etc...)
-    set_target_properties(blender PROPERTIES
+    set_target_properties(blinder PROPERTIES
       XCODE_ATTRIBUTE_SKIP_INSTALL "NO"
       XCODE_ATTRIBUTE_INSTALL_PATH "$(LOCAL_APPS_DIR)"
     )
@@ -1928,7 +1928,7 @@ elseif(APPLE)
 
     set(BLENDER_BIN "bin/blender")
     install(
-      TARGETS blender
+      TARGETS blinder
       DESTINATION "."
     )
 
@@ -1990,7 +1990,7 @@ elseif(APPLE)
 
   if(WITH_PYTHON_MODULE AND TARGETDIR_BPY)
     install(
-      TARGETS blender
+      TARGETS blinder
       LIBRARY DESTINATION ${TARGETDIR_BPY}
     )
   endif()
@@ -2128,14 +2128,14 @@ endif()
 # -----------------------------------------------------------------------------
 # Setup link libraries
 
-target_link_libraries(blender PRIVATE ${LIB})
+target_link_libraries(blinder PRIVATE ${LIB})
 unset(LIB)
 
-setup_platform_linker_flags(blender)
-setup_platform_linker_libs(blender)
-setup_platform_linker_symbol_hiding(blender)
+setup_platform_linker_flags(blinder)
+setup_platform_linker_libs(blinder)
+setup_platform_linker_symbol_hiding(blinder)
 
-blender_target_include_dirs(blender ${INC})
+blender_target_include_dirs(blinder ${INC})
 
 # -----------------------------------------------------------------------------
 # USD registry.
@@ -2233,8 +2233,8 @@ endif()
 # `vcpkg` substitutes our libraries with theirs, which will cause issues when you run
 # these builds on other systems due to missing DLL's. So we opt out the use of `vcpkg`.
 if(WIN32)
-  set_target_properties(blender PROPERTIES VS_GLOBAL_VcpkgEnabled "false")
-  set_target_properties(blender PROPERTIES
+  set_target_properties(blinder PROPERTIES VS_GLOBAL_VcpkgEnabled "false")
+  set_target_properties(blinder PROPERTIES
     PDB_NAME "blender_private"
     PDB_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>"
   )
@@ -2247,12 +2247,12 @@ if(WIN32)
     # generator expression in newer CMAKE (2.13+) but until that time this fill have suffice.
     if(CMAKE_BUILD_TYPE)
       set_property(
-        TARGET blender APPEND_STRING PROPERTY LINK_FLAGS_RELEASE
+        TARGET blinder APPEND_STRING PROPERTY LINK_FLAGS_RELEASE
         " /PDBSTRIPPED:${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/blender_public.pdb"
       )
     else()
       set_property(
-        TARGET blender APPEND_STRING PROPERTY LINK_FLAGS_RELEASE
+        TARGET blinder APPEND_STRING PROPERTY LINK_FLAGS_RELEASE
         " /PDBSTRIPPED:${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_CFG_INTDIR}/blender_public.pdb"
       )
     endif()
@@ -2265,7 +2265,7 @@ endif()
 if(WIN32 AND NOT WITH_PYTHON_MODULE)
   set(BLENDER_BIN "blinder.exe")
   install(
-    TARGETS blender blender-launcher
+    TARGETS blinder blender-launcher
     COMPONENT Blender
     DESTINATION "."
   )
@@ -2277,7 +2277,7 @@ if(WIN32 AND NOT WITH_PYTHON_MODULE)
     )
   endif()
   set_target_properties(
-    blender
+    blinder
     PROPERTIES
       VS_USER_PROPS "blender.Cpp.user.props"
   )
@@ -2330,7 +2330,7 @@ detect_leaks=0\"\n\
   )\n\
 endif()\n\
 "
-        DEPENDS blender
+        DEPENDS blinder
       )
 
       if(WITH_INSTALL_PORTABLE)
@@ -2339,7 +2339,7 @@ endif()\n\
           DESTINATION "."
         )
       else()
-        # Manual page (only with `blender` binary).
+        # Manual page (only with `blinder` binary).
         install(
           FILES ${CMAKE_CURRENT_BINARY_DIR}/blender.1
           DESTINATION "./share/man/man1"

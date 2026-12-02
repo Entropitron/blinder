@@ -137,7 +137,7 @@ if(WITH_COMPILER_CODE_COVERAGE)
         ${_cov_extra_args}
         -instr-profile=${COMPILER_CODE_COVERAGE_DATA_DIR}/blender.profdata
         --output-dir=${COMPILER_CODE_COVERAGE_DATA_DIR}/report
-        $<TARGET_FILE:blender>
+        $<TARGET_FILE:blinder>
       USES_TERMINAL
     )
     if(NOT WIN32)
