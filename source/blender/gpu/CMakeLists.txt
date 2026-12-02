@@ -6,10 +6,8 @@ set(INC
   PUBLIC .
   dummy
   intern
-  metal
   opengl
   shader_tool
-  vulkan
   ../makesrna
 
   # For theme color access.
@@ -21,8 +19,6 @@ set(INC
   ../draw/engines/select/shaders/infos
   ../draw/intern
   ../draw/intern/shaders
-  metal/kernels
-  vulkan/shaders
   shaders/infos
 
   # For shader includes
@@ -269,201 +265,9 @@ set(OPENGL_SRC
   opengl/gl_work_in_flight.hh
 )
 
-set(VULKAN_SRC
-  vulkan/vk_backend.cc
-  vulkan/vk_batch.cc
-  vulkan/vk_buffer.cc
-  vulkan/vk_buffer_pool.cc
-  vulkan/vk_common.cc
-  vulkan/vk_context.cc
-  vulkan/vk_data_conversion.cc
-  vulkan/vk_debug.cc
-  vulkan/vk_descriptor_pools.cc
-  vulkan/vk_descriptor_set.cc
-  vulkan/vk_descriptor_set_layouts.cc
-  vulkan/vk_device.cc
-  vulkan/vk_device_submission.cc
-  vulkan/vk_fence.cc
-  vulkan/vk_framebuffer.cc
-  vulkan/vk_image_view.cc
-  vulkan/vk_immediate.cc
-  vulkan/vk_index_buffer.cc
-  vulkan/vk_memory_layout.cc
-  vulkan/vk_memory_pool.cc
-  vulkan/vk_pipeline_pool.cc
-  vulkan/vk_pixel_buffer.cc
-  vulkan/vk_push_constants.cc
-  vulkan/vk_query.cc
-  vulkan/vk_ray_tracing.cc
-  vulkan/render_graph/nodes/vk_pipeline_data.cc
-  vulkan/render_graph/vk_command_buffer_wrapper.cc
-  vulkan/render_graph/vk_command_builder.cc
-  vulkan/render_graph/vk_render_graph.cc
-  vulkan/render_graph/vk_render_graph_links.cc
-  vulkan/render_graph/vk_resource_access_info.cc
-  vulkan/render_graph/vk_resource_state_tracker.cc
-  vulkan/render_graph/vk_scheduler.cc
-  vulkan/vk_resource_pool.cc
-  vulkan/vk_sampler.cc
-  vulkan/vk_samplers.cc
-  vulkan/vk_shader.cc
-  vulkan/vk_shader_compiler.cc
-  vulkan/vk_shader_interface.cc
-  vulkan/vk_shader_log.cc
-  vulkan/vk_shader_module.cc
-  vulkan/vk_staging_buffer.cc
-  vulkan/vk_state_manager.cc
-  vulkan/vk_storage_buffer.cc
-  vulkan/vk_streaming_buffer.cc
-  vulkan/vk_texture.cc
-  vulkan/vk_texture_pool.cc
-  vulkan/vk_to_string.cc
-  vulkan/vk_uniform_buffer.cc
-  vulkan/vk_vertex_attribute_object.cc
-  vulkan/vk_vertex_attribute_object_cache.cc
-  vulkan/vk_vertex_buffer.cc
-  vulkan/vk_work_in_flight.cc
+set(VULKAN_SRC)
 
-  vulkan/vk_backend.hh
-  vulkan/vk_batch.hh
-  vulkan/vk_buffer.hh
-  vulkan/vk_buffer_pool.hh
-  vulkan/vk_common.hh
-  vulkan/vk_context.hh
-  vulkan/vk_data_conversion.hh
-  vulkan/vk_debug.hh
-  vulkan/vk_descriptor_pools.hh
-  vulkan/vk_descriptor_set.hh
-  vulkan/vk_descriptor_set_layouts.hh
-  vulkan/vk_device.hh
-  vulkan/vk_fence.hh
-  vulkan/vk_framebuffer.hh
-  vulkan/vk_ghost_api.hh
-  vulkan/vk_graphics_pipeline.hh
-  vulkan/vk_image_view.hh
-  vulkan/vk_immediate.hh
-  vulkan/vk_index_buffer.hh
-  vulkan/vk_memory.hh
-  vulkan/vk_memory_layout.hh
-  vulkan/vk_memory_pool.hh
-  vulkan/vk_pipeline_pool.hh
-  vulkan/vk_pixel_buffer.hh
-  vulkan/vk_push_constants.hh
-  vulkan/vk_query.hh
-  vulkan/vk_ray_tracing.hh
-  vulkan/render_graph/nodes/vk_begin_query_node.hh
-  vulkan/render_graph/nodes/vk_begin_rendering_node.hh
-  vulkan/render_graph/nodes/vk_blit_image_node.hh
-  vulkan/render_graph/nodes/vk_build_acceleration_structure_node.hh
-  vulkan/render_graph/nodes/vk_clear_attachments_node.hh
-  vulkan/render_graph/nodes/vk_clear_color_image_node.hh
-  vulkan/render_graph/nodes/vk_clear_depth_stencil_image_node.hh
-  vulkan/render_graph/nodes/vk_copy_buffer_node.hh
-  vulkan/render_graph/nodes/vk_copy_buffer_to_image_node.hh
-  vulkan/render_graph/nodes/vk_copy_image_node.hh
-  vulkan/render_graph/nodes/vk_copy_image_to_buffer_node.hh
-  vulkan/render_graph/nodes/vk_dispatch_indirect_node.hh
-  vulkan/render_graph/nodes/vk_dispatch_node.hh
-  vulkan/render_graph/nodes/vk_draw_indexed_indirect_node.hh
-  vulkan/render_graph/nodes/vk_draw_indexed_node.hh
-  vulkan/render_graph/nodes/vk_draw_indirect_node.hh
-  vulkan/render_graph/nodes/vk_draw_node.hh
-  vulkan/render_graph/nodes/vk_end_query_node.hh
-  vulkan/render_graph/nodes/vk_end_rendering_node.hh
-  vulkan/render_graph/nodes/vk_fill_buffer_node.hh
-  vulkan/render_graph/nodes/vk_node_info.hh
-  vulkan/render_graph/nodes/vk_pipeline_data.hh
-  vulkan/render_graph/nodes/vk_reset_query_pool_node.hh
-  vulkan/render_graph/nodes/vk_synchronization_node.hh
-  vulkan/render_graph/nodes/vk_update_buffer_node.hh
-  vulkan/render_graph/nodes/vk_update_mipmaps_node.hh
-  vulkan/render_graph/vk_command_buffer_wrapper.hh
-  vulkan/render_graph/vk_command_builder.hh
-  vulkan/render_graph/vk_render_graph.hh
-  vulkan/render_graph/vk_render_graph_links.hh
-  vulkan/render_graph/vk_render_graph_node.hh
-  vulkan/render_graph/vk_resource_access_info.hh
-  vulkan/render_graph/vk_resource_state_tracker.hh
-  vulkan/render_graph/vk_scheduler.hh
-  vulkan/vk_resource_pool.hh
-  vulkan/vk_sampler.hh
-  vulkan/vk_samplers.hh
-  vulkan/vk_shader.hh
-  vulkan/vk_shader_compiler.hh
-  vulkan/vk_shader_interface.hh
-  vulkan/vk_shader_log.hh
-  vulkan/vk_shader_module.hh
-  vulkan/vk_staging_buffer.hh
-  vulkan/vk_state_manager.hh
-  vulkan/vk_storage_buffer.hh
-  vulkan/vk_streaming_buffer.hh
-  vulkan/vk_texture.hh
-  vulkan/vk_texture_pool.hh
-  vulkan/vk_to_string.hh
-  vulkan/vk_uniform_buffer.hh
-  vulkan/vk_vertex_attribute_object.hh
-  vulkan/vk_vertex_attribute_object_cache.hh
-  vulkan/vk_vertex_buffer.hh
-  vulkan/vk_vertex_input_description.hh
-  vulkan/vk_work_in_flight.hh
-)
-
-set(METAL_SRC
-  metal/mtl_backend.mm
-  metal/mtl_batch.mm
-  metal/mtl_command_buffer.mm
-  metal/mtl_context.mm
-  metal/mtl_debug.mm
-  metal/mtl_framebuffer.mm
-  metal/mtl_immediate.mm
-  metal/mtl_index_buffer.mm
-  metal/mtl_memory.mm
-  metal/mtl_push_constant.cc
-  metal/mtl_query.mm
-  metal/mtl_ray_tracing.mm
-  metal/mtl_shader.mm
-  metal/mtl_shader_generate.cc
-  metal/mtl_shader_interface.mm
-  metal/mtl_shader_log.mm
-  metal/mtl_state.mm
-  metal/mtl_storage_buffer.mm
-  metal/mtl_texture.mm
-  metal/mtl_texture_pool.mm
-  metal/mtl_texture_util.mm
-  metal/mtl_uniform_buffer.mm
-  metal/mtl_vertex_buffer.mm
-  metal/mtl_work_in_flight.mm
-
-  metal/mtl_backend.hh
-  metal/mtl_batch.hh
-  metal/mtl_capabilities.hh
-  metal/mtl_command_buffer.hh
-  metal/mtl_common.hh
-  metal/mtl_context.hh
-  metal/mtl_debug.hh
-  metal/mtl_framebuffer.hh
-  metal/mtl_immediate.hh
-  metal/mtl_index_buffer.hh
-  metal/mtl_memory.hh
-  metal/mtl_primitive.hh
-  metal/mtl_pso_descriptor_state.hh
-  metal/mtl_push_constant.hh
-  metal/mtl_query.hh
-  metal/mtl_ray_tracing.hh
-  metal/mtl_shader.hh
-  metal/mtl_shader_generate.hh
-  metal/mtl_shader_interface.hh
-  metal/mtl_shader_interface_type.hh
-  metal/mtl_shader_log.hh
-  metal/mtl_shader_shared.hh
-  metal/mtl_state.hh
-  metal/mtl_storage_buffer.hh
-  metal/mtl_texture.hh
-  metal/mtl_texture_pool.hh
-  metal/mtl_uniform_buffer.hh
-  metal/mtl_vertex_buffer.hh
-  metal/mtl_work_in_flight.hh
-)
+set(METAL_SRC)
 
 set(LIB
   PRIVATE bf::blenkernel
@@ -768,45 +572,11 @@ set(GLSL_TEST_SRC
   tests/shaders/gpu_texture_atomic_test.glsl
 )
 
-set(MTL_BACKEND_GLSL_SRC
-  metal/kernels/depth_2d_update_infos.hh
-  metal/kernels/gpu_shader_fullscreen_blit_infos.hh
+set(MTL_BACKEND_GLSL_SRC)
 
-  metal/kernels/depth_2d_update_float_frag.glsl
-  metal/kernels/depth_2d_update_int24_frag.glsl
-  metal/kernels/depth_2d_update_int32_frag.glsl
-  metal/kernels/depth_2d_update_vert.glsl
-  metal/kernels/gpu_shader_fullscreen_blit_vert.glsl
-  metal/kernels/gpu_shader_fullscreen_blit_frag.glsl
+set(MSL_SRC)
 
-  shaders/compat/gpu_shader_msl_atomic.msl
-  shaders/compat/gpu_shader_msl_attribute.msl
-  shaders/compat/gpu_shader_msl_builtin.msl
-  shaders/compat/gpu_shader_msl_image.msl
-  shaders/compat/gpu_shader_msl_matrix_legacy.msl
-  shaders/compat/gpu_shader_msl_matrix.msl
-  shaders/compat/gpu_shader_msl_ray_query.msl
-  shaders/compat/gpu_shader_msl_sampler.msl
-  shaders/compat/gpu_shader_msl_string.msl
-  shaders/compat/gpu_shader_msl_types.msl
-  shaders/compat/gpu_shader_msl_types_legacy.msl
-  shaders/compat/gpu_shader_msl_defines.msl
-  shaders/compat/gpu_shader_msl_wrapper.msl
-  shaders/compat/gpu_shader_compat_msl.msl
-)
-
-set(MSL_SRC
-  metal/mtl_shader_shared.hh
-
-  metal/kernels/compute_texture_update.msl
-  metal/kernels/compute_texture_read.msl
-)
-
-set(VULKAN_BACKEND_GLSL_SRC
-  vulkan/shaders/vk_backbuffer_blit_infos.hh
-
-  vulkan/shaders/vk_backbuffer_blit_comp.glsl
-)
+set(VULKAN_BACKEND_GLSL_SRC)
 
 if(WITH_GTESTS)
   if(WITH_GPU_BACKEND_TESTS)
@@ -839,7 +609,6 @@ set(GLSL_INC
   shaders/nodes
   shaders/python
 
-  vulkan/shaders
 )
 
 set(GLSL_C "")

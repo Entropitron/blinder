@@ -1019,24 +1019,17 @@ else()
   set(WITH_OPENGL_BACKEND OFF)
 endif()
 
-# Vulkan
-if(NOT APPLE)
-  option(WITH_VULKAN_BACKEND "Enable Vulkan as graphics backend" ON)
-  mark_as_advanced(WITH_VULKAN_BACKEND)
-else()
-  option(WITH_VULKAN_BACKEND "Enable Vulkan as graphics backend (development option)" OFF)
-  mark_as_advanced(WITH_VULKAN_BACKEND)
+# Vulkan and Metal backends were removed. The headless agent build uses OpenGL.
+option(WITH_VULKAN_BACKEND "Vulkan graphics backend (removed)" OFF)
+mark_as_advanced(WITH_VULKAN_BACKEND)
+if(WITH_VULKAN_BACKEND)
+  message(FATAL_ERROR "The Vulkan graphics backend was removed. Configure with -DWITH_VULKAN_BACKEND=OFF.")
 endif()
 
-# Metal
-if(APPLE)
-  option(WITH_METAL_BACKEND "\
-Use Metal for graphics instead of (or as well as) OpenGL on macOS."
-    ON
-  )
-  mark_as_advanced(WITH_METAL_BACKEND)
-else()
-  set(WITH_METAL_BACKEND OFF)
+option(WITH_METAL_BACKEND "Metal graphics backend (removed)" OFF)
+mark_as_advanced(WITH_METAL_BACKEND)
+if(WITH_METAL_BACKEND)
+  message(FATAL_ERROR "The Metal graphics backend was removed. Configure with -DWITH_METAL_BACKEND=OFF.")
 endif()
 
 if(WIN32)

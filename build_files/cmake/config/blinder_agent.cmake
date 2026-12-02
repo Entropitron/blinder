@@ -43,9 +43,9 @@ set(WITH_CYCLES               ON  CACHE BOOL "")
 # shader compile (hundreds of translation units, not used at runtime).
 set(WITH_CYCLES_DEVICE_CUDA   OFF CACHE BOOL "")
 set(WITH_GPU_SHADER_CPP_COMPILATION OFF CACHE BOOL "")
-# Linux uses headless EGL (`WITH_OPENGL_BACKEND`) and macOS uses Metal (`WITH_METAL_BACKEND`);
-# opt into Vulkan with `-DWITH_VULKAN_BACKEND=ON` when recent shaderc + Vulkan headers are available.
+# Linux uses headless EGL (`WITH_OPENGL_BACKEND`). The Vulkan and Metal backends were removed.
 set(WITH_VULKAN_BACKEND       OFF CACHE BOOL "")
+set(WITH_METAL_BACKEND        OFF CACHE BOOL "")
 
 # Disable audio, video codecs, windowing, XR, localization, and GUI-only subsystems.
 set(WITH_AUDASPACE            OFF CACHE BOOL "")
