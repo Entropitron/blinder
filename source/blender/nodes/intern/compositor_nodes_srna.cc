@@ -10,7 +10,7 @@
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
 #include "NOD_compositor_nodes_srna.hh"
 #include "NOD_socket.hh"

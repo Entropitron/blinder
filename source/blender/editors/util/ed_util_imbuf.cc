@@ -29,15 +29,18 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "SEQ_render.hh"
-#include "SEQ_sequencer.hh"
+#include "RNA_access.hh"
+
+#ifdef WITH_SEQUENCER
+#  include "SEQ_render.hh"
+#  include "SEQ_sequencer.hh"
+#  include "sequencer_intern.hh"
+#endif
 
 #include "UI_view2d.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
-
-#include "sequencer_intern.hh"
 
 /* Own define. */
 #include "ED_util_imbuf.hh"

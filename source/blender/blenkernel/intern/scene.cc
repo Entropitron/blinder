@@ -399,8 +399,8 @@ static void scene_free_data(ID *id)
 {
   Scene *scene = id_cast<Scene *>(id);
 
-#ifdef WITH_SEQUENCER
   const bool do_id_user = false;
+#ifdef WITH_SEQUENCER
   seq::editing_free(scene, do_id_user);
 #endif
 
