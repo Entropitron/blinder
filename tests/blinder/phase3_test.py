@@ -29,6 +29,7 @@ from typing import Any
 MARKER = "BLINDER_PHASE3_JSON:"
 
 ERR_INVALID_PARAMS = -32602
+ERR_METHOD_NOT_FOUND = -32601
 ERR_EXECUTION = -32000
 
 STARTUP_TIMEOUT_S = 180.0
@@ -756,23 +757,12 @@ def test_stateless_mesh_ops_uvs_materials_and_selection_invariants(blinder_bin: 
         blinder.create_cube("NotExported", location=(-4.0, 0.0, 0.0))
         paths = {
             "gltf": blinder.export_gltf(os.path.join(OUTDIR, "export.glb"), targets=["ExportMe"]),
-            "obj": blinder.export_obj(os.path.join(OUTDIR, "export.obj"), targets=["ExportMe"]),
-            "stl": blinder.export_stl(os.path.join(OUTDIR, "export.stl"), targets=["ExportMe"]),
-            "ply": blinder.export_ply(os.path.join(OUTDIR, "export.ply"), targets=["ExportMe"]),
-            "fbx": blinder.export_fbx(os.path.join(OUTDIR, "export.fbx"), targets=["ExportMe"]),
         }
         check("exports")
         sizes = {key: os.path.getsize(path) for key, path in paths.items()}
         expect(all(size > 0 for size in sizes.values()), sizes)
         with open(paths["gltf"], "rb") as fh:
             expect(fh.read(4) == b"glTF", "bad glb magic")
-        with open(paths["ply"], "rb") as fh:
-            expect(fh.read(3) == b"ply", "bad ply magic")
-        with open(paths["fbx"], "rb") as fh:
-            expect(fh.read(18) == b"Kaydara FBX Binary", "bad fbx magic")
-        with open(paths["obj"], "r", encoding="utf-8", errors="replace") as fh:
-            obj_text = fh.read()
-        expect("ExportMe" in obj_text and "NotExported" not in obj_text and "Sentinel" not in obj_text, "obj export selection")
 
         target = blinder.create_cube("TargetOnly", location=(5.0, 0.0, 0.0))
         glb_path = blinder.export_gltf(os.path.join(OUTDIR, "target.glb"), targets=["TargetOnly"])
@@ -1030,44 +1020,39 @@ class WorkerSession:
 
 def test_worker_phase3_integration(blinder_bin: str) -> None:
     started = time.monotonic()
-    code = textwrap.dedent(
-        """\
-        with blinder.batch():
-            cube = blinder.create_cube("WorkerCube", location=(1.5, -2.0, 0.5), size=2.0)
-            blinder.add_modifier(cube, "BEVEL", name="Bevel", width=0.1, segments=1)
-            material = blinder.create_pbr_material(
-                "WorkerMat",
-                base_color=(0.2, 0.4, 0.6, 1.0),
-                metallic=0.3,
-                roughness=0.4,
-            )
-            blinder.assign_material(cube, material)
-        result = cube.name
-        """
-    )
-    if "import blinder" in code:
-        raise AssertionError("worker exec script must not import blinder explicitly")
+    spec = {
+        "schema_version": "1.0",
+        "name": "Phase3",
+        "units": "meters",
+        "materials": {
+            "WorkerMat": {"pbr": {"base_color": [0.2, 0.4, 0.6, 1.0], "metallic": 0.3, "roughness": 0.4}}
+        },
+        "objects": [
+            {
+                "name": "WorkerCube",
+                "kind": "cube",
+                "params": {"size": 2.0},
+                "location": [1.5, -2.0, 0.5],
+                "material": "WorkerMat",
+                "modifiers": [{"name": "Bevel", "type": "BEVEL", "params": {"width": 0.1, "segments": 1}}],
+            }
+        ],
+    }
 
     with WorkerSession(blinder_bin) as session:
         ping = session.ok(session.request("ping"), what="ping")
         if ping.get("pong") is not True:
             raise AssertionError(f"worker ping failed:\n{_dump(ping)}")
 
-        created = session.ok(
-            session.request("exec", {"code": code, "return_expr": "blinder.inspect_object('WorkerCube')"}),
-            what="exec batch build",
+        session.ok(
+            session.request("scene_ir.compile", {"spec": spec, "clear": True}),
+            what="compile WorkerCube",
         )
-        direct = created["result"]
-        if not isinstance(direct, dict) or direct.get("name") != "WorkerCube":
-            raise AssertionError(f"exec inspect result is not WorkerCube:\n{_dump(created)}")
 
         one = session.ok(session.request("scene.inspect", {"name": "WorkerCube"}), what="scene.inspect name")
         inspected = one.get("object")
-        if inspected != direct:
-            raise AssertionError(
-                "scene.inspect single object does not match exec inspect:\n"
-                f"rpc:\n{_dump(inspected)}\nexec:\n{_dump(direct)}"
-            )
+        if not isinstance(inspected, dict) or inspected.get("name") != "WorkerCube":
+            raise AssertionError(f"scene.inspect result is not WorkerCube:\n{_dump(one)}")
         mesh = inspected["mesh"]
         evaluated = inspected["evaluated_mesh"]
         bounds = inspected["bounds_world"]
@@ -1107,30 +1092,13 @@ def test_worker_phase3_integration(blinder_bin: str) -> None:
         if "MissingCube" not in missing["message"]:
             raise AssertionError(f"missing-object error does not name the object:\n{_dump(missing)}")
 
-        leak = textwrap.dedent(
-            """\
-            import _bpy
-            previous = _bpy._blinder_defer_view_layer_update_set(True)
-            if _bpy._blinder_defer_view_layer_update_get() is not True:
-                raise AssertionError("defer flag did not turn on")
-            raise RuntimeError("phase3 defer leak")
-            """
+        missing_exec = session.error(
+            session.request("exec", {"code": "pass"}),
+            ERR_METHOD_NOT_FOUND,
+            what="exec removed",
         )
-        failed = session.error(
-            session.request("exec", {"code": leak}),
-            ERR_EXECUTION,
-            what="exec defer leak",
-        )
-        data = failed.get("data")
-        if not isinstance(data, dict) or data.get("exception_type") != "RuntimeError":
-            raise AssertionError(f"defer-leak exec error payload is wrong:\n{_dump(failed)}")
-
-        reset = session.ok(
-            session.request("exec", {"code": "result = blinder.is_batch_deferred()\n"}),
-            what="defer flag after exception",
-        )
-        if reset.get("result") is not False:
-            raise AssertionError(f"worker left view-layer deferral enabled:\n{_dump(reset)}")
+        if "exec" not in missing_exec["message"]:
+            raise AssertionError(f"missing exec error should name the method:\n{_dump(missing_exec)}")
 
         eval_verts = evaluated["vertices"]
 
@@ -1138,8 +1106,8 @@ def test_worker_phase3_integration(blinder_bin: str) -> None:
     _pass(
         "test_worker_phase3_integration",
         elapsed,
-        f"pre-injected blinder, scene.inspect bounds/materials/eval {eval_verts} verts, "
-        f"missing name {ERR_INVALID_PARAMS}, defer flag reset after exec exception",
+        f"scene.inspect bounds/materials/eval {eval_verts} verts, "
+        f"missing name {ERR_INVALID_PARAMS}, exec is not a method",
     )
 
 

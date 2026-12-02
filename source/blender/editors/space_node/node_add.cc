@@ -1255,17 +1255,8 @@ static wmOperatorStatus node_add_import_node_exec(bContext *C, wmOperator *op)
     if (is_geometry_tree && path.endswith(".csv")) {
       node = add_node(*C, "GeometryNodeImportCSV"_ustr, snode->runtime->cursor);
     }
-    else if (is_geometry_tree && path.endswith(".obj")) {
-      node = add_node(*C, "GeometryNodeImportOBJ"_ustr, snode->runtime->cursor);
-    }
-    else if (is_geometry_tree && path.endswith(".ply")) {
-      node = add_node(*C, "GeometryNodeImportPLY"_ustr, snode->runtime->cursor);
-    }
     else if (is_geometry_tree && path.endswith(".spz")) {
       node = add_node(*C, "GeometryNodeImportSPZ"_ustr, snode->runtime->cursor);
-    }
-    else if (is_geometry_tree && path.endswith(".stl")) {
-      node = add_node(*C, "GeometryNodeImportSTL"_ustr, snode->runtime->cursor);
     }
     else if (path.endswith(".txt")) {
       node = add_node(*C, "GeometryNodeImportText"_ustr, snode->runtime->cursor);

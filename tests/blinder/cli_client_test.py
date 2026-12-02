@@ -265,12 +265,20 @@ def test_cli_build_validate_render_inspect(blinder_bin: str) -> None:
         clean_payload = _extract_json(clean.stdout)
         assert clean_payload["passed"] is True and clean_payload["kind"] == "asset", clean_payload
 
-        bad_obj = os.path.join(tmp, "defective.obj")
-        with open(bad_obj, "w", encoding="utf-8") as handle:
-            handle.write("o Defective\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
+        bad_scene = os.path.join(tmp, "defective.blinder.json")
+        with open(bad_scene, "w", encoding="utf-8") as handle:
+            json.dump(
+                {
+                    "schema_version": "1.0",
+                    "name": "Defective",
+                    "units": "meters",
+                    "objects": [{"name": "Defective", "kind": "cube", "params": {"size": 1.0, "calc_uvs": False}}],
+                },
+                handle,
+            )
         bad = _run(
             blinder_bin,
-            ["-c", "validate", bad_obj, "--preset", "web_gltf", "--strict", "--json"],
+            ["-c", "validate", bad_scene, "--preset", "web_gltf", "--strict", "--json"],
         )
         assert bad.returncode == 1, f"expected strict QA failure, got {bad.returncode}\n{bad.stdout}\n{bad.stderr}"
         bad_payload = _extract_json(bad.stdout)

@@ -434,7 +434,7 @@ def test_mcp_rig_tool(blinder_bin: str) -> None:
         tools = client.call("tools/list")["result"]["tools"]
         names = {tool["name"] for tool in tools}
         assert "blinder_rig" in names
-        assert len(names) == 40, sorted(names)
+        assert len(names) == 39, sorted(names)
         schema = next(tool for tool in tools if tool["name"] == "blinder_rig")
         assert schema["inputSchema"]["properties"]["action"]["enum"] == [
             "create",
@@ -466,8 +466,18 @@ def test_mcp_rig_tool(blinder_bin: str) -> None:
         )
         assert created["armature"] == "McpArm" and len(created["bones"]) == 2
         client.tool(
-            "blinder_exec",
-            {"code": "blinder.create_cube('LinkMesh', size=0.16, location=(0.16, 0.0, 0.6))"},
+            "blinder_compile_scene",
+            {
+                "clear": False,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Rig",
+                    "units": "meters",
+                    "objects": [
+                        {"name": "LinkMesh", "kind": "cube", "params": {"size": 0.16}, "location": [0.16, 0.0, 0.6]}
+                    ],
+                },
+            },
         )
         bound = client.tool(
             "blinder_rig",
@@ -501,45 +511,14 @@ def test_mcp_rig_tool(blinder_bin: str) -> None:
             },
         )
         assert posed["frame"] == 20 and "Link" in posed["posed_bones"]
-        measured = client.tool(
-            "blinder_exec",
-            {
-                "code": (
-                    "import math\n"
-                    "from mathutils import Vector\n"
-                    "obj = bpy.data.objects['LinkMesh']\n"
-                    "pivot = Vector((0.0, 0.0, 0.2))\n"
-                    "def pts(frame):\n"
-                    "    bpy.context.scene.frame_set(frame)\n"
-                    "    blinder.sync()\n"
-                    "    deps = bpy.context.evaluated_depsgraph_get()\n"
-                    "    ev = obj.evaluated_get(deps)\n"
-                    "    me = ev.to_mesh()\n"
-                    "    mw = ev.matrix_world.copy()\n"
-                    "    out = [mw @ v.co.copy() for v in me.vertices]\n"
-                    "    ev.to_mesh_clear()\n"
-                    "    return out\n"
-                    "rest = pts(1)\n"
-                    "mid = pts(10)\n"
-                    "angle = math.radians(90.0 * 9.0 / 19.0)\n"
-                    "ca, sa = math.cos(angle), math.sin(angle)\n"
-                    "err = 0.0\n"
-                    "for before, after in zip(rest, mid):\n"
-                    "    x, y, z = before.x - pivot.x, before.y - pivot.y, before.z - pivot.z\n"
-                    "    expected = Vector((pivot.x + x, pivot.y + y * ca - z * sa, pivot.z + y * sa + z * ca))\n"
-                    "    err = max(err, (expected - after).length)\n"
-                    "measured_err = err\n"
-                ),
-                "return_expr": "measured_err",
-            },
-        )
-        assert measured["result"] < 0.008, measured
         inspected = client.tool("blinder_rig", {"action": "inspect", "armature": "McpArm"})
         assert inspected["bound_meshes"][0]["mesh"] == "LinkMesh"
+        link_pose = posed["posed_bones"]["Link"]["rotation_euler"]
+        assert abs(link_pose[0] - (90.0 * 3.141592653589793 / 180.0)) < 1e-3, posed
         reset = client.tool("blinder_rig", {"action": "reset_pose", "armature": "McpArm"})
         assert "Link" in reset["bones"] and "Base" in reset["bones"]
         assert client.close() == 0
-        print(f"[PASS] test_mcp_rig_tool ({time.monotonic() - start:.3f}s): frame10 err {measured['result']:.4f}")
+        print(f"[PASS] test_mcp_rig_tool ({time.monotonic() - start:.3f}s): Link posed to 90 degrees")
     finally:
         client.force_close()
 
@@ -556,9 +535,21 @@ def test_client_rig_rpcs(blinder_bin: str) -> None:
             ],
         )
         assert created["armature"] == "SdkArm"
-        client.call(
-            "exec",
-            {"code": "blinder.create_cylinder('SdkHose', radius=0.05, depth=1.0, location=(0.0, 0.0, 0.5), segments=8)"},
+        client.compile_scene(
+            {
+                "schema_version": "1.0",
+                "name": "Rig",
+                "units": "meters",
+                "objects": [
+                    {
+                        "name": "SdkHose",
+                        "kind": "cylinder",
+                        "params": {"radius": 0.05, "depth": 1.0, "segments": 8},
+                        "location": [0.0, 0.0, 0.5],
+                    }
+                ],
+            },
+            clear=False,
         )
         skinned = client.bind_skinned("SdkHose", "SdkArm", method="envelope", falloff=1.0)
         assert skinned["method"] == "envelope" and skinned["vertex_count"] > 0

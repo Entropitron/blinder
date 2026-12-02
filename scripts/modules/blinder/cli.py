@@ -23,10 +23,6 @@ from typing import Any, TextIO
 _ASSET_EXTS = {
     ".glb",
     ".gltf",
-    ".obj",
-    ".stl",
-    ".ply",
-    ".fbx",
     ".usd",
     ".usda",
     ".usdc",
@@ -659,7 +655,7 @@ def _build_report_parser() -> _CLIParser:
         prog="blinder -c report",
         description="Write a self-contained HTML visual QA and lookdev report for a scene or asset.",
     )
-    parser.add_argument("asset", help="Path to a .blinder.json scene or a 3D asset (.glb, .gltf, .obj, .stl, .ply, .fbx, .usd, .usda, .usdc, .usdz).")
+    parser.add_argument("asset", help="Path to a .blinder.json scene or a 3D asset (.glb, .gltf, .usd, .usda, .usdc, .usdz).")
     parser.add_argument("-o", "--output", required=True, help="Output HTML report path.")
     parser.add_argument("--title", default=None, help="Report title. Defaults to the scene name.")
     parser.add_argument(

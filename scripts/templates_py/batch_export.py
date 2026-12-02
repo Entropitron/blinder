@@ -26,10 +26,7 @@ for obj in selection:
     name = bpy.path.clean_name(obj.name)
     fn = os.path.join(basedir, name)
 
-    bpy.ops.export_scene.fbx(filepath=fn + ".fbx", use_selection=True)
-
-    # Can be used for multiple formats
-    # bpy.ops.export_scene.x3d(filepath=fn + ".x3d", use_selection=True)
+    bpy.ops.export_scene.gltf(filepath=fn + ".glb", export_format="GLB", use_selection=True)
 
     obj.select_set(False)
 

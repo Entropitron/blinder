@@ -403,13 +403,6 @@ def test_export_profiles_catalog_and_all_formats(blinder_bin: str) -> None:
         ("gltf_glb", os.path.join(OUTDIR, "hero_glb.glb"), {"write_manifest": True}),
         ("gltf_separate", os.path.join(OUTDIR, "sep", "hero_sep.gltf"), {}),
         ("gltf_game", os.path.join(OUTDIR, "hero_game.glb"), {}),
-        ("fbx_standard", os.path.join(OUTDIR, "hero_std.fbx"), {}),
-        ("fbx_unreal", os.path.join(OUTDIR, "hero_unreal.fbx"), {}),
-        ("fbx_unity", os.path.join(OUTDIR, "hero_unity.fbx"), {}),
-        ("obj_standard", os.path.join(OUTDIR, "hero.obj"), {}),
-        ("stl_standard", os.path.join(OUTDIR, "hero_m.stl"), {}),
-        ("stl_print_mm", os.path.join(OUTDIR, "hero_mm.stl"), {}),
-        ("ply_standard", os.path.join(OUTDIR, "hero.ply"), {}),
     ]
     for prof_name, path, extra in targets_to_export:
         res = blinder.export_asset(path, profile=prof_name, targets=[hero], **extra)
@@ -417,7 +410,7 @@ def test_export_profiles_catalog_and_all_formats(blinder_bin: str) -> None:
 
     # Extension inference (profile=None) + auto-extension append (no ext given with explicit profile).
     inferred_res = blinder.export_asset(os.path.join(OUTDIR, "inferred.glb"), targets=[hero])
-    auto_ext_res = blinder.export_asset(os.path.join(OUTDIR, "auto_ext"), profile="ply_standard", targets=[hero])
+    auto_ext_res = blinder.export_asset(os.path.join(OUTDIR, "auto_ext"), profile="gltf_glb", targets=[hero])
 
     # Verify USD profile behavior (either graceful RuntimeError when WITH_USD=OFF or real export when ON).
     usd_available = profiles["usd_standard"]["available"]
@@ -451,15 +444,7 @@ def test_export_profiles_catalog_and_all_formats(blinder_bin: str) -> None:
         except ValueError:
             validation_errors[label] = True
 
-    # Round-trip checks: re-import STL meters vs STL mm and glTF game to confirm scale and applied Bevel!
-    blinder.clear_scene()
-    bpy.ops.wm.stl_import(filepath=exported["stl_standard"]["filepath"])
-    stl_m_dims = blinder.bounds(blinder.list_objects(object_type="MESH")[0])["dimensions"]
-
-    blinder.clear_scene()
-    bpy.ops.wm.stl_import(filepath=exported["stl_print_mm"]["filepath"])
-    stl_mm_dims = blinder.bounds(blinder.list_objects(object_type="MESH")[0])["dimensions"]
-
+    # Round-trip glTF game to confirm the Bevel modifier was applied.
     blinder.clear_scene()
     bpy.ops.import_scene.gltf(filepath=exported["gltf_game"]["filepath"])
     gltf_meshes = blinder.list_objects(object_type="MESH")
@@ -473,25 +458,16 @@ def test_export_profiles_catalog_and_all_formats(blinder_bin: str) -> None:
         "auto_ext_path": auto_ext_res["filepath"],
         "usd_status": usd_status,
         "validation_errors": validation_errors,
-        "stl_m_dims": stl_m_dims,
-        "stl_mm_dims": stl_mm_dims,
         "gltf_verts": gltf_verts,
     }))
     """
     data, elapsed, tmp = launch_script(blinder_bin, script)
     try:
         expected_profiles = [
-            "fbx_standard",
-            "fbx_unity",
-            "fbx_unreal",
             "gltf_draco",
             "gltf_game",
             "gltf_glb",
             "gltf_separate",
-            "obj_standard",
-            "ply_standard",
-            "stl_print_mm",
-            "stl_standard",
             "usd_arkit",
             "usd_ascii",
             "usd_standard",
@@ -523,29 +499,11 @@ def test_export_profiles_catalog_and_all_formats(blinder_bin: str) -> None:
         assert any(p.endswith(".bin") for p in sep_sidecars), sep_sidecars
         assert any(p.endswith(".png") for p in sep_sidecars), sep_sidecars
 
-        # FBX binary magic across standard, unreal, and unity (including bake_space_transform=True).
-        for fbx_prof in ("fbx_standard", "fbx_unreal", "fbx_unity"):
-            with open(exported[fbx_prof]["filepath"], "rb") as fh:
-                assert fh.read(18) == b"Kaydara FBX Binary", fbx_prof
-
-        # OBJ + MTL sidecar.
-        assert any(p.endswith(".mtl") for p in exported["obj_standard"]["sidecar_files"])
-
-        # PLY header.
-        with open(exported["ply_standard"]["filepath"], "rb") as fh:
-            assert fh.read(4) == b"ply\n"
-
-        # STL meters (2m) vs STL print mm (2000mm).
-        for d in data["stl_m_dims"]:
-            assert abs(d - 2.0) < 0.05, data["stl_m_dims"]
-        for d in data["stl_mm_dims"]:
-            assert abs(d - 2000.0) < 10.0, data["stl_mm_dims"]
-
         # Bevel modifier was applied on gltf_game export (> 8 cube vertices -> 24 beveled corners).
         assert data["gltf_verts"] >= 24, data["gltf_verts"]
 
         assert data["inferred_profile"] == "gltf_glb"
-        assert data["auto_ext_path"].endswith(".ply") and os.path.isfile(data["auto_ext_path"])
+        assert data["auto_ext_path"].endswith(".glb") and os.path.isfile(data["auto_ext_path"])
 
         usd_status = data["usd_status"]
         if not usd_status["available"]:
@@ -558,7 +516,7 @@ def test_export_profiles_catalog_and_all_formats(blinder_bin: str) -> None:
 
         print(
             f"[PASS] test_export_profiles_catalog_and_all_formats ({elapsed:.3f}s): "
-            f"10 live profiles + manifest + STL 1000x mm scale + USD ({'ON' if usd_status['available'] else 'OFF guard'})"
+            f"USD/glTF profiles + manifest + USD ({'ON' if usd_status['available'] else 'OFF guard'})"
         )
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -593,12 +551,18 @@ def test_qa_gating_and_selection_invariants(blinder_bin: str) -> None:
     advisory_path = os.path.join(OUTDIR, "advisory.glb")
     advisory_res = blinder.export_asset(advisory_path, profile="gltf_glb", targets=[bad], qa_strict=False)
 
-    # 3. Strict print_3d blocks open plane on stl_print_mm.
+    # 3. Strict print_3d blocks an open plane on glTF.
     open_plane = blinder.create_plane("OpenPlane", size=2.0)
-    stl_blocked_path = os.path.join(OUTDIR, "open_plane.stl")
+    stl_blocked_path = os.path.join(OUTDIR, "open_plane.glb")
     stl_blocked = False
     try:
-        blinder.export_asset(stl_blocked_path, profile="stl_print_mm", targets=[open_plane], qa_strict=True)
+        blinder.export_asset(
+            stl_blocked_path,
+            profile="gltf_glb",
+            targets=[open_plane],
+            qa_preset="print_3d",
+            qa_strict=True,
+        )
     except blinder.AssetValidationError as exc:
         stl_blocked = any(f["code"] == "not_watertight" for f in exc.report["findings"])
     stl_blocked_exists = os.path.exists(stl_blocked_path)
@@ -656,14 +620,25 @@ def test_worker_phase5_rpc(blinder_bin: str) -> None:
         assert "gltf_glb" in profs_resp["result"]["profiles"]
         assert "print_3d" in profs_resp["result"]["qa_presets"]
 
-        one_resp = client.call("export.profiles", {"name": "fbx_unreal"})
-        assert one_resp["result"]["profile"]["format"] == "FBX"
+        one_resp = client.call("export.profiles", {"name": "gltf_glb"})
+        assert one_resp["result"]["profile"]["format"] == "GLTF"
 
         bad_prof_resp = client.call("export.profiles", {"name": "no_such_profile"})
         assert bad_prof_resp["error"]["code"] == ERR_INVALID_PARAMS
 
-        # 2. Build a bare mesh (no material) via exec, inspect with qa.validate, fail strict export.asset with -32005.
-        exec_resp = client.call("exec", {"code": "blinder.create_cube('RpcAsset', size=2.0, calc_uvs=True)"})
+        # 2. Build a bare mesh (no material) via Scene IR, inspect with qa.validate, fail strict export.asset with -32005.
+        exec_resp = client.call(
+            "scene_ir.compile",
+            {
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Rpc",
+                    "units": "meters",
+                    "objects": [{"name": "RpcAsset", "kind": "cube", "params": {"size": 2.0}, "uv_project": "smart"}],
+                },
+                "clear": True,
+            },
+        )
         assert "result" in exec_resp, exec_resp
 
         qa_fail_resp = client.call("qa.validate", {"targets": ["RpcAsset"], "preset": "web_gltf"})
@@ -681,14 +656,26 @@ def test_worker_phase5_rpc(blinder_bin: str) -> None:
         assert exp_fail_resp["error"]["data"]["qa"]["passed"] is False
         assert not os.path.exists(blocked_glb)
 
-        # 3. Assign PBR material, re-validate -> pass, export gltf_glb + manifest + stl_print_mm!
+        # 3. Assign PBR material, re-validate -> pass, export gltf_glb + manifest.
         fix_resp = client.call(
-            "exec",
+            "scene_ir.compile",
             {
-                "code": (
-                    "mat = blinder.create_pbr_material('RpcMat', base_color=(0.1, 0.5, 0.9), roughness=0.3)\n"
-                    "blinder.assign_material('RpcAsset', mat)"
-                )
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Rpc",
+                    "units": "meters",
+                    "materials": {"RpcMat": {"pbr": {"base_color": [0.1, 0.5, 0.9, 1.0], "roughness": 0.3}}},
+                    "objects": [
+                        {
+                            "name": "RpcAsset",
+                            "kind": "cube",
+                            "params": {"size": 2.0},
+                            "uv_project": "smart",
+                            "material": "RpcMat",
+                        }
+                    ],
+                },
+                "clear": True,
             },
         )
         assert "result" in fix_resp, fix_resp
@@ -714,14 +701,6 @@ def test_worker_phase5_rpc(blinder_bin: str) -> None:
         assert glb_res["qa"]["passed"] is True
         assert isinstance(glb_res["reports"], list)
 
-        ok_stl = os.path.join(tmp, "rpc_ok.stl")
-        exp_stl_resp = client.call(
-            "export.asset",
-            {"filepath": ok_stl, "profile": "stl_print_mm", "targets": ["RpcAsset"]},
-        )
-        assert "result" in exp_stl_resp, exp_stl_resp
-        assert os.path.isfile(ok_stl) and exp_stl_resp["result"]["size_bytes"] > 0
-
         # 4. Invalid RPC parameter rejection.
         missing_fp = client.call("export.asset", {"profile": "gltf_glb"})
         assert missing_fp["error"]["code"] == ERR_INVALID_PARAMS
@@ -731,7 +710,7 @@ def test_worker_phase5_rpc(blinder_bin: str) -> None:
         elapsed = time.monotonic() - start
         print(
             f"[PASS] test_worker_phase5_rpc ({elapsed:.3f}s): "
-            f"export.profiles, qa.validate, strict -32005 gate, gltf_glb ({glb_res['size_bytes']}B) + manifest + stl_print_mm"
+            f"export.profiles, qa.validate, strict -32005 gate, gltf_glb ({glb_res['size_bytes']}B) + manifest"
         )
     finally:
         client.close()

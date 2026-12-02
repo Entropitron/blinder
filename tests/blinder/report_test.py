@@ -353,24 +353,25 @@ def test_mcp_generate_report(blinder_bin: str) -> None:
         tools = client.call("tools/list")["result"]["tools"]
         names = {tool["name"] for tool in tools}
         assert "blinder_generate_report" in names
-        assert len(names) == 40, sorted(names)
+        assert len(names) == 39, sorted(names)
         schema = next(tool for tool in tools if tool["name"] == "blinder_generate_report")
         assert schema["inputSchema"]["additionalProperties"] is False
         assert schema["inputSchema"]["required"] == ["output_html"]
 
         client.tool(
-            "blinder_exec",
+            "blinder_compile_scene",
             {
-                "code": (
-                    "import blinder\n"
-                    "blinder.clear_scene()\n"
-                    "base = blinder.create_cube('McpBase', size=1.0, location=(0.0, 0.0, 0.5))\n"
-                    "top = blinder.create_cube('McpTop', size=0.3, location=(0.0, 0.0, 1.15))\n"
-                    "mat = blinder.create_pbr_material('McpMat', base_color=(0.75, 0.3, 0.2, 1.0), roughness=0.4)\n"
-                    "blinder.assign_material([base, top], mat)\n"
-                    "blinder.uv_smart_project(base)\n"
-                    "blinder.uv_smart_project(top)\n"
-                )
+                "clear": True,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Report",
+                    "units": "meters",
+                    "materials": {"McpMat": {"pbr": {"base_color": [0.75, 0.3, 0.2, 1.0], "roughness": 0.4}}},
+                    "objects": [
+                        {"name": "McpBase", "kind": "cube", "params": {"size": 1.0}, "location": [0.0, 0.0, 0.5], "material": "McpMat", "uv_project": "smart"},
+                        {"name": "McpTop", "kind": "cube", "params": {"size": 0.3}, "location": [0.0, 0.0, 1.15], "material": "McpMat", "uv_project": "smart"},
+                    ],
+                },
             },
         )
         report = client.tool(
@@ -415,13 +416,24 @@ def test_client_generate_qa_report(blinder_bin: str) -> None:
     before = _temp_workdirs()
     try:
         with BlinderClient(blinder_bin, timeout=300, default_timeout=0, env=_env()) as client:
-            client.exec(
-                "import blinder\n"
-                "blinder.clear_scene()\n"
-                "box = blinder.create_cube('SdkBox', size=1.0, location=(0.0, 0.0, 0.5))\n"
-                "mat = blinder.create_pbr_material('SdkMat', base_color=(0.2, 0.55, 0.85, 1.0), roughness=0.3)\n"
-                "blinder.assign_material(box, mat)\n"
-                "blinder.uv_smart_project(box)\n",
+            client.compile_scene(
+                {
+                    "schema_version": "1.0",
+                    "name": "Report",
+                    "units": "meters",
+                    "materials": {"SdkMat": {"pbr": {"base_color": [0.2, 0.55, 0.85, 1.0], "roughness": 0.3}}},
+                    "objects": [
+                        {
+                            "name": "SdkBox",
+                            "kind": "cube",
+                            "params": {"size": 1.0},
+                            "location": [0.0, 0.0, 0.5],
+                            "material": "SdkMat",
+                            "uv_project": "smart",
+                        }
+                    ],
+                },
+                clear=True,
                 timeout_s=60,
             )
             report = client.generate_qa_report(

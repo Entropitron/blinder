@@ -186,7 +186,6 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
         tool_names = {t["name"] for t in tools}
         expected_tools = {
             "blinder_info",
-            "blinder_exec",
             "blinder_scene_summary",
             "blinder_scene_inspect",
             "blinder_inspect_mesh",
@@ -283,17 +282,9 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
         )["result"]
         assert "blinder_load_scene" in p3["messages"][0]["content"]["text"]
 
-        # 6. FD 1 isolation: raw os.write(1, ...) must NEVER corrupt MCP stdio JSON-RPC stream.
-        noise_res = client.call_tool(
-            "blinder_exec",
-            {"code": "import os; os.write(1, b'MCP_RAW_FD1_NOISE\\n'); print('py_stdout_ok')", "return_expr": "42"},
-        )
-        assert noise_res["isError"] is False
-        exec_payload = json.loads(noise_res["content"][0]["text"])
-        assert exec_payload["result"] == 42
-        assert "py_stdout_ok" in exec_payload["stdout"]
+        assert "blinder_exec" not in tool_names
 
-        # 7. Unknown MCP method returns -32601; unknown tool returns -32602.
+        # 6. Unknown MCP method returns -32601; unknown tool returns -32602.
         unk_method = client.call("nope/method")
         assert unk_method["error"]["code"] == ERR_METHOD_NOT_FOUND
         unk_tool = client.call("tools/call", {"name": "no_such_tool", "arguments": {}})
@@ -301,12 +292,11 @@ def test_mcp_lifecycle_resources_prompts_and_fd_isolation(blinder_bin: str) -> N
 
         rc = client.close_eof()
         assert rc == 0, f"MCP server exited with {rc}"
-        assert "MCP_RAW_FD1_NOISE" in client.stderr_text
 
         elapsed = time.monotonic() - start
         print(
             f"[PASS] test_mcp_lifecycle_resources_prompts_and_fd_isolation ({elapsed:.3f}s): "
-            f"{len(tool_names)} tools, {len(uris)} resources, {len(prompts)} prompts, fd 1 isolated to stderr, clean EOF exit 0"
+            f"{len(tool_names)} tools, {len(uris)} resources, {len(prompts)} prompts, no blinder_exec, clean EOF exit 0"
         )
     finally:
         client.force_close()
@@ -343,12 +333,6 @@ def test_mcp_live_introspection(blinder_bin: str) -> None:
         out_names = [s["name"] for s in cube_node["sockets"]["outputs"]]
         assert "Size" in in_names and "Mesh" in out_names, (in_names, out_names)
 
-        # Confirm temporary introspect node group was cleaned up.
-        ng_check = json.loads(
-            client.call_tool("blinder_exec", {"code": "pass", "return_expr": "len(bpy.data.node_groups)"})["content"][0]["text"]
-        )
-        assert ng_check["result"] == 0, f"Leaked temporary node groups: {ng_check}"
-
         # 4. Node type discovery across Shader and Geometry trees.
         sh_nodes = json.loads(
             client.call_tool("blinder_introspect", {"kind": "nodes", "tree_type": "SHADER", "search": "Principled"})["content"][0]["text"]
@@ -361,8 +345,8 @@ def test_mcp_live_introspection(blinder_bin: str) -> None:
         assert any(n["bl_idname"] == "GeometryNodeExtrudeMesh" for n in geo_nodes["nodes"]), geo_nodes
 
         # 5. Export profiles lookup via introspect tool.
-        profs = json.loads(client.call_tool("blinder_introspect", {"kind": "profiles", "name": "stl_print_mm"})["content"][0]["text"])
-        assert profs["profile"]["options"]["global_scale"] == 1000.0
+        profs = json.loads(client.call_tool("blinder_introspect", {"kind": "profiles", "name": "gltf_glb"})["content"][0]["text"])
+        assert profs["profile"]["format"] == "GLTF"
 
         assert client.close_eof() == 0
         elapsed = time.monotonic() - start
@@ -383,22 +367,32 @@ def test_mcp_vision_render_qa_checkpoint_and_export_loop(blinder_bin: str) -> No
         client.call("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "agent", "version": "1"}})
         client.notify("notifications/initialized")
 
-        # 1. Build a beveled red PBR cube via blinder_exec.
+        # 1. Build a beveled red PBR cube via Scene IR.
         build = client.call_tool(
-            "blinder_exec",
+            "blinder_compile_scene",
             {
-                "code": (
-                    "with blinder.batch():\n"
-                    "    cube = blinder.create_cube('HeroCube', size=2.0, calc_uvs=True)\n"
-                    "    blinder.add_modifier(cube, 'BEVEL', width=0.15, segments=1)\n"
-                    "    mat = blinder.create_pbr_material('RedPaint', base_color=(0.85, 0.15, 0.12), roughness=0.35)\n"
-                    "    blinder.assign_material(cube, mat)\n"
-                ),
-                "return_expr": "blinder.inspect_object('HeroCube')['evaluated_mesh']['vertices']",
+                "clear": True,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Hero",
+                    "units": "meters",
+                    "materials": {"RedPaint": {"pbr": {"base_color": [0.85, 0.15, 0.12, 1.0], "roughness": 0.35}}},
+                    "objects": [
+                        {
+                            "name": "HeroCube",
+                            "kind": "cube",
+                            "params": {"size": 2.0},
+                            "uv_project": "smart",
+                            "material": "RedPaint",
+                            "modifiers": [{"type": "BEVEL", "params": {"width": 0.15, "segments": 1}}],
+                        }
+                    ],
+                },
             },
         )
         assert build["isError"] is False, build
-        assert json.loads(build["content"][0]["text"])["result"] == 24
+        inspected = json.loads(client.call_tool("blinder_inspect_mesh", {"name": "HeroCube"})["content"][0]["text"])
+        assert inspected["counts"]["vertices"] == 24, inspected
 
         # 2. Save checkpoint before any risky edits.
         cp = client.call_tool("blinder_checkpoint_create", {"name": "clean_hero"})
@@ -459,7 +453,18 @@ def test_mcp_vision_render_qa_checkpoint_and_export_loop(blinder_bin: str) -> No
         assert os.path.isfile(exp_meta["manifest_path"])
 
         # 6. Break material -> strict export returns MCP isError=True (-32005) and writes NO file.
-        client.call_tool("blinder_exec", {"code": "bpy.data.objects['HeroCube'].data.materials.clear()"})
+        client.call_tool(
+            "blinder_compile_scene",
+            {
+                "clear": True,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Hero",
+                    "units": "meters",
+                    "objects": [{"name": "HeroCube", "kind": "cube", "params": {"size": 2.0}, "uv_project": "smart"}],
+                },
+            },
+        )
         blocked_path = os.path.join(tmp, "blocked.glb")
         exp_fail = client.call_tool(
             "blinder_export_asset",
@@ -504,8 +509,8 @@ def test_serve_introspect_rpcs(blinder_bin: str) -> None:
         api_r = client.call("introspect.api", {"module": "qa"})
         assert "result" in api_r and any(f["name"] == "blinder.validate_asset" for f in api_r["result"]["functions"])
 
-        op_r = client.call("introspect.operator", {"operator": "wm.stl_export"})
-        assert "result" in op_r and any(p["identifier"] == "global_scale" for p in op_r["result"]["properties"])
+        op_r = client.call("introspect.operator", {"operator": "export_scene.gltf"})
+        assert "result" in op_r and any(p["identifier"] == "export_format" for p in op_r["result"]["properties"])
 
         rna_r = client.call("introspect.rna", {"type_name": "ShaderNodeBsdfPrincipled"})
         assert "result" in rna_r and "sockets" in rna_r["result"]

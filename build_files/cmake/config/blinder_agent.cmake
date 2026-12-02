@@ -20,11 +20,12 @@ set(WITH_HEADLESS             ON  CACHE BOOL "")
 set(WITH_BLINDER_AGENT        ON  CACHE BOOL "")
 set(WITH_PYTHON               ON  CACHE BOOL "")
 
-# Core 3D geometry, UV, rigging, physics, image, and I/O pipelines.
-set(WITH_IO_WAVEFRONT_OBJ     ON  CACHE BOOL "")
-set(WITH_IO_STL               ON  CACHE BOOL "")
-set(WITH_IO_PLY               ON  CACHE BOOL "")
-set(WITH_IO_FBX               ON  CACHE BOOL "")
+# Core 3D geometry, UV, rigging, physics, and image pipelines.
+# FBX, OBJ, STL, and PLY import/export were removed. USD and glTF stay.
+set(WITH_IO_WAVEFRONT_OBJ     OFF CACHE BOOL "")
+set(WITH_IO_STL               OFF CACHE BOOL "")
+set(WITH_IO_PLY               OFF CACHE BOOL "")
+set(WITH_IO_FBX               OFF CACHE BOOL "")
 set(WITH_GMP                  ON  CACHE BOOL "")
 set(WITH_UV_SLIM              ON  CACHE BOOL "")
 set(WITH_MOD_REMESH           ON  CACHE BOOL "")

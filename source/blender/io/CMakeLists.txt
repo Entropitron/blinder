@@ -7,11 +7,11 @@ add_subdirectory(common)
 add_subdirectory(csv)
 
 if(WITH_IO_WAVEFRONT_OBJ)
-  add_subdirectory(wavefront_obj)
+  message(FATAL_ERROR "Wavefront OBJ import/export was removed from Blinder. Configure with -DWITH_IO_WAVEFRONT_OBJ=OFF.")
 endif()
 
 if(WITH_IO_PLY)
-  add_subdirectory(ply)
+  message(FATAL_ERROR "PLY import/export was removed from Blinder. Configure with -DWITH_IO_PLY=OFF.")
 endif()
 
 if(WITH_IO_SPZ)
@@ -19,7 +19,7 @@ if(WITH_IO_SPZ)
 endif()
 
 if(WITH_IO_STL)
-  add_subdirectory(stl)
+  message(FATAL_ERROR "STL import/export was removed from Blinder. Configure with -DWITH_IO_STL=OFF.")
 endif()
 
 if(WITH_IO_GREASE_PENCIL)
@@ -27,7 +27,7 @@ if(WITH_IO_GREASE_PENCIL)
 endif()
 
 if(WITH_IO_FBX)
-  add_subdirectory(fbx)
+  message(FATAL_ERROR "FBX import/export was removed from Blinder. Configure with -DWITH_IO_FBX=OFF.")
 endif()
 
 if(WITH_ALEMBIC)

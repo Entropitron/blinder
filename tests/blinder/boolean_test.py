@@ -285,22 +285,23 @@ class McpClient:
 def test_worker_and_mcp(blinder_bin: str) -> None:
     start = time.monotonic()
     with BlinderClient(blinder_bin, timeout=60, default_timeout=30) as client:
-        client.call(
-            "exec",
+        client.compile_scene(
             {
-                "code": (
-                    "import blinder\n"
-                    "blinder.clear_scene()\n"
-                    "blinder.create_cube('Box', size=2.0)\n"
-                    "blinder.create_cylinder('Drill', radius=0.3, depth=4.0, segments=12)\n"
-                )
+                "schema_version": "1.0",
+                "name": "Boolean",
+                "units": "meters",
+                "objects": [
+                    {"name": "Box", "kind": "cube", "params": {"size": 2.0}},
+                    {"name": "Drill", "kind": "cylinder", "params": {"radius": 0.3, "depth": 4.0, "segments": 12}},
+                ],
             },
+            clear=True,
         )
         applied = client.mesh_boolean("Box", "Drill", operation="DIFFERENCE", solver="EXACT", delete_cutters=True)
         assert applied["deleted_cutters"] == ["Drill"]
         assert applied["vertices_after"] > applied["vertices_before"]
-        names = client.call("exec", {"code": "names = [o.name for o in blinder.list_objects()]", "return_expr": "names"})
-        assert names["result"] == ["Box"], names
+        summary = client.scene_summary()
+        assert sorted(obj["name"] for obj in summary["objects"]) == ["Box"], summary
 
     client = McpClient(blinder_bin)
     try:
@@ -311,16 +312,20 @@ def test_worker_and_mcp(blinder_bin: str) -> None:
         client.notify("notifications/initialized")
         names = {tool["name"] for tool in client.call("tools/list")["result"]["tools"]}
         assert "blinder_boolean" in names
-        assert len(names) == 40, sorted(names)
+        assert len(names) == 39, sorted(names)
         client.tool(
-            "blinder_exec",
+            "blinder_compile_scene",
             {
-                "code": (
-                    "import blinder\n"
-                    "blinder.clear_scene()\n"
-                    "blinder.create_cube('McpBox', size=2.0)\n"
-                    "blinder.create_cube('McpBit', size=1.0)\n"
-                )
+                "clear": True,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Boolean",
+                    "units": "meters",
+                    "objects": [
+                        {"name": "McpBox", "kind": "cube", "params": {"size": 2.0}},
+                        {"name": "McpBit", "kind": "cube", "params": {"size": 1.0}},
+                    ],
+                },
             },
         )
         result = client.tool(

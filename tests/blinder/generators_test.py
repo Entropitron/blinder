@@ -322,7 +322,7 @@ def test_mcp_generate_scatter_and_glb(blinder_bin: str) -> None:
         client.notify("notifications/initialized")
         names = {tool["name"] for tool in client.call("tools/list")["result"]["tools"]}
         assert "blinder_generate_asset" in names and "blinder_scatter" in names
-        assert len(names) == 40, sorted(names)
+        assert len(names) == 39, sorted(names)
 
         catalog = client.tool("blinder_generate_asset", {"action": "catalog"})
         assert catalog["count"] == 6
@@ -338,13 +338,24 @@ def test_mcp_generate_scatter_and_glb(blinder_bin: str) -> None:
         assert "top" in generated["parts"] and "legs" in generated["parts"]
 
         client.tool(
-            "blinder_exec",
+            "blinder_compile_scene",
             {
-                "code": (
-                    "proto = blinder.create_cube('McpProto', size=0.07, location=(3.5, 0.0, 0.035))\n"
-                    "mat = blinder.create_pbr_material('McpProtoMat', base_color=(0.8, 0.25, 0.2, 1.0), roughness=0.35)\n"
-                    "blinder.assign_material(proto, mat)\n"
-                )
+                "clear": False,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Scatter",
+                    "units": "meters",
+                    "materials": {"McpProtoMat": {"pbr": {"base_color": [0.8, 0.25, 0.2, 1.0], "roughness": 0.35}}},
+                    "objects": [
+                        {
+                            "name": "McpProto",
+                            "kind": "cube",
+                            "params": {"size": 0.07},
+                            "location": [3.5, 0.0, 0.035],
+                            "material": "McpProtoMat",
+                        }
+                    ],
+                },
             },
         )
         scattered = client.tool(

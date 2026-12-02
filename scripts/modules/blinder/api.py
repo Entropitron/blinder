@@ -1327,66 +1327,6 @@ def export_gltf(
     )
 
 
-def export_obj(
-    filepath: str,
-    *,
-    targets: ObjectRef | Iterable[ObjectRef] | None = None,
-    **kwargs: Any,
-) -> str:
-    return _run_scoped_export(
-        bpy.ops.wm.obj_export,
-        filepath,
-        targets=targets,
-        selection_kwarg="export_selected_objects",
-        kwargs=kwargs,
-    )
-
-
-def export_stl(
-    filepath: str,
-    *,
-    targets: ObjectRef | Iterable[ObjectRef] | None = None,
-    **kwargs: Any,
-) -> str:
-    return _run_scoped_export(
-        bpy.ops.wm.stl_export,
-        filepath,
-        targets=targets,
-        selection_kwarg="export_selected_objects",
-        kwargs=kwargs,
-    )
-
-
-def export_ply(
-    filepath: str,
-    *,
-    targets: ObjectRef | Iterable[ObjectRef] | None = None,
-    **kwargs: Any,
-) -> str:
-    return _run_scoped_export(
-        bpy.ops.wm.ply_export,
-        filepath,
-        targets=targets,
-        selection_kwarg="export_selected_objects",
-        kwargs=kwargs,
-    )
-
-
-def export_fbx(
-    filepath: str,
-    *,
-    targets: ObjectRef | Iterable[ObjectRef] | None = None,
-    **kwargs: Any,
-) -> str:
-    return _run_scoped_export(
-        bpy.ops.export_scene.fbx,
-        filepath,
-        targets=targets,
-        selection_kwarg="use_selection",
-        kwargs=kwargs,
-    )
-
-
 def _usd_operator_registered(py_id: str) -> bool:
     """True when this build compiled in the named USD operator.
 
@@ -1431,10 +1371,6 @@ def export_usd(
 _IMPORT_EXT_MAP: dict[str, str] = {
     ".glb": "GLTF",
     ".gltf": "GLTF",
-    ".obj": "OBJ",
-    ".stl": "STL",
-    ".ply": "PLY",
-    ".fbx": "FBX",
     ".usd": "USD",
     ".usda": "USD",
     ".usdc": "USD",
@@ -1449,7 +1385,7 @@ def import_asset(
     collection: str | bpy.types.Collection | None = None,
     options: dict[str, Any] | None = None,
 ) -> list[bpy.types.Object]:
-    """Import an external 3D asset (glTF/GLB, OBJ, STL, PLY, FBX, USD) without mutating selection state.
+    """Import an external 3D asset (glTF/GLB or USD) without mutating selection state.
 
     Returns the list of newly imported objects sorted by name.
     """
@@ -1478,16 +1414,8 @@ def import_asset(
         op = bpy.ops.wm.usd_import
     elif fmt == "GLTF":
         op = bpy.ops.import_scene.gltf
-    elif fmt == "OBJ":
-        op = bpy.ops.wm.obj_import
-    elif fmt == "STL":
-        op = bpy.ops.wm.stl_import
-    elif fmt == "PLY":
-        op = bpy.ops.wm.ply_import
-    elif fmt == "FBX":
-        op = bpy.ops.import_scene.fbx
     else:
-        raise ValueError(f"Unsupported import format {format!r}; expected AUTO, GLTF, OBJ, STL, PLY, FBX, or USD")
+        raise ValueError(f"Unsupported import format {format!r}; expected AUTO, GLTF, or USD")
 
     params: dict[str, Any] = dict(options or {})
     params["filepath"] = abs_path
@@ -1536,11 +1464,7 @@ __all__ = [
     "create_uv_sphere",
     "delete",
     "duplicate",
-    "export_fbx",
     "export_gltf",
-    "export_obj",
-    "export_ply",
-    "export_stl",
     "export_usd",
     "get_object",
     "import_asset",

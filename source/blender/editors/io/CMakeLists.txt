@@ -5,11 +5,7 @@
 set(INC
   ../include
   ../../io/common
-  ../../io/fbx
-  ../../io/ply
-  ../../io/stl
   ../../io/usd
-  ../../io/wavefront_obj
   ../../makesrna
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
@@ -21,28 +17,20 @@ set(SRC
   io_alembic.cc
   io_cache.cc
   io_drop_import_file.cc
-  io_fbx_ops.cc
   io_grease_pencil.cc
-  io_obj.cc
   io_ops.cc
   io_otio_ops.cc
-  io_ply_ops.cc
   io_spz_ops.cc
-  io_stl_ops.cc
   io_usd.cc
   io_utils.cc
 
   io_alembic.hh
   io_cache.hh
   io_drop_import_file.hh
-  io_fbx_ops.hh
   io_grease_pencil.hh
-  io_obj.hh
   io_ops.hh
   io_otio_ops.hh
-  io_ply_ops.hh
   io_spz_ops.hh
-  io_stl_ops.hh
   io_usd.hh
   io_utils.hh
 )
@@ -60,17 +48,11 @@ set(LIB
 )
 
 if(WITH_IO_WAVEFRONT_OBJ)
-  list(APPEND LIB
-    bf_io_wavefront_obj
-  )
-  add_definitions(-DWITH_IO_WAVEFRONT_OBJ)
+  message(FATAL_ERROR "Wavefront OBJ import/export was removed from Blinder. Configure with -DWITH_IO_WAVEFRONT_OBJ=OFF.")
 endif()
 
 if(WITH_IO_PLY)
-  list(APPEND LIB
-    bf_io_ply
-  )
-  add_definitions(-DWITH_IO_PLY)
+  message(FATAL_ERROR "PLY import/export was removed from Blinder. Configure with -DWITH_IO_PLY=OFF.")
 endif()
 
 if(WITH_IO_SPZ)
@@ -81,17 +63,11 @@ if(WITH_IO_SPZ)
 endif()
 
 if(WITH_IO_STL)
-  list(APPEND LIB
-    bf_io_stl
-  )
-  add_definitions(-DWITH_IO_STL)
+  message(FATAL_ERROR "STL import/export was removed from Blinder. Configure with -DWITH_IO_STL=OFF.")
 endif()
 
 if(WITH_IO_FBX)
-  list(APPEND LIB
-    bf_io_fbx
-  )
-  add_definitions(-DWITH_IO_FBX)
+  message(FATAL_ERROR "FBX import/export was removed from Blinder. Configure with -DWITH_IO_FBX=OFF.")
 endif()
 
 if(WITH_IO_GREASE_PENCIL)

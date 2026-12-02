@@ -8,7 +8,7 @@ add_subdirectory(fast_float)
 add_subdirectory(json)
 add_subdirectory(toml11)
 if(WITH_IO_FBX)
-  add_subdirectory(ufbx)
+  message(FATAL_ERROR "FBX import/export was removed from Blinder. Configure with -DWITH_IO_FBX=OFF.")
 endif()
 
 # Otherwise we get warnings here that we can't fix in external projects

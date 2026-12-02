@@ -57,6 +57,16 @@ def test_agent_startup_defaults(blinder_bin: str) -> None:
             mod for mod in addon_utils.modules_refresh.__globals__.get("_addons_hidden_core", ())
             if addon_utils.check(mod)[1]
         )
+        def _op_registered(category, name):
+            op_fn = getattr(category, name, None)
+            if op_fn is None:
+                return False
+            try:
+                op_fn.get_rna_type()
+            except (AttributeError, KeyError, RuntimeError):
+                return False
+            return True
+
         pref_addons = sorted(a.module for a in bpy.context.preferences.addons)
         payload = {
             "background": bpy.app.background,
@@ -74,11 +84,11 @@ def test_agent_startup_defaults(blinder_bin: str) -> None:
             "has_collection": bpy.context.scene.collection is not None,
             "ui_view3d_loaded": "bl_ui.space_view3d" in sys.modules,
             "bl_pkg_loaded": "bl_pkg" in sys.modules,
-            "ops_gltf": hasattr(bpy.ops.export_scene, "gltf"),
-            "ops_obj": hasattr(bpy.ops.wm, "obj_export"),
-            "ops_stl": hasattr(bpy.ops.wm, "stl_export"),
-            "ops_ply": hasattr(bpy.ops.wm, "ply_export"),
-            "ops_fbx": hasattr(bpy.ops.export_scene, "fbx"),
+            "ops_gltf": _op_registered(bpy.ops.export_scene, "gltf"),
+            "ops_obj": _op_registered(bpy.ops.wm, "obj_export"),
+            "ops_stl": _op_registered(bpy.ops.wm, "stl_export"),
+            "ops_ply": _op_registered(bpy.ops.wm, "ply_export"),
+            "ops_fbx": _op_registered(bpy.ops.export_scene, "fbx"),
             "pref_addons": pref_addons,
             "hidden_enabled": enabled_addons,
         }
@@ -106,12 +116,12 @@ def test_agent_startup_defaults(blinder_bin: str) -> None:
     assert data["ui_view3d_loaded"] is False, f"Expected UI panels skipped in agent mode: {data}"
     assert data["bl_pkg_loaded"] is False, f"Expected bl_pkg skipped in agent mode: {data}"
     assert data["ops_gltf"] is True, f"Expected glTF exporter registered: {data}"
-    assert data["ops_obj"] is True, f"Expected OBJ exporter registered: {data}"
-    assert data["ops_stl"] is True, f"Expected STL exporter registered: {data}"
-    assert data["ops_ply"] is True, f"Expected PLY exporter registered: {data}"
-    assert data["ops_fbx"] is True, f"Expected FBX exporter registered: {data}"
+    assert data["ops_obj"] is False, f"OBJ exporter should be removed: {data}"
+    assert data["ops_stl"] is False, f"STL exporter should be removed: {data}"
+    assert data["ops_ply"] is False, f"PLY exporter should be removed: {data}"
+    assert data["ops_fbx"] is False, f"FBX exporter should be removed: {data}"
 
-    print(f"[PASS] agent_startup_defaults ({elapsed:.3f}s): empty scene, offline factory, UI skipped, all IO ops ready")
+    print(f"[PASS] agent_startup_defaults ({elapsed:.3f}s): empty scene, offline factory, UI skipped, glTF ready")
 
 
 def test_python_exit_code_defaults(blinder_bin: str) -> None:
@@ -179,16 +189,8 @@ def test_bmesh_and_export_roundtrip(blinder_bin: str) -> None:
                     bpy.context.view_layer.update()
 
                     glb_path = os.path.join(outdir, "cube.glb")
-                    obj_path = os.path.join(outdir, "cube.obj")
-                    stl_path = os.path.join(outdir, "cube.stl")
-                    ply_path = os.path.join(outdir, "cube.ply")
-                    fbx_path = os.path.join(outdir, "cube.fbx")
 
                     bpy.ops.export_scene.gltf(filepath=glb_path, export_format='GLB')
-                    bpy.ops.wm.obj_export(filepath=obj_path)
-                    bpy.ops.wm.stl_export(filepath=stl_path)
-                    bpy.ops.wm.ply_export(filepath=ply_path)
-                    bpy.ops.export_scene.fbx(filepath=fbx_path)
 
                     # Re-import glTF into a fresh empty scene to verify geometry integrity.
                     for o in list(bpy.data.objects):
@@ -203,10 +205,6 @@ def test_bmesh_and_export_roundtrip(blinder_bin: str) -> None:
 
                     payload = {{
                         "glb_bytes": os.path.getsize(glb_path),
-                        "obj_bytes": os.path.getsize(obj_path),
-                        "stl_bytes": os.path.getsize(stl_path),
-                        "ply_bytes": os.path.getsize(ply_path),
-                        "fbx_bytes": os.path.getsize(fbx_path),
                         "reimported_verts": len(reimported.vertices),
                         "reimported_polys": len(reimported.polygons),
                     }}
@@ -221,22 +219,16 @@ def test_bmesh_and_export_roundtrip(blinder_bin: str) -> None:
         )
         data = extract_json_marker(proc.stdout)
 
-        for key in ("glb_bytes", "obj_bytes", "stl_bytes", "ply_bytes", "fbx_bytes"):
-            assert data[key] > 0, f"Expected non-empty output for {key}: {data}"
+        assert data["glb_bytes"] > 0, f"Expected non-empty glTF output: {data}"
         assert data["reimported_verts"] >= 8, data
         assert data["reimported_polys"] >= 6, data
 
         with open(os.path.join(tmpdir, "cube.glb"), "rb") as fh:
             assert fh.read(4) == b"glTF", "Invalid GLB magic header"
-        with open(os.path.join(tmpdir, "cube.ply"), "rb") as fh:
-            assert fh.read(3) == b"ply", "Invalid PLY header"
-        with open(os.path.join(tmpdir, "cube.fbx"), "rb") as fh:
-            assert fh.read(18) == b"Kaydara FBX Binary", "Invalid FBX binary header"
 
         print(
             f"[PASS] bmesh_and_export_roundtrip ({elapsed:.3f}s): "
-            f"glb={data['glb_bytes']}B obj={data['obj_bytes']}B stl={data['stl_bytes']}B "
-            f"ply={data['ply_bytes']}B fbx={data['fbx_bytes']}B"
+            f"glb={data['glb_bytes']}B"
         )
 
 

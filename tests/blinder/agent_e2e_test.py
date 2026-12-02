@@ -9,8 +9,8 @@ Simulates an autonomous AI agent building a multi-part studio desk-lamp assembly
 from scratch, verifying every stage end-to-end:
   1. Handshake & discovery (`initialize`, `SERVER_INSTRUCTIONS`, `prompts/get`).
   2. Checkpoint creation (`blinder_checkpoint_create`).
-  3. Multi-part geometry creation via `blinder_exec` (`with blinder.batch():`) +
-     procedural Geometry Nodes fin array (`blinder_build_geometry_nodes` + `apply_modifier=True`).
+  3. Multi-part geometry via `blinder_compile_scene`, including a procedural
+     Geometry Nodes fin array baked into AccentBlocks.
   4. Curated procedural PBR shaders (`blinder_build_shader` presets: `wood`,
      `brushed_metal`, `ceramic`, `emissive_neon`).
   5. Deterministic spatial assembly (`blinder_spatial_place`: `snap_to_ground`,
@@ -126,68 +126,97 @@ def test_hero_asset_agent_loop_and_io_roundtrips(blinder_bin: str) -> None:
         # 2. Checkpoint before building.
         client.tool("blinder_checkpoint_create", {"name": "empty_start"})
 
-        # 3. Build multi-part desk-lamp assembly inside blinder.batch().
+        # 3. Build the multi-part desk-lamp assembly, including a baked Geometry Nodes fin array.
         client.tool(
-            "blinder_exec",
+            "blinder_compile_scene",
             {
-                "code": """
-with blinder.batch():
-    pedestal = blinder.create_cube("WoodPedestal", size=1.0, location=(0.0, 0.0, 5.0), scale=(1.4, 1.0, 0.16))
-    blinder.apply_transform([pedestal], scale=True)
-    blinder.uv_smart_project(pedestal)
-
-    base = blinder.create_cylinder("LampBase", radius=0.22, depth=0.10, segments=24, location=(0.4, -0.3, 8.0))
-    blinder.uv_smart_project(base)
-
-    stem = blinder.create_cylinder("LampStem", radius=0.04, depth=0.65, segments=16, location=(-0.5, 0.2, 9.0))
-    blinder.uv_smart_project(stem)
-
-    shade = blinder.create_cone("LampShade", radius1=0.24, radius2=0.10, depth=0.28, segments=24, location=(0.0, 0.0, 12.0))
-    blinder.uv_smart_project(shade)
-
-    bulb = blinder.create_uv_sphere("LampBulb", radius=0.07, segments=16, rings=10, location=(0.0, 0.0, 15.0))
-    blinder.uv_smart_project(bulb)
-"""
-            },
-        )
-
-        # Add a procedural Geometry Nodes decorative fin ring on a host mesh and bake it cleanly.
-        client.tool("blinder_exec", {"code": "blinder.create_cube('AccentBlocks', size=0.1, location=(0.45, 0.0, 6.0))"})
-        gn_res, _ = client.tool(
-            "blinder_build_geometry_nodes",
-            {
-                "name": "AccentBarGN",
-                "target": "AccentBlocks",
-                "modifier_inputs": {"Count": 3},
-                "apply_modifier": True,
+                "clear": True,
                 "spec": {
-                    "interface": {
-                        "inputs": [
-                            {"name": "Geometry", "type": "GEOMETRY"},
-                            {"name": "Count", "type": "INT", "default": 3},
-                        ],
-                        "outputs": [{"name": "Geometry", "type": "GEOMETRY"}],
-                    },
-                    "nodes": [
-                        {"id": "in", "type": "NodeGroupInput"},
-                        {"id": "line", "type": "GeometryNodeMeshLine", "inputs": {"Offset": [0.0, 0.18, 0.0]}},
-                        {"id": "box", "type": "GeometryNodeMeshCube", "inputs": {"Size": [0.12, 0.12, 0.12]}},
-                        {"id": "inst", "type": "GeometryNodeInstanceOnPoints"},
-                        {"id": "realize", "type": "GeometryNodeRealizeInstances"},
-                        {"id": "out", "type": "NodeGroupOutput"},
-                    ],
-                    "links": [
-                        ["in.Count", "line.Count"],
-                        ["line.Mesh", "inst.Points"],
-                        ["box.Mesh", "inst.Instance"],
-                        ["inst.Instances", "realize.Geometry"],
-                        ["realize.Geometry", "out.Geometry"],
+                    "schema_version": "1.0",
+                    "name": "HeroLamp",
+                    "units": "meters",
+                    "objects": [
+                        {
+                            "name": "WoodPedestal",
+                            "kind": "cube",
+                            "params": {"size": 1.0},
+                            "location": [0.0, 0.0, 5.0],
+                            "scale": [1.4, 1.0, 0.16],
+                            "apply_scale": True,
+                            "uv_project": "smart",
+                        },
+                        {
+                            "name": "LampBase",
+                            "kind": "cylinder",
+                            "params": {"radius": 0.22, "depth": 0.10, "segments": 24},
+                            "location": [0.4, -0.3, 8.0],
+                            "uv_project": "smart",
+                        },
+                        {
+                            "name": "LampStem",
+                            "kind": "cylinder",
+                            "params": {"radius": 0.04, "depth": 0.65, "segments": 16},
+                            "location": [-0.5, 0.2, 9.0],
+                            "uv_project": "smart",
+                        },
+                        {
+                            "name": "LampShade",
+                            "kind": "cone",
+                            "params": {"radius1": 0.24, "radius2": 0.10, "depth": 0.28, "segments": 24},
+                            "location": [0.0, 0.0, 12.0],
+                            "uv_project": "smart",
+                        },
+                        {
+                            "name": "LampBulb",
+                            "kind": "uv_sphere",
+                            "params": {"radius": 0.07, "segments": 16, "rings": 10},
+                            "location": [0.0, 0.0, 15.0],
+                            "uv_project": "smart",
+                        },
+                        {
+                            "name": "AccentBlocks",
+                            "kind": "cube",
+                            "params": {"size": 0.1},
+                            "location": [0.45, 0.0, 6.0],
+                            "geometry_nodes": [
+                                {
+                                    "name": "AccentBarGN",
+                                    "apply_modifier": True,
+                                    "inputs": {"Count": 3},
+                                    "spec": {
+                                        "interface": {
+                                            "inputs": [
+                                                {"name": "Geometry", "type": "GEOMETRY"},
+                                                {"name": "Count", "type": "INT", "default": 3},
+                                            ],
+                                            "outputs": [{"name": "Geometry", "type": "GEOMETRY"}],
+                                        },
+                                        "nodes": [
+                                            {"id": "in", "type": "NodeGroupInput"},
+                                            {"id": "line", "type": "GeometryNodeMeshLine", "inputs": {"Offset": [0.0, 0.18, 0.0]}},
+                                            {"id": "box", "type": "GeometryNodeMeshCube", "inputs": {"Size": [0.12, 0.12, 0.12]}},
+                                            {"id": "inst", "type": "GeometryNodeInstanceOnPoints"},
+                                            {"id": "realize", "type": "GeometryNodeRealizeInstances"},
+                                            {"id": "out", "type": "NodeGroupOutput"},
+                                        ],
+                                        "links": [
+                                            ["in.Count", "line.Count"],
+                                            ["line.Mesh", "inst.Points"],
+                                            ["box.Mesh", "inst.Instance"],
+                                            ["inst.Instances", "realize.Geometry"],
+                                            ["realize.Geometry", "out.Geometry"],
+                                        ],
+                                    },
+                                }
+                            ],
+                            "uv_project": "smart",
+                        },
                     ],
                 },
             },
         )
-        assert gn_res["evaluated_mesh"]["vertices"] == 24
-        client.tool("blinder_exec", {"code": "blinder.uv_smart_project('AccentBlocks')"})
+        accent, _ = client.tool("blinder_inspect_mesh", {"name": "AccentBlocks"})
+        assert accent["counts"]["vertices"] == 24, accent
 
         # 4. Assign procedural PBR presets via blinder_build_shader.
         client.tool("blinder_build_shader", {"preset": "wood", "name": "PedestalWood", "assign_to": ["WoodPedestal"]})
@@ -247,7 +276,18 @@ with blinder.batch():
 
         # Verify checkpoints still work cleanly after Scene IR load & patch.
         client.tool("blinder_checkpoint_create", {"name": "post_ir_load"})
-        client.tool("blinder_exec", {"code": "blinder.create_cube('TempExtra', size=1.0)"})
+        client.tool(
+            "blinder_compile_scene",
+            {
+                "clear": False,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Temp",
+                    "units": "meters",
+                    "objects": [{"name": "TempExtra", "kind": "cube", "params": {"size": 1.0}}],
+                },
+            },
+        )
         client.tool("blinder_checkpoint_restore", {"name": "post_ir_load"})
         restored_sum, _ = client.tool("blinder_scene_summary")
         assert restored_sum["object_count"] == 6

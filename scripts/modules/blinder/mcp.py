@@ -59,8 +59,8 @@ SERVER_INSTRUCTIONS = (
     "Prefer authoring and versioning scenes as declarative plain-text Scene IR (`.blinder.json`) using "
     "`blinder_compile_scene`, `blinder_patch_scene`, `blinder_save_scene`, and `blinder_load_scene` "
     "(inspect live state anytime via resource `blinder://scene/ir`). "
-    "For custom geometry or procedural scripts, use `blinder_exec` with the pre-injected stateless `blinder` API "
-    "(wrap multi-object edits in `with blinder.batch():` and create checkpoints via `blinder_checkpoint_create` before major steps). "
+    "Build geometry with named tools: `blinder_compile_scene` for primitives and `blinder_build_geometry_nodes` for procedural meshes. "
+    "Create checkpoints via `blinder_checkpoint_create` before major edits. "
     "Author Cycles/MaterialX materials declaratively with `blinder_build_shader` (supports 8 curated procedural PBR presets: "
     "brushed_metal, wood, concrete, frosted_glass, ceramic, fabric, matte_plastic, emissive_neon, or custom {nodes, links} graphs) "
     "and Geometry Nodes with `blinder_build_geometry_nodes` / `blinder_inspect_nodes` / `blinder_patch_nodes`. "
@@ -74,7 +74,7 @@ SERVER_INSTRUCTIONS = (
     "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, or object_id segmentation). "
     "An existing Blinder lighting rig is respected by renders instead of being replaced by the fallback studio light. "
     "Keyframe transforms and spin a subject with `blinder_animate`, then render an orbit or animated contact sheet via `blinder_render_turntable`. "
-    "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`, `.fbx`, `.obj`, `.stl`, `.ply`) with `blinder_import_asset`, "
+    "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`) with `blinder_import_asset`, "
     "inspect, compose, author VariantSets, or write non-destructive material override layers with `blinder_usd_stage`, "
     "validate via `blinder_inspect_mesh` / `blinder_qa_validate`, export to USD/glTF/engine profiles via `blinder_export_asset`, "
     "Write one self-contained HTML lookdev and QA review with `blinder_generate_report` "
@@ -130,21 +130,6 @@ MCP_TOOLS: list[dict[str, Any]] = [
         {},
         read_only=True,
         idempotent=True,
-    ),
-    _tool_def(
-        "blinder_exec",
-        "Execute Python code inside the persistent Blinder scene. `blinder`, `bpy`, `bmesh`, and `mathutils` are pre-injected. "
-        "Wrap multi-object edits in `with blinder.batch():` for fast batched updates. Set `rollback_on_error: true` to "
-        "automatically undo changes if execution fails or times out.",
-        {
-            "code": {"type": "string", "description": "Python source code to execute."},
-            "return_expr": {"type": "string", "description": "Optional Python expression evaluated after `code` as the returned result."},
-            "namespace": {"type": "string", "description": "Optional persistent namespace name to keep variables across calls."},
-            "rollback_on_error": {"type": "boolean", "default": False, "description": "Auto-checkpoint and roll back on exception, timeout, or budget error."},
-            "timeout_s": {"type": "number", "minimum": 0, "description": "Per-call wall-clock timeout in seconds (0 uses worker default)."},
-        },
-        required=["code"],
-        destructive=True,
     ),
     _tool_def(
         "blinder_scene_summary",
@@ -360,7 +345,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_export_asset",
-        "Export scene or target objects using a standardized profile (gltf_glb, gltf_separate, gltf_game, gltf_draco, usd_standard, usd_ascii, usd_arkit, fbx_standard, fbx_unreal, fbx_unity, obj_standard, stl_standard, stl_print_mm, ply_standard) with pre-export QA gating, SHA-256 verification, and optional manifest.",
+        "Export scene or target objects using a standardized profile (gltf_glb, gltf_separate, gltf_game, gltf_draco, usd_standard, usd_ascii, usd_arkit) with pre-export QA gating, SHA-256 verification, and optional manifest.",
         {
             "filepath": {"type": "string", "description": "Destination file path."},
             "profile": {"type": "string", "description": "Standardized export profile name (inferred from extension if omitted)."},
@@ -523,7 +508,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "filepath": {"type": "string", "description": "Path to the 3D asset file to import."},
             "format": {
                 "type": "string",
-                "enum": ["AUTO", "GLTF", "OBJ", "STL", "PLY", "FBX", "USD"],
+                "enum": ["AUTO", "GLTF", "USD"],
                 "default": "AUTO",
             },
             "collection": {"type": "string", "description": "Optional collection name to place imported objects into."},
@@ -1051,9 +1036,9 @@ MCP_PROMPTS: list[dict[str, Any]] = [
     },
     {
         "name": "import_review_and_reexport",
-        "description": "Guided workflow for loading an existing Scene IR (`.blinder.json`) or 3D asset (`.usd`/`.usda`/`.glb`/`.fbx`/`.obj`/`.stl`), auditing geometry/spatial integrity/visuals, fixing defects, and re-exporting.",
+        "description": "Guided workflow for loading an existing Scene IR (`.blinder.json`) or 3D asset (`.usd`/`.usda`/`.glb`/`.gltf`), auditing geometry/spatial integrity/visuals, fixing defects, and re-exporting.",
         "arguments": [
-            {"name": "input_path", "description": "Path to existing .blinder.json, .usd, .usda, .usdc, .usdz, .glb, .gltf, .fbx, .obj, .stl, or .ply file.", "required": True},
+            {"name": "input_path", "description": "Path to existing .blinder.json, .usd, .usda, .usdc, .usdz, .glb, or .gltf file.", "required": True},
             {"name": "output_path", "description": "Destination path for cleaned export (default: cleaned.glb).", "required": False},
             {"name": "export_profile", "description": "Target export profile (default: gltf_glb).", "required": False},
         ],
@@ -1194,8 +1179,8 @@ class BlinderMcpServer:
             text = (
                 f"Create {desc} in Blinder and export it to `{out_path}` using profile `{profile}`.\n\n"
                 "Recommended steps:\n"
-                "1. Author the scene declaratively via `blinder_compile_scene` (`.blinder.json` Scene IR with primitives, materials, modifiers, and spatial constraints) or call `blinder_checkpoint_create` before procedural edits via `blinder_exec`.\n"
-                "2. Build custom geometry & UVs via `blinder_exec` inside `with blinder.batch():` (or `blinder_build_geometry_nodes`).\n"
+                "1. Author the scene declaratively via `blinder_compile_scene` (`.blinder.json` Scene IR with primitives, materials, modifiers, and spatial constraints). Call `blinder_checkpoint_create` before a major edit.\n"
+                "2. Build custom geometry with `blinder_build_geometry_nodes` and assign UVs through the Scene IR or geometry-node graph.\n"
                 "3. Assign procedural PBR materials via `blinder_build_shader` (use presets like `brushed_metal`, `wood`, `ceramic`, `concrete`, `frosted_glass`, `fabric`, `matte_plastic`, `emissive_neon`, or a declarative graph). Bake them to portable image textures with `blinder_bake_material` before engine export.\n"
                 "4. Position multi-part assemblies with `blinder_spatial_place` (`snap_to_ground`, `place_on_top`, `align`) and verify zero clipping/floating via `blinder_spatial_check`.\n"
                 "5. Visually inspect via `blinder_render_multiview` (plus `mode: 'face_orientation'` or `'object_id'` if checking normals/parts).\n"
@@ -1216,7 +1201,7 @@ class BlinderMcpServer:
                 f"1. Run `blinder_inspect_mesh(name={obj_name!r})`, `blinder_spatial_check(targets=[{obj_name!r}])`, and `blinder_qa_validate(targets=[{obj_name!r}], preset={qa_preset!r})`.\n"
                 f"2. Render `blinder_render_multiview(targets=[{obj_name!r}], mode='face_orientation')` and `mode='uv_checker'` to visually verify normals and UVs.\n"
                 "3. Create a checkpoint with `blinder_checkpoint_create`.\n"
-                "4. Fix each error via `blinder_exec` (`blinder.recalc_normals`, `blinder.apply_transform`, `blinder.uv_smart_project`), `blinder_build_shader`, or `blinder_spatial_place`.\n"
+                "4. Fix each error via `blinder_compile_scene`, `blinder_patch_scene`, `blinder_build_shader`, `blinder_build_geometry_nodes`, or `blinder_spatial_place`.\n"
                 "5. Re-run `blinder_qa_validate` and `blinder_render_multiview(mode='beauty')` to confirm the fix."
             )
             return {
@@ -1782,7 +1767,6 @@ class BlinderMcpServer:
 
             direct_map = {
                 "blinder_info": "info",
-                "blinder_exec": "exec",
                 "blinder_scene_summary": "scene.summary",
                 "blinder_scene_inspect": "scene.inspect",
                 "blinder_inspect_mesh": "inspect.mesh",

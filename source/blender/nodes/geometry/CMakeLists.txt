@@ -12,9 +12,6 @@ set(INC
   ../../modifiers
   ../../io/common
   ../../io/csv
-  ../../io/ply
-  ../../io/stl
-  ../../io/wavefront_obj
   # RNA_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
@@ -135,10 +132,7 @@ set(SRC
   nodes/node_geo_image_info.cc
   nodes/node_geo_image_texture.cc
   nodes/node_geo_import_csv.cc
-  nodes/node_geo_import_obj.cc
-  nodes/node_geo_import_ply.cc
   nodes/node_geo_import_spz.cc
-  nodes/node_geo_import_stl.cc
   nodes/node_geo_import_text.cc
   nodes/node_geo_import_vdb.cc
   nodes/node_geo_index_of_nearest.cc
@@ -373,27 +367,15 @@ if(WITH_IO_SPZ)
 endif()
 
 if(WITH_IO_STL)
-  list(APPEND LIB
-    PRIVATE bf_io_common
-    PRIVATE bf_io_stl
-  )
-  add_definitions(-DWITH_IO_STL)
+  message(FATAL_ERROR "STL import/export was removed from Blinder. Configure with -DWITH_IO_STL=OFF.")
 endif()
 
 if(WITH_IO_PLY)
-  list(APPEND LIB
-    PRIVATE bf_io_common
-    PRIVATE bf_io_ply
-  )
-  add_definitions(-DWITH_IO_PLY)
+  message(FATAL_ERROR "PLY import/export was removed from Blinder. Configure with -DWITH_IO_PLY=OFF.")
 endif()
 
 if(WITH_IO_WAVEFRONT_OBJ)
-  list(APPEND LIB
-    PRIVATE bf_io_common
-    PRIVATE bf_io_wavefront_obj
-  )
-  add_definitions(-DWITH_IO_WAVEFRONT_OBJ)
+  message(FATAL_ERROR "Wavefront OBJ import/export was removed from Blinder. Configure with -DWITH_IO_WAVEFRONT_OBJ=OFF.")
 endif()
 
 if(WITH_BULLET)

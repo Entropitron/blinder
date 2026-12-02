@@ -18,10 +18,6 @@
 #  include "io_usd.hh"
 #endif
 
-#ifdef WITH_IO_FBX
-#  include "io_fbx_ops.hh"
-#endif
-
 #ifdef WITH_OPENTIMELINEIO
 #  include "io_otio_ops.hh"
 #endif
@@ -29,10 +25,7 @@
 #include "io_cache.hh"
 #include "io_drop_import_file.hh"
 #include "io_grease_pencil.hh"
-#include "io_obj.hh"
-#include "io_ply_ops.hh"
 #include "io_spz_ops.hh"
-#include "io_stl_ops.hh"
 
 namespace blender {
 
@@ -66,32 +59,9 @@ void ED_operatortypes_io()
   WM_operatortype_append(CACHEFILE_OT_layer_add);
   WM_operatortype_append(CACHEFILE_OT_layer_remove);
   WM_operatortype_append(CACHEFILE_OT_layer_move);
-#ifdef WITH_IO_WAVEFRONT_OBJ
-  WM_operatortype_append(WM_OT_obj_export);
-  WM_operatortype_append(WM_OT_obj_import);
-  ed::io::obj_file_handler_add();
-#endif
-
-#ifdef WITH_IO_PLY
-  WM_operatortype_append(WM_OT_ply_export);
-  WM_operatortype_append(WM_OT_ply_import);
-  ed::io::ply_file_handler_add();
-#endif
-
-#ifdef WITH_IO_STL
-  WM_operatortype_append(WM_OT_stl_import);
-  WM_operatortype_append(WM_OT_stl_export);
-  ed::io::stl_file_handler_add();
-#endif
-
 #ifdef WITH_IO_SPZ
   WM_operatortype_append(WM_OT_spz_import);
   ed::io::spz_file_handler_add();
-#endif
-
-#ifdef WITH_IO_FBX
-  WM_operatortype_append(WM_OT_fbx_import);
-  ed::io::fbx_file_handler_add();
 #endif
 
 #ifdef WITH_OPENTIMELINEIO

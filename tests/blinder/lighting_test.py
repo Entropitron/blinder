@@ -474,7 +474,7 @@ def test_mcp_lighting_tool_and_render(blinder_bin: str) -> None:
         tools = client.call("tools/list")["result"]["tools"]
         names = {tool["name"] for tool in tools}
         assert "blinder_setup_lighting" in names
-        assert len(names) == 40, sorted(names)
+        assert len(names) == 39, sorted(names)
         schema = next(tool for tool in tools if tool["name"] == "blinder_setup_lighting")
         assert schema["inputSchema"]["properties"]["action"]["enum"] == ["setup", "clear", "presets"]
 
@@ -490,8 +490,18 @@ def test_mcp_lighting_tool_and_render(blinder_bin: str) -> None:
         assert "studio_three_point" in listed["presets"]
 
         client.tool(
-            "blinder_exec",
-            {"code": "hero = blinder.create_uv_sphere('McpOrb', radius=0.7, location=(0.0, 0.0, 0.7))"},
+            "blinder_compile_scene",
+            {
+                "clear": True,
+                "spec": {
+                    "schema_version": "1.0",
+                    "name": "Lighting",
+                    "units": "meters",
+                    "objects": [
+                        {"name": "McpOrb", "kind": "uv_sphere", "params": {"radius": 0.7}, "location": [0.0, 0.0, 0.7]}
+                    ],
+                },
+            },
         )
         setup, _ = client.tool(
             "blinder_setup_lighting",
@@ -521,11 +531,8 @@ def test_mcp_lighting_tool_and_render(blinder_bin: str) -> None:
 
         cleared, _ = client.tool("blinder_setup_lighting", {"action": "clear", "reset_world": True})
         assert cleared["removed_objects"]
-        after, _ = client.tool(
-            "blinder_exec",
-            {"code": "names = sorted(obj.name for obj in blinder.list_objects())", "return_expr": "names"},
-        )
-        assert after["result"] == ["McpOrb"], after
+        after, _ = client.tool("blinder_scene_summary")
+        assert sorted(obj["name"] for obj in after["objects"]) == ["McpOrb"], after
     finally:
         client.force_close()
     print(f"[PASS] test_mcp_lighting_tool_and_render ({time.monotonic() - start:.3f}s)")
