@@ -71,7 +71,9 @@
 #include "RNA_access.hh"
 #include "RNA_define.hh"
 
-#include "SEQ_render.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_render.hh"
+#endif
 
 #include "ANIM_animdata.hh"
 
@@ -479,6 +481,7 @@ static void screen_opengl_render_apply(const bke::BlenderProject *project, OGLRe
   RenderView *rv;
   int view_id;
 
+#ifdef WITH_SEQUENCER
   if (oglrender->is_sequencer) {
     Scene *scene = oglrender->scene;
 
@@ -503,6 +506,7 @@ static void screen_opengl_render_apply(const bke::BlenderProject *project, OGLRe
           &context, scene->r.cfra, chanshown);
     }
   }
+#endif
 
   rr = RE_AcquireResultRead(oglrender->re);
   for (rv = rr->views.first(), view_id = 0; rv; rv = rv->next, view_id++) {

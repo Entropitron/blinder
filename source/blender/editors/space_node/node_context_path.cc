@@ -29,9 +29,11 @@
 #include "ED_node_c.hh"
 #include "ED_screen.hh"
 
-#include "SEQ_modifier.hh"
-#include "SEQ_select.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_modifier.hh"
+#  include "SEQ_select.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "WM_api.hh"
 
@@ -267,6 +269,7 @@ static void get_context_path_node_compositor(const bContext &C,
   }
 
   if (snode.node_tree_sub_type == SNODE_COMPOSITOR_SEQUENCER) {
+#ifdef WITH_SEQUENCER
     bool skip_base = false;
     Scene *sequencer_scene = CTX_data_sequencer_scene(&C);
     if (sequencer_scene) {
@@ -297,6 +300,7 @@ static void get_context_path_node_compositor(const bContext &C,
     }
     context_path_add_node_tree_and_node_groups(snode, path, skip_base);
     return;
+#endif
   }
 
   Scene *scene = CTX_data_scene(&C);

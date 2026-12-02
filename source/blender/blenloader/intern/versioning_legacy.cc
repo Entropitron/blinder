@@ -71,8 +71,10 @@
 #include "BKE_particle.h"
 #include "BKE_pointcache.h"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "BLO_readfile.hh"
 
@@ -436,6 +438,7 @@ void blo_do_version_old_trackto_to_constraints(Object *ob)
   ob->track = nullptr;
 }
 
+#ifdef WITH_SEQUENCER
 static bool strip_set_alpha_mode_cb(Strip *strip, void * /*user_data*/)
 {
   if (ELEM(strip->type, STRIP_TYPE_IMAGE, STRIP_TYPE_MOVIE)) {
@@ -443,7 +446,10 @@ static bool strip_set_alpha_mode_cb(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool strip_set_blend_mode_cb(Strip *strip, void * /*user_data*/)
 {
   if (strip->blend_mode == STRIP_BLEND_REPLACE) {
@@ -451,6 +457,8 @@ static bool strip_set_blend_mode_cb(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
+
 
 /* NOLINTNEXTLINE: readability-function-size */
 void blo_do_versions_pre250(FileData *fd, Library *lib, Main *bmain)
@@ -1159,7 +1167,6 @@ void blo_do_versions_pre250(FileData *fd, Library *lib, Main *bmain)
   if (bmain->versionfile <= 235) {
     Tex *tex = bmain->textures.first();
     Scene *sce = bmain->scenes.first();
-    Editing *ed;
 
     while (tex) {
       if (tex->nabla == 0.0f) {
@@ -1168,10 +1175,11 @@ void blo_do_versions_pre250(FileData *fd, Library *lib, Main *bmain)
       tex = static_cast<Tex *>(tex->id.next);
     }
     while (sce) {
-      ed = sce->ed;
-      if (ed) {
+#ifdef WITH_SEQUENCER
+      if (sce->ed) {
         seq::foreach_strip(&sce->ed->seqbase, strip_set_alpha_mode_cb, nullptr);
       }
+#endif
 
       sce = static_cast<Scene *>(sce->id.next);
     }
@@ -2262,9 +2270,11 @@ void blo_do_versions_pre250(FileData *fd, Library *lib, Main *bmain)
     Scene *sce;
 
     for (sce = bmain->scenes.first(); sce; sce = static_cast<Scene *>(sce->id.next)) {
+#ifdef WITH_SEQUENCER
       if (sce->ed) {
         seq::foreach_strip(&sce->ed->seqbase, strip_set_blend_mode_cb, nullptr);
       }
+#endif
     }
   }
 
@@ -2398,6 +2408,7 @@ void blo_do_versions_pre250(FileData *fd, Library *lib, Main *bmain)
     }
   }
 
+#ifdef WITH_SEQUENCER
   if (bmain->versionfile < 249 && bmain->subversionfile < 2) {
     Scene *sce = bmain->scenes.first();
     Editing *ed;
@@ -2415,6 +2426,7 @@ void blo_do_versions_pre250(FileData *fd, Library *lib, Main *bmain)
       sce = static_cast<Scene *>(sce->id.next);
     }
   }
+#endif
 }
 
 }  // namespace blender

@@ -85,7 +85,9 @@
 #include "RNA_types.hh"
 
 #include "ANIM_action.hh"
-#include "SEQ_iterator.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#endif
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -3491,12 +3493,15 @@ void DepsgraphRelationBuilder::build_sound(bSound *sound)
   add_relation(parameters_key, audio_key, "Parameters -> Audio");
 }
 
+#ifdef WITH_SEQUENCER
 struct Seq_build_prop_cb_data {
   DepsgraphRelationBuilder *builder;
   ComponentKey sequencer_key;
   bool has_audio_strips;
 };
 
+#endif
+#ifdef WITH_SEQUENCER
 static bool strip_build_prop_cb(Strip *strip, void *user_data)
 {
   Seq_build_prop_cb_data *cd = static_cast<Seq_build_prop_cb_data *>(user_data);
@@ -3555,6 +3560,8 @@ static bool strip_build_prop_cb(Strip *strip, void *user_data)
   /* TODO(sergey): Movie clip, camera, mask. */
   return true;
 }
+#endif
+
 
 void DepsgraphRelationBuilder::build_scene_sequencer(Scene *scene)
 {
@@ -3568,6 +3575,7 @@ void DepsgraphRelationBuilder::build_scene_sequencer(Scene *scene)
   /* TODO(sergey): Trace as a scene sequencer. */
 
   build_scene_audio(scene);
+#ifdef WITH_SEQUENCER
   ComponentKey scene_audio_key(&scene->id, NodeType::AUDIO);
   /* Make sure dependencies from sequences data goes to the sequencer evaluation. */
   ComponentKey sequencer_key(&scene->id, NodeType::SEQUENCER);
@@ -3578,6 +3586,7 @@ void DepsgraphRelationBuilder::build_scene_sequencer(Scene *scene)
   if (cb_data.has_audio_strips) {
     add_relation(sequencer_key, scene_audio_key, "Sequencer -> Audio");
   }
+#endif
 }
 
 void DepsgraphRelationBuilder::build_scene_audio(Scene *scene)

@@ -68,9 +68,12 @@ set(LIB
   PRIVATE bf::intern::atomic
   PRIVATE bf::intern::clog
   PRIVATE bf::nodes
-  PRIVATE bf::sequencer
   PRIVATE bf::windowmanager
 )
+
+if(WITH_SEQUENCER)
+  list(APPEND LIB PRIVATE bf::sequencer)
+endif()
 
 if(WITH_PYTHON)
   add_definitions(-DWITH_PYTHON)

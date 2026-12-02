@@ -53,9 +53,11 @@
 #include "BKE_texture.h"
 #include "BKE_tracking.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_retiming.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_retiming.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "BLO_read_write.hh"
 
@@ -291,6 +293,7 @@ static void version_principled_bsdf_update_animdata(Main *bmain, bNodeTree *ntre
   }
 }
 
+#ifdef WITH_SEQUENCER
 static bool versioning_convert_strip_speed_factor(Strip *strip, void *user_data)
 {
   const Scene *scene = static_cast<Scene *>(user_data);
@@ -315,6 +318,8 @@ static bool versioning_convert_strip_speed_factor(Strip *strip, void *user_data)
 
   return true;
 }
+#endif
+
 
 void do_versions_after_linking_400(FileData *fd, Main *bmain)
 {
@@ -397,12 +402,14 @@ void do_versions_after_linking_400(FileData *fd, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 400, 27)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       Editing *ed = seq::editing_get(&scene);
       if (ed != nullptr) {
         seq::foreach_strip(&ed->seqbase, versioning_convert_strip_speed_factor, &scene);
       }
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 400, 34)) {

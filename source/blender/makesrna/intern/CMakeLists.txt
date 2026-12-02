@@ -81,7 +81,6 @@ set(DEFSRC
   rna_scene.cc
   rna_screen.cc
   rna_sculpt_paint.cc
-  rna_sequencer.cc
   rna_shader_fx.cc
   rna_sound.cc
   rna_space.cc
@@ -132,7 +131,6 @@ set(APISRC
   rna_object_api.cc
   rna_pose_api.cc
   rna_scene_api.cc
-  rna_sequencer_api.cc
   rna_sound_api.cc
   rna_space_api.cc
   rna_text_api.cc
@@ -143,6 +141,11 @@ set(APISRC
   rna_wm_gizmo_api.cc
   rna_workspace_api.cc
 )
+
+if(WITH_SEQUENCER)
+  list(APPEND DEFSRC rna_sequencer.cc)
+  list(APPEND APISRC rna_sequencer_api.cc)
+endif()
 
 string(
   REGEX REPLACE

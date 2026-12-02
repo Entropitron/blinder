@@ -37,8 +37,10 @@
 
 #include "RE_pipeline.h"
 
-#include "SEQ_prefetch.hh"
-#include "SEQ_relations.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_prefetch.hh"
+#  include "SEQ_relations.hh"
+#endif
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -123,10 +125,12 @@ static wmOperatorStatus wm_set_working_color_space_exec(bContext *C, wmOperator 
   /* Free all render, compositor and sequencer caches. */
   RE_FreeAllRenderResults();
   RE_FreeInteractiveCompositorRenders();
+#ifdef WITH_SEQUENCER
   seq::prefetch_stop_all();
   for (Scene &scene : bmain->scenes) {
     seq::cache_cleanup(&scene, seq::CacheCleanup::All);
   }
+#endif
 
   /* Free all images, they may have scene linear float buffers. */
   for (Image &image : bmain->images) {

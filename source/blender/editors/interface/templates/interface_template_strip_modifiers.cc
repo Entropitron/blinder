@@ -16,8 +16,10 @@
 
 #include "BLI_listbase.hh"
 
-#include "SEQ_modifier.hh"
-#include "SEQ_select.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_modifier.hh"
+#  include "SEQ_select.hh"
+#endif
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -27,14 +29,17 @@
 
 namespace blender::ui {
 
+#ifdef WITH_SEQUENCER
 static void strip_modifier_panel_id(void *smd_link, char *r_name)
 {
   StripModifierData *smd = reinterpret_cast<StripModifierData *>(smd_link);
   seq::modifier_type_panel_id(smd->type, r_name);
 }
+#endif
 
 void template_strip_modifiers(Layout * /*layout*/, bContext *C)
 {
+#ifdef WITH_SEQUENCER
   ARegion *region = CTX_wm_region(C);
 
   Scene *sequencer_scene = CTX_data_sequencer_scene(C);
@@ -88,6 +93,9 @@ void template_strip_modifiers(Layout * /*layout*/, bContext *C)
       panel = panel->next;
     }
   }
+#else
+  (void)C;
+#endif
 }
 
 }  // namespace blender::ui

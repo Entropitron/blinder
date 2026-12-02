@@ -42,8 +42,10 @@
 #include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "readfile.hh"
 
@@ -819,6 +821,7 @@ static void versioning_fix_socket_subtype_idnames(bNodeTree *ntree)
   });
 }
 
+#ifdef WITH_SEQUENCER
 static bool strip_filter_bilinear_to_auto(Strip *strip, void * /*user_data*/)
 {
   StripTransform *transform = strip->data->transform;
@@ -827,6 +830,8 @@ static bool strip_filter_bilinear_to_auto(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
+
 
 void blo_do_versions_401(FileData *fd, Library * /*lib*/, Main *bmain)
 {
@@ -1136,11 +1141,13 @@ void blo_do_versions_401(FileData *fd, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 401, 18)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       if (scene.ed != nullptr) {
         seq::foreach_strip(&scene.ed->seqbase, strip_filter_bilinear_to_auto, nullptr);
       }
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 401, 19)) {

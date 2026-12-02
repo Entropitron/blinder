@@ -24,9 +24,11 @@
 
 #include "UI_resources.hh"
 
-#include "SEQ_modifier.hh"
-#include "SEQ_select.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_modifier.hh"
+#  include "SEQ_select.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "node_common.h"
 
@@ -50,6 +52,7 @@ static void composite_get_from_context(const bContext *C,
     if (!sequencer_scene) {
       return;
     }
+#ifdef WITH_SEQUENCER
     Strip *strip = seq::select_active_get(sequencer_scene);
     if (!strip) {
       return;
@@ -74,6 +77,7 @@ static void composite_get_from_context(const bContext *C,
       *r_id = &sequencer_scene->id;
       *r_ntree = node_group;
     }
+#endif
     return;
   }
 

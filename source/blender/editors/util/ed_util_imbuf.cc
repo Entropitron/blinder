@@ -546,6 +546,9 @@ bool ED_imbuf_sample_poll(bContext *C)
       return true;
     }
     case SPACE_SEQ: {
+#ifndef WITH_SEQUENCER
+      return false;
+#else
       SpaceSeq *sseq = area->spacedata.first_as<SpaceSeq>();
 
       if (sseq->mainb != SEQ_DRAW_IMG_IMBUF) {
@@ -559,6 +562,7 @@ bool ED_imbuf_sample_poll(bContext *C)
         return false;
       }
       return true;
+#endif
     }
   }
 

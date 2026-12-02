@@ -69,7 +69,9 @@
 #include "BKE_screen.hh"
 #include "BKE_texture.h"
 
-#include "SEQ_iterator.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#endif
 
 #include "BLO_readfile.hh"
 
@@ -630,6 +632,7 @@ static void do_versions_socket_default_value_259(bNodeSocket *sock)
   }
 }
 
+#ifdef WITH_SEQUENCER
 static bool strip_sound_proxy_update_cb(Strip *strip, void * /*user_data*/)
 {
 #define STRIP_USE_PROXY_CUSTOM_DIR (1 << 19)
@@ -642,13 +645,19 @@ static bool strip_sound_proxy_update_cb(Strip *strip, void * /*user_data*/)
 #undef STRIP_USE_PROXY_CUSTOM_FILE
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool strip_set_volume_cb(Strip *strip, void * /*user_data*/)
 {
   strip->volume = 1.0f;
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool strip_set_sat_cb(Strip *strip, void * /*user_data*/)
 {
   if (strip->sat == 0.0f) {
@@ -656,12 +665,17 @@ static bool strip_set_sat_cb(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool strip_set_pitch_cb(Strip *strip, void * /*user_data*/)
 {
   strip->pitch_legacy = 1.0f;
   return true;
 }
+#endif
+
 
 /* NOLINTNEXTLINE: readability-function-size */
 void blo_do_versions_250(FileData *fd, Library * /*lib*/, Main *bmain)
@@ -680,11 +694,13 @@ void blo_do_versions_250(FileData *fd, Library * /*lib*/, Main *bmain)
       }
     }
 
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       if (scene.ed) {
         seq::foreach_strip(&scene.ed->seqbase, strip_sound_proxy_update_cb, bmain);
       }
     }
+#endif
 
     for (bScreen &screen : bmain->screens) {
       do_versions_windowmanager_2_50(&screen);
@@ -1337,9 +1353,11 @@ void blo_do_versions_250(FileData *fd, Library * /*lib*/, Main *bmain)
       if ((sce.r.ffcodecdata.flags & FFMPEG_MULTIPLEX_AUDIO) == 0) {
         sce.r.ffcodecdata.audio_codec = 0x0; /* `CODEC_ID_NONE` */
       }
+#ifdef WITH_SEQUENCER
       if (sce.ed) {
         seq::foreach_strip(&sce.ed->seqbase, strip_set_volume_cb, nullptr);
       }
+#endif
     }
 
     /* particle brush strength factor was changed from int to float */
@@ -1566,11 +1584,13 @@ void blo_do_versions_250(FileData *fd, Library * /*lib*/, Main *bmain)
       cu.smallcaps_scale = 0.75f;
     }
 
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       if (scene.ed) {
         seq::foreach_strip(&scene.ed->seqbase, strip_set_sat_cb, nullptr);
       }
     }
+#endif
 
     /* GSOC 2010 Sculpt - New settings for Brush */
 
@@ -2005,9 +2025,11 @@ void blo_do_versions_250(FileData *fd, Library * /*lib*/, Main *bmain)
     for (Scene &scene : bmain->scenes) {
       scene.r.ffcodecdata.audio_channels = eFFMpegAudioChannels(2);
       scene.audio.volume = 1.0f;
+#ifdef WITH_SEQUENCER
       if (scene.ed) {
         seq::foreach_strip(&scene.ed->seqbase, strip_set_pitch_cb, nullptr);
       }
+#endif
     }
 
     for (bScreen &screen : bmain->screens) {

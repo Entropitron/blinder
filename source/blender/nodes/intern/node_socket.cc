@@ -61,10 +61,12 @@
 #include "NOD_node_declaration.hh"
 #include "NOD_socket.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_modifier.hh"
-#include "SEQ_relations.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_modifier.hh"
+#  include "SEQ_relations.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "WM_types.hh"
 
@@ -857,6 +859,7 @@ static void make_common_type_prop(StructRNA &srna,
 
 /* Find the strip that owns the compositor properties an input value belongs to. Works both
  * for strip modifiers and compositor effects. */
+#ifdef WITH_SEQUENCER
 static Strip *find_compositor_properties_strip(PointerRNA *ptr, Editing *ed)
 {
   if (const std::optional<AncestorPointerRNA> strip = RNA_struct_search_closest_ancestor_by_type(
@@ -899,9 +902,12 @@ static Strip *find_compositor_properties_strip(PointerRNA *ptr, Editing *ed)
   }
   return nullptr;
 }
+#endif
+
 static void set_common_sequencer_update_function(PropertyRNA *prop)
 {
   RNA_def_property_update_runtime(prop, [](Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr) {
+#ifdef WITH_SEQUENCER
     Scene *sequencer_scene = reinterpret_cast<Scene *>(ptr->owner_id);
     Editing *ed = seq::editing_get(sequencer_scene);
     if (!ed) {
@@ -911,6 +917,9 @@ static void set_common_sequencer_update_function(PropertyRNA *prop)
     if (properties_strip) {
       seq::relations_invalidate_cache(sequencer_scene, properties_strip);
     }
+#else
+    UNUSED_VARS(ptr);
+#endif
   });
   RNA_def_property_update_notifier(prop, NC_SCENE | ND_SEQUENCER);
 }

@@ -74,7 +74,6 @@ set(LIB
   PRIVATE bf::intern::memutil
   PRIVATE bf::nodes
   PRIVATE bf::render
-  PRIVATE bf::sequencer
   PRIVATE bf::windowmanager
   PRIVATE bf::extern::xxhash
   PRIVATE bf::dependencies::zstd
@@ -93,6 +92,10 @@ if(WITH_ALEMBIC)
     ../io/alembic
   )
   add_definitions(-DWITH_ALEMBIC)
+endif()
+
+if(WITH_SEQUENCER)
+  list(APPEND LIB PRIVATE bf::sequencer)
 endif()
 
 blender_add_lib(bf_blenloader "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")

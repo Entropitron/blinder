@@ -16,6 +16,7 @@
 #include <memory>
 
 #include "DNA_anim_types.h"
+#include "BLI_utildefines.hh"
 #include "DNA_defs.h"
 #include "DNA_image_types.h"
 #include "DNA_node_types.h"
@@ -82,8 +83,10 @@
 #include "RE_engine.h"
 #include "RE_pipeline.h"
 
-#include "SEQ_relations.hh"
-#include "SEQ_render.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_relations.hh"
+#  include "SEQ_render.hh"
+#endif
 
 #include "GPU_capabilities.hh"
 #include "GPU_context.hh"
@@ -1443,11 +1446,13 @@ bool RE_seq_render_active(Scene *scene, const RenderData *rd)
     return false;
   }
 
+#ifdef WITH_SEQUENCER
   for (Strip &strip : ed->seqbase) {
     if (strip.type != STRIP_TYPE_SOUND && !seq::render_is_muted(&ed->channels, &strip)) {
       return true;
     }
   }
+#endif
 
   return false;
 }
@@ -1460,6 +1465,7 @@ static bool seq_result_needs_float(const ImageFormatData &im_format)
 /* Render sequencer strips into render result. */
 static void do_render_sequencer(Render *re)
 {
+#ifdef WITH_SEQUENCER
   static int recurs_depth = 0;
   RenderResult *rr; /* don't assign re->result here as it might change during give_ibuf_seq */
   int cfra = re->r.cfra;
@@ -1563,6 +1569,9 @@ static void do_render_sequencer(Render *re)
   else {
     re->display->progress(1.0f);
   }
+#else
+  UNUSED_VARS(re);
+#endif
 }
 
 /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */

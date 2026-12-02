@@ -43,10 +43,12 @@
 #include "ED_screen.hh"
 #include "ED_uvedit.hh"
 
-#include "SEQ_channels.hh"
-#include "SEQ_iterator.hh"
-#include "SEQ_sequencer.hh"
-#include "SEQ_transform.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_channels.hh"
+#  include "SEQ_iterator.hh"
+#  include "SEQ_sequencer.hh"
+#  include "SEQ_transform.hh"
+#endif
 
 #include "transform.hh"
 #include "transform_gizmo.hh"
@@ -88,6 +90,7 @@ static bool gizmo2d_generic_poll(const bContext *C, wmGizmoGroupType *gzgt)
       break;
     }
     case SPACE_SEQ: {
+#ifdef WITH_SEQUENCER
       const SpaceSeq *sseq = area->spacedata.first_as<SpaceSeq>();
       if (sseq->gizmo_flag & (SEQ_GIZMO_HIDE | SEQ_GIZMO_HIDE_TOOL)) {
         return false;
@@ -101,6 +104,9 @@ static bool gizmo2d_generic_poll(const bContext *C, wmGizmoGroupType *gzgt)
         return false;
       }
       break;
+#else
+      return false;
+#endif
     }
   }
 
@@ -264,6 +270,7 @@ static bool gizmo2d_calc_bounds(const bContext *C, float *r_center, float *r_min
     }
   }
   else if (area->spacetype == SPACE_SEQ) {
+#ifdef WITH_SEQUENCER
     Scene *scene = CTX_data_sequencer_scene(C);
     Editing *ed = seq::editing_get(scene);
     ListBaseT<Strip> *seqbase = seq::active_seqbase_get(ed);
@@ -299,6 +306,7 @@ static bool gizmo2d_calc_bounds(const bContext *C, float *r_center, float *r_min
       zero_v2(r_max);
       return has_select;
     }
+#endif
   }
 
   if (has_select == false) {
@@ -317,6 +325,9 @@ static int gizmo2d_calc_transform_orientation(const bContext *C)
     return V3D_ORIENT_GLOBAL;
   }
 
+#ifndef WITH_SEQUENCER
+  return V3D_ORIENT_GLOBAL;
+#else
   Scene *scene = CTX_data_sequencer_scene(C);
   Editing *ed = seq::editing_get(scene);
   ListBaseT<Strip> *seqbase = seq::active_seqbase_get(ed);
@@ -330,6 +341,7 @@ static int gizmo2d_calc_transform_orientation(const bContext *C)
     return V3D_ORIENT_LOCAL;
   }
   return V3D_ORIENT_GLOBAL;
+#endif
 }
 
 static float gizmo2d_calc_rotation(const bContext *C)
@@ -339,6 +351,9 @@ static float gizmo2d_calc_rotation(const bContext *C)
     return 0.0f;
   }
 
+#ifndef WITH_SEQUENCER
+  return 0.0f;
+#else
   Scene *scene = CTX_data_sequencer_scene(C);
   Editing *ed = seq::editing_get(scene);
   ListBaseT<Strip> *seqbase = seq::active_seqbase_get(ed);
@@ -356,12 +371,17 @@ static float gizmo2d_calc_rotation(const bContext *C)
   }
 
   return 0.0f;
+#endif
 }
 
 static bool seq_get_strip_pivot_median(const Scene *scene, float r_pivot[2])
 {
   zero_v2(r_pivot);
 
+#ifndef WITH_SEQUENCER
+  (void)scene;
+  return false;
+#else
   Editing *ed = seq::editing_get(scene);
   ListBaseT<Strip> *seqbase = seq::active_seqbase_get(ed);
   ListBaseT<SeqTimelineChannel> *channels = seq::channels_displayed_get(ed);
@@ -378,6 +398,7 @@ static bool seq_get_strip_pivot_median(const Scene *scene, float r_pivot[2])
   }
 
   return has_select;
+#endif
 }
 
 static bool gizmo2d_calc_transform_pivot(const bContext *C,
@@ -406,6 +427,7 @@ static bool gizmo2d_calc_transform_pivot(const bContext *C,
     }
   }
   else if (area->spacetype == SPACE_SEQ) {
+#ifdef WITH_SEQUENCER
     Scene *scene = CTX_data_sequencer_scene(C);
     SpaceSeq *sseq = area->spacedata.first_as<SpaceSeq>();
     const int pivot_point = scene->toolsettings->sequencer_tool_settings->pivot_point;
@@ -427,6 +449,7 @@ static bool gizmo2d_calc_transform_pivot(const bContext *C,
     else {
       has_select = seq_get_strip_pivot_median(scene, r_pivot);
     }
+#endif
   }
   else {
     BLI_assert_msg(0, "Unhandled space type!");

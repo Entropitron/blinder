@@ -95,11 +95,13 @@
 
 #include "readfile.hh"
 
-#include "SEQ_channels.hh"
-#include "SEQ_iterator.hh"
-#include "SEQ_retiming.hh"
-#include "SEQ_sequencer.hh"
-#include "SEQ_time.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_channels.hh"
+#  include "SEQ_iterator.hh"
+#  include "SEQ_retiming.hh"
+#  include "SEQ_sequencer.hh"
+#  include "SEQ_time.hh"
+#endif
 
 #include "ANIM_versioning.hh"
 
@@ -433,6 +435,7 @@ static void move_vertex_group_names_to_object_data(Main *bmain)
   }
 }
 
+#ifdef WITH_SEQUENCER
 static void do_versions_sequencer_speed_effect_recursive(Scene *scene,
                                                          const ListBaseT<Strip> *seqbase)
 {
@@ -502,13 +505,19 @@ static void do_versions_sequencer_speed_effect_recursive(Scene *scene,
 #undef STRIP_SPEED_INTEGRATE
 #undef STRIP_SPEED_COMPRESS_IPO_Y
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool do_versions_sequencer_color_tags(Strip *strip, void * /*user_data*/)
 {
   strip->color_tag = STRIP_COLOR_NONE;
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool do_versions_sequencer_color_balance_sop(Strip *strip, void * /*user_data*/)
 {
   for (StripModifierData &smd : strip->modifiers) {
@@ -524,6 +533,8 @@ static bool do_versions_sequencer_color_balance_sop(Strip *strip, void * /*user_
   }
   return true;
 }
+#endif
+
 
 /**
  * If a node used to realize instances implicitly and will no longer do so in 3.0, add a "Realize
@@ -625,6 +636,7 @@ static bNodeTree *add_realize_node_tree(Main *bmain)
   return node_tree;
 }
 
+#ifdef WITH_SEQUENCER
 static void strip_speed_factor_fix_rna_path(Strip *strip, ListBaseT<FCurve> *fcurves)
 {
   char name_esc[(sizeof(strip->name) - 2) * 2];
@@ -637,7 +649,10 @@ static void strip_speed_factor_fix_rna_path(Strip *strip, ListBaseT<FCurve> *fcu
   }
   MEM_delete(path);
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool version_fix_seq_meta_range(Strip *strip, void *user_data)
 {
   Scene *scene = static_cast<Scene *>(user_data);
@@ -646,7 +661,10 @@ static bool version_fix_seq_meta_range(Strip *strip, void *user_data)
   }
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool strip_speed_factor_set(Strip *strip, void *user_data)
 {
   const Scene *scene = static_cast<const Scene *>(user_data);
@@ -671,6 +689,8 @@ static bool strip_speed_factor_set(Strip *strip, void *user_data)
   }
   return true;
 }
+#endif
+
 
 static void version_geometry_nodes_replace_transfer_attribute_node(bNodeTree *ntree)
 {
@@ -1105,11 +1125,13 @@ void do_versions_after_linking_300(FileData * /*fd*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 300, 13)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       if (scene.ed != nullptr) {
         do_versions_sequencer_speed_effect_recursive(&scene, &scene.ed->seqbase);
       }
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 300, 25)) {
@@ -1304,6 +1326,7 @@ void do_versions_after_linking_300(FileData * /*fd*/, Main *bmain)
     }
   }
 
+#ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 303, 5)) {
     for (Scene &scene : bmain->scenes) {
       Editing *ed = seq::editing_get(&scene);
@@ -1314,6 +1337,7 @@ void do_versions_after_linking_300(FileData * /*fd*/, Main *bmain)
       seq::foreach_strip(&ed->seqbase, version_fix_seq_meta_range, &scene);
     }
   }
+#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 303, 6)) {
     /* In the Dope Sheet, for every mode other than Timeline, open the Properties panel. */
@@ -1498,6 +1522,7 @@ static bNodeSocket *do_version_replace_float_size_with_vector(bNodeTree *ntree,
   return new_socket;
 }
 
+#ifdef WITH_SEQUENCER
 static bool strip_transform_origin_set(Strip *strip, void * /*user_data*/)
 {
   StripTransform *transform = strip->data->transform;
@@ -1506,7 +1531,10 @@ static bool strip_transform_origin_set(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool strip_transform_filter_set(Strip *strip, void * /*user_data*/)
 {
   StripTransform *transform = strip->data->transform;
@@ -1515,7 +1543,10 @@ static bool strip_transform_filter_set(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool strip_meta_channels_ensure(Strip *strip, void * /*user_data*/)
 {
   if (strip->type == STRIP_TYPE_META) {
@@ -1523,6 +1554,8 @@ static bool strip_meta_channels_ensure(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
+
 
 static void do_version_subsurface_methods(bNode *node)
 {
@@ -1743,6 +1776,7 @@ static void version_node_tree_socket_id_delim(bNodeTree *ntree)
   }
 }
 
+#ifdef WITH_SEQUENCER
 static bool version_merge_still_offsets(Strip *strip, void * /*user_data*/)
 {
   strip->startofs -= strip->startstill_legacy;
@@ -1751,7 +1785,10 @@ static bool version_merge_still_offsets(Strip *strip, void * /*user_data*/)
   strip->endstill_legacy = 0;
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool version_set_seq_single_frame_content(Strip *strip, void * /*user_data*/)
 {
   if ((strip->len == 1) && (strip->type == STRIP_TYPE_IMAGE || !strip->is_effect_with_inputs())) {
@@ -1759,7 +1796,10 @@ static bool version_set_seq_single_frame_content(Strip *strip, void * /*user_dat
   }
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool version_seq_fix_broken_sound_strips(Strip *strip, void * /*user_data*/)
 {
   if (strip->type != STRIP_TYPE_SOUND || strip->speed_factor != 0.0f) {
@@ -1776,6 +1816,8 @@ static bool version_seq_fix_broken_sound_strips(Strip *strip, void * /*user_data
 
   return true;
 }
+#endif
+
 
 /* Those `version_liboverride_rnacollections_*` functions mimic the old, pre-3.0 code to find
  * anchor and source items in the given list of modifiers, constraints etc., using only the
@@ -2309,10 +2351,12 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
         tool_settings->snap_uv_mode |= eSnapMode(1 << 6); /* SCE_SNAP_TO_INCREMENT */
       }
 
+#ifdef WITH_SEQUENCER
       SequencerToolSettings *sequencer_tool_settings = seq::tool_settings_ensure(&scene);
       sequencer_tool_settings->snap_mode = SEQ_SNAP_TO_STRIPS | SEQ_SNAP_TO_CURRENT_FRAME |
                                            SEQ_SNAP_TO_STRIP_HOLD;
       sequencer_tool_settings->snap_distance = 15;
+#endif
     }
   }
 
@@ -2571,10 +2615,12 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
       }
     }
 
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       SequencerToolSettings *sequencer_tool_settings = seq::tool_settings_ensure(&scene);
       sequencer_tool_settings->overlap_mode = SEQ_OVERLAP_SHUFFLE;
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 300, 20)) {
@@ -2676,6 +2722,7 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 300, 24)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       SequencerToolSettings *sequencer_tool_settings = seq::tool_settings_ensure(&scene);
       sequencer_tool_settings->pivot_point = V3D_AROUND_CENTER_MEDIAN;
@@ -2684,6 +2731,7 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
         seq::foreach_strip(&scene.ed->seqbase, strip_transform_origin_set, nullptr);
       }
     }
+#endif
     for (bScreen &screen : bmain->screens) {
       for (ScrArea &area : screen.areabase) {
         for (SpaceLink &sl : area.spacedata) {
@@ -2794,7 +2842,9 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
                                                                                 &sl.regionbase;
               for (ARegion &region : *regionbase) {
                 if (region.regiontype == RGN_TYPE_WINDOW) {
+#ifdef WITH_SEQUENCER
                   region.v2d.max[1] = seq::MAX_CHANNELS;
+#endif
                 }
               }
               break;
@@ -2832,11 +2882,13 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
     }
 
     /* Set strip color tags to STRIP_COLOR_NONE. */
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       if (scene.ed != nullptr) {
         seq::foreach_strip(&scene.ed->seqbase, do_versions_sequencer_color_tags, nullptr);
       }
     }
+#endif
 
     /* Show sequencer color tags by default. */
     for (bScreen &screen : bmain->screens) {
@@ -2851,11 +2903,13 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
     }
 
     /* Set defaults for new color balance modifier parameters. */
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       if (scene.ed != nullptr) {
         seq::foreach_strip(&scene.ed->seqbase, do_versions_sequencer_color_balance_sop, nullptr);
       }
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 300, 33)) {
@@ -3214,11 +3268,13 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 302, 2)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       if (scene.ed != nullptr) {
         seq::foreach_strip(&scene.ed->seqbase, strip_transform_filter_set, nullptr);
       }
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 302, 6)) {
@@ -3418,6 +3474,7 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
     }
 
     /* Initialize channels. */
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       Editing *ed = seq::editing_get(&scene);
       if (ed == nullptr) {
@@ -3426,6 +3483,7 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
       seq::channels_ensure(&ed->channels);
       seq::foreach_strip(&scene.ed->seqbase, strip_meta_channels_ensure, nullptr);
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 302, 10)) {
@@ -3610,12 +3668,14 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
     }
 
     /* Merge still offsets into start/end offsets. */
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       Editing *ed = seq::editing_get(&scene);
       if (ed != nullptr) {
         seq::foreach_strip(&ed->seqbase, version_merge_still_offsets, nullptr);
       }
     }
+#endif
 
     /* Use the curves type enum for the set spline type node, instead of a special one. */
     FOREACH_NODETREE_BEGIN (bmain, ntree, id) {
@@ -4098,12 +4158,14 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
 
     /* Use `SEQ_SINGLE_FRAME_CONTENT` flag instead of weird function to check if strip has multiple
      * frames. */
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       Editing *ed = seq::editing_get(&scene);
       if (ed != nullptr) {
         seq::foreach_strip(&ed->seqbase, version_set_seq_single_frame_content, nullptr);
       }
     }
+#endif
 
     for (bNodeTree &ntree : bmain->nodetrees) {
       if (ntree.type == NTREE_GEOMETRY) {
@@ -4193,12 +4255,14 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 306, 9)) {
     /* Fix sound strips with speed factor set to 0. See #107289. */
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       Editing *ed = seq::editing_get(&scene);
       if (ed != nullptr) {
         seq::foreach_strip(&ed->seqbase, version_seq_fix_broken_sound_strips, nullptr);
       }
     }
+#endif
 
     for (bScreen &screen : bmain->screens) {
       for (ScrArea &area : screen.areabase) {

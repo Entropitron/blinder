@@ -137,7 +137,9 @@
 #include "BLO_read_write.hh"
 #include "BLO_readfile.hh"
 
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "ANIM_action_legacy.hh"
 #include "ANIM_animdata.hh"

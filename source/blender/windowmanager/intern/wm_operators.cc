@@ -527,7 +527,9 @@ static const char *wm_context_member_from_ptr(const bContext *C,
     const ID_Type ptr_id_type = GS(ptr->owner_id->name);
     switch (ptr_id_type) {
       case ID_SCE: {
+#ifdef WITH_SEQUENCER
         TEST_PTR_DATA_TYPE_FROM_CONTEXT("active_strip", RNA_Strip, ptr);
+#endif
 
         CTX_TEST_PTR_ID(C, "scene", ptr->owner_id);
         break;
@@ -634,12 +636,14 @@ static const char *wm_context_member_from_ptr(const bContext *C,
               break;
             }
             case SPACE_SEQ: {
+#ifdef WITH_SEQUENCER
               const SpaceSeq *sseq = reinterpret_cast<SpaceSeq *>(space_data);
               TEST_PTR_DATA_TYPE(
                   "space_data.preview_overlay", RNA_SequencerPreviewOverlay, ptr, sseq);
               TEST_PTR_DATA_TYPE(
                   "space_data.timeline_overlay", RNA_SequencerTimelineOverlay, ptr, sseq);
               TEST_PTR_DATA_TYPE("space_data.cache_overlay", RNA_SequencerCacheOverlay, ptr, sseq);
+#endif
               break;
             }
           }

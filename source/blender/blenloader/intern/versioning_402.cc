@@ -41,8 +41,10 @@
 
 #include "MOV_enums.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "BLT_translation.hh"
 
@@ -609,6 +611,7 @@ static void hue_correct_set_wrapping(CurveMapping *curve_mapping)
   curve_mapping->curr.ymax = 1.0f;
 }
 
+#ifdef WITH_SEQUENCER
 static bool strip_hue_correct_set_wrapping(Strip *strip, void * /*user_data*/)
 {
   for (StripModifierData &smd : strip->modifiers) {
@@ -620,6 +623,8 @@ static bool strip_hue_correct_set_wrapping(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
+
 
 static void versioning_node_hue_correct_set_wrappng(bNodeTree *ntree)
 {
@@ -703,6 +708,7 @@ static void version_refraction_depth_to_thickness_value(bNodeTree *ntree, float 
   version_socket_update_is_used(ntree);
 }
 
+#ifdef WITH_SEQUENCER
 static bool strip_text_data_update(Strip *strip, void * /*user_data*/)
 {
   if (strip->type != STRIP_TYPE_TEXT || strip->effectdata == nullptr) {
@@ -721,6 +727,8 @@ static bool strip_text_data_update(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
+
 
 static void convert_grease_pencil_stroke_hardness_to_softness(GreasePencil *grease_pencil)
 {
@@ -872,11 +880,13 @@ void blo_do_versions_402(FileData *fd, Library * /*lib*/, Main *bmain)
     }
     FOREACH_NODETREE_END;
 
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       if (scene.ed != nullptr) {
         seq::foreach_strip(&scene.ed->seqbase, strip_hue_correct_set_wrapping, nullptr);
       }
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 402, 14)) {
@@ -923,12 +933,14 @@ void blo_do_versions_402(FileData *fd, Library * /*lib*/, Main *bmain)
     }
   }
 
+#ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 402, 20)) {
     for (Scene &scene : bmain->scenes) {
       SequencerToolSettings *sequencer_tool_settings = seq::tool_settings_ensure(&scene);
       sequencer_tool_settings->snap_mode |= SEQ_SNAP_TO_MARKERS;
     }
   }
+#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 402, 21)) {
     add_image_editor_asset_shelf(*bmain);
@@ -1021,11 +1033,13 @@ void blo_do_versions_402(FileData *fd, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 402, 29)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       if (scene.ed) {
         seq::foreach_strip(&scene.ed->seqbase, strip_text_data_update, nullptr);
       }
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 402, 30)) {

@@ -64,7 +64,9 @@
 
 #include "RNA_define.hh"
 
-#include "SEQ_iterator.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#endif
 
 #include "DEG_depsgraph.hh"
 
@@ -1138,6 +1140,7 @@ void IMB_colormanagement_check_file_config(Main *bmain)
     }
 
     /* Check sequencer strip input colorspace. */
+#ifdef WITH_SEQUENCER
     if (scene.ed != nullptr) {
       seq::foreach_strip(&scene.ed->seqbase, [&](Strip *strip) {
         if (strip->data) {
@@ -1147,6 +1150,7 @@ void IMB_colormanagement_check_file_config(Main *bmain)
         return true;
       });
     }
+#endif
 
     is_missing_opencolorio_config |= (!ok && !ID_IS_LINKED(&scene.id));
   }

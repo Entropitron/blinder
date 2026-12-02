@@ -47,9 +47,11 @@
 #include "BKE_node_runtime.hh"
 #include "BKE_report.hh"
 
-#include "SEQ_effects.hh"
-#include "SEQ_iterator.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_effects.hh"
+#  include "SEQ_iterator.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "BLO_read_write.hh"
 #include "readfile.hh"
@@ -285,6 +287,7 @@ static void do_version_file_output_use_file_extension_recursive(bNodeTree &node_
   }
 }
 
+#ifdef WITH_SEQUENCER
 static void version_clear_strip_linear_modifier_flag(Main &bmain)
 {
   for (Scene &scene : bmain.scenes) {
@@ -298,7 +301,10 @@ static void version_clear_strip_linear_modifier_flag(Main &bmain)
     }
   }
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static void version_text_strip_space_line(Main &bmain)
 {
   for (Scene &scene : bmain.scenes) {
@@ -316,7 +322,10 @@ static void version_text_strip_space_line(Main &bmain)
     });
   }
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static void version_compositor_effect_initialized(Main &bmain)
 {
   /* A file with compositor effects that was saved, opened in
@@ -334,7 +343,10 @@ static void version_compositor_effect_initialized(Main &bmain)
     }
   }
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static void version_text_strip_abs_space_line(Main &bmain)
 {
   for (Scene &scene : bmain.scenes) {
@@ -353,6 +365,8 @@ static void version_text_strip_abs_space_line(Main &bmain)
     });
   }
 }
+#endif
+
 
 static void fix_single_point_curves_custom_knots(Main *bmain)
 {
@@ -372,6 +386,7 @@ static void fix_single_point_curves_custom_knots(Main *bmain)
   }
 }
 
+#ifdef WITH_SEQUENCER
 static void version_strip_modifier_show_preview_flag(Main &bmain)
 {
   for (Scene &scene : bmain.scenes) {
@@ -389,7 +404,10 @@ static void version_strip_modifier_show_preview_flag(Main &bmain)
     });
   }
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static void version_scene_strip_view_layer_name(Main &bmain)
 {
   for (const Scene &scene : bmain.scenes) {
@@ -407,6 +425,8 @@ static void version_scene_strip_view_layer_name(Main &bmain)
     });
   }
 }
+#endif
+
 
 /* Compositor node trees with an image input and an image output can likely be used as strip
  * modifiers. */
@@ -488,9 +508,11 @@ void do_versions_after_linking_502(FileData *fd, Main *bmain)
     }
   }
 
+#ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 27)) {
     version_scene_strip_view_layer_name(*bmain);
   }
+#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 36)) {
     /* Shift animation data to accommodate the new thin wall input. */
@@ -526,6 +548,7 @@ void do_versions_after_linking_502(FileData *fd, Main *bmain)
    */
 }
 
+#ifdef WITH_SEQUENCER
 static void version_solid_color_width_height_defaults(Main &bmain)
 {
   for (Scene &scene : bmain.scenes) {
@@ -543,6 +566,8 @@ static void version_solid_color_width_height_defaults(Main &bmain)
     });
   }
 }
+#endif
+
 
 void blo_do_versions_502(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 {
@@ -573,10 +598,12 @@ void blo_do_versions_502(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 6)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       SequencerToolSettings *sequencer_tool_settings = seq::tool_settings_ensure(&scene);
       sequencer_tool_settings->snap_flag |= SEQ_SNAP_TO_ALL_CHANNEL_STRIPS;
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 7)) {
@@ -626,9 +653,11 @@ void blo_do_versions_502(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
+#ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 13)) {
     version_clear_strip_linear_modifier_flag(*bmain);
   }
+#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 14)) {
     fix_single_point_curves_custom_knots(bmain);
@@ -725,9 +754,11 @@ void blo_do_versions_502(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
+#ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 22)) {
     version_strip_modifier_show_preview_flag(*bmain);
   }
+#endif
 
   /* The ID member of the Viewer node is no longer initialized to the Viewer Image, so clear that
    * member. */
@@ -789,10 +820,12 @@ void blo_do_versions_502(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     FOREACH_NODETREE_END;
   }
 
+#ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 28)) {
     version_text_strip_space_line(*bmain);
     version_compositor_effect_initialized(*bmain);
   }
+#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 29)) {
     for (bScreen &screen : bmain->screens) {
@@ -841,9 +874,11 @@ void blo_do_versions_502(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
+#ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 37)) {
     version_text_strip_abs_space_line(*bmain);
   }
+#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 38)) {
     for (Brush &brush : bmain->brushes) {
@@ -882,9 +917,11 @@ void blo_do_versions_502(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
+#ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 41)) {
     version_solid_color_width_height_defaults(*bmain);
   }
+#endif
 
   /* Fix the fact that previously, making a linked data local and/or clearing a liboverride would
    * not properly flag some sub-data like modifiers or constraints as local. */

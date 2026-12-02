@@ -535,8 +535,18 @@ option(WITH_FREESTYLE "Enable Freestyle (advanced edges rendering)" ON)
 # Jolt Physics
 option(WITH_JOLT "Enable the Jolt Physics library" ON)
 
+# Video Sequence Editor. Default ON so upstream builds keep the sequencer.
+# The Blinder agent preset turns this off; call sites are guarded with WITH_SEQUENCER.
+option(WITH_SEQUENCER "Enable the video sequence editor" ON)
+
 # OpenTimelineIO
 option(WITH_OPENTIMELINEIO "Enable Video Sequencer OpenTimelineIO support" ON)
+if(NOT WITH_SEQUENCER)
+  set(WITH_OPENTIMELINEIO OFF)
+endif()
+if(WITH_SEQUENCER)
+  add_definitions(-DWITH_SEQUENCER)
+endif()
 
 # Libraries.
 if(UNIX AND NOT APPLE)
@@ -2572,6 +2582,7 @@ if(FIRST_RUN)
   info_cfg_option(WITH_CYCLES)
   info_cfg_option(WITH_FFTW3)
   info_cfg_option(WITH_FREESTYLE)
+  info_cfg_option(WITH_SEQUENCER)
   info_cfg_option(WITH_GMP)
   info_cfg_option(WITH_HARU)
   info_cfg_option(WITH_IK_ITASC)

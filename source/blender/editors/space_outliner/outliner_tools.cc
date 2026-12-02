@@ -70,7 +70,9 @@
 #include "ED_outliner.hh"
 #include "ED_scene.hh"
 #include "ED_screen.hh"
-#include "ED_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "ED_sequencer.hh"
+#endif
 #include "ED_undo.hh"
 #include "ED_util.hh"
 
@@ -92,15 +94,19 @@
 #include "ANIM_action_legacy.hh"
 #include "ANIM_armature.hh"
 
-#include "SEQ_relations.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_relations.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "outliner_intern.hh"
 #include "tree/tree_element.hh"
 #include "tree/tree_element_grease_pencil_node.hh"
 #include "tree/tree_element_overrides.hh"
 #include "tree/tree_element_rna.hh"
-#include "tree/tree_element_seq.hh"
+#ifdef WITH_SEQUENCER
+#  include "tree/tree_element_seq.hh"
+#endif
 #include "tree/tree_iterator.hh"
 
 namespace blender::ed::outliner {
@@ -2442,6 +2448,7 @@ static void ebone_fn(int event, TreeElement *te, TreeStoreElem * /*tselem*/, voi
 
 static void sequence_fn(int event, TreeElement *te, TreeStoreElem * /*tselem*/, void *scene_ptr)
 {
+#ifdef WITH_SEQUENCER
   TreeElementStrip *te_strip = tree_element_cast<TreeElementStrip>(te);
   Strip *strip = &te_strip->get_strip();
   Scene *scene = static_cast<Scene *>(scene_ptr);
@@ -2466,6 +2473,11 @@ static void sequence_fn(int event, TreeElement *te, TreeStoreElem * /*tselem*/, 
       }
     }
   }
+#else
+  (void)event;
+  (void)te;
+  (void)scene_ptr;
+#endif
 }
 
 static void gpencil_layer_fn(int event,

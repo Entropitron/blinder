@@ -33,7 +33,9 @@
 #include "BKE_paint.hh"
 #include "BKE_screen.hh"
 
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "BLT_translation.hh"
 
@@ -243,12 +245,14 @@ void blo_do_versions_403(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 403, 7)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       SequencerToolSettings *sequencer_tool_settings = seq::tool_settings_ensure(&scene);
       sequencer_tool_settings->snap_mode |= SEQ_SNAP_TO_PREVIEW_BORDERS |
                                             SEQ_SNAP_TO_PREVIEW_CENTER |
                                             SEQ_SNAP_TO_STRIPS_PREVIEW;
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 403, 8)) {

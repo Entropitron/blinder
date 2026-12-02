@@ -73,7 +73,9 @@
 
 #include "ED_datafiles.h"
 
-#include "SEQ_modifier.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_modifier.hh"
+#endif
 
 #include "COM_init.hh"
 
@@ -514,7 +516,9 @@ int main(int argc,
   compositor::init();
   BKE_idtype_init();
   BKE_modifier_init();
+#ifdef WITH_SEQUENCER
   seq::modifiers_init();
+#endif
   BKE_shaderfx_init();
   BKE_volumes_init();
   DEG_register_node_types();

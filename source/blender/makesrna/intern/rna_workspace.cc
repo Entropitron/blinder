@@ -33,7 +33,9 @@
 
 #  include "ED_asset.hh"
 #  include "ED_paint.hh"
-#  include "ED_sequencer.hh"
+#  ifdef WITH_SEQUENCER
+#    include "ED_sequencer.hh"
+#  endif
 
 #  include "RNA_access.hh"
 
@@ -250,7 +252,11 @@ static int rna_WorkSpaceTool_widget_length(PointerRNA *ptr)
 
 static void rna_workspace_sync_scene_time_update(bContext *C, PointerRNA * /*ptr*/)
 {
+#  ifdef WITH_SEQUENCER
   ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+#  else
+  (void)C;
+#  endif
 }
 
 }  // namespace blender

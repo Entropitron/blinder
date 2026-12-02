@@ -52,7 +52,9 @@
 #include "DEG_depsgraph_debug.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "SEQ_relations.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_relations.hh"
+#endif
 
 #include "DRW_engine.hh"
 
@@ -607,8 +609,10 @@ void BKE_view_layer_rename(Main *bmain, Scene *scene, ViewLayer *view_layer, con
     }
   }
 
+#ifdef WITH_SEQUENCER
   /* Update any sequencer scene strips referencing this view layer by name. */
   seq::relations_update_view_layer_scene_strips(bmain, scene, oldname, view_layer->name);
+#endif
 
   /* Dependency graph uses view layer name based lookups. */
   DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);

@@ -44,7 +44,9 @@
 #include "ED_keyframing.hh"
 #include "ED_object.hh"
 #include "ED_screen.hh"
-#include "ED_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "ED_sequencer.hh"
+#endif
 
 #include "ANIM_action.hh"
 #include "ANIM_action_iterators.hh"
@@ -57,7 +59,9 @@
 #include "ANIM_keyingsets.hh"
 #include "ANIM_rna.hh"
 
-#include "SEQ_relations.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_relations.hh"
+#endif
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -179,8 +183,9 @@ static bool modify_key_op_poll(bContext *C)
 static bool get_selection(bContext *C, Vector<PointerRNA> *r_selection)
 {
   const eContextObjectMode context_mode = CTX_data_mode_enum(C);
-  ScrArea *area = CTX_wm_area(C);
 
+#ifdef WITH_SEQUENCER
+  ScrArea *area = CTX_wm_area(C);
   if (area && area->spacetype == SPACE_SEQ) {
     VectorSet<Strip *> strips = ed::vse::selected_strips_from_context(C);
     for (Strip *strip : strips) {
@@ -192,6 +197,7 @@ static bool get_selection(bContext *C, Vector<PointerRNA> *r_selection)
     }
     return true;
   }
+#endif
 
   switch (context_mode) {
     case CTX_MODE_OBJECT: {
@@ -283,6 +289,7 @@ static Vector<RNAPath> construct_rna_paths(PointerRNA *ptr)
 {
   Vector<RNAPath> paths;
 
+#ifdef WITH_SEQUENCER
   if (ptr->type == RNA_Strip || RNA_struct_is_a(ptr->type, RNA_Strip)) {
     eKeyInsertChannels insert_channel_flags = eKeyInsertChannels(U.key_insert_channels);
     if (insert_channel_flags & USER_ANIM_KEY_CHANNEL_LOCATION) {
@@ -301,6 +308,7 @@ static Vector<RNAPath> construct_rna_paths(PointerRNA *ptr)
     }
     return paths;
   }
+#endif
 
   std::optional<eRotationModes> rotation_mode = animrig::get_rotation_mode_from_rna_pointer(*ptr);
   if (!rotation_mode.has_value()) {
@@ -840,23 +848,32 @@ void ANIM_OT_keyframe_clear_v3d(wmOperatorType *ot)
 static Vector<std::string> get_selected_strips_rna_paths(Vector<PointerRNA> &selection)
 {
   Vector<std::string> selected_strips_rna_paths;
+#ifdef WITH_SEQUENCER
   for (PointerRNA &id_ptr : selection) {
     if (RNA_struct_is_a(id_ptr.type, RNA_Strip)) {
       std::optional<std::string> rna_path = RNA_path_from_ID_to_struct(&id_ptr);
       selected_strips_rna_paths.append(*rna_path);
     }
   }
+#else
+  (void)selection;
+#endif
   return selected_strips_rna_paths;
 }
 
 static void invalidate_strip_caches(Vector<PointerRNA> selection, Scene *scene)
 {
+#ifdef WITH_SEQUENCER
   for (PointerRNA &id_ptr : selection) {
     if (RNA_struct_is_a(id_ptr.type, RNA_Strip)) {
       blender::Strip *strip = static_cast<blender::Strip *>(id_ptr.data);
       seq::relations_invalidate_cache(scene, strip);
     }
   }
+#else
+  (void)selection;
+  (void)scene;
+#endif
 }
 
 static bool fcurve_belongs_to_strip(const FCurve &fcurve, const std::string &strip_path)

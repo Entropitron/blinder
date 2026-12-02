@@ -92,9 +92,11 @@
 #include "BKE_unit.hh"
 #include "BKE_workspace.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_modifier.hh"
-#include "SEQ_utils.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_modifier.hh"
+#  include "SEQ_utils.hh"
+#endif
 
 #include "NOD_shader.h"
 
@@ -774,6 +776,7 @@ static void do_version_curvemapping_walker(Main *bmain, void (*callback)(CurveMa
       callback(scene.view_settings.curve_mapping);
     }
 
+#ifdef WITH_SEQUENCER
     if (scene.ed != nullptr) {
       for (Strip &strip : scene.ed->seqbase) {
         for (StripModifierData &smd : strip.modifiers) {
@@ -792,6 +795,7 @@ static void do_version_curvemapping_walker(Main *bmain, void (*callback)(CurveMa
         }
       }
     }
+#endif
 
     /* toolsettings */
     ToolSettings *ts = scene.toolsettings;
@@ -2984,6 +2988,7 @@ void do_versions_after_linking_280(FileData *fd, Main *bmain)
  * but was initially introduced in 2.27 already.
  * But in 2.79 another case generating non-unique names was discovered
  * (see #55668, involving Meta strips). */
+#ifdef WITH_SEQUENCER
 static void do_versions_seq_unique_name_all_strips(Scene *sce, ListBaseT<Strip> *seqbasep)
 {
   for (Strip &strip : *seqbasep) {
@@ -2993,12 +2998,15 @@ static void do_versions_seq_unique_name_all_strips(Scene *sce, ListBaseT<Strip> 
     }
   }
 }
+#endif
+
 
 static void do_versions_seq_set_cache_defaults(Editing *ed)
 {
   ed->cache_flag = SEQ_CACHE_STORE_FINAL_OUT;
 }
 
+#ifdef WITH_SEQUENCER
 static bool strip_update_flags_cb(Strip *strip, void * /*user_data*/)
 {
   strip->flag &= ~eStripFlag((1 << 6) | (1 << 18) | (1 << 19) | (1 << 21));
@@ -3008,6 +3016,8 @@ static bool strip_update_flags_cb(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
+
 
 enum class eNTreeDoVersionErrors : int8_t {
   NTREE_DOVERSION_NO_ERROR = 0,
@@ -3785,11 +3795,13 @@ void blo_do_versions_280(FileData *fd, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 280, 21)) {
+#ifdef WITH_SEQUENCER
     for (Scene &sce : bmain->scenes) {
       if (sce.ed != nullptr && sce.ed->seqbase.first() != nullptr) {
         do_versions_seq_unique_name_all_strips(&sce, &sce.ed->seqbase);
       }
     }
+#endif
 
     if (!DNA_struct_member_exists(
             fd->filesdna, "View3DOverlay", "float", "texture_paint_mode_opacity"))
@@ -4612,9 +4624,11 @@ void blo_do_versions_280(FileData *fd, Library * /*lib*/, Main *bmain)
                                                SCULPT_FLAG_UNUSED_2);
       }
 
+#ifdef WITH_SEQUENCER
       if (scene.ed) {
         seq::foreach_strip(&scene.ed->seqbase, strip_update_flags_cb, nullptr);
       }
+#endif
     }
 
     for (World &world : bmain->worlds) {

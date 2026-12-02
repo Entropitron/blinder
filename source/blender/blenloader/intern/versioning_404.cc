@@ -39,8 +39,10 @@
 #include "BKE_node_runtime.hh"
 #include "BKE_scene.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "RNA_types.hh"
 
@@ -527,6 +529,7 @@ void do_versions_after_linking_404(FileData *fd, Main *bmain)
   }
 }
 
+#ifdef WITH_SEQUENCER
 static bool versioning_convert_seq_text_anchor(Strip *strip, void * /*user_data*/)
 {
   if (strip->type != STRIP_TYPE_TEXT || strip->effectdata == nullptr) {
@@ -540,6 +543,8 @@ static bool versioning_convert_seq_text_anchor(Strip *strip, void * /*user_data*
 
   return true;
 }
+#endif
+
 
 static void add_subsurf_node_limit_surface_option(Main &bmain)
 {
@@ -742,11 +747,14 @@ static void version_group_input_socket_data_block_reference(bNodeTree &ntree)
   }
 }
 
+#ifdef WITH_SEQUENCER
 static bool versioning_clear_strip_unused_flag(Strip *strip, void * /*user_data*/)
 {
   strip->flag &= ~eStripFlag(1 << 6);
   return true;
 }
+#endif
+
 
 static void version_geometry_normal_input_node(bNodeTree &ntree)
 {
@@ -772,6 +780,7 @@ static void do_version_viewer_shortcut(bNodeTree *node_tree)
 
 void blo_do_versions_404(FileData *fd, Library * /*lib*/, Main *bmain)
 {
+#ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 404, 1)) {
     for (Scene &scene : bmain->scenes) {
       Editing *ed = seq::editing_get(&scene);
@@ -780,6 +789,7 @@ void blo_do_versions_404(FileData *fd, Library * /*lib*/, Main *bmain)
       }
     }
   }
+#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 404, 4)) {
     for (bScreen &screen : bmain->screens) {
@@ -879,12 +889,14 @@ void blo_do_versions_404(FileData *fd, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 404, 15)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       Editing *ed = seq::editing_get(&scene);
       if (ed != nullptr) {
         seq::foreach_strip(&ed->seqbase, versioning_clear_strip_unused_flag, &scene);
       }
     }
+#endif
   }
 
   /* Fix incorrect identifier in the shader mix node. */
@@ -972,10 +984,12 @@ void blo_do_versions_404(FileData *fd, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 404, 28)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       SequencerToolSettings *sequencer_tool_settings = seq::tool_settings_ensure(&scene);
       sequencer_tool_settings->snap_mode |= SEQ_SNAP_TO_RETIMING;
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 404, 29)) {

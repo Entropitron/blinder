@@ -1243,6 +1243,7 @@ bool context_copy_to_selected_list(bContext *C,
 
     *r_lb = list_of_things;
   }
+#ifdef WITH_SEQUENCER
   else if (RNA_struct_is_a(ptr->type, RNA_Strip)) {
     /* Special case when we do this for 'Strip.lock'.
      * (if the strip is locked, it won't be in "selected_editable_strips"). */
@@ -1259,6 +1260,7 @@ bool context_copy_to_selected_list(bContext *C,
       ensure_list_items_contain_prop = true;
     }
   }
+#endif
   else if (RNA_struct_is_a(ptr->type, RNA_FCurve)) {
     *r_lb = CTX_data_collection_get(C, "selected_editable_fcurves");
   }
@@ -1395,6 +1397,7 @@ bool context_copy_to_selected_list(bContext *C,
       *r_path = path;
     }
     else if (GS(id->name) == ID_SCE) {
+#ifdef WITH_SEQUENCER
       /* Sequencer's ID is scene :/ */
       /* Try to recursively find an RNA_Strip ancestor,
        * to handle situations like #41062... */
@@ -1415,6 +1418,7 @@ bool context_copy_to_selected_list(bContext *C,
           ensure_list_items_contain_prop = true;
         }
       }
+#endif
     }
     return r_path->has_value();
   }

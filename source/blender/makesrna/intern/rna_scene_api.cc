@@ -42,7 +42,9 @@
 
 #  include "MOV_write.hh"
 
-#  include "SEQ_sequencer.hh"
+#  ifdef WITH_SEQUENCER
+#    include "SEQ_sequencer.hh"
+#  endif
 
 #  include "WM_api.hh"
 #  include "WM_types.hh"
@@ -207,10 +209,12 @@ static void rna_Scene_ray_cast(Scene * /*scene*/,
   }
 }
 
+#  ifdef WITH_SEQUENCER
 static void rna_Scene_sequencer_editing_free(Scene *scene)
 {
   seq::editing_free(scene, true);
 }
+#  endif
 
 }  // namespace blender
 
@@ -303,6 +307,7 @@ void RNA_api_scene(StructRNA *srna)
   parm = RNA_def_float_matrix(func, "matrix", 4, 4, nullptr, 0.0f, 0.0f, "", "Matrix", 0.0f, 0.0f);
   RNA_def_function_output(func, parm);
 
+#  ifdef WITH_SEQUENCER
   /* Sequencer. */
   func = RNA_def_function(srna, "sequence_editor_create", "seq::editing_ensure");
   RNA_def_function_ui_description(func, "Ensure sequence editor is valid in this scene");
@@ -312,6 +317,7 @@ void RNA_api_scene(StructRNA *srna)
 
   func = RNA_def_function(srna, "sequence_editor_clear", "rna_Scene_sequencer_editing_free");
   RNA_def_function_ui_description(func, "Clear sequence editor in this scene");
+#  endif
 }
 
 void RNA_api_scene_render(StructRNA *srna)

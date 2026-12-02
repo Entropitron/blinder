@@ -330,12 +330,14 @@ static void ApplySnapTranslation(TransInfo *t, float vec[3])
   getSnapPoint(t, point);
 
   if (t->spacetype == SPACE_SEQ) {
+#ifdef WITH_SEQUENCER
     if (t->region->regiontype == RGN_TYPE_PREVIEW) {
       snap_sequencer_image_apply_translate(t, vec);
     }
     else {
       snap_sequencer_apply_seqslide(t, vec);
     }
+#endif
   }
   else {
     if (t->spacetype == SPACE_VIEW3D) {

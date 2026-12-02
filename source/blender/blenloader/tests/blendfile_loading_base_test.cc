@@ -42,7 +42,9 @@
 
 #include "RNA_define.hh"
 
-#include "SEQ_modifier.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_modifier.hh"
+#endif
 
 #include "WM_api.hh"
 #include "wm.hh"
@@ -67,7 +69,9 @@ void BlendfileLoadingBaseTest::SetUpTestCase()
   BKE_appdir_init();
   IMB_init();
   BKE_modifier_init();
+#ifdef WITH_SEQUENCER
   seq::modifiers_init();
+#endif
   DEG_register_node_types();
   RNA_init();
   bke::node_system_init();

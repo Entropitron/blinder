@@ -33,9 +33,11 @@
 #include "ED_screen.hh"
 #include "ED_util.hh"
 
-#include "SEQ_relations.hh"
-#include "SEQ_select.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_relations.hh"
+#  include "SEQ_select.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -270,7 +272,9 @@ bool ED_scene_view_layer_delete(Main *bmain, Scene *scene, ViewLayer *layer, Rep
   BKE_scene_free_view_layer_depsgraph(scene, layer);
 
   /* Update any sequencer scene strips referencing this view layer by name. */
+#ifdef WITH_SEQUENCER
   seq::relations_update_view_layer_scene_strips(bmain, scene, layer->name, nullptr);
+#endif
 
   BKE_view_layer_free(layer);
 
@@ -343,6 +347,11 @@ static void SCENE_OT_new(wmOperatorType *ot)
 
 static wmOperatorStatus scene_new_sequencer_exec(bContext *C, wmOperator *op)
 {
+#ifndef WITH_SEQUENCER
+  (void)C;
+  (void)op;
+  return OPERATOR_CANCELLED;
+#else
   Main *bmain = CTX_data_main(C);
   int type = RNA_enum_get(op->ptr, "type");
   Scene *sequencer_scene = CTX_data_sequencer_scene(C);
@@ -363,13 +372,19 @@ static wmOperatorStatus scene_new_sequencer_exec(bContext *C, wmOperator *op)
   DEG_id_tag_update(&sequencer_scene->id, ID_RECALC_AUDIO | ID_RECALC_SEQUENCER_STRIPS);
   DEG_relations_tag_update(bmain);
   return OPERATOR_FINISHED;
+#endif
 }
 
 static bool scene_new_sequencer_poll(bContext *C)
 {
+#ifndef WITH_SEQUENCER
+  (void)C;
+  return false;
+#else
   Scene *scene = CTX_data_sequencer_scene(C);
   const Strip *strip = seq::select_active_get(scene);
   return (strip && (strip->type == STRIP_TYPE_SCENE));
+#endif
 }
 
 static const EnumPropertyItem *scene_new_sequencer_enum_itemf(bContext *C,
@@ -390,11 +405,13 @@ static const EnumPropertyItem *scene_new_sequencer_enum_itemf(bContext *C,
     has_scene_or_no_context = true;
   }
   else {
+#ifdef WITH_SEQUENCER
     Scene *scene = CTX_data_sequencer_scene(C);
     Strip *strip = seq::select_active_get(scene);
     if (strip && (strip->type == STRIP_TYPE_SCENE) && (strip->scene != nullptr)) {
       has_scene_or_no_context = true;
     }
+#endif
   }
 
   if (has_scene_or_no_context) {
@@ -450,7 +467,9 @@ static wmOperatorStatus new_sequencer_scene_exec(bContext *C, wmOperator *op)
     type = SCE_COPY_NEW;
   }
   Scene *new_scene = scene_add(bmain, scene_old, eSceneCopyMethod(type));
+#ifdef WITH_SEQUENCER
   seq::editing_ensure(new_scene);
+#endif
 
   /* Unlikely but not impossible as poll doesn't check for this. */
   if (workspace != nullptr) [[unlikely]] {

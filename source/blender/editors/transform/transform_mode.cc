@@ -1185,7 +1185,11 @@ static TransModeInfo *mode_info_get(TransInfo *t, const int mode)
     case TFM_ALIGN:
       return &TransMode_align;
     case TFM_SEQ_SLIDE:
+#ifdef WITH_SEQUENCER
       return &TransMode_seqslide;
+#else
+      return nullptr;
+#endif
     case TFM_NORMAL_ROTATION:
       return &TransMode_rotatenormal;
     case TFM_GPENCIL_OPACITY:

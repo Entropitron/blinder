@@ -83,7 +83,6 @@ set(LIB
   PRIVATE bf::imbuf::opencolorio
   PRIVATE bf::extern::nanosvg
 
-  PRIVATE bf::sequencer
   PRIVATE bf::dependencies::zlib
   PRIVATE bf::dependencies::openimageio
   PRIVATE bf::dependencies::jpeg
@@ -128,6 +127,10 @@ set_source_files_properties(
   intern/colormanagement_inline.cc
   PROPERTIES HEADER_FILE_ONLY TRUE
 )
+
+if(WITH_SEQUENCER)
+  list(APPEND LIB PRIVATE bf::sequencer)
+endif()
 
 blender_add_lib(bf_imbuf "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::imbuf ALIAS bf_imbuf)

@@ -38,8 +38,10 @@
 #include "BKE_node_runtime.hh"
 #include "BKE_tracking.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "readfile.hh"
 
@@ -318,6 +320,7 @@ static void version_mesh_uv_map_strings(Main &bmain)
   }
 }
 
+#ifdef WITH_SEQUENCER
 static void version_clear_unused_strip_flags(Main &bmain)
 {
   for (Scene &scene : bmain.scenes) {
@@ -337,6 +340,8 @@ static void version_clear_unused_strip_flags(Main &bmain)
     }
   }
 }
+#endif
+
 
 static void version_string_to_curves_node_inputs(bNodeTree &tree, bNode &node)
 {
@@ -637,9 +642,11 @@ void do_versions_after_linking_501(FileData *fd, Main *bmain)
     }
   }
 
+#ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 501, 0)) {
     version_clear_unused_strip_flags(*bmain);
   }
+#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 501, 24)) {
     /* Note: For legacy Grease Pencil objects (#OB_GPENCIL_LEGACY) this is handled as part of
@@ -854,6 +861,7 @@ void blo_do_versions_501(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 501, 20)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       SequencerToolSettings *seq_ts = seq::tool_settings_ensure(&scene);
       constexpr eSequencerSnapMode SEQ_SNAP_TO_FRAME_RANGE_OLD = eSequencerSnapMode(1 << 8);
@@ -864,6 +872,7 @@ void blo_do_versions_501(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
         seq_ts->snap_mode |= SEQ_SNAP_TO_FRAME_RANGE;
       }
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 501, 21)) {

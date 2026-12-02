@@ -39,7 +39,9 @@
 #include "RNA_types.hh"
 #include "rna_internal.hh"
 
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -760,7 +762,9 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 #  include "ED_node.hh"
 #  include "ED_render.hh"
 #  include "ED_screen.hh"
-#  include "ED_sequencer.hh"
+#  ifdef WITH_SEQUENCER
+#    include "ED_sequencer.hh"
+#  endif
 #  include "ED_spreadsheet.hh"
 #  include "ED_text.hh"
 #  include "ED_transform.hh"
@@ -773,8 +777,10 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 #  include "UI_interface.hh"
 #  include "UI_view2d.hh"
 
-#  include "SEQ_proxy.hh"
-#  include "SEQ_relations.hh"
+#  ifdef WITH_SEQUENCER
+#    include "SEQ_proxy.hh"
+#    include "SEQ_relations.hh"
+#  endif
 
 #  include "RE_engine.h"
 
@@ -2733,16 +2739,21 @@ static void rna_SpaceConsole_rect_update(Main * /*bmain*/, Scene * /*scene*/, Po
 
 static void rna_SequenceEditor_update_cache(bContext *C, PointerRNA * /*ptr*/)
 {
+#  ifdef WITH_SEQUENCER
   Scene *scene = CTX_data_sequencer_scene(C);
   if (scene == nullptr) {
     return;
   }
 
   seq::cache_cleanup(scene, seq::CacheCleanup::FinalAndIntra);
+#  else
+  (void)C;
+#  endif
 }
 
 static void seq_build_proxy(bContext *C, PointerRNA *ptr)
 {
+#ifdef WITH_SEQUENCER
   if (U.sequencer_proxy_setup != USER_SEQ_PROXY_SETUP_AUTOMATIC) {
     return;
   }
@@ -2774,6 +2785,10 @@ static void seq_build_proxy(bContext *C, PointerRNA *ptr)
   }
 
   ED_area_tag_redraw(CTX_wm_area(C));
+#else
+  (void)C;
+  (void)ptr;
+#endif
 }
 
 static void rna_SequenceEditor_render_size_update(bContext *C, PointerRNA *ptr)
@@ -2784,7 +2799,9 @@ static void rna_SequenceEditor_render_size_update(bContext *C, PointerRNA *ptr)
   }
 
   seq_build_proxy(C, ptr);
+#  ifdef WITH_SEQUENCER
   seq::cache_cleanup(scene, seq::CacheCleanup::All);
+#  endif
 }
 
 static bool rna_SequenceEditor_clamp_view_get(PointerRNA *ptr)
@@ -2825,7 +2842,12 @@ static void rna_Sequencer_view_type_update(Main * /*bmain*/, Scene * /*scene*/, 
 
 static PointerRNA rna_SpaceSequenceEditor_preview_overlay_get(PointerRNA *ptr)
 {
+#ifdef WITH_SEQUENCER
   return RNA_pointer_create_with_parent(*ptr, RNA_SequencerPreviewOverlay, ptr->data);
+#else
+  (void)ptr;
+  return {};
+#endif
 }
 
 static std::optional<std::string> rna_SpaceSequencerPreviewOverlay_path(const PointerRNA *ptr)
@@ -2837,7 +2859,12 @@ static std::optional<std::string> rna_SpaceSequencerPreviewOverlay_path(const Po
 
 static PointerRNA rna_SpaceSequenceEditor_timeline_overlay_get(PointerRNA *ptr)
 {
+#ifdef WITH_SEQUENCER
   return RNA_pointer_create_with_parent(*ptr, RNA_SequencerTimelineOverlay, ptr->data);
+#else
+  (void)ptr;
+  return {};
+#endif
 }
 
 static std::optional<std::string> rna_SpaceSequencerTimelineOverlay_path(const PointerRNA *ptr)
@@ -2849,7 +2876,12 @@ static std::optional<std::string> rna_SpaceSequencerTimelineOverlay_path(const P
 
 static PointerRNA rna_SpaceSequenceEditor_cache_overlay_get(PointerRNA *ptr)
 {
+#ifdef WITH_SEQUENCER
   return RNA_pointer_create_with_parent(*ptr, RNA_SequencerCacheOverlay, ptr->data);
+#else
+  (void)ptr;
+  return {};
+#endif
 }
 
 static std::optional<std::string> rna_SpaceSequencerCacheOverlay_path(const PointerRNA *ptr)
@@ -7096,7 +7128,12 @@ static void rna_def_space_sequencer(BlenderRNA *brna)
       "Display Channel",
       "Preview all channels less than or equal to this value. 0 shows every channel, and negative "
       "values climb that many meta-strip levels if applicable, showing every channel there.");
+#ifdef WITH_SEQUENCER
   RNA_def_property_range(prop, -5, seq::MAX_CHANNELS);
+#else
+  /* Matches `seq::MAX_CHANNELS` in SEQ_sequencer.hh. */
+  RNA_def_property_range(prop, -5, 128);
+#endif
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_update_cache");
 

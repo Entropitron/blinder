@@ -613,7 +613,6 @@ set(LIB
   PRIVATE bf::nodes
   PRIVATE bf::render
   bf_rna
-  PRIVATE bf::sequencer
   bf_shader_fx
   bf_simulation
   PRIVATE bf::extern::toml
@@ -771,6 +770,10 @@ endif()
 # if(MSVC)
 #    string(APPEND CMAKE_C_FLAGS " /WX")
 # endif()
+
+if(WITH_SEQUENCER)
+  list(APPEND LIB PRIVATE bf::sequencer)
+endif()
 
 blender_add_lib(bf_blenkernel "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::blenkernel ALIAS bf_blenkernel)

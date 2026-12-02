@@ -353,6 +353,7 @@ RNANodeIdentifier RNANodeQuery::construct_node_identifier(const PointerRNA *ptr,
     node_identifier.type = NodeType::GEOMETRY;
     return node_identifier;
   }
+#ifdef WITH_SEQUENCER
   else if (RNA_struct_is_a(ptr->type, RNA_Strip) ||
            RNA_struct_is_a(ptr->type, RNA_StripModifier) ||
            ELEM(ptr->type, RNA_StripTransform, RNA_StripCrop, RNA_StripColorBalanceData))
@@ -361,6 +362,7 @@ RNANodeIdentifier RNANodeQuery::construct_node_identifier(const PointerRNA *ptr,
     node_identifier.type = NodeType::SEQUENCER;
     return node_identifier;
   }
+#endif
   else if (RNA_struct_is_a(ptr->type, RNA_NodeSocket)) {
     node_identifier.type = NodeType::NTREE_OUTPUT;
     return node_identifier;

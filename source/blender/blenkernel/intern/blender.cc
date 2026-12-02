@@ -48,7 +48,9 @@
 
 #include "BLF_api.hh"
 
-#include "SEQ_utils.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_utils.hh"
+#endif
 
 #include "CLG_log.h"
 
@@ -85,7 +87,9 @@ void BKE_blender_free()
   BKE_callback_global_finalize();
 
   IMB_cache_destruct();
+#ifdef WITH_SEQUENCER
   seq::fontmap_clear();
+#endif
   MOV_exit();
 
   bke::node_system_exit();
