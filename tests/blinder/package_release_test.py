@@ -96,7 +96,7 @@ def main() -> int:
     else:
         raise AssertionError("missing macOS libopenvdb must fail packaging")
 
-    pxr_so = Path("/bundle/5.3/python/lib/python3.13/site-packages/pxr/Usd.so")
+    pxr_so = Path("/bundle/resources/python/lib/python3.13/site-packages/pxr/Usd.so")
     assert pkg._rel_origin_rpath(pxr_so, Path("/bundle/lib")) == "$ORIGIN/../../../../../../lib"
     assert pkg._rel_origin_rpath(Path("/bundle/lib/libusd_ms.so"), Path("/bundle/lib")) == "$ORIGIN"
 
@@ -132,6 +132,24 @@ def main() -> int:
     assert merged == f"{harvest_rpath}:$ORIGIN"
     assert pkg._merge_linux_rpath("$ORIGIN", "$ORIGIN") == "$ORIGIN"
     assert pkg._merge_linux_rpath("", "$ORIGIN/../lib") == "$ORIGIN/../lib:$ORIGIN"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        bundle = Path(tmp)
+        embedded = bundle / "resources" / "python" / "lib" / "python3.13"
+        embedded.mkdir(parents=True)
+        (embedded / "os.py").write_text("", encoding="utf-8")
+        decoy = bundle / "5.3" / "python" / "lib" / "python3.13"
+        decoy.mkdir(parents=True)
+        (decoy / "os.py").write_text("", encoding="utf-8")
+        icons = bundle / "resources" / "datafiles" / "icons"
+        icons.mkdir(parents=True)
+        (icons / "icon.png").write_bytes(b"icon")
+        assert pkg._resource_dir_name(bundle) == "resources"
+        saved = pkg._slim_headless_bundle(bundle, pkg._resource_dir_name(bundle))
+        assert not icons.exists()
+        assert saved > 0
+        # /bin/false would fail the system numpy probe. The resources tree must be used instead.
+        assert pkg._bundle_python(bundle, "resources", "/bin/false") == bundle / "resources" / "python"
 
     print("[PASS] package_release host-library classification")
     return 0

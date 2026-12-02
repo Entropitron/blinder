@@ -1279,7 +1279,7 @@ void wm_homefile_read_ex(bContext *C,
    * `{BLENDER_USER_CONFIG}/{app_template}`. */
   char app_template_system[FILE_MAX];
   /* When 'app_template' is set:
-   * `{BLENDER_SYSTEM_SCRIPTS}/startup/bl_app_templates_system/{app_template}`. */
+   * `{BLINDER_SYSTEM_SCRIPTS}/startup/bl_app_templates_system/{app_template}`. */
   char app_template_config[FILE_MAX];
 
   eBLOReadSkip skip_flags = eBLOReadSkip(0);

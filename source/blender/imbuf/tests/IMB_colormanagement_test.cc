@@ -323,7 +323,7 @@ class ColorManagementProjectConfigTest : public bke::BlenderGTestBase {
                   sizeof(datafiles),
                   blender::tests::flags_test_release_dir().c_str(),
                   "datafiles");
-    BLI_setenv("BLENDER_SYSTEM_DATAFILES", datafiles);
+    BLI_setenv("BLINDER_SYSTEM_DATAFILES", datafiles);
     bke::BlenderGTestBase::SetUpTestSuite();
     BKE_tempdir_init(nullptr);
   }
@@ -332,7 +332,7 @@ class ColorManagementProjectConfigTest : public bke::BlenderGTestBase {
   {
     BKE_tempdir_session_purge();
     bke::BlenderGTestBase::TearDownTestSuite();
-    BLI_setenv("BLENDER_SYSTEM_DATAFILES", nullptr);
+    BLI_setenv("BLINDER_SYSTEM_DATAFILES", nullptr);
   }
 
  protected:

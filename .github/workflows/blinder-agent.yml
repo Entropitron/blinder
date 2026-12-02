@@ -208,10 +208,10 @@ jobs:
           root = Path("install_agent")
           versions = sorted(
               p for p in root.iterdir()
-              if p.is_dir() and p.name[:1].isdigit() and (p / "scripts").is_dir()
+              if p.is_dir() and p.name == "resources" and (p / "scripts").is_dir()
           )
           if len(versions) != 1:
-              sys.exit(f"expected one versioned scripts directory under install_agent, found {versions}")
+              sys.exit(f"expected one resources/ scripts directory under install_agent, found {versions}")
           src = Path("scripts")
           dst = versions[0] / "scripts"
           if not (root / "blinder").is_file() or not (root / "lib").is_dir():

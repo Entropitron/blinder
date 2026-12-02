@@ -893,11 +893,11 @@ static void print_help(bArgs *ba, bool all)
   PRINT("  $BLENDER_USER_EXTENSIONS Directory for user extensions.\n");
   PRINT("  $BLENDER_USER_DATAFILES  Directory for user data files (icons, translations, ..).\n");
   PRINT("\n");
-  PRINT("  $BLENDER_SYSTEM_RESOURCES  Replace default directory of all bundled resource files.\n");
-  PRINT("  $BLENDER_SYSTEM_SCRIPTS    Directories to add extra scripts.\n");
-  PRINT("  $BLENDER_SYSTEM_EXTENSIONS Directory for system extensions repository.\n");
-  PRINT("  $BLENDER_SYSTEM_DATAFILES  Directory to replace bundled datafiles.\n");
-  PRINT("  $BLENDER_SYSTEM_PYTHON     Directory to replace bundled Python libraries.\n");
+  PRINT("  $BLINDER_SYSTEM_RESOURCES  Replace default directory of all bundled resource files.\n");
+  PRINT("  $BLINDER_SYSTEM_SCRIPTS    Directories to add extra scripts.\n");
+  PRINT("  $BLINDER_SYSTEM_EXTENSIONS Directory for system extensions repository.\n");
+  PRINT("  $BLINDER_SYSTEM_DATAFILES  Directory to replace bundled datafiles.\n");
+  PRINT("  $BLINDER_SYSTEM_PYTHON     Directory to replace bundled Python libraries.\n");
   PRINT("  $BLENDER_CUSTOM_SPLASH     Full path to an image that replaces the splash screen.\n");
   PRINT(
       "  $BLENDER_CUSTOM_SPLASH_BANNER Full path to an image to overlay on the splash screen.\n");
@@ -1953,23 +1953,23 @@ static int arg_handle_enable_event_simulate(int /*argc*/, const char ** /*argv*/
 
 static const char arg_handle_env_system_set_doc_datafiles[] =
     "\n\t"
-    "Set the " STRINGIFY_ARG(BLENDER_SYSTEM_DATAFILES) " environment variable.";
+    "Set the " STRINGIFY_ARG(BLINDER_SYSTEM_DATAFILES) " environment variable.";
 static const char arg_handle_env_system_set_doc_scripts[] =
     "\n\t"
-    "Set the " STRINGIFY_ARG(BLENDER_SYSTEM_SCRIPTS) " environment variable.";
+    "Set the " STRINGIFY_ARG(BLINDER_SYSTEM_SCRIPTS) " environment variable.";
 static const char arg_handle_env_system_set_doc_python[] =
     "\n\t"
-    "Set the " STRINGIFY_ARG(BLENDER_SYSTEM_PYTHON) " environment variable.";
+    "Set the " STRINGIFY_ARG(BLINDER_SYSTEM_PYTHON) " environment variable.";
 static const char arg_handle_env_system_set_doc_extensions[] =
     "\n\t"
-    "Set the " STRINGIFY_ARG(BLENDER_SYSTEM_EXTENSIONS) " environment variable.";
+    "Set the " STRINGIFY_ARG(BLINDER_SYSTEM_EXTENSIONS) " environment variable.";
 
 static int arg_handle_env_system_set(int argc, const char **argv, void * /*data*/)
 {
-  /* `--env-system-scripts` -> `BLENDER_SYSTEM_SCRIPTS` */
+  /* `--env-system-scripts` -> `BLINDER_SYSTEM_SCRIPTS` */
 
-  char env[64] = "BLENDER";
-  char *ch_dst = env + 7;           /* Skip `BLENDER`. */
+  char env[64] = "BLINDER";
+  char *ch_dst = env + 7;           /* Skip `BLINDER`. */
   const char *ch_src = argv[0] + 5; /* Skip `--env`. */
 
   if (argc < 2) {

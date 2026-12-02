@@ -381,8 +381,8 @@ static bool get_path_local_ex(char *targetpath,
     relfolder[0] = '\0';
   }
 
-  /* Try `{g_app.program_dirname}/3.xx/{folder_name}` the default directory
-   * for a portable distribution. See `WITH_INSTALL_PORTABLE` build-option. */
+  /* Portable installs keep bundled scripts in `{program_dir}/resources`.
+   * The file-format version stays 5.3; user config still uses that version. */
   const char *path_base = g_app.program_dirname;
 #if defined(__APPLE__) && !defined(WITH_PYTHON_MODULE) && !defined(WITH_HEADLESS)
   /* Due new code-sign situation in OSX > 10.9.5
@@ -398,7 +398,7 @@ static bool get_path_local_ex(char *targetpath,
                    targetpath_maxncpy,
                    check_is_dir,
                    path_base,
-                   (version) ? blender_version_decimal(version) : relfolder,
+                   (version) ? "resources" : relfolder,
                    (version) ? relfolder : nullptr);
 }
 static bool get_path_local(char *targetpath,
@@ -565,14 +565,13 @@ static bool get_path_system_ex(char *targetpath,
 {
   char system_path[FILE_MAX];
 
-  if (test_env_path(system_path, "BLENDER_SYSTEM_RESOURCES", check_is_dir)) {
+  if (test_env_path(system_path, "BLINDER_SYSTEM_RESOURCES", check_is_dir)) {
     /* Pass. */
   }
   else {
     system_path[0] = '\0';
     const GHOST_ISystemPaths *ghost_system_paths = GHOST_ISystemPaths::get();
-    const char *system_base_path = ghost_system_paths->getSystemDir(
-        version, blender_version_decimal(version));
+    const char *system_base_path = ghost_system_paths->getSystemDir(version, "resources");
     if (system_base_path) {
       STRNCPY(system_path, system_base_path);
     }
@@ -619,8 +618,7 @@ static bool get_path_system_libs_ex(char *targetpath,
   char system_path[FILE_MAX] = "";
 
   const GHOST_ISystemPaths *ghost_system_paths = GHOST_ISystemPaths::get();
-  const char *system_base_path = ghost_system_paths->getSystemLibsDir(
-      version, blender_version_decimal(version));
+  const char *system_base_path = ghost_system_paths->getSystemLibsDir(version, "resources");
   if (system_base_path) {
     STRNCPY(system_path, system_base_path);
   }
@@ -659,7 +657,7 @@ bool BKE_appdir_folder_id_ex(const int folder_id,
       if (get_path_user(path, path_maxncpy, "datafiles", subfolder)) {
         break;
       }
-      if (get_path_environment(path, path_maxncpy, subfolder, "BLENDER_SYSTEM_DATAFILES")) {
+      if (get_path_environment(path, path_maxncpy, subfolder, "BLINDER_SYSTEM_DATAFILES")) {
         break;
       }
       if (get_path_system(path, path_maxncpy, "datafiles", subfolder)) {
@@ -679,8 +677,8 @@ bool BKE_appdir_folder_id_ex(const int folder_id,
       }
       return false;
 
-    case BLENDER_SYSTEM_DATAFILES:
-      if (get_path_environment(path, path_maxncpy, subfolder, "BLENDER_SYSTEM_DATAFILES")) {
+    case BLINDER_SYSTEM_DATAFILES:
+      if (get_path_environment(path, path_maxncpy, subfolder, "BLINDER_SYSTEM_DATAFILES")) {
         break;
       }
       if (get_path_system(path, path_maxncpy, "datafiles", subfolder)) {
@@ -709,7 +707,7 @@ bool BKE_appdir_folder_id_ex(const int folder_id,
       }
       return false;
 
-    case BLENDER_SYSTEM_SCRIPTS:
+    case BLINDER_SYSTEM_SCRIPTS:
       if (get_path_system(path, path_maxncpy, "scripts", subfolder)) {
         break;
       }
@@ -727,8 +725,8 @@ bool BKE_appdir_folder_id_ex(const int folder_id,
       }
       return false;
 
-    case BLENDER_SYSTEM_EXTENSIONS:
-      if (get_path_environment(path, path_maxncpy, subfolder, "BLENDER_SYSTEM_EXTENSIONS")) {
+    case BLINDER_SYSTEM_EXTENSIONS:
+      if (get_path_environment(path, path_maxncpy, subfolder, "BLINDER_SYSTEM_EXTENSIONS")) {
         break;
       }
       if (get_path_system(path, path_maxncpy, "extensions", subfolder)) {
@@ -739,8 +737,8 @@ bool BKE_appdir_folder_id_ex(const int folder_id,
       }
       return false;
 
-    case BLENDER_SYSTEM_PYTHON:
-      if (get_path_environment(path, path_maxncpy, subfolder, "BLENDER_SYSTEM_PYTHON")) {
+    case BLINDER_SYSTEM_PYTHON:
+      if (get_path_environment(path, path_maxncpy, subfolder, "BLINDER_SYSTEM_PYTHON")) {
         break;
       }
       if (get_path_system(path, path_maxncpy, "python", subfolder)) {
@@ -1044,7 +1042,7 @@ bool BKE_appdir_program_python_search(char *program_filepath,
   SNPRINTF(python_version, "%s%d.%d", basename, version_major, version_minor);
 
   {
-    const std::optional<std::string> python_bin_dir = BKE_appdir_folder_id(BLENDER_SYSTEM_PYTHON,
+    const std::optional<std::string> python_bin_dir = BKE_appdir_folder_id(BLINDER_SYSTEM_PYTHON,
                                                                            "bin");
     if (python_bin_dir.has_value()) {
 
@@ -1105,10 +1103,10 @@ static Vector<std::string> appdir_app_template_directories()
 
   /* Environment variable. */
   directories.extend(get_path_environment_multiple(
-      "startup" SEP_STR "bl_app_templates_system", "BLENDER_SYSTEM_SCRIPTS", true));
+      "startup" SEP_STR "bl_app_templates_system", "BLINDER_SYSTEM_SCRIPTS", true));
 
   /* Local or system directory. */
-  if (BKE_appdir_folder_id_ex(BLENDER_SYSTEM_SCRIPTS,
+  if (BKE_appdir_folder_id_ex(BLINDER_SYSTEM_SCRIPTS,
                               "startup" SEP_STR "bl_app_templates_system",
                               temp_dir,
                               sizeof(temp_dir)))

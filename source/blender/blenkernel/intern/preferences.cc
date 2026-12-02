@@ -538,7 +538,7 @@ size_t BKE_preferences_extension_repo_dirpath_get(const bUserExtensionRepo *repo
 
   switch (source) {
     case USER_EXTENSION_REPO_SOURCE_SYSTEM: {
-      path = BKE_appdir_folder_id(BLENDER_SYSTEM_EXTENSIONS, nullptr);
+      path = BKE_appdir_folder_id(BLINDER_SYSTEM_EXTENSIONS, nullptr);
       break;
     }
     default: { /* #USER_EXTENSION_REPO_SOURCE_USER. */

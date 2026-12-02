@@ -544,7 +544,7 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
 
     /* Allow to use our own included Python. `py_path_bundle` may be nullptr. */
     {
-      const std::optional<std::string> py_path_bundle = BKE_appdir_folder_id(BLENDER_SYSTEM_PYTHON,
+      const std::optional<std::string> py_path_bundle = BKE_appdir_folder_id(BLINDER_SYSTEM_PYTHON,
                                                                              nullptr);
       if (py_path_bundle.has_value()) {
 
