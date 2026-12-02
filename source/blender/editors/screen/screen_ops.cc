@@ -77,7 +77,9 @@
 #ifdef WITH_SEQUENCER
 #  include "ED_sequencer.hh"
 #endif
+#ifdef WITH_UI_EDITORS
 #include "ED_space_graph.hh"
+#endif
 #include "ED_undo.hh"
 #include "ED_view3d.hh"
 

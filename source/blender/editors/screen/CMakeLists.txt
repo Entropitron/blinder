@@ -5,7 +5,6 @@
 set(INC
   ../asset
   ../include
-  ../space_graph
   ../../makesrna
   ../../nodes
   # RNA_prototypes.hh
