@@ -86,7 +86,7 @@ include(cmake/openimageio.cmake)
 include(cmake/usd.cmake)
 include(cmake/materialx.cmake)
 include(cmake/openexr.cmake)
-include(cmake/openvdb.cmake)
+# OpenVDB is not built. USD is configured with PXR_ENABLE_OPENVDB_SUPPORT=OFF.
 include(cmake/potrace.cmake)
 include(cmake/haru.cmake)
 include(cmake/pugixml.cmake)

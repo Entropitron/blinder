@@ -1324,14 +1324,6 @@ elseif(WIN32)
     endif()
   endif()
 
-  windows_install_shared_manifest(
-    FILES ${LIBDIR}/openvdb/bin/openvdb.dll
-    RELEASE
-  )
-  windows_install_shared_manifest(
-    FILES ${LIBDIR}/openvdb/bin/openvdb_d.dll
-    DEBUG
-  )
 
   windows_install_shared_manifest(
     FILES
@@ -2049,19 +2041,6 @@ if(WITH_PYTHON_MODULE AND LIBDIR AND NOT WIN32)
     )
     install(
       DIRECTORY ${LIBDIR}/python/lib/python${PYTHON_VERSION}/site-packages/pxr
-      DESTINATION ${TARGETDIR_SITE_PACKAGES}
-    )
-    if(APPLE)
-      set(_openvdb_filename
-        openvdb.cpython-${PYTHON_VERSION_NO_DOTS}-darwin.so
-      )
-    else()
-      set(_openvdb_filename
-        openvdb.cpython-${PYTHON_VERSION_NO_DOTS}-${CMAKE_SYSTEM_PROCESSOR}-linux-gnu.so
-      )
-    endif()
-    install(
-      FILES ${LIBDIR}/python/lib/python${PYTHON_VERSION}/site-packages/${_openvdb_filename}
       DESTINATION ${TARGETDIR_SITE_PACKAGES}
     )
   endif()
