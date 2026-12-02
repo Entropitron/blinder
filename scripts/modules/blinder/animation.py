@@ -346,6 +346,42 @@ def set_keyframes(
     }
 
 
+def _sampled_transform(obj: bpy.types.Object) -> dict[str, Any]:
+    return {
+        "name": obj.name,
+        "location": [round(float(v), 6) for v in obj.location],
+        "rotation_euler": [round(float(v), 6) for v in obj.rotation_euler],
+        "scale": [round(float(v), 6) for v in obj.scale],
+    }
+
+
+def set_frame(
+    frame: int,
+    targets: api.ObjectRef | Iterable[api.ObjectRef] | None = None,
+) -> dict[str, Any]:
+    """Set the scene frame and return the transforms evaluated there.
+
+    `set_keyframes` leaves the scene on the current frame, so the live location is
+    not the last key. Call this to move the playhead and sample it. Omit `targets`
+    to sample every object; pass names to sample those objects only.
+    """
+    scene = _scene()
+    scene.frame_set(_as_frame(frame, "frame"))
+    api.sync()
+    if targets is None:
+        objs = list(bpy.data.objects)
+    else:
+        objs = api._resolve_objects(targets)
+        if not objs:
+            raise ValueError("set_frame targets did not match any object")
+    return {
+        "frame_current": int(scene.frame_current),
+        "frame_start": int(scene.frame_start),
+        "frame_end": int(scene.frame_end),
+        "objects": [_sampled_transform(obj) for obj in objs],
+    }
+
+
 def _resolve_turntable_targets(targets: api.ObjectRef | Iterable[api.ObjectRef] | None) -> list[bpy.types.Object]:
     if targets is None:
         objs = [obj for obj in api.list_objects(object_type="MESH") if not obj.hide_render]

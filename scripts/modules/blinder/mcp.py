@@ -73,7 +73,7 @@ SERVER_INSTRUCTIONS = (
     "Visually verify assets with `blinder_render_view` / `blinder_render_multiview` (returns base64 PNGs directly; "
     "use `mode`: beauty, clay, face_orientation, uv_checker, wireframe, or object_id segmentation). "
     "An existing Blinder lighting rig is respected by renders instead of being replaced by the fallback studio light. "
-    "Keyframe transforms and spin a subject with `blinder_animate`, then render an orbit or animated contact sheet via `blinder_render_turntable`. "
+    "Keyframe transforms, set or sample the current frame, and spin a subject with `blinder_animate`, then render an orbit or animated contact sheet via `blinder_render_turntable`. "
     "Import external 3D assets (`.usd`/`.usda`/`.usdc`/`.usdz`, `.glb`/`.gltf`) with `blinder_import_asset`, "
     "inspect, compose, author VariantSets, or write non-destructive material override layers with `blinder_usd_stage`, "
     "validate via `blinder_inspect_mesh` / `blinder_qa_validate`, export to USD/glTF/engine profiles via `blinder_export_asset`, "
@@ -612,14 +612,18 @@ MCP_TOOLS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "blinder_animate",
-        "Author headless animation: insert transform keyframes (`action: 'set_keyframes'`), build an object or camera turntable (`action: 'turntable'`), or clear animation (`action: 'clear'`). Rotation values are radians; keyframes may also use `rotation_degrees`.",
+        "Author headless animation: insert transform keyframes (`action: 'set_keyframes'`), set the playhead and read evaluated transforms (`action: 'set_frame'`), build an object or camera turntable (`action: 'turntable'`), or clear animation (`action: 'clear'`). Rotation values are radians; keyframes may also use `rotation_degrees`.",
         {
             "action": {
                 "type": "string",
-                "enum": ["set_keyframes", "turntable", "clear"],
+                "enum": ["set_keyframes", "set_frame", "turntable", "clear"],
                 "description": "Animation operation.",
             },
             "target": {"type": "string", "description": "Object name for action='set_keyframes'."},
+            "frame": {
+                "type": "integer",
+                "description": "Scene frame to evaluate for action='set_frame'.",
+            },
             "targets": {
                 "type": "array",
                 "items": {"type": "string"},
@@ -1492,6 +1496,9 @@ class BlinderMcpServer:
                         if k in args
                     }
                     result = self.worker.dispatch("anim.set_keyframes", p)
+                elif action == "set_frame":
+                    p = {k: args[k] for k in ("frame", "targets", "timeout_s") if k in args}
+                    result = self.worker.dispatch("anim.set_frame", p)
                 elif action == "turntable":
                     p = {
                         k: args[k]

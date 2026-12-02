@@ -11,6 +11,7 @@
 #include "IMB_colormanagement_intern.hh"
 
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <optional>
 #include <string>
@@ -1373,6 +1374,26 @@ const char *IMB_colormanagement_srgb_colorspace_name_get()
   return global_role_default_byte;
 }
 
+/* libpng's `icc_check_length` rejects profiles shorter than 132 bytes and then
+ * writes no IDATs, so the whole PNG fails with
+ * "profile 'Embedded Profile': 80h: too short". 128 is the size of a Git LFS
+ * pointer, which is what an unsmudged `*.icc` file is. */
+static bool imb_icc_profile_is_usable(const Vector<char> &icc_profile)
+{
+  if (icc_profile.size() < 132 || (icc_profile.size() % 4) != 0) {
+    return false;
+  }
+  const size_t declared = (size_t(static_cast<unsigned char>(icc_profile[0])) << 24) |
+                          (size_t(static_cast<unsigned char>(icc_profile[1])) << 16) |
+                          (size_t(static_cast<unsigned char>(icc_profile[2])) << 8) |
+                          size_t(static_cast<unsigned char>(icc_profile[3]));
+  if (declared != icc_profile.size()) {
+    return false;
+  }
+  return icc_profile[36] == 'a' && icc_profile[37] == 'c' && icc_profile[38] == 's' &&
+         icc_profile[39] == 'p';
+}
+
 static Vector<char> imb_icc_profile_from_filepath(StringRef filepath)
 {
   if (filepath.is_empty()) {
@@ -1391,6 +1412,15 @@ static Vector<char> imb_icc_profile_from_filepath(StringRef filepath)
   Vector<char> icc_profile(size);
   f.seekg(0, std::ios::beg);
   if (!f.read(icc_profile.data(), icc_profile.size())) {
+    icc_profile.clear();
+    return icc_profile;
+  }
+  if (!imb_icc_profile_is_usable(icc_profile)) {
+    CLOG_WARN(&LOG,
+              "Not embedding ICC profile \"%s\" (%d bytes): it is not a usable profile, "
+              "and libpng would abort the PNG write",
+              std::string(filepath).c_str(),
+              int(icc_profile.size()));
     icc_profile.clear();
   }
   return icc_profile;

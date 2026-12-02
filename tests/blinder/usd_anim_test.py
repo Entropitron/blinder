@@ -285,6 +285,10 @@ _close(cube.rotation_euler.z, (4.0 / 9.0) * (math.pi / 2.0))
 scene.frame_set(10)
 _close(cube.location.x, 1.0)
 _close(cube.rotation_euler.z, math.pi / 2.0)
+sampled_api = blinder.set_frame(10, targets=["AnimCube"])
+assert sampled_api["frame_current"] == 10, sampled_api
+_close(sampled_api["objects"][0]["location"][0], 1.0)
+_close(sampled_api["objects"][0]["location"][1], 0.0)
 scene.frame_set(15)
 _close(cube.location.x, 1.5)
 _close(cube.location.y, 1.0)
@@ -519,7 +523,12 @@ def test_mcp_usd_and_animation_tools(blinder_bin: str) -> None:
             "material_override",
         ]
         anim_schema = next(tool for tool in tools if tool["name"] == "blinder_animate")
-        assert anim_schema["inputSchema"]["properties"]["action"]["enum"] == ["set_keyframes", "turntable", "clear"]
+        assert anim_schema["inputSchema"]["properties"]["action"]["enum"] == [
+            "set_keyframes",
+            "set_frame",
+            "turntable",
+            "clear",
+        ]
 
         base = os.path.join(tmp, "base.usda")
         with open(base, "w", encoding="utf-8") as fh:
@@ -603,11 +612,14 @@ def test_mcp_usd_and_animation_tools(blinder_bin: str) -> None:
         assert animated["object"] == "Box" and animated["keyframe_count"] == 6
         assert animated["frames"] == [1, 10] and animated["frame_range"] == [1, 10], animated
         assert animated["interpolation"] == "LINEAR"
-        # The current frame stays at 1, so the live location is the first key.
-        sampled = client.tool("blinder_scene_summary")
+        sampled = client.tool("blinder_animate", {"action": "set_frame", "frame": 10, "targets": ["Box"]})
         box = next(obj for obj in sampled["objects"] if obj["name"] == "Box")
-        assert sampled["frame_current"] == 1, sampled
-        assert [round(v, 4) for v in box["location"]] == [0.0, 0.0, 0.0], box
+        assert sampled["frame_current"] == 10, sampled
+        assert [round(v, 4) for v in box["location"]] == [0.0, 4.0, 0.0], box
+        summary = client.tool("blinder_scene_summary")
+        summary_box = next(obj for obj in summary["objects"] if obj["name"] == "Box")
+        assert summary["frame_current"] == 10, summary
+        assert [round(v, 4) for v in summary_box["location"]] == [0.0, 4.0, 0.0], summary_box
 
         turned = client.tool(
             "blinder_animate",
