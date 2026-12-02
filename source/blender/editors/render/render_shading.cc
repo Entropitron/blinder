@@ -1138,7 +1138,7 @@ static wmOperatorStatus view_layer_add_aov_exec(bContext *C, wmOperator * /*op*/
   BKE_view_layer_add_aov(view_layer);
 
   RenderEngineType *engine_type = RE_engines_find(scene->r.engine);
-  if (engine_type->update_render_passes) {
+  if (engine_type && engine_type->update_render_passes) {
     RenderEngine *engine = RE_engine_create(engine_type);
     if (engine) {
       BKE_view_layer_verify_aov(engine, scene, view_layer);
@@ -1190,7 +1190,7 @@ static wmOperatorStatus view_layer_remove_aov_exec(bContext *C, wmOperator * /*o
   BKE_view_layer_remove_aov(view_layer, view_layer->active_aov);
 
   RenderEngineType *engine_type = RE_engines_find(scene->r.engine);
-  if (engine_type->update_render_passes) {
+  if (engine_type && engine_type->update_render_passes) {
     RenderEngine *engine = RE_engine_create(engine_type);
     if (engine) {
       BKE_view_layer_verify_aov(engine, scene, view_layer);

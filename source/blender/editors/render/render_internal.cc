@@ -195,7 +195,7 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
   Object *camera_override = v3d ? V3D_CAMERA_LOCAL(v3d) : nullptr;
 
   /* Cannot do render if there is not this function. */
-  if (re_type->render == nullptr) {
+  if (re_type == nullptr || re_type->render == nullptr) {
     return OPERATOR_CANCELLED;
   }
 
@@ -831,7 +831,7 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
   Object *camera_override = v3d ? V3D_CAMERA_LOCAL(v3d) : nullptr;
 
   /* Cannot do render if there is not this function. */
-  if (re_type->render == nullptr) {
+  if (re_type == nullptr || re_type->render == nullptr) {
     return OPERATOR_CANCELLED;
   }
 

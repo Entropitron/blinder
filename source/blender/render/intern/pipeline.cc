@@ -2292,7 +2292,7 @@ static bool do_write_image_or_movie(Render *re,
   RenderEngineType *re_type = RE_engines_find(re->r.engine);
 
   /* Only disable file writing if postprocessing is also disabled. */
-  const bool do_write_file = (!(re_type->flag & RE_USE_NO_IMAGE_SAVE) ||
+  const bool do_write_file = (re_type == nullptr || !(re_type->flag & RE_USE_NO_IMAGE_SAVE) ||
                               (re_type->flag & RE_USE_POSTPROCESS)) &&
                              write_anim_or_still;
 
@@ -2472,7 +2472,7 @@ void RE_RenderAnim(Render *re,
 
   /* Disable file writing if postprocessing is also disabled or if it's explicitly disabled by the
    * user. */
-  const bool do_write_file = (!(re_type->flag & RE_USE_NO_IMAGE_SAVE) ||
+  const bool do_write_file = (re_type == nullptr || !(re_type->flag & RE_USE_NO_IMAGE_SAVE) ||
                               (re_type->flag & RE_USE_POSTPROCESS)) &&
                              write_anim;
 

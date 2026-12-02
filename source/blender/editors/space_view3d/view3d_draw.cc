@@ -1632,7 +1632,7 @@ RenderEngineType *ED_view3d_engine_type(const Scene *scene, int drawtype)
    * engines like Cycles.
    */
   RenderEngineType *type = RE_engines_find(scene->r.engine);
-  if (drawtype == OB_MATERIAL && (type->flag & RE_USE_EEVEE_VIEWPORT)) {
+  if (type && drawtype == OB_MATERIAL && (type->flag & RE_USE_EEVEE_VIEWPORT)) {
     return RE_engines_find(RE_engine_id_BLENDER_EEVEE);
   }
   return type;

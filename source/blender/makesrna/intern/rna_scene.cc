@@ -2124,7 +2124,7 @@ void rna_ViewLayer_pass_update(Main *bmain, Scene *activescene, PointerRNA *ptr)
 
   if (view_layer) {
     RenderEngineType *engine_type = RE_engines_find(scene->r.engine);
-    if (engine_type->update_render_passes) {
+    if (engine_type && engine_type->update_render_passes) {
       RenderEngine *engine = RE_engine_create(engine_type);
       if (engine) {
         BKE_view_layer_verify_aov(engine, scene, view_layer);
