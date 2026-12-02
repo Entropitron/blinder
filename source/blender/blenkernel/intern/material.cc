@@ -2214,58 +2214,20 @@ static void material_default_surface_init(Material **ma_p)
 
 static void material_default_volume_init(Material **ma_p)
 {
-  Material *ma = material_default_create(ma_p, "Default Volume");
-  bNodeTree *ntree = ma->nodetree;
-
-  bNode *principled = bke::node_add_static_node(nullptr, *ntree, SH_NODE_VOLUME_PRINCIPLED);
-  bNode *output = bke::node_add_static_node(nullptr, *ntree, SH_NODE_OUTPUT_MATERIAL);
-
-  bke::node_add_link(*ntree,
-                     *principled,
-                     *bke::node_find_socket(*principled, SOCK_OUT, "Volume"_ustr),
-                     *output,
-                     *bke::node_find_socket(*output, SOCK_IN, "Volume"_ustr));
-
-  principled->location[0] = -200.0f;
-  principled->location[1] = 100.0f;
-  output->location[0] = 200.0f;
-  output->location[1] = 100.0f;
-
-  bke::node_set_active(*ntree, *output);
-  BKE_ntree_update_without_main(*ntree);
+  /* Volume shaders were removed. The default volume material has no node tree. */
+  material_default_create(ma_p, "Default Volume");
 }
 
 static void material_default_holdout_init(Material **ma_p)
 {
-  Material *ma = material_default_create(ma_p, "Default Holdout");
-  bNodeTree *ntree = ma->nodetree;
-
-  bNode *holdout = bke::node_add_static_node(nullptr, *ntree, SH_NODE_HOLDOUT);
-  bNode *output = bke::node_add_static_node(nullptr, *ntree, SH_NODE_OUTPUT_MATERIAL);
-
-  bke::node_add_link(*ntree,
-                     *holdout,
-                     *bke::node_find_socket(*holdout, SOCK_OUT, "Holdout"_ustr),
-                     *output,
-                     *bke::node_find_socket(*output, SOCK_IN, "Surface"_ustr));
-
-  holdout->location[0] = 10.0f;
-  holdout->location[1] = 300.0f;
-  output->location[0] = 300.0f;
-  output->location[1] = 300.0f;
-
-  bke::node_set_active(*ntree, *output);
-  BKE_ntree_update_without_main(*ntree);
+  /* The holdout shader was removed. */
+  material_default_create(ma_p, "Default Holdout");
 }
 
 static void material_default_gsplat_init(Material **ma_p)
 {
   Material *ma = material_default_create(ma_p, "Default Gaussian Splat");
   bNodeTree *ntree = ma->nodetree;
-
-  bNode *attribute = bke::node_add_static_node(nullptr, *ntree, SH_NODE_ATTRIBUTE);
-  NodeShaderAttribute *storage = static_cast<NodeShaderAttribute *>(attribute->storage);
-  STRNCPY(storage->name, "radiance");
 
   bNode *emission = bke::node_add_static_node(nullptr, *ntree, SH_NODE_EMISSION);
   bNodeSocket *color = bke::node_find_socket(*emission, SOCK_IN, "Color"_ustr);
@@ -2274,19 +2236,11 @@ static void material_default_gsplat_init(Material **ma_p)
   bNode *output = bke::node_add_static_node(nullptr, *ntree, SH_NODE_OUTPUT_MATERIAL);
 
   bke::node_add_link(*ntree,
-                     *attribute,
-                     *bke::node_find_socket(*attribute, SOCK_OUT, "Color"_ustr),
-                     *emission,
-                     *color);
-
-  bke::node_add_link(*ntree,
                      *emission,
                      *bke::node_find_socket(*emission, SOCK_OUT, "Emission"_ustr),
                      *output,
                      *bke::node_find_socket(*output, SOCK_IN, "Surface"_ustr));
 
-  attribute->location[0] = -300.0f;
-  attribute->location[1] = 100.0f;
   emission->location[0] = -50.0f;
   emission->location[1] = 100.0f;
   output->location[0] = 200.0f;
