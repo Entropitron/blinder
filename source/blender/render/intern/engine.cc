@@ -776,7 +776,7 @@ void RE_bake_engine_set_engine_parameters(Render *re, Main *bmain, Scene *scene)
 bool RE_bake_has_engine(const Render *re)
 {
   const RenderEngineType *type = RE_engines_find(re->r.engine);
-  return (type->bake != nullptr);
+  return type && (type->bake != nullptr);
 }
 
 bool RE_bake_engine(Render *re,
@@ -1009,7 +1009,7 @@ bool RE_engine_render(Render *re, bool do_all)
   RenderEngineType *type = RE_engines_find(re->r.engine);
 
   /* verify if we can render */
-  if (!type->render) {
+  if (type == nullptr || !type->render) {
     return false;
   }
   if ((re->r.scemode & R_BUTS_PREVIEW) && !(type->flag & RE_USE_PREVIEW)) {

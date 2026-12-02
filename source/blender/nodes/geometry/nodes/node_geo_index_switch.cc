@@ -97,8 +97,12 @@ static void node_declare(NodeDeclarationBuilder &b)
   StructureType index_structure_type = value_structure_type;
 
   if (ntree->type == NTREE_COMPOSIT) {
+#ifdef WITH_COMPOSITOR
     const bool is_single_compositor_type = compositor::Result::is_single_value_only_type(
         compositor::socket_data_type_to_result_type(data_type));
+#else
+    const bool is_single_compositor_type = false;
+#endif
     if (is_single_compositor_type) {
       value_structure_type = StructureType::Single;
     }
@@ -406,6 +410,7 @@ class LazyFunctionForIndexSwitchNode : public LazyFunction {
 
 using namespace blender::compositor;
 
+#ifdef WITH_COMPOSITOR
 class IndexSwitchOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;
@@ -432,6 +437,7 @@ static NodeOperation *get_compositor_operation(Context &context, const bNode &no
 {
   return new IndexSwitchOperation(context, node);
 }
+#endif
 
 static const EnumPropertyItem *data_type_items_callback(bContext * /*C*/,
                                                         PointerRNA *ptr,
@@ -524,7 +530,9 @@ static void register_node()
   ntype.blend_write_storage_content = node_blend_write;
   ntype.blend_data_read_storage_content = node_blend_read;
   ntype.internally_linked_input = node_internally_linked_input;
+#ifdef WITH_COMPOSITOR
   ntype.get_compositor_operation = get_compositor_operation;
+#endif
   bke::node_register_type(ntype);
 
   node_rna(ntype.rna_ext.srna);

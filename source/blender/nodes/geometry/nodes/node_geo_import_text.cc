@@ -88,6 +88,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.set_output("String"_ustr, cached_value->text);
 }
 
+#ifdef WITH_COMPOSITOR
 class ImportTextOperation : public compositor::NodeOperation {
  public:
   using compositor::NodeOperation::NodeOperation;
@@ -144,6 +145,7 @@ static compositor::NodeOperation *get_compositor_operation(compositor::Context &
 {
   return new ImportTextOperation(context, node);
 }
+#endif
 
 static void node_register()
 {
@@ -155,7 +157,9 @@ static void node_register()
   ntype.nclass = NODE_CLASS_INPUT;
   ntype.geometry_node_execute = node_geo_exec;
   ntype.declare = node_declare;
+#ifdef WITH_COMPOSITOR
   ntype.get_compositor_operation = get_compositor_operation;
+#endif
 
   bke::node_register_type(ntype);
 }

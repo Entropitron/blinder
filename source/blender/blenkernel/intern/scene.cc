@@ -2790,7 +2790,8 @@ static bool check_rendered_viewport_visible(Main *bmain)
     Scene *scene = window.scene;
     RenderEngineType *type = RE_engines_find(scene->r.engine);
 
-    if ((type->flag & RE_INTERNAL) || !type->render) {
+    /* EEVEE and Workbench are not registered when WITH_DRAW_ENGINES is off. */
+    if (type == nullptr || (type->flag & RE_INTERNAL) || !type->render) {
       continue;
     }
 

@@ -40,16 +40,22 @@ namespace blender {
 extern "C" {
 #define SHADER_SOURCE(filename_underscore, filename, filepath) \
   extern char datatoc_##filename_underscore[];
-#include "glsl_compositor_source_list.h"
+#ifdef WITH_COMPOSITOR
+#  include "glsl_compositor_source_list.h"
+#endif
 #include "glsl_draw_source_list.h"
-#include "glsl_eevee_source_list.h"
-#include "glsl_gpencil_source_list.h"
+#ifdef WITH_DRAW_ENGINES
+#  include "glsl_eevee_source_list.h"
+#  include "glsl_gpencil_source_list.h"
+#endif
 #include "glsl_gpu_source_list.h"
 #include "glsl_image_source_list.h"
 #include "glsl_ocio_source_list.h"
-#include "glsl_overlay_source_list.h"
-#include "glsl_select_id_source_list.h"
-#include "glsl_workbench_source_list.h"
+#ifdef WITH_DRAW_ENGINES
+#  include "glsl_overlay_source_list.h"
+#  include "glsl_select_id_source_list.h"
+#  include "glsl_workbench_source_list.h"
+#endif
 #ifdef WITH_OPENSUBDIV
 #  include "glsl_osd_source_list.h"
 #endif
@@ -517,16 +523,22 @@ struct GPUSource {
 
 namespace shader {
 
-#include "glsl_compositor_metadata_list.hh"
+#ifdef WITH_COMPOSITOR
+#  include "glsl_compositor_metadata_list.hh"
+#endif
 #include "glsl_draw_metadata_list.hh"
-#include "glsl_eevee_metadata_list.hh"
-#include "glsl_gpencil_metadata_list.hh"
+#ifdef WITH_DRAW_ENGINES
+#  include "glsl_eevee_metadata_list.hh"
+#  include "glsl_gpencil_metadata_list.hh"
+#endif
 #include "glsl_gpu_metadata_list.hh"
 #include "glsl_image_metadata_list.hh"
 #include "glsl_ocio_metadata_list.hh"
-#include "glsl_overlay_metadata_list.hh"
-#include "glsl_select_id_metadata_list.hh"
-#include "glsl_workbench_metadata_list.hh"
+#ifdef WITH_DRAW_ENGINES
+#  include "glsl_overlay_metadata_list.hh"
+#  include "glsl_select_id_metadata_list.hh"
+#  include "glsl_workbench_metadata_list.hh"
+#endif
 #ifdef WITH_OPENSUBDIV
 #  include "glsl_osd_metadata_list.hh"
 #endif
@@ -564,15 +576,21 @@ void gpu_shader_dependency_init()
 
 #include "glsl_gpu_source_list.h"
 
-#include "glsl_compositor_source_list.h"
+#ifdef WITH_COMPOSITOR
+#  include "glsl_compositor_source_list.h"
+#endif
 #include "glsl_draw_source_list.h"
-#include "glsl_eevee_source_list.h"
-#include "glsl_gpencil_source_list.h"
+#ifdef WITH_DRAW_ENGINES
+#  include "glsl_eevee_source_list.h"
+#  include "glsl_gpencil_source_list.h"
+#endif
 #include "glsl_image_source_list.h"
 #include "glsl_ocio_source_list.h"
-#include "glsl_overlay_source_list.h"
-#include "glsl_select_id_source_list.h"
-#include "glsl_workbench_source_list.h"
+#ifdef WITH_DRAW_ENGINES
+#  include "glsl_overlay_source_list.h"
+#  include "glsl_select_id_source_list.h"
+#  include "glsl_workbench_source_list.h"
+#endif
 #ifdef WITH_OPENSUBDIV
 #  include "glsl_osd_source_list.h"
 #endif

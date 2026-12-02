@@ -1138,7 +1138,7 @@ static wmOperatorStatus view_layer_add_aov_exec(bContext *C, wmOperator * /*op*/
   BKE_view_layer_add_aov(view_layer);
 
   RenderEngineType *engine_type = RE_engines_find(scene->r.engine);
-  if (engine_type->update_render_passes) {
+  if (engine_type && engine_type->update_render_passes) {
     RenderEngine *engine = RE_engine_create(engine_type);
     if (engine) {
       BKE_view_layer_verify_aov(engine, scene, view_layer);
@@ -1190,7 +1190,7 @@ static wmOperatorStatus view_layer_remove_aov_exec(bContext *C, wmOperator * /*o
   BKE_view_layer_remove_aov(view_layer, view_layer->active_aov);
 
   RenderEngineType *engine_type = RE_engines_find(scene->r.engine);
-  if (engine_type->update_render_passes) {
+  if (engine_type && engine_type->update_render_passes) {
     RenderEngine *engine = RE_engine_create(engine_type);
     if (engine) {
       BKE_view_layer_verify_aov(engine, scene, view_layer);
@@ -1518,6 +1518,10 @@ static wmOperatorStatus lightprobe_cache_bake_invoke(bContext *C,
                                                      wmOperator *op,
                                                      const wmEvent * /*event*/)
 {
+#ifndef WITH_DRAW_ENGINES
+  UNUSED_VARS(C, op);
+  return OPERATOR_CANCELLED;
+#else
   wmWindowManager *wm = CTX_wm_manager(C);
   wmWindow *win = CTX_wm_window(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -1551,6 +1555,7 @@ static wmOperatorStatus lightprobe_cache_bake_invoke(bContext *C,
   WM_cursor_wait(false);
 
   return OPERATOR_RUNNING_MODAL;
+#endif
 }
 
 static wmOperatorStatus lightprobe_cache_bake_modal(bContext *C,
@@ -1597,6 +1602,10 @@ static void lightprobe_cache_bake_cancel(bContext *C, wmOperator *op)
 /* Executes blocking bake. */
 static wmOperatorStatus lightprobe_cache_bake_exec(bContext *C, wmOperator *op)
 {
+#ifndef WITH_DRAW_ENGINES
+  UNUSED_VARS(C, op);
+  return OPERATOR_CANCELLED;
+#else
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
@@ -1621,6 +1630,7 @@ static wmOperatorStatus lightprobe_cache_bake_exec(bContext *C, wmOperator *op)
   }
 
   return OPERATOR_FINISHED;
+#endif
 }
 
 void OBJECT_OT_lightprobe_cache_bake(wmOperatorType *ot)

@@ -917,6 +917,7 @@ static void node_implicit_conversion_geo_exec(nodes::GeoNodeExecParams params)
   params.set_output("Value"_ustr, std::move(input_value));
 }
 
+#ifdef WITH_COMPOSITOR
 class ImplicitConversionOperation : public compositor::NodeOperation {
  public:
   using NodeOperation::NodeOperation;
@@ -935,6 +936,7 @@ static compositor::NodeOperation *node_implicit_conversion_compositor_operation(
 {
   return new ImplicitConversionOperation(context, node);
 }
+#endif
 
 void register_node_type_implicit_conversion()
 {
@@ -954,7 +956,9 @@ void register_node_type_implicit_conversion()
       *ntype, "NodeImplicitConversion", node_free_standard_storage, node_copy_standard_storage);
   ntype->poll_instance = node_implicit_conversion_poll_instance;
   ntype->geometry_node_execute = node_implicit_conversion_geo_exec;
+#ifdef WITH_COMPOSITOR
   ntype->get_compositor_operation = node_implicit_conversion_compositor_operation;
+#endif
 
   bke::node_register_type(*ntype);
 }

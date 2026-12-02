@@ -214,7 +214,7 @@ void ED_preview_ensure_dbase(const bool with_gpencil)
 bool ED_check_engine_supports_preview(const Scene *scene)
 {
   RenderEngineType *type = RE_engines_find(scene->r.engine);
-  return (type->flag & RE_USE_PREVIEW) != 0;
+  return type && (type->flag & RE_USE_PREVIEW) != 0;
 }
 
 static bool preview_method_is_render(const ePreviewRenderMethod pr_method)

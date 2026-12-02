@@ -235,6 +235,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.set_output("Radius Tail"_ustr, values.radius_tail);
 }
 
+#ifdef WITH_COMPOSITOR
 class BoneInfoOperation : public compositor::NodeOperation {
  public:
   using compositor::NodeOperation::NodeOperation;
@@ -338,6 +339,7 @@ static compositor::NodeOperation *get_compositor_operation(compositor::Context &
 {
   return new BoneInfoOperation(context, node);
 }
+#endif
 
 static void node_rna(StructRNA *srna)
 {
@@ -377,7 +379,9 @@ static void node_register()
   ntype.draw_buttons = node_layout;
   ntype.geometry_node_execute = node_geo_exec;
   ntype.gather_link_search_ops = node_gather_link_search_ops;
+#ifdef WITH_COMPOSITOR
   ntype.get_compositor_operation = get_compositor_operation;
+#endif
   bke::node_register_type(ntype);
 
   node_rna(ntype.rna_ext.srna);

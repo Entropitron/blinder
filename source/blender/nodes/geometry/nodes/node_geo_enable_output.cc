@@ -100,6 +100,7 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
 
 using namespace blender::compositor;
 
+#ifdef WITH_COMPOSITOR
 class EnableOutputOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;
@@ -122,6 +123,7 @@ static NodeOperation *get_compositor_operation(Context &context, const bNode &no
 {
   return new EnableOutputOperation(context, node);
 }
+#endif
 
 static const bNodeSocket *get_passthrough_socket(const bNodeSocket &query_input)
 {
@@ -230,7 +232,9 @@ static void node_register()
   ntype.initfunc = node_init;
   ntype.draw_buttons = node_layout;
   ntype.declare = node_declare;
+#ifdef WITH_COMPOSITOR
   ntype.get_compositor_operation = get_compositor_operation;
+#endif
   ntype.get_extra_info = node_extra_info;
   ntype.internally_linked_input = node_internally_linked_input;
   bke::node_register_type(ntype);

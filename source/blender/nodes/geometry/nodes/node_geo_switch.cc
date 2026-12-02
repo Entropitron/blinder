@@ -46,8 +46,12 @@ static void node_declare(NodeDeclarationBuilder &b)
   StructureType condition_structure_type = StructureType::Dynamic;
 
   if (node_tree->type == NTREE_COMPOSIT) {
+#ifdef WITH_COMPOSITOR
     const bool is_single_compositor_type = compositor::Result::is_single_value_only_type(
         compositor::socket_data_type_to_result_type(socket_type));
+#else
+    const bool is_single_compositor_type = false;
+#endif
     if (is_single_compositor_type) {
       value_structure_type = StructureType::Single;
     }
@@ -249,6 +253,7 @@ class LazyFunctionForSwitchNode : public LazyFunction {
 
 using namespace blender::compositor;
 
+#ifdef WITH_COMPOSITOR
 class SwitchOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;
@@ -270,6 +275,7 @@ static NodeOperation *get_compositor_operation(Context &context, const bNode &no
 {
   return new SwitchOperation(context, node);
 }
+#endif
 
 static const bNodeSocket *node_internally_linked_input(const bNodeTree & /*tree*/,
                                                        const bNode &node,
@@ -317,7 +323,9 @@ static void register_node()
   ntype.draw_buttons = node_layout;
   ntype.ignore_inferred_input_socket_visibility = true;
   ntype.internally_linked_input = node_internally_linked_input;
+#ifdef WITH_COMPOSITOR
   ntype.get_compositor_operation = get_compositor_operation;
+#endif
 
   bke::node_register_type(ntype);
 

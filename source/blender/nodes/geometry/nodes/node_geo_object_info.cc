@@ -169,6 +169,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 using namespace blender::compositor;
 
+#ifdef WITH_COMPOSITOR
 class ObjectInfoOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;
@@ -217,6 +218,7 @@ static NodeOperation *get_compositor_operation(Context &context, const bNode &no
 {
   return new ObjectInfoOperation(context, node);
 }
+#endif
 
 static void node_node_init(bNodeTree * /*tree*/, bNode *node)
 {
@@ -281,7 +283,9 @@ static void node_register()
   ntype.draw_buttons = node_layout;
   ntype.declare = node_declare;
   ntype.gather_link_search_ops = node_gather_link_searches;
+#ifdef WITH_COMPOSITOR
   ntype.get_compositor_operation = get_compositor_operation;
+#endif
   bke::node_register_type(ntype);
 
   node_rna(ntype.rna_ext.srna);

@@ -171,7 +171,7 @@ static void rna_ViewLayer_update_render_passes(ID *id, Main *bmain)
   BKE_ntree_update(*bmain);
 
   RenderEngineType *engine_type = RE_engines_find(scene->r.engine);
-  if (engine_type->update_render_passes) {
+  if (engine_type && engine_type->update_render_passes) {
     RenderEngine *engine = RE_engine_create(engine_type);
     if (engine) {
       for (ViewLayer &view_layer : scene->view_layers) {

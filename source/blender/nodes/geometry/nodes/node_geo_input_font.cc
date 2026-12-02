@@ -42,6 +42,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 using namespace blender::compositor;
 
+#ifdef WITH_COMPOSITOR
 class InputFontOperation : public NodeOperation {
  public:
   using NodeOperation::NodeOperation;
@@ -59,6 +60,7 @@ static NodeOperation *get_compositor_operation(Context &context, const bNode &no
 {
   return new InputFontOperation(context, node);
 }
+#endif
 
 static void node_register()
 {
@@ -71,7 +73,9 @@ static void node_register()
   ntype.declare = node_declare;
   ntype.initfunc = node_init;
   ntype.geometry_node_execute = node_geo_exec;
+#ifdef WITH_COMPOSITOR
   ntype.get_compositor_operation = get_compositor_operation;
+#endif
   bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)

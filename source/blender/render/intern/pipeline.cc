@@ -63,8 +63,10 @@
 
 #include "NOD_composite.hh"
 
-#include "COM_node_group_operation.hh"
-#include "COM_render_context.hh"
+#ifdef WITH_COMPOSITOR
+#  include "COM_node_group_operation.hh"
+#  include "COM_render_context.hh"
+#endif
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -1364,6 +1366,7 @@ static void do_render_compositor(Render *re)
           /* If we have consistent depsgraph now would be a time to update them. */
         }
 
+#ifdef WITH_COMPOSITOR
         compositor::SideEffectOutputTypes needed_side_effects_outputs =
             compositor::SideEffectOutputTypes::FileOutputNode;
 
@@ -1386,6 +1389,7 @@ static void do_render_compositor(Render *re)
                                                             false));
         }
         compositor_render_context.save_file_outputs(re->pipeline_scene_eval);
+#endif
       }
     }
   }
@@ -2288,7 +2292,7 @@ static bool do_write_image_or_movie(Render *re,
   RenderEngineType *re_type = RE_engines_find(re->r.engine);
 
   /* Only disable file writing if postprocessing is also disabled. */
-  const bool do_write_file = (!(re_type->flag & RE_USE_NO_IMAGE_SAVE) ||
+  const bool do_write_file = (re_type == nullptr || !(re_type->flag & RE_USE_NO_IMAGE_SAVE) ||
                               (re_type->flag & RE_USE_POSTPROCESS)) &&
                              write_anim_or_still;
 
@@ -2468,7 +2472,7 @@ void RE_RenderAnim(Render *re,
 
   /* Disable file writing if postprocessing is also disabled or if it's explicitly disabled by the
    * user. */
-  const bool do_write_file = (!(re_type->flag & RE_USE_NO_IMAGE_SAVE) ||
+  const bool do_write_file = (re_type == nullptr || !(re_type->flag & RE_USE_NO_IMAGE_SAVE) ||
                               (re_type->flag & RE_USE_POSTPROCESS)) &&
                              write_anim;
 
