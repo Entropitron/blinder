@@ -412,8 +412,10 @@ if(WITH_GTESTS)
   add_subdirectory(test)
 endif()
 
-if(WITH_CYCLES_HYDRA_RENDER_DELEGATE OR (WITH_CYCLES_STANDALONE AND WITH_USD))
-  add_subdirectory(hydra)
+if(WITH_CYCLES_HYDRA_RENDER_DELEGATE)
+  message(FATAL_ERROR
+    "The Cycles Hydra render delegate was removed from Blinder. "
+    "Configure with -DWITH_CYCLES_HYDRA_RENDER_DELEGATE=OFF.")
 endif()
 
 if(NOT WITH_BLENDER)
