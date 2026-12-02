@@ -299,13 +299,15 @@ def test_decoupled_headless_operators(blinder_bin: str) -> None:
 
         # Startup still builds a screen layout, but operator context has no area.
         # Retype every VIEW_3D so the snaps and bevel cannot depend on one.
+        # PROPERTIES stays registered when WITH_UI_EDITORS is off. CONSOLE does not,
+        # and its draw code calls the info editor.
         for window in bpy.context.window_manager.windows:
             screen = window.screen
             if screen is None:
                 continue
             for area in screen.areas:
                 if area.type == "VIEW_3D":
-                    area.type = "CONSOLE"
+                    area.type = "PROPERTIES"
         area_types = []
         region_types = []
         for window in bpy.context.window_manager.windows:
