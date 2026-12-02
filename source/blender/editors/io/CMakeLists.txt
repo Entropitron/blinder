@@ -4,13 +4,9 @@
 
 set(INC
   ../include
-  ../../io/alembic
   ../../io/common
   ../../io/fbx
-  ../../io/grease_pencil
-  ../../io/otio
   ../../io/ply
-  ../../io/spz
   ../../io/stl
   ../../io/usd
   ../../io/wavefront_obj

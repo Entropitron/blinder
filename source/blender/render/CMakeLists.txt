@@ -15,7 +15,6 @@ set(INC
   ../makesrna
   ../simulation
   ../../../intern/mikktspace
-  ../../../intern/mantaflow/extern
 )
 
 set(INC_SYS

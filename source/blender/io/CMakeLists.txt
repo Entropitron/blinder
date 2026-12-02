@@ -15,7 +15,7 @@ if(WITH_IO_PLY)
 endif()
 
 if(WITH_IO_SPZ)
-  add_subdirectory(spz)
+  message(FATAL_ERROR "SPZ import was removed from Blinder. Configure with -DWITH_IO_SPZ=OFF.")
 endif()
 
 if(WITH_IO_STL)
@@ -23,7 +23,7 @@ if(WITH_IO_STL)
 endif()
 
 if(WITH_IO_GREASE_PENCIL)
-  add_subdirectory(grease_pencil)
+  message(FATAL_ERROR "Grease Pencil IO was removed from Blinder. Configure with -DWITH_IO_GREASE_PENCIL=OFF.")
 endif()
 
 if(WITH_IO_FBX)
@@ -31,7 +31,7 @@ if(WITH_IO_FBX)
 endif()
 
 if(WITH_ALEMBIC)
-  add_subdirectory(alembic)
+  message(FATAL_ERROR "Alembic was removed from Blinder. Configure with -DWITH_ALEMBIC=OFF.")
 endif()
 
 if(WITH_USD)
@@ -39,5 +39,5 @@ if(WITH_USD)
 endif()
 
 if(WITH_OPENTIMELINEIO)
-  add_subdirectory(otio)
+  message(FATAL_ERROR "OpenTimelineIO was removed from Blinder. Configure with -DWITH_OPENTIMELINEIO=OFF.")
 endif()

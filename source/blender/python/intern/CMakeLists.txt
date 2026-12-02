@@ -7,7 +7,6 @@ set(INC
   ../../editors/include
   ../../imbuf/intern/oiio
   ../../makesrna
-  ../../../../intern/mantaflow/extern
   # RNA_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
