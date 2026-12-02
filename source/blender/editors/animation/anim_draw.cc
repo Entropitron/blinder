@@ -37,7 +37,9 @@
 #include "ED_anim_api.hh"
 #include "ED_keyframes_edit.hh"
 #include "ED_keyframes_keylist.hh"
-#include "ED_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "ED_sequencer.hh"
+#endif
 
 #include "RNA_access.hh"
 #include "RNA_path.hh"
@@ -48,7 +50,9 @@
 #include "GPU_immediate.hh"
 #include "GPU_state.hh"
 
-#include "SEQ_time.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_time.hh"
+#endif
 
 #include <utility>
 
@@ -135,6 +139,11 @@ void ANIM_draw_scene_strip_range(const bContext *C, View2D *v2d)
   if (!sequencer_scene) {
     return;
   }
+#ifndef WITH_SEQUENCER
+  (void)sequencer_scene;
+  (void)v2d;
+  return;
+#else
   const Strip *scene_strip = ed::vse::get_scene_strip_for_time_sync(sequencer_scene);
   if (!scene_strip || !scene_strip->scene) {
     return;
@@ -168,6 +177,7 @@ void ANIM_draw_scene_strip_range(const bContext *C, View2D *v2d)
   immUnbindProgram();
 
   GPU_blend(GPU_BLEND_NONE);
+#endif
 }
 
 /* *************************************************** */

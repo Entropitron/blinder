@@ -133,7 +133,6 @@ set(LIB
   bf_compositor
   PRIVATE bf::render
   PRIVATE bf::windowmanager
-  PRIVATE bf::sequencer
   PRIVATE bf::dependencies::opencolorio
   PRIVATE bf::dependencies::optional::tbb
   PRIVATE bf::dependencies::optional::openimagedenoise
@@ -150,6 +149,10 @@ add_node_discovery(
 list(APPEND LIB
   bf_nodes_compositor_generated
 )
+
+if(WITH_SEQUENCER)
+  list(APPEND LIB PRIVATE bf::sequencer)
+endif()
 
 blender_add_lib(bf_nodes_composite "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 target_link_libraries(bf_nodes_compositor_generated bf_nodes_composite)

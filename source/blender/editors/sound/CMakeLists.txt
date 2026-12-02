@@ -24,7 +24,6 @@ set(LIB
   PRIVATE bf::depsgraph
   PRIVATE bf::dna
   PRIVATE bf::intern::guardedalloc
-  PRIVATE bf::sequencer
   PRIVATE bf::windowmanager
   PRIVATE bf::dependencies::optional::audaspace
 )
@@ -35,6 +34,10 @@ endif()
 
 if(WITH_CODEC_SNDFILE)
   add_definitions(-DWITH_SNDFILE)
+endif()
+
+if(WITH_SEQUENCER)
+  list(APPEND LIB PRIVATE bf::sequencer)
 endif()
 
 blender_add_lib(bf_editor_sound "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")

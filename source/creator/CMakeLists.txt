@@ -27,10 +27,13 @@ set(LIB
   PRIVATE bf::intern::clog
   PRIVATE bf::intern::guardedalloc
   PRIVATE bf::render
-  PRIVATE bf::sequencer
   PRIVATE bf::windowmanager
   PRIVATE bf::dependencies::opencolorio
 )
+
+if(WITH_SEQUENCER)
+  list(APPEND LIB PRIVATE bf::sequencer)
+endif()
 
 if(HAVE_FEENABLEEXCEPT)
   add_definitions(-DHAVE_FEENABLEEXCEPT)

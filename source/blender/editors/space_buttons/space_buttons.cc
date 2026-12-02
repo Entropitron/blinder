@@ -44,7 +44,9 @@
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
-#include "SEQ_modifier.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_modifier.hh"
+#endif
 
 #include "UI_interface.hh"
 #include "UI_interface_c.hh"
@@ -1155,12 +1157,14 @@ void ED_spacetype_buttons()
   }
   /* Register the panel types from strip modifiers. The actual panels are built per strip modifier
    * rather than per modifier type. */
+#ifdef WITH_SEQUENCER
   for (int i = 0; i < NUM_STRIP_MODIFIER_TYPES; i++) {
     const seq::StripModifierTypeInfo *mti = seq::modifier_type_info_get(eStripModifierType(i));
     if (mti != nullptr && mti->panel_register != nullptr) {
       mti->panel_register(art);
     }
   }
+#endif
 
   ui::register_scene_compositor_effects_panel(art);
 

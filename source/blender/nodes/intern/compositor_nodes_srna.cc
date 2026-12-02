@@ -10,6 +10,7 @@
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
+#include "BLI_utildefines.hh"
 
 #include "NOD_compositor_nodes_srna.hh"
 #include "NOD_socket.hh"
@@ -20,8 +21,10 @@
 #include "BKE_idprop.hh"
 #include "BKE_node_runtime.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -52,12 +55,15 @@ struct CompositorNodesSrnaContext {
 static std::pair<const Strip *, const StripModifierData *>
 find_strip_and_modifier_data_from_system_property(const PointerRNA *ptr)
 {
+#ifdef WITH_SEQUENCER
   if (const auto modifier = RNA_struct_search_closest_ancestor_by_type(ptr, RNA_StripModifier)) {
     if (const auto strip = RNA_struct_search_closest_ancestor_by_type(ptr, RNA_Strip)) {
       return {static_cast<const Strip *>(strip->data),
               static_cast<const StripModifierData *>(modifier->data)};
     }
   }
+#endif
+#ifdef WITH_SEQUENCER
   const Scene *sequencer_scene = id_cast<const Scene *>(ptr->owner_id);
   const Editing *ed = seq::editing_get(sequencer_scene);
   BLI_assert(ed);
@@ -74,14 +80,19 @@ find_strip_and_modifier_data_from_system_property(const PointerRNA *ptr)
       }
     }
   }
+#endif
+  (void)ptr;
   return {};
 }
 
 static const Strip *find_effect_strip_from_system_property(const PointerRNA *ptr)
 {
+#ifdef WITH_SEQUENCER
   if (const auto strip = RNA_struct_search_closest_ancestor_by_type(ptr, RNA_Strip)) {
     return static_cast<const Strip *>(strip->data);
   }
+#endif
+#ifdef WITH_SEQUENCER
   const Scene *sequencer_scene = id_cast<const Scene *>(ptr->owner_id);
   const Editing *ed = seq::editing_get(sequencer_scene);
   BLI_assert(ed);
@@ -100,6 +111,8 @@ static const Strip *find_effect_strip_from_system_property(const PointerRNA *ptr
       return strip;
     }
   }
+#endif
+  (void)ptr;
   return nullptr;
 }
 
@@ -224,17 +237,27 @@ static std::shared_ptr<GeneratedTreeSrnaData> create_compositor_nodes_rna(
 std::shared_ptr<GeneratedTreeSrnaData> create_compositor_nodes_rna_for_strip_modifier(
     const bNodeTree &tree)
 {
+#ifdef WITH_SEQUENCER
   const CompositorNodesSrnaContext context{RNA_SequencerCompositorModifierProperties,
                                            rna_CompositorNodesModifierPropertyInput_path};
   return create_compositor_nodes_rna(tree, context);
+#else
+  UNUSED_VARS(tree);
+  return nullptr;
+#endif
 }
 
 std::shared_ptr<GeneratedTreeSrnaData> create_compositor_nodes_rna_for_effect(
     const bNodeTree &tree)
 {
+#ifdef WITH_SEQUENCER
   const CompositorNodesSrnaContext context{RNA_SequencerCompositorEffectProperties,
                                            rna_CompositorNodesEffectPropertyInput_path};
   return create_compositor_nodes_rna(tree, context);
+#else
+  UNUSED_VARS(tree);
+  return nullptr;
+#endif
 }
 
 }  // namespace blender::nodes

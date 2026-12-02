@@ -86,10 +86,12 @@
 
 #include "ED_anim_api.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_modifier.hh"
-#include "SEQ_sequencer.hh"
-#include "SEQ_utils.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_modifier.hh"
+#  include "SEQ_sequencer.hh"
+#  include "SEQ_utils.hh"
+#endif
 
 #include "ANIM_action.hh"
 #include "ANIM_armature.hh"
@@ -1065,10 +1067,15 @@ static bool skip_fcurve_selected_data(bAnimContext *ac,
             fcu->rna_path().c_str(), "strips_all[", strip_name, sizeof(strip_name)))
     {
       /* Get strip name, and check if this strip is selected. */
+#ifdef WITH_SEQUENCER
       Editing *ed = seq::editing_get(scene);
       if (ed) {
         strip = seq::get_strip_by_name(ed->current_strips(), strip_name, false);
       }
+#else
+      (void)scene;
+      (void)strip_name;
+#endif
 
       /* Can only add this F-Curve if it is selected. */
       if (ac->filters.flag & ADS_FILTER_ONLYSEL) {
@@ -3442,7 +3449,9 @@ static size_t animdata_filter_dopesheet_scene(bAnimContext *ac,
   /* filter data contained under object first */
   BEGIN_ANIMFILTER_SUBCHANNELS (EXPANDED_SCEC(sce)) {
     World *wo = sce->world;
+#ifdef WITH_SEQUENCER
     Editing *ed = sce->ed;
+#endif
 
     /* Action, Drivers, or NLA for Scene */
     if ((ac->filters.flag & ADS_FILTER_NOSCE) == 0) {
@@ -3470,6 +3479,7 @@ static size_t animdata_filter_dopesheet_scene(bAnimContext *ac,
     }
 
     /* VSE strip node trees. */
+#ifdef WITH_SEQUENCER
     if (ed && !(ac->filters.flag & ADS_FILTER_NONTREE)) {
       VectorSet<ID *> node_trees;
       seq::foreach_strip(&ed->seqbase, [&](Strip *strip) {
@@ -3491,6 +3501,7 @@ static size_t animdata_filter_dopesheet_scene(bAnimContext *ac,
             ac, &tmp_data, &sce->id, reinterpret_cast<bNodeTree *>(node_tree), filter_mode);
       }
     }
+#endif
 
     /* line styles */
     if ((ac->filters.flag & ADS_FILTER_NOLINESTYLE) == 0) {

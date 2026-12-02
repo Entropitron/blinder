@@ -29,7 +29,9 @@
 #include "BKE_global.hh"
 #include "BKE_report.hh"
 
-#include "SEQ_prefetch.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_prefetch.hh"
+#endif
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -627,7 +629,9 @@ void WM_jobs_kill_all(wmWindowManager *wm)
   }
 
   /* This job will be automatically restarted. */
+#ifdef WITH_SEQUENCER
   seq::prefetch_stop_all();
+#endif
 }
 
 void WM_jobs_kill_all_except(wmWindowManager *wm, const void *owner)

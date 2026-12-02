@@ -44,10 +44,12 @@
 #include "ED_gpencil_legacy.hh"
 #include "ED_markers.hh"
 
-#include "SEQ_channels.hh"
-#include "SEQ_select.hh"
-#include "SEQ_sequencer.hh"
-#include "SEQ_transform.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_channels.hh"
+#  include "SEQ_select.hh"
+#  include "SEQ_sequencer.hh"
+#  include "SEQ_transform.hh"
+#endif
 
 #include "UI_interface.hh"
 #include "WM_api.hh"
@@ -1116,6 +1118,11 @@ static eContextResult screen_ctx_ui_list(const bContext *C, bContextDataResult *
 
 static eContextResult screen_ctx_active_strip(const bContext *C, bContextDataResult *result)
 {
+#ifndef WITH_SEQUENCER
+  (void)C;
+  (void)result;
+  return CTX_RESULT_NO_DATA;
+#else
   Scene *scene = CTX_data_sequencer_scene(C);
   if (!scene) {
     return CTX_RESULT_NO_DATA;
@@ -1126,9 +1133,15 @@ static eContextResult screen_ctx_active_strip(const bContext *C, bContextDataRes
     return CTX_RESULT_OK;
   }
   return CTX_RESULT_NO_DATA;
+#endif
 }
 static eContextResult screen_ctx_strips(const bContext *C, bContextDataResult *result)
 {
+#ifndef WITH_SEQUENCER
+  (void)C;
+  (void)result;
+  return CTX_RESULT_NO_DATA;
+#else
   Scene *scene = CTX_data_sequencer_scene(C);
   if (!scene) {
     return CTX_RESULT_NO_DATA;
@@ -1142,9 +1155,15 @@ static eContextResult screen_ctx_strips(const bContext *C, bContextDataResult *r
     return CTX_RESULT_OK;
   }
   return CTX_RESULT_NO_DATA;
+#endif
 }
 static eContextResult screen_ctx_selected_strips(const bContext *C, bContextDataResult *result)
 {
+#ifndef WITH_SEQUENCER
+  (void)C;
+  (void)result;
+  return CTX_RESULT_NO_DATA;
+#else
   Scene *scene = CTX_data_sequencer_scene(C);
   if (!scene) {
     return CTX_RESULT_NO_DATA;
@@ -1160,10 +1179,16 @@ static eContextResult screen_ctx_selected_strips(const bContext *C, bContextData
     return CTX_RESULT_OK;
   }
   return CTX_RESULT_NO_DATA;
+#endif
 }
 static eContextResult screen_ctx_selected_editable_strips(const bContext *C,
                                                           bContextDataResult *result)
 {
+#ifndef WITH_SEQUENCER
+  (void)C;
+  (void)result;
+  return CTX_RESULT_NO_DATA;
+#else
   Scene *scene = CTX_data_sequencer_scene(C);
   if (!scene) {
     return CTX_RESULT_NO_DATA;
@@ -1181,6 +1206,7 @@ static eContextResult screen_ctx_selected_editable_strips(const bContext *C,
   }
   CTX_data_type_set(result, ContextDataType::Collection);
   return CTX_RESULT_OK;
+#endif
 }
 static eContextResult screen_ctx_sequencer_scene(const bContext *C, bContextDataResult *result)
 {

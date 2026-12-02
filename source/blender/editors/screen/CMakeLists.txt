@@ -46,11 +46,10 @@ set(LIB
   PRIVATE bf::depsgraph
   PRIVATE bf::dna
   bf_editor_datafiles
-  bf_editor_space_sequencer
+  bf_editor_util
   PRIVATE bf::gpu
   PRIVATE bf::imbuf
   PRIVATE bf::intern::guardedalloc
-  PRIVATE bf::sequencer
   PRIVATE bf::windowmanager
 )
 
@@ -60,6 +59,11 @@ endif()
 
 if(WITH_INPUT_IME)
   add_definitions(-DWITH_INPUT_IME)
+endif()
+
+if(WITH_SEQUENCER)
+  list(APPEND LIB bf_editor_space_sequencer)
+  list(APPEND LIB PRIVATE bf::sequencer)
 endif()
 
 blender_add_lib(bf_editor_screen "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")

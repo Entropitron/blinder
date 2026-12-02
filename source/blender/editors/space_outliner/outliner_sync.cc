@@ -27,14 +27,18 @@
 #include "ED_object.hh"
 #include "ED_outliner.hh"
 
-#include "SEQ_select.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_select.hh"
+#endif
 
 #include "WM_api.hh"
 #include "WM_types.hh"
 
 #include "ANIM_armature.hh"
 
-#include "tree/tree_element_seq.hh"
+#ifdef WITH_SEQUENCER
+#  include "tree/tree_element_seq.hh"
+#endif
 
 #include "outliner_intern.hh"
 
@@ -261,6 +265,7 @@ static void outliner_select_sync_to_pose_bone(TreeElement *te,
 
 static void outliner_select_sync_to_strip(WorkSpace *workspace, const TreeElement *te)
 {
+#ifdef WITH_SEQUENCER
   Scene *sequencer_scene = workspace->sequencer_scene;
   if (!sequencer_scene) {
     return;
@@ -280,6 +285,10 @@ static void outliner_select_sync_to_strip(WorkSpace *workspace, const TreeElemen
   else {
     strip->flag &= ~SEQ_SELECT;
   }
+#else
+  (void)workspace;
+  (void)te;
+#endif
 }
 
 /** Sync select and active flags from outliner to active view layer, bones, and sequencer. */
@@ -447,6 +456,7 @@ static void outliner_select_sync_from_pose_bone(bPoseChannel *pchan_active,
 
 static void outliner_select_sync_from_strip(Strip *strip_active, const TreeElement *te)
 {
+#ifdef WITH_SEQUENCER
   TreeStoreElem *tselem = TREESTORE(te);
 
   const TreeElementStrip *te_strip = tree_element_cast<TreeElementStrip>(te);
@@ -465,6 +475,10 @@ static void outliner_select_sync_from_strip(Strip *strip_active, const TreeEleme
   else {
     tselem->flag &= ~TSE_SELECTED;
   }
+#else
+  (void)strip_active;
+  (void)te;
+#endif
 }
 
 /**
@@ -564,7 +578,12 @@ static void get_sync_select_active_data(const bContext *C, SyncSelectActiveData 
   active_data->object = BKE_view_layer_active_object_get(view_layer);
   active_data->edit_bone = CTX_data_active_bone(C);
   active_data->pose_channel = CTX_data_active_pose_bone(C);
+#ifdef WITH_SEQUENCER
   active_data->strip = sequencer_scene ? seq::select_active_get(sequencer_scene) : nullptr;
+#else
+  (void)sequencer_scene;
+  active_data->strip = nullptr;
+#endif
 }
 
 bool outliner_sync_selection(const bContext *C,

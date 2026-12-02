@@ -45,8 +45,10 @@
 #include "BKE_node_runtime.hh"
 #include "BKE_paint.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "ANIM_action.hh"
 #include "ANIM_action_iterators.hh"
@@ -4752,6 +4754,7 @@ static void do_version_node_curve_to_mesh_scale_input(bNodeTree *tree)
   version_socket_update_is_used(tree);
 }
 
+#ifdef WITH_SEQUENCER
 static bool strip_effect_overdrop_to_alphaover(Strip *strip, void * /*user_data*/)
 {
   if (strip->type == STRIP_TYPE_OVERDROP_REMOVED) {
@@ -4762,7 +4765,10 @@ static bool strip_effect_overdrop_to_alphaover(Strip *strip, void * /*user_data*
   }
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static void version_sequencer_update_overdrop(Main *bmain)
 {
   for (Scene &scene : bmain->scenes) {
@@ -4771,6 +4777,8 @@ static void version_sequencer_update_overdrop(Main *bmain)
     }
   }
 }
+#endif
+
 
 static void asset_browser_add_list_view(Main *bmain)
 {
@@ -4931,9 +4939,11 @@ static void version_set_default_bone_drawtype(Main *bmain)
 void blo_do_versions_405(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 {
 
+#ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 405, 2)) {
     version_sequencer_update_overdrop(bmain);
   }
+#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 405, 4)) {
     FOREACH_NODETREE_BEGIN (bmain, ntree, id) {
@@ -4949,8 +4959,10 @@ void blo_do_versions_405(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       ToolSettings *tool_settings = scene.toolsettings;
       tool_settings->snap_flag_seq |= SCE_SNAP;
 
+#ifdef WITH_SEQUENCER
       SequencerToolSettings *sequencer_tool_settings = seq::tool_settings_ensure(&scene);
       sequencer_tool_settings->snap_mode |= SEQ_SNAP_TO_FRAME_RANGE;
+#endif
     }
   }
 

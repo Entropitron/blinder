@@ -26,7 +26,9 @@
 #include "BKE_paint.hh"
 
 #include "ED_object.hh"
-#include "ED_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "ED_sequencer.hh"
+#endif
 
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
@@ -784,7 +786,9 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
 #  include "ED_node.hh"
 #  include "ED_render.hh"
 #  include "ED_scene.hh"
-#  include "ED_sequencer.hh"
+#  ifdef WITH_SEQUENCER
+#    include "ED_sequencer.hh"
+#  endif
 #  include "ED_uvedit.hh"
 #  include "ED_view3d.hh"
 
@@ -792,10 +796,12 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
 #  include "DEG_depsgraph_build.hh"
 #  include "DEG_depsgraph_query.hh"
 
-#  include "SEQ_iterator.hh"
-#  include "SEQ_relations.hh"
-#  include "SEQ_sequencer.hh"
-#  include "SEQ_sound.hh"
+#  ifdef WITH_SEQUENCER
+#    include "SEQ_iterator.hh"
+#    include "SEQ_relations.hh"
+#    include "SEQ_sequencer.hh"
+#    include "SEQ_sound.hh"
+#  endif
 
 #  ifdef WITH_FREESTYLE
 #    include "FRS_freestyle.h"
@@ -1007,7 +1013,11 @@ static void rna_Scene_fps_update(Main *bmain, Scene * /*active_scene*/, PointerR
   /* NOTE: Tag via dependency graph will take care of all the updates ion the evaluated domain,
    * however, changes in FPS actually modifies an original skip length,
    * so this we take care about here. */
+#  ifdef WITH_SEQUENCER
   seq::sound_update_length(bmain, scene);
+#  else
+  (void)bmain;
+#  endif
   /* Reset simulation states because new frame interval doesn't apply anymore. */
   bke::bake::scene_simulation_states_reset(*scene);
 }
@@ -1165,7 +1175,11 @@ static void rna_Scene_show_subframe_update(Main * /*bmain*/,
 static void rna_Scene_frame_update_context(bContext *C, PointerRNA *ptr)
 {
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
+#  ifdef WITH_SEQUENCER
   ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+#  else
+  (void)C;
+#  endif
   DEG_id_tag_update(&scene->id, ID_RECALC_FRAME_CHANGE);
   WM_main_add_notifier(NC_SCENE | ND_FRAME, scene);
 }
@@ -1180,7 +1194,11 @@ static void rna_Scene_frame_update(Main * /*bmain*/, Scene * /*current_scene*/, 
 static void rna_Scene_frame_range_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
+#  ifdef WITH_SEQUENCER
   seq::relations_invalidate_scene_strips(bmain, scene);
+#  else
+  (void)bmain;
+#  endif
   WM_main_add_notifier(NC_SCENE | ND_SEQUENCER, scene);
 }
 
@@ -1367,6 +1385,7 @@ Strip *rna_strip_find_by_colorspace_settings(
 {
   Strip *found_strip = nullptr;
 
+#  ifdef WITH_SEQUENCER
   seq::foreach_strip(&ed->seqbase, [&](Strip *strip) -> bool {
     if (strip->data && &strip->data->colorspace_settings == colorspace_settings) {
       found_strip = strip;
@@ -1374,6 +1393,10 @@ Strip *rna_strip_find_by_colorspace_settings(
     }
     return true;
   });
+#  else
+  (void)ed;
+  (void)colorspace_settings;
+#  endif
 
   return found_strip;
 }
@@ -1482,6 +1505,7 @@ std::optional<std::string> rna_ColorManagedInputColorspaceSettings_path(const Po
   }
 
   /* Search VSE for ImageStrips/MovieStrips. */
+#ifdef WITH_SEQUENCER
   if (GS(ptr->owner_id->name) == ID_SCE) {
     Scene *scene = id_cast<Scene *>(ptr->owner_id);
     if (scene->ed) {
@@ -1494,6 +1518,7 @@ std::optional<std::string> rna_ColorManagedInputColorspaceSettings_path(const Po
       }
     }
   }
+#endif
 
   return std::nullopt;
 }
@@ -2587,10 +2612,12 @@ static std::optional<std::string> rna_CurvePaintSettings_path(const PointerRNA *
   return "tool_settings.curve_paint_settings";
 }
 
+#ifdef WITH_SEQUENCER
 static std::optional<std::string> rna_SequencerToolSettings_path(const PointerRNA * /*ptr*/)
 {
   return "tool_settings.sequencer_tool_settings";
 }
+#endif
 
 /* generic function to recalc geometry */
 static void rna_EditMesh_update(bContext *C, PointerRNA * /*ptr*/)
@@ -2639,7 +2666,9 @@ static void rna_SceneCamera_update(Main * /*bmain*/, Scene * /*scene*/, PointerR
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
   Object *camera = scene->camera;
 
+#  ifdef WITH_SEQUENCER
   seq::cache_cleanup(scene, seq::CacheCleanup::SourceImage | seq::CacheCleanup::FinalAndIntra);
+#  endif
 
   if (camera && (camera->type == OB_CAMERA)) {
     DEG_id_tag_update(&camera->id, ID_RECALC_GEOMETRY);
@@ -2648,7 +2677,11 @@ static void rna_SceneCamera_update(Main * /*bmain*/, Scene * /*scene*/, PointerR
 
 static void rna_SceneSequencer_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
+#  ifdef WITH_SEQUENCER
   seq::cache_cleanup(id_cast<Scene *>(ptr->owner_id), seq::CacheCleanup::FinalAndIntra);
+#  else
+  (void)ptr;
+#  endif
 }
 
 static std::optional<std::string> rna_ToolSettings_path(const PointerRNA * /*ptr*/)
@@ -2799,6 +2832,7 @@ static void rna_Stereo3dFormat_update(Main *bmain, Scene * /*scene*/, PointerRNA
   }
   else if (id && GS(id->name) == ID_SCE) {
     Scene *scene = id_cast<Scene *>(id);
+#  ifdef WITH_SEQUENCER
     Editing *ed = seq::editing_get(scene);
 
     if (ed == nullptr) {
@@ -2813,6 +2847,10 @@ static void rna_Stereo3dFormat_update(Main *bmain, Scene * /*scene*/, PointerRNA
       seq::relations_invalidate_cache_raw(scene, strip);
       return false;
     });
+#  else
+    (void)scene;
+    (void)ptr;
+#  endif
   }
 }
 
@@ -4610,13 +4648,16 @@ static void rna_def_tool_settings(BlenderRNA *brna)
   RNA_def_property_struct_type(prop, "CurveProfile");
   RNA_def_property_ui_text(prop, "Curve Profile Widget", "Used for defining a profile's path");
 
+#  ifdef WITH_SEQUENCER
   /* Sequencer tool settings */
   prop = RNA_def_property(srna, "sequencer_tool_settings", PROP_POINTER, PROP_NONE);
   RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_struct_type(prop, "SequencerToolSettings");
   RNA_def_property_ui_text(prop, "Sequencer Tool Settings", nullptr);
+#  endif
 }
 
+#ifdef WITH_SEQUENCER
 static void rna_def_sequencer_tool_settings(BlenderRNA *brna)
 {
   StructRNA *srna;
@@ -4753,6 +4794,7 @@ static void rna_def_sequencer_tool_settings(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Pivot Point", "Rotation or scaling pivot point");
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
 }
+#endif
 
 static void rna_def_curve_paint_settings(BlenderRNA *brna)
 {
@@ -9580,11 +9622,13 @@ void RNA_def_scene(BlenderRNA *brna)
       500,
       600);
 
+#  ifdef WITH_SEQUENCER
   /* Sequencer */
   prop = RNA_def_property(srna, "sequence_editor", PROP_POINTER, PROP_NONE);
   RNA_def_property_pointer_sdna(prop, nullptr, "ed");
   RNA_def_property_struct_type(prop, "SequenceEditor");
   RNA_def_property_ui_text(prop, "Sequence Editor", "");
+#  endif
 
   /* Keying Sets */
   prop = RNA_def_property(srna, "keying_sets", PROP_COLLECTION, PROP_NONE);
@@ -9842,7 +9886,9 @@ void RNA_def_scene(BlenderRNA *brna)
   rna_def_tool_settings(brna);
   rna_def_gpencil_interpolate(brna);
   rna_def_curve_paint_settings(brna);
+#ifdef WITH_SEQUENCER
   rna_def_sequencer_tool_settings(brna);
+#endif
   rna_def_statvis(brna);
   rna_def_unit_settings(brna);
   rna_def_scene_image_format_data(brna);

@@ -52,17 +52,23 @@
 #include "ED_keyframes_keylist.hh"
 #include "ED_markers.hh"
 #include "ED_screen.hh"
-#include "ED_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "ED_sequencer.hh"
+#endif
 #include "ED_space_graph.hh"
 #include "ED_time_scrub_ui.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_retiming.hh"
-#include "SEQ_sequencer.hh"
-#include "SEQ_time.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_retiming.hh"
+#  include "SEQ_sequencer.hh"
+#endif
+#ifdef WITH_SEQUENCER
+#  include "SEQ_time.hh"
+#endif
 
 #include "ANIM_action.hh"
 #include "ANIM_action_iterators.hh"
@@ -173,6 +179,7 @@ static void ensure_change_frame_keylist(bContext *C, FrameChangeModalData &op_da
   ScrArea *area = CTX_wm_area(C);
 
   if (area->spacetype == SPACE_SEQ) {
+#ifdef WITH_SEQUENCER
     /* Special case for the sequencer since it has retiming keys, but those have no bAnimListElem
      * representation. Need to manually add entries to keylist. */
     op_data.keylist = ED_keylist_create();
@@ -187,6 +194,7 @@ static void ensure_change_frame_keylist(bContext *C, FrameChangeModalData &op_da
     }
     ED_keylist_prepare_for_direct_access(op_data.keylist);
     return;
+#endif
   }
 
   op_data.keylist = ED_keylist_create();
@@ -309,6 +317,7 @@ static void append_sequencer_strip_snap_target(const Scene *scene,
                                                const float timeline_frame,
                                                Vector<SnapTarget> &r_targets)
 {
+#ifdef WITH_SEQUENCER
   Editing *ed = seq::editing_get(scene);
   float best_frame = FLT_MAX;
   float best_distance = FLT_MAX;
@@ -323,6 +332,11 @@ static void append_sequencer_strip_snap_target(const Scene *scene,
   if (best_distance != FLT_MAX) {
     r_targets.append({best_frame, true});
   }
+#else
+  (void)scene;
+  (void)timeline_frame;
+  (void)r_targets;
+#endif
 }
 
 static void append_nla_strip_snap_target(bContext *C,
@@ -379,7 +393,11 @@ static Vector<SnapTarget> seq_get_snap_targets(bContext *C,
   }
 
   ToolSettings *tool_settings = scene->toolsettings;
+#ifdef WITH_SEQUENCER
   Editing *ed = seq::editing_get(scene);
+#else
+  Editing *ed = nullptr;
+#endif
 
   if (ed == nullptr) {
     return {};
@@ -595,7 +613,9 @@ static void change_frame_apply(bContext *C, wmOperator *op, const bool always_up
   }
   FRAMENUMBER_MIN_CLAMP(scene->r.cfra);
 
+#ifdef WITH_SEQUENCER
   ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+#endif
 
   /* do updates */
   const bool frame_changed = (old_frame != scene->r.cfra) || (old_subframe != scene->r.subframe);
@@ -640,18 +660,27 @@ static void change_frame_seq_preview_begin(bContext *C, const wmEvent *event, Sp
 {
   BLI_assert(sseq != nullptr);
   ARegion *region = CTX_wm_region(C);
+#ifdef WITH_SEQUENCER
   if (ed::vse::check_show_strip(*sseq) && !ED_time_scrub_event_in_region(region, event)) {
     ed::vse::special_preview_set(C, event->mval);
   }
+#else
+  (void)C;
+  (void)event;
+  (void)sseq;
+  (void)region;
+#endif
 }
 
 static void change_frame_seq_preview_end(SpaceSeq *sseq)
 {
   BLI_assert(sseq != nullptr);
   UNUSED_VARS_NDEBUG(sseq);
+#ifdef WITH_SEQUENCER
   if (ed::vse::special_preview_get() != nullptr) {
     ed::vse::special_preview_clear();
   }
+#endif
 }
 
 static bool use_playhead_snapping(bContext *C)
@@ -677,6 +706,11 @@ static bool use_playhead_snapping(bContext *C)
 
 static bool sequencer_is_mouse_over_handle(const bContext *C, const wmEvent *event)
 {
+#ifndef WITH_SEQUENCER
+  (void)C;
+  (void)event;
+  return false;
+#else
   Scene *scene = CTX_data_sequencer_scene(C);
   if (!seq::editing_get(scene)) {
     return false;
@@ -690,6 +724,7 @@ static bool sequencer_is_mouse_over_handle(const bContext *C, const wmEvent *eve
   ed::vse::StripSelection selection = ed::vse::pick_strip_and_handle(scene, v2d, mouse_co);
 
   return selection.handle != ed::vse::STRIP_HANDLE_NONE;
+#endif
 }
 
 /* Modal Operator init */

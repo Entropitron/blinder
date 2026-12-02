@@ -60,7 +60,6 @@ set(LIB
   PRIVATE bf::dna
   PRIVATE bf::intern::guardedalloc
   PRIVATE bf::intern::clog
-  PRIVATE bf::sequencer
   PRIVATE bf::windowmanager
 )
 
@@ -134,6 +133,10 @@ endif()
 
 if(WITH_HARU)
   add_definitions(-DWITH_HARU)
+endif()
+
+if(WITH_SEQUENCER)
+  list(APPEND LIB PRIVATE bf::sequencer)
 endif()
 
 blender_add_lib(bf_editor_io "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")

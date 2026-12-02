@@ -25,7 +25,9 @@
 #include "transform.hh"
 #include "transform_mode.hh"
 
-#include "ED_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "ED_sequencer.hh"
+#endif
 
 #include "MEM_guardedalloc.h"
 
@@ -297,6 +299,7 @@ static void calcSpringFactor(MouseInput *mi)
   }
 }
 
+#ifdef WITH_SEQUENCER
 static int transform_seq_slide_strip_cursor_get(const Strip *strip)
 {
   if ((strip->flag & SEQ_LEFTSEL) != 0) {
@@ -342,6 +345,7 @@ static int transform_seq_slide_cursor_get(TransInfo *t)
 
   return WM_CURSOR_NSEW_SCROLL;
 }
+#endif
 
 void initMouseInputMode(TransInfo *t, MouseInput *mi, MouseInputMode mode)
 {
@@ -447,10 +451,13 @@ void initMouseInputMode(TransInfo *t, MouseInput *mi, MouseInputMode mode)
       }
       /* Only use special cursor, when tweaking strips with mouse. */
       if (t->mode == TFM_SEQ_SLIDE) {
+#ifdef WITH_SEQUENCER
         if ((t->flag & T_MODAL) && transform_mode_edge_seq_slide_use_restore_handle_selection(t)) {
           WM_cursor_modal_set(win, transform_seq_slide_cursor_get(t));
         }
-        else {
+        else
+#endif
+        {
           SpaceSeq *sseq = CTX_wm_space_seq(t->context);
           if (sseq != nullptr) {
             sseq->flag &= ~SPACE_SEQ_DESELECT_STRIP_HANDLE;

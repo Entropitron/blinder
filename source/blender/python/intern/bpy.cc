@@ -517,7 +517,9 @@ extern "C" const char *file_context_dir[];
 extern "C" const char *image_context_dir[];
 extern "C" const char *node_context_dir[];
 extern "C" const char *screen_context_dir[];
+#ifdef WITH_SEQUENCER
 extern "C" const char *sequencer_context_dir[];
+#endif
 extern "C" const char *text_context_dir[];
 extern "C" const char *view3d_context_dir[];
 
@@ -544,7 +546,9 @@ static PyObject *bpy_context_members(PyObject * /*self*/)
       {"image", image_context_dir},
       {"node", node_context_dir},
       {"screen", screen_context_dir},
+#ifdef WITH_SEQUENCER
       {"sequencer", sequencer_context_dir},
+#endif
       {"text", text_context_dir},
       {"view3d", view3d_context_dir},
   };

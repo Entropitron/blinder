@@ -37,7 +37,9 @@
 #include "ED_anim_api.hh"
 #include "ED_keyframes_keylist.hh"
 
-#include "SEQ_retiming.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_retiming.hh"
+#endif
 
 #include "ANIM_action.hh"
 
@@ -1488,6 +1490,12 @@ void mask_to_keylist(bDopeSheet * /*ads*/, MaskLayer *masklay, AnimKeylist *keyl
 
 void sequencer_strip_to_keylist(const Strip &strip, AnimKeylist &keylist, Scene &scene)
 {
+#ifndef WITH_SEQUENCER
+  (void)strip;
+  (void)keylist;
+  (void)scene;
+  return;
+#else
   if (!seq::retiming_has_keys(&strip)) {
     return;
   }
@@ -1499,6 +1507,7 @@ void sequencer_strip_to_keylist(const Strip &strip, AnimKeylist &keylist, Scene 
         &keylist, cfra, nalloc_ak_seqframe, nupdate_ak_seqframe, &allocate_data);
   }
   update_keyblocks(&keylist, nullptr, 0);
+#endif
 }
 
 }  // namespace blender

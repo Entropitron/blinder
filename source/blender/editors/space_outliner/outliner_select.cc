@@ -45,12 +45,16 @@
 #include "ED_outliner.hh"
 #include "ED_screen.hh"
 #include "ED_select_utils.hh"
-#include "ED_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "ED_sequencer.hh"
+#endif
 #include "ED_text.hh"
 #include "ED_undo.hh"
 
-#include "SEQ_select.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_select.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "WM_api.hh"
 #include "WM_message.hh"
@@ -68,7 +72,9 @@
 
 #include "outliner_intern.hh"
 #include "tree/tree_element_grease_pencil_node.hh"
-#include "tree/tree_element_seq.hh"
+#ifdef WITH_SEQUENCER
+#  include "tree/tree_element_seq.hh"
+#endif
 #include "tree/tree_iterator.hh"
 
 namespace blender::ed::outliner {
@@ -745,6 +751,7 @@ static void tree_element_strip_activate(bContext *C,
                                         TreeElement *te,
                                         const eOLSetState set)
 {
+#ifdef WITH_SEQUENCER
   Scene *sequencer_scene = workspace->sequencer_scene;
   if (!sequencer_scene) {
     return;
@@ -769,10 +776,17 @@ static void tree_element_strip_activate(bContext *C,
   }
 
   WM_event_add_notifier(C, NC_SCENE | ND_SEQUENCER | NA_SELECTED, sequencer_scene);
+#else
+  (void)C;
+  (void)workspace;
+  (void)te;
+  (void)set;
+#endif
 }
 
 static void tree_element_strip_dup_activate(WorkSpace *workspace, TreeElement * /*te*/)
 {
+#ifdef WITH_SEQUENCER
   Scene *sequencer_scene = workspace->sequencer_scene;
   if (!sequencer_scene) {
     return;
@@ -796,6 +810,9 @@ static void tree_element_strip_dup_activate(WorkSpace *workspace, TreeElement * 
 #endif
     p = p->next;
   }
+#else
+  (void)workspace;
+#endif
 }
 
 static void tree_element_master_collection_activate(const bContext *C)
@@ -1064,6 +1081,7 @@ static eOLDrawState tree_element_bone_collection_state_get(const TreeElement *te
 
 static eOLDrawState tree_element_strip_state_get(const WorkSpace *workspace, const TreeElement *te)
 {
+#ifdef WITH_SEQUENCER
   const Scene *sequencer_scene = workspace->sequencer_scene;
   if (!sequencer_scene) {
     return OL_DRAWSEL_NONE;
@@ -1076,16 +1094,26 @@ static eOLDrawState tree_element_strip_state_get(const WorkSpace *workspace, con
     return OL_DRAWSEL_NORMAL;
   }
   return OL_DRAWSEL_NONE;
+#else
+  (void)workspace;
+  (void)te;
+  return OL_DRAWSEL_NONE;
+#endif
 }
 
 static eOLDrawState tree_element_strip_dup_state_get(const TreeElement *te)
 {
+#ifdef WITH_SEQUENCER
   const TreeElementStripDuplicate *te_dup = tree_element_cast<TreeElementStripDuplicate>(te);
   const Strip *strip = &te_dup->get_strip();
   if (strip->flag & SEQ_SELECT) {
     return OL_DRAWSEL_NORMAL;
   }
   return OL_DRAWSEL_NONE;
+#else
+  (void)te;
+  return OL_DRAWSEL_NONE;
+#endif
 }
 
 static eOLDrawState tree_element_gplayer_state_get(const TreeElement *te)

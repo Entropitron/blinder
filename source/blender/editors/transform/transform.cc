@@ -30,8 +30,10 @@
 
 #include "ANIM_keyframing.hh"
 
-#include "SEQ_sequencer.hh"
-#include "SEQ_transform.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_sequencer.hh"
+#  include "SEQ_transform.hh"
+#endif
 
 #include "WM_api.hh"
 #include "WM_message.hh"
@@ -132,11 +134,13 @@ void setTransformViewAspect(TransInfo *t, float r_aspect[3])
     }
   }
   else if (t->spacetype == SPACE_SEQ) {
+#ifdef WITH_SEQUENCER
     if (t->options & CTX_CURSOR) {
       Scene *scene = CTX_data_sequencer_scene(t->context);
       const float2 aspect = seq::image_preview_unit_to_px(scene, r_aspect);
       copy_v2_v2(r_aspect, aspect);
     }
+#endif
   }
   else if (t->spacetype == SPACE_CLIP) {
     SpaceClip *sclip = t->area->spacedata.first_as<SpaceClip>();
@@ -815,16 +819,22 @@ static bool transform_modal_item_poll(const wmOperator *op, int value)
       if (t->spacetype != SPACE_SEQ) {
         return false;
       }
+#ifdef WITH_SEQUENCER
       if (t->data_type == &TransConvertType_SequencerRetiming) {
         return false;
       }
+#endif
       break;
     case TFM_MODAL_STRIP_OVERLAP_SHUFFLE:
     case TFM_MODAL_STRIP_OVERLAP_RIPPLE:
     case TFM_MODAL_STRIP_OVERLAP_OVERWRITE:
     case TFM_MODAL_STRIP_RIPPLE_INSERT: {
+#ifdef WITH_SEQUENCER
       if (t->spacetype != SPACE_SEQ || t->mode != TFM_SEQ_SLIDE ||
           t->data_type != &TransConvertType_Sequencer)
+#else
+      if (t->spacetype != SPACE_SEQ || t->mode != TFM_SEQ_SLIDE)
+#endif
       {
         return false;
       }
@@ -1049,6 +1059,7 @@ static bool transform_event_modal_constraint(TransInfo *t, short modal_type)
       return false;
     }
 
+#ifdef WITH_SEQUENCER
     if (t->data_type == &TransConvertType_SequencerImage) {
       /* Setup the 2d msg string so it writes out the transform space. */
       msg_2d = msg_3d;
@@ -1066,6 +1077,7 @@ static bool transform_event_modal_constraint(TransInfo *t, short modal_type)
         constraint_curr = -1;
       }
     }
+#endif
 
     if (constraint_curr == constraint_new) {
       stopConstraint(t);
@@ -1450,21 +1462,28 @@ wmOperatorStatus transformEvent(TransInfo *t, wmOperator *op, const wmEvent *eve
         t->redraw |= TREDRAW_HARD;
         break;
       case TFM_MODAL_STRIP_OVERLAP_SHUFFLE:
+#ifdef WITH_SEQUENCER
         seq::tool_settings_overlap_mode_set(CTX_data_sequencer_scene(t->context),
                                             SEQ_OVERLAP_SHUFFLE);
+#endif
         t->redraw |= TREDRAW_HARD;
         break;
       case TFM_MODAL_STRIP_OVERLAP_RIPPLE:
+#ifdef WITH_SEQUENCER
         seq::tool_settings_overlap_mode_set(CTX_data_sequencer_scene(t->context),
                                             SEQ_OVERLAP_RIPPLE);
+#endif
         t->redraw |= TREDRAW_HARD;
         break;
       case TFM_MODAL_STRIP_OVERLAP_OVERWRITE:
+#ifdef WITH_SEQUENCER
         seq::tool_settings_overlap_mode_set(CTX_data_sequencer_scene(t->context),
                                             SEQ_OVERLAP_OVERWRITE);
+#endif
         t->redraw |= TREDRAW_HARD;
         break;
       case TFM_MODAL_STRIP_RIPPLE_INSERT: {
+#ifdef WITH_SEQUENCER
         Scene *scene = CTX_data_sequencer_scene(t->context);
         if (seq::tool_settings_overlap_mode_get(CTX_data_sequencer_scene(t->context)) !=
             SEQ_OVERLAP_RIPPLE)
@@ -1472,6 +1491,7 @@ wmOperatorStatus transformEvent(TransInfo *t, wmOperator *op, const wmEvent *eve
           break;
         }
         seq::tool_settings_ensure(scene)->ripple_flag ^= SEQ_RIPPLE_INSERT;
+#endif
         t->redraw |= TREDRAW_HARD;
         break;
       }
@@ -2059,6 +2079,7 @@ void saveTransform(bContext *C, TransInfo *t, wmOperator *op)
       !RNA_property_is_set(op->ptr, prop))
   {
     Scene *scene = CTX_data_sequencer_scene(C);
+#ifdef WITH_SEQUENCER
     if (scene != nullptr) {
       const eSeqRippleFlag ripple_flag = seq::tool_settings_ripple_flag_get(scene);
       RNA_property_enum_set(op->ptr, prop, seq::tool_settings_overlap_mode_get(scene));
@@ -2066,6 +2087,7 @@ void saveTransform(bContext *C, TransInfo *t, wmOperator *op)
       RNA_boolean_set(op->ptr, "markers", (ripple_flag & SEQ_RIPPLE_MARKERS) != 0);
       RNA_boolean_set(op->ptr, "insert", (ripple_flag & SEQ_RIPPLE_INSERT) != 0);
     }
+#endif
   }
 }
 

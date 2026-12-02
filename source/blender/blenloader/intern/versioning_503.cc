@@ -46,8 +46,10 @@
 
 #include "NOD_geometry_nodes_srna.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "readfile.hh"
 
@@ -597,6 +599,7 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
+#ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 17)) {
     for (Scene &scene : bmain->scenes) {
       if (Editing *ed = seq::editing_get(&scene)) {
@@ -622,6 +625,7 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       }
     }
   }
+#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 19)) {
     for (bScreen &screen : bmain->screens) {
@@ -697,11 +701,13 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 26)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       SequencerToolSettings *sequencer_tool_settings = seq::tool_settings_ensure(&scene);
       sequencer_tool_settings->ripple_flag = SEQ_RIPPLE_ALL_CHANNELS | SEQ_RIPPLE_MARKERS |
                                              SEQ_RIPPLE_CLEAR_RANGES;
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 28)) {

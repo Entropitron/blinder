@@ -14,7 +14,9 @@
 #include "ED_clip.hh"
 #include "ED_image.hh"
 #include "ED_mask.hh" /* own include */
-#include "ED_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "ED_sequencer.hh"
+#endif
 
 #include "RNA_access.hh"
 
@@ -34,7 +36,11 @@ bool ED_maskedit_poll(bContext *C)
       case SPACE_CLIP:
         return ED_space_clip_maskedit_poll(C);
       case SPACE_SEQ:
+#ifdef WITH_SEQUENCER
         return ed::vse::maskedit_poll(C);
+#else
+        return false;
+#endif
       case SPACE_IMAGE:
         return ED_space_image_maskedit_poll(C);
     }
@@ -50,7 +56,11 @@ bool ED_maskedit_visible_splines_poll(bContext *C)
       case SPACE_CLIP:
         return ED_space_clip_maskedit_visible_splines_poll(C);
       case SPACE_SEQ:
+#ifdef WITH_SEQUENCER
         return ed::vse::maskedit_poll(C);
+#else
+        return false;
+#endif
       case SPACE_IMAGE:
         return ED_space_image_maskedit_visible_splines_poll(C);
     }
@@ -66,7 +76,11 @@ bool ED_maskedit_mask_poll(bContext *C)
       case SPACE_CLIP:
         return ED_space_clip_maskedit_mask_poll(C);
       case SPACE_SEQ:
+#ifdef WITH_SEQUENCER
         return ed::vse::maskedit_mask_poll(C);
+#else
+        return false;
+#endif
       case SPACE_IMAGE:
         return ED_space_image_maskedit_mask_poll(C);
     }
@@ -82,7 +96,11 @@ bool ED_maskedit_mask_visible_splines_poll(bContext *C)
       case SPACE_CLIP:
         return ED_space_clip_maskedit_mask_visible_splines_poll(C);
       case SPACE_SEQ:
+#ifdef WITH_SEQUENCER
         return ed::vse::maskedit_mask_poll(C);
+#else
+        return false;
+#endif
       case SPACE_IMAGE:
         return ED_space_image_maskedit_mask_visible_splines_poll(C);
     }

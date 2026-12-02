@@ -39,8 +39,10 @@
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -199,6 +201,11 @@ static void sound_update_animation_flags(Scene *scene);
 
 static bool sound_update_animation_flags_fn(Strip *strip, void *user_data)
 {
+#ifndef WITH_SEQUENCER
+  (void)strip;
+  (void)user_data;
+  return true;
+#else
   const FCurve *fcu;
   Scene *scene = static_cast<Scene *>(user_data);
   bool driven;
@@ -235,6 +242,7 @@ static bool sound_update_animation_flags_fn(Strip *strip, void *user_data)
   }
 
   return true;
+#endif
 }
 
 static void sound_update_animation_flags(Scene *scene)
@@ -247,9 +255,11 @@ static void sound_update_animation_flags(Scene *scene)
   }
   scene->id.tag |= ID_TAG_DOIT;
 
+#ifdef WITH_SEQUENCER
   if (scene->ed != nullptr) {
     seq::foreach_strip(&scene->ed->seqbase, sound_update_animation_flags_fn, scene);
   }
+#endif
 
   fcu = id_data_find_fcurve(&scene->id, scene, RNA_Scene, "audio_volume", 0, &driven);
   if (fcu || driven) {
@@ -879,7 +889,12 @@ static void SOUND_OT_mixdown(wmOperatorType *ot)
 
 static bool sound_poll(bContext *C)
 {
+#ifdef WITH_SEQUENCER
   Editing *ed = seq::editing_get(CTX_data_sequencer_scene(C));
+#else
+  Editing *ed = nullptr;
+  (void)C;
+#endif
 
   if (!ed || !ed->act_strip || ed->act_strip->type != STRIP_TYPE_SOUND) {
     return false;
@@ -892,7 +907,11 @@ static bool sound_poll(bContext *C)
 static wmOperatorStatus sound_pack_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
+#ifdef WITH_SEQUENCER
   Editing *ed = seq::editing_get(CTX_data_sequencer_scene(C));
+#else
+  Editing *ed = nullptr;
+#endif
   bSound *sound;
 
   if (!ed || !ed->act_strip || ed->act_strip->type != STRIP_TYPE_SOUND) {
@@ -965,7 +984,11 @@ static wmOperatorStatus sound_unpack_exec(bContext *C, wmOperator *op)
 
 static wmOperatorStatus sound_unpack_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
 {
+#ifdef WITH_SEQUENCER
   Editing *ed = seq::editing_get(CTX_data_sequencer_scene(C));
+#else
+  Editing *ed = nullptr;
+#endif
   bSound *sound;
 
   if (RNA_struct_property_is_set(op->ptr, "id")) {

@@ -39,7 +39,9 @@
 #include "ANIM_keyframing.hh"
 #include "ANIM_nla.hh"
 
-#include "SEQ_retiming.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_retiming.hh"
+#endif
 
 #include "UI_view2d.hh"
 
@@ -956,6 +958,7 @@ static TransConvertTypeInfo *convert_type_get(const TransInfo *t, Object **r_obj
     return &TransConvertType_NLA;
   }
   if (t->spacetype == SPACE_SEQ) {
+#ifdef WITH_SEQUENCER
     if (t->options & CTX_SEQUENCER_IMAGE) {
       return &TransConvertType_SequencerImage;
     }
@@ -963,6 +966,9 @@ static TransConvertTypeInfo *convert_type_get(const TransInfo *t, Object **r_obj
       return &TransConvertType_SequencerRetiming;
     }
     return &TransConvertType_Sequencer;
+#else
+    return nullptr;
+#endif
   }
   if (t->spacetype == SPACE_GRAPH) {
     return &TransConvertType_Graph;
@@ -1102,6 +1108,7 @@ void create_trans_data(bContext *C, TransInfo *t)
     if (t->data_type == &TransConvertType_Pose) {
       t->options |= CTX_POSE_BONE;
     }
+#ifdef WITH_SEQUENCER
     else if (t->data_type == &TransConvertType_Sequencer) {
       /* Sequencer has no use for floating point transform. */
       t->num.flag |= NUM_NO_FRACTION;
@@ -1109,6 +1116,7 @@ void create_trans_data(bContext *C, TransInfo *t)
     else if (t->data_type == &TransConvertType_SequencerImage) {
       t->obedit_type = -1;
     }
+#endif
     else if (t->data_type == &TransConvertType_NLA) {
       t->obedit_type = -1;
     }

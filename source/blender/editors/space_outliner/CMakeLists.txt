@@ -35,7 +35,6 @@ set(SRC
   tree/tree_display_override_library_hierarchies.cc
   tree/tree_display_override_library_properties.cc
   tree/tree_display_scenes.cc
-  tree/tree_display_sequencer.cc
   tree/tree_display_view_layer.cc
   tree/tree_element.cc
   tree/tree_element_action_slot.cc
@@ -76,7 +75,6 @@ set(SRC
   tree/tree_element_pose.cc
   tree/tree_element_rna.cc
   tree/tree_element_scene_objects.cc
-  tree/tree_element_seq.cc
   tree/tree_element_shapekey.cc
   tree/tree_element_view_collection.cc
   tree/tree_element_view_layer.cc
@@ -146,10 +144,17 @@ set(LIB
   PRIVATE bf::intern::clog
   PRIVATE bf::intern::guardedalloc
   PRIVATE bf::nodes
-  PRIVATE bf::sequencer
   PRIVATE bf::windowmanager
 )
 
+
+if(WITH_SEQUENCER)
+  list(APPEND SRC
+    tree/tree_display_sequencer.cc
+    tree/tree_element_seq.cc
+  )
+  list(APPEND LIB PRIVATE bf::sequencer)
+endif()
 
 blender_add_lib(bf_editor_space_outliner "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 

@@ -48,7 +48,9 @@
 
 #include "BLT_translation.hh"
 
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "MEM_guardedalloc.h"
 
@@ -854,11 +856,13 @@ void do_versions_after_setup(Main *new_bmain,
   }
 
   if (!blendfile_or_libraries_versions_atleast(new_bmain, 250, 0)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : new_bmain->scenes) {
       if (scene.ed) {
         seq::doversion_250_sound_proxy_update(new_bmain, scene.ed);
       }
     }
+#endif
   }
 
   if (!blendfile_or_libraries_versions_atleast(new_bmain, 302, 1)) {

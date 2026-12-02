@@ -128,7 +128,9 @@
 
 #include "GPU_context.hh"
 
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -1013,6 +1015,7 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
                 bf_reports->count.proxies_to_lib_overrides_failures);
   }
 
+#ifdef WITH_SEQUENCER
   if (bf_reports->count.sequence_strips_skipped != 0) {
     BKE_reportf(bf_reports->reports,
                 RPT_ERROR,
@@ -1020,6 +1023,7 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
                 bf_reports->count.sequence_strips_skipped,
                 seq::MAX_CHANNELS);
   }
+#endif
 
   BLI_linklist_free(bf_reports->resynced_lib_overrides_libraries, nullptr);
   bf_reports->resynced_lib_overrides_libraries = nullptr;

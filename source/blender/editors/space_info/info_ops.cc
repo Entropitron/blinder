@@ -29,7 +29,9 @@
 #include "BKE_report.hh"
 #include "BKE_screen.hh"
 
-#include "SEQ_relations.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_relations.hh"
+#endif
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -541,9 +543,11 @@ static wmOperatorStatus find_missing_files_exec(bContext *C, wmOperator *op)
 
   if (summary.count_changed > 0) {
     /* Notify sequencers to clear media presence and image caches. */
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       seq::relations_refresh_all(&scene);
     }
+#endif
     WM_main_add_notifier(NC_SCENE | ND_SEQUENCER, nullptr);
   }
 

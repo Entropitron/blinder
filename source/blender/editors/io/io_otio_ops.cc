@@ -34,12 +34,16 @@
 
 #  include "ED_fileselect.hh"
 #  include "ED_object.hh"
-#  include "ED_sequencer.hh"
+#  ifdef WITH_SEQUENCER
+#    include "ED_sequencer.hh"
+#  endif
 
 #  include "WM_api.hh"
 #  include "WM_types.hh"
 
-#  include "SEQ_sequencer.hh"
+#  ifdef WITH_SEQUENCER
+#    include "SEQ_sequencer.hh"
+#  endif
 
 #  include "IO_otio.hh"
 #  include "io_otio_ops.hh"
@@ -66,7 +70,11 @@ static wmOperatorStatus wm_otio_export_exec(bContext *C, wmOperator *op)
   }
 
   Scene *scene = CTX_data_sequencer_scene(C);
+#  ifdef WITH_SEQUENCER
   Editing *editing = seq::editing_get(scene);
+#  else
+  Editing *editing = nullptr;
+#  endif
 
   if (!scene || !editing) {
     BKE_report(op->reports, RPT_ERROR, "No sequencer scene found");
@@ -104,7 +112,11 @@ static bool wm_otio_export_poll(bContext *C)
   }
 
   Scene *scene = CTX_data_sequencer_scene(C);
+#  ifdef WITH_SEQUENCER
   Editing *editing = seq::editing_get(scene);
+#  else
+  Editing *editing = nullptr;
+#  endif
 
   if (!scene) {
     CTX_wm_operator_poll_msg_set(C, "No sequencer scene");
@@ -180,7 +192,9 @@ static wmOperatorStatus wm_otio_import_exec(bContext *C, wmOperator *op)
       if (scene != workspace->sequencer_scene) {
         workspace->sequencer_scene = scene;
         WM_window_set_active_scene(CTX_data_main(C), C, win, scene);
+#  ifdef WITH_SEQUENCER
         ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+#  endif
       }
     }
     else {

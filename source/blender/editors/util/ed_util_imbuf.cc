@@ -29,15 +29,18 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "SEQ_render.hh"
-#include "SEQ_sequencer.hh"
+#include "RNA_access.hh"
+
+#ifdef WITH_SEQUENCER
+#  include "SEQ_render.hh"
+#  include "SEQ_sequencer.hh"
+#  include "sequencer_intern.hh"
+#endif
 
 #include "UI_view2d.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
-
-#include "sequencer_intern.hh"
 
 /* Own define. */
 #include "ED_util_imbuf.hh"
@@ -274,6 +277,7 @@ static void image_sample_apply(bContext *C, wmOperator *op, const wmEvent *event
   ED_area_tag_redraw(CTX_wm_area(C));
 }
 
+#ifdef WITH_SEQUENCER
 static void sequencer_sample_apply(bContext *C, wmOperator *op, const wmEvent *event)
 {
   Scene *scene = CTX_data_sequencer_scene(C);
@@ -353,6 +357,7 @@ static void sequencer_sample_apply(bContext *C, wmOperator *op, const wmEvent *e
   IMB_freeImBuf(ibuf);
   ED_area_tag_redraw(CTX_wm_area(C));
 }
+#endif
 
 static void ed_imbuf_sample_apply(bContext *C, wmOperator *op, const wmEvent *event)
 {
@@ -367,7 +372,9 @@ static void ed_imbuf_sample_apply(bContext *C, wmOperator *op, const wmEvent *ev
       break;
     }
     case SPACE_SEQ: {
+#ifdef WITH_SEQUENCER
       sequencer_sample_apply(C, op, event);
+#endif
       break;
     }
   }
@@ -546,6 +553,9 @@ bool ED_imbuf_sample_poll(bContext *C)
       return true;
     }
     case SPACE_SEQ: {
+#ifndef WITH_SEQUENCER
+      return false;
+#else
       SpaceSeq *sseq = area->spacedata.first_as<SpaceSeq>();
 
       if (sseq->mainb != SEQ_DRAW_IMG_IMBUF) {
@@ -559,6 +569,7 @@ bool ED_imbuf_sample_poll(bContext *C)
         return false;
       }
       return true;
+#endif
     }
   }
 

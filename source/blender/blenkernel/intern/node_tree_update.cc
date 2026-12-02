@@ -60,10 +60,12 @@
 #include "RNA_access.hh"
 #include "RNA_define.hh"
 
-#include "SEQ_effects.hh"
-#include "SEQ_iterator.hh"
-#include "SEQ_modifier.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_effects.hh"
+#  include "SEQ_iterator.hh"
+#  include "SEQ_modifier.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "PRF_profile.hh"
 
@@ -319,6 +321,7 @@ struct NodeTreeRelations {
     }
     strip_modifier_users_.emplace();
     strip_effect_users_.emplace();
+#ifdef WITH_SEQUENCER
     if (bmain_ == nullptr) {
       return;
     }
@@ -350,6 +353,7 @@ struct NodeTreeRelations {
         }
       }
     }
+#endif
   }
 
   void ensure_scene_compositor_effects_users()
@@ -516,6 +520,7 @@ class NodeTreeMainUpdater {
           }
         }
         if (ntree->type == NTREE_COMPOSIT) {
+#ifdef WITH_SEQUENCER
           relations_.ensure_strip_users();
           for (const StripModifierPair &pair : relations_.get_strip_modifier_users(ntree)) {
             Scene *scene = pair.first;
@@ -530,6 +535,7 @@ class NodeTreeMainUpdater {
           for (const StripEffectPair &pair : relations_.get_compositor_effect_users(ntree)) {
             seq::compositor_effect_nodes_update_interface(*bmain_, *pair.first, *pair.second);
           }
+#endif
 
           relations_.ensure_scene_compositor_effects_users();
           for (const SceneCompositorEffectPair &pair :

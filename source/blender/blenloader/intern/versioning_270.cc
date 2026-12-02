@@ -58,8 +58,10 @@
 #include "BKE_screen.hh"
 #include "DNA_material_types.h"
 
-#include "SEQ_effects.hh"
-#include "SEQ_iterator.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_effects.hh"
+#  include "SEQ_iterator.hh"
+#endif
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
@@ -465,6 +467,7 @@ static void do_version_bbone_easing_fcurve_fix(ID * /*id*/, FCurve *fcu)
   }
 }
 
+#ifdef WITH_SEQUENCER
 static bool strip_update_proxy_cb(Strip *strip, void * /*user_data*/)
 {
   strip->stereo3d_format = MEM_new<Stereo3dFormat>("Stereo Display 3d Format");
@@ -483,7 +486,10 @@ static bool strip_update_proxy_cb(Strip *strip, void * /*user_data*/)
 #undef STRIP_USE_PROXY_CUSTOM_FILE
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool strip_init_text_effect_data(Strip *strip, void * /*user_data*/)
 {
   if (strip->type != STRIP_TYPE_TEXT) {
@@ -498,6 +504,8 @@ static bool strip_init_text_effect_data(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
+
 
 /* NOLINTNEXTLINE: readability-function-size */
 void blo_do_versions_270(FileData *fd, Library * /*lib*/, Main *bmain)
@@ -902,9 +910,11 @@ void blo_do_versions_270(FileData *fd, Library * /*lib*/, Main *bmain)
       srv = scene.r.views.last();
       STRNCPY_UTF8(srv->suffix, STEREO_RIGHT_SUFFIX);
 
+#ifdef WITH_SEQUENCER
       if (scene.ed) {
         seq::foreach_strip(&scene.ed->seqbase, strip_update_proxy_cb, nullptr);
       }
+#endif
     }
 
     for (bScreen &screen : bmain->screens) {
@@ -1171,11 +1181,13 @@ void blo_do_versions_270(FileData *fd, Library * /*lib*/, Main *bmain)
       }
     }
 
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       if (scene.ed) {
         seq::foreach_strip(&scene.ed->seqbase, strip_init_text_effect_data, nullptr);
       }
     }
+#endif
 
     /* Adding "Properties" region to DopeSheet */
     for (bScreen &screen : bmain->screens) {

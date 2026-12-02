@@ -7,6 +7,7 @@
  */
 
 #include "BLI_session_uid.hh"
+#include "BLI_utildefines.hh"
 
 #include "intern/eval/deg_eval_runtime_backup_sequencer.h"
 
@@ -17,13 +18,16 @@
 
 #include "BKE_sound.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 namespace blender::deg {
 
 SequencerBackup::SequencerBackup(const Depsgraph *depsgraph) : depsgraph(depsgraph) {}
 
+#ifdef WITH_SEQUENCER
 static bool strip_init_cb(Strip *strip, void *user_data)
 {
   SequencerBackup *sb = static_cast<SequencerBackup *>(user_data);
@@ -36,14 +40,21 @@ static bool strip_init_cb(Strip *strip, void *user_data)
   }
   return true;
 }
+#endif
+
 
 void SequencerBackup::init_from_scene(Scene *scene)
 {
+#ifdef WITH_SEQUENCER
   if (scene->ed != nullptr) {
     seq::foreach_strip(&scene->ed->seqbase, strip_init_cb, this);
   }
+#else
+  UNUSED_VARS(scene);
+#endif
 }
 
+#ifdef WITH_SEQUENCER
 static bool strip_restore_cb(Strip *strip, void *user_data)
 {
   SequencerBackup *sb = static_cast<SequencerBackup *>(user_data);
@@ -55,12 +66,16 @@ static bool strip_restore_cb(Strip *strip, void *user_data)
   }
   return true;
 }
+#endif
+
 
 void SequencerBackup::restore_to_scene(Scene *scene)
 {
+#ifdef WITH_SEQUENCER
   if (scene->ed != nullptr) {
     seq::foreach_strip(&scene->ed->seqbase, strip_restore_cb, this);
   }
+#endif
   /* Cleanup audio while the scene is still known. */
   for (StripBackup &strip_backup : strips_backup.values()) {
     if (strip_backup.scene_sound != nullptr) {

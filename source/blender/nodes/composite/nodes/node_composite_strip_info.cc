@@ -45,13 +45,21 @@ class StripInfoOperation : public NodeOperation {
     Result &start_frame_result = this->get_result("Start Frame");
     if (start_frame_result.should_compute()) {
       start_frame_result.allocate_single_value();
+#ifdef WITH_SEQUENCER
       start_frame_result.set_single_value(strip->left_handle());
+#else
+      start_frame_result.set_single_value(0);
+#endif
     }
 
     Result &end_frame_result = this->get_result("End Frame");
     if (end_frame_result.should_compute()) {
       end_frame_result.allocate_single_value();
+#ifdef WITH_SEQUENCER
       end_frame_result.set_single_value(strip->right_handle(&context().get_scene()));
+#else
+      end_frame_result.set_single_value(0);
+#endif
     }
 
     Result &location_result = this->get_result("Location");

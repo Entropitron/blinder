@@ -14,7 +14,7 @@
 
 #include "BLI_map.hh"
 
-#include "SEQ_modifier.hh"
+#include "DNA_sequence_types.h"
 
 namespace blender {
 

@@ -40,8 +40,10 @@
 #include "RNA_access.hh"
 #include "RNA_path.hh"
 
-#include "SEQ_sequencer.hh"
-#include "SEQ_utils.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_sequencer.hh"
+#  include "SEQ_utils.hh"
+#endif
 
 #include "ED_anim_api.hh"
 
@@ -197,6 +199,7 @@ static void animchan_sync_fcurve_scene(bAnimListElem *ale)
   }
 
   /* Check if this strip is selected. */
+#ifdef WITH_SEQUENCER
   Editing *ed = seq::editing_get(scene);
   if (ed == nullptr) {
     /* The existence of the F-Curve doesn't imply the existence of the sequencer
@@ -204,6 +207,10 @@ static void animchan_sync_fcurve_scene(bAnimListElem *ale)
     return;
   }
   strip = seq::get_strip_by_name(ed->current_strips(), strip_name, false);
+#else
+  (void)scene;
+  (void)strip_name;
+#endif
   if (strip == nullptr) {
     return;
   }

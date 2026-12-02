@@ -71,8 +71,10 @@
 #include "IMB_imbuf_enums.h"
 #include "MEM_guardedalloc.h"
 
-#include "SEQ_proxy.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_proxy.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "BLO_read_write.hh"
 #include "BLO_readfile.hh"
@@ -88,6 +90,7 @@ namespace blender {
 /* Make preferences read-only, use `versioning_userdef.cc`. */
 #define U (*((const UserDef *)&U))
 
+#ifdef WITH_SEQUENCER
 static eSpaceSeq_Proxy_RenderSize get_sequencer_render_size(Main *bmain)
 {
   eSpaceSeq_Proxy_RenderSize render_size = eSpaceSeq_Proxy_RenderSize(100);
@@ -110,7 +113,10 @@ static eSpaceSeq_Proxy_RenderSize get_sequencer_render_size(Main *bmain)
 
   return render_size;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool can_use_proxy(const Strip *strip, IMB_Proxy_Size psize)
 {
   if (strip->data->proxy == nullptr) {
@@ -120,8 +126,11 @@ static bool can_use_proxy(const Strip *strip, IMB_Proxy_Size psize)
   return (strip->flag & SEQ_USE_PROXY) != 0 && psize != IMB_PROXY_NONE &&
          (size_flags & psize) != 0;
 }
+#endif
+
 
 /* image_size is width or height depending what RNA property is converted - X or Y. */
+#ifdef WITH_SEQUENCER
 static void strip_convert_transform_animation(const Strip *strip,
                                               const Scene *scene,
                                               const char *path,
@@ -155,7 +164,10 @@ static void strip_convert_transform_animation(const Strip *strip,
     BKE_fcurve_free(fcu);
   }
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static void strip_convert_transform_crop(const Scene *scene,
                                          Strip *strip,
                                          const eSpaceSeq_Proxy_RenderSize render_size)
@@ -263,7 +275,10 @@ static void strip_convert_transform_crop(const Scene *scene,
   strip->flag &= ~use_transform_flag;
   strip->flag &= ~use_crop_flag;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static void strip_convert_transform_crop_lb(const Scene *scene,
                                             const ListBaseT<Strip> *lb,
                                             const eSpaceSeq_Proxy_RenderSize render_size)
@@ -278,7 +293,10 @@ static void strip_convert_transform_crop_lb(const Scene *scene,
     }
   }
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static void strip_convert_transform_animation_2(const Scene *scene,
                                                 const char *path,
                                                 const float scale_to_fit_factor)
@@ -298,7 +316,10 @@ static void strip_convert_transform_animation_2(const Scene *scene,
     }
   }
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static void strip_convert_transform_crop_2(const Scene *scene,
                                            Strip *strip,
                                            const eSpaceSeq_Proxy_RenderSize render_size)
@@ -349,7 +370,10 @@ static void strip_convert_transform_crop_2(const Scene *scene,
   strip_convert_transform_animation_2(scene, path, 1 / scale_to_fit_factor);
   MEM_delete(path);
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static void strip_convert_transform_crop_lb_2(const Scene *scene,
                                               const ListBaseT<Strip> *lb,
                                               const eSpaceSeq_Proxy_RenderSize render_size)
@@ -364,7 +388,10 @@ static void strip_convert_transform_crop_lb_2(const Scene *scene,
     }
   }
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static void seq_update_meta_disp_range(Scene *scene)
 {
   Editing *ed = seq::editing_get(scene);
@@ -397,6 +424,8 @@ static void seq_update_meta_disp_range(Scene *scene)
     active_ms->old_strip = ms.parent_strip;
   }
 }
+#endif
+
 
 static void version_node_socket_duplicate(bNodeTree *ntree,
                                           const int node_type,
@@ -631,6 +660,7 @@ void do_versions_after_linking_290(FileData * /*fd*/, Main *bmain)
     }
   }
 
+#ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 292, 2)) {
 
     eSpaceSeq_Proxy_RenderSize render_size = get_sequencer_render_size(bmain);
@@ -641,6 +671,7 @@ void do_versions_after_linking_290(FileData * /*fd*/, Main *bmain)
       }
     }
   }
+#endif
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 292, 8)) {
     /* Systematically rebuild pose-bones to ensure consistent ordering matching the one of bones in
@@ -658,18 +689,22 @@ void do_versions_after_linking_290(FileData * /*fd*/, Main *bmain)
       }
     }
 
+#ifdef WITH_SEQUENCER
     eSpaceSeq_Proxy_RenderSize render_size = get_sequencer_render_size(bmain);
     for (Scene &scene : bmain->scenes) {
       if (scene.ed != nullptr) {
         strip_convert_transform_crop_lb_2(&scene, &scene.ed->seqbase, render_size);
       }
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 293, 16)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       seq_update_meta_disp_range(&scene);
     }
+#endif
 
     /* Add a separate socket for Grid node X and Y size. */
     FOREACH_NODETREE_BEGIN (bmain, ntree, id) {
@@ -1555,11 +1590,13 @@ void blo_do_versions_290(FileData *fd, Library * /*lib*/, Main *bmain)
       }
     }
 
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       if (scene.toolsettings->sequencer_tool_settings == nullptr) {
         scene.toolsettings->sequencer_tool_settings = seq::tool_settings_init();
       }
     }
+#endif
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 292, 9)) {
@@ -1608,6 +1645,7 @@ void blo_do_versions_290(FileData *fd, Library * /*lib*/, Main *bmain)
       FOREACH_NODETREE_END;
     }
 
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       Editing *ed = seq::editing_get(&scene);
       if (ed == nullptr) {
@@ -1615,6 +1653,7 @@ void blo_do_versions_290(FileData *fd, Library * /*lib*/, Main *bmain)
       }
       ed->cache_flag = (SEQ_CACHE_STORE_RAW | SEQ_CACHE_STORE_FINAL_OUT);
     }
+#endif
   }
 
   /* Enable "Save as Render" option for file output node by default (apply view transform to image

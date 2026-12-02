@@ -87,7 +87,9 @@
 #include "tree/tree_element_id.hh"
 #include "tree/tree_element_overrides.hh"
 #include "tree/tree_element_rna.hh"
-#include "tree/tree_element_seq.hh"
+#ifdef WITH_SEQUENCER
+#  include "tree/tree_element_seq.hh"
+#endif
 #include "tree/tree_iterator.hh"
 
 namespace blender {

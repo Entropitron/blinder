@@ -74,7 +74,9 @@
 #include "ED_scene.hh"
 #include "ED_screen.hh"
 #include "ED_screen_types.hh"
-#include "ED_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "ED_sequencer.hh"
+#endif
 #include "ED_space_graph.hh"
 #include "ED_undo.hh"
 #include "ED_view3d.hh"
@@ -3917,7 +3919,9 @@ static wmOperatorStatus frame_offset_exec(bContext *C, wmOperator *op)
 
   ED_areas_do_frame_follow(C, false);
 
-  ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+  #ifdef WITH_SEQUENCER
+ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+#endif
 
   DEG_id_tag_update(&scene->id, ID_RECALC_FRAME_CHANGE);
 
@@ -3985,7 +3989,9 @@ static wmOperatorStatus frame_jump_exec(bContext *C, wmOperator *op)
 
     ED_areas_do_frame_follow(C, true);
 
-    ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+    #ifdef WITH_SEQUENCER
+ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+#endif
 
     DEG_id_tag_update(&scene->id, ID_RECALC_FRAME_CHANGE);
 
@@ -4068,7 +4074,9 @@ static wmOperatorStatus frame_jump_delta_exec(bContext *C, wmOperator *op)
   }
 
   ED_areas_do_frame_follow(C, true);
-  ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+  #ifdef WITH_SEQUENCER
+ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+#endif
 
   DEG_id_tag_update(&scene->id, ID_RECALC_FRAME_CHANGE);
 
@@ -4301,7 +4309,9 @@ static wmOperatorStatus keyframe_jump_exec(bContext *C, wmOperator *op)
   }
 
   ED_areas_do_frame_follow(C, true);
-  ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+  #ifdef WITH_SEQUENCER
+ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+#endif
 
   DEG_id_tag_update(&scene->id, ID_RECALC_FRAME_CHANGE);
 
@@ -4424,7 +4434,9 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
 
   ED_areas_do_frame_follow(C, true);
 
-  ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+  #ifdef WITH_SEQUENCER
+ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+#endif
 
   DEG_id_tag_update(&scene->id, ID_RECALC_FRAME_CHANGE);
 
@@ -6547,9 +6559,11 @@ static void screen_animation_region_tag_redraw(
     }
 
     if (area->spacetype == SPACE_SEQ) {
+#ifdef WITH_SEQUENCER
       if (!ed::vse::has_playback_animation(scene)) {
         return;
       }
+#endif
     }
   }
   ED_region_tag_redraw(region);
@@ -6734,7 +6748,9 @@ static wmOperatorStatus screen_animation_step_invoke(bContext *C,
 
   WM_event_add_notifier(C, NC_SCREEN | ND_ANIMATION_PLAYBACK, screen);
 
-  ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+  #ifdef WITH_SEQUENCER
+ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+#endif
 
   /* Since we follow draw-flags, we can't send notifier but tag regions ourselves. */
   if (depsgraph != nullptr) {
@@ -7198,7 +7214,9 @@ static wmOperatorStatus screen_animation_cancel_exec(bContext *C, wmOperator *op
     if (restore_start_frame) {
       /* reset current frame and just send a notifier to deal with the rest */
       scene->r.cfra = frame;
-      ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+      #ifdef WITH_SEQUENCER
+ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
+#endif
       WM_event_add_notifier(C, NC_SCENE | ND_FRAME, scene);
     }
   }

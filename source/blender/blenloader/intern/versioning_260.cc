@@ -70,9 +70,11 @@
 #include "BKE_texture.h"
 #include "BKE_tracking.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_modifier.hh"
-#include "SEQ_utils.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_modifier.hh"
+#  include "SEQ_utils.hh"
+#endif
 
 #include "IMB_imbuf_enums.h"
 
@@ -1177,6 +1179,7 @@ static void color_balance_node_lgg_from_cdl(bNode *node)
   }
 }
 
+#ifdef WITH_SEQUENCER
 static bool strip_colorbalance_update_cb(Strip *strip, void * /*user_data*/)
 {
   StripData *data = strip->data;
@@ -1199,7 +1202,10 @@ static bool strip_colorbalance_update_cb(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool strip_set_alpha_mode_cb(Strip *strip, void * /*user_data*/)
 {
   constexpr eStripFlag SEQ_MAKE_PREMUL = eStripFlag(1 << 6);
@@ -1211,7 +1217,10 @@ static bool strip_set_alpha_mode_cb(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
 
+
+#ifdef WITH_SEQUENCER
 static bool strip_set_wipe_angle_cb(Strip *strip, void * /*user_data*/)
 {
   if (strip->type == STRIP_TYPE_WIPE) {
@@ -1220,6 +1229,8 @@ static bool strip_set_wipe_angle_cb(Strip *strip, void * /*user_data*/)
   }
   return true;
 }
+#endif
+
 
 /* Create a socket stub without typeinfo. */
 static bNodeSocket *version_make_socket_stub(const char *idname,
@@ -2025,11 +2036,13 @@ void blo_do_versions_260(FileData *fd, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 263, 18)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       if (scene.ed) {
         seq::foreach_strip(&scene.ed->seqbase, strip_colorbalance_update_cb, nullptr);
       }
     }
+#endif
   }
 
   /* color management pipeline changes compatibility code */
@@ -2264,11 +2277,13 @@ void blo_do_versions_260(FileData *fd, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 265, 5)) {
+#ifdef WITH_SEQUENCER
     for (Scene &scene : bmain->scenes) {
       if (scene.ed) {
         seq::foreach_strip(&scene.ed->seqbase, strip_set_alpha_mode_cb, nullptr);
       }
     }
+#endif
 
     for (Image &image : bmain->images) {
       if (image.flag & IMA_DO_PREMUL) {
@@ -2939,11 +2954,13 @@ void blo_do_versions_260(FileData *fd, Library * /*lib*/, Main *bmain)
         }
       }
 
+#ifdef WITH_SEQUENCER
       for (Scene &scene : bmain->scenes) {
         if (scene.ed) {
           seq::foreach_strip(&scene.ed->seqbase, strip_set_wipe_angle_cb, nullptr);
         }
       }
+#endif
 
       FOREACH_NODETREE_BEGIN (bmain, ntree, id) {
         if (ntree->type == NTREE_COMPOSIT) {

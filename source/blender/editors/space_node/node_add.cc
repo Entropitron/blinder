@@ -55,10 +55,12 @@
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
 
-#include "SEQ_modifier.hh"
-#include "SEQ_relations.hh"
-#include "SEQ_select.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_modifier.hh"
+#  include "SEQ_relations.hh"
+#  include "SEQ_select.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "NOD_defaults.hh"
 
@@ -1789,6 +1791,10 @@ static wmOperatorStatus duplicate_and_assign_node_tree(bContext *C, bNodeTree *s
 static wmOperatorStatus duplicate_compositing_modifier_node_group_exec(bContext *C,
                                                                        wmOperator * /*op*/)
 {
+#ifndef WITH_SEQUENCER
+  (void)C;
+  return OPERATOR_CANCELLED;
+#else
   Scene *scene = CTX_data_sequencer_scene(C);
   Strip *strip = seq::select_active_get(scene);
 
@@ -1804,6 +1810,7 @@ static wmOperatorStatus duplicate_compositing_modifier_node_group_exec(bContext 
 
   SequencerCompositorModifierData *nmd = reinterpret_cast<SequencerCompositorModifierData *>(smd);
   return duplicate_and_assign_node_tree(C, nmd->node_group);
+#endif
 }
 
 void NODE_OT_duplicate_compositing_modifier_node_group(wmOperatorType *ot)
@@ -1823,6 +1830,7 @@ void NODE_OT_duplicate_compositing_modifier_node_group(wmOperatorType *ot)
 /** \name New Compositor Sequencer Node Group Operator
  * \{ */
 
+#ifdef WITH_SEQUENCER
 static void initialize_compositor_sequencer_node_group(const bContext *C,
                                                        bNodeTree &ntree,
                                                        bool for_effect,
@@ -1873,9 +1881,15 @@ static void initialize_compositor_sequencer_node_group(const bContext *C,
 
   BKE_ntree_update_after_single_tree_change(*CTX_data_main(C), ntree);
 }
+#endif
 
 static wmOperatorStatus new_compositor_sequencer_node_group_exec(bContext *C, wmOperator *op)
 {
+#ifndef WITH_SEQUENCER
+  (void)C;
+  (void)op;
+  return OPERATOR_CANCELLED;
+#else
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_sequencer_scene(C);
 
@@ -1944,6 +1958,7 @@ static wmOperatorStatus new_compositor_sequencer_node_group_exec(bContext *C, wm
   WM_event_add_notifier(C, NC_NODE | NA_ADDED, nullptr);
 
   return OPERATOR_FINISHED;
+#endif
 }
 
 void NODE_OT_new_compositor_sequencer_node_group(wmOperatorType *operator_type)

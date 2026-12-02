@@ -43,7 +43,9 @@
 
 #include "RNA_define.hh"
 
-#include "SEQ_modifier.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_modifier.hh"
+#endif
 
 namespace blender::bke {
 
@@ -55,7 +57,9 @@ void gtest_setup()
   fn::multi_function::register_common_functions();
   BKE_idtype_init();
   BKE_modifier_init();
+#ifdef WITH_SEQUENCER
   seq::modifiers_init();
+#endif
   BKE_shaderfx_init();
   BKE_volumes_init();
   DEG_register_node_types();

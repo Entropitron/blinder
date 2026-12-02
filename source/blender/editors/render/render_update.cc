@@ -44,10 +44,12 @@
 #include "RE_engine.h"
 #include "RE_pipeline.h"
 
-#include "SEQ_animation.hh"
-#include "SEQ_prefetch.hh"
-#include "SEQ_relations.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_animation.hh"
+#  include "SEQ_prefetch.hh"
+#  include "SEQ_relations.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "ED_node.hh"
 #include "ED_node_preview.hh"
@@ -364,6 +366,12 @@ static void scene_changed(Main *bmain, Scene *scene)
 
 static void update_sequencer(const DEGEditorUpdateContext *update_ctx, Main *bmain, ID *id)
 {
+#ifndef WITH_SEQUENCER
+  (void)update_ctx;
+  (void)bmain;
+  (void)id;
+  return;
+#else
   const uint ignored = ID_RECALC_SELECT | ID_RECALC_FRAME_CHANGE | ID_RECALC_AUDIO_FPS |
                        ID_RECALC_AUDIO_VOLUME | ID_RECALC_AUDIO_MUTE | ID_RECALC_AUDIO_LISTENER |
                        ID_RECALC_AUDIO;
@@ -398,6 +406,7 @@ static void update_sequencer(const DEGEditorUpdateContext *update_ctx, Main *bma
       seq::relations_invalidate_compositor_users(bmain, node_tree);
     }
   }
+#endif
 }
 
 void ED_render_id_flush_update(const DEGEditorUpdateContext *update_ctx, ID *id)

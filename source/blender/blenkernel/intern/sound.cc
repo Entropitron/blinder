@@ -100,8 +100,10 @@
 
 #include "BLO_read_write.hh"
 
-#include "SEQ_sequencer.hh"
-#include "SEQ_sound.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_sequencer.hh"
+#  include "SEQ_sound.hh"
+#endif
 
 #include "BLI_concurrent_map.hh"
 
@@ -912,7 +914,11 @@ void BKE_sound_update_fps(Main *bmain, Scene *scene)
     scene->runtime->audio.sound_scene->setFPS(scene->frames_per_second());
   }
 
+#ifdef WITH_SEQUENCER
   seq::sound_update_length(bmain, scene);
+#else
+  UNUSED_VARS(bmain);
+#endif
 }
 
 void BKE_sound_update_scene_listener(Scene *scene)
@@ -928,6 +934,7 @@ void BKE_sound_update_scene_listener(Scene *scene)
 AUD_SequenceEntry BKE_sound_scene_add_scene_sound(Scene *scene, Strip *strip)
 {
   sound_verify_evaluated_id(&scene->id);
+#ifdef WITH_SEQUENCER
   if (strip->scene && scene != strip->scene) {
     int startframe = strip->left_handle();
     int endframe = strip->right_handle(scene);
@@ -939,6 +946,9 @@ AUD_SequenceEntry BKE_sound_scene_add_scene_sound(Scene *scene, Strip *strip)
                                                endframe / fps,
                                                frameskip / fps));
   }
+#else
+  UNUSED_VARS(strip);
+#endif
   return nullptr;
 }
 
@@ -951,6 +961,7 @@ AUD_SequenceEntry BKE_sound_add_scene_sound(Scene *scene, Strip *strip)
   }
   sound_verify_evaluated_id(&strip->sound->id);
 
+#ifdef WITH_SEQUENCER
   int startframe = strip->left_handle();
   int endframe = strip->right_handle(scene);
   int frameskip = strip->startofs + strip->anim_startofs;
@@ -966,6 +977,10 @@ AUD_SequenceEntry BKE_sound_add_scene_sound(Scene *scene, Strip *strip)
   }
   return AUD_SequenceEntry(scene->runtime->audio.sound_scene->add(
       strip->sound->runtime->playback_handle, startframe / fps, endframe / fps, -offset_time));
+#else
+  UNUSED_VARS(scene);
+  return nullptr;
+#endif
 }
 
 void BKE_sound_remove_scene_sound(Scene *scene, AUD_SequenceEntry handle)
@@ -999,6 +1014,7 @@ void BKE_sound_move_scene_sound(const Scene *scene,
 void BKE_sound_move_scene_sound_defaults(Scene *scene, Strip *strip)
 {
   sound_verify_evaluated_id(&scene->id);
+#ifdef WITH_SEQUENCER
   if (strip->runtime->scene_sound) {
     double offset_time = 0.0f;
     if (strip->sound != nullptr) {
@@ -1011,6 +1027,9 @@ void BKE_sound_move_scene_sound_defaults(Scene *scene, Strip *strip)
                                strip->startofs + strip->anim_startofs,
                                offset_time);
   }
+#else
+  UNUSED_VARS(strip);
+#endif
 }
 
 void BKE_sound_update_scene_sound(AUD_SequenceEntry handle, bSound *sound)
@@ -1100,11 +1119,15 @@ void BKE_sound_update_sequencer(Main *main, bSound *sound)
 {
   BLI_assert_msg(0, "is not supposed to be used, is weird function.");
 
+#ifdef WITH_SEQUENCER
   Scene *scene;
 
   for (scene = main->scenes.first(); scene; scene = static_cast<Scene *>(scene->id.next)) {
     seq::sound_update(scene, sound);
   }
+#else
+  UNUSED_VARS(main, sound);
+#endif
 }
 
 /* This function assumes that you have already held the g_state.sound_device mutex. */
@@ -1617,6 +1640,7 @@ int BKE_sound_stream_count(Main *main, const char *filepath)
 #  ifdef WITH_RUBBERBAND
 AUD_Sound BKE_sound_ensure_time_stretch_effect(const Strip *strip, float fps)
 {
+#ifdef WITH_SEQUENCER
   seq::StripRuntime &runtime = *strip->runtime;
 
   /* If we already have a time stretch effect with the same frame-rate, use that. */
@@ -1635,6 +1659,10 @@ AUD_Sound BKE_sound_ensure_time_stretch_effect(const Strip *strip, float fps)
                                                 false));
   runtime.sound_time_stretch_fps = fps;
   return runtime.sound_time_stretch;
+#else
+  UNUSED_VARS(strip, fps);
+  return nullptr;
+#endif
 }
 
 void BKE_sound_set_scene_sound_time_stretch_at_frame(AUD_Sound handle,

@@ -75,8 +75,10 @@ const EnumPropertyItem rna_enum_color_space_interop_id_default_items[] = {
 
 #  include "MOV_read.hh"
 
-#  include "SEQ_iterator.hh"
-#  include "SEQ_relations.hh"
+#  ifdef WITH_SEQUENCER
+#    include "SEQ_iterator.hh"
+#    include "SEQ_relations.hh"
+#  endif
 
 namespace blender {
 
@@ -87,6 +89,7 @@ struct SeqCurveMappingUpdateData {
 
 static bool seq_update_modifier_curve(Strip *strip, void *user_data)
 {
+#  ifdef WITH_SEQUENCER
   /* Invalidate cache of any strips that have modifiers using this
    * curve mapping. */
   SeqCurveMappingUpdateData *data = static_cast<SeqCurveMappingUpdateData *>(user_data);
@@ -99,10 +102,16 @@ static bool seq_update_modifier_curve(Strip *strip, void *user_data)
     }
   }
   return true;
+#  else
+  (void)strip;
+  (void)user_data;
+  return true;
+#  endif
 }
 
 static void seq_notify_curve_update(CurveMapping *curve, ID *id)
 {
+#  ifdef WITH_SEQUENCER
   if (id && GS(id->name) == ID_SCE) {
     Scene *scene = id_cast<Scene *>(id);
     if (scene->ed) {
@@ -110,6 +119,10 @@ static void seq_notify_curve_update(CurveMapping *curve, ID *id)
       seq::foreach_strip(&scene->ed->seqbase, seq_update_modifier_curve, &data);
     }
   }
+#  else
+  (void)curve;
+  (void)id;
+#  endif
 }
 
 static int rna_CurveMapping_curves_length(PointerRNA *ptr)
@@ -835,13 +848,16 @@ static void rna_ColorManagedColorspaceSettings_reload_update(Main *bmain,
     MovieClip *clip = id_cast<MovieClip *>(id);
 
     DEG_id_tag_update(&clip->id, ID_RECALC_SOURCE);
+#  ifdef WITH_SEQUENCER
     seq::relations_invalidate_movieclip_strips(bmain, clip);
+#  endif
 
     WM_main_add_notifier(NC_MOVIECLIP | ND_DISPLAY, &clip->id);
     WM_main_add_notifier(NC_MOVIECLIP | NA_EDITED, &clip->id);
   }
   else if (GS(id->name) == ID_SCE) {
     Scene *scene = id_cast<Scene *>(id);
+#  ifdef WITH_SEQUENCER
     seq::relations_invalidate_scene_strips(bmain, scene);
 
     if (scene->ed) {
@@ -868,6 +884,9 @@ static void rna_ColorManagedColorspaceSettings_reload_update(Main *bmain,
 
       WM_main_add_notifier(NC_SCENE | ND_SEQUENCER, nullptr);
     }
+#  else
+    (void)scene;
+#  endif
   }
 }
 

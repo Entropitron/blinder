@@ -72,6 +72,8 @@ set(WITH_INTERNATIONAL        OFF CACHE BOOL "")
 
 # Disable VFX/video-editing/NPR features unneeded for headless 3D asset generation.
 set(WITH_FREESTYLE            OFF CACHE BOOL "")
+# Video sequence editor is unused by headless asset generation.
+set(WITH_SEQUENCER            OFF CACHE BOOL "")
 set(WITH_LIBMV                OFF CACHE BOOL "")
 set(WITH_OPENTIMELINEIO       OFF CACHE BOOL "")
 set(WITH_POTRACE              OFF CACHE BOOL "")

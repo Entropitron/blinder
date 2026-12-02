@@ -111,12 +111,15 @@ set(LIB
   PRIVATE bf::animrig
   PRIVATE bf::nodes
   PRIVATE bf::render
-  PRIVATE bf::sequencer
   bf_intern_ghost
   bf_compositor
   PRIVATE bf::dependencies::optional::ffmpeg
   PRIVATE bf::dependencies::optional::audaspace
 )
+
+if(WITH_SEQUENCER)
+  list(APPEND LIB PRIVATE bf::sequencer)
+endif()
 
 if(WITH_HEADLESS)
   add_definitions(-DWITH_HEADLESS)

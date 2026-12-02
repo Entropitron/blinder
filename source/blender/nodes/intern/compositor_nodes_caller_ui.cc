@@ -7,6 +7,7 @@
  */
 
 #include "BKE_context.hh"
+#include "BLI_utildefines.hh"
 
 #include "BLI_array.hh"
 #include "BLI_listbase.hh"
@@ -27,11 +28,13 @@
 #include "NOD_compositor_nodes_srna.hh"
 #include "NOD_socket_usage_inference.hh"
 
-#include "SEQ_effects.hh"
-#include "SEQ_iterator.hh"
-#include "SEQ_modifier.hh"
-#include "SEQ_modifiertypes.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_effects.hh"
+#  include "SEQ_iterator.hh"
+#  include "SEQ_modifier.hh"
+#  include "SEQ_modifiertypes.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -240,8 +243,12 @@ static Array<bool> find_automatic_inputs(const bNodeTree &tree,
 
 static void draw_mask_input_type_settings(const bContext &C, ui::Layout &layout, PointerRNA *ptr)
 {
+#ifdef WITH_SEQUENCER
   Scene *sequencer_scene = CTX_data_sequencer_scene(&C);
   Editing *ed = seq::editing_get(sequencer_scene);
+#else
+  UNUSED_VARS(C);
+#endif
 
   const int input_mask_type = RNA_enum_get(ptr, "input_mask_type");
 
@@ -252,10 +259,12 @@ static void draw_mask_input_type_settings(const bContext &C, ui::Layout &layout,
   row->prop(ptr, "input_mask_type", ui::ITEM_R_EXPAND, IFACE_("Type"), ICON_NONE);
 
   if (input_mask_type == STRIP_MASK_INPUT_STRIP) {
+#ifdef WITH_SEQUENCER
     PointerRNA sequences_object = RNA_pointer_create_discrete(
         &sequencer_scene->id, RNA_SequenceEditor, ed);
     col.prop_search(
         ptr, "input_mask_strip", &sequences_object, "strips_all", IFACE_("Mask"), ICON_NONE);
+#endif
   }
   else {
     col.prop(ptr, "input_mask_id", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -366,7 +375,6 @@ void draw_compositor_nodes_effect_ui(const bContext &C, PointerRNA *strip_ptr, u
 
   Main *bmain = CTX_data_main(&C);
   PointerRNA bmain_ptr = RNA_main_pointer_create(bmain);
-  Scene *sequencer_scene = CTX_data_sequencer_scene(&C);
   PointerRNA properties_ptr = RNA_pointer_get(strip_ptr, "properties");
   if (!properties_ptr) {
     return;
@@ -382,6 +390,8 @@ void draw_compositor_nodes_effect_ui(const bContext &C, PointerRNA *strip_ptr, u
   const int inputs_num = tree.interface_inputs().size();
   ctx.input_usages.reinitialize(inputs_num);
 
+#ifdef WITH_SEQUENCER
+  Scene *sequencer_scene = CTX_data_sequencer_scene(&C);
   Vector<bool> used, visible;
   seq::compositor_effect_nodes_input_usages(*sequencer_scene, strip, used, visible);
   for (const int i : IndexRange(inputs_num)) {
@@ -392,6 +402,7 @@ void draw_compositor_nodes_effect_ui(const bContext &C, PointerRNA *strip_ptr, u
   const Array<bool> supplied_inputs = find_automatic_inputs(
       tree, 1, strip.effect_num_inputs_get());
   draw_interface_root_panel_content(ctx, layout, tree.tree_interface.root_panel, supplied_inputs);
+#endif
 }
 
 };  // namespace blender::nodes

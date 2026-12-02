@@ -40,8 +40,10 @@
 #include "BKE_particle.h"
 #include "BKE_screen.hh"
 
-#include "SEQ_modifier.hh"
-#include "SEQ_select.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_modifier.hh"
+#  include "SEQ_select.hh"
+#endif
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -544,6 +546,10 @@ static bool buttons_context_path_texture(const bContext *C,
 
 static bool buttons_context_path_strip(ButsContextPath *path)
 {
+#ifndef WITH_SEQUENCER
+  (void)path;
+  return false;
+#else
   PointerRNA *ptr = &path->ptr[path->len - 1];
   /* If we already have a (pinned) strip, we're done. */
   if (RNA_struct_is_a(ptr->type, RNA_Strip)) {
@@ -563,10 +569,16 @@ static bool buttons_context_path_strip(ButsContextPath *path)
   }
 
   return false;
+#endif
 }
 
 static bool buttons_context_path_strip_modifier(Scene *sequencer_scene, ButsContextPath *path)
 {
+#ifndef WITH_SEQUENCER
+  (void)sequencer_scene;
+  (void)path;
+  return false;
+#else
   if (sequencer_scene && buttons_context_path_strip(path)) {
     Strip *active_strip = static_cast<Strip *>(path->ptr[path->len - 1].data);
 
@@ -580,6 +592,7 @@ static bool buttons_context_path_strip_modifier(Scene *sequencer_scene, ButsCont
   }
 
   return false;
+#endif
 }
 
 static bool buttons_context_path_compositor(ButsContextPath *path)
@@ -1283,6 +1296,7 @@ int /*eContextResult*/ buttons_context(const bContext *C,
     set_pointer_type(path, result, RNA_GreasePencil);
     return CTX_RESULT_OK;
   }
+#ifdef WITH_SEQUENCER
   if (CTX_data_equals(member, "strip")) {
     set_pointer_type(path, result, RNA_Strip);
     return CTX_RESULT_OK;
@@ -1291,6 +1305,7 @@ int /*eContextResult*/ buttons_context(const bContext *C,
     set_pointer_type(path, result, RNA_StripModifier);
     return CTX_RESULT_OK;
   }
+#endif
   return CTX_RESULT_MEMBER_NOT_FOUND;
 }
 

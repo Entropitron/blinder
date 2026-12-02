@@ -104,8 +104,10 @@
 
 #include "RNA_access.hh"
 
-#include "SEQ_iterator.hh"
-#include "SEQ_sequencer.hh"
+#ifdef WITH_SEQUENCER
+#  include "SEQ_iterator.hh"
+#  include "SEQ_sequencer.hh"
+#endif
 
 #include "BLO_read_write.hh"
 
@@ -268,7 +270,11 @@ static void scene_init_data(ID *id)
   scene->toolsettings->custom_bevel_profile_preset = BKE_curveprofile_add(PROF_PRESET_LINE);
 
   /* Sequencer */
+#ifdef WITH_SEQUENCER
   scene->toolsettings->sequencer_tool_settings = seq::tool_settings_init();
+#else
+  scene->toolsettings->sequencer_tool_settings = nullptr;
+#endif
 
   for (size_t i = 0; i < ARRAY_SIZE(scene->orientation_slots); i++) {
     scene->orientation_slots[i].index_custom = -1;
@@ -355,6 +361,7 @@ static void scene_copy_data(Main *bmain,
   }
 
   /* sequencer data */
+#ifdef WITH_SEQUENCER
   if (scene_src->ed) {
     scene_dst->ed = MEM_new<Editing>(__func__);
     scene_dst->ed->cache_flag = scene_src->ed->cache_flag;
@@ -372,6 +379,7 @@ static void scene_copy_data(Main *bmain,
                                      flag_subdata);
     BLI_duplicatelist(&scene_dst->ed->channels, &scene_src->ed->channels);
   }
+#endif
 
   if ((flag & LIB_ID_COPY_NO_PREVIEW) == 0) {
     BKE_previewimg_id_copy(&scene_dst->id, &scene_src->id);
@@ -390,9 +398,11 @@ static void scene_copy_data(Main *bmain,
 static void scene_free_data(ID *id)
 {
   Scene *scene = id_cast<Scene *>(id);
-  const bool do_id_user = false;
 
+  const bool do_id_user = false;
+#ifdef WITH_SEQUENCER
   seq::editing_free(scene, do_id_user);
+#endif
 
   BKE_keyingsets_free(&scene->keyingsets);
 
@@ -803,6 +813,7 @@ static void scene_foreach_layer_collection(LibraryForeachIDData *data,
   }
 }
 
+#ifdef WITH_SEQUENCER
 static bool strip_foreach_member_id_cb(Strip *strip, void *user_data)
 {
   LibraryForeachIDData *data = static_cast<LibraryForeachIDData *>(user_data);
@@ -865,6 +876,8 @@ static bool strip_foreach_member_id_cb(Strip *strip, void *user_data)
 
   return true;
 }
+#endif
+
 
 static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
 {
@@ -886,10 +899,12 @@ static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
     BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
         data, BKE_library_foreach_ID_embedded(data, (ID **)&scene->nodetree));
   }
+#ifdef WITH_SEQUENCER
   if (scene->ed) {
     BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
         data, seq::foreach_strip(&scene->ed->seqbase, strip_foreach_member_id_cb, data));
   }
+#endif
 
   BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data,
                                           BKE_keyingsets_foreach_id(data, &scene->keyingsets));
@@ -992,6 +1007,7 @@ static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
   }
 }
 
+#ifdef WITH_SEQUENCER
 static bool strip_foreach_path_callback(Strip *strip, void *user_data)
 {
   if (STRIP_HAS_PATH(strip)) {
@@ -1031,13 +1047,19 @@ static bool strip_foreach_path_callback(Strip *strip, void *user_data)
   }
   return true;
 }
+#endif
+
 
 static void scene_foreach_path(ID *id, BPathForeachPathData *bpath_data)
 {
+#ifdef WITH_SEQUENCER
   Scene *scene = id_cast<Scene *>(id);
   if (scene->ed != nullptr) {
     seq::foreach_strip(&scene->ed->seqbase, strip_foreach_path_callback, bpath_data);
   }
+#else
+  UNUSED_VARS(id, bpath_data);
+#endif
 }
 
 static void scene_foreach_working_space_color(ID *id, const IDTypeForeachColorFunctionCallback &fn)
@@ -1064,6 +1086,7 @@ static void scene_foreach_cache(ID *id,
                                 void *user_data)
 {
   Scene *scene = id_cast<Scene *>(id);
+#ifdef WITH_SEQUENCER
   if (scene->ed != nullptr) {
     IDCacheKey key;
     key.id_session_uid = id->session_uid;
@@ -1072,6 +1095,9 @@ static void scene_foreach_cache(ID *id,
     function_callback(
         id, &key, reinterpret_cast<void **>(&scene->ed->runtime->thumbnail_cache), 0, user_data);
   }
+#else
+  UNUSED_VARS(id, function_callback, user_data, scene);
+#endif
 }
 
 static void scene_blend_write_compositor_forward_compat(Scene &scene,
@@ -1276,7 +1302,9 @@ static void scene_blend_write(BlendWriter *writer, ID *id, const void *id_addres
   if (ed) {
     writer->write_struct(ed);
 
+#ifdef WITH_SEQUENCER
     seq::blend_write(writer, &ed->seqbase);
+#endif
     for (SeqTimelineChannel &channel : ed->channels) {
       writer->write_struct(&channel);
     }
@@ -1358,11 +1386,14 @@ static void link_recurs_seq(BlendDataReader *reader, ListBaseT<Strip> *lb)
 
   for (Strip &strip : lb->items_mutable()) {
     /* Sanity check. */
+#ifdef WITH_SEQUENCER
     if (!seq::is_valid_strip_channel(&strip)) {
       BLI_freelinkN(lb, &strip);
       BLO_read_data_reports(reader)->count.sequence_strips_skipped++;
+      continue;
     }
-    else if (strip.seqbase.first()) {
+#endif
+    if (strip.seqbase.first()) {
       link_recurs_seq(reader, &strip.seqbase);
     }
   }
@@ -1487,13 +1518,19 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
 
     BLO_read_struct_no_us(reader, Strip, &ed->act_strip);
     BLO_read_struct_no_us(reader, Strip, &ed->current_meta_strip);
+#ifdef WITH_SEQUENCER
     ed->runtime = MEM_new<seq::EditingRuntime>(__func__);
+#else
+    ed->runtime = nullptr;
+#endif
 
     /* recursive link sequences, lb will be correctly initialized */
     link_recurs_seq(reader, &ed->seqbase);
 
     /* Read in sequence member data. */
+#ifdef WITH_SEQUENCER
     seq::blend_read(reader, &ed->seqbase);
+#endif
     BLO_read_struct_list(reader, SeqTimelineChannel, &ed->channels);
 
     /* stack */
@@ -1821,7 +1858,11 @@ ToolSettings *BKE_toolsettings_copy(ToolSettings *toolsettings, const int flag)
   ts->custom_bevel_profile_preset = BKE_curveprofile_copy(
       toolsettings->custom_bevel_profile_preset);
 
+#ifdef WITH_SEQUENCER
   ts->sequencer_tool_settings = seq::tool_settings_copy(toolsettings->sequencer_tool_settings);
+#else
+  ts->sequencer_tool_settings = nullptr;
+#endif
   return ts;
 }
 
@@ -1901,9 +1942,11 @@ void BKE_toolsettings_free(ToolSettings *toolsettings)
     BKE_curveprofile_free(toolsettings->custom_bevel_profile_preset);
   }
 
+#ifdef WITH_SEQUENCER
   if (toolsettings->sequencer_tool_settings) {
     seq::tool_settings_free(toolsettings->sequencer_tool_settings);
   }
+#endif
 
   MEM_delete(toolsettings);
 }
@@ -2105,7 +2148,9 @@ Scene *BKE_scene_duplicate(Main *bmain,
     /* Remove sequencer if not full copy */
     /* XXX Why in Hell? :/ */
     remove_sequencer_fcurves(sce_copy);
+#ifdef WITH_SEQUENCER
     seq::editing_free(sce_copy, true);
+#endif
   }
 
   /* The final step is to ensure that all of the newly duplicated IDs are used by other newly
