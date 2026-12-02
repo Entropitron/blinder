@@ -167,36 +167,7 @@ set(SRC
 )
 
 if(WITH_HYDRA)
-  list(APPEND SRC
-    hydra/camera_delegate.cc
-    hydra/curves.cc
-    hydra/image.cc
-    hydra/instancer.cc
-    hydra/light.cc
-    hydra/material.cc
-    hydra/mesh.cc
-    hydra/populate_context.cc
-    hydra/scene_index.cc
-    hydra/usd_scene_index.cc
-    hydra/volume.cc
-    hydra/volume_modifier.cc
-    hydra/world.cc
-
-    hydra/camera_delegate.hh
-    hydra/curves.hh
-    hydra/image.hh
-    hydra/instancer.hh
-    hydra/light.hh
-    hydra/material.hh
-    hydra/mesh.hh
-    hydra/populate_context.hh
-    hydra/scene_index.hh
-    hydra/usd_scene_index.hh
-    hydra/util.hh
-    hydra/volume.hh
-    hydra/volume_modifier.hh
-    hydra/world.hh
-  )
+  message(FATAL_ERROR "Hydra was removed from Blinder. Configure with -DWITH_HYDRA=OFF.")
 endif()
 
 set(LIB
