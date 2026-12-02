@@ -11,6 +11,7 @@ from typing import Any
 
 import bpy
 
+from .node_allowlist import node_type_allowed
 from .protocol import to_jsonable
 
 _NODE_TREE_PREFIXES: dict[str, tuple[str, ...]] = {
@@ -317,6 +318,8 @@ def describe_rna_type(
     }
 
     if include_sockets and issubclass(cls, bpy.types.Node):
+        if type_name not in _ABSTRACT_NODE_TYPES and not node_type_allowed(type_name):
+            raise KeyError(f"bpy.types.{type_name} is not in the Blinder node allow-list")
         sockets = _probe_node_sockets(type_name)
         if sockets is not None:
             result["sockets"] = sockets
@@ -330,7 +333,7 @@ def list_node_types(
     search: str | None = None,
     limit: int = 100,
 ) -> dict[str, Any]:
-    """List Blender 5.3 node `bl_idname`s across Shader, Geometry, Function, and Compositor trees."""
+    """List node `bl_idname`s the agent compiler accepts."""
     key = tree_type.upper() if isinstance(tree_type, str) else ""
     if key not in _NODE_TREE_PREFIXES:
         raise ValueError(f"Unknown tree_type {tree_type!r}. Expected one of {sorted(_NODE_TREE_PREFIXES)}")
@@ -343,6 +346,8 @@ def list_node_types(
     matches: list[dict[str, Any]] = []
     for name in sorted(dir(bpy.types)):
         if name in _ABSTRACT_NODE_TYPES or not name.startswith(prefixes):
+            continue
+        if not node_type_allowed(name):
             continue
         cls = getattr(bpy.types, name, None)
         if cls is None or not hasattr(cls, "bl_rna"):

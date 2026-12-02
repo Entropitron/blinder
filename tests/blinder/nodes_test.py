@@ -205,6 +205,14 @@ def test_shader_graph_compiler_aliases_and_presets(blinder_bin: str) -> None:
     except ValueError as exc:
         err_msg = str(exc)
     after_mats = set(bpy.data.materials.keys())
+    blocked_msg = ""
+    try:
+        blinder.build_shader_graph("BlockedMat", {
+            "nodes": [{"id": "bad", "type": "ShaderNodeBsdfToon"}],
+            "links": [],
+        })
+    except ValueError as exc:
+        blocked_msg = str(exc)
 
     # 3. Instantiate all 8 curated procedural PBR presets.
     preset_info = blinder.list_material_presets()
@@ -233,6 +241,7 @@ def test_shader_graph_compiler_aliases_and_presets(blinder_bin: str) -> None:
     print("BLINDER_NODES_JSON:" + json.dumps({
         "custom_res": custom_res,
         "err_msg": err_msg,
+        "blocked_msg": blocked_msg,
         "leaked_broken": "BrokenMat" in after_mats or (after_mats != before_mats),
         "preset_names": preset_names,
         "preset_counts": {k: (v["node_count"], v["link_count"]) for k, v in preset_results.items()},
@@ -248,6 +257,7 @@ def test_shader_graph_compiler_aliases_and_presets(blinder_bin: str) -> None:
         assert any("Specular IOR Level" in w for w in data["custom_res"]["warnings"]), data["custom_res"]["warnings"]
 
         assert "ShaderNodeMix" in data["err_msg"], data["err_msg"]
+        assert "ShaderNodeBsdfToon" in data["blocked_msg"], data["blocked_msg"]
         assert data["leaked_broken"] is False
 
         assert len(data["preset_names"]) == 8
