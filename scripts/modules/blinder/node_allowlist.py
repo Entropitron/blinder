@@ -7,8 +7,8 @@
 Shader nodes are an explicit set: the materials, lighting, and USD paths
 Blinder builds, plus the procedural presets and preview shaders the tests
 already compile. Geometry and function nodes stay available except the
-volume, grease-pencil, and simulation-zone groups. Texture and compositor
-nodes are not part of the agent path.
+hair and curves, volume, grease-pencil, and simulation-zone groups.
+Texture and compositor nodes are not part of the agent path.
 """
 
 from __future__ import annotations
@@ -58,8 +58,11 @@ _ALLOWED_SHADER_NODES = frozenset(
 
 
 def geometry_node_is_kept(node_type: str) -> bool:
-    """Volume grids, grease pencil, and simulation zones are outside the agent path."""
-    if "GreasePencil" in node_type or "Volume" in node_type or "Hair" in node_type:
+    """Hair, curves, volume grids, grease pencil, and simulation zones are outside the agent path."""
+    if any(
+        token in node_type
+        for token in ("GreasePencil", "Volume", "Hair", "Curve", "Spline", "NURBS")
+    ):
         return False
     if node_type in {"GeometryNodeSimulationInput", "GeometryNodeSimulationOutput"}:
         return False

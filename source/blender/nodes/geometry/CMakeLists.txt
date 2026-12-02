@@ -40,39 +40,11 @@ set(SRC
   nodes/node_geo_combine_bundle.cc
   nodes/node_geo_combine_list.cc
   nodes/node_geo_common.cc
-  nodes/node_geo_construct_curves.cc
   nodes/node_geo_convex_hull.cc
-  nodes/node_geo_curve_endpoint_selection.cc
-  nodes/node_geo_curve_fill.cc
-  nodes/node_geo_curve_fillet.cc
-  nodes/node_geo_curve_handle_type_selection.cc
-  nodes/node_geo_curve_length.cc
-  nodes/node_geo_curve_primitive_arc.cc
-  nodes/node_geo_curve_primitive_bezier_segment.cc
-  nodes/node_geo_curve_primitive_circle.cc
-  nodes/node_geo_curve_primitive_line.cc
-  nodes/node_geo_curve_primitive_quadratic_bezier.cc
-  nodes/node_geo_curve_primitive_quadrilateral.cc
-  nodes/node_geo_curve_primitive_spiral.cc
-  nodes/node_geo_curve_primitive_star.cc
-  nodes/node_geo_curve_resample.cc
-  nodes/node_geo_curve_reverse.cc
-  nodes/node_geo_curve_sample.cc
-  nodes/node_geo_curve_set_handle_type.cc
-  nodes/node_geo_curve_spline_parameter.cc
-  nodes/node_geo_curve_spline_type.cc
-  nodes/node_geo_curve_subdivide.cc
-  nodes/node_geo_curve_to_mesh.cc
-  nodes/node_geo_curve_to_points.cc
-  nodes/node_geo_curve_topology_curve_of_point.cc
-  nodes/node_geo_curve_topology_points_of_curve.cc
-  nodes/node_geo_curve_trim.cc
-  nodes/node_geo_deform_curves_on_surface.cc
   nodes/node_geo_delete_geometry.cc
   nodes/node_geo_distribute_points_on_faces.cc
   nodes/node_geo_dual_mesh.cc
   nodes/node_geo_duplicate_elements.cc
-  nodes/node_geo_edge_paths_to_curves.cc
   nodes/node_geo_edge_paths_to_selection.cc
   nodes/node_geo_edge_split.cc
   nodes/node_geo_edges_to_face_groups.cc
@@ -109,8 +81,6 @@ set(SRC
   nodes/node_geo_index_switch.cc
   nodes/node_geo_input_active_camera.cc
   nodes/node_geo_input_collection.cc
-  nodes/node_geo_input_curve_handles.cc
-  nodes/node_geo_input_curve_tilt.cc
   nodes/node_geo_input_edge_smooth.cc
   nodes/node_geo_input_face_smooth.cc
   nodes/node_geo_input_font.cc
@@ -139,14 +109,9 @@ set(SRC
   nodes/node_geo_input_radius.cc
   nodes/node_geo_input_scene_time.cc
   nodes/node_geo_input_shortest_edge_paths.cc
-  nodes/node_geo_input_spline_cyclic.cc
-  nodes/node_geo_input_spline_length.cc
-  nodes/node_geo_input_spline_resolution.cc
-  nodes/node_geo_input_tangent.cc
   nodes/node_geo_input_voxel_index.cc
   nodes/node_geo_instance_on_points.cc
   nodes/node_geo_instances_to_points.cc
-  nodes/node_geo_interpolate_curves.cc
   nodes/node_geo_is_viewport.cc
   nodes/node_geo_join_bundle.cc
   nodes/node_geo_join_geometry.cc
@@ -169,7 +134,6 @@ set(SRC
   nodes/node_geo_mesh_primitive_line.cc
   nodes/node_geo_mesh_primitive_uv_sphere.cc
   nodes/node_geo_mesh_subdivide.cc
-  nodes/node_geo_mesh_to_curve.cc
   nodes/node_geo_mesh_to_points.cc
   nodes/node_geo_mesh_topology_corners_of_edge.cc
   nodes/node_geo_mesh_topology_corners_of_face.cc
@@ -180,12 +144,8 @@ set(SRC
   nodes/node_geo_mesh_topology_offset_corner_in_face.cc
   nodes/node_geo_mesh_topology_vertex_of_corner.cc
   nodes/node_geo_mouse_position.cc
-  nodes/node_geo_nurbs_order.cc
-  nodes/node_geo_nurbs_weight.cc
   nodes/node_geo_object_info.cc
-  nodes/node_geo_offset_point_in_curve.cc
   nodes/node_geo_points.cc
-  nodes/node_geo_points_to_curves.cc
   nodes/node_geo_points_to_vertices.cc
   nodes/node_geo_proximity.cc
   nodes/node_geo_rasterize_points.cc
@@ -206,10 +166,6 @@ set(SRC
   nodes/node_geo_separate_bundle.cc
   nodes/node_geo_separate_components.cc
   nodes/node_geo_separate_geometry.cc
-  nodes/node_geo_set_curve_handles.cc
-  nodes/node_geo_set_curve_normal.cc
-  nodes/node_geo_set_curve_radius.cc
-  nodes/node_geo_set_curve_tilt.cc
   nodes/node_geo_set_geometry_bundle.cc
   nodes/node_geo_set_geometry_name.cc
   nodes/node_geo_set_id.cc
@@ -217,14 +173,10 @@ set(SRC
   nodes/node_geo_set_material.cc
   nodes/node_geo_set_material_index.cc
   nodes/node_geo_set_mesh_normal.cc
-  nodes/node_geo_set_nurbs_order.cc
-  nodes/node_geo_set_nurbs_weight.cc
   nodes/node_geo_set_point_radius.cc
   nodes/node_geo_set_points_type.cc
   nodes/node_geo_set_position.cc
   nodes/node_geo_set_shade_smooth.cc
-  nodes/node_geo_set_spline_cyclic.cc
-  nodes/node_geo_set_spline_resolution.cc
   nodes/node_geo_simulation_rna.cc
   nodes/node_geo_sort_elements.cc
   nodes/node_geo_sort_list.cc
@@ -232,7 +184,6 @@ set(SRC
   nodes/node_geo_store_bundle_item.cc
   nodes/node_geo_store_named_attribute.cc
   nodes/node_geo_string_join.cc
-  nodes/node_geo_string_to_curves.cc
   nodes/node_geo_subdivision_surface.cc
   nodes/node_geo_switch.cc
   nodes/node_geo_tag_filter.cc
