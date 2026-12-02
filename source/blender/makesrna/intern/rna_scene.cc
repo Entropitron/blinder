@@ -2610,10 +2610,12 @@ static std::optional<std::string> rna_CurvePaintSettings_path(const PointerRNA *
   return "tool_settings.curve_paint_settings";
 }
 
+#ifdef WITH_SEQUENCER
 static std::optional<std::string> rna_SequencerToolSettings_path(const PointerRNA * /*ptr*/)
 {
   return "tool_settings.sequencer_tool_settings";
 }
+#endif
 
 /* generic function to recalc geometry */
 static void rna_EditMesh_update(bContext *C, PointerRNA * /*ptr*/)
@@ -4644,13 +4646,16 @@ static void rna_def_tool_settings(BlenderRNA *brna)
   RNA_def_property_struct_type(prop, "CurveProfile");
   RNA_def_property_ui_text(prop, "Curve Profile Widget", "Used for defining a profile's path");
 
+#  ifdef WITH_SEQUENCER
   /* Sequencer tool settings */
   prop = RNA_def_property(srna, "sequencer_tool_settings", PROP_POINTER, PROP_NONE);
   RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_struct_type(prop, "SequencerToolSettings");
   RNA_def_property_ui_text(prop, "Sequencer Tool Settings", nullptr);
+#  endif
 }
 
+#ifdef WITH_SEQUENCER
 static void rna_def_sequencer_tool_settings(BlenderRNA *brna)
 {
   StructRNA *srna;
@@ -4787,6 +4792,7 @@ static void rna_def_sequencer_tool_settings(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Pivot Point", "Rotation or scaling pivot point");
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
 }
+#endif
 
 static void rna_def_curve_paint_settings(BlenderRNA *brna)
 {
@@ -9878,7 +9884,9 @@ void RNA_def_scene(BlenderRNA *brna)
   rna_def_tool_settings(brna);
   rna_def_gpencil_interpolate(brna);
   rna_def_curve_paint_settings(brna);
+#ifdef WITH_SEQUENCER
   rna_def_sequencer_tool_settings(brna);
+#endif
   rna_def_statvis(brna);
   rna_def_unit_settings(brna);
   rna_def_scene_image_format_data(brna);

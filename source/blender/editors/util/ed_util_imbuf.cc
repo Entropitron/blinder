@@ -274,6 +274,7 @@ static void image_sample_apply(bContext *C, wmOperator *op, const wmEvent *event
   ED_area_tag_redraw(CTX_wm_area(C));
 }
 
+#ifdef WITH_SEQUENCER
 static void sequencer_sample_apply(bContext *C, wmOperator *op, const wmEvent *event)
 {
   Scene *scene = CTX_data_sequencer_scene(C);
@@ -353,6 +354,7 @@ static void sequencer_sample_apply(bContext *C, wmOperator *op, const wmEvent *e
   IMB_freeImBuf(ibuf);
   ED_area_tag_redraw(CTX_wm_area(C));
 }
+#endif
 
 static void ed_imbuf_sample_apply(bContext *C, wmOperator *op, const wmEvent *event)
 {
@@ -367,7 +369,9 @@ static void ed_imbuf_sample_apply(bContext *C, wmOperator *op, const wmEvent *ev
       break;
     }
     case SPACE_SEQ: {
+#ifdef WITH_SEQUENCER
       sequencer_sample_apply(C, op, event);
+#endif
       break;
     }
   }

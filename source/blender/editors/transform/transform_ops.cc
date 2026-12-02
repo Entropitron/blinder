@@ -78,7 +78,9 @@ static const char OP_VERT_SLIDE[] = "TRANSFORM_OT_vert_slide";
 static const char OP_EDGE_CREASE[] = "TRANSFORM_OT_edge_crease";
 static const char OP_VERT_CREASE[] = "TRANSFORM_OT_vert_crease";
 static const char OP_EDGE_BWEIGHT[] = "TRANSFORM_OT_edge_bevelweight";
+#ifdef WITH_SEQUENCER
 static const char OP_SEQ_SLIDE[] = "TRANSFORM_OT_seq_slide";
+#endif
 static const char OP_NORMAL_ROTATION[] = "TRANSFORM_OT_rotate_normal";
 
 static void TRANSFORM_OT_translate(wmOperatorType *ot);
@@ -99,7 +101,9 @@ static void TRANSFORM_OT_vert_slide(wmOperatorType *ot);
 static void TRANSFORM_OT_edge_crease(wmOperatorType *ot);
 static void TRANSFORM_OT_vert_crease(wmOperatorType *ot);
 static void TRANSFORM_OT_edge_bevelweight(wmOperatorType *ot);
+#ifdef WITH_SEQUENCER
 static void TRANSFORM_OT_seq_slide(wmOperatorType *ot);
+#endif
 static void TRANSFORM_OT_rotate_normal(wmOperatorType *ot);
 
 static TransformModeItem transform_modes[] = {
@@ -121,7 +125,9 @@ static TransformModeItem transform_modes[] = {
     {OP_EDGE_CREASE, TFM_EDGE_CREASE, TRANSFORM_OT_edge_crease},
     {OP_VERT_CREASE, TFM_VERT_CREASE, TRANSFORM_OT_vert_crease},
     {OP_EDGE_BWEIGHT, TFM_BWEIGHT, TRANSFORM_OT_edge_bevelweight},
+#ifdef WITH_SEQUENCER
     {OP_SEQ_SLIDE, TFM_SEQ_SLIDE, TRANSFORM_OT_seq_slide},
+#endif
     {OP_NORMAL_ROTATION, TFM_NORMAL_ROTATION, TRANSFORM_OT_rotate_normal},
     {nullptr, 0},
 };
@@ -1394,6 +1400,7 @@ static void TRANSFORM_OT_edge_bevelweight(wmOperatorType *ot)
   properties_register(ot, P_SNAP);
 }
 
+#ifdef WITH_SEQUENCER
 static bool seq_slide_poll_property(const bContext * /*C*/,
                                     wmOperator *op,
                                     const PropertyRNA *prop)
@@ -1450,6 +1457,7 @@ static void TRANSFORM_OT_seq_slide(wmOperatorType *ot)
 
   properties_register(ot, P_OPTIONS | P_SNAP | P_VIEW2D_EDGE_PAN);
 }
+#endif
 
 static void TRANSFORM_OT_rotate_normal(wmOperatorType *ot)
 {
