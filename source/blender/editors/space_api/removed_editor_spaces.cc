@@ -9,8 +9,9 @@
  * Asset-library preference helpers live with the asset editor.
  */
 
-#include "BLI_rect.h"
-#include "BLI_utildefines.h"
+#include <algorithm>
+
+#include "BLI_rect.hh"
 
 #include "BKE_movieclip.hh"
 
@@ -150,8 +151,8 @@ void ED_space_clip_get_zoom(const SpaceClip *sc,
   int width = 1;
   int height = 1;
   ED_space_clip_get_size(sc, &width, &height);
-  width = max_ii(width, 1);
-  height = max_ii(height, 1);
+  width = std::max(width, 1);
+  height = std::max(height, 1);
   *r_zoomx = float(BLI_rcti_size_x(&region->winrct) + 1) /
              (BLI_rctf_size_x(&region->v2d.cur) * width);
   *r_zoomy = float(BLI_rcti_size_y(&region->winrct) + 1) /
