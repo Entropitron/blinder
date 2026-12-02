@@ -18,7 +18,7 @@ execute_process(COMMAND ${CMAKE_COMMAND} -E make_directory ${TEST_OUT_DIR})
 
 # For testing with VALGRIND prefix: `valgrind --track-origins=yes --error-limit=no`
 set(TEST_BLENDER_EXE
-  $<TARGET_FILE:blender>
+  $<TARGET_FILE:blinder>
   --background
   --console-crash-handler
   --factory-startup

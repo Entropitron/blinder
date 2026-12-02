@@ -177,7 +177,7 @@ function(add_python_test testname testscript)
   add_test(
     NAME ${testname}
     COMMAND ${TEST_PYTHON_EXE} ${TEST_PYTHON_EXE_EXTRA_ARGS} ${testscript} ${ARGN}
-    WORKING_DIRECTORY $<TARGET_FILE_DIR:blender>
+    WORKING_DIRECTORY $<TARGET_FILE_DIR:blinder>
   )
   blender_test_set_envvars("${testname}" "")
 endfunction()
@@ -203,7 +203,7 @@ function(add_system_python_test testname testscript)
   add_test(
     NAME ${testname}
     COMMAND ${TEST_SYSTEM_PYTHON_EXE} ${testscript} ${ARGN}
-    WORKING_DIRECTORY $<TARGET_FILE_DIR:blender>
+    WORKING_DIRECTORY $<TARGET_FILE_DIR:blinder>
   )
   blender_test_set_envvars("${testname}" "")
 endfunction()
