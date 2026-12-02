@@ -104,7 +104,8 @@ def test_difference_union_intersect_and_errors(blinder_bin: str) -> None:
         blinder.clear_scene()
         left = blinder.create_cube("Left", size=2.0, location=(-0.5, 0.0, 0.0))
         right = blinder.create_cube("Right", size=2.0, location=(0.5, 0.0, 0.0))
-        union = blinder.mesh_boolean(left, right, "UNION", solver="FLOAT", delete_cutters=True)
+        # Float does not support overlapping operands, so the span check uses Exact.
+        union = blinder.mesh_boolean(left, right, "UNION", solver="EXACT", delete_cutters=True)
         assert union["deleted_cutters"] == ["Right"]
         assert blinder.get_object("Left")
         try:
