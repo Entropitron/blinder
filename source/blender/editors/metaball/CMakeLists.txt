@@ -11,11 +11,7 @@ set(INC_SYS
 )
 
 set(SRC
-  editmball_undo.cc
-  mball_edit.cc
-  mball_ops.cc
-
-  mball_intern.hh
+  mball_removed.cc
 )
 
 set(LIB

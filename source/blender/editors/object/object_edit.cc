@@ -942,14 +942,8 @@ bool editmode_enter_ex(Main *bmain, Scene *scene, Object *ob, int flag)
     ok = false;
   }
   else if (ob->type == OB_MBALL) {
-    MetaBall *mb = id_cast<MetaBall *>(ob->data);
-
-    ok = true;
-    ED_mball_editmball_make(ob);
-
-    mb->needs_flush_to_id = 0;
-
-    WM_main_add_notifier(NC_SCENE | ND_MODE | NS_EDITMODE_MBALL, scene);
+    /* Metaball editing was removed. */
+    ok = false;
   }
   else if (ob->type == OB_LATTICE) {
     /* Lattice editing was removed. */
