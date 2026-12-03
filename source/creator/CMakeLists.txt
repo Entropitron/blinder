@@ -828,6 +828,11 @@ function(install_dir from to)
     PATTERN "turtledemo" EXCLUDE                # ./turtledemo
     PATTERN "turtle.py" EXCLUDE                 # ./turtle.py
     PATTERN "wininst*.exe" EXCLUDE              # from distutils, avoid malware false positive
+    # Shipped inside the precompiled Python prefix, but the agent build
+    # leaves the matching libraries off.
+    PATTERN "oslquery" EXCLUDE
+    PATTERN "opentimelineio" EXCLUDE
+    PATTERN "openvdb*" EXCLUDE
   )
 endfunction()
 
