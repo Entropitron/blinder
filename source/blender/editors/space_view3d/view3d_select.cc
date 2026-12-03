@@ -4172,6 +4172,11 @@ static bool do_mesh_box_select(const ViewContext *vc,
 
 static bool do_meta_box_select(const ViewContext *vc, const rcti *rect, const eSelectOp sel_op)
 {
+  /* Selection-buffer bits for a metaball radius or stiffness circle. */
+  constexpr uint MBALLSEL_STIFF = 1u << 30;
+  constexpr uint MBALLSEL_RADIUS = 1u << 31;
+  constexpr uint MBALLSEL_ANY = MBALLSEL_STIFF | MBALLSEL_RADIUS;
+
   Object *ob = vc->obedit;
   MetaBall *mb = id_cast<MetaBall *>(ob->data);
   MetaElem *ml;
