@@ -32,7 +32,6 @@
 #include "BKE_object_types.hh"
 #include "BKE_scene.hh"
 
-#include "ED_particle.hh"
 #include "ED_screen.hh"
 #include "ED_screen_types.hh"
 
@@ -732,8 +731,7 @@ static void init_proportional_edit(TransInfo *t)
              &TransConvertType_MeshVertCData,
              &TransConvertType_Node,
              &TransConvertType_Object,
-             &pointcloud::TransConvertType_PointCloud) ||
-        ELEM(t->data_type, &TransConvertType_Particle)))
+             &pointcloud::TransConvertType_PointCloud)))
   {
     /* Disable proportional editing. */
     t->options |= CTX_NO_PET;
@@ -1028,11 +1026,6 @@ static TransConvertTypeInfo *convert_type_get(const TransInfo *t, Object **r_obj
       return &TransConvertType_Pose;
     }
     return nullptr;
-  }
-  if (ob && (ob->mode & OB_MODE_PARTICLE_EDIT) &&
-      PE_start_edit(PE_get_current(t->depsgraph, t->scene, ob)))
-  {
-    return &TransConvertType_Particle;
   }
   if (ob && ((ob->mode & OB_MODE_ALL_PAINT_MESH) || (ob->mode & OB_MODE_SCULPT_CURVES))) {
     if ((t->options & CTX_PAINT_CURVE) && !ELEM(t->mode, TFM_SHEAR, TFM_SHRINKFATTEN)) {

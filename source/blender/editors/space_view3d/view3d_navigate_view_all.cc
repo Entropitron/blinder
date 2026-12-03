@@ -24,7 +24,6 @@
 #include "DEG_depsgraph_query.hh"
 
 #include "ED_mesh.hh"
-#include "ED_particle.hh"
 #include "ED_screen.hh"
 
 #include "WM_api.hh"
@@ -331,7 +330,7 @@ std::optional<Bounds<float3>> view3d_calc_minmax_selected(Depsgraph *depsgraph,
     changed = paintface_minmax(ob_eval, min, max);
   }
   else if (ob_eval && (ob_eval->mode & OB_MODE_PARTICLE_EDIT)) {
-    changed = PE_minmax(depsgraph, scene, view_layer, min, max);
+    /* Particle editing was removed. */
   }
   else if (ob_eval && (ob_eval->mode & OB_MODE_SCULPT_CURVES)) {
     /* NOTE: Passing `bmain` here because this iterator ensures that view-layers are in sync.

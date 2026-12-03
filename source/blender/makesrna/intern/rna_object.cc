@@ -345,7 +345,6 @@ const EnumPropertyItem rna_enum_object_axis_flip_items[] = {
 #  include "ED_lattice.hh"
 #  include "ED_mesh.hh"
 #  include "ED_object.hh"
-#  include "ED_particle.hh"
 
 #  include "DEG_depsgraph_query.hh"
 
@@ -1172,16 +1171,8 @@ static void rna_Object_active_particle_system_index_set(PointerRNA *ptr, int val
   psys_set_current_num(ob, value);
 }
 
-static void rna_Object_particle_update(Main * /*bmain*/, Scene *scene, PointerRNA *ptr)
+static void rna_Object_particle_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA * /*ptr*/)
 {
-  /* TODO: Disabled for now, because bContext is not available. */
-#  if 0
-  Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  PE_current_changed(nullptr, scene, ob);
-#  else
-  (void)scene;
-  (void)ptr;
-#  endif
 }
 
 /* rotation - axis-angle */

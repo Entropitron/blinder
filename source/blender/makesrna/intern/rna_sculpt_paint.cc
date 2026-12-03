@@ -124,7 +124,6 @@ const EnumPropertyItem rna_enum_symmetrize_direction_items[] = {
 #  ifdef WITH_SCULPT_PAINT
 #    include "ED_paint.hh"
 #  endif
-#  include "ED_particle.hh"
 
 namespace blender {
 
@@ -159,29 +158,8 @@ static PointerRNA rna_ParticleBrush_curve_get(PointerRNA * /*ptr*/)
   return {};
 }
 
-static void rna_ParticleEdit_redo(bContext *C, PointerRNA * /*ptr*/)
+static void rna_ParticleEdit_redo(bContext * /*C*/, PointerRNA * /*ptr*/)
 {
-  Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
-  const Main *bmain = CTX_data_main(C);
-  Scene *scene = CTX_data_scene(C);
-  ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
-  PTCacheEdit *edit = PE_get_current(depsgraph, scene, ob);
-
-  if (!edit) {
-    return;
-  }
-
-  if (ob) {
-    DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
-  }
-
-  if (edit->psys) {
-    BKE_particle_batch_cache_dirty_tag(edit->psys, BKE_PARTICLE_BATCH_DIRTY_ALL);
-    psys_free_path_cache(edit->psys, edit);
-  }
-  DEG_id_tag_update(&scene->id, ID_RECALC_SYNC_TO_EVAL);
 }
 
 static void rna_ParticleEdit_update(bContext *C, PointerRNA * /*ptr*/)
@@ -251,23 +229,13 @@ static const EnumPropertyItem *rna_ParticleEdit_tool_itemf(bContext *C,
   return particle_edit_cache_brush_items;
 }
 
-static bool rna_ParticleEdit_editable_get(PointerRNA *ptr)
+static bool rna_ParticleEdit_editable_get(PointerRNA * /*ptr*/)
 {
-  ParticleEditSettings *pset = static_cast<ParticleEditSettings *>(ptr->data);
-
-  return (pset->object && pset->scene && PE_get_current(nullptr, pset->scene, pset->object));
+  return false;
 }
-static bool rna_ParticleEdit_hair_get(PointerRNA *ptr)
+static bool rna_ParticleEdit_hair_get(PointerRNA * /*ptr*/)
 {
-  ParticleEditSettings *pset = static_cast<ParticleEditSettings *>(ptr->data);
-
-  if (pset->scene) {
-    PTCacheEdit *edit = PE_get_current(nullptr, pset->scene, pset->object);
-
-    return (edit && edit->psys);
-  }
-
-  return 0;
+  return false;
 }
 
 static std::optional<std::string> rna_ParticleEdit_path(const PointerRNA * /*ptr*/)
