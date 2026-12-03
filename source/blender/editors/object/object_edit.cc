@@ -952,10 +952,8 @@ bool editmode_enter_ex(Main *bmain, Scene *scene, Object *ob, int flag)
     WM_main_add_notifier(NC_SCENE | ND_MODE | NS_EDITMODE_MBALL, scene);
   }
   else if (ob->type == OB_LATTICE) {
-    ok = true;
-    BKE_editlattice_make(ob);
-
-    WM_main_add_notifier(NC_SCENE | ND_MODE | NS_EDITMODE_LATTICE, scene);
+    /* Lattice editing was removed. */
+    ok = false;
   }
   else if (ELEM(ob->type, OB_SURF, OB_CURVES_LEGACY)) {
     /* Curve and surface editing was removed with the curve editor. */
