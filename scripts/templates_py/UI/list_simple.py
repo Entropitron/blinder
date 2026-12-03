@@ -42,9 +42,7 @@ class UIListPanelExample(bpy.types.Panel):
 
         obj = context.object
 
-        # `template_list` now takes two new arguments.
-        # The first one is the identifier of the registered UIList to use (if you want only the default list,
-        # with no custom draw code, use "UI_UL_list").
+        # The first argument is the identifier of the registered UIList to draw.
         layout.template_list("MATERIAL_UL_matslots_example", "", obj, "material_slots", obj, "active_material_index")
 
         # The second one can usually be left as an empty string.
