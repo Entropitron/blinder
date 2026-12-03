@@ -37,9 +37,12 @@ jobs:
 
       - name: Record cold-build choice
         id: cold
+        env:
+          DISPATCH_COLD: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.cold_build == 'true' }}
+          PUSH_COLD: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[cold-build]') }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.cold_build }}" = "true" ]; then
+          if [ "$DISPATCH_COLD" = "true" ] || [ "$PUSH_COLD" = "true" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
