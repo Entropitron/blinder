@@ -16,6 +16,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "DNA_image_types.h"
+#include "DNA_object_types.h"
 #include "DNA_mask_types.h"
 #include "DNA_scene_types.h"
 #include "DNA_screen_types.h"
@@ -39,7 +40,9 @@
 
 #include "BLO_read_write.hh"
 
+#include "ED_asset_shelf.hh"
 #include "ED_image.hh"
+#include "ED_mesh.hh"
 #include "ED_screen.hh"
 #include "ED_space_api.hh"
 
@@ -157,6 +160,24 @@ void ED_spacetype_image()
   art->init = image_header_region_init;
   art->layout = ED_region_header_layout;
   art->draw = ED_region_header_draw;
+  BLI_addhead(&st->regiontypes, art);
+
+  /* Startup screens store these regions. Register them so file load does not
+   * drop them and print a warning onto the headless protocol stream. */
+  for (const int regionid : {RGN_TYPE_UI, RGN_TYPE_TOOLS, RGN_TYPE_TOOL_HEADER, RGN_TYPE_ASSET_SHELF_HEADER}) {
+    art = MEM_new_zeroed<ARegionType>("spacetype image extra region");
+    art->regionid = regionid;
+    art->keymapflag = ED_KEYMAP_UI;
+    art->draw = image_region_draw;
+    BLI_addhead(&st->regiontypes, art);
+  }
+
+  art = MEM_new_zeroed<ARegionType>("spacetype image asset shelf region");
+  art->regionid = RGN_TYPE_ASSET_SHELF;
+  art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_ASSET_SHELF;
+  art->duplicate = ed::asset::shelf::region_duplicate;
+  art->free = ed::asset::shelf::region_free;
+  art->draw = image_region_draw;
   BLI_addhead(&st->regiontypes, art);
 
   BKE_spacetype_register(std::move(st));
@@ -433,9 +454,9 @@ void ED_space_image_scopes_update(const bContext * /*C*/,
                                   bool /*use_view_settings*/)
 {
 }
-bool ED_space_image_show_render(const SpaceImage * /*sima*/)
+bool ED_space_image_show_render(const SpaceImage *sima)
 {
-  return false;
+  return sima && sima->image && ELEM(sima->image->type, IMA_TYPE_R_RESULT, IMA_TYPE_COMPOSITE);
 }
 bool ED_space_image_show_paint(const SpaceImage * /*sima*/)
 {
@@ -445,8 +466,14 @@ bool ED_space_image_show_mask(const SpaceImage * /*sima*/)
 {
   return false;
 }
-bool ED_space_image_show_uvedit(const SpaceImage * /*sima*/, Object * /*obedit*/)
+bool ED_space_image_show_uvedit(const SpaceImage *sima, Object *obedit)
 {
+  if (sima && (ED_space_image_show_render(sima) || sima->mode != SI_MODE_UV)) {
+    return false;
+  }
+  if (obedit && obedit->type == OB_MESH) {
+    return EDBM_uv_check(id_cast<const Mesh *>(obedit->data));
+  }
   return false;
 }
 bool ED_space_image_check_show_maskedit(SpaceImage * /*sima*/, Object * /*obedit*/)

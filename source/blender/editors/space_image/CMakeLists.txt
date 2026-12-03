@@ -31,6 +31,7 @@ set(LIB
   PRIVATE bf::dna
   PRIVATE bf::draw
   bf_editor_uvedit
+  bf_editor_mesh
   PRIVATE bf::gpu
   PRIVATE bf::imbuf
   PRIVATE bf::imbuf::movie
