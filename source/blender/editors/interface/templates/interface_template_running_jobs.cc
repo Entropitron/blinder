@@ -11,9 +11,9 @@
 #include "AS_asset_library.hh"
 #include "AS_remote_library.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_main.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_main.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"

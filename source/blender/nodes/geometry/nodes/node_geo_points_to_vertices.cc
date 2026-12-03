@@ -6,7 +6,7 @@
 
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_mesh.hh"
+#include "BLK_mesh.hh"
 
 #include "GEO_foreach_geometry.hh"
 

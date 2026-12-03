@@ -46,24 +46,24 @@
 #include "BLI_string_utils.hh"
 #include "BLI_sys_types.hh"
 
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_armature.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_colortools.hh"
-#include "BKE_curves.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_idprop.hh"
-#include "BKE_image_format.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh_legacy_convert.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_paint.hh"
-#include "BKE_pointcache.h"
-#include "BKE_report.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_armature.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_colortools.hh"
+#include "BLK_curves.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_idprop.hh"
+#include "BLK_image_format.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh_legacy_convert.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_paint.hh"
+#include "BLK_pointcache.h"
+#include "BLK_report.hh"
 
 #include "RNA_path.hh"
 
@@ -924,9 +924,9 @@ static void copy_unified_paint_settings(Scene &scene, Paint *paint)
   BLI_assert(ups.curve_rand_hue == nullptr);
   BLI_assert(ups.curve_rand_saturation == nullptr);
   BLI_assert(ups.curve_rand_value == nullptr);
-  ups.curve_rand_hue = BKE_curvemapping_copy(scene_ups.curve_rand_hue);
-  ups.curve_rand_saturation = BKE_curvemapping_copy(scene_ups.curve_rand_saturation);
-  ups.curve_rand_value = BKE_curvemapping_copy(scene_ups.curve_rand_value);
+  ups.curve_rand_hue = BLK_curvemapping_copy(scene_ups.curve_rand_hue);
+  ups.curve_rand_saturation = BLK_curvemapping_copy(scene_ups.curve_rand_saturation);
+  ups.curve_rand_value = BLK_curvemapping_copy(scene_ups.curve_rand_value);
   ups.flag = scene_ups.flag;
 }
 
@@ -1323,7 +1323,7 @@ static void do_version_convert_to_generic_nodes(bNodeTree *node_tree)
  * like animation or node construction. */
 static void do_version_convert_to_generic_nodes_after_linking(Main *bmain, bNodeTree *node_tree)
 {
-  const DriverMap driver_map = BKE_animdata_build_driver_target_map(*bmain);
+  const DriverMap driver_map = BLK_animdata_build_driver_target_map(*bmain);
   for (bNode &node : node_tree->nodes.items_mutable()) {
     char escaped_node_name[sizeof(node.name) * 2 + 1];
     BLI_str_escape(escaped_node_name, node.name, sizeof(escaped_node_name));
@@ -1335,7 +1335,7 @@ static void do_version_convert_to_generic_nodes_after_linking(Main *bmain, bNode
       case SH_NODE_CURVE_VEC: {
         /* The node gained a new Factor input as a first socket, so the vector socket moved to be
          * the second socket and we need to transfer its animation as well. */
-        BKE_animdata_fix_paths(node_tree->id,
+        BLK_animdata_fix_paths(node_tree->id,
                                rna_path_prefix,
                                RNA_path_number_to_infix(0),
                                RNA_path_number_to_infix(1),
@@ -1348,13 +1348,13 @@ static void do_version_convert_to_generic_nodes_after_linking(Main *bmain, bNode
       case SH_NODE_MIX: {
         /* The node gained multiple new sockets after the factor socket, so the second and third
          * sockets moved to be the 7th and 8th sockets. */
-        BKE_animdata_fix_paths(node_tree->id,
+        BLK_animdata_fix_paths(node_tree->id,
                                rna_path_prefix,
                                RNA_path_number_to_infix(1),
                                RNA_path_number_to_infix(6),
                                /*verify_paths=*/false,
                                driver_map);
-        BKE_animdata_fix_paths(node_tree->id,
+        BLK_animdata_fix_paths(node_tree->id,
                                rna_path_prefix,
                                RNA_path_number_to_infix(2),
                                RNA_path_number_to_infix(7),
@@ -1411,7 +1411,7 @@ static void do_version_remove_lzo_and_lzma_compression(FileData *fd, Object *obj
 {
   ListBaseT<PTCacheID> pidlist;
 
-  BKE_ptcache_ids_from_object(&pidlist, object, nullptr, 0);
+  BLK_ptcache_ids_from_object(&pidlist, object, nullptr, 0);
 
   for (PTCacheID &pid : pidlist) {
     bool found_incompatible_cache = false;
@@ -1488,25 +1488,25 @@ static void do_version_convert_gp_jitter_values(Brush *brush)
   }
   copy_v3_v3(brush->hsv_jitter, old_hsv_jitter);
   if (brush->curve_rand_hue) {
-    BKE_curvemapping_free_data(brush->curve_rand_hue);
-    BKE_curvemapping_copy_data(brush->curve_rand_hue, settings->curve_rand_hue);
+    BLK_curvemapping_free_data(brush->curve_rand_hue);
+    BLK_curvemapping_copy_data(brush->curve_rand_hue, settings->curve_rand_hue);
   }
   else {
-    brush->curve_rand_hue = BKE_curvemapping_copy(settings->curve_rand_hue);
+    brush->curve_rand_hue = BLK_curvemapping_copy(settings->curve_rand_hue);
   }
   if (brush->curve_rand_saturation) {
-    BKE_curvemapping_free_data(brush->curve_rand_saturation);
-    BKE_curvemapping_copy_data(brush->curve_rand_saturation, settings->curve_rand_saturation);
+    BLK_curvemapping_free_data(brush->curve_rand_saturation);
+    BLK_curvemapping_copy_data(brush->curve_rand_saturation, settings->curve_rand_saturation);
   }
   else {
-    brush->curve_rand_saturation = BKE_curvemapping_copy(settings->curve_rand_saturation);
+    brush->curve_rand_saturation = BLK_curvemapping_copy(settings->curve_rand_saturation);
   }
   if (brush->curve_rand_value) {
-    BKE_curvemapping_free_data(brush->curve_rand_value);
-    BKE_curvemapping_copy_data(brush->curve_rand_value, settings->curve_rand_value);
+    BLK_curvemapping_free_data(brush->curve_rand_value);
+    BLK_curvemapping_copy_data(brush->curve_rand_value, settings->curve_rand_value);
   }
   else {
-    brush->curve_rand_value = BKE_curvemapping_copy(settings->curve_rand_value);
+    brush->curve_rand_value = BLK_curvemapping_copy(settings->curve_rand_value);
   }
 }
 
@@ -1646,7 +1646,7 @@ static void do_version_file_output_node(bNode &node)
     NodeCompositorFileOutputItem *item_data = &data->items[i];
 
     item_data->identifier = i;
-    BKE_image_format_copy(&item_data->format, &old_item_data->format);
+    BLK_image_format_copy(&item_data->format, &old_item_data->format);
     item_data->save_as_render = old_item_data->save_as_render;
     item_data->override_node_format = !bool(old_item_data->use_node_format);
 
@@ -1666,7 +1666,7 @@ static void do_version_file_output_node(bNode &node)
     const std::string identifier = "Item_" + std::to_string(item_data->identifier);
     version_node_socket_identifier_set(input, identifier);
 
-    BKE_image_format_free(&old_item_data->format);
+    BLK_image_format_free(&old_item_data->format);
     MEM_delete(old_item_data);
     input.storage = nullptr;
   }
@@ -1675,13 +1675,13 @@ static void do_version_file_output_node(bNode &node)
 /* Updates the media type of the given format to match its imtype. */
 static void update_format_media_type(ImageFormatData *format)
 {
-  if (BKE_imtype_is_image(format->imtype)) {
+  if (BLK_imtype_is_image(format->imtype)) {
     format->media_type = MEDIA_TYPE_IMAGE;
   }
-  else if (BKE_imtype_is_multi_layer_image(format->imtype)) {
+  else if (BLK_imtype_is_multi_layer_image(format->imtype)) {
     format->media_type = MEDIA_TYPE_MULTI_LAYER_IMAGE;
   }
-  else if (BKE_imtype_is_movie(format->imtype)) {
+  else if (BLK_imtype_is_movie(format->imtype)) {
     format->media_type = MEDIA_TYPE_VIDEO;
   }
   else {
@@ -2741,10 +2741,10 @@ static void version_bone_hide_property_driver(AnimData *arm_adt, Vector<Object *
   }
 
   for (Object *ob : users) {
-    AnimData *ob_adt = BKE_animdata_ensure_id(&ob->id);
+    AnimData *ob_adt = BLK_animdata_ensure_id(&ob->id);
     for (FCurve *original : drivers_to_fix) {
       /* Has to be a copy in case there is more than 1 object using the armature. */
-      FCurve *copy = BKE_fcurve_copy(original);
+      FCurve *copy = BLK_fcurve_copy(original);
       char *fixed_path = BLI_string_joinN("pose.", copy->rna_path().c_str());
       copy->rna_path_set_move(fixed_path);
       BLI_addtail(&ob_adt->drivers, copy);
@@ -2753,7 +2753,7 @@ static void version_bone_hide_property_driver(AnimData *arm_adt, Vector<Object *
 
   for (FCurve *original : drivers_to_fix) {
     BLI_remlink(&arm_adt->drivers, original);
-    BKE_fcurve_free(original);
+    BLK_fcurve_free(original);
   }
 }
 
@@ -2830,7 +2830,7 @@ void do_versions_after_linking_500(FileData *fd, Main *bmain)
       if (object.type != OB_ARMATURE || !object.data) {
         continue;
       }
-      BKE_pose_rebuild(nullptr, &object, id_cast<bArmature *>(object.data), false);
+      BLK_pose_rebuild(nullptr, &object, id_cast<bArmature *>(object.data), false);
       for (bPoseChannel &pose_bone : object.pose->chanbase) {
         if (pose_bone.bone_get(object)->flag & BONE_HIDDEN_P) {
           pose_bone.drawflag |= PCHAN_DRAW_HIDDEN;
@@ -2884,7 +2884,7 @@ void do_versions_after_linking_500(FileData *fd, Main *bmain)
 
 #ifdef WITH_SEQUENCER
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 97)) {
-    const DriverMap driver_map = BKE_animdata_build_driver_target_map(*bmain);
+    const DriverMap driver_map = BLK_animdata_build_driver_target_map(*bmain);
     for (Scene &scene : bmain->scenes) {
       if (scene.ed != nullptr) {
         sequencer_substitute_transform_effects(&scene, driver_map);
@@ -2917,7 +2917,7 @@ void do_versions_after_linking_500(FileData *fd, Main *bmain)
     }
 
     for (bArmature &armature : bmain->armatures) {
-      AnimData *arm_adt = BKE_animdata_from_id(&armature.id);
+      AnimData *arm_adt = BLK_animdata_from_id(&armature.id);
 
       if (!arm_adt || arm_adt->drivers.is_empty()) {
         continue;
@@ -2937,7 +2937,7 @@ void do_versions_after_linking_500(FileData *fd, Main *bmain)
   }
 
   /**
-   * Always bump subversion in BKE_blender_version.h when adding versioning
+   * Always bump subversion in BLK_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
    *
    * \note Keep this message at the bottom of the function.
@@ -4075,13 +4075,13 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 72)) {
     for (Brush &brush : bmain->brushes) {
       if (brush.curve_size == nullptr) {
-        brush.curve_size = BKE_paint_default_curve();
+        brush.curve_size = BLK_paint_default_curve();
       }
       if (brush.curve_strength == nullptr) {
-        brush.curve_strength = BKE_paint_default_curve();
+        brush.curve_strength = BLK_paint_default_curve();
       }
       if (brush.curve_jitter == nullptr) {
-        brush.curve_jitter = BKE_paint_default_curve();
+        brush.curve_jitter = BLK_paint_default_curve();
       }
     }
   }
@@ -4318,7 +4318,7 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
         uvsculpt.strength = 1.0f;
         uvsculpt.curve_distance_falloff_preset = BRUSH_CURVE_SMOOTH;
         if (uvsculpt.curve_distance_falloff == nullptr) {
-          uvsculpt.curve_distance_falloff = BKE_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
+          uvsculpt.curve_distance_falloff = BLK_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
         }
       }
     }
@@ -4535,7 +4535,7 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
   }
 
   /**
-   * Always bump subversion in BKE_blender_version.h when adding versioning
+   * Always bump subversion in BLK_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
    *
    * \note Keep this message at the bottom of the function.

@@ -17,10 +17,10 @@
 #include "DNA_screen_types.h"
 #include "DNA_texture_types.h"
 
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_texture.h"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_texture.h"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -190,8 +190,8 @@ static void waveModifier_do(WaveModifierData *wmd,
 
       /* get weights */
       if (dvert) {
-        def_weight = invert_group ? 1.0f - BKE_defvert_find_weight(&dvert[i], defgrp_index) :
-                                    BKE_defvert_find_weight(&dvert[i], defgrp_index);
+        def_weight = invert_group ? 1.0f - BLK_defvert_find_weight(&dvert[i], defgrp_index) :
+                                    BLK_defvert_find_weight(&dvert[i], defgrp_index);
 
         /* if this vert isn't in the vgroup, don't deform it */
         if (def_weight == 0.0f) {
@@ -245,7 +245,7 @@ static void waveModifier_do(WaveModifierData *wmd,
         /* Apply texture. */
         if (tex_co) {
           TexResult texres;
-          BKE_texture_get_value(tex_target, tex_co[i], &texres, false);
+          BLK_texture_get_value(tex_target, tex_co[i], &texres, false);
           amplit *= texres.tin;
         }
 
@@ -410,7 +410,7 @@ ModifierTypeInfo modifierType_Wave = {
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_WAVE,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,

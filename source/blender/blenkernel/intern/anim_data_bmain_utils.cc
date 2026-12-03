@@ -9,10 +9,10 @@
  * \ingroup bke
  */
 
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_global.hh"
-#include "BKE_main.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_global.hh"
+#include "BLK_main.hh"
 
 #include "DNA_light_types.h"
 #include "DNA_material_types.h"
@@ -24,14 +24,14 @@ namespace blinder {
 
 /* Whole Database Ops -------------------------------------------- */
 
-void BKE_animdata_main_cb(Main *bmain, const FunctionRef<void(ID *, AnimData *)> func)
+void BLK_animdata_main_cb(Main *bmain, const FunctionRef<void(ID *, AnimData *)> func)
 {
   ID *id;
 
 /* standard data version */
 #define ANIMDATA_IDS_CB(first) \
   for (id = static_cast<ID *>(first); id; id = static_cast<ID *>(id->next)) { \
-    AnimData *adt = BKE_animdata_from_id(id); \
+    AnimData *adt = BLK_animdata_from_id(id); \
     if (adt) { \
       func(id, adt); \
     } \
@@ -41,10 +41,10 @@ void BKE_animdata_main_cb(Main *bmain, const FunctionRef<void(ID *, AnimData *)>
 /* "embedded" nodetree cases (i.e. scene/material/texture->nodetree) */
 #define ANIMDATA_NODETREE_IDS_CB(first, NtId_Type) \
   for (id = static_cast<ID *>(first); id; id = static_cast<ID *>(id->next)) { \
-    AnimData *adt = BKE_animdata_from_id(id); \
+    AnimData *adt = BLK_animdata_from_id(id); \
     NtId_Type *ntp = (NtId_Type *)id; \
     if (ntp->nodetree) { \
-      AnimData *adt2 = BKE_animdata_from_id((ID *)ntp->nodetree); \
+      AnimData *adt2 = BLK_animdata_from_id((ID *)ntp->nodetree); \
       if (adt2) { \
         func((ID *)ntp->nodetree, adt2); \
       } \

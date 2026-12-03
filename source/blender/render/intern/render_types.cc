@@ -10,7 +10,7 @@
 
 #include <memory>
 
-#include "BKE_colortools.hh"
+#include "BLK_colortools.hh"
 
 #include "BLI_assert.hh"
 #include "RE_compositor.hh"
@@ -51,7 +51,7 @@ Render::Render()
 
 Render::~Render()
 {
-  BKE_curvemapping_free_data(&r.mblur_shutter_curve);
+  BLK_curvemapping_free_data(&r.mblur_shutter_curve);
 
   render_result_free(pushedresult);
 }

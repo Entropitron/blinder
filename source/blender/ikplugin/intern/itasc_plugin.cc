@@ -42,9 +42,9 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
 #include "DNA_action_types.h"
 #include "DNA_armature_types.h"
 #include "DNA_constraint_types.h"
@@ -430,7 +430,7 @@ static IK_Data *get_ikdata(bPose *pose)
   /* here init ikdata if needed
    * now that we have scene, make sure the default param are initialized */
   if (!DefIKParam.iksolver) {
-    BKE_pose_itasc_init(&DefIKParam);
+    BLK_pose_itasc_init(&DefIKParam);
   }
 
   return static_cast<IK_Data *>(pose->runtime->ikdata);
@@ -577,7 +577,7 @@ static bool target_callback(const iTaSC::Timestamp & /*timestamp*/,
   bConstraint *constraint = target->blenderConstraint;
   float tarmat[4][4];
 
-  BKE_constraint_target_matrix_get(target->bldepsgraph,
+  BLK_constraint_target_matrix_get(target->bldepsgraph,
                                    target->blscene,
                                    constraint,
                                    0,
@@ -657,7 +657,7 @@ static bool base_callback(const iTaSC::Timestamp &timestamp,
     IK_Channel &rootchan = ikscene->channels[0];
 
     /* get polar target matrix in world space */
-    BKE_constraint_target_matrix_get(ikscene->bldepsgraph,
+    BLK_constraint_target_matrix_get(ikscene->bldepsgraph,
                                      ikscene->blscene,
                                      ikscene->polarConstraint,
                                      1,
@@ -952,10 +952,10 @@ static int convert_channels(Depsgraph *depsgraph, IK_Scene *ikscene, PoseTree *t
      * this is because some of the pose data (e.g. pose head) don't have corresponding
      * joint angles and can't be applied to the iTaSC armature dynamically */
     if (!(pchan->flag & POSE_DONE)) {
-      BKE_pose_where_is_bone(depsgraph, ikscene->blscene, ikscene->blArmature, pchan, ctime, true);
+      BLK_pose_where_is_bone(depsgraph, ikscene->blscene, ikscene->blArmature, pchan, ctime, true);
     }
     /* tell blender that this channel was controlled by IK,
-     * it's cleared on each BKE_pose_where_is() */
+     * it's cleared on each BLK_pose_where_is() */
     pchan->flag |= (POSE_DONE | POSE_CHAIN);
 
     /* set DoF flag */
@@ -1722,7 +1722,7 @@ static void execute_scene(Depsgraph *depsgraph,
     for (i = 0, ikchan = ikscene->channels; i < ikscene->numchan; i++, ikchan++) {
       /* In simulation mode we don't allow external constraint to change our bones,
        * mark the channel done also tell Blender that this channel is part of IK tree.
-       * Cleared on each BKE_pose_where_is() */
+       * Cleared on each BLK_pose_where_is() */
       ikchan->pchan->flag |= (POSE_DONE | POSE_CHAIN);
       ikchan->jointValid = 0;
     }
@@ -1731,11 +1731,11 @@ static void execute_scene(Depsgraph *depsgraph,
     /* in animation mode, we must get the bone position from action and constraints */
     for (i = 0, ikchan = ikscene->channels; i < ikscene->numchan; i++, ikchan++) {
       if (!(ikchan->pchan->flag & POSE_DONE)) {
-        BKE_pose_where_is_bone(
+        BLK_pose_where_is_bone(
             depsgraph, blscene, ikscene->blArmature, ikchan->pchan, ctime, true);
       }
       /* tell blender that this channel was controlled by IK,
-       * it's cleared on each BKE_pose_where_is() */
+       * it's cleared on each BLK_pose_where_is() */
       ikchan->pchan->flag |= (POSE_DONE | POSE_CHAIN);
       ikchan->jointValid = 0;
     }

@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "BKE_nla.hh"
+#include "BLK_nla.hh"
 
-#include "BKE_action.hh"
+#include "BLK_action.hh"
 #include "BLI_enum_flags.hh"
 #include "BLI_sys_types.hh"
 
@@ -1067,7 +1067,7 @@ bool ANIM_nla_mapping_allowed(const bAnimListElem *ale);
  * Do NLA time remapping, but only if `ANIM_nla_mapping_allowed(ale)` returns `true`.
  *
  * \see #ANIM_nla_mapping_allowed
- * \see #BKE_nla_tweakedit_remap
+ * \see #BLK_nla_tweakedit_remap
  */
 float ANIM_nla_tweakedit_remap(bAnimListElem *ale, float cframe, eNlaTime_ConvertModes mode);
 

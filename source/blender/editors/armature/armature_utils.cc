@@ -17,11 +17,11 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 
-#include "BKE_armature.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
+#include "BLK_armature.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -583,10 +583,10 @@ EditBone *make_boneList(ListBaseT<EditBone> *edbo, ListBaseT<Bone> *bones, Bone 
 /**
  * This function:
  * - Sets local head/tail rest locations using parent bone's arm_mat.
- * - Calls #BKE_armature_where_is_bone() which uses parent's transform (arm_mat)
+ * - Calls #BLK_armature_where_is_bone() which uses parent's transform (arm_mat)
  *   to define this bone's transform.
  * - Fixes (converts) EditBone roll into Bone roll.
- * - Calls again #BKE_armature_where_is_bone(),
+ * - Calls again #BLK_armature_where_is_bone(),
  *   since roll fiddling may have changed things for our bone.
  *
  * \note The order is crucial here, we can only handle child
@@ -618,7 +618,7 @@ static void armature_finalize_restpose(ListBaseT<Bone> *bonelist,
 
     /* Set local matrix and arm_mat (rest-pose).
      * Do not recurse into children here, armature_finalize_restpose() is already recursive. */
-    BKE_armature_where_is_bone(&curBone, curBone.parent, false);
+    BLK_armature_where_is_bone(&curBone, curBone.parent, false);
 
     /* Find the associated editbone */
     for (EditBone &ebone : *editbonelist) {
@@ -648,7 +648,7 @@ static void armature_finalize_restpose(ListBaseT<Bone> *bonelist,
         curBone.roll = -atan2f(difmat[2][0], difmat[2][2]);
 
         /* And set rest-position again. */
-        BKE_armature_where_is_bone(&curBone, curBone.parent, false);
+        BLK_armature_where_is_bone(&curBone, curBone.parent, false);
         break;
       }
     }
@@ -664,8 +664,8 @@ void ED_armature_from_edit(Main *bmain, bArmature *arm)
   Object *obt;
 
   /* armature bones */
-  BKE_armature_bone_hash_free(arm);
-  BKE_armature_bonelist_free(&arm->bonebase, true);
+  BLK_armature_bone_hash_free(arm);
+  BLK_armature_bonelist_free(&arm->bonebase, true);
   arm->runtime->bones_tag_rebuild();
 
   arm->act_bone = nullptr;
@@ -827,12 +827,12 @@ void ED_armature_from_edit(Main *bmain, bArmature *arm)
   armature_finalize_restpose(&arm->bonebase, arm->edbo);
   ANIM_armature_bonecoll_reconstruct(arm);
 
-  BKE_armature_bone_hash_make(arm);
+  BLK_armature_bone_hash_make(arm);
 
   /* so all users of this armature should get rebuilt */
   for (obt = bmain->objects.first(); obt; obt = static_cast<Object *>(obt->id.next)) {
     if (obt->data == id_cast<const ID *>(arm)) {
-      BKE_pose_rebuild(bmain, obt, arm, true);
+      BLK_pose_rebuild(bmain, obt, arm, true);
     }
   }
 

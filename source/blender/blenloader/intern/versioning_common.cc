@@ -26,22 +26,22 @@
 #include "BLI_string_ref.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_animsys.hh"
-#include "BKE_compositor.hh"
-#include "BKE_grease_pencil_legacy_convert.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_namemap.hh"
-#include "BKE_mesh_legacy_convert.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_animsys.hh"
+#include "BLK_compositor.hh"
+#include "BLK_grease_pencil_legacy_convert.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_namemap.hh"
+#include "BLK_mesh_legacy_convert.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "ANIM_versioning.hh"
 
@@ -87,7 +87,7 @@ ARegion *do_versions_add_region_if_not_found(ListBaseT<ARegion> *regionbase,
     }
   }
 
-  ARegion *new_region = BKE_area_region_new();
+  ARegion *new_region = BLK_area_region_new();
   new_region->regiontype = eRegion_Type(region_type);
   BLI_insertlinkafter(regionbase, link_after_region, new_region);
   return new_region;
@@ -108,7 +108,7 @@ ARegion *do_versions_ensure_region(ListBaseT<ARegion> *regionbase,
     }
   }
 
-  ARegion *new_region = BKE_area_region_new();
+  ARegion *new_region = BLK_area_region_new();
   new_region->regiontype = eRegion_Type(region_type);
   BLI_insertlinkafter(regionbase, link_after_region, new_region);
   return new_region;
@@ -133,7 +133,7 @@ ID *do_versions_rename_id(Main *bmain,
     }
   }
   if (id != nullptr) {
-    BKE_libblock_rename(*bmain, *id, name_dst);
+    BLK_libblock_rename(*bmain, *id, name_dst);
   }
   return id;
 }
@@ -271,7 +271,7 @@ bNode &version_node_add_empty(bNodeTree &ntree, const char *idname)
 
   node->type_legacy = ntype->type_legacy;
 
-  BKE_ntree_update_tag_node_new(&ntree, node);
+  BLK_ntree_update_tag_node_new(&ntree, node);
   return *node;
 }
 
@@ -320,7 +320,7 @@ bNode &version_node_add_unknown(bNodeTree &ntree,
 
   node->type_legacy = ntype.type_legacy;
 
-  BKE_ntree_update_tag_node_new(&ntree, node);
+  BLK_ntree_update_tag_node_new(&ntree, node);
   return *node;
 }
 
@@ -362,7 +362,7 @@ bNodeSocket &version_node_add_socket(bNodeTree &ntree,
 
   socket->default_value = bke::socket_value_new(stype->type, stype->subtype);
 
-  BKE_ntree_update_tag_socket_new(&ntree, socket);
+  BLK_ntree_update_tag_socket_new(&ntree, socket);
   return *socket;
 }
 
@@ -386,7 +386,7 @@ bNodeLink &version_node_add_link(
 
   BLI_addtail(&ntree.links, link);
 
-  BKE_ntree_update_tag_link_added(&ntree, link);
+  BLK_ntree_update_tag_link_added(&ntree, link);
   return *link;
 }
 
@@ -450,7 +450,7 @@ static void version_node_socket_index_animdata_ex(
   /* The for loop for the input ids is at the top level otherwise we lose the animation
    * keyframe data. Not sure what causes that, so I (Sybren) moved the code here from
    * versioning_290.cc as-is (structure-wise). */
-  const DriverMap driver_map = BKE_animdata_build_driver_target_map(*bmain);
+  const DriverMap driver_map = BLK_animdata_build_driver_target_map(*bmain);
   for (int input_index = total_number_of_sockets - 1; input_index >= socket_index_orig;
        input_index--)
   {
@@ -472,7 +472,7 @@ static void version_node_socket_index_animdata_ex(
         /* Note: this should not use `owner_id`, as in the case of embedded node trees, that is set
          * to the owning ID (like a material owning its shader node tree). It's the node tree
          * itself that needs its animation versioned. */
-        BKE_animdata_fix_paths(ntree->id,
+        BLK_animdata_fix_paths(ntree->id,
                                rna_path_prefix,
                                RNA_path_number_to_infix(input_index),
                                RNA_path_number_to_infix(new_index),
@@ -536,7 +536,7 @@ void version_socket_update_is_used(bNodeTree *ntree)
 
 ARegion *do_versions_add_region(int regiontype, const char * /*name*/)
 {
-  ARegion *region = BKE_area_region_new();
+  ARegion *region = BLK_area_region_new();
   region->regiontype = eRegion_Type(regiontype);
   return region;
 }
@@ -867,22 +867,22 @@ void do_versions_after_setup(Main *new_bmain,
   }
 
   if (!blendfile_or_libraries_versions_atleast(new_bmain, 302, 1)) {
-    BKE_lib_override_library_main_proxy_convert(new_bmain, reports);
+    BLK_lib_override_library_main_proxy_convert(new_bmain, reports);
     /* Currently liboverride code can generate invalid namemap. This is a known issue, requires
      * #107847 to be properly fixed. */
-    BKE_main_namemap_validate_and_fix(*new_bmain);
+    BLK_main_namemap_validate_and_fix(*new_bmain);
   }
 
   if (!blendfile_or_libraries_versions_atleast(new_bmain, 302, 3)) {
     /* Does not add any new IDs, but needs the full Main data-base. */
-    BKE_lib_override_library_main_hierarchy_root_ensure(new_bmain);
+    BLK_lib_override_library_main_hierarchy_root_ensure(new_bmain);
   }
 
   if (!blendfile_or_libraries_versions_atleast(new_bmain, 402, 22)) {
     /* Initial auto smooth versioning started at (401, 2), but a bug caused the legacy flag to not
      * be cleared, so it is re-run in a later version when the bug is fixed and the versioning has
      * been made idempotent. */
-    BKE_main_mesh_legacy_convert_auto_smooth(*new_bmain);
+    BLK_main_mesh_legacy_convert_auto_smooth(*new_bmain);
   }
 
   if (!blendfile_or_libraries_versions_atleast(new_bmain, 404, 2)) {
@@ -908,7 +908,7 @@ void do_versions_after_setup(Main *new_bmain,
 
       scene.nodetree = nullptr;
 
-      BKE_libblock_management_main_add(new_bmain, ntree);
+      BLK_libblock_management_main_add(new_bmain, ntree);
 
       version_compositing_node_group_to_effect(scene, *ntree);
 

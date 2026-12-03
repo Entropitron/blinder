@@ -16,7 +16,7 @@
 
 #include "BLI_assert.hh"
 
-#include "BKE_sound.hh"
+#include "BLK_sound.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_iterator.hh"
@@ -79,7 +79,7 @@ void SequencerBackup::restore_to_scene(Scene *scene)
   /* Cleanup audio while the scene is still known. */
   for (StripBackup &strip_backup : strips_backup.values()) {
     if (strip_backup.scene_sound != nullptr) {
-      BKE_sound_remove_scene_sound(scene, strip_backup.scene_sound);
+      BLK_sound_remove_scene_sound(scene, strip_backup.scene_sound);
       strip_backup.scene_sound.reset();
     }
   }

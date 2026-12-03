@@ -37,24 +37,24 @@
 #include "DNA_userdef_types.h"
 #include "DNA_workspace_types.h"
 
-#include "BKE_callbacks.hh"
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_global.hh"
-#include "BKE_icons.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_mask.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_scene_context.hh"
-#include "BKE_screen.hh"
-#include "BKE_sound.hh"
-#include "BKE_workspace.hh"
+#include "BLK_callbacks.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_global.hh"
+#include "BLK_icons.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_mask.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_scene_context.hh"
+#include "BLK_screen.hh"
+#include "BLK_sound.hh"
+#include "BLK_workspace.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -217,7 +217,7 @@ bool ED_operator_scene(bContext *C)
 bool ED_operator_sequencer_scene(bContext *C)
 {
   Scene *scene = CTX_data_sequencer_scene(C);
-  if (scene == nullptr || !BKE_id_is_editable(CTX_data_main(C), &scene->id)) {
+  if (scene == nullptr || !BLK_id_is_editable(CTX_data_main(C), &scene->id)) {
     return false;
   }
   return true;
@@ -226,7 +226,7 @@ bool ED_operator_sequencer_scene(bContext *C)
 bool ED_operator_scene_editable(bContext *C)
 {
   Scene *scene = CTX_data_scene(C);
-  if (scene == nullptr || !BKE_id_is_editable(CTX_data_main(C), &scene->id)) {
+  if (scene == nullptr || !BLK_id_is_editable(CTX_data_main(C), &scene->id)) {
     return false;
   }
   return true;
@@ -240,7 +240,7 @@ bool ED_operator_sequencer_scene_editable(bContext *C)
     return false;
   }
 
-  if (!BKE_id_is_editable(CTX_data_main(C), &scene->id)) {
+  if (!BLK_id_is_editable(CTX_data_main(C), &scene->id)) {
     CTX_wm_operator_poll_msg_set(C, "Sequencer scene not editable");
     return false;
   }
@@ -467,7 +467,7 @@ bool ED_operator_node_editable(bContext *C)
 {
   SpaceNode *snode = CTX_wm_space_node(C);
 
-  if (snode && snode->edittree && BKE_id_is_editable(CTX_data_main(C), &snode->edittree->id)) {
+  if (snode && snode->edittree && BLK_id_is_editable(CTX_data_main(C), &snode->edittree->id)) {
     return true;
   }
 
@@ -582,7 +582,7 @@ bool ED_operator_object_active_editable_ex(bContext *C, const Object *ob)
     return false;
   }
 
-  if (!BKE_id_is_editable(CTX_data_main(C), id_cast<ID *>(const_cast<Object *>(ob)))) {
+  if (!BLK_id_is_editable(CTX_data_main(C), id_cast<ID *>(const_cast<Object *>(ob)))) {
     CTX_wm_operator_poll_msg_set(C, "Cannot edit library linked or non-editable override object");
     return false;
   }
@@ -606,8 +606,8 @@ bool ED_operator_object_active_only_from_view_layer(bContext *C)
   Main &bmain = *CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
   return (obact != nullptr);
 }
 
@@ -616,8 +616,8 @@ bool ED_operator_object_active_from_view_layer(bContext *C)
   Main &bmain = *CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
   return ((obact != nullptr) && !ed_object_hidden(obact));
 }
 
@@ -644,8 +644,8 @@ bool ED_operator_object_active_editable_obdata_from_view_layer_ex(bContext *C, c
   Main &bmain = *CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  const Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  const Object *ob = BLK_view_layer_active_object_get(view_layer);
   return ((ob != nullptr) && ID_IS_EDITABLE(ob) && !ed_object_hidden(ob) && (ob->type == obtype) &&
           ID_IS_EDITABLE(ob->data) && !ID_IS_OVERRIDE_LIBRARY(ob->data));
 }
@@ -672,7 +672,7 @@ bool ED_operator_editmesh(bContext *C)
 {
   Object *obedit = CTX_data_edit_object(C);
   if (obedit && obedit->type == OB_MESH) {
-    return nullptr != BKE_editmesh_from_object(obedit);
+    return nullptr != BLK_editmesh_from_object(obedit);
   }
   return false;
 }
@@ -711,7 +711,7 @@ bool ED_operator_editarmature(bContext *C)
 static bool ed_operator_posemode_exclusive_ex(bContext *C, Object *obact)
 {
   if (obact != nullptr && !(obact->mode & OB_MODE_EDIT)) {
-    if (obact == BKE_object_pose_armature_get(obact)) {
+    if (obact == BLK_object_pose_armature_get(obact)) {
       return true;
     }
   }
@@ -748,7 +748,7 @@ bool ED_operator_posemode_context(bContext *C)
   Object *obpose = ED_pose_object_from_context(C);
 
   if (obpose && !(obpose->mode & OB_MODE_EDIT)) {
-    if (BKE_object_pose_context_check(obpose)) {
+    if (BLK_object_pose_context_check(obpose)) {
       return true;
     }
   }
@@ -761,7 +761,7 @@ bool ED_operator_posemode(bContext *C)
   Object *obact = CTX_data_active_object(C);
 
   if (obact && !(obact->mode & OB_MODE_EDIT)) {
-    Object *obpose = BKE_object_pose_armature_get(obact);
+    Object *obpose = BLK_object_pose_armature_get(obact);
     if (obpose != nullptr) {
       if ((obact == obpose) || (obact->mode & OB_MODE_ALL_WEIGHT_PAINT)) {
         return true;
@@ -776,9 +776,9 @@ bool ED_operator_posemode_local(bContext *C)
 {
   if (ED_operator_posemode(C)) {
     Main *bmain = CTX_data_main(C);
-    Object *ob = BKE_object_pose_armature_get(CTX_data_active_object(C));
+    Object *ob = BLK_object_pose_armature_get(CTX_data_active_object(C));
     bArmature *arm = id_cast<bArmature *>(ob->data);
-    return (BKE_id_is_editable(bmain, &ob->id) && BKE_id_is_editable(bmain, &arm->id));
+    return (BLK_id_is_editable(bmain, &ob->id) && BLK_id_is_editable(bmain, &arm->id));
   }
   return false;
 }
@@ -806,11 +806,11 @@ bool ED_operator_uvmap(bContext *C)
   if (obedit->type != OB_MESH) {
     return false;
   }
-  BMEditMesh *em = BKE_editmesh_from_object(obedit);
+  BMEditMesh *em = BLK_editmesh_from_object(obedit);
   if (!em) {
     return false;
   }
-  const BMesh *bm = BKE_editmesh_bmesh_get(obedit);
+  const BMesh *bm = BLK_editmesh_bmesh_get(obedit);
   if (bm->totface == 0) {
     return false;
   }
@@ -1401,7 +1401,7 @@ static wmOperatorStatus actionzone_modal(bContext *C, wmOperator *op, const wmEv
         {
 
           /* What area are we now in? */
-          ScrArea *area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, event->xy);
+          ScrArea *area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, event->xy);
 
           if (sad->modifier == 1) {
             /* Duplicate area into new window. */
@@ -1460,7 +1460,7 @@ static wmOperatorStatus actionzone_modal(bContext *C, wmOperator *op, const wmEv
       /* gesture is large enough? */
       if (is_gesture) {
         /* second area, for join when (sa1 != sa2) */
-        sad->sa2 = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, event->xy);
+        sad->sa2 = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, event->xy);
         /* apply sends event */
         actionzone_apply(C, op, sad->az->type);
         actionzone_exit(op);
@@ -1531,15 +1531,15 @@ static ScrEdge *screen_area_edge_from_cursor(const bContext *C,
   int borderwidth = (4 * UI_SCALE_FAC);
   ScrArea *sa1, *sa2;
   if (screen_geom_edge_is_horizontal(actedge)) {
-    sa1 = BKE_screen_find_area_xy(
+    sa1 = BLK_screen_find_area_xy(
         screen, SPACE_TYPE_ANY, int2{cursor[0], cursor[1] + borderwidth});
-    sa2 = BKE_screen_find_area_xy(
+    sa2 = BLK_screen_find_area_xy(
         screen, SPACE_TYPE_ANY, int2{cursor[0], cursor[1] - borderwidth});
   }
   else {
-    sa1 = BKE_screen_find_area_xy(
+    sa1 = BLK_screen_find_area_xy(
         screen, SPACE_TYPE_ANY, int2{cursor[0] + borderwidth, cursor[1]});
-    sa2 = BKE_screen_find_area_xy(
+    sa2 = BLK_screen_find_area_xy(
         screen, SPACE_TYPE_ANY, int2{cursor[0] - borderwidth, cursor[1]});
   }
   bool isGlobal = ((sa1 && ED_area_is_global(sa1)) || (sa2 && ED_area_is_global(sa2)));
@@ -1759,7 +1759,7 @@ static wmOperatorStatus area_dupli_invoke(bContext *C, wmOperator *op, const wmE
     WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, nullptr);
   }
   else {
-    BKE_report(op->reports, RPT_ERROR, "Failed to open window!");
+    BLK_report(op->reports, RPT_ERROR, "Failed to open window!");
   }
 
   if (event && event->customdata) {
@@ -1818,7 +1818,7 @@ static wmOperatorStatus area_close_exec(bContext *C, wmOperator *op)
 
   /* This operator is script-able, so the area passed could be invalid. */
   if (BLI_findindex(&screen->areabase, area) == -1) {
-    BKE_report(op->reports, RPT_ERROR, "Area not found in the active screen");
+    BLK_report(op->reports, RPT_ERROR, "Area not found in the active screen");
     return OPERATOR_CANCELLED;
   }
 
@@ -1827,7 +1827,7 @@ static wmOperatorStatus area_close_exec(bContext *C, wmOperator *op)
       CTX_wm_window(C), CTX_wm_screen(C), &area->totrct, inner, nullptr, AREA_CLOSE_FADEOUT);
 
   if (!screen_area_close(C, op->reports, screen, area)) {
-    BKE_report(op->reports, RPT_ERROR, "Unable to close area");
+    BLK_report(op->reports, RPT_ERROR, "Unable to close area");
     return OPERATOR_CANCELLED;
   }
 
@@ -2188,14 +2188,14 @@ static bool area_has_scrubbing_snap(ScrArea *area)
   }
 
   if (area->spacetype == SPACE_SEQ) {
-    ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+    ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
     if (region && region->runtime->visible) {
       return true;
     }
   }
 
   if (area->spacetype == SPACE_CLIP) {
-    ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_PREVIEW);
+    ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_PREVIEW);
     if (region && region->runtime->visible) {
       return true;
     }
@@ -2211,9 +2211,9 @@ static bool area_has_playback_snap(ScrArea *area)
   }
 
   if (ELEM(area->spacetype, SPACE_ACTION, SPACE_GRAPH, SPACE_NLA, SPACE_SEQ)) {
-    ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_FOOTER);
+    ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_FOOTER);
     const bool anim_footer = (region && region->runtime->visible);
-    region = BKE_area_find_region_type(area, RGN_TYPE_HEADER);
+    region = BLK_area_find_region_type(area, RGN_TYPE_HEADER);
     const bool anim_header = (region && region->runtime->visible);
     return anim_footer && anim_header;
   }
@@ -2452,7 +2452,7 @@ static void area_move_apply_do(bContext *C, int delta, sAreaMoveData *md)
 
     WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, nullptr); /* redraw everything */
     /* Update preview thumbnail */
-    BKE_icon_changed(md->screen->id.icon_id);
+    BLK_icon_changed(md->screen->id.icon_id);
   }
 }
 
@@ -2478,7 +2478,7 @@ static void area_move_exit(bContext *C, wmOperator *op)
   md->win = CTX_wm_window(C);
   md->draw_callback = WM_draw_cb_activate(md->win, area_move_out_draw_cb, md);
 
-  BKE_screen_remove_double_scredges(CTX_wm_screen(C));
+  BLK_screen_remove_double_scredges(CTX_wm_screen(C));
   ED_workspace_status_text(C, nullptr);
 
   screen_modal_action_end();
@@ -2823,16 +2823,16 @@ static ScrEdge *area_findsharededge(bScreen *screen, ScrArea *area, ScrArea *sb)
   ScrVert *sbv4 = sb->v4;
 
   if (sav1 == sbv4 && sav2 == sbv3) { /* Area to right of sb = W. */
-    return BKE_screen_find_edge(screen, sav1, sav2);
+    return BLK_screen_find_edge(screen, sav1, sav2);
   }
   if (sav2 == sbv1 && sav3 == sbv4) { /* Area to bottom of sb = N. */
-    return BKE_screen_find_edge(screen, sav2, sav3);
+    return BLK_screen_find_edge(screen, sav2, sav3);
   }
   if (sav3 == sbv2 && sav4 == sbv1) { /* Area to left of sb = E. */
-    return BKE_screen_find_edge(screen, sav3, sav4);
+    return BLK_screen_find_edge(screen, sav3, sav4);
   }
   if (sav1 == sbv2 && sav4 == sbv3) { /* Area on top of sb = S. */
-    return BKE_screen_find_edge(screen, sav1, sav4);
+    return BLK_screen_find_edge(screen, sav1, sav4);
   }
 
   return nullptr;
@@ -2881,7 +2881,7 @@ static bool area_split_apply(bContext *C, wmOperator *op)
 
   WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, nullptr);
   /* Update preview thumbnail */
-  BKE_icon_changed(screen->id.icon_id);
+  BLK_icon_changed(screen->id.icon_id);
 
   /* We have more than one area now, so reset window title. */
   WM_window_title_refresh(CTX_wm_manager(C), CTX_wm_window(C));
@@ -2912,7 +2912,7 @@ static void area_split_exit(bContext *C, wmOperator *op)
   WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, nullptr);
   ED_workspace_status_text(C, nullptr);
 
-  BKE_screen_remove_double_scredges(CTX_wm_screen(C));
+  BLK_screen_remove_double_scredges(CTX_wm_screen(C));
 
   screen_modal_action_end();
 }
@@ -3206,7 +3206,7 @@ static wmOperatorStatus area_split_modal(bContext *C, wmOperator *op, const wmEv
     area_split_preview_update_cursor(C, op);
 
     /* area context not set */
-    sd->sarea = BKE_screen_find_area_xy(CTX_wm_screen(C), SPACE_TYPE_ANY, event->xy);
+    sd->sarea = BLK_screen_find_area_xy(CTX_wm_screen(C), SPACE_TYPE_ANY, event->xy);
 
     if (sd->sarea) {
       ScrArea *area = sd->sarea;
@@ -3323,7 +3323,7 @@ static wmOperatorStatus region_scale_invoke(bContext *C, wmOperator *op, const w
   sActionzoneData *sad = static_cast<sActionzoneData *>(event->customdata);
 
   if (event->type != EVT_ACTIONZONE_REGION) {
-    BKE_report(op->reports, RPT_ERROR, "Can only scale region size from an action zone");
+    BLK_report(op->reports, RPT_ERROR, "Can only scale region size from an action zone");
     return OPERATOR_CANCELLED;
   }
 
@@ -3431,7 +3431,7 @@ static void region_scale_toggle_hidden(bContext *C, RegionMoveData *rmd, bool do
 
   if ((rmd->region->flag & RGN_FLAG_HIDDEN) == 0) {
     if (rmd->region->regiontype == RGN_TYPE_HEADER) {
-      ARegion *region_tool_header = BKE_area_find_region_type(rmd->area, RGN_TYPE_TOOL_HEADER);
+      ARegion *region_tool_header = BLK_area_find_region_type(rmd->area, RGN_TYPE_TOOL_HEADER);
       if (region_tool_header != nullptr) {
         if ((region_tool_header->flag & RGN_FLAG_HIDDEN_BY_USER) == 0 &&
             (region_tool_header->flag & RGN_FLAG_HIDDEN) != 0)
@@ -3516,7 +3516,7 @@ static wmOperatorStatus region_scale_modal(bContext *C, wmOperator *op, const wm
           }
         }
         BLI_assert(rmd->region->sizex <= rmd->maxsize);
-        const int collapse_size = BKE_regiontype_uses_category_tabs(rmd->region->runtime->type) ?
+        const int collapse_size = BLK_regiontype_uses_category_tabs(rmd->region->runtime->type) ?
                                       (UI_PANEL_CATEGORY_MIN_WIDTH / aspect_x) * 0.75f :
                                       UI_UNIT_X / aspect_x;
         if (size_no_snap < collapse_size) {
@@ -3701,7 +3701,7 @@ static wmOperatorStatus quadview_size_invoke(bContext *C, wmOperator *op, const 
   sActionzoneData *sad = static_cast<sActionzoneData *>(event->customdata);
 
   if (event->type != EVT_ACTIONZONE_REGION_QUAD) {
-    BKE_report(op->reports, RPT_ERROR, "Can only size Quad View from an action zone");
+    BLK_report(op->reports, RPT_ERROR, "Can only size Quad View from an action zone");
     return OPERATOR_CANCELLED;
   }
 
@@ -3911,7 +3911,7 @@ static wmOperatorStatus frame_offset_exec(bContext *C, wmOperator *op)
 
   const bool wrap_timeline_navigation = scene->r.flag & SCER_WRAP_TIMELINE_NAVIGATION;
   if (wrap_timeline_navigation) {
-    const ScenePlaybackRange playback_range = BKE_scene_get_playback_range(scene);
+    const ScenePlaybackRange playback_range = BLK_scene_get_playback_range(scene);
     scene->r.cfra = wrap_frame_in_range(scene->r.cfra, playback_range);
   }
   else {
@@ -3962,7 +3962,7 @@ static wmOperatorStatus frame_jump_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
   wmTimer *animtimer = CTX_wm_screen(C)->animtimer;
-  const ScenePlaybackRange playback_range = BKE_scene_get_playback_range(scene);
+  const ScenePlaybackRange playback_range = BLK_scene_get_playback_range(scene);
 
   /* Don't change scene->r.cfra directly if animtimer is running as this can cause
    * first/last frame not to be actually shown (bad since for example physics
@@ -4068,7 +4068,7 @@ static wmOperatorStatus frame_jump_delta_exec(bContext *C, wmOperator *op)
 
   const bool wrap_timeline_navigation = scene->r.flag & SCER_WRAP_TIMELINE_NAVIGATION;
   if (wrap_timeline_navigation) {
-    const ScenePlaybackRange playback_range = BKE_scene_get_playback_range(scene);
+    const ScenePlaybackRange playback_range = BLK_scene_get_playback_range(scene);
     scene->r.cfra = wrap_frame_in_range(scene->r.cfra, playback_range);
   }
   else {
@@ -4181,7 +4181,7 @@ static void keylist_fallback_for_keyframe_jump(bContext &C, Scene *scene, AnimKe
   {
     Mask *mask = CTX_data_edit_mask(&C);
     if (mask) {
-      MaskLayer *masklay = BKE_mask_layer_active(mask);
+      MaskLayer *masklay = BLK_mask_layer_active(mask);
       mask_to_keylist(&ads, masklay, &keylist);
     }
   }
@@ -4194,7 +4194,7 @@ static bool scene_to_first_key_column_in_range(Scene *scene,
 {
   for (const ActKeyColumn &ak_wrap : key_columns) {
     if (playback_range.contains(ak_wrap.cfra)) {
-      BKE_scene_frame_set(scene, ak_wrap.cfra);
+      BLK_scene_frame_set(scene, ak_wrap.cfra);
       return true;
     }
   }
@@ -4234,10 +4234,10 @@ static wmOperatorStatus keyframe_jump_exec(bContext *C, wmOperator *op)
   /* Initialize binary-tree-list for getting keyframes. */
   ED_keylist_prepare_for_direct_access(keylist);
 
-  const float cfra = BKE_scene_frame_get(scene);
+  const float cfra = BLK_scene_frame_get(scene);
 
   const bool wrap_timeline_navigation = scene->r.flag & SCER_WRAP_TIMELINE_NAVIGATION;
-  const ScenePlaybackRange playback_range = BKE_scene_get_playback_range(scene);
+  const ScenePlaybackRange playback_range = BLK_scene_get_playback_range(scene);
 
   /* Find matching keyframe in the right direction. */
   const ActKeyColumn *ak;
@@ -4258,7 +4258,7 @@ static wmOperatorStatus keyframe_jump_exec(bContext *C, wmOperator *op)
       }
 
       if (cfra < ak->cfra) {
-        BKE_scene_frame_set(scene, ak->cfra);
+        BLK_scene_frame_set(scene, ak->cfra);
         done = true;
       }
       else {
@@ -4289,7 +4289,7 @@ static wmOperatorStatus keyframe_jump_exec(bContext *C, wmOperator *op)
       }
 
       if (cfra > ak->cfra) {
-        BKE_scene_frame_set(scene, ak->cfra);
+        BLK_scene_frame_set(scene, ak->cfra);
         done = true;
       }
       else {
@@ -4309,7 +4309,7 @@ static wmOperatorStatus keyframe_jump_exec(bContext *C, wmOperator *op)
 
   /* any success? */
   if (done == false) {
-    BKE_report(op->reports, RPT_INFO, "No more keyframes to jump to in this direction");
+    BLK_report(op->reports, RPT_INFO, "No more keyframes to jump to in this direction");
 
     return OPERATOR_CANCELLED;
   }
@@ -4402,7 +4402,7 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
 
   std::optional<ScenePlaybackRange> playback_range;
   if (scene->r.flag & SCER_WRAP_TIMELINE_NAVIGATION) {
-    playback_range = BKE_scene_get_playback_range(scene);
+    playback_range = BLK_scene_get_playback_range(scene);
   }
 
   const bool next = RNA_boolean_get(op->ptr, "next");
@@ -4410,7 +4410,7 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
 
   ListBaseT<TimeMarker> *markers = ED_scene_markers_get(C, scene);
   if (!markers) {
-    BKE_report(op->reports, RPT_INFO, "No markers to jump to");
+    BLK_report(op->reports, RPT_INFO, "No markers to jump to");
     return OPERATOR_CANCELLED;
   }
 
@@ -4430,7 +4430,7 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
 
   /* any success? */
   if (!frame_to_jump_to) {
-    BKE_report(op->reports, RPT_INFO, "No more markers to jump to in this direction");
+    BLK_report(op->reports, RPT_INFO, "No more markers to jump to in this direction");
 
     return OPERATOR_CANCELLED;
   }
@@ -4709,13 +4709,13 @@ static bool area_join_init(bContext *C, wmOperator *op, ScrArea *sa1, ScrArea *s
     prop = RNA_struct_find_property(op->ptr, "source_xy");
     if (RNA_property_is_set(op->ptr, prop)) {
       RNA_property_int_get_array(op->ptr, prop, cursor);
-      sa1 = BKE_screen_find_area_xy(CTX_wm_screen(C), SPACE_TYPE_ANY, cursor);
+      sa1 = BLK_screen_find_area_xy(CTX_wm_screen(C), SPACE_TYPE_ANY, cursor);
     }
 
     prop = RNA_struct_find_property(op->ptr, "target_xy");
     if (RNA_property_is_set(op->ptr, prop)) {
       RNA_property_int_get_array(op->ptr, prop, cursor);
-      sa2 = BKE_screen_find_area_xy(CTX_wm_screen(C), SPACE_TYPE_ANY, cursor);
+      sa2 = BLK_screen_find_area_xy(CTX_wm_screen(C), SPACE_TYPE_ANY, cursor);
     }
   }
   if (sa1 == nullptr) {
@@ -4798,9 +4798,9 @@ static void area_join_exit(bContext *C, wmOperator *op)
   }
 
   /* this makes sure aligned edges will result in aligned grabbing */
-  BKE_screen_remove_double_scredges(CTX_wm_screen(C));
-  BKE_screen_remove_unused_scredges(CTX_wm_screen(C));
-  BKE_screen_remove_unused_scrverts(CTX_wm_screen(C));
+  BLK_screen_remove_double_scredges(CTX_wm_screen(C));
+  BLK_screen_remove_unused_scredges(CTX_wm_screen(C));
+  BLK_screen_remove_unused_scrverts(CTX_wm_screen(C));
 
   ED_workspace_status_text(C, nullptr);
 
@@ -4961,7 +4961,7 @@ static int area_join_cursor(sAreaJoinData *jd, const wmEvent *event)
   }
 
   if (jd->win2 && jd->win2->workspace_hook) {
-    bScreen *screen = BKE_workspace_active_screen_get(jd->win2->workspace_hook);
+    bScreen *screen = BLK_workspace_active_screen_get(jd->win2->workspace_hook);
     if (screen && screen->temp) {
       return WM_CURSOR_STOP;
     }
@@ -5055,7 +5055,7 @@ static AreaDockTarget area_docking_target(sAreaJoinData *jd, const wmEvent *even
   }
 
   if (jd->win2 && jd->win2->workspace_hook) {
-    bScreen *screen = BKE_workspace_active_screen_get(jd->win2->workspace_hook);
+    bScreen *screen = BLK_workspace_active_screen_get(jd->win2->workspace_hook);
     if (screen && screen->temp) {
       return AreaDockTarget::None;
     }
@@ -5239,7 +5239,7 @@ static void area_join_update_data(bContext *C, sAreaJoinData *jd, const wmEvent 
   }
 
   if (win_count > 1) {
-    area = BKE_screen_find_area_xy(CTX_wm_screen(C), SPACE_TYPE_ANY, event->xy);
+    area = BLK_screen_find_area_xy(CTX_wm_screen(C), SPACE_TYPE_ANY, event->xy);
   }
   else {
     area = ED_area_find_under_cursor(C, SPACE_TYPE_ANY, event->xy);
@@ -5342,7 +5342,7 @@ static bool is_header_azone_location(ScrArea *area, const wmEvent *event)
     return false;
   }
 
-  ARegion *header = BKE_area_find_region_type(area, RGN_TYPE_HEADER);
+  ARegion *header = BLK_area_find_region_type(area, RGN_TYPE_HEADER);
   if (!header || header->flag & RGN_FLAG_HIDDEN) {
     return false;
   }
@@ -5714,12 +5714,12 @@ static wmOperatorStatus spacedata_cleanup_exec(bContext *C, wmOperator *op)
 
         BLI_remlink(&area.spacedata, sl);
         tot += area.spacedata.count();
-        BKE_spacedata_freelist(&area.spacedata);
+        BLK_spacedata_freelist(&area.spacedata);
         BLI_addtail(&area.spacedata, sl);
       }
     }
   }
-  BKE_reportf(op->reports, RPT_INFO, "Removed amount of editors: %d", tot);
+  BLK_reportf(op->reports, RPT_INFO, "Removed amount of editors: %d", tot);
 
   return OPERATOR_FINISHED;
 }
@@ -5934,7 +5934,7 @@ static wmOperatorStatus region_quadview_exec(bContext *C, wmOperator *op)
 
   /* some rules... */
   if (region->regiontype != RGN_TYPE_WINDOW) {
-    BKE_report(op->reports, RPT_ERROR, "Only window region can be 4-split");
+    BLK_report(op->reports, RPT_ERROR, "Only window region can be 4-split");
   }
   else if (region->alignment == RGN_ALIGN_QSPLIT) {
     /* Exit quad-view */
@@ -5988,7 +5988,7 @@ static wmOperatorStatus region_quadview_exec(bContext *C, wmOperator *op)
     WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, nullptr);
   }
   else if (region->next) {
-    BKE_report(op->reports, RPT_ERROR, "Only last region can be 4-split");
+    BLK_report(op->reports, RPT_ERROR, "Only last region can be 4-split");
   }
   else {
     /* Enter quad-view */
@@ -5997,7 +5997,7 @@ static wmOperatorStatus region_quadview_exec(bContext *C, wmOperator *op)
     region->alignment = RGN_ALIGN_QSPLIT;
 
     for (int count = 0; count < 3; count++) {
-      ARegion *new_region = BKE_area_region_copy(area->type, region);
+      ARegion *new_region = BLK_area_region_copy(area->type, region);
       BLI_addtail(&area->regionbase, new_region);
     }
 
@@ -6074,7 +6074,7 @@ static wmOperatorStatus region_toggle_exec(bContext *C, wmOperator *op)
 
   ARegion *region;
   if (RNA_property_is_set(op->ptr, prop)) {
-    region = BKE_area_find_region_type(CTX_wm_area(C), RNA_property_enum_get(op->ptr, prop));
+    region = BLK_area_find_region_type(CTX_wm_area(C), RNA_property_enum_get(op->ptr, prop));
   }
   else {
     region = CTX_wm_region(C);
@@ -6262,11 +6262,11 @@ void ED_screens_header_tools_menu_create(bContext *C, ui::Layout *layout, void *
       layout->prop(&ptr, "show_region_header", UI_ITEM_NONE, IFACE_("Show Header"), ICON_NONE);
     }
 
-    ARegion *region_header = BKE_area_find_region_type(area, RGN_TYPE_HEADER);
+    ARegion *region_header = BLK_area_find_region_type(area, RGN_TYPE_HEADER);
     ui::Layout &col = layout->column(false);
     col.active_set((region_header->flag & RGN_FLAG_HIDDEN) == 0);
 
-    if (BKE_area_find_region_type(area, RGN_TYPE_TOOL_HEADER)) {
+    if (BLK_area_find_region_type(area, RGN_TYPE_TOOL_HEADER)) {
       col.prop(
           &ptr, "show_region_tool_header", UI_ITEM_NONE, IFACE_("Show Tool Settings"), ICON_NONE);
     }
@@ -6597,7 +6597,7 @@ static wmOperatorStatus screen_animation_step_invoke(bContext *C,
   ScreenAnimData *sad = static_cast<ScreenAnimData *>(wt->customdata);
   Scene *scene = sad->scene;
   ViewLayer *view_layer = sad->view_layer;
-  Depsgraph *depsgraph = BKE_scene_get_depsgraph(scene, view_layer);
+  Depsgraph *depsgraph = BLK_scene_get_depsgraph(scene, view_layer);
   Scene *scene_eval = (depsgraph != nullptr) ? DEG_get_evaluated_scene(depsgraph) : nullptr;
   wmWindowManager *wm = CTX_wm_manager(C);
   int sync;
@@ -6622,7 +6622,7 @@ static wmOperatorStatus screen_animation_step_invoke(bContext *C,
      * dependency graph update. */
   }
   else if ((scene->audio.flag & AUDIO_SYNC) && (sad->flag & ANIMPLAY_FLAG_REVERSE) == false &&
-           isfinite(time = BKE_sound_sync_scene(scene_eval)))
+           isfinite(time = BLK_sound_sync_scene(scene_eval)))
   {
     scene->r.cfra = round(time * scene->frames_per_second());
 
@@ -6718,13 +6718,13 @@ static wmOperatorStatus screen_animation_step_invoke(bContext *C,
         break;
       case SCE_LOOP_MODE_BOUNCE:
         if (is_playing_forward) {
-          BKE_sound_stop_scene(scene_eval);
+          BLK_sound_stop_scene(scene_eval);
           sad->flag |= ANIMPLAY_FLAG_REVERSE;
           scene->r.cfra = end_frame - 1;
         }
         else {
           sad->flag &= ~ANIMPLAY_FLAG_REVERSE;
-          BKE_sound_play_scene(scene_eval);
+          BLK_sound_play_scene(scene_eval);
           scene->r.cfra = start_frame + 1;
         }
         CLAMP(scene->r.cfra, start_frame, end_frame);
@@ -6863,7 +6863,7 @@ void ED_reset_audio_device(bContext *C)
   }
   Main *bmain = CTX_data_main(C);
   /* Re-initialize the audio device. */
-  BKE_sound_init(bmain);
+  BLK_sound_init(bmain);
   if (is_playing) {
     /* We need to set the context window to the window that was playing back previously.
      * Otherwise we will attach the new playback timer to an other window.
@@ -6942,19 +6942,19 @@ void screen_stop_playback(Main *bmain, wmWindowManager *wm, wmWindow *win, bScre
   Scene *scene = sad->scene;
 
   ViewLayer *view_layer = sad->view_layer;
-  Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
-  BKE_scene_graph_evaluated_ensure(depsgraph, bmain);
+  Depsgraph *depsgraph = BLK_scene_ensure_depsgraph(bmain, scene, view_layer);
+  BLK_scene_graph_evaluated_ensure(depsgraph, bmain);
   Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
 
   /* Only stop sound playback, when playing forward, since there is no sound for reverse
    * playback. */
   if ((sad->flag & ANIMPLAY_FLAG_REVERSE) == 0) {
-    BKE_sound_stop_scene(scene_eval);
+    BLK_sound_stop_scene(scene_eval);
   }
 
   ED_screen_animation_timer_remove(wm, win);
   ED_scene_fps_average_clear(scene);
-  BKE_callback_exec_id_depsgraph(bmain, &scene->id, depsgraph, BKE_CB_EVT_ANIMATION_PLAYBACK_POST);
+  BLK_callback_exec_id_depsgraph(bmain, &scene->id, depsgraph, BLK_CB_EVT_ANIMATION_PLAYBACK_POST);
 
   /* Send a fake mouse-move event so that the active button (the one the mouse hovers over) is
    * updated for the change in playback buttons (Pause button disappearing, Reverse/Normal playback
@@ -6996,7 +6996,7 @@ static wmOperatorStatus start_playback(bContext *C, int sync, int mode)
   const int frame_before_loop_jump = scene->r.cfra;
 
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ViewLayer *view_layer = is_sequencer ? BKE_view_layer_default_render(scene) :
+  ViewLayer *view_layer = is_sequencer ? BLK_view_layer_default_render(scene) :
                                          CTX_data_view_layer(C);
 
   /* The SCE_LOOP_MODE_STOP_END_FRAME loop mode is special: playback should stop at the end frame,
@@ -7015,18 +7015,18 @@ static wmOperatorStatus start_playback(bContext *C, int sync, int mode)
     }
   }
 
-  Depsgraph *depsgraph = is_sequencer ? BKE_scene_ensure_depsgraph(bmain, scene, view_layer) :
+  Depsgraph *depsgraph = is_sequencer ? BLK_scene_ensure_depsgraph(bmain, scene, view_layer) :
                                         CTX_data_ensure_evaluated_depsgraph(C);
   if (is_sequencer) {
-    BKE_scene_graph_evaluated_ensure(depsgraph, bmain);
+    BLK_scene_graph_evaluated_ensure(depsgraph, bmain);
   }
   Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
 
-  BKE_callback_exec_id_depsgraph(bmain, &scene->id, depsgraph, BKE_CB_EVT_ANIMATION_PLAYBACK_PRE);
+  BLK_callback_exec_id_depsgraph(bmain, &scene->id, depsgraph, BLK_CB_EVT_ANIMATION_PLAYBACK_PRE);
 
   /* Only play sound when playing forward. Reverse sound playback is not implemented. */
   if (mode == 1) {
-    BKE_sound_play_scene(scene_eval);
+    BLK_sound_play_scene(scene_eval);
   }
 
   ED_screen_animation_timer(C, scene, view_layer, screen->redraws_flag, sync, /*enable=*/mode);
@@ -7333,7 +7333,7 @@ static wmOperatorStatus fullscreen_back_exec(bContext *C, wmOperator *op)
     }
   }
   if (!area) {
-    BKE_report(op->reports, RPT_ERROR, "No fullscreen areas were found");
+    BLK_report(op->reports, RPT_ERROR, "No fullscreen areas were found");
     return OPERATOR_CANCELLED;
   }
 
@@ -7379,14 +7379,14 @@ static wmOperatorStatus userpref_show_exec(bContext *C, wmOperator *op)
   {
     /* The header only contains the editor switcher and looks empty.
      * So hiding in the temp window makes sense. */
-    ARegion *region_header = BKE_area_find_region_type(area, RGN_TYPE_HEADER);
+    ARegion *region_header = BLK_area_find_region_type(area, RGN_TYPE_HEADER);
 
     region_header->flag |= RGN_FLAG_HIDDEN;
     ED_region_visibility_change_update(C, area, region_header);
 
     return OPERATOR_FINISHED;
   }
-  BKE_report(op->reports, RPT_ERROR, "Failed to open window!");
+  BLK_report(op->reports, RPT_ERROR, "Failed to open window!");
   return OPERATOR_CANCELLED;
 }
 
@@ -7443,7 +7443,7 @@ static wmOperatorStatus project_settings_show_exec(bContext *C, wmOperator *op)
   {
     /* The header only contains the editor switcher and looks empty.
      * So hiding in the temp window makes sense. */
-    ARegion *region_header = BKE_area_find_region_type(area, RGN_TYPE_HEADER);
+    ARegion *region_header = BLK_area_find_region_type(area, RGN_TYPE_HEADER);
 
     region_header->flag |= RGN_FLAG_HIDDEN;
     ED_region_visibility_change_update(C, area, region_header);
@@ -7453,7 +7453,7 @@ static wmOperatorStatus project_settings_show_exec(bContext *C, wmOperator *op)
     if (prop && RNA_property_is_set(op->ptr, prop)) {
       char section_name[MAX_NAME];
       RNA_property_string_get(op->ptr, prop, section_name);
-      ARegion *region_props = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+      ARegion *region_props = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
       if (region_props) {
         ui::panel_category_active_set(region_props, section_name);
         ED_area_tag_redraw(area);
@@ -7462,7 +7462,7 @@ static wmOperatorStatus project_settings_show_exec(bContext *C, wmOperator *op)
 
     return OPERATOR_FINISHED;
   }
-  BKE_report(op->reports, RPT_ERROR, "Failed to open window!");
+  BLK_report(op->reports, RPT_ERROR, "Failed to open window!");
   return OPERATOR_CANCELLED;
 }
 
@@ -7514,7 +7514,7 @@ static wmOperatorStatus drivers_editor_show_exec(bContext *C, wmOperator *op)
     /* activate driver F-Curve for the property under the cursor */
     if (but) {
       bool driven, special;
-      FCurve *fcu = BKE_fcurve_find_by_rna_context_ui(
+      FCurve *fcu = BLK_fcurve_find_by_rna_context_ui(
           C, &ptr, prop, index, nullptr, nullptr, &driven, &special);
 
       if (fcu) {
@@ -7540,7 +7540,7 @@ static wmOperatorStatus drivers_editor_show_exec(bContext *C, wmOperator *op)
 
     return OPERATOR_FINISHED;
   }
-  BKE_report(op->reports, RPT_ERROR, "Failed to open window!");
+  BLK_report(op->reports, RPT_ERROR, "Failed to open window!");
   return OPERATOR_CANCELLED;
 }
 
@@ -7568,7 +7568,7 @@ static wmOperatorStatus info_log_show_exec(bContext *C, wmOperator *op)
   if (WM_window_open_temp(C, IFACE_("Blinder Info Log"), SPACE_INFO, false)) {
     return OPERATOR_FINISHED;
   }
-  BKE_report(op->reports, RPT_ERROR, "Failed to open window!");
+  BLK_report(op->reports, RPT_ERROR, "Failed to open window!");
   return OPERATOR_CANCELLED;
 }
 
@@ -7594,8 +7594,8 @@ static wmOperatorStatus screen_new_exec(bContext *C, wmOperator * /*op*/)
 {
   Main *bmain = CTX_data_main(C);
   wmWindow *win = CTX_wm_window(C);
-  WorkSpace *workspace = BKE_workspace_active_get(win->workspace_hook);
-  WorkSpaceLayout *layout_old = BKE_workspace_active_layout_get(win->workspace_hook);
+  WorkSpace *workspace = BLK_workspace_active_get(win->workspace_hook);
+  WorkSpaceLayout *layout_old = BLK_workspace_active_layout_get(win->workspace_hook);
 
   WorkSpaceLayout *layout_new = ED_workspace_layout_duplicate(bmain, workspace, layout_old, win);
 
@@ -7626,7 +7626,7 @@ static wmOperatorStatus screen_delete_exec(bContext *C, wmOperator * /*op*/)
 {
   bScreen *screen = CTX_wm_screen(C);
   WorkSpace *workspace = CTX_wm_workspace(C);
-  WorkSpaceLayout *layout = BKE_workspace_layout_find(workspace, screen);
+  WorkSpaceLayout *layout = BLK_workspace_layout_find(workspace, screen);
 
   WM_event_add_notifier(C, NC_SCREEN | ND_LAYOUTDELETE, layout);
 
@@ -8017,7 +8017,7 @@ static wmOperatorStatus space_workspace_cycle_invoke(bContext *C,
   const eScreenCycle direction = eScreenCycle(RNA_enum_get(op->ptr, "direction"));
   WorkSpace *workspace_src = WM_window_get_active_workspace(win);
 
-  Vector<ID *> ordered = BKE_id_ordered_list(&bmain->workspaces.cast<ID>());
+  Vector<ID *> ordered = BLK_id_ordered_list(&bmain->workspaces.cast<ID>());
   if (ordered.size() == 1) {
     return OPERATOR_CANCELLED;
   }

@@ -23,11 +23,11 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_deform.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -135,7 +135,7 @@ static void mix_normals(const float mix_factor,
 
   if (dvert) {
     facs = MEM_new_array_uninitialized<float>(size_t(corner_verts.size()), __func__);
-    BKE_defvert_extract_vgroup_to_loopweights(
+    BLK_defvert_extract_vgroup_to_loopweights(
         dvert, defgrp_index, verts_num, corner_verts, use_invert_vgroup, facs);
   }
 
@@ -440,7 +440,7 @@ static bool is_valid_target_with_error(const Object *ob, NormalEditModifierData 
   if (is_valid_target(enmd)) {
     return true;
   }
-  BKE_modifier_set_error(ob, reinterpret_cast<ModifierData *>(enmd), "Invalid target settings");
+  BLK_modifier_set_error(ob, reinterpret_cast<ModifierData *>(enmd), "Invalid target settings");
   return false;
 }
 
@@ -464,7 +464,7 @@ static Mesh *normalEditModifier_do(NormalEditModifierData *enmd,
     /* We need to duplicate data here, otherwise setting custom normals
      * (which may also affect sharp edges) could
      * modify original mesh, see #43671. */
-    result = id_cast<Mesh *>(BKE_id_copy_ex(nullptr, &mesh->id, nullptr, LIB_ID_COPY_LOCALIZE));
+    result = id_cast<Mesh *>(BLK_id_copy_ex(nullptr, &mesh->id, nullptr, LIB_ID_COPY_LOCALIZE));
   }
   else {
     result = mesh;
@@ -683,7 +683,7 @@ ModifierTypeInfo modifierType_NormalEdit = {
         eModifierTypeFlag_SupportsEditmode | eModifierTypeFlag_EnableInEditmode,
     /*icon*/ ICON_MOD_NORMALEDIT,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

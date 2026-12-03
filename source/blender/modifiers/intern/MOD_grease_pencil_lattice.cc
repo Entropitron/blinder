@@ -8,12 +8,12 @@
 
 #include "DNA_modifier_types.h"
 
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_lattice.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_lattice.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
 
 #include "BLO_read_write.hh"
 
@@ -49,7 +49,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 
   modifier::greasepencil::free_influence_data(&tlmd->influence);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
   modifier::greasepencil::copy_influence_data(&lmd->influence, &tlmd->influence, flag);
 }
 
@@ -114,7 +114,7 @@ static void modify_curves(ModifierData *md,
         const IndexRange points = points_by_curve[curve_i];
         for (const int64_t point_i : points) {
           const float weight = vgroup_weights[point_i];
-          BKE_lattice_deform_data_eval_co(const_cast<LatticeDeformData *>(&cache_data),
+          BLK_lattice_deform_data_eval_co(const_cast<LatticeDeformData *>(&cache_data),
                                           positions[point_i],
                                           lmd->strength * weight);
         }
@@ -130,7 +130,7 @@ static void modify_geometry_set(ModifierData *md,
 {
   const auto *lmd = reinterpret_cast<GreasePencilLatticeModifierData *>(md);
   BLI_assert(lmd->object != nullptr && lmd->object->type == OB_LATTICE);
-  LatticeDeformData *cache_data = BKE_lattice_deform_data_create(lmd->object, ctx->object);
+  LatticeDeformData *cache_data = BLK_lattice_deform_data_create(lmd->object, ctx->object);
 
   if (!geometry_set->has_grease_pencil()) {
     return;
@@ -146,7 +146,7 @@ static void modify_geometry_set(ModifierData *md,
   threading::parallel_for_each(
       drawings, [&](Drawing *drawing) { modify_curves(md, ctx, *cache_data, *drawing); });
 
-  BKE_lattice_deform_data_destroy(cache_data);
+  BLK_lattice_deform_data_destroy(cache_data);
 }
 
 static void panel_draw(const bContext *C, Panel *panel)

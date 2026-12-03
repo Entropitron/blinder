@@ -11,7 +11,7 @@
 #include "BLI_generic_pointer.hh"
 #include "BLI_resource_scope.hh"
 
-#include "BKE_compute_context_cache_fwd.hh"
+#include "BLK_compute_context_cache_fwd.hh"
 
 #include "DNA_material_types.h"
 #include "NOD_node_in_compute_context.hh"

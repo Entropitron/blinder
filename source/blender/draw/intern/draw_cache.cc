@@ -23,12 +23,12 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_subdiv_modifier.hh"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_subdiv_modifier.hh"
 
 #include "DRW_render.hh"
 #include "GPU_batch.hh"
@@ -572,12 +572,12 @@ void drw_batch_cache_generate_requested_evaluated_mesh_or_curve(Object *ob, Task
     const bool use_hide = ((is_paint_mode && (ob == draw_ctx->obact) &&
                             DRW_object_use_hide_faces(ob)) ||
                            ((mode == CTX_MODE_EDIT_MESH) && (ob->mode == OB_MODE_EDIT)));
-    if (Mesh *mesh = BKE_object_get_evaluated_mesh_no_subsurf_unchecked(ob)) {
+    if (Mesh *mesh = BLK_object_get_evaluated_mesh_no_subsurf_unchecked(ob)) {
       DRW_mesh_batch_cache_create_requested(
           task_graph, *ob, DRW_mesh_get_for_drawing(*mesh), *scene, is_paint_mode, use_hide);
     }
   }
-  else if (Mesh *mesh = BKE_object_get_evaluated_mesh_no_subsurf_unchecked(ob)) {
+  else if (Mesh *mesh = BLK_object_get_evaluated_mesh_no_subsurf_unchecked(ob)) {
     /* Legacy curve objects can have evaluated mesh data while the original object is still a curve
      * in edit mode (see #156971). #DRW_mesh_batch_cache_create_requested expects the object to
      * match the mesh data and to be in object mode for non-edit mesh extraction, so use a shallow
@@ -586,7 +586,7 @@ void drw_batch_cache_generate_requested_evaluated_mesh_or_curve(Object *ob, Task
     Object tmp_object = dna::shallow_copy(*ob);
     tmp_object.runtime = &tmp_runtime;
     tmp_object.mode = OB_MODE_OBJECT;
-    BKE_object_replace_data_on_shallow_copy(&tmp_object, &mesh->id);
+    BLK_object_replace_data_on_shallow_copy(&tmp_object, &mesh->id);
     DRW_mesh_batch_cache_create_requested(
         task_graph, tmp_object, DRW_mesh_get_for_drawing(*mesh), *scene, is_paint_mode, false);
   }

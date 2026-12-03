@@ -14,13 +14,13 @@
 #include "draw_context_private.hh"
 #include "draw_view.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_customdata.hh"
-#include "BKE_material.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_paint.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_customdata.hh"
+#include "BLK_material.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_paint.hh"
 
 #include "BLI_math_matrix.hh"
 
@@ -67,7 +67,7 @@ static Vector<SculptBatch> sculpt_batches_get_ex(const Object *ob,
 
   Paint *paint = nullptr;
   if (drwctx->evil_C != nullptr) {
-    paint = BKE_paint_get_active_from_context(drwctx->evil_C);
+    paint = BLK_paint_get_active_from_context(drwctx->evil_C);
   }
 
   /* TODO: take into account partial redraw for clipping planes. */
@@ -101,7 +101,7 @@ static Vector<SculptBatch> sculpt_batches_get_ex(const Object *ob,
   IndexMaskMemory memory;
   const IndexMask visible_nodes = bke::pbvh::search_nodes(
       *pbvh, memory, [&](const bke::pbvh::Node &node) {
-        return !BKE_pbvh_node_fully_hidden_get(node) &&
+        return !BLK_pbvh_node_fully_hidden_get(node) &&
                bke::pbvh::node_frustum_contain_aabb(node, draw_frustum_planes);
       });
 
@@ -118,7 +118,7 @@ static Vector<SculptBatch> sculpt_batches_get_ex(const Object *ob,
 
   const Span<int> material_indices = draw_data.ensure_material_indices(*ob);
 
-  const int max_material = std::max(0, BKE_object_material_count_eval(ob) - 1);
+  const int max_material = std::max(0, BLK_object_material_count_eval(ob) - 1);
   Vector<SculptBatch> result_batches(visible_nodes.size());
   visible_nodes.foreach_index([&](const int i, const int pos) {
     result_batches[pos] = {};
@@ -145,7 +145,7 @@ Vector<SculptBatch> sculpt_batches_get(const Object *ob, SculptBatchFeature feat
     attrs.append(pbvh::CustomRequest::FaceSet);
   }
 
-  const Mesh *mesh = BKE_object_get_original_mesh(ob);
+  const Mesh *mesh = BLK_object_get_original_mesh(ob);
   if (features & SCULPT_BATCH_VERTEX_COLOR) {
     if (const char *name = mesh->active_color_attribute) {
       attrs.append(pbvh::GenericRequest(name));

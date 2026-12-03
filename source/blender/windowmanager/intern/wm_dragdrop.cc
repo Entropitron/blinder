@@ -31,15 +31,15 @@
 
 #include "BIF_glutil.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_node_tree_interface.hh"
-#include "BKE_preview_image.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_node_tree_interface.hh"
+#include "BLK_preview_image.hh"
+#include "BLK_screen.hh"
 
 #include "BLO_readfile.hh"
 
@@ -612,7 +612,7 @@ static wmDropBox *wm_dropbox_active(bContext *C, wmDrag *drag, const wmEvent *ev
 
   wmWindow *win = CTX_wm_window(C);
   bScreen *screen = WM_window_get_active_screen(win);
-  ScrArea *area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, event->xy);
+  ScrArea *area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, event->xy);
   wmDropBox *drop = nullptr;
 
   if (area) {
@@ -916,9 +916,9 @@ void WM_drag_free_imported_drag_ID(Main *bmain, wmDrag *drag, wmDropBox *drop)
   if (id != nullptr) {
     /* Do not delete the dragged ID if it has any user, otherwise if it is a 're-used' ID it will
      * cause #95636. Note that we need first to add the user that we want to remove in
-     * #BKE_id_free_us. */
+     * #BLK_id_free_us. */
     id_us_plus(id);
-    BKE_id_free_us(bmain, id);
+    BLK_id_free_us(bmain, id);
   }
 }
 
@@ -1149,7 +1149,7 @@ const std::string WM_drag_get_item_name(wmDrag *drag)
         return id->name + 2;
       }
       if (id) {
-        return std::to_string(dragged_ids) + " " + BKE_idtype_idcode_to_name_plural(GS(id->name));
+        return std::to_string(dragged_ids) + " " + BLK_idtype_idcode_to_name_plural(GS(id->name));
       }
       break;
     }
@@ -1376,7 +1376,7 @@ void wm_drags_draw(bContext *C, wmWindow *win)
   bScreen *screen = CTX_wm_screen(C);
   /* To start with, use the area and region under the mouse cursor, just like event handling. The
    * operator context may still override it. */
-  ScrArea *area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, xy);
+  ScrArea *area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, xy);
   ARegion *region = ED_area_find_region_xy_visual(area, RGN_TYPE_ANY, xy);
   /* Will be overridden and unset eventually. */
   BLI_assert(!CTX_wm_area(C) && !CTX_wm_region(C));

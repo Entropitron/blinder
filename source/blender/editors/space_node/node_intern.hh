@@ -13,7 +13,7 @@
 #include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_node.hh"
+#include "BLK_node.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"

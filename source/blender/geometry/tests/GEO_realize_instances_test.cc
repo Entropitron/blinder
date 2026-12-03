@@ -4,11 +4,11 @@
 
 #include "BLI_array_utils.hh"
 
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_instances.hh"
-#include "BKE_lib_id.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_instances.hh"
+#include "BLK_lib_id.hh"
 
 #include "DNA_curves_types.h"
 
@@ -48,7 +48,7 @@ static void create_test_curves(bke::CurvesGeometry &curves, Span<int> offsets)
  * to the realized curves geometry. #142163 */
 TEST_F(RealizeInstancesTest, InstanceAttributeToBuiltinCurvesAttribute)
 {
-  Curves *curves_id = BKE_id_new_nomain<Curves>("TestCurves");
+  Curves *curves_id = BLK_id_new_nomain<Curves>("TestCurves");
   create_test_curves(curves_id->geometry.wrap(), {0, 3});
   bke::GeometrySet curves_geometry = GeometrySet::from_curves(curves_id);
 

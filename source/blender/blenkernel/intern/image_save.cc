@@ -30,15 +30,15 @@
 #include "IMB_imbuf_types.hh"
 #include "IMB_openexr.hh"
 
-#include "BKE_colortools.hh"
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_image_format.hh"
-#include "BKE_image_save.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
+#include "BLK_colortools.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_image_format.hh"
+#include "BLK_image_save.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
 
 #include "RE_pipeline.h"
 
@@ -48,7 +48,7 @@ namespace blinder {
 
 static CLG_LogRef LOG_RENDER = {"render"};
 
-bool BKE_image_save_options_init(ImageSaveOptions *opts,
+bool BLK_image_save_options_init(ImageSaveOptions *opts,
                                  Main *bmain,
                                  Scene *scene,
                                  Image *ima,
@@ -59,7 +59,7 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
   /* For saving a tiled image we need an iuser, so use a local one if there isn't already one. */
   ImageUser save_iuser;
   if (iuser == nullptr) {
-    BKE_imageuser_default(&save_iuser);
+    BLK_imageuser_default(&save_iuser);
     iuser = &save_iuser;
     iuser->scene = scene;
   }
@@ -70,18 +70,18 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
   opts->scene = scene;
   opts->save_as_render = ima->source == IMA_SRC_VIEWER || save_as_render;
 
-  BKE_image_format_init(&opts->im_format);
+  BLK_image_format_init(&opts->im_format);
 
   void *lock;
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, iuser, &lock);
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, iuser, &lock);
 
   if (ibuf) {
     const char *ima_colorspace = ima->colorspace_settings.name;
 
     if (opts->save_as_render) {
       /* Render/compositor output or user chose to save with render settings. */
-      BKE_image_format_init_for_write(&opts->im_format, scene, nullptr);
-      if (!BKE_image_is_multiview(ima)) {
+      BLK_image_format_init_for_write(&opts->im_format, scene, nullptr);
+      if (!BLK_image_is_multiview(ima)) {
         /* In case multiview is disabled,
          * render settings would be invalid for render result in this area. */
         opts->im_format.stereo3d_format = *ima->stereo3d_format;
@@ -89,7 +89,7 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
       }
     }
     else {
-      BKE_image_format_from_imbuf(&opts->im_format, ibuf);
+      BLK_image_format_from_imbuf(&opts->im_format, ibuf);
       if (ima->source == IMA_SRC_GENERATED &&
           !IMB_colormanagement_space_name_is_data(ima_colorspace))
       {
@@ -101,7 +101,7 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
       opts->im_format.views_format = ima->views_format;
 
       /* Render output: colorspace from render settings. */
-      BKE_image_format_color_management_copy_from_scene(&opts->im_format, scene);
+      BLK_image_format_color_management_copy_from_scene(&opts->im_format, scene);
     }
 
     /* Default to saving in the same colorspace as the image setting. */
@@ -114,7 +114,7 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
 
     /* Compute filepath, but don't resolve multiview and UDIM which are handled
      * by the image saving code itself. */
-    BKE_image_user_file_path_ex(bmain, iuser, ima, opts->filepath, false, false);
+    BLK_image_user_file_path_ex(bmain, iuser, ima, opts->filepath, false, false);
 
     /* For movies, replace extension and add the frame number to avoid writing over the movie file
      * itself and provide a good default file path. */
@@ -123,7 +123,7 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
       STRNCPY(filepath_no_ext, opts->filepath);
       BLI_path_extension_strip(filepath_no_ext);
       SNPRINTF(opts->filepath, "%s_%.*d", filepath_no_ext, 4, ibuf->fileframe);
-      BKE_image_path_ext_from_imformat_ensure(
+      BLK_image_path_ext_from_imformat_ensure(
           opts->filepath, sizeof(opts->filepath), &opts->im_format);
     }
 
@@ -148,14 +148,14 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
         }
         else {
           BLI_path_join(opts->filepath, sizeof(opts->filepath), "//", DATA_("Untitled"));
-          BLI_path_abs(opts->filepath, BKE_main_blendfile_path(bmain));
+          BLI_path_abs(opts->filepath, BLK_main_blendfile_path(bmain));
         }
       }
       else {
         BLI_path_join(opts->filepath, sizeof(opts->filepath), "//", ima->id.name + 2);
         BLI_path_make_safe_filename(opts->filepath + 2);
         BLI_path_abs(opts->filepath,
-                     is_prev_save ? G.filepath_last_image : BKE_main_blendfile_path(bmain));
+                     is_prev_save ? G.filepath_last_image : BLK_main_blendfile_path(bmain));
       }
 
       /* append UDIM marker if not present */
@@ -172,32 +172,32 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
   opts->prev_save_as_render = opts->save_as_render;
   opts->prev_imtype = opts->im_format.imtype;
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 
   return (ibuf != nullptr);
 }
 
-void BKE_image_save_options_update(ImageSaveOptions *opts, const Image *image)
+void BLK_image_save_options_update(ImageSaveOptions *opts, const Image *image)
 {
   /* Auto update color space when changing save as render and file type. */
   if (opts->save_as_render) {
     if (!opts->prev_save_as_render) {
       if (ELEM(image->type, IMA_TYPE_R_RESULT, IMA_TYPE_COMPOSITE)) {
-        BKE_image_format_init_for_write(&opts->im_format, opts->scene, nullptr);
+        BLK_image_format_init_for_write(&opts->im_format, opts->scene, nullptr);
       }
       else {
-        BKE_image_format_color_management_copy_from_scene(&opts->im_format, opts->scene);
+        BLK_image_format_color_management_copy_from_scene(&opts->im_format, opts->scene);
       }
     }
   }
-  else if (opts->prev_save_as_render || BKE_imtype_requires_linear_float(opts->im_format.imtype) !=
-                                            BKE_imtype_requires_linear_float(opts->prev_imtype))
+  else if (opts->prev_save_as_render || BLK_imtype_requires_linear_float(opts->im_format.imtype) !=
+                                            BLK_imtype_requires_linear_float(opts->prev_imtype))
   {
     if (IMB_colormanagement_space_name_is_data(opts->im_format.linear_colorspace_settings.name)) {
       /* Stays the same regardless of file format. */
     }
-    else if (BKE_imtype_requires_linear_float(opts->im_format.imtype) ==
-             BKE_imtype_requires_linear_float(opts->orig_imtype))
+    else if (BLK_imtype_requires_linear_float(opts->im_format.imtype) ==
+             BLK_imtype_requires_linear_float(opts->orig_imtype))
     {
       /* Same type of colorspace needed as original image, so preserve that. */
       IMB_colormanagement_colorspace_settings_set(&opts->im_format.linear_colorspace_settings,
@@ -205,7 +205,7 @@ void BKE_image_save_options_update(ImageSaveOptions *opts, const Image *image)
     }
     else {
       /* Update for different file format. */
-      BKE_image_format_update_color_space_for_type(&opts->im_format);
+      BLK_image_format_update_color_space_for_type(&opts->im_format);
     }
   }
 
@@ -213,9 +213,9 @@ void BKE_image_save_options_update(ImageSaveOptions *opts, const Image *image)
   opts->prev_imtype = opts->im_format.imtype;
 }
 
-void BKE_image_save_options_free(ImageSaveOptions *opts)
+void BLK_image_save_options_free(ImageSaveOptions *opts)
 {
-  BKE_image_format_free(&opts->im_format);
+  BLK_image_format_free(&opts->im_format);
 }
 
 static void image_save_update_filepath(Image *ima,
@@ -243,7 +243,7 @@ static void image_save_post(ReportList *reports,
                             bool *r_colorspace_changed)
 {
   if (!ok) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Could not write image: %s",
                 errno ? strerror(errno) : "internal error, see console");
@@ -278,19 +278,19 @@ static void image_save_post(ReportList *reports,
   if (ELEM(ima->source, IMA_SRC_GENERATED, IMA_SRC_VIEWER)) {
     ima->source = IMA_SRC_FILE;
     ima->type = IMA_TYPE_IMAGE;
-    ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+    ImageTile *base_tile = BLK_image_get_tile(ima, 0);
     base_tile->gen_flag &= ~IMA_GEN_TILE;
   }
 
   /* Update image file color space when saving to another color space. */
-  const bool linear_float_output = BKE_imtype_requires_linear_float(opts->im_format.imtype);
+  const bool linear_float_output = BLK_imtype_requires_linear_float(opts->im_format.imtype);
 
   if (!opts->save_as_render || linear_float_output) {
     if (opts->im_format.linear_colorspace_settings.name[0] &&
-        !BKE_color_managed_colorspace_settings_equals(&ima->colorspace_settings,
+        !BLK_color_managed_colorspace_settings_equals(&ima->colorspace_settings,
                                                       &opts->im_format.linear_colorspace_settings))
     {
-      BKE_color_managed_colorspace_settings_copy(&ima->colorspace_settings,
+      BLK_color_managed_colorspace_settings_copy(&ima->colorspace_settings,
                                                  &opts->im_format.linear_colorspace_settings);
       *r_colorspace_changed = true;
     }
@@ -344,12 +344,12 @@ static bool image_save_single(ReportList *reports,
                               bool *r_colorspace_changed)
 {
   void *lock;
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, iuser, &lock);
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, iuser, &lock);
   RenderResult *rr = nullptr;
   bool ok = false;
 
   if (ibuf == nullptr || (!ibuf->byte_data() && !ibuf->float_data())) {
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     return ok;
   }
 
@@ -374,13 +374,13 @@ static bool image_save_single(ReportList *reports,
         (ibuf->userflags & IB_BITMAPDIRTY))
     {
       /* checks each pixel, not ideal */
-      ibuf->color_mode = BKE_imbuf_alpha_test(ibuf) ? ImColorMode::RGBA : ImColorMode::RGB;
+      ibuf->color_mode = BLK_imbuf_alpha_test(ibuf) ? ImColorMode::RGBA : ImColorMode::RGB;
     }
   }
 
   /* we need renderresult for exr and rendered multiview */
-  rr = BKE_image_acquire_renderresult(opts->scene, ima);
-  const bool is_mono = !(rr ? RE_ResultIsMultiView(rr) : BKE_image_is_multiview(ima));
+  rr = BLK_image_acquire_renderresult(opts->scene, ima);
+  const bool is_mono = !(rr ? RE_ResultIsMultiView(rr) : BLK_image_is_multiview(ima));
   const bool is_exr_rr = rr && ELEM(imf->imtype, R_IMF_IMTYPE_OPENEXR, R_IMF_IMTYPE_MULTILAYER) &&
                          RE_HasFloatPixels(rr);
   const bool is_multilayer = is_exr_rr && (imf->imtype == R_IMF_IMTYPE_MULTILAYER);
@@ -389,22 +389,22 @@ static bool image_save_single(ReportList *reports,
   /* error handling */
   if (rr == nullptr) {
     if (imf->imtype == R_IMF_IMTYPE_MULTILAYER) {
-      BKE_report(reports, RPT_ERROR, "Did not write, no Multilayer Image");
-      BKE_image_release_renderresult(opts->scene, ima, rr);
-      BKE_image_release_ibuf(ima, ibuf, lock);
+      BLK_report(reports, RPT_ERROR, "Did not write, no Multilayer Image");
+      BLK_image_release_renderresult(opts->scene, ima, rr);
+      BLK_image_release_ibuf(ima, ibuf, lock);
       return ok;
     }
   }
   else {
     if (imf->views_format == R_IMF_VIEWS_STEREO_3D) {
-      if (!BKE_image_is_stereo(ima)) {
-        BKE_reportf(reports,
+      if (!BLK_image_is_stereo(ima)) {
+        BLK_reportf(reports,
                     RPT_ERROR,
                     R"(Did not write, the image doesn't have a "%s" and "%s" views)",
                     STEREO_LEFT_NAME,
                     STEREO_RIGHT_NAME);
-        BKE_image_release_renderresult(opts->scene, ima, rr);
-        BKE_image_release_ibuf(ima, ibuf, lock);
+        BLK_image_release_renderresult(opts->scene, ima, rr);
+        BLK_image_release_ibuf(ima, ibuf, lock);
         return ok;
       }
 
@@ -412,17 +412,17 @@ static bool image_save_single(ReportList *reports,
       if ((BLI_findstring(&rr->views, STEREO_LEFT_NAME, offsetof(RenderView, name)) == nullptr) ||
           (BLI_findstring(&rr->views, STEREO_RIGHT_NAME, offsetof(RenderView, name)) == nullptr))
       {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     R"(Did not write, the image doesn't have a "%s" and "%s" views)",
                     STEREO_LEFT_NAME,
                     STEREO_RIGHT_NAME);
-        BKE_image_release_renderresult(opts->scene, ima, rr);
-        BKE_image_release_ibuf(ima, ibuf, lock);
+        BLK_image_release_renderresult(opts->scene, ima, rr);
+        BLK_image_release_ibuf(ima, ibuf, lock);
         return ok;
       }
     }
-    BKE_imbuf_stamp_info(rr, ibuf);
+    BLK_imbuf_stamp_info(rr, ibuf);
   }
 
   /* Don't write permanently into the render-result. */
@@ -434,13 +434,13 @@ static bool image_save_single(ReportList *reports,
      * this signifies no valid PPM is set. */
     double ppm[2] = {0, 0};
     if (opts->scene) {
-      BKE_scene_ppm_get(&opts->scene->r, ppm);
+      BLK_scene_ppm_get(&opts->scene->r, ppm);
     }
     copy_v2_v2_db(rr_ppm_prev, rr->ppm);
     copy_v2_v2_db(rr->ppm, ppm);
   }
 
-  /* From now on, calls to #BKE_image_release_renderresult must restore the PPM beforehand. */
+  /* From now on, calls to #BLK_image_release_renderresult must restore the PPM beforehand. */
   auto render_result_restore_ppm = [rr, save_as_render, rr_ppm_prev]() {
     if (save_as_render && rr) {
       copy_v2_v2_db(rr->ppm, rr_ppm_prev);
@@ -450,28 +450,28 @@ static bool image_save_single(ReportList *reports,
   /* fancy multiview OpenEXR */
   if (imf->views_format == R_IMF_VIEWS_MULTIVIEW && is_exr_rr) {
     /* save render result */
-    ok = BKE_image_render_write_exr(
+    ok = BLK_image_render_write_exr(
         reports, rr, opts->filepath, imf, save_as_render, nullptr, layer);
 
     render_result_restore_ppm();
-    BKE_image_release_renderresult(opts->scene, ima, rr);
+    BLK_image_release_renderresult(opts->scene, ima, rr);
     image_save_post(reports, ima, ibuf, ok, opts, true, opts->filepath, r_colorspace_changed);
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
   }
   /* regular mono pipeline */
   else if (is_mono) {
     if (is_exr_rr) {
-      ok = BKE_image_render_write_exr(
+      ok = BLK_image_render_write_exr(
           reports, rr, opts->filepath, imf, save_as_render, nullptr, layer);
     }
     else {
       colormanaged_ibuf = IMB_colormanagement_imbuf_for_write(ibuf, save_as_render, true, imf);
-      ok = BKE_imbuf_write_as(colormanaged_ibuf, opts->filepath, imf, save_copy);
+      ok = BLK_imbuf_write_as(colormanaged_ibuf, opts->filepath, imf, save_copy);
       imbuf_save_post(ibuf, colormanaged_ibuf);
     }
 
     render_result_restore_ppm();
-    BKE_image_release_renderresult(opts->scene, ima, rr);
+    BLK_image_release_renderresult(opts->scene, ima, rr);
     image_save_post(reports,
                     ima,
                     ibuf,
@@ -480,7 +480,7 @@ static bool image_save_single(ReportList *reports,
                     (is_exr_rr ? true : save_copy),
                     opts->filepath,
                     r_colorspace_changed);
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
   }
   /* individual multiview images */
   else if (imf->views_format == R_IMF_VIEWS_INDIVIDUAL) {
@@ -488,7 +488,7 @@ static bool image_save_single(ReportList *reports,
     const int totviews = (rr ? rr->views.count() : ima->views.count());
 
     if (!is_exr_rr) {
-      BKE_image_release_ibuf(ima, ibuf, lock);
+      BLK_image_release_ibuf(ima, ibuf, lock);
     }
 
     for (int i = 0; i < totviews; i++) {
@@ -498,8 +498,8 @@ static bool image_save_single(ReportList *reports,
                               (static_cast<ImageView *>(BLI_findlink(&ima->views, i)))->name;
 
       if (is_exr_rr) {
-        BKE_scene_multiview_view_filepath_get(&opts->scene->r, opts->filepath, view, filepath);
-        ok_view = BKE_image_render_write_exr(
+        BLK_scene_multiview_view_filepath_get(&opts->scene->r, opts->filepath, view, filepath);
+        ok_view = BLK_image_render_write_exr(
             reports, rr, filepath, imf, save_as_render, view, layer);
         image_save_post(reports, ima, ibuf, ok_view, opts, true, filepath, r_colorspace_changed);
       }
@@ -512,50 +512,50 @@ static bool image_save_single(ReportList *reports,
           view_iuser = *iuser;
         }
         else {
-          BKE_imageuser_default(&view_iuser);
+          BLK_imageuser_default(&view_iuser);
         }
 
         view_iuser.view = i;
         view_iuser.flag &= ~IMA_SHOW_STEREO;
 
         if (rr) {
-          BKE_image_multilayer_index(rr, &view_iuser);
+          BLK_image_multilayer_index(rr, &view_iuser);
         }
         else {
-          BKE_image_multiview_index(ima, &view_iuser);
+          BLK_image_multiview_index(ima, &view_iuser);
         }
 
-        ibuf = BKE_image_acquire_ibuf(ima, &view_iuser, &lock);
+        ibuf = BLK_image_acquire_ibuf(ima, &view_iuser, &lock);
         ibuf->color_mode = color_mode;
 
-        BKE_scene_multiview_view_filepath_get(&opts->scene->r, opts->filepath, view, filepath);
+        BLK_scene_multiview_view_filepath_get(&opts->scene->r, opts->filepath, view, filepath);
 
         colormanaged_ibuf = IMB_colormanagement_imbuf_for_write(ibuf, save_as_render, true, imf);
-        ok_view = BKE_imbuf_write_as(colormanaged_ibuf, filepath, &opts->im_format, save_copy);
+        ok_view = BLK_imbuf_write_as(colormanaged_ibuf, filepath, &opts->im_format, save_copy);
         imbuf_save_post(ibuf, colormanaged_ibuf);
         image_save_post(reports, ima, ibuf, ok_view, opts, true, filepath, r_colorspace_changed);
-        BKE_image_release_ibuf(ima, ibuf, lock);
+        BLK_image_release_ibuf(ima, ibuf, lock);
       }
       ok &= ok_view;
     }
 
     render_result_restore_ppm();
-    BKE_image_release_renderresult(opts->scene, ima, rr);
+    BLK_image_release_renderresult(opts->scene, ima, rr);
 
     if (is_exr_rr) {
-      BKE_image_release_ibuf(ima, ibuf, lock);
+      BLK_image_release_ibuf(ima, ibuf, lock);
     }
   }
   /* stereo (multiview) images */
   else if (opts->im_format.views_format == R_IMF_VIEWS_STEREO_3D) {
     if (imf->imtype == R_IMF_IMTYPE_MULTILAYER) {
-      ok = BKE_image_render_write_exr(
+      ok = BLK_image_render_write_exr(
           reports, rr, opts->filepath, imf, save_as_render, nullptr, layer);
 
       render_result_restore_ppm();
-      BKE_image_release_renderresult(opts->scene, ima, rr);
+      BLK_image_release_renderresult(opts->scene, ima, rr);
       image_save_post(reports, ima, ibuf, ok, opts, true, opts->filepath, r_colorspace_changed);
-      BKE_image_release_ibuf(ima, ibuf, lock);
+      BLK_image_release_ibuf(ima, ibuf, lock);
     }
     else {
       ImBuf *ibuf_stereo[2] = {nullptr};
@@ -564,7 +564,7 @@ static bool image_save_single(ReportList *reports,
       const char *names[2] = {STEREO_LEFT_NAME, STEREO_RIGHT_NAME};
 
       /* we need to get the specific per-view buffers */
-      BKE_image_release_ibuf(ima, ibuf, lock);
+      BLK_image_release_ibuf(ima, ibuf, lock);
       bool stereo_ok = true;
 
       for (int i = 0; i < 2; i++) {
@@ -574,7 +574,7 @@ static bool image_save_single(ReportList *reports,
           view_iuser = *iuser;
         }
         else {
-          BKE_imageuser_default(&view_iuser);
+          BLK_imageuser_default(&view_iuser);
         }
 
         view_iuser.flag &= ~IMA_SHOW_STEREO;
@@ -582,19 +582,19 @@ static bool image_save_single(ReportList *reports,
         if (rr) {
           int id = BLI_findstringindex(&rr->views, names[i], offsetof(RenderView, name));
           view_iuser.view = id;
-          BKE_image_multilayer_index(rr, &view_iuser);
+          BLK_image_multilayer_index(rr, &view_iuser);
         }
         else {
           view_iuser.view = i;
-          BKE_image_multiview_index(ima, &view_iuser);
+          BLK_image_multiview_index(ima, &view_iuser);
         }
 
-        ibuf = BKE_image_acquire_ibuf(ima, &view_iuser, &lock);
+        ibuf = BLK_image_acquire_ibuf(ima, &view_iuser, &lock);
 
         if (ibuf == nullptr) {
-          BKE_report(
+          BLK_report(
               reports, RPT_ERROR, "Did not write, unexpected error when saving stereo image");
-          BKE_image_release_ibuf(ima, ibuf, lock);
+          BLK_image_release_ibuf(ima, ibuf, lock);
           stereo_ok = false;
           break;
         }
@@ -604,14 +604,14 @@ static bool image_save_single(ReportList *reports,
         /* color manage the ImBuf leaving it ready for saving */
         colormanaged_ibuf = IMB_colormanagement_imbuf_for_write(ibuf, save_as_render, true, imf);
 
-        BKE_image_format_to_imbuf(colormanaged_ibuf, imf);
+        BLK_image_format_to_imbuf(colormanaged_ibuf, imf);
 
         /* duplicate buffer to prevent locker issue when using render result */
         ibuf_stereo[i] = IMB_dupImBuf(colormanaged_ibuf);
 
         imbuf_save_post(ibuf, colormanaged_ibuf);
 
-        BKE_image_release_ibuf(ima, ibuf, lock);
+        BLK_image_release_ibuf(ima, ibuf, lock);
       }
 
       if (stereo_ok) {
@@ -619,7 +619,7 @@ static bool image_save_single(ReportList *reports,
 
         /* save via traditional path */
         if (ibuf) {
-          ok = BKE_imbuf_write_as(ibuf, opts->filepath, imf, save_copy);
+          ok = BLK_imbuf_write_as(ibuf, opts->filepath, imf, save_copy);
 
           IMB_freeImBuf(ibuf);
         }
@@ -630,25 +630,25 @@ static bool image_save_single(ReportList *reports,
       }
 
       render_result_restore_ppm();
-      BKE_image_release_renderresult(opts->scene, ima, rr);
+      BLK_image_release_renderresult(opts->scene, ima, rr);
     }
   }
   else {
     render_result_restore_ppm();
-    BKE_image_release_renderresult(opts->scene, ima, rr);
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_renderresult(opts->scene, ima, rr);
+    BLK_image_release_ibuf(ima, ibuf, lock);
   }
 
   return ok;
 }
 
-bool BKE_image_save(
+bool BLK_image_save(
     ReportList *reports, Main *bmain, Image *ima, ImageUser *iuser, const ImageSaveOptions *opts)
 {
   /* For saving a tiled image we need an iuser, so use a local one if there isn't already one. */
   ImageUser save_iuser;
   if (iuser == nullptr) {
-    BKE_imageuser_default(&save_iuser);
+    BLK_imageuser_default(&save_iuser);
     iuser = &save_iuser;
     iuser->scene = opts->scene;
   }
@@ -660,9 +660,9 @@ bool BKE_image_save(
 
   if (ima->source == IMA_SRC_TILED) {
     /* Verify filepath for tiled images contains a valid UDIM marker. */
-    udim_pattern = BKE_image_get_tile_strformat(opts->filepath, &tile_format);
+    udim_pattern = BLK_image_get_tile_strformat(opts->filepath, &tile_format);
     if (tile_format == UDIM_TILE_FORMAT_NONE) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "When saving a tiled image, the path '%s' must contain a valid UDIM marker",
                   opts->filepath);
@@ -679,7 +679,7 @@ bool BKE_image_save(
     /* Save all the tiles. */
     for (ImageTile &tile : ima->tiles) {
       ImageSaveOptions tile_opts = *opts;
-      BKE_image_set_filepath_from_tile_number(
+      BLK_image_set_filepath_from_tile_number(
           tile_opts.filepath, udim_pattern, tile_format, tile.tile_number);
 
       iuser->tile = tile.tile_number;
@@ -701,12 +701,12 @@ bool BKE_image_save(
 
   if (ok) {
     if (ima->flag & IMA_AUTOSAVE_TEMPPACK) {
-      BKE_image_clear_autosave(ima);
+      BLK_image_clear_autosave(ima);
     }
   }
 
   if (colorspace_changed) {
-    BKE_image_signal(bmain, ima, nullptr, IMA_SIGNAL_COLORMANAGE);
+    BLK_image_signal(bmain, ima, nullptr, IMA_SIGNAL_COLORMANAGE);
   }
 
   return ok;
@@ -895,7 +895,7 @@ static void add_exr_compositing_result(ExrWriteHandle *exr_handle,
   }
 }
 
-bool BKE_image_render_write_exr(ReportList *reports,
+bool BLK_image_render_write_exr(ReportList *reports,
                                 const RenderResult *rr,
                                 const char *filepath,
                                 const ImageFormatData *imf,
@@ -1070,7 +1070,7 @@ bool BKE_image_render_write_exr(ReportList *reports,
       exrhandle, filepath, rr->rectx, rr->recty, rr->ppm, compress, quality, rr->stamp_data);
   if (!success) {
     /* TODO: get the error from openexr's exception. */
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Error writing render result, %s (see console)", strerror(errno));
   }
 
@@ -1094,7 +1094,7 @@ static void image_render_print_save_message(ReportList *reports,
   }
   else {
     /* report on error since users will want to know what failed */
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Render error (%s) cannot save: '%s'", strerror(err), filepath);
   }
 }
@@ -1111,10 +1111,10 @@ static bool image_render_write_stamp_test(ReportList *reports,
 
   if (stamp) {
     /* writes the name of the individual cameras */
-    ok = BKE_imbuf_write_stamp(scene, rr, ibuf, filepath, imf);
+    ok = BLK_imbuf_write_stamp(scene, rr, ibuf, filepath, imf);
   }
   else {
-    ok = BKE_imbuf_write(ibuf, filepath, imf);
+    ok = BLK_imbuf_write(ibuf, filepath, imf);
   }
 
   image_render_print_save_message(reports, filepath, ok, errno);
@@ -1122,7 +1122,7 @@ static bool image_render_write_stamp_test(ReportList *reports,
   return ok;
 }
 
-bool BKE_image_render_write(ReportList *reports,
+bool BLK_image_render_write(ReportList *reports,
                             RenderResult *rr,
                             const Scene *scene,
                             const bool stamp,
@@ -1137,10 +1137,10 @@ bool BKE_image_render_write(ReportList *reports,
   }
 
   ImageFormatData image_format;
-  BKE_image_format_init_for_write(&image_format, scene, format);
+  BLK_image_format_init_for_write(&image_format, scene, format);
 
   if (!save_as_render) {
-    BKE_color_managed_colorspace_settings_copy(&image_format.linear_colorspace_settings,
+    BLK_color_managed_colorspace_settings_copy(&image_format.linear_colorspace_settings,
                                                &format->linear_colorspace_settings);
   }
 
@@ -1151,7 +1151,7 @@ bool BKE_image_render_write(ReportList *reports,
   const float dither = scene->r.dither_intensity;
 
   if (image_format.views_format == R_IMF_VIEWS_MULTIVIEW && is_exr_rr) {
-    ok = BKE_image_render_write_exr(
+    ok = BLK_image_render_write_exr(
         reports, rr, filepath_basis, &image_format, save_as_render, nullptr, -1);
     image_render_print_save_message(reports, filepath_basis, ok, errno);
   }
@@ -1165,11 +1165,11 @@ bool BKE_image_render_write(ReportList *reports,
         STRNCPY(filepath, filepath_basis);
       }
       else {
-        BKE_scene_multiview_view_filepath_get(&scene->r, filepath_basis, rv->name, filepath);
+        BLK_scene_multiview_view_filepath_get(&scene->r, filepath_basis, rv->name, filepath);
       }
 
       if (is_exr_rr) {
-        ok = BKE_image_render_write_exr(
+        ok = BLK_image_render_write_exr(
             reports, rr, filepath, &image_format, save_as_render, rv->name, -1);
         image_render_print_save_message(reports, filepath, ok, errno);
 
@@ -1181,7 +1181,7 @@ bool BKE_image_render_write(ReportList *reports,
           if (BLI_path_extension_check(filepath, ".exr")) {
             filepath[strlen(filepath) - 4] = 0;
           }
-          BKE_image_path_ext_from_imformat_ensure(filepath, sizeof(filepath), &image_format);
+          BLK_image_path_ext_from_imformat_ensure(filepath, sizeof(filepath), &image_format);
 
           ImBuf *ibuf = RE_render_result_rect_to_ibuf(rr, &image_format, dither, view_id);
           ibuf->color_mode = ImColorMode::RGB;
@@ -1241,7 +1241,7 @@ bool BKE_image_render_write(ReportList *reports,
             filepath[strlen(filepath) - 4] = 0;
           }
 
-          BKE_image_path_ext_from_imformat_ensure(filepath, sizeof(filepath), &image_format);
+          BLK_image_path_ext_from_imformat_ensure(filepath, sizeof(filepath), &image_format);
           ibuf_arr[2]->color_mode = ImColorMode::RGB;
 
           ok = image_render_write_stamp_test(
@@ -1249,7 +1249,7 @@ bool BKE_image_render_write(ReportList *reports,
         }
       }
       else {
-        BKE_reportf(reports, RPT_ERROR, "Failed to create stereo image buffer");
+        BLK_reportf(reports, RPT_ERROR, "Failed to create stereo image buffer");
         ok = false;
       }
 
@@ -1262,7 +1262,7 @@ bool BKE_image_render_write(ReportList *reports,
     }
   }
 
-  BKE_image_format_free(&image_format);
+  BLK_image_format_free(&image_format);
 
   return ok;
 }

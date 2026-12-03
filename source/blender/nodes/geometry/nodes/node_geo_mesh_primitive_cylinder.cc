@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_material.hh"
+#include "BLK_material.hh"
 
 #include "NOD_rna_define.hh"
 
@@ -125,7 +125,7 @@ static void node_geo_exec(GeoNodeExecParams params)
                                                       fill_segments,
                                                       geometry::ConeFillType(fill),
                                                       attribute_outputs);
-  BKE_id_material_eval_ensure_default_slot(reinterpret_cast<ID *>(mesh));
+  BLK_id_material_eval_ensure_default_slot(reinterpret_cast<ID *>(mesh));
 
   params.set_output("Mesh"_ustr, GeometrySet::from_mesh(mesh));
 }

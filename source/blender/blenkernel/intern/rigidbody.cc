@@ -35,20 +35,20 @@
 #include "DNA_rigidbody_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_collection.hh"
-#include "BKE_effect.h"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_object.hh"
-#include "BKE_pointcache.h"
-#include "BKE_report.hh"
-#include "BKE_rigidbody.h"
-#include "BKE_scene.hh"
+#include "BLK_collection.hh"
+#include "BLK_effect.h"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_object.hh"
+#include "BLK_pointcache.h"
+#include "BLK_report.hh"
+#include "BLK_rigidbody.h"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -95,19 +95,19 @@ struct RigidBodyWorld_Runtime {
   }
 };
 
-void BKE_rigidbody_world_init_runtime(RigidBodyWorld *rbw)
+void BLK_rigidbody_world_init_runtime(RigidBodyWorld *rbw)
 {
   if (rbw->shared) {
     rbw->shared->runtime = MEM_new<RigidBodyWorld_Runtime>(__func__);
   }
 }
 
-rbDynamicsWorld *BKE_rigidbody_world_physics(RigidBodyWorld *rbw)
+rbDynamicsWorld *BLK_rigidbody_world_physics(RigidBodyWorld *rbw)
 {
   return (rbw->shared) ? rbw->shared->runtime->physics_world : nullptr;
 }
 
-void BKE_rigidbody_free_world(Scene *scene)
+void BLK_rigidbody_free_world(Scene *scene)
 {
   bool is_orig = (scene->id.tag & ID_TAG_COPIED_ON_EVAL) == 0;
   RigidBodyWorld *rbw = scene->rigidbody_world;
@@ -136,7 +136,7 @@ void BKE_rigidbody_free_world(Scene *scene)
 
     if (rbw->group) {
       FOREACH_COLLECTION_OBJECT_RECURSIVE_BEGIN (rbw->group, object) {
-        BKE_rigidbody_free_object(object, rbw);
+        BLK_rigidbody_free_object(object, rbw);
       }
       FOREACH_COLLECTION_OBJECT_RECURSIVE_END;
     }
@@ -147,7 +147,7 @@ void BKE_rigidbody_free_world(Scene *scene)
 
   if (is_orig) {
     /* free cache */
-    BKE_ptcache_free_list(&(rbw->shared->ptcaches));
+    BLK_ptcache_free_list(&(rbw->shared->ptcaches));
     rbw->shared->pointcache = nullptr;
 
     MEM_delete(rbw->shared->runtime);
@@ -163,7 +163,7 @@ void BKE_rigidbody_free_world(Scene *scene)
   MEM_delete(rbw);
 }
 
-void BKE_rigidbody_free_object(Object *ob, RigidBodyWorld *rbw)
+void BLK_rigidbody_free_object(Object *ob, RigidBodyWorld *rbw)
 {
   bool is_orig = (ob->id.tag & ID_TAG_COPIED_ON_EVAL) == 0;
   RigidBodyOb *rbo = ob->rigidbody_object;
@@ -214,7 +214,7 @@ void BKE_rigidbody_free_object(Object *ob, RigidBodyWorld *rbw)
   ob->rigidbody_object = nullptr;
 }
 
-void BKE_rigidbody_free_constraint(Object *ob)
+void BLK_rigidbody_free_constraint(Object *ob)
 {
   RigidBodyCon *rbc = (ob) ? ob->rigidbody_constraint : nullptr;
 
@@ -234,7 +234,7 @@ void BKE_rigidbody_free_constraint(Object *ob)
   ob->rigidbody_constraint = nullptr;
 }
 
-bool BKE_rigidbody_is_affected_by_simulation(Object *ob)
+bool BLK_rigidbody_is_affected_by_simulation(Object *ob)
 {
   /* Check if the object will have its transform changed by the rigidbody simulation. */
 
@@ -264,9 +264,9 @@ static const Mesh *rigidbody_get_mesh(Object *ob)
 
   switch (ob->rigidbody_object->mesh_source) {
     case RBO_MESH_DEFORM:
-      return BKE_object_get_mesh_deform_eval(ob);
+      return BLK_object_get_mesh_deform_eval(ob);
     case RBO_MESH_FINAL:
-      return BKE_object_get_evaluated_mesh(ob);
+      return BLK_object_get_evaluated_mesh(ob);
     case RBO_MESH_BASE:
       /* This mesh may be used for computing corner_tris, which should be done
        * on the original; otherwise every time the evaluated copy is recreated it will
@@ -277,7 +277,7 @@ static const Mesh *rigidbody_get_mesh(Object *ob)
 
   /* Just return something sensible so that at least Blender won't crash. */
   BLI_assert_msg(0, "Unknown mesh source");
-  return BKE_object_get_evaluated_mesh(ob);
+  return BLK_object_get_evaluated_mesh(ob);
 }
 
 /* create collision shape of mesh - convex hull */
@@ -414,7 +414,7 @@ static rbCollisionShape *rigidbody_validate_sim_shape_helper(RigidBodyWorld *rbw
    */
   /* XXX: all dimensions are auto-determined now... later can add stored settings for this */
   /* get object dimensions without scaling */
-  if (const std::optional<Bounds<float3>> bounds = BKE_object_boundbox_get(ob)) {
+  if (const std::optional<Bounds<float3>> bounds = BLK_object_boundbox_get(ob)) {
     copy_v3_v3(size, bounds->max - bounds->min);
   }
   mul_v3_fl(size, 0.5f);
@@ -477,7 +477,7 @@ static rbCollisionShape *rigidbody_validate_sim_shape_helper(RigidBodyWorld *rbw
         if (childObject->parent == ob) {
           childShape = rigidbody_validate_sim_shape_helper(rbw, childObject);
           if (childShape) {
-            BKE_object_matrix_local_get(childObject, mat);
+            BLK_object_matrix_local_get(childObject, mat);
             mat4_to_loc_quat(loc, rot, mat);
             RB_compound_add_child_shape(new_shape, childShape, loc, rot);
           }
@@ -540,7 +540,7 @@ static void rigidbody_validate_sim_shape(RigidBodyWorld *rbw, Object *ob, bool r
 
 /* --------------------- */
 
-void BKE_rigidbody_calc_volume(Object *ob, float *r_vol)
+void BLK_rigidbody_calc_volume(Object *ob, float *r_vol)
 {
   RigidBodyOb *rbo = ob->rigidbody_object;
 
@@ -557,7 +557,7 @@ void BKE_rigidbody_calc_volume(Object *ob, float *r_vol)
    * - boundbox gives full width
    */
   /* XXX: all dimensions are auto-determined now... later can add stored settings for this */
-  BKE_object_dimensions_get(ob, size);
+  BLK_object_dimensions_get(ob, size);
 
   if (ELEM(rbo->shape, RB_SHAPE_CAPSULE, RB_SHAPE_CYLINDER, RB_SHAPE_CONE)) {
     /* take radius as largest x/y dimension, and height as z-dimension */
@@ -604,7 +604,7 @@ void BKE_rigidbody_calc_volume(Object *ob, float *r_vol)
         const Span<int> corner_verts = mesh->corner_verts();
 
         if (!positions.is_empty() && !corner_tris.is_empty()) {
-          BKE_mesh_calc_volume(reinterpret_cast<const float (*)[3]>(positions.data()),
+          BLK_mesh_calc_volume(reinterpret_cast<const float (*)[3]>(positions.data()),
                                positions.size(),
                                corner_tris.data(),
                                corner_tris.size(),
@@ -630,7 +630,7 @@ void BKE_rigidbody_calc_volume(Object *ob, float *r_vol)
   }
 }
 
-void BKE_rigidbody_calc_center_of_mass(Object *ob, float r_center[3])
+void BLK_rigidbody_calc_center_of_mass(Object *ob, float r_center[3])
 {
   RigidBodyOb *rbo = ob->rigidbody_object;
 
@@ -646,7 +646,7 @@ void BKE_rigidbody_calc_center_of_mass(Object *ob, float r_center[3])
    * - boundbox gives full width
    */
   /* XXX: all dimensions are auto-determined now... later can add stored settings for this. */
-  BKE_object_dimensions_get(ob, size);
+  BLK_object_dimensions_get(ob, size);
 
   /* Calculate volume as appropriate. */
   switch (rbo->shape) {
@@ -678,7 +678,7 @@ void BKE_rigidbody_calc_center_of_mass(Object *ob, float r_center[3])
         const Span<int3> corner_tris = mesh->corner_tris();
 
         if (!positions.is_empty() && !corner_tris.is_empty()) {
-          BKE_mesh_calc_volume(reinterpret_cast<const float (*)[3]>(positions.data()),
+          BLK_mesh_calc_volume(reinterpret_cast<const float (*)[3]>(positions.data()),
                                positions.size(),
                                corner_tris.data(),
                                corner_tris.size(),
@@ -1106,7 +1106,7 @@ static void rigidbody_validate_sim_constraint(RigidBodyWorld *rbw, Object *ob, b
 
 /* --------------------- */
 
-void BKE_rigidbody_validate_sim_world(Scene *scene, RigidBodyWorld *rbw, bool rebuild)
+void BLK_rigidbody_validate_sim_world(Scene *scene, RigidBodyWorld *rbw, bool rebuild)
 {
   /* sanity checks */
   if (rbw == nullptr) {
@@ -1129,7 +1129,7 @@ void BKE_rigidbody_validate_sim_world(Scene *scene, RigidBodyWorld *rbw, bool re
 /* ************************************** */
 /* Setup Utilities - Create Settings Blocks */
 
-RigidBodyWorld *BKE_rigidbody_create_world(Scene *scene)
+RigidBodyWorld *BLK_rigidbody_create_world(Scene *scene)
 {
   /* try to get whatever RigidBody world that might be representing this already */
   RigidBodyWorld *rbw;
@@ -1147,7 +1147,7 @@ RigidBodyWorld *BKE_rigidbody_create_world(Scene *scene)
   rbw->shared = MEM_new<RigidBodyWorld_Shared>("RigidBodyWorld_Shared");
 
   /* set default settings */
-  rbw->effector_weights = BKE_effector_add_weights(nullptr);
+  rbw->effector_weights = BLK_effector_add_weights(nullptr);
 
   rbw->ltime = scene->playback_start();
 
@@ -1158,16 +1158,16 @@ RigidBodyWorld *BKE_rigidbody_create_world(Scene *scene)
   rbw->substeps_per_frame = 10;
   rbw->num_solver_iterations = 10; /* 10 is bullet default */
 
-  rbw->shared->pointcache = BKE_ptcache_add(&(rbw->shared->ptcaches));
+  rbw->shared->pointcache = BLK_ptcache_add(&(rbw->shared->ptcaches));
   rbw->shared->pointcache->step = 1;
 
-  BKE_rigidbody_world_init_runtime(rbw);
+  BLK_rigidbody_world_init_runtime(rbw);
 
   /* return this sim world */
   return rbw;
 }
 
-RigidBodyWorld *BKE_rigidbody_world_copy(RigidBodyWorld *rbw, const int flag)
+RigidBodyWorld *BLK_rigidbody_world_copy(RigidBodyWorld *rbw, const int flag)
 {
   RigidBodyWorld *rbw_copy = MEM_dupalloc(rbw);
 
@@ -1186,9 +1186,9 @@ RigidBodyWorld *BKE_rigidbody_world_copy(RigidBodyWorld *rbw, const int flag)
   if ((flag & LIB_ID_COPY_SET_COPIED_ON_WRITE) == 0) {
     /* This is a regular copy, and not an evaluated copy for depsgraph evaluation. */
     rbw_copy->shared = MEM_new<RigidBodyWorld_Shared>("RigidBodyWorld_Shared");
-    BKE_ptcache_copy_list(&rbw_copy->shared->ptcaches, &rbw->shared->ptcaches, LIB_ID_COPY_CACHES);
+    BLK_ptcache_copy_list(&rbw_copy->shared->ptcaches, &rbw->shared->ptcaches, LIB_ID_COPY_CACHES);
     rbw_copy->shared->pointcache = rbw_copy->shared->ptcaches.first();
-    BKE_rigidbody_world_init_runtime(rbw_copy);
+    BLK_rigidbody_world_init_runtime(rbw_copy);
   }
 
   rbw_copy->objects = nullptr;
@@ -1198,14 +1198,14 @@ RigidBodyWorld *BKE_rigidbody_world_copy(RigidBodyWorld *rbw, const int flag)
   return rbw_copy;
 }
 
-void BKE_rigidbody_world_groups_relink(RigidBodyWorld *rbw)
+void BLK_rigidbody_world_groups_relink(RigidBodyWorld *rbw)
 {
   ID_NEW_REMAP(rbw->group);
   ID_NEW_REMAP(rbw->constraints);
   ID_NEW_REMAP(rbw->effector_weights->group);
 }
 
-RigidBodyOb *BKE_rigidbody_create_object(Scene *scene, Object *ob, eRigidBodyOb_Type type)
+RigidBodyOb *BLK_rigidbody_create_object(Scene *scene, Object *ob, eRigidBodyOb_Type type)
 {
   RigidBodyOb *rbo;
   RigidBodyWorld *rbw = scene->rigidbody_world;
@@ -1260,14 +1260,14 @@ RigidBodyOb *BKE_rigidbody_create_object(Scene *scene, Object *ob, eRigidBodyOb_
   mat4_to_loc_quat(rbo->pos, rbo->orn, ob->object_to_world().ptr());
 
   /* flag cache as outdated */
-  BKE_rigidbody_cache_reset(rbw);
+  BLK_rigidbody_cache_reset(rbw);
   rbo->flag |= (RBO_FLAG_NEEDS_VALIDATE | RBO_FLAG_NEEDS_RESHAPE);
 
   /* return this object */
   return rbo;
 }
 
-RigidBodyCon *BKE_rigidbody_create_constraint(Scene *scene, Object *ob, eRigidBodyCon_Type type)
+RigidBodyCon *BLK_rigidbody_create_constraint(Scene *scene, Object *ob, eRigidBodyCon_Type type)
 {
   RigidBodyCon *rbc;
   RigidBodyWorld *rbw = scene->rigidbody_world;
@@ -1331,20 +1331,20 @@ RigidBodyCon *BKE_rigidbody_create_constraint(Scene *scene, Object *ob, eRigidBo
   rbc->motor_ang_target_velocity = 1.0f;
 
   /* flag cache as outdated */
-  BKE_rigidbody_cache_reset(rbw);
+  BLK_rigidbody_cache_reset(rbw);
 
   /* return this object */
   return rbc;
 }
 
-void BKE_rigidbody_objects_collection_validate(Main *bmain, Scene *scene, RigidBodyWorld *rbw)
+void BLK_rigidbody_objects_collection_validate(Main *bmain, Scene *scene, RigidBodyWorld *rbw)
 {
   if (rbw->group != nullptr) {
     FOREACH_COLLECTION_OBJECT_RECURSIVE_BEGIN (rbw->group, object) {
       if (object->type != OB_MESH || object->rigidbody_object != nullptr) {
         continue;
       }
-      object->rigidbody_object = BKE_rigidbody_create_object(scene, object, RBO_TYPE_ACTIVE);
+      object->rigidbody_object = BLK_rigidbody_create_object(scene, object, RBO_TYPE_ACTIVE);
       DEG_id_tag_update(&object->id, ID_RECALC_TRANSFORM);
     }
     FOREACH_COLLECTION_OBJECT_RECURSIVE_END;
@@ -1352,21 +1352,21 @@ void BKE_rigidbody_objects_collection_validate(Main *bmain, Scene *scene, RigidB
   }
 }
 
-void BKE_rigidbody_constraints_collection_validate(Scene *scene, RigidBodyWorld *rbw)
+void BLK_rigidbody_constraints_collection_validate(Scene *scene, RigidBodyWorld *rbw)
 {
   if (rbw->constraints != nullptr) {
     FOREACH_COLLECTION_OBJECT_RECURSIVE_BEGIN (rbw->constraints, object) {
       if (object->rigidbody_constraint != nullptr) {
         continue;
       }
-      object->rigidbody_constraint = BKE_rigidbody_create_constraint(
+      object->rigidbody_constraint = BLK_rigidbody_create_constraint(
           scene, object, RBC_TYPE_FIXED);
     }
     FOREACH_COLLECTION_OBJECT_RECURSIVE_END;
   }
 }
 
-void BKE_rigidbody_main_collection_object_add(Main *bmain, Collection *collection, Object *object)
+void BLK_rigidbody_main_collection_object_add(Main *bmain, Collection *collection, Object *object)
 {
   for (Scene *scene = bmain->scenes.first(); scene; scene = static_cast<Scene *>(scene->id.next)) {
     RigidBodyWorld *rbw = scene->rigidbody_world;
@@ -1377,10 +1377,10 @@ void BKE_rigidbody_main_collection_object_add(Main *bmain, Collection *collectio
 
     if (rbw->group == collection && object->type == OB_MESH && object->rigidbody_object == nullptr)
     {
-      object->rigidbody_object = BKE_rigidbody_create_object(scene, object, RBO_TYPE_ACTIVE);
+      object->rigidbody_object = BLK_rigidbody_create_object(scene, object, RBO_TYPE_ACTIVE);
     }
     if (rbw->constraints == collection && object->rigidbody_constraint == nullptr) {
-      object->rigidbody_constraint = BKE_rigidbody_create_constraint(
+      object->rigidbody_constraint = BLK_rigidbody_create_constraint(
           scene, object, RBC_TYPE_FIXED);
     }
   }
@@ -1389,7 +1389,7 @@ void BKE_rigidbody_main_collection_object_add(Main *bmain, Collection *collectio
 /* ************************************** */
 /* Utilities API */
 
-RigidBodyWorld *BKE_rigidbody_get_world(Scene *scene)
+RigidBodyWorld *BLK_rigidbody_get_world(Scene *scene)
 {
   /* sanity check */
   if (scene == nullptr) {
@@ -1402,25 +1402,25 @@ RigidBodyWorld *BKE_rigidbody_get_world(Scene *scene)
 static bool rigidbody_add_object_to_scene(Main *bmain, Scene *scene, Object *ob)
 {
   /* Add rigid body world and group if they don't exist for convenience */
-  RigidBodyWorld *rbw = BKE_rigidbody_get_world(scene);
+  RigidBodyWorld *rbw = BLK_rigidbody_get_world(scene);
   if (rbw == nullptr) {
-    rbw = BKE_rigidbody_create_world(scene);
+    rbw = BLK_rigidbody_create_world(scene);
     if (rbw == nullptr) {
       return false;
     }
 
-    BKE_rigidbody_validate_sim_world(scene, rbw, false);
+    BLK_rigidbody_validate_sim_world(scene, rbw, false);
     scene->rigidbody_world = rbw;
   }
 
   if (rbw->group == nullptr) {
-    rbw->group = BKE_collection_add(bmain, nullptr, "RigidBodyWorld");
+    rbw->group = BLK_collection_add(bmain, nullptr, "RigidBodyWorld");
     id_us_plus(&rbw->group->id);
   }
 
   /* Add object to rigid body group. */
-  BKE_collection_object_add(bmain, rbw->group, ob);
-  BKE_rigidbody_cache_reset(rbw);
+  BLK_collection_object_add(bmain, rbw->group, ob);
+  BLK_rigidbody_cache_reset(rbw);
 
   DEG_relations_tag_update(bmain);
   DEG_id_tag_update(&rbw->group->id, ID_RECALC_SYNC_TO_EVAL);
@@ -1431,25 +1431,25 @@ static bool rigidbody_add_object_to_scene(Main *bmain, Scene *scene, Object *ob)
 static bool rigidbody_add_constraint_to_scene(Main *bmain, Scene *scene, Object *ob)
 {
   /* Add rigid body world and group if they don't exist for convenience */
-  RigidBodyWorld *rbw = BKE_rigidbody_get_world(scene);
+  RigidBodyWorld *rbw = BLK_rigidbody_get_world(scene);
   if (rbw == nullptr) {
-    rbw = BKE_rigidbody_create_world(scene);
+    rbw = BLK_rigidbody_create_world(scene);
     if (rbw == nullptr) {
       return false;
     }
 
-    BKE_rigidbody_validate_sim_world(scene, rbw, false);
+    BLK_rigidbody_validate_sim_world(scene, rbw, false);
     scene->rigidbody_world = rbw;
   }
 
   if (rbw->constraints == nullptr) {
-    rbw->constraints = BKE_collection_add(bmain, nullptr, "RigidBodyConstraints");
+    rbw->constraints = BLK_collection_add(bmain, nullptr, "RigidBodyConstraints");
     id_us_plus(&rbw->constraints->id);
   }
 
   /* Add object to rigid body group. */
-  BKE_collection_object_add(bmain, rbw->constraints, ob);
-  BKE_rigidbody_cache_reset(rbw);
+  BLK_collection_object_add(bmain, rbw->constraints, ob);
+  BLK_rigidbody_cache_reset(rbw);
 
   DEG_relations_tag_update(bmain);
   DEG_id_tag_update(&rbw->constraints->id, ID_RECALC_SYNC_TO_EVAL);
@@ -1457,13 +1457,13 @@ static bool rigidbody_add_constraint_to_scene(Main *bmain, Scene *scene, Object 
   return true;
 }
 
-void BKE_rigidbody_ensure_local_object(Main *bmain, Object *ob)
+void BLK_rigidbody_ensure_local_object(Main *bmain, Object *ob)
 {
   if (ob->rigidbody_object != nullptr) {
     /* Add newly local object to scene. */
     for (Scene *scene = bmain->scenes.first(); scene; scene = static_cast<Scene *>(scene->id.next))
     {
-      if (BKE_scene_object_find(*bmain, scene, ob)) {
+      if (BLK_scene_object_find(*bmain, scene, ob)) {
         rigidbody_add_object_to_scene(bmain, scene, ob);
       }
     }
@@ -1472,30 +1472,30 @@ void BKE_rigidbody_ensure_local_object(Main *bmain, Object *ob)
     /* Add newly local object to scene. */
     for (Scene *scene = bmain->scenes.first(); scene; scene = static_cast<Scene *>(scene->id.next))
     {
-      if (BKE_scene_object_find(*bmain, scene, ob)) {
+      if (BLK_scene_object_find(*bmain, scene, ob)) {
         rigidbody_add_constraint_to_scene(bmain, scene, ob);
       }
     }
   }
 }
 
-bool BKE_rigidbody_add_object(
+bool BLK_rigidbody_add_object(
     Main *bmain, Scene *scene, Object *ob, eRigidBodyOb_Type type, ReportList *reports)
 {
   if (ob->type != OB_MESH) {
-    BKE_report(reports, RPT_ERROR, "Cannot add Rigid Body to non mesh object");
+    BLK_report(reports, RPT_ERROR, "Cannot add Rigid Body to non mesh object");
     return false;
   }
 
   /* Add object to rigid body world in scene. */
   if (!rigidbody_add_object_to_scene(bmain, scene, ob)) {
-    BKE_report(reports, RPT_ERROR, "Cannot create Rigid Body world");
+    BLK_report(reports, RPT_ERROR, "Cannot create Rigid Body world");
     return false;
   }
 
   /* make rigidbody object settings */
   if (ob->rigidbody_object == nullptr) {
-    ob->rigidbody_object = BKE_rigidbody_create_object(scene, ob, type);
+    ob->rigidbody_object = BLK_rigidbody_create_object(scene, ob, type);
   }
   ob->rigidbody_object->type = type;
   ob->rigidbody_object->flag |= RBO_FLAG_NEEDS_VALIDATE;
@@ -1506,7 +1506,7 @@ bool BKE_rigidbody_add_object(
   return true;
 }
 
-void BKE_rigidbody_remove_object(Main *bmain, Scene *scene, Object *ob, const bool free_us)
+void BLK_rigidbody_remove_object(Main *bmain, Scene *scene, Object *ob, const bool free_us)
 {
   RigidBodyWorld *rbw = scene->rigidbody_world;
   RigidBodyCon *rbc;
@@ -1550,30 +1550,30 @@ void BKE_rigidbody_remove_object(Main *bmain, Scene *scene, Object *ob, const bo
       /* Some users seems to find it funny to use a view-layer instancing collection
        * as RBW collection... Despite this being a bad (ab)use of the system, avoid losing objects
        * when we remove them from RB simulation. */
-      BKE_collection_object_add(bmain, scene->master_collection, ob);
+      BLK_collection_object_add(bmain, scene->master_collection, ob);
     }
     if (rbw->group) {
-      BKE_collection_object_remove(bmain, rbw->group, ob, free_us);
+      BLK_collection_object_remove(bmain, rbw->group, ob, free_us);
       DEG_id_tag_update(&rbw->group->id, ID_RECALC_SYNC_TO_EVAL);
     }
 
     /* flag cache as outdated */
-    BKE_rigidbody_cache_reset(rbw);
+    BLK_rigidbody_cache_reset(rbw);
     /* Reset cache as the object order probably changed after freeing the object. */
     PTCacheID pid;
-    BKE_ptcache_id_from_rigidbody(&pid, nullptr, rbw);
-    BKE_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
+    BLK_ptcache_id_from_rigidbody(&pid, nullptr, rbw);
+    BLK_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
   }
 
   /* remove object's settings */
-  BKE_rigidbody_free_object(ob, rbw);
+  BLK_rigidbody_free_object(ob, rbw);
 
   /* Dependency graph update */
   DEG_relations_tag_update(bmain);
   DEG_id_tag_update(&ob->id, ID_RECALC_TRANSFORM);
 }
 
-void BKE_rigidbody_remove_constraint(Main *bmain, Scene *scene, Object *ob, const bool free_us)
+void BLK_rigidbody_remove_constraint(Main *bmain, Scene *scene, Object *ob, const bool free_us)
 {
   RigidBodyWorld *rbw = scene->rigidbody_world;
   RigidBodyCon *rbc = ob->rigidbody_constraint;
@@ -1581,7 +1581,7 @@ void BKE_rigidbody_remove_constraint(Main *bmain, Scene *scene, Object *ob, cons
   if (rbw != nullptr) {
     /* Remove from RBW constraints collection. */
     if (rbw->constraints != nullptr) {
-      BKE_collection_object_remove(bmain, rbw->constraints, ob, free_us);
+      BLK_collection_object_remove(bmain, rbw->constraints, ob, free_us);
       DEG_id_tag_update(&rbw->constraints->id, ID_RECALC_SYNC_TO_EVAL);
     }
 
@@ -1593,10 +1593,10 @@ void BKE_rigidbody_remove_constraint(Main *bmain, Scene *scene, Object *ob, cons
   }
 
   /* remove object's settings */
-  BKE_rigidbody_free_constraint(ob);
+  BLK_rigidbody_free_constraint(ob);
 
   /* flag cache as outdated */
-  BKE_rigidbody_cache_reset(rbw);
+  BLK_rigidbody_cache_reset(rbw);
 }
 
 /* ************************************** */
@@ -1672,17 +1672,17 @@ static void rigidbody_update_sim_ob(Depsgraph *depsgraph, Object *ob, RigidBodyO
 
   const Scene *scene = DEG_get_input_scene(depsgraph);
   ViewLayer *view_layer = DEG_get_input_view_layer(depsgraph);
-  BKE_view_layer_synced_ensure(*DEG_get_bmain(depsgraph), scene, view_layer);
-  Base *base = BKE_view_layer_base_find(view_layer, ob);
+  BLK_view_layer_synced_ensure(*DEG_get_bmain(depsgraph), scene, view_layer);
+  Base *base = BLK_view_layer_base_find(view_layer, ob);
   const bool is_selected = base ? (base->flag & BASE_SELECTED) != 0 : false;
 
   if (rbo->shape == RB_SHAPE_TRIMESH && rbo->flag & RBO_FLAG_USE_DEFORM) {
-    const Mesh *mesh = BKE_object_get_mesh_deform_eval(ob);
+    const Mesh *mesh = BLK_object_get_mesh_deform_eval(ob);
     if (mesh) {
       const float (*positions)[3] = reinterpret_cast<const float (*)[3]>(
           mesh->vert_positions().data());
       int totvert = mesh->verts_num;
-      const std::optional<Bounds<float3>> bounds = BKE_object_boundbox_get(ob);
+      const std::optional<Bounds<float3>> bounds = BLK_object_boundbox_get(ob);
 
       RB_shape_trimesh_update(static_cast<rbCollisionShape *>(rbo->shared->physics_shape),
                               (float *)positions,
@@ -1737,7 +1737,7 @@ static void rigidbody_update_simulation(Depsgraph *depsgraph,
   /* Note physics_world can get nullptr when undoing the deletion of the last object in it (see
    * #70667). */
   if (rebuild || rbw->shared->runtime->physics_world == nullptr) {
-    BKE_rigidbody_validate_sim_world(scene, rbw, rebuild);
+    BLK_rigidbody_validate_sim_world(scene, rbw, rebuild);
     /* We have rebuilt the world so we need to make sure the rest is rebuilt as well. */
     rebuild = true;
   }
@@ -1779,7 +1779,7 @@ static void rigidbody_update_simulation(Depsgraph *depsgraph,
          * rigid body settings (perhaps it was added manually), add!
          * - assume object to be active? That is the default for newly added settings...
          */
-        ob->rigidbody_object = BKE_rigidbody_create_object(scene, ob, RBO_TYPE_ACTIVE);
+        ob->rigidbody_object = BLK_rigidbody_create_object(scene, ob, RBO_TYPE_ACTIVE);
         rigidbody_validate_sim_object(rbw, ob, true);
 
         rbo = ob->rigidbody_object;
@@ -1839,7 +1839,7 @@ static void rigidbody_update_simulation(Depsgraph *depsgraph,
       /* Since this object is included in the group but doesn't have
        * constraint settings (perhaps it was added manually), add!
        */
-      ob->rigidbody_constraint = BKE_rigidbody_create_constraint(scene, ob, RBC_TYPE_FIXED);
+      ob->rigidbody_constraint = BLK_rigidbody_create_constraint(scene, ob, RBC_TYPE_FIXED);
       rigidbody_validate_sim_constraint(rbw, ob, true);
 
       rbc = ob->rigidbody_constraint;
@@ -1969,7 +1969,7 @@ static void rigidbody_update_external_forces(Depsgraph *depsgraph,
       ListBaseT<EffectorCache> *effectors;
 
       /* get effectors present in the group specified by effector_weights */
-      effectors = BKE_effectors_create(depsgraph, ob, nullptr, effector_weights, false);
+      effectors = BLK_effectors_create(depsgraph, ob, nullptr, effector_weights, false);
       if (effectors) {
         float eff_force[3] = {0.0f, 0.0f, 0.0f};
         float eff_loc[3], eff_vel[3];
@@ -1987,7 +1987,7 @@ static void rigidbody_update_external_forces(Depsgraph *depsgraph,
         /* Calculate net force of effectors, and apply to sim object:
          * - we use 'central force' since apply force requires a "relative position"
          *   which we don't have... */
-        BKE_effectors_apply(
+        BLK_effectors_apply(
             effectors, nullptr, effector_weights, &epoint, eff_force, nullptr, nullptr);
         if (G.f & G_DEBUG) {
           printf("\tapplying force (%f,%f,%f) to '%s'\n",
@@ -2010,7 +2010,7 @@ static void rigidbody_update_external_forces(Depsgraph *depsgraph,
       }
 
       /* cleanup */
-      BKE_effectors_free(effectors);
+      BLK_effectors_free(effectors);
     }
     /* NOTE: passive objects don't need to be updated since they don't move */
   }
@@ -2030,10 +2030,10 @@ static void rigidbody_update_simulation_post_step(Depsgraph *depsgraph, RigidBod
 {
   const Scene *scene = DEG_get_input_scene(depsgraph);
   ViewLayer *view_layer = DEG_get_input_view_layer(depsgraph);
-  BKE_view_layer_synced_ensure(*DEG_get_bmain(depsgraph), scene, view_layer);
+  BLK_view_layer_synced_ensure(*DEG_get_bmain(depsgraph), scene, view_layer);
 
   FOREACH_COLLECTION_OBJECT_RECURSIVE_BEGIN (rbw->group, ob) {
-    Base *base = BKE_view_layer_base_find(view_layer, ob);
+    Base *base = BLK_view_layer_base_find(view_layer, ob);
     RigidBodyOb *rbo = ob->rigidbody_object;
     /* Reset kinematic state for transformed objects. */
     if (rbo && base && (base->flag & BASE_SELECTED) && (G.moving & G_TRANSFORM_OBJ) &&
@@ -2051,14 +2051,14 @@ static void rigidbody_update_simulation_post_step(Depsgraph *depsgraph, RigidBod
   FOREACH_COLLECTION_OBJECT_RECURSIVE_END;
 }
 
-bool BKE_rigidbody_check_sim_running(RigidBodyWorld *rbw, float ctime)
+bool BLK_rigidbody_check_sim_running(RigidBodyWorld *rbw, float ctime)
 {
   return (rbw && (rbw->flag & RBW_FLAG_MUTED) == 0 && ctime > rbw->shared->pointcache->startframe);
 }
 
-void BKE_rigidbody_sync_transforms(RigidBodyWorld *rbw, Object *ob, float ctime)
+void BLK_rigidbody_sync_transforms(RigidBodyWorld *rbw, Object *ob, float ctime)
 {
-  if (!BKE_rigidbody_is_affected_by_simulation(ob)) {
+  if (!BLK_rigidbody_is_affected_by_simulation(ob)) {
     /* Don't sync transforms for objects that are not affected/changed by the simulation. */
     return;
   }
@@ -2066,7 +2066,7 @@ void BKE_rigidbody_sync_transforms(RigidBodyWorld *rbw, Object *ob, float ctime)
   RigidBodyOb *rbo = ob->rigidbody_object;
 
   /* use rigid body transform after cache start frame if objects is not being transformed */
-  if (BKE_rigidbody_check_sim_running(rbw, ctime) &&
+  if (BLK_rigidbody_check_sim_running(rbw, ctime) &&
       !(ob->base_flag & BASE_SELECTED && G.moving & G_TRANSFORM_OBJ))
   {
     float mat[4][4], size_mat[4][4], size[3];
@@ -2087,10 +2087,10 @@ void BKE_rigidbody_sync_transforms(RigidBodyWorld *rbw, Object *ob, float ctime)
   }
 }
 
-void BKE_rigidbody_aftertrans_update(
+void BLK_rigidbody_aftertrans_update(
     Object *ob, float loc[3], float rot[3], float quat[4], float rotAxis[3], float rotAngle)
 {
-  bool correct_delta = BKE_rigidbody_is_affected_by_simulation(ob);
+  bool correct_delta = BLK_rigidbody_is_affected_by_simulation(ob);
   RigidBodyOb *rbo = ob->rigidbody_object;
 
   /* return rigid body and object to their initial states */
@@ -2157,7 +2157,7 @@ void BKE_rigidbody_aftertrans_update(
    * (needs to be done outside bullet's update loop). */
 }
 
-void BKE_rigidbody_cache_reset(RigidBodyWorld *rbw)
+void BLK_rigidbody_cache_reset(RigidBodyWorld *rbw)
 {
   if (rbw) {
     rbw->shared->pointcache->flag |= PTCACHE_OUTDATED;
@@ -2166,7 +2166,7 @@ void BKE_rigidbody_cache_reset(RigidBodyWorld *rbw)
 
 /* ------------------ */
 
-void BKE_rigidbody_rebuild_world(Depsgraph *depsgraph, Scene *scene, float ctime)
+void BLK_rigidbody_rebuild_world(Depsgraph *depsgraph, Scene *scene, float ctime)
 {
   RigidBodyWorld *rbw = scene->rigidbody_world;
   PointCache *cache;
@@ -2176,8 +2176,8 @@ void BKE_rigidbody_rebuild_world(Depsgraph *depsgraph, Scene *scene, float ctime
   /* Avoid multiple depsgraph evaluations accessing the same shared data. */
   std::unique_lock lock(rbw->shared->runtime->mutex);
 
-  BKE_ptcache_id_from_rigidbody(&pid, nullptr, rbw);
-  BKE_ptcache_id_time(&pid, scene, ctime, &startframe, &endframe, nullptr);
+  BLK_ptcache_id_from_rigidbody(&pid, nullptr, rbw);
+  BLK_ptcache_id_time(&pid, scene, ctime, &startframe, &endframe, nullptr);
   cache = rbw->shared->pointcache;
 
   /* Flag cache as outdated if we don't have a world or number of objects
@@ -2200,24 +2200,24 @@ void BKE_rigidbody_rebuild_world(Depsgraph *depsgraph, Scene *scene, float ctime
 
   if (ctime == startframe + 1 && rbw->ltime == startframe) {
     if (cache->flag & PTCACHE_OUTDATED) {
-      BKE_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
+      BLK_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
       rigidbody_update_simulation(depsgraph, scene, rbw, true);
-      BKE_ptcache_validate(cache, int(ctime));
+      BLK_ptcache_validate(cache, int(ctime));
       cache->last_exact = 0;
       cache->flag &= ~PTCACHE_REDO_NEEDED;
     }
   }
 }
 
-void BKE_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime)
+void BLK_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime)
 {
   RigidBodyWorld *rbw = scene->rigidbody_world;
   PointCache *cache;
   PTCacheID pid;
   int startframe, endframe;
 
-  BKE_ptcache_id_from_rigidbody(&pid, nullptr, rbw);
-  BKE_ptcache_id_time(&pid, scene, ctime, &startframe, &endframe, nullptr);
+  BLK_ptcache_id_from_rigidbody(&pid, nullptr, rbw);
+  BLK_ptcache_id_time(&pid, scene, ctime, &startframe, &endframe, nullptr);
   cache = rbw->shared->pointcache;
 
   if (ctime <= startframe) {
@@ -2239,8 +2239,8 @@ void BKE_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime
   /* RB_TODO deal with interpolated, old and baked results */
   bool can_simulate = (ctime == rbw->ltime + 1) && !(cache->flag & PTCACHE_BAKED);
 
-  if (BKE_ptcache_read(&pid, ctime, can_simulate) == PTCACHE_READ_EXACT) {
-    BKE_ptcache_validate(cache, int(ctime));
+  if (BLK_ptcache_read(&pid, ctime, can_simulate) == PTCACHE_READ_EXACT) {
+    BLK_ptcache_validate(cache, int(ctime));
     rbw->ltime = ctime;
     return;
   }
@@ -2255,7 +2255,7 @@ void BKE_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime
   if (compare_ff_relative(ctime, rbw->ltime + 1, FLT_EPSILON, 64)) {
     /* write cache for first frame when on second frame */
     if (rbw->ltime == startframe && (cache->flag & PTCACHE_OUTDATED || cache->last_exact == 0)) {
-      BKE_ptcache_write(&pid, startframe);
+      BLK_ptcache_write(&pid, startframe);
     }
 
     const float frame_diff = ctime - rbw->ltime;
@@ -2283,8 +2283,8 @@ void BKE_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime
     rigidbody_update_simulation_post_step(depsgraph, rbw);
 
     /* write cache for current frame */
-    BKE_ptcache_validate(cache, int(ctime));
-    BKE_ptcache_write(&pid, uint(ctime));
+    BLK_ptcache_validate(cache, int(ctime));
+    BLK_ptcache_write(&pid, uint(ctime));
 
     rbw->ltime = ctime;
   }
@@ -2302,66 +2302,66 @@ void BKE_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime
 #    pragma warning(disable : 4100)
 #  endif
 
-void BKE_rigidbody_validate_sim_world(Scene *scene, RigidBodyWorld *rbw, bool rebuild) {}
+void BLK_rigidbody_validate_sim_world(Scene *scene, RigidBodyWorld *rbw, bool rebuild) {}
 
-void BKE_rigidbody_calc_volume(Object *ob, float *r_vol)
+void BLK_rigidbody_calc_volume(Object *ob, float *r_vol)
 {
   if (r_vol) {
     *r_vol = 0.0f;
   }
 }
-void BKE_rigidbody_calc_center_of_mass(Object *ob, float r_center[3])
+void BLK_rigidbody_calc_center_of_mass(Object *ob, float r_center[3])
 {
   zero_v3(r_center);
 }
-RigidBodyWorld *BKE_rigidbody_create_world(Scene *scene)
+RigidBodyWorld *BLK_rigidbody_create_world(Scene *scene)
 {
   return nullptr;
 }
-RigidBodyWorld *BKE_rigidbody_world_copy(RigidBodyWorld *rbw, const int flag)
+RigidBodyWorld *BLK_rigidbody_world_copy(RigidBodyWorld *rbw, const int flag)
 {
   return nullptr;
 }
-void BKE_rigidbody_world_groups_relink(RigidBodyWorld *rbw) {}
-RigidBodyOb *BKE_rigidbody_create_object(Scene *scene, Object *ob, eRigidBodyOb_Type type)
+void BLK_rigidbody_world_groups_relink(RigidBodyWorld *rbw) {}
+RigidBodyOb *BLK_rigidbody_create_object(Scene *scene, Object *ob, eRigidBodyOb_Type type)
 {
   return nullptr;
 }
-RigidBodyCon *BKE_rigidbody_create_constraint(Scene *scene, Object *ob, eRigidBodyCon_Type type)
+RigidBodyCon *BLK_rigidbody_create_constraint(Scene *scene, Object *ob, eRigidBodyCon_Type type)
 {
   return nullptr;
 }
-RigidBodyWorld *BKE_rigidbody_get_world(Scene *scene)
+RigidBodyWorld *BLK_rigidbody_get_world(Scene *scene)
 {
   return nullptr;
 }
 
-void BKE_rigidbody_ensure_local_object(Main *bmain, Object *ob) {}
+void BLK_rigidbody_ensure_local_object(Main *bmain, Object *ob) {}
 
-bool BKE_rigidbody_add_object(
+bool BLK_rigidbody_add_object(
     Main *bmain, Scene *scene, Object *ob, eRigidBodyOb_Type type, ReportList *reports)
 {
-  BKE_report(reports, RPT_ERROR, "Compiled without Bullet physics engine");
+  BLK_report(reports, RPT_ERROR, "Compiled without Bullet physics engine");
   return false;
 }
 
-void BKE_rigidbody_remove_object(Main *bmain, Scene *scene, Object *ob, const bool free_us) {}
-void BKE_rigidbody_remove_constraint(Main *bmain, Scene *scene, Object *ob, const bool free_us) {}
-void BKE_rigidbody_sync_transforms(RigidBodyWorld *rbw, Object *ob, float ctime) {}
-void BKE_rigidbody_aftertrans_update(
+void BLK_rigidbody_remove_object(Main *bmain, Scene *scene, Object *ob, const bool free_us) {}
+void BLK_rigidbody_remove_constraint(Main *bmain, Scene *scene, Object *ob, const bool free_us) {}
+void BLK_rigidbody_sync_transforms(RigidBodyWorld *rbw, Object *ob, float ctime) {}
+void BLK_rigidbody_aftertrans_update(
     Object *ob, float loc[3], float rot[3], float quat[4], float rotAxis[3], float rotAngle)
 {
 }
-bool BKE_rigidbody_check_sim_running(RigidBodyWorld *rbw, float ctime)
+bool BLK_rigidbody_check_sim_running(RigidBodyWorld *rbw, float ctime)
 {
   return false;
 }
-void BKE_rigidbody_cache_reset(RigidBodyWorld *rbw) {}
-void BKE_rigidbody_rebuild_world(Depsgraph *depsgraph, Scene *scene, float ctime) {}
-void BKE_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime) {}
-void BKE_rigidbody_objects_collection_validate(Main *bmain, Scene *scene, RigidBodyWorld *rbw) {}
-void BKE_rigidbody_constraints_collection_validate(Scene *scene, RigidBodyWorld *rbw) {}
-void BKE_rigidbody_main_collection_object_add(Main *bmain, Collection *collection, Object *object)
+void BLK_rigidbody_cache_reset(RigidBodyWorld *rbw) {}
+void BLK_rigidbody_rebuild_world(Depsgraph *depsgraph, Scene *scene, float ctime) {}
+void BLK_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime) {}
+void BLK_rigidbody_objects_collection_validate(Main *bmain, Scene *scene, RigidBodyWorld *rbw) {}
+void BLK_rigidbody_constraints_collection_validate(Scene *scene, RigidBodyWorld *rbw) {}
+void BLK_rigidbody_main_collection_object_add(Main *bmain, Collection *collection, Object *object)
 {
 }
 
@@ -2374,38 +2374,38 @@ void BKE_rigidbody_main_collection_object_add(Main *bmain, Collection *collectio
 /* -------------------- */
 /* Depsgraph evaluation */
 
-void BKE_rigidbody_rebuild_sim(Depsgraph *depsgraph, Scene *scene)
+void BLK_rigidbody_rebuild_sim(Depsgraph *depsgraph, Scene *scene)
 {
   float ctime = DEG_get_ctime(depsgraph);
   DEG_debug_print_eval_time(depsgraph, __func__, scene->id.name, scene, ctime);
   /* rebuild sim data (i.e. after resetting to start of timeline) */
-  if (BKE_scene_check_rigidbody_active(scene)) {
-    BKE_rigidbody_rebuild_world(depsgraph, scene, ctime);
+  if (BLK_scene_check_rigidbody_active(scene)) {
+    BLK_rigidbody_rebuild_world(depsgraph, scene, ctime);
   }
 }
 
-void BKE_rigidbody_eval_simulation(Depsgraph *depsgraph, Scene *scene)
+void BLK_rigidbody_eval_simulation(Depsgraph *depsgraph, Scene *scene)
 {
   float ctime = DEG_get_ctime(depsgraph);
   DEG_debug_print_eval_time(depsgraph, __func__, scene->id.name, scene, ctime);
 
   /* evaluate rigidbody sim */
-  if (!BKE_scene_check_rigidbody_active(scene)) {
+  if (!BLK_scene_check_rigidbody_active(scene)) {
     return;
   }
-  BKE_rigidbody_do_simulation(depsgraph, scene, ctime);
+  BLK_rigidbody_do_simulation(depsgraph, scene, ctime);
 }
 
-void BKE_rigidbody_object_sync_transforms(Depsgraph *depsgraph, Scene *scene, Object *ob)
+void BLK_rigidbody_object_sync_transforms(Depsgraph *depsgraph, Scene *scene, Object *ob)
 {
   RigidBodyWorld *rbw = scene->rigidbody_world;
   float ctime = DEG_get_ctime(depsgraph);
   DEG_debug_print_eval_time(depsgraph, __func__, ob->id.name, ob, ctime);
   /* read values pushed into RBO from sim/cache... */
-  BKE_rigidbody_sync_transforms(rbw, ob, ctime);
+  BLK_rigidbody_sync_transforms(rbw, ob, ctime);
 }
 
-void BKE_rigidbody_world_id_loop(RigidBodyWorld *rbw, RigidbodyWorldIDFunc func, void *userdata)
+void BLK_rigidbody_world_id_loop(RigidBodyWorld *rbw, RigidbodyWorldIDFunc func, void *userdata)
 {
   func(rbw, reinterpret_cast<ID **>(&rbw->group), userdata, IDWALK_CB_USER);
   func(rbw, reinterpret_cast<ID **>(&rbw->constraints), userdata, IDWALK_CB_USER);
@@ -2468,7 +2468,7 @@ static RigidBodyCon *rigidbody_copy_constraint(const Object *ob, const int /*fla
   return rbcN;
 }
 
-void BKE_rigidbody_object_copy(Main *bmain, Object *ob_dst, const Object *ob_src, const int flag)
+void BLK_rigidbody_object_copy(Main *bmain, Object *ob_dst, const Object *ob_src, const int flag)
 {
   ob_dst->rigidbody_object = rigidbody_copy_object(ob_src, flag);
   ob_dst->rigidbody_constraint = rigidbody_copy_constraint(ob_src, flag);
@@ -2487,14 +2487,14 @@ void BKE_rigidbody_object_copy(Main *bmain, Object *ob_dst, const Object *ob_src
       bool need_constraints_update = false;
 
       if (ob_dst->rigidbody_object) {
-        if (BKE_collection_has_object(rigidbody_world->group, ob_src)) {
-          BKE_collection_object_add(bmain, rigidbody_world->group, ob_dst);
+        if (BLK_collection_has_object(rigidbody_world->group, ob_src)) {
+          BLK_collection_object_add(bmain, rigidbody_world->group, ob_dst);
           need_objects_update = true;
         }
       }
       if (ob_dst->rigidbody_constraint) {
-        if (BKE_collection_has_object(rigidbody_world->constraints, ob_src)) {
-          BKE_collection_object_add(bmain, rigidbody_world->constraints, ob_dst);
+        if (BLK_collection_has_object(rigidbody_world->constraints, ob_src)) {
+          BLK_collection_object_add(bmain, rigidbody_world->constraints, ob_dst);
           need_constraints_update = true;
         }
       }
@@ -2502,7 +2502,7 @@ void BKE_rigidbody_object_copy(Main *bmain, Object *ob_dst, const Object *ob_src
       if ((flag & LIB_ID_CREATE_NO_DEG_TAG) == 0 &&
           (need_objects_update || need_constraints_update))
       {
-        BKE_rigidbody_cache_reset(rigidbody_world);
+        BLK_rigidbody_cache_reset(rigidbody_world);
 
         DEG_relations_tag_update(bmain);
         if (need_objects_update) {

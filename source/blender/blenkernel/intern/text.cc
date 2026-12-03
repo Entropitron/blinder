@@ -28,12 +28,12 @@
 #include "DNA_text_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BKE_bpath.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_text.h"
+#include "BLK_bpath.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_text.h"
 
 #include "BLO_read_write.hh"
 
@@ -98,11 +98,11 @@ static void text_init_data(ID *id)
  * Only copy internal data of Text ID from source
  * to already allocated/initialized destination.
  * You probably never want to use that directly,
- * use #BKE_id_copy or #BKE_id_copy_ex for typical needs.
+ * use #BLK_id_copy or #BLK_id_copy_ex for typical needs.
  *
  * WARNING! This function will not handle ID user count!
  *
- * \param flag: Copying options (see BKE_lib_id.hh's LIB_ID_COPY_... flags for more).
+ * \param flag: Copying options (see BLK_lib_id.hh's LIB_ID_COPY_... flags for more).
  */
 static void text_copy_data(Main * /*bmain*/,
                            std::optional<Library *> /*owner_library*/,
@@ -145,7 +145,7 @@ static void text_free_data(ID *id)
   /* No animation-data here. */
   Text *text = id_cast<Text *>(id);
 
-  BKE_text_free_lines(text);
+  BLK_text_free_lines(text);
 
   MEM_SAFE_DELETE(text->filepath);
 #ifdef WITH_PYTHON
@@ -158,7 +158,7 @@ static void text_foreach_path(ID *id, BPathForeachPathData *bpath_data)
   Text *text = id_cast<Text *>(id);
 
   if (text->filepath != nullptr && text->filepath[0] != '\0') {
-    BKE_bpath_foreach_path_allocated_process(bpath_data, &text->filepath);
+    BLK_bpath_foreach_path_allocated_process(bpath_data, &text->filepath);
   }
 }
 
@@ -176,7 +176,7 @@ static void text_blend_write(BlendWriter *writer, ID *id, const void *id_address
 
   /* write LibData */
   writer->write_id_struct(id_address, text);
-  BKE_id_blend_write(writer, &text->id);
+  BLK_id_blend_write(writer, &text->id);
 
   if (text->filepath) {
     writer->write_string(text->filepath);
@@ -203,7 +203,7 @@ static void text_blend_read_data(BlendDataReader *reader, ID *id)
 
 #if 0
   if (text->flags & TXT_ISEXT) {
-    BKE_text_reload(text);
+    BLK_text_reload(text);
   }
 /* else { */
 #endif
@@ -265,7 +265,7 @@ IDTypeInfo IDType_ID_TXT = {
 /** \name Text Add, Free, Validation
  * \{ */
 
-void BKE_text_free_lines(Text *text)
+void BLK_text_free_lines(Text *text)
 {
   for (TextLine *tmp = text->lines.first(), *tmp_next; tmp; tmp = tmp_next) {
     tmp_next = tmp->next;
@@ -281,11 +281,11 @@ void BKE_text_free_lines(Text *text)
   text->curl = text->sell = nullptr;
 }
 
-Text *BKE_text_add(Main *bmain, const char *name)
+Text *BLK_text_add(Main *bmain, const char *name)
 {
   Text *ta;
 
-  ta = BKE_id_new<Text>(bmain, name);
+  ta = BLK_id_new<Text>(bmain, name);
   /* Texts have no users by default... Set the fake user flag to ensure that this text block
    * doesn't get deleted by default when cleaning up data blocks. */
   id_us_min(&ta->id);
@@ -416,7 +416,7 @@ static void text_from_buf(Text *text, const uchar *buffer, const int len)
   text->curc = text->selc = 0;
 }
 
-bool BKE_text_reload(Text *text)
+bool BLK_text_reload(Text *text)
 {
   char *buffer;
   size_t buffer_len;
@@ -436,7 +436,7 @@ bool BKE_text_reload(Text *text)
   }
 
   /* free memory: */
-  BKE_text_free_lines(text);
+  BLK_text_free_lines(text);
   txt_make_dirty(text);
 
   /* clear undo buffer */
@@ -453,7 +453,7 @@ bool BKE_text_reload(Text *text)
   return true;
 }
 
-Text *BKE_text_load_ex(Main *bmain,
+Text *BLK_text_load_ex(Main *bmain,
                        const char *filepath,
                        const char *relbase,
                        const bool is_internal)
@@ -472,7 +472,7 @@ Text *BKE_text_load_ex(Main *bmain,
     return nullptr;
   }
 
-  ta = static_cast<Text *>(BKE_libblock_alloc(bmain, ID_TXT, BLI_path_basename(filepath_abs), 0));
+  ta = static_cast<Text *>(BLK_libblock_alloc(bmain, ID_TXT, BLI_path_basename(filepath_abs), 0));
   id_us_min(&ta->id);
   id_fake_user_set(&ta->id);
 
@@ -507,26 +507,26 @@ Text *BKE_text_load_ex(Main *bmain,
   return ta;
 }
 
-Text *BKE_text_load(Main *bmain, const char *filepath, const char *relbase)
+Text *BLK_text_load(Main *bmain, const char *filepath, const char *relbase)
 {
-  return BKE_text_load_ex(bmain, filepath, relbase, false);
+  return BLK_text_load_ex(bmain, filepath, relbase, false);
 }
 
-void BKE_text_clear(Text *text) /* called directly from rna */
+void BLK_text_clear(Text *text) /* called directly from rna */
 {
   txt_sel_all(text);
   txt_delete_sel(text);
   txt_make_dirty(text);
 }
 
-void BKE_text_write(Text *text, const char *str, int str_len) /* called directly from rna */
+void BLK_text_write(Text *text, const char *str, int str_len) /* called directly from rna */
 {
   txt_insert_buf(text, str, str_len);
   txt_move_eof(text, false);
   txt_make_dirty(text);
 }
 
-int BKE_text_file_modified_check(const Text *text)
+int BLK_text_file_modified_check(const Text *text)
 {
   BLI_stat_t st;
   int result;
@@ -560,7 +560,7 @@ int BKE_text_file_modified_check(const Text *text)
   return 0;
 }
 
-void BKE_text_file_modified_ignore(Text *text)
+void BLK_text_file_modified_ignore(Text *text)
 {
   BLI_stat_t st;
   int result;

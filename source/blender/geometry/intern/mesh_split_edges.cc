@@ -11,13 +11,13 @@
 #include "BLI_listbase_iterator.hh"
 #include "BLI_ordered_edge.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_attribute_storage.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
 
 #include "DNA_object_types.h"
 

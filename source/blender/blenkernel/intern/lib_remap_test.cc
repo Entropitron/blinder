@@ -8,17 +8,17 @@
 #include "DNA_node_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.h"
-#include "BKE_node.hh"
-#include "BKE_object.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.h"
+#include "BLK_node.hh"
+#include "BLK_object.hh"
 
 #include "NOD_defaults.hh"
 
@@ -37,7 +37,7 @@ class TestData {
   TestData()
   {
     if (this->bmain == nullptr) {
-      this->bmain = BKE_main_new();
+      this->bmain = BLK_main_new();
       G.main = this->bmain;
     }
 
@@ -50,7 +50,7 @@ class TestData {
   ~TestData()
   {
     if (this->bmain != nullptr) {
-      BKE_main_free(this->bmain);
+      BLK_main_free(this->bmain);
       this->bmain = nullptr;
       G.main = nullptr;
     }
@@ -70,7 +70,7 @@ class MaterialTestData : public TestData {
   bNodeTree *material_nodetree = nullptr;
   MaterialTestData()
   {
-    material = BKE_material_add(this->bmain, "Material");
+    material = BLK_material_add(this->bmain, "Material");
     this->material_nodetree = this->material->nodetree;
   }
 };
@@ -80,7 +80,7 @@ class MeshTestData : public TestData {
   Mesh *mesh = nullptr;
   MeshTestData()
   {
-    this->mesh = BKE_mesh_add(this->bmain, nullptr);
+    this->mesh = BLK_mesh_add(this->bmain, nullptr);
   }
 };
 
@@ -90,7 +90,7 @@ class TwoMeshesTestData : public MeshTestData {
 
   TwoMeshesTestData()
   {
-    this->other_mesh = BKE_mesh_add(this->bmain, nullptr);
+    this->other_mesh = BLK_mesh_add(this->bmain, nullptr);
   }
 };
 
@@ -99,7 +99,7 @@ class MeshObjectTestData : public MeshTestData {
   Object *object;
   MeshObjectTestData()
   {
-    this->object = BKE_object_add_only_object(this->bmain, OB_MESH, nullptr);
+    this->object = BLK_object_add_only_object(this->bmain, OB_MESH, nullptr);
     this->object->data = id_cast<ID *>(this->mesh);
   }
 };
@@ -112,17 +112,17 @@ class MeshObjectTestData : public MeshTestData {
 TEST_F(LibRemapTest, embedded_ids_can_not_be_remapped)
 {
   MaterialTestData context;
-  bNodeTree *other_tree = BKE_id_new_nomain<bNodeTree>(nullptr);
+  bNodeTree *other_tree = BLK_id_new_nomain<bNodeTree>(nullptr);
 
   ASSERT_NE(context.material, nullptr);
   ASSERT_EQ(context.material_nodetree, context.material->nodetree);
 
-  BKE_libblock_remap(context.bmain, context.material_nodetree, other_tree, 0);
+  BLK_libblock_remap(context.bmain, context.material_nodetree, other_tree, 0);
 
   EXPECT_EQ(context.material_nodetree, context.material->nodetree);
   EXPECT_NE(context.material->nodetree, other_tree);
 
-  BKE_id_free(nullptr, other_tree);
+  BLK_id_free(nullptr, other_tree);
 }
 
 TEST_F(LibRemapTest, embedded_ids_can_not_be_deleted)
@@ -132,7 +132,7 @@ TEST_F(LibRemapTest, embedded_ids_can_not_be_deleted)
   ASSERT_NE(context.material_nodetree, nullptr);
   ASSERT_EQ(context.material_nodetree, context.material->nodetree);
 
-  BKE_libblock_remap(
+  BLK_libblock_remap(
       context.bmain, context.material_nodetree, nullptr, ID_REMAP_SKIP_NEVER_NULL_USAGE);
 
   EXPECT_EQ(context.material_nodetree, context.material->nodetree);
@@ -153,7 +153,7 @@ TEST_F(LibRemapTest, delete_when_remap_to_self_not_allowed)
   ASSERT_NE(context.other_mesh, nullptr);
   context.mesh->texcomesh = context.other_mesh;
 
-  BKE_libblock_remap(context.bmain, context.other_mesh, context.mesh, 0);
+  BLK_libblock_remap(context.bmain, context.other_mesh, context.mesh, 0);
 
   EXPECT_EQ(context.mesh->texcomesh, nullptr);
 }
@@ -175,7 +175,7 @@ TEST_F(LibRemapTest, users_are_decreased_when_not_skipping_never_null)
 
   /* This is an invalid situation, test case tests this in between value until we have a better
    * solution. */
-  BKE_libblock_remap(context.bmain, context.mesh, nullptr, 0);
+  BLK_libblock_remap(context.bmain, context.mesh, nullptr, 0);
   EXPECT_EQ(context.mesh->id.us, 0);
   EXPECT_EQ(context.object->data, id_cast<ID *>(context.mesh));
   EXPECT_NE(context.object->data, nullptr);
@@ -191,7 +191,7 @@ TEST_F(LibRemapTest, users_are_same_when_skipping_never_null)
   ASSERT_EQ(context.object->id.tag & ID_TAG_DOIT, 0);
   ASSERT_EQ(context.mesh->id.us, 1);
 
-  BKE_libblock_remap(context.bmain, context.mesh, nullptr, ID_REMAP_SKIP_NEVER_NULL_USAGE);
+  BLK_libblock_remap(context.bmain, context.mesh, nullptr, ID_REMAP_SKIP_NEVER_NULL_USAGE);
   EXPECT_EQ(context.mesh->id.us, 1);
   EXPECT_EQ(context.object->data, id_cast<ID *>(context.mesh));
   EXPECT_NE(context.object->data, nullptr);
@@ -211,7 +211,7 @@ TEST_F(LibRemapTest, do_not_delete_when_cannot_unset)
   ASSERT_NE(context.object, nullptr);
   ASSERT_EQ(context.object->data, id_cast<ID *>(context.mesh));
 
-  BKE_libblock_remap(context.bmain, context.mesh, nullptr, ID_REMAP_SKIP_NEVER_NULL_USAGE);
+  BLK_libblock_remap(context.bmain, context.mesh, nullptr, ID_REMAP_SKIP_NEVER_NULL_USAGE);
   EXPECT_EQ(context.object->data, id_cast<ID *>(context.mesh));
   EXPECT_NE(context.object->data, nullptr);
 }
@@ -223,7 +223,7 @@ TEST_F(LibRemapTest, force_never_null_usage)
   ASSERT_NE(context.object, nullptr);
   ASSERT_EQ(context.object->data, id_cast<ID *>(context.mesh));
 
-  BKE_libblock_remap(context.bmain, context.mesh, nullptr, ID_REMAP_FORCE_NEVER_NULL_USAGE);
+  BLK_libblock_remap(context.bmain, context.mesh, nullptr, ID_REMAP_FORCE_NEVER_NULL_USAGE);
   EXPECT_EQ(context.object->data, nullptr);
 }
 
@@ -236,7 +236,7 @@ TEST_F(LibRemapTest, never_null_usage_flag_not_requested_on_delete)
   ASSERT_EQ(context.object->id.tag & ID_TAG_DOIT, 0);
 
   /* Never null usage isn't requested so the flag should not be set. */
-  BKE_libblock_remap(context.bmain, context.mesh, nullptr, ID_REMAP_SKIP_NEVER_NULL_USAGE);
+  BLK_libblock_remap(context.bmain, context.mesh, nullptr, ID_REMAP_SKIP_NEVER_NULL_USAGE);
   EXPECT_EQ(context.object->data, id_cast<ID *>(context.mesh));
   EXPECT_NE(context.object->data, nullptr);
   EXPECT_EQ(context.object->id.tag & ID_TAG_DOIT, 0);
@@ -253,7 +253,7 @@ TEST_F(LibRemapTest, never_null_usage_storage_requested_on_delete)
   /* Never null usage is requested so the owner ID (the Object) should be added to the set. */
   IDRemapper remapper;
   remapper.add(&context.mesh->id, nullptr);
-  BKE_libblock_remap_multiple_locked(
+  BLK_libblock_remap_multiple_locked(
       context.bmain, remapper, (ID_REMAP_SKIP_NEVER_NULL_USAGE | ID_REMAP_STORE_NEVER_NULL_USAGE));
 
   /* Never null usages un-assignment is not enforced (no #ID_REMAP_FORCE_NEVER_NULL_USAGE),
@@ -266,14 +266,14 @@ TEST_F(LibRemapTest, never_null_usage_storage_requested_on_delete)
 TEST_F(LibRemapTest, never_null_usage_flag_not_requested_on_remap)
 {
   MeshObjectTestData context;
-  Mesh *other_mesh = BKE_mesh_add(context.bmain, nullptr);
+  Mesh *other_mesh = BLK_mesh_add(context.bmain, nullptr);
 
   ASSERT_NE(context.object, nullptr);
   ASSERT_EQ(context.object->data, id_cast<ID *>(context.mesh));
   ASSERT_EQ(context.object->id.tag & ID_TAG_DOIT, 0);
 
   /* Never null usage isn't requested so the flag should not be set. */
-  BKE_libblock_remap(context.bmain, context.mesh, other_mesh, ID_REMAP_SKIP_NEVER_NULL_USAGE);
+  BLK_libblock_remap(context.bmain, context.mesh, other_mesh, ID_REMAP_SKIP_NEVER_NULL_USAGE);
   EXPECT_EQ(context.object->data, id_cast<ID *>(other_mesh));
   EXPECT_EQ(context.object->id.tag & ID_TAG_DOIT, 0);
 }
@@ -281,7 +281,7 @@ TEST_F(LibRemapTest, never_null_usage_flag_not_requested_on_remap)
 TEST_F(LibRemapTest, never_null_usage_storage_requested_on_remap)
 {
   MeshObjectTestData context;
-  Mesh *other_mesh = BKE_mesh_add(context.bmain, nullptr);
+  Mesh *other_mesh = BLK_mesh_add(context.bmain, nullptr);
 
   ASSERT_NE(context.object, nullptr);
   ASSERT_EQ(context.object->data, id_cast<ID *>(context.mesh));
@@ -291,7 +291,7 @@ TEST_F(LibRemapTest, never_null_usage_storage_requested_on_remap)
    * so the `never_null_users` set should remain empty. */
   IDRemapper remapper;
   remapper.add(&context.mesh->id, &other_mesh->id);
-  BKE_libblock_remap_multiple_locked(
+  BLK_libblock_remap_multiple_locked(
       context.bmain, remapper, (ID_REMAP_SKIP_NEVER_NULL_USAGE | ID_REMAP_STORE_NEVER_NULL_USAGE));
   EXPECT_EQ(context.object->data, id_cast<ID *>(other_mesh));
   EXPECT_TRUE(remapper.never_null_users().is_empty());

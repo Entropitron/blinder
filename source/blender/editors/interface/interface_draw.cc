@@ -25,11 +25,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_colorband.hh"
-#include "BKE_colortools.hh"
-#include "BKE_context.hh"
-#include "BKE_curveprofile.h"
-#include "BKE_tracking.hh"
+#include "BLK_colorband.hh"
+#include "BLK_colortools.hh"
+#include "BLK_context.hh"
+#include "BLK_curveprofile.h"
+#include "BLK_tracking.hh"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf.hh"
@@ -1451,7 +1451,7 @@ void draw_but_COLORBAND(Button *but, const uiWidgetColors *wcol, const rcti *rec
   immBegin(GPU_PRIM_TRI_STRIP, (sizex + 1) * 2);
   for (int a = 0; a <= sizex; a++) {
     const float pos = float(a) / sizex;
-    BKE_colorband_evaluate(coba, pos, colf);
+    BLK_colorband_evaluate(coba, pos, colf);
     if (display) {
       IMB_colormanagement_scene_linear_to_display_v3(colf, display);
     }
@@ -1471,7 +1471,7 @@ void draw_but_COLORBAND(Button *but, const uiWidgetColors *wcol, const rcti *rec
   immBegin(GPU_PRIM_TRI_STRIP, (sizex + 1) * 2);
   for (int a = 0; a <= sizex; a++) {
     const float pos = float(a) / sizex;
-    BKE_colorband_evaluate(coba, pos, colf);
+    BLK_colorband_evaluate(coba, pos, colf);
     if (display) {
       IMB_colormanagement_scene_linear_to_display_v3(colf, display);
     }
@@ -1798,7 +1798,7 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
   immUnbindProgram();
 
   if (cuma->table == nullptr) {
-    BKE_curvemapping_changed(cumap, false);
+    BLK_curvemapping_changed(cumap, false);
   }
 
   CurveMapPoint *cmp = cuma->table;
@@ -2090,18 +2090,18 @@ void draw_but_CURVEPROFILE(ARegion *region,
 
   /* Draw the path's fill. */
   if (profile->table == nullptr) {
-    BKE_curveprofile_update(profile, PROF_UPDATE_NONE);
+    BLK_curveprofile_update(profile, PROF_UPDATE_NONE);
   }
   CurveProfilePoint *pts = profile->table;
   /* Also add the last points on the right and bottom edges to close off the fill polygon. */
   const bool add_left_tri = profile->view_rect.xmin < 0.0f;
   const bool add_bottom_tri = profile->view_rect.ymin < 0.0f;
-  int tot_points = BKE_curveprofile_table_size(profile) + 1 + add_left_tri + add_bottom_tri;
+  int tot_points = BLK_curveprofile_table_size(profile) + 1 + add_left_tri + add_bottom_tri;
   const uint tot_triangles = tot_points - 2;
 
   /* Create array of the positions of the table's points. */
   float (*table_coords)[2] = MEM_new_array_uninitialized<float[2]>(tot_points, __func__);
-  for (uint i = 0; i < uint(BKE_curveprofile_table_size(profile)); i++) {
+  for (uint i = 0; i < uint(BLK_curveprofile_table_size(profile)); i++) {
     /* Only add the points from the table here. */
     table_coords[i][0] = pts[i].x;
     table_coords[i][1] = pts[i].y;
@@ -2468,7 +2468,7 @@ void draw_but_TRACKPREVIEW(ARegion *region,
       IMB_freeImBuf(scopes->track_preview);
     }
 
-    ImBuf *tmpibuf = BKE_tracking_sample_pattern(scopes->frame_width,
+    ImBuf *tmpibuf = BLK_tracking_sample_pattern(scopes->frame_width,
                                                  scopes->frame_height,
                                                  scopes->track_search,
                                                  scopes->track,

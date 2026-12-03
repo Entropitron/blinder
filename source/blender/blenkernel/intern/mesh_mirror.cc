@@ -14,13 +14,13 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_deform.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mirror.hh"
-#include "BKE_modifier.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mirror.hh"
+#include "BLK_modifier.hh"
 
 #include "bmesh.hh"
 #include "bmesh_tools.hh"
@@ -29,7 +29,7 @@
 
 namespace blinder {
 
-Mesh *BKE_mesh_mirror_bisect_on_mirror_plane_for_modifier(MirrorModifierData *mmd,
+Mesh *BLK_mesh_mirror_bisect_on_mirror_plane_for_modifier(MirrorModifierData *mmd,
                                                           const Mesh *mesh,
                                                           int axis,
                                                           const float plane_co[3],
@@ -55,7 +55,7 @@ Mesh *BKE_mesh_mirror_bisect_on_mirror_plane_for_modifier(MirrorModifierData *mm
   bmesh_from_mesh_params.cd_mask_extra.emask = CD_MASK_ORIGINDEX;
   bmesh_from_mesh_params.cd_mask_extra.pmask = CD_MASK_ORIGINDEX;
 
-  bm = BKE_mesh_to_bmesh_ex(mesh, &bmesh_create_params, &bmesh_from_mesh_params);
+  bm = BLK_mesh_to_bmesh_ex(mesh, &bmesh_create_params, &bmesh_from_mesh_params);
 
   /* Define bisecting plane (aka mirror plane). */
   float plane[4];
@@ -81,13 +81,13 @@ Mesh *BKE_mesh_mirror_bisect_on_mirror_plane_for_modifier(MirrorModifierData *mm
     }
   }
 
-  result = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
+  result = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
   BM_mesh_free(bm);
 
   return result;
 }
 
-void BKE_mesh_mirror_apply_mirror_on_axis(Main *bmain,
+void BLK_mesh_mirror_apply_mirror_on_axis(Main *bmain,
                                           Mesh *mesh,
                                           const int axis,
                                           const float dist)
@@ -100,7 +100,7 @@ void BKE_mesh_mirror_apply_mirror_on_axis(Main *bmain,
   bmesh_from_mesh_params.calc_vert_normal = true;
   bmesh_from_mesh_params.cd_mask_extra.vmask = CD_MASK_SHAPEKEY;
 
-  BMesh *bm = BKE_mesh_to_bmesh_ex(mesh, &bmesh_create_params, &bmesh_from_mesh_params);
+  BMesh *bm = BLK_mesh_to_bmesh_ex(mesh, &bmesh_create_params, &bmesh_from_mesh_params);
   BMO_op_callf(bm,
                (BMO_FLAG_DEFAULTS & ~BMO_FLAG_RESPECT_HIDE),
                "symmetrize input=%avef direction=%i dist=%f use_shapekey=%b",
@@ -115,7 +115,7 @@ void BKE_mesh_mirror_apply_mirror_on_axis(Main *bmain,
   BM_mesh_free(bm);
 }
 
-Mesh *BKE_mesh_mirror_apply_mirror_on_axis_for_modifier(MirrorModifierData *mmd,
+Mesh *BLK_mesh_mirror_apply_mirror_on_axis_for_modifier(MirrorModifierData *mmd,
                                                         Object *ob,
                                                         const Mesh *mesh,
                                                         const int axis,
@@ -184,7 +184,7 @@ Mesh *BKE_mesh_mirror_apply_mirror_on_axis_for_modifier(MirrorModifierData *mmd,
 
   Mesh *mesh_bisect = nullptr;
   if (do_bisect) {
-    mesh_bisect = BKE_mesh_mirror_bisect_on_mirror_plane_for_modifier(
+    mesh_bisect = BLK_mesh_mirror_bisect_on_mirror_plane_for_modifier(
         mmd, mesh, axis, plane_co, plane_no);
     mesh = mesh_bisect;
   }
@@ -194,7 +194,7 @@ Mesh *BKE_mesh_mirror_apply_mirror_on_axis_for_modifier(MirrorModifierData *mmd,
   const OffsetIndices src_faces = mesh->faces();
   const int src_loops_num = mesh->corners_num;
 
-  Mesh *result = BKE_mesh_new_nomain_from_template(
+  Mesh *result = BLK_mesh_new_nomain_from_template(
       mesh, src_verts_num * 2, src_edges_num * 2, src_faces.size() * 2, src_loops_num * 2);
 
   LegacyMeshInterpolator vert_interp(*mesh, *result, AttrDomain::Point);
@@ -239,7 +239,7 @@ Mesh *BKE_mesh_mirror_apply_mirror_on_axis_for_modifier(MirrorModifierData *mmd,
        *
        * Always merge from the copied into the original vertices so it's possible to
        * generate a 1:1 mapping by scanning vertices from the beginning of the array
-       * as is done in #BKE_editmesh_vert_coords_when_deformed. Without this,
+       * as is done in #BLK_editmesh_vert_coords_when_deformed. Without this,
        * the coordinates returned will sometimes point to the copied vertex locations, see:
        * #91444.
        *
@@ -414,11 +414,11 @@ Mesh *BKE_mesh_mirror_apply_mirror_on_axis_for_modifier(MirrorModifierData *mmd,
   custom_normals.finish();
 
   /* handle vgroup stuff */
-  if (BKE_object_supports_vertex_groups(ob)) {
+  if (BLK_object_supports_vertex_groups(ob)) {
     if ((mmd->flag & MOD_MIR_VGROUP) && !result->deform_verts().is_empty()) {
       MDeformVert *dvert = result->deform_verts_for_write().data() + src_verts_num;
       int flip_map_len = 0;
-      int *flip_map = BKE_object_defgroup_flip_map(ob, false, &flip_map_len);
+      int *flip_map = BLK_object_defgroup_flip_map(ob, false, &flip_map_len);
       if (flip_map) {
         for (int i = 0; i < src_verts_num; dvert++, i++) {
           /* merged vertices get both groups, others get flipped */
@@ -426,13 +426,13 @@ Mesh *BKE_mesh_mirror_apply_mirror_on_axis_for_modifier(MirrorModifierData *mmd,
           if (use_correct_order_on_merge && do_vtargetmap &&
               ((*r_vert_merge_map)[i + src_verts_num] != i + src_verts_num))
           {
-            BKE_defvert_flip_merged(dvert - src_verts_num, flip_map, flip_map_len);
+            BLK_defvert_flip_merged(dvert - src_verts_num, flip_map, flip_map_len);
           }
           else if (!use_correct_order_on_merge && do_vtargetmap && ((*r_vert_merge_map)[i] != i)) {
-            BKE_defvert_flip_merged(dvert, flip_map, flip_map_len);
+            BLK_defvert_flip_merged(dvert, flip_map, flip_map_len);
           }
           else {
-            BKE_defvert_flip(dvert, flip_map, flip_map_len);
+            BLK_defvert_flip(dvert, flip_map, flip_map_len);
           }
         }
 
@@ -442,7 +442,7 @@ Mesh *BKE_mesh_mirror_apply_mirror_on_axis_for_modifier(MirrorModifierData *mmd,
   }
 
   if (mesh_bisect != nullptr) {
-    BKE_id_free(nullptr, mesh_bisect);
+    BLK_id_free(nullptr, mesh_bisect);
   }
   return result;
 }

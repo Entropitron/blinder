@@ -8,7 +8,7 @@
  * Query functions for area/region.
  */
 
-#include "BKE_screen.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_base_c.hh"

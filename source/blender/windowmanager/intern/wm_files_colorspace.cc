@@ -12,11 +12,11 @@
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
 
-#include "BKE_context.hh"
-#include "BKE_image.hh"
-#include "BKE_main.hh"
-#include "BKE_movieclip.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_image.hh"
+#include "BLK_main.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_report.hh"
 
 #include "DNA_windowmanager_enums.h"
 #include "DNA_windowmanager_types.h"
@@ -73,13 +73,13 @@ static bool wm_set_working_space_check_safe(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
 
   if (WM_jobs_has_running(wm, scene, WM_JOB_TYPE_ANY, WM_JOB_BACKGROUND)) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_WARNING, RPT_("Can't change working space while jobs are running"));
     return false;
   }
 
   if (ED_image_should_save_modified(bmain)) {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_WARNING,
                RPT_("Can't change working space with modified images, save them first"));
     return false;
@@ -135,11 +135,11 @@ static wmOperatorStatus wm_set_working_color_space_exec(bContext *C, wmOperator 
   /* Free all images, they may have scene linear float buffers. */
   for (Image &image : bmain->images) {
     DEG_id_tag_update(&image.id, ID_RECALC_SOURCE);
-    BKE_image_signal(bmain, &image, nullptr, IMA_SIGNAL_COLORMANAGE);
+    BLK_image_signal(bmain, &image, nullptr, IMA_SIGNAL_COLORMANAGE);
   }
   for (MovieClip &clip : bmain->movieclips) {
-    BKE_movieclip_clear_cache(&clip);
-    BKE_movieclip_free_gputexture(&clip);
+    BLK_movieclip_clear_cache(&clip);
+    BLK_movieclip_free_gputexture(&clip);
     DEG_id_tag_update(&clip.id, ID_RECALC_SOURCE);
   }
 

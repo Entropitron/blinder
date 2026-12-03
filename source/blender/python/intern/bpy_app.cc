@@ -39,10 +39,10 @@
 
 #include "BLI_utildefines.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_blender_version.h"
-#include "BKE_global.hh"
-#include "BKE_main.hh"
+#include "BLK_appdir.hh"
+#include "BLK_blender_version.h"
+#include "BLK_global.hh"
+#include "BLK_main.hh"
 
 #include "GPU_init_exit.hh"
 #include "GPU_shader.hh"
@@ -223,7 +223,7 @@ static PyObject *make_app_info()
       PyC_Tuple_Pack_I32({BLENDER_VERSION / 100, BLENDER_VERSION % 100, BLENDER_VERSION_PATCH}));
   SetObjItem(PyC_Tuple_Pack_I32(
       {BLENDER_FILE_VERSION / 100, BLENDER_FILE_VERSION % 100, BLENDER_FILE_SUBVERSION}));
-  SetStrItem(BKE_blender_version_string());
+  SetStrItem(BLK_blender_version_string());
 
   SetStrItem(STRINGIFY(BLENDER_VERSION_CYCLE));
   SetObjItem(PyBool_FromLong(G.background));
@@ -467,7 +467,7 @@ PyDoc_STRVAR(
     ":type: str\n");
 static PyObject *bpy_app_tempdir_get(PyObject * /*self*/, void * /*closure*/)
 {
-  return PyC_UnicodeFromBytes(BKE_tempdir_session());
+  return PyC_UnicodeFromBytes(BLK_tempdir_session());
 }
 
 PyDoc_STRVAR(
@@ -482,8 +482,8 @@ PyDoc_STRVAR(
 static PyObject *bpy_app_cachedir_get(PyObject * /*self*/, void * /*closure*/)
 {
   char cache_path[FILE_MAX];
-  BKE_appdir_folder_caches(cache_path, sizeof(cache_path));
-  BLI_assert_msg(cache_path[0], "BKE_appdir_folder_caches must never return an empty path");
+  BLK_appdir_folder_caches(cache_path, sizeof(cache_path));
+  BLI_assert_msg(cache_path[0], "BLK_appdir_folder_caches must never return an empty path");
   return PyC_UnicodeFromBytes(cache_path);
 }
 
@@ -564,7 +564,7 @@ PyDoc_STRVAR(
     ":type: str\n");
 static PyObject *bpy_app_binary_path_get(PyObject * /*self*/, void * /*closure*/)
 {
-  return PyC_UnicodeFromBytes(BKE_appdir_program_path());
+  return PyC_UnicodeFromBytes(BLK_appdir_program_path());
 }
 
 static int bpy_app_binary_path_set(PyObject * /*self*/, PyObject *value, void * /*closure*/)
@@ -580,7 +580,7 @@ static int bpy_app_binary_path_set(PyObject * /*self*/, PyObject *value, void * 
     PyErr_Format(PyExc_ValueError, "expected a string or bytes, got %s", Py_TYPE(value)->tp_name);
     return -1;
   }
-  BKE_appdir_program_path_init(filepath);
+  BLK_appdir_program_path_init(filepath);
   Py_XDECREF(value_coerce);
   return 0;
 }

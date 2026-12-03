@@ -11,13 +11,13 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-#include "BKE_collection.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_namemap.hh"
+#include "BLK_collection.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_namemap.hh"
 
 #include "DNA_ID.h"
 #include "DNA_collection_types.h"
@@ -31,13 +31,13 @@ class BMainAllIDsIteratorTest : public BMainTest {
  public:
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
   }
 
   void TearDown() override
   {
     if (bmain) {
-      BKE_main_free(bmain);
+      BLK_main_free(bmain);
     }
   }
 
@@ -56,12 +56,12 @@ TEST_F(BMainAllIDsIteratorTest, basics)
   EXPECT_EQ(0, empty_main_iter.size());
   EXPECT_EQ(empty_main_iter.begin(), empty_main_iter.end());
 
-  Library *lib = BKE_id_new<Library>(bmain, "Library");
-  Collection *coll = BKE_id_new<Collection>(bmain, "Collection");
-  Object *ob = BKE_id_new<Object>(bmain, "Object");
-  BKE_collection_object_add(bmain, coll, ob);
-  Object *ob_linked = BKE_id_new_in_lib<Object>(bmain, lib, "Object_linked");
-  BKE_collection_object_add(bmain, coll, ob_linked);
+  Library *lib = BLK_id_new<Library>(bmain, "Library");
+  Collection *coll = BLK_id_new<Collection>(bmain, "Collection");
+  Object *ob = BLK_id_new<Object>(bmain, "Object");
+  BLK_collection_object_add(bmain, coll, ob);
+  Object *ob_linked = BLK_id_new_in_lib<Object>(bmain, lib, "Object_linked");
+  BLK_collection_object_add(bmain, coll, ob_linked);
 
   Array<ID *> expected_ids_dependency_first = {&lib->id, &ob->id, &ob_linked->id, &coll->id};
   Array<ID *> expected_ids_user_first = {&coll->id, &ob->id, &ob_linked->id, &lib->id};
@@ -120,17 +120,17 @@ class BMainMergeTest : public BMainTest {
  public:
   void SetUp() override
   {
-    bmain_src = BKE_main_new();
-    bmain_dst = BKE_main_new();
+    bmain_src = BLK_main_new();
+    bmain_dst = BLK_main_new();
   }
 
   void TearDown() override
   {
     if (bmain_src) {
-      BKE_main_free(bmain_src);
+      BLK_main_free(bmain_src);
     }
     if (bmain_dst) {
-      BKE_main_free(bmain_dst);
+      BLK_main_free(bmain_dst);
     }
   }
 
@@ -148,10 +148,10 @@ TEST_F(BMainMergeTest, basics)
   EXPECT_TRUE(bmain_src->collections.is_empty());
   EXPECT_TRUE(bmain_src->objects.is_empty());
 
-  BKE_id_new(bmain_dst, ID_GR, "Coll_dst");
-  Collection *coll = BKE_id_new<Collection>(bmain_src, "Coll_src");
-  Object *ob = BKE_id_new<Object>(bmain_src, "Ob_src");
-  BKE_collection_object_add(bmain_src, coll, ob);
+  BLK_id_new(bmain_dst, ID_GR, "Coll_dst");
+  Collection *coll = BLK_id_new<Collection>(bmain_src, "Coll_src");
+  Object *ob = BLK_id_new<Object>(bmain_src, "Ob_src");
+  BLK_collection_object_add(bmain_src, coll, ob);
 
   EXPECT_EQ(1, bmain_dst->collections.count());
   EXPECT_EQ(0, bmain_dst->objects.count());
@@ -159,7 +159,7 @@ TEST_F(BMainMergeTest, basics)
   EXPECT_EQ(1, bmain_src->objects.count());
 
   MainMergeReport reports = {};
-  BKE_main_merge(bmain_dst, &bmain_src, reports);
+  BLK_main_merge(bmain_dst, &bmain_src, reports);
 
   EXPECT_EQ(2, bmain_dst->collections.count());
   EXPECT_EQ(1, bmain_dst->objects.count());
@@ -170,10 +170,10 @@ TEST_F(BMainMergeTest, basics)
   EXPECT_EQ(nullptr, bmain_src);
 
   auto gen_main_new = [](Collection **r_coll, Object **r_ob) -> Main * {
-    Main *bmain_new = BKE_main_new();
-    *r_coll = BKE_id_new<Collection>(bmain_new, "Coll_src_2");
-    *r_ob = BKE_id_new<Object>(bmain_new, "Ob_src");
-    BKE_collection_object_add(bmain_new, *r_coll, *r_ob);
+    Main *bmain_new = BLK_main_new();
+    *r_coll = BLK_id_new<Collection>(bmain_new, "Coll_src_2");
+    *r_ob = BLK_id_new<Object>(bmain_new, "Ob_src");
+    BLK_collection_object_add(bmain_new, *r_coll, *r_ob);
 
     EXPECT_EQ(1, bmain_new->collections.count());
     EXPECT_EQ(1, bmain_new->objects.count());
@@ -185,7 +185,7 @@ TEST_F(BMainMergeTest, basics)
   Object *ob_2;
   bmain_src = gen_main_new(&coll_2, &ob_2);
   reports = {};
-  BKE_main_merge(bmain_dst, &bmain_src, reports);
+  BLK_main_merge(bmain_dst, &bmain_src, reports);
 
   /* The second `Ob_src` object in `bmain_src` cannot be merged in `bmain_dst`, since its name
    * would collide with the first object. */
@@ -207,7 +207,7 @@ TEST_F(BMainMergeTest, basics)
   bmain_src = gen_main_new(&coll_3, &ob_3);
   reports = {};
   Set<ID *> force_merge_ids = {id_cast<ID *>(ob_3)};
-  BKE_main_merge(bmain_dst, &force_merge_ids, &bmain_src, reports);
+  BLK_main_merge(bmain_dst, &force_merge_ids, &bmain_src, reports);
 
   /* The third `Ob_src` object in `bmain_src` is forced to be merged in `bmain_dst`, even though
    * its name will collide with the first object. So it will be renamed. The third source
@@ -220,8 +220,8 @@ TEST_F(BMainMergeTest, basics)
   EXPECT_EQ(0, reports.num_remapped_libraries);
   EXPECT_EQ(nullptr, bmain_src);
 
-  EXPECT_TRUE(BKE_id_is_in_main(bmain_dst, id_cast<ID *>(ob_3)));
-  EXPECT_EQ(std::string("Ob_src.001"), BKE_id_name(*id_cast<ID *>(ob_3)));
+  EXPECT_TRUE(BLK_id_is_in_main(bmain_dst, id_cast<ID *>(ob_3)));
+  EXPECT_EQ(std::string("Ob_src.001"), BLK_id_name(*id_cast<ID *>(ob_3)));
 
   /* `Coll_src_2` should not have been modified here (Ob_3 is not instantiated at all in
    * destination Main). */
@@ -255,13 +255,13 @@ TEST_F(BMainMergeTest, linked_data)
   STRNCPY(bmain_dst->filepath, DST_PATH);
   STRNCPY(bmain_src->filepath, SRC_PATH);
 
-  BKE_id_new<Collection>(bmain_dst, "Coll_dst");
+  BLK_id_new<Collection>(bmain_dst, "Coll_dst");
 
-  Collection *coll_1 = BKE_id_new<Collection>(bmain_src, "Coll_src");
-  Library *lib_src_1 = BKE_id_new<Library>(bmain_src, LIB_PATH);
-  BKE_library_filepath_set(bmain_src, lib_src_1, LIB_PATH);
-  Object *ob_1 = BKE_id_new_in_lib<Object>(bmain_src, lib_src_1, "Ob_src");
-  BKE_collection_object_add(bmain_src, coll_1, ob_1);
+  Collection *coll_1 = BLK_id_new<Collection>(bmain_src, "Coll_src");
+  Library *lib_src_1 = BLK_id_new<Library>(bmain_src, LIB_PATH);
+  BLK_library_filepath_set(bmain_src, lib_src_1, LIB_PATH);
+  Object *ob_1 = BLK_id_new_in_lib<Object>(bmain_src, lib_src_1, "Ob_src");
+  BLK_collection_object_add(bmain_src, coll_1, ob_1);
 
   EXPECT_EQ(1, bmain_dst->collections.count());
   EXPECT_EQ(0, bmain_dst->objects.count());
@@ -271,7 +271,7 @@ TEST_F(BMainMergeTest, linked_data)
   EXPECT_EQ(1, bmain_src->libraries.count());
 
   MainMergeReport reports = {};
-  BKE_main_merge(bmain_dst, &bmain_src, reports);
+  BLK_main_merge(bmain_dst, &bmain_src, reports);
 
   EXPECT_EQ(2, bmain_dst->collections.count());
   EXPECT_EQ(1, bmain_dst->objects.count());
@@ -287,25 +287,25 @@ TEST_F(BMainMergeTest, linked_data)
 
   /* Try another merge, with the same library path - second library should be skipped, destination
    * merge should still have only one library ID. */
-  bmain_src = BKE_main_new();
+  bmain_src = BLK_main_new();
   STRNCPY(bmain_src->filepath, SRC_PATH);
 
-  Collection *coll_2 = BKE_id_new<Collection>(bmain_src, "Coll_src_2");
-  Library *lib_src_2 = BKE_id_new<Library>(bmain_src, LIB_PATH);
-  BKE_library_filepath_set(bmain_src, lib_src_2, LIB_PATH);
+  Collection *coll_2 = BLK_id_new<Collection>(bmain_src, "Coll_src_2");
+  Library *lib_src_2 = BLK_id_new<Library>(bmain_src, LIB_PATH);
+  BLK_library_filepath_set(bmain_src, lib_src_2, LIB_PATH);
   std::cout << lib_src_1->runtime->filepath_abs << "\n";
   std::cout << lib_src_2->runtime->filepath_abs << "\n";
-  Object *ob_2 = BKE_id_new_in_lib<Object>(bmain_src, lib_src_2, "Ob_src_2");
-  BKE_collection_object_add(bmain_src, coll_2, ob_2);
-  Object *ob_2_2 = BKE_id_new_in_lib<Object>(bmain_src, lib_src_2, "Ob_src_2_2");
-  BKE_collection_object_add(bmain_src, coll_2, ob_2_2);
+  Object *ob_2 = BLK_id_new_in_lib<Object>(bmain_src, lib_src_2, "Ob_src_2");
+  BLK_collection_object_add(bmain_src, coll_2, ob_2);
+  Object *ob_2_2 = BLK_id_new_in_lib<Object>(bmain_src, lib_src_2, "Ob_src_2_2");
+  BLK_collection_object_add(bmain_src, coll_2, ob_2_2);
 
   EXPECT_EQ(1, bmain_src->collections.count());
   EXPECT_EQ(2, bmain_src->objects.count());
   EXPECT_EQ(1, bmain_src->libraries.count());
 
   reports = {};
-  BKE_main_merge(bmain_dst, &bmain_src, reports);
+  BLK_main_merge(bmain_dst, &bmain_src, reports);
 
   EXPECT_EQ(3, bmain_dst->collections.count());
   EXPECT_EQ(3, bmain_dst->objects.count());
@@ -325,14 +325,14 @@ TEST_F(BMainMergeTest, linked_data)
   /* Use a relative library path. Since this is a different library, even though the object re-use
    * the same name, it should still be moved into `bmain_dst`. The library filepath should also be
    * updated and become relative the path of bmain_dst too. */
-  bmain_src = BKE_main_new();
+  bmain_src = BLK_main_new();
   STRNCPY(bmain_src->filepath, SRC_PATH);
 
-  Collection *coll_3 = BKE_id_new<Collection>(bmain_src, "Coll_src_3");
-  Library *lib_src_3 = BKE_id_new<Library>(bmain_src, LIB_PATH_RELATIVE);
-  BKE_library_filepath_set(bmain_src, lib_src_3, LIB_PATH_RELATIVE);
-  Object *ob_3 = BKE_id_new_in_lib<Object>(bmain_src, lib_src_3, "Ob_src");
-  BKE_collection_object_add(bmain_src, coll_3, ob_3);
+  Collection *coll_3 = BLK_id_new<Collection>(bmain_src, "Coll_src_3");
+  Library *lib_src_3 = BLK_id_new<Library>(bmain_src, LIB_PATH_RELATIVE);
+  BLK_library_filepath_set(bmain_src, lib_src_3, LIB_PATH_RELATIVE);
+  Object *ob_3 = BLK_id_new_in_lib<Object>(bmain_src, lib_src_3, "Ob_src");
+  BLK_collection_object_add(bmain_src, coll_3, ob_3);
 
   EXPECT_EQ(1, bmain_src->collections.count());
   EXPECT_EQ(1, bmain_src->objects.count());
@@ -341,7 +341,7 @@ TEST_F(BMainMergeTest, linked_data)
   EXPECT_TRUE(STREQ(lib_src_3->runtime->filepath_abs, LIB_PATH_RELATIVE_ABS_SRC));
 
   reports = {};
-  BKE_main_merge(bmain_dst, &bmain_src, reports);
+  BLK_main_merge(bmain_dst, &bmain_src, reports);
 
   EXPECT_EQ(4, bmain_dst->collections.count());
   EXPECT_EQ(4, bmain_dst->objects.count());
@@ -365,21 +365,21 @@ TEST_F(BMainMergeTest, linked_data)
   /* Try another merge, with the library path set to the path of the destination bmain. That source
    * library should also be skipped, and the 'linked' object in source bmain should become a local
    * object in destination bmain. */
-  bmain_src = BKE_main_new();
+  bmain_src = BLK_main_new();
   STRNCPY(bmain_src->filepath, SRC_PATH);
 
-  Library *lib_src_4 = BKE_id_new<Library>(bmain_src, DST_PATH);
-  BKE_library_filepath_set(bmain_src, lib_src_4, DST_PATH);
-  Collection *coll_4 = BKE_id_new_in_lib<Collection>(bmain_src, lib_src_4, "Coll_src");
-  Object *ob_4 = BKE_id_new_in_lib<Object>(bmain_src, lib_src_4, "Ob_src_4");
-  BKE_collection_object_add(bmain_src, coll_4, ob_4);
+  Library *lib_src_4 = BLK_id_new<Library>(bmain_src, DST_PATH);
+  BLK_library_filepath_set(bmain_src, lib_src_4, DST_PATH);
+  Collection *coll_4 = BLK_id_new_in_lib<Collection>(bmain_src, lib_src_4, "Coll_src");
+  Object *ob_4 = BLK_id_new_in_lib<Object>(bmain_src, lib_src_4, "Ob_src_4");
+  BLK_collection_object_add(bmain_src, coll_4, ob_4);
 
   EXPECT_EQ(1, bmain_src->collections.count());
   EXPECT_EQ(1, bmain_src->objects.count());
   EXPECT_EQ(1, bmain_src->libraries.count());
 
   reports = {};
-  BKE_main_merge(bmain_dst, &bmain_src, reports);
+  BLK_main_merge(bmain_dst, &bmain_src, reports);
 
   /* `bmain_dst` is unchanged, since both `coll_4` and `ob_4` were defined as linked from
    * `bmain_dst`. */
@@ -408,23 +408,23 @@ TEST_F(BMainMergeTest, link_lib_packed)
                                                     Library &owner_lib,
                                                     StringRefNull ob_name,
                                                     IDHash ob_deep_hash) -> Object * {
-    Object *ob_packed = BKE_id_new_in_lib<Object>(&bmain, &owner_lib, ob_name.c_str());
+    Object *ob_packed = BLK_id_new_in_lib<Object>(&bmain, &owner_lib, ob_name.c_str());
     ob_packed->id.deep_hash = ob_deep_hash;
     Library *archive_lib = bke::library::ensure_archive_library(
         bmain, ob_packed->id, owner_lib, ob_packed->id.deep_hash, is_archive_lib_new);
-    BKE_main_namemap_remove_id(bmain, ob_packed->id);
+    BLK_main_namemap_remove_id(bmain, ob_packed->id);
     ob_packed->id.lib = archive_lib;
     ob_packed->id.flag |= ID_FLAG_LINKED_AND_PACKED;
-    BKE_main_namemap_get_unique_name(bmain, ob_packed->id, BKE_id_name(ob_packed->id));
+    BLK_main_namemap_get_unique_name(bmain, ob_packed->id, BLK_id_name(ob_packed->id));
     return ob_packed;
   };
 
   /* Three packed IDs in source Main, two with same names, one with different name, leading to two
    * different archive libraries. */
-  Library *lib_src = BKE_id_new<Library>(bmain_src, LIB_PATH);
-  BKE_library_filepath_set(bmain_src, lib_src, LIB_PATH);
+  Library *lib_src = BLK_id_new<Library>(bmain_src, LIB_PATH);
+  BLK_library_filepath_set(bmain_src, lib_src, LIB_PATH);
 
-  Object *ob_src_linked = BKE_id_new_in_lib<Object>(bmain_src, lib_src, "Ob_linked");
+  Object *ob_src_linked = BLK_id_new_in_lib<Object>(bmain_src, lib_src, "Ob_linked");
 
   Object *ob_src_packed = create_packed_object(*bmain_src, *lib_src, "Ob_packed", {1});
   EXPECT_TRUE(is_archive_lib_new);
@@ -437,8 +437,8 @@ TEST_F(BMainMergeTest, link_lib_packed)
   /* Two packed IDs in destination Main before the merge, with same names as the two first in
    * source Main, one sharing the same deep_hash (so being identical data), the second with another
    * deep hash. */
-  Library *lib_dst = BKE_id_new<Library>(bmain_dst, LIB_PATH);
-  BKE_library_filepath_set(bmain_dst, lib_dst, LIB_PATH);
+  Library *lib_dst = BLK_id_new<Library>(bmain_dst, LIB_PATH);
+  BLK_library_filepath_set(bmain_dst, lib_dst, LIB_PATH);
 
   Object *ob_dst_packed = create_packed_object(*bmain_dst, *lib_dst, "Ob_packed", {1});
   EXPECT_TRUE(is_archive_lib_new);
@@ -446,7 +446,7 @@ TEST_F(BMainMergeTest, link_lib_packed)
   EXPECT_TRUE(is_archive_lib_new);
 
   MainMergeReport reports = {};
-  BKE_main_merge(bmain_dst, &bmain_src, reports);
+  BLK_main_merge(bmain_dst, &bmain_src, reports);
 
   /* Part of the packed IDs in `bmain_src` already existed in `bmain_dst`, so these are re-used.
    * The others are moved over, which will also create a new archive library in `bmain_dst`. */

@@ -6,10 +6,10 @@
  * \ingroup bke
  */
 
-#include "BKE_curves.hh"
-#include "BKE_geometry_nodes_gizmos_transforms.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_nodes_gizmos_transforms.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
 
 namespace blinder::bke {
 

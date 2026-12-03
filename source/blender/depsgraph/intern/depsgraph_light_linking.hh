@@ -12,7 +12,7 @@
 
 #include "BLI_map.hh"
 
-#include "BKE_light_linking.h" /* LightLinkingType */
+#include "BLK_light_linking.h" /* LightLinkingType */
 
 #include "DNA_collection_types.h" /* eCollectionLightLinkingState */
 #include "DNA_object_types.h"
@@ -129,7 +129,7 @@ class EmitterDataMap {
   /* TODO(sergey): Check whether template specialization is preferred here. */
   const Collection *get_collection(const Object &emitter) const
   {
-    return BKE_light_linking_collection_get(&emitter, link_type_);
+    return BLK_light_linking_collection_get(&emitter, link_type_);
   }
 
   LightLinkingType link_type_ = LIGHT_LINKING_RECEIVER;

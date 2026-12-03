@@ -13,15 +13,15 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_duplilist.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_object.hh"
-#include "BKE_pointcache.h"
-#include "BKE_rigidbody.h"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_duplilist.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_object.hh"
+#include "BLK_pointcache.h"
+#include "BLK_rigidbody.h"
+#include "BLK_scene.hh"
 
 #include "ANIM_action.hh"
 #include "ANIM_keyframing.hh"
@@ -142,11 +142,11 @@ static void ObjectToTransData(TransInfo *t, TransData *td, TransDataExtension *t
 
   if (t->mode != TFM_DUMMY && ob->rigidbody_object) {
     float rot[3][3], scale[3];
-    float ctime = BKE_scene_ctime_get(scene);
+    float ctime = BLK_scene_ctime_get(scene);
 
     /* Only use rigid body transform if simulation is running,
      * avoids problems with initial setup of rigid bodies. */
-    if (BKE_rigidbody_check_sim_running(scene->rigidbody_world, ctime)) {
+    if (BLK_rigidbody_check_sim_running(scene->rigidbody_world, ctime)) {
 
       /* Save original object transform. */
       copy_v3_v3(td_ext->oloc, ob->loc);
@@ -164,7 +164,7 @@ static void ObjectToTransData(TransInfo *t, TransData *td, TransDataExtension *t
       /* Update object's loc/rot to get current rigid body transform. */
       mat4_to_loc_rot_size(ob->loc, rot, scale, ob->object_to_world().ptr());
       sub_v3_v3(ob->loc, ob->dloc);
-      BKE_object_mat3_to_rot(ob, rot, false); /* `drot` is already corrected here. */
+      BLK_object_mat3_to_rot(ob, rot, false); /* `drot` is already corrected here. */
     }
   }
 
@@ -198,22 +198,22 @@ static void ObjectToTransData(TransInfo *t, TransData *td, TransDataExtension *t
    * object matrix via td->ob->object_to_world().ptr(). */
   Object *object_eval = DEG_get_evaluated(t->depsgraph, ob);
   if (skip_invert == false && constinv == false) {
-    object_eval->transflag |= OB_NO_CONSTRAINTS; /* #BKE_object_where_is_calc checks this. */
+    object_eval->transflag |= OB_NO_CONSTRAINTS; /* #BLK_object_where_is_calc checks this. */
     /* It is possible to have transform data initialization prior to a
      * complete dependency graph evaluated. Happens, for example, when
      * changing transformation mode. */
-    BKE_object_tfm_copy(object_eval, ob);
-    BKE_object_where_is_calc(t->depsgraph, t->scene, object_eval);
+    BLK_object_tfm_copy(object_eval, ob);
+    BLK_object_where_is_calc(t->depsgraph, t->scene, object_eval);
     object_eval->transflag &= ~OB_NO_CONSTRAINTS;
   }
   else {
-    BKE_object_where_is_calc(t->depsgraph, t->scene, object_eval);
+    BLK_object_where_is_calc(t->depsgraph, t->scene, object_eval);
   }
   /* Copy newly evaluated fields to the original object, similar to how
    * active dependency graph will do it. */
   copy_m4_m4(ob->runtime->object_to_world.ptr(), object_eval->object_to_world().ptr());
   /* Only copy negative scale flag, this is the only flag which is modified by
-   * the BKE_object_where_is_calc(). The rest of the flags we need to keep,
+   * the BLK_object_where_is_calc(). The rest of the flags we need to keep,
    * otherwise we might lose dupli flags  (see #61787). */
   ob->transflag &= ~OB_NEG_SCALE;
   ob->transflag |= (object_eval->transflag & OB_NEG_SCALE);
@@ -272,7 +272,7 @@ static void ObjectToTransData(TransInfo *t, TransData *td, TransDataExtension *t
      * NOTE: some Constraints, and also Tracking should never get this
      *       done, as it doesn't work well.
      */
-    BKE_object_to_mat3(ob, obmtx);
+    BLK_object_to_mat3(ob, obmtx);
     copy_m3_m4(totmat, ob->object_to_world().ptr());
 
     /* If the object scale is zero on any axis, this might result in a zero matrix.
@@ -300,8 +300,8 @@ static void trans_object_base_deps_flag_prepare(const TransInfo *t,
   if (t->options & CTX_OBMODE_XFORM_OBDATA) {
     return;
   }
-  BKE_view_layer_synced_ensure(*t->bmain, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*t->bmain, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     base.object->id.tag &= ~ID_TAG_DOIT;
   }
 }
@@ -359,8 +359,8 @@ static void trans_object_base_deps_flag_finish(const TransInfo *t,
   if (t->options & CTX_OBMODE_XFORM_OBDATA) {
     return;
   }
-  BKE_view_layer_synced_ensure(*t->bmain, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*t->bmain, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (base.object->id.tag & ID_TAG_DOIT) {
       base.flag_legacy |= BA_SNAP_FIX_DEPS_FIASCO;
     }
@@ -377,7 +377,7 @@ static void set_trans_object_base_flags(TransInfo *t)
   ViewLayer *view_layer = t->view_layer;
   View3D *v3d = static_cast<View3D *>(t->view);
   Scene *scene = t->scene;
-  Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
+  Depsgraph *depsgraph = BLK_scene_ensure_depsgraph(bmain, scene, view_layer);
   /* NOTE: if Base selected and has parent selected:
    *   base->flag_legacy = BA_WAS_SEL
    */
@@ -386,14 +386,14 @@ static void set_trans_object_base_flags(TransInfo *t)
     return;
   }
   /* Makes sure base flags and object flags are identical. */
-  BKE_scene_base_flag_to_objects(*t->bmain, t->scene, t->view_layer);
+  BLK_scene_base_flag_to_objects(*t->bmain, t->scene, t->view_layer);
   /* Make sure depsgraph is here. */
   DEG_graph_relations_update(depsgraph);
   /* Clear all flags we need. It will be used to detect dependencies. */
   trans_object_base_deps_flag_prepare(t, scene, view_layer);
   /* Traverse all bases and set all possible flags. */
-  BKE_view_layer_synced_ensure(*t->bmain, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*t->bmain, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     base.flag_legacy &= ~(BA_WAS_SEL | BA_TRANSFORM_LOCKED_IN_PLACE);
     if (BASE_SELECTED_EDITABLE(v3d, &base)) {
       Object *ob = base.object;
@@ -401,7 +401,7 @@ static void set_trans_object_base_flags(TransInfo *t)
       /* If parent selected, deselect. */
       while (parsel != nullptr) {
         if (parsel->base_flag & BASE_SELECTED) {
-          Base *parbase = BKE_view_layer_base_find(view_layer, parsel);
+          Base *parbase = BLK_view_layer_base_find(view_layer, parsel);
           if (parbase != nullptr) { /* In rare cases this can fail. */
             if (BASE_SELECTED_EDITABLE(v3d, parbase)) {
               break;
@@ -457,7 +457,7 @@ static int count_proportional_objects(TransInfo *t)
   /* Rotations around local centers are allowed to propagate, so we take all objects. */
   if (!((t->around == V3D_AROUND_LOCAL_ORIGINS) && ELEM(t->mode, TFM_ROTATION, TFM_TRACKBALL))) {
     /* Mark all parents. */
-    for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+    for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
       if (BASE_SELECTED_EDITABLE(v3d, &base) && BASE_SELECTABLE(v3d, &base)) {
         Object *parent = base.object->parent;
         /* Flag all parents. */
@@ -468,7 +468,7 @@ static int count_proportional_objects(TransInfo *t)
       }
     }
     /* Mark all children. */
-    for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+    for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
       /* All base not already selected or marked that is editable. */
       if ((base.object->flag & (BA_TRANSFORM_CHILD | BA_TRANSFORM_PARENT)) == 0 &&
           (base.flag & BASE_SELECTED) == 0 &&
@@ -479,7 +479,7 @@ static int count_proportional_objects(TransInfo *t)
     }
   }
   /* Flush changed flags to all dependencies. */
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     Object *ob = base.object;
     /* If base is not selected, not a parent of selection or not a child of
      * selection and it is editable and selectable.
@@ -504,8 +504,8 @@ static void clear_trans_object_base_flags(TransInfo *t)
   Scene *scene = t->scene;
   ViewLayer *view_layer = t->view_layer;
 
-  BKE_view_layer_synced_ensure(*t->bmain, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*t->bmain, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (base.flag_legacy & BA_WAS_SEL) {
       object::base_select(&base, object::BA_SELECT);
     }
@@ -563,7 +563,7 @@ static void createTransObject(bContext *C, TransInfo *t)
     }
 
     /* Select linked objects, but skip them later. */
-    if (!BKE_id_is_editable(bmain, &ob->id)) {
+    if (!BLK_id_is_editable(bmain, &ob->id)) {
       td->flag |= TD_SKIP;
     }
 
@@ -572,7 +572,7 @@ static void createTransObject(bContext *C, TransInfo *t)
       if (!id || id->lib) {
         td->flag |= TD_SKIP;
       }
-      else if (BKE_object_is_in_editmode(ob)) {
+      else if (BLK_object_is_in_editmode(ob)) {
         /* NOTE(@ideasman42): The object could have edit-mode data from another view-layer,
          * it's such a corner-case it can be skipped for now. */
         td->flag |= TD_SKIP;
@@ -597,8 +597,8 @@ static void createTransObject(bContext *C, TransInfo *t)
     ViewLayer *view_layer = t->view_layer;
     View3D *v3d = static_cast<View3D *>(t->view);
 
-    BKE_view_layer_synced_ensure(*t->bmain, scene, view_layer);
-    for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+    BLK_view_layer_synced_ensure(*t->bmain, scene, view_layer);
+    for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
       Object *ob = base.object;
 
       /* If base is not selected, not a parent of selection
@@ -631,8 +631,8 @@ static void createTransObject(bContext *C, TransInfo *t)
     ViewLayer *view_layer = t->view_layer;
     View3D *v3d = static_cast<View3D *>(t->view);
 
-    BKE_view_layer_synced_ensure(*t->bmain, scene, view_layer);
-    for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+    BLK_view_layer_synced_ensure(*t->bmain, scene, view_layer);
+    for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
       Object *ob = base.object;
 
       /* If base is not selected, not a parent of selection
@@ -682,15 +682,15 @@ static void createTransObject(bContext *C, TransInfo *t)
     Scene *scene = t->scene;
     ViewLayer *view_layer = t->view_layer;
 
-    BKE_view_layer_synced_ensure(*t->bmain, scene, view_layer);
-    for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+    BLK_view_layer_synced_ensure(*t->bmain, scene, view_layer);
+    for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
       Object *ob = base.object;
       if (ob->parent != nullptr) {
         if (ob->parent && !objects_in_transdata.contains(ob->parent) &&
             !objects_in_transdata.contains(ob))
         {
           if ((base.flag_legacy & BA_WAS_SEL) && (base.flag & BASE_SELECTED) == 0) {
-            Base *base_parent = BKE_view_layer_base_find(view_layer, ob->parent);
+            Base *base_parent = BLK_view_layer_base_find(view_layer, ob->parent);
             if (base_parent && !BASE_XFORM_INDIRECT(base_parent)) {
               Object *ob_parent_recurse = ob->parent;
               if (ob_parent_recurse != nullptr) {
@@ -715,14 +715,14 @@ static void createTransObject(bContext *C, TransInfo *t)
       }
     }
 
-    for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+    for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
       Object *ob = base.object;
 
       if (BASE_XFORM_INDIRECT(&base) || objects_in_transdata.contains(ob)) {
         /* Pass. */
       }
       else if (ob->parent != nullptr) {
-        Base *base_parent = BKE_view_layer_base_find(view_layer, ob->parent);
+        Base *base_parent = BLK_view_layer_base_find(view_layer, ob->parent);
         if (base_parent) {
           if (BASE_XFORM_INDIRECT(base_parent) || objects_in_transdata.contains(ob->parent)) {
             object::object_xform_skip_child_container_item_ensure(
@@ -792,8 +792,8 @@ static Vector<RNAPath> get_affected_rna_paths_from_transform_mode(
   /* Handle the cases where we always need to key location, regardless of
    * transform mode. */
   if (scene->toolsettings->transform_pivot_point == V3D_AROUND_ACTIVE) {
-    BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-    if (ob != BKE_view_layer_active_object_get(view_layer)) {
+    BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+    if (ob != BLK_view_layer_active_object_get(view_layer)) {
       rna_paths.append({"location"});
     }
   }
@@ -943,7 +943,7 @@ static void special_aftertrans_update__object(bContext *C, TransInfo *t)
     }
 
     /* Flag object caches as outdated. */
-    BKE_ptcache_ids_from_object(&pidlist, ob, t->scene, MAX_DUPLI_RECUR);
+    BLK_ptcache_ids_from_object(&pidlist, ob, t->scene, MAX_DUPLI_RECUR);
     for (PTCacheID &pid : pidlist) {
       if (pid.type != PTCACHE_TYPE_PARTICLES) {
         /* Particles don't need reset on geometry change. */
@@ -953,7 +953,7 @@ static void special_aftertrans_update__object(bContext *C, TransInfo *t)
     pidlist.free_no_destruct();
 
     /* Point-cache refresh. */
-    if (BKE_ptcache_object_reset(t->scene, ob, PTCACHE_RESET_OUTDATED)) {
+    if (BLK_ptcache_object_reset(t->scene, ob, PTCACHE_RESET_OUTDATED)) {
       DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
     }
 
@@ -978,9 +978,9 @@ static void special_aftertrans_update__object(bContext *C, TransInfo *t)
 
     /* Restore rigid body transform. */
     if (ob->rigidbody_object && canceled) {
-      float ctime = BKE_scene_ctime_get(t->scene);
-      if (BKE_rigidbody_check_sim_running(t->scene->rigidbody_world, ctime)) {
-        BKE_rigidbody_aftertrans_update(
+      float ctime = BLK_scene_ctime_get(t->scene);
+      if (BLK_rigidbody_check_sim_running(t->scene->rigidbody_world, ctime)) {
+        BLK_rigidbody_aftertrans_update(
             ob, td_ext->oloc, td_ext->orot, td_ext->oquat, td_ext->orotAxis, td_ext->orotAngle);
       }
     }

@@ -17,12 +17,12 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_library.hh"
-#include "BKE_report.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_library.hh"
+#include "BLK_report.hh"
 
 #include "BLT_translation.hh"
 
@@ -65,7 +65,7 @@ static bool bone_collection_add_poll(bContext *C)
     return false;
   }
 
-  if (BKE_lib_override_library_is_system_defined(nullptr, &armature->id)) {
+  if (BLK_lib_override_library_is_system_defined(nullptr, &armature->id)) {
     CTX_wm_operator_poll_msg_set(C,
                                  "Cannot add bone collections to a linked Armature with a system "
                                  "override; explicitly create an override on the Armature Data");
@@ -83,7 +83,7 @@ static bool active_bone_collection_poll(bContext *C)
     return false;
   }
 
-  if (BKE_lib_override_library_is_system_defined(nullptr, &armature->id)) {
+  if (BLK_lib_override_library_is_system_defined(nullptr, &armature->id)) {
     CTX_wm_operator_poll_msg_set(C,
                                  "Cannot update a linked Armature with a system override; "
                                  "explicitly create an override on the Armature Data");
@@ -232,7 +232,7 @@ static BoneCollection *get_bonecoll_named_or_active(bContext * /*C*/, wmOperator
 
   BoneCollection *bcoll = ANIM_armature_bonecoll_get_by_name(armature, bcoll_name);
   if (!bcoll) {
-    BKE_reportf(op->reports, RPT_ERROR, "No bone collection named '%s'", bcoll_name);
+    BLK_reportf(op->reports, RPT_ERROR, "No bone collection named '%s'", bcoll_name);
     return nullptr;
   }
 
@@ -339,7 +339,7 @@ static bool bone_collection_assign_named_mode_specific(bContext *C,
 
   switch (CTX_data_mode_enum(C)) {
     case CTX_MODE_POSE: {
-      bPoseChannel *pchan = BKE_pose_channel_find_name(ob->pose, bone_name);
+      bPoseChannel *pchan = BLK_pose_channel_find_name(ob->pose, bone_name);
       if (!pchan) {
         return true;
       }
@@ -395,7 +395,7 @@ static bool bone_collection_assign_poll(bContext *C)
         C, "Cannot edit bone collections on linked Armatures without override");
     return false;
   }
-  if (BKE_lib_override_library_is_system_defined(nullptr, &armature->id)) {
+  if (BLK_lib_override_library_is_system_defined(nullptr, &armature->id)) {
     CTX_wm_operator_poll_msg_set(C,
                                  "Cannot edit bone collections on a linked Armature with a system "
                                  "override; explicitly create an override on the Armature Data");
@@ -424,7 +424,7 @@ static wmOperatorStatus bone_collection_assign_exec(bContext *C, wmOperator *op)
 
   bArmature *armature = id_cast<bArmature *>(ob->data);
   if (!ANIM_armature_bonecoll_is_editable(armature, bcoll)) {
-    BKE_reportf(op->reports, RPT_ERROR, "Cannot assign to linked bone collection %s", bcoll->name);
+    BLK_reportf(op->reports, RPT_ERROR, "Cannot assign to linked bone collection %s", bcoll->name);
     return OPERATOR_CANCELLED;
   }
 
@@ -440,17 +440,17 @@ static wmOperatorStatus bone_collection_assign_exec(bContext *C, wmOperator *op)
       &had_bones_to_assign);
 
   if (!mode_is_supported) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_ERROR, "This operator only works in pose mode and armature edit mode");
     return OPERATOR_CANCELLED;
   }
   if (!had_bones_to_assign) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_WARNING, "No bones selected, nothing to assign to bone collection");
     return OPERATOR_CANCELLED;
   }
   if (!made_any_changes) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_WARNING, "All selected bones were already part of this collection");
     return OPERATOR_CANCELLED;
   }
@@ -501,7 +501,7 @@ static bool bone_collection_create_and_assign_poll(bContext *C)
         C, "Cannot edit bone collections on linked Armatures without override");
     return false;
   }
-  if (BKE_lib_override_library_is_system_defined(nullptr, &armature->id)) {
+  if (BLK_lib_override_library_is_system_defined(nullptr, &armature->id)) {
     CTX_wm_operator_poll_msg_set(C,
                                  "Cannot edit bone collections on a linked Armature with a system "
                                  "override; explicitly create an override on the Armature Data");
@@ -540,13 +540,13 @@ static wmOperatorStatus bone_collection_create_and_assign_exec(bContext *C, wmOp
       &had_bones_to_assign);
 
   if (!mode_is_supported) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_ERROR, "This operator only works in pose mode and armature edit mode");
     ANIM_armature_bonecoll_remove(armature, bcoll);
     return OPERATOR_CANCELLED;
   }
   if (!had_bones_to_assign) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_WARNING, "No bones selected, nothing to assign to bone collection");
     return OPERATOR_FINISHED;
   }
@@ -605,17 +605,17 @@ static wmOperatorStatus bone_collection_unassign_exec(bContext *C, wmOperator *o
       &had_bones_to_unassign);
 
   if (!mode_is_supported) {
-    BKE_reportf(
+    BLK_reportf(
         op->reports, RPT_ERROR, "This operator only works in pose mode and armature edit mode");
     return OPERATOR_CANCELLED;
   }
   if (!had_bones_to_unassign) {
-    BKE_reportf(
+    BLK_reportf(
         op->reports, RPT_WARNING, "No bones selected, nothing to unassign from bone collection");
     return OPERATOR_CANCELLED;
   }
   if (!made_any_changes) {
-    BKE_reportf(
+    BLK_reportf(
         op->reports, RPT_WARNING, "None of the selected bones were assigned to this collection");
     return OPERATOR_CANCELLED;
   }
@@ -660,7 +660,7 @@ static wmOperatorStatus bone_collection_unassign_named_exec(bContext *C, wmOpera
   char bone_name[MAX_NAME];
   RNA_string_get(op->ptr, "bone_name", bone_name);
   if (!bone_name[0]) {
-    BKE_reportf(op->reports, RPT_ERROR, "Missing bone name");
+    BLK_reportf(op->reports, RPT_ERROR, "Missing bone name");
     return OPERATOR_CANCELLED;
   }
 
@@ -677,16 +677,16 @@ static wmOperatorStatus bone_collection_unassign_named_exec(bContext *C, wmOpera
       &had_bones_to_unassign);
 
   if (!mode_is_supported) {
-    BKE_reportf(
+    BLK_reportf(
         op->reports, RPT_ERROR, "This operator only works in pose mode and armature edit mode");
     return OPERATOR_CANCELLED;
   }
   if (!had_bones_to_unassign) {
-    BKE_reportf(op->reports, RPT_WARNING, "Could not find bone '%s'", bone_name);
+    BLK_reportf(op->reports, RPT_WARNING, "Could not find bone '%s'", bone_name);
     return OPERATOR_CANCELLED;
   }
   if (!made_any_changes) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_WARNING,
                 "Bone '%s' was not assigned to collection '%s'",
                 bone_name,
@@ -803,7 +803,7 @@ static void bone_collection_select(bContext *C,
     }
     for (BoneCollectionMember &member : bcoll->bones) {
       Bone *bone = member.bone;
-      bPoseChannel *pose_bone = BKE_pose_channel_find_name(active_object->pose, bone->name);
+      bPoseChannel *pose_bone = BLK_pose_channel_find_name(active_object->pose, bone->name);
       BLI_assert_msg(pose_bone != nullptr, "The pose bones and armature bones are out of sync");
       if (!animrig::bone_is_visible(armature, {pose_bone, pose_bone->bone_get(*active_object)})) {
         continue;
@@ -919,7 +919,7 @@ static BoneCollection *add_or_move_to_collection_bcoll(wmOperator *op, bArmature
   }
   else {
     if (index_exceeds_range) {
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_ERROR,
                   "Bone collection with index %d not found on Armature %s",
                   collection_index,
@@ -930,7 +930,7 @@ static BoneCollection *add_or_move_to_collection_bcoll(wmOperator *op, bArmature
   }
 
   if (!ANIM_armature_bonecoll_is_editable(arm, target_bcoll)) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_ERROR,
                 "Bone collection %s is not editable, maybe add an override on the armature Data?",
                 target_bcoll->name);
@@ -950,7 +950,7 @@ static wmOperatorStatus add_or_move_to_collection_exec(bContext *C,
     ob = ED_pose_object_from_context(C);
   }
   if (!ob) {
-    BKE_reportf(op->reports, RPT_ERROR, "No object found to operate on");
+    BLK_reportf(op->reports, RPT_ERROR, "No object found to operate on");
     return OPERATOR_CANCELLED;
   }
 
@@ -972,17 +972,17 @@ static wmOperatorStatus add_or_move_to_collection_exec(bContext *C,
                                                                       &had_bones_to_assign);
 
   if (!mode_is_supported) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_ERROR, "This operator only works in pose mode and armature edit mode");
     return OPERATOR_CANCELLED;
   }
   if (!had_bones_to_assign) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_WARNING, "No bones selected, nothing to assign to bone collection");
     return OPERATOR_CANCELLED;
   }
   if (!made_any_changes) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_WARNING, "All selected bones were already part of this collection");
     return OPERATOR_CANCELLED;
   }
@@ -1026,7 +1026,7 @@ static bool move_to_collection_poll(bContext *C)
     return false;
   }
 
-  if (BKE_lib_override_library_is_system_defined(nullptr, &armature->id)) {
+  if (BLK_lib_override_library_is_system_defined(nullptr, &armature->id)) {
     CTX_wm_operator_poll_msg_set(C,
                                  "Cannot update a linked Armature with a system override; "
                                  "explicitly create an override on the Armature Data");

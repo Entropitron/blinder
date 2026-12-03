@@ -20,12 +20,12 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_ocean.h"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_ocean.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -44,9 +44,9 @@ namespace blinder {
 #ifdef WITH_OCEANSIM
 static void init_cache_data(Object *ob, OceanModifierData *omd, const int resolution)
 {
-  const char *relbase = BKE_modifier_path_relbase_from_global(ob);
+  const char *relbase = BLK_modifier_path_relbase_from_global(ob);
 
-  omd->oceancache = BKE_ocean_init_cache(omd->cachepath,
+  omd->oceancache = BLK_ocean_init_cache(omd->cachepath,
                                          relbase,
                                          omd->bakestart,
                                          omd->bakeend,
@@ -59,7 +59,7 @@ static void init_cache_data(Object *ob, OceanModifierData *omd, const int resolu
 
 static void simulate_ocean_modifier(OceanModifierData *omd)
 {
-  BKE_ocean_simulate(omd->ocean, omd->time, omd->wave_scale, omd->chop_amount);
+  BLK_ocean_simulate(omd->ocean, omd->time, omd->wave_scale, omd->chop_amount);
 }
 #endif /* WITH_OCEANSIM */
 
@@ -71,10 +71,10 @@ static void init_data(ModifierData *md)
   OceanModifierData *omd = (OceanModifierData *)md;
   INIT_DEFAULT_STRUCT_AFTER(omd, modifier);
 
-  BKE_modifier_path_init(omd->cachepath, sizeof(omd->cachepath), "cache_ocean");
+  BLK_modifier_path_init(omd->cachepath, sizeof(omd->cachepath), "cache_ocean");
 
-  omd->ocean = BKE_ocean_add();
-  if (BKE_ocean_init_from_modifier(omd->ocean, omd, omd->viewport_resolution)) {
+  omd->ocean = BLK_ocean_add();
+  if (BLK_ocean_init_from_modifier(omd->ocean, omd, omd->viewport_resolution)) {
     simulate_ocean_modifier(omd);
   }
 #else  /* WITH_OCEANSIM */
@@ -87,9 +87,9 @@ static void free_data(ModifierData *md)
 #ifdef WITH_OCEANSIM
   OceanModifierData *omd = (OceanModifierData *)md;
 
-  BKE_ocean_free(omd->ocean);
+  BLK_ocean_free(omd->ocean);
   if (omd->oceancache) {
-    BKE_ocean_free_cache(omd->oceancache);
+    BLK_ocean_free_cache(omd->oceancache);
   }
 #else  /* WITH_OCEANSIM */
   /* unused */
@@ -105,14 +105,14 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 #  endif
   OceanModifierData *tomd = (OceanModifierData *)target;
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
 
   /* The oceancache object will be recreated for this copy
    * automatically when cached=true */
   tomd->oceancache = nullptr;
 
-  tomd->ocean = BKE_ocean_add();
-  if (BKE_ocean_init_from_modifier(tomd->ocean, tomd, tomd->viewport_resolution)) {
+  tomd->ocean = BLK_ocean_add();
+  if (BLK_ocean_init_from_modifier(tomd->ocean, tomd, tomd->viewport_resolution)) {
     simulate_ocean_modifier(tomd);
   }
 #else  /* WITH_OCEANSIM */
@@ -243,8 +243,8 @@ static Mesh *generate_ocean_geometry(OceanModifierData *omd, Mesh *mesh_orig, co
   gogd.sx /= gogd.rx;
   gogd.sy /= gogd.ry;
 
-  result = BKE_mesh_new_nomain(verts_num, 0, faces_num, faces_num * 4);
-  BKE_mesh_copy_parameters_for_eval(result, mesh_orig);
+  result = BLK_mesh_new_nomain(verts_num, 0, faces_num, faces_num * 4);
+  BLK_mesh_copy_parameters_for_eval(result, mesh_orig);
 
   gogd.vert_positions = result->vert_positions_for_write();
   gogd.face_offsets = result->face_offsets_for_write();
@@ -265,7 +265,7 @@ static Mesh *generate_ocean_geometry(OceanModifierData *omd, Mesh *mesh_orig, co
   /* add uvs */
   if (result->uv_map_names().size() < MAX_MTFACE) {
     bke::MutableAttributeAccessor attributes = result->attributes_for_write();
-    std::string name = BKE_attribute_calc_unique_name(AttributeOwner::from_id(&result->id),
+    std::string name = BLK_attribute_calc_unique_name(AttributeOwner::from_id(&result->id),
                                                       "UVMap");
     bke::SpanAttributeWriter<float2> uv_map = attributes.lookup_or_add_for_write_span<float2>(
         name, bke::AttrDomain::Corner);
@@ -287,8 +287,8 @@ static Mesh *generate_ocean_geometry(OceanModifierData *omd, Mesh *mesh_orig, co
 static Mesh *doOcean(ModifierData *md, const ModifierEvalContext *ctx, Mesh *mesh)
 {
   OceanModifierData *omd = (OceanModifierData *)md;
-  if (omd->ocean && !BKE_ocean_is_valid(omd->ocean)) {
-    BKE_modifier_set_error(ctx->object, md, "Failed to allocate memory");
+  if (omd->ocean && !BLK_ocean_is_valid(omd->ocean)) {
+    BLK_modifier_set_error(ctx->object, md, "Failed to allocate memory");
     return mesh;
   }
   int cfra_scene = int(DEG_get_ctime(ctx->depsgraph));
@@ -320,7 +320,7 @@ static Mesh *doOcean(ModifierData *md, const ModifierEvalContext *ctx, Mesh *mes
     if (!omd->oceancache) {
       init_cache_data(ob, omd, resolution);
     }
-    BKE_ocean_simulate_cache(omd->oceancache, cfra_scene);
+    BLK_ocean_simulate_cache(omd->oceancache, cfra_scene);
   }
   else {
     /* omd->ocean is nullptr on an original object (in contrast to an evaluated one).
@@ -328,7 +328,7 @@ static Mesh *doOcean(ModifierData *md, const ModifierEvalContext *ctx, Mesh *mes
      * This function is only called on an original object when applying the modifier
      * using the 'Apply Modifier' button, and thus it is not called frequently for
      * simulation. */
-    allocated_ocean |= BKE_ocean_ensure(omd, resolution);
+    allocated_ocean |= BLK_ocean_ensure(omd, resolution);
     simulate_ocean_modifier(omd);
   }
 
@@ -336,7 +336,7 @@ static Mesh *doOcean(ModifierData *md, const ModifierEvalContext *ctx, Mesh *mes
     result = generate_ocean_geometry(omd, mesh, resolution);
   }
   else if (omd->geometry_mode == MOD_OCEAN_GEOM_DISPLACE) {
-    result = (Mesh *)BKE_id_copy_ex(nullptr, &mesh->id, nullptr, LIB_ID_COPY_LOCALIZE);
+    result = (Mesh *)BLK_id_copy_ex(nullptr, &mesh->id, nullptr, LIB_ID_COPY_LOCALIZE);
   }
 
   cfra_for_cache = cfra_scene;
@@ -353,12 +353,12 @@ static Mesh *doOcean(ModifierData *md, const ModifierEvalContext *ctx, Mesh *mes
     bke::MutableAttributeAccessor attributes = result->attributes_for_write();
     const Span<int> corner_verts = result->corner_verts();
     bke::SpanAttributeWriter mloopcols = attributes.lookup_or_add_for_write_span<ColorGeometry4b>(
-        BKE_attribute_calc_unique_name(owner, omd->foamlayername), bke::AttrDomain::Corner);
+        BLK_attribute_calc_unique_name(owner, omd->foamlayername), bke::AttrDomain::Corner);
 
     bke::SpanAttributeWriter<ColorGeometry4b> mloopcols_spray;
     if (omd->flag & MOD_OCEAN_GENERATE_SPRAY) {
       mloopcols_spray = attributes.lookup_or_add_for_write_span<ColorGeometry4b>(
-          BKE_attribute_calc_unique_name(owner, omd->spraylayername), bke::AttrDomain::Corner);
+          BLK_attribute_calc_unique_name(owner, omd->spraylayername), bke::AttrDomain::Corner);
     }
 
     if (mloopcols) { /* unlikely to fail */
@@ -380,13 +380,13 @@ static Mesh *doOcean(ModifierData *md, const ModifierEvalContext *ctx, Mesh *mes
           float foam;
 
           if (omd->oceancache && omd->cached) {
-            BKE_ocean_cache_eval_uv(omd->oceancache, &ocr, cfra_for_cache, u, v);
+            BLK_ocean_cache_eval_uv(omd->oceancache, &ocr, cfra_for_cache, u, v);
             foam = ocr.foam;
             CLAMP(foam, 0.0f, 1.0f);
           }
           else {
-            BKE_ocean_eval_uv(omd->ocean, &ocr, u, v);
-            foam = BKE_ocean_jminus_to_foam(ocr.Jminus, omd->foam_coverage);
+            BLK_ocean_eval_uv(omd->ocean, &ocr, u, v);
+            foam = BLK_ocean_jminus_to_foam(ocr.Jminus, omd->foam_coverage);
           }
 
           mlcol->r = mlcol->g = mlcol->b = char(foam * 255);
@@ -430,10 +430,10 @@ static Mesh *doOcean(ModifierData *md, const ModifierEvalContext *ctx, Mesh *mes
       const float v = OCEAN_CO(size_co_inv, vco[1]);
 
       if (omd->oceancache && omd->cached) {
-        BKE_ocean_cache_eval_uv(omd->oceancache, &ocr, cfra_for_cache, u, v);
+        BLK_ocean_cache_eval_uv(omd->oceancache, &ocr, cfra_for_cache, u, v);
       }
       else {
-        BKE_ocean_eval_uv(omd->ocean, &ocr, u, v);
+        BLK_ocean_eval_uv(omd->ocean, &ocr, u, v);
       }
 
       vco[2] += ocr.disp[1];
@@ -448,7 +448,7 @@ static Mesh *doOcean(ModifierData *md, const ModifierEvalContext *ctx, Mesh *mes
   result->tag_positions_changed();
 
   if (allocated_ocean) {
-    BKE_ocean_free(omd->ocean);
+    BLK_ocean_free(omd->ocean);
     omd->ocean = nullptr;
   }
 

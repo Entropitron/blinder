@@ -7,7 +7,7 @@
  * \ingroup wm
  */
 
-#include "BKE_paint_types.hh"
+#include "BLK_paint_types.hh"
 
 namespace blinder {
 
@@ -59,7 +59,7 @@ bToolRef_Runtime *WM_toolsystem_runtime_from_context(const bContext *C);
 bToolRef_Runtime *WM_toolsystem_runtime_find(WorkSpace *workspace, const bToolKey *tkey);
 
 /**
- * Activate the brush through the tool system. This will call #BKE_paint_brush_set() with \a brush,
+ * Activate the brush through the tool system. This will call #BLK_paint_brush_set() with \a brush,
  * but it will also switch to the tool appropriate for this brush type (if necessary) and update
  * the current tool-brush references to remember the last used brush for that tool.
  *

@@ -10,7 +10,7 @@
 
 #include "DNA_listBase.h"
 
-#include "BKE_customdata.hh"
+#include "BLK_customdata.hh"
 
 #include "bmesh_class.hh"
 

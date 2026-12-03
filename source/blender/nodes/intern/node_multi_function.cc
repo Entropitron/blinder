@@ -8,7 +8,7 @@
 
 #include "NOD_multi_function.hh"
 
-#include "BKE_node_runtime.hh"
+#include "BLK_node_runtime.hh"
 
 namespace blinder::nodes {
 

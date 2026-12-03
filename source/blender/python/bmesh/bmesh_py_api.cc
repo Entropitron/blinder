@@ -21,8 +21,8 @@
 #include "bmesh_py_ops.hh"
 #include "bmesh_py_utils.hh"
 
-#include "BKE_editmesh.hh"
-#include "BKE_mesh_types.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_mesh_types.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_scene_types.h"
@@ -94,7 +94,7 @@ static PyObject *bpy_bm_from_edit_mesh(PyObject * /*self*/, PyObject *value)
     return nullptr;
   }
 
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
 
   return BPy_BMesh_CreatePyObject(bm, BPY_BMFLAG_IS_WRAPPED);
 }

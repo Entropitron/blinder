@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BKE_kelvinlet.h"
+#include "BLK_kelvinlet.h"
 #include "BLI_math_base_c.hh"
 #include "BLI_math_vector_c.hh"
 
@@ -15,7 +15,7 @@ namespace blinder {
 /* Regularized Kelvinlets: Sculpting Brushes based on Fundamental Solutions of Elasticity
  * Pixar Technical Memo #17-03 */
 
-void BKE_kelvinlet_init_params(
+void BLK_kelvinlet_init_params(
     KelvinletParams *params, float radius, float force, float shear_modulus, float poisson_ratio)
 {
   params->a = 1.0f / (4.0f * float(M_PI) * shear_modulus);
@@ -53,7 +53,7 @@ static void init_kelvinlet_grab(float radius_e[3],
   }
 }
 
-void BKE_kelvinlet_grab(float radius_elem_disp[3],
+void BLK_kelvinlet_grab(float radius_elem_disp[3],
                         const KelvinletParams *params,
                         const float elem_orig_co[3],
                         const float brush_location[3],
@@ -70,7 +70,7 @@ void BKE_kelvinlet_grab(float radius_elem_disp[3],
   mul_v3_v3fl(radius_elem_disp, brush_delta, fade);
 }
 
-void BKE_kelvinlet_grab_biscale(float radius_elem_disp[3],
+void BLK_kelvinlet_grab_biscale(float radius_elem_disp[3],
                                 const KelvinletParams *params,
                                 const float elem_orig_co[3],
                                 const float brush_location[3],
@@ -89,7 +89,7 @@ void BKE_kelvinlet_grab_biscale(float radius_elem_disp[3],
   mul_v3_v3fl(radius_elem_disp, brush_delta, fade);
 }
 
-void BKE_kelvinlet_grab_triscale(float radius_elem_disp[3],
+void BLK_kelvinlet_grab_triscale(float radius_elem_disp[3],
                                  const KelvinletParams *params,
                                  const float elem_orig_co[3],
                                  const float brush_location[3],
@@ -165,7 +165,7 @@ static void kelvinlet_scale(float disp[3],
   mul_v3_v3fl(disp, radius_vertex, fade * p->f);
 }
 
-void BKE_kelvinlet_scale(float radius_elem_disp[3],
+void BLK_kelvinlet_scale(float radius_elem_disp[3],
                          const KelvinletParams *params,
                          const float elem_orig_co[3],
                          const float brush_location[3],
@@ -193,7 +193,7 @@ static void kelvinlet_twist(float disp[3],
   mul_v3_v3fl(disp, q_r, fade * p->f);
 }
 
-void BKE_kelvinlet_twist(float radius_elem_disp[3],
+void BLK_kelvinlet_twist(float radius_elem_disp[3],
                          const KelvinletParams *params,
                          const float elem_orig_co[3],
                          const float brush_location[3],

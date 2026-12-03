@@ -7,11 +7,11 @@
 #include "BLI_listbase.hh"
 #include "BLI_serialize.hh"
 
-#include "BKE_gtest_base.hh"
+#include "BLK_gtest_base.hh"
 
 #include "DNA_ID.h"
 
-#include "BKE_idprop.hh"
+#include "BLK_idprop.hh"
 
 namespace blinder::bke::idprop::tests {
 

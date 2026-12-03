@@ -9,7 +9,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "BKE_geometry_fields.hh"
+#include "BLK_geometry_fields.hh"
 
 #include "RNA_enum_types.hh"
 

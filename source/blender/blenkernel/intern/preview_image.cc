@@ -20,7 +20,7 @@
 #include "DNA_texture_types.h"
 #include "DNA_world_types.h"
 
-#include "BKE_icons.hh"
+#include "BLK_icons.hh"
 
 #ifndef NDEBUG
 #  include "BLI_threads.hh"
@@ -35,7 +35,7 @@
 
 #include "atomic_ops.h"
 
-#include "BKE_preview_image.hh"
+#include "BLK_preview_image.hh"
 
 namespace blinder {
 
@@ -53,7 +53,7 @@ namespace bke {
 struct PreviewDeferredLoadingData {
   std::string filepath;
   ThumbSource source;
-  /** See #BKE_previewimg_is_online(). */
+  /** See #BLK_previewimg_is_online(). */
   bool is_online = false;
 };
 
@@ -71,7 +71,7 @@ PreviewImageRuntime::~PreviewImageRuntime() = default;
 
 static PreviewImage *previewimg_deferred_create(const char *filepath, ThumbSource source)
 {
-  PreviewImage *prv = BKE_previewimg_create();
+  PreviewImage *prv = BLK_previewimg_create();
   prv->runtime->deferred_loading_data = std::make_unique<bke::PreviewDeferredLoadingData>();
   prv->runtime->deferred_loading_data->filepath = filepath;
   prv->runtime->deferred_loading_data->source = source;
@@ -102,7 +102,7 @@ static bool previewimg_free_or_defer(PreviewImage **prv)
   bool do_delete = true;
 
   /* If a preview is still being rendered, tag it for deferred deletion in
-   * BKE_previewimg_render_end. */
+   * BLK_previewimg_render_end. */
   for (int i = 0; i < NUM_ICON_SIZES; i++) {
     if ((*prv)->runtime->tag[i] & PRV_TAG_DEFERRED_RENDERING) {
       (*prv)->runtime->tag[i] |= PRV_TAG_DEFERRED_DELETE;
@@ -111,13 +111,13 @@ static bool previewimg_free_or_defer(PreviewImage **prv)
   }
 
   if (do_delete) {
-    BKE_previewimg_free(prv);
+    BLK_previewimg_free(prv);
   }
   *prv = nullptr;
   return true;
 }
 
-PreviewImage *BKE_previewimg_create()
+PreviewImage *BLK_previewimg_create()
 {
   PreviewImage *prv = MEM_new<PreviewImage>(__func__);
 
@@ -130,11 +130,11 @@ PreviewImage *BKE_previewimg_create()
   return prv;
 }
 
-void BKE_previewimg_free(PreviewImage **prv)
+void BLK_previewimg_free(PreviewImage **prv)
 {
   if (prv && (*prv)) {
     if ((*prv)->runtime->icon_id) {
-      BKE_icon_delete((*prv)->runtime->icon_id);
+      BLK_icon_delete((*prv)->runtime->icon_id);
     }
 
     for (int i = 0; i < NUM_ICON_SIZES; i++) {
@@ -152,18 +152,18 @@ void BKE_previewimg_free(PreviewImage **prv)
   }
 }
 
-void BKE_preview_images_init() {}
+void BLK_preview_images_init() {}
 
-void BKE_preview_images_free()
+void BLK_preview_images_free()
 {
   CachedPreviewMap &cache = get_cached_previews_map();
   for (PreviewImage *prv : cache.values()) {
-    BKE_previewimg_free(&prv);
+    BLK_previewimg_free(&prv);
   }
   cache.clear();
 }
 
-void BKE_previewimg_clear_single(PreviewImage *prv, enum eIconSizes size)
+void BLK_previewimg_clear_single(PreviewImage *prv, enum eIconSizes size)
 {
   MEM_SAFE_DELETE(prv->rect[size]);
   if (prv->runtime->gputexture[size]) {
@@ -175,14 +175,14 @@ void BKE_previewimg_clear_single(PreviewImage *prv, enum eIconSizes size)
   prv->changed_timestamp[size] = 0;
 }
 
-void BKE_previewimg_clear(PreviewImage *prv)
+void BLK_previewimg_clear(PreviewImage *prv)
 {
   for (int i = 0; i < NUM_ICON_SIZES; i++) {
-    BKE_previewimg_clear_single(prv, eIconSizes(i));
+    BLK_previewimg_clear_single(prv, eIconSizes(i));
   }
 }
 
-PreviewImage *BKE_previewimg_copy(const PreviewImage *prv)
+PreviewImage *BLK_previewimg_copy(const PreviewImage *prv)
 {
   if (!prv) {
     return nullptr;
@@ -202,10 +202,10 @@ PreviewImage *BKE_previewimg_copy(const PreviewImage *prv)
   return prv_img;
 }
 
-void BKE_previewimg_id_copy(ID *new_id, const ID *old_id)
+void BLK_previewimg_id_copy(ID *new_id, const ID *old_id)
 {
-  PreviewImage **old_prv_p = BKE_previewimg_id_get_p(old_id);
-  PreviewImage **new_prv_p = BKE_previewimg_id_get_p(new_id);
+  PreviewImage **old_prv_p = BLK_previewimg_id_get_p(old_id);
+  PreviewImage **new_prv_p = BLK_previewimg_id_get_p(new_id);
 
   if (old_prv_p && *old_prv_p) {
     BLI_assert(new_prv_p != nullptr && ELEM(*new_prv_p, nullptr, *old_prv_p));
@@ -214,12 +214,12 @@ void BKE_previewimg_id_copy(ID *new_id, const ID *old_id)
     //      if (new_icon_id == 0) {
     //          return;  /* Failure. */
     //      }
-    *new_prv_p = BKE_previewimg_copy(*old_prv_p);
+    *new_prv_p = BLK_previewimg_copy(*old_prv_p);
     new_id->icon_id = (*new_prv_p)->runtime->icon_id = 0;
   }
 }
 
-PreviewImage **BKE_previewimg_id_get_p(const ID *id)
+PreviewImage **BLK_previewimg_id_get_p(const ID *id)
 {
   switch (GS(id->name)) {
 #define ID_PRV_CASE(id_code, id_struct) \
@@ -247,36 +247,36 @@ PreviewImage **BKE_previewimg_id_get_p(const ID *id)
   return nullptr;
 }
 
-PreviewImage *BKE_previewimg_id_get(const ID *id)
+PreviewImage *BLK_previewimg_id_get(const ID *id)
 {
-  PreviewImage **prv_p = BKE_previewimg_id_get_p(id);
+  PreviewImage **prv_p = BLK_previewimg_id_get_p(id);
   return prv_p ? *prv_p : nullptr;
 }
 
-void BKE_previewimg_id_free(ID *id)
+void BLK_previewimg_id_free(ID *id)
 {
-  PreviewImage **prv_p = BKE_previewimg_id_get_p(id);
+  PreviewImage **prv_p = BLK_previewimg_id_get_p(id);
   if (prv_p) {
     previewimg_free_or_defer(prv_p);
   }
 }
 
-PreviewImage *BKE_previewimg_id_ensure(ID *id)
+PreviewImage *BLK_previewimg_id_ensure(ID *id)
 {
-  PreviewImage **prv_p = BKE_previewimg_id_get_p(id);
+  PreviewImage **prv_p = BLK_previewimg_id_get_p(id);
   if (!prv_p) {
     return nullptr;
   }
 
   if (*prv_p == nullptr) {
-    *prv_p = BKE_previewimg_create();
+    *prv_p = BLK_previewimg_create();
   }
   return *prv_p;
 }
 
-void BKE_previewimg_id_custom_set(ID *id, const char *filepath)
+void BLK_previewimg_id_custom_set(ID *id, const char *filepath)
 {
-  PreviewImage **prv = BKE_previewimg_id_get_p(id);
+  PreviewImage **prv = BLK_previewimg_id_get_p(id);
 
   /* Thumbnail previews must use the deferred pipeline. But we force them to be immediately
    * generated here still. */
@@ -287,34 +287,34 @@ void BKE_previewimg_id_custom_set(ID *id, const char *filepath)
   /* Can't lazy-render the preview on access. ID previews are saved to files and we want them to be
    * there in time. Not only if something happened to have accessed it meanwhile. */
   for (int i = 0; i < NUM_ICON_SIZES; i++) {
-    BKE_previewimg_ensure(*prv, i);
+    BLK_previewimg_ensure(*prv, i);
     /* Prevent auto-updates. */
     (*prv)->flag[i] |= PRV_USER_EDITED;
   }
 }
 
-bool BKE_previewimg_id_supports_jobs(const ID *id)
+bool BLK_previewimg_id_supports_jobs(const ID *id)
 {
   return ELEM(GS(id->name), ID_OB, ID_MA, ID_TE, ID_LA, ID_WO, ID_IM, ID_BR, ID_GR, ID_SCE);
 }
 
-PreviewImage *BKE_previewimg_cached_get(const char *name)
+PreviewImage *BLK_previewimg_cached_get(const char *name)
 {
   BLI_assert(BLI_thread_is_main());
   return get_cached_previews_map().lookup_default_as(name, nullptr);
 }
 
-PreviewImage *BKE_previewimg_cached_ensure(const char *name)
+PreviewImage *BLK_previewimg_cached_ensure(const char *name)
 {
   BLI_assert(BLI_thread_is_main());
 
   PreviewImage *prv = get_cached_previews_map().lookup_or_add_cb_as(
-      name, [&]() { return BKE_previewimg_create(); });
+      name, [&]() { return BLK_previewimg_create(); });
   BLI_assert(prv);
   return prv;
 }
 
-PreviewImage *BKE_previewimg_cached_thumbnail_read(const char *name,
+PreviewImage *BLK_previewimg_cached_thumbnail_read(const char *name,
                                                    const char *filepath,
                                                    const int source,
                                                    bool force_update,
@@ -340,10 +340,10 @@ PreviewImage *BKE_previewimg_cached_thumbnail_read(const char *name,
         (prv->runtime->deferred_loading_data->filepath == filepath))
     {
       /* If same filepath, no need to re-allocate preview, just clear it up. */
-      BKE_previewimg_clear(prv);
+      BLK_previewimg_clear(prv);
     }
     else {
-      BKE_previewimg_free(&prv);
+      BLK_previewimg_free(&prv);
     }
   }
 
@@ -368,19 +368,19 @@ PreviewImage *BKE_previewimg_cached_thumbnail_read(const char *name,
   return prv;
 }
 
-PreviewImage *BKE_previewimg_online_thumbnail_read(const char *name,
+PreviewImage *BLK_previewimg_online_thumbnail_read(const char *name,
                                                    const char *dst_filepath,
                                                    const bool force_update,
                                                    const bool count_users)
 {
-  PreviewImage *preview = BKE_previewimg_cached_thumbnail_read(
+  PreviewImage *preview = BLK_previewimg_cached_thumbnail_read(
       name, dst_filepath, THB_SOURCE_DIRECT, force_update, count_users);
   preview->runtime->deferred_loading_data->is_online = true;
 
   return preview;
 }
 
-void BKE_previewimg_cached_release(const char *name)
+void BLK_previewimg_cached_release(const char *name)
 {
   BLI_assert(BLI_thread_is_main());
   CachedPreviewMap &cache = get_cached_previews_map();
@@ -392,7 +392,7 @@ void BKE_previewimg_cached_release(const char *name)
   }
 }
 
-void BKE_previewimg_ensure(PreviewImage *prv, const int size)
+void BLK_previewimg_ensure(PreviewImage *prv, const int size)
 {
   if (!prv->runtime->deferred_loading_data) {
     return;
@@ -447,7 +447,7 @@ void BKE_previewimg_ensure(PreviewImage *prv, const int size)
   IMB_freeImBuf(thumb);
 }
 
-bool BKE_previewimg_is_online(const PreviewImage *prv)
+bool BLK_previewimg_is_online(const PreviewImage *prv)
 {
   if (!prv->runtime->deferred_loading_data) {
     return false;
@@ -456,7 +456,7 @@ bool BKE_previewimg_is_online(const PreviewImage *prv)
   return prv->runtime->deferred_loading_data->is_online;
 }
 
-std::optional<blinder::StringRefNull> BKE_previewimg_deferred_filepath_get(const PreviewImage *prv)
+std::optional<blinder::StringRefNull> BLK_previewimg_deferred_filepath_get(const PreviewImage *prv)
 {
   if (!prv->runtime->deferred_loading_data) {
     return std::nullopt;
@@ -465,7 +465,7 @@ std::optional<blinder::StringRefNull> BKE_previewimg_deferred_filepath_get(const
   return prv->runtime->deferred_loading_data->filepath;
 }
 
-std::optional<int> BKE_previewimg_deferred_thumb_source_get(const PreviewImage *prv)
+std::optional<int> BLK_previewimg_deferred_thumb_source_get(const PreviewImage *prv)
 {
   if (!prv->runtime->deferred_loading_data) {
     return std::nullopt;
@@ -474,7 +474,7 @@ std::optional<int> BKE_previewimg_deferred_thumb_source_get(const PreviewImage *
   return prv->runtime->deferred_loading_data->source;
 }
 
-ImBuf *BKE_previewimg_to_imbuf(const PreviewImage *prv, const int size)
+ImBuf *BLK_previewimg_to_imbuf(const PreviewImage *prv, const int size)
 {
   const uint w = prv->w[size];
   const uint h = prv->h[size];
@@ -491,7 +491,7 @@ ImBuf *BKE_previewimg_to_imbuf(const PreviewImage *prv, const int size)
   return ima;
 }
 
-void BKE_previewimg_render_start(PreviewImage *prv, const int size, const bool using_job)
+void BLK_previewimg_render_start(PreviewImage *prv, const int size, const bool using_job)
 {
   BLI_assert(BLI_thread_is_main());
 
@@ -505,7 +505,7 @@ void BKE_previewimg_render_start(PreviewImage *prv, const int size, const bool u
   }
 }
 
-void BKE_previewimg_render_end(PreviewImage *prv,
+void BLK_previewimg_render_end(PreviewImage *prv,
                                const int size,
                                const PreviewImageRenderEndStatus status)
 {
@@ -543,11 +543,11 @@ void BKE_previewimg_render_end(PreviewImage *prv,
   }
 
   if (do_delete) {
-    BKE_previewimg_free(&prv);
+    BLK_previewimg_free(&prv);
   }
 }
 
-bool BKE_previewimg_render_restart(PreviewImage *prv, const int size)
+bool BLK_previewimg_render_restart(PreviewImage *prv, const int size)
 {
   BLI_assert(BLI_thread_is_main());
 
@@ -564,23 +564,23 @@ bool BKE_previewimg_render_restart(PreviewImage *prv, const int size)
   return false;
 }
 
-bool BKE_previewimg_is_rendering(const PreviewImage *prv, const int size)
+bool BLK_previewimg_is_rendering(const PreviewImage *prv, const int size)
 {
   return (prv->flag[size] & PRV_RENDERING);
 }
 
-bool BKE_previewimg_is_finished(const PreviewImage *prv, const int size)
+bool BLK_previewimg_is_finished(const PreviewImage *prv, const int size)
 {
   return !(prv->flag[size] & PRV_RENDERING) &&
          !(prv->runtime->tag[size] & PRV_TAG_RESTART_RENDERING);
 }
 
-bool BKE_previewimg_is_invalid(const PreviewImage *prv, const int size)
+bool BLK_previewimg_is_invalid(const PreviewImage *prv, const int size)
 {
   return (prv->runtime->tag[size] & PRV_TAG_DEFERRED_INVALID) != 0;
 }
 
-void BKE_previewimg_blend_write(BlendWriter *writer, const PreviewImage *prv)
+void BLK_previewimg_blend_write(BlendWriter *writer, const PreviewImage *prv)
 {
   /* Note we write previews also for undo steps. It takes up some memory,
    * but not doing so would causes all previews to be re-rendered after
@@ -605,7 +605,7 @@ void BKE_previewimg_blend_write(BlendWriter *writer, const PreviewImage *prv)
   }
 }
 
-void BKE_previewimg_blend_read(BlendDataReader *reader, PreviewImage *prv)
+void BLK_previewimg_blend_read(BlendDataReader *reader, PreviewImage *prv)
 {
   if (prv == nullptr) {
     return;

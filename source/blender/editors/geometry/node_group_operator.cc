@@ -24,33 +24,33 @@
 
 #include "WM_api.hh"
 
-#include "BKE_asset.hh"
-#include "BKE_compute_context_cache.hh"
-#include "BKE_compute_contexts.hh"
-#include "BKE_context.hh"
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_global.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_idprop_hash.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_object.hh"
-#include "BKE_paint.hh"
-#include "BKE_paint_bvh.hh"
-#include "BKE_pointcloud.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_workspace.hh"
+#include "BLK_asset.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_context.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_global.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_idprop_hash.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_object.hh"
+#include "BLK_paint.hh"
+#include "BLK_paint_bvh.hh"
+#include "BLK_pointcloud.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_workspace.hh"
 
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
@@ -207,8 +207,8 @@ static std::optional<std::string> operator_idname_get(const StringRefNull custom
                                                       RegistrationData::Errors *errors)
 {
   ReportList reports;
-  BKE_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
-  BLI_SCOPED_DEFER([&]() { BKE_reports_free(&reports); });
+  BLK_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
+  BLI_SCOPED_DEFER([&]() { BLK_reports_free(&reports); });
   if (!WM_operator_idname_ok_or_report(&reports, custom_idname.c_str())) {
     if (errors) {
       ErrorsForType &errors_for_type = errors->lookup_or_add_default_as(custom_idname);
@@ -226,7 +226,7 @@ static std::optional<std::string> operator_idname_get(const StringRefNull custom
 static std::optional<StringRefNull> custom_idname_for_asset(const AssetRepresentation &asset)
 {
   const AssetMetaData &metadata = asset.get_metadata();
-  const IDProperty *id_property = BKE_asset_metadata_idprop_find(&metadata, "node_tool_idname");
+  const IDProperty *id_property = BLK_asset_metadata_idprop_find(&metadata, "node_tool_idname");
   if (!id_property || id_property->type != IDP_STRING) {
     return std::nullopt;
   }
@@ -251,7 +251,7 @@ std::optional<OperatorTypeData> OperatorTypeData::from_asset(
   type_data.idname = std::move(*idname);
   type_data.custom_idname = *custom_idname;
   type_data.description = metadata.description ? metadata.description : "";
-  const IDProperty *traits_flag = BKE_asset_metadata_idprop_find(
+  const IDProperty *traits_flag = BLK_asset_metadata_idprop_find(
       &metadata, "geometry_node_asset_traits_flag");
   if (!traits_flag || traits_flag->type != IDP_INT) {
     ErrorsForType &errors_for_type = errors.lookup_or_add_default_as(*custom_idname);
@@ -262,7 +262,7 @@ std::optional<OperatorTypeData> OperatorTypeData::from_asset(
   type_data.group_ref = asset.make_weak_reference();
   type_data.asset_needs_downloading = asset.needs_download();
 
-  const IDProperty *properties = BKE_asset_metadata_idprop_find(&metadata, "properties");
+  const IDProperty *properties = BLK_asset_metadata_idprop_find(&metadata, "properties");
   if (!properties || properties->type != IDP_GROUP) {
     ErrorsForType &errors_for_type = errors.lookup_or_add_default_as(*custom_idname);
     errors_for_type.invalid_metadata = true;
@@ -311,7 +311,7 @@ std::optional<OperatorTypeData> OperatorTypeData::from_group(const bNodeTree &gr
     return std::nullopt;
   }
   OperatorTypeData type_data;
-  type_data.name = BKE_id_name(group.id);
+  type_data.name = BLK_id_name(group.id);
   type_data.idname = std::move(*idname);
   type_data.custom_idname = *custom_idname;
   type_data.description = group.description ? group.description : "";
@@ -344,7 +344,7 @@ static const bNodeTree *get_asset_or_local_node_group(const bContext &C,
         using T = std::decay_t<decltype(value)>;
         if constexpr (std::is_same_v<T, OperatorTypeData::LocalRef>) {
           return id_cast<const bNodeTree *>(
-              BKE_libblock_find_session_uid(&bmain, ID_NT, value.session_uid));
+              BLK_libblock_find_session_uid(&bmain, ID_NT, value.session_uid));
         }
         else if constexpr (std::is_same_v<T, AssetWeakReference>) {
           (void)reports;
@@ -367,7 +367,7 @@ static const bNodeTree *get_node_group(const bContext &C,
   }
   if (group->type != NTREE_GEOMETRY) {
     if (reports) {
-      BKE_report(reports, RPT_ERROR, "Asset is not a geometry node group");
+      BLK_report(reports, RPT_ERROR, "Asset is not a geometry node group");
     }
     return nullptr;
   }
@@ -401,7 +401,7 @@ static void find_verbose_log_contexts(const Main &bmain,
     return;
   }
   for (const wmWindow &window : wm->windows) {
-    const bScreen *screen = BKE_workspace_active_screen_get(window.workspace_hook);
+    const bScreen *screen = BLK_workspace_active_screen_get(window.workspace_hook);
     for (const ScrArea &area : screen->areabase) {
       const SpaceLink *sl = area.spacedata.first_as<SpaceLink>();
       if (sl->spacetype == SPACE_NODE) {
@@ -535,18 +535,18 @@ static bke::GeometrySet get_original_geometry_eval_copy(Depsgraph &depsgraph,
 {
   switch (object.type) {
     case OB_CURVES: {
-      Curves *curves = BKE_curves_copy_for_eval(id_cast<const Curves *>(object.data));
+      Curves *curves = BLK_curves_copy_for_eval(id_cast<const Curves *>(object.data));
       return bke::GeometrySet::from_curves(curves);
     }
     case OB_POINTCLOUD: {
-      PointCloud *points = BKE_pointcloud_copy_for_eval(id_cast<const PointCloud *>(object.data));
+      PointCloud *points = BLK_pointcloud_copy_for_eval(id_cast<const PointCloud *>(object.data));
       return bke::GeometrySet::from_pointcloud(points);
     }
     case OB_MESH: {
       Mesh *mesh = id_cast<Mesh *>(object.data);
 
       if (mesh->runtime->edit_mesh) {
-        BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+        BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
         operator_data.active_point_index = BM_mesh_active_vert_index_get(bm);
         operator_data.active_edge_index = BM_mesh_active_edge_index_get(bm);
         operator_data.active_face_index = BM_mesh_active_face_index_get(bm, false, true);
@@ -573,7 +573,7 @@ static bke::GeometrySet get_original_geometry_eval_copy(Depsgraph &depsgraph,
         add_shape_keys_as_attributes(*mesh, *key);
       }
 
-      Mesh *mesh_copy = BKE_mesh_copy_for_eval(*mesh);
+      Mesh *mesh_copy = BLK_mesh_copy_for_eval(*mesh);
       orig_mesh_states.append_as(*mesh_copy);
       return bke::GeometrySet::from_mesh(mesh_copy);
     }
@@ -582,7 +582,7 @@ static bke::GeometrySet get_original_geometry_eval_copy(Depsgraph &depsgraph,
       if (const bke::greasepencil::Layer *active_layer = grease_pencil->get_active_layer()) {
         operator_data.active_layer_index = *grease_pencil->get_layer_index(*active_layer);
       }
-      GreasePencil *grease_pencil_copy = BKE_grease_pencil_copy_for_eval(grease_pencil);
+      GreasePencil *grease_pencil_copy = BLK_grease_pencil_copy_for_eval(grease_pencil);
       grease_pencil_copy->runtime->eval_frame = int(DEG_get_ctime(&depsgraph));
       return bke::GeometrySet::from_grease_pencil(grease_pencil_copy);
     }
@@ -619,7 +619,7 @@ static void store_result_geometry(const bContext &C,
       new_curves->geometry.wrap().attributes_for_write().remove_anonymous();
 
       curves.geometry.wrap() = std::move(new_curves->geometry.wrap());
-      BKE_object_material_from_eval_data(&bmain, &object, &new_curves->id);
+      BLK_object_material_from_eval_data(&bmain, &object, &new_curves->id);
       DEG_id_tag_update(&curves.id, ID_RECALC_GEOMETRY);
       break;
     }
@@ -637,8 +637,8 @@ static void store_result_geometry(const bContext &C,
       /* Anonymous attributes shouldn't be available on the applied geometry. */
       new_points->attributes_for_write().remove_anonymous();
 
-      BKE_object_material_from_eval_data(&bmain, &object, &new_points->id);
-      BKE_pointcloud_nomain_to_pointcloud(new_points, &points);
+      BLK_object_material_from_eval_data(&bmain, &object, &new_points->id);
+      BLK_pointcloud_nomain_to_pointcloud(new_points, &points);
       DEG_id_tag_update(&points.id, ID_RECALC_GEOMETRY);
       break;
     }
@@ -649,10 +649,10 @@ static void store_result_geometry(const bContext &C,
       if (new_mesh) {
         /* Anonymous attributes shouldn't be available on the applied geometry. */
         new_mesh->attributes_for_write().remove_anonymous();
-        BKE_object_material_from_eval_data(&bmain, &object, &new_mesh->id);
+        BLK_object_material_from_eval_data(&bmain, &object, &new_mesh->id);
       }
       else {
-        new_mesh = BKE_mesh_new_nomain(0, 0, 0, 0);
+        new_mesh = BLK_mesh_new_nomain(0, 0, 0, 0);
       }
 
       if (Key *key = mesh.key) {
@@ -680,13 +680,13 @@ static void store_result_geometry(const bContext &C,
         }
         if (object.mode == OB_MODE_EDIT) {
           EDBM_mesh_make_from_mesh(&object, new_mesh, scene.toolsettings->selectmode, true);
-          BKE_editmesh_looptris_and_normals_calc(mesh.runtime->edit_mesh.get(),
-                                                 BKE_editmesh_bmesh_get_for_write(&mesh));
-          BKE_id_free(nullptr, new_mesh);
+          BLK_editmesh_looptris_and_normals_calc(mesh.runtime->edit_mesh.get(),
+                                                 BLK_editmesh_bmesh_get_for_write(&mesh));
+          BLK_id_free(nullptr, new_mesh);
           DEG_id_tag_update(&mesh.id, ID_RECALC_GEOMETRY);
         }
         else {
-          BKE_mesh_nomain_to_mesh(new_mesh, &mesh, &object, false);
+          BLK_mesh_nomain_to_mesh(new_mesh, &mesh, &object, false);
           DEG_id_tag_update(&mesh.id, ID_RECALC_GEOMETRY);
         }
       }
@@ -742,7 +742,7 @@ static void store_result_geometry(const bContext &C,
 
         /* There might be layers with empty names after evaluation. Make sure to rename them. */
         bke::greasepencil::ensure_non_empty_layer_names(bmain, grease_pencil);
-        BKE_object_material_from_eval_data(&bmain, &object, &new_grease_pencil->id);
+        BLK_object_material_from_eval_data(&bmain, &object, &new_grease_pencil->id);
       }
 
       DEG_id_tag_update(&grease_pencil.id, ID_RECALC_GEOMETRY);
@@ -837,7 +837,7 @@ static Map<std::string, ID *> gather_input_ids(const Main &bmain,
     }
     PointerRNA input_props_ptr = RNA_pointer_get(&inputs_ptr, input->identifier);
     std::string name = RNA_string_get(&input_props_ptr, "value");
-    ID *id = BKE_libblock_find_name(&const_cast<Main &>(bmain), *id_type, name.c_str());
+    ID *id = BLK_libblock_find_name(&const_cast<Main &>(bmain), *id_type, name.c_str());
     if (!id) {
       continue;
     }
@@ -862,7 +862,7 @@ static bool object_has_editable_data(const Main &bmain, const Object &object)
   if (!ELEM(object.type, OB_CURVES, OB_POINTCLOUD, OB_MESH, OB_GREASE_PENCIL)) {
     return false;
   }
-  if (!BKE_id_is_editable(&bmain, static_cast<const ID *>(object.data))) {
+  if (!BLK_id_is_editable(&bmain, static_cast<const ID *>(object.data))) {
     return false;
   }
   return true;
@@ -997,18 +997,18 @@ static wmOperatorStatus run_node_group_exec(bContext *C, wmOperator *op)
   const nodes::GeometryNodesLazyFunctionGraphInfo *lf_graph_info =
       nodes::ensure_geometry_nodes_lazy_function_graph(*node_tree).get();
   if (lf_graph_info == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "Cannot evaluate node group");
+    BLK_report(op->reports, RPT_ERROR, "Cannot evaluate node group");
     return OPERATOR_CANCELLED;
   }
 
   if (!node_tree->group_output_node()) {
-    BKE_report(op->reports, RPT_ERROR, "Node group must have a group output node");
+    BLK_report(op->reports, RPT_ERROR, "Node group must have a group output node");
     return OPERATOR_CANCELLED;
   }
   if (node_tree->interface_outputs().is_empty() ||
       !STREQ(node_tree->interface_outputs()[0]->socket_type, "NodeSocketGeometry"))
   {
-    BKE_report(op->reports, RPT_ERROR, "Node group's first output must be a geometry");
+    BLK_report(op->reports, RPT_ERROR, "Node group's first output must be a geometry");
     return OPERATOR_CANCELLED;
   }
 
@@ -1064,10 +1064,10 @@ static wmOperatorStatus run_node_group_exec(bContext *C, wmOperator *op)
   tree_log.ensure_node_warnings(*bmain);
   for (const nodes::NodeWarning &warning : tree_log.all_warnings) {
     if (warning.type == nodes::NodeWarningType::Info) {
-      BKE_report(op->reports, RPT_INFO, warning.message.c_str());
+      BLK_report(op->reports, RPT_INFO, warning.message.c_str());
     }
     else {
-      BKE_report(op->reports, RPT_WARNING, warning.message.c_str());
+      BLK_report(op->reports, RPT_WARNING, warning.message.c_str());
     }
   }
 
@@ -1647,34 +1647,34 @@ static void show_error_reports(const bContext &C, RegistrationData::Errors error
   ReportList *reports = CTX_wm_reports(&C);
   for (const RegistrationData::Errors::Item &item : errors.items()) {
     if (item.value.is_builtin_operator) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Error registering node tool \"%s\", operator is already registered",
                   item.key.c_str());
     }
     if (item.value.duplicate_count != 0) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Error registering node tool \"%s\", %d duplicate(s)",
                   item.key.c_str(),
                   item.value.duplicate_count);
     }
     if (item.value.invalid_metadata) {
-      BKE_reportf(
+      BLK_reportf(
           reports,
           RPT_ERROR,
           "Node tool \"%s\" asset has invalid metadata. Asset meta-data may be out of date",
           item.key.c_str());
     }
     for (const std::string &error : item.value.idname_validation_errors) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Error registering node tool \"%s\", %s",
                   item.key.c_str(),
                   error.c_str());
     }
     for (const std::string &error : item.value.invalid_input_metadata_errors) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Error registering node tool \"%s\". Invalid metadata for input \"%s\". "
                   "Asset meta-data may be out of date",

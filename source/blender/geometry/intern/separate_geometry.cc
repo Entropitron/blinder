@@ -8,13 +8,13 @@
 
 #include "GEO_separate_geometry.hh"
 
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
-#include "BKE_geometry_fields.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_mesh.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
+#include "BLK_geometry_fields.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_mesh.hh"
+#include "BLK_pointcloud.hh"
 
 #include "DNA_pointcloud_types.h"
 
@@ -72,7 +72,7 @@ static std::optional<PointCloud *> separate_pointcloud_selection(
     return nullptr;
   }
 
-  PointCloud *pointcloud = BKE_pointcloud_new_nomain(src_pointcloud.type, selection.size());
+  PointCloud *pointcloud = BLK_pointcloud_new_nomain(src_pointcloud.type, selection.size());
   bke::gather_attributes(src_pointcloud.attributes(),
                          AttrDomain::Point,
                          AttrDomain::Point,
@@ -147,8 +147,8 @@ static std::optional<GreasePencil *> separate_grease_pencil_layer_selection(
 
   const int dst_layers_num = selection.size();
 
-  GreasePencil *dst_grease_pencil = BKE_grease_pencil_new_nomain();
-  BKE_grease_pencil_copy_parameters(src_grease_pencil, *dst_grease_pencil);
+  GreasePencil *dst_grease_pencil = BLK_grease_pencil_new_nomain();
+  BLK_grease_pencil_copy_parameters(src_grease_pencil, *dst_grease_pencil);
   dst_grease_pencil->add_layers_with_empty_drawings_for_eval(dst_layers_num);
 
   selection.foreach_index([&](const int src_layer_i, const int dst_layer_i) {
@@ -158,7 +158,7 @@ static std::optional<GreasePencil *> separate_grease_pencil_layer_selection(
     bke::greasepencil::Layer &dst_layer = dst_grease_pencil->layer(dst_layer_i);
     bke::greasepencil::Drawing &dst_drawing = *dst_grease_pencil->get_eval_drawing(dst_layer);
 
-    BKE_grease_pencil_copy_layer_parameters(src_layer, dst_layer);
+    BLK_grease_pencil_copy_layer_parameters(src_layer, dst_layer);
     dst_layer.set_name(src_layer.name());
 
     if (src_drawing) {

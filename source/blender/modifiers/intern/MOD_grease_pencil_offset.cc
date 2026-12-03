@@ -12,12 +12,12 @@
 
 #include "DNA_modifier_types.h"
 
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_material.hh"
-#include "BKE_modifier.hh"
-#include "BKE_screen.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_material.hh"
+#include "BLK_modifier.hh"
+#include "BLK_screen.hh"
 
 #include "BLO_read_write.hh"
 
@@ -51,7 +51,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 
   modifier::greasepencil::free_influence_data(&tomd->influence);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
   modifier::greasepencil::copy_influence_data(&omd->influence, &tomd->influence, flag);
 }
 
@@ -235,7 +235,7 @@ static void modify_stroke_by_material(const Object &ob,
                                       const IndexMask &curves_mask,
                                       bke::CurvesGeometry &curves)
 {
-  const short *totcolp = BKE_object_material_len_p(const_cast<Object *>(&ob));
+  const short *totcolp = BLK_object_material_len_p(const_cast<Object *>(&ob));
   const short totcol = totcolp ? *totcolp : 0;
 
   const OffsetIndices<int> points_by_curve = curves.points_by_curve();
@@ -409,7 +409,7 @@ static void panel_draw(const bContext *C, Panel *panel)
     general_panel->prop(ptr, "scale", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
 
-  LayoutPanelState *advanced_panel_state = BKE_panel_layout_panel_state_ensure(
+  LayoutPanelState *advanced_panel_state = BLK_panel_layout_panel_state_ensure(
       panel, "advanced", true);
   PointerRNA advanced_state_ptr = RNA_pointer_create_discrete(
       nullptr, RNA_LayoutPanelState, advanced_panel_state);

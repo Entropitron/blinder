@@ -8,8 +8,8 @@
 
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_attribute_storage.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_pointcloud.hh"
 
 #include "attribute_storage_access.hh"
 

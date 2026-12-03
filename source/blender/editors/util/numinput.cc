@@ -20,9 +20,9 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_report.hh"
-#include "BKE_unit.hh"
+#include "BLK_context.hh"
+#include "BLK_report.hh"
+#include "BLK_unit.hh"
 
 #include "DNA_scene_types.h"
 
@@ -114,7 +114,7 @@ void outputNumInput(NumInput *n, char *str, const UnitSettings &unit_settings)
                         j;
 
     /* Use scale_length if needed! */
-    const float fac = float(BKE_unit_value_scale(unit_settings, n->unit_type[j], 1.0));
+    const float fac = float(BLK_unit_value_scale(unit_settings, n->unit_type[j], 1.0));
 
     if (n->val_flag[i] & NUM_EDITED) {
       /* Get the best precision, allows us to draw '10.0001' as '10' instead! */
@@ -139,7 +139,7 @@ void outputNumInput(NumInput *n, char *str, const UnitSettings &unit_settings)
           STRNCPY_UTF8(val, RPT_("Invalid"));
         }
         else {
-          BKE_unit_value_as_string_adaptive(val,
+          BLK_unit_value_as_string_adaptive(val,
                                             sizeof(val),
                                             double(n->val[i] * fac),
                                             prec,
@@ -169,7 +169,7 @@ void outputNumInput(NumInput *n, char *str, const UnitSettings &unit_settings)
         }
         else {
           char tstr[NUM_STR_REP_LEN];
-          BKE_unit_value_as_string_adaptive(
+          BLK_unit_value_as_string_adaptive(
               tstr, ln, double(n->val[i]), prec, n->unit_sys, n->unit_type[i], true, false, true);
           BLI_snprintf_utf8(&str[j * ln], ln, "%s%s%s", cur, tstr, cur);
         }
@@ -253,7 +253,7 @@ bool applyNumInput(NumInput *n, float *vec)
 static void value_to_editstr(NumInput *n, int idx)
 {
   const int prec = 6; /* editing, higher precision needed. */
-  n->str_cur = BKE_unit_value_as_string_adaptive(n->str,
+  n->str_cur = BLK_unit_value_as_string_adaptive(n->str,
                                                  NUM_STR_REP_LEN,
                                                  double(n->val[idx]),
                                                  prec,
@@ -295,11 +295,11 @@ bool user_string_to_number(bContext *C,
   err_info.use_single_line_error = use_single_line_error;
   err_info.r_string = r_error;
 
-  const double unit_scale = BKE_unit_value_scale(unit, type, 1.0);
-  if (BKE_unit_string_contains_unit(str, type)) {
+  const double unit_scale = BLK_unit_value_scale(unit, type, 1.0);
+  if (BLK_unit_string_contains_unit(str, type)) {
     char str_unit_convert[256];
     STRNCPY_UTF8(str_unit_convert, str);
-    BKE_unit_replace_string(
+    BLK_unit_replace_string(
         str_unit_convert, sizeof(str_unit_convert), str, unit_scale, unit.system, type);
 
     bool success = BPY_run_string_as_number(C, nullptr, str_unit_convert, &err_info, r_value);
@@ -316,7 +316,7 @@ bool user_string_to_number(bContext *C,
   if (r_value_no_units) {
     *r_value_no_units = *r_value;
   }
-  *r_value = BKE_unit_apply_preferred_unit(unit, type, *r_value);
+  *r_value = BLK_unit_apply_preferred_unit(unit, type, *r_value);
   *r_value /= unit_scale;
   return success;
 
@@ -620,8 +620,8 @@ bool handleNumInput(bContext *C, NumInput *n, const wmEvent *event)
     if (error) {
       ReportList *reports = CTX_wm_reports(C);
       printf("%s\n", error);
-      BKE_report(reports, RPT_ERROR, error);
-      BKE_report(reports, RPT_ERROR, "Numeric input evaluation");
+      BLK_report(reports, RPT_ERROR, error);
+      BLK_report(reports, RPT_ERROR, "Numeric input evaluation");
       MEM_delete(error);
     }
 

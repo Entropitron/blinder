@@ -6,14 +6,14 @@
  * \ingroup bke
  */
 
-#include "BKE_collection.hh"
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_instances.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
+#include "BLK_collection.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_instances.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
 
 #include "DNA_collection_types.h"
 #include "DNA_layer_types.h"
@@ -28,16 +28,16 @@ static void add_final_mesh_as_geometry_component(const Object &object,
                                                  const bool apply_subdiv)
 {
   if (apply_subdiv) {
-    Mesh *mesh = BKE_modifier_get_evaluated_mesh_from_evaluated_object(
+    Mesh *mesh = BLK_modifier_get_evaluated_mesh_from_evaluated_object(
         &const_cast<Object &>(object));
 
     if (mesh != nullptr) {
-      BKE_mesh_wrapper_ensure_mdata(mesh);
+      BLK_mesh_wrapper_ensure_mdata(mesh);
       geometry_set.replace_mesh(mesh, GeometryOwnershipType::ReadOnly);
     }
     return;
   }
-  Mesh *mesh = BKE_object_get_evaluated_mesh_no_subsurf(&object);
+  Mesh *mesh = BLK_object_get_evaluated_mesh_no_subsurf(&object);
   if (mesh != nullptr) {
     geometry_set.replace_mesh(mesh, GeometryOwnershipType::ReadOnly);
   }
@@ -132,7 +132,7 @@ void Instances::ensure_geometry_instances()
           break;
         }
         GeometrySet object_geometry_set = object_get_evaluated_geometry_set(object);
-        object_geometry_set.set_name(BKE_id_name(object.id));
+        object_geometry_set.set_name(BLK_id_name(object.id));
         if (object_geometry_set.has_instances()) {
           object_geometry_set.get_instances_for_write()->ensure_geometry_instances();
         }
@@ -160,7 +160,7 @@ void Instances::ensure_geometry_instances()
         }
         instances->ensure_geometry_instances();
         GeometrySet geometry_set = GeometrySet::from_instances(std::move(instances));
-        geometry_set.set_name(BKE_id_name(collection.id));
+        geometry_set.set_name(BLK_id_name(collection.id));
         new_references.append(std::move(geometry_set));
         break;
       }

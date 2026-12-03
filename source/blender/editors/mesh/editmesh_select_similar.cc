@@ -18,14 +18,14 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_material.hh"
-#include "BKE_object_types.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_material.hh"
+#include "BLK_object_types.hh"
+#include "BLK_report.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_meshdata_types.h"
@@ -161,12 +161,12 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
   const float thresh_radians = thresh * float(M_PI);
   const int compare = RNA_enum_get(op->ptr, "compare");
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   bool any_face_selected = false;
   for (Object *ob : objects) {
-    const BMesh *bm = BKE_editmesh_bmesh_get(ob);
+    const BMesh *bm = BLK_editmesh_bmesh_get(ob);
     if (bm->totfacesel == 0) {
       continue;
     }
@@ -175,7 +175,7 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
   }
 
   if (!any_face_selected) {
-    BKE_report(op->reports, RPT_ERROR, "No face selected");
+    BLK_report(op->reports, RPT_ERROR, "No face selected");
     return OPERATOR_CANCELLED;
   }
 
@@ -193,7 +193,7 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
 
   int tree_index = 0;
   for (Object *ob : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
     Material ***material_array = nullptr;
     invert_m4_m4(ob->runtime->world_to_object.ptr(), ob->object_to_world().ptr());
 
@@ -210,7 +210,7 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
         if (ob->totcol == 0) {
           continue;
         }
-        material_array = BKE_object_material_array_p(ob);
+        material_array = BLK_object_material_array_p(ob);
         break;
       }
       case SIMFACE_FREESTYLE: {
@@ -321,8 +321,8 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
   }
 
   for (Object *ob : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(ob);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+    BMEditMesh *em = BLK_editmesh_from_object(ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
     bool changed = false;
     Material ***material_array = nullptr;
 
@@ -335,7 +335,7 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
         if (ob->totcol == 0) {
           continue;
         }
-        material_array = BKE_object_material_array_p(ob);
+        material_array = BLK_object_material_array_p(ob);
         break;
       }
       case SIMFACE_FREESTYLE: {
@@ -472,8 +472,8 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
     BLI_assert(ELEM(type, SIMFACE_SMOOTH, SIMFACE_FREESTYLE));
 
     for (Object *ob : objects) {
-      BMEditMesh *em = BKE_editmesh_from_object(ob);
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+      BMEditMesh *em = BLK_editmesh_from_object(ob);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
 
       BMFace *face; /* Mesh face. */
       BMIter iter;  /* Selected faces iterator. */
@@ -568,12 +568,12 @@ static wmOperatorStatus similar_edge_select_exec(bContext *C, wmOperator *op)
   const float thresh_radians = thresh * float(M_PI) + FLT_EPSILON;
   const int compare = RNA_enum_get(op->ptr, "compare");
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   bool any_edge_selected = false;
   for (Object *ob : objects) {
-    const BMesh *bm = BKE_editmesh_bmesh_get(ob);
+    const BMesh *bm = BLK_editmesh_bmesh_get(ob);
     if (bm->totedgesel == 0) {
       continue;
     }
@@ -582,7 +582,7 @@ static wmOperatorStatus similar_edge_select_exec(bContext *C, wmOperator *op)
   }
 
   if (!any_edge_selected) {
-    BKE_report(op->reports, RPT_ERROR, "No edge selected");
+    BLK_report(op->reports, RPT_ERROR, "No edge selected");
     return OPERATOR_CANCELLED;
   }
 
@@ -596,7 +596,7 @@ static wmOperatorStatus similar_edge_select_exec(bContext *C, wmOperator *op)
 
   int tree_index = 0;
   for (Object *ob : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
     if (bm->totedgesel == 0) {
       continue;
     }
@@ -736,8 +736,8 @@ static wmOperatorStatus similar_edge_select_exec(bContext *C, wmOperator *op)
   }
 
   for (Object *ob : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(ob);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+    BMEditMesh *em = BLK_editmesh_from_object(ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
     bool changed = false;
 
     bool has_custom_data_layer = false;
@@ -915,8 +915,8 @@ static wmOperatorStatus similar_edge_select_exec(bContext *C, wmOperator *op)
     BLI_assert(ELEM(type, SIMEDGE_SEAM, SIMEDGE_SHARP, SIMEDGE_FREESTYLE));
 
     for (Object *ob : objects) {
-      BMEditMesh *em = BKE_editmesh_from_object(ob);
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+      BMEditMesh *em = BLK_editmesh_from_object(ob);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
 
       BMEdge *edge; /* Mesh edge. */
       BMIter iter;  /* Selected edges iterator. */
@@ -961,12 +961,12 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
   const float thresh_radians = thresh * float(M_PI) + FLT_EPSILON;
   const int compare = RNA_enum_get(op->ptr, "compare");
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   bool any_vert_selected = false;
   for (Object *ob : objects) {
-    const BMesh *bm = BKE_editmesh_bmesh_get(ob);
+    const BMesh *bm = BLK_editmesh_bmesh_get(ob);
     if (bm->totvertsel == 0) {
       continue;
     }
@@ -975,7 +975,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
   }
 
   if (!any_vert_selected) {
-    BKE_report(op->reports, RPT_ERROR, "No vertex selected");
+    BLK_report(op->reports, RPT_ERROR, "No vertex selected");
     return OPERATOR_CANCELLED;
   }
 
@@ -990,7 +990,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
   int normal_tree_index = 0;
   int tree_1d_index = 0;
   for (Object *ob : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
     int cd_dvert_offset = -1;
     int cd_crease_offset = -1;
     BLI_bitmap *defbase_selected = nullptr;
@@ -1007,7 +1007,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
       if (cd_dvert_offset == -1) {
         continue;
       }
-      defbase_len = BKE_object_defgroup_count(ob);
+      defbase_len = BLK_object_defgroup_count(ob);
       if (defbase_len == 0) {
         continue;
       }
@@ -1069,7 +1069,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
       /* We store the names of the vertex groups, so we can select
        * vertex groups with the same name in different objects. */
 
-      const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+      const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
 
       int i = 0;
       for (bDeformGroup &dg : *defbase) {
@@ -1084,7 +1084,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
 
   if (type == SIMVERT_VGROUP) {
     if (selected_vertex_groups.is_empty()) {
-      BKE_report(op->reports, RPT_INFO, "No vertex group among the selected vertices");
+      BLK_report(op->reports, RPT_INFO, "No vertex group among the selected vertices");
     }
   }
 
@@ -1113,8 +1113,8 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
 
   /* Run the matching operations. */
   for (Object *ob : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(ob);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+    BMEditMesh *em = BLK_editmesh_from_object(ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
     bool changed = false;
     bool has_crease_layer = false;
     int cd_dvert_offset = -1;
@@ -1127,7 +1127,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
       if (cd_dvert_offset == -1) {
         continue;
       }
-      const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+      const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
       defbase_len = defbase->count();
       if (defbase_len == 0) {
         continue;
@@ -1139,7 +1139,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
       defbase_selected = BLI_BITMAP_NEW(defbase_len, __func__);
       bool found_any = false;
       for (const StringRef name : selected_vertex_groups) {
-        int vgroup_id = BKE_defgroup_name_index(defbase, name);
+        int vgroup_id = BLK_defgroup_name_index(defbase, name);
         if (vgroup_id != -1) {
           BLI_BITMAP_ENABLE(defbase_selected, vgroup_id);
           found_any = true;
@@ -1313,7 +1313,7 @@ static const EnumPropertyItem *select_similar_type_itemf(bContext *C,
   if (obedit && obedit->type == OB_MESH) {
     EnumPropertyItem *item = nullptr;
     int a, totitem = 0;
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
 
     if (em->selectmode & SCE_SELECT_VERTEX) {
       for (a = SIMVERT_NORMAL; a < SIMEDGE_LENGTH; a++) {

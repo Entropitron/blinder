@@ -38,23 +38,23 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_crazyspace.hh"
-#include "BKE_curve.hh"
-#include "BKE_curves.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_mball.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_paint.hh"
-#include "BKE_tracking.hh"
-#include "BKE_workspace.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_crazyspace.hh"
+#include "BLK_curve.hh"
+#include "BLK_curves.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_mball.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_paint.hh"
+#include "BLK_tracking.hh"
+#include "BLK_workspace.hh"
 
 #include "WM_api.hh"
 #include "WM_toolsystem.hh"
@@ -129,10 +129,10 @@ void ED_view3d_viewcontext_init_object(ViewContext *vc, Object *obact)
   vc->obact = obact;
   /* See public docstring for rationale on checking the existing values first. */
   if (vc->obedit) {
-    BLI_assert(BKE_object_is_in_editmode(obact));
+    BLI_assert(BLK_object_is_in_editmode(obact));
     vc->obedit = obact;
     if (vc->em) {
-      vc->em = BKE_editmesh_from_object(vc->obedit);
+      vc->em = BLK_editmesh_from_object(vc->obedit);
     }
   }
 }
@@ -149,8 +149,8 @@ static bool object_deselect_all_visible(const Main &bmain,
                                         View3D *v3d)
 {
   bool changed = false;
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (base.flag & BASE_SELECTED) {
       if (BASE_SELECTABLE(v3d, &base)) {
         ed::object::base_select(&base, ed::object::BA_DESELECT);
@@ -168,8 +168,8 @@ static bool object_deselect_all_except(const Main &bmain,
                                        Base *b)
 {
   bool changed = false;
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (base.flag & BASE_SELECTED) {
       if (b != &base) {
         ed::object::base_select(&base, ed::object::BA_DESELECT);
@@ -200,7 +200,7 @@ struct EditSelectBuf_Cache {
 static void editselect_buf_cache_init(const ViewContext *vc, short select_mode)
 {
   if (vc->obedit) {
-    Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode(
+    Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode(
         *vc->bmain, vc->scene, vc->view_layer, vc->v3d);
 
     DRW_select_buffer_context_create(vc->depsgraph, bases, select_mode);
@@ -208,8 +208,8 @@ static void editselect_buf_cache_init(const ViewContext *vc, short select_mode)
   else {
     /* Use for paint modes, currently only a single object at a time. */
     if (vc->obact) {
-      BKE_view_layer_synced_ensure(*vc->bmain, vc->scene, vc->view_layer);
-      Base *base = BKE_view_layer_base_find(vc->view_layer, vc->obact);
+      BLK_view_layer_synced_ensure(*vc->bmain, vc->scene, vc->view_layer);
+      Base *base = BLK_view_layer_base_find(vc->view_layer, vc->obact);
       DRW_select_buffer_context_create(vc->depsgraph, {base}, select_mode);
     }
   }
@@ -472,10 +472,10 @@ static bool view3d_selectable_data(bContext *C)
       return ob->type != OB_FONT;
     }
     if (ob->mode & (OB_MODE_VERTEX_PAINT | OB_MODE_TEXTURE_PAINT | OB_MODE_SCULPT_GREASE_PENCIL)) {
-      return BKE_paint_select_elem_test(ob);
+      return BLK_paint_select_elem_test(ob);
     }
     if (ob->mode & OB_MODE_WEIGHT_PAINT) {
-      return BKE_paint_select_elem_test(ob) || BKE_object_pose_armature_get_with_wpaint_check(ob);
+      return BLK_paint_select_elem_test(ob) || BLK_object_pose_armature_get_with_wpaint_check(ob);
     }
   }
 
@@ -577,8 +577,8 @@ static bool do_lasso_select_objects(const ViewContext *vc,
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
     changed |= object_deselect_all_visible(*vc->bmain, vc->scene, vc->view_layer, vc->v3d);
   }
-  BKE_view_layer_synced_ensure(*vc->bmain, vc->scene, vc->view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(vc->view_layer)) {
+  BLK_view_layer_synced_ensure(*vc->bmain, vc->scene, vc->view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(vc->view_layer)) {
     if (BASE_SELECTABLE(v3d, &base)) { /* Use this to avoid unnecessary lasso look-ups. */
       float region_co[2];
       const bool is_select = base.flag & BASE_SELECTED;
@@ -625,9 +625,9 @@ static Vector<Base *> do_pose_tag_select_op_prepare(const ViewContext *vc)
 
   /* Special case, pose + weight paint mode. */
   if (vc->obact && (vc->obact->mode & OB_MODE_WEIGHT_PAINT)) {
-    Object *ob_pose = BKE_object_pose_armature_get_with_wpaint_check(vc->obact);
+    Object *ob_pose = BLK_object_pose_armature_get_with_wpaint_check(vc->obact);
     BLI_assert(ob_pose != nullptr); /* Caller is expected to check. */
-    Base *base = BKE_view_layer_base_find(vc->view_layer, ob_pose);
+    Base *base = BLK_view_layer_base_find(vc->view_layer, ob_pose);
     if (base) {
       bases_tag_and_append_fn(bases, base);
     }
@@ -830,8 +830,8 @@ static bool do_lasso_select_mesh(const ViewContext *vc,
   ToolSettings *ts = vc->scene->toolsettings;
   rcti rect;
 
-  BLI_assert(vc->em == BKE_editmesh_from_object(vc->obedit));
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc->obedit);
+  BLI_assert(vc->em == BLK_editmesh_from_object(vc->obedit));
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(vc->obedit);
 
   BLI_lasso_boundbox(&rect, mcoords);
 
@@ -978,11 +978,11 @@ static bool do_lasso_select_curve(const ViewContext *vc,
   view3d_userdata_lassoselect_init(&data, vc, &rect, mcoords, sel_op);
 
   Curve *curve = id_cast<Curve *>(vc->obedit->data);
-  ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(curve);
+  ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(curve);
 
   /* For deselect all, items to be selected are tagged with temp flag. Clear that first. */
   if (deselect_all) {
-    BKE_nurbList_flag_set(nurbs, BEZT_FLAG_TEMP_TAG, false);
+    BLK_nurbList_flag_set(nurbs, BEZT_FLAG_TEMP_TAG, false);
     data.select_flag = BEZT_FLAG_TEMP_TAG;
   }
 
@@ -991,12 +991,12 @@ static bool do_lasso_select_curve(const ViewContext *vc,
 
   /* Deselect items that were not added to selection (indicated by temp flag). */
   if (deselect_all) {
-    data.is_changed |= BKE_nurbList_flag_set_from_flag(
+    data.is_changed |= BLK_nurbList_flag_set_from_flag(
         nurbs, BEZT_FLAG_TEMP_TAG, BEZT_FLAG_SELECT);
   }
 
   if (data.is_changed) {
-    BKE_curve_nurb_vert_active_validate(id_cast<Curve *>(vc->obedit->data));
+    BLK_curve_nurb_vert_active_validate(id_cast<Curve *>(vc->obedit->data));
   }
   return data.is_changed;
 }
@@ -1179,7 +1179,7 @@ static bool do_lasso_select_meta(const ViewContext *vc,
   view3d_userdata_lassoselect_init(&data, vc, &rect, mcoords, sel_op);
 
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
-    data.is_changed |= BKE_mball_deselect_all(mb);
+    data.is_changed |= BLK_mball_deselect_all(mb);
   }
 
   ED_view3d_init_mats_rv3d(vc->obedit, vc->rv3d);
@@ -1346,7 +1346,7 @@ static bool do_lasso_select_paintvert(const ViewContext *vc,
 
   if (changed) {
     if (SEL_OP_CAN_DESELECT(sel_op)) {
-      BKE_mesh_mselect_validate(mesh);
+      BLK_mesh_mselect_validate(mesh);
     }
     paintvert_flush_flags(ob);
     paintvert_tag_select_update(vc->C, ob);
@@ -1405,13 +1405,13 @@ static bool view3d_lasso_select(bContext *C,
   wmGenericUserData *wm_userdata = &wm_userdata_buf;
 
   if (vc->obedit == nullptr) { /* Object Mode */
-    if (BKE_paint_select_face_test(ob)) {
+    if (BLK_paint_select_face_test(ob)) {
       changed_multi |= do_lasso_select_paintface(vc, wm_userdata, mcoords, sel_op);
     }
-    else if (BKE_paint_select_vert_test(ob)) {
+    else if (BLK_paint_select_vert_test(ob)) {
       changed_multi |= do_lasso_select_paintvert(vc, wm_userdata, mcoords, sel_op);
     }
-    else if (BKE_paint_select_grease_pencil_test(ob)) {
+    else if (BLK_paint_select_grease_pencil_test(ob)) {
       changed_multi |= do_lasso_select_grease_pencil(vc, mcoords, sel_op);
     }
     else if (ob && (ob->mode & OB_MODE_SCULPT_CURVES) && (ob->type == OB_CURVES)) {
@@ -1426,7 +1426,7 @@ static bool view3d_lasso_select(bContext *C,
     }
     else if (ob &&
              ((ob->mode & OB_MODE_POSE) | ((ob->mode & OB_MODE_WEIGHT_PAINT) &&
-                                           BKE_object_pose_armature_get_with_wpaint_check(ob))))
+                                           BLK_object_pose_armature_get_with_wpaint_check(ob))))
     {
       changed_multi |= do_lasso_select_pose(vc, mcoords, sel_op);
       if (changed_multi) {
@@ -1447,7 +1447,7 @@ static bool view3d_lasso_select(bContext *C,
   }
   else { /* Edit Mode */
     if (vc->obedit->type == OB_MESH) {
-      vc->em = BKE_editmesh_from_object(vc->obedit);
+      vc->em = BLK_editmesh_from_object(vc->obedit);
     }
 
     FOREACH_OBJECT_IN_MODE_BEGIN (
@@ -1521,7 +1521,7 @@ static wmOperatorStatus view3d_lasso_select_exec(bContext *C, wmOperator *op)
 
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   view3d_operator_needs_gpu(C);
-  BKE_object_update_select_id(CTX_data_main(C));
+  BLK_object_update_select_id(CTX_data_main(C));
 
   /* setup view context for argument to callbacks */
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
@@ -1614,8 +1614,8 @@ static wmOperatorStatus object_select_menu_exec(bContext *C, wmOperator *op)
   View3D *v3d = CTX_wm_view3d(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  const Base *oldbasact = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  const Base *oldbasact = BLK_view_layer_active_base_get(view_layer);
 
   Base *basact = nullptr;
   CTX_DATA_BEGIN (C, Base *, base, selectable_bases) {
@@ -1844,8 +1844,8 @@ static wmOperatorStatus bone_select_menu_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  const Base *oldbasact = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  const Base *oldbasact = BLK_view_layer_active_base_get(view_layer);
 
   Base *basact = object_mouse_select_menu_data[name_index].base_ptr;
 
@@ -2348,8 +2348,8 @@ static Base *mouse_select_eval_buffer(const ViewContext *vc,
     /* It's possible there are no hits (all objects contained bones). */
     if (hits > 0) {
       /* Only exclude active object when it is selected. */
-      BKE_view_layer_synced_ensure(*vc->bmain, scene, view_layer);
-      Base *base = BKE_view_layer_active_base_get(view_layer);
+      BLK_view_layer_synced_ensure(*vc->bmain, scene, view_layer);
+      Base *base = BLK_view_layer_active_base_get(view_layer);
       if (base && (base->flag & BASE_SELECTED)) {
         const int select_id_active = base->object->runtime->select_id;
         for (int i_next = 0, i_prev = hits - 1; i_next < hits; i_prev = i_next++) {
@@ -2378,8 +2378,8 @@ static Base *mouse_select_eval_buffer(const ViewContext *vc,
 
   Base *basact = nullptr;
   if (found) {
-    BKE_view_layer_synced_ensure(*vc->bmain, scene, view_layer);
-    for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+    BLK_view_layer_synced_ensure(*vc->bmain, scene, view_layer);
+    for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
       if (has_bones ? BASE_VISIBLE(v3d, &base) : BASE_SELECTABLE(v3d, &base)) {
         if (base.object->runtime->select_id == select_id) {
           basact = &base;
@@ -2403,8 +2403,8 @@ static Base *mouse_select_object_center(const ViewContext *vc, Base *startbase, 
   ViewLayer *view_layer = vc->view_layer;
   View3D *v3d = vc->v3d;
 
-  BKE_view_layer_synced_ensure(*vc->bmain, scene, view_layer);
-  Base *oldbasact = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(*vc->bmain, scene, view_layer);
+  Base *oldbasact = BLK_view_layer_active_base_get(view_layer);
 
   const float mval_fl[2] = {float(mval[0]), float(mval[1])};
   float dist = ED_view3d_select_dist_px() * 1.3333f;
@@ -2434,7 +2434,7 @@ static Base *mouse_select_object_center(const ViewContext *vc, Base *startbase, 
     base = base->next;
 
     if (base == nullptr) {
-      base = BKE_view_layer_object_bases_get(view_layer)->first();
+      base = BLK_view_layer_object_bases_get(view_layer)->first();
     }
     if (base == startbase) {
       break;
@@ -2453,7 +2453,7 @@ static Base *ed_view3d_give_base_under_cursor_ex(bContext *C,
 
   /* setup view context for argument to callbacks */
   view3d_operator_needs_gpu(C);
-  BKE_object_update_select_id(CTX_data_main(C));
+  BLK_object_update_select_id(CTX_data_main(C));
 
   const ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
 
@@ -2506,7 +2506,7 @@ static void deselect_all_tracks(MovieTracking *tracking)
 {
   for (MovieTrackingObject &tracking_object : tracking->objects) {
     for (MovieTrackingTrack &track : tracking_object.tracks) {
-      BKE_tracking_track_deselect(&track, TRACK_AREA_ALL);
+      BLK_tracking_track_deselect(&track, TRACK_AREA_ALL);
     }
   }
 }
@@ -2540,7 +2540,7 @@ static bool ed_object_select_pick_camera_track(bContext *C,
       continue;
     }
 
-    track = BKE_tracking_track_get_for_selection_index(
+    track = BLK_tracking_track_get_for_selection_index(
         &clip->tracking, select_id >> 16, &tracksbase);
     found = true;
     break;
@@ -2562,24 +2562,24 @@ static bool ed_object_select_pick_camera_track(bContext *C,
   if (found) {
     switch (params.sel_op) {
       case SEL_OP_ADD: {
-        BKE_tracking_track_select(tracksbase, track, TRACK_AREA_ALL, true);
+        BLK_tracking_track_select(tracksbase, track, TRACK_AREA_ALL, true);
         break;
       }
       case SEL_OP_SUB: {
-        BKE_tracking_track_deselect(track, TRACK_AREA_ALL);
+        BLK_tracking_track_deselect(track, TRACK_AREA_ALL);
         break;
       }
       case SEL_OP_XOR: {
         if (TRACK_SELECTED(track)) {
-          BKE_tracking_track_deselect(track, TRACK_AREA_ALL);
+          BLK_tracking_track_deselect(track, TRACK_AREA_ALL);
         }
         else {
-          BKE_tracking_track_select(tracksbase, track, TRACK_AREA_ALL, true);
+          BLK_tracking_track_select(tracksbase, track, TRACK_AREA_ALL, true);
         }
         break;
       }
       case SEL_OP_SET: {
-        BKE_tracking_track_select(tracksbase, track, TRACK_AREA_ALL, false);
+        BLK_tracking_track_select(tracksbase, track, TRACK_AREA_ALL, false);
         break;
       }
       case SEL_OP_AND: {
@@ -2705,13 +2705,13 @@ static bool ed_object_select_pick(bContext *C,
   /* No menu, continue with selection. */
 
   ViewLayer *view_layer = vc.view_layer;
-  BKE_view_layer_synced_ensure(*vc.bmain, scene, view_layer);
+  BLK_view_layer_synced_ensure(*vc.bmain, scene, view_layer);
   /* Don't set when the context has no active object (hidden), see: #60807. */
-  const Base *oldbasact = vc.obact ? BKE_view_layer_active_base_get(view_layer) : nullptr;
+  const Base *oldbasact = vc.obact ? BLK_view_layer_active_base_get(view_layer) : nullptr;
   /* Always start list from `basact` when cycling the selection. */
   Base *startbase = (oldbasact && oldbasact->next) ?
                         oldbasact->next :
-                        BKE_view_layer_object_bases_get(view_layer)->first();
+                        BLK_view_layer_object_bases_get(view_layer)->first();
 
   /* The next object's base to make active. */
   Base *basact = nullptr;
@@ -2721,7 +2721,7 @@ static bool ed_object_select_pick(bContext *C,
    * Without this, selection in weight-paint mode can de-select armatures which isn't useful,
    * see: #101686. */
   const bool has_pose_old = (oldbasact &&
-                             BKE_object_pose_armature_get_with_wpaint_check(oldbasact->object));
+                             BLK_object_pose_armature_get_with_wpaint_check(oldbasact->object));
 
   /* When enabled, don't attempt any further selection. */
   bool handled = false;
@@ -2774,10 +2774,10 @@ static bool ed_object_select_pick(bContext *C,
 
     /* See comment for `has_pose_old`, the same rationale applies here. */
     const bool has_pose_new = (basact &&
-                               BKE_object_pose_armature_get_with_wpaint_check(basact->object));
+                               BLK_object_pose_armature_get_with_wpaint_check(basact->object));
     /* Select camera-tracks. */
     if ((gpu->hits > 0) && gpu->has_sub_object && basact && (basact->object->type == OB_CAMERA)) {
-      MovieClip *clip = BKE_object_movieclip_get(scene, basact->object, false);
+      MovieClip *clip = BLK_object_movieclip_get(scene, basact->object, false);
       if (clip != nullptr) {
         if (ed_object_select_pick_camera_track(
                 C, scene, basact, clip, gpu->buffer, gpu->hits, params))
@@ -2883,12 +2883,12 @@ static bool ed_object_select_pick(bContext *C,
     if (scene->toolsettings->object_flag & SCE_OBJECT_MODE_LOCK) {
       /* No special logic in edit-mode. */
       if (is_obedit == false) {
-        if (basact && !BKE_object_is_mode_compat(basact->object, object_mode)) {
+        if (basact && !BLK_object_is_mode_compat(basact->object, object_mode)) {
           if (object_mode == OB_MODE_OBJECT) {
             Main *bmain = vc.bmain;
             ed::object::mode_generic_exit(bmain, vc.depsgraph, scene, basact->object);
           }
-          if (!BKE_object_is_mode_compat(basact->object, object_mode)) {
+          if (!BLK_object_is_mode_compat(basact->object, object_mode)) {
             basact = nullptr;
           }
         }
@@ -2906,7 +2906,7 @@ static bool ed_object_select_pick(bContext *C,
     }
     else {
       if (basact) {
-        if (!BKE_object_is_mode_compat(basact->object, object_mode)) {
+        if (!BLK_object_is_mode_compat(basact->object, object_mode)) {
           changed_object_mode = true;
         }
       }
@@ -2918,7 +2918,7 @@ static bool ed_object_select_pick(bContext *C,
 
   /* Ensure code above doesn't change the active base. This code is already fairly involved,
    * it's best if changing the active object is localized to a single place. */
-  BLI_assert(oldbasact == (vc.obact ? BKE_view_layer_active_base_get(view_layer) : nullptr));
+  BLI_assert(oldbasact == (vc.obact ? BLK_view_layer_active_base_get(view_layer) : nullptr));
 
   if (handled) {
     /* Pass. */
@@ -3092,10 +3092,10 @@ static bool ed_wpaint_vertex_select_pick(bContext *C,
 
     /* update mselect */
     if (select_vert.varray[index]) {
-      BKE_mesh_mselect_active_set(mesh, index, ME_VSEL);
+      BLK_mesh_mselect_active_set(mesh, index, ME_VSEL);
     }
     else {
-      BKE_mesh_mselect_validate(mesh);
+      BLK_mesh_mselect_validate(mesh);
     }
 
     select_vert.finish();
@@ -3140,7 +3140,7 @@ static bool ed_curves_select_pick(bContext &C, const int mval[2], const SelectPi
   /* Setup view context for argument to callbacks. */
   const ViewContext vc = ED_view3d_viewcontext_init(&C, depsgraph);
 
-  const Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode_unique_data(
+  const Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode_unique_data(
       *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
 
   Curves &active_curves_id = *id_cast<Curves *>(vc.obedit->data);
@@ -3450,10 +3450,10 @@ static wmOperatorStatus view3d_select_exec(bContext *C, wmOperator *op)
   /* Only force object select for edit-mode to support vertex parenting,
    * or paint-select to allow pose bone select with vert/face select. */
   bool object_only = (RNA_boolean_get(op->ptr, "object") &&
-                      (obedit || BKE_paint_select_elem_test(obact) ||
+                      (obedit || BLK_paint_select_elem_test(obact) ||
                        /* so its possible to select bones in weight-paint mode (LMB select) */
                        (obact && (obact->mode & OB_MODE_ALL_WEIGHT_PAINT) &&
-                        BKE_object_pose_armature_get(obact))));
+                        BLK_object_pose_armature_get(obact))));
 
   /* This could be called "changed_or_found" since this is true when there is an element
    * under the cursor to select, even if it happens that the selection & active state doesn't
@@ -3483,7 +3483,7 @@ static wmOperatorStatus view3d_select_exec(bContext *C, wmOperator *op)
   RNA_int_get_array(op->ptr, "location", mval);
 
   view3d_operator_needs_gpu(C);
-  BKE_object_update_select_id(CTX_data_main(C));
+  BLK_object_update_select_id(CTX_data_main(C));
 
   if (obedit && object_only == false) {
     if (obedit->type == OB_MESH) {
@@ -3517,13 +3517,13 @@ static wmOperatorStatus view3d_select_exec(bContext *C, wmOperator *op)
   else if (obact && obact->mode & OB_MODE_PARTICLE_EDIT) {
     /* Particle editing was removed. */
   }
-  else if (obact && BKE_paint_select_face_test(obact)) {
+  else if (obact && BLK_paint_select_face_test(obact)) {
     changed = paintface_mouse_select(C, mval, params, obact);
   }
-  else if (BKE_paint_select_vert_test(obact)) {
+  else if (BLK_paint_select_vert_test(obact)) {
     changed = ed_wpaint_vertex_select_pick(C, mval, params, obact);
   }
-  else if (BKE_paint_select_grease_pencil_test(obact)) {
+  else if (BLK_paint_select_grease_pencil_test(obact)) {
     changed = ed_grease_pencil_select_pick(C, mval, params);
   }
   else {
@@ -3725,7 +3725,7 @@ static bool do_paintvert_box_select(const ViewContext *vc,
 
   if (changed) {
     if (SEL_OP_CAN_DESELECT(sel_op)) {
-      BKE_mesh_mselect_validate(mesh);
+      BLK_mesh_mselect_validate(mesh);
     }
     paintvert_flush_flags(vc->obact);
     paintvert_tag_select_update(vc->C, vc->obact);
@@ -3741,7 +3741,7 @@ static bool do_paintface_box_select(const ViewContext *vc,
   Object *ob = vc->obact;
   Mesh *mesh;
 
-  mesh = BKE_mesh_from_object(ob);
+  mesh = BLK_mesh_from_object(ob);
   if ((mesh == nullptr) || (mesh->faces_num == 0)) {
     return false;
   }
@@ -3822,11 +3822,11 @@ static bool do_nurbs_box_select(const ViewContext *vc, const rcti *rect, const e
   view3d_userdata_boxselect_init(&data, vc, rect, sel_op);
 
   Curve *curve = id_cast<Curve *>(vc->obedit->data);
-  ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(curve);
+  ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(curve);
 
   /* For deselect all, items to be selected are tagged with temp flag. Clear that first. */
   if (deselect_all) {
-    BKE_nurbList_flag_set(nurbs, BEZT_FLAG_TEMP_TAG, false);
+    BLK_nurbList_flag_set(nurbs, BEZT_FLAG_TEMP_TAG, false);
     data.select_flag = BEZT_FLAG_TEMP_TAG;
   }
 
@@ -3835,11 +3835,11 @@ static bool do_nurbs_box_select(const ViewContext *vc, const rcti *rect, const e
 
   /* Deselect items that were not added to selection (indicated by temp flag). */
   if (deselect_all) {
-    data.is_changed |= BKE_nurbList_flag_set_from_flag(
+    data.is_changed |= BLK_nurbList_flag_set_from_flag(
         nurbs, BEZT_FLAG_TEMP_TAG, BEZT_FLAG_SELECT);
   }
 
-  BKE_curve_nurb_vert_active_validate(curve);
+  BLK_curve_nurb_vert_active_validate(curve);
 
   return data.is_changed;
 }
@@ -3978,7 +3978,7 @@ static bool do_mesh_box_select(const ViewContext *vc,
 {
   BoxSelectUserData data;
   ToolSettings *ts = vc->scene->toolsettings;
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc->obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(vc->obedit);
 
   view3d_userdata_boxselect_init(&data, vc, rect, sel_op);
   data.bm = bm;
@@ -4087,7 +4087,7 @@ static bool do_meta_box_select(const ViewContext *vc, const rcti *rect, const eS
       vc, &buffer, rect, VIEW3D_SELECT_ALL, VIEW3D_SELECT_FILTER_NOP, eV3DSelectShape::BOX);
 
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
-    changed |= BKE_mball_deselect_all(mb);
+    changed |= BLK_mball_deselect_all(mb);
   }
 
   int metaelem_id = 0;
@@ -4153,7 +4153,7 @@ static bool do_armature_box_select(const ViewContext *vc, const rcti *rect, cons
   hits = view3d_gpu_select(
       vc, &buffer, rect, VIEW3D_SELECT_ALL, VIEW3D_SELECT_FILTER_NOP, eV3DSelectShape::BOX);
 
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode_unique_data(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode_unique_data(
       *vc->bmain, vc->scene, vc->view_layer, vc->v3d);
 
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
@@ -4234,8 +4234,8 @@ static bool do_object_box_select(bContext *C,
       vc->scene, v3d, vc->obact);
   const int hits = view3d_gpu_select(
       vc, &buffer, rect, VIEW3D_SELECT_ALL, select_filter, eV3DSelectShape::BOX);
-  BKE_view_layer_synced_ensure(*vc->bmain, vc->scene, vc->view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(vc->view_layer)) {
+  BLK_view_layer_synced_ensure(*vc->bmain, vc->scene, vc->view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(vc->view_layer)) {
     base.object->id.tag &= ~ID_TAG_DOIT;
   }
 
@@ -4244,7 +4244,7 @@ static bool do_object_box_select(bContext *C,
     changed |= object_deselect_all_visible(*vc->bmain, vc->scene, vc->view_layer, vc->v3d);
   }
 
-  ListBaseT<Base> *object_bases = BKE_view_layer_object_bases_get(vc->view_layer);
+  ListBaseT<Base> *object_bases = BLK_view_layer_object_bases_get(vc->view_layer);
   if ((hits == -1) && !SEL_OP_USE_OUTSIDE(sel_op)) {
     if (changed) {
       object_select_tag_updates(*C, *vc->scene);
@@ -4470,7 +4470,7 @@ static wmOperatorStatus view3d_box_select_exec(bContext *C, wmOperator *op)
   wmGenericUserData *wm_userdata = &wm_userdata_buf;
 
   view3d_operator_needs_gpu(C);
-  BKE_object_update_select_id(CTX_data_main(C));
+  BLK_object_update_select_id(CTX_data_main(C));
 
   /* setup view context for argument to callbacks */
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
@@ -4487,7 +4487,7 @@ static wmOperatorStatus view3d_box_select_exec(bContext *C, wmOperator *op)
 
       switch (vc.obedit->type) {
         case OB_MESH:
-          vc.em = BKE_editmesh_from_object(vc.obedit);
+          vc.em = BLK_editmesh_from_object(vc.obedit);
           changed = do_mesh_box_select(&vc, wm_userdata, &rect, sel_op);
           if (changed) {
             DEG_id_tag_update(vc.obedit->data, ID_RECALC_SELECT);
@@ -4548,13 +4548,13 @@ static wmOperatorStatus view3d_box_select_exec(bContext *C, wmOperator *op)
     FOREACH_OBJECT_IN_MODE_END;
   }
   else { /* No edit-mode, unified for bones and objects. */
-    if (vc.obact && BKE_paint_select_face_test(vc.obact)) {
+    if (vc.obact && BLK_paint_select_face_test(vc.obact)) {
       changed_multi = do_paintface_box_select(&vc, wm_userdata, &rect, sel_op);
     }
-    else if (vc.obact && BKE_paint_select_vert_test(vc.obact)) {
+    else if (vc.obact && BLK_paint_select_vert_test(vc.obact)) {
       changed_multi = do_paintvert_box_select(&vc, wm_userdata, &rect, sel_op);
     }
-    else if (vc.obact && BKE_paint_select_grease_pencil_test(vc.obact)) {
+    else if (vc.obact && BLK_paint_select_grease_pencil_test(vc.obact)) {
       changed_multi = do_grease_pencil_box_select(&vc, &rect, sel_op);
     }
     else if (vc.obact && (vc.obact->mode & OB_MODE_SCULPT_CURVES) && (vc.obact->type == OB_CURVES))
@@ -4570,7 +4570,7 @@ static wmOperatorStatus view3d_box_select_exec(bContext *C, wmOperator *op)
     }
     else if (vc.obact && ((vc.obact->mode & OB_MODE_POSE) ||
                           ((vc.obact->mode & OB_MODE_WEIGHT_PAINT) &&
-                           BKE_object_pose_armature_get_with_wpaint_check(vc.obact))))
+                           BLK_object_pose_armature_get_with_wpaint_check(vc.obact))))
     {
       changed_multi = do_pose_box_select(C, &vc, &rect, sel_op);
       if (changed_multi) {
@@ -4718,8 +4718,8 @@ static bool mesh_circle_select(const ViewContext *vc,
 {
   ToolSettings *ts = vc->scene->toolsettings;
   CircleSelectUserData data;
-  BLI_assert(vc->em == BKE_editmesh_from_object(vc->obedit));
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc->obedit);
+  BLI_assert(vc->em == BLK_editmesh_from_object(vc->obedit));
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(vc->obedit);
 
   bool changed = false;
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
@@ -4921,7 +4921,7 @@ static bool paint_vertsel_circle_select(const ViewContext *vc,
 
   if (changed) {
     if (sel_op == SEL_OP_SUB) {
-      BKE_mesh_mselect_validate(mesh);
+      BLK_mesh_mselect_validate(mesh);
     }
     paintvert_flush_flags(ob);
     paintvert_tag_select_update(vc->C, ob);
@@ -4969,11 +4969,11 @@ static bool nurbscurve_circle_select(const ViewContext *vc,
   view3d_userdata_circleselect_init(&data, vc, select, mval, rad);
 
   Curve *curve = id_cast<Curve *>(vc->obedit->data);
-  ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(curve);
+  ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(curve);
 
   /* For deselect all, items to be selected are tagged with temp flag. Clear that first. */
   if (deselect_all) {
-    BKE_nurbList_flag_set(nurbs, BEZT_FLAG_TEMP_TAG, false);
+    BLK_nurbList_flag_set(nurbs, BEZT_FLAG_TEMP_TAG, false);
     data.select_flag = BEZT_FLAG_TEMP_TAG;
   }
 
@@ -4982,11 +4982,11 @@ static bool nurbscurve_circle_select(const ViewContext *vc,
 
   /* Deselect items that were not added to selection (indicated by temp flag). */
   if (deselect_all) {
-    data.is_changed |= BKE_nurbList_flag_set_from_flag(
+    data.is_changed |= BLK_nurbList_flag_set_from_flag(
         nurbs, BEZT_FLAG_TEMP_TAG, BEZT_FLAG_SELECT);
   }
 
-  BKE_curve_nurb_vert_active_validate(id_cast<Curve *>(vc->obedit->data));
+  BLK_curve_nurb_vert_active_validate(id_cast<Curve *>(vc->obedit->data));
 
   return data.is_changed;
 }
@@ -5217,7 +5217,7 @@ static bool mball_circle_select(const ViewContext *vc,
   view3d_userdata_circleselect_init(&data, vc, select, mval, rad);
 
   if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
-    data.is_changed |= BKE_mball_deselect_all(id_cast<MetaBall *>(vc->obedit->data));
+    data.is_changed |= BLK_mball_deselect_all(id_cast<MetaBall *>(vc->obedit->data));
   }
 
   ED_view3d_init_mats_rv3d(vc->obedit, vc->rv3d);
@@ -5394,8 +5394,8 @@ static bool object_circle_select(const ViewContext *vc,
   }
   const bool select = (sel_op != SEL_OP_SUB);
   const int select_flag = select ? BASE_SELECTED : 0;
-  BKE_view_layer_synced_ensure(*vc->bmain, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*vc->bmain, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (BASE_SELECTABLE(v3d, &base) && ((base.flag & BASE_SELECTED) != select_flag)) {
       float screen_co[2];
       if (ED_view3d_project_float_global(vc->region,
@@ -5428,7 +5428,7 @@ static void view3d_circle_select_recalc(void *user_data)
             vc.bmain, vc.scene, vc.view_layer, vc.v3d, vc.obact->type, vc.obact->mode, ob_iter)
         {
           ED_view3d_viewcontext_init_object(&vc, ob_iter);
-          BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc.obedit);
+          BMesh *bm = BLK_editmesh_bmesh_get_for_write(vc.obedit);
           BM_mesh_select_mode_flush_ex(bm, vc.em->selectmode, BMSelectFlushFlag_All);
         }
         FOREACH_OBJECT_IN_MODE_END;
@@ -5480,16 +5480,16 @@ static wmOperatorStatus view3d_circle_select_exec(bContext *C, wmOperator *op)
   Object *obact = vc.obact;
   Object *obedit = vc.obedit;
 
-  if (obedit || BKE_paint_select_elem_test(obact) ||
+  if (obedit || BLK_paint_select_elem_test(obact) ||
       (obact && (obact->mode & (OB_MODE_POSE | OB_MODE_SCULPT_CURVES))))
   {
     view3d_operator_needs_gpu(C);
     if (obedit == nullptr) {
-      BKE_object_update_select_id(CTX_data_main(C));
+      BLK_object_update_select_id(CTX_data_main(C));
     }
     else {
       if (vc.obedit->type == OB_MESH) {
-        vc.em = BKE_editmesh_from_object(vc.obedit);
+        vc.em = BLK_editmesh_from_object(vc.obedit);
       }
     }
 
@@ -5504,13 +5504,13 @@ static wmOperatorStatus view3d_circle_select_exec(bContext *C, wmOperator *op)
       if (obedit) {
         obedit_circle_select(C, &vc, wm_userdata, sel_op, mval, float(radius));
       }
-      else if (BKE_paint_select_face_test(obact)) {
+      else if (BLK_paint_select_face_test(obact)) {
         paint_facesel_circle_select(&vc, wm_userdata, sel_op, mval, float(radius));
       }
-      else if (BKE_paint_select_vert_test(obact)) {
+      else if (BLK_paint_select_vert_test(obact)) {
         paint_vertsel_circle_select(&vc, wm_userdata, sel_op, mval, float(radius));
       }
-      else if (BKE_paint_select_grease_pencil_test(obact)) {
+      else if (BLK_paint_select_grease_pencil_test(obact)) {
         grease_pencil_circle_select(&vc, sel_op, mval, float(radius));
       }
       else if ((obact->mode & OB_MODE_SCULPT_CURVES) && (obact->type == OB_CURVES)) {
@@ -5537,7 +5537,7 @@ static wmOperatorStatus view3d_circle_select_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
   else if (Object *obact_pose = (obact && (obact->mode & OB_MODE_WEIGHT_PAINT)) ?
-                                    BKE_object_pose_armature_get_with_wpaint_check(obact) :
+                                    BLK_object_pose_armature_get_with_wpaint_check(obact) :
                                     nullptr)
   {
     ED_view3d_viewcontext_init_object(&vc, obact_pose);

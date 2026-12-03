@@ -8,7 +8,7 @@
  * \brief Extraction of Mesh data into VBO to feed to GPU.
  */
 
-#include "BKE_attribute.hh"
+#include "BLK_attribute.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_scene_types.h"

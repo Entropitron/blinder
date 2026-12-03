@@ -11,13 +11,13 @@
 /* Silence warnings from copying deprecated fields. */
 #define DNA_DEPRECATED_ALLOW
 
-#include "BKE_duplilist.hh"
-#include "BKE_idprop.hh"
-#include "BKE_layer.hh"
-#include "BKE_modifier.hh"
-#include "BKE_node.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
+#include "BLK_duplilist.hh"
+#include "BLK_idprop.hh"
+#include "BLK_layer.hh"
+#include "BLK_modifier.hh"
+#include "BLK_node.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
@@ -238,7 +238,7 @@ bool deg_iterator_objects_step(DEGObjectIterData *data)
 
     int ob_visibility = OB_VISIBLE_ALL;
     if (data->flag & DEG_ITER_OBJECT_FLAG_VISIBLE) {
-      ob_visibility = BKE_object_visibility(object, data->eval_mode);
+      ob_visibility = BLK_object_visibility(object, data->eval_mode);
 
       if (!DEG_iterator_object_is_visible(data->eval_mode, object)) {
         continue;
@@ -311,7 +311,7 @@ static Object *find_object_with_preview_geometry(const ViewerPath &viewer_path)
   }
   const ModifierViewerPathElem *modifier_elem = reinterpret_cast<const ModifierViewerPathElem *>(
       elem->next);
-  ModifierData *md = BKE_modifiers_findby_persistent_uid(object, modifier_elem->modifier_uid);
+  ModifierData *md = BLK_modifiers_findby_persistent_uid(object, modifier_elem->modifier_uid);
   if (md == nullptr) {
     return nullptr;
   }
@@ -504,7 +504,7 @@ bool evil::DEG_iterator_temp_object_from_dupli(const Object *dupli_parent,
   copy_v4_v4(r_temp_object->color, dupli_parent->color);
   r_temp_object->runtime->select_id = dupli_parent->runtime->select_id;
   if (dupli->ob->data != dupli->ob_data) {
-    BKE_object_replace_data_on_shallow_copy(r_temp_object, dupli->ob_data);
+    BLK_object_replace_data_on_shallow_copy(r_temp_object, dupli->ob_data);
   }
 
   /* Duplicated elements shouldn't care whether their original collection is visible or not. */
@@ -512,7 +512,7 @@ bool evil::DEG_iterator_temp_object_from_dupli(const Object *dupli_parent,
 
   /* TODO: Could this be computed in DEG_iterator_dupli_is_visible,
    * before setting up the shallow copy?  */
-  int ob_visibility = BKE_object_visibility(r_temp_object, eval_mode);
+  int ob_visibility = BLK_object_visibility(r_temp_object, eval_mode);
   if ((ob_visibility & (OB_VISIBLE_SELF | OB_VISIBLE_PARTICLES)) == 0) {
     return false;
   }

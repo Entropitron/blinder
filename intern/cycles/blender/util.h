@@ -4,9 +4,9 @@
 
 #pragma once
 
-#include "BKE_colorband.hh"
-#include "BKE_colortools.hh"
-#include "BKE_main.hh"
+#include "BLK_colorband.hh"
+#include "BLK_colortools.hh"
+#include "BLK_main.hh"
 #include "DNA_fluid_types.h"
 #include "DNA_text_types.h"
 #include "RE_engine.h"
@@ -29,13 +29,13 @@
 #include "DNA_object_types.h"
 #include "DNA_view3d_types.h"
 
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.h"
-#include "BKE_mesh_types.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_object.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.h"
+#include "BLK_mesh_types.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_object.hh"
 
 CCL_NAMESPACE_BEGIN
 
@@ -46,7 +46,7 @@ static inline blinder::ID *object_get_data(const blinder::Object &b_ob,
                                            const bool use_adaptive_subdivision)
 {
   if (!use_adaptive_subdivision && b_ob.type == blinder::OB_MESH) {
-    return &BKE_mesh_wrapper_ensure_subdivision(blinder::id_cast<blinder::Mesh *>(b_ob.data))->id;
+    return &BLK_mesh_wrapper_ensure_subdivision(blinder::id_cast<blinder::Mesh *>(b_ob.data))->id;
   }
 
   return reinterpret_cast<blinder::ID *>(b_ob.data);
@@ -79,7 +79,7 @@ struct BObjectInfo {
 
 static inline blinder::Mesh *object_copy_mesh_data(const BObjectInfo &b_ob_info)
 {
-  blinder::Mesh *mesh = BKE_mesh_new_from_object(
+  blinder::Mesh *mesh = BLK_mesh_new_from_object(
       nullptr, b_ob_info.real_object, false, false, !b_ob_info.use_adaptive_subdivision);
   return mesh;
 }
@@ -124,7 +124,7 @@ static inline void free_object_to_mesh(BObjectInfo &b_ob_info, blinder::Mesh &me
   /* Free mesh if we didn't just use the existing one. */
   blinder::Object *object = b_ob_info.real_object;
   if (object_get_data(*object, b_ob_info.use_adaptive_subdivision) != &mesh.id) {
-    BKE_id_free(nullptr, &mesh.id);
+    BLK_id_free(nullptr, &mesh.id);
   }
 }
 
@@ -140,7 +140,7 @@ static inline void colorramp_to_array(const blinder::ColorBand &ramp,
   for (int i = 0; i < full_size; i++) {
     float color[4];
 
-    BKE_colorband_evaluate(&ramp, float(i) / float(size), color);
+    BLK_colorband_evaluate(&ramp, float(i) / float(size), color);
     ramp_color[i] = make_float3(color[0], color[1], color[2]);
     ramp_alpha[i] = color[3];
   }
@@ -173,16 +173,16 @@ static inline void curvemapping_to_array(const blinder::CurveMapping &cumap,
                                          array<float> &data,
                                          const int size)
 {
-  BKE_curvemapping_changed_all(&const_cast<blinder::CurveMapping &>(cumap));
+  BLK_curvemapping_changed_all(&const_cast<blinder::CurveMapping &>(cumap));
   const blinder::CurveMap &curve = cumap.cm[0];
   const int full_size = size + 1;
   data.resize(full_size);
   if (!curve.table) {
-    BKE_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
+    BLK_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
   }
   for (int i = 0; i < full_size; i++) {
     const float t = float(i) / float(size);
-    data[i] = BKE_curvemap_evaluateF(&cumap, &curve, t);
+    data[i] = BLK_curvemap_evaluateF(&cumap, &curve, t);
   }
 }
 
@@ -197,18 +197,18 @@ static inline void curvemapping_float_to_array(const blinder::CurveMapping &cuma
 
   const float range = max - min;
 
-  BKE_curvemapping_changed_all(&const_cast<blinder::CurveMapping &>(cumap));
+  BLK_curvemapping_changed_all(&const_cast<blinder::CurveMapping &>(cumap));
 
   const blinder::CurveMap &map = cumap.cm[0];
 
   const int full_size = size + 1;
   data.resize(full_size);
   if (!map.table) {
-    BKE_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
+    BLK_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
   }
   for (int i = 0; i < full_size; i++) {
     const float t = min + float(i) / float(size) * range;
-    data[i] = BKE_curvemap_evaluateF(&cumap, &map, t);
+    data[i] = BLK_curvemap_evaluateF(&cumap, &map, t);
   }
 }
 
@@ -236,13 +236,13 @@ static inline void curvemapping_color_to_array(const blinder::CurveMapping &cuma
 
   const float range_x = max_x - min_x;
 
-  BKE_curvemapping_changed_all(&const_cast<blinder::CurveMapping &>(cumap));
+  BLK_curvemapping_changed_all(&const_cast<blinder::CurveMapping &>(cumap));
 
   const blinder::CurveMap &mapR = cumap.cm[0];
   const blinder::CurveMap &mapG = cumap.cm[1];
   const blinder::CurveMap &mapB = cumap.cm[2];
   if (!mapR.table || !mapG.table || !mapB.table) {
-    BKE_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
+    BLK_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
   }
 
   const int full_size = size + 1;
@@ -251,32 +251,32 @@ static inline void curvemapping_color_to_array(const blinder::CurveMapping &cuma
   if (rgb_curve) {
     const blinder::CurveMap &mapI = cumap.cm[3];
     if (!mapR.table || !mapG.table || !mapB.table || !mapI.table) {
-      BKE_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
+      BLK_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
     }
 
     for (int i = 0; i < full_size; i++) {
       const float t = min_x + float(i) / float(size) * range_x;
       data[i] = make_float3(
-          BKE_curvemap_evaluateF(&cumap, &mapR, BKE_curvemap_evaluateF(&cumap, &mapI, t)),
-          BKE_curvemap_evaluateF(&cumap, &mapG, BKE_curvemap_evaluateF(&cumap, &mapI, t)),
-          BKE_curvemap_evaluateF(&cumap, &mapB, BKE_curvemap_evaluateF(&cumap, &mapI, t)));
+          BLK_curvemap_evaluateF(&cumap, &mapR, BLK_curvemap_evaluateF(&cumap, &mapI, t)),
+          BLK_curvemap_evaluateF(&cumap, &mapG, BLK_curvemap_evaluateF(&cumap, &mapI, t)),
+          BLK_curvemap_evaluateF(&cumap, &mapB, BLK_curvemap_evaluateF(&cumap, &mapI, t)));
     }
   }
   else {
     if (!mapR.table || !mapG.table || !mapB.table) {
-      BKE_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
+      BLK_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
     }
 
     for (int i = 0; i < full_size; i++) {
       const float t = min_x + float(i) / float(size) * range_x;
-      data[i] = make_float3(BKE_curvemap_evaluateF(&cumap, &mapR, t),
-                            BKE_curvemap_evaluateF(&cumap, &mapG, t),
-                            BKE_curvemap_evaluateF(&cumap, &mapB, t));
+      data[i] = make_float3(BLK_curvemap_evaluateF(&cumap, &mapR, t),
+                            BLK_curvemap_evaluateF(&cumap, &mapG, t),
+                            BLK_curvemap_evaluateF(&cumap, &mapB, t));
     }
   }
 }
 
-static inline bool BKE_object_is_deform_modified(BObjectInfo &self,
+static inline bool BLK_object_is_deform_modified(BObjectInfo &self,
                                                  blinder::Scene &scene,
                                                  bool preview)
 {
@@ -287,7 +287,7 @@ static inline bool BKE_object_is_deform_modified(BObjectInfo &self,
 
   /* Use heuristic to quickly check if object is potentially animated. */
   const int settings = preview ? blinder::eModifierMode_Realtime : blinder::eModifierMode_Render;
-  return (blinder::BKE_object_is_deform_modified(&scene, self.real_object) & settings) != 0;
+  return (blinder::BLK_object_is_deform_modified(&scene, self.real_object) & settings) != 0;
 }
 
 static inline int render_resolution_x(const blinder::RenderData &b_render)
@@ -306,8 +306,8 @@ static inline string image_user_file_path(blinder::Main &data,
                                           const int cfra)
 {
   char filepath[1024];
-  BKE_image_user_frame_calc(&ima, &iuser, cfra);
-  BKE_image_user_file_path_ex(&data, &iuser, &ima, filepath, false, true);
+  BLK_image_user_frame_calc(&ima, &iuser, cfra);
+  BLK_image_user_file_path_ex(&data, &iuser, &ima, filepath, false, true);
 
   return string(filepath);
 }
@@ -316,7 +316,7 @@ static inline int image_user_frame_number(blinder::ImageUser &iuser,
                                           blinder::Image &ima,
                                           const int cfra)
 {
-  BKE_image_user_frame_calc(&ima, &iuser, cfra);
+  BLK_image_user_frame_calc(&ima, &iuser, cfra);
   return iuser.framenr;
 }
 
@@ -332,15 +332,15 @@ static inline bool image_is_builtin(blinder::Image &ima, blinder::RenderEngine &
     }
   }
 
-  return BKE_image_has_packedfile(&ima) || image_source == blinder::IMA_SRC_GENERATED ||
-         image_source == blinder::IMA_SRC_MOVIE || BKE_image_is_dirty(&ima) ||
+  return BLK_image_has_packedfile(&ima) || image_source == blinder::IMA_SRC_GENERATED ||
+         image_source == blinder::IMA_SRC_MOVIE || BLK_image_is_dirty(&ima) ||
          ((engine.flag & blinder::RE_ENGINE_PREVIEW) != 0 &&
           image_source != blinder::IMA_SRC_SEQUENCE);
 }
 
 static inline void render_add_metadata(blinder::RenderResult &b_rr, string name, string value)
 {
-  BKE_render_result_stamp_data(&b_rr, name.c_str(), value.c_str());
+  BLK_render_result_stamp_data(&b_rr, name.c_str(), value.c_str());
 }
 
 /* Utilities */
@@ -530,7 +530,7 @@ static inline void mesh_texture_space(const blinder::Mesh &b_mesh, float3 &loc, 
 {
   float texspace_location[3];
   float texspace_size[3];
-  BKE_mesh_texspace_get(const_cast<blinder::Mesh *>(&b_mesh), texspace_location, texspace_size);
+  BLK_mesh_texspace_get(const_cast<blinder::Mesh *>(&b_mesh), texspace_location, texspace_size);
 
   loc = make_float3(texspace_location[0], texspace_location[1], texspace_location[2]);
   size = make_float3(texspace_size[0], texspace_size[1], texspace_size[2]);

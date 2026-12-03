@@ -16,7 +16,7 @@
 #include "DNA_scene_types.h"
 #include "DNA_volume_types.h"
 
-#include "BKE_volume_enums.hh"
+#include "BLK_volume_enums.hh"
 
 #include "BLI_string_utf8_symbols.hh"
 
@@ -55,7 +55,7 @@ const EnumPropertyItem rna_enum_volume_grid_data_type_items[] = {
 
 #  include "BLI_math_base_c.hh"
 
-#  include "BKE_volume.hh"
+#  include "BLK_volume.hh"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -86,7 +86,7 @@ static void rna_Volume_update_display(Main * /*bmain*/, Scene * /*scene*/, Point
 static void rna_Volume_update_filepath(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
   Volume *volume = id_cast<Volume *>(ptr->owner_id);
-  BKE_volume_unload(volume);
+  BLK_volume_unload(volume);
   DEG_id_tag_update(&volume->id, ID_RECALC_SYNC_TO_EVAL);
   WM_main_add_notifier(NC_GEOM | ND_DATA, volume);
 }
@@ -100,7 +100,7 @@ static void rna_Volume_update_is_sequence(Main *bmain, Scene *scene, PointerRNA 
 static void rna_Volume_velocity_grid_set(PointerRNA *ptr, const char *value)
 {
   Volume *volume = static_cast<Volume *>(ptr->data);
-  if (!BKE_volume_set_velocity_grid_by_name(volume, value)) {
+  if (!BLK_volume_set_velocity_grid_by_name(volume, value)) {
     WM_global_reportf(RPT_ERROR, "Could not find grid with name %s", value);
   }
   WM_main_add_notifier(NC_GEOM | ND_DATA, volume);
@@ -162,7 +162,7 @@ static void rna_VolumeGrid_unload(ID * /*id*/, DummyVolumeGridData * /*dummy_gri
 static void rna_Volume_grids_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
   Volume *volume = static_cast<Volume *>(ptr->data);
-  int num_grids = BKE_volume_num_grids(volume);
+  int num_grids = BLK_volume_num_grids(volume);
   iter->internal.count.ptr = volume;
   iter->internal.count.item = 0;
   iter->valid = (iter->internal.count.item < num_grids);
@@ -171,7 +171,7 @@ static void rna_Volume_grids_begin(CollectionPropertyIterator *iter, PointerRNA 
 static void rna_Volume_grids_next(CollectionPropertyIterator *iter)
 {
   Volume *volume = static_cast<Volume *>(iter->internal.count.ptr);
-  int num_grids = BKE_volume_num_grids(volume);
+  int num_grids = BLK_volume_num_grids(volume);
   iter->internal.count.item++;
   iter->valid = (iter->internal.count.item < num_grids);
 }
@@ -181,14 +181,14 @@ static void rna_Volume_grids_end(CollectionPropertyIterator * /*iter*/) {}
 static PointerRNA rna_Volume_grids_get(CollectionPropertyIterator *iter)
 {
   Volume *volume = static_cast<Volume *>(iter->internal.count.ptr);
-  const bke::VolumeGridData *grid = BKE_volume_grid_get(volume, iter->internal.count.item);
+  const bke::VolumeGridData *grid = BLK_volume_grid_get(volume, iter->internal.count.item);
   return RNA_pointer_create_with_parent(iter->parent, RNA_VolumeGrid, (void *)grid);
 }
 
 static int rna_Volume_grids_length(PointerRNA *ptr)
 {
   Volume *volume = static_cast<Volume *>(ptr->data);
-  return BKE_volume_num_grids(volume);
+  return BLK_volume_num_grids(volume);
 }
 
 /* Active Grid */
@@ -197,7 +197,7 @@ static void rna_VolumeGrids_active_index_range(
     PointerRNA *ptr, int *min, int *max, int * /*softmin*/, int * /*softmax*/)
 {
   Volume *volume = static_cast<Volume *>(ptr->data);
-  int num_grids = BKE_volume_num_grids(volume);
+  int num_grids = BLK_volume_num_grids(volume);
 
   *min = 0;
   *max = max_ii(0, num_grids - 1);
@@ -206,7 +206,7 @@ static void rna_VolumeGrids_active_index_range(
 static int rna_VolumeGrids_active_index_get(PointerRNA *ptr)
 {
   Volume *volume = static_cast<Volume *>(ptr->data);
-  int num_grids = BKE_volume_num_grids(volume);
+  int num_grids = BLK_volume_num_grids(volume);
   return clamp_i(volume->active_grid, 0, max_ii(num_grids - 1, 0));
 }
 
@@ -221,7 +221,7 @@ static void rna_VolumeGrids_active_index_set(PointerRNA *ptr, int value)
 static bool rna_VolumeGrids_is_loaded_get(PointerRNA *ptr)
 {
   Volume *volume = static_cast<Volume *>(ptr->data);
-  return BKE_volume_is_loaded(volume);
+  return BLK_volume_is_loaded(volume);
 }
 
 /* Error Message */
@@ -229,36 +229,36 @@ static bool rna_VolumeGrids_is_loaded_get(PointerRNA *ptr)
 static void rna_VolumeGrids_error_message_get(PointerRNA *ptr, char *value)
 {
   Volume *volume = static_cast<Volume *>(ptr->data);
-  strcpy(value, BKE_volume_grids_error_msg(volume));
+  strcpy(value, BLK_volume_grids_error_msg(volume));
 }
 
 static int rna_VolumeGrids_error_message_length(PointerRNA *ptr)
 {
   Volume *volume = static_cast<Volume *>(ptr->data);
-  return strlen(BKE_volume_grids_error_msg(volume));
+  return strlen(BLK_volume_grids_error_msg(volume));
 }
 
 /* Frame Filepath */
 static void rna_VolumeGrids_frame_filepath_get(PointerRNA *ptr, char *value)
 {
   Volume *volume = static_cast<Volume *>(ptr->data);
-  strcpy(value, BKE_volume_grids_frame_filepath(volume));
+  strcpy(value, BLK_volume_grids_frame_filepath(volume));
 }
 
 static int rna_VolumeGrids_frame_filepath_length(PointerRNA *ptr)
 {
   Volume *volume = static_cast<Volume *>(ptr->data);
-  return strlen(BKE_volume_grids_frame_filepath(volume));
+  return strlen(BLK_volume_grids_frame_filepath(volume));
 }
 
 static bool rna_Volume_load(Volume *volume, Main *bmain)
 {
-  return BKE_volume_load(volume, bmain);
+  return BLK_volume_load(volume, bmain);
 }
 
 static bool rna_Volume_save(Volume *volume, Main *bmain, ReportList *reports, const char *filepath)
 {
-  return BKE_volume_save(volume, bmain, reports, filepath);
+  return BLK_volume_save(volume, bmain, reports, filepath);
 }
 
 }  // namespace blinder
@@ -384,7 +384,7 @@ static void rna_def_volume_grids(BlenderRNA *brna, PropertyRNA *cprop)
   parm = RNA_def_boolean(func, "success", false, "", "True if grid list was successfully loaded");
   RNA_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "unload", "BKE_volume_unload");
+  func = RNA_def_function(srna, "unload", "BLK_volume_unload");
   RNA_def_function_ui_description(func, "Unload all grid and voxel data from memory");
 
   func = RNA_def_function(srna, "save", "rna_Volume_save");

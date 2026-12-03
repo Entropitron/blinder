@@ -37,20 +37,20 @@
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_anim_path.h" /* needed for where_on_path */
-#include "BKE_bvh.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_collection.hh"
-#include "BKE_collision.h"
-#include "BKE_curve.hh"
-#include "BKE_displist.h"
-#include "BKE_effect.h"
-#include "BKE_fluid.h"
-#include "BKE_global.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_particle.h"
+#include "BLK_anim_path.h" /* needed for where_on_path */
+#include "BLK_bvh.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_collection.hh"
+#include "BLK_collision.h"
+#include "BLK_curve.hh"
+#include "BLK_displist.h"
+#include "BLK_effect.h"
+#include "BLK_fluid.h"
+#include "BLK_global.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_particle.h"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_physics.hh"
@@ -60,7 +60,7 @@
 
 namespace blinder {
 
-EffectorWeights *BKE_effector_add_weights(Collection *collection)
+EffectorWeights *BLK_effector_add_weights(Collection *collection)
 {
   EffectorWeights *weights = MEM_new<EffectorWeights>("EffectorWeights");
   for (int i = 0; i < NUM_PFIELD_TYPES; i++) {
@@ -73,7 +73,7 @@ EffectorWeights *BKE_effector_add_weights(Collection *collection)
 
   return weights;
 }
-PartDeflect *BKE_partdeflect_new(ePFieldType type)
+PartDeflect *BLK_partdeflect_new(ePFieldType type)
 {
   PartDeflect *pd;
 
@@ -114,7 +114,7 @@ PartDeflect *BKE_partdeflect_new(ePFieldType type)
 
 /************************ PARTICLES ***************************/
 
-PartDeflect *BKE_partdeflect_copy(const PartDeflect *pd_src)
+PartDeflect *BLK_partdeflect_copy(const PartDeflect *pd_src)
 {
   if (pd_src == nullptr) {
     return nullptr;
@@ -123,7 +123,7 @@ PartDeflect *BKE_partdeflect_copy(const PartDeflect *pd_src)
   return pd_dst;
 }
 
-void BKE_partdeflect_free(PartDeflect *pd)
+void BLK_partdeflect_free(PartDeflect *pd)
 {
   if (!pd) {
     return;
@@ -146,11 +146,11 @@ static void precalculate_effector(Depsgraph *depsgraph, EffectorCache *eff)
       if (eff->ob->runtime->curve_cache == nullptr ||
           eff->ob->runtime->curve_cache->anim_path_accum_length == nullptr)
       {
-        BKE_displist_make_curveTypes(depsgraph, eff->scene, eff->ob, false);
+        BLK_displist_make_curveTypes(depsgraph, eff->scene, eff->ob, false);
       }
 
       if (eff->ob->runtime->curve_cache->anim_path_accum_length) {
-        BKE_where_on_path(
+        BLK_where_on_path(
             eff->ob, 0.0, eff->guide_loc, eff->guide_dir, nullptr, &eff->guide_radius, nullptr);
         mul_m4_v3(eff->ob->object_to_world().ptr(), eff->guide_loc);
         mul_mat3_m4_v3(eff->ob->object_to_world().ptr(), eff->guide_dir);
@@ -159,7 +159,7 @@ static void precalculate_effector(Depsgraph *depsgraph, EffectorCache *eff)
   }
   else if (eff->pd->shape == PFIELD_SHAPE_SURFACE) {
     eff->surmd = reinterpret_cast<SurfaceModifierData *>(
-        BKE_modifiers_findby_type(eff->ob, eModifierType_Surface));
+        BLK_modifiers_findby_type(eff->ob, eModifierType_Surface));
     if (eff->ob->type == OB_CURVES_LEGACY) {
       eff->flag |= PE_USE_NORMAL_DATA;
     }
@@ -205,12 +205,12 @@ static void add_effector_evaluation(ListBaseT<EffectorCache> **effectors,
   precalculate_effector(depsgraph, eff);
 }
 
-ListBaseT<EffectorRelation> *BKE_effector_relations_create(Depsgraph *depsgraph,
+ListBaseT<EffectorRelation> *BLK_effector_relations_create(Depsgraph *depsgraph,
                                                            const Scene *scene,
                                                            ViewLayer *view_layer,
                                                            Collection *collection)
 {
-  Base *base = BKE_collection_or_layer_objects(
+  Base *base = BLK_collection_or_layer_objects(
       *DEG_get_bmain(depsgraph), scene, view_layer, collection);
   const bool for_render = (DEG_get_mode(depsgraph) == DAG_EVAL_RENDER);
   const int base_flag = (for_render) ? BASE_ENABLED_RENDER : BASE_ENABLED_VIEWPORT;
@@ -246,7 +246,7 @@ ListBaseT<EffectorRelation> *BKE_effector_relations_create(Depsgraph *depsgraph,
   return relations;
 }
 
-void BKE_effector_relations_free(ListBaseT<EffectorRelation> *lb)
+void BLK_effector_relations_free(ListBaseT<EffectorRelation> *lb)
 {
   if (lb) {
     lb->free_no_destruct();
@@ -313,7 +313,7 @@ static bool is_effector_relevant(PartDeflect *pd, EffectorWeights *weights, bool
          is_effector_nonzero_strength(pd);
 }
 
-ListBaseT<EffectorCache> *BKE_effectors_create(Depsgraph *depsgraph,
+ListBaseT<EffectorCache> *BLK_effectors_create(Depsgraph *depsgraph,
                                                Object *ob_src,
                                                ParticleSystem *psys_src,
                                                EffectorWeights *weights,
@@ -357,7 +357,7 @@ ListBaseT<EffectorCache> *BKE_effectors_create(Depsgraph *depsgraph,
       if (!is_effector_relevant(ob->pd, weights, use_rotation)) {
         continue;
       }
-      if (ob->pd->shape == PFIELD_SHAPE_POINTS && BKE_object_get_evaluated_mesh(ob) == nullptr) {
+      if (ob->pd->shape == PFIELD_SHAPE_POINTS && BLK_object_get_evaluated_mesh(ob) == nullptr) {
         continue;
       }
 
@@ -368,7 +368,7 @@ ListBaseT<EffectorCache> *BKE_effectors_create(Depsgraph *depsgraph,
   return effectors;
 }
 
-void BKE_effectors_free(ListBaseT<EffectorCache> *lb)
+void BLK_effectors_free(ListBaseT<EffectorCache> *lb)
 {
   if (lb) {
     for (EffectorCache &eff : *lb) {
@@ -484,7 +484,7 @@ static float eff_calc_visibility(ListBaseT<ColliderCache> *colliders,
     return visibility;
   }
   if (!colls) {
-    colls = BKE_collider_cache_create(eff->depsgraph, eff->ob, nullptr);
+    colls = BLK_collider_cache_create(eff->depsgraph, eff->ob, nullptr);
   }
   if (!colls) {
     return visibility;
@@ -529,7 +529,7 @@ static float eff_calc_visibility(ListBaseT<ColliderCache> *colliders,
   }
 
   if (!colliders) {
-    BKE_collider_cache_free(&colls);
+    BLK_collider_cache_free(&colls);
   }
 
   return visibility;
@@ -722,7 +722,7 @@ bool get_effector_data(EffectorCache *eff,
   }
   else if (eff->pd && eff->pd->shape == PFIELD_SHAPE_POINTS) {
     /* TODO: hair and points object support */
-    const Mesh *mesh_eval = BKE_object_get_evaluated_mesh(eff->ob);
+    const Mesh *mesh_eval = BLK_object_get_evaluated_mesh(eff->ob);
     if (mesh_eval != nullptr) {
       const Span<float3> positions = mesh_eval->vert_positions();
       const Span<float3> vert_normals = mesh_eval->vert_normals();
@@ -838,7 +838,7 @@ static void get_effector_tot(
 
   if (eff->pd->shape == PFIELD_SHAPE_POINTS) {
     /* TODO: hair and points object support */
-    const Mesh *mesh_eval = BKE_object_get_evaluated_mesh(eff->ob);
+    const Mesh *mesh_eval = BLK_object_get_evaluated_mesh(eff->ob);
     *tot = mesh_eval != nullptr ? mesh_eval->verts_num : 1;
 
     if (*tot && eff->pd->forcefield == PFIELD_HARMONIC && point->index >= 0) {
@@ -1095,7 +1095,7 @@ static void do_physical_effector(EffectorCache *eff,
       flow_falloff = 0;
 #ifdef WITH_FLUID
       if (pd->f_source) {
-        const float density = BKE_fluid_get_velocity_at(pd->f_source, point->loc, force);
+        const float density = BLK_fluid_get_velocity_at(pd->f_source, point->loc, force);
         if (density >= 0.0f) {
           float influence = strength * efd->falloff;
           if (pd->flag & PFIELD_SMOKE_DENSITY) {
@@ -1131,7 +1131,7 @@ static void do_physical_effector(EffectorCache *eff,
   }
 }
 
-void BKE_effectors_apply(ListBaseT<EffectorCache> *effectors,
+void BLK_effectors_apply(ListBaseT<EffectorCache> *effectors,
                          ListBaseT<ColliderCache> *colliders,
                          EffectorWeights *weights,
                          EffectedPoint *point,
@@ -1224,12 +1224,12 @@ void BKE_effectors_apply(ListBaseT<EffectorCache> *effectors,
 
 SimDebugData *_sim_debug_data = nullptr;
 
-uint BKE_sim_debug_data_hash(int i)
+uint BLK_sim_debug_data_hash(int i)
 {
   return BLI_ghashutil_uinthash(uint(i));
 }
 
-uint BKE_sim_debug_data_hash_combine(uint kx, uint ky)
+uint BLK_sim_debug_data_hash_combine(uint kx, uint ky)
 {
 #define rot(x, k) (((x) << (k)) | ((x) >> (32 - (k))))
 
@@ -1282,7 +1282,7 @@ static void debug_element_free(void *val)
   MEM_delete(elem);
 }
 
-void BKE_sim_debug_data_set_enabled(bool enable)
+void BLK_sim_debug_data_set_enabled(bool enable)
 {
   if (enable) {
     if (!_sim_debug_data) {
@@ -1292,16 +1292,16 @@ void BKE_sim_debug_data_set_enabled(bool enable)
     }
   }
   else {
-    BKE_sim_debug_data_free();
+    BLK_sim_debug_data_free();
   }
 }
 
-bool BKE_sim_debug_data_get_enabled()
+bool BLK_sim_debug_data_get_enabled()
 {
   return _sim_debug_data != nullptr;
 }
 
-void BKE_sim_debug_data_free()
+void BLK_sim_debug_data_free()
 {
   if (_sim_debug_data) {
     if (_sim_debug_data->gh) {
@@ -1324,7 +1324,7 @@ static void debug_data_insert(SimDebugData *debug_data, SimDebugElement *elem)
   }
 }
 
-void BKE_sim_debug_data_add_element(int type,
+void BLK_sim_debug_data_add_element(int type,
                                     const float v1[3],
                                     const float v2[3],
                                     const char *str,
@@ -1339,7 +1339,7 @@ void BKE_sim_debug_data_add_element(int type,
 
   if (!_sim_debug_data) {
     if (G.debug & G_DEBUG_SIMDATA) {
-      BKE_sim_debug_data_set_enabled(true);
+      BLK_sim_debug_data_set_enabled(true);
     }
     else {
       return;
@@ -1375,7 +1375,7 @@ void BKE_sim_debug_data_add_element(int type,
   debug_data_insert(_sim_debug_data, elem);
 }
 
-void BKE_sim_debug_data_remove_element(uint hash)
+void BLK_sim_debug_data_remove_element(uint hash)
 {
   SimDebugElement dummy;
   if (!_sim_debug_data) {
@@ -1385,7 +1385,7 @@ void BKE_sim_debug_data_remove_element(uint hash)
   BLI_ghash_remove(_sim_debug_data->gh, &dummy, nullptr, debug_element_free);
 }
 
-void BKE_sim_debug_data_clear()
+void BLK_sim_debug_data_clear()
 {
   if (!_sim_debug_data) {
     return;
@@ -1395,7 +1395,7 @@ void BKE_sim_debug_data_clear()
   }
 }
 
-void BKE_sim_debug_data_clear_category(const char *category)
+void BLK_sim_debug_data_clear_category(const char *category)
 {
   int category_hash = int(BLI_ghashutil_strhash_p(category));
 

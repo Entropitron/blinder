@@ -35,23 +35,23 @@
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_animsys.hh"
-#include "BKE_blender_undo.hh"
-#include "BKE_brush.hh"
-#include "BKE_colorband.hh"
-#include "BKE_colortools.hh"
-#include "BKE_context.hh"
-#include "BKE_curveprofile.h"
-#include "BKE_global.hh"
-#include "BKE_main.hh"
-#include "BKE_movieclip.hh"
-#include "BKE_paint.hh"
-#include "BKE_paint_types.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_tracking.hh"
-#include "BKE_unit.hh"
+#include "BLK_animsys.hh"
+#include "BLK_blender_undo.hh"
+#include "BLK_brush.hh"
+#include "BLK_colorband.hh"
+#include "BLK_colortools.hh"
+#include "BLK_context.hh"
+#include "BLK_curveprofile.h"
+#include "BLK_global.hh"
+#include "BLK_main.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_paint.hh"
+#include "BLK_paint_types.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_tracking.hh"
+#include "BLK_unit.hh"
 
 #include "BLT_translation.hh"
 
@@ -560,7 +560,7 @@ struct AfterFunc {
   /** See #PopupBlockHandle::ctx_region_popup. */
   ARegion *region_popup;
 
-  char undostr[BKE_UNDO_STR_MAX];
+  char undostr[BLK_UNDO_STR_MAX];
   std::string drawstr;
   bool use_undo_grouped = false;
   UndoEncodeHints undo_hints = UndoEncodeHints::None;
@@ -1100,7 +1100,7 @@ static void apply_but_undo(Button *but, bool use_undo_grouped = false)
   if (undo_hints_or_none.has_value()) {
     /* XXX: disable all undo pushes from UI changes from sculpt mode as they cause memfile undo
      * steps to be written which cause lag: #71434. */
-    if (BKE_paintmode_get_active_from_context(static_cast<bContext *>(but->block->evil_C)) ==
+    if (BLK_paintmode_get_active_from_context(static_cast<bContext *>(but->block->evil_C)) ==
         PaintMode::Sculpt)
     {
       undo_hints_or_none = std::nullopt;
@@ -1123,7 +1123,7 @@ static void apply_but_autokey(bContext *C, Button *but)
   Scene *scene = CTX_data_scene(C);
 
   /* try autokey */
-  button_anim_autokey(C, but, scene, BKE_scene_frame_get(scene));
+  button_anim_autokey(C, but, scene, BLK_scene_frame_get(scene));
 
   if (!but->rnaprop) {
     return;
@@ -1139,7 +1139,7 @@ static void apply_but_autokey(bContext *C, Button *but)
   if (!str.has_value()) {
     return;
   }
-  BKE_report(CTX_wm_reports(C), RPT_PROPERTY, str.value().c_str());
+  BLK_report(CTX_wm_reports(C), RPT_PROPERTY, str.value().c_str());
   WM_event_add_notifier(C, NC_SPACE | ND_SPACE_INFO_REPORT, nullptr);
 }
 
@@ -2823,8 +2823,8 @@ static void but_copy_curvemapping(Button *but)
 {
   if (but->poin != nullptr) {
     but_copypaste_curve_alive = true;
-    BKE_curvemapping_free_data(&but_copypaste_curve);
-    BKE_curvemapping_copy_data(&but_copypaste_curve, reinterpret_cast<CurveMapping *>(but->poin));
+    BLK_curvemapping_free_data(&but_copypaste_curve);
+    BLK_curvemapping_copy_data(&but_copypaste_curve, reinterpret_cast<CurveMapping *>(but->poin));
   }
 }
 
@@ -2835,16 +2835,16 @@ static void but_paste_curvemapping(bContext *C, Button *but)
 
     CurveMapping *dest = reinterpret_cast<CurveMapping *>(but->poin);
 
-    int source_channels = BKE_curvemapping_num_channels(&but_copypaste_curve);
-    int dest_channels = BKE_curvemapping_num_channels(dest);
+    int source_channels = BLK_curvemapping_num_channels(&but_copypaste_curve);
+    int dest_channels = BLK_curvemapping_num_channels(dest);
 
     if (source_channels == dest_channels) {
-      BKE_curvemapping_free_data(dest);
-      BKE_curvemapping_copy_data(dest, &but_copypaste_curve);
+      BLK_curvemapping_free_data(dest);
+      BLK_curvemapping_copy_data(dest, &but_copypaste_curve);
     }
     else {
-      BKE_curvemapping_free_data_single(dest, dest->cur);
-      BKE_curvemapping_copy_data_single(
+      BLK_curvemapping_free_data_single(dest, dest->cur);
+      BLK_curvemapping_copy_data_single(
           dest, &but_copypaste_curve, dest->cur, but_copypaste_curve.cur, true);
     }
 
@@ -2856,8 +2856,8 @@ static void but_copy_CurveProfile(Button *but)
 {
   if (but->poin != nullptr) {
     but_copypaste_profile_alive = true;
-    BKE_curveprofile_free_data(&but_copypaste_profile);
-    BKE_curveprofile_copy_data(&but_copypaste_profile,
+    BLK_curveprofile_free_data(&but_copypaste_profile);
+    BLK_curveprofile_copy_data(&but_copypaste_profile,
                                reinterpret_cast<CurveProfile *>(but->poin));
   }
 }
@@ -2866,8 +2866,8 @@ static void but_paste_CurveProfile(bContext *C, Button *but)
 {
   if (but_copypaste_profile_alive && but->poin != nullptr) {
     button_activate_state(C, but, BUTTON_STATE_NUM_EDITING);
-    BKE_curveprofile_free_data(reinterpret_cast<CurveProfile *>(but->poin));
-    BKE_curveprofile_copy_data(reinterpret_cast<CurveProfile *>(but->poin),
+    BLK_curveprofile_free_data(reinterpret_cast<CurveProfile *>(but->poin));
+    BLK_curveprofile_copy_data(reinterpret_cast<CurveProfile *>(but->poin),
                                &but_copypaste_profile);
     button_activate_state(C, but, BUTTON_STATE_EXIT);
   }
@@ -3146,8 +3146,8 @@ static void but_paste(bContext *C, Button *but, HandleButtonData *data, const bo
 
 void button_clipboard_free()
 {
-  BKE_curvemapping_free_data(&but_copypaste_curve);
-  BKE_curveprofile_free_data(&but_copypaste_profile);
+  BLK_curvemapping_free_data(&but_copypaste_curve);
+  BLK_curveprofile_free_data(&but_copypaste_profile);
 }
 
 /** \} */
@@ -3760,7 +3760,7 @@ static void button_edit_unit_hint_refresh(bContext *C, Button *but, HandleButton
   const int unit_type = RNA_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
   if (unit_type != PROP_NONE) {
     /* If the string contains the unit already, don't add it as a hint. */
-    if (BKE_unit_string_contains_unit(data->text_edit.edit_string, unit_type)) {
+    if (BLK_unit_string_contains_unit(data->text_edit.edit_string, unit_type)) {
       data->text_edit_unit_hint.clear();
       return;
     }
@@ -3774,9 +3774,9 @@ static void button_edit_unit_hint_refresh(bContext *C, Button *but, HandleButton
     const void *usys;
     int len;
     UnitSettings &unit_settings = CTX_data_scene(C)->unit;
-    BKE_unit_system_get(unit_settings.system, unit_type, &usys, &len);
-    const int unit_index = BKE_preffered_unit_of_type_or_base_get(unit_settings, unit_type);
-    name_short = BKE_unit_display_name_short_get(usys, unit_index);
+    BLK_unit_system_get(unit_settings.system, unit_type, &usys, &len);
+    const int unit_index = BLK_preffered_unit_of_type_or_base_get(unit_settings, unit_type);
+    name_short = BLK_unit_display_name_short_get(usys, unit_index);
     BLI_assert(!name_short.empty());
   }
   else if (subtype_hint) {
@@ -5896,8 +5896,8 @@ static float numedit_apply_snapf(
       const UnitSettings *unit = but->block->unit;
       const int unit_type = RNA_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
 
-      if (BKE_unit_is_valid(unit->system, unit_type)) {
-        fac = float(BKE_unit_base_scalar(unit->system, unit_type));
+      if (BLK_unit_is_valid(unit->system, unit_type)) {
+        fac = float(BLK_unit_base_scalar(unit->system, unit_type));
         if (ELEM(unit_type, B_UNIT_LENGTH, B_UNIT_AREA, B_UNIT_VOLUME)) {
           fac /= unit->scale_length;
         }
@@ -7291,7 +7291,7 @@ static int do_but_COLOR(bContext *C, Button *but, HandleButtonData *data, const 
       Palette *palette = id_cast<Palette *>(but->rnapoin.owner_id);
       PaletteColor *color = static_cast<PaletteColor *>(but->rnapoin.data);
 
-      BKE_palette_color_remove(palette, color);
+      BLK_palette_color_remove(palette, color);
 
       button_activate_state(C, but, BUTTON_STATE_EXIT);
 
@@ -7321,9 +7321,9 @@ static int do_but_COLOR(bContext *C, Button *but, HandleButtonData *data, const 
       if (color_but->is_palette_color) {
         if ((event->modifier & KM_CTRL) == 0) {
           float color[3];
-          Paint *paint = BKE_paint_get_active_from_context(C);
+          Paint *paint = BLK_paint_get_active_from_context(C);
           if (paint != nullptr) {
-            Brush *brush = BKE_paint_brush(paint);
+            Brush *brush = BLK_paint_brush(paint);
 
             if (brush == nullptr) {
               /* Pass. */
@@ -7338,7 +7338,7 @@ static int do_but_COLOR(bContext *C, Button *but, HandleButtonData *data, const 
               else if (but->rnaprop && RNA_property_subtype(but->rnaprop) == PROP_COLOR) {
                 RNA_property_float_get_array_at_most(&but->rnapoin, but->rnaprop, target, 3);
               }
-              BKE_brush_tag_unsaved_changes(brush);
+              BLK_brush_tag_unsaved_changes(brush);
             }
             else {
               bool updated = false;
@@ -7347,13 +7347,13 @@ static int do_but_COLOR(bContext *C, Button *but, HandleButtonData *data, const 
                 RNA_property_float_get_array_at_most(
                     &but->rnapoin, but->rnaprop, color, ARRAY_SIZE(color));
                 IMB_colormanagement_srgb_to_scene_linear_v3(color, color);
-                BKE_brush_color_set(paint, brush, color);
+                BLK_brush_color_set(paint, brush, color);
                 updated = true;
               }
               else if (but->rnaprop && RNA_property_subtype(but->rnaprop) == PROP_COLOR) {
                 RNA_property_float_get_array_at_most(
                     &but->rnapoin, but->rnaprop, color, ARRAY_SIZE(color));
-                BKE_brush_color_set(paint, brush, color);
+                BLK_brush_color_set(paint, brush, color);
                 updated = true;
               }
 
@@ -8096,7 +8096,7 @@ static bool numedit_but_COLORBAND(Button *but, HandleButtonData *data, int mx)
   data->dragcbd->pos += dx;
   CLAMP(data->dragcbd->pos, 0.0f, 1.0f);
 
-  BKE_colorband_update_sort(data->coba);
+  BLK_colorband_update_sort(data->coba);
   data->dragcbd = data->coba->data + data->coba->cur; /* because qsort */
 
   data->draglastx = mx;
@@ -8119,7 +8119,7 @@ static int do_but_COLORBAND(
       if (event->modifier & KM_CTRL) {
         /* insert new key on mouse location */
         const float pos = float(mx - but->rect.xmin) / BLI_rctf_size_x(&but->rect);
-        BKE_colorband_element_add(coba, pos);
+        BLK_colorband_element_add(coba, pos);
         button_activate_state(C, but, BUTTON_STATE_EXIT);
       }
       else {
@@ -8169,7 +8169,7 @@ static int do_but_COLORBAND(
     else if (ELEM(event->type, EVT_ESCKEY, RIGHTMOUSE)) {
       if (event->val == KM_PRESS) {
         data->dragcbd->pos = data->dragfstart;
-        BKE_colorband_update_sort(data->coba);
+        BLK_colorband_update_sort(data->coba);
         data->cancel = true;
         data->escapecancel = true;
         button_activate_state(C, but, BUTTON_STATE_EXIT);
@@ -8245,7 +8245,7 @@ static bool numedit_but_CURVE(Block *block,
       }
     }
 
-    BKE_curvemapping_changed(cumap, false);
+    BLK_curvemapping_changed(cumap, false);
 
     if (moved_point) {
       data->draglastx = evtx;
@@ -8319,8 +8319,8 @@ static int do_but_CURVE(
         float f_xy[2];
         BLI_rctf_transform_pt_v(&cumap->curr, &but->rect, f_xy, m_xy);
 
-        BKE_curvemap_insert(cuma, f_xy[0], f_xy[1]);
-        BKE_curvemapping_changed(cumap, false);
+        BLK_curvemap_insert(cuma, f_xy[0], f_xy[1]);
+        BLK_curvemapping_changed(cumap, false);
         changed = true;
       }
 
@@ -8356,9 +8356,9 @@ static int do_but_CURVE(
           if (dist_squared_to_line_segment_v2(m_xy, f_xy_prev, f_xy) < dist_min_sq) {
             BLI_rctf_transform_pt_v(&cumap->curr, &but->rect, f_xy, m_xy);
 
-            CurveMapPoint *new_pt = BKE_curvemap_insert(cuma, f_xy[0], f_xy[1]);
+            CurveMapPoint *new_pt = BLK_curvemap_insert(cuma, f_xy[0], f_xy[1]);
             new_pt->flag &= ~CUMA_SELECT; /* deselect new point for now */
-            BKE_curvemapping_changed(cumap, false);
+            BLK_curvemapping_changed(cumap, false);
 
             changed = true;
 
@@ -8384,7 +8384,7 @@ static int do_but_CURVE(
         if (event->modifier & KM_SHIFT) {    /* If holding shift. */
           if (cmp[sel].flag & CUMA_SELECT) { /* if the current point is selected. */
             if (cmp[sel].flag & CUMA_ACTIVE) {
-              BKE_curvemap_activate_nearest_point(cuma, sel);
+              BLK_curvemap_activate_nearest_point(cuma, sel);
             }
             cmp[sel].flag &= ~(CUMA_SELECT | CUMA_ACTIVE);
           }
@@ -8450,7 +8450,7 @@ static int do_but_CURVE(
           }
         }
         else {
-          BKE_curvemapping_changed(cumap, true); /* remove doubles */
+          BLK_curvemapping_changed(cumap, true); /* remove doubles */
           bke::paint::invalidate_cursor_overlay(*scene, cumap);
         }
       }
@@ -8515,26 +8515,26 @@ static bool numedit_but_CURVEPROFILE(Block *block,
     for (int a = 0; a < profile->path_len; a++) {
       /* Don't move the last and first control points. */
       if (pts[a].flag & PROF_SELECT) {
-        moved_point |= BKE_curveprofile_move_point(profile, &pts[a], snap, delta);
+        moved_point |= BLK_curveprofile_move_point(profile, &pts[a], snap, delta);
         last_x = pts[a].x;
         last_y = pts[a].y;
       }
       else {
         /* Move handles when they're selected but the control point isn't. */
         if (ELEM(pts[a].h2, HD_FREE, HD_ALIGN) && (pts[a].flag & PROF_H1_SELECT)) {
-          moved_point |= BKE_curveprofile_move_handle(&pts[a], true, snap, delta);
+          moved_point |= BLK_curveprofile_move_handle(&pts[a], true, snap, delta);
           last_x = pts[a].h1_loc[0];
           last_y = pts[a].h1_loc[1];
         }
         if (ELEM(pts[a].h2, HD_FREE, HD_ALIGN) && (pts[a].flag & PROF_H2_SELECT)) {
-          moved_point |= BKE_curveprofile_move_handle(&pts[a], false, snap, delta);
+          moved_point |= BLK_curveprofile_move_handle(&pts[a], false, snap, delta);
           last_x = pts[a].h2_loc[0];
           last_y = pts[a].h2_loc[1];
         }
       }
     }
 
-    BKE_curveprofile_update(profile, PROF_UPDATE_NONE);
+    BLK_curveprofile_update(profile, PROF_UPDATE_NONE);
 
     if (moved_point) {
       data->draglastx = evtx;
@@ -8629,8 +8629,8 @@ static int do_but_CURVEPROFILE(
 
   /* Delete selected control points. */
   if (event->type == EVT_XKEY && event->val == KM_RELEASE) {
-    BKE_curveprofile_remove_by_flag(profile, PROF_SELECT);
-    BKE_curveprofile_update(profile, PROF_UPDATE_NONE);
+    BLK_curveprofile_remove_by_flag(profile, PROF_SELECT);
+    BLK_curveprofile_update(profile, PROF_UPDATE_NONE);
     button_activate_state(C, but, BUTTON_STATE_EXIT);
     return WM_UI_HANDLER_BREAK;
   }
@@ -8644,8 +8644,8 @@ static int do_but_CURVEPROFILE(
         float f_xy[2];
         BLI_rctf_transform_pt_v(&profile->view_rect, &but->rect, f_xy, m_xy);
 
-        BKE_curveprofile_insert(profile, f_xy[0], f_xy[1]);
-        BKE_curveprofile_update(profile, PROF_UPDATE_CLIP);
+        BLK_curveprofile_insert(profile, f_xy[0], f_xy[1]);
+        BLK_curveprofile_update(profile, PROF_UPDATE_CLIP);
       }
 
       /* Check for selecting of a point by finding closest point in radius. */
@@ -8696,16 +8696,16 @@ static int do_but_CURVEPROFILE(
         dist_min_sq = square_f(UI_SCALE_FAC * 8.0f); /* 8 pixel radius from each table point. */
 
         /* Loop through the path's high resolution table and find what's near the click. */
-        for (int i = 1; i <= BKE_curveprofile_table_size(profile); i++) {
+        for (int i = 1; i <= BLK_curveprofile_table_size(profile); i++) {
           copy_v2_v2(f_xy_prev, f_xy);
           BLI_rctf_transform_pt_v(&but->rect, &profile->view_rect, f_xy, &table[i].x);
 
           if (dist_squared_to_line_segment_v2(m_xy, f_xy_prev, f_xy) < dist_min_sq) {
             BLI_rctf_transform_pt_v(&profile->view_rect, &but->rect, f_xy, m_xy);
 
-            CurveProfilePoint *new_pt = BKE_curveprofile_insert(profile, f_xy[0], f_xy[1]);
+            CurveProfilePoint *new_pt = BLK_curveprofile_insert(profile, f_xy[0], f_xy[1]);
             new_pt->flag &= ~PROF_SELECT; /* Deselect new point for now. */
-            BKE_curveprofile_update(profile, PROF_UPDATE_CLIP);
+            BLK_curveprofile_update(profile, PROF_UPDATE_CLIP);
 
             /* Get the index of the newly added point. */
             i_selected = int(new_pt - profile->path);
@@ -8742,7 +8742,7 @@ static int do_but_CURVEPROFILE(
               else {
                 /* If the current point including its handles are d, activate the nearest
                  * point. */
-                BKE_curveprofile_activate_nearest_point(profile, i_selected);
+                BLK_curveprofile_activate_nearest_point(profile, i_selected);
               }
             }
           }
@@ -8797,7 +8797,7 @@ static int do_but_CURVEPROFILE(
         }
         else {
           /* Remove doubles, clip after move. */
-          BKE_curveprofile_update(profile, PROF_UPDATE_REMOVE_DOUBLES | PROF_UPDATE_CLIP);
+          BLK_curveprofile_update(profile, PROF_UPDATE_REMOVE_DOUBLES | PROF_UPDATE_CLIP);
         }
       }
       button_activate_state(C, but, BUTTON_STATE_EXIT);
@@ -8971,9 +8971,9 @@ static bool numedit_but_TRACKPREVIEW(
 
   if (!scopes->track_locked) {
     const MovieClip *clip = CTX_data_edit_movieclip(C);
-    const int clip_framenr = BKE_movieclip_remap_scene_to_clip_frame(clip, scopes->scene_framenr);
+    const int clip_framenr = BLK_movieclip_remap_scene_to_clip_frame(clip, scopes->scene_framenr);
     if (scopes->marker->framenr != clip_framenr) {
-      scopes->marker = BKE_tracking_marker_ensure(scopes->track, clip_framenr);
+      scopes->marker = BLK_tracking_marker_ensure(scopes->track, clip_framenr);
     }
 
     scopes->marker->flag &= ~(MARKER_DISABLED | MARKER_TRACKED);
@@ -10160,8 +10160,8 @@ void context_update_anim_flag(const bContext *C)
   ARegion *region_popup = CTX_wm_region_popup(C);
   ARegion *region = region_popup ? region_popup : CTX_wm_region(C);
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
-  const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(
-      depsgraph, (scene) ? BKE_scene_frame_get(scene) : 0.0f);
+  const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(
+      depsgraph, (scene) ? BLK_scene_frame_get(scene) : 0.0f);
 
   while (region) {
     /* find active button */

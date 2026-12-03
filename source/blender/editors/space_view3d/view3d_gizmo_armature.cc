@@ -10,12 +10,12 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_action.hh"
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_object.hh"
-#include "BKE_pose.hh"
+#include "BLK_action.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_object.hh"
+#include "BLK_pose.hh"
 
 #include "DNA_armature_types.h"
 #include "DNA_object_types.h"
@@ -41,7 +41,7 @@ namespace blinder {
 /*
  * TODO(@ideasman42): Current conversion is a approximation (usable not correct),
  * we'll need to take the next/previous bones into account to get the tangent directions.
- * First last matrices from #BKE_pchan_bbone_spline_setup are close but also not quite accurate
+ * First last matrices from #BLK_pchan_bbone_spline_setup are close but also not quite accurate
  * since they're not at either end-points on the curve.
  *
  * Likely we'll need a function especially to get the first/last orientations.
@@ -123,16 +123,16 @@ static bool WIDGETGROUP_armature_spline_poll(const bContext *C, wmGizmoGroupType
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *base = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *base = BLK_view_layer_active_base_get(view_layer);
   if (base && BASE_SELECTABLE(v3d, base)) {
-    Object *ob = BKE_object_pose_armature_get(base->object);
+    Object *ob = BLK_object_pose_armature_get(base->object);
     if (ob) {
       const bArmature *arm = id_cast<const bArmature *>(ob->data);
       if (arm->drawtype == ARM_DRAW_TYPE_B_BONE) {
-        bPoseChannel *pchan = BKE_pose_channel_active_if_bonecoll_visible(ob);
+        bPoseChannel *pchan = BLK_pose_channel_active_if_bonecoll_visible(ob);
         if (pchan && pchan->bone_get(*ob)->segments > 1) {
-          if (BKE_id_is_editable(CTX_data_main(C), &arm->id)) {
+          if (BLK_id_is_editable(CTX_data_main(C), &arm->id)) {
             return true;
           }
         }
@@ -147,9 +147,9 @@ static void WIDGETGROUP_armature_spline_setup(const bContext *C, wmGizmoGroup *g
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_object_pose_armature_get(BKE_view_layer_active_object_get(view_layer));
-  bPoseChannel *pchan = BKE_pose_channel_active_if_bonecoll_visible(ob);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_object_pose_armature_get(BLK_view_layer_active_object_get(view_layer));
+  bPoseChannel *pchan = BLK_pose_channel_active_if_bonecoll_visible(ob);
 
   const wmGizmoType *gzt_move = WM_gizmotype_find("GIZMO_GT_move_3d", true);
 
@@ -182,15 +182,15 @@ static void WIDGETGROUP_armature_spline_refresh(const bContext *C, wmGizmoGroup 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_object_pose_armature_get(BKE_view_layer_active_object_get(view_layer));
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_object_pose_armature_get(BLK_view_layer_active_object_get(view_layer));
 
   if (!gzgroup->customdata) {
     return;
   }
 
   BoneSplineWidgetGroup *bspline_group = static_cast<BoneSplineWidgetGroup *>(gzgroup->customdata);
-  bPoseChannel *pchan = BKE_pose_channel_active_if_bonecoll_visible(ob);
+  bPoseChannel *pchan = BLK_pose_channel_active_if_bonecoll_visible(ob);
   Bone *pchan_bone = pchan ? pchan->bone_get(*ob) : nullptr;
 
   /* Handles */

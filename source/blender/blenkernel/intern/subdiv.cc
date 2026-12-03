@@ -6,14 +6,14 @@
  * \ingroup bke
  */
 
-#include "BKE_attribute_math.hh"
-#include "BKE_mesh.hh"
-#include "BKE_subdiv.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_mesh.hh"
+#include "BLK_subdiv.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_modifier_types.h"
 
-#include "BKE_subdiv_modifier.hh"
+#include "BLK_subdiv_modifier.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -196,7 +196,7 @@ void free(Subdiv *subdiv)
     const eOpenSubdivEvaluator evaluator_type = subdiv->evaluator->type;
     if (evaluator_type != OPENSUBDIV_EVALUATOR_CPU) {
       /* Let the draw code do the freeing, to ensure that the OpenGL context is valid. */
-      BKE_subsurf_modifier_free_gpu_cache_cb(subdiv);
+      BLK_subsurf_modifier_free_gpu_cache_cb(subdiv);
       return;
     }
     delete subdiv->evaluator;

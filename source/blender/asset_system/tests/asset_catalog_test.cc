@@ -7,7 +7,7 @@
 #include "asset_catalog_collection.hh"
 #include "asset_catalog_definition_file.hh"
 
-#include "BKE_preferences.h"
+#include "BLK_preferences.h"
 
 #include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
@@ -96,7 +96,7 @@ class AssetCatalogTest : public AssetLibraryTestBase {
     BLI_path_slash_native(cdf_in_subdir.data());
 
     /* Set up a temporary asset library for testing. */
-    bUserAssetLibrary *asset_lib_pref = BKE_preferences_asset_library_add(
+    bUserAssetLibrary *asset_lib_pref = BLK_preferences_asset_library_add(
         &U, "Test", registered_asset_lib.c_str());
     ASSERT_NE(nullptr, asset_lib_pref);
     ASSERT_TRUE(BLI_dir_create_recursive(asset_lib_subdir.c_str()));
@@ -149,7 +149,7 @@ class AssetCatalogTest : public AssetLibraryTestBase {
     /* Test that the "red herring" CDF has not been touched. */
     EXPECT_EQ(0, BLI_file_size(cdf_in_subdir.c_str()));
 
-    BKE_preferences_asset_library_remove(&U, asset_lib_pref);
+    BLK_preferences_asset_library_remove(&U, asset_lib_pref);
   }
 };
 

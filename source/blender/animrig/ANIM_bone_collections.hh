@@ -12,7 +12,7 @@
 
 #include "BLI_map.hh"
 
-#include "BKE_armature.hh"
+#include "BLK_armature.hh"
 
 #include "DNA_action_types.h"
 #include "DNA_armature_types.h"

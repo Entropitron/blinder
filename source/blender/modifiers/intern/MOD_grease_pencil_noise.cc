@@ -17,10 +17,10 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_colortools.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
+#include "BLK_colortools.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -53,7 +53,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, int flag)
       reinterpret_cast<const GreasePencilNoiseModifierData *>(md);
   GreasePencilNoiseModifierData *tgmd = reinterpret_cast<GreasePencilNoiseModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
   modifier::greasepencil::copy_influence_data(&gmd->influence, &tgmd->influence, flag);
 }
 
@@ -141,7 +141,7 @@ static void deform_drawing(const GreasePencilNoiseModifierData &mmd,
       return vertex_weight;
     }
     const float value = float(point_i) / float(points.size() - 1);
-    return vertex_weight * BKE_curvemapping_evaluateF(mmd.influence.custom_curve, 0, value);
+    return vertex_weight * BLK_curvemapping_evaluateF(mmd.influence.custom_curve, 0, value);
   };
 
   auto get_noise = [](const Span<float> noise_table, const float value) {

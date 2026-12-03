@@ -25,13 +25,13 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -967,7 +967,7 @@ static void stitch_propagate_uv_final_position(const Scene *scene,
                                                StitchState *state,
                                                const bool final)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(state->obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(state->obedit);
   StitchPreviewer *preview = state->stitch_preview;
 
   const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
@@ -1048,7 +1048,7 @@ static int stitch_process_data(StitchStateContainer *ssc,
   StitchPreviewer *preview;
   IslandStitchData *island_stitch_data = nullptr;
   int previous_island = ssc->static_island;
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(state->obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(state->obedit);
   BMFace *efa;
   BMIter iter;
   UVVertAverage *final_position = nullptr;
@@ -1938,7 +1938,7 @@ static StitchState *stitch_init(const Scene *scene,
   StitchState *state;
   ToolSettings *ts = scene->toolsettings;
 
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
 
   state = MEM_new_zeroed<StitchState>("stitch state obj");
@@ -2314,12 +2314,12 @@ static StitchStateContainer *stitch_settings_init_for_operator(const Span<Object
                                                                wmOperator *op)
 {
   if (objects.is_empty()) {
-    BKE_report(op->reports, RPT_ERROR, "No objects selected");
+    BLK_report(op->reports, RPT_ERROR, "No objects selected");
     return nullptr;
   }
 
   if (objects.size() > RNA_MAX_ARRAY_LENGTH) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_ERROR,
                 "Stitching only works with less than %i objects selected (%i selected)",
                 RNA_MAX_ARRAY_LENGTH,
@@ -2488,7 +2488,7 @@ static StitchStateContainer *stitch_init_from_operator(bContext *C, wmOperator *
 {
   Scene *scene = CTX_data_scene(C);
   const Vector<Object *> objects =
-      BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+      BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
           *CTX_data_main(C), scene, CTX_data_view_layer(C), CTX_wm_view3d(C));
 
   StitchStateContainer *ssc = stitch_settings_init_for_operator(objects, scene, op);
@@ -2525,7 +2525,7 @@ static wmOperatorStatus stitch_invoke(bContext *C, wmOperator *op, const wmEvent
   for (uint ob_index = 0; ob_index < ssc->objects_len; ob_index++) {
     StitchState *state = ssc->states[ob_index];
     Object *obedit = state->obedit;
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (synced_selection && (bm->totvertsel == 0)) {
       continue;
     }
@@ -2605,7 +2605,7 @@ static void stitch_exit(bContext *C, wmOperator *op, int finished)
   for (uint ob_index = 0; ob_index < ssc->objects_len; ob_index++) {
     StitchState *state = ssc->states[ob_index];
     Object *obedit = state->obedit;
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (synced_selection && (bm->totvertsel == 0)) {
       continue;
     }

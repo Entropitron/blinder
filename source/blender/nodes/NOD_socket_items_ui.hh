@@ -21,7 +21,7 @@
 #include "BLI_function_ref.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_screen.hh"
+#include "BLK_screen.hh"
 
 #include "NOD_node_declaration.hh"
 #include "NOD_socket_items.hh"

@@ -6,7 +6,7 @@
  * \ingroup draw
  */
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "GPU_capabilities.hh"
 #include "GPU_context.hh"

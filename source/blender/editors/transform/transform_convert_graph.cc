@@ -17,10 +17,10 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_set.hh"
 
-#include "BKE_context.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_layer.hh"
-#include "BKE_nla.hh"
+#include "BLK_context.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_layer.hh"
+#include "BLK_nla.hh"
 
 #include "ED_anim_api.hh"
 #include "ED_keyframes_edit.hh"
@@ -713,7 +713,7 @@ static void flushTransGraphData(TransInfo *t)
 
     /* We need to unapply the nla-mapping from the time in some situations. */
     if (adt) {
-      td2d->loc2d[0] = BKE_nla_tweakedit_remap(adt, td2d->loc[0], NLATIME_CONVERT_UNMAP);
+      td2d->loc2d[0] = BLK_nla_tweakedit_remap(adt, td2d->loc[0], NLATIME_CONVERT_UNMAP);
     }
     else {
       td2d->loc2d[0] = td2d->loc[0];
@@ -722,7 +722,7 @@ static void flushTransGraphData(TransInfo *t)
     if (do_snap) {
       /* Record the snapping offset in the same (un-mapped) space as the handle coordinates, so it
        * can be applied to this key's handles in the second pass below. */
-      const float presnap_loc2d = adt ? BKE_nla_tweakedit_remap(
+      const float presnap_loc2d = adt ? BLK_nla_tweakedit_remap(
                                             adt, presnap_loc, NLATIME_CONVERT_UNMAP) :
                                         presnap_loc;
       key_snap_time_offset[a] = td2d->loc2d[0] - presnap_loc2d;
@@ -952,14 +952,14 @@ static void recalcData_graphedit(TransInfo *t)
   bAnimContext ac = {nullptr};
   int filter;
 
-  BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+  BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
 
   /* Initialize relevant anim-context 'context' data from TransInfo data. */
   /* NOTE: sync this with the code in #ANIM_animdata_get_context(). */
   ac.bmain = CTX_data_main(t->context);
   ac.scene = t->scene;
   ac.view_layer = t->view_layer;
-  ac.obact = BKE_view_layer_active_object_get(view_layer);
+  ac.obact = BLK_view_layer_active_object_get(view_layer);
   ac.area = t->area;
   ac.region = t->region;
   ac.sl = t->area ? t->area->spacedata.first_as<SpaceLink>() : nullptr;
@@ -992,7 +992,7 @@ static void recalcData_graphedit(TransInfo *t)
       unsorted_fcurves.append(fcu);
     }
     else {
-      BKE_fcurve_handles_recalc_ex(*fcu, BEZT_FLAG_TEMP_TAG);
+      BLK_fcurve_handles_recalc_ex(*fcu, BEZT_FLAG_TEMP_TAG);
     }
 
     /* Set refresh tags for objects using this animation,
@@ -1052,7 +1052,7 @@ static void special_aftertrans_update__graph(bContext *C, TransInfo *t)
        */
       if ((sipo->flag & SIPO_NOTRANSKEYCULL) == 0 && ((canceled == 0) || (duplicate))) {
         ANIM_nla_mapping_apply_if_needed_fcurve(&ale, fcu, false, false);
-        BKE_fcurve_merge_duplicate_keys(fcu, BEZT_FLAG_TEMP_TAG, use_handle);
+        BLK_fcurve_merge_duplicate_keys(fcu, BEZT_FLAG_TEMP_TAG, use_handle);
         ANIM_nla_mapping_apply_if_needed_fcurve(&ale, fcu, true, false);
       }
     }

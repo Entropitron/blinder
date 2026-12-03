@@ -47,18 +47,18 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_autoexec.hh"
-#include "BKE_blender_version.h"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_icons.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_recents.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
-#include "BKE_wm_runtime.hh"
-#include "BKE_workspace.hh"
+#include "BLK_autoexec.hh"
+#include "BLK_blender_version.h"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_icons.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_recents.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
+#include "BLK_wm_runtime.hh"
+#include "BLK_workspace.hh"
 
 #include "PRF_profile.hh"
 
@@ -285,7 +285,7 @@ void wm_window_free(bContext *C, wmWindowManager *wm, wmWindow *win)
     }
   }
 
-  BKE_screen_area_map_free(&win->global_areas);
+  BLK_screen_area_map_free(&win->global_areas);
 
   /* End running jobs, a job end also removes its timer. */
   for (wmTimer &wt : wm->runtime->timers.items_mutable()) {
@@ -326,7 +326,7 @@ void wm_window_free(bContext *C, wmWindowManager *wm, wmWindow *win)
 
   wm_ghostwindow_destroy(wm, win);
 
-  BKE_workspace_instance_hook_free(G_MAIN, win->workspace_hook);
+  BLK_workspace_instance_hook_free(G_MAIN, win->workspace_hook);
   MEM_delete(win->stereo3d_format);
 
   MEM_delete(win->runtime);
@@ -355,7 +355,7 @@ wmWindow *wm_window_new(const Main *bmain, wmWindowManager *wm, wmWindow *parent
   /* Dialogs may have a child window as parent. Otherwise, a child must not be a parent too. */
   win->parent = (!dialog && parent && parent->parent) ? parent->parent : parent;
   win->stereo3d_format = MEM_new<Stereo3dFormat>("Stereo 3D Format (window)");
-  win->workspace_hook = BKE_workspace_instance_hook_create(bmain, win->winid);
+  win->workspace_hook = BLK_workspace_instance_hook_create(bmain, win->winid);
   win->runtime = MEM_new<bke::WindowRuntime>(__func__);
 
   return win;
@@ -380,11 +380,11 @@ wmWindow *wm_window_copy(Main *bmain,
 
   win_dst->scene = win_src->scene;
   STRNCPY_UTF8(win_dst->view_layer_name, win_src->view_layer_name);
-  BKE_workspace_active_set(win_dst->workspace_hook, workspace);
+  BLK_workspace_active_set(win_dst->workspace_hook, workspace);
   WorkSpaceLayout *layout_new = duplicate_layout ? ED_workspace_layout_duplicate(
                                                        bmain, workspace, layout_old, win_dst) :
                                                    layout_old;
-  BKE_workspace_active_layout_set(win_dst->workspace_hook, win_dst->winid, workspace, layout_new);
+  BLK_workspace_active_layout_set(win_dst->workspace_hook, win_dst->winid, workspace, layout_new);
 
   *win_dst->stereo3d_format = *win_src->stereo3d_format;
 
@@ -526,7 +526,7 @@ void wm_window_close(bContext *C, wmWindowManager *wm, wmWindow *win)
   }
 
   WorkSpace *workspace = WM_window_get_active_workspace(win);
-  WorkSpaceLayout *layout = BKE_workspace_active_layout_get(win->workspace_hook);
+  WorkSpaceLayout *layout = BLK_workspace_active_layout_get(win->workspace_hook);
 
   BLI_remlink(&wm->windows, win);
 
@@ -551,8 +551,8 @@ void wm_window_close(bContext *C, wmWindowManager *wm, wmWindow *win)
   if ((screen && screen->temp) || is_single_editor) {
     Main *bmain = CTX_data_main(C);
 
-    BLI_assert(BKE_workspace_layout_screen_get(layout) == screen);
-    BKE_workspace_layout_remove(bmain, workspace, layout);
+    BLI_assert(BLK_workspace_layout_screen_get(layout) == screen);
+    BLK_workspace_layout_remove(bmain, workspace, layout);
     WM_event_add_notifier(C, NC_SCREEN | ND_LAYOUTDELETE, nullptr);
   }
 
@@ -562,7 +562,7 @@ void wm_window_close(bContext *C, wmWindowManager *wm, wmWindow *win)
 /** If a project is active, append its name to `win_title`. */
 static void wm_window_title_project_append(fmt::memory_buffer &win_title)
 {
-  if (const bke::BlenderProject *project = BKE_blender_project_get(G_MAIN)) {
+  if (const bke::BlenderProject *project = BLK_blender_project_get(G_MAIN)) {
     win_title.append(StringRef(" - "));
     win_title.append(project->get_name());
   }
@@ -604,7 +604,7 @@ static void wm_window_title_text(wmWindowManager *wm,
 
   /* This path may contain invalid UTF8 byte sequences on UNIX systems,
    * use `filepath` for display which is sanitized as needed. */
-  const char *filepath_as_bytes = BKE_main_blendfile_path_from_global();
+  const char *filepath_as_bytes = BLK_main_blendfile_path_from_global();
 
   char _filepath_utf8_buf[FILE_MAX];
   /* Allow non-UTF8 characters on systems that support it.
@@ -692,7 +692,7 @@ static void wm_window_title_text(wmWindowManager *wm,
   wm_window_title_project_append(win_title);
 
   win_title.append(StringRef(" — Blinder "));
-  win_title.append(StringRef(BKE_blender_version_string()));
+  win_title.append(StringRef(BLK_blender_version_string()));
 }
 
 static void wm_window_title_state_refresh(wmWindowManager *wm, wmWindow *win)
@@ -1379,7 +1379,7 @@ wmWindow *WM_window_open(bContext *C,
 
   if (WM_window_get_active_workspace(win) == nullptr) {
     WorkSpace *workspace = WM_window_get_active_workspace(win_prev);
-    BKE_workspace_active_set(win->workspace_hook, workspace);
+    BLK_workspace_active_set(win->workspace_hook, workspace);
   }
 
   if (screen == nullptr) {
@@ -1387,7 +1387,7 @@ wmWindow *WM_window_open(bContext *C,
     WorkSpace *workspace = WM_window_get_active_workspace(win);
     WorkSpaceLayout *layout = ED_workspace_layout_add(bmain, workspace, win, "temp");
 
-    screen = BKE_workspace_layout_screen_get(layout);
+    screen = BLK_workspace_layout_screen_get(layout);
     WM_window_set_active_layout(win, workspace, layout);
   }
 
@@ -1525,7 +1525,7 @@ wmOperatorStatus wm_window_close_exec(bContext *C, wmOperator * /*op*/)
 wmOperatorStatus wm_window_new_exec(bContext *C, wmOperator *op)
 {
   wmWindow *win_src = CTX_wm_window(C);
-  ScrArea *area = BKE_screen_find_big_area(CTX_wm_screen(C), SPACE_TYPE_ANY, 0);
+  ScrArea *area = BLK_screen_find_big_area(CTX_wm_screen(C), SPACE_TYPE_ANY, 0);
   const rcti window_rect = {
       /*xmin*/ 0,
       /*xmax*/ int(win_src->sizex * 0.95f),
@@ -1545,7 +1545,7 @@ wmOperatorStatus wm_window_new_exec(bContext *C, wmOperator *op)
                             nullptr) != nullptr);
 
   if (!ok) {
-    BKE_report(op->reports, RPT_ERROR, "Failed to create window");
+    BLK_report(op->reports, RPT_ERROR, "Failed to create window");
     return OPERATOR_CANCELLED;
   }
   return OPERATOR_FINISHED;
@@ -1557,7 +1557,7 @@ wmOperatorStatus wm_window_new_main_exec(bContext *C, wmOperator *op)
 
   bool ok = (wm_window_copy_test(C, win_src, true, false) != nullptr);
   if (!ok) {
-    BKE_report(op->reports, RPT_ERROR, "Failed to create window");
+    BLK_report(op->reports, RPT_ERROR, "Failed to create window");
     return OPERATOR_CANCELLED;
   }
   return OPERATOR_FINISHED;
@@ -1981,7 +1981,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
           }
 
           wm_window_make_drawable(wm, win);
-          BKE_icon_changed(screen->id.icon_id);
+          BLK_icon_changed(screen->id.icon_id);
           WM_event_add_notifier_ex(wm, win, NC_SCREEN | NA_EDITED, nullptr);
           WM_event_add_notifier_ex(wm, win, NC_WINDOW | NA_EDITED, nullptr);
 
@@ -2022,7 +2022,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
         /* There is no file selector to show the "Trusted Source" option, use its default. */
         RNA_boolean_set(&props_ptr,
                         "use_scripts",
-                        BKE_autoexec_default_trust_source(path,
+                        BLK_autoexec_default_trust_source(path,
                                                           {
                                                               .skip_overrides = false,
                                                               .canonicalize = true,
@@ -2110,7 +2110,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
       WM_window_dpi_set_userdef(win);
 
       if (U.pixelsize != prev_pixelsize) {
-        BKE_icon_changed(WM_window_get_active_screen(win)->id.icon_id);
+        BLK_icon_changed(WM_window_get_active_screen(win)->id.icon_id);
 
         /* Close all popups since they are positioned with the pixel
          * size baked in and it's difficult to correct them. */
@@ -3271,7 +3271,7 @@ bool WM_window_is_main_top_level(const wmWindow *win)
    * Return whether the window is a main/top-level window. In which case it is expected to contain
    * global areas (top-bar/status-bar).
    */
-  const bScreen *screen = BKE_workspace_active_screen_get(win->workspace_hook);
+  const bScreen *screen = BLK_workspace_active_screen_get(win->workspace_hook);
   if ((win->parent != nullptr) || screen->temp) {
     return false;
   }
@@ -3376,12 +3376,12 @@ ViewLayer *WM_window_get_active_view_layer(const wmWindow *win)
     return nullptr;
   }
 
-  ViewLayer *view_layer = BKE_view_layer_find(scene, win->view_layer_name);
+  ViewLayer *view_layer = BLK_view_layer_find(scene, win->view_layer_name);
   if (view_layer) {
     return view_layer;
   }
 
-  view_layer = BKE_view_layer_default_view(scene);
+  view_layer = BLK_view_layer_default_view(scene);
   if (view_layer) {
     WM_window_set_active_view_layer(const_cast<wmWindow *>(win), view_layer);
   }
@@ -3391,7 +3391,7 @@ ViewLayer *WM_window_get_active_view_layer(const wmWindow *win)
 
 void WM_window_set_active_view_layer(wmWindow *win, ViewLayer *view_layer)
 {
-  BLI_assert(BKE_view_layer_find(WM_window_get_active_scene(win), view_layer->name) != nullptr);
+  BLI_assert(BLK_view_layer_find(WM_window_get_active_scene(win), view_layer->name) != nullptr);
   Main *bmain = G_MAIN;
 
   wmWindowManager *wm = bmain->wm.first();
@@ -3401,7 +3401,7 @@ void WM_window_set_active_view_layer(wmWindow *win, ViewLayer *view_layer)
   for (wmWindow &win_iter : wm->windows) {
     if ((&win_iter == win_parent) || (win_iter.parent == win_parent)) {
       STRNCPY_UTF8(win_iter.view_layer_name, view_layer->name);
-      bScreen *screen = BKE_workspace_active_screen_get(win_iter.workspace_hook);
+      bScreen *screen = BLK_workspace_active_screen_get(win_iter.workspace_hook);
       ED_render_view_layer_changed(bmain, screen);
     }
   }
@@ -3412,15 +3412,15 @@ void WM_window_ensure_active_view_layer(wmWindow *win)
   /* Update layer name is correct after scene changes, load without UI, etc. */
   Scene *scene = WM_window_get_active_scene(win);
 
-  if (scene && BKE_view_layer_find(scene, win->view_layer_name) == nullptr) {
-    ViewLayer *view_layer = BKE_view_layer_default_view(scene);
+  if (scene && BLK_view_layer_find(scene, win->view_layer_name) == nullptr) {
+    ViewLayer *view_layer = BLK_view_layer_default_view(scene);
     STRNCPY_UTF8(win->view_layer_name, view_layer->name);
   }
 }
 
 WorkSpace *WM_window_get_active_workspace(const wmWindow *win)
 {
-  return BKE_workspace_active_get(win->workspace_hook);
+  return BLK_workspace_active_get(win->workspace_hook);
 }
 
 void WM_window_set_active_workspace(bContext *C, wmWindow *win, WorkSpace *workspace)
@@ -3445,24 +3445,24 @@ void WM_window_set_active_workspace(bContext *C, wmWindow *win, WorkSpace *works
 WorkSpaceLayout *WM_window_get_active_layout(const wmWindow *win)
 {
   const WorkSpace *workspace = WM_window_get_active_workspace(win);
-  return (LIKELY(workspace != nullptr) ? BKE_workspace_active_layout_get(win->workspace_hook) :
+  return (LIKELY(workspace != nullptr) ? BLK_workspace_active_layout_get(win->workspace_hook) :
                                          nullptr);
 }
 void WM_window_set_active_layout(wmWindow *win, WorkSpace *workspace, WorkSpaceLayout *layout)
 {
-  BKE_workspace_active_layout_set(win->workspace_hook, win->winid, workspace, layout);
+  BLK_workspace_active_layout_set(win->workspace_hook, win->winid, workspace, layout);
 }
 
 bScreen *WM_window_get_active_screen(const wmWindow *win)
 {
   const WorkSpace *workspace = WM_window_get_active_workspace(win);
   /* May be null in rare cases like closing Blender. */
-  return (LIKELY(workspace != nullptr) ? BKE_workspace_active_screen_get(win->workspace_hook) :
+  return (LIKELY(workspace != nullptr) ? BLK_workspace_active_screen_get(win->workspace_hook) :
                                          nullptr);
 }
 void WM_window_set_active_screen(wmWindow *win, WorkSpace *workspace, bScreen *screen)
 {
-  BKE_workspace_active_screen_set(win->workspace_hook, win->winid, workspace, screen);
+  BLK_workspace_active_screen_set(win->workspace_hook, win->winid, workspace, screen);
 }
 
 bool WM_window_is_temp_screen(const wmWindow *win)

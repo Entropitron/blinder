@@ -15,7 +15,7 @@
 
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 
-#include "BKE_callbacks.hh"
+#include "BLK_callbacks.hh"
 
 #include "RNA_access.hh"
 
@@ -92,7 +92,7 @@ static PyTypeObject BlenderAppCbType;
 #define PYDOC_HANDLER_TYPE_BOOL "\n\n:type: list[Callable[[bool], None]]"
 
 /**
- * See `BKE_callbacks.hh` #eCbEvent declaration for the policy on naming.
+ * See `BLK_callbacks.hh` #eCbEvent declaration for the policy on naming.
  */
 static PyStructSequence_Field app_cb_info_fields[] = {
     {"frame_change_pre",
@@ -197,7 +197,7 @@ static PyStructSequence_Desc app_cb_info_desc = {
 };
 
 #if 0
-#  if (BKE_CB_EVT_TOT != ARRAY_SIZE(app_cb_info_fields))
+#  if (BLK_CB_EVT_TOT != ARRAY_SIZE(app_cb_info_fields))
 #    error "Callbacks are out of sync"
 #  endif
 #endif
@@ -305,7 +305,7 @@ static PyTypeObject BPyPersistent_Type = {
 
 /** \} */
 
-static PyObject *py_cb_array[BKE_CB_EVT_TOT] = {nullptr};
+static PyObject *py_cb_array[BLK_CB_EVT_TOT] = {nullptr};
 
 static PyObject *make_app_cb_info()
 {
@@ -317,7 +317,7 @@ static PyObject *make_app_cb_info()
     return nullptr;
   }
 
-  for (pos = 0; pos < BKE_CB_EVT_TOT; pos++) {
+  for (pos = 0; pos < BLK_CB_EVT_TOT; pos++) {
     if (app_cb_info_fields[pos].name == nullptr) {
       Py_FatalError("invalid callback slots 1");
     }
@@ -357,16 +357,16 @@ PyObject *BPY_app_handlers_struct()
 
   /* assign the C callbacks */
   if (ret) {
-    static bCallbackFuncStore funcstore_array[BKE_CB_EVT_TOT] = {{nullptr}};
+    static bCallbackFuncStore funcstore_array[BLK_CB_EVT_TOT] = {{nullptr}};
     bCallbackFuncStore *funcstore;
     int pos = 0;
 
-    for (pos = 0; pos < BKE_CB_EVT_TOT; pos++) {
+    for (pos = 0; pos < BLK_CB_EVT_TOT; pos++) {
       funcstore = &funcstore_array[pos];
       funcstore->func = bpy_app_generic_callback;
       funcstore->alloc = 0;
       funcstore->arg = POINTER_FROM_INT(pos);
-      BKE_callback_add(funcstore, eCbEvent(pos));
+      BLK_callback_add(funcstore, eCbEvent(pos));
     }
   }
 
@@ -379,7 +379,7 @@ void BPY_app_handlers_reset(const bool do_all)
   int pos = 0;
 
   if (do_all) {
-    for (pos = 0; pos < BKE_CB_EVT_TOT; pos++) {
+    for (pos = 0; pos < BLK_CB_EVT_TOT; pos++) {
       /* clear list */
       PyList_SetSlice(py_cb_array[pos], 0, PY_SSIZE_T_MAX, nullptr);
     }
@@ -388,7 +388,7 @@ void BPY_app_handlers_reset(const bool do_all)
     /* save string conversion thrashing */
     PyObject *perm_id_str = PyUnicode_FromString(PERMINENT_CB_ID);
 
-    for (pos = 0; pos < BKE_CB_EVT_TOT; pos++) {
+    for (pos = 0; pos < BLK_CB_EVT_TOT; pos++) {
       /* clear only items without PERMINENT_CB_ID */
       PyObject *ls = py_cb_array[pos];
       Py_ssize_t i;

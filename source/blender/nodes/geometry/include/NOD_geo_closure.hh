@@ -8,7 +8,7 @@
 
 #include "NOD_socket_items.hh"
 
-#include "BKE_node.hh"
+#include "BLK_node.hh"
 
 namespace blinder::nodes {
 

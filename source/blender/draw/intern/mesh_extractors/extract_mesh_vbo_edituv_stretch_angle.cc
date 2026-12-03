@@ -8,8 +8,8 @@
 
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_mesh.hh"
 
 #include "extract_mesh.hh"
 

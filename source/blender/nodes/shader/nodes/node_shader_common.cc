@@ -8,8 +8,8 @@
 
 #include "DNA_node_types.h"
 
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
 
 #include "NOD_common.hh"
 #include "NOD_shader.h"

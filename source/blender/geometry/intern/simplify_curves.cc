@@ -9,7 +9,7 @@
 #include "BLI_array_utils.hh"
 #include "BLI_stack.hh"
 
-#include "BKE_curves_utils.hh"
+#include "BLK_curves_utils.hh"
 
 #include "GEO_simplify_curves.hh"
 

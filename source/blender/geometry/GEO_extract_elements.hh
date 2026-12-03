@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BKE_attribute_filter.hh"
+#include "BLK_attribute_filter.hh"
 
 #include "BLI_array.hh"
 #include "BLI_index_mask_fwd.hh"

@@ -8,13 +8,13 @@
 
 #include "NOD_geometry_nodes_lazy_function.hh"
 
-#include "BKE_anonymous_attribute_make.hh"
-#include "BKE_compute_contexts.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_fields.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_socket_value.hh"
+#include "BLK_anonymous_attribute_make.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_fields.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_socket_value.hh"
 
 #include "GEO_extract_elements.hh"
 #include "GEO_foreach_geometry.hh"

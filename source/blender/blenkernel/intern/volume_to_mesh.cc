@@ -12,16 +12,16 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
-#include "BKE_mesh.hh"
-#include "BKE_volume_grid.hh"
-#include "BKE_volume_openvdb.hh"
+#include "BLK_mesh.hh"
+#include "BLK_volume_grid.hh"
+#include "BLK_volume_openvdb.hh"
 
 #ifdef WITH_OPENVDB
 #  include <openvdb/tools/GridTransformer.h>
 #  include <openvdb/tools/VolumeToMesh.h>
 #endif
 
-#include "BKE_volume_to_mesh.hh"
+#include "BLK_volume_to_mesh.hh"
 
 #include "BLT_translation.hh"
 
@@ -165,7 +165,7 @@ bke::VolumeToMeshDataResult volume_to_mesh_data(const openvdb::GridBase &grid,
   const VolumeGridType grid_type = bke::volume_grid::get_type(grid);
 
   VolumeToMeshOp to_mesh_op{grid, resolution, threshold, adaptivity};
-  if (!BKE_volume_grid_type_operation(grid_type, to_mesh_op)) {
+  if (!BLK_volume_grid_type_operation(grid_type, to_mesh_op)) {
     return {};
   }
   return {{std::move(to_mesh_op.verts), std::move(to_mesh_op.tris), std::move(to_mesh_op.quads)},
@@ -183,7 +183,7 @@ Mesh *volume_to_mesh(const openvdb::GridBase &grid,
 
   const int tot_loops = 3 * mesh_data.tris.size() + 4 * mesh_data.quads.size();
   const int tot_faces = mesh_data.tris.size() + mesh_data.quads.size();
-  Mesh *mesh = BKE_mesh_new_nomain(mesh_data.verts.size(), 0, tot_faces, tot_loops);
+  Mesh *mesh = BLK_mesh_new_nomain(mesh_data.verts.size(), 0, tot_faces, tot_loops);
 
   fill_mesh_from_openvdb_data(mesh_data.verts,
                               mesh_data.tris,

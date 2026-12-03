@@ -9,11 +9,11 @@
 #include "DNA_mesh_types.h"
 #include "DNA_modifier_types.h"
 
-#include "BKE_customdata.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_modifier.hh"
-#include "BKE_multires.hh"
-#include "BKE_object.hh"
+#include "BLK_customdata.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_modifier.hh"
+#include "BLK_multires.hh"
+#include "BLK_object.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -71,7 +71,7 @@ bool multiresModifier_reshapeFromObject(Depsgraph *depsgraph,
   if (!ob_eval) {
     return false;
   }
-  const Mesh *src_mesh_eval = BKE_object_get_evaluated_mesh(ob_eval);
+  const Mesh *src_mesh_eval = BLK_object_get_evaluated_mesh(ob_eval);
   if (!src_mesh_eval) {
     return false;
   }
@@ -97,7 +97,7 @@ bool multiresModifier_reshapeFromDeformModifier(Depsgraph *depsgraph,
 
   /* Create mesh for the multires, ignoring any further modifiers (leading
    * deformation modifiers will be applied though). */
-  Mesh *multires_mesh = BKE_multires_create_mesh(depsgraph, object, &highest_mmd);
+  Mesh *multires_mesh = BLK_multires_create_mesh(depsgraph, object, &highest_mmd);
   Array<float3> deformed_verts(multires_mesh->vert_positions());
 
   /* Apply deformation modifier on the multires, */
@@ -106,9 +106,9 @@ bool multiresModifier_reshapeFromDeformModifier(Depsgraph *depsgraph,
   modifier_ctx.object = object;
   modifier_ctx.flag = MOD_APPLY_USECACHE | MOD_APPLY_IGNORE_SIMPLIFY;
 
-  const bool deform_success = BKE_modifier_deform_verts(
+  const bool deform_success = BLK_modifier_deform_verts(
       deform_md, &modifier_ctx, multires_mesh, deformed_verts);
-  BKE_id_free(nullptr, multires_mesh);
+  BLK_id_free(nullptr, multires_mesh);
   if (!deform_success) {
     return false;
   }

@@ -11,11 +11,11 @@
 #include "NOD_geometry_nodes_closure_eval.hh"
 #include "NOD_geometry_nodes_lazy_function.hh"
 
-#include "BKE_compute_contexts.hh"
-#include "BKE_geometry_nodes_reference_set.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_socket_value.hh"
-#include "BKE_node_tree_reference_lifetimes.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_geometry_nodes_reference_set.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_socket_value.hh"
+#include "BLK_node_tree_reference_lifetimes.hh"
 
 #include "NOD_geo_closure.hh"
 #include "NOD_geometry_nodes_closure.hh"

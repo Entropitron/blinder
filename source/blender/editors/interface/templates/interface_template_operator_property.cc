@@ -6,11 +6,11 @@
  * \ingroup edinterface
  */
 
-#include "BKE_collection.hh"
-#include "BKE_context.hh"
-#include "BKE_file_handler.hh"
-#include "BKE_idprop.hh"
-#include "BKE_screen.hh"
+#include "BLK_collection.hh"
+#include "BLK_context.hh"
+#include "BLK_file_handler.hh"
+#include "BLK_idprop.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"

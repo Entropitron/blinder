@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_attribute_legacy_convert.hh"
+#include "BLK_attribute_legacy_convert.hh"
 
 #include "NOD_rna_define.hh"
 

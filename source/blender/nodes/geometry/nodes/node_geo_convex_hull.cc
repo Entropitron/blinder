@@ -4,11 +4,11 @@
 
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_curves.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
+#include "BLK_curves.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
 
 #include "GEO_foreach_geometry.hh"
 #include "GEO_join_geometries.hh"
@@ -43,11 +43,11 @@ static Mesh *hull_from_bullet(const Mesh *mesh, Span<float3> coords)
   /* Create Mesh *result with proper capacity. */
   Mesh *result;
   if (mesh) {
-    result = BKE_mesh_new_nomain_from_template(mesh, verts_num, edges_num, faces_num, loops_num);
+    result = BLK_mesh_new_nomain_from_template(mesh, verts_num, edges_num, faces_num, loops_num);
   }
   else {
-    result = BKE_mesh_new_nomain(verts_num, edges_num, faces_num, loops_num);
-    BKE_id_material_eval_ensure_default_slot(&result->id);
+    result = BLK_mesh_new_nomain(verts_num, edges_num, faces_num, loops_num);
+    BLK_id_material_eval_ensure_default_slot(&result->id);
   }
   bke::mesh_smooth_set(*result, false);
 

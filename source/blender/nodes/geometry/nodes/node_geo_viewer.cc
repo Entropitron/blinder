@@ -4,9 +4,9 @@
 
 #include <fmt/format.h>
 
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_type_conversions.hh"
 
 #include "BLO_read_write.hh"
 
@@ -94,7 +94,7 @@ static void draw_data_block(ui::Layout &layout, const ID *id)
     return;
   }
   const int icon = ED_outliner_icon_from_id(*id);
-  layout.label(BKE_id_name(*id), icon);
+  layout.label(BLK_id_name(*id), icon);
 }
 
 static bool draw_gpointer(CustomSocketDrawParams &params, const GPointer value)
@@ -133,7 +133,7 @@ static bool draw_gpointer(CustomSocketDrawParams &params, const GPointer value)
      * be updated. */
     const Collection *orig_collection = DEG_get_original(collection);
     if (orig_collection) {
-      const StringRefNull name = BKE_id_name(orig_collection->id);
+      const StringRefNull name = BLK_id_name(orig_collection->id);
       int icon = ED_outliner_icon_from_id(orig_collection->id);
       if (orig_collection->color_tag != COLLECTION_COLOR_NONE) {
         icon = int(ICON_COLLECTION_COLOR_01) + int(orig_collection->color_tag);

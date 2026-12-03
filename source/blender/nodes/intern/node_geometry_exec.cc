@@ -15,10 +15,10 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "BKE_curves.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_curves.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_node_runtime.hh"
 
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"

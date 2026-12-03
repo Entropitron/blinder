@@ -74,26 +74,26 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_bpath.hh"
-#include "BKE_colortools.hh"
-#include "BKE_global.hh"
-#include "BKE_icons.hh"
-#include "BKE_idtype.hh"
-#include "BKE_image.hh"
-#include "BKE_image_format.hh"
-#include "BKE_image_gpu.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_packedFile.hh"
-#include "BKE_preview_image.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_workspace.hh"
+#include "BLK_bpath.hh"
+#include "BLK_colortools.hh"
+#include "BLK_global.hh"
+#include "BLK_icons.hh"
+#include "BLK_idtype.hh"
+#include "BLK_image.hh"
+#include "BLK_image_format.hh"
+#include "BLK_image_gpu.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_packedFile.hh"
+#include "BLK_preview_image.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_workspace.hh"
 
 #include "BLF_api.hh"
 
@@ -154,7 +154,7 @@ static void image_copy_data(Main * /*bmain*/,
   Image *image_dst = id_cast<Image *>(id_dst);
   image_dst->runtime = MEM_new<bke::ImageRuntime>(__func__);
 
-  BKE_color_managed_colorspace_settings_copy(&image_dst->colorspace_settings,
+  BLK_color_managed_colorspace_settings_copy(&image_dst->colorspace_settings,
                                              &image_src->colorspace_settings);
 
   copy_image_packedfiles(&image_dst->packedfiles, &image_src->packedfiles);
@@ -177,7 +177,7 @@ static void image_copy_data(Main * /*bmain*/,
   BLI_duplicatelist(&image_dst->tiles, &image_src->tiles);
 
   if ((flag & LIB_ID_COPY_NO_PREVIEW) == 0) {
-    BKE_previewimg_id_copy(&image_dst->id, &image_src->id);
+    BLK_previewimg_id_copy(&image_dst->id, &image_src->id);
   }
   else {
     image_dst->preview = nullptr;
@@ -189,7 +189,7 @@ static void image_free_data(ID *id)
   Image *image = id_cast<Image *>(id);
 
   /* Also frees animations (#Image.anims list). */
-  BKE_image_free_buffers(image);
+  BLK_image_free_buffers(image);
 
   image_free_packedfiles(image);
   image_free_autosave_packedfiles(image);
@@ -202,11 +202,11 @@ static void image_free_data(ID *id)
   }
   image->renderslots.free_no_destruct();
 
-  BKE_image_free_views(image);
+  BLK_image_free_views(image);
   MEM_SAFE_DELETE(image->stereo3d_format);
 
-  BKE_icon_id_delete(&image->id);
-  BKE_previewimg_id_free(&image->id);
+  BLK_icon_id_delete(&image->id);
+  BLK_previewimg_id_free(&image->id);
 
   image->tiles.free_no_destruct();
 
@@ -247,11 +247,11 @@ static void image_foreach_texture_cache_path(BPathForeachPathData *bpath_data,
 {
   bpath_data->is_cache = true;
   bpath_data->is_expanded = true;
-  BKE_image_texture_cache_filepaths_foreach(
+  BLK_image_texture_cache_filepaths_foreach(
       source_filepath_abs, cache_dir, [&](StringRef cache_filepath) {
         char cache_path[FILE_MAX];
         cache_filepath.copy_utf8_truncated(cache_path);
-        BKE_bpath_foreach_path_readonly_process(bpath_data, cache_path);
+        BLK_bpath_foreach_path_readonly_process(bpath_data, cache_path);
       });
   bpath_data->is_expanded = false;
   bpath_data->is_cache = false;
@@ -262,8 +262,8 @@ static void image_foreach_expanded_path(BPathForeachPathData *bpath_data,
                                         const eBPathForeachFlag flag)
 {
   bpath_data->is_expanded = true;
-  BKE_bpath_foreach_path_readonly_process(bpath_data, expanded_path);
-  if (flag & BKE_BPATH_FOREACH_PATH_EXPAND_CACHES) {
+  BLK_bpath_foreach_path_readonly_process(bpath_data, expanded_path);
+  if (flag & BLK_BPATH_FOREACH_PATH_EXPAND_CACHES) {
     image_foreach_texture_cache_path(bpath_data, expanded_path, U.texture_cachedir);
   }
   bpath_data->is_expanded = false;
@@ -274,14 +274,14 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
   Image *ima = id_cast<Image *>(id);
   const eBPathForeachFlag flag = bpath_data->flag;
 
-  if (BKE_image_has_packedfile(ima) && (flag & BKE_BPATH_FOREACH_PATH_SKIP_PACKED) != 0) {
+  if (BLK_image_has_packedfile(ima) && (flag & BLK_BPATH_FOREACH_PATH_SKIP_PACKED) != 0) {
     return;
   }
   /* Skip empty file paths, these are typically from generated images and
    * don't make sense to add directories to until the image has been saved
    * once to give it a meaningful value. */
   /* TODO re-assess whether this behavior is desired in the new generic code context. */
-  if (!BKE_image_source_is_file(ima) || !BKE_image_has_filepath(ima)) {
+  if (!BLK_image_source_is_file(ima) || !BLK_image_has_filepath(ima)) {
     return;
   }
 
@@ -294,14 +294,14 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
     BLI_path_abs(abs_filepath, ID_BLEND_PATH(bpath_data->bmain, &ima->id));
   }
 
-  if (ima->source == IMA_SRC_TILED && (flag & BKE_BPATH_FOREACH_PATH_EXPAND_TOKENS)) {
+  if (ima->source == IMA_SRC_TILED && (flag & BLK_BPATH_FOREACH_PATH_EXPAND_TOKENS)) {
     /* Expand all UDIM tiles. */
     eUDIM_TILE_FORMAT tile_format;
-    char *udim_pattern = BKE_image_get_tile_strformat(abs_filepath, &tile_format);
+    char *udim_pattern = BLK_image_get_tile_strformat(abs_filepath, &tile_format);
     if (tile_format != UDIM_TILE_FORMAT_NONE) {
       for (const ImageTile &tile : ima->tiles) {
         char tile_filepath[FILE_MAX];
-        BKE_image_set_filepath_from_tile_number(
+        BLK_image_set_filepath_from_tile_number(
             tile_filepath, udim_pattern, tile_format, tile.tile_number);
         if (BLI_is_file(tile_filepath)) {
           image_foreach_expanded_path(bpath_data, tile_filepath, flag);
@@ -312,9 +312,9 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
     return;
   }
 
-  if (ima->source == IMA_SRC_SEQUENCE && (flag & BKE_BPATH_FOREACH_PATH_EXPAND_SEQUENCES)) {
+  if (ima->source == IMA_SRC_SEQUENCE && (flag & BLK_BPATH_FOREACH_PATH_EXPAND_SEQUENCES)) {
     /* Expand all image sequence frames. */
-    BKE_bpath_sequence_filepaths_foreach(abs_filepath, [&](StringRef frame_filepath) {
+    BLK_bpath_sequence_filepaths_foreach(abs_filepath, [&](StringRef frame_filepath) {
       char frame_path[FILE_MAX];
       frame_filepath.copy_utf8_truncated(frame_path);
       image_foreach_expanded_path(bpath_data, frame_path, flag);
@@ -325,18 +325,18 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
   /* If this is a tiled image, and we're asked to resolve the tokens in the virtual
    * filepath, use the first tile to generate a concrete path for use during processing. */
   bool result = false;
-  if (ima->source == IMA_SRC_TILED && (flag & BKE_BPATH_FOREACH_PATH_RESOLVE_TOKEN) != 0) {
+  if (ima->source == IMA_SRC_TILED && (flag & BLK_BPATH_FOREACH_PATH_RESOLVE_TOKEN) != 0) {
     char temp_path[FILE_MAX], orig_file[FILE_MAXFILE];
     STRNCPY(temp_path, ima->filepath);
     BLI_path_split_file_part(temp_path, orig_file, sizeof(orig_file));
 
     eUDIM_TILE_FORMAT tile_format;
-    char *udim_pattern = BKE_image_get_tile_strformat(temp_path, &tile_format);
-    BKE_image_set_filepath_from_tile_number(
+    char *udim_pattern = BLK_image_get_tile_strformat(temp_path, &tile_format);
+    BLK_image_set_filepath_from_tile_number(
         temp_path, udim_pattern, tile_format, (ima->tiles.first())->tile_number);
     MEM_SAFE_DELETE(udim_pattern);
 
-    result = BKE_bpath_foreach_path_fixed_process(bpath_data, temp_path, sizeof(temp_path));
+    result = BLK_bpath_foreach_path_fixed_process(bpath_data, temp_path, sizeof(temp_path));
     if (result) {
       /* Put the filepath back together using the new directory and the original file name. */
       char new_dir[FILE_MAXDIR];
@@ -345,24 +345,24 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
     }
   }
   else {
-    result = BKE_bpath_foreach_path_fixed_process(
+    result = BLK_bpath_foreach_path_fixed_process(
         bpath_data, ima->filepath, sizeof(ima->filepath));
   }
 
   /* Also emit the cache file paths for the (non-expanded) source path. */
-  if ((flag & BKE_BPATH_FOREACH_PATH_EXPAND_CACHES) &&
+  if ((flag & BLK_BPATH_FOREACH_PATH_EXPAND_CACHES) &&
       !ELEM(ima->source, IMA_SRC_MOVIE, IMA_SRC_SEQUENCE, IMA_SRC_TILED))
   {
     image_foreach_texture_cache_path(bpath_data, abs_filepath, U.texture_cachedir);
   }
 
   if (result) {
-    if (flag & BKE_BPATH_FOREACH_PATH_RELOAD_EDITED) {
-      if (!BKE_image_has_packedfile(ima) &&
+    if (flag & BLK_BPATH_FOREACH_PATH_RELOAD_EDITED) {
+      if (!BLK_image_has_packedfile(ima) &&
           /* Image may have been painted onto (and not saved, #44543). */
-          !BKE_image_is_dirty(ima))
+          !BLK_image_is_dirty(ima))
       {
-        BKE_image_signal(bpath_data->bmain, ima, nullptr, IMA_SIGNAL_RELOAD);
+        BLK_image_signal(bpath_data->bmain, ima, nullptr, IMA_SIGNAL_RELOAD);
       }
     }
   }
@@ -399,18 +399,18 @@ static void image_blend_write(BlendWriter *writer, ID *id, const void *id_addres
 
   /* write LibData */
   writer->write_id_struct(id_address, ima);
-  BKE_id_blend_write(writer, &ima->id);
+  BLK_id_blend_write(writer, &ima->id);
 
   for (ImagePackedFile &imapf : ima->packedfiles) {
     writer->write_struct(&imapf);
-    BKE_packedfile_blend_write(writer, imapf.packedfile);
+    BLK_packedfile_blend_write(writer, imapf.packedfile);
   }
   for (ImagePackedFile &imapf : ima->autosave_packedfiles) {
     writer->write_struct(&imapf);
-    BKE_packedfile_blend_write(writer, imapf.packedfile);
+    BLK_packedfile_blend_write(writer, imapf.packedfile);
   }
 
-  BKE_previewimg_blend_write(writer, ima->preview);
+  BLK_previewimg_blend_write(writer, ima->preview);
 
   for (ImageView &iv : ima->views) {
     writer->write_struct(&iv);
@@ -444,7 +444,7 @@ static void image_blend_read_data(BlendDataReader *reader, ID *id)
 
   if (ima->packedfiles.first()) {
     for (ImagePackedFile &imapf : ima->packedfiles.items_mutable()) {
-      BKE_packedfile_blend_read(reader, &imapf.packedfile, imapf.filepath);
+      BLK_packedfile_blend_read(reader, &imapf.packedfile, imapf.filepath);
       if (!imapf.packedfile) {
         BLI_remlink(&ima->packedfiles, &imapf);
         MEM_delete(&imapf);
@@ -453,13 +453,13 @@ static void image_blend_read_data(BlendDataReader *reader, ID *id)
     ima->packedfile = nullptr;
   }
   else {
-    BKE_packedfile_blend_read(reader, &ima->packedfile, ima->filepath);
+    BLK_packedfile_blend_read(reader, &ima->packedfile, ima->filepath);
   }
 
   BLO_read_struct_list(reader, ImagePackedFile, &ima->autosave_packedfiles);
   if (ima->autosave_packedfiles.first()) {
     for (ImagePackedFile &imapf : ima->autosave_packedfiles.items_mutable()) {
-      BKE_packedfile_blend_read(reader, &imapf.packedfile, imapf.filepath);
+      BLK_packedfile_blend_read(reader, &imapf.packedfile, imapf.filepath);
       if (!imapf.packedfile) {
         BLI_remlink(&ima->autosave_packedfiles, &imapf);
         MEM_delete(&imapf);
@@ -469,7 +469,7 @@ static void image_blend_read_data(BlendDataReader *reader, ID *id)
 
   ima->anims.clear_no_delete();
   BLO_read_struct(reader, PreviewImage, &ima->preview);
-  BKE_previewimg_blend_read(reader, ima->preview);
+  BLK_previewimg_blend_read(reader, ima->preview);
   BLO_read_struct(reader, Stereo3dFormat, &ima->stereo3d_format);
 
   ima->runtime = MEM_new<bke::ImageRuntime>(__func__);
@@ -480,7 +480,7 @@ static void image_blend_read_after_liblink(BlendLibReader *reader, ID *id)
   Image *ima = reinterpret_cast<Image *>(id);
 
   if (!BLO_read_lib_is_undo(reader)) {
-    BKE_image_populate_cache_from_autosave(ima);
+    BLK_image_populate_cache_from_autosave(ima);
     BLI_assert_msg(!(ima->flag & IMA_AUTOSAVE_TEMPPACK),
                    "An image should never be marked as temporary packed after loading");
     BLI_assert_msg(BLI_listbase_count(&ima->autosave_packedfiles) == 0,
@@ -492,7 +492,7 @@ static void image_blend_read_after_liblink(BlendLibReader *reader, ID *id)
    * `foreach_cache`/`blo_cache_storage_entry_restore_in_new`), easier for now to do it in
    * lib_link... */
   if (ima->runtime->cache == nullptr) {
-    BKE_image_free_buffers(ima);
+    BLK_image_free_buffers(ima);
   }
 }
 
@@ -629,14 +629,14 @@ static void image_free_packedfiles(Image *ima)
   while (ima->packedfiles.last()) {
     ImagePackedFile *imapf = ima->packedfiles.last();
     if (imapf->packedfile) {
-      BKE_packedfile_free(imapf->packedfile);
+      BLK_packedfile_free(imapf->packedfile);
     }
     BLI_remlink(&ima->packedfiles, imapf);
     MEM_delete(imapf);
   }
 }
 
-void BKE_image_free_packedfiles(Image *ima)
+void BLK_image_free_packedfiles(Image *ima)
 {
   image_free_packedfiles(ima);
 }
@@ -646,20 +646,20 @@ static void image_free_autosave_packedfiles(Image *ima)
   while (ima->autosave_packedfiles.last()) {
     ImagePackedFile *imapf = ima->autosave_packedfiles.last();
     if (imapf->packedfile) {
-      BKE_packedfile_free(imapf->packedfile);
+      BLK_packedfile_free(imapf->packedfile);
     }
     BLI_remlink(&ima->autosave_packedfiles, imapf);
     MEM_delete(imapf);
   }
 }
 
-void BKE_image_clear_autosave(Image *ima)
+void BLK_image_clear_autosave(Image *ima)
 {
   image_free_autosave_packedfiles(ima);
   ima->flag &= ~IMA_AUTOSAVE_TEMPPACK;
 }
 
-void BKE_image_free_views(Image *image)
+void BLK_image_free_views(Image *image)
 {
   image->views.free_no_destruct();
 }
@@ -677,7 +677,7 @@ static void image_free_anims(Image *ima)
   }
 }
 
-void BKE_image_free_buffers_ex(Image *ima, bool do_lock)
+void BLK_image_free_buffers_ex(Image *ima, bool do_lock)
 {
   if (do_lock) {
     ima->runtime->cache_mutex.lock();
@@ -696,9 +696,9 @@ void BKE_image_free_buffers_ex(Image *ima, bool do_lock)
   }
 }
 
-void BKE_image_free_buffers(Image *ima)
+void BLK_image_free_buffers(Image *ima)
 {
-  BKE_image_free_buffers_ex(ima, false);
+  BLK_image_free_buffers_ex(ima, false);
 }
 
 /* Gather image buffers used by a multilayer image. */
@@ -718,7 +718,7 @@ static Set<const ImBuf *> image_multilayer_ibufs(const Image &ima)
   return buffers;
 }
 
-void BKE_image_free_old_buffers(Main *bmain)
+void BLK_image_free_old_buffers(Main *bmain)
 {
   static int64_t lasttime = 0;
   const int64_t ctime = BLI_time_now_seconds_i();
@@ -803,7 +803,7 @@ void BKE_image_free_old_buffers(Main *bmain)
   }
 }
 
-void BKE_image_free_data(Image *ima)
+void BLK_image_free_data(Image *ima)
 {
   image_free_data(&ima->id);
 }
@@ -835,13 +835,13 @@ static void image_init(Image *ima, eImageSource source, eImageType type)
 
   if (type == IMA_TYPE_R_RESULT) {
     for (int i = 0; i < 8; i++) {
-      BKE_image_add_renderslot(ima, nullptr);
+      BLK_image_add_renderslot(ima, nullptr);
     }
   }
 
   ima->runtime = MEM_new<bke::ImageRuntime>(__func__);
 
-  BKE_color_managed_colorspace_settings_init(&ima->colorspace_settings);
+  BLK_color_managed_colorspace_settings_init(&ima->colorspace_settings);
   ima->stereo3d_format = MEM_new<Stereo3dFormat>("Image Stereo Format");
 }
 
@@ -853,7 +853,7 @@ static Image *image_alloc(Main *bmain,
 {
   Image *ima;
 
-  ima = static_cast<Image *>(BKE_libblock_alloc_in_lib(bmain, owner_library, ID_IM, name, 0));
+  ima = static_cast<Image *>(BLK_libblock_alloc_in_lib(bmain, owner_library, ID_IM, name, 0));
   if (ima) {
     image_init(ima, source, type);
   }
@@ -919,14 +919,14 @@ static void copy_image_packedfiles(ListBaseT<ImagePackedFile> *lb_dst,
     STRNCPY(imapf_dst->filepath, imapf_src->filepath);
 
     if (imapf_src->packedfile) {
-      imapf_dst->packedfile = BKE_packedfile_duplicate(imapf_src->packedfile);
+      imapf_dst->packedfile = BLK_packedfile_duplicate(imapf_src->packedfile);
     }
 
     BLI_addtail(lb_dst, imapf_dst);
   }
 }
 
-void BKE_image_merge(Main *bmain, Image *dest, Image *source)
+void BLK_image_merge(Main *bmain, Image *dest, Image *source)
 {
   /* sanity check */
   if (dest && source && dest != source) {
@@ -946,11 +946,11 @@ void BKE_image_merge(Main *bmain, Image *dest, Image *source)
         IMB_cacheIter_free(iter);
       }
     }
-    BKE_id_free(bmain, source);
+    BLK_id_free(bmain, source);
   }
 }
 
-bool BKE_image_scale(Image *image, int width, int height, ImageUser *iuser)
+bool BLK_image_scale(Image *image, int width, int height, ImageUser *iuser)
 {
   /* NOTE: We could be clever and scale all imbuf's
    * but since some are mipmaps its not so simple. */
@@ -958,7 +958,7 @@ bool BKE_image_scale(Image *image, int width, int height, ImageUser *iuser)
   ImBuf *ibuf;
   void *lock;
 
-  ibuf = BKE_image_acquire_ibuf(image, iuser, &lock);
+  ibuf = BLK_image_acquire_ibuf(image, iuser, &lock);
 
   if (ibuf) {
     IMB_scale(ibuf, width, height, IMBScaleFilter::Box, false);
@@ -966,7 +966,7 @@ bool BKE_image_scale(Image *image, int width, int height, ImageUser *iuser)
     IMB_mark_dirty(ibuf);
   }
 
-  BKE_image_release_ibuf(image, ibuf, lock);
+  BLK_image_release_ibuf(image, ibuf, lock);
 
   return (ibuf != nullptr);
 }
@@ -978,7 +978,7 @@ static int image_get_tile_number_from_iuser(const Image *ima, const ImageUser *i
   return (iuser && iuser->tile) ? iuser->tile : tile->tile_number;
 }
 
-ImageTile *BKE_image_get_tile(Image *ima, int tile_number)
+ImageTile *BLK_image_get_tile(Image *ima, int tile_number)
 {
   if (ima == nullptr) {
     return nullptr;
@@ -1004,12 +1004,12 @@ ImageTile *BKE_image_get_tile(Image *ima, int tile_number)
   return nullptr;
 }
 
-ImageTile *BKE_image_get_tile_from_iuser(Image *ima, const ImageUser *iuser)
+ImageTile *BLK_image_get_tile_from_iuser(Image *ima, const ImageUser *iuser)
 {
-  return BKE_image_get_tile(ima, image_get_tile_number_from_iuser(ima, iuser));
+  return BLK_image_get_tile(ima, image_get_tile_number_from_iuser(ima, iuser));
 }
 
-int BKE_image_get_tile_from_pos(Image *ima, const float uv[2], float r_uv[2], float r_ofs[2])
+int BLK_image_get_tile_from_pos(Image *ima, const float uv[2], float r_uv[2], float r_ofs[2])
 {
   float local_ofs[2];
   if (r_ofs == nullptr) {
@@ -1027,7 +1027,7 @@ int BKE_image_get_tile_from_pos(Image *ima, const float uv[2], float r_uv[2], fl
   int iy = int(uv[1]);
   int tile_number = 1001 + 10 * iy + ix;
 
-  if (BKE_image_get_tile(ima, tile_number) == nullptr) {
+  if (BLK_image_get_tile(ima, tile_number) == nullptr) {
     return 0;
   }
   r_ofs[0] = ix;
@@ -1037,7 +1037,7 @@ int BKE_image_get_tile_from_pos(Image *ima, const float uv[2], float r_uv[2], fl
   return tile_number;
 }
 
-void BKE_image_get_tile_uv(const Image *ima, const int tile_number, float r_uv[2])
+void BLK_image_get_tile_uv(const Image *ima, const int tile_number, float r_uv[2])
 {
   if (ima->source != IMA_SRC_TILED) {
     zero_v2(r_uv);
@@ -1094,7 +1094,7 @@ static bool nearest_udim_tile_tie_break(const float best_dist_sq,
   return (dist_sq < best_dist_sq); /* Closer than previous candidate? */
 }
 
-int BKE_image_find_nearest_tile_with_offset(const Image *image,
+int BLK_image_find_nearest_tile_with_offset(const Image *image,
                                             const float co[2],
                                             float r_uv_offset[2])
 {
@@ -1112,7 +1112,7 @@ int BKE_image_find_nearest_tile_with_offset(const Image *image,
 
   for (const ImageTile &tile : image->tiles) {
     float uv_offset[2];
-    BKE_image_get_tile_uv(image, tile.tile_number, uv_offset);
+    BLK_image_get_tile_uv(image, tile.tile_number, uv_offset);
 
     /* Distance squared between #co and closest point on UDIM tile. */
     const float dist_sq = distance_squared_to_udim(co, uv_offset);
@@ -1135,10 +1135,10 @@ int BKE_image_find_nearest_tile_with_offset(const Image *image,
   return tile_number_best;
 }
 
-int BKE_image_find_nearest_tile(const Image *image, const float co[2])
+int BLK_image_find_nearest_tile(const Image *image, const float co[2])
 {
   float uv_offset_dummy[2];
-  return BKE_image_find_nearest_tile_with_offset(image, co, uv_offset_dummy);
+  return BLK_image_find_nearest_tile_with_offset(image, co, uv_offset_dummy);
 }
 
 static void image_init_color_management(Image *ima)
@@ -1146,7 +1146,7 @@ static void image_init_color_management(Image *ima)
   ImBuf *ibuf;
   char filepath[FILE_MAX];
 
-  BKE_image_user_file_path(nullptr, ima, filepath);
+  BLK_image_user_file_path(nullptr, ima, filepath);
 
   /* Will set input color space to image format default's. */
   ibuf = IMB_load_image_from_filepath(
@@ -1170,7 +1170,7 @@ static void image_init_color_management(Image *ima)
   }
 }
 
-char BKE_image_alpha_mode_from_extension_ex(const char *filepath)
+char BLK_image_alpha_mode_from_extension_ex(const char *filepath)
 {
   if (BLI_path_extension_check_n(filepath, ".exr", ".cin", ".dpx", ".hdr", nullptr)) {
     return IMA_ALPHA_PREMUL;
@@ -1179,9 +1179,9 @@ char BKE_image_alpha_mode_from_extension_ex(const char *filepath)
   return IMA_ALPHA_STRAIGHT;
 }
 
-void BKE_image_alpha_mode_from_extension(Image *image)
+void BLK_image_alpha_mode_from_extension(Image *image)
 {
-  image->alpha_mode = eImageAlphaMode(BKE_image_alpha_mode_from_extension_ex(image->filepath));
+  image->alpha_mode = eImageAlphaMode(BLK_image_alpha_mode_from_extension_ex(image->filepath));
 }
 
 static void image_abs_path(Main *bmain,
@@ -1194,16 +1194,16 @@ static void image_abs_path(Main *bmain,
     BLI_path_abs(r_filepath_abs, owner_library->runtime->filepath_abs);
   }
   else {
-    BLI_path_abs(r_filepath_abs, BKE_main_blendfile_path(bmain));
+    BLI_path_abs(r_filepath_abs, BLK_main_blendfile_path(bmain));
   }
 }
 
-Image *BKE_image_load(Main *bmain, const char *filepath, bool check_open)
+Image *BLK_image_load(Main *bmain, const char *filepath, bool check_open)
 {
-  return BKE_image_load_in_lib(bmain, std::nullopt, filepath, check_open);
+  return BLK_image_load_in_lib(bmain, std::nullopt, filepath, check_open);
 }
 
-Image *BKE_image_load_in_lib(Main *bmain,
+Image *BLK_image_load_in_lib(Main *bmain,
                              std::optional<Library *> owner_library,
                              const char *filepath,
                              bool check_open)
@@ -1221,7 +1221,7 @@ Image *BKE_image_load_in_lib(Main *bmain,
   if (check_open) {
     file = BLI_open(filepath_abs, O_BINARY | O_RDONLY, 0);
     if (file == -1) {
-      if (!BKE_image_tile_filepath_exists(filepath_abs)) {
+      if (!BLK_image_tile_filepath_exists(filepath_abs)) {
         return nullptr;
       }
     }
@@ -1243,12 +1243,12 @@ Image *BKE_image_load_in_lib(Main *bmain,
   return ima;
 }
 
-Image *BKE_image_load_exists(Main *bmain, const char *filepath, bool check_open, bool *r_exists)
+Image *BLK_image_load_exists(Main *bmain, const char *filepath, bool check_open, bool *r_exists)
 {
-  return BKE_image_load_exists_in_lib(bmain, std::nullopt, filepath, check_open, r_exists);
+  return BLK_image_load_exists_in_lib(bmain, std::nullopt, filepath, check_open, r_exists);
 }
 
-Image *BKE_image_load_exists_in_lib(Main *bmain,
+Image *BLK_image_load_exists_in_lib(Main *bmain,
                                     std::optional<Library *> owner_library,
                                     const char *filepath,
                                     bool check_open,
@@ -1271,7 +1271,7 @@ Image *BKE_image_load_exists_in_lib(Main *bmain,
       if (BLI_path_cmp(filepath_test, filepath_abs) != 0) {
         continue;
       }
-      if (BKE_image_has_anim(ima) && (ima->id.us != 0)) {
+      if (BLK_image_has_anim(ima) && (ima->id.us != 0)) {
         /* TODO explain why animated images with already one or more users are skipped? */
         continue;
       }
@@ -1291,7 +1291,7 @@ Image *BKE_image_load_exists_in_lib(Main *bmain,
   if (r_exists) {
     *r_exists = false;
   }
-  return BKE_image_load_in_lib(bmain, owner_library, filepath, check_open);
+  return BLK_image_load_in_lib(bmain, owner_library, filepath, check_open);
 }
 
 struct ImageFillData {
@@ -1316,13 +1316,13 @@ static void image_buf_fill_isolated(void *usersata_v)
 
   switch (gen_type) {
     case IMA_GENTYPE_GRID:
-      BKE_image_buf_fill_checker(rect, rect_float, width, height);
+      BLK_image_buf_fill_checker(rect, rect_float, width, height);
       break;
     case IMA_GENTYPE_GRID_COLOR:
-      BKE_image_buf_fill_checker_color(rect, rect_float, width, height);
+      BLK_image_buf_fill_checker_color(rect, rect_float, width, height);
       break;
     default:
-      BKE_image_buf_fill_color(rect, rect_float, width, height, usersata->fill_color);
+      BLK_image_buf_fill_color(rect, rect_float, width, height, usersata->fill_color);
       break;
   }
 }
@@ -1406,7 +1406,7 @@ static ImBuf *add_ibuf_for_tile(Image *ima, ImageTile *tile)
   return ibuf;
 }
 
-Image *BKE_image_add_generated(Main *bmain,
+Image *BLK_image_add_generated(Main *bmain,
                                uint width,
                                uint height,
                                const char *name,
@@ -1487,7 +1487,7 @@ static void image_colorspace_from_imbuf(Image *image, const ImBuf *ibuf)
   }
 }
 
-Image *BKE_image_add_from_imbuf(Main *bmain, ImBuf *ibuf, const char *name)
+Image *BLK_image_add_from_imbuf(Main *bmain, ImBuf *ibuf, const char *name)
 {
   if (name == nullptr) {
     name = BLI_path_basename(ibuf->filepath.c_str());
@@ -1504,24 +1504,24 @@ Image *BKE_image_add_from_imbuf(Main *bmain, ImBuf *ibuf, const char *name)
     return nullptr;
   }
 
-  BKE_image_replace_imbuf(ima, ibuf);
+  BLK_image_replace_imbuf(ima, ibuf);
 
   return ima;
 }
 
-void BKE_image_replace_imbuf(Image *image, ImBuf *ibuf)
+void BLK_image_replace_imbuf(Image *image, ImBuf *ibuf)
 {
   BLI_assert(image->type == IMA_TYPE_IMAGE &&
              ELEM(image->source, IMA_SRC_FILE, IMA_SRC_GENERATED));
 
-  BKE_image_free_buffers(image);
+  BLK_image_free_buffers(image);
 
   image_assign_ibuf(image, ibuf, IMA_NO_INDEX, 0);
   image_colorspace_from_imbuf(image, ibuf);
 
   /* Keep generated image type flags consistent with the image buffer. */
   if (image->source == IMA_SRC_GENERATED) {
-    ImageTile *base_tile = BKE_image_get_tile(image, 0);
+    ImageTile *base_tile = BLK_image_get_tile(image, 0);
     if (ibuf->float_data()) {
       base_tile->gen_flag |= IMA_GEN_FLOAT;
     }
@@ -1552,7 +1552,7 @@ static bool image_memorypack_imbuf(
   }
 
   auto *shared_data = new ImplicitSharedValue<Vector<uint8_t>>(std::move(encoded));
-  PackedFile *pf = BKE_packedfile_new_from_memory(
+  PackedFile *pf = BLK_packedfile_new_from_memory(
       shared_data->data.data(), int(shared_data->data.size()), shared_data);
 
   ImagePackedFile *imapf = MEM_new<ImagePackedFile>("Image PackedFile");
@@ -1567,7 +1567,7 @@ static bool image_memorypack_imbuf(
   return true;
 }
 
-bool BKE_image_memorypack(Image *ima)
+bool BLK_image_memorypack(Image *ima)
 {
   bool ok = true;
 
@@ -1575,10 +1575,10 @@ bool BKE_image_memorypack(Image *ima)
 
   const int tot_viewfiles = image_num_viewfiles(ima);
   const bool is_tiled = (ima->source == IMA_SRC_TILED);
-  const bool is_multiview = BKE_image_is_multiview(ima);
+  const bool is_multiview = BLK_image_is_multiview(ima);
 
   ImageUser iuser{};
-  BKE_imageuser_default(&iuser);
+  BLK_imageuser_default(&iuser);
   char tiled_filepath[FILE_MAX];
 
   for (int view = 0; view < tot_viewfiles; view++) {
@@ -1594,7 +1594,7 @@ bool BKE_image_memorypack(Image *ima)
       const char *filepath = ibuf->filepath.c_str();
       if (is_tiled) {
         iuser.tile = tile.tile_number;
-        BKE_image_user_file_path(&iuser, ima, tiled_filepath);
+        BLK_image_user_file_path(&iuser, ima, tiled_filepath);
         filepath = tiled_filepath;
       }
       else if (is_multiview) {
@@ -1625,11 +1625,11 @@ bool BKE_image_memorypack(Image *ima)
     }
 
     /* Clear the per-tile generated flag if all tiles were ok.
-     * Mirrors similar processing inside #BKE_image_save. */
+     * Mirrors similar processing inside #BLK_image_save. */
     for (ImageTile &tile : ima->tiles) {
       tile.gen_flag &= ~IMA_GEN_TILE;
     }
-    BKE_image_clear_autosave(ima);
+    BLK_image_clear_autosave(ima);
   }
 
   return ok;
@@ -1649,7 +1649,7 @@ static bool image_memorypack_imbuf_for_autosave(
   }
 
   auto *shared_data = new ImplicitSharedValue<Vector<uint8_t>>(std::move(encoded));
-  PackedFile *pf = BKE_packedfile_new_from_memory(
+  PackedFile *pf = BLK_packedfile_new_from_memory(
       shared_data->data.data(), int(shared_data->data.size()), shared_data);
 
   ImagePackedFile *imapf = MEM_new<ImagePackedFile>("Image PackedFile");
@@ -1664,7 +1664,7 @@ static bool image_memorypack_imbuf_for_autosave(
   return true;
 }
 
-bool BKE_image_autosave_memorypack(Image *ima)
+bool BLK_image_autosave_memorypack(Image *ima)
 {
   bool ok = true;
 
@@ -1672,10 +1672,10 @@ bool BKE_image_autosave_memorypack(Image *ima)
 
   const int tot_viewfiles = image_num_viewfiles(ima);
   const bool is_tiled = (ima->source == IMA_SRC_TILED);
-  const bool is_multiview = BKE_image_is_multiview(ima);
+  const bool is_multiview = BLK_image_is_multiview(ima);
 
   ImageUser iuser{};
-  BKE_imageuser_default(&iuser);
+  BLK_imageuser_default(&iuser);
   char tiled_filepath[FILE_MAX];
 
   for (int view = 0; view < tot_viewfiles; view++) {
@@ -1691,7 +1691,7 @@ bool BKE_image_autosave_memorypack(Image *ima)
       const char *filepath = ibuf->filepath.c_str();
       if (is_tiled) {
         iuser.tile = tile.tile_number;
-        BKE_image_user_file_path(&iuser, ima, tiled_filepath);
+        BLK_image_user_file_path(&iuser, ima, tiled_filepath);
         filepath = tiled_filepath;
       }
       else if (is_multiview) {
@@ -1720,23 +1720,23 @@ bool BKE_image_autosave_memorypack(Image *ima)
   return ok;
 }
 
-void BKE_image_packfiles(ReportList *reports, Image *ima, const char *basepath)
+void BLK_image_packfiles(ReportList *reports, Image *ima, const char *basepath)
 {
   const int tot_viewfiles = image_num_viewfiles(ima);
 
   ImageUser iuser{};
-  BKE_imageuser_default(&iuser);
+  BLK_imageuser_default(&iuser);
   for (int view = 0; view < tot_viewfiles; view++) {
     iuser.view = view;
     for (ImageTile &tile : ima->tiles) {
       iuser.tile = tile.tile_number;
       char filepath[FILE_MAX];
-      BKE_image_user_file_path(&iuser, ima, filepath);
+      BLK_image_user_file_path(&iuser, ima, filepath);
 
       ImagePackedFile *imapf = MEM_new<ImagePackedFile>("Image packed file");
       BLI_addtail(&ima->packedfiles, imapf);
 
-      imapf->packedfile = BKE_packedfile_new(reports, filepath, basepath);
+      imapf->packedfile = BLK_packedfile_new(reports, filepath, basepath);
       imapf->view = view;
       imapf->tile_number = tile.tile_number;
       if (imapf->packedfile) {
@@ -1748,10 +1748,10 @@ void BKE_image_packfiles(ReportList *reports, Image *ima, const char *basepath)
     }
   }
 
-  BKE_image_clear_autosave(ima);
+  BLK_image_clear_autosave(ima);
 }
 
-void BKE_image_packfiles_from_mem(ReportList *reports,
+void BLK_image_packfiles_from_mem(ReportList *reports,
                                   Image *ima,
                                   char *data,
                                   const size_t data_len)
@@ -1759,40 +1759,40 @@ void BKE_image_packfiles_from_mem(ReportList *reports,
   const int tot_viewfiles = image_num_viewfiles(ima);
 
   if (tot_viewfiles != 1) {
-    BKE_report(reports, RPT_ERROR, "Cannot pack multiview images from raw data currently...");
+    BLK_report(reports, RPT_ERROR, "Cannot pack multiview images from raw data currently...");
   }
   else if (ima->source == IMA_SRC_TILED) {
-    BKE_report(reports, RPT_ERROR, "Cannot pack tiled images from raw data currently...");
+    BLK_report(reports, RPT_ERROR, "Cannot pack tiled images from raw data currently...");
   }
   else {
     ImagePackedFile *imapf = MEM_new<ImagePackedFile>(__func__);
     BLI_addtail(&ima->packedfiles, imapf);
-    imapf->packedfile = BKE_packedfile_new_from_memory(data, data_len);
+    imapf->packedfile = BLK_packedfile_new_from_memory(data, data_len);
     imapf->view = 0;
     imapf->tile_number = 1001;
     STRNCPY(imapf->filepath, ima->filepath);
 
     /* The image should not be marked as "generated" since image data was provided. */
-    ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+    ImageTile *base_tile = BLK_image_get_tile(ima, 0);
     base_tile->gen_flag &= ~IMA_GEN_TILE;
 
-    BKE_image_clear_autosave(ima);
+    BLK_image_clear_autosave(ima);
   }
 }
 
-void BKE_image_packfile_ensure(
+void BLK_image_packfile_ensure(
     Main *bmain, Image *image, ReportList *reports, const char *data, const int data_len)
 {
   if (ID_IS_LINKED(image)) {
-    BKE_reportf(reports, RPT_ERROR, "Cannot pack linked image '%s'", image->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "Cannot pack linked image '%s'", image->id.name + 2);
     return;
   }
   if (ELEM(image->type, IMA_TYPE_R_RESULT, IMA_TYPE_COMPOSITE)) {
-    BKE_report(reports, RPT_ERROR, "Cannot pack render result or viewer node images");
+    BLK_report(reports, RPT_ERROR, "Cannot pack render result or viewer node images");
     return;
   }
-  const bool is_packed = BKE_image_has_packedfile(image);
-  const bool is_dirty = BKE_image_is_dirty(image);
+  const bool is_packed = BLK_image_has_packedfile(image);
+  const bool is_dirty = BLK_image_is_dirty(image);
 
   if (is_packed && !is_dirty && !data) {
     /* Image is already packed and considered unmodified, do not attempt to repack it, since:
@@ -1802,23 +1802,23 @@ void BKE_image_packfile_ensure(
      *
      * See #152638.
      */
-    BKE_report(reports, RPT_INFO, "Image is already packed");
+    BLK_report(reports, RPT_INFO, "Image is already packed");
     return;
   }
 
-  BKE_image_free_packedfiles(image);
+  BLK_image_free_packedfiles(image);
 
   if (data) {
     char *data_dup = static_cast<char *>(
         MEM_new_array_uninitialized(size_t(data_len), 1, __func__));
     memcpy(data_dup, data, size_t(data_len));
-    BKE_image_packfiles_from_mem(reports, image, data_dup, size_t(data_len));
+    BLK_image_packfiles_from_mem(reports, image, data_dup, size_t(data_len));
   }
   else if (is_dirty) {
-    BKE_image_memorypack(image);
+    BLK_image_memorypack(image);
   }
   else {
-    BKE_image_packfiles(reports, image, ID_BLEND_PATH(bmain, &image->id));
+    BLK_image_packfiles(reports, image, ID_BLEND_PATH(bmain, &image->id));
   }
 }
 
@@ -1853,7 +1853,7 @@ static uintptr_t image_mem_size(Image *image)
   return size;
 }
 
-void BKE_image_print_memlist(Main *bmain)
+void BLK_image_print_memlist(Main *bmain)
 {
   Image *ima;
   uintptr_t size, totsize = 0;
@@ -1881,7 +1881,7 @@ static bool imagecache_check_dirty(ImBuf *ibuf, void * /*userkey*/, void * /*use
   return (ibuf->userflags & IB_BITMAPDIRTY) == 0;
 }
 
-void BKE_image_free_all_textures(Main *bmain)
+void BLK_image_free_all_textures(Main *bmain)
 {
 #undef CHECK_FREED_SIZE
 
@@ -1933,12 +1933,12 @@ static bool imagecache_check_free_anim(ImBuf *ibuf, void *userkey, void *userdat
          (except_frame != IMA_INDEX_ENTRY(key->index));
 }
 
-void BKE_image_all_free_anim_ibufs(Main *bmain, int except_frame)
+void BLK_image_all_free_anim_ibufs(Main *bmain, int except_frame)
 {
   Image *ima;
 
   for (ima = bmain->images.first(); ima; ima = static_cast<Image *>(ima->id.next)) {
-    if (BKE_image_is_animated(ima)) {
+    if (BLK_image_is_animated(ima)) {
       std::scoped_lock lock(ima->runtime->cache_mutex);
       if (ima->runtime->cache != nullptr) {
         IMB_cache_cleanup(ima->runtime->cache, imagecache_check_free_anim, &except_frame);
@@ -2001,7 +2001,7 @@ static void stampdata(
   time_t t;
 
   if (scene->r.stamp & R_STAMP_FILENAME) {
-    const char *blendfile_path = BKE_main_blendfile_path_from_global();
+    const char *blendfile_path = BLK_main_blendfile_path_from_global();
     SNPRINTF_UTF8(stamp_data->file,
                   do_prefix ? "File %s" : "%s",
                   (blendfile_path[0] != '\0') ? blendfile_path : "<untitled>");
@@ -2036,7 +2036,7 @@ static void stampdata(
   }
 
   if (use_dynamic && scene->r.stamp & R_STAMP_MARKER) {
-    const char *name = BKE_scene_find_last_marker_name(scene, scene->r.cfra);
+    const char *name = BLK_scene_find_last_marker_name(scene, scene->r.cfra);
 
     if (name) {
       STRNCPY_UTF8(text, name);
@@ -2278,7 +2278,7 @@ static void stampdata_from_template(StampData *stamp_data,
   }
 }
 
-void BKE_image_stamp_buf(Scene *scene,
+void BLK_image_stamp_buf(Scene *scene,
                          Object *camera,
                          const StampData *stamp_data_template,
                          ImBuf *ibuf)
@@ -2596,7 +2596,7 @@ void BKE_image_stamp_buf(Scene *scene,
 #undef BUFF_MARGIN_Y
 }
 
-void BKE_render_result_stamp_info(Scene *scene,
+void BLK_render_result_stamp_info(Scene *scene,
                                   Object *camera,
                                   RenderResult *rr,
                                   bool allocate_only)
@@ -2623,7 +2623,7 @@ void BKE_render_result_stamp_info(Scene *scene,
   }
 }
 
-StampData *BKE_stamp_info_from_scene_static(const Scene *scene)
+StampData *BLK_stamp_info_from_scene_static(const Scene *scene)
 {
   StampData *stamp_data;
 
@@ -2657,7 +2657,7 @@ static const char *stamp_metadata_fields[] = {
     nullptr,
 };
 
-bool BKE_stamp_is_known_field(const char *field_name)
+bool BLK_stamp_is_known_field(const char *field_name)
 {
   int i = 0;
   while (stamp_metadata_fields[i] != nullptr) {
@@ -2669,7 +2669,7 @@ bool BKE_stamp_is_known_field(const char *field_name)
   return false;
 }
 
-void BKE_stamp_info_callback(void *data,
+void BLK_stamp_info_callback(void *data,
                              StampData *stamp_data,
                              StampCallback callback,
                              bool noskip)
@@ -2710,7 +2710,7 @@ void BKE_stamp_info_callback(void *data,
 #undef CALL
 }
 
-void BKE_image_multilayer_stamp_info_callback(void *data,
+void BLK_image_multilayer_stamp_info_callback(void *data,
                                               const Image &image,
                                               StampCallback callback,
                                               bool noskip)
@@ -2721,10 +2721,10 @@ void BKE_image_multilayer_stamp_info_callback(void *data,
     return;
   }
 
-  BKE_stamp_info_callback(data, image.rr->stamp_data, callback, noskip);
+  BLK_stamp_info_callback(data, image.rr->stamp_data, callback, noskip);
 }
 
-void BKE_render_result_stamp_data(RenderResult *rr, const char *key, const char *value)
+void BLK_render_result_stamp_data(RenderResult *rr, const char *key, const char *value)
 {
   StampData *stamp_data;
   if (rr->stamp_data == nullptr) {
@@ -2738,7 +2738,7 @@ void BKE_render_result_stamp_data(RenderResult *rr, const char *key, const char 
   BLI_addtail(&stamp_data->custom_fields, field);
 }
 
-StampData *BKE_stamp_data_copy(const StampData *stamp_data)
+StampData *BLK_stamp_data_copy(const StampData *stamp_data)
 {
   if (stamp_data == nullptr) {
     return nullptr;
@@ -2754,7 +2754,7 @@ StampData *BKE_stamp_data_copy(const StampData *stamp_data)
   return stamp_datan;
 }
 
-void BKE_stamp_data_free(StampData *stamp_data)
+void BLK_stamp_data_free(StampData *stamp_data)
 {
   if (stamp_data == nullptr) {
     return;
@@ -2772,7 +2772,7 @@ static void metadata_set_field(void *data,
                                char *propvalue,
                                int /*propvalue_maxncpy*/)
 {
-  /* We know it is an `ImBuf *` because that's what we pass to #BKE_stamp_info_callback. */
+  /* We know it is an `ImBuf *` because that's what we pass to #BLK_stamp_info_callback. */
   ImBuf *imbuf = static_cast<ImBuf *>(data);
   IMB_metadata_set_field(imbuf->metadata_for_write(), propname, propvalue);
 }
@@ -2782,38 +2782,38 @@ static void metadata_get_field(void *data,
                                char *propvalue,
                                int propvalue_maxncpy)
 {
-  /* We know it is an `ImBuf *` because that's what we pass to #BKE_stamp_info_callback. */
+  /* We know it is an `ImBuf *` because that's what we pass to #BLK_stamp_info_callback. */
   ImBuf *imbuf = static_cast<ImBuf *>(data);
   IMB_metadata_get_field(imbuf->metadata(), propname, propvalue, propvalue_maxncpy);
 }
 
-void BKE_imbuf_stamp_info(const RenderResult *rr, ImBuf *ibuf)
+void BLK_imbuf_stamp_info(const RenderResult *rr, ImBuf *ibuf)
 {
   StampData *stamp_data = const_cast<StampData *>(rr->stamp_data);
-  BKE_stamp_info_callback(ibuf, stamp_data, metadata_set_field, false);
+  BLK_stamp_info_callback(ibuf, stamp_data, metadata_set_field, false);
 }
 
 static void metadata_copy_custom_fields(const char *field, const char *value, void *rr_v)
 {
-  if (BKE_stamp_is_known_field(field)) {
+  if (BLK_stamp_is_known_field(field)) {
     return;
   }
   RenderResult *rr = static_cast<RenderResult *>(rr_v);
-  BKE_render_result_stamp_data(rr, field, value);
+  BLK_render_result_stamp_data(rr, field, value);
 }
 
-void BKE_stamp_info_from_imbuf(RenderResult *rr, ImBuf *ibuf)
+void BLK_stamp_info_from_imbuf(RenderResult *rr, ImBuf *ibuf)
 {
   if (rr->stamp_data == nullptr) {
     rr->stamp_data = MEM_new_zeroed<StampData>("RenderResult.stamp_data");
   }
   StampData *stamp_data = rr->stamp_data;
-  BKE_stamp_info_callback(ibuf, stamp_data, metadata_get_field, true);
+  BLK_stamp_info_callback(ibuf, stamp_data, metadata_get_field, true);
   /* Copy render engine specific settings. */
   IMB_metadata_foreach(ibuf, metadata_copy_custom_fields, rr);
 }
 
-bool BKE_imbuf_alpha_test(ImBuf *ibuf)
+bool BLK_imbuf_alpha_test(ImBuf *ibuf)
 {
   if (const float *buf = ibuf->float_data()) {
     for (size_t tot = IMB_get_pixel_count(ibuf); tot--; buf += 4) {
@@ -2833,14 +2833,14 @@ bool BKE_imbuf_alpha_test(ImBuf *ibuf)
   return false;
 }
 
-bool BKE_imbuf_write(ImBuf *ibuf, const char *filepath, const ImageFormatData *imf)
+bool BLK_imbuf_write(ImBuf *ibuf, const char *filepath, const ImageFormatData *imf)
 {
   if (!BLI_file_ensure_parent_dir_exists(filepath)) {
     CLOG_ERROR(&LOG, "Couldn't create directory for file %s: %s", filepath, std::strerror(errno));
     return false;
   }
 
-  BKE_image_format_to_imbuf(ibuf, imf);
+  BLK_image_format_to_imbuf(ibuf, imf);
 
   const bool ok = IMB_save_image(ibuf, filepath, ImBufFlags::ByteData);
   if (!ok && errno != 0) {
@@ -2850,7 +2850,7 @@ bool BKE_imbuf_write(ImBuf *ibuf, const char *filepath, const ImageFormatData *i
   return ok;
 }
 
-bool BKE_imbuf_write_as(ImBuf *ibuf,
+bool BLK_imbuf_write_as(ImBuf *ibuf,
                         const char *filepath,
                         const ImageFormatData *imf,
                         const bool save_copy)
@@ -2861,7 +2861,7 @@ bool BKE_imbuf_write_as(ImBuf *ibuf,
 
   ibuf->color_mode = imf->color_mode;
 
-  bool ok = BKE_imbuf_write(ibuf, filepath, imf);
+  bool ok = BLK_imbuf_write(ibuf, filepath, imf);
 
   if (save_copy) {
     /* note that we are not restoring _all_ settings */
@@ -2873,17 +2873,17 @@ bool BKE_imbuf_write_as(ImBuf *ibuf,
   return ok;
 }
 
-bool BKE_imbuf_write_stamp(const Scene *scene,
+bool BLK_imbuf_write_stamp(const Scene *scene,
                            const RenderResult *rr,
                            ImBuf *ibuf,
                            const char *filepath,
                            const ImageFormatData *imf)
 {
   if (scene && scene->r.stamp & R_STAMP_ALL) {
-    BKE_imbuf_stamp_info(rr, ibuf);
+    BLK_imbuf_stamp_info(rr, ibuf);
   }
 
-  return BKE_imbuf_write(ibuf, filepath, imf);
+  return BLK_imbuf_write(ibuf, filepath, imf);
 }
 
 MovieReader *openanim_noload(const char *filepath,
@@ -2956,7 +2956,7 @@ MovieReader *openanim(const char *filepath,
  *   -> comes from packedfile or filename or generated
  */
 
-Image *BKE_image_ensure_viewer(Main *bmain, int type, const char *name)
+Image *BLK_image_ensure_viewer(Main *bmain, int type, const char *name)
 {
   Image *ima;
 
@@ -2987,7 +2987,7 @@ static void image_viewer_create_views(const RenderData *rd, Image *ima)
   }
   else {
     for (SceneRenderView &srv : rd->views) {
-      if (BKE_scene_multiview_is_render_view_active(rd, &srv) == false) {
+      if (BLK_scene_multiview_is_render_view_active(rd, &srv) == false) {
         continue;
       }
       image_add_view(ima, srv.name, "");
@@ -3002,7 +3002,7 @@ static bool image_views_match_render_views(const Image *image, const RenderData 
 {
   /* The number of views in the image do not match the number of active views in the render
    * data. */
-  const int number_of_active_views = BKE_scene_multiview_num_views_get(render_data);
+  const int number_of_active_views = BLK_scene_multiview_num_views_get(render_data);
   if (image->views.count() != number_of_active_views) {
     return false;
   }
@@ -3030,7 +3030,7 @@ static bool image_views_match_render_views(const Image *image, const RenderData 
 
     /* A render view exists for that image view with the same name, but it is disabled, so the
      * views don't match. */
-    if (!BKE_scene_multiview_is_render_view_active(render_data, scene_render_view)) {
+    if (!BLK_scene_multiview_is_render_view_active(render_data, scene_render_view)) {
       return false;
     }
   }
@@ -3038,11 +3038,11 @@ static bool image_views_match_render_views(const Image *image, const RenderData 
   return true;
 }
 
-void BKE_image_ensure_viewer_views(const RenderData *rd, Image *ima, ImageUser *iuser)
+void BLK_image_ensure_viewer_views(const RenderData *rd, Image *ima, ImageUser *iuser)
 {
   BLI_thread_lock(LOCK_DRAW_IMAGE);
 
-  if (!BKE_scene_multiview_is_stereo3d(rd)) {
+  if (!BLK_scene_multiview_is_stereo3d(rd)) {
     iuser->flag &= ~IMA_SHOW_STEREO;
   }
 
@@ -3050,7 +3050,7 @@ void BKE_image_ensure_viewer_views(const RenderData *rd, Image *ima, ImageUser *
     std::scoped_lock lock(ima->runtime->cache_mutex);
 
     image_free_cached_frames(ima);
-    BKE_image_free_views(ima);
+    BLK_image_free_views(ima);
 
     /* add new views */
     image_viewer_create_views(rd, ima);
@@ -3194,7 +3194,7 @@ static void image_walk_id_all_users(
     case ID_WM: {
       wmWindowManager *wm = id_cast<wmWindowManager *>(id);
       for (wmWindow &win : wm->windows) {
-        const bScreen *screen = BKE_workspace_active_screen_get(win.workspace_hook);
+        const bScreen *screen = BLK_workspace_active_screen_get(win.workspace_hook);
 
         for (ScrArea &area : screen->areabase) {
           if (area.spacetype == SPACE_IMAGE) {
@@ -3210,7 +3210,7 @@ static void image_walk_id_all_users(
   }
 }
 
-void BKE_image_walk_all_users(
+void BLK_image_walk_all_users(
     const Main *mainp,
     void *customdata,
     void callback(Image *ima, ID *iuser_id, ImageUser *iuser, void *customdata))
@@ -3260,7 +3260,7 @@ static void image_tag_frame_recalc(Image *ima, ID *iuser_id, ImageUser *iuser, v
 {
   Image *changed_image = static_cast<Image *>(customdata);
 
-  if (ima == changed_image && BKE_image_is_animated(ima)) {
+  if (ima == changed_image && BLK_image_is_animated(ima)) {
     iuser->flag |= IMA_NEED_FRAME_RECALC;
 
     if (iuser_id) {
@@ -3285,14 +3285,14 @@ static void image_tag_reload(Image *ima, ID *iuser_id, ImageUser *iuser, void *c
   }
 }
 
-void BKE_imageuser_default(ImageUser *iuser)
+void BLK_imageuser_default(ImageUser *iuser)
 {
   *iuser = ImageUser{};
   iuser->frames = 100;
   iuser->sfra = 1;
 }
 
-void BKE_image_init_imageuser(Image *ima, ImageUser *iuser)
+void BLK_image_init_imageuser(Image *ima, ImageUser *iuser)
 {
   RenderResult *rr = ima->rr;
 
@@ -3300,16 +3300,16 @@ void BKE_image_init_imageuser(Image *ima, ImageUser *iuser)
   iuser->layer = iuser->pass = iuser->view = 0;
 
   if (rr) {
-    BKE_image_multilayer_index(rr, iuser);
+    BLK_image_multilayer_index(rr, iuser);
   }
 }
 
 static void image_free_tile(Image *ima, ImageTile *tile)
 {
   /* UDIM tiles are packed into an atlas for the GPU, so need to free all. */
-  BKE_image_free_gpu_udim_textures(ima);
+  BLK_image_free_gpu_udim_textures(ima);
 
-  if (BKE_image_is_multiview(ima)) {
+  if (BLK_image_is_multiview(ima)) {
     const int totviews = ima->views.count();
     for (int i = 0; i < totviews; i++) {
       image_remove_ibuf(ima, i, tile->tile_number);
@@ -3342,7 +3342,7 @@ static void image_remove_all_tiles(Image *ima)
   }
 }
 
-void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
+void BLK_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
 {
   if (ima == nullptr) {
     return;
@@ -3352,7 +3352,7 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
 
   switch (signal) {
     case IMA_SIGNAL_FREE:
-      BKE_image_free_buffers(ima);
+      BLK_image_free_buffers(ima);
 
       if (iuser) {
         if (iuser->scene) {
@@ -3368,7 +3368,7 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
       }
 
       if (ima->source == IMA_SRC_GENERATED) {
-        ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+        ImageTile *base_tile = BLK_image_get_tile(ima, 0);
         if (base_tile->gen_x == 0 || base_tile->gen_y == 0) {
           ImBuf *ibuf = image_get_cached_ibuf_for_index_entry(ima, IMA_NO_INDEX, 0, nullptr);
           if (ibuf) {
@@ -3394,13 +3394,13 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
 
         /* If this used to be a UDIM image, get the concrete filepath associated
          * with the remaining tile and use that as the new filepath. */
-        ImageTile *base_tile = BKE_image_get_tile(ima, 0);
-        if (BKE_image_is_filename_tokenized(ima->filepath)) {
+        ImageTile *base_tile = BLK_image_get_tile(ima, 0);
+        if (BLK_image_is_filename_tokenized(ima->filepath)) {
           const bool was_relative = BLI_path_is_rel(ima->filepath);
 
           eUDIM_TILE_FORMAT tile_format;
-          char *udim_pattern = BKE_image_get_tile_strformat(ima->filepath, &tile_format);
-          BKE_image_set_filepath_from_tile_number(
+          char *udim_pattern = BLK_image_get_tile_strformat(ima->filepath, &tile_format);
+          BLK_image_set_filepath_from_tile_number(
               ima->filepath, udim_pattern, tile_format, base_tile->tile_number);
           MEM_delete(udim_pattern);
 
@@ -3416,7 +3416,7 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
       }
       else {
         /* When changing to UDIM, attempt to tokenize the filepath. */
-        BKE_image_ensure_tile_token(ima->filepath, sizeof(ima->filepath));
+        BLK_image_ensure_tile_token(ima->filepath, sizeof(ima->filepath));
       }
 
       /* image buffers for non-sequence multilayer will share buffers with RenderResult,
@@ -3426,32 +3426,32 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
        * are nicely detecting anyway, but freeing buffers always here makes multilayer
        * sequences behave stable
        */
-      BKE_image_free_buffers(ima);
+      BLK_image_free_buffers(ima);
 
       if (iuser) {
         image_tag_frame_recalc(ima, nullptr, iuser, ima);
       }
-      BKE_image_walk_all_users(bmain, ima, image_tag_frame_recalc);
+      BLK_image_walk_all_users(bmain, ima, image_tag_frame_recalc);
 
       break;
 
     case IMA_SIGNAL_RELOAD:
       /* try to repack file */
-      if (BKE_image_has_packedfile(ima)) {
+      if (BLK_image_has_packedfile(ima)) {
         const int tot_viewfiles = image_num_viewfiles(ima);
         const int tot_files = tot_viewfiles * ima->tiles.count();
 
         if (!BLI_listbase_count_is_equal_to(&ima->packedfiles, tot_files)) {
           /* in case there are new available files to be loaded */
           image_free_packedfiles(ima);
-          BKE_image_packfiles(nullptr, ima, ID_BLEND_PATH(bmain, &ima->id));
+          BLK_image_packfiles(nullptr, ima, ID_BLEND_PATH(bmain, &ima->id));
         }
         else {
           for (ImagePackedFile &imapf : ima->packedfiles) {
             PackedFile *pf;
-            pf = BKE_packedfile_new(nullptr, imapf.filepath, ID_BLEND_PATH(bmain, &ima->id));
+            pf = BLK_packedfile_new(nullptr, imapf.filepath, ID_BLEND_PATH(bmain, &ima->id));
             if (pf) {
-              BKE_packedfile_free(imapf.packedfile);
+              BLK_packedfile_free(imapf.packedfile);
               imapf.packedfile = pf;
             }
             else {
@@ -3460,12 +3460,12 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
           }
         }
 
-        if (BKE_image_has_packedfile(ima)) {
-          BKE_image_free_buffers(ima);
+        if (BLK_image_has_packedfile(ima)) {
+          BLK_image_free_buffers(ima);
         }
       }
       else {
-        BKE_image_free_buffers(ima);
+        BLK_image_free_buffers(ima);
       }
 
       if (ima->source == IMA_SRC_TILED) {
@@ -3475,7 +3475,7 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
         char filepath[FILE_MAX];
         STRNCPY(filepath, ima->filepath);
         BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&ima->id));
-        bool result = BKE_image_get_tile_info(filepath, &new_tiles, &new_start, &new_range);
+        bool result = BLK_image_get_tile_info(filepath, &new_tiles, &new_start, &new_range);
         if (result) {
           /* Because the prior and new list of tiles are both sparse sequences, we need to be sure
            * to account for how the two sets might or might not overlap. To be complete, we start
@@ -3483,7 +3483,7 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
            * left. */
           image_remove_all_tiles(ima);
 
-          ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+          ImageTile *base_tile = BLK_image_get_tile(ima, 0);
           int remaining_tile_number = base_tile->tile_number;
           bool needs_final_cleanup = true;
 
@@ -3493,7 +3493,7 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
           base_tile->gen_flag &= ~IMA_GEN_TILE;
           for (LinkData &new_tile : new_tiles) {
             int new_tile_number = POINTER_AS_INT(new_tile.data);
-            BKE_image_add_tile(ima, new_tile_number, nullptr);
+            BLK_image_add_tile(ima, new_tile_number, nullptr);
             if (new_tile_number == remaining_tile_number) {
               needs_final_cleanup = false;
             }
@@ -3501,33 +3501,33 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
 
           /* Final cleanup if the prior remaining tile was never encountered in the new list. */
           if (needs_final_cleanup) {
-            BKE_image_remove_tile(ima, BKE_image_get_tile(ima, remaining_tile_number));
+            BLK_image_remove_tile(ima, BLK_image_get_tile(ima, remaining_tile_number));
           }
         }
         new_tiles.free_no_destruct();
       }
       else if (ima->filepath[0] != '\0') {
         /* If the filepath is set at this point remove the generation flag. */
-        ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+        ImageTile *base_tile = BLK_image_get_tile(ima, 0);
         base_tile->gen_flag &= ~IMA_GEN_TILE;
       }
 
       if (iuser) {
         image_tag_reload(ima, nullptr, iuser, ima);
       }
-      BKE_image_walk_all_users(bmain, ima, image_tag_reload);
+      BLK_image_walk_all_users(bmain, ima, image_tag_reload);
       break;
     case IMA_SIGNAL_USER_NEW_IMAGE:
       if (iuser) {
         if (ELEM(ima->source, IMA_SRC_FILE, IMA_SRC_SEQUENCE, IMA_SRC_TILED)) {
           if (ima->type == IMA_TYPE_MULTILAYER) {
-            BKE_image_init_imageuser(ima, iuser);
+            BLK_image_init_imageuser(ima, iuser);
           }
         }
       }
       break;
     case IMA_SIGNAL_COLORMANAGE:
-      BKE_image_free_buffers(ima);
+      BLK_image_free_buffers(ima);
       break;
   }
 
@@ -3535,8 +3535,8 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
    * its update functions might need to acquire image buffers from this image. */
   ima->runtime->cache_mutex.unlock();
 
-  BKE_ntree_update_tag_id_changed(bmain, &ima->id);
-  BKE_ntree_update(*bmain);
+  BLK_ntree_update_tag_id_changed(bmain, &ima->id);
+  BLK_ntree_update(*bmain);
 }
 
 /**
@@ -3584,7 +3584,7 @@ static RenderPass *image_render_pass_get(RenderLayer *rl,
   return rpass_ret;
 }
 
-int BKE_image_get_tile_label(const Image *ima,
+int BLK_image_get_tile_label(const Image *ima,
                              const ImageTile *tile,
                              char *label,
                              const int label_maxncpy)
@@ -3600,7 +3600,7 @@ int BKE_image_get_tile_label(const Image *ima,
   return BLI_snprintf_rlen(label, label_maxncpy, "%d", tile->tile_number);
 }
 
-bool BKE_image_get_tile_info(char *filepath,
+bool BLK_image_get_tile_info(char *filepath,
                              ListBaseT<LinkData> *tiles,
                              int *r_tile_start,
                              int *r_tile_range)
@@ -3608,12 +3608,12 @@ bool BKE_image_get_tile_info(char *filepath,
   char filename[FILE_MAXFILE], dirname[FILE_MAXDIR];
   BLI_path_split_dir_file(filepath, dirname, sizeof(dirname), filename, sizeof(filename));
 
-  if (!BKE_image_is_filename_tokenized(filename)) {
-    BKE_image_ensure_tile_token_filename_only(filename, sizeof(filename));
+  if (!BLK_image_is_filename_tokenized(filename)) {
+    BLK_image_ensure_tile_token_filename_only(filename, sizeof(filename));
   }
 
   eUDIM_TILE_FORMAT tile_format;
-  char *udim_pattern = BKE_image_get_tile_strformat(filename, &tile_format);
+  char *udim_pattern = BLK_image_get_tile_strformat(filename, &tile_format);
 
   bool all_valid_udim = true;
   int min_udim = IMA_UDIM_MAX + 1;
@@ -3627,7 +3627,7 @@ bool BKE_image_get_tile_info(char *filepath,
       continue;
     }
 
-    if (!BKE_image_get_tile_number_from_filepath(dirs[i].relname, udim_pattern, tile_format, &id))
+    if (!BLK_image_get_tile_number_from_filepath(dirs[i].relname, udim_pattern, tile_format, &id))
     {
       continue;
     }
@@ -3654,7 +3654,7 @@ bool BKE_image_get_tile_info(char *filepath,
   return false;
 }
 
-ImageTile *BKE_image_add_tile(Image *ima, int tile_number, const char *label)
+ImageTile *BLK_image_add_tile(Image *ima, int tile_number, const char *label)
 {
   if (ima->source != IMA_SRC_TILED) {
     return nullptr;
@@ -3690,12 +3690,12 @@ ImageTile *BKE_image_add_tile(Image *ima, int tile_number, const char *label)
     STRNCPY_UTF8(tile->label, label);
   }
 
-  BKE_image_free_gpu_udim_textures(ima);
+  BLK_image_free_gpu_udim_textures(ima);
 
   return tile;
 }
 
-bool BKE_image_remove_tile(Image *ima, ImageTile *tile)
+bool BLK_image_remove_tile(Image *ima, ImageTile *tile)
 {
   if (ima == nullptr || tile == nullptr || ima->source != IMA_SRC_TILED) {
     return false;
@@ -3704,7 +3704,7 @@ bool BKE_image_remove_tile(Image *ima, ImageTile *tile)
   return image_remove_tile(ima, tile);
 }
 
-void BKE_image_reassign_tile(Image *ima, ImageTile *tile, int new_tile_number)
+void BLK_image_reassign_tile(Image *ima, ImageTile *tile, int new_tile_number)
 {
   if (ima == nullptr || tile == nullptr || ima->source != IMA_SRC_TILED) {
     return;
@@ -3717,7 +3717,7 @@ void BKE_image_reassign_tile(Image *ima, ImageTile *tile, int new_tile_number)
   const int old_tile_number = tile->tile_number;
   tile->tile_number = new_tile_number;
 
-  if (BKE_image_is_multiview(ima)) {
+  if (BLK_image_is_multiview(ima)) {
     const int totviews = ima->views.count();
     for (int i = 0; i < totviews; i++) {
       ImBuf *ibuf = image_get_cached_ibuf_for_index_entry(ima, i, old_tile_number, nullptr);
@@ -3733,7 +3733,7 @@ void BKE_image_reassign_tile(Image *ima, ImageTile *tile, int new_tile_number)
     IMB_freeImBuf(ibuf);
   }
 
-  BKE_image_free_gpu_udim_textures(ima);
+  BLK_image_free_gpu_udim_textures(ima);
 }
 
 static int tile_sort_cb(const void *a, const void *b)
@@ -3743,7 +3743,7 @@ static int tile_sort_cb(const void *a, const void *b)
   return (tile_a->tile_number > tile_b->tile_number) ? 1 : 0;
 }
 
-void BKE_image_sort_tiles(Image *ima)
+void BLK_image_sort_tiles(Image *ima)
 {
   if (ima == nullptr || ima->source != IMA_SRC_TILED) {
     return;
@@ -3752,7 +3752,7 @@ void BKE_image_sort_tiles(Image *ima)
   BLI_listbase_sort(&ima->tiles, tile_sort_cb);
 }
 
-bool BKE_image_fill_tile(Image *ima, ImageTile *tile)
+bool BLK_image_fill_tile(Image *ima, ImageTile *tile)
 {
   if (ima == nullptr || tile == nullptr || ima->source != IMA_SRC_TILED) {
     return false;
@@ -3764,24 +3764,24 @@ bool BKE_image_fill_tile(Image *ima, ImageTile *tile)
 
   if (tile_ibuf != nullptr) {
     image_assign_ibuf(ima, tile_ibuf, 0, tile->tile_number);
-    BKE_image_release_ibuf(ima, tile_ibuf, nullptr);
+    BLK_image_release_ibuf(ima, tile_ibuf, nullptr);
     return true;
   }
   return false;
 }
 
-bool BKE_image_is_filename_tokenized(char *filepath)
+bool BLK_image_is_filename_tokenized(char *filepath)
 {
   const char *filename = BLI_path_basename(filepath);
   return strstr(filename, "<UDIM>") != nullptr || strstr(filename, "<UVTILE>") != nullptr;
 }
 
-void BKE_image_ensure_tile_token_filename_only(char *filename, size_t filename_maxncpy)
+void BLK_image_ensure_tile_token_filename_only(char *filename, size_t filename_maxncpy)
 {
   BLI_assert_msg(BLI_path_slash_find(filename) == nullptr,
                  "Only the file-name component should be used!");
 
-  if (BKE_image_is_filename_tokenized(filename)) {
+  if (BLK_image_is_filename_tokenized(filename)) {
     return;
   }
 
@@ -3805,13 +3805,13 @@ void BKE_image_ensure_tile_token_filename_only(char *filename, size_t filename_m
   }
 }
 
-void BKE_image_ensure_tile_token(char *filepath, size_t filepath_maxncpy)
+void BLK_image_ensure_tile_token(char *filepath, size_t filepath_maxncpy)
 {
   char *filename = const_cast<char *>(BLI_path_basename(filepath));
-  BKE_image_ensure_tile_token_filename_only(filename, filepath_maxncpy - (filename - filepath));
+  BLK_image_ensure_tile_token_filename_only(filename, filepath_maxncpy - (filename - filepath));
 }
 
-bool BKE_image_tile_filepath_exists(const char *filepath)
+bool BLK_image_tile_filepath_exists(const char *filepath)
 {
   BLI_assert(!BLI_path_is_rel(filepath));
 
@@ -3819,7 +3819,7 @@ bool BKE_image_tile_filepath_exists(const char *filepath)
   BLI_path_split_dir_part(filepath, dirname, sizeof(dirname));
 
   eUDIM_TILE_FORMAT tile_format;
-  char *udim_pattern = BKE_image_get_tile_strformat(filepath, &tile_format);
+  char *udim_pattern = BLK_image_get_tile_strformat(filepath, &tile_format);
 
   bool found = false;
   direntry *dirs;
@@ -3830,7 +3830,7 @@ bool BKE_image_tile_filepath_exists(const char *filepath)
     }
 
     int id;
-    if (!BKE_image_get_tile_number_from_filepath(dirs[i].path, udim_pattern, tile_format, &id)) {
+    if (!BLK_image_get_tile_number_from_filepath(dirs[i].path, udim_pattern, tile_format, &id)) {
       continue;
     }
 
@@ -3847,7 +3847,7 @@ bool BKE_image_tile_filepath_exists(const char *filepath)
   return found;
 }
 
-char *BKE_image_get_tile_strformat(const char *filepath, eUDIM_TILE_FORMAT *r_tile_format)
+char *BLK_image_get_tile_strformat(const char *filepath, eUDIM_TILE_FORMAT *r_tile_format)
 {
   if (filepath == nullptr || r_tile_format == nullptr) {
     return nullptr;
@@ -3866,7 +3866,7 @@ char *BKE_image_get_tile_strformat(const char *filepath, eUDIM_TILE_FORMAT *r_ti
   return nullptr;
 }
 
-bool BKE_image_get_tile_number_from_filepath(const char *filepath,
+bool BLK_image_get_tile_number_from_filepath(const char *filepath,
                                              const char *pattern,
                                              eUDIM_TILE_FORMAT tile_format,
                                              int *r_tile_number)
@@ -3894,7 +3894,7 @@ bool BKE_image_get_tile_number_from_filepath(const char *filepath,
   return result;
 }
 
-void BKE_image_set_filepath_from_tile_number(char *filepath,
+void BLK_image_set_filepath_from_tile_number(char *filepath,
                                              const char *pattern,
                                              eUDIM_TILE_FORMAT tile_format,
                                              int tile_number)
@@ -3913,7 +3913,7 @@ void BKE_image_set_filepath_from_tile_number(char *filepath,
   }
 }
 
-RenderPass *BKE_image_multilayer_index(RenderResult *rr, ImageUser *iuser)
+RenderPass *BLK_image_multilayer_index(RenderResult *rr, ImageUser *iuser)
 {
   /* If layer or pass changes, we need an index for the imbufs list. */
   /* NOTE: it is called for rendered results, but it doesn't use the index! */
@@ -3949,10 +3949,10 @@ RenderPass *BKE_image_multilayer_index(RenderResult *rr, ImageUser *iuser)
   return rpass;
 }
 
-void BKE_image_multiview_index(const Image *ima, ImageUser *iuser)
+void BLK_image_multiview_index(const Image *ima, ImageUser *iuser)
 {
   if (iuser) {
-    bool is_stereo = BKE_image_is_stereo(ima) && (iuser->flag & IMA_SHOW_STEREO);
+    bool is_stereo = BLK_image_is_stereo(ima) && (iuser->flag & IMA_SHOW_STEREO);
     if (is_stereo) {
       iuser->multi_index = iuser->multiview_eye;
     }
@@ -3969,7 +3969,7 @@ void BKE_image_multiview_index(const Image *ima, ImageUser *iuser)
   }
 }
 
-bool BKE_image_is_multilayer(const Image *ima)
+bool BLK_image_is_multilayer(const Image *ima)
 {
   /* If layer or pass changes, we need an index for the imbufs list. */
   /* NOTE:  it is called for rendered results, but it doesn't use the index! */
@@ -3987,15 +3987,15 @@ bool BKE_image_is_multilayer(const Image *ima)
   return false;
 }
 
-bool BKE_image_is_multiview(const Image *ima)
+bool BLK_image_is_multiview(const Image *ima)
 {
   ImageView *view = ima->views.first();
   return (view && (view->next || view->name[0]));
 }
 
-bool BKE_image_is_stereo(const Image *ima)
+bool BLK_image_is_stereo(const Image *ima)
 {
-  return BKE_image_is_multiview(ima) &&
+  return BLK_image_is_multiview(ima) &&
          (BLI_findstring(&ima->views, STEREO_LEFT_NAME, offsetof(ImageView, name)) &&
           BLI_findstring(&ima->views, STEREO_RIGHT_NAME, offsetof(ImageView, name)));
 }
@@ -4018,7 +4018,7 @@ static void image_init_multilayer_multiview(Image *ima, RenderResult *rr)
     }
   }
 
-  BKE_image_free_views(ima);
+  BLK_image_free_views(ima);
 
   if (rr) {
     for (RenderView &rv : rr->views) {
@@ -4029,7 +4029,7 @@ static void image_init_multilayer_multiview(Image *ima, RenderResult *rr)
   }
 }
 
-RenderResult *BKE_image_acquire_renderresult(Scene *scene, Image *ima)
+RenderResult *BLK_image_acquire_renderresult(Scene *scene, Image *ima)
 {
   std::scoped_lock lock(ima->runtime->cache_mutex);
 
@@ -4043,7 +4043,7 @@ RenderResult *BKE_image_acquire_renderresult(Scene *scene, Image *ima)
       rr = RE_AcquireResultRead(RE_GetSceneRender(scene));
     }
     else {
-      rr = BKE_image_get_renderslot(ima, ima->render_slot)->render;
+      rr = BLK_image_get_renderslot(ima, ima->render_slot)->render;
     }
 
     /* set proper views */
@@ -4057,7 +4057,7 @@ RenderResult *BKE_image_acquire_renderresult(Scene *scene, Image *ima)
   return rr;
 }
 
-void BKE_image_release_renderresult(Scene *scene, Image *ima, RenderResult *render_result)
+void BLK_image_release_renderresult(Scene *scene, Image *ima, RenderResult *render_result)
 {
   if (render_result) {
     /* Decrement user counter, and free if nobody else holds a reference to the result. */
@@ -4075,7 +4075,7 @@ void BKE_image_release_renderresult(Scene *scene, Image *ima, RenderResult *rend
   }
 }
 
-bool BKE_image_is_openexr(Image *ima)
+bool BLK_image_is_openexr(Image *ima)
 {
   if (ELEM(ima->source, IMA_SRC_FILE, IMA_SRC_SEQUENCE, IMA_SRC_TILED)) {
     return BLI_path_extension_check(ima->filepath, ".exr");
@@ -4083,7 +4083,7 @@ bool BKE_image_is_openexr(Image *ima)
   return false;
 }
 
-void BKE_image_backup_render(Scene *scene, Image *ima, bool free_current_slot)
+void BLK_image_backup_render(Scene *scene, Image *ima, bool free_current_slot)
 {
   /* called right before rendering, ima->renderslots contains render
    * result pointers for everything but the current render */
@@ -4091,7 +4091,7 @@ void BKE_image_backup_render(Scene *scene, Image *ima, bool free_current_slot)
 
   /* Ensure we always have a valid render slot. */
   if (!ima->renderslots.first()) {
-    BKE_image_add_renderslot(ima, nullptr);
+    BLK_image_add_renderslot(ima, nullptr);
     ima->render_slot = 0;
     ima->last_render_slot = 0;
   }
@@ -4100,8 +4100,8 @@ void BKE_image_backup_render(Scene *scene, Image *ima, bool free_current_slot)
     ima->last_render_slot = 0;
   }
 
-  RenderSlot *last_slot = BKE_image_get_renderslot(ima, ima->last_render_slot);
-  RenderSlot *cur_slot = BKE_image_get_renderslot(ima, ima->render_slot);
+  RenderSlot *last_slot = BLK_image_get_renderslot(ima, ima->last_render_slot);
+  RenderSlot *cur_slot = BLK_image_get_renderslot(ima, ima->render_slot);
 
   if (last_slot && ima->render_slot != ima->last_render_slot) {
     last_slot->render = nullptr;
@@ -4109,7 +4109,7 @@ void BKE_image_backup_render(Scene *scene, Image *ima, bool free_current_slot)
 
     if (cur_slot->render) {
       if (free_current_slot) {
-        BKE_image_clear_renderslot(ima, nullptr, ima->render_slot);
+        BLK_image_clear_renderslot(ima, nullptr, ima->render_slot);
       }
       else {
         RE_SwapResult(re, &cur_slot->render);
@@ -4171,7 +4171,7 @@ static void image_create_multilayer(Image *ima, ImBuf *ibuf, ExrReadHandle *hand
 
   if (ima->rr != nullptr) {
     ima->rr->framenr = framenr;
-    BKE_stamp_info_from_imbuf(ima->rr, ibuf);
+    BLK_stamp_info_from_imbuf(ima->rr, ibuf);
   }
 
   /* set proper views */
@@ -4184,10 +4184,10 @@ static void image_init_after_load(Image *ima, ImageUser *iuser, ImBuf * /*ibuf*/
   /* Preview is null when it has never been used as an icon before.
    * Never handle previews/icons outside of main thread. */
   if (G.background == 0 && ima->preview == nullptr && BLI_thread_is_main()) {
-    BKE_icon_changed(BKE_icon_id_ensure(&ima->id));
+    BLK_icon_changed(BLK_icon_id_ensure(&ima->id));
   }
 
-  ImageTile *tile = BKE_image_get_tile_from_iuser(ima, iuser);
+  ImageTile *tile = BLK_image_get_tile_from_iuser(ima, iuser);
   /* Images should never get loaded if the corresponding tile does not exist,
    * but we should at least not crash if it happens due to a bug elsewhere. */
   BLI_assert(tile != nullptr);
@@ -4215,7 +4215,7 @@ static ImBufFlags imbuf_alpha_flags_for_image(Image *ima)
  */
 static int image_num_viewfiles(Image *ima)
 {
-  const bool is_multiview = BKE_image_is_multiview(ima);
+  const bool is_multiview = BLK_image_is_multiview(ima);
 
   if (!is_multiview) {
     return 1;
@@ -4254,13 +4254,13 @@ static ImBuf *image_load_sequence_multilayer(Image *ima, ImageUser *iuser, int e
     }
   }
   if (ima->rr) {
-    RenderPass *rpass = BKE_image_multilayer_index(ima->rr, iuser);
+    RenderPass *rpass = BLK_image_multilayer_index(ima->rr, iuser);
 
     if (rpass && rpass->ibuf) {
       ibuf = rpass->ibuf;
       IMB_refImBuf(ibuf);
 
-      BKE_imbuf_stamp_info(ima->rr, ibuf);
+      BLK_imbuf_stamp_info(ima->rr, ibuf);
       copy_v2_v2_db(ibuf->ppm, ima->rr->ppm);
 
       image_init_after_load(ima, iuser, ibuf);
@@ -4298,7 +4298,7 @@ static ImBuf *load_movie_single(Image *ima, ImageUser *iuser, int frame, const i
 
     iuser_t.view = view_id;
 
-    BKE_image_user_file_path(&iuser_t, ima, filepath);
+    BLK_image_user_file_path(&iuser_t, ima, filepath);
 
     /* FIXME: make several stream accessible in image editor, too. */
     ia->anim = openanim(filepath, flags, 0, false, &ima->colorspace_settings);
@@ -4328,7 +4328,7 @@ static ImBuf *load_movie_single(Image *ima, ImageUser *iuser, int frame, const i
 static ImBuf *image_load_movie_file(Image *ima, ImageUser *iuser, int frame)
 {
   ImBuf *ibuf = nullptr;
-  const bool is_multiview = BKE_image_is_multiview(ima);
+  const bool is_multiview = BLK_image_is_multiview(ima);
   const int tot_viewfiles = image_num_viewfiles(ima);
 
   if (!BLI_listbase_count_is_equal_to(&ima->anims, tot_viewfiles)) {
@@ -4353,7 +4353,7 @@ static ImBuf *image_load_movie_file(Image *ima, ImageUser *iuser, int frame)
       ibuf_arr[i] = load_movie_single(ima, iuser, frame, i);
     }
 
-    if (BKE_image_is_stereo(ima) && ima->views_format == R_IMF_VIEWS_STEREO_3D) {
+    if (BLK_image_is_stereo(ima) && ima->views_format == R_IMF_VIEWS_STEREO_3D) {
       IMB_ImBufFromStereo3d(ima->stereo3d_format, ibuf_arr[0], ibuf_arr.data(), &ibuf_arr[1]);
     }
 
@@ -4420,7 +4420,7 @@ static ImBuf *load_image_single(Image *ima,
     /* get the correct filepath */
     const bool is_tiled = (ima->source == IMA_SRC_TILED);
     if (!(is_sequence || is_tiled)) {
-      BKE_image_user_frame_calc(ima, iuser, cfra);
+      BLK_image_user_frame_calc(ima, iuser, cfra);
     }
 
     ImageUser iuser_t{};
@@ -4433,7 +4433,7 @@ static ImBuf *load_image_single(Image *ima,
 
     iuser_t.view = view_id;
 
-    BKE_image_user_file_path(&iuser_t, ima, filepath);
+    BLK_image_user_file_path(&iuser_t, ima, filepath);
 
     /* read ibuf */
     ibuf = IMB_load_image_from_filepath(filepath, flag, &ima->colorspace_settings);
@@ -4445,7 +4445,7 @@ static ImBuf *load_image_single(Image *ima,
   if (ibuf) {
     if (flag_is_set(ibuf->flags, ImBufFlags::MultiLayer)) {
       /* Handle multilayer and multiview cases, don't assign ibuf here. will be set layer
-       * in BKE_image_acquire_ibuf from ima->rr. The loaded ibuf only contains metadata,
+       * in BLK_image_acquire_ibuf from ima->rr. The loaded ibuf only contains metadata,
        * so it is discarded here. */
       if (exr_handle) {
         image_create_multilayer(ima, ibuf, exr_handle, cfra);
@@ -4473,10 +4473,10 @@ static ImBuf *load_image_single(Image *ima,
         STRNCPY(imapf->filepath, filepath);
         imapf->view = view_id;
         imapf->tile_number = tile_number;
-        imapf->packedfile = BKE_packedfile_new(
+        imapf->packedfile = BLK_packedfile_new(
             nullptr, filepath, ID_BLEND_PATH_FROM_GLOBAL(&ima->id));
 
-        BKE_image_clear_autosave(ima);
+        BLK_image_clear_autosave(ima);
       }
     }
   }
@@ -4491,14 +4491,14 @@ static ImBuf *image_load_image_file(
     Image *ima, ImageUser *iuser, int entry, int cfra, bool is_sequence)
 {
   ImBuf *ibuf = nullptr;
-  const bool is_multiview = BKE_image_is_multiview(ima);
+  const bool is_multiview = BLK_image_is_multiview(ima);
   const bool is_tiled = (ima->source == IMA_SRC_TILED);
   const int tot_viewfiles = image_num_viewfiles(ima);
-  bool has_packed = BKE_image_has_packedfile(ima);
+  bool has_packed = BLK_image_has_packedfile(ima);
 
   if (!(is_sequence || is_tiled)) {
     /* ensure clean ima */
-    BKE_image_free_buffers(ima);
+    BLK_image_free_buffers(ima);
   }
 
   /* this should never happen, but just playing safe */
@@ -4531,7 +4531,7 @@ static ImBuf *image_load_image_file(
     }
 
     /* multi-views/multi-layers OpenEXR files directly populate ima, and return null ibuf... */
-    if (BKE_image_is_stereo(ima) && ima->views_format == R_IMF_VIEWS_STEREO_3D && ibuf_arr[0] &&
+    if (BLK_image_is_stereo(ima) && ima->views_format == R_IMF_VIEWS_STEREO_3D && ibuf_arr[0] &&
         tot_viewfiles == 1 && totviews >= 2)
     {
       IMB_ImBufFromStereo3d(ima->stereo3d_format, ibuf_arr[0], ibuf_arr.data(), &ibuf_arr[1]);
@@ -4560,28 +4560,28 @@ static ImBuf *image_load_image_file(
 
 static int image_get_multiview_index(Image *ima, ImageUser *iuser)
 {
-  const bool is_multilayer = BKE_image_is_multilayer(ima);
+  const bool is_multilayer = BLK_image_is_multilayer(ima);
   const bool is_backdrop = (ima->source == IMA_SRC_VIEWER) && (ima->type == IMA_TYPE_COMPOSITE) &&
                            (iuser == nullptr);
-  int index = BKE_image_has_multiple_ibufs(ima) ? 0 : IMA_NO_INDEX;
+  int index = BLK_image_has_multiple_ibufs(ima) ? 0 : IMA_NO_INDEX;
 
   if (is_multilayer) {
     return iuser ? iuser->multi_index : index;
   }
   if (is_backdrop) {
-    if (BKE_image_is_stereo(ima)) {
+    if (BLK_image_is_stereo(ima)) {
       /* Backdrop hack / workaround (since there is no `iuser`). */
       return ima->eye;
     }
   }
-  else if (BKE_image_is_multiview(ima)) {
+  else if (BLK_image_is_multiview(ima)) {
     return iuser ? iuser->multi_index : index;
   }
 
   return index;
 }
 
-void BKE_image_populate_cache_from_autosave(Image *ima)
+void BLK_image_populate_cache_from_autosave(Image *ima)
 {
   if (!(ima->flag & IMA_AUTOSAVE_TEMPPACK)) {
     const int count = BLI_listbase_count(&ima->autosave_packedfiles);
@@ -4626,7 +4626,7 @@ void BKE_image_populate_cache_from_autosave(Image *ima)
     }
   }
 
-  BKE_image_clear_autosave(ima);
+  BLK_image_clear_autosave(ima);
 }
 
 static ImBuf *image_get_ibuf_multilayer(Image *ima, ImageUser *iuser)
@@ -4641,7 +4641,7 @@ static ImBuf *image_get_ibuf_multilayer(Image *ima, ImageUser *iuser)
     }
   }
   if (ima->rr) {
-    RenderPass *rpass = BKE_image_multilayer_index(ima->rr, iuser);
+    RenderPass *rpass = BLK_image_multilayer_index(ima->rr, iuser);
 
     if (rpass && rpass->ibuf) {
       ibuf = rpass->ibuf;
@@ -4649,7 +4649,7 @@ static ImBuf *image_get_ibuf_multilayer(Image *ima, ImageUser *iuser)
 
       image_init_after_load(ima, iuser, ibuf);
 
-      BKE_imbuf_stamp_info(ima->rr, ibuf);
+      BLK_imbuf_stamp_info(ima->rr, ibuf);
       copy_v2_v2_db(ibuf->ppm, ima->rr->ppm);
 
       image_assign_ibuf(ima, ibuf, iuser ? iuser->multi_index : IMA_NO_INDEX, 0);
@@ -4695,7 +4695,7 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
   const int pass = iuser->pass;
   int actview = iuser->view;
 
-  if (BKE_image_is_stereo(ima) && (iuser->flag & IMA_SHOW_STEREO)) {
+  if (BLK_image_is_stereo(ima) && (iuser->flag & IMA_SHOW_STEREO)) {
     actview = iuser->multiview_eye;
   }
 
@@ -4704,7 +4704,7 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
   if (from_render) {
     RE_AcquireResultImage(re, &rres, actview);
   }
-  else if ((slot = BKE_image_get_renderslot(ima, ima->render_slot))->render) {
+  else if ((slot = BLK_image_get_renderslot(ima, ima->render_slot))->render) {
     rres = *(slot->render);
     rres.have_combined = (rres.views.first())->ibuf != nullptr;
   }
@@ -4716,7 +4716,7 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
     return nullptr;
   }
 
-  /* release is done in BKE_image_release_ibuf using r_lock */
+  /* release is done in BLK_image_release_ibuf using r_lock */
   if (from_render) {
     BLI_thread_lock(LOCK_VIEWER);
     *r_lock = re;
@@ -4762,7 +4762,7 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
 
   /* Put an empty image buffer to the cache. This allows to achieve the following:
    *
-   * 1. It makes it so the generic logic in the #BKE_image_has_loaded_ibuf properly detects that
+   * 1. It makes it so the generic logic in the #BLK_image_has_loaded_ibuf properly detects that
    * an Image used to display render result has loaded image buffer.
    *
    * Surely there are all the design questions about scene-dependent Render Result image
@@ -4898,7 +4898,7 @@ BLI_INLINE bool image_quick_test(Image *ima, const ImageUser *iuser)
     return false;
   }
 
-  ImageTile *tile = BKE_image_get_tile_from_iuser(ima, iuser);
+  ImageTile *tile = BLK_image_get_tile_from_iuser(ima, iuser);
   if (tile == nullptr) {
     return false;
   }
@@ -4967,7 +4967,7 @@ static ImBuf *image_acquire_ibuf(Image *ima,
     }
     else if (ima->source == IMA_SRC_TILED) {
       /* Nothing was cached. Check to see if the tile should be generated. */
-      ImageTile *tile = BKE_image_get_tile(ima, entry);
+      ImageTile *tile = BLK_image_get_tile(ima, entry);
       if ((tile->gen_flag & IMA_GEN_TILE) != 0) {
         ibuf = add_ibuf_for_tile(ima, tile);
         image_assign_ibuf(ima, ibuf, 0, entry);
@@ -4999,7 +4999,7 @@ static ImBuf *image_acquire_ibuf(Image *ima,
     else if (ima->source == IMA_SRC_GENERATED) {
       /* Generated is: `ibuf` is allocated dynamically. */
       /* UV test-grid or black or solid etc. */
-      ImageTile *base_tile = BKE_image_get_tile(ima, 0);
+      ImageTile *base_tile = BLK_image_get_tile(ima, 0);
       if (base_tile->gen_x == 0) {
         base_tile->gen_x = 1024;
       }
@@ -5021,7 +5021,7 @@ static ImBuf *image_acquire_ibuf(Image *ima,
       else if (ima->type == IMA_TYPE_COMPOSITE) {
         /* requires lock/unlock, otherwise don't return image */
         if (r_lock) {
-          /* unlock in BKE_image_release_ibuf */
+          /* unlock in BLK_image_release_ibuf */
           BLI_thread_lock(LOCK_VIEWER);
           *r_lock = ima;
 
@@ -5052,7 +5052,7 @@ static ImBuf *image_acquire_ibuf(Image *ima,
   return ibuf;
 }
 
-ImBuf *BKE_image_acquire_ibuf(Image *ima, ImageUser *iuser, void **r_lock)
+ImBuf *BLK_image_acquire_ibuf(Image *ima, ImageUser *iuser, void **r_lock)
 {
   /* NOTE: same as #image_acquire_ibuf, but can be used to retrieve images being rendered in
    * a thread safe way, always call both acquire and release. */
@@ -5065,9 +5065,9 @@ ImBuf *BKE_image_acquire_ibuf(Image *ima, ImageUser *iuser, void **r_lock)
   return image_acquire_ibuf(ima, iuser, r_lock, true);
 }
 
-/* Identical to BKE_image_acquire_ibuf but passing false to the ensure_host_buffer argument for the
+/* Identical to BLK_image_acquire_ibuf but passing false to the ensure_host_buffer argument for the
  * image_acquire_ibuf function. */
-ImBuf *BKE_image_acquire_ibuf_gpu(
+ImBuf *BLK_image_acquire_ibuf_gpu(
     Image *ima, ImageUser *iuser, void **r_lock, bool *r_load_failed, const bool cached_only)
 {
   if (ima == nullptr) {
@@ -5102,7 +5102,7 @@ static int get_multilayer_view_index(const Image &image,
   return view_image - 1;
 }
 
-ImBuf *BKE_image_acquire_multilayer_view_ibuf(const RenderData &render_data,
+ImBuf *BLK_image_acquire_multilayer_view_ibuf(const RenderData &render_data,
                                               Image &image,
                                               const ImageUser &image_user,
                                               const char *pass_name,
@@ -5118,7 +5118,7 @@ ImBuf *BKE_image_acquire_multilayer_view_ibuf(const RenderData &render_data,
   ImBuf *tmp_ibuf = image_acquire_ibuf(&image, &local_user, nullptr, false);
   IMB_freeImBuf(tmp_ibuf);
 
-  if (BKE_image_is_multilayer(&image)) {
+  if (BLK_image_is_multilayer(&image)) {
     BLI_assert(pass_name);
 
     if (!image.rr) {
@@ -5132,18 +5132,18 @@ ImBuf *BKE_image_acquire_multilayer_view_ibuf(const RenderData &render_data,
     local_user.pass = BLI_findstringindex(
         &render_layer->passes, pass_name, offsetof(RenderPass, name));
 
-    if (!BKE_image_multilayer_index(image.rr, &local_user)) {
+    if (!BLK_image_multilayer_index(image.rr, &local_user)) {
       return nullptr;
     }
   }
   else {
-    local_user.multi_index = BKE_scene_multiview_view_id_get(&render_data, view_name);
+    local_user.multi_index = BLK_scene_multiview_view_id_get(&render_data, view_name);
   }
 
   return image_acquire_ibuf(&image, &local_user, nullptr, true);
 }
 
-void BKE_image_release_ibuf(Image *ima, ImBuf *ibuf, void *lock)
+void BLK_image_release_ibuf(Image *ima, ImBuf *ibuf, void *lock)
 {
   if (lock != nullptr) {
     /* for getting image during threaded render / compositing, need to release */
@@ -5162,7 +5162,7 @@ void BKE_image_release_ibuf(Image *ima, ImBuf *ibuf, void *lock)
   }
 }
 
-bool BKE_image_has_ibuf(Image *ima, ImageUser *iuser)
+bool BLK_image_has_ibuf(Image *ima, ImageUser *iuser)
 {
   ImBuf *ibuf;
 
@@ -5184,10 +5184,10 @@ bool BKE_image_has_ibuf(Image *ima, ImageUser *iuser)
   return ibuf != nullptr;
 }
 
-ImBuf *BKE_image_preview(Image *ima, const short max_size, short *r_width, short *r_height)
+ImBuf *BLK_image_preview(Image *ima, const short max_size, short *r_width, short *r_height)
 {
   void *lock;
-  ImBuf *image_ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  ImBuf *image_ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
   if (image_ibuf == nullptr) {
     return nullptr;
   }
@@ -5200,7 +5200,7 @@ ImBuf *BKE_image_preview(Image *ima, const short max_size, short *r_width, short
   if (r_height) {
     *r_height = image_ibuf->y;
   }
-  BKE_image_release_ibuf(ima, image_ibuf, lock);
+  BLK_image_release_ibuf(ima, image_ibuf, lock);
 
   /* Resize. */
   IMB_scale(preview, scale * image_ibuf->x, scale * image_ibuf->y, IMBScaleFilter::Box, false);
@@ -5229,14 +5229,14 @@ struct ImagePool {
   Mutex mutex;
 };
 
-ImagePool *BKE_image_pool_new()
+ImagePool *BLK_image_pool_new()
 {
   ImagePool *pool = MEM_new<ImagePool>(__func__);
   pool->memory_pool = BLI_mempool_create(sizeof(ImagePoolItem), 0, 128, BLI_MEMPOOL_NOP);
   return pool;
 }
 
-void BKE_image_pool_free(ImagePool *pool)
+void BLK_image_pool_free(ImagePool *pool)
 {
   /* Use single lock to dereference all the image buffers. */
   {
@@ -5267,7 +5267,7 @@ BLI_INLINE ImBuf *image_pool_find_item(
   return nullptr;
 }
 
-ImBuf *BKE_image_pool_acquire_ibuf(Image *ima, ImageUser *iuser, ImagePool *pool)
+ImBuf *BLK_image_pool_acquire_ibuf(Image *ima, ImageUser *iuser, ImagePool *pool)
 {
   ImBuf *ibuf;
   int index, entry;
@@ -5279,7 +5279,7 @@ ImBuf *BKE_image_pool_acquire_ibuf(Image *ima, ImageUser *iuser, ImagePool *pool
 
   if (pool == nullptr) {
     /* Pool could be null, in this case use general acquire function. */
-    return BKE_image_acquire_ibuf(ima, iuser, nullptr);
+    return BLK_image_acquire_ibuf(ima, iuser, nullptr);
   }
 
   image_get_entry_and_index(ima, iuser, &entry, &index);
@@ -5305,7 +5305,7 @@ ImBuf *BKE_image_pool_acquire_ibuf(Image *ima, ImageUser *iuser, ImagePool *pool
     /* Thread-safe acquisition of an image buffer from the image.
      * The acquisition does not use image pools, so there is no risk of recursive or out-of-order
      * mutex locking. */
-    ibuf = BKE_image_acquire_ibuf(ima, iuser, nullptr);
+    ibuf = BLK_image_acquire_ibuf(ima, iuser, nullptr);
 
     item = static_cast<ImagePoolItem *>(BLI_mempool_alloc(pool->memory_pool));
     item->image = ima;
@@ -5319,24 +5319,24 @@ ImBuf *BKE_image_pool_acquire_ibuf(Image *ima, ImageUser *iuser, ImagePool *pool
   return ibuf;
 }
 
-void BKE_image_pool_release_ibuf(Image *ima, ImBuf *ibuf, ImagePool *pool)
+void BLK_image_pool_release_ibuf(Image *ima, ImBuf *ibuf, ImagePool *pool)
 {
   /* if pool wasn't actually used, use general release stuff,
    * for pools image buffers will be dereferenced on pool free
    */
   if (pool == nullptr) {
-    BKE_image_release_ibuf(ima, ibuf, nullptr);
+    BLK_image_release_ibuf(ima, ibuf, nullptr);
   }
 }
 
-bool BKE_image_user_match(const ImageUser &a, const ImageUser &b)
+bool BLK_image_user_match(const ImageUser &a, const ImageUser &b)
 {
   return a.frames == b.frames && a.offset == b.offset && a.sfra == b.sfra && a.cycl == b.cycl &&
          a.multi_index == b.multi_index && a.view == b.view && a.layer == b.layer &&
          a.pass == b.pass && a.tile == b.tile;
 }
 
-int BKE_image_user_frame_get(const ImageUser *iuser, int cfra, bool *r_is_in_range)
+int BLK_image_user_frame_get(const ImageUser *iuser, int cfra, bool *r_is_in_range)
 {
   const int len = iuser->frames;
 
@@ -5398,13 +5398,13 @@ int BKE_image_user_frame_get(const ImageUser *iuser, int cfra, bool *r_is_in_ran
   return framenr;
 }
 
-void BKE_image_user_frame_calc(Image *ima, ImageUser *iuser, int cfra)
+void BLK_image_user_frame_calc(Image *ima, ImageUser *iuser, int cfra)
 {
   if (iuser) {
-    if (ima && BKE_image_is_animated(ima)) {
+    if (ima && BLK_image_is_animated(ima)) {
       /* Compute current frame for animated image. */
       bool is_in_range;
-      const int framenr = BKE_image_user_frame_get(iuser, cfra, &is_in_range);
+      const int framenr = BLK_image_user_frame_get(iuser, cfra, &is_in_range);
 
       if (is_in_range) {
         iuser->flag |= IMA_USER_FRAME_IN_RANGE;
@@ -5431,19 +5431,19 @@ static void image_editors_update_frame(Image *ima,
                                        ImageUser *iuser,
                                        void *customdata)
 {
-  if (ima && BKE_image_is_animated(ima)) {
+  if (ima && BLK_image_is_animated(ima)) {
     if ((iuser->flag & IMA_ANIM_ALWAYS) || (iuser->flag & IMA_NEED_FRAME_RECALC)) {
       int cfra = *static_cast<int *>(customdata);
 
-      BKE_image_user_frame_calc(ima, iuser, cfra);
+      BLK_image_user_frame_calc(ima, iuser, cfra);
     }
   }
 }
 
-void BKE_image_editors_update_frame(const Main *bmain, int cfra)
+void BLK_image_editors_update_frame(const Main *bmain, int cfra)
 {
   /* This only updates images used by the user interface. For others the
-   * dependency graph will call BKE_image_user_id_eval_animation. */
+   * dependency graph will call BLK_image_user_id_eval_animation. */
   wmWindowManager *wm = bmain->wm.first();
   image_walk_id_all_users(&wm->id, false, &cfra, image_editors_update_frame);
 }
@@ -5453,12 +5453,12 @@ static void image_user_id_has_animation(Image *ima,
                                         ImageUser * /*iuser*/,
                                         void *customdata)
 {
-  if (ima && BKE_image_is_animated(ima)) {
+  if (ima && BLK_image_is_animated(ima)) {
     *static_cast<bool *>(customdata) = true;
   }
 }
 
-bool BKE_image_user_id_has_animation(ID *id)
+bool BLK_image_user_id_has_animation(ID *id)
 {
   /* For the dependency graph, this does not consider nested node
    * trees as these are handled as their own data-block. */
@@ -5473,7 +5473,7 @@ static void image_user_id_eval_animation(Image *ima,
                                          ImageUser *iuser,
                                          void *customdata)
 {
-  if (ima && BKE_image_is_animated(ima)) {
+  if (ima && BLK_image_is_animated(ima)) {
     Depsgraph *depsgraph = static_cast<Depsgraph *>(customdata);
 
     if ((iuser->flag & IMA_ANIM_ALWAYS) || (iuser->flag & IMA_NEED_FRAME_RECALC) ||
@@ -5481,12 +5481,12 @@ static void image_user_id_eval_animation(Image *ima,
     {
       float cfra = DEG_get_ctime(depsgraph);
 
-      BKE_image_user_frame_calc(ima, iuser, cfra);
+      BLK_image_user_frame_calc(ima, iuser, cfra);
     }
   }
 }
 
-void BKE_image_user_id_eval_animation(Depsgraph *depsgraph, ID *id)
+void BLK_image_user_id_eval_animation(Depsgraph *depsgraph, ID *id)
 {
   /* This is called from the dependency graph to update the image
    * users in data-blocks. It computes the current frame number
@@ -5497,19 +5497,19 @@ void BKE_image_user_id_eval_animation(Depsgraph *depsgraph, ID *id)
   image_walk_id_all_users(id, skip_nested_nodes, depsgraph, image_user_id_eval_animation);
 }
 
-void BKE_image_user_file_path(const ImageUser *iuser, const Image *ima, char *filepath)
+void BLK_image_user_file_path(const ImageUser *iuser, const Image *ima, char *filepath)
 {
-  BKE_image_user_file_path_ex(G_MAIN, iuser, ima, filepath, true, true);
+  BLK_image_user_file_path_ex(G_MAIN, iuser, ima, filepath, true, true);
 }
 
-void BKE_image_user_file_path_ex(const Main *bmain,
+void BLK_image_user_file_path_ex(const Main *bmain,
                                  const ImageUser *iuser,
                                  const Image *ima,
                                  char *filepath,
                                  const bool resolve_udim,
                                  const bool resolve_multiview)
 {
-  if (resolve_multiview && BKE_image_is_multiview(ima) && iuser) {
+  if (resolve_multiview && BLK_image_is_multiview(ima) && iuser) {
     ImageView *iv = static_cast<ImageView *>(BLI_findlink(&ima->views, iuser->view));
     if (iv && iv->filepath[0]) {
       BLI_strncpy(filepath, iv->filepath, FILE_MAX);
@@ -5536,8 +5536,8 @@ void BKE_image_user_file_path_ex(const Main *bmain,
       index = image_get_tile_number_from_iuser(ima, iuser);
 
       eUDIM_TILE_FORMAT tile_format;
-      char *udim_pattern = BKE_image_get_tile_strformat(filepath, &tile_format);
-      BKE_image_set_filepath_from_tile_number(filepath, udim_pattern, tile_format, index);
+      char *udim_pattern = BLK_image_get_tile_strformat(filepath, &tile_format);
+      BLK_image_set_filepath_from_tile_number(filepath, udim_pattern, tile_format, index);
       MEM_SAFE_DELETE(udim_pattern);
     }
   }
@@ -5545,22 +5545,22 @@ void BKE_image_user_file_path_ex(const Main *bmain,
   BLI_path_abs(filepath, ID_BLEND_PATH(bmain, &ima->id));
 }
 
-bool BKE_image_has_alpha(Image *image)
+bool BLK_image_has_alpha(Image *image)
 {
   void *lock;
-  ImBuf *ibuf = BKE_image_acquire_ibuf(image, nullptr, &lock);
+  ImBuf *ibuf = BLK_image_acquire_ibuf(image, nullptr, &lock);
   bool result = ibuf ? ibuf->can_contain_alpha() : false;
-  BKE_image_release_ibuf(image, ibuf, lock);
+  BLK_image_release_ibuf(image, ibuf, lock);
   return result;
 }
 
-void BKE_image_get_size(Image *image, ImageUser *iuser, int *r_width, int *r_height)
+void BLK_image_get_size(Image *image, ImageUser *iuser, int *r_width, int *r_height)
 {
   ImBuf *ibuf = nullptr;
   void *lock;
 
   if (image != nullptr) {
-    ibuf = BKE_image_acquire_ibuf(image, iuser, &lock);
+    ibuf = BLK_image_acquire_ibuf(image, iuser, &lock);
   }
 
   if (ibuf && ibuf->x > 0 && ibuf->y > 0) {
@@ -5570,7 +5570,7 @@ void BKE_image_get_size(Image *image, ImageUser *iuser, int *r_width, int *r_hei
   else if (image != nullptr && image->type == IMA_TYPE_R_RESULT && iuser != nullptr &&
            iuser->scene != nullptr)
   {
-    BKE_render_resolution(&iuser->scene->r, true, r_width, r_height);
+    BLK_render_resolution(&iuser->scene->r, true, r_width, r_height);
   }
   else {
     *r_width = IMG_SIZE_FALLBACK;
@@ -5578,20 +5578,20 @@ void BKE_image_get_size(Image *image, ImageUser *iuser, int *r_width, int *r_hei
   }
 
   if (image != nullptr) {
-    BKE_image_release_ibuf(image, ibuf, lock);
+    BLK_image_release_ibuf(image, ibuf, lock);
   }
 }
 
-void BKE_image_get_size_fl(Image *image, ImageUser *iuser, float r_size[2])
+void BLK_image_get_size_fl(Image *image, ImageUser *iuser, float r_size[2])
 {
   int width, height;
-  BKE_image_get_size(image, iuser, &width, &height);
+  BLK_image_get_size(image, iuser, &width, &height);
 
   r_size[0] = float(width);
   r_size[1] = float(height);
 }
 
-void BKE_image_get_aspect(Image *image, float *r_aspx, float *r_aspy)
+void BLK_image_get_aspect(Image *image, float *r_aspx, float *r_aspy)
 {
   *r_aspx = 1.0;
 
@@ -5604,10 +5604,10 @@ void BKE_image_get_aspect(Image *image, float *r_aspx, float *r_aspy)
   }
 }
 
-uchar *BKE_image_get_pixels_for_frame(Image *image, int frame, int tile)
+uchar *BLK_image_get_pixels_for_frame(Image *image, int frame, int tile)
 {
   ImageUser iuser;
-  BKE_imageuser_default(&iuser);
+  BLK_imageuser_default(&iuser);
   void *lock;
   ImBuf *ibuf;
   uchar *pixels = nullptr;
@@ -5615,7 +5615,7 @@ uchar *BKE_image_get_pixels_for_frame(Image *image, int frame, int tile)
   iuser.framenr = frame;
   iuser.tile = tile;
 
-  ibuf = BKE_image_acquire_ibuf(image, &iuser, &lock);
+  ibuf = BLK_image_acquire_ibuf(image, &iuser, &lock);
 
   if (ibuf) {
     pixels = ibuf->byte_data_for_write();
@@ -5624,7 +5624,7 @@ uchar *BKE_image_get_pixels_for_frame(Image *image, int frame, int tile)
       pixels = MEM_dupalloc(pixels);
     }
 
-    BKE_image_release_ibuf(image, ibuf, lock);
+    BLK_image_release_ibuf(image, ibuf, lock);
   }
 
   if (!pixels) {
@@ -5634,10 +5634,10 @@ uchar *BKE_image_get_pixels_for_frame(Image *image, int frame, int tile)
   return pixels;
 }
 
-float *BKE_image_get_float_pixels_for_frame(Image *image, int frame, int tile)
+float *BLK_image_get_float_pixels_for_frame(Image *image, int frame, int tile)
 {
   ImageUser iuser;
-  BKE_imageuser_default(&iuser);
+  BLK_imageuser_default(&iuser);
   void *lock;
   ImBuf *ibuf;
   float *pixels = nullptr;
@@ -5645,7 +5645,7 @@ float *BKE_image_get_float_pixels_for_frame(Image *image, int frame, int tile)
   iuser.framenr = frame;
   iuser.tile = tile;
 
-  ibuf = BKE_image_acquire_ibuf(image, &iuser, &lock);
+  ibuf = BLK_image_acquire_ibuf(image, &iuser, &lock);
 
   if (ibuf) {
     pixels = ibuf->float_data_for_write();
@@ -5654,7 +5654,7 @@ float *BKE_image_get_float_pixels_for_frame(Image *image, int frame, int tile)
       pixels = MEM_dupalloc(pixels);
     }
 
-    BKE_image_release_ibuf(image, ibuf, lock);
+    BLK_image_release_ibuf(image, ibuf, lock);
   }
 
   if (!pixels) {
@@ -5664,44 +5664,44 @@ float *BKE_image_get_float_pixels_for_frame(Image *image, int frame, int tile)
   return pixels;
 }
 
-int BKE_image_sequence_guess_offset(Image *image)
+int BLK_image_sequence_guess_offset(Image *image)
 {
   return BLI_path_sequence_decode(image->filepath, nullptr, 0, nullptr, 0, nullptr);
 }
 
-bool BKE_image_has_anim(Image *ima)
+bool BLK_image_has_anim(Image *ima)
 {
   return (ima->anims.is_empty() == false);
 }
 
-bool BKE_image_has_packedfile(const Image *ima)
+bool BLK_image_has_packedfile(const Image *ima)
 {
   return (ima->packedfiles.is_empty() == false);
 }
 
-bool BKE_image_has_filepath(const Image *ima)
+bool BLK_image_has_filepath(const Image *ima)
 {
   /* This could be improved to detect cases like //../../, currently path
    * remapping empty file paths empty. */
   return ima->filepath[0] != '\0';
 }
 
-bool BKE_image_source_is_file(const Image *ima)
+bool BLK_image_source_is_file(const Image *ima)
 {
   return ELEM(ima->source, IMA_SRC_FILE, IMA_SRC_MOVIE, IMA_SRC_SEQUENCE, IMA_SRC_TILED);
 }
 
-bool BKE_image_is_animated(Image *image)
+bool BLK_image_is_animated(Image *image)
 {
   return ELEM(image->source, IMA_SRC_MOVIE, IMA_SRC_SEQUENCE);
 }
 
-bool BKE_image_has_multiple_ibufs(Image *image)
+bool BLK_image_has_multiple_ibufs(Image *image)
 {
   return ELEM(image->source, IMA_SRC_MOVIE, IMA_SRC_SEQUENCE, IMA_SRC_TILED);
 }
 
-bool BKE_image_is_dirty_writable(Image *image, bool *r_is_writable)
+bool BLK_image_is_dirty_writable(Image *image, bool *r_is_writable)
 {
   bool is_dirty = false;
   bool is_writable = false;
@@ -5713,7 +5713,7 @@ bool BKE_image_is_dirty_writable(Image *image, bool *r_is_writable)
     while (!IMB_cacheIter_done(iter)) {
       ImBuf *ibuf = IMB_cacheIter_getImBuf(iter);
       if (ibuf != nullptr && ibuf->userflags & IB_BITMAPDIRTY) {
-        is_writable = BKE_image_buffer_format_writable(ibuf);
+        is_writable = BLK_image_buffer_format_writable(ibuf);
         is_dirty = true;
         break;
       }
@@ -5729,20 +5729,20 @@ bool BKE_image_is_dirty_writable(Image *image, bool *r_is_writable)
   return is_dirty;
 }
 
-bool BKE_image_is_dirty(Image *image)
+bool BLK_image_is_dirty(Image *image)
 {
-  return BKE_image_is_dirty_writable(image, nullptr);
+  return BLK_image_is_dirty_writable(image, nullptr);
 }
 
-bool BKE_image_buffer_format_writable(ImBuf *ibuf)
+bool BLK_image_buffer_format_writable(ImBuf *ibuf)
 {
   ImageFormatData im_format;
   ImbFormatOptions options_dummy;
-  BKE_image_format_from_imbuf(&im_format, ibuf);
-  return (BKE_imtype_to_ftype(im_format.imtype, &options_dummy) == ibuf->ftype);
+  BLK_image_format_from_imbuf(&im_format, ibuf);
+  return (BLK_imtype_to_ftype(im_format.imtype, &options_dummy) == ibuf->ftype);
 }
 
-void BKE_image_file_format_set(Image *image, eImbFileType ftype, const ImbFormatOptions *options)
+void BLK_image_file_format_set(Image *image, eImbFileType ftype, const ImbFormatOptions *options)
 {
   std::scoped_lock lock(image->runtime->cache_mutex);
   if (image->runtime->cache != nullptr) {
@@ -5760,7 +5760,7 @@ void BKE_image_file_format_set(Image *image, eImbFileType ftype, const ImbFormat
   }
 }
 
-bool BKE_image_has_loaded_ibuf(Image *image)
+bool BLK_image_has_loaded_ibuf(Image *image)
 {
   bool has_loaded_ibuf = false;
 
@@ -5784,7 +5784,7 @@ bool BKE_image_has_loaded_ibuf(Image *image)
   return has_loaded_ibuf;
 }
 
-ImBuf *BKE_image_get_ibuf_with_name(Image *image, const char *filepath)
+ImBuf *BLK_image_get_ibuf_with_name(Image *image, const char *filepath)
 {
   BLI_assert(!BLI_path_is_rel(filepath));
   ImBuf *ibuf = nullptr;
@@ -5808,7 +5808,7 @@ ImBuf *BKE_image_get_ibuf_with_name(Image *image, const char *filepath)
   return ibuf;
 }
 
-ImBuf *BKE_image_get_first_ibuf(Image *image)
+ImBuf *BLK_image_get_first_ibuf(Image *image)
 {
   ImBuf *ibuf = nullptr;
 
@@ -5840,7 +5840,7 @@ static void image_update_views_format(Image *ima, ImageUser *iuser)
                             ((ima->flag & IMA_USE_VIEWS) != 0);
 
   /* reset the image views */
-  BKE_image_free_views(ima);
+  BLK_image_free_views(ima);
 
   if (!is_multiview) {
     /* nothing to do */
@@ -5859,16 +5859,16 @@ static void image_update_views_format(Image *ima, ImageUser *iuser)
     char *filepath = ima->filepath;
     const char *ext = nullptr;
 
-    BKE_scene_multiview_view_prefix_get(scene, filepath, prefix, &ext);
+    BLK_scene_multiview_view_prefix_get(scene, filepath, prefix, &ext);
 
     if (prefix[0] == '\0') {
-      BKE_image_free_views(ima);
+      BLK_image_free_views(ima);
       return;
     }
 
     /* create all the image views */
     for (SceneRenderView &srv : scene->r.views) {
-      if (BKE_scene_multiview_is_render_view_active(&scene->r, &srv)) {
+      if (BLK_scene_multiview_is_render_view_active(&scene->r, &srv)) {
         char filepath_view[FILE_MAX];
         SNPRINTF(filepath_view, "%s%s%s", prefix, srv.suffix, ext);
         image_add_view(ima, srv.name, filepath_view);
@@ -5899,8 +5899,8 @@ static void image_update_views_format(Image *ima, ImageUser *iuser)
     }
 
     /* all good */
-    if (!BKE_image_is_multiview(ima)) {
-      BKE_image_free_views(ima);
+    if (!BLK_image_is_multiview(ima)) {
+      BLK_image_free_views(ima);
     }
   }
 }
@@ -5911,7 +5911,7 @@ static void image_update_views_format(Image *ima, ImageUser *iuser)
 /** \name Render Slots
  * \{ */
 
-RenderSlot *BKE_image_add_renderslot(Image *ima, const char *name)
+RenderSlot *BLK_image_add_renderslot(Image *ima, const char *name)
 {
   RenderSlot *slot = MEM_new<RenderSlot>("Image new Render Slot");
   if (name && name[0]) {
@@ -5925,7 +5925,7 @@ RenderSlot *BKE_image_add_renderslot(Image *ima, const char *name)
   return slot;
 }
 
-bool BKE_image_remove_renderslot(Image *ima, ImageUser *iuser, int slot)
+bool BLK_image_remove_renderslot(Image *ima, ImageUser *iuser, int slot)
 {
   if (slot == ima->last_render_slot) {
     /* Don't remove render slot while rendering to it. */
@@ -5993,7 +5993,7 @@ bool BKE_image_remove_renderslot(Image *ima, ImageUser *iuser, int slot)
   return true;
 }
 
-bool BKE_image_clear_renderslot(Image *ima, ImageUser *iuser, int slot)
+bool BLK_image_clear_renderslot(Image *ima, ImageUser *iuser, int slot)
 {
   if (slot == ima->last_render_slot) {
     if (!iuser) {
@@ -6021,7 +6021,7 @@ bool BKE_image_clear_renderslot(Image *ima, ImageUser *iuser, int slot)
   return true;
 }
 
-RenderSlot *BKE_image_get_renderslot(Image *ima, int index)
+RenderSlot *BLK_image_get_renderslot(Image *ima, int index)
 {
   /* Can be null for images without render slots. */
   return static_cast<RenderSlot *>(BLI_findlink(&ima->renderslots, index));
@@ -6098,7 +6098,7 @@ static void scan_texture_cache_dir(const char *dir,
   BLI_filelist_free(filelist, nentries);
 }
 
-void BKE_image_texture_cache_filepaths_foreach(
+void BLK_image_texture_cache_filepaths_foreach(
     const char *source_filepath_abs,
     const char *texture_cache_dir,
     FunctionRef<void(StringRef cache_filepath)> callback)

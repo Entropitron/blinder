@@ -11,8 +11,8 @@
 #  include "BLI_threads.hh"
 #endif
 
-#include "BKE_global.hh"
-#include "BKE_main.hh"
+#include "BLK_global.hh"
+#include "BLK_main.hh"
 
 #include "GPU_context.hh"
 #include "GPU_framebuffer.hh"

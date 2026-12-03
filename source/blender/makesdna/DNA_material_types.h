@@ -451,7 +451,7 @@ struct Material {
 
   /**
    * Cached slots for texture painting, must be refreshed via
-   * BKE_texpaint_slot_refresh_cache before using.
+   * BLK_texpaint_slot_refresh_cache before using.
    */
   struct TexPaintSlot *texpaintslot = nullptr;
 

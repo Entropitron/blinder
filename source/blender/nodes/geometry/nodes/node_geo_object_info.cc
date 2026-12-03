@@ -5,8 +5,8 @@
 #include "BLI_math_euler.hh"
 #include "BLI_math_matrix.hh"
 
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_instances.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_instances.hh"
 
 #include "DNA_object_types.h"
 

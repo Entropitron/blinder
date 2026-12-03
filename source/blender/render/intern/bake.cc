@@ -61,15 +61,15 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_task.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_customdata.hh"
-#include "BKE_image.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_mesh_tangent.hh"
-#include "BKE_node.hh"
+#include "BLK_attribute.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_customdata.hh"
+#include "BLK_image.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_mesh_tangent.hh"
+#include "BLK_node.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -462,7 +462,7 @@ static TriTessFace *mesh_calc_tri_tessface(Mesh *mesh, bool tangent, Mesh *mesh_
   int3 *corner_tris = MEM_new_array_uninitialized<int3>(tottri, __func__);
   triangles = MEM_new_array_zeroed<TriTessFace>(tottri, __func__);
 
-  const bool calculate_normal = BKE_mesh_face_normals_are_dirty(mesh);
+  const bool calculate_normal = BLK_mesh_face_normals_are_dirty(mesh);
   Span<float3> precomputed_normals;
   if (!calculate_normal) {
     precomputed_normals = mesh->face_normals();
@@ -572,7 +572,7 @@ bool RE_bake_pixels_populate_from_objects(Mesh *me_low,
   Array<const bke::bvh::Tree *> treeData(highpoly_num, nullptr);
 
   if (!is_cage) {
-    me_eval_low = BKE_mesh_copy_for_eval(*me_low);
+    me_eval_low = BLK_mesh_copy_for_eval(*me_low);
     tris_low = mesh_calc_tri_tessface(me_low, true, me_eval_low);
   }
   else if (is_custom_cage) {
@@ -590,7 +590,7 @@ bool RE_bake_pixels_populate_from_objects(Mesh *me_low,
 
     me_highpoly[i] = highpoly[i].mesh;
 
-    if (BKE_mesh_runtime_corner_tris_len(me_highpoly[i]) != 0) {
+    if (BLK_mesh_runtime_corner_tris_len(me_highpoly[i]) != 0) {
       treeData[i] = &me_highpoly[i]->bvh_tris();
     }
   }
@@ -661,7 +661,7 @@ bool RE_bake_pixels_populate_from_objects(Mesh *me_low,
   MEM_delete(me_highpoly);
 
   if (me_eval_low) {
-    BKE_id_free(nullptr, me_eval_low);
+    BLK_id_free(nullptr, me_eval_low);
   }
   if (tris_low) {
     MEM_delete(tris_low);
@@ -930,7 +930,7 @@ void RE_bake_normal_world_to_tangent(const BakePixel pixel_array[],
 
   TriTessFace *triangles;
 
-  Mesh *mesh_eval = BKE_mesh_copy_for_eval(*mesh);
+  Mesh *mesh_eval = BLK_mesh_copy_for_eval(*mesh);
 
   triangles = mesh_calc_tri_tessface(mesh, true, mesh_eval);
 
@@ -1039,7 +1039,7 @@ void RE_bake_normal_world_to_tangent(const BakePixel pixel_array[],
   MEM_delete(triangles);
 
   if (mesh_eval) {
-    BKE_id_free(nullptr, mesh_eval);
+    BLK_id_free(nullptr, mesh_eval);
   }
 }
 
@@ -1109,7 +1109,7 @@ void RE_bake_ibuf_clear(Image *image, const bool is_tangent)
   const float nor_alpha[4] = {0.5f, 0.5f, 1.0f, 0.0f};
   const float nor_solid[4] = {0.5f, 0.5f, 1.0f, 1.0f};
 
-  ibuf = BKE_image_acquire_ibuf(image, nullptr, &lock);
+  ibuf = BLK_image_acquire_ibuf(image, nullptr, &lock);
   BLI_assert(ibuf);
 
   if (is_tangent) {
@@ -1119,7 +1119,7 @@ void RE_bake_ibuf_clear(Image *image, const bool is_tangent)
     IMB_rectfill(ibuf, ibuf->can_contain_alpha() ? vec_alpha : vec_solid);
   }
 
-  BKE_image_release_ibuf(image, ibuf, lock);
+  BLK_image_release_ibuf(image, ibuf, lock);
 }
 
 /* ************************************************************* */

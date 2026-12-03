@@ -7,7 +7,7 @@
 
 #include "RNA_enum_types.hh"
 
-#include "BKE_node.hh"
+#include "BLK_node.hh"
 
 #include "NOD_rna_define.hh"
 

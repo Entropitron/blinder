@@ -20,16 +20,16 @@
 
 #  include "DNA_mesh_types.h"
 
-#  include "BKE_anim_data.hh"
-#  include "BKE_attribute.hh"
-#  include "BKE_customdata.hh"
-#  include "BKE_geometry_compare.hh"
-#  include "BKE_mesh.h"
-#  include "BKE_mesh.hh"
-#  include "BKE_mesh_mapping.hh"
-#  include "BKE_mesh_runtime.hh"
-#  include "BKE_mesh_tangent.hh"
-#  include "BKE_report.hh"
+#  include "BLK_anim_data.hh"
+#  include "BLK_attribute.hh"
+#  include "BLK_customdata.hh"
+#  include "BLK_geometry_compare.hh"
+#  include "BLK_mesh.h"
+#  include "BLK_mesh.hh"
+#  include "BLK_mesh_mapping.hh"
+#  include "BLK_mesh_runtime.hh"
+#  include "BLK_mesh_tangent.hh"
+#  include "BLK_report.hh"
 
 #  include "ED_mesh.hh"
 
@@ -80,7 +80,7 @@ static void rna_Mesh_calc_tangents(Mesh *mesh, ReportList *reports, const char *
   const bke::AttributeAccessor attributes = mesh->attributes();
   const VArraySpan uv_map = *attributes.lookup<float2>(uvmap, bke::AttrDomain::Corner);
   if (uv_map.is_empty()) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Tangent space computation needs a UV Map, \"%s\" not found, aborting",
                 uvmap);
@@ -118,7 +118,7 @@ static void rna_Mesh_calc_smooth_groups(Mesh *mesh,
   const VArraySpan sharp_edges = *attributes.lookup<bool>("sharp_edge", bke::AttrDomain::Edge);
   const VArraySpan sharp_faces = *attributes.lookup<bool>("sharp_face", bke::AttrDomain::Face);
   if (use_bitflags) {
-    *r_poly_group = BKE_mesh_calc_smoothgroups_bitflags(mesh->edges_num,
+    *r_poly_group = BLK_mesh_calc_smoothgroups_bitflags(mesh->edges_num,
                                                         mesh->verts_num,
                                                         mesh->faces(),
                                                         mesh->corner_edges(),
@@ -129,7 +129,7 @@ static void rna_Mesh_calc_smooth_groups(Mesh *mesh,
                                                         r_group_total);
   }
   else {
-    *r_poly_group = BKE_mesh_calc_smoothgroups(mesh->edges_num,
+    *r_poly_group = BLK_mesh_calc_smoothgroups(mesh->edges_num,
                                                mesh->faces(),
                                                mesh->corner_edges(),
                                                sharp_edges,
@@ -146,7 +146,7 @@ static void rna_Mesh_normals_split_custom_set(Mesh *mesh,
   float3 *corner_normals = reinterpret_cast<float3 *>(const_cast<float *>(normals));
   const int numloops = mesh->corners_num;
   if (normals_num != numloops * 3) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Number of custom normals is not number of loops (%f / %d)",
                 float(normals_num) / 3.0f,
@@ -167,7 +167,7 @@ static void rna_Mesh_normals_split_custom_set_from_vertices(Mesh *mesh,
   float3 *vert_normals = reinterpret_cast<float3 *>(const_cast<float *>(normals));
   const int numverts = mesh->verts_num;
   if (normals_num != numverts * 3) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Number of custom normals is not number of vertices (%f / %d)",
                 float(normals_num) / 3.0f,
@@ -190,8 +190,8 @@ static void rna_Mesh_transform(Mesh *mesh, const float mat[16], bool shape_keys)
 static void rna_Mesh_flip_normals(Mesh *mesh)
 {
   bke::mesh_flip_faces(*mesh, IndexMask(mesh->faces_num));
-  BKE_mesh_tessface_clear(mesh);
-  BKE_mesh_runtime_clear_geometry(mesh);
+  BLK_mesh_tessface_clear(mesh);
+  BLK_mesh_runtime_clear_geometry(mesh);
   DEG_id_tag_update(&mesh->id, 0);
 }
 
@@ -209,7 +209,7 @@ static void rna_Mesh_update(Mesh *mesh,
   }
 
   /* Default state is not to have tessface's so make sure this is the case. */
-  BKE_mesh_tessface_clear(mesh);
+  BLK_mesh_tessface_clear(mesh);
 
   mesh->runtime->vert_normals_cache.tag_dirty();
   mesh->runtime->face_normals_cache.tag_dirty();
@@ -223,18 +223,18 @@ static void rna_Mesh_update(Mesh *mesh,
 
 static void rna_Mesh_update_gpu_tag(Mesh *mesh)
 {
-  BKE_mesh_batch_cache_dirty_tag(mesh, BKE_MESH_BATCH_DIRTY_ALL);
+  BLK_mesh_batch_cache_dirty_tag(mesh, BLK_MESH_BATCH_DIRTY_ALL);
 }
 
 static void rna_Mesh_count_selected_items(Mesh *mesh, int r_count[3])
 {
-  BKE_mesh_count_selected_items(mesh, r_count);
+  BLK_mesh_count_selected_items(mesh, r_count);
 }
 
 static void rna_Mesh_clear_geometry(Mesh *mesh)
 {
-  BKE_mesh_clear_geometry_and_metadata(mesh);
-  BKE_animdata_free(&mesh->id, false);
+  BLK_mesh_clear_geometry_and_metadata(mesh);
+  BLK_animdata_free(&mesh->id, false);
 
   bke::mesh_ensure_required_data_layers(*mesh);
 

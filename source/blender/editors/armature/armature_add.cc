@@ -27,16 +27,16 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
-#include "BKE_context.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_idprop.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_object_types.hh"
-#include "BKE_report.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
+#include "BLK_context.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_idprop.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_object_types.hh"
+#include "BLK_report.hh"
 
 #include "ANIM_action.hh"
 
@@ -337,7 +337,7 @@ static bPoseChannel *pchan_duplicate_map(const bPose *pose,
   const char *name_src = pchan_src->name;
   const StringRefNull name_dst = name_map.lookup_default(name_src, "");
   if (!name_dst.is_empty()) {
-    pchan_dst = BKE_pose_channel_find_name(pose, name_dst.c_str());
+    pchan_dst = BLK_pose_channel_find_name(pose, name_dst.c_str());
   }
 
   if (pchan_dst == nullptr) {
@@ -353,8 +353,8 @@ static void post_edit_bone_duplicate(ListBaseT<EditBone> *editbones, Object *ob)
     return;
   }
 
-  BKE_pose_channels_hash_free(ob->pose);
-  BKE_pose_channels_hash_ensure(ob->pose);
+  BLK_pose_channels_hash_free(ob->pose);
+  BLK_pose_channels_hash_ensure(ob->pose);
 
   Map<StringRefNull, StringRefNull> name_map;
 
@@ -375,12 +375,12 @@ static void post_edit_bone_duplicate(ListBaseT<EditBone> *editbones, Object *ob)
       continue;
     }
 
-    bPoseChannel *pchan_src = BKE_pose_channel_find_name(ob->pose, ebone_src.name);
+    bPoseChannel *pchan_src = BLK_pose_channel_find_name(ob->pose, ebone_src.name);
     if (!pchan_src) {
       continue;
     }
 
-    bPoseChannel *pchan_dst = BKE_pose_channel_find_name(ob->pose, ebone_dst->name);
+    bPoseChannel *pchan_dst = BLK_pose_channel_find_name(ob->pose, ebone_dst->name);
     if (!pchan_dst) {
       continue;
     }
@@ -404,7 +404,7 @@ static void update_duplicate_subtarget(EditBone *dup_bone,
   /* If an edit bone has been duplicated, lets update its constraints if the
    * subtarget they point to has also been duplicated.
    */
-  bPoseChannel *pchan = BKE_pose_channel_ensure(ob->pose, dup_bone->name);
+  bPoseChannel *pchan = BLK_pose_channel_ensure(ob->pose, dup_bone->name);
 
   if (!pchan) {
     return;
@@ -419,7 +419,7 @@ static void update_duplicate_subtarget(EditBone *dup_bone,
      */
     ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
 
-    if (!BKE_constraint_targets_get(&curcon, &targets)) {
+    if (!BLK_constraint_targets_get(&curcon, &targets)) {
       continue;
     }
     for (bConstraintTarget &ct : targets) {
@@ -448,12 +448,12 @@ static void update_duplicate_subtarget(EditBone *dup_bone,
       }
       else if (lookup_mirror_subtarget) {
         BLI_string_flip_side_name(name_flipped, ct.subtarget, false, sizeof(name_flipped));
-        if (bPoseChannel *flipped_bone = BKE_pose_channel_find_name(ct.tar->pose, name_flipped)) {
+        if (bPoseChannel *flipped_bone = BLK_pose_channel_find_name(ct.tar->pose, name_flipped)) {
           STRNCPY_UTF8(ct.subtarget, flipped_bone->name);
         }
       }
     }
-    BKE_constraint_targets_flush(&curcon, &targets, false);
+    BLK_constraint_targets_flush(&curcon, &targets, false);
   }
 }
 
@@ -469,11 +469,11 @@ static void update_duplicate_action_constraint_settings(
   cob.scene = nullptr;
   cob.ob = ob;
   cob.pchan = pchan;
-  BKE_constraint_custom_object_space_init(&cob, curcon);
+  BLK_constraint_custom_object_space_init(&cob, curcon);
 
   unit_m4(mat);
-  bPoseChannel *target_pchan = BKE_pose_channel_find_name(ob->pose, act_con->subtarget);
-  BKE_constraint_mat_convertspace(
+  bPoseChannel *target_pchan = BLK_pose_channel_find_name(ob->pose, act_con->subtarget);
+  BLK_constraint_mat_convertspace(
       ob, target_pchan, &cob, mat, curcon->tarspace, CONSTRAINT_SPACE_LOCAL, false);
 
   float max_axis_val = 0;
@@ -625,9 +625,9 @@ static void update_duplicate_loc_rot_constraint_settings(Object *ob,
   cob.scene = nullptr;
   cob.ob = ob;
   cob.pchan = pchan;
-  BKE_constraint_custom_object_space_init(&cob, curcon);
+  BLK_constraint_custom_object_space_init(&cob, curcon);
 
-  BKE_constraint_mat_convertspace(
+  BLK_constraint_mat_convertspace(
       ob, pchan, &cob, local_mat, curcon->ownspace, CONSTRAINT_SPACE_LOCAL, false);
 
   if (curcon->type == CONSTRAINT_TYPE_ROTLIMIT) {
@@ -689,10 +689,10 @@ static void update_duplicate_transform_constraint_settings(Object *ob,
   cob.scene = nullptr;
   cob.ob = ob;
   cob.pchan = pchan;
-  BKE_constraint_custom_object_space_init(&cob, curcon);
+  BLK_constraint_custom_object_space_init(&cob, curcon);
 
   unit_m4(own_mat);
-  BKE_constraint_mat_convertspace(
+  BLK_constraint_mat_convertspace(
       ob, pchan, &cob, own_mat, curcon->ownspace, CONSTRAINT_SPACE_LOCAL, false);
 
   /* ###Source map mirroring### */
@@ -748,9 +748,9 @@ static void update_duplicate_transform_constraint_settings(Object *ob,
   float temp_vec[3];
   float imat_rot[4][4];
 
-  bPoseChannel *target_pchan = BKE_pose_channel_find_name(ob->pose, trans->subtarget);
+  bPoseChannel *target_pchan = BLK_pose_channel_find_name(ob->pose, trans->subtarget);
   unit_m4(target_mat);
-  BKE_constraint_mat_convertspace(
+  BLK_constraint_mat_convertspace(
       ob, target_pchan, &cob, target_mat, curcon->tarspace, CONSTRAINT_SPACE_LOCAL, false);
 
   invert_m4_m4(imat, target_mat);
@@ -911,7 +911,7 @@ static void update_duplicate_constraint_settings(EditBone *dup_bone,
   bPoseChannel *pchan;
   ListBaseT<bConstraint> *conlist;
 
-  if ((pchan = BKE_pose_channel_ensure(ob->pose, dup_bone->name)) == nullptr ||
+  if ((pchan = BLK_pose_channel_ensure(ob->pose, dup_bone->name)) == nullptr ||
       (conlist = &pchan->constraints) == nullptr)
   {
     return;
@@ -956,7 +956,7 @@ static void update_duplicate_custom_bone_shapes(bContext *C, EditBone *dup_bone,
     return;
   }
   bPoseChannel *pchan;
-  pchan = BKE_pose_channel_ensure(ob->pose, dup_bone->name);
+  pchan = BLK_pose_channel_ensure(ob->pose, dup_bone->name);
 
   /* Invert the X location */
   pchan->custom_translation[0] *= -1;
@@ -973,9 +973,9 @@ static void update_duplicate_custom_bone_shapes(bContext *C, EditBone *dup_bone,
 
     /* Skip the first two chars in the object name as those are used to store object type */
     BLI_string_flip_side_name(name_flip, pchan->custom->id.name + 2, false, sizeof(name_flip));
-    Object *shape_ob = reinterpret_cast<Object *>(BKE_libblock_find_name(bmain, ID_OB, name_flip));
+    Object *shape_ob = reinterpret_cast<Object *>(BLK_libblock_find_name(bmain, ID_OB, name_flip));
 
-    /* If name_flip doesn't exist, BKE_libblock_find_name() returns pchan->custom (best match) */
+    /* If name_flip doesn't exist, BLK_libblock_find_name() returns pchan->custom (best match) */
     shape_ob = shape_ob == pchan->custom ? nullptr : shape_ob;
 
     if (shape_ob != nullptr) {
@@ -995,7 +995,7 @@ static void update_duplicate_custom_bone_shapes(bContext *C, EditBone *dup_bone,
  * that shouldn't be mirrored. */
 static void mirror_pose_bone(Object &ob, EditBone &ebone)
 {
-  bPoseChannel *pose_bone = BKE_pose_channel_find_name(ob.pose, ebone.name);
+  bPoseChannel *pose_bone = BLK_pose_channel_find_name(ob.pose, ebone.name);
   BLI_assert(pose_bone);
   float limit_min = pose_bone->limitmin[2];
   pose_bone->limitmin[2] = -pose_bone->limitmax[2];
@@ -1059,15 +1059,15 @@ static void copy_pchan(EditBone *src_bone, EditBone *dst_bone, Object *src_ob, O
   if (src_ob->pose) {
     bPoseChannel *chanold, *channew;
 
-    chanold = BKE_pose_channel_ensure(src_ob->pose, src_bone->name);
+    chanold = BLK_pose_channel_ensure(src_ob->pose, src_bone->name);
     if (chanold) {
       /* WARNING: this creates a new pose-channel, but there will not be an attached bone
        * yet as the new bones created here are still 'EditBones' not 'Bones'.
        */
-      channew = BKE_pose_channel_ensure(dst_ob->pose, dst_bone->name);
+      channew = BLK_pose_channel_ensure(dst_ob->pose, dst_bone->name);
 
       if (channew) {
-        BKE_pose_channel_copy_data(channew, chanold);
+        BLK_pose_channel_copy_data(channew, chanold);
       }
     }
   }
@@ -1127,7 +1127,7 @@ static wmOperatorStatus armature_duplicate_selected(bContext *C,
     return OPERATOR_CANCELLED;
   }
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     EditBone *ebone_iter;
@@ -1286,7 +1286,7 @@ static wmOperatorStatus armature_duplicate_rename_exec(bContext *C, wmOperator *
   std::string search = RNA_string_get(op->ptr, "search");
   std::string replace = RNA_string_get(op->ptr, "replace");
   if (search.empty()) {
-    BKE_report(op->reports, RPT_ERROR, "No search term defined");
+    BLK_report(op->reports, RPT_ERROR, "No search term defined");
     return OPERATOR_CANCELLED;
   }
   return armature_duplicate_selected(C, do_flip_names, search, replace);
@@ -1370,7 +1370,7 @@ static wmOperatorStatus armature_symmetrize_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
     EditBone *ebone_iter;
@@ -1455,8 +1455,8 @@ static wmOperatorStatus armature_symmetrize_exec(bContext *C, wmOperator *op)
            * is synchronized. */
           bPoseChannel *pchan;
           /* Make sure we clean up the old data before overwriting it */
-          pchan = BKE_pose_channel_ensure(obedit->pose, ebone_iter->temp.ebone->name);
-          BKE_pose_channel_free(pchan);
+          pchan = BLK_pose_channel_ensure(obedit->pose, ebone_iter->temp.ebone->name);
+          BLK_pose_channel_free(pchan);
           /* Sync pchan data */
           copy_pchan(ebone_iter, ebone_iter->temp.ebone, obedit, obedit);
           /* Sync scale mode */
@@ -1641,7 +1641,7 @@ static wmOperatorStatus armature_extrude_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const bool forked = RNA_boolean_get(op->ptr, "forked");
   bool changed_multi = false;
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   enum ExtrudePoint {
@@ -1947,7 +1947,7 @@ static wmOperatorStatus armature_bone_primitive_add_exec(bContext *C, wmOperator
 
   bArmature *arm = id_cast<bArmature *>(obedit->data);
   if (bone->bone_collections.is_empty() && (arm->flag & ARM_BCOLL_SOLO_ACTIVE)) {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_WARNING,
                "Bone not added to a collection and hidden because solo bone collection(s) exist.");
   }
@@ -1957,7 +1957,7 @@ static wmOperatorStatus armature_bone_primitive_add_exec(bContext *C, wmOperator
     BLI_assert_msg(bcoll_ref,
                    "Bone that is not visible due to its bone collections MUST be assigned to at "
                    "least one of them.");
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_WARNING,
                 "Bone was added to a hidden collection '%s'",
                 bcoll_ref->bcoll->name);

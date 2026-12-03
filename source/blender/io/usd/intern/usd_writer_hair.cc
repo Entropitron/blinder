@@ -8,8 +8,8 @@
 #include <pxr/usd/usdGeom/tokens.h>
 #include <pxr/usd/usdShade/materialBindingAPI.h>
 
-#include "BKE_material.hh"
-#include "BKE_particle.h"
+#include "BLK_material.hh"
+#include "BLK_particle.h"
 
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector_types.hh"
@@ -99,7 +99,7 @@ void USDHairWriter::assign_material(const HierarchyContext &context,
     return;
   }
 
-  Material *material = BKE_object_material_get_eval(context.object, material_slot);
+  Material *material = BLK_object_material_get_eval(context.object, material_slot);
   if (material == nullptr) {
     return;
   }

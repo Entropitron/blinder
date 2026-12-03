@@ -14,11 +14,11 @@
 #include "DNA_mesh_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_image.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_paint.hh"
+#include "BLK_attribute.hh"
+#include "BLK_image.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_paint.hh"
 
 #include "IMB_imbuf_types.hh"
 
@@ -29,7 +29,7 @@ namespace blinder {
 namespace bke::paint::canvas {
 static TexPaintSlot *get_active_slot(Object *ob)
 {
-  Material *mat = BKE_object_material_get(ob, ob->actcol);
+  Material *mat = BLK_object_material_get(ob, ob->actcol);
   if (mat == nullptr) {
     return nullptr;
   }
@@ -48,7 +48,7 @@ static TexPaintSlot *get_active_slot(Object *ob)
 
 using namespace blinder::bke::paint::canvas;
 
-std::optional<CanvasImageData> BKE_paint_canvas_image_get(const ImagePaintSettings &settings,
+std::optional<CanvasImageData> BLK_paint_canvas_image_get(const ImagePaintSettings &settings,
                                                           Object &object)
 {
   if (settings.mode == PAINT_CANVAS_SOURCE_MATERIAL) {
@@ -72,7 +72,7 @@ static bool has_uv_map_attribute(const Mesh &mesh, const StringRef name)
   return bke::mesh::is_uv_map(mesh.attributes().lookup_meta_data(name));
 }
 
-std::optional<StringRef> BKE_paint_canvas_uvmap_name_get(const ImagePaintSettings &settings,
+std::optional<StringRef> BLK_paint_canvas_uvmap_name_get(const ImagePaintSettings &settings,
                                                          Object *ob)
 {
   switch (settings.mode) {
@@ -113,10 +113,10 @@ std::optional<StringRef> BKE_paint_canvas_uvmap_name_get(const ImagePaintSetting
   return std::nullopt;
 }
 
-std::string BKE_paint_canvas_key_get(ImagePaintSettings &settings, Object *ob)
+std::string BLK_paint_canvas_key_get(ImagePaintSettings &settings, Object *ob)
 {
   std::stringstream ss;
-  ss << "UV_MAP:" << BKE_paint_canvas_uvmap_name_get(settings, ob).value_or("");
+  ss << "UV_MAP:" << BLK_paint_canvas_uvmap_name_get(settings, ob).value_or("");
   const Brush *brush = settings.paint.brush;
   const bool is_mask_brush = brush && brush->image_brush_type == IMAGE_PAINT_BRUSH_TYPE_MASK;
 
@@ -127,7 +127,7 @@ std::string BKE_paint_canvas_key_get(ImagePaintSettings &settings, Object *ob)
     image = settings.stencil;
     tile_user = ImageUser{};
   }
-  else if (std::optional<CanvasImageData> canvas_image_data = BKE_paint_canvas_image_get(settings,
+  else if (std::optional<CanvasImageData> canvas_image_data = BLK_paint_canvas_image_get(settings,
                                                                                          *ob))
   {
     image = canvas_image_data->first;
@@ -144,13 +144,13 @@ std::string BKE_paint_canvas_key_get(ImagePaintSettings &settings, Object *ob)
     ss << ",SEAM_MARGIN:" << image->seam_margin;
     for (ImageTile &image_tile : image->tiles) {
       tile_user.tile = image_tile.tile_number;
-      ImBuf *image_buffer = BKE_image_acquire_ibuf(image, &tile_user, nullptr);
+      ImBuf *image_buffer = BLK_image_acquire_ibuf(image, &tile_user, nullptr);
       if (!image_buffer) {
         continue;
       }
       ss << ",TILE_" << image_tile.tile_number;
       ss << "(" << image_buffer->x << "," << image_buffer->y << ")";
-      BKE_image_release_ibuf(image, image_buffer, nullptr);
+      BLK_image_release_ibuf(image, image_buffer, nullptr);
     }
   }
 

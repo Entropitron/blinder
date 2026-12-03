@@ -17,10 +17,10 @@
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_animsys.hh"
-#include "BKE_fcurve_driver.h"
-#include "BKE_global.hh"
-#include "BKE_idtype.hh"
+#include "BLK_animsys.hh"
+#include "BLK_fcurve_driver.h"
+#include "BLK_global.hh"
+#include "BLK_idtype.hh"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -284,7 +284,7 @@ static void pydriver_error(ChannelDriver *driver, const PathResolvedRNA *anim_rn
           "For target: (type=%s, name=\"%s\", property=%s, property_index=%d)\n"
           "\n",
           driver->expression,
-          id ? BKE_idtype_idcode_to_name(GS(id->name)) : null_str,
+          id ? BLK_idtype_idcode_to_name(GS(id->name)) : null_str,
           id ? id->name + 2 : null_str,
           anim_rna->prop ? RNA_property_identifier(anim_rna->prop) : null_str,
           anim_rna->prop_index);

@@ -25,10 +25,10 @@
 #include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_global.hh" /* only for G.background test */
-#include "BKE_icons.hh"
-#include "BKE_preview_image.hh"
-#include "BKE_studiolight.h"
+#include "BLK_global.hh" /* only for G.background test */
+#include "BLK_icons.hh"
+#include "BLK_preview_image.hh"
+#include "BLK_studiolight.h"
 
 #include "BLI_sys_types.hh" /* for intptr_t support */
 
@@ -127,7 +127,7 @@ static void icon_free_data(int icon_id, Icon *icon)
     case ICON_DATA_STUDIOLIGHT: {
       StudioLight *sl = static_cast<StudioLight *>(icon->obj);
       if (sl != nullptr) {
-        BKE_studiolight_unset_icon_id(sl, icon_id);
+        BLK_studiolight_unset_icon_id(sl, icon_id);
       }
       break;
     }
@@ -172,7 +172,7 @@ static int get_next_free_id()
   return 0;
 }
 
-void BKE_icons_init(int first_dyn_id)
+void BLK_icons_init(int first_dyn_id)
 {
   BLI_assert(BLI_thread_is_main());
 
@@ -182,7 +182,7 @@ void BKE_icons_init(int first_dyn_id)
   BLI_linklist_lockfree_init(&g_icon_delete_queue);
 }
 
-void BKE_icons_free()
+void BLK_icons_free()
 {
   BLI_assert(BLI_thread_is_main());
 
@@ -195,7 +195,7 @@ void BKE_icons_free()
   BLI_linklist_lockfree_free(&g_icon_delete_queue, MEM_delete_void);
 }
 
-void BKE_icons_deferred_free()
+void BLK_icons_deferred_free()
 {
   std::scoped_lock lock(gIconMutex);
   GlobalIconsMap &gIcons = get_global_icons_map();
@@ -212,7 +212,7 @@ void BKE_icons_deferred_free()
   BLI_linklist_lockfree_clear(&g_icon_delete_queue, MEM_delete_void);
 }
 
-void BKE_icon_changed(const int icon_id)
+void BLK_icon_changed(const int icon_id)
 {
   Icon *icon = nullptr;
 
@@ -229,10 +229,10 @@ void BKE_icon_changed(const int icon_id)
   BLI_assert(icon->id_type != 0);
   BLI_assert(icon->obj_type == ICON_DATA_ID);
 
-  /* Do not enforce creation of previews for valid ID types using BKE_previewimg_id_ensure()
+  /* Do not enforce creation of previews for valid ID types using BLK_previewimg_id_ensure()
    * here, we only want to ensure *existing* preview images are properly tagged as
    * changed/invalid, that's all. */
-  PreviewImage **p_prv = BKE_previewimg_id_get_p(static_cast<ID *>(icon->obj));
+  PreviewImage **p_prv = BLK_previewimg_id_get_p(static_cast<ID *>(icon->obj));
 
   /* If we have previews, they all are now invalid changed. */
   if (p_prv && *p_prv) {
@@ -276,7 +276,7 @@ static int icon_id_ensure_create_icon(ID *id)
   return id->icon_id;
 }
 
-int BKE_icon_id_ensure(ID *id)
+int BLK_icon_id_ensure(ID *id)
 {
   /* Never handle icons in non-main thread! */
   BLI_assert(BLI_thread_is_main());
@@ -297,7 +297,7 @@ int BKE_icon_id_ensure(ID *id)
   }
 
   /* Ensure we synchronize ID icon_id with its previewimage if it has one. */
-  PreviewImage **p_prv = BKE_previewimg_id_get_p(id);
+  PreviewImage **p_prv = BLK_previewimg_id_get_p(id);
   if (p_prv && *p_prv) {
     BLI_assert(ELEM((*p_prv)->runtime->icon_id, 0, id->icon_id));
     (*p_prv)->runtime->icon_id = id->icon_id;
@@ -321,7 +321,7 @@ static int icon_gplayer_color_ensure_create_icon(bGPDlayer *gpl)
   return gpl->runtime.icon_id;
 }
 
-int BKE_icon_gplayer_color_ensure(bGPDlayer *gpl)
+int BLK_icon_gplayer_color_ensure(bGPDlayer *gpl)
 {
   /* Never handle icons in non-main thread! */
   BLI_assert(BLI_thread_is_main());
@@ -344,14 +344,14 @@ int BKE_icon_gplayer_color_ensure(bGPDlayer *gpl)
   return icon_gplayer_color_ensure_create_icon(gpl);
 }
 
-int BKE_icon_preview_ensure(ID *id, PreviewImage *preview)
+int BLK_icon_preview_ensure(ID *id, PreviewImage *preview)
 {
   if (!preview || G.background) {
     return 0;
   }
 
   if (id) {
-    BLI_assert(BKE_previewimg_id_ensure(id) == preview);
+    BLI_assert(BLK_previewimg_id_ensure(id) == preview);
   }
 
   if (preview->runtime->icon_id) {
@@ -384,7 +384,7 @@ int BKE_icon_preview_ensure(ID *id, PreviewImage *preview)
   return preview->runtime->icon_id;
 }
 
-int BKE_icon_imbuf_create(ImBuf *ibuf)
+int BLK_icon_imbuf_create(ImBuf *ibuf)
 {
   int icon_id = get_next_free_id();
 
@@ -394,7 +394,7 @@ int BKE_icon_imbuf_create(ImBuf *ibuf)
   return icon_id;
 }
 
-ImBuf *BKE_icon_imbuf_get_buffer(int icon_id)
+ImBuf *BLK_icon_imbuf_get_buffer(int icon_id)
 {
   Icon *icon = icon_ghash_lookup(icon_id);
   if (!icon) {
@@ -409,7 +409,7 @@ ImBuf *BKE_icon_imbuf_get_buffer(int icon_id)
   return static_cast<ImBuf *>(icon->obj);
 }
 
-bool BKE_icon_is_imbuf(const int icon_id)
+bool BLK_icon_is_imbuf(const int icon_id)
 {
   const Icon *icon = icon_ghash_lookup(icon_id);
   if (!icon) {
@@ -451,7 +451,7 @@ static std::optional<IconBufferRef> icon_buffer_from_preview(const PreviewImage 
                                reinterpret_cast<uint8_t *>(preview->rect[size]));
 }
 
-std::optional<IconBufferRef> BKE_icon_get_buffer(const int icon_id, const eIconSizes size)
+std::optional<IconBufferRef> BLK_icon_get_buffer(const int icon_id, const eIconSizes size)
 {
   const Icon *icon = icon_ghash_lookup(icon_id);
   if (!icon) {
@@ -469,14 +469,14 @@ std::optional<IconBufferRef> BKE_icon_get_buffer(const int icon_id, const eIconS
     }
     case ICON_DATA_ID: {
       const ID *id = static_cast<ID *>(icon->obj);
-      if (PreviewImage *preview = BKE_previewimg_id_get(id)) {
+      if (PreviewImage *preview = BLK_previewimg_id_get(id)) {
         return icon_buffer_from_preview(preview, size);
       }
       break;
     }
     case ICON_DATA_PREVIEW: {
       if (const PreviewImage *preview = static_cast<PreviewImage *>(icon->obj)) {
-        if (!BKE_previewimg_is_finished(preview, size)) {
+        if (!BLK_previewimg_is_finished(preview, size)) {
           return std::nullopt;
         }
         return icon_buffer_from_preview(preview, size);
@@ -488,7 +488,7 @@ std::optional<IconBufferRef> BKE_icon_get_buffer(const int icon_id, const eIconS
   return std::nullopt;
 }
 
-Icon *BKE_icon_get(const int icon_id)
+Icon *BLK_icon_get(const int icon_id)
 {
   BLI_assert(BLI_thread_is_main());
 
@@ -504,7 +504,7 @@ Icon *BKE_icon_get(const int icon_id)
   return icon;
 }
 
-void BKE_icon_set(const int icon_id, Icon *icon)
+void BLK_icon_set(const int icon_id, Icon *icon)
 {
   std::scoped_lock lock(gIconMutex);
   GlobalIconsMap &gIcons = get_global_icons_map();
@@ -521,7 +521,7 @@ static void icon_add_to_deferred_delete_queue(int icon_id)
   BLI_linklist_lockfree_insert(&g_icon_delete_queue, reinterpret_cast<LockfreeLinkNode *>(node));
 }
 
-void BKE_icon_id_delete(ID *id)
+void BLK_icon_id_delete(ID *id)
 {
   const int icon_id = id->icon_id;
   if (!icon_id) {
@@ -534,7 +534,7 @@ void BKE_icon_id_delete(ID *id)
     return;
   }
 
-  BKE_icons_deferred_free();
+  BLK_icons_deferred_free();
   std::scoped_lock lock(gIconMutex);
   GlobalIconsMap &gIcons = get_global_icons_map();
   if (Icon *icon = gIcons.pop_default(icon_id, nullptr)) {
@@ -542,7 +542,7 @@ void BKE_icon_id_delete(ID *id)
   }
 }
 
-bool BKE_icon_delete(const int icon_id)
+bool BLK_icon_delete(const int icon_id)
 {
   if (icon_id == 0) {
     /* no icon defined for library object */
@@ -560,7 +560,7 @@ bool BKE_icon_delete(const int icon_id)
   return false;
 }
 
-bool BKE_icon_delete_unmanaged(const int icon_id)
+bool BLK_icon_delete_unmanaged(const int icon_id)
 {
   if (icon_id == 0) {
     /* no icon defined for library object */
@@ -589,7 +589,7 @@ bool BKE_icon_delete_unmanaged(const int icon_id)
 /** \name Geometry Icon
  * \{ */
 
-int BKE_icon_geom_ensure(Icon_Geom *geom)
+int BLK_icon_geom_ensure(Icon_Geom *geom)
 {
   BLI_assert(BLI_thread_is_main());
 
@@ -605,7 +605,7 @@ int BKE_icon_geom_ensure(Icon_Geom *geom)
   return geom->icon_id;
 }
 
-Icon_Geom *BKE_icon_geom_from_memory(uchar *data, size_t data_len)
+Icon_Geom *BLK_icon_geom_from_memory(uchar *data, size_t data_len)
 {
   BLI_assert(BLI_thread_is_main());
   if (data_len <= 8) {
@@ -644,7 +644,7 @@ Icon_Geom *BKE_icon_geom_from_memory(uchar *data, size_t data_len)
   return geom;
 }
 
-Icon_Geom *BKE_icon_geom_from_file(const char *filename)
+Icon_Geom *BLK_icon_geom_from_file(const char *filename)
 {
   BLI_assert(BLI_thread_is_main());
   size_t data_len;
@@ -652,7 +652,7 @@ Icon_Geom *BKE_icon_geom_from_file(const char *filename)
   if (data == nullptr) {
     return nullptr;
   }
-  return BKE_icon_geom_from_memory(data, data_len);
+  return BLK_icon_geom_from_memory(data, data_len);
 }
 
 /** \} */
@@ -661,7 +661,7 @@ Icon_Geom *BKE_icon_geom_from_file(const char *filename)
 /** \name Studio Light Icon
  * \{ */
 
-int BKE_icon_ensure_studio_light(StudioLight *sl, int id_type)
+int BLK_icon_ensure_studio_light(StudioLight *sl, int id_type)
 {
   int icon_id = get_next_free_id();
   Icon *icon = icon_create(icon_id, ICON_DATA_STUDIOLIGHT, sl);

@@ -6,10 +6,10 @@
  * \ingroup geo
  */
 
-#include "BKE_attribute_math.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_deform.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_deform.hh"
 
 #include "BLI_array_utils.hh"
 #include "BLI_task.hh"
@@ -302,7 +302,7 @@ bke::CurvesGeometry subdivide_curves(const bke::CurvesGeometry &src_curves,
 
   bke::CurvesGeometry dst_curves = bke::curves::copy_only_curve_domain(src_curves);
   /* Copy vertex groups from source curves to allow copying vertex group attributes. */
-  BKE_defgroup_copy_list(&dst_curves.vertex_group_names, &src_curves.vertex_group_names);
+  BLK_defgroup_copy_list(&dst_curves.vertex_group_names, &src_curves.vertex_group_names);
 
   /* For each point, this contains the point offset in the corresponding result curve,
    * starting at zero. For example for two curves with four points each, the values might

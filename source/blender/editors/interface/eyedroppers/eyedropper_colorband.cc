@@ -23,8 +23,8 @@
 #include "BLI_bitmap_draw_2d.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_colorband.hh"
-#include "BKE_context.hh"
+#include "BLK_colorband.hh"
+#include "BLK_context.hh"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -166,7 +166,7 @@ static void eyedropper_colorband_apply(bContext *C, wmOperator *op)
   EyedropperColorband *eye = static_cast<EyedropperColorband *>(op->customdata);
   /* Always filter, avoids noise in resulting color-band. */
   const bool filter_samples = true;
-  BKE_colorband_init_from_table_rgba(
+  BLK_colorband_init_from_table_rgba(
       eye->color_band,
       reinterpret_cast<const float (*)[4]>(eye->color_buffer.data()),
       eye->color_buffer.size(),

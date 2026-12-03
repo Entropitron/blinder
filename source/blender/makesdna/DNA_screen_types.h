@@ -255,7 +255,7 @@ struct Panel {
   /** Runtime for drawing. */
   ui::Layout *layout = nullptr;
 
-  char panelname[/*BKE_ST_MAXNAME*/ 64] = "";
+  char panelname[/*BLK_ST_MAXNAME*/ 64] = "";
   /** Panel name is identifier for restoring location. */
   char *drawname = nullptr;
   /** Offset within the region. */
@@ -488,7 +488,7 @@ struct uiViewState {
 struct uiViewStateLink {
   struct uiViewStateLink *next = nullptr, *prev = nullptr;
 
-  char idname[/*BKE_ST_MAXNAME*/ 64] = "";
+  char idname[/*BLK_ST_MAXNAME*/ 64] = "";
 
   uiViewState state;
 };
@@ -510,7 +510,7 @@ ENUM_OPERATORS(uiPreviewTag)
 struct uiPreview {
   struct uiPreview *next = nullptr, *prev = nullptr;
 
-  char preview_id[/*BKE_ST_MAXNAME*/ 64] = "";
+  char preview_id[/*BLK_ST_MAXNAME*/ 64] = "";
   short height = 0;
 
   /* Unset on file read. */

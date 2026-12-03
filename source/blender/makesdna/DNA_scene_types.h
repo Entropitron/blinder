@@ -977,7 +977,7 @@ struct RenderData {
 
   /**
    * Path to render output.
-   * \note Excluded from `BKE_bpath_foreach_path_` / `scene_foreach_path` code.
+   * \note Excluded from `BLK_bpath_foreach_path_` / `scene_foreach_path` code.
    */
   char pic[/*FILE_MAX*/ 1024] = "//";
 
@@ -2514,7 +2514,7 @@ struct UnitSettings {
   /**
    * Spatial scale.
    * - This must not be used when `system == USER_UNIT_NONE`.
-   * - Typically the scale should be applied using #BKE_unit_value_scale
+   * - Typically the scale should be applied using #BLK_unit_value_scale
    *   which supports different kinds of users and checks a none unit system.
    */
   float scale_length = 0;
@@ -2865,7 +2865,7 @@ enum eScenePlaybackLoopMode : uint8_t {
   SCE_LOOP_MODE_BOUNCE = 4,
 };
 
-/* Return flag BKE_scene_base_iter_next functions. */
+/* Return flag BLK_scene_base_iter_next functions. */
 enum eScene_IterFlag : int {
   // F_ERROR = -1, /* UNUSED. */
   F_START = 0,
@@ -2964,7 +2964,7 @@ struct Scene {
 
   /**
    * XXX: runtime flag for drawing, actually belongs in the window,
-   * only used by #BKE_object_handle_update()
+   * only used by #BLK_object_handle_update()
    */
   struct CustomData_MeshMasks customdata_mask;
   /** XXX: same as `customdata_mask` but for temp operator use (viewport renders). */
@@ -3005,7 +3005,7 @@ struct Scene {
   /* Return the frame rate of the scene. */
   double frames_per_second() const;
   /* Return the playback start frame of the scene. In case both, start and end is needed use
-   * BKE_scene_get_playback_range. */
+   * BLK_scene_get_playback_range. */
   int playback_start() const;
   /* Return the playback end frame of the scene. */
   int playback_end() const;
@@ -3049,7 +3049,7 @@ extern const char *RE_engine_id_BLENDER_EEVEE_NEXT;
 /** \name Scene Related Macros
  * \{ */
 
-#define BASE_VISIBLE(v3d, base) BKE_base_is_visible(v3d, base)
+#define BASE_VISIBLE(v3d, base) BLK_base_is_visible(v3d, base)
 #define BASE_SELECTABLE(v3d, base) \
   (BASE_VISIBLE(v3d, base) && \
    ((v3d == NULL) || (((1 << (base)->object->type) & (v3d)->object_type_exclude_select) == 0)) && \

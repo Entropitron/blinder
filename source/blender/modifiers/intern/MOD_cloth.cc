@@ -23,15 +23,15 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_cloth.hh"
-#include "BKE_customdata.hh"
-#include "BKE_effect.h"
-#include "BKE_global.hh"
-#include "BKE_key.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
-#include "BKE_pointcache.h"
+#include "BLK_cloth.hh"
+#include "BLK_customdata.hh"
+#include "BLK_effect.h"
+#include "BLK_global.hh"
+#include "BLK_key.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
+#include "BLK_pointcache.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -53,7 +53,7 @@ static void init_data(ModifierData *md)
   clmd->sim_parms = MEM_new<ClothSimSettings>(__func__);
   clmd->coll_parms = MEM_new<ClothCollSettings>(__func__);
 
-  clmd->point_cache = BKE_ptcache_add(&clmd->ptcaches);
+  clmd->point_cache = BLK_ptcache_add(&clmd->ptcaches);
 
   /* check for alloc failing */
   if (!clmd->sim_parms || !clmd->coll_parms || !clmd->point_cache) {
@@ -61,7 +61,7 @@ static void init_data(ModifierData *md)
   }
 
   if (!clmd->sim_parms->effector_weights) {
-    clmd->sim_parms->effector_weights = BKE_effector_add_weights(nullptr);
+    clmd->sim_parms->effector_weights = BLK_effector_add_weights(nullptr);
   }
 
   if (clmd->point_cache) {
@@ -93,7 +93,7 @@ static void deform_verts(ModifierData *md,
    * Also hopefully new cloth system will arrive soon..
    */
   if (mesh == nullptr && clmd->sim_parms->shapekey_rest) {
-    KeyBlock *kb = BKE_keyblock_find_by_index(BKE_key_from_object(ctx->object),
+    KeyBlock *kb = BLK_keyblock_find_by_index(BLK_key_from_object(ctx->object),
                                               clmd->sim_parms->shapekey_rest);
     if (kb && kb->data != nullptr) {
       float (*layerorco)[3] = static_cast<float (*)[3]>(
@@ -165,7 +165,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
     MEM_delete(tclmd->coll_parms);
   }
 
-  BKE_ptcache_free_list(&tclmd->ptcaches);
+  BLK_ptcache_free_list(&tclmd->ptcaches);
   if (flag & LIB_ID_COPY_SET_COPIED_ON_WRITE) {
     /* Share the cache with the original object's modifier. */
     tclmd->modifier.flag |= eModifierFlag_SharedCaches;
@@ -174,7 +174,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
   }
   else {
     const int clmd_point_cache_index = BLI_findindex(&clmd->ptcaches, clmd->point_cache);
-    BKE_ptcache_copy_list(&tclmd->ptcaches, &clmd->ptcaches, flag);
+    BLK_ptcache_copy_list(&tclmd->ptcaches, &clmd->ptcaches, flag);
     tclmd->point_cache = static_cast<PointCache *>(
         BLI_findlink(&tclmd->ptcaches, clmd_point_cache_index));
   }
@@ -220,7 +220,7 @@ static void free_data(ModifierData *md)
       clmd->ptcaches.clear_no_delete();
     }
     else {
-      BKE_ptcache_free_list(&clmd->ptcaches);
+      BLK_ptcache_free_list(&clmd->ptcaches);
     }
     clmd->point_cache = nullptr;
 

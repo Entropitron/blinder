@@ -66,7 +66,7 @@ StringRef BLT_translate_do_new_dataname(StringRef msgctxt, StringRef msgid);
  * All i18n contexts must be defined here.
  * This is a nice way to be sure not to use a context twice for different
  * things, and limit the number of existing contexts!
- * WARNING! Contexts should not be longer than BKE_ST_MAXNAME - 1!
+ * WARNING! Contexts should not be longer than BLK_ST_MAXNAME - 1!
  */
 
 /* Default, void context.

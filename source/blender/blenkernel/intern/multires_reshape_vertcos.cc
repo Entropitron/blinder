@@ -10,8 +10,8 @@
 
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_subdiv_foreach.hh"
-#include "BKE_subdiv_mesh.hh"
+#include "BLK_subdiv_foreach.hh"
+#include "BLK_subdiv_mesh.hh"
 
 namespace blinder {
 

@@ -27,15 +27,15 @@
 
 #include "GEO_foreach_geometry.hh"
 
-#include "BKE_geometry_fields.hh"
-#include "BKE_geometry_nodes_reference_set.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_node_enum.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_socket_value.hh"
-#include "BKE_node_socket_value_iter.hh"
+#include "BLK_geometry_fields.hh"
+#include "BLK_geometry_nodes_reference_set.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_node_enum.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_socket_value.hh"
+#include "BLK_node_socket_value_iter.hh"
 
 #include "FN_lazy_function_execute.hh"
 

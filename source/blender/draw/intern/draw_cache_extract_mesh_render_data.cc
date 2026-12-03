@@ -15,13 +15,13 @@
 #include "BLI_task.hh"
 #include "BLI_virtual_array.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_editmesh_cache.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
+#include "BLK_attribute.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_editmesh_cache.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
 
 #include "ED_mesh.hh"
 
@@ -417,7 +417,7 @@ MeshRenderData mesh_render_data_create(Object &object,
 {
   MeshRenderData mr{};
   mr.toolsettings = ts;
-  mr.materials_num = BKE_object_material_used_with_fallback_eval(object);
+  mr.materials_num = BLK_object_material_used_with_fallback_eval(object);
 
   mr.use_hide = use_hide;
 
@@ -425,7 +425,7 @@ MeshRenderData mesh_render_data_create(Object &object,
   if (BMEditMesh *edit_mesh = orig_mesh ? orig_mesh->runtime->edit_mesh.get() : nullptr) {
     const Mesh *eval_cage = DRW_object_get_editmesh_cage_for_drawing(object);
 
-    mr.bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(orig_mesh));
+    mr.bm = const_cast<BMesh *>(BLK_editmesh_bmesh_get(orig_mesh));
     mr.edit_bmesh = edit_mesh;
     mr.mesh = (do_final) ? &mesh : eval_cage;
     mr.edit_data = is_editmode ? mr.mesh->runtime->edit_data.get() : nullptr;
@@ -444,10 +444,10 @@ MeshRenderData mesh_render_data_create(Object &object,
       if (!emd->vert_positions.is_empty()) {
         mr.bm_vert_coords = mr.edit_data->vert_positions;
         if (mr.bm_free_normal_offset_vert == -1) {
-          mr.bm_vert_normals = BKE_editmesh_cache_ensure_vert_normals(*mr.bm, *emd);
+          mr.bm_vert_normals = BLK_editmesh_cache_ensure_vert_normals(*mr.bm, *emd);
         }
         if (mr.bm_free_normal_offset_face == -1) {
-          mr.bm_face_normals = BKE_editmesh_cache_ensure_face_normals(*mr.bm, *emd);
+          mr.bm_face_normals = BLK_editmesh_cache_ensure_face_normals(*mr.bm, *emd);
         }
       }
     }

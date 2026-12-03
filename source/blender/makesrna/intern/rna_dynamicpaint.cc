@@ -8,7 +8,7 @@
 
 #include <cstdlib>
 
-#include "BKE_modifier.hh"
+#include "BLK_modifier.hh"
 
 #include "BLI_string_utf8_symbols.hh"
 
@@ -42,9 +42,9 @@ const EnumPropertyItem rna_enum_prop_dynamicpaint_type_items[] = {
 #  include "BLI_listbase.hh"
 #  include "BLI_string.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_dynamicpaint.h"
-#  include "BKE_particle.h"
+#  include "BLK_context.hh"
+#  include "BLK_dynamicpaint.h"
+#  include "BLK_particle.h"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"

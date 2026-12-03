@@ -15,7 +15,7 @@
 #include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
 
-#include "BKE_appdir.hh"
+#include "BLK_appdir.hh"
 
 #ifdef WIN32
 #  include "BLI_winstuff.hh"
@@ -25,7 +25,7 @@ namespace blinder {
 
 static int blf_load_font_default(const char *filename, const bool unique)
 {
-  const std::optional<std::string> dir = BKE_appdir_folder_id(BLENDER_DATAFILES,
+  const std::optional<std::string> dir = BLK_appdir_folder_id(BLENDER_DATAFILES,
                                                               BLF_DATAFILES_FONTS_DIR);
   if (!dir.has_value()) {
     fprintf(stderr,
@@ -58,7 +58,7 @@ int BLF_load_mono_default(const bool unique)
 static void blf_load_datafiles_dir()
 {
   const char *datafiles_fonts_dir = BLF_DATAFILES_FONTS_DIR SEP_STR;
-  const std::optional<std::string> path = BKE_appdir_folder_id(BLENDER_DATAFILES,
+  const std::optional<std::string> path = BLK_appdir_folder_id(BLENDER_DATAFILES,
                                                                datafiles_fonts_dir);
   if (!path.has_value()) {
     fprintf(stderr, "Font data directory \"%s\" could not be detected!\n", datafiles_fonts_dir);

@@ -21,13 +21,13 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_action.hh" /* BKE_pose_channel_find_name */
-#include "BKE_attribute.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
+#include "BLK_action.hh" /* BLK_pose_channel_find_name */
+#include "BLK_attribute.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -69,7 +69,7 @@ static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_
 
 static void matrix_from_obj_pchan(float mat[4][4], Object *ob, const char *bonename)
 {
-  bPoseChannel *pchan = BKE_pose_channel_find_name(ob->pose, bonename);
+  bPoseChannel *pchan = BLK_pose_channel_find_name(ob->pose, bonename);
   if (pchan) {
     mul_m4_m4m4(mat, ob->object_to_world().ptr(), pchan->pose_mat);
   }
@@ -112,8 +112,8 @@ static void uv_warp_compute(void *__restrict userdata,
       const int vert_i = face_verts[l];
       float uv[2];
       const float weight = data->invert_vgroup ?
-                               1.0f - BKE_defvert_find_weight(&dvert[vert_i], defgrp_index) :
-                               BKE_defvert_find_weight(&dvert[vert_i], defgrp_index);
+                               1.0f - BLK_defvert_find_weight(&dvert[vert_i], defgrp_index) :
+                               BLK_defvert_find_weight(&dvert[vert_i], defgrp_index);
 
       uv_warp_from_mat4_pair(uv, (*mluv), warp_mat);
       interp_v2_v2v2((*mluv), (*mluv), uv, weight);
@@ -313,7 +313,7 @@ ModifierTypeInfo modifierType_UVWarp = {
         eModifierTypeFlag_EnableInEditmode,
     /*icon*/ ICON_MOD_UVPROJECT, /* TODO: Use correct icon. */
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

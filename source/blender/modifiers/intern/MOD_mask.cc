@@ -20,13 +20,13 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_action.hh" /* BKE_pose_channel_find_name */
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
+#include "BLK_action.hh" /* BLK_pose_channel_find_name */
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -85,7 +85,7 @@ static void compute_vertex_mask__armature_mode(const MDeformVert *dvert,
   Vector<bool> selected_bone_uses_group;
 
   for (bDeformGroup &def : mesh->vertex_group_names) {
-    bPoseChannel *pchan = BKE_pose_channel_find_name(armature_ob->pose, def.name);
+    bPoseChannel *pchan = BLK_pose_channel_find_name(armature_ob->pose, def.name);
     const bool bone_for_group_exists = pchan && pchan->bone_get(*armature_ob) &&
                                        (pchan->flag & POSE_SELECTED);
     selected_bone_uses_group.append(bone_for_group_exists);
@@ -118,7 +118,7 @@ static void compute_vertex_mask__vertex_group_mode(const MDeformVert *dvert,
                                                    MutableSpan<bool> r_vertex_mask)
 {
   for (int i : r_vertex_mask.index_range()) {
-    const bool found = BKE_defvert_find_weight(&dvert[i], defgrp_index) > threshold;
+    const bool found = BLK_defvert_find_weight(&dvert[i], defgrp_index) > threshold;
     r_vertex_mask[i] = found;
   }
 }
@@ -333,8 +333,8 @@ static float get_interp_factor_from_vgroup(
 {
   /* NOTE: this calculation is done twice for every vertex,
    * instead of storing it the first time and then reusing it. */
-  float value1 = BKE_defvert_find_weight(&dvert[v1], defgrp_index);
-  float value2 = BKE_defvert_find_weight(&dvert[v2], defgrp_index);
+  float value1 = BLK_defvert_find_weight(&dvert[v1], defgrp_index);
+  float value2 = BLK_defvert_find_weight(&dvert[v2], defgrp_index);
   return (threshold - value1) / (value2 - value1);
 }
 
@@ -597,7 +597,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext * /*ctx*/, 
   /* Return empty or input mesh when there are no vertex groups. */
   const Span<MDeformVert> dverts = mesh->deform_verts();
   if (dverts.is_empty()) {
-    return invert_mask ? mesh : BKE_mesh_new_nomain_from_template(mesh, 0, 0, 0, 0);
+    return invert_mask ? mesh : BLK_mesh_new_nomain_from_template(mesh, 0, 0, 0, 0);
   }
 
   /* Quick test to see if we can return early. */
@@ -624,7 +624,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext * /*ctx*/, 
   }
   else {
     BLI_assert(mmd->mode == MOD_MASK_MODE_VGROUP);
-    defgrp_index = BKE_id_defgroup_name_index(&mesh->id, mmd->vgroup);
+    defgrp_index = BLK_id_defgroup_name_index(&mesh->id, mmd->vgroup);
 
     /* Return input mesh if the vertex group does not exist. */
     if (defgrp_index == -1) {
@@ -681,7 +681,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext * /*ctx*/, 
                                &loops_add_num);
   }
 
-  Mesh *result = BKE_mesh_new_nomain_from_template(mesh,
+  Mesh *result = BLK_mesh_new_nomain_from_template(mesh,
                                                    verts_masked_num + verts_add_num,
                                                    edges_masked_num + edges_add_num,
                                                    faces_masked_num + faces_add_num,
@@ -787,7 +787,7 @@ ModifierTypeInfo modifierType_Mask = {
      eModifierTypeFlag_SupportsEditmode),
     /*icon*/ ICON_MOD_MASK,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

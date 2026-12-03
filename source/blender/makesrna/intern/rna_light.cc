@@ -27,10 +27,10 @@
 
 #  include "BLI_math_matrix_types.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_light.h"
-#  include "BKE_main.hh"
-#  include "BKE_texture.h"
+#  include "BLK_context.hh"
+#  include "BLK_light.h"
+#  include "BLK_main.hh"
+#  include "BLK_texture.h"
 
 #  include "DEG_depsgraph.hh"
 
@@ -111,7 +111,7 @@ static void rna_Light_temperature_color_get(PointerRNA *ptr, float *color)
 static float rna_Light_area(Light *light, const float matrix_world[16])
 {
   float4x4 mat(matrix_world);
-  return BKE_light_area(*light, mat);
+  return BLK_light_area(*light, mat);
 }
 
 }  // namespace blinder

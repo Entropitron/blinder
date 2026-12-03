@@ -23,13 +23,13 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_icons.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_light.h"
-#include "BKE_node.hh"
-#include "BKE_preview_image.hh"
+#include "BLK_icons.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_light.h"
+#include "BLK_node.hh"
+#include "BLK_preview_image.hh"
 
 #include "BLT_translation.hh"
 
@@ -53,11 +53,11 @@ static void light_init_data(ID *id)
  * Only copy internal data of Light ID from source
  * to already allocated/initialized destination.
  * You probably never want to use that directly,
- * use #BKE_id_copy or #BKE_id_copy_ex for typical needs.
+ * use #BLK_id_copy or #BLK_id_copy_ex for typical needs.
  *
  * WARNING! This function will not handle ID user count!
  *
- * \param flag: Copying options (see BKE_lib_id.hh's LIB_ID_COPY_... flags for more).
+ * \param flag: Copying options (see BLK_lib_id.hh's LIB_ID_COPY_... flags for more).
  */
 static void light_copy_data(Main *bmain,
                             std::optional<Library *> owner_library,
@@ -80,7 +80,7 @@ static void light_copy_data(Main *bmain,
       la_dst->nodetree = bke::node_tree_localize(la_src->nodetree, &la_dst->id);
     }
     else {
-      BKE_id_copy_in_lib(bmain,
+      BLK_id_copy_in_lib(bmain,
                          owner_library,
                          &la_src->nodetree->id,
                          &la_dst->id,
@@ -90,7 +90,7 @@ static void light_copy_data(Main *bmain,
   }
 
   if ((flag & LIB_ID_COPY_NO_PREVIEW) == 0) {
-    BKE_previewimg_id_copy(&la_dst->id, &la_src->id);
+    BLK_previewimg_id_copy(&la_dst->id, &la_src->id);
   }
   else {
     la_dst->preview = nullptr;
@@ -108,8 +108,8 @@ static void light_free_data(ID *id)
     la->nodetree = nullptr;
   }
 
-  BKE_previewimg_id_free(&la->id);
-  BKE_icon_id_delete(&la->id);
+  BLK_previewimg_id_free(&la->id);
+  BLK_icon_id_delete(&la->id);
   la->id.icon_id = 0;
 }
 
@@ -119,8 +119,8 @@ static void light_foreach_id(ID *id, LibraryForeachIDData *data)
 
   if (lamp->nodetree) {
     /* nodetree **are owned by IDs**, treat them as mere sub-data and not real ID! */
-    BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
-        data, BKE_library_foreach_ID_embedded(data, (ID **)&lamp->nodetree));
+    BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+        data, BLK_library_foreach_ID_embedded(data, (ID **)&lamp->nodetree));
   }
 }
 
@@ -146,7 +146,7 @@ static void light_blend_write(BlendWriter *writer, ID *id, const void *id_addres
 
   /* write LibData */
   writer->write_id_struct(id_address, la);
-  BKE_id_blend_write(writer, &la->id);
+  BLK_id_blend_write(writer, &la->id);
 
   /* Node-tree is integral part of lights, no libdata. */
   if (la->nodetree) {
@@ -156,7 +156,7 @@ static void light_blend_write(BlendWriter *writer, ID *id, const void *id_addres
     bke::node_tree_blend_write(writer, temp_ntree);
   }
 
-  BKE_previewimg_blend_write(writer, la->preview);
+  BLK_previewimg_blend_write(writer, la->preview);
 }
 
 static void light_blend_read_data(BlendDataReader *reader, ID *id)
@@ -164,7 +164,7 @@ static void light_blend_read_data(BlendDataReader *reader, ID *id)
   Light *la = id_cast<Light *>(id);
 
   BLO_read_struct(reader, PreviewImage, &la->preview);
-  BKE_previewimg_blend_read(reader, la->preview);
+  BLK_previewimg_blend_read(reader, la->preview);
 }
 
 IDTypeInfo IDType_ID_LA = {
@@ -199,28 +199,28 @@ IDTypeInfo IDType_ID_LA = {
     .lib_override_apply_post = nullptr,
 };
 
-Light *BKE_light_add(Main *bmain, const char *name)
+Light *BLK_light_add(Main *bmain, const char *name)
 {
   Light *la;
 
-  la = BKE_id_new<Light>(bmain, name);
+  la = BLK_id_new<Light>(bmain, name);
 
   nodes::node_tree_shader_default(nullptr, bmain, &la->id);
 
   return la;
 }
 
-void BKE_light_eval(Depsgraph *depsgraph, Light *la)
+void BLK_light_eval(Depsgraph *depsgraph, Light *la)
 {
   DEG_debug_print_eval(depsgraph, __func__, la->id.name, la);
 }
 
-float BKE_light_power(const Light &light)
+float BLK_light_power(const Light &light)
 {
   return light.energy * exp2f(light.exposure);
 }
 
-float3 BKE_light_color(const Light &light)
+float3 BLK_light_color(const Light &light)
 {
   float3 color(&light.r);
 
@@ -233,7 +233,7 @@ float3 BKE_light_color(const Light &light)
   return color;
 }
 
-float BKE_light_area(const Light &light, const float4x4 &object_to_world)
+float BLK_light_area(const Light &light, const float4x4 &object_to_world)
 {
   /* Make illumination power constant. */
   switch (light.type) {

@@ -8,14 +8,14 @@
 
 #pragma once
 
-#include "BKE_multires.hh"
+#include "BLK_multires.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_types.hh"
 
 namespace blinder {
 
-BLI_INLINE void BKE_multires_construct_tangent_matrix(float3x3 &tangent_matrix,
+BLI_INLINE void BLK_multires_construct_tangent_matrix(float3x3 &tangent_matrix,
                                                       const float3 &dPdu,
                                                       const float3 &dPdv,
                                                       const int corner)

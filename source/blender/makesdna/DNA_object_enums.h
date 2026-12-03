@@ -57,7 +57,7 @@ enum eDrawType : char {
 /**
  * Any mode that uses object.runtime->sculpt_session.
  *
- * \warning Use #BKE_object_use_sculptsession for runtime handling of experimental flags.
+ * \warning Use #BLK_object_use_sculptsession for runtime handling of experimental flags.
  */
 #define OB_MODE_ALL_SCULPT (OB_MODE_SCULPT | OB_MODE_VERTEX_PAINT | OB_MODE_WEIGHT_PAINT)
 

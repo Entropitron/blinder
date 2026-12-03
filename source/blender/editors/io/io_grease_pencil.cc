@@ -15,10 +15,10 @@
 #  include "DNA_space_types.h"
 #  include "DNA_view3d_types.h"
 
-#  include "BKE_context.hh"
-#  include "BKE_file_handler.hh"
-#  include "BKE_report.hh"
-#  include "BKE_screen.hh"
+#  include "BLK_context.hh"
+#  include "BLK_file_handler.hh"
+#  include "BLK_report.hh"
+#  include "BLK_screen.hh"
 
 #  include "BLT_translation.hh"
 
@@ -108,12 +108,12 @@ static bool get_invoke_region(bContext *C,
   if (screen == nullptr) {
     return false;
   }
-  ScrArea *area = BKE_screen_find_big_area(screen, SPACE_VIEW3D, 0);
+  ScrArea *area = BLK_screen_find_big_area(screen, SPACE_VIEW3D, 0);
   if (area == nullptr) {
     return false;
   }
 
-  ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+  ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   *r_region = region;
   *r_view3d = area->spacedata.first_as<View3D>();
   *r_rv3d = static_cast<RegionView3D *>(region->regiondata);
@@ -152,7 +152,7 @@ static wmOperatorStatus grease_pencil_import_svg_exec(bContext *C, wmOperator *o
   if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false) ||
       !RNA_struct_find_property(op->ptr, "directory"))
   {
-    BKE_report(op->reports, RPT_ERROR, "No filepath given");
+    BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
 
@@ -160,7 +160,7 @@ static wmOperatorStatus grease_pencil_import_svg_exec(bContext *C, wmOperator *o
   View3D *v3d;
   RegionView3D *rv3d;
   if (!get_invoke_region(C, &region, &v3d, &rv3d)) {
-    BKE_report(op->reports, RPT_ERROR, "Unable to find valid 3D View area");
+    BLK_report(op->reports, RPT_ERROR, "Unable to find valid 3D View area");
     return OPERATOR_CANCELLED;
   }
 
@@ -182,7 +182,7 @@ static wmOperatorStatus grease_pencil_import_svg_exec(bContext *C, wmOperator *o
     const bool done = blinder::io::grease_pencil::import_svg(io_context, params, path);
     WM_cursor_wait(false);
     if (!done) {
-      BKE_reportf(op->reports, RPT_WARNING, "Unable to import '%s'", path.c_str());
+      BLK_reportf(op->reports, RPT_WARNING, "Unable to import '%s'", path.c_str());
     }
   }
 
@@ -313,7 +313,7 @@ static wmOperatorStatus grease_pencil_export_svg_exec(bContext *C, wmOperator *o
   Object *ob = CTX_data_active_object(C);
 
   if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false)) {
-    BKE_report(op->reports, RPT_ERROR, "No filepath given");
+    BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
 
@@ -321,7 +321,7 @@ static wmOperatorStatus grease_pencil_export_svg_exec(bContext *C, wmOperator *o
   View3D *v3d;
   RegionView3D *rv3d;
   if (!get_invoke_region(C, &region, &v3d, &rv3d)) {
-    BKE_report(op->reports, RPT_ERROR, "Unable to find valid 3D View area");
+    BLK_report(op->reports, RPT_ERROR, "Unable to find valid 3D View area");
     return OPERATOR_CANCELLED;
   }
 
@@ -357,13 +357,13 @@ static wmOperatorStatus grease_pencil_export_svg_exec(bContext *C, wmOperator *o
     case ExportStatus::Ok:
       break;
     case ExportStatus::InvalidActiveObjectType:
-      BKE_report(op->reports, RPT_WARNING, "Active object is not a Grease Pencil object");
+      BLK_report(op->reports, RPT_WARNING, "Active object is not a Grease Pencil object");
       break;
     case ExportStatus::NoFramesSelected:
-      BKE_report(op->reports, RPT_WARNING, "No frames selected in the Grease Pencil object");
+      BLK_report(op->reports, RPT_WARNING, "No frames selected in the Grease Pencil object");
       break;
     case ExportStatus::FileWriteError:
-      BKE_reportf(op->reports, RPT_WARNING, "Error during file write for \"%s\"", filepath);
+      BLK_reportf(op->reports, RPT_WARNING, "Error during file write for \"%s\"", filepath);
       break;
     case ExportStatus::UnknownError:
       BLI_assert_unreachable();
@@ -512,7 +512,7 @@ static wmOperatorStatus grease_pencil_export_pdf_exec(bContext *C, wmOperator *o
   Object *ob = CTX_data_active_object(C);
 
   if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false)) {
-    BKE_report(op->reports, RPT_ERROR, "No filepath given");
+    BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
 
@@ -520,7 +520,7 @@ static wmOperatorStatus grease_pencil_export_pdf_exec(bContext *C, wmOperator *o
   View3D *v3d;
   RegionView3D *rv3d;
   if (!get_invoke_region(C, &region, &v3d, &rv3d)) {
-    BKE_report(op->reports, RPT_ERROR, "Unable to find valid 3D View area");
+    BLK_report(op->reports, RPT_ERROR, "Unable to find valid 3D View area");
     return OPERATOR_CANCELLED;
   }
 
@@ -552,7 +552,7 @@ static wmOperatorStatus grease_pencil_export_pdf_exec(bContext *C, wmOperator *o
   WM_cursor_wait(false);
 
   if (!done) {
-    BKE_report(op->reports, RPT_WARNING, "Unable to export PDF");
+    BLK_report(op->reports, RPT_WARNING, "Unable to export PDF");
   }
 
   return OPERATOR_FINISHED;

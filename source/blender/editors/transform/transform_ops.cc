@@ -18,11 +18,11 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -177,7 +177,7 @@ static wmOperatorStatus select_orientation_exec(bContext *C, wmOperator *op)
 
   int orientation = RNA_enum_get(op->ptr, "orientation");
 
-  BKE_scene_orientation_slot_set_index(&scene->orientation_slots[SCE_ORIENT_DEFAULT], orientation);
+  BLK_scene_orientation_slot_set_index(&scene->orientation_slots[SCE_ORIENT_DEFAULT], orientation);
 
   WM_event_add_notifier(C, NC_SCENE | ND_TOOLSETTINGS, nullptr);
   WM_event_add_notifier(C, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
@@ -291,14 +291,14 @@ static wmOperatorStatus create_orientation_exec(bContext *C, wmOperator *op)
   RNA_string_get(op->ptr, "name", name);
 
   if (use && !v3d) {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_ERROR,
                "Create Orientation's 'use' parameter only valid in a 3DView context");
     return OPERATOR_CANCELLED;
   }
 
   if (!BIF_createTransformOrientation(C, op->reports, name, use_view, use, overwrite)) {
-    BKE_report(op->reports, RPT_ERROR, "Unable to create orientation");
+    BLK_report(op->reports, RPT_ERROR, "Unable to create orientation");
     return OPERATOR_CANCELLED;
   }
 

@@ -15,13 +15,13 @@
 
 #include "DNA_node_types.h"
 
-#include "BKE_compositor.hh"
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_material.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_object.hh"
+#include "BLK_compositor.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_material.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_object.hh"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -140,7 +140,7 @@ static void navigate_menu_create(bContext *C, ui::Layout *layout, void *arg)
     }
   }
   std::ranges::sort(group_nodes, [](const bNode *a, const bNode *b) {
-    return BLI_strcasecmp_natural(BKE_id_name(*a->id), BKE_id_name(*b->id)) < 0;
+    return BLI_strcasecmp_natural(BLK_id_name(*a->id), BLK_id_name(*b->id)) < 0;
   });
 
   for (bNode *group_node : group_nodes) {
@@ -158,7 +158,7 @@ static void navigate_menu_create(bContext *C, ui::Layout *layout, void *arg)
     };
 
     ui::Button *but = layout->button(
-        BKE_id_name(*group_node->id), node_tree_icon(*group_node->id), enter_group_fn);
+        BLK_id_name(*group_node->id), node_tree_icon(*group_node->id), enter_group_fn);
     if (group_tree == child_tree_in_path) {
       /* Highlight the current path item and it becomes the default item for Enter. */
       ui::button_flag_enable(but, ui::BUT_ACTIVE_DEFAULT);
@@ -234,7 +234,7 @@ static void get_context_path_node_shader(const bContext &C,
       if (!(object->matbits && object->matbits[object->actcol - 1])) {
         context_path_add_object_data(path, *object);
       }
-      Material *material = BKE_object_material_get(object, object->actcol);
+      Material *material = BLK_object_material_get(object, object->actcol);
       context_path_add_top_level_shader_node_tree(
           snode, path, *RNA_Material, material, snode.nodetree);
     }
@@ -249,9 +249,9 @@ static void get_context_path_node_shader(const bContext &C,
 #ifdef WITH_FREESTYLE
     else if (snode.shaderfrom == SNODE_SHADER_LINESTYLE) {
       ViewLayer *viewlayer = CTX_data_view_layer(&C);
-      FreestyleLineStyle *linestyle = BKE_linestyle_active_from_view_layer(viewlayer);
+      FreestyleLineStyle *linestyle = BLK_linestyle_active_from_view_layer(viewlayer);
       ui::context_path_add_generic(path, *RNA_ViewLayer, viewlayer);
-      Material *mat = BKE_object_material_get(object, object->actcol);
+      Material *mat = BLK_object_material_get(object, object->actcol);
       ui::context_path_add_generic(path, *RNA_Material, mat);
     }
 #endif
@@ -329,7 +329,7 @@ static void get_context_path_node_geometry(const bContext &C,
       return;
     }
     ui::context_path_add_generic(path, *RNA_Object, object);
-    ModifierData *modifier = BKE_object_active_modifier(object);
+    ModifierData *modifier = BLK_object_active_modifier(object);
     if (!modifier) {
       context_path_add_node_tree_and_node_groups(snode, path);
       return;

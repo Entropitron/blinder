@@ -15,11 +15,11 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_editmesh.hh"
-#include "BKE_lattice.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_lattice.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -93,7 +93,7 @@ static void deform_verts(ModifierData *md,
   /* if next modifier needs original vertices */
   MOD_previous_vcos_store(md, reinterpret_cast<const float (*)[3]>(positions.data()));
 
-  BKE_lattice_deform_coords_with_mesh(lmd->object,
+  BLK_lattice_deform_coords_with_mesh(lmd->object,
                                       ctx->object,
                                       reinterpret_cast<float (*)[3]>(positions.data()),
                                       positions.size(),
@@ -118,14 +118,14 @@ static void deform_verts_EM(ModifierData *md,
   /* if next modifier needs original vertices */
   MOD_previous_vcos_store(md, reinterpret_cast<const float (*)[3]>(positions.data()));
 
-  BKE_lattice_deform_coords_with_editmesh(lmd->object,
+  BLK_lattice_deform_coords_with_editmesh(lmd->object,
                                           ctx->object,
                                           reinterpret_cast<float (*)[3]>(positions.data()),
                                           positions.size(),
                                           lmd->flag,
                                           lmd->name,
                                           lmd->strength,
-                                          *BKE_editmesh_bmesh_get(mesh));
+                                          *BLK_editmesh_bmesh_get(mesh));
 }
 
 static void panel_draw(const bContext * /*C*/, Panel *panel)
@@ -162,7 +162,7 @@ ModifierTypeInfo modifierType_Lattice = {
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_LATTICE,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,

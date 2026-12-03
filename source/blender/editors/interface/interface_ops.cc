@@ -32,20 +32,20 @@
 #include "BLT_lang.hh"
 #include "BLT_translation.hh"
 
-#include "BKE_anim_data.hh"
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_idtype.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_library.hh"
-#include "BKE_material.hh"
-#include "BKE_node.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_idtype.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_library.hh"
+#include "BLK_material.hh"
+#include "BLK_node.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "IMB_colormanagement.hh"
 
@@ -259,7 +259,7 @@ static wmOperatorStatus copy_as_driver_button_exec(bContext *C, wmOperator *op)
       return OPERATOR_FINISHED;
     }
 
-    BKE_reportf(op->reports, RPT_ERROR, "Could not compute a valid data path");
+    BLK_reportf(op->reports, RPT_ERROR, "Could not compute a valid data path");
     return OPERATOR_CANCELLED;
   }
 
@@ -579,7 +579,7 @@ static wmOperatorStatus override_add_button_exec(bContext *C, wmOperator *op)
 
   if (opop == nullptr) {
     /* Sometimes e.g. RNA cannot generate a path to the given property. */
-    BKE_reportf(op->reports, RPT_WARNING, "Failed to create the override operation");
+    BLK_reportf(op->reports, RPT_WARNING, "Failed to create the override operation");
     return OPERATOR_CANCELLED;
   }
 
@@ -653,7 +653,7 @@ static wmOperatorStatus override_remove_button_exec(bContext *C, wmOperator *op)
     bool is_strict_find;
     /* Remove override operation for given item,
      * add singular operations for the other items as needed. */
-    IDOverrideLibraryPropertyOperation *opop = BKE_lib_override_library_property_operation_find(
+    IDOverrideLibraryPropertyOperation *opop = BLK_lib_override_library_property_operation_find(
         oprop, nullptr, nullptr, {}, {}, index, index, false, &is_strict_find);
     BLI_assert(opop != nullptr);
     if (!is_strict_find) {
@@ -662,21 +662,21 @@ static wmOperatorStatus override_remove_button_exec(bContext *C, wmOperator *op)
        * before removing generic one. */
       for (int idx = RNA_property_array_length(&ptr, prop); idx--;) {
         if (idx != index) {
-          BKE_lib_override_library_property_operation_get(
+          BLK_lib_override_library_property_operation_get(
               oprop, opop->operation, nullptr, nullptr, {}, {}, idx, idx, true, nullptr, nullptr);
         }
       }
     }
     RNA_property_copy(bmain, &ptr, &src, prop, index, oprop, opop);
-    BKE_lib_override_library_property_operation_delete(oprop, opop);
+    BLK_lib_override_library_property_operation_delete(oprop, opop);
     if (oprop->operations.is_empty()) {
-      BKE_lib_override_library_property_delete(id->override_library, oprop);
+      BLK_lib_override_library_property_delete(id->override_library, oprop);
     }
   }
   else {
     /* Just remove whole generic override operation of this property. */
     RNA_property_copy(bmain, &ptr, &src, prop, -1, oprop);
-    BKE_lib_override_library_property_delete(id->override_library, oprop);
+    BLK_lib_override_library_property_delete(id->override_library, oprop);
   }
 
   /* Outliner e.g. has to be aware of this change. */
@@ -841,7 +841,7 @@ static wmOperatorStatus override_idtemplate_reset_exec(bContext *C, wmOperator *
     return OPERATOR_CANCELLED;
   }
 
-  BKE_lib_override_library_id_reset(CTX_data_main(C), id, false);
+  BLK_lib_override_library_id_reset(CTX_data_main(C), id, false);
 
   /* `idptr` is re-assigned to owner property to ensure proper updates etc. */
   PointerRNA idptr = RNA_id_pointer_create(id);
@@ -893,28 +893,28 @@ static wmOperatorStatus override_idtemplate_clear_exec(bContext *C, wmOperator *
   Scene *scene = CTX_data_scene(C);
   ID *id_new = id;
 
-  if (BKE_lib_override_library_is_hierarchy_leaf(bmain, id)) {
+  if (BLK_lib_override_library_is_hierarchy_leaf(bmain, id)) {
     id_new = id->override_library->reference;
     bool do_remap_active = false;
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    if (BKE_view_layer_active_object_get(view_layer) == id_cast<Object *>(id)) {
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    if (BLK_view_layer_active_object_get(view_layer) == id_cast<Object *>(id)) {
       BLI_assert(GS(id->name) == ID_OB);
       BLI_assert(GS(id_new->name) == ID_OB);
       do_remap_active = true;
     }
-    BKE_libblock_remap(bmain, id, id_new, ID_REMAP_SKIP_INDIRECT_USAGE);
+    BLK_libblock_remap(bmain, id, id_new, ID_REMAP_SKIP_INDIRECT_USAGE);
     if (do_remap_active) {
       Object *ref_object = id_cast<Object *>(id_new);
-      Base *basact = BKE_view_layer_base_find(view_layer, ref_object);
+      Base *basact = BLK_view_layer_base_find(view_layer, ref_object);
       if (basact != nullptr) {
         view_layer->basact = basact;
       }
       DEG_id_tag_update(&scene->id, ID_RECALC_SELECT);
     }
-    BKE_id_delete(bmain, id);
+    BLK_id_delete(bmain, id);
   }
   else {
-    BKE_lib_override_library_id_reset(bmain, id, true);
+    BLK_lib_override_library_id_reset(bmain, id, true);
   }
 
   /* Here the affected ID may remain the same, or be replaced by its linked reference. In either
@@ -1003,7 +1003,7 @@ static PointerRNA rnapointer_pchan_to_bone(const PointerRNA &pchan_ptr)
 
   BLI_assert(GS(pchan_ptr.owner_id->name) == ID_OB);
   Object *object = reinterpret_cast<Object *>(pchan_ptr.owner_id);
-  BKE_pose_ensure_bone_indices(*object);
+  BLK_pose_ensure_bone_indices(*object);
 
   BLI_assert(GS(object->data->name) == ID_AR);
   bArmature *armature = id_cast<bArmature *>(object->data);
@@ -1229,7 +1229,7 @@ bool context_copy_to_selected_list(bContext *C,
       }
       default:
         printf("BoneColor is unexpectedly owned by %s '%s'\n",
-               BKE_idtype_idcode_to_name(GS(ptr->owner_id->name)),
+               BLK_idtype_idcode_to_name(GS(ptr->owner_id->name)),
                ptr->owner_id->name + 2);
         BLI_assert_msg(false,
                        "expected BoneColor to be owned by the Armature "
@@ -1689,7 +1689,7 @@ Vector<FCurve *> get_property_drivers(
     return {};
   }
 
-  AnimData *adt = BKE_animdata_from_id(ptr->owner_id);
+  AnimData *adt = BLK_animdata_from_id(ptr->owner_id);
   if (!adt) {
     return {};
   }
@@ -1700,9 +1700,9 @@ Vector<FCurve *> get_property_drivers(
     /* NOTE: by convention Blender assigns 0 as the index for drivers of
      * non-array properties, which is why we search for it here.  Values > 0 are
      * not recognized by Blender's driver system in that case.  Values < 0 are
-     * recognized for driver evaluation, but `BKE_fcurve_find()` unconditionally
+     * recognized for driver evaluation, but `BLK_fcurve_find()` unconditionally
      * returns nullptr in that case so it wouldn't matter here anyway. */
-    drivers.append(BKE_fcurve_find(&adt->drivers, path->c_str(), 0));
+    drivers.append(BLK_fcurve_find(&adt->drivers, path->c_str(), 0));
   }
   else {
     /* For array properties, we always allocate space for all elements of an
@@ -1710,7 +1710,7 @@ Vector<FCurve *> get_property_drivers(
     drivers.resize(RNA_property_array_length(ptr, prop), nullptr);
     for (int i = 0; i < drivers.size(); i++) {
       if (get_all || i == index) {
-        drivers[i] = BKE_fcurve_find(&adt->drivers, path->c_str(), i);
+        drivers[i] = BLK_fcurve_find(&adt->drivers, path->c_str(), i);
       }
     }
   }
@@ -1746,7 +1746,7 @@ int paste_property_drivers(Span<FCurve *> src_drivers,
   if (!dst_path.has_value()) {
     return 0;
   }
-  AnimData *dst_adt = BKE_animdata_ensure_id(dst_ptr->owner_id);
+  AnimData *dst_adt = BLK_animdata_ensure_id(dst_ptr->owner_id);
   if (!dst_adt) {
     return 0;
   }
@@ -1767,7 +1767,7 @@ int paste_property_drivers(Span<FCurve *> src_drivers,
      * across driver-related operators. */
     bool driven;
     {
-      const FCurve *fcu = BKE_fcurve_find_by_rna(
+      const FCurve *fcu = BLK_fcurve_find_by_rna(
           dst_ptr, dst_prop, dst_index, nullptr, nullptr, &driven, nullptr);
       if (fcu && !driven) {
         continue;
@@ -1782,15 +1782,15 @@ int paste_property_drivers(Span<FCurve *> src_drivers,
      * that matches.  We should be able to make this more efficient with a
      * little cleverness. */
     if (driven) {
-      FCurve *old_driver = BKE_fcurve_find(&dst_adt->drivers, dst_path->c_str(), dst_index);
+      FCurve *old_driver = BLK_fcurve_find(&dst_adt->drivers, dst_path->c_str(), dst_index);
       if (old_driver) {
         BLI_remlink(&dst_adt->drivers, old_driver);
-        BKE_fcurve_free(old_driver);
+        BLK_fcurve_free(old_driver);
       }
     }
 
     /* Create the new driver. */
-    FCurve *new_driver = BKE_fcurve_copy(src_drivers[i]);
+    FCurve *new_driver = BLK_fcurve_copy(src_drivers[i]);
     new_driver->rna_path_set(dst_path.value());
     BLI_addtail(&dst_adt->drivers, new_driver);
 
@@ -1977,8 +1977,8 @@ static bool jump_to_target_ptr(bContext *C, PointerRNA ptr, const bool poll)
   Base *base = nullptr;
   const short id_type = GS(ptr.owner_id->name);
   if (id_type == ID_OB) {
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    base = BKE_view_layer_base_find(view_layer, id_cast<Object *>(ptr.owner_id));
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    base = BLK_view_layer_base_find(view_layer, id_cast<Object *>(ptr.owner_id));
   }
   else if (OB_DATA_SUPPORT_ID(id_type)) {
     base = ed::object::find_first_by_data_id(*bmain, scene, view_layer, ptr.owner_id);
@@ -2216,7 +2216,7 @@ static wmOperatorStatus editsource_exec(bContext *C, wmOperator *op)
       region = region_ptr->data_as<ARegion>();
       but = region_find_active_but(region);
       if (region->regiontype == RGN_TYPE_TEMPORARY && !but->block->handle->can_refresh) {
-        BKE_report(op->reports,
+        BLK_report(op->reports,
                    RPT_ERROR,
                    "Cannot edit source in popup regions that does not support refresh.");
         return OPERATOR_CANCELLED;
@@ -2276,13 +2276,13 @@ static wmOperatorStatus editsource_exec(bContext *C, wmOperator *op)
         ret = editsource_text_edit(C, op, but_store->py_dbg_fn, but_store->py_dbg_line_number);
       }
       else {
-        BKE_report(
+        BLK_report(
             op->reports, RPT_ERROR, "Active button is not from a script, cannot edit source");
         ret = OPERATOR_CANCELLED;
       }
     }
     else {
-      BKE_report(op->reports, RPT_ERROR, "Active button match cannot be found");
+      BLK_report(op->reports, RPT_ERROR, "Active button match cannot be found");
       ret = OPERATOR_CANCELLED;
     }
 
@@ -2293,7 +2293,7 @@ static wmOperatorStatus editsource_exec(bContext *C, wmOperator *op)
     return ret;
   }
 
-  BKE_report(op->reports, RPT_ERROR, "Active button not found");
+  BLK_report(op->reports, RPT_ERROR, "Active button not found");
   return OPERATOR_CANCELLED;
 }
 
@@ -2347,7 +2347,7 @@ static wmOperatorStatus button_press_invoke(bContext *C, wmOperator *op, const w
   bScreen *screen = CTX_wm_screen(C);
   const bool skip_depressed = RNA_boolean_get(op->ptr, "skip_depressed");
   ARegion *region_prev = CTX_wm_region(C);
-  ARegion *region = screen ? BKE_screen_find_region_xy(screen, RGN_TYPE_ANY, event->xy) : nullptr;
+  ARegion *region = screen ? BLK_screen_find_region_xy(screen, RGN_TYPE_ANY, event->xy) : nullptr;
 
   if (region == nullptr) {
     region = region_prev;
@@ -3276,7 +3276,7 @@ static wmOperatorStatus drop_material_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  BKE_object_material_assign(bmain, ob, ma, target_slot, BKE_MAT_ASSIGN_USERPREF);
+  BLK_object_material_assign(bmain, ob, ma, target_slot, BLK_MAT_ASSIGN_USERPREF);
 
   WM_event_add_notifier(C, NC_OBJECT | ND_OB_SHADING, ob);
   WM_event_add_notifier(C, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
@@ -3323,7 +3323,7 @@ static wmOperatorStatus region_start_filter_exec(bContext *C, wmOperator * /*op*
 static bool region_start_filter_poll(blinder::bContext *C)
 {
   ARegion *region = CTX_wm_region(C);
-  return region && BKE_regiontype_uses_panel_categories_search(region->runtime->type);
+  return region && BLK_regiontype_uses_panel_categories_search(region->runtime->type);
 }
 
 static void UI_OT_region_start_filter(wmOperatorType *ot)
@@ -3350,7 +3350,7 @@ static wmOperatorStatus region_clear_filter_exec(bContext *C, wmOperator * /*op*
 static bool region_clear_filter_poll(blinder::bContext *C)
 {
   ARegion *region = CTX_wm_region(C);
-  return region && BKE_region_panel_categories_search_filter_visible(region);
+  return region && BLK_region_panel_categories_search_filter_visible(region);
 }
 
 static void UI_OT_region_clear_filter(wmOperatorType *ot)

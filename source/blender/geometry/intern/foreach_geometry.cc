@@ -6,8 +6,8 @@
  * \ingroup geo
  */
 
-#include "BKE_geometry_set.hh"
-#include "BKE_instances.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_instances.hh"
 
 #include "GEO_foreach_geometry.hh"
 #include "GEO_join_geometries.hh"

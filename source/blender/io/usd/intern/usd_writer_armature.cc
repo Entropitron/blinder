@@ -11,7 +11,7 @@
 
 #include "BLI_listbase_iterator.hh"
 
-#include "BKE_action.hh"
+#include "BLK_action.hh"
 
 #include "DNA_armature_types.h"
 #include "DNA_object_types.h"
@@ -87,7 +87,7 @@ static void initialize(const Object *obj,
 
     /* Set the rest transform to the parent-relative pose matrix, or the parent-relative
      * armature matrix, if no pose channel exists. */
-    if (const bPoseChannel *pchan = BKE_pose_channel_find_name(obj->pose, bone->name)) {
+    if (const bPoseChannel *pchan = BLK_pose_channel_find_name(obj->pose, bone->name)) {
       rest_xforms.push_back(parent_relative_pose_mat(pchan));
     }
     else if (bone->parent) {

@@ -10,7 +10,7 @@
 
 #include "BLI_task_c.hh"
 
-#include "BKE_gtest_base.hh"
+#include "BLK_gtest_base.hh"
 
 namespace blinder::fn::lazy_function::tests {
 

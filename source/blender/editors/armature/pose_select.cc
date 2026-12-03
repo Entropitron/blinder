@@ -21,15 +21,15 @@
 #include "BLI_map.hh"
 #include "BLI_string.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_pose.hh"
-#include "BKE_report.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_pose.hh"
+#include "BLK_report.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -163,7 +163,7 @@ static bool pose_select_parents(bContext *C,
                                 const bool stop_at_root,
                                 const bool modify_active)
 {
-  Vector<Object *> objects = BKE_object_pose_array_get_unique(
+  Vector<Object *> objects = BLK_object_pose_array_get_unique(
       *CTX_data_main(C), CTX_data_scene(C), CTX_data_view_layer(C), CTX_wm_view3d(C));
 
   bool changed_any_selection = false;
@@ -226,7 +226,7 @@ static bool pose_select_children(bContext *C,
                                  const bool stop_at_leaf,
                                  const bool modify_active)
 {
-  Vector<Object *> objects = BKE_object_pose_array_get_unique(
+  Vector<Object *> objects = BLK_object_pose_array_get_unique(
       *CTX_data_main(C), CTX_data_scene(C), CTX_data_view_layer(C), CTX_wm_view3d(C));
 
   bool changed_any_selection = false;
@@ -351,7 +351,7 @@ bool ED_armature_pose_select_pick_bone(const Main &bmain,
     }
     else if (found || params.deselect_all) {
       /* Deselect everything. */
-      /* Don't use #BKE_object_pose_base_array_get_unique
+      /* Don't use #BLK_object_pose_base_array_get_unique
        * because we may be selecting from object mode. */
       FOREACH_VISIBLE_BASE_BEGIN (&bmain, scene, view_layer, v3d, base_iter) {
         Object *ob_iter = base_iter->object;
@@ -367,9 +367,9 @@ bool ED_armature_pose_select_pick_bone(const Main &bmain,
   }
 
   if (found) {
-    BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-    Object *ob_act = BKE_view_layer_active_object_get(view_layer);
-    BLI_assert(BKE_view_layer_edit_object_get(view_layer) == nullptr);
+    BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+    Object *ob_act = BLK_view_layer_active_object_get(view_layer);
+    BLI_assert(BLK_view_layer_edit_object_get(view_layer) == nullptr);
 
     /* If the bone cannot be affected, don't do anything. */
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -487,18 +487,18 @@ void ED_armature_pose_select_in_wpaint_mode(const Main &bmain,
                                             Base *base_select)
 {
   BLI_assert(base_select && (base_select->object->type == OB_ARMATURE));
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  Object *ob_active = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  Object *ob_active = BLK_view_layer_active_object_get(view_layer);
   BLI_assert(ob_active && (ob_active->mode & OB_MODE_ALL_WEIGHT_PAINT));
 
   VirtualModifierData virtual_modifier_data;
-  ModifierData *md = BKE_modifiers_get_virtual_modifierlist(ob_active, &virtual_modifier_data);
+  ModifierData *md = BLK_modifiers_get_virtual_modifierlist(ob_active, &virtual_modifier_data);
   for (; md; md = md->next) {
     if (md->type == eModifierType_Armature) {
       ArmatureModifierData *amd = reinterpret_cast<ArmatureModifierData *>(md);
       Object *ob_arm = amd->object;
       if (ob_arm != nullptr) {
-        Base *base_arm = BKE_view_layer_base_find(view_layer, ob_arm);
+        Base *base_arm = BLK_view_layer_base_find(view_layer, ob_arm);
         if ((base_arm != nullptr) && (base_arm != base_select) && (base_arm->flag & BASE_SELECTED))
         {
           ed::object::base_select(base_arm, ed::object::BA_DESELECT);
@@ -600,7 +600,7 @@ bool ED_pose_deselect_all_multi(bContext *C, int select_mode, const bool ignore_
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
 
-  Vector<Base *> bases = BKE_object_pose_base_array_get_unique(
+  Vector<Base *> bases = BLK_object_pose_base_array_get_unique(
       *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
   return ED_pose_deselect_all_multi_ex(bases, select_mode, ignore_visibility);
 }
@@ -839,7 +839,7 @@ void POSE_OT_select_all(wmOperatorType *ot)
 
 static wmOperatorStatus pose_select_parent_exec(bContext *C, wmOperator * /*op*/)
 {
-  Object *ob = BKE_object_pose_armature_get(CTX_data_active_object(C));
+  Object *ob = BLK_object_pose_armature_get(CTX_data_active_object(C));
   bArmature *arm = id_cast<bArmature *>(ob->data);
   bPoseChannel *pchan, *parent;
 
@@ -895,7 +895,7 @@ static wmOperatorStatus pose_select_constraint_target_exec(bContext *C, wmOperat
     if (pchan->flag & POSE_SELECTED) {
       for (bConstraint &con : pchan->constraints) {
         ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
-        if (BKE_constraint_targets_get(&con, &targets)) {
+        if (BLK_constraint_targets_get(&con, &targets)) {
           for (bConstraintTarget &ct : targets) {
             Object *ob = ct.tar;
 
@@ -903,7 +903,7 @@ static wmOperatorStatus pose_select_constraint_target_exec(bContext *C, wmOperat
             if ((ct.subtarget[0] != '\0') && (ob != nullptr) && (ob->type == OB_ARMATURE) &&
                 (ob->mode == OB_MODE_POSE))
             {
-              bPoseChannel *pchanc = BKE_pose_channel_find_name(ob->pose, ct.subtarget);
+              bPoseChannel *pchanc = BLK_pose_channel_find_name(ob->pose, ct.subtarget);
               if ((pchanc) && !(pchanc->bone_get(*ob)->flag & BONE_UNSELECTABLE)) {
                 animrig::bone_select(pchanc);
                 ED_pose_bone_select_tag_update(ob);
@@ -912,7 +912,7 @@ static wmOperatorStatus pose_select_constraint_target_exec(bContext *C, wmOperat
             }
           }
 
-          BKE_constraint_targets_flush(&con, &targets, true);
+          BLK_constraint_targets_flush(&con, &targets, true);
         }
       }
     }
@@ -1136,7 +1136,7 @@ static bool pose_select_same_collection(bContext *C, const bool extend)
 static bool pose_select_siblings(bContext *C, const bool extend)
 {
   const Main *bmain = CTX_data_main(C);
-  Vector<Object *> objects = BKE_object_pose_array_get_unique(
+  Vector<Object *> objects = BLK_object_pose_array_get_unique(
       *bmain, CTX_data_scene(C), CTX_data_view_layer(C), CTX_wm_view3d(C));
 
   bool changed_any_selection = false;
@@ -1185,19 +1185,19 @@ static bool pose_select_same_keyingset(bContext *C, ReportList *reports, bool ex
 
   /* sanity checks: validate Keying Set and object */
   if (ks == nullptr) {
-    BKE_report(reports, RPT_ERROR, "No active Keying Set to use");
+    BLK_report(reports, RPT_ERROR, "No active Keying Set to use");
     return false;
   }
   if (validate_keyingset(C, nullptr, ks) != ModifyKeyReturn::SUCCESS) {
     if (ks->paths.first_ == nullptr) {
       if ((ks->flag & KEYINGSET_ABSOLUTE) == 0) {
-        BKE_report(reports,
+        BLK_report(reports,
                    RPT_ERROR,
                    "Use another Keying Set, as the active one depends on the currently "
                    "selected items or cannot find any targets due to unsuitable context");
       }
       else {
-        BKE_report(reports, RPT_ERROR, "Keying Set does not contain any paths");
+        BLK_report(reports, RPT_ERROR, "Keying Set does not contain any paths");
       }
     }
     return false;
@@ -1213,11 +1213,11 @@ static bool pose_select_same_keyingset(bContext *C, ReportList *reports, bool ex
     CTX_DATA_END;
   }
 
-  Vector<Object *> objects = BKE_object_pose_array_get_unique(
+  Vector<Object *> objects = BLK_object_pose_array_get_unique(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (const int ob_index : objects.index_range()) {
-    Object *ob = BKE_object_pose_armature_get(objects[ob_index]);
+    Object *ob = BLK_object_pose_armature_get(objects[ob_index]);
     bArmature *arm = id_cast<bArmature *>((ob) ? ob->data : nullptr);
     bPose *pose = (ob) ? ob->pose : nullptr;
     bool changed = false;
@@ -1238,7 +1238,7 @@ static bool pose_select_same_keyingset(bContext *C, ReportList *reports, bool ex
         if (!BLI_str_quoted_substr(ksp.rna_path, "bones[", boneName, sizeof(boneName))) {
           continue;
         }
-        pchan = BKE_pose_channel_find_name(pose, boneName);
+        pchan = BLK_pose_channel_find_name(pose, boneName);
 
         if (pchan) {
           /* select if bone is visible and can be affected */
@@ -1261,7 +1261,7 @@ static bool pose_select_same_keyingset(bContext *C, ReportList *reports, bool ex
 
 static wmOperatorStatus pose_select_grouped_exec(bContext *C, wmOperator *op)
 {
-  Object *ob = BKE_object_pose_armature_get(CTX_data_active_object(C));
+  Object *ob = BLK_object_pose_armature_get(CTX_data_active_object(C));
   const SelectRelatedMode mode = SelectRelatedMode(RNA_enum_get(op->ptr, "type"));
   const bool extend = RNA_boolean_get(op->ptr, "extend");
   bool changed = false;
@@ -1408,7 +1408,7 @@ static wmOperatorStatus pose_select_mirror_exec(bContext *C, wmOperator *op)
   const auto set_bone_selection_flags = extend ? bone_selection_flags_add :
                                                  bone_selection_flags_set;
 
-  Vector<Object *> objects = BKE_object_pose_array_get_unique(
+  Vector<Object *> objects = BLK_object_pose_array_get_unique(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -1429,7 +1429,7 @@ static wmOperatorStatus pose_select_mirror_exec(bContext *C, wmOperator *op)
         continue;
       }
 
-      bPoseChannel *pchan_mirror = BKE_pose_channel_get_mirrored(ob->pose, pchan.name);
+      bPoseChannel *pchan_mirror = BLK_pose_channel_get_mirrored(ob->pose, pchan.name);
       if (!pchan_mirror) {
         /* If a bone cannot be mirrored, keep its flags as-is. This makes it possible to select
          * the spine and an arm, and still flip the selection to the other arm (without losing

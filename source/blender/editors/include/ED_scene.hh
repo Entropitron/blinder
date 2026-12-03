@@ -10,7 +10,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-#include "BKE_scene.hh"
+#include "BLK_scene.hh"
 
 namespace blinder {
 
@@ -39,7 +39,7 @@ bool ED_scene_delete(bContext *C, Main *bmain, Scene *scene) ATTR_NONNULL();
  *
  * \param scene: The scene to be replaced, often the active scene but may be any scene.
  * \param scene_new: When non-null, this scene is used as a replacement for `scene`.
- *                   Otherwise, #BKE_scene_find_replacement() is used to find a replacement.
+ *                   Otherwise, #BLK_scene_find_replacement() is used to find a replacement.
  * \return true if the given `scene` was successfully replaced and can safely be deleted.
  */
 bool ED_scene_replace_active_for_deletion(bContext &C,

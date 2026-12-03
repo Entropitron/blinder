@@ -15,11 +15,11 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-#include "BKE_cachefile.hh"
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
+#include "BLK_cachefile.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -38,7 +38,7 @@ namespace blinder {
 static void reload_cachefile(bContext *C, CacheFile *cache_file)
 {
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
-  BKE_cachefile_reload(depsgraph, cache_file);
+  BLK_cachefile_reload(depsgraph, cache_file);
 }
 
 static void cachefile_init(bContext *C, wmOperator *op)
@@ -58,7 +58,7 @@ static wmOperatorStatus cachefile_open_invoke(bContext *C,
     Main *bmain = CTX_data_main(C);
 
     /* Default to the same directory as the blend file. */
-    BLI_path_split_dir_part(BKE_main_blendfile_path(bmain), filepath, sizeof(filepath));
+    BLI_path_split_dir_part(BLK_main_blendfile_path(bmain), filepath, sizeof(filepath));
     RNA_string_set(op->ptr, "filepath", filepath);
   }
 
@@ -81,7 +81,7 @@ static void open_cancel(bContext * /*C*/, wmOperator *op)
 static wmOperatorStatus cachefile_open_exec(bContext *C, wmOperator *op)
 {
   if (!RNA_struct_property_is_set(op->ptr, "filepath")) {
-    BKE_report(op->reports, RPT_ERROR, "No filepath given");
+    BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
 
@@ -91,7 +91,7 @@ static wmOperatorStatus cachefile_open_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
 
   CacheFile *cache_file = static_cast<CacheFile *>(
-      BKE_libblock_alloc(bmain, ID_CF, BLI_path_basename(filepath), 0));
+      BLK_libblock_alloc(bmain, ID_CF, BLI_path_basename(filepath), 0));
   STRNCPY(cache_file->filepath, filepath);
   DEG_id_tag_update(&cache_file->id, ID_RECALC_SYNC_TO_EVAL);
 
@@ -174,7 +174,7 @@ static wmOperatorStatus cachefile_layer_open_invoke(bContext *C,
     Main *bmain = CTX_data_main(C);
 
     /* Default to the same directory as the blend file. */
-    BLI_path_split_dir_part(BKE_main_blendfile_path(bmain), filepath, sizeof(filepath));
+    BLI_path_split_dir_part(BLK_main_blendfile_path(bmain), filepath, sizeof(filepath));
     RNA_string_set(op->ptr, "filepath", filepath);
   }
 
@@ -189,7 +189,7 @@ static wmOperatorStatus cachefile_layer_open_invoke(bContext *C,
 static wmOperatorStatus cachefile_layer_add_exec(bContext *C, wmOperator *op)
 {
   if (!RNA_struct_property_is_set(op->ptr, "filepath")) {
-    BKE_report(op->reports, RPT_ERROR, "No filepath given");
+    BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
 
@@ -202,7 +202,7 @@ static wmOperatorStatus cachefile_layer_add_exec(bContext *C, wmOperator *op)
   char filepath[FILE_MAX];
   RNA_string_get(op->ptr, "filepath", filepath);
 
-  CacheFileLayer *layer = BKE_cachefile_add_layer(cache_file, filepath);
+  CacheFileLayer *layer = BLK_cachefile_add_layer(cache_file, filepath);
 
   if (layer == nullptr) {
     WM_global_report(RPT_ERROR, "Could not add a layer to the cache file");
@@ -243,8 +243,8 @@ static wmOperatorStatus cachefile_layer_remove_exec(bContext *C, wmOperator * /*
     return OPERATOR_CANCELLED;
   }
 
-  CacheFileLayer *layer = BKE_cachefile_get_active_layer(cache_file);
-  BKE_cachefile_remove_layer(cache_file, layer);
+  CacheFileLayer *layer = BLK_cachefile_get_active_layer(cache_file);
+  BLK_cachefile_remove_layer(cache_file, layer);
 
   reload_cachefile(C, cache_file);
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, nullptr);
@@ -274,7 +274,7 @@ static wmOperatorStatus cachefile_layer_move_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  CacheFileLayer *layer = BKE_cachefile_get_active_layer(cache_file);
+  CacheFileLayer *layer = BLK_cachefile_get_active_layer(cache_file);
 
   if (layer == nullptr) {
     return OPERATOR_CANCELLED;

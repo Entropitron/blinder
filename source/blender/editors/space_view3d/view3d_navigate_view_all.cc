@@ -6,15 +6,15 @@
  * \ingroup spview3d
  */
 
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_library.hh"
-#include "BKE_object.hh"
-#include "BKE_paint.hh"
-#include "BKE_paint_types.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_library.hh"
+#include "BLK_object.hh"
+#include "BLK_paint.hh"
+#include "BLK_paint_types.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_bounds.hh"
 #include "BLI_listbase.hh"
@@ -57,7 +57,7 @@ static bool view3d_object_skip_minmax(const View3D *v3d,
   }
 
   if ((ob->type == OB_EMPTY) && (ob->empty_drawtype == OB_EMPTY_IMAGE) &&
-      !BKE_object_empty_image_frame_is_visible_in_view3d(ob, rv3d))
+      !BLK_object_empty_image_frame_is_visible_in_view3d(ob, rv3d))
   {
     *r_only_center = true;
     return false;
@@ -70,13 +70,13 @@ static void view3d_object_calc_minmax(
     Depsgraph *depsgraph, Object *ob_eval, const bool only_center, float3 &min, float3 &max)
 {
   /* Account for duplis. */
-  if (BKE_object_minmax_dupli(depsgraph, ob_eval, min, max, false) == 0) {
+  if (BLK_object_minmax_dupli(depsgraph, ob_eval, min, max, false) == 0) {
     /* Use if duplis aren't found. */
     if (only_center) {
       minmax_v3v3_v3(min, max, ob_eval->object_to_world().location());
     }
     else {
-      BKE_object_minmax(ob_eval, min, max);
+      BLK_object_minmax(ob_eval, min, max);
     }
   }
 }
@@ -210,8 +210,8 @@ std::optional<Bounds<float3>> view3d_calc_minmax_visible(Depsgraph *depsgraph,
 
   /* Evaluated view layers should always be in sync with the evaluated scene and its collections.
    */
-  BLI_assert(BKE_view_layer_is_synced(*view_layer_eval));
-  for (Base &base_eval : *BKE_view_layer_object_bases_get(view_layer_eval)) {
+  BLI_assert(BLK_view_layer_is_synced(*view_layer_eval));
+  for (Base &base_eval : *BLK_view_layer_object_bases_get(view_layer_eval)) {
     if (BASE_VISIBLE(v3d, &base_eval)) {
       bool only_center = false;
       Object *ob = DEG_get_original(base_eval.object);
@@ -256,8 +256,8 @@ std::optional<Bounds<float3>> view3d_calc_minmax_selected(Depsgraph *depsgraph,
   ViewLayer *view_layer_eval = DEG_get_evaluated_view_layer(depsgraph);
 
   /* NOTE: evaluated data is _always_ expected to have up-to-date view-layers/collections data. */
-  BLI_assert(BKE_view_layer_is_synced(*view_layer_eval));
-  Object *ob_eval = BKE_view_layer_active_object_get(view_layer_eval);
+  BLI_assert(BLK_view_layer_is_synced(*view_layer_eval));
+  Object *ob_eval = BLK_view_layer_active_object_get(view_layer_eval);
   Object *obedit = OBEDIT_FROM_OBACT(ob_eval);
   const bool is_face_map = (region->runtime->gizmo_map &&
                             WM_gizmomap_is_any_selected(region->runtime->gizmo_map));
@@ -280,7 +280,7 @@ std::optional<Bounds<float3>> view3d_calc_minmax_selected(Depsgraph *depsgraph,
     /* this is weak code this way, we should make a generic
      * active/selection callback interface once... */
     Base *base_eval;
-    for (base_eval = BKE_view_layer_object_bases_get(view_layer_eval)->first(); base_eval;
+    for (base_eval = BLK_view_layer_object_bases_get(view_layer_eval)->first(); base_eval;
          base_eval = base_eval->next)
     {
       if (BASE_SELECTED_EDITABLE(v3d, base_eval)) {
@@ -315,7 +315,7 @@ std::optional<Bounds<float3>> view3d_calc_minmax_selected(Depsgraph *depsgraph,
     FOREACH_OBJECT_IN_MODE_BEGIN (
         null_bmain, scene_eval, view_layer_eval, v3d, ob_eval->type, ob_eval->mode, ob_eval_iter)
     {
-      const std::optional<Bounds<float3>> bounds = BKE_pose_minmax(ob_eval_iter, true);
+      const std::optional<Bounds<float3>> bounds = BLK_pose_minmax(ob_eval_iter, true);
       if (bounds) {
         const Bounds<float3> world_bounds = bounds::transform_bounds<float, 4>(
             ob_eval->object_to_world(), *bounds);
@@ -326,7 +326,7 @@ std::optional<Bounds<float3>> view3d_calc_minmax_selected(Depsgraph *depsgraph,
     }
     FOREACH_OBJECT_IN_MODE_END;
   }
-  else if (BKE_paint_select_face_test(ob_eval)) {
+  else if (BLK_paint_select_face_test(ob_eval)) {
     changed = paintface_minmax(ob_eval, min, max);
   }
   else if (ob_eval && (ob_eval->mode & OB_MODE_PARTICLE_EDIT)) {
@@ -358,14 +358,14 @@ std::optional<Bounds<float3>> view3d_calc_minmax_selected(Depsgraph *depsgraph,
     else if (ob_eval->mode & OB_MODE_TEXTURE_PAINT) {
       mode = PaintMode::Texture3D;
     }
-    Paint *paint = BKE_paint_get_active_from_paintmode(scene, mode);
+    Paint *paint = BLK_paint_get_active_from_paintmode(scene, mode);
     min = bke::paint::stroke_get_average(paint, ob_eval);
     copy_v3_v3(max, min);
     changed = true;
     *r_do_zoom = false;
   }
   else {
-    for (Base &base_eval : *BKE_view_layer_object_bases_get(view_layer_eval)) {
+    for (Base &base_eval : *BLK_view_layer_object_bases_get(view_layer_eval)) {
       if (BASE_SELECTED(v3d, &base_eval)) {
         bool only_center = false;
         Object *ob = DEG_get_original(base_eval.object);
@@ -397,7 +397,7 @@ bool view3d_calc_point_in_selected_bounds(Depsgraph *depsgraph,
                                           const float3 &point,
                                           const float scale_margin)
 {
-  for (const Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  for (const Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (!BASE_SELECTED(v3d, &base)) {
       continue;
     }

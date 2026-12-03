@@ -28,9 +28,9 @@
 #  include "DNA_object_types.h"
 #  include "DNA_scene_types.h"
 
-#  include "BKE_main.hh"
-#  include "BKE_mball.hh"
-#  include "BKE_scene.hh"
+#  include "BLK_main.hh"
+#  include "BLK_mball.hh"
+#  include "BLK_scene.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -90,11 +90,11 @@ static void rna_MetaBall_update_data(Main *bmain, Scene * /*scene*/, PointerRNA 
   MetaBall *mb = id_cast<MetaBall *>(ptr->owner_id);
 
   /* NOTE: The check on the number of users allows to avoid many repetitive (slow) updates in some
-   * cases, like e.g. importers. Calling `BKE_mball_properties_copy` on an obdata with no users
+   * cases, like e.g. importers. Calling `BLK_mball_properties_copy` on an obdata with no users
    * would be meaningless anyway, as by definition it would not be used by any object, so not part
    * of any meta-ball group. */
   if (mb->id.us > 0) {
-    BKE_mball_properties_copy(bmain, mb);
+    BLK_mball_properties_copy(bmain, mb);
 
     DEG_id_tag_update(&mb->id, 0);
     WM_main_add_notifier(NC_GEOM | ND_DATA, mb);
@@ -110,7 +110,7 @@ static void rna_MetaBall_update_rotation(Main *bmain, Scene *scene, PointerRNA *
 
 static MetaElem *rna_MetaBall_elements_new(MetaBall *mb, int type)
 {
-  MetaElem *ml = BKE_mball_element_add(mb, type);
+  MetaElem *ml = BLK_mball_element_add(mb, type);
 
   /* cheating way for importers to avoid slow updates */
   if (mb->id.us > 0) {
@@ -126,7 +126,7 @@ static void rna_MetaBall_elements_remove(MetaBall *mb, ReportList *reports, Poin
   MetaElem *ml = static_cast<MetaElem *>(ml_ptr->data);
 
   if (BLI_remlink_safe(&mb->elems, ml) == false) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Metaball '%s' does not contain spline given", mb->id.name + 2);
     return;
   }

@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "BKE_curves_utils.hh"
-#include "BKE_customdata.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_customdata.hh"
 
 #include "BLI_array_utils.hh"
 #include "BLI_bit_span_ops.hh"

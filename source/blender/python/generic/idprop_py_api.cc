@@ -19,7 +19,7 @@
 #include "idprop_py_api.hh"
 #include "idprop_py_ui_api.hh"
 
-#include "BKE_idprop.hh"
+#include "BLK_idprop.hh"
 
 #include "DNA_ID.h" /* ID property definitions. */
 

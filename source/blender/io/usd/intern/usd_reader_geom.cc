@@ -4,8 +4,8 @@
 
 #include "usd_reader_geom.hh"
 
-#include "BKE_lib_id.hh"
-#include "BKE_modifier.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_modifier.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
@@ -22,9 +22,9 @@ void USDGeomReader::add_cache_modifier()
     return;
   }
 
-  ModifierData *md = BKE_modifier_new(eModifierType_MeshSequenceCache);
+  ModifierData *md = BLK_modifier_new(eModifierType_MeshSequenceCache);
   BLI_addtail(&object_->modifiers, md);
-  BKE_modifiers_persistent_uid_init(*object_, *md);
+  BLK_modifiers_persistent_uid_init(*object_, *md);
 
   MeshSeqCacheModifierData *mcmd = reinterpret_cast<MeshSeqCacheModifierData *>(md);
 
@@ -37,9 +37,9 @@ void USDGeomReader::add_cache_modifier()
 
 void USDGeomReader::add_subdiv_modifier()
 {
-  ModifierData *md = BKE_modifier_new(eModifierType_Subsurf);
+  ModifierData *md = BLK_modifier_new(eModifierType_Subsurf);
   BLI_addtail(&object_->modifiers, md);
-  BKE_modifiers_persistent_uid_init(*object_, *md);
+  BLK_modifiers_persistent_uid_init(*object_, *md);
 }
 
 }  // namespace blinder::io::usd

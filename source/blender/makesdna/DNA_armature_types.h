@@ -325,7 +325,7 @@ struct Bone {
   /**
    * Bone matrix in Bone Space (see top of this file).
    *
-   * bone.matrix in RNA. Computed in BKE_armature_where_is_bone(). */
+   * bone.matrix in RNA. Computed in BLK_armature_where_is_bone(). */
   float bone_mat[3][3] = {};
 
   eBone_Flag flag = {};

@@ -6,7 +6,7 @@
 
 #include <optional>
 
-#include "BKE_attribute_filter.hh"
+#include "BLK_attribute_filter.hh"
 
 #include "BLI_index_mask.hh"
 #include "BLI_span.hh"

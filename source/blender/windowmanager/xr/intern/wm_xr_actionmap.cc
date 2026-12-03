@@ -13,7 +13,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "BKE_idprop.hh"
+#include "BLK_idprop.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"

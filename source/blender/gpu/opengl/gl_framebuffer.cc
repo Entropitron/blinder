@@ -8,7 +8,7 @@
 
 #include "BLI_string.hh"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "gl_backend.hh"
 #include "gl_debug.hh"

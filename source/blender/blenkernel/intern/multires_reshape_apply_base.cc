@@ -15,9 +15,9 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_mesh.hh"
-#include "BKE_multires.hh"
-#include "BKE_subdiv_eval.hh"
+#include "BLK_mesh.hh"
+#include "BLK_multires.hh"
+#include "BLK_subdiv_eval.hh"
 
 namespace blinder {
 
@@ -163,7 +163,7 @@ void multires_reshape_apply_base_refine_from_deform(MultiresReshapeContext *resh
   BLI_assert(object != nullptr);
   BLI_assert(mmd != nullptr);
 
-  Array<float3> deformed_verts = BKE_multires_create_deformed_base_mesh_vert_coords(
+  Array<float3> deformed_verts = BLK_multires_create_deformed_base_mesh_vert_coords(
       depsgraph, object, mmd);
 
   bke::subdiv::eval_refine_from_mesh(

@@ -15,7 +15,7 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_string.hh"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "gpu_backend.hh"
 #include "gpu_node_graph.hh"

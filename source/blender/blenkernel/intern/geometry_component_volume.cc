@@ -6,9 +6,9 @@
  * \ingroup bke
  */
 
-#include "BKE_geometry_set.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_volume.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_volume.hh"
 
 namespace blinder::bke {
 
@@ -27,7 +27,7 @@ GeometryComponentPtr VolumeComponent::copy() const
 {
   VolumeComponent *new_component = new VolumeComponent();
   if (volume_ != nullptr) {
-    new_component->volume_ = BKE_volume_copy_for_eval(volume_);
+    new_component->volume_ = BLK_volume_copy_for_eval(volume_);
     new_component->ownership_ = GeometryOwnershipType::Owned;
   }
   return GeometryComponentPtr(new_component);
@@ -38,7 +38,7 @@ void VolumeComponent::clear()
   BLI_assert(this->is_mutable() || this->is_expired());
   if (volume_ != nullptr) {
     if (ownership_ == GeometryOwnershipType::Owned) {
-      BKE_id_free(nullptr, volume_);
+      BLK_id_free(nullptr, volume_);
     }
     volume_ = nullptr;
   }
@@ -74,7 +74,7 @@ Volume *VolumeComponent::get_for_write()
 {
   BLI_assert(this->is_mutable());
   if (ownership_ == GeometryOwnershipType::ReadOnly) {
-    volume_ = BKE_volume_copy_for_eval(volume_);
+    volume_ = BLK_volume_copy_for_eval(volume_);
     ownership_ = GeometryOwnershipType::Owned;
   }
   return volume_;
@@ -90,7 +90,7 @@ void VolumeComponent::ensure_owns_direct_data()
   BLI_assert(this->is_mutable());
   if (ownership_ != GeometryOwnershipType::Owned) {
     if (volume_) {
-      volume_ = BKE_volume_copy_for_eval(volume_);
+      volume_ = BLK_volume_copy_for_eval(volume_);
     }
     ownership_ = GeometryOwnershipType::Owned;
   }
@@ -99,7 +99,7 @@ void VolumeComponent::ensure_owns_direct_data()
 void VolumeComponent::count_memory(MemoryCounter &memory) const
 {
   if (volume_) {
-    BKE_volume_count_memory(*volume_, memory);
+    BLK_volume_count_memory(*volume_, memory);
   }
 }
 

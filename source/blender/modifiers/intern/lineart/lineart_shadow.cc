@@ -10,10 +10,10 @@
 
 #include "lineart_intern.hh"
 
-#include "BKE_global.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_grease_pencil_legacy_convert.hh"
-#include "BKE_object.hh"
+#include "BLK_global.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_grease_pencil_legacy_convert.hh"
+#include "BLK_object.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"

@@ -10,7 +10,7 @@
 
 #include "AS_disk_file_hash_service.hh"
 
-#include "BKE_idprop.hh"
+#include "BLK_idprop.hh"
 
 #ifdef WITH_PYTHON
 #  include "BPY_extern_run.hh"

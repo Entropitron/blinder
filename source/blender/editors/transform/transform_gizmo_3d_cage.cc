@@ -13,9 +13,9 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_scene.hh"
 
 #include "ED_gizmo_library.hh"
 #include "ED_gizmo_utils.hh"
@@ -111,7 +111,7 @@ static void WIDGETGROUP_xform_cage_refresh(const bContext *C, wmGizmoGroup *gzgr
 
   TransformBounds tbounds;
 
-  const int orient_index = BKE_scene_orientation_get_index_from_flag(scene, SCE_ORIENT_SCALE);
+  const int orient_index = BLK_scene_orientation_get_index_from_flag(scene, SCE_ORIENT_SCALE);
 
   TransformCalcParams calc_params{};
   calc_params.use_local_axis = true;
@@ -190,7 +190,7 @@ static void WIDGETGROUP_xform_cage_draw_prepare(const bContext *C, wmGizmoGroup 
   RegionView3D *rv3d = CTX_wm_region_view3d(C);
   {
     Scene *scene = CTX_data_scene(C);
-    const TransformOrientationSlot *orient_slot = BKE_scene_orientation_slot_get(scene,
+    const TransformOrientationSlot *orient_slot = BLK_scene_orientation_slot_get(scene,
                                                                                  SCE_ORIENT_SCALE);
     switch (orient_slot->type) {
       case V3D_ORIENT_VIEW: {

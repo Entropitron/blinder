@@ -84,9 +84,9 @@ const EnumPropertyItem rna_enum_nla_mode_extend_items[] = {
 #  include "BLI_string_utf8.hh"
 
 /* needed for some of the validation stuff... */
-#  include "BKE_anim_data.hh"
-#  include "BKE_fcurve.hh"
-#  include "BKE_nla.hh"
+#  include "BLK_anim_data.hh"
+#  include "BLK_fcurve.hh"
+#  include "BLK_nla.hh"
 
 #  include "DNA_object_types.h"
 
@@ -108,15 +108,15 @@ static void rna_NlaStrip_name_set(PointerRNA *ptr, const char *value)
 
   /* validate if there's enough info to do so */
   if (ptr->owner_id) {
-    AnimData *adt = BKE_animdata_from_id(ptr->owner_id);
-    BKE_nlastrip_validate_name(adt, data);
+    AnimData *adt = BLK_animdata_from_id(ptr->owner_id);
+    BLK_nlastrip_validate_name(adt, data);
   }
 }
 
 static std::optional<std::string> rna_NlaStrip_path(const PointerRNA *ptr)
 {
   NlaStrip *strip = static_cast<NlaStrip *>(ptr->data);
-  AnimData *adt = BKE_animdata_from_id(ptr->owner_id);
+  AnimData *adt = BLK_animdata_from_id(ptr->owner_id);
 
   /* if we're attached to AnimData, try to resolve path back to AnimData */
   if (adt) {
@@ -161,7 +161,7 @@ static void rna_NlaStrip_transform_update(Main *bmain, Scene *scene, PointerRNA 
 {
   NlaStrip *strip = static_cast<NlaStrip *>(ptr->data);
 
-  BKE_nlameta_flush_transforms(strip);
+  BLK_nlameta_flush_transforms(strip);
 
   /* set the flag */
   if ((strip->flag & NLASTRIP_FLAG_AUTO_BLENDS) && ptr->owner_id) {
@@ -169,11 +169,11 @@ static void rna_NlaStrip_transform_update(Main *bmain, Scene *scene, PointerRNA 
     IdAdtTemplate *iat = (IdAdtTemplate *)ptr->owner_id;
 
     if (iat->adt) {
-      BKE_nla_validate_state(iat->adt);
+      BLK_nla_validate_state(iat->adt);
     }
   }
 
-  BKE_nlastrip_recalculate_blend(strip);
+  BLK_nlastrip_recalculate_blend(strip);
 
   rna_NlaStrip_update(bmain, scene, ptr);
 }
@@ -189,8 +189,8 @@ static void rna_NlaStrip_start_frame_set(PointerRNA *ptr, float value)
    */
   NlaStrip *data = static_cast<NlaStrip *>(ptr->data);
 
-  const float limit_prev = BKE_nlastrip_compute_frame_from_previous_strip(data);
-  const float limit_next = BKE_nlastrip_compute_frame_to_next_strip(data);
+  const float limit_prev = BLK_nlastrip_compute_frame_from_previous_strip(data);
+  const float limit_next = BLK_nlastrip_compute_frame_to_next_strip(data);
   CLAMP(value, limit_prev, limit_next);
 
   data->start = value;
@@ -241,8 +241,8 @@ static void rna_NlaStrip_frame_start_ui_set(PointerRNA *ptr, float value)
    * - if a previous strip exists, don't allow this strip to start before it (data->prev) ends
    * - otherwise, limit to the program limit macros defined in DNA_scene_types.h : {MINA|MAX}FRAMEF
    */
-  const float limit_prev = BKE_nlastrip_compute_frame_from_previous_strip(data);
-  const float limit_next = BKE_nlastrip_compute_frame_to_next_strip(data) - striplen;
+  const float limit_prev = BLK_nlastrip_compute_frame_from_previous_strip(data);
+  const float limit_next = BLK_nlastrip_compute_frame_to_next_strip(data) - striplen;
   /* For above : we want to be able to fit the entire strip before the next frame limit, so shift
    * the next limit by 'striplen' no matter the context. */
 
@@ -266,8 +266,8 @@ static void rna_NlaStrip_end_frame_set(PointerRNA *ptr, float value)
 {
   NlaStrip *data = static_cast<NlaStrip *>(ptr->data);
 
-  const float limit_prev = BKE_nlastrip_compute_frame_from_previous_strip(data);
-  const float limit_next = BKE_nlastrip_compute_frame_to_next_strip(data);
+  const float limit_prev = BLK_nlastrip_compute_frame_from_previous_strip(data);
+  const float limit_next = BLK_nlastrip_compute_frame_to_next_strip(data);
   CLAMP(value, limit_prev, limit_next);
 
   data->end = value;
@@ -307,10 +307,10 @@ static void rna_NlaStrip_frame_end_ui_set(PointerRNA *ptr, float value)
    * - must not have zero or negative length strip, so cannot start before the first frame
    *   + some minimum-strip-length threshold
    * - cannot end later than the start of the next strip (if present)
-   *   -> relies on the BKE_nlastrip_compute_frame_to_next_strip() function
+   *   -> relies on the BLK_nlastrip_compute_frame_to_next_strip() function
    */
   const float limit_prev = data->start + NLASTRIP_MIN_LEN_THRESH;
-  const float limit_next = BKE_nlastrip_compute_frame_to_next_strip(data);
+  const float limit_next = BLK_nlastrip_compute_frame_to_next_strip(data);
 
   CLAMP(value, limit_prev, limit_next);
   data->end = value;
@@ -323,7 +323,7 @@ static void rna_NlaStrip_frame_end_ui_set(PointerRNA *ptr, float value)
   /* calculate the lengths the strip and its action : *
    * (Meta and transitions shouldn't be updated, but clip and sound should) */
   if (data->type == NLASTRIP_TYPE_CLIP || data->type == NLASTRIP_TYPE_SOUND) {
-    const float actlen = BKE_nla_clip_length_get_nonzero(data);
+    const float actlen = BLK_nla_clip_length_get_nonzero(data);
 
     /* Modify the strip's action end frame, or repeat based on :
      * - if data->repeat == 1.0f, modify the action end frame :
@@ -367,7 +367,7 @@ static void rna_NlaStrip_scale_set(PointerRNA *ptr, float value)
   data->scale = value;
 
   /* adjust the strip extents in response to this */
-  BKE_nlastrip_recalculate_bounds(data);
+  BLK_nlastrip_recalculate_bounds(data);
 }
 
 static void rna_NlaStrip_repeat_set(PointerRNA *ptr, float value)
@@ -381,7 +381,7 @@ static void rna_NlaStrip_repeat_set(PointerRNA *ptr, float value)
   data->repeat = value;
 
   /* adjust the strip extents in response to this */
-  BKE_nlastrip_recalculate_bounds(data);
+  BLK_nlastrip_recalculate_bounds(data);
 }
 
 static void rna_NlaStrip_blend_in_set(PointerRNA *ptr, float value)
@@ -426,7 +426,7 @@ static void rna_NlaStrip_use_auto_blend_set(PointerRNA *ptr, bool value)
       IdAdtTemplate *iat = (IdAdtTemplate *)ptr->owner_id;
 
       if (iat->adt) {
-        BKE_nla_validate_state(iat->adt);
+        BLK_nla_validate_state(iat->adt);
       }
     }
   }
@@ -457,7 +457,7 @@ static void rna_NlaStrip_action_set(PointerRNA *ptr, PointerRNA value, ReportLis
   }
 
   if (!nla::assign_action(strip, *action, animated_id)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Could not assign action %s to NLA strip %s",
                 action->id.name + 2,
@@ -471,7 +471,7 @@ static int rna_NlaStrip_action_editable(const PointerRNA *ptr, const char ** /*r
 
   /* Strip actions shouldn't be editable if NLA tweak-mode is on. */
   if (ptr->owner_id) {
-    AnimData *adt = BKE_animdata_from_id(ptr->owner_id);
+    AnimData *adt = BLK_animdata_from_id(ptr->owner_id);
 
     if (adt) {
       /* active action is only editable when it is not a tweaking strip */
@@ -549,7 +549,7 @@ static void rna_NlaStrip_action_start_frame_set(PointerRNA *ptr, float value)
 
   /* adjust the strip extents in response to this */
   /* TODO: should the strip be moved backwards instead as a special case? */
-  BKE_nlastrip_recalculate_bounds(data);
+  BLK_nlastrip_recalculate_bounds(data);
 }
 
 static void rna_NlaStrip_action_end_frame_set(PointerRNA *ptr, float value)
@@ -561,7 +561,7 @@ static void rna_NlaStrip_action_end_frame_set(PointerRNA *ptr, float value)
   data->actend = value;
 
   /* adjust the strip extents in response to this */
-  BKE_nlastrip_recalculate_bounds(data);
+  BLK_nlastrip_recalculate_bounds(data);
 }
 
 static void rna_NlaStrip_animated_influence_set(PointerRNA *ptr, bool value)
@@ -571,7 +571,7 @@ static void rna_NlaStrip_animated_influence_set(PointerRNA *ptr, bool value)
   if (value) {
     /* set the flag, then make sure a curve for this exists */
     data->flag |= NLASTRIP_FLAG_USR_INFLUENCE;
-    BKE_nlastrip_validate_fcurves(data);
+    BLK_nlastrip_validate_fcurves(data);
   }
   else {
     data->flag &= ~NLASTRIP_FLAG_USR_INFLUENCE;
@@ -585,7 +585,7 @@ static void rna_NlaStrip_animated_time_set(PointerRNA *ptr, bool value)
   if (value) {
     /* set the flag, then make sure a curve for this exists */
     data->flag |= NLASTRIP_FLAG_USR_TIME;
-    BKE_nlastrip_validate_fcurves(data);
+    BLK_nlastrip_validate_fcurves(data);
   }
   else {
     data->flag &= ~NLASTRIP_FLAG_USR_TIME;
@@ -598,12 +598,12 @@ static FCurve *rna_NlaStrip_fcurve_find(NlaStrip *strip,
                                         int index)
 {
   if (data_path[0] == '\0') {
-    BKE_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
+    BLK_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
     return nullptr;
   }
 
   /* Returns nullptr if not found. */
-  return BKE_fcurve_find(&strip->fcurves, data_path, index);
+  return BLK_fcurve_find(&strip->fcurves, data_path, index);
 }
 
 static NlaStrip *rna_NlaStrip_new(ID *id,
@@ -616,26 +616,26 @@ static NlaStrip *rna_NlaStrip_new(ID *id,
                                   bAction *action)
 {
   BLI_assert(id);
-  NlaStrip *strip = BKE_nlastrip_new(action, *id);
+  NlaStrip *strip = BLK_nlastrip_new(action, *id);
 
   if (strip == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Unable to create new strip");
+    BLK_report(reports, RPT_ERROR, "Unable to create new strip");
     return nullptr;
   }
 
   strip->end += (start - strip->start);
   strip->start = start;
 
-  if (!BKE_nlastrips_add_strip(&track->strips, strip)) {
-    BKE_report(
+  if (!BLK_nlastrips_add_strip(&track->strips, strip)) {
+    BLK_report(
         reports,
         RPT_ERROR,
         "Unable to add strip (the track does not have any space to accommodate this new strip)");
-    BKE_nlastrip_free(strip, true);
+    BLK_nlastrip_free(strip, true);
     return nullptr;
   }
 
-  /* create dummy AnimData block so that BKE_nlastrip_validate_name()
+  /* create dummy AnimData block so that BLK_nlastrip_validate_name()
    * can be used to ensure a valid name, as we don't have one here...
    * - only the nla_tracks list is needed there, which we aim to reverse engineer here...
    */
@@ -661,7 +661,7 @@ static NlaStrip *rna_NlaStrip_new(ID *id,
     adt.nla_tracks.last_ = nlt_p;
 
     STRNCPY(strip->name, name);
-    BKE_nlastrip_validate_name(&adt, strip);
+    BLK_nlastrip_validate_name(&adt, strip);
   }
 
   WM_event_add_notifier(C, NC_ANIMATION | ND_NLA | NA_ADDED, nullptr);
@@ -677,12 +677,12 @@ static void rna_NlaStrip_remove(
 {
   NlaStrip *strip = static_cast<NlaStrip *>(strip_ptr->data);
   if (BLI_findindex(&track->strips, strip) == -1) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "NLA strip '%s' not found in track '%s'", strip->name, track->name);
     return;
   }
 
-  BKE_nlastrip_remove_and_free(&track->strips, strip, true);
+  BLK_nlastrip_remove_and_free(&track->strips, strip, true);
   strip_ptr->invalidate();
 
   WM_event_add_notifier(C, NC_ANIMATION | ND_NLA | NA_REMOVED, nullptr);
@@ -694,7 +694,7 @@ static void rna_NlaStrip_remove(
 static std::optional<std::string> rna_NlaTrack_path(const PointerRNA *ptr)
 {
   const NlaTrack *nlt = static_cast<const NlaTrack *>(ptr->data);
-  const AnimData *adt = BKE_animdata_from_id(ptr->owner_id);
+  const AnimData *adt = BLK_animdata_from_id(ptr->owner_id);
 
   if (!adt) {
     return "";
@@ -711,7 +711,7 @@ static std::optional<std::string> rna_NlaTrack_path(const PointerRNA *ptr)
 static void rna_NlaTrack_solo_set(PointerRNA *ptr, bool value)
 {
   NlaTrack *data = static_cast<NlaTrack *>(ptr->data);
-  AnimData *adt = BKE_animdata_from_id(ptr->owner_id);
+  AnimData *adt = BLK_animdata_from_id(ptr->owner_id);
   NlaTrack *nt;
 
   if (data == nullptr) {

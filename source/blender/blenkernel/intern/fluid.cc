@@ -27,14 +27,14 @@
 #include "DNA_rigidbody_types.h"
 #include "DNA_texture_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_effect.h"
-#include "BKE_fluid.h"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_modifier.hh"
-#include "BKE_pointcache.h"
+#include "BLK_attribute.hh"
+#include "BLK_effect.h"
+#include "BLK_fluid.h"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_modifier.hh"
+#include "BLK_pointcache.h"
 
 #ifdef WITH_FLUID
 
@@ -58,16 +58,16 @@
 #  include "BLI_threads.hh"
 #  include "BLI_voxel.hh"
 
-#  include "BKE_bvhutils.hh"
-#  include "BKE_collision.h"
-#  include "BKE_customdata.hh"
-#  include "BKE_deform.hh"
-#  include "BKE_mesh.hh"
-#  include "BKE_mesh_runtime.hh"
-#  include "BKE_object.hh"
-#  include "BKE_particle.h"
-#  include "BKE_scene.hh"
-#  include "BKE_texture.h"
+#  include "BLK_bvhutils.hh"
+#  include "BLK_collision.h"
+#  include "BLK_customdata.hh"
+#  include "BLK_deform.hh"
+#  include "BLK_mesh.hh"
+#  include "BLK_mesh_runtime.hh"
+#  include "BLK_object.hh"
+#  include "BLK_particle.h"
+#  include "BLK_scene.hh"
+#  include "BLK_texture.h"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_query.hh"
@@ -105,7 +105,7 @@ static Mutex object_update_lock;
 #  define ADD_IF_LOWER_NEG(a, b) max_ff((a) + (b), min_ff((a), (b)))
 #  define ADD_IF_LOWER(a, b) (((b) > 0) ? ADD_IF_LOWER_POS((a), (b)) : ADD_IF_LOWER_NEG((a), (b)))
 
-bool BKE_fluid_reallocate_fluid(FluidDomainSettings *fds, int res[3], int free_old)
+bool BLK_fluid_reallocate_fluid(FluidDomainSettings *fds, int res[3], int free_old)
 {
   if (free_old && fds->fluid) {
     manta_free(fds->fluid);
@@ -124,7 +124,7 @@ bool BKE_fluid_reallocate_fluid(FluidDomainSettings *fds, int res[3], int free_o
   return (fds->fluid != nullptr);
 }
 
-void BKE_fluid_reallocate_copy_fluid(FluidDomainSettings *fds,
+void BLK_fluid_reallocate_copy_fluid(FluidDomainSettings *fds,
                                      int o_res[3],
                                      int n_res[3],
                                      const int o_min[3],
@@ -139,7 +139,7 @@ void BKE_fluid_reallocate_copy_fluid(FluidDomainSettings *fds,
   sub_v3_v3v3_int(new_shift, n_shift, o_shift);
 
   /* Allocate new fluid data. */
-  BKE_fluid_reallocate_fluid(fds, n_res, 0);
+  BLK_fluid_reallocate_fluid(fds, n_res, 0);
 
   int o_total_cells = o_res[0] * o_res[1] * o_res[2];
   int n_total_cells = n_res[0] * n_res[1] * n_res[2];
@@ -316,19 +316,19 @@ void BKE_fluid_reallocate_copy_fluid(FluidDomainSettings *fds,
   manta_free(fluid_old);
 }
 
-void BKE_fluid_cache_free_all(FluidDomainSettings *fds, Object *ob)
+void BLK_fluid_cache_free_all(FluidDomainSettings *fds, Object *ob)
 {
   int cache_map = (FLUID_DOMAIN_OUTDATED_DATA | FLUID_DOMAIN_OUTDATED_NOISE |
                    FLUID_DOMAIN_OUTDATED_MESH | FLUID_DOMAIN_OUTDATED_PARTICLES |
                    FLUID_DOMAIN_OUTDATED_GUIDE);
-  BKE_fluid_cache_free(fds, ob, cache_map);
+  BLK_fluid_cache_free(fds, ob, cache_map);
 }
 
-void BKE_fluid_cache_free(FluidDomainSettings *fds, Object *ob, int cache_map)
+void BLK_fluid_cache_free(FluidDomainSettings *fds, Object *ob, int cache_map)
 {
   char temp_dir[FILE_MAX];
   eFluidDomain_CacheFlag flags = fds->cache_flag;
-  const char *relbase = BKE_modifier_path_relbase_from_global(ob);
+  const char *relbase = BLK_modifier_path_relbase_from_global(ob);
 
   if (cache_map & FLUID_DOMAIN_OUTDATED_DATA) {
     flags &= ~(FLUID_DOMAIN_BAKING_DATA | FLUID_DOMAIN_BAKED_DATA | FLUID_DOMAIN_OUTDATED_DATA);
@@ -534,18 +534,18 @@ static bool fluid_modifier_init(
     fmd->time = scene_framenr;
 
     /* Allocate fluid. */
-    return BKE_fluid_reallocate_fluid(fds, fds->res, 0);
+    return BLK_fluid_reallocate_fluid(fds, fds->res, 0);
   }
   if (fmd->type & MOD_FLUID_TYPE_FLOW) {
     if (!fmd->flow) {
-      BKE_fluid_modifier_create_type_data(fmd);
+      BLK_fluid_modifier_create_type_data(fmd);
     }
     fmd->time = scene_framenr;
     return true;
   }
   if (fmd->type & MOD_FLUID_TYPE_EFFEC) {
     if (!fmd->effector) {
-      BKE_fluid_modifier_create_type_data(fmd);
+      BLK_fluid_modifier_create_type_data(fmd);
     }
     fmd->time = scene_framenr;
     return true;
@@ -572,8 +572,8 @@ static int get_light(const Main &bmain, Scene *scene, ViewLayer *view_layer, flo
   int found_light = 0;
 
   /* Try to find a lamp, preferably local. */
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  for (Base &base_tmp : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  for (Base &base_tmp : *BLK_view_layer_object_bases_get(view_layer)) {
     if (base_tmp.object->type == OB_LAMP) {
       Light *la = id_cast<Light *>(base_tmp.object->data);
 
@@ -623,7 +623,7 @@ static bool is_static_object(Object *ob)
 {
   /* Check if the object has modifiers that might make the object "dynamic". */
   VirtualModifierData virtual_modifier_data;
-  ModifierData *md = BKE_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data);
+  ModifierData *md = BLK_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data);
   for (; md; md = md->next) {
     if (ELEM(md->type,
              eModifierType_Cloth,
@@ -644,7 +644,7 @@ static bool is_static_object(Object *ob)
   }
 
   /* Finally, check if the object has animation data. If so, it is considered dynamic. */
-  return !BKE_object_moves_in_time(ob, true);
+  return !BLK_object_moves_in_time(ob, true);
 }
 
 /** \} */
@@ -1012,7 +1012,7 @@ static void obstacles_from_mesh(Object *coll_ob,
     float *vert_vel = nullptr;
     bool has_velocity = false;
 
-    Mesh *mesh = BKE_mesh_copy_for_eval(*fes->mesh);
+    Mesh *mesh = BLK_mesh_copy_for_eval(*fes->mesh);
     MutableSpan<float3> positions = mesh->vert_positions_for_write();
 
     int min[3], max[3], res[3];
@@ -1100,7 +1100,7 @@ static void obstacles_from_mesh(Object *coll_ob,
     if (vert_vel) {
       MEM_delete(vert_vel);
     }
-    BKE_id_free(nullptr, mesh);
+    BLK_id_free(nullptr, mesh);
   }
 }
 
@@ -1130,7 +1130,7 @@ static void update_obstacleflags(FluidDomainSettings *fds,
   /* Monitor active fields based on flow settings */
   for (coll_index = 0; coll_index < coll_ob_array_len; coll_index++) {
     Object *coll_ob = coll_ob_array[coll_index];
-    FluidModifierData *fmd2 = (FluidModifierData *)BKE_modifiers_findby_type(coll_ob,
+    FluidModifierData *fmd2 = (FluidModifierData *)BLK_modifiers_findby_type(coll_ob,
                                                                              eModifierType_Fluid);
 
     /* Sanity check. */
@@ -1197,7 +1197,7 @@ static void compute_obstaclesemission(Scene *scene,
   /* Prepare effector maps. */
   for (int effec_index = 0; effec_index < numeffecobjs; effec_index++) {
     Object *effecobj = effecobjs[effec_index];
-    FluidModifierData *fmd2 = (FluidModifierData *)BKE_modifiers_findby_type(effecobj,
+    FluidModifierData *fmd2 = (FluidModifierData *)BLK_modifiers_findby_type(effecobj,
                                                                              eModifierType_Fluid);
 
     /* Sanity check. */
@@ -1259,14 +1259,14 @@ static void compute_obstaclesemission(Scene *scene,
 #  endif
         /* Update frame time, this is considering current subframe fraction
          * BLI_mutex_lock() called in manta_step(), so safe to update subframe here
-         * TODO(sebbas): Using BKE_scene_ctime_get(scene) instead of new DEG_get_ctime(depsgraph)
+         * TODO(sebbas): Using BLK_scene_ctime_get(scene) instead of new DEG_get_ctime(depsgraph)
          * as subframes don't work with the latter yet. */
-        BKE_object_modifier_update_subframe(depsgraph,
+        BLK_object_modifier_update_subframe(depsgraph,
                                             scene,
                                             effecobj,
                                             true,
                                             OBJECT_MODIFIER_UPDATE_SUBFRAME_RECURSION_DEFAULT,
-                                            BKE_scene_ctime_get(scene),
+                                            BLK_scene_ctime_get(scene),
                                             eModifierType_Fluid);
 
         if (subframes) {
@@ -1303,7 +1303,7 @@ static void update_obstacles(Depsgraph *depsgraph,
   bool is_resume = (fds->cache_frame_pause_data == frame);
   bool is_first_frame = (frame == fds->cache_frame_start);
 
-  effecobjs = BKE_collision_objects_create(
+  effecobjs = BLK_collision_objects_create(
       depsgraph, ob, fds->effector_group, &numeffecobjs, eModifierType_Fluid);
 
   /* Update all effector related flags and ensure that corresponding grids get initialized. */
@@ -1376,7 +1376,7 @@ static void update_obstacles(Depsgraph *depsgraph,
   /* Prepare grids from effector objects. */
   for (int effec_index = 0; effec_index < numeffecobjs; effec_index++) {
     Object *effecobj = effecobjs[effec_index];
-    FluidModifierData *fmd2 = (FluidModifierData *)BKE_modifiers_findby_type(effecobj,
+    FluidModifierData *fmd2 = (FluidModifierData *)BLK_modifiers_findby_type(effecobj,
                                                                              eModifierType_Fluid);
 
     /* Sanity check. */
@@ -1461,7 +1461,7 @@ static void update_obstacles(Depsgraph *depsgraph,
     } /* End of effector object loop. */
   }
 
-  BKE_collision_objects_free(effecobjs);
+  BLK_collision_objects_free(effecobjs);
   if (bb_maps) {
     MEM_delete(bb_maps);
   }
@@ -1588,7 +1588,7 @@ static void emit_from_particles(Object *flow_ob,
       }
 
       /* `DEG_get_ctime(depsgraph)` does not give sub-frame time. */
-      state.time = BKE_scene_ctime_get(scene);
+      state.time = BLK_scene_ctime_get(scene);
 
       if (psys_get_particle_state(&sim, p, &state, false) == 0) {
         continue;
@@ -1870,9 +1870,9 @@ static void sample_mesh(FluidFlowSettings *ffs,
 
       /* Apply vertex group influence if it is being used. */
       if (defgrp_index != -1 && dvert) {
-        float weight_mask = BKE_defvert_find_weight(&dvert[v1], defgrp_index) * weights[0] +
-                            BKE_defvert_find_weight(&dvert[v2], defgrp_index) * weights[1] +
-                            BKE_defvert_find_weight(&dvert[v3], defgrp_index) * weights[2];
+        float weight_mask = BLK_defvert_find_weight(&dvert[v1], defgrp_index) * weights[0] +
+                            BLK_defvert_find_weight(&dvert[v2], defgrp_index) * weights[1] +
+                            BLK_defvert_find_weight(&dvert[v3], defgrp_index) * weights[2];
         emission_strength *= weight_mask;
       }
 
@@ -1900,7 +1900,7 @@ static void sample_mesh(FluidFlowSettings *ffs,
           tex_co[1] = tex_co[1] * 2.0f - 1.0f;
           tex_co[2] = ffs->texture_offset;
         }
-        BKE_texture_get_value(ffs->noise_texture, tex_co, &texres, false);
+        BLK_texture_get_value(ffs->noise_texture, tex_co, &texres, false);
         emission_strength *= texres.tin;
       }
     }
@@ -2042,7 +2042,7 @@ static void emit_from_mesh(
 
     /* Copy mesh for thread safety as we modify it.
      * Main issue is its VertArray being modified, then replaced and freed. */
-    Mesh *mesh = BKE_mesh_copy_for_eval(*ffs->mesh);
+    Mesh *mesh = BLK_mesh_copy_for_eval(*ffs->mesh);
     MutableSpan<float3> positions = mesh->vert_positions_for_write();
 
     const Span<int> corner_verts = mesh->corner_verts();
@@ -2139,7 +2139,7 @@ static void emit_from_mesh(
     if (vert_vel) {
       MEM_delete(vert_vel);
     }
-    BKE_id_free(nullptr, mesh);
+    BLK_id_free(nullptr, mesh);
   }
 }
 
@@ -2334,7 +2334,7 @@ static void adaptive_domain_adjust(
     /* The new fluid object sizes its guiding grid from the domain resolution. */
     copy_v3_v3_int(fds->res, res);
 
-    BKE_fluid_reallocate_copy_fluid(
+    BLK_fluid_reallocate_copy_fluid(
         fds, o_res, res, fds->res_min, min, fds->res_max, temp_shift, total_shift);
 
     /* set new domain dimensions */
@@ -2524,7 +2524,7 @@ static void update_flowsflags(FluidDomainSettings *fds, Object **flowobjs, int n
   /* Monitor active fields based on flow settings. */
   for (flow_index = 0; flow_index < numflowobj; flow_index++) {
     Object *flow_ob = flowobjs[flow_index];
-    FluidModifierData *fmd2 = (FluidModifierData *)BKE_modifiers_findby_type(flow_ob,
+    FluidModifierData *fmd2 = (FluidModifierData *)BLK_modifiers_findby_type(flow_ob,
                                                                              eModifierType_Fluid);
 
     /* Sanity check. */
@@ -2650,7 +2650,7 @@ static void compute_flowsemission(Scene *scene,
   /* Prepare flow emission maps. */
   for (int flow_index = 0; flow_index < numflowobjs; flow_index++) {
     Object *flowobj = flowobjs[flow_index];
-    FluidModifierData *fmd2 = (FluidModifierData *)BKE_modifiers_findby_type(flowobj,
+    FluidModifierData *fmd2 = (FluidModifierData *)BLK_modifiers_findby_type(flowobj,
                                                                              eModifierType_Fluid);
 
     /* Sanity check. */
@@ -2710,14 +2710,14 @@ static void compute_flowsemission(Scene *scene,
 #  endif
         /* Update frame time, this is considering current subframe fraction
          * BLI_mutex_lock() called in manta_step(), so safe to update subframe here
-         * TODO(sebbas): Using BKE_scene_ctime_get(scene) instead of new DEG_get_ctime(depsgraph)
+         * TODO(sebbas): Using BLK_scene_ctime_get(scene) instead of new DEG_get_ctime(depsgraph)
          * as subframes don't work with the latter yet. */
-        BKE_object_modifier_update_subframe(depsgraph,
+        BLK_object_modifier_update_subframe(depsgraph,
                                             scene,
                                             flowobj,
                                             true,
                                             OBJECT_MODIFIER_UPDATE_SUBFRAME_RECURSION_DEFAULT,
-                                            BKE_scene_ctime_get(scene),
+                                            BLK_scene_ctime_get(scene),
                                             eModifierType_Fluid);
 
         /* Emission from particles. */
@@ -2777,7 +2777,7 @@ static void update_flowsfluids(Depsgraph *depsgraph,
   bool is_resume = (fds->cache_frame_pause_data == frame);
   bool is_first_frame = (fds->cache_frame_start == frame);
 
-  flowobjs = BKE_collision_objects_create(
+  flowobjs = BLK_collision_objects_create(
       depsgraph, ob, fds->fluid_group, &numflowobjs, eModifierType_Fluid);
 
   /* Update all flow related flags and ensure that corresponding grids get initialized. */
@@ -2893,7 +2893,7 @@ static void update_flowsfluids(Depsgraph *depsgraph,
   /* Apply emission data for every flow object. */
   for (int flow_index = 0; flow_index < numflowobjs; flow_index++) {
     Object *flowobj = flowobjs[flow_index];
-    FluidModifierData *fmd2 = (FluidModifierData *)BKE_modifiers_findby_type(flowobj,
+    FluidModifierData *fmd2 = (FluidModifierData *)BLK_modifiers_findby_type(flowobj,
                                                                              eModifierType_Fluid);
 
     /* Sanity check. */
@@ -3027,7 +3027,7 @@ static void update_flowsfluids(Depsgraph *depsgraph,
     } /* End of flow object loop. */
   }
 
-  BKE_collision_objects_free(flowobjs);
+  BLK_collision_objects_free(flowobjs);
   if (bb_maps) {
     MEM_delete(bb_maps);
   }
@@ -3092,7 +3092,7 @@ static void update_effectors_task_cb(void *__restrict userdata,
 
       /* Do effectors. */
       pd_point_from_loc(data->scene, voxel_center, vel, index, &epoint);
-      BKE_effectors_apply(
+      BLK_effectors_apply(
           data->effectors, nullptr, fds->effector_weights, &epoint, retvel, nullptr, nullptr);
 
       /* Convert retvel to local space. */
@@ -3125,7 +3125,7 @@ static void update_effectors(
   ListBaseT<EffectorCache> *effectors;
   /* make sure smoke flow influence is 0.0f */
   fds->effector_weights->weight[PFIELD_FLUIDFLOW] = 0.0f;
-  effectors = BKE_effectors_create(depsgraph, ob, nullptr, fds->effector_weights, false);
+  effectors = BLK_effectors_create(depsgraph, ob, nullptr, fds->effector_weights, false);
 
   if (effectors) {
     /* Precalculate wind forces. */
@@ -3150,7 +3150,7 @@ static void update_effectors(
     BLI_task_parallel_range(0, fds->res[0], &data, update_effectors_task_cb, &settings);
   }
 
-  BKE_effectors_free(effectors);
+  BLK_effectors_free(effectors);
 }
 
 static Mesh *create_liquid_geometry(FluidDomainSettings *fds,
@@ -3189,7 +3189,7 @@ static Mesh *create_liquid_geometry(FluidDomainSettings *fds,
     return nullptr;
   }
 
-  mesh = BKE_mesh_new_nomain(num_verts, 0, num_faces, num_faces * 3);
+  mesh = BLK_mesh_new_nomain(num_verts, 0, num_faces, num_faces * 3);
   if (!mesh) {
     return nullptr;
   }
@@ -3331,10 +3331,10 @@ static Mesh *create_smoke_geometry(FluidDomainSettings *fds, Mesh *orgmesh, Obje
 
   /* Just copy existing mesh if there is no content or if the adaptive domain is not being used. */
   if (fds->total_cells <= 1 || (fds->flags & FLUID_DOMAIN_USE_ADAPTIVE_DOMAIN) == 0) {
-    return BKE_mesh_copy_for_eval(*orgmesh);
+    return BLK_mesh_copy_for_eval(*orgmesh);
   }
 
-  result = BKE_mesh_new_nomain(num_verts, 0, num_faces, num_faces * 4);
+  result = BLK_mesh_new_nomain(num_verts, 0, num_faces, num_faces * 4);
   MutableSpan<float3> positions = result->vert_positions_for_write();
   MutableSpan<int> face_offsets = result->face_offsets_for_write();
   MutableSpan<int> corner_verts = result->corner_verts_for_write();
@@ -3554,9 +3554,9 @@ static void fluid_modifier_processFlow(FluidModifierData *fmd,
 
   if (fmd->flow) {
     if (fmd->flow->mesh) {
-      BKE_id_free(nullptr, fmd->flow->mesh);
+      BLK_id_free(nullptr, fmd->flow->mesh);
     }
-    fmd->flow->mesh = BKE_mesh_copy_for_eval(*mesh);
+    fmd->flow->mesh = BLK_mesh_copy_for_eval(*mesh);
   }
 
   if (scene_framenr > fmd->time) {
@@ -3581,9 +3581,9 @@ static void fluid_modifier_processEffector(FluidModifierData *fmd,
 
   if (fmd->effector) {
     if (fmd->effector->mesh) {
-      BKE_id_free(nullptr, fmd->effector->mesh);
+      BLK_id_free(nullptr, fmd->effector->mesh);
     }
-    fmd->effector->mesh = BKE_mesh_copy_for_eval(*mesh);
+    fmd->effector->mesh = BLK_mesh_copy_for_eval(*mesh);
   }
 
   if (scene_framenr > fmd->time) {
@@ -3652,28 +3652,28 @@ static void fluid_modifier_processDomain(FluidModifierData *fmd,
   }
 
   /* Ensure cache directory is not relative. */
-  const char *relbase = BKE_modifier_path_relbase_from_global(ob);
+  const char *relbase = BLK_modifier_path_relbase_from_global(ob);
   BLI_path_abs(fds->cache_directory, relbase);
 
   /* If 'outdated', reset the cache here. */
   if (is_startframe && mode == FLUID_DOMAIN_CACHE_REPLAY) {
     PTCacheID pid;
-    BKE_ptcache_id_from_smoke(&pid, ob, fmd);
+    BLK_ptcache_id_from_smoke(&pid, ob, fmd);
     if (pid.cache->flag & PTCACHE_OUTDATED) {
-      BKE_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
-      BKE_fluid_cache_free_all(fds, ob);
+      BLK_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
+      BLK_fluid_cache_free_all(fds, ob);
       fluid_modifier_reset_ex(fmd, false);
     }
   }
 
   /* Ensure that all flags are up to date before doing any baking and/or cache reading. */
-  objs = BKE_collision_objects_create(
+  objs = BLK_collision_objects_create(
       depsgraph, ob, fds->fluid_group, &numobj, eModifierType_Fluid);
   update_flowsflags(fds, objs, numobj);
   if (objs) {
     MEM_delete(objs);
   }
-  objs = BKE_collision_objects_create(
+  objs = BLK_collision_objects_create(
       depsgraph, ob, fds->effector_group, &numobj, eModifierType_Fluid);
   update_obstacleflags(fds, objs, numobj);
   if (objs) {
@@ -3690,7 +3690,7 @@ static void fluid_modifier_processDomain(FluidModifierData *fmd,
   /* Guiding parent res pointer needs initialization. */
   guide_parent = fds->guide_parent;
   if (guide_parent) {
-    fmd_parent = (FluidModifierData *)BKE_modifiers_findby_type(guide_parent, eModifierType_Fluid);
+    fmd_parent = (FluidModifierData *)BLK_modifiers_findby_type(guide_parent, eModifierType_Fluid);
     if (fmd_parent && fmd_parent->domain) {
       copy_v3_v3_int(fds->guide_res, fmd_parent->domain->res);
     }
@@ -3867,7 +3867,7 @@ static void fluid_modifier_processDomain(FluidModifierData *fmd,
       /* The liquid mesh cache is read before the regular data-cache allocation. Ensure the Manta
        * instance matches the cached configuration here instead of reallocating all cache types. */
       if (has_config && manta_needs_realloc(fds->fluid, fmd)) {
-        BKE_fluid_reallocate_fluid(fds, fds->res, 1);
+        BLK_fluid_reallocate_fluid(fds, fds->res, 1);
       }
 
       /* Only load the mesh at the resolution it was originally simulated at.
@@ -3885,7 +3885,7 @@ static void fluid_modifier_processDomain(FluidModifierData *fmd,
 
       /* The liquid particle cache is also read before the regular data-cache allocation. */
       if (has_config && manta_needs_realloc(fds->fluid, fmd)) {
-        BKE_fluid_reallocate_fluid(fds, fds->res, 1);
+        BLK_fluid_reallocate_fluid(fds, fds->res, 1);
       }
 
       read_partial = !baking_data && !baking_particles && next_particles;
@@ -3907,7 +3907,7 @@ static void fluid_modifier_processDomain(FluidModifierData *fmd,
 
       /* Only reallocate when just reading cache or when resuming during bake. */
       if (has_data && has_config && manta_needs_realloc(fds->fluid, fmd)) {
-        BKE_fluid_reallocate_copy_fluid(
+        BLK_fluid_reallocate_copy_fluid(
             fds, o_res, fds->res, o_min, fds->res_min, o_max, o_shift, fds->shift);
       }
 
@@ -3928,7 +3928,7 @@ static void fluid_modifier_processDomain(FluidModifierData *fmd,
       if (with_smoke || with_liquid) {
         /* Read config and realloc fluid object if needed. */
         if (has_config && manta_needs_realloc(fds->fluid, fmd)) {
-          BKE_fluid_reallocate_fluid(fds, fds->res, 1);
+          BLK_fluid_reallocate_fluid(fds, fds->res, 1);
         }
       }
 
@@ -4035,7 +4035,7 @@ static void fluid_modifier_process(
   }
 }
 
-Mesh *BKE_fluid_modifier_do(
+Mesh *BLK_fluid_modifier_do(
     FluidModifierData *fmd, Depsgraph *depsgraph, Scene *scene, Object *ob, Mesh *mesh)
 {
   /* Optimization: Do not update viewport during bakes (except in replay mode)
@@ -4105,10 +4105,10 @@ Mesh *BKE_fluid_modifier_do(
   }
 
   if (!result) {
-    result = BKE_mesh_copy_for_eval(*mesh);
+    result = BLK_mesh_copy_for_eval(*mesh);
   }
   else {
-    BKE_mesh_copy_parameters_for_eval(result, mesh);
+    BLK_mesh_copy_parameters_for_eval(result, mesh);
   }
 
   /* Liquid simulation has a texture space that based on the bounds of the fluid mesh.
@@ -4116,7 +4116,7 @@ Mesh *BKE_fluid_modifier_do(
    *
    * Smoke simulation needs a texture space relative to the adaptive domain bounds, not the
    * original mesh. So recompute it at this point in the modifier stack. See #58492. */
-  BKE_mesh_texspace_calc(result);
+  BLK_mesh_texspace_calc(result);
 
   return result;
 }
@@ -4143,7 +4143,7 @@ static void bresenham_linie_3D(int x1,
                                int y2,
                                int z2,
                                float *t_ray,
-                               BKE_Fluid_BresenhamFn cb,
+                               BLK_Fluid_BresenhamFn cb,
                                float *result,
                                float *input,
                                int res[3],
@@ -4316,9 +4316,9 @@ static void manta_smoke_calc_transparency(const Main &bmain,
   }
 }
 
-float BKE_fluid_get_velocity_at(Object *ob, float position[3], float velocity[3])
+float BLK_fluid_get_velocity_at(Object *ob, float position[3], float velocity[3])
 {
-  FluidModifierData *fmd = (FluidModifierData *)BKE_modifiers_findby_type(ob, eModifierType_Fluid);
+  FluidModifierData *fmd = (FluidModifierData *)BLK_modifiers_findby_type(ob, eModifierType_Fluid);
   zero_v3(velocity);
 
   if (fmd && (fmd->type & MOD_FLUID_TYPE_DOMAIN) && fmd->domain && fmd->domain->fluid) {
@@ -4380,7 +4380,7 @@ float BKE_fluid_get_velocity_at(Object *ob, float position[3], float velocity[3]
   return -1.0f;
 }
 
-int BKE_fluid_get_data_flags(FluidDomainSettings *fds)
+int BLK_fluid_get_data_flags(FluidDomainSettings *fds)
 {
   int flags = 0;
 
@@ -4399,7 +4399,7 @@ int BKE_fluid_get_data_flags(FluidDomainSettings *fds)
   return flags;
 }
 
-void BKE_fluid_particle_system_create(Main *bmain,
+void BLK_fluid_particle_system_create(Main *bmain,
                                       Object *ob,
                                       const char *pset_name,
                                       const char *parts_name,
@@ -4411,7 +4411,7 @@ void BKE_fluid_particle_system_create(Main *bmain,
   ParticleSystemModifierData *pfmd;
 
   /* add particle system */
-  part = BKE_particlesettings_add(bmain, pset_name);
+  part = BLK_particlesettings_add(bmain, pset_name);
   psys = MEM_new<ParticleSystem>(__func__);
 
   part->type = psys_type;
@@ -4429,20 +4429,20 @@ void BKE_fluid_particle_system_create(Main *bmain,
 
   part->phystype = PART_PHYS_NO; /* No physics needed, part system only used to display data. */
   psys->part = part;
-  psys->pointcache = BKE_ptcache_add(&psys->ptcaches);
+  psys->pointcache = BLK_ptcache_add(&psys->ptcaches);
   STRNCPY(psys->name, parts_name);
   BLI_addtail(&ob->particlesystem, psys);
 
   /* add modifier */
-  pfmd = (ParticleSystemModifierData *)BKE_modifier_new(eModifierType_ParticleSystem);
+  pfmd = (ParticleSystemModifierData *)BLK_modifier_new(eModifierType_ParticleSystem);
   STRNCPY(pfmd->modifier.name, psys_name);
   pfmd->psys = psys;
   BLI_addtail(&ob->modifiers, pfmd);
-  BKE_modifier_unique_name(&ob->modifiers, (ModifierData *)pfmd);
-  BKE_modifiers_persistent_uid_init(*ob, pfmd->modifier);
+  BLK_modifier_unique_name(&ob->modifiers, (ModifierData *)pfmd);
+  BLK_modifiers_persistent_uid_init(*ob, pfmd->modifier);
 }
 
-void BKE_fluid_particle_system_destroy(Object *ob, const int particle_type)
+void BLK_fluid_particle_system_destroy(Object *ob, const int particle_type)
 {
   ParticleSystemModifierData *pfmd;
   ParticleSystem *psys, *next_psys;
@@ -4452,8 +4452,8 @@ void BKE_fluid_particle_system_destroy(Object *ob, const int particle_type)
     if (psys->part->type == particle_type) {
       /* clear modifier */
       pfmd = psys_get_modifier(ob, psys);
-      BKE_modifier_remove_from_list(ob, (ModifierData *)pfmd);
-      BKE_modifier_free((ModifierData *)pfmd);
+      BLK_modifier_remove_from_list(ob, (ModifierData *)pfmd);
+      BLK_modifier_free((ModifierData *)pfmd);
 
       /* clear particle system */
       BLI_remlink(&ob->particlesystem, psys);
@@ -4472,19 +4472,19 @@ void BKE_fluid_particle_system_destroy(Object *ob, const int particle_type)
  * Use for versioning, even when fluids are disabled.
  * \{ */
 
-void BKE_fluid_cache_startframe_set(FluidDomainSettings *settings, int value)
+void BLK_fluid_cache_startframe_set(FluidDomainSettings *settings, int value)
 {
   settings->cache_frame_start = (value > settings->cache_frame_end) ? settings->cache_frame_end :
                                                                       value;
 }
 
-void BKE_fluid_cache_endframe_set(FluidDomainSettings *settings, int value)
+void BLK_fluid_cache_endframe_set(FluidDomainSettings *settings, int value)
 {
   settings->cache_frame_end = (value < settings->cache_frame_start) ? settings->cache_frame_start :
                                                                       value;
 }
 
-void BKE_fluid_cachetype_mesh_set(FluidDomainSettings *settings,
+void BLK_fluid_cachetype_mesh_set(FluidDomainSettings *settings,
                                   eFluidDomain_FileFormat cache_mesh_format)
 {
   if (cache_mesh_format == settings->cache_mesh_format) {
@@ -4494,7 +4494,7 @@ void BKE_fluid_cachetype_mesh_set(FluidDomainSettings *settings,
   settings->cache_mesh_format = cache_mesh_format;
 }
 
-void BKE_fluid_cachetype_data_set(FluidDomainSettings *settings,
+void BLK_fluid_cachetype_data_set(FluidDomainSettings *settings,
                                   eFluidDomain_FileFormat cache_data_format)
 {
   if (cache_data_format == settings->cache_data_format) {
@@ -4504,7 +4504,7 @@ void BKE_fluid_cachetype_data_set(FluidDomainSettings *settings,
   settings->cache_data_format = cache_data_format;
 }
 
-void BKE_fluid_cachetype_particle_set(FluidDomainSettings *settings,
+void BLK_fluid_cachetype_particle_set(FluidDomainSettings *settings,
                                       eFluidDomain_FileFormat cache_particle_format)
 {
   if (cache_particle_format == settings->cache_particle_format) {
@@ -4514,7 +4514,7 @@ void BKE_fluid_cachetype_particle_set(FluidDomainSettings *settings,
   settings->cache_particle_format = cache_particle_format;
 }
 
-void BKE_fluid_cachetype_noise_set(FluidDomainSettings *settings,
+void BLK_fluid_cachetype_noise_set(FluidDomainSettings *settings,
                                    eFluidDomain_FileFormat cache_noise_format)
 {
   if (cache_noise_format == settings->cache_noise_format) {
@@ -4524,7 +4524,7 @@ void BKE_fluid_cachetype_noise_set(FluidDomainSettings *settings,
   settings->cache_noise_format = cache_noise_format;
 }
 
-void BKE_fluid_collisionextents_set(FluidDomainSettings *settings,
+void BLK_fluid_collisionextents_set(FluidDomainSettings *settings,
                                     eFluidDomain_BorderFlags value,
                                     bool clear)
 {
@@ -4536,7 +4536,7 @@ void BKE_fluid_collisionextents_set(FluidDomainSettings *settings,
   }
 }
 
-void BKE_fluid_particles_set(FluidDomainSettings *settings,
+void BLK_fluid_particles_set(FluidDomainSettings *settings,
                              eFluidDomain_ParticleTypes value,
                              bool clear)
 {
@@ -4548,28 +4548,28 @@ void BKE_fluid_particles_set(FluidDomainSettings *settings,
   }
 }
 
-void BKE_fluid_domain_type_set(Object *object,
+void BLK_fluid_domain_type_set(Object *object,
                                FluidDomainSettings *settings,
                                eFluidDomain_Type type)
 {
   /* Set values for border collision:
    * Liquids should have a closed domain, smoke domains should be open. */
   if (type == FLUID_DOMAIN_TYPE_GAS) {
-    BKE_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_FRONT, true);
-    BKE_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_BACK, true);
-    BKE_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_RIGHT, true);
-    BKE_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_LEFT, true);
-    BKE_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_TOP, true);
-    BKE_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_BOTTOM, true);
+    BLK_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_FRONT, true);
+    BLK_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_BACK, true);
+    BLK_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_RIGHT, true);
+    BLK_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_LEFT, true);
+    BLK_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_TOP, true);
+    BLK_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_BOTTOM, true);
     object->dt = OB_WIRE;
   }
   else if (type == FLUID_DOMAIN_TYPE_LIQUID) {
-    BKE_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_FRONT, false);
-    BKE_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_BACK, false);
-    BKE_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_RIGHT, false);
-    BKE_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_LEFT, false);
-    BKE_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_TOP, false);
-    BKE_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_BOTTOM, false);
+    BLK_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_FRONT, false);
+    BLK_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_BACK, false);
+    BLK_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_RIGHT, false);
+    BLK_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_LEFT, false);
+    BLK_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_TOP, false);
+    BLK_fluid_collisionextents_set(settings, FLUID_DOMAIN_BORDER_BOTTOM, false);
     object->dt = OB_SOLID;
   }
 
@@ -4577,36 +4577,36 @@ void BKE_fluid_domain_type_set(Object *object,
   settings->type = type;
 }
 
-void BKE_fluid_flow_behavior_set(Object * /*object*/,
+void BLK_fluid_flow_behavior_set(Object * /*object*/,
                                  FluidFlowSettings *settings,
                                  eFluidFlow_Behavior behavior)
 {
   settings->behavior = behavior;
 }
 
-void BKE_fluid_flow_type_set(Object *object, FluidFlowSettings *settings, eFluidFlow_Type type)
+void BLK_fluid_flow_type_set(Object *object, FluidFlowSettings *settings, eFluidFlow_Type type)
 {
   /* By default, liquid flow objects should behave like their geometry (geometry behavior),
    * gas flow objects should continuously produce smoke (inflow behavior). */
   if (type == FLUID_FLOW_TYPE_LIQUID) {
-    BKE_fluid_flow_behavior_set(object, settings, FLUID_FLOW_BEHAVIOR_GEOMETRY);
+    BLK_fluid_flow_behavior_set(object, settings, FLUID_FLOW_BEHAVIOR_GEOMETRY);
   }
   else {
-    BKE_fluid_flow_behavior_set(object, settings, FLUID_FLOW_BEHAVIOR_INFLOW);
+    BLK_fluid_flow_behavior_set(object, settings, FLUID_FLOW_BEHAVIOR_INFLOW);
   }
 
   /* Set actual flow type. */
   settings->type = type;
 }
 
-void BKE_fluid_effector_type_set(Object * /*object*/,
+void BLK_fluid_effector_type_set(Object * /*object*/,
                                  FluidEffectorSettings *settings,
                                  eFluidEffector_Type type)
 {
   settings->type = type;
 }
 
-void BKE_fluid_fields_sanitize(FluidDomainSettings *settings)
+void BLK_fluid_fields_sanitize(FluidDomainSettings *settings)
 {
   /* Based on the domain type, certain fields are defaulted accordingly if the selected field
    * is unsupported. */
@@ -4669,7 +4669,7 @@ static void fluid_modifier_freeDomain(FluidModifierData *fmd)
     MEM_SAFE_DELETE(fmd->domain->effector_weights);
 
     if (!(fmd->modifier.flag & eModifierFlag_SharedCaches)) {
-      BKE_ptcache_free_list(&(fmd->domain->ptcaches[0]));
+      BLK_ptcache_free_list(&(fmd->domain->ptcaches[0]));
       fmd->domain->point_cache[0] = nullptr;
     }
 
@@ -4686,7 +4686,7 @@ static void fluid_modifier_freeFlow(FluidModifierData *fmd)
 {
   if (fmd->flow) {
     if (fmd->flow->mesh) {
-      BKE_id_free(nullptr, fmd->flow->mesh);
+      BLK_id_free(nullptr, fmd->flow->mesh);
     }
     fmd->flow->mesh = nullptr;
 
@@ -4703,7 +4703,7 @@ static void fluid_modifier_freeEffector(FluidModifierData *fmd)
 {
   if (fmd->effector) {
     if (fmd->effector->mesh) {
-      BKE_id_free(nullptr, fmd->effector->mesh);
+      BLK_id_free(nullptr, fmd->effector->mesh);
     }
     fmd->effector->mesh = nullptr;
 
@@ -4755,12 +4755,12 @@ static void fluid_modifier_reset_ex(FluidModifierData *fmd, bool need_lock)
   }
 }
 
-void BKE_fluid_modifier_reset(FluidModifierData *fmd)
+void BLK_fluid_modifier_reset(FluidModifierData *fmd)
 {
   fluid_modifier_reset_ex(fmd, true);
 }
 
-void BKE_fluid_modifier_free(FluidModifierData *fmd)
+void BLK_fluid_modifier_free(FluidModifierData *fmd)
 {
   if (!fmd) {
     return;
@@ -4771,7 +4771,7 @@ void BKE_fluid_modifier_free(FluidModifierData *fmd)
   fluid_modifier_freeEffector(fmd);
 }
 
-void BKE_fluid_modifier_create_type_data(FluidModifierData *fmd)
+void BLK_fluid_modifier_create_type_data(FluidModifierData *fmd)
 {
   if (!fmd) {
     return;
@@ -4795,16 +4795,16 @@ void BKE_fluid_modifier_create_type_data(FluidModifierData *fmd)
     fmd->domain->openvdb_compression = VDB_COMPRESSION_ZIP;
 #endif
 
-    fmd->domain->effector_weights = BKE_effector_add_weights(nullptr);
+    fmd->domain->effector_weights = BLK_effector_add_weights(nullptr);
     fmd->domain->fluid_mutex = BLI_rw_mutex_alloc();
 
     char cache_name[64];
-    BKE_fluid_cache_new_name_for_current_session(sizeof(cache_name), cache_name);
-    BKE_modifier_path_init(
+    BLK_fluid_cache_new_name_for_current_session(sizeof(cache_name), cache_name);
+    BLK_modifier_path_init(
         fmd->domain->cache_directory, sizeof(fmd->domain->cache_directory), cache_name);
 
     /* pointcache options */
-    fmd->domain->point_cache[0] = BKE_ptcache_add(&(fmd->domain->ptcaches[0]));
+    fmd->domain->point_cache[0] = BLK_ptcache_add(&(fmd->domain->ptcaches[0]));
     fmd->domain->point_cache[0]->flag |= PTCACHE_DISK_CACHE;
     fmd->domain->point_cache[0]->step = 1;
     fmd->domain->point_cache[1] = nullptr; /* Deprecated */
@@ -4827,12 +4827,12 @@ void BKE_fluid_modifier_create_type_data(FluidModifierData *fmd)
   }
 }
 
-void BKE_fluid_modifier_copy(const FluidModifierData *fmd, FluidModifierData *tfmd, const int flag)
+void BLK_fluid_modifier_copy(const FluidModifierData *fmd, FluidModifierData *tfmd, const int flag)
 {
   tfmd->type = fmd->type;
   tfmd->time = fmd->time;
 
-  BKE_fluid_modifier_create_type_data(tfmd);
+  BLK_fluid_modifier_create_type_data(tfmd);
 
   if (tfmd->domain) {
     FluidDomainSettings *tfds = tfmd->domain;
@@ -4995,7 +4995,7 @@ void BKE_fluid_modifier_copy(const FluidModifierData *fmd, FluidModifierData *tf
     /* -- Deprecated / unused options (below)-- */
 
     /* pointcache options */
-    BKE_ptcache_free_list(&(tfds->ptcaches[0]));
+    BLK_ptcache_free_list(&(tfds->ptcaches[0]));
     if (flag & LIB_ID_COPY_SET_COPIED_ON_WRITE) {
       /* Share the cache with the original object's modifier. */
       tfmd->modifier.flag |= eModifierFlag_SharedCaches;
@@ -5003,7 +5003,7 @@ void BKE_fluid_modifier_copy(const FluidModifierData *fmd, FluidModifierData *tf
       tfds->ptcaches[0] = fds->ptcaches[0];
     }
     else {
-      tfds->point_cache[0] = BKE_ptcache_copy_list(
+      tfds->point_cache[0] = BLK_ptcache_copy_list(
           &(tfds->ptcaches[0]), &(fds->ptcaches[0]), flag);
     }
 
@@ -5021,7 +5021,7 @@ void BKE_fluid_modifier_copy(const FluidModifierData *fmd, FluidModifierData *tf
 
     /* NOTE: This is dangerous, as it will generate invalid data in case we are copying between
      * different objects. Extra external code has to be called to ensure proper remapping of
-     * that pointer. See e.g. `BKE_object_copy_particlesystems` or `BKE_object_copy_modifier`. */
+     * that pointer. See e.g. `BLK_object_copy_particlesystems` or `BLK_object_copy_modifier`. */
     tffs->psys = ffs->psys;
     tffs->noise_texture = ffs->noise_texture;
 
@@ -5070,7 +5070,7 @@ void BKE_fluid_modifier_copy(const FluidModifierData *fmd, FluidModifierData *tf
   }
 }
 
-void BKE_fluid_cache_new_name_for_current_session(int maxlen, char *r_name)
+void BLK_fluid_cache_new_name_for_current_session(int maxlen, char *r_name)
 {
   static int counter = 1;
   BLI_snprintf(r_name, maxlen, FLUID_DOMAIN_DIR_DEFAULT "_%x", BLI_hash_int(counter));

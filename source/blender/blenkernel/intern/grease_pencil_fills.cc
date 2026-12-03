@@ -10,9 +10,9 @@
 #include "BLI_vector.hh"
 #include "BLI_virtual_array.hh"
 
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_grease_pencil_fills.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_grease_pencil_fills.hh"
 
 namespace blinder::bke::greasepencil {
 

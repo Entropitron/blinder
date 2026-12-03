@@ -170,7 +170,7 @@ struct BrushCurvesSculptSettings {
 #define AUTOMASKING_BOUNDARY_EDGES_MAX_PROPAGATION_STEPS 20
 /**
  * \note Any change to members that is user visible and that may make the brush differ from the one
- * saved in the asset library should be followed by a #BKE_brush_tag_unsaved_changes() call.
+ * saved in the asset library should be followed by a #BLK_brush_tag_unsaved_changes() call.
  */
 struct Brush {
 #ifdef __cplusplus

@@ -24,7 +24,7 @@
 #include "BLI_quadric.hh"
 #include "BLI_utildefines_stack.hh"
 
-#include "BKE_customdata.hh"
+#include "BLK_customdata.hh"
 
 #include "bmesh.hh"
 #include "bmesh_decimate.hh" /* own include */

@@ -19,9 +19,9 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_dynamicpaint.h"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
+#include "BLK_dynamicpaint.h"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"

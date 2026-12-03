@@ -11,10 +11,10 @@
 
 #include "BLI_task.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
 
 namespace blinder::bke {
 
@@ -73,7 +73,7 @@ void mesh_flip_faces(Mesh &mesh, const IndexMask &selection)
     selection.foreach_index(
         [&](const int i) {
           for (const int corner : faces[i]) {
-            BKE_mesh_mdisp_flip(&mdisp[corner], true);
+            BLK_mesh_mdisp_flip(&mdisp[corner], true);
           }
         },
         exec_mode::grain_size(512));

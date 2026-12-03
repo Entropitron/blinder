@@ -36,13 +36,13 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "BKE_idtype.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_report.hh"
+#include "BLK_idtype.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_report.hh"
 
-#include "BKE_bpath.hh" /* own include */
+#include "BLK_bpath.hh" /* own include */
 
 #include "CLG_log.h"
 
@@ -58,9 +58,9 @@ static CLG_LogRef LOG = {"lib.bpath"};
 /** \name Generic Utilities
  * \{ */
 
-void BKE_bpath_summary_report(const BPathSummary &summary, ReportList *reports)
+void BLK_bpath_summary_report(const BPathSummary &summary, ReportList *reports)
 {
-  BKE_reportf(reports,
+  BLK_reportf(reports,
               summary.count_failed ? RPT_WARNING : RPT_INFO,
               "Total files %d | Changed %d | Failed %d",
               summary.count_total,
@@ -74,10 +74,10 @@ void BKE_bpath_summary_report(const BPathSummary &summary, ReportList *reports)
 /** \name Generic File Path Traversal API
  * \{ */
 
-void BKE_bpath_foreach_path_id(BPathForeachPathData *bpath_data, ID *id)
+void BLK_bpath_foreach_path_id(BPathForeachPathData *bpath_data, ID *id)
 {
   const eBPathForeachFlag flag = bpath_data->flag;
-  const char *absbase = (flag & BKE_BPATH_FOREACH_PATH_ABSOLUTE) ?
+  const char *absbase = (flag & BLK_BPATH_FOREACH_PATH_ABSOLUTE) ?
                             ID_BLEND_PATH(bpath_data->bmain, id) :
                             nullptr;
   bpath_data->absolute_base_path = absbase;
@@ -87,24 +87,24 @@ void BKE_bpath_foreach_path_id(BPathForeachPathData *bpath_data, ID *id)
   bpath_data->is_cache = false;
   bpath_data->is_readonly = false;
 
-  if ((flag & BKE_BPATH_FOREACH_PATH_SKIP_LINKED) && ID_IS_LINKED(id)) {
+  if ((flag & BLK_BPATH_FOREACH_PATH_SKIP_LINKED) && ID_IS_LINKED(id)) {
     return;
   }
 
   if (id->library_weak_reference != nullptr &&
-      (flag & BKE_BPATH_TRAVERSE_SKIP_WEAK_REFERENCES) == 0)
+      (flag & BLK_BPATH_TRAVERSE_SKIP_WEAK_REFERENCES) == 0)
   {
-    BKE_bpath_foreach_path_fixed_process(bpath_data,
+    BLK_bpath_foreach_path_fixed_process(bpath_data,
                                          id->library_weak_reference->library_filepath,
                                          sizeof(id->library_weak_reference->library_filepath));
   }
 
   bNodeTree *embedded_node_tree = bke::node_tree_from_id(id);
   if (embedded_node_tree != nullptr) {
-    BKE_bpath_foreach_path_id(bpath_data, &embedded_node_tree->id);
+    BLK_bpath_foreach_path_id(bpath_data, &embedded_node_tree->id);
   }
 
-  const IDTypeInfo *id_type = BKE_idtype_get_info_from_id(id);
+  const IDTypeInfo *id_type = BLK_idtype_get_info_from_id(id);
 
   BLI_assert(id_type != nullptr);
   if (id_type == nullptr || id_type->foreach_path == nullptr) {
@@ -118,16 +118,16 @@ void BKE_bpath_foreach_path_id(BPathForeachPathData *bpath_data, ID *id)
   }
 }
 
-void BKE_bpath_foreach_path_main(BPathForeachPathData *bpath_data)
+void BLK_bpath_foreach_path_main(BPathForeachPathData *bpath_data)
 {
   ID *id;
   FOREACH_MAIN_ID_BEGIN (bpath_data->bmain, id) {
-    BKE_bpath_foreach_path_id(bpath_data, id);
+    BLK_bpath_foreach_path_id(bpath_data, id);
   }
   FOREACH_MAIN_ID_END;
 }
 
-bool BKE_bpath_foreach_path_fixed_process(BPathForeachPathData *bpath_data,
+bool BLK_bpath_foreach_path_fixed_process(BPathForeachPathData *bpath_data,
                                           char *path,
                                           size_t path_maxncpy)
 {
@@ -158,7 +158,7 @@ bool BKE_bpath_foreach_path_fixed_process(BPathForeachPathData *bpath_data,
   return false;
 }
 
-void BKE_bpath_foreach_path_readonly_process(BPathForeachPathData *bpath_data, const char *path)
+void BLK_bpath_foreach_path_readonly_process(BPathForeachPathData *bpath_data, const char *path)
 {
   char path_src[FILE_MAX];
   char path_dst[FILE_MAX];
@@ -179,7 +179,7 @@ void BKE_bpath_foreach_path_readonly_process(BPathForeachPathData *bpath_data, c
   UNUSED_VARS_NDEBUG(changed);
 }
 
-void BKE_bpath_sequence_filepaths_foreach(const char *abs_filepath,
+void BLK_bpath_sequence_filepaths_foreach(const char *abs_filepath,
                                           FunctionRef<void(StringRef frame_filepath)> callback)
 {
   char dirname[FILE_MAX], filename[FILE_MAX];
@@ -232,7 +232,7 @@ void BKE_bpath_sequence_filepaths_foreach(const char *abs_filepath,
   BLI_filelist_free(filelist, filelist_num);
 }
 
-bool BKE_bpath_foreach_path_dirfile_fixed_process(BPathForeachPathData *bpath_data,
+bool BLK_bpath_foreach_path_dirfile_fixed_process(BPathForeachPathData *bpath_data,
                                                   char *path_dir,
                                                   size_t path_dir_maxncpy,
                                                   char *path_file,
@@ -263,7 +263,7 @@ bool BKE_bpath_foreach_path_dirfile_fixed_process(BPathForeachPathData *bpath_da
   return false;
 }
 
-bool BKE_bpath_foreach_path_allocated_process(BPathForeachPathData *bpath_data, char **path)
+bool BLK_bpath_foreach_path_allocated_process(BPathForeachPathData *bpath_data, char **path)
 {
   const char *absolute_base_path = bpath_data->absolute_base_path;
 
@@ -307,7 +307,7 @@ static bool check_missing_files_foreach_path_cb(BPathForeachPathData *bpath_data
     ID *owner_id = bpath_data->owner_id;
     if (owner_id) {
       if (ID_IS_LINKED(owner_id)) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_WARNING,
                     "Path '%s' not found, from linked data-block '%s' (from library '%s')",
                     path_src,
@@ -315,7 +315,7 @@ static bool check_missing_files_foreach_path_cb(BPathForeachPathData *bpath_data
                     owner_id->lib->runtime->filepath_abs);
       }
       else {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_WARNING,
                     "Path '%s' not found, from local data-block '%s'",
                     path_src,
@@ -323,7 +323,7 @@ static bool check_missing_files_foreach_path_cb(BPathForeachPathData *bpath_data
       }
     }
     else {
-      BKE_reportf(
+      BLK_reportf(
           reports, RPT_WARNING, "Path '%s' not found (no known owner data-block)", path_src);
     }
   }
@@ -331,18 +331,18 @@ static bool check_missing_files_foreach_path_cb(BPathForeachPathData *bpath_data
   return false;
 }
 
-void BKE_bpath_missing_files_check(Main *bmain, ReportList *reports)
+void BLK_bpath_missing_files_check(Main *bmain, ReportList *reports)
 {
   BPathForeachPathData path_data{};
   path_data.bmain = bmain;
   path_data.callback_function = check_missing_files_foreach_path_cb;
-  path_data.flag = BKE_BPATH_FOREACH_PATH_ABSOLUTE | BKE_BPATH_FOREACH_PATH_SKIP_PACKED |
-                   BKE_BPATH_FOREACH_PATH_RESOLVE_TOKEN | BKE_BPATH_TRAVERSE_SKIP_WEAK_REFERENCES;
+  path_data.flag = BLK_BPATH_FOREACH_PATH_ABSOLUTE | BLK_BPATH_FOREACH_PATH_SKIP_PACKED |
+                   BLK_BPATH_FOREACH_PATH_RESOLVE_TOKEN | BLK_BPATH_TRAVERSE_SKIP_WEAK_REFERENCES;
   path_data.user_data = reports;
-  BKE_bpath_foreach_path_main(&path_data);
+  BLK_bpath_foreach_path_main(&path_data);
 
   if (reports->list.is_empty()) {
-    BKE_reportf(reports, RPT_INFO, "No missing files");
+    BLK_reportf(reports, RPT_INFO, "No missing files");
   }
 }
 
@@ -463,7 +463,7 @@ static bool missing_files_find_foreach_path_cb(BPathForeachPathData *bpath_data,
       data->searchdir, BLI_path_basename(path_src), filepath_new, &filesize, &recurse_depth);
 
   if (filesize == FILESIZE_INVALID_DIRECTORY) {
-    BKE_reportf(data->reports,
+    BLK_reportf(data->reports,
                 RPT_WARNING,
                 "Could not open the directory '%s'",
                 BLI_path_basename(data->searchdir));
@@ -471,7 +471,7 @@ static bool missing_files_find_foreach_path_cb(BPathForeachPathData *bpath_data,
     return false;
   }
   if (is_found == false) {
-    BKE_reportf(data->reports,
+    BLK_reportf(data->reports,
                 RPT_WARNING,
                 "Could not find '%s' in '%s'",
                 BLI_path_basename(path_src),
@@ -489,17 +489,17 @@ static bool missing_files_find_foreach_path_cb(BPathForeachPathData *bpath_data,
   return true;
 }
 
-void BKE_bpath_missing_files_find(Main *bmain,
+void BLK_bpath_missing_files_find(Main *bmain,
                                   const char *searchpath,
                                   ReportList *reports,
                                   const bool find_all,
                                   BPathSummary *r_summary)
 {
   BPathFind_Data data = {nullptr};
-  const int flag = BKE_BPATH_FOREACH_PATH_ABSOLUTE | BKE_BPATH_FOREACH_PATH_RELOAD_EDITED |
-                   BKE_BPATH_FOREACH_PATH_RESOLVE_TOKEN | BKE_BPATH_TRAVERSE_SKIP_WEAK_REFERENCES;
+  const int flag = BLK_BPATH_FOREACH_PATH_ABSOLUTE | BLK_BPATH_FOREACH_PATH_RELOAD_EDITED |
+                   BLK_BPATH_FOREACH_PATH_RESOLVE_TOKEN | BLK_BPATH_TRAVERSE_SKIP_WEAK_REFERENCES;
 
-  data.basedir = BKE_main_blendfile_path(bmain);
+  data.basedir = BLK_main_blendfile_path(bmain);
   data.reports = reports;
   data.searchdir = searchpath;
   data.find_all = find_all;
@@ -509,7 +509,7 @@ void BKE_bpath_missing_files_find(Main *bmain,
   path_data.callback_function = missing_files_find_foreach_path_cb;
   path_data.flag = eBPathForeachFlag(flag);
   path_data.user_data = &data;
-  BKE_bpath_foreach_path_main(&path_data);
+  BLK_bpath_foreach_path_main(&path_data);
 
   if (r_summary) {
     *r_summary = data.summary;
@@ -550,7 +550,7 @@ static bool relative_rebase_foreach_path_cb(BPathForeachPathData *bpath_data,
   char filepath[(FILE_MAXDIR * 2) + FILE_MAXFILE];
   BLI_strncpy(filepath, path_src, FILE_MAX);
   if (!BLI_path_abs(filepath, data->basedir_src)) {
-    BKE_reportf(data->reports, RPT_WARNING, "Path '%s' cannot be made absolute", path_src);
+    BLK_reportf(data->reports, RPT_WARNING, "Path '%s' cannot be made absolute", path_src);
     data->summary.count_failed++;
     return false;
   }
@@ -565,14 +565,14 @@ static bool relative_rebase_foreach_path_cb(BPathForeachPathData *bpath_data,
   return true;
 }
 
-void BKE_bpath_relative_rebase(Main *bmain,
+void BLK_bpath_relative_rebase(Main *bmain,
                                const char *basedir_src,
                                const char *basedir_dst,
                                ReportList *reports,
                                BPathSummary *r_summary)
 {
   BPathRebase_Data data = {nullptr};
-  const int flag = (BKE_BPATH_FOREACH_PATH_SKIP_LINKED | BKE_BPATH_FOREACH_PATH_SKIP_MULTIFILE);
+  const int flag = (BLK_BPATH_FOREACH_PATH_SKIP_LINKED | BLK_BPATH_FOREACH_PATH_SKIP_MULTIFILE);
 
   BLI_assert(basedir_src[0] != '\0');
   BLI_assert(basedir_dst[0] != '\0');
@@ -586,7 +586,7 @@ void BKE_bpath_relative_rebase(Main *bmain,
   path_data.callback_function = relative_rebase_foreach_path_cb;
   path_data.flag = eBPathForeachFlag(flag);
   path_data.user_data = &data;
-  BKE_bpath_foreach_path_main(&path_data);
+  BLK_bpath_foreach_path_main(&path_data);
 
   if (r_summary) {
     *r_summary = data.summary;
@@ -627,9 +627,9 @@ static bool relative_convert_foreach_path_cb(BPathForeachPathData *bpath_data,
 
   BLI_path_rel(path_test, data->basedir);
   if (!BLI_path_is_rel(path_test)) {
-    const char *type_name = BKE_idtype_get_info_from_id(bpath_data->owner_id)->name;
+    const char *type_name = BLK_idtype_get_info_from_id(bpath_data->owner_id)->name;
     const char *id_name = bpath_data->owner_id->name + 2;
-    BKE_reportf(data->reports,
+    BLK_reportf(data->reports,
                 RPT_WARNING,
                 "Path '%s' cannot be made relative for %s '%s'",
                 path_src,
@@ -661,9 +661,9 @@ static bool absolute_convert_foreach_path_cb(BPathForeachPathData *bpath_data,
   STRNCPY(path_test, path_src);
   BLI_path_abs(path_test, data->basedir);
   if (BLI_path_is_rel(path_test)) {
-    const char *type_name = BKE_idtype_get_info_from_id(bpath_data->owner_id)->name;
+    const char *type_name = BLK_idtype_get_info_from_id(bpath_data->owner_id)->name;
     const char *id_name = bpath_data->owner_id->name + 2;
-    BKE_reportf(data->reports,
+    BLK_reportf(data->reports,
                 RPT_WARNING,
                 "Path '%s' cannot be made absolute for %s '%s'",
                 path_src,
@@ -685,7 +685,7 @@ static void bpath_absolute_relative_convert(Main *bmain,
                                             BPathSummary *r_summary)
 {
   BPathRemap_Data data = {nullptr};
-  const int flag = BKE_BPATH_FOREACH_PATH_SKIP_LINKED;
+  const int flag = BLK_BPATH_FOREACH_PATH_SKIP_LINKED;
 
   BLI_assert(basedir[0] != '\0');
   if (basedir[0] == '\0') {
@@ -701,14 +701,14 @@ static void bpath_absolute_relative_convert(Main *bmain,
   path_data.callback_function = callback_function;
   path_data.flag = eBPathForeachFlag(flag);
   path_data.user_data = &data;
-  BKE_bpath_foreach_path_main(&path_data);
+  BLK_bpath_foreach_path_main(&path_data);
 
   if (r_summary) {
     *r_summary = data.summary;
   }
 }
 
-void BKE_bpath_relative_convert(Main *bmain,
+void BLK_bpath_relative_convert(Main *bmain,
                                 const char *basedir,
                                 ReportList *reports,
                                 BPathSummary *r_summary)
@@ -717,7 +717,7 @@ void BKE_bpath_relative_convert(Main *bmain,
       bmain, basedir, reports, relative_convert_foreach_path_cb, r_summary);
 }
 
-void BKE_bpath_absolute_convert(Main *bmain,
+void BLK_bpath_absolute_convert(Main *bmain,
                                 const char *basedir,
                                 ReportList *reports,
                                 BPathSummary *r_summary)
@@ -782,7 +782,7 @@ static bool bpath_list_restore(BPathForeachPathData *bpath_data,
   return is_path_changed;
 }
 
-void *BKE_bpath_list_backup(Main *bmain, const eBPathForeachFlag flag)
+void *BLK_bpath_list_backup(Main *bmain, const eBPathForeachFlag flag)
 {
   ListBaseT<PathStore> *path_list = MEM_new_zeroed<ListBaseT<PathStore>>(__func__);
 
@@ -791,12 +791,12 @@ void *BKE_bpath_list_backup(Main *bmain, const eBPathForeachFlag flag)
   path_data.callback_function = bpath_list_append;
   path_data.flag = flag;
   path_data.user_data = path_list;
-  BKE_bpath_foreach_path_main(&path_data);
+  BLK_bpath_foreach_path_main(&path_data);
 
   return path_list;
 }
 
-void BKE_bpath_list_restore(Main *bmain, const eBPathForeachFlag flag, void *path_list_handle)
+void BLK_bpath_list_restore(Main *bmain, const eBPathForeachFlag flag, void *path_list_handle)
 {
   ListBaseT<PathStore> *path_list = static_cast<ListBaseT<PathStore> *>(path_list_handle);
 
@@ -805,13 +805,13 @@ void BKE_bpath_list_restore(Main *bmain, const eBPathForeachFlag flag, void *pat
   path_data.callback_function = bpath_list_restore;
   path_data.flag = flag;
   path_data.user_data = path_list;
-  BKE_bpath_foreach_path_main(&path_data);
+  BLK_bpath_foreach_path_main(&path_data);
 }
 
-void BKE_bpath_list_free(void *path_list_handle)
+void BLK_bpath_list_free(void *path_list_handle)
 {
   ListBaseT<PathStore> *path_list = static_cast<ListBaseT<PathStore> *>(path_list_handle);
-  /* The whole list should have been consumed by #BKE_bpath_list_restore, see also comment in
+  /* The whole list should have been consumed by #BLK_bpath_list_restore, see also comment in
    * #bpath_list_restore. */
   BLI_assert(path_list->is_empty());
 

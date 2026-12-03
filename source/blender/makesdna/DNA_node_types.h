@@ -1510,7 +1510,7 @@ struct bNodeSocket {
   /* XXX deprecated, only used for restoring old group node links */
   DNA_DEPRECATED int to_index = 0;
 
-  /** A link pointer, set in #BKE_ntree_update. */
+  /** A link pointer, set in #BLK_ntree_update. */
   struct bNodeLink *link = nullptr;
 
   /* XXX deprecated, socket input values are stored in default_value now.
@@ -1675,7 +1675,7 @@ struct bNode {
    * Currently, this type is also used in many parts of Blender, but that should slowly be phased
    * out by either relying on idnames, accessor methods like `node.is_reroute()`.
    *
-   * Older node types have a stable legacy-type (defined in `BKE_node_legacy_types.hh`). However,
+   * Older node types have a stable legacy-type (defined in `BLK_node_legacy_types.hh`). However,
    * the legacy type of newer types is generated at runtime and is not guaranteed to be stable over
    * time.
    *

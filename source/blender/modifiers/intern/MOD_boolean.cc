@@ -25,14 +25,14 @@
 #include "DNA_scene_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_collection.hh"
-#include "BKE_global.hh" /* only to check G.debug */
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
+#include "BLK_collection.hh"
+#include "BLK_global.hh" /* only to check G.debug */
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -112,7 +112,7 @@ static Mesh *get_quick_mesh(
   if (mesh_self->faces_num == 0 || mesh_operand_ob->faces_num == 0) {
     switch (operation) {
       case eBooleanModifierOp_Intersect:
-        result = BKE_mesh_new_nomain(0, 0, 0, 0);
+        result = BLK_mesh_new_nomain(0, 0, 0, 0);
         break;
 
       case eBooleanModifierOp_Union:
@@ -121,7 +121,7 @@ static Mesh *get_quick_mesh(
         }
         else {
           result = id_cast<Mesh *>(
-              BKE_id_copy_ex(nullptr, &mesh_operand_ob->id, nullptr, LIB_ID_COPY_LOCALIZE));
+              BLK_id_copy_ex(nullptr, &mesh_operand_ob->id, nullptr, LIB_ID_COPY_LOCALIZE));
 
           float imat[4][4];
           float omat[4][4];
@@ -173,21 +173,21 @@ static bool BMD_error_messages(const Object *ob, ModifierData *md)
 #ifndef WITH_GMP
   /* If compiled without GMP, return a error. */
   if (use_exact) {
-    BKE_modifier_set_error(ob, md, "Compiled without GMP, using \"float\" solver");
+    BLK_modifier_set_error(ob, md, "Compiled without GMP, using \"float\" solver");
     error_returns_result = false;
   }
 #endif
 
   /* If intersect is selected using "float" solver, return a error. */
   if (operand_collection && operation_intersect && !(use_exact || use_manifold)) {
-    BKE_modifier_set_error(ob, md, "Cannot execute, intersect only available using exact solver");
+    BLK_modifier_set_error(ob, md, "Cannot execute, intersect only available using exact solver");
     error_returns_result = true;
   }
 
   /* If the selected collection is empty and using "float" solver, return a error. */
   if (operand_collection) {
-    if (!use_exact && BKE_collection_is_empty(col)) {
-      BKE_modifier_set_error(ob, md, "Cannot execute, non-exact solver and empty collection");
+    if (!use_exact && BLK_collection_is_empty(col)) {
+      BLK_modifier_set_error(ob, md, "Cannot execute, non-exact solver and empty collection");
       error_returns_result = true;
     }
 
@@ -195,7 +195,7 @@ static bool BMD_error_messages(const Object *ob, ModifierData *md)
     if (col) {
       FOREACH_COLLECTION_OBJECT_RECURSIVE_BEGIN (col, operand_ob) {
         if (operand_ob->type != OB_MESH) {
-          BKE_modifier_set_error(
+          BLK_modifier_set_error(
               ob, md, "Cannot execute, the selected collection contains non mesh objects");
           error_returns_result = true;
         }
@@ -306,7 +306,7 @@ static void BMD_mesh_intersection(BMesh *bm,
 
     /* Using original (not evaluated) object here since we are writing to it. */
     /* XXX Pretty sure comment above is fully wrong now with copy-on-eval & co ? */
-    BKE_object_material_remap_calc(ctx->object, operand_ob, material_remap.data());
+    BLK_object_material_remap_calc(ctx->object, operand_ob, material_remap.data());
 
     BMFace *efa;
     i = 0;
@@ -372,7 +372,7 @@ static Array<short> get_material_remap_index_based(Object *dest_ob, Object *src_
     return Array<short>(1, 0);
   }
   Array<short> remap(n);
-  BKE_object_material_remap_calc(dest_ob, src_ob, remap.data());
+  BLK_object_material_remap_calc(dest_ob, src_ob, remap.data());
   return remap;
 }
 
@@ -385,7 +385,7 @@ static Array<short> get_material_remap_transfer(Object &object,
   const int material_num = mesh.totcol;
   Array<short> map(material_num);
   for (const int i : IndexRange(material_num)) {
-    Material *material = BKE_object_material_get_eval(&object, i + 1);
+    Material *material = BLK_object_material_get_eval(&object, i + 1);
     map[i] = material ? materials.index_of_or_add(material) : -1;
   }
   return map;
@@ -417,7 +417,7 @@ static Mesh *non_float_boolean_mesh(BooleanModifierData *bmd,
   material_remaps.append({});
 
   Vector<const char *> object_names;
-  object_names.append(BKE_id_name(ctx->object->id));
+  object_names.append(BLK_id_name(ctx->object->id));
 
   const BooleanModifierMaterialMode material_mode = BooleanModifierMaterialMode(
       bmd->material_mode);
@@ -433,14 +433,14 @@ static Mesh *non_float_boolean_mesh(BooleanModifierData *bmd,
   }
 
   if (bmd->flag & eBooleanModifierFlag_Object) {
-    Mesh *mesh_operand = BKE_modifier_get_evaluated_mesh_from_evaluated_object(bmd->object);
+    Mesh *mesh_operand = BLK_modifier_get_evaluated_mesh_from_evaluated_object(bmd->object);
     if (!mesh_operand) {
       return mesh;
     }
-    BKE_mesh_wrapper_ensure_mdata(mesh_operand);
+    BLK_mesh_wrapper_ensure_mdata(mesh_operand);
     meshes.append(mesh_operand);
     transforms.append(world_to_object * bmd->object->object_to_world());
-    object_names.append(BKE_id_name(bmd->object->id));
+    object_names.append(BLK_id_name(bmd->object->id));
     if (material_mode == eBooleanModifierMaterialMode_Index) {
       material_remaps.append(get_material_remap_index_based(ctx->object, bmd->object));
     }
@@ -454,14 +454,14 @@ static Mesh *non_float_boolean_mesh(BooleanModifierData *bmd,
     if (collection) {
       FOREACH_COLLECTION_OBJECT_RECURSIVE_BEGIN (collection, ob) {
         if (ob->type == OB_MESH && ob != ctx->object) {
-          Mesh *collection_mesh = BKE_modifier_get_evaluated_mesh_from_evaluated_object(ob);
+          Mesh *collection_mesh = BLK_modifier_get_evaluated_mesh_from_evaluated_object(ob);
           if (!collection_mesh) {
             continue;
           }
-          BKE_mesh_wrapper_ensure_mdata(collection_mesh);
+          BLK_mesh_wrapper_ensure_mdata(collection_mesh);
           meshes.append(collection_mesh);
           transforms.append(world_to_object * ob->object_to_world());
-          object_names.append(BKE_id_name(ob->id));
+          object_names.append(BLK_id_name(ob->id));
           if (material_mode == eBooleanModifierMaterialMode_Index) {
             material_remaps.append(get_material_remap_index_based(ctx->object, ob));
           }
@@ -495,18 +495,18 @@ static Mesh *non_float_boolean_mesh(BooleanModifierData *bmd,
           }
           names += fmt::format("'{}'", object_names[index]);
         }
-        BKE_modifier_set_error(ctx->object,
+        BLK_modifier_set_error(ctx->object,
                                (ModifierData *)bmd,
                                "Cannot execute, object(s) %s have non-manifold geometry",
                                names.c_str());
       }
       else {
-        BKE_modifier_set_error(
+        BLK_modifier_set_error(
             ctx->object, (ModifierData *)bmd, "Cannot execute, non-manifold inputs");
       }
     }
     else if (error.type == geometry::boolean::BooleanErrorType::UnknownError) {
-      BKE_modifier_set_error(ctx->object, (ModifierData *)(bmd), "Cannot execute, unknown error");
+      BLK_modifier_set_error(ctx->object, (ModifierData *)(bmd), "Cannot execute, unknown error");
     }
     return result;
   }
@@ -555,12 +555,12 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 
     Object *operand_ob = bmd->object;
 
-    Mesh *mesh_operand_ob = BKE_modifier_get_evaluated_mesh_from_evaluated_object(operand_ob);
+    Mesh *mesh_operand_ob = BLK_modifier_get_evaluated_mesh_from_evaluated_object(operand_ob);
 
     if (mesh_operand_ob) {
       /* XXX This is utterly non-optimal, we may go from a bmesh to a mesh back to a bmesh!
        * But for 2.90 better not try to be smart here. */
-      BKE_mesh_wrapper_ensure_mdata(mesh_operand_ob);
+      BLK_mesh_wrapper_ensure_mdata(mesh_operand_ob);
       /* when one of objects is empty (has got no faces) we could speed up
        * calculation a bit returning one of objects' derived meshes (or empty one)
        * Returning mesh is dependent on modifiers operation (sergey) */
@@ -572,13 +572,13 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 
         BMD_mesh_intersection(bm, md, ctx, mesh_operand_ob, object, operand_ob, is_flip);
 
-        result = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
+        result = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
 
         BM_mesh_free(bm);
       }
 
       if (result == nullptr) {
-        BKE_modifier_set_error(object, md, "Cannot execute boolean operation");
+        BLK_modifier_set_error(object, md, "Cannot execute boolean operation");
       }
     }
   }
@@ -589,7 +589,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 
     FOREACH_COLLECTION_OBJECT_RECURSIVE_BEGIN (collection, operand_ob) {
       if (operand_ob->type == OB_MESH && operand_ob != ctx->object) {
-        Mesh *mesh_operand_ob = BKE_modifier_get_evaluated_mesh_from_evaluated_object(operand_ob);
+        Mesh *mesh_operand_ob = BLK_modifier_get_evaluated_mesh_from_evaluated_object(operand_ob);
 
         if (mesh_operand_ob == nullptr) {
           continue;
@@ -597,7 +597,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 
         /* XXX This is utterly non-optimal, we may go from a bmesh to a mesh back to a bmesh!
          * But for 2.90 better not try to be smart here. */
-        BKE_mesh_wrapper_ensure_mdata(mesh_operand_ob);
+        BLK_mesh_wrapper_ensure_mdata(mesh_operand_ob);
 
         bool is_flip;
         BMesh *bm = BMD_mesh_bm_create(result, object, mesh_operand_ob, operand_ob, &is_flip);
@@ -606,7 +606,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 
         /* Needed for multiple objects to work. */
         if (result == mesh) {
-          result = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
+          result = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
         }
         else {
           BMeshToMeshParams bmesh_to_mesh_params{};
@@ -701,7 +701,7 @@ ModifierTypeInfo modifierType_Boolean = {
     (eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode),
     /*icon*/ ICON_MOD_BOOLEAN,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

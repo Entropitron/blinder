@@ -90,9 +90,9 @@
 #include "BLI_task.hh"
 #include "BLI_threads.hh"
 
-#include "BKE_blender_version.h"
-#include "BKE_idprop.hh"
-#include "BKE_image.hh"
+#include "BLK_blender_version.h"
+#include "BLK_idprop.hh"
+#include "BLK_image.hh"
 
 #include "CLG_log.h"
 
@@ -544,7 +544,7 @@ static void openexr_header_metadata_global(Header *header, const IDProperty *met
 {
   header->insert(
       "Software",
-      TypedAttribute<std::string>(std::string("Blender ") + BKE_blender_version_string()));
+      TypedAttribute<std::string>(std::string("Blender ") + BLK_blender_version_string()));
 
   if (metadata) {
     for (IDProperty &prop : metadata->data.group) {
@@ -1023,7 +1023,7 @@ static void openexr_header_metadata_multi(ExrWriteHandle *handle,
   if (!handle->write_multipart && !handle->views.empty() && !handle->views[0].empty()) {
     addMultiView(header, handle->views);
   }
-  BKE_stamp_info_callback(
+  BLK_stamp_info_callback(
       &header,
       const_cast<StampData *>(stamp),
       [](void *data, const char *propname, char *prop, int /*len*/) {

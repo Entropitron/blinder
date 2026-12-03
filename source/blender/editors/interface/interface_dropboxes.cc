@@ -11,8 +11,8 @@
 #include "AS_asset_representation.hh"
 #include "AS_remote_library.hh"
 
-#include "BKE_context.hh"
-#include "BKE_library.hh"
+#include "BLK_context.hh"
+#include "BLK_library.hh"
 
 #include "BLT_translation.hh"
 

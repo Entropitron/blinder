@@ -19,13 +19,13 @@
 #include "BLI_stack.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_context.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_screen.hh"
 
 #include "ED_node.hh" /* own include */
 #include "ED_render.hh"
@@ -105,7 +105,7 @@ static void pick_link(bNodeLinkDrag &nldrag,
 
   /* Send changed event to original link->tonode. */
   if (node) {
-    BKE_ntree_update_tag_node_property(snode.edittree, node);
+    BLK_ntree_update_tag_node_property(snode.edittree, node);
   }
 }
 
@@ -720,8 +720,8 @@ static void finalize_viewer_link(const bContext &C,
       }
     }
   }
-  BKE_ntree_update_tag_active_output_changed(snode.edittree);
-  BKE_main_ensure_invariants(*bmain, snode.edittree->id);
+  BLK_ntree_update_tag_active_output_changed(snode.edittree);
+  BLK_main_ensure_invariants(*bmain, snode.edittree->id);
 }
 
 static const bNode *find_overlapping_node(const bNodeTree &tree,
@@ -780,7 +780,7 @@ static void position_viewer_node(const bContext &C,
 {
   ScrArea &area = *CTX_wm_area(&C);
   ARegion &region = *CTX_wm_region(&C);
-  ARegion &sidebar = *BKE_area_find_region_type(&area, RGN_TYPE_UI);
+  ARegion &sidebar = *BLK_area_find_region_type(&area, RGN_TYPE_UI);
 
   tree.ensure_topology_cache();
 
@@ -923,7 +923,7 @@ static int view_socket(const bContext &C,
   else {
     viewer_link->fromnode = &bnode_to_view;
     viewer_link->fromsock = &bsocket_to_view;
-    BKE_ntree_update_tag_link_changed(&btree);
+    BLK_ntree_update_tag_link_changed(&btree);
   }
   finalize_viewer_link(C, snode, *viewer_node, *viewer_link);
   position_viewer_node(C, btree, *viewer_node, bnode_to_view);
@@ -982,7 +982,7 @@ static wmOperatorStatus node_active_link_viewer_exec(bContext *C, wmOperator * /
     return OPERATOR_CANCELLED;
   }
 
-  BKE_main_ensure_invariants(*CTX_data_main(C), snode.edittree->id);
+  BLK_main_ensure_invariants(*CTX_data_main(C), snode.edittree->id);
 
   return OPERATOR_FINISHED;
 }
@@ -1194,7 +1194,7 @@ static void displace_links(bNodeTree *ntree, const bNode *node, bNodeLink *inser
       displaced_link->multi_input_sort_id = multi_input_sort_id;
     }
 
-    BKE_ntree_update_tag_link_changed(ntree);
+    BLK_ntree_update_tag_link_changed(ntree);
     return;
   }
 
@@ -1202,11 +1202,11 @@ static void displace_links(bNodeTree *ntree, const bNode *node, bNodeLink *inser
     if (link.fromsock == linked_socket) {
       if (replacement_socket) {
         link.fromsock = replacement_socket;
-        BKE_ntree_update_tag_link_changed(ntree);
+        BLK_ntree_update_tag_link_changed(ntree);
       }
       else {
         bke::node_remove_link(ntree, link);
-        BKE_ntree_update_tag_link_removed(ntree);
+        BLK_ntree_update_tag_link_removed(ntree);
       }
     }
   }
@@ -1262,7 +1262,7 @@ static void node_swap_links(bNodeLinkDrag &nldrag, bNodeTree &ntree)
     }
   }
 
-  BKE_ntree_update_tag_link_changed(&ntree);
+  BLK_ntree_update_tag_link_changed(&ntree);
 }
 
 static void node_remove_existing_links_if_needed(bNodeLinkDrag &nldrag, bNodeTree &ntree)
@@ -1361,10 +1361,10 @@ static void add_dragged_links_to_tree(bContext &C, bNodeLinkDrag &nldrag)
     }
 
     BLI_addtail(&ntree.links, new_link);
-    BKE_ntree_update_tag_link_added(&ntree, new_link);
+    BLK_ntree_update_tag_link_added(&ntree, new_link);
   }
 
-  BKE_main_ensure_invariants(*bmain, ntree.id);
+  BLK_main_ensure_invariants(*bmain, ntree.id);
 
   /* Ensure drag-link tool-tip is disabled. */
   draw_draglink_tooltip_deactivate(region, nldrag);
@@ -1452,8 +1452,8 @@ static void node_link_cancel(bContext *C, wmOperator *op)
   view2d_edge_pan_cancel(C, &nldrag->pan_data);
   snode->runtime->linkdrag.reset();
   clear_picking_highlight(&snode->edittree->links);
-  BKE_ntree_update_tag_link_changed(snode->edittree);
-  BKE_main_ensure_invariants(*CTX_data_main(C), snode->edittree->id);
+  BLK_ntree_update_tag_link_changed(snode->edittree);
+  BLK_main_ensure_invariants(*CTX_data_main(C), snode->edittree->id);
 }
 
 static void node_link_find_socket(bContext &C, wmOperator &op, const float2 &cursor)
@@ -1711,7 +1711,7 @@ static std::unique_ptr<bNodeLinkDrag> node_link_init(ARegion &region,
         bke::node_remove_link(snode.edittree, *link_to_pick);
 
         /* Send changed event to original link->tonode. */
-        BKE_ntree_update_tag_node_property(snode.edittree, &node);
+        BLK_ntree_update_tag_node_property(snode.edittree, &node);
       }
     }
     else {
@@ -1820,7 +1820,7 @@ static wmOperatorStatus node_make_link_exec(bContext *C, wmOperator *op)
   node_deselect_all_input_sockets(node_tree, false);
   node_deselect_all_output_sockets(node_tree, false);
 
-  BKE_main_ensure_invariants(bmain, node_tree.id);
+  BLK_main_ensure_invariants(bmain, node_tree.id);
 
   return OPERATOR_FINISHED;
 }
@@ -1909,7 +1909,7 @@ static wmOperatorStatus cut_links_exec(bContext *C, wmOperator *op)
     update_multi_input_indices_for_removed_links(*node);
   }
 
-  BKE_main_ensure_invariants(*CTX_data_main(C), snode.edittree->id);
+  BLK_main_ensure_invariants(*CTX_data_main(C), snode.edittree->id);
   if (found) {
     return OPERATOR_FINISHED;
   }
@@ -2039,7 +2039,7 @@ static wmOperatorStatus mute_links_exec(bContext *C, wmOperator *op)
     }
   }
 
-  BKE_main_ensure_invariants(*CTX_data_main(C), ntree.id);
+  BLK_main_ensure_invariants(*CTX_data_main(C), ntree.id);
   return OPERATOR_FINISHED;
 }
 
@@ -2087,7 +2087,7 @@ static wmOperatorStatus detach_links_exec(bContext *C, wmOperator * /*op*/)
     }
   }
 
-  BKE_main_ensure_invariants(*CTX_data_main(C), ntree.id);
+  BLK_main_ensure_invariants(*CTX_data_main(C), ntree.id);
   return OPERATOR_FINISHED;
 }
 
@@ -2258,7 +2258,7 @@ static wmOperatorStatus node_join_in_frame_exec(bContext *C, wmOperator * /*op*/
   }
 
   tree_draw_order_update(ntree);
-  BKE_main_ensure_invariants(bmain, snode.edittree->id);
+  BLK_main_ensure_invariants(bmain, snode.edittree->id);
   WM_event_add_notifier(C, NC_NODE | ND_DISPLAY, nullptr);
 
   return OPERATOR_FINISHED;
@@ -2355,7 +2355,7 @@ static void join_group_inputs(bNodeTree &tree, VectorSet<bNode *> group_inputs, 
         link->fromsock = &new_socket;
         link->fromnode = main_node;
         keep_socket = true;
-        BKE_ntree_update_tag_link_changed(&tree);
+        BLK_ntree_update_tag_link_changed(&tree);
       }
       if (keep_socket) {
         new_socket.flag &= ~SOCK_HIDDEN;
@@ -2389,11 +2389,11 @@ static wmOperatorStatus node_join_nodes_exec(bContext *C, wmOperator *op)
     join_group_inputs(ntree, std::move(selected_nodes), active_node);
   }
   else {
-    BKE_report(op->reports, RPT_ERROR, "Selected nodes can't be joined");
+    BLK_report(op->reports, RPT_ERROR, "Selected nodes can't be joined");
     return OPERATOR_CANCELLED;
   }
 
-  BKE_main_ensure_invariants(bmain, snode.edittree->id);
+  BLK_main_ensure_invariants(bmain, snode.edittree->id);
   WM_event_add_notifier(C, NC_NODE | ND_DISPLAY, nullptr);
 
   return OPERATOR_FINISHED;
@@ -2819,7 +2819,7 @@ void node_insert_on_link_flags(Main &bmain, SpaceNode &snode, bool is_new_node)
     /* Relink the "start" of the existing link to the newly inserted node. */
     old_link->fromnode = node_to_insert;
     old_link->fromsock = best_output;
-    BKE_ntree_update_tag_link_changed(&ntree);
+    BLK_ntree_update_tag_link_changed(&ntree);
   }
   else {
     bke::node_remove_link(&ntree, *old_link);
@@ -2847,7 +2847,7 @@ void node_insert_on_link_flags(Main &bmain, SpaceNode &snode, bool is_new_node)
     snode.runtime->iofsd = std::move(iofsd);
   }
 
-  BKE_main_ensure_invariants(bmain, ntree.id);
+  BLK_main_ensure_invariants(bmain, ntree.id);
 }
 
 /** \} */

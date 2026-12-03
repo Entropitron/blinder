@@ -22,10 +22,10 @@
 
 #include "WM_api.hh"
 
-#include "BKE_compute_contexts.hh"
-#include "BKE_context.hh"
-#include "BKE_scene_runtime.hh"
-#include "BKE_screen.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_context.hh"
+#include "BLK_scene_runtime.hh"
+#include "BLK_screen.hh"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"

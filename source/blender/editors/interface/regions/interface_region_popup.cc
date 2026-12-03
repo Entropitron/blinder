@@ -25,8 +25,8 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_context.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_screen.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -666,7 +666,7 @@ void popup_dummy_panel_set(ARegion *region, Block *block, StringRef idname)
       type.flag = PANEL_TYPE_NO_HEADER;
       return type;
     }();
-    panel = BKE_panel_new(&panel_type);
+    panel = BLK_panel_new(&panel_type);
   }
   panel->runtime->layout_panels.clear();
   panel->runtime->layout_panel_states_storage = &popup_persistent_layout_panel_states(idname);
@@ -1050,7 +1050,7 @@ void popup_block_free(bContext *C, PopupBlockHandle *handle)
   }
 
   if (handle->region->runtime->popup_block_panel) {
-    BKE_panel_free(handle->region->runtime->popup_block_panel);
+    BLK_panel_free(handle->region->runtime->popup_block_panel);
   }
 
   popup_block_remove(C, handle);

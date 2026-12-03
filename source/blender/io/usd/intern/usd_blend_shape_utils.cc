@@ -14,9 +14,9 @@
 #include "DNA_key_types.h"
 #include "DNA_mesh_types.h"
 
-#include "BKE_key.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
+#include "BLK_key.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
 #include "DNA_object_types.h"
 
 #include "BLI_assert.hh"
@@ -441,7 +441,7 @@ Mesh *get_shape_key_basis_mesh(Object *obj)
 
   /* If we're exporting blend shapes, we export the unmodified mesh with
    * the verts in the basis key positions. */
-  const Mesh *mesh = BKE_object_get_pre_modified_mesh(obj);
+  const Mesh *mesh = BLK_object_get_pre_modified_mesh(obj);
 
   if (!mesh || !mesh->key || !mesh->key->block.first_) {
     return nullptr;
@@ -455,10 +455,10 @@ Mesh *get_shape_key_basis_mesh(Object *obj)
   }
 
   /* Make a copy of the mesh so we can update the verts to the basis shape. */
-  Mesh *temp_mesh = BKE_mesh_copy_for_eval(*mesh);
+  Mesh *temp_mesh = BLK_mesh_copy_for_eval(*mesh);
 
   /* Update the verts. */
-  BKE_keyblock_convert_to_mesh(basis, temp_mesh->vert_positions_for_write());
+  BLK_keyblock_convert_to_mesh(basis, temp_mesh->vert_positions_for_write());
 
   return temp_mesh;
 }

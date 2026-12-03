@@ -12,15 +12,15 @@
 
 #include "BLI_task.hh"
 
-#include "BKE_ccg.hh"
-#include "BKE_subdiv_ccg.hh"
+#include "BLK_ccg.hh"
+#include "BLK_subdiv_ccg.hh"
 
 namespace blinder {
 
 bool multires_reshape_assign_final_coords_from_ccg(const MultiresReshapeContext *reshape_context,
                                                    SubdivCCG *subdiv_ccg)
 {
-  const CCGKey reshape_level_key = BKE_subdiv_ccg_key(*subdiv_ccg, reshape_context->reshape.level);
+  const CCGKey reshape_level_key = BLK_subdiv_ccg_key(*subdiv_ccg, reshape_context->reshape.level);
 
   const int reshape_grid_size = reshape_context->reshape.grid_size;
   const float reshape_grid_size_1_inv = 1.0f / (float(reshape_grid_size) - 1.0f);

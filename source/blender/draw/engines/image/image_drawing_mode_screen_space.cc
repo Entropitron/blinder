@@ -12,7 +12,7 @@
 #include "image_instance.hh"
 #include "image_shader.hh"
 
-#include "BKE_image.hh"
+#include "BLK_image.hh"
 
 #include "IMB_partial_update.hh"
 
@@ -63,10 +63,10 @@ void ScreenSpaceDrawingMode::add_depth_shgroups(blinder::Image *image, ImageUser
       const int tile_y = image_tile.get_tile_y_offset();
       tile_user.tile = image_tile.get_tile_number();
 
-      /* NOTE: `BKE_image_has_ibuf` doesn't work as it fails for render results. That could be a
+      /* NOTE: `BLK_image_has_ibuf` doesn't work as it fails for render results. That could be a
        * bug or a feature. For now we just acquire to determine if there is a texture. */
       void *lock;
-      ImBuf *tile_buffer = BKE_image_acquire_ibuf(image, &tile_user, &lock);
+      ImBuf *tile_buffer = BLK_image_acquire_ibuf(image, &tile_user, &lock);
       if (tile_buffer != nullptr) {
         instance_.state.float_buffers.mark_used(tile_buffer);
         PassSimple::Sub &sub = pass.sub("Tile");
@@ -74,7 +74,7 @@ void ScreenSpaceDrawingMode::add_depth_shgroups(blinder::Image *image, ImageUser
         sub.push_constant("min_max_uv", min_max_uv);
         sub.draw(info.batch, handle);
       }
-      BKE_image_release_ibuf(image, tile_buffer, lock);
+      BLK_image_release_ibuf(image, tile_buffer, lock);
     }
   }
 }
@@ -90,7 +90,7 @@ void ScreenSpaceDrawingMode::update_textures(blinder::Image *image, ImageUser *i
   }
 
   /* Get changeset ID that we will update to, and last changeset ID. */
-  const imbuf::ChangesetID new_changeset_id = BKE_image_partial_update_flush(image, image_user);
+  const imbuf::ChangesetID new_changeset_id = BLK_image_partial_update_flush(image, image_user);
   const imbuf::ChangesetID last_changset_id = state.partial_update.last_changeset_id;
 
   bool need_full_update = false;
@@ -99,9 +99,9 @@ void ScreenSpaceDrawingMode::update_textures(blinder::Image *image, ImageUser *i
     tile_user.tile = image_tile.get_tile_number();
 
     void *lock;
-    ImBuf *tile_buffer = BKE_image_acquire_ibuf(image, &tile_user, &lock);
+    ImBuf *tile_buffer = BLK_image_acquire_ibuf(image, &tile_user, &lock);
     if (tile_buffer == nullptr) {
-      BKE_image_release_ibuf(image, tile_buffer, lock);
+      BLK_image_release_ibuf(image, tile_buffer, lock);
       continue;
     }
 
@@ -129,7 +129,7 @@ void ScreenSpaceDrawingMode::update_textures(blinder::Image *image, ImageUser *i
       case Changes::Kind::None:
         break;
     }
-    BKE_image_release_ibuf(image, tile_buffer, lock);
+    BLK_image_release_ibuf(image, tile_buffer, lock);
   }
 
   state.partial_update.last_changeset_id = new_changeset_id;
@@ -282,11 +282,11 @@ void ScreenSpaceDrawingMode::do_full_update_gpu_texture(TextureInfo &info,
     const ImageTileWrapper image_tile(&image_tile_ptr);
     tile_user.tile = image_tile.get_tile_number();
 
-    ImBuf *tile_buffer = BKE_image_acquire_ibuf(image, &tile_user, &lock);
+    ImBuf *tile_buffer = BLK_image_acquire_ibuf(image, &tile_user, &lock);
     if (tile_buffer != nullptr) {
       do_full_update_texture_slot(info, texture_buffer, *tile_buffer, image_tile);
     }
-    BKE_image_release_ibuf(image, tile_buffer, lock);
+    BLK_image_release_ibuf(image, tile_buffer, lock);
   }
   IMB_gpu_clamp_half_float(&texture_buffer);
   GPU_texture_update(info.texture, GPU_DATA_FLOAT, texture_buffer.float_data());

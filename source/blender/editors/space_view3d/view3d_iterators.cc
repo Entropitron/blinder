@@ -17,18 +17,18 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_rect.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_attribute.hh"
-#include "BKE_curve.hh"
-#include "BKE_displist.h"
-#include "BKE_editmesh.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_iterators.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curve.hh"
+#include "BLK_displist.h"
+#include "BLK_editmesh.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_iterators.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -298,7 +298,7 @@ void meshobject_foreachScreenVert(const ViewContext *vc,
   foreachScreenObjectVert_userData data;
 
   const Object *ob_eval = DEG_get_evaluated(vc->depsgraph, vc->obact);
-  const Mesh *mesh = BKE_object_get_evaluated_mesh(ob_eval);
+  const Mesh *mesh = BLK_object_get_evaluated_mesh(ob_eval);
   const bke::AttributeAccessor attributes = mesh->attributes();
 
   ED_view3d_check_mats_rv3d(vc->rv3d);
@@ -313,7 +313,7 @@ void meshobject_foreachScreenVert(const ViewContext *vc,
     ED_view3d_clipping_local(vc->rv3d, vc->obact->object_to_world().ptr());
   }
 
-  BKE_mesh_foreach_mapped_vert(
+  BLK_mesh_foreach_mapped_vert(
       mesh, meshobject_foreachScreenVert__mapFunc, &data, MESH_FOREACH_NOP);
 }
 
@@ -348,12 +348,12 @@ void mesh_foreachScreenVert(
 
   const Mesh *mesh = bke::editbmesh_get_eval_cage_from_orig(
       vc->depsgraph, vc->scene, vc->obedit, &CD_MASK_BAREMESH);
-  mesh = BKE_mesh_wrapper_ensure_subdivision(mesh);
+  mesh = BLK_mesh_wrapper_ensure_subdivision(mesh);
 
   ED_view3d_check_mats_rv3d(vc->rv3d);
 
   data.vc = *vc;
-  data.bm = BKE_editmesh_bmesh_get_for_write(vc->obedit);
+  data.bm = BLK_editmesh_bmesh_get_for_write(vc->obedit);
   data.func = func;
   data.user_data = user_data;
   data.clip_flag = clip_flag;
@@ -364,7 +364,7 @@ void mesh_foreachScreenVert(
   }
 
   BM_mesh_elem_table_ensure(data.bm, BM_VERT);
-  BKE_mesh_foreach_mapped_vert(mesh, mesh_foreachScreenVert__mapFunc, &data, MESH_FOREACH_NOP);
+  BLK_mesh_foreach_mapped_vert(mesh, mesh_foreachScreenVert__mapFunc, &data, MESH_FOREACH_NOP);
 }
 
 /** \} */
@@ -414,12 +414,12 @@ void mesh_foreachScreenEdge(const ViewContext *vc,
 
   const Mesh *mesh = bke::editbmesh_get_eval_cage_from_orig(
       vc->depsgraph, vc->scene, vc->obedit, &CD_MASK_BAREMESH);
-  mesh = BKE_mesh_wrapper_ensure_subdivision(mesh);
+  mesh = BLK_mesh_wrapper_ensure_subdivision(mesh);
 
   ED_view3d_check_mats_rv3d(vc->rv3d);
 
   data.vc = *vc;
-  data.bm = BKE_editmesh_bmesh_get_for_write(vc->obedit);
+  data.bm = BLK_editmesh_bmesh_get_for_write(vc->obedit);
 
   data.win_rect.xmin = 0;
   data.win_rect.ymin = 0;
@@ -444,7 +444,7 @@ void mesh_foreachScreenEdge(const ViewContext *vc,
   }
 
   BM_mesh_elem_table_ensure(data.bm, BM_EDGE);
-  BKE_mesh_foreach_mapped_edge(mesh, data.bm->totedge, mesh_foreachScreenEdge__mapFunc, &data);
+  BLK_mesh_foreach_mapped_edge(mesh, data.bm->totedge, mesh_foreachScreenEdge__mapFunc, &data);
 }
 
 /** \} */
@@ -505,12 +505,12 @@ void mesh_foreachScreenEdge_clip_bb_segment(const ViewContext *vc,
 
   const Mesh *mesh = bke::editbmesh_get_eval_cage_from_orig(
       vc->depsgraph, vc->scene, vc->obedit, &CD_MASK_BAREMESH);
-  mesh = BKE_mesh_wrapper_ensure_subdivision(mesh);
+  mesh = BLK_mesh_wrapper_ensure_subdivision(mesh);
 
   ED_view3d_check_mats_rv3d(vc->rv3d);
 
   data.vc = *vc;
-  data.bm = BKE_editmesh_bmesh_get_for_write(vc->obedit);
+  data.bm = BLK_editmesh_bmesh_get_for_write(vc->obedit);
 
   data.win_rect.xmin = 0;
   data.win_rect.ymin = 0;
@@ -534,11 +534,11 @@ void mesh_foreachScreenEdge_clip_bb_segment(const ViewContext *vc,
   if ((clip_flag & V3D_PROJ_TEST_CLIP_BB) && (vc->rv3d->clipbb != nullptr)) {
     ED_view3d_clipping_local(
         vc->rv3d, vc->obedit->object_to_world().ptr()); /* for local clipping lookups. */
-    BKE_mesh_foreach_mapped_edge(
+    BLK_mesh_foreach_mapped_edge(
         mesh, data.bm->totedge, mesh_foreachScreenEdge_clip_bb_segment__mapFunc, &data);
   }
   else {
-    BKE_mesh_foreach_mapped_edge(mesh, data.bm->totedge, mesh_foreachScreenEdge__mapFunc, &data);
+    BLK_mesh_foreach_mapped_edge(mesh, data.bm->totedge, mesh_foreachScreenEdge__mapFunc, &data);
   }
 }
 
@@ -580,11 +580,11 @@ void mesh_foreachScreenFace(
 
   const Mesh *mesh = bke::editbmesh_get_eval_cage_from_orig(
       vc->depsgraph, vc->scene, vc->obedit, &CD_MASK_BAREMESH);
-  mesh = BKE_mesh_wrapper_ensure_subdivision(mesh);
+  mesh = BLK_mesh_wrapper_ensure_subdivision(mesh);
   ED_view3d_check_mats_rv3d(vc->rv3d);
 
   data.vc = *vc;
-  data.bm = BKE_editmesh_bmesh_get_for_write(vc->obedit);
+  data.bm = BLK_editmesh_bmesh_get_for_write(vc->obedit);
   data.func = func;
   data.user_data = user_data;
   data.clip_flag = clip_flag;
@@ -593,11 +593,11 @@ void mesh_foreachScreenFace(
 
   const int face_dot_tags_num = mesh->runtime->subsurf_face_dot_tags.size();
   if (face_dot_tags_num && (face_dot_tags_num != mesh->verts_num)) {
-    BKE_mesh_foreach_mapped_subdiv_face_center(
+    BLK_mesh_foreach_mapped_subdiv_face_center(
         mesh, mesh_foreachScreenFace__mapFunc, &data, MESH_FOREACH_NOP);
   }
   else {
-    BKE_mesh_foreach_mapped_face_center(
+    BLK_mesh_foreach_mapped_face_center(
         mesh, mesh_foreachScreenFace__mapFunc, &data, MESH_FOREACH_NOP);
   }
 }
@@ -621,7 +621,7 @@ void nurbs_foreachScreenVert(const ViewContext *vc,
 {
   Curve *cu = id_cast<Curve *>(vc->obedit->data);
   int i;
-  ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
+  ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
   /* If no point in the triple is selected, the handles are invisible. */
   const bool only_selected = (vc->v3d->overlay.handle_display == CURVE_HANDLE_SELECTED);
 
@@ -742,7 +742,7 @@ void lattice_foreachScreenVert(const ViewContext *vc,
   Lattice *lt = id_cast<Lattice *>(obedit->data);
   BPoint *bp = lt->editlatt->latt->def;
   DispList *dl = obedit->runtime->curve_cache ?
-                     BKE_displist_find(&obedit->runtime->curve_cache->disp, DL_VERTS) :
+                     BLK_displist_find(&obedit->runtime->curve_cache->disp, DL_VERTS) :
                      nullptr;
   const float *co = dl ? dl->verts : nullptr;
   int i, N = lt->editlatt->latt->pntsu * lt->editlatt->latt->pntsv * lt->editlatt->latt->pntsw;
@@ -877,7 +877,7 @@ void pose_foreachScreenBone(const ViewContext *vc,
       continue;
     }
 
-    bPoseChannel *pchan_eval = BKE_pose_channel_find_name(ob_eval->pose, pchan.name);
+    bPoseChannel *pchan_eval = BLK_pose_channel_find_name(ob_eval->pose, pchan.name);
     float screen_co_a[2], screen_co_b[2];
     const float *v_a = pchan_eval->pose_head, *v_b = pchan_eval->pose_tail;
 

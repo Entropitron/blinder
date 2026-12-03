@@ -10,8 +10,8 @@
 
 #include "BLI_fileops.hh"
 
-#include "BKE_blender_project.hh"
-#include "BKE_context.hh"
+#include "BLK_blender_project.hh"
+#include "BLK_context.hh"
 
 #include "BLT_translation.hh"
 
@@ -31,7 +31,7 @@ namespace blinder::ui {
 void template_project_splash(Layout *layout, bContext *C)
 {
   Main *bmain = CTX_data_main(C);
-  PointerRNA project_ptr = BKE_blender_project_write_callback(
+  PointerRNA project_ptr = BLK_blender_project_write_callback(
       bmain, [](bke::BlenderProject *project) {
         return RNA_pointer_create_discrete(nullptr, RNA_BlenderProject, project);
       });
@@ -39,7 +39,7 @@ void template_project_splash(Layout *layout, bContext *C)
     return;
   }
 
-  const bool has_path = BKE_blender_project_read_callback(
+  const bool has_path = BLK_blender_project_read_callback(
       bmain, [](const bke::BlenderProject *project) {
         return project && !project->get_splash_image_path().is_empty();
       });

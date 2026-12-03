@@ -19,15 +19,15 @@
 #include "DNA_node_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_node.hh"
+#include "BLK_node.hh"
 
-#include "BKE_idtype.hh"
+#include "BLK_idtype.hh"
 
 namespace blinder {
 
 // static CLG_LogRef LOG = {"lib.idtype"};
 
-uint BKE_idtype_cache_key_hash(const void *key_v)
+uint BLK_idtype_cache_key_hash(const void *key_v)
 {
   const IDCacheKey *key = static_cast<const IDCacheKey *>(key_v);
   size_t hash = BLI_ghashutil_uinthash(key->id_session_uid);
@@ -35,7 +35,7 @@ uint BKE_idtype_cache_key_hash(const void *key_v)
   return uint(hash);
 }
 
-bool BKE_idtype_cache_key_cmp(const void *key_a_v, const void *key_b_v)
+bool BLK_idtype_cache_key_cmp(const void *key_a_v, const void *key_b_v)
 {
   const IDCacheKey *key_a = static_cast<const IDCacheKey *>(key_a_v);
   const IDCacheKey *key_b = static_cast<const IDCacheKey *>(key_b_v);
@@ -204,18 +204,18 @@ static void id_type_init()
 #undef INIT_TYPE
 }
 
-void BKE_idtype_init()
+void BLK_idtype_init()
 {
   /* Initialize data-block types. */
   id_type_init();
 }
 
-const IDTypeInfo *BKE_idtype_get_info_from_idtype_index(const int idtype_index)
+const IDTypeInfo *BLK_idtype_get_info_from_idtype_index(const int idtype_index)
 {
   if (idtype_index >= 0 && idtype_index < int(id_types.size())) {
     const IDTypeInfo *id_type = id_types[size_t(idtype_index)];
     if (id_type && id_type->name[0] != '\0') {
-      BLI_assert_msg(BKE_idtype_idcode_to_index(id_type->id_code) == idtype_index,
+      BLI_assert_msg(BLK_idtype_idcode_to_index(id_type->id_code) == idtype_index,
                      "Critical inconsistency in ID type information");
       return id_type;
     }
@@ -224,14 +224,14 @@ const IDTypeInfo *BKE_idtype_get_info_from_idtype_index(const int idtype_index)
   return nullptr;
 }
 
-const IDTypeInfo *BKE_idtype_get_info_from_idcode(const short id_code)
+const IDTypeInfo *BLK_idtype_get_info_from_idcode(const short id_code)
 {
-  return BKE_idtype_get_info_from_idtype_index(BKE_idtype_idcode_to_index(id_code));
+  return BLK_idtype_get_info_from_idtype_index(BLK_idtype_idcode_to_index(id_code));
 }
 
-const IDTypeInfo *BKE_idtype_get_info_from_id(const ID *id)
+const IDTypeInfo *BLK_idtype_get_info_from_id(const ID *id)
 {
-  return BKE_idtype_get_info_from_idcode(GS(id->name));
+  return BLK_idtype_get_info_from_idcode(GS(id->name));
 }
 
 static const IDTypeInfo *idtype_get_info_from_name(const char *idtype_name)
@@ -258,62 +258,62 @@ static const IDTypeInfo *idtype_get_info_from_name_case_insensitive(const char *
 
 /* Various helpers/wrappers around #IDTypeInfo structure. */
 
-const char *BKE_idtype_idcode_to_name(const short idcode)
+const char *BLK_idtype_idcode_to_name(const short idcode)
 {
-  const IDTypeInfo *id_type = BKE_idtype_get_info_from_idcode(idcode);
+  const IDTypeInfo *id_type = BLK_idtype_get_info_from_idcode(idcode);
   BLI_assert(id_type != nullptr);
   return id_type != nullptr ? id_type->name : nullptr;
 }
 
-const char *BKE_idtype_idcode_to_name_plural(const short idcode)
+const char *BLK_idtype_idcode_to_name_plural(const short idcode)
 {
-  const IDTypeInfo *id_type = BKE_idtype_get_info_from_idcode(idcode);
+  const IDTypeInfo *id_type = BLK_idtype_get_info_from_idcode(idcode);
   BLI_assert(id_type != nullptr);
   return id_type != nullptr ? id_type->name_plural : nullptr;
 }
 
-const char *BKE_idtype_idcode_to_translation_context(const short idcode)
+const char *BLK_idtype_idcode_to_translation_context(const short idcode)
 {
-  const IDTypeInfo *id_type = BKE_idtype_get_info_from_idcode(idcode);
+  const IDTypeInfo *id_type = BLK_idtype_get_info_from_idcode(idcode);
   BLI_assert(id_type != nullptr);
   return id_type != nullptr ? id_type->translation_context : BLT_I18NCONTEXT_DEFAULT;
 }
 
-short BKE_idtype_idcode_from_name(const char *idtype_name)
+short BLK_idtype_idcode_from_name(const char *idtype_name)
 {
   const IDTypeInfo *id_type = idtype_get_info_from_name(idtype_name);
   BLI_assert(id_type);
   return id_type != nullptr ? id_type->id_code : 0;
 }
 
-short BKE_idtype_idcode_from_name_case_insensitive(const char *idtype_name)
+short BLK_idtype_idcode_from_name_case_insensitive(const char *idtype_name)
 {
   const IDTypeInfo *id_type = idtype_get_info_from_name_case_insensitive(idtype_name);
   BLI_assert(id_type);
   return id_type != nullptr ? id_type->id_code : 0;
 }
 
-const char *BKE_idtype_name_normalize(const char *idtype_name)
+const char *BLK_idtype_name_normalize(const char *idtype_name)
 {
   const IDTypeInfo *id_type = idtype_get_info_from_name_case_insensitive(idtype_name);
   return id_type ? id_type->name : nullptr;
 }
 
-bool BKE_idtype_idcode_is_valid(const short idcode)
+bool BLK_idtype_idcode_is_valid(const short idcode)
 {
-  return BKE_idtype_get_info_from_idcode(idcode) != nullptr ? true : false;
+  return BLK_idtype_get_info_from_idcode(idcode) != nullptr ? true : false;
 }
 
-bool BKE_idtype_idcode_is_linkable(const short idcode)
+bool BLK_idtype_idcode_is_linkable(const short idcode)
 {
-  const IDTypeInfo *id_type = BKE_idtype_get_info_from_idcode(idcode);
+  const IDTypeInfo *id_type = BLK_idtype_get_info_from_idcode(idcode);
   BLI_assert(id_type != nullptr);
   return id_type != nullptr ? (id_type->flags & IDTYPE_FLAGS_NO_LIBLINKING) == 0 : false;
 }
 
-bool BKE_idtype_idcode_is_only_appendable(const short idcode)
+bool BLK_idtype_idcode_is_only_appendable(const short idcode)
 {
-  const IDTypeInfo *id_type = BKE_idtype_get_info_from_idcode(idcode);
+  const IDTypeInfo *id_type = BLK_idtype_get_info_from_idcode(idcode);
   BLI_assert(id_type != nullptr);
   if (id_type != nullptr && (id_type->flags & IDTYPE_FLAGS_ONLY_APPEND) != 0) {
     /* Only appendable ID types should also always be linkable. */
@@ -323,9 +323,9 @@ bool BKE_idtype_idcode_is_only_appendable(const short idcode)
   return false;
 }
 
-bool BKE_idtype_idcode_append_is_reusable(const short idcode)
+bool BLK_idtype_idcode_append_is_reusable(const short idcode)
 {
-  const IDTypeInfo *id_type = BKE_idtype_get_info_from_idcode(idcode);
+  const IDTypeInfo *id_type = BLK_idtype_get_info_from_idcode(idcode);
   BLI_assert(id_type != nullptr);
   if (id_type != nullptr && (id_type->flags & IDTYPE_FLAGS_APPEND_IS_REUSABLE) != 0) {
     /* All appendable ID types should also always be linkable. */
@@ -335,7 +335,7 @@ bool BKE_idtype_idcode_append_is_reusable(const short idcode)
   return false;
 }
 
-int BKE_idtype_idcode_to_index(const short idcode)
+int BLK_idtype_idcode_to_index(const short idcode)
 {
 #define CASE_IDINDEX(_id) \
   case ID_##_id: \
@@ -393,7 +393,7 @@ int BKE_idtype_idcode_to_index(const short idcode)
 #undef CASE_IDINDEX
 }
 
-int BKE_idtype_idfilter_to_index(const uint64_t id_filter)
+int BLK_idtype_idfilter_to_index(const uint64_t id_filter)
 {
 #define CASE_IDINDEX(_id) \
   case FILTER_ID_##_id: \
@@ -448,9 +448,9 @@ int BKE_idtype_idfilter_to_index(const uint64_t id_filter)
 #undef CASE_IDINDEX
 }
 
-short BKE_idtype_index_to_idcode(const int idtype_index)
+short BLK_idtype_index_to_idcode(const int idtype_index)
 {
-  const IDTypeInfo *id_type = BKE_idtype_get_info_from_idtype_index(idtype_index);
+  const IDTypeInfo *id_type = BLK_idtype_get_info_from_idtype_index(idtype_index);
   if (id_type) {
     return id_type->id_code;
   }
@@ -459,9 +459,9 @@ short BKE_idtype_index_to_idcode(const int idtype_index)
   return -1;
 }
 
-uint64_t BKE_idtype_index_to_idfilter(const int idtype_index)
+uint64_t BLK_idtype_index_to_idfilter(const int idtype_index)
 {
-  const IDTypeInfo *id_type = BKE_idtype_get_info_from_idtype_index(idtype_index);
+  const IDTypeInfo *id_type = BLK_idtype_get_info_from_idtype_index(idtype_index);
   if (id_type) {
     return id_type->id_filter;
   }
@@ -470,27 +470,27 @@ uint64_t BKE_idtype_index_to_idfilter(const int idtype_index)
   return 0;
 }
 
-uint64_t BKE_idtype_idcode_to_idfilter(const short idcode)
+uint64_t BLK_idtype_idcode_to_idfilter(const short idcode)
 {
-  return BKE_idtype_index_to_idfilter(BKE_idtype_idcode_to_index(idcode));
+  return BLK_idtype_index_to_idfilter(BLK_idtype_idcode_to_index(idcode));
 }
 
-short BKE_idtype_idfilter_to_idcode(const uint64_t idfilter)
+short BLK_idtype_idfilter_to_idcode(const uint64_t idfilter)
 {
-  return BKE_idtype_index_to_idcode(BKE_idtype_idfilter_to_index(idfilter));
+  return BLK_idtype_index_to_idcode(BLK_idtype_idfilter_to_index(idfilter));
 }
 
-short BKE_idtype_idcode_iter_step(int *idtype_index)
+short BLK_idtype_idcode_iter_step(int *idtype_index)
 {
-  return (*idtype_index < int(id_types.size())) ? BKE_idtype_index_to_idcode((*idtype_index)++) :
+  return (*idtype_index < int(id_types.size())) ? BLK_idtype_index_to_idcode((*idtype_index)++) :
                                                   0;
 }
 
-void BKE_idtype_id_foreach_cache(ID *id,
+void BLK_idtype_id_foreach_cache(ID *id,
                                  IDTypeForeachCacheFunctionCallback function_callback,
                                  void *user_data)
 {
-  const IDTypeInfo *type_info = BKE_idtype_get_info_from_id(id);
+  const IDTypeInfo *type_info = BLK_idtype_get_info_from_id(id);
   if (type_info->foreach_cache != nullptr) {
     type_info->foreach_cache(id, function_callback, user_data);
   }
@@ -498,11 +498,11 @@ void BKE_idtype_id_foreach_cache(ID *id,
   /* Handle 'private IDs'. */
   bNodeTree *nodetree = bke::node_tree_from_id(id);
   if (nodetree != nullptr) {
-    type_info = BKE_idtype_get_info_from_id(&nodetree->id);
+    type_info = BLK_idtype_get_info_from_id(&nodetree->id);
     if (type_info == nullptr) {
       /* Very old .blend file seem to have empty names for their embedded node trees, see
        * `blo_do_versions_250()`. Assume those are node-trees then. */
-      type_info = BKE_idtype_get_info_from_idcode(ID_NT);
+      type_info = BLK_idtype_get_info_from_idcode(ID_NT);
     }
     if (type_info->foreach_cache != nullptr) {
       type_info->foreach_cache(&nodetree->id, function_callback, user_data);
@@ -512,7 +512,7 @@ void BKE_idtype_id_foreach_cache(ID *id,
   if (GS(id->name) == ID_SCE) {
     Scene *scene = id_cast<Scene *>(id);
     if (scene->master_collection != nullptr) {
-      type_info = BKE_idtype_get_info_from_id(&scene->master_collection->id);
+      type_info = BLK_idtype_get_info_from_id(&scene->master_collection->id);
       if (type_info->foreach_cache != nullptr) {
         type_info->foreach_cache(&scene->master_collection->id, function_callback, user_data);
       }

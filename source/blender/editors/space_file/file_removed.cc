@@ -20,11 +20,11 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_blendfile.hh"
-#include "BKE_context.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_blendfile.hh"
+#include "BLK_context.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "BLO_read_write.hh"
 
@@ -64,12 +64,12 @@ static SpaceLink *file_create(const ScrArea * /*area*/, const Scene * /*scene*/)
   SpaceFile *sfile = MEM_new<SpaceFile>("initfile");
   sfile->spacetype = SPACE_FILE;
 
-  ARegion *region = BKE_area_region_new();
+  ARegion *region = BLK_area_region_new();
   BLI_addtail(&sfile->regionbase, region);
   region->regiontype = RGN_TYPE_HEADER;
   region->alignment = RGN_ALIGN_TOP;
 
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
   BLI_addtail(&sfile->regionbase, region);
   region->regiontype = RGN_TYPE_WINDOW;
   region->v2d.scroll = (V2D_SCROLL_RIGHT | V2D_SCROLL_BOTTOM);
@@ -196,7 +196,7 @@ void ED_spacetype_file()
     BLI_addhead(&st->regiontypes, art);
   }
 
-  BKE_spacetype_register(std::move(st));
+  BLK_spacetype_register(std::move(st));
 }
 
 void ED_file_init() {}
@@ -308,7 +308,7 @@ void ED_fileselect_ensure_default_filepath(bContext *C, wmOperator *op, const ch
   if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false)) {
     Main *bmain = CTX_data_main(C);
     char filepath[FILE_MAX];
-    const char *blendfile_path = BKE_main_blendfile_path(bmain);
+    const char *blendfile_path = BLK_main_blendfile_path(bmain);
     if (blendfile_path[0] == '\0') {
       STRNCPY(filepath, "Untitled");
     }
@@ -340,7 +340,7 @@ static bool file_is_blend_backup(const char *path)
 
 int ED_path_extension_type(const char *path)
 {
-  if (BKE_blendfile_extension_check(path)) {
+  if (BLK_blendfile_extension_check(path)) {
     return FILE_TYPE_BLENDER;
   }
   if (file_is_blend_backup(path)) {

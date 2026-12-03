@@ -8,8 +8,8 @@
 
 #include <memory>
 
-#include "BKE_blender.hh"
-#include "BKE_preferences.h"
+#include "BLK_blender.hh"
+#include "BLK_preferences.h"
 
 #include "BLI_fileops.hh"  // IWYU pragma: keep
 #include "BLI_path_utils.hh"
@@ -36,7 +36,7 @@
 
 namespace blinder {
 
-/* When enabled, use a pre file load handler (#BKE_CB_EVT_LOAD_PRE) callback to destroy the asset
+/* When enabled, use a pre file load handler (#BLK_CB_EVT_LOAD_PRE) callback to destroy the asset
  * library service. Without this an explicit call from the file loading code is needed to do this,
  * which is not as nice.
  *
@@ -407,7 +407,7 @@ bUserAssetLibrary *AssetLibraryService::find_custom_preferences_asset_library_fr
     return nullptr;
   }
 
-  return BKE_preferences_asset_library_find_by_name(&U, asset_reference.asset_library_identifier);
+  return BLK_preferences_asset_library_find_by_name(&U, asset_reference.asset_library_identifier);
 }
 
 AssetLibrary *AssetLibraryService::find_loaded_on_disk_asset_library_from_name(
@@ -607,7 +607,7 @@ bUserAssetLibrary *AssetLibraryService::find_custom_asset_library_from_library_r
   BLI_assert(library_reference.type == ASSET_LIBRARY_CUSTOM);
   BLI_assert(library_reference.custom_library_index >= 0);
 
-  return BKE_preferences_asset_library_find_index(&U, library_reference.custom_library_index);
+  return BLK_preferences_asset_library_find_index(&U, library_reference.custom_library_index);
 }
 
 std::string AssetLibraryService::root_path_from_library_ref(
@@ -639,7 +639,7 @@ void AssetLibraryService::allocate_service_instance()
 
   if (!atexit_handler_registered_) {
     /* Ensure the instance gets freed before Blender's memory leak detector runs. */
-    BKE_blender_atexit_register([](void * /*user_data*/) { AssetLibraryService::destroy(); },
+    BLK_blender_atexit_register([](void * /*user_data*/) { AssetLibraryService::destroy(); },
                                 nullptr);
     atexit_handler_registered_ = true;
   }
@@ -663,12 +663,12 @@ void AssetLibraryService::app_handler_register()
   on_load_callback_store_.func = &on_blendfile_load;
   on_load_callback_store_.arg = this;
 
-  BKE_callback_add(&on_load_callback_store_, BKE_CB_EVT_LOAD_PRE);
+  BLK_callback_add(&on_load_callback_store_, BLK_CB_EVT_LOAD_PRE);
 }
 
 void AssetLibraryService::app_handler_unregister()
 {
-  BKE_callback_remove(&on_load_callback_store_, BKE_CB_EVT_LOAD_PRE);
+  BLK_callback_remove(&on_load_callback_store_, BLK_CB_EVT_LOAD_PRE);
   on_load_callback_store_.func = nullptr;
   on_load_callback_store_.arg = nullptr;
 }

@@ -7,7 +7,7 @@
 
 #include "DNA_mesh_types.h"
 
-#include "BKE_material.hh"
+#include "BLK_material.hh"
 
 #include "GEO_mesh_primitive_cuboid.hh"
 #include "GEO_mesh_primitive_grid.hh"
@@ -108,7 +108,7 @@ static void node_geo_exec(GeoNodeExecParams params)
       "UV Map"_ustr);
 
   Mesh *mesh = create_cube_mesh(size, verts_x, verts_y, verts_z, uv_map_id);
-  BKE_id_material_eval_ensure_default_slot(&mesh->id);
+  BLK_id_material_eval_ensure_default_slot(&mesh->id);
 
   params.set_output("Mesh"_ustr, GeometrySet::from_mesh(mesh));
 }

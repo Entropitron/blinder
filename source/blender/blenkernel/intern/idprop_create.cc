@@ -10,7 +10,7 @@
 
 #include "DNA_ID.h"
 
-#include "BKE_idprop.hh"
+#include "BLK_idprop.hh"
 
 namespace blinder::bke::idprop {
 

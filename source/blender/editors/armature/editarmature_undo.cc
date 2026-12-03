@@ -20,12 +20,12 @@
 #include "BLI_map.hh"
 #include "BLI_string.hh"
 
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_undo_system.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_undo_system.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -175,8 +175,8 @@ static Object *editarm_object_from_context(bContext *C)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obedit = BKE_view_layer_edit_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obedit = BLK_view_layer_edit_object_get(view_layer);
   if (obedit && obedit->type == OB_ARMATURE) {
     bArmature *arm = id_cast<bArmature *>(obedit->data);
     if (arm->edbo != nullptr) {
@@ -255,7 +255,7 @@ static void armature_undosys_step_decode(
   ED_undo_object_editmode_restore_helper(
       scene, view_layer, &us->elems[0].obedit_ref.ptr, us->elems_len, sizeof(*us->elems));
 
-  BLI_assert(BKE_object_is_in_editmode(us->elems[0].obedit_ref.ptr));
+  BLI_assert(BLK_object_is_in_editmode(us->elems[0].obedit_ref.ptr));
 
   for (uint i = 0; i < us->elems_len; i++) {
     ArmatureUndoStep_Elem *elem = &us->elems[i];

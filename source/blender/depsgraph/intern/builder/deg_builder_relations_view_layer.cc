@@ -18,9 +18,9 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -93,12 +93,12 @@ void DepsgraphRelationBuilder::build_view_layer(Scene *scene,
 {
   /* Setup currently building context. */
   scene_ = scene;
-  BKE_view_layer_synced_ensure(*bmain_, scene, view_layer);
+  BLK_view_layer_synced_ensure(*bmain_, scene, view_layer);
   /* Scene objects. */
   /* NOTE: Nodes builder requires us to pass evaluated base because it's being
    * passed to the evaluation functions. During relations builder we only
    * do nullptr-pointer check of the base, so it's fine to pass original one. */
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (need_pull_base_into_graph(&base)) {
       build_object_from_view_layer_base(base.object);
     }
@@ -158,7 +158,7 @@ void DepsgraphRelationBuilder::build_view_layer(Scene *scene,
   }
   /* Build all set scenes. */
   if (scene->set != nullptr) {
-    ViewLayer *set_view_layer = BKE_view_layer_default_render(scene->set);
+    ViewLayer *set_view_layer = BLK_view_layer_default_render(scene->set);
     build_view_layer(scene->set, set_view_layer, DEG_ID_LINKED_VIA_SET);
   }
 }

@@ -31,12 +31,12 @@
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_icons.hh"
-#include "BKE_paint.hh"
-#include "BKE_preview_image.hh"
-#include "BKE_studiolight.h"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_icons.hh"
+#include "BLK_paint.hh"
+#include "BLK_preview_image.hh"
+#include "BLK_studiolight.h"
 
 #include "IMB_imbuf.hh"
 #include "IMB_thumbs.hh"
@@ -184,7 +184,7 @@ static DrawInfo *def_internal_icon(
   new_icon->drawinfo_free = icons_free_drawinfo;
   new_icon->drawinfo = di;
 
-  BKE_icon_set(icon_id, new_icon);
+  BLK_icon_set(icon_id, new_icon);
 
   return di;
 }
@@ -203,7 +203,7 @@ static void def_internal_vicon(int icon_id, VectorDrawFunc drawFunc)
   new_icon->drawinfo_free = nullptr;
   new_icon->drawinfo = di;
 
-  BKE_icon_set(icon_id, new_icon);
+  BLK_icon_set(icon_id, new_icon);
 }
 
 /* Vector Icon Drawing Routines */
@@ -1039,8 +1039,8 @@ static void init_internal_icons()
 
 void icons_free()
 {
-  BKE_icons_free();
-  BKE_preview_images_free();
+  BLK_icons_free();
+  BLK_preview_images_free();
 }
 
 void icons_free_drawinfo(void *drawinfo)
@@ -1112,7 +1112,7 @@ static DrawInfo *icon_ensure_drawinfo(Icon *icon)
 
 bool icon_get_theme_color(int icon_id, uchar color[4])
 {
-  Icon *icon = BKE_icon_get(icon_id);
+  Icon *icon = BLK_icon_get(icon_id);
   if (icon == nullptr) {
     return false;
   }
@@ -1172,13 +1172,13 @@ static void studiolight_icon_job_exec(void *customdata, wmJobWorkerStatus * /*wo
   Icon *icon = *tmp;
   DrawInfo *di = icon_ensure_drawinfo(icon);
   StudioLight *sl = static_cast<StudioLight *>(icon->obj);
-  BKE_studiolight_preview(
+  BLK_studiolight_preview(
       reinterpret_cast<uint *>(di->data.buffer.image->rect), sl, icon->id_type);
 }
 
 static void studiolight_kill_icon_preview_job(wmWindowManager *wm, int icon_id)
 {
-  Icon *icon = BKE_icon_get(icon_id);
+  Icon *icon = BLK_icon_get(icon_id);
   WM_jobs_kill_type(wm, icon, WM_JOB_TYPE_STUDIOLIGHT);
   icon->obj = nullptr;
 }
@@ -1212,12 +1212,12 @@ static void studiolight_icon_job_end(void *customdata)
   Icon **tmp = static_cast<Icon **>(customdata);
   Icon *icon = *tmp;
   StudioLight *sl = static_cast<StudioLight *>(icon->obj);
-  BKE_studiolight_set_free_function(sl, &studiolight_free_function, nullptr);
+  BLK_studiolight_set_free_function(sl, &studiolight_free_function, nullptr);
 }
 
 void icon_ensure_deferred(const bContext *C, const int icon_id, const bool big)
 {
-  Icon *icon = BKE_icon_get(icon_id);
+  Icon *icon = BLK_icon_get(icon_id);
 
   if (icon == nullptr) {
     return;
@@ -1232,7 +1232,7 @@ void icon_ensure_deferred(const bContext *C, const int icon_id, const bool big)
   switch (di->type) {
     case ICON_TYPE_PREVIEW: {
       ID *id = (icon->id_type != 0) ? static_cast<ID *>(icon->obj) : nullptr;
-      PreviewImage *prv = id ? BKE_previewimg_id_ensure(id) :
+      PreviewImage *prv = id ? BLK_previewimg_id_ensure(id) :
                                static_cast<PreviewImage *>(icon->obj);
       /* Using jobs for screen previews crashes due to off-screen rendering.
        * XXX: would be nicer if #PreviewImage could store if it supports jobs. */
@@ -1252,7 +1252,7 @@ void icon_ensure_deferred(const bContext *C, const int icon_id, const bool big)
         if (di->data.buffer.image == nullptr) {
           wmWindowManager *wm = CTX_wm_manager(C);
           StudioLight *sl = static_cast<StudioLight *>(icon->obj);
-          BKE_studiolight_set_free_function(sl, &studiolight_free_function, wm);
+          BLK_studiolight_set_free_function(sl, &studiolight_free_function, wm);
           IconImage *img = MEM_new_zeroed<IconImage>(__func__);
 
           img->w = STUDIOLIGHT_ICON_SIZE;
@@ -1284,7 +1284,7 @@ void icon_ensure_deferred(const bContext *C, const int icon_id, const bool big)
 
 bool icon_is_preview_deferred_loading(const int icon_id, const bool big)
 {
-  const Icon *icon = BKE_icon_get(icon_id);
+  const Icon *icon = BLK_icon_get(icon_id);
   if (icon == nullptr) {
     return false;
   }
@@ -1296,12 +1296,12 @@ bool icon_is_preview_deferred_loading(const int icon_id, const bool big)
 
   if (di->type == ICON_TYPE_PREVIEW) {
     const ID *id = (icon->id_type != 0) ? static_cast<ID *>(icon->obj) : nullptr;
-    const PreviewImage *prv = id ? BKE_previewimg_id_get(id) :
+    const PreviewImage *prv = id ? BLK_previewimg_id_get(id) :
                                    static_cast<PreviewImage *>(icon->obj);
 
     if (prv) {
       const int size = big ? ICON_SIZE_PREVIEW : ICON_SIZE_ICON;
-      return !BKE_previewimg_is_finished(prv, size);
+      return !BLK_previewimg_is_finished(prv, size);
     }
   }
 
@@ -1341,7 +1341,7 @@ static void icon_set_image(const bContext *C,
   const bool delay = prv_img->rect[size] != nullptr;
   icon_create_rect(prv_img, size);
 
-  if (use_job && (!id || BKE_previewimg_id_supports_jobs(id))) {
+  if (use_job && (!id || BLK_previewimg_id_supports_jobs(id))) {
     /* Job (background) version */
     ED_preview_icon_job(C, prv_img, id, size, delay);
   }
@@ -1356,7 +1356,7 @@ static void icon_set_image(const bContext *C,
 
 PreviewImage *icon_to_preview(int icon_id)
 {
-  Icon *icon = BKE_icon_get(icon_id);
+  Icon *icon = BLK_icon_get(icon_id);
 
   if (icon == nullptr) {
     return nullptr;
@@ -1370,11 +1370,11 @@ PreviewImage *icon_to_preview(int icon_id)
 
   if (di->type == ICON_TYPE_PREVIEW) {
     const PreviewImage *prv = (icon->id_type != 0) ?
-                                  BKE_previewimg_id_ensure(static_cast<ID *>(icon->obj)) :
+                                  BLK_previewimg_id_ensure(static_cast<ID *>(icon->obj)) :
                                   static_cast<const PreviewImage *>(icon->obj);
 
     if (prv) {
-      return BKE_previewimg_copy(prv);
+      return BLK_previewimg_copy(prv);
     }
   }
   else if (di->data.buffer.image) {
@@ -1385,7 +1385,7 @@ PreviewImage *icon_to_preview(int icon_id)
                                       ImBufFlags::ByteData,
                                       __func__);
     if (bbuf) {
-      PreviewImage *prv = BKE_previewimg_create();
+      PreviewImage *prv = BLK_previewimg_create();
 
       const size_t size = size_t(bbuf->x) * size_t(bbuf->y);
       prv->rect[0] = MEM_new_array_uninitialized<uint>(size, __func__);
@@ -1672,14 +1672,14 @@ static void icon_draw_size(float x,
   const bTheme *btheme = theme::theme_get();
   const float fdraw_size = float(draw_size);
 
-  Icon *icon = BKE_icon_get(icon_id);
+  Icon *icon = BLK_icon_get(icon_id);
 
   if (icon == nullptr) {
     if (G.debug & G_DEBUG) {
       CLOG_WARN(&LOG, "%s: Internal error, no icon for icon ID: %d", __func__, icon_id);
     }
     icon_id = ICON_NOT_FOUND;
-    icon = BKE_icon_get(icon_id);
+    icon = BLK_icon_get(icon_id);
   }
 
   if (icon->obj_type != ICON_DATA_STUDIOLIGHT) {
@@ -1733,9 +1733,9 @@ static void icon_draw_size(float x,
         IMB_freeImBuf(ibuf);
       }
       if (invert != geom_inverted) {
-        BKE_icon_geom_invert_lightness(static_cast<Icon_Geom *>(icon->obj));
+        BLK_icon_geom_invert_lightness(static_cast<Icon_Geom *>(icon->obj));
       }
-      ibuf = BKE_icon_geom_rasterize(static_cast<Icon_Geom *>(icon->obj), w, h);
+      ibuf = BLK_icon_geom_rasterize(static_cast<Icon_Geom *>(icon->obj), w, h);
       di->data.geom.image_cache = ibuf;
       di->data.geom.inverted = invert;
     }
@@ -1833,7 +1833,7 @@ static void icon_draw_size(float x,
   }
   else if (di->type == ICON_TYPE_PREVIEW) {
     PreviewImage *pi = (icon->id_type != 0) ?
-                           BKE_previewimg_id_ensure(static_cast<ID *>(icon->obj)) :
+                           BLK_previewimg_id_ensure(static_cast<ID *>(icon->obj)) :
                            static_cast<PreviewImage *>(icon->obj);
 
     if (pi) {
@@ -1843,7 +1843,7 @@ static void icon_draw_size(float x,
        * display the small icon version of it. */
       if (!pi->rect[size]) {
         for (int bigger_size = size + 1; bigger_size < NUM_ICON_SIZES; bigger_size++) {
-          if (pi->rect[bigger_size] && !BKE_previewimg_is_rendering(pi, bigger_size)) {
+          if (pi->rect[bigger_size] && !BLK_previewimg_is_rendering(pi, bigger_size)) {
             size = eIconSizes(bigger_size);
             break;
           }
@@ -1887,15 +1887,15 @@ static void icon_draw_size(float x,
 static void id_preview_image_render_size(
     const bContext *C, Scene *scene, ID *id, PreviewImage *pi, int size, const bool use_job)
 {
-  BLI_assert((id == nullptr) || (BKE_previewimg_id_get(id) == pi));
+  BLI_assert((id == nullptr) || (BLK_previewimg_id_get(id) == pi));
 
   /* changed only ever set by dynamic icons */
-  if ((pi->flag[size] & PRV_CHANGED) || (!pi->rect[size] && !BKE_previewimg_is_invalid(pi, size)))
+  if ((pi->flag[size] & PRV_CHANGED) || (!pi->rect[size] && !BLK_previewimg_is_invalid(pi, size)))
   {
     /* create the rect if necessary */
     icon_set_image(C, scene, id, pi, eIconSizes(size), use_job);
 
-    if ((id == nullptr) || BKE_previewimg_id_get(id)) {
+    if ((id == nullptr) || BLK_previewimg_id_get(id)) {
       /* Only change the preview image flag if it hasn't been freed yet. */
       pi->flag[size] &= ~PRV_CHANGED;
     }
@@ -1915,7 +1915,7 @@ void icon_render_id_ex(const bContext *C,
 void icon_render_id(
     const bContext *C, Scene *scene, ID *id, const enum eIconSizes size, const bool use_job)
 {
-  PreviewImage *pi = BKE_previewimg_id_ensure(id);
+  PreviewImage *pi = BLK_previewimg_id_ensure(id);
   if (pi == nullptr) {
     return;
   }
@@ -1939,7 +1939,7 @@ void icon_render_id(
 
 static void id_icon_render(const bContext *C, ID *id, bool use_jobs)
 {
-  PreviewImage *pi = BKE_previewimg_id_ensure(id);
+  PreviewImage *pi = BLK_previewimg_id_ensure(id);
 
   if (!pi) {
     return;
@@ -1952,7 +1952,7 @@ static void id_icon_render(const bContext *C, ID *id, bool use_jobs)
 
 static int id_screen_get_icon(const bContext *C, ID *id)
 {
-  BKE_icon_id_ensure(id);
+  BLK_icon_id_ensure(id);
   /* Don't use jobs here, off-screen rendering doesn't like this and crashes. */
   id_icon_render(C, id, false);
 
@@ -1970,7 +1970,7 @@ int id_icon_get(const bContext *C, ID *id, const bool big)
     case ID_IM: /* fall through */
     case ID_WO: /* fall through */
     case ID_LA: /* fall through */
-      iconid = BKE_icon_id_ensure(id);
+      iconid = BLK_icon_id_ensure(id);
       /* checks if not exists, or changed */
       icon_render_id(C, nullptr, id, big ? ICON_SIZE_PREVIEW : ICON_SIZE_ICON, true);
       break;

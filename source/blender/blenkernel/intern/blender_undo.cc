@@ -26,13 +26,13 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_blender_undo.hh" /* own include */
-#include "BKE_blendfile.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_main.hh"
-#include "BKE_undo_system.hh"
+#include "BLK_appdir.hh"
+#include "BLK_blender_undo.hh" /* own include */
+#include "BLK_blendfile.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_main.hh"
+#include "BLK_undo_system.hh"
 
 #include "BLO_readfile.hh"
 #include "BLO_undofile.hh"
@@ -48,7 +48,7 @@ namespace blinder {
 
 #define UNDO_DISK 0
 
-bool BKE_memfile_undo_decode(MemFileUndoData *mfu,
+bool BLK_memfile_undo_decode(MemFileUndoData *mfu,
                              const eUndoStepDir undo_direction,
                              const bool use_old_bmain_data,
                              bContext *C)
@@ -57,7 +57,7 @@ bool BKE_memfile_undo_decode(MemFileUndoData *mfu,
   char mainstr[sizeof(bmain->filepath)];
   int success = 0, fileflags;
 
-  STRNCPY(mainstr, BKE_main_blendfile_path(bmain)); /* temporal store */
+  STRNCPY(mainstr, BLK_main_blendfile_path(bmain)); /* temporal store */
 
   fileflags = G.fileflags;
   G.fileflags |= G_FILE_NO_UI;
@@ -65,9 +65,9 @@ bool BKE_memfile_undo_decode(MemFileUndoData *mfu,
   if (UNDO_DISK) {
     const BlendFileReadParams params{};
     BlendFileReadReport bf_reports{};
-    BlendFileData *bfd = BKE_blendfile_read(mfu->filepath, &params, &bf_reports);
+    BlendFileData *bfd = BLK_blendfile_read(mfu->filepath, &params, &bf_reports);
     if (bfd != nullptr) {
-      BKE_blendfile_read_setup_undo(C, bfd, &params, &bf_reports);
+      BLK_blendfile_read_setup_undo(C, bfd, &params, &bf_reports);
       success = true;
     }
   }
@@ -78,9 +78,9 @@ bool BKE_memfile_undo_decode(MemFileUndoData *mfu,
       params.skip_flags |= BLO_READ_SKIP_UNDO_OLD_MAIN;
     }
     BlendFileReadReport blend_file_read_report{};
-    BlendFileData *bfd = BKE_blendfile_read_from_memfile(bmain, &mfu->memfile, &params, nullptr);
+    BlendFileData *bfd = BLK_blendfile_read_from_memfile(bmain, &mfu->memfile, &params, nullptr);
     if (bfd != nullptr) {
-      BKE_blendfile_read_setup_undo(C, bfd, &params, &blend_file_read_report);
+      BLK_blendfile_read_setup_undo(C, bfd, &params, &blend_file_read_report);
       success = true;
     }
   }
@@ -98,7 +98,7 @@ bool BKE_memfile_undo_decode(MemFileUndoData *mfu,
   return success;
 }
 
-MemFileUndoData *BKE_memfile_undo_encode(Main *bmain, MemFileUndoData *mfu_prev)
+MemFileUndoData *BLK_memfile_undo_encode(Main *bmain, MemFileUndoData *mfu_prev)
 {
   MemFileUndoData *mfu = MEM_new_zeroed<MemFileUndoData>(__func__);
 
@@ -118,7 +118,7 @@ MemFileUndoData *BKE_memfile_undo_encode(Main *bmain, MemFileUndoData *mfu_prev)
     counter = counter % U.undosteps;
 
     SNPRINTF(numstr, "%d.blend", counter);
-    BLI_path_join(filepath, sizeof(filepath), BKE_tempdir_session(), numstr);
+    BLI_path_join(filepath, sizeof(filepath), BLK_tempdir_session(), numstr);
 
     const BlendFileWriteParams blend_file_write_params{};
     /* success = */ /* UNUSED */ BLO_write_file(
@@ -140,7 +140,7 @@ MemFileUndoData *BKE_memfile_undo_encode(Main *bmain, MemFileUndoData *mfu_prev)
   return mfu;
 }
 
-void BKE_memfile_undo_free(MemFileUndoData *mfu)
+void BLK_memfile_undo_free(MemFileUndoData *mfu)
 {
   BLO_memfile_free(&mfu->memfile);
   MEM_delete(mfu);

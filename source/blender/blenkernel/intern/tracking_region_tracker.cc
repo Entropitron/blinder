@@ -13,8 +13,8 @@
 
 #include "DNA_movieclip_types.h"
 
-#include "BKE_movieclip.hh"
-#include "BKE_tracking.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_tracking.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -66,7 +66,7 @@ static float *track_get_search_floatbuf(ImBuf *ibuf,
   float *gray_pixels;
   int width, height;
 
-  searchibuf = BKE_tracking_get_search_imbuf(ibuf, track, marker, false, true);
+  searchibuf = BLK_tracking_get_search_imbuf(ibuf, track, marker, false, true);
 
   if (!searchibuf) {
     *r_width = 0;
@@ -108,9 +108,9 @@ static ImBuf *tracking_context_get_frame_ibuf(MovieClip *clip,
   ImBuf *ibuf;
   MovieClipUser new_user = *user;
 
-  new_user.framenr = BKE_movieclip_remap_clip_to_scene_frame(clip, framenr);
+  new_user.framenr = BLK_movieclip_remap_clip_to_scene_frame(clip, framenr);
 
-  ibuf = BKE_movieclip_get_ibuf_flag(clip, &new_user, clip_flag, MovieClipCacheFlag::SkipCache);
+  ibuf = BLK_movieclip_get_ibuf_flag(clip, &new_user, clip_flag, MovieClipCacheFlag::SkipCache);
 
   return ibuf;
 }
@@ -158,7 +158,7 @@ static ImBuf *tracking_context_get_reference_ibuf(MovieClip *clip,
     ibuf = tracking_context_get_frame_ibuf(clip, user, clip_flag, curfra);
 
     /* use current marker as keyframed position */
-    *reference_marker = BKE_tracking_marker_get(track, curfra);
+    *reference_marker = BLK_tracking_marker_get(track, curfra);
   }
 
   return ibuf;
@@ -295,7 +295,7 @@ static bool refine_marker_reference_frame_get(MovieTrackingTrack *track,
   return (reference->flag & MARKER_DISABLED) == 0;
 }
 
-void BKE_tracking_refine_marker(MovieClip *clip,
+void BLK_tracking_refine_marker(MovieClip *clip,
                                 MovieTrackingTrack *track,
                                 MovieTrackingMarker *marker,
                                 bool backwards)
@@ -312,9 +312,9 @@ void BKE_tracking_refine_marker(MovieClip *clip,
   bool tracked;
 
   /* Construct a temporary clip used, used to acquire image buffers. */
-  user.framenr = BKE_movieclip_remap_clip_to_scene_frame(clip, marker->framenr);
+  user.framenr = BLK_movieclip_remap_clip_to_scene_frame(clip, marker->framenr);
 
-  BKE_movieclip_get_size(clip, &user, &frame_width, &frame_height);
+  BLK_movieclip_get_size(clip, &user, &frame_width, &frame_height);
 
   /* Get an image buffer for reference frame, also gets reference marker. */
   if (!refine_marker_reference_frame_get(track, marker, backwards, &reference_framenr)) {
@@ -333,7 +333,7 @@ void BKE_tracking_refine_marker(MovieClip *clip,
   }
 
   /* Destination image buffer has got frame number corresponding to refining marker. */
-  destination_ibuf = BKE_movieclip_get_ibuf_flag(
+  destination_ibuf = BLK_movieclip_get_ibuf_flag(
       clip, &user, clip_flag, MovieClipCacheFlag::SkipCache);
   if (destination_ibuf == nullptr) {
     IMB_freeImBuf(reference_ibuf);
@@ -346,7 +346,7 @@ void BKE_tracking_refine_marker(MovieClip *clip,
 
   /* If needed, compute track's mask. */
   if ((track->algorithm_flag & TRACK_ALGORITHM_FLAG_USE_MASK) != 0) {
-    mask = BKE_tracking_track_get_mask(frame_width, frame_height, track, marker);
+    mask = BLK_tracking_track_get_mask(frame_width, frame_height, track, marker);
   }
 
   /* Run the tracker from reference frame to current one. */

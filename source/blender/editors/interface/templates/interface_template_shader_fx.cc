@@ -10,8 +10,8 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_screen.hh"
-#include "BKE_shader_fx.hh"
+#include "BLK_screen.hh"
+#include "BLK_shader_fx.hh"
 
 #include "ED_object.hh"
 
@@ -29,7 +29,7 @@ namespace blinder::ui {
 static void shaderfx_panel_id(void *fx_v, char *r_idname)
 {
   ShaderFxData *fx = static_cast<ShaderFxData *>(fx_v);
-  BKE_shaderfxType_panel_id(ShaderFxType(fx->type), r_idname);
+  BLK_shaderfxType_panel_id(ShaderFxType(fx->type), r_idname);
 }
 
 void template_shader_fx(Layout * /*layout*/, bContext *C)
@@ -57,7 +57,7 @@ void template_shader_fx(Layout * /*layout*/, bContext *C)
     /* Assuming there's only one group of instanced panels, update the custom data pointers. */
     Panel *panel = region->panels.first();
     for (ShaderFxData &fx : *shaderfx) {
-      const ShaderFxTypeInfo *fxi = BKE_shaderfx_get_info(ShaderFxType(fx.type));
+      const ShaderFxTypeInfo *fxi = BLK_shaderfx_get_info(ShaderFxType(fx.type));
       if (fxi->panel_register == nullptr) {
         continue;
       }

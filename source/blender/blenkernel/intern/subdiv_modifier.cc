@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BKE_subdiv_modifier.hh"
+#include "BLK_subdiv_modifier.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -15,10 +15,10 @@
 #include "DNA_object_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_subdiv.hh"
+#include "BLK_attribute.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_subdiv.hh"
 
 #include "GPU_capabilities.hh"
 #include "GPU_context.hh"
@@ -27,7 +27,7 @@ namespace blinder {
 
 using namespace blinder::bke;
 
-subdiv::Settings BKE_subsurf_modifier_settings_init(const SubsurfModifierData *smd,
+subdiv::Settings BLK_subsurf_modifier_settings_init(const SubsurfModifierData *smd,
                                                     const bool use_render_params)
 {
   const int requested_levels = (use_render_params) ? smd->renderLevels : smd->levels;
@@ -45,9 +45,9 @@ subdiv::Settings BKE_subsurf_modifier_settings_init(const SubsurfModifierData *s
   return settings;
 }
 
-bool BKE_subsurf_modifier_runtime_init(SubsurfModifierData *smd, const bool use_render_params)
+bool BLK_subsurf_modifier_runtime_init(SubsurfModifierData *smd, const bool use_render_params)
 {
-  subdiv::Settings settings = BKE_subsurf_modifier_settings_init(smd, use_render_params);
+  subdiv::Settings settings = BLK_subsurf_modifier_settings_init(smd, use_render_params);
 
   SubsurfRuntimeData *runtime_data = static_cast<SubsurfRuntimeData *>(smd->modifier.runtime);
   if (settings.level == 0) {
@@ -71,7 +71,7 @@ bool BKE_subsurf_modifier_runtime_init(SubsurfModifierData *smd, const bool use_
   return true;
 }
 
-bool BKE_subsurf_modifier_use_custom_loop_normals(const SubsurfModifierData *smd, const Mesh *mesh)
+bool BLK_subsurf_modifier_use_custom_loop_normals(const SubsurfModifierData *smd, const Mesh *mesh)
 {
   if ((smd->flags & eSubsurfModifierFlag_UseCustomNormals) == 0) {
     return false;
@@ -82,9 +82,9 @@ bool BKE_subsurf_modifier_use_custom_loop_normals(const SubsurfModifierData *smd
          meta_data->data_type == AttrType::Int16_2D;
 }
 
-bool BKE_subsurf_modifier_has_split_normals(const SubsurfModifierData *smd, const Mesh *mesh)
+bool BLK_subsurf_modifier_has_split_normals(const SubsurfModifierData *smd, const Mesh *mesh)
 {
-  return BKE_subsurf_modifier_use_custom_loop_normals(smd, mesh) ||
+  return BLK_subsurf_modifier_use_custom_loop_normals(smd, mesh) ||
          mesh->normals_domain() == MeshNormalDomain::Corner;
 }
 
@@ -101,7 +101,7 @@ static bool is_subdivision_evaluation_possible_on_gpu()
   return true;
 }
 
-bool BKE_subsurf_modifier_force_disable_gpu_evaluation_for_mesh(const SubsurfModifierData *smd,
+bool BLK_subsurf_modifier_force_disable_gpu_evaluation_for_mesh(const SubsurfModifierData *smd,
                                                                 const Mesh *mesh)
 {
   if ((U.gpu_flag & USER_GPU_FLAG_SUBDIVISION_EVALUATION) == 0) {
@@ -116,19 +116,19 @@ bool BKE_subsurf_modifier_force_disable_gpu_evaluation_for_mesh(const SubsurfMod
 
   /* Deactivate GPU subdivision if sharp edges or custom normals are used as those are
    * complicated to support on GPU, and should really be separate workflows. */
-  return BKE_subsurf_modifier_has_split_normals(smd, mesh);
+  return BLK_subsurf_modifier_has_split_normals(smd, mesh);
 }
 
-bool BKE_subsurf_modifier_can_do_gpu_subdiv(const SubsurfModifierData *smd, const Mesh *mesh)
+bool BLK_subsurf_modifier_can_do_gpu_subdiv(const SubsurfModifierData *smd, const Mesh *mesh)
 {
   return (U.gpu_flag & USER_GPU_FLAG_SUBDIVISION_EVALUATION) &&
          is_subdivision_evaluation_possible_on_gpu() &&
-         !BKE_subsurf_modifier_has_split_normals(smd, mesh);
+         !BLK_subsurf_modifier_has_split_normals(smd, mesh);
 }
 
-void (*BKE_subsurf_modifier_free_gpu_cache_cb)(subdiv::Subdiv *subdiv) = nullptr;
+void (*BLK_subsurf_modifier_free_gpu_cache_cb)(subdiv::Subdiv *subdiv) = nullptr;
 
-subdiv::Subdiv *BKE_subsurf_modifier_subdiv_descriptor_ensure(SubsurfRuntimeData *runtime_data,
+subdiv::Subdiv *BLK_subsurf_modifier_subdiv_descriptor_ensure(SubsurfRuntimeData *runtime_data,
                                                               const Mesh *mesh,
                                                               const bool for_draw_code)
 {
@@ -143,7 +143,7 @@ subdiv::Subdiv *BKE_subsurf_modifier_subdiv_descriptor_ensure(SubsurfRuntimeData
              runtime_data->subdiv_cpu, &runtime_data->settings, mesh);
 }
 
-int BKE_subsurf_modifier_eval_required_mode(bool is_final_render, bool is_edit_mode)
+int BLK_subsurf_modifier_eval_required_mode(bool is_final_render, bool is_edit_mode)
 {
   if (is_final_render) {
     return eModifierMode_Render;

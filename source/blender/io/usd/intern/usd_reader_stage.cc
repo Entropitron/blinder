@@ -54,11 +54,11 @@
 #include "BLI_sort.hh"
 #include "BLI_string.hh"
 
-#include "BKE_collection.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
+#include "BLK_collection.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
 
 #include "CLG_log.h"
 
@@ -94,7 +94,7 @@ static Collection *create_collection(Main *bmain, Collection *parent, const char
     return nullptr;
   }
 
-  return BKE_collection_add(bmain, parent, name);
+  return BLK_collection_add(bmain, parent, name);
 }
 
 /**
@@ -600,7 +600,7 @@ void USDStageReader::process_armature_modifiers() const
       continue;
     }
     /* Check if the mesh object has an armature modifier. */
-    ModifierData *md = BKE_modifiers_findby_type(reader->object(), eModifierType_Armature);
+    ModifierData *md = BLK_modifiers_findby_type(reader->object(), eModifierType_Armature);
     if (!md) {
       continue;
     }
@@ -611,7 +611,7 @@ void USDStageReader::process_armature_modifiers() const
     pxr::SdfPath skel_path = mesh_reader->get_skeleton_path();
     Object *object = usd_path_to_armature.lookup_default(skel_path, nullptr);
     if (object == nullptr) {
-      BKE_reportf(reports(),
+      BLK_reportf(reports(),
                   RPT_WARNING,
                   "%s: Couldn't find armature object corresponding to USD skeleton %s",
                   __func__,
@@ -635,7 +635,7 @@ void USDStageReader::process_armature_modifiers() const
     /* Guard against a parent cycle in the unusual case where the bound Skeleton prim is a USD
      * descendant of the skinned mesh, in which case the armature is already parented to the mesh.
      */
-    if (mesh_object == object || BKE_object_parent_loop_check(object, mesh_object)) {
+    if (mesh_object == object || BLK_object_parent_loop_check(object, mesh_object)) {
       continue;
     }
 
@@ -842,7 +842,7 @@ void USDStageReader::create_proto_collections(Main *bmain, Collection *parent_co
         continue;
       }
 
-      BKE_collection_object_add(bmain, collection, ob);
+      BLK_collection_object_add(bmain, collection, ob);
     }
   }
 
@@ -893,7 +893,7 @@ void USDStageReader::create_proto_collections(Main *bmain, Collection *parent_co
         if (!ob) {
           continue;
         }
-        BKE_collection_object_add(bmain, proto_coll, ob);
+        BLK_collection_object_add(bmain, proto_coll, ob);
       }
       ++proto_index;
     }

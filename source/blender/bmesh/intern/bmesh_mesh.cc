@@ -16,8 +16,8 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
 
 #include "bmesh.hh"
 
@@ -230,7 +230,7 @@ void BM_mesh_data_free(BMesh *bm)
   bm->selected.free_no_destruct();
 
   if (bm->lnor_spacearr) {
-    BKE_lnor_spacearr_free(bm->lnor_spacearr);
+    BLK_lnor_spacearr_free(bm->lnor_spacearr);
     MEM_delete(bm->lnor_spacearr);
   }
 

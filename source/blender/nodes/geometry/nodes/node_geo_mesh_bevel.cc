@@ -5,8 +5,8 @@
 #include "DNA_curves_types.h"
 #include "DNA_mesh_types.h"
 
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
 
 #include "NOD_rna_define.hh"
 

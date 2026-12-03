@@ -3,12 +3,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "testing/testing.h"
 
-#include "BKE_appdir.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_scene.hh"
+#include "BLK_appdir.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_scene.hh"
 
 #include "BLI_string.hh"
 
@@ -28,28 +28,28 @@ class ViewLayerTest : public bke::BlenderGTestBase {};
 
 TEST_F(ViewLayerTest, aov_unique_names)
 {
-  Main *bmain = BKE_main_new();
-  Scene *scene = BKE_scene_add(bmain, "Scene");
+  Main *bmain = BLK_main_new();
+  Scene *scene = BLK_scene_add(bmain, "Scene");
   ViewLayer *view_layer = scene->view_layers.first();
 
   RenderEngineType *engine_type = RE_engines_find(scene->r.engine);
   RenderEngine *engine = RE_engine_create(engine_type);
 
-  EXPECT_FALSE(BKE_view_layer_has_valid_aov(view_layer));
+  EXPECT_FALSE(BLK_view_layer_has_valid_aov(view_layer));
   EXPECT_EQ(view_layer->active_aov, nullptr);
 
   /* Add an AOV */
-  ViewLayerAOV *aov1 = BKE_view_layer_add_aov(view_layer);
-  BKE_view_layer_verify_aov(engine, scene, view_layer);
+  ViewLayerAOV *aov1 = BLK_view_layer_add_aov(view_layer);
+  BLK_view_layer_verify_aov(engine, scene, view_layer);
   EXPECT_EQ(view_layer->active_aov, aov1);
-  EXPECT_TRUE(BKE_view_layer_has_valid_aov(view_layer));
+  EXPECT_TRUE(BLK_view_layer_has_valid_aov(view_layer));
   EXPECT_FALSE((aov1->flag & AOV_CONFLICT) != 0);
 
   /* Add a second AOV */
-  ViewLayerAOV *aov2 = BKE_view_layer_add_aov(view_layer);
-  BKE_view_layer_verify_aov(engine, scene, view_layer);
+  ViewLayerAOV *aov2 = BLK_view_layer_add_aov(view_layer);
+  BLK_view_layer_verify_aov(engine, scene, view_layer);
   EXPECT_EQ(view_layer->active_aov, aov2);
-  EXPECT_TRUE(BKE_view_layer_has_valid_aov(view_layer));
+  EXPECT_TRUE(BLK_view_layer_has_valid_aov(view_layer));
   EXPECT_FALSE((aov1->flag & AOV_CONFLICT) != 0);
   EXPECT_FALSE((aov2->flag & AOV_CONFLICT) != 0);
   EXPECT_TRUE(STREQ(aov1->name, "AOV"));
@@ -57,21 +57,21 @@ TEST_F(ViewLayerTest, aov_unique_names)
 
   /* Revert previous resolution */
   STRNCPY(aov2->name, "AOV");
-  BKE_view_layer_verify_aov(engine, scene, view_layer);
-  EXPECT_TRUE(BKE_view_layer_has_valid_aov(view_layer));
+  BLK_view_layer_verify_aov(engine, scene, view_layer);
+  EXPECT_TRUE(BLK_view_layer_has_valid_aov(view_layer));
   EXPECT_FALSE((aov1->flag & AOV_CONFLICT) != 0);
   EXPECT_FALSE((aov2->flag & AOV_CONFLICT) != 0);
   EXPECT_TRUE(STREQ(aov1->name, "AOV"));
   EXPECT_TRUE(STREQ(aov2->name, "AOV_001"));
 
   /* Resolve by removing AOV resolution */
-  BKE_view_layer_remove_aov(view_layer, aov2);
+  BLK_view_layer_remove_aov(view_layer, aov2);
   aov2 = nullptr;
-  BKE_view_layer_verify_aov(engine, scene, view_layer);
-  EXPECT_TRUE(BKE_view_layer_has_valid_aov(view_layer));
+  BLK_view_layer_verify_aov(engine, scene, view_layer);
+  EXPECT_TRUE(BLK_view_layer_has_valid_aov(view_layer));
   EXPECT_FALSE((aov1->flag & AOV_CONFLICT) != 0);
 
-  BKE_main_free(bmain);
+  BLK_main_free(bmain);
 
   RE_engine_free(engine);
 }
@@ -88,43 +88,43 @@ static void test_render_pass_conflict(Scene *scene,
 
   /* Rename to Conflicting name */
   STRNCPY(aov->name, render_pass_name);
-  BKE_view_layer_verify_aov(engine, scene, view_layer);
-  EXPECT_TRUE(BKE_view_layer_has_valid_aov(view_layer));
+  BLK_view_layer_verify_aov(engine, scene, view_layer);
+  EXPECT_TRUE(BLK_view_layer_has_valid_aov(view_layer));
   EXPECT_FALSE((aov->flag & AOV_CONFLICT) != 0);
   EXPECT_TRUE(STREQ(aov->name, render_pass_name));
 
   /* Activate render pass */
   RNA_boolean_set(&ptr, rna_prop_name, true);
-  BKE_view_layer_verify_aov(engine, scene, view_layer);
-  EXPECT_FALSE(BKE_view_layer_has_valid_aov(view_layer));
+  BLK_view_layer_verify_aov(engine, scene, view_layer);
+  EXPECT_FALSE(BLK_view_layer_has_valid_aov(view_layer));
   EXPECT_TRUE((aov->flag & AOV_CONFLICT) != 0);
   EXPECT_TRUE(STREQ(aov->name, render_pass_name));
 
   /* Deactivate render pass */
   RNA_boolean_set(&ptr, rna_prop_name, false);
-  BKE_view_layer_verify_aov(engine, scene, view_layer);
-  EXPECT_TRUE(BKE_view_layer_has_valid_aov(view_layer));
+  BLK_view_layer_verify_aov(engine, scene, view_layer);
+  EXPECT_TRUE(BLK_view_layer_has_valid_aov(view_layer));
   EXPECT_FALSE((aov->flag & AOV_CONFLICT) != 0);
   EXPECT_TRUE(STREQ(aov->name, render_pass_name));
 }
 
 TEST_F(ViewLayerTest, aov_conflict)
 {
-  Main *bmain = BKE_main_new();
-  Scene *scene = BKE_scene_add(bmain, "Scene");
+  Main *bmain = BLK_main_new();
+  Scene *scene = BLK_scene_add(bmain, "Scene");
   ViewLayer *view_layer = scene->view_layers.first();
 
   RenderEngineType *engine_type = RE_engines_find(scene->r.engine);
   RenderEngine *engine = RE_engine_create(engine_type);
 
-  EXPECT_FALSE(BKE_view_layer_has_valid_aov(view_layer));
+  EXPECT_FALSE(BLK_view_layer_has_valid_aov(view_layer));
   EXPECT_EQ(view_layer->active_aov, nullptr);
 
   /* Add an AOV */
-  ViewLayerAOV *aov = BKE_view_layer_add_aov(view_layer);
-  BKE_view_layer_verify_aov(engine, scene, view_layer);
+  ViewLayerAOV *aov = BLK_view_layer_add_aov(view_layer);
+  BLK_view_layer_verify_aov(engine, scene, view_layer);
   EXPECT_EQ(view_layer->active_aov, aov);
-  EXPECT_TRUE(BKE_view_layer_has_valid_aov(view_layer));
+  EXPECT_TRUE(BLK_view_layer_has_valid_aov(view_layer));
   EXPECT_FALSE((aov->flag & AOV_CONFLICT) != 0);
 
   test_render_pass_conflict(scene, engine, view_layer, aov, "Depth", "use_pass_z");
@@ -144,7 +144,7 @@ TEST_F(ViewLayerTest, aov_conflict)
   test_render_pass_conflict(
       scene, engine, view_layer, aov, "Glossy Color", "use_pass_glossy_color");
 
-  BKE_main_free(bmain);
+  BLK_main_free(bmain);
   RE_engine_free(engine);
 }
 

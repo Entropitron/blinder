@@ -23,13 +23,13 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_bpath.hh"
-#include "BKE_cachefile.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_scene.hh"
+#include "BLK_bpath.hh"
+#include "BLK_cachefile.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -86,7 +86,7 @@ static void cache_file_free_data(ID *id)
 static void cache_file_foreach_path(ID *id, BPathForeachPathData *bpath_data)
 {
   CacheFile *cache_file = id_cast<CacheFile *>(id);
-  BKE_bpath_foreach_path_fixed_process(
+  BLK_bpath_foreach_path_fixed_process(
       bpath_data, cache_file->filepath, sizeof(cache_file->filepath));
 }
 
@@ -101,7 +101,7 @@ static void cache_file_blend_write(BlendWriter *writer, ID *id, const void *id_a
   cache_file->handle_readers = nullptr;
 
   writer->write_id_struct(id_address, cache_file);
-  BKE_id_blend_write(writer, &cache_file->id);
+  BLK_id_blend_write(writer, &cache_file->id);
 
   /* write layers */
   for (CacheFileLayer &layer : cache_file->layers) {
@@ -158,7 +158,7 @@ IDTypeInfo IDType_ID_CF = {
 static Mutex cache_mutex;
 #endif
 
-void BKE_cachefile_reader_open(CacheFile *cache_file,
+void BLK_cachefile_reader_open(CacheFile *cache_file,
                                CacheReader **reader,
                                Object *object,
                                const char *object_path)
@@ -208,7 +208,7 @@ void BKE_cachefile_reader_open(CacheFile *cache_file,
 #endif
 }
 
-void BKE_cachefile_reader_free(CacheFile *cache_file, CacheReader **reader)
+void BLK_cachefile_reader_free(CacheFile *cache_file, CacheReader **reader)
 {
 #if defined(WITH_ALEMBIC) || defined(WITH_USD)
   /* Multiple modifiers and constraints can call this function concurrently, and
@@ -307,14 +307,14 @@ static void cachefile_handle_free(CacheFile *cache_file)
 #endif
 }
 
-void *BKE_cachefile_add(Main *bmain, const char *name)
+void *BLK_cachefile_add(Main *bmain, const char *name)
 {
-  CacheFile *cache_file = BKE_id_new<CacheFile>(bmain, name);
+  CacheFile *cache_file = BLK_id_new<CacheFile>(bmain, name);
 
   return cache_file;
 }
 
-void BKE_cachefile_reload(Depsgraph *depsgraph, CacheFile *cache_file)
+void BLK_cachefile_reload(Depsgraph *depsgraph, CacheFile *cache_file)
 {
   /* To force reload, free the handle and tag depsgraph to load it again. */
   CacheFile *cache_file_eval = DEG_get_evaluated(depsgraph, cache_file);
@@ -325,13 +325,13 @@ void BKE_cachefile_reload(Depsgraph *depsgraph, CacheFile *cache_file)
   DEG_id_tag_update(&cache_file->id, ID_RECALC_SYNC_TO_EVAL);
 }
 
-void BKE_cachefile_eval(Main *bmain, Depsgraph *depsgraph, CacheFile *cache_file)
+void BLK_cachefile_eval(Main *bmain, Depsgraph *depsgraph, CacheFile *cache_file)
 {
   BLI_assert(cache_file->id.tag & ID_TAG_COPIED_ON_EVAL);
 
   /* Compute filepath. */
   char filepath[FILE_MAX];
-  if (!BKE_cachefile_filepath_get(bmain, depsgraph, cache_file, filepath)) {
+  if (!BLK_cachefile_filepath_get(bmain, depsgraph, cache_file, filepath)) {
     return;
   }
 
@@ -367,7 +367,7 @@ void BKE_cachefile_eval(Main *bmain, Depsgraph *depsgraph, CacheFile *cache_file
   }
 }
 
-bool BKE_cachefile_filepath_get(const Main *bmain,
+bool BLK_cachefile_filepath_get(const Main *bmain,
                                 const Depsgraph *depsgraph,
                                 const CacheFile *cache_file,
                                 char r_filepath[FILE_MAX])
@@ -380,9 +380,9 @@ bool BKE_cachefile_filepath_get(const Main *bmain,
 
   if (cache_file->is_sequence && BLI_path_frame_get(r_filepath, &fframe, &frame_len)) {
     Scene *scene = DEG_get_evaluated_scene(depsgraph);
-    const float ctime = BKE_scene_ctime_get(scene);
+    const float ctime = BLK_scene_ctime_get(scene);
     const double fps = double(scene->r.frs_sec) / double(scene->r.frs_sec_base);
-    const int frame = int(BKE_cachefile_time_offset(cache_file, double(ctime), fps));
+    const int frame = int(BLK_cachefile_time_offset(cache_file, double(ctime), fps));
 
     char ext[32];
     BLI_path_frame_strip(r_filepath, ext, sizeof(ext));
@@ -396,21 +396,21 @@ bool BKE_cachefile_filepath_get(const Main *bmain,
   return true;
 }
 
-double BKE_cachefile_time_offset(const CacheFile *cache_file, const double time, const double fps)
+double BLK_cachefile_time_offset(const CacheFile *cache_file, const double time, const double fps)
 {
   const double time_offset = double(cache_file->frame_offset) / fps;
   const double frame = (cache_file->override_frame ? double(cache_file->frame) : time);
   return cache_file->is_sequence ? frame : frame / fps - time_offset;
 }
 
-double BKE_cachefile_frame_offset(const CacheFile *cache_file, const double time)
+double BLK_cachefile_frame_offset(const CacheFile *cache_file, const double time)
 {
   const double time_offset = double(cache_file->frame_offset);
   const double frame = cache_file->override_frame ? double(cache_file->frame) : time;
   return cache_file->is_sequence ? frame : frame - time_offset;
 }
 
-CacheFileLayer *BKE_cachefile_add_layer(CacheFile *cache_file, const char filepath[FILE_MAX])
+CacheFileLayer *BLK_cachefile_add_layer(CacheFile *cache_file, const char filepath[FILE_MAX])
 {
   for (CacheFileLayer &layer : cache_file->layers) {
     if (STREQ(layer.filepath, filepath)) {
@@ -430,13 +430,13 @@ CacheFileLayer *BKE_cachefile_add_layer(CacheFile *cache_file, const char filepa
   return layer;
 }
 
-CacheFileLayer *BKE_cachefile_get_active_layer(CacheFile *cache_file)
+CacheFileLayer *BLK_cachefile_get_active_layer(CacheFile *cache_file)
 {
   return static_cast<CacheFileLayer *>(
       BLI_findlink(&cache_file->layers, cache_file->active_layer - 1));
 }
 
-void BKE_cachefile_remove_layer(CacheFile *cache_file, CacheFileLayer *layer)
+void BLK_cachefile_remove_layer(CacheFile *cache_file, CacheFileLayer *layer)
 {
   cache_file->active_layer = 0;
   BLI_remlink(&cache_file->layers, layer);

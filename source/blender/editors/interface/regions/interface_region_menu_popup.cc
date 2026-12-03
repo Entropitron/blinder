@@ -25,9 +25,9 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -560,7 +560,7 @@ void popup_menu_reports(bContext *C, ReportList *reports)
     return;
   }
 
-  BKE_reports_lock(reports);
+  BLK_reports_lock(reports);
 
   for (Report &report : reports->list) {
     int icon;
@@ -597,7 +597,7 @@ void popup_menu_reports(bContext *C, ReportList *reports)
     } while ((msg = msg_next) && *msg);
   }
 
-  BKE_reports_unlock(reports);
+  BLK_reports_unlock(reports);
 
   if (pup) {
     popup_menu_end(C, pup);
@@ -638,7 +638,7 @@ wmOperatorStatus popup_menu_invoke(bContext *C, const char *idname, ReportList *
   MenuType *mt = WM_menutype_find(idname, true);
 
   if (mt == nullptr) {
-    BKE_reportf(reports, RPT_ERROR, "Menu \"%s\" not found", idname);
+    BLK_reportf(reports, RPT_ERROR, "Menu \"%s\" not found", idname);
     return OPERATOR_CANCELLED;
   }
 

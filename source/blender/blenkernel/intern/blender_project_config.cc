@@ -17,9 +17,9 @@
 #include "BLI_string_ref.hh"
 #include "BLI_uuid.hh"
 
-#include "BKE_blender_project.hh"
-#include "BKE_global.hh"
-#include "BKE_preferences.h"
+#include "BLK_blender_project.hh"
+#include "BLK_global.hh"
+#include "BLK_preferences.h"
 
 #include "DNA_asset_types.h"
 #include "DNA_userdef_types.h"
@@ -266,7 +266,7 @@ struct TomlAssetLibrary {
 static void project_asset_library_add(TomlAssetLibrary project_asset_library)
 {
   if (project_asset_library.is_remote_asset_lib) {
-    bUserAssetLibrary *new_library = BKE_preferences_project_remote_asset_library_add(
+    bUserAssetLibrary *new_library = BLK_preferences_project_remote_asset_library_add(
         &U,
         project_asset_library.name.c_str(),
         project_asset_library.url.c_str(),
@@ -287,7 +287,7 @@ static void project_asset_library_add(TomlAssetLibrary project_asset_library)
     }
   }
 
-  bUserAssetLibrary *new_library = BKE_preferences_project_asset_library_add(
+  bUserAssetLibrary *new_library = BLK_preferences_project_asset_library_add(
       &U, project_asset_library.name.c_str(), project_asset_library.path.c_str(), uuid);
 
   if (invalid_uuid) {
@@ -331,11 +331,11 @@ static void create_blender_project_from_toml(Main *bmain,
   }
 
   auto project_name = toml::find<std::string>(config_values, "name");
-  if (!BKE_blender_project_init(project_name, project_root_path)) {
+  if (!BLK_blender_project_init(project_name, project_root_path)) {
     throw std::invalid_argument(
         "Couldn't initialize the project because the project name was empty");
   }
-  BlenderProject *project = BKE_blender_project_get(bmain);
+  BlenderProject *project = BLK_blender_project_get(bmain);
 
   if (config_values.contains("ocio_config")) {
     auto ocio_config_path = config_values.at("ocio_config").as_string();
@@ -487,21 +487,21 @@ static toml::ordered_table create_toml_from_blender_project(BlenderProject *proj
 
 }  // namespace bke
 
-void BKE_blender_project_config_autosave(Main *bmain)
+void BLK_blender_project_config_autosave(Main *bmain)
 {
   if (!(U.pref_flag & USER_PREF_FLAG_PROJECT_SAVE)) {
     return;
   }
-  const bool is_dirty = BKE_blender_project_read_callback(
+  const bool is_dirty = BLK_blender_project_read_callback(
       bmain, [](const bke::BlenderProject *project) { return project && project->is_dirty; });
   if (is_dirty) {
-    BKE_blender_project_config_file_write(bmain);
+    BLK_blender_project_config_file_write(bmain);
   }
 }
 
-bool BKE_blender_project_config_file_write(Main *bmain)
+bool BLK_blender_project_config_file_write(Main *bmain)
 {
-  bke::BlenderProject *project = BKE_blender_project_get(bmain);
+  bke::BlenderProject *project = BLK_blender_project_get(bmain);
   if (project == nullptr) {
     CLOG_ERROR(&LOG, "Couldn't save project config, no active project.");
     return false;
@@ -537,13 +537,13 @@ bool BKE_blender_project_config_file_write(Main *bmain)
   if (!G.background) {
     /* Update the recent projects in case the project name changed (or if this is a new project).
      */
-    BKE_blender_project_recent_update(bmain);
+    BLK_blender_project_recent_update(bmain);
   }
 
   return true;
 }
 
-bool BKE_blender_project_init_from_root_path(Main *bmain, std::string project_root_path)
+bool BLK_blender_project_init_from_root_path(Main *bmain, std::string project_root_path)
 {
   if (!BLI_is_dir(project_root_path.c_str())) {
     CLOG_ERROR(&LOG, "Project root path '%s', is not a directory", project_root_path.c_str());
@@ -562,7 +562,7 @@ bool BKE_blender_project_init_from_root_path(Main *bmain, std::string project_ro
   catch (const std::exception &e) {
     CLOG_ERROR(&LOG, "Failed loading project from toml: \n%s", e.what());
     /* Delete any project and its data if managed to create one before failing with an error. */
-    BKE_blender_project_clear();
+    BLK_blender_project_clear();
     return false;
   }
   CLOG_INFO_NOCHECK(&LOG, "Open project: \"%s\"", project_root_path.c_str());

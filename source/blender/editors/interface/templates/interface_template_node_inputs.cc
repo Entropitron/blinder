@@ -8,10 +8,10 @@
 
 #include "BLI_vector.hh"
 
-#include "BKE_context.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_screen.hh"
 
 #include "BLT_translation.hh"
 

@@ -10,7 +10,7 @@
 
 #include "DNA_asset_types.h"
 
-#include "BKE_paint_types.hh"
+#include "BLK_paint_types.hh"
 
 namespace blinder::bke {
 PaintRuntime::PaintRuntime() = default;

@@ -29,23 +29,23 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_annotations.h"
-#include "BKE_asset.hh"
-#include "BKE_compositor.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_vfont.hh"
-#include "BKE_viewer_path.hh"
+#include "BLK_annotations.h"
+#include "BLK_asset.hh"
+#include "BLK_compositor.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_vfont.hh"
+#include "BLK_viewer_path.hh"
 
 #include "ED_geometry.hh"
 #include "ED_info.hh"
@@ -204,14 +204,14 @@ static SpaceLink *view3d_create(const ScrArea * /*area*/, const Scene *scene)
   }
 
   /* header */
-  ARegion *region = BKE_area_region_new();
+  ARegion *region = BLK_area_region_new();
 
   BLI_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_HEADER;
   region->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
 
   /* tool header */
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
 
   BLI_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_TOOL_HEADER;
@@ -219,7 +219,7 @@ static SpaceLink *view3d_create(const ScrArea * /*area*/, const Scene *scene)
   region->flag = RGN_FLAG_HIDDEN | RGN_FLAG_HIDDEN_BY_USER;
 
   /* asset shelf */
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
 
   BLI_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_ASSET_SHELF;
@@ -227,13 +227,13 @@ static SpaceLink *view3d_create(const ScrArea * /*area*/, const Scene *scene)
   region->flag |= RGN_FLAG_HIDDEN;
 
   /* asset shelf header */
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
   BLI_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_ASSET_SHELF_HEADER;
   region->alignment = RGN_ALIGN_BOTTOM | RGN_ALIGN_HIDE_WITH_PREV;
 
   /* tool shelf */
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
 
   BLI_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_TOOLS;
@@ -241,7 +241,7 @@ static SpaceLink *view3d_create(const ScrArea * /*area*/, const Scene *scene)
   region->flag = RGN_FLAG_HIDDEN;
 
   /* buttons/list view */
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
 
   BLI_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_UI;
@@ -249,7 +249,7 @@ static SpaceLink *view3d_create(const ScrArea * /*area*/, const Scene *scene)
   region->flag = RGN_FLAG_HIDDEN;
 
   /* main region */
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
 
   BLI_addtail(&v3d->regionbase, region);
   region->regiontype = RGN_TYPE_WINDOW;
@@ -287,7 +287,7 @@ static void view3d_free(SpaceLink *sl)
     vd->shading.prop = nullptr;
   }
 
-  BKE_viewer_path_clear(&vd->viewer_path);
+  BLK_viewer_path_clear(&vd->viewer_path);
 }
 
 /* spacetype; init callback */
@@ -328,7 +328,7 @@ static SpaceLink *view3d_duplicate(SpaceLink *sl)
     v3dn->shading.prop = IDP_CopyProperty(v3do->shading.prop);
   }
 
-  BKE_viewer_path_copy(&v3dn->viewer_path, &v3do->viewer_path);
+  BLK_viewer_path_copy(&v3dn->viewer_path, &v3do->viewer_path);
 
   /* copy or clear inside new stuff */
 
@@ -578,7 +578,7 @@ static std::optional<ARegionIMECursorState> view3d_main_region_cursor_ime(
   if (!view_layer) {
     return std::nullopt;
   }
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   if (!(ob && ob->type == OB_FONT && ob->mode == OB_MODE_EDIT)) {
     return std::nullopt;
   }
@@ -673,7 +673,7 @@ static void view3d_main_region_listener(const wmRegionListenerParams *params)
           break;
         case ND_LAYER:
           if (wmn->reference) {
-            BKE_screen_view3d_sync(v3d, static_cast<Scene *>(wmn->reference));
+            BLK_screen_view3d_sync(v3d, static_cast<Scene *>(wmn->reference));
           }
           ED_region_tag_redraw(region);
           WM_gizmomap_tag_refresh(gzmap);
@@ -866,7 +866,7 @@ static void view3d_main_region_listener(const wmRegionListenerParams *params)
 #endif
 
           ViewLayer *view_layer = WM_window_get_active_view_layer(window);
-          Depsgraph *depsgraph = BKE_scene_get_depsgraph(scene, view_layer);
+          Depsgraph *depsgraph = BLK_scene_get_depsgraph(scene, view_layer);
           if (depsgraph) {
             ED_render_view3d_update(depsgraph, window, area, true);
           }
@@ -922,7 +922,7 @@ static void view3d_main_region_listener(const wmRegionListenerParams *params)
     case NC_VIEWER_PATH: {
       if (v3d->flag2 & V3D_SHOW_VIEWER) {
         ViewLayer *view_layer = WM_window_get_active_view_layer(window);
-        if (Depsgraph *depsgraph = BKE_scene_get_depsgraph(scene, view_layer)) {
+        if (Depsgraph *depsgraph = BLK_scene_get_depsgraph(scene, view_layer)) {
           ED_render_view3d_update(depsgraph, window, area, true);
         }
         ED_region_tag_redraw(region);
@@ -1001,8 +1001,8 @@ static void view3d_main_region_message_subscribe(const wmRegionMessageSubscribeP
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
   if (obact != nullptr) {
     switch (obact->mode) {
       case OB_MODE_PARTICLE_EDIT:
@@ -1034,8 +1034,8 @@ static void view3d_main_region_cursor(wmWindow *win, ScrArea *area, ARegion *reg
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
   /* FIXME: Probably need to pass Main to this callback? For now though, using G_MAIN should be
    * fine here.*/
-  BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
-  Object *obedit = BKE_view_layer_edit_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+  Object *obedit = BLK_view_layer_edit_object_get(view_layer);
   if (obedit) {
     WM_cursor_set(win, WM_CURSOR_EDIT);
   }
@@ -1327,8 +1327,8 @@ void ED_view3d_buttons_region_layout_ex(const bContext *C,
 
   /* Allow drawing 3D view toolbar from non 3D view space type. */
   if (category_override != nullptr) {
-    SpaceType *st = BKE_spacetype_from_id(SPACE_VIEW3D);
-    ARegionType *art = BKE_regiontype_from_id(st, RGN_TYPE_UI);
+    SpaceType *st = BLK_spacetype_from_id(SPACE_VIEW3D);
+    ARegionType *art = BLK_regiontype_from_id(st, RGN_TYPE_UI);
     paneltypes = &art->paneltypes;
   }
 
@@ -1608,26 +1608,26 @@ static void view3d_id_remap(ScrArea *area, SpaceLink *slink, const bke::id::IDRe
      * check for emptiness. */
     view3d->localvd->runtime.flag |= V3D_RUNTIME_LOCAL_MAYBE_EMPTY;
   }
-  BKE_viewer_path_id_remap(&view3d->viewer_path, mappings);
+  BLK_viewer_path_id_remap(&view3d->viewer_path, mappings);
 }
 
 static void view3d_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
 {
   View3D *v3d = reinterpret_cast<View3D *>(space_link);
 
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, v3d->camera, IDWALK_CB_DIRECT_WEAK_LINK);
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, v3d->ob_center, IDWALK_CB_DIRECT_WEAK_LINK);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, v3d->camera, IDWALK_CB_DIRECT_WEAK_LINK);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, v3d->ob_center, IDWALK_CB_DIRECT_WEAK_LINK);
   if (v3d->localvd) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, v3d->localvd->camera, IDWALK_CB_DIRECT_WEAK_LINK);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, v3d->localvd->camera, IDWALK_CB_DIRECT_WEAK_LINK);
 
     /* If potentially modifying ID pointers, and there is a local View3D, mark it for a check for
      * emptiness. */
-    const int flags = BKE_lib_query_foreachid_process_flags_get(data);
+    const int flags = BLK_lib_query_foreachid_process_flags_get(data);
     if ((flags & IDWALK_READONLY) == 0) {
       v3d->localvd->runtime.flag |= V3D_RUNTIME_LOCAL_MAYBE_EMPTY;
     }
   }
-  BKE_viewer_path_foreach_id(data, &v3d->viewer_path);
+  BLK_viewer_path_foreach_id(data, &v3d->viewer_path);
 }
 
 static void view3d_space_blend_read_data(BlendDataReader *reader, SpaceLink *sl)
@@ -1637,7 +1637,7 @@ static void view3d_space_blend_read_data(BlendDataReader *reader, SpaceLink *sl)
   v3d->runtime = View3D_Runtime{};
 
   if (BLO_read_struct_nonnull(reader, bGPdata, &v3d->gpd)) {
-    BKE_annotations_blend_read_data(reader, v3d->gpd);
+    BLK_annotations_blend_read_data(reader, v3d->gpd);
   }
   BLO_read_struct(reader, RegionView3D, &v3d->localvd);
 
@@ -1647,11 +1647,11 @@ static void view3d_space_blend_read_data(BlendDataReader *reader, SpaceLink *sl)
   }
   v3d->shading.prev_type = OB_SOLID;
 
-  BKE_screen_view3d_shading_blend_read_data(reader, &v3d->shading);
+  BLK_screen_view3d_shading_blend_read_data(reader, &v3d->shading);
 
-  BKE_screen_view3d_do_versions_250(v3d, &sl->regionbase);
+  BLK_screen_view3d_do_versions_250(v3d, &sl->regionbase);
 
-  BKE_viewer_path_blend_read_data(reader, &v3d->viewer_path);
+  BLK_viewer_path_blend_read_data(reader, &v3d->viewer_path);
 }
 
 static void view3d_space_blend_write(BlendWriter *writer, SpaceLink *sl)
@@ -1668,9 +1668,9 @@ static void view3d_space_blend_write(BlendWriter *writer, SpaceLink *sl)
     });
   }
 
-  BKE_screen_view3d_shading_blend_write(writer, &v3d->shading);
+  BLK_screen_view3d_shading_blend_write(writer, &v3d->shading);
 
-  BKE_viewer_path_blend_write(writer, &v3d->viewer_path);
+  BLK_viewer_path_blend_write(writer, &v3d->viewer_path);
 }
 
 void ED_spacetype_view3d()
@@ -1799,7 +1799,7 @@ void ED_spacetype_view3d()
   WM_menutype_add(
       MEM_new<MenuType>(__func__, ed::geometry::node_group_operator_assets_menu_unassigned()));
 
-  BKE_spacetype_register(std::move(st));
+  BLK_spacetype_register(std::move(st));
 }
 
 }  // namespace blinder

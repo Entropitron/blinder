@@ -16,8 +16,8 @@
 
 #include "rna_internal.hh"
 
-#include "BKE_blender_project.hh"
-#include "BKE_path_templates.hh"
+#include "BLK_blender_project.hh"
+#include "BLK_path_templates.hh"
 
 #include "BLI_string_ref.hh"
 #include "BLI_string_utils.hh"
@@ -431,7 +431,7 @@ static PointerRNA rna_ProjectVariables_new(BlenderProject *project,
                                            int type)
 {
   if (!is_valid_project_variable_name(name)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Invalid variable name '%s': name must not be empty, must not start with a digit, "
                 "and must contain only alphanumeric characters and underscores.",
@@ -467,7 +467,7 @@ void rna_ProjectVariables_remove(BlenderProject *project,
   bke::with_blender_project_write_lock([&] {
     ProjectVariable *var = variable_ptr->data_as<ProjectVariable>();
     if (project->remove_variable(var) == -1) {
-      BKE_reportf(reports, RPT_ERROR, "Variable not found in project variables.");
+      BLK_reportf(reports, RPT_ERROR, "Variable not found in project variables.");
       return;
     }
   });
@@ -482,12 +482,12 @@ void rna_ProjectVariables_move(BlenderProject *project,
 {
   bke::with_blender_project_write_lock([&] {
     if (from_index >= project->variables.size()) {
-      BKE_reportf(reports, RPT_ERROR, "From index is out of bounds of the variable list.");
+      BLK_reportf(reports, RPT_ERROR, "From index is out of bounds of the variable list.");
       return;
     }
 
     if (to_index >= project->variables.size()) {
-      BKE_reportf(reports, RPT_ERROR, "To index is out of bounds of the variable list.");
+      BLK_reportf(reports, RPT_ERROR, "To index is out of bounds of the variable list.");
       return;
     }
 
@@ -685,7 +685,7 @@ static bUserAssetLibrary *rna_BlenderProject_asset_library_new(const bContext *C
   Main *bmain = CTX_data_main(C);
   const bool is_remote = remote_url && remote_url[0];
 
-  BKE_blender_project_write_callback(bmain, [&](bke::BlenderProject *project) {
+  BLK_blender_project_write_callback(bmain, [&](bke::BlenderProject *project) {
     std::optional<UUID> uuid = {};
     bool invalid_uuid = false;
     if (uuid_str) {
@@ -698,7 +698,7 @@ static bUserAssetLibrary *rna_BlenderProject_asset_library_new(const bContext *C
     }
 
     const bool path_is_template = true;
-    const std::string directory_str = BKE_blender_project_path_make_relative(
+    const std::string directory_str = BLK_blender_project_path_make_relative(
         directory ? directory : "", path_is_template, *project);
 
     new_library = ED_userpref_asset_library_new(C,
@@ -743,9 +743,9 @@ static void rna_BlenderProject_asset_library_remove(bContext *C,
   bUserAssetLibrary *library = static_cast<bUserAssetLibrary *>(ptr->data);
   Main *bmain = CTX_data_main(C);
 
-  BKE_blender_project_write_callback(bmain, [&](bke::BlenderProject *project) {
+  BLK_blender_project_write_callback(bmain, [&](bke::BlenderProject *project) {
     if (BLI_findindex(&U.asset_libraries, library) == -1) {
-      BKE_report(reports, RPT_ERROR, "Asset Library not found");
+      BLK_report(reports, RPT_ERROR, "Asset Library not found");
       return;
     }
 

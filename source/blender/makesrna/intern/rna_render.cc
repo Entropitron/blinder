@@ -52,11 +52,11 @@ const EnumPropertyItem rna_enum_bake_pass_type_items[] = {
 
 #  include "RNA_access.hh"
 
-#  include "BKE_appdir.hh"
-#  include "BKE_context.hh"
-#  include "BKE_image.hh"
-#  include "BKE_report.hh"
-#  include "BKE_scene.hh"
+#  include "BLK_appdir.hh"
+#  include "BLK_context.hh"
+#  include "BLK_image.hh"
+#  include "BLK_report.hh"
+#  include "BLK_scene.hh"
 
 #  include "GPU_capabilities.hh"
 #  include "GPU_shader.hh"
@@ -88,7 +88,7 @@ static bool engine_support_display_space_shader(RenderEngine * /*engine*/, Scene
 
 static int engine_get_preview_pixel_size(RenderEngine * /*engine*/, Scene *scene)
 {
-  return BKE_render_preview_pixel_size(&scene->r);
+  return BLK_render_preview_pixel_size(&scene->r);
 }
 
 static void engine_bind_display_space_shader(RenderEngine * /*engine*/, Scene * /*scene*/)
@@ -357,7 +357,7 @@ static StructRNA *rna_RenderEngine_register(Main *bmain,
   }
 
   if (strlen(identifier) >= sizeof(dummy_et.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s '%s' is too long, maximum length is %d",
                 error_prefix,
@@ -370,7 +370,7 @@ static StructRNA *rna_RenderEngine_register(Main *bmain,
   et = static_cast<RenderEngineType *>(
       BLI_findstring(&R_engines, dummy_et.idname, offsetof(RenderEngineType, idname)));
   if (et) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_INFO,
                 "%s '%s', bl_idname '%s' has been registered before, unregistering previous",
                 error_prefix,
@@ -379,7 +379,7 @@ static StructRNA *rna_RenderEngine_register(Main *bmain,
 
     StructRNA *srna = et->rna_ext.srna;
     if (!(srna && rna_RenderEngine_unregister(bmain, srna))) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "%s '%s', bl_idname '%s' %s",
                   error_prefix,
@@ -433,12 +433,12 @@ static StructRNA *rna_RenderEngine_refine(PointerRNA *ptr)
 
 static void rna_RenderEngine_tempdir_get(PointerRNA * /*ptr*/, char *value)
 {
-  strcpy(value, BKE_tempdir_session());
+  strcpy(value, BLK_tempdir_session());
 }
 
 static int rna_RenderEngine_tempdir_length(PointerRNA * /*ptr*/)
 {
-  return strlen(BKE_tempdir_session());
+  return strlen(BLK_tempdir_session());
 }
 
 static PointerRNA rna_RenderEngine_render_get(PointerRNA *ptr)
@@ -496,7 +496,7 @@ static void rna_RenderResult_stamp_data_add_field(RenderResult *rr,
                                                   const char *field,
                                                   const char *value)
 {
-  BKE_render_result_stamp_data(rr, field, value);
+  BLK_render_result_stamp_data(rr, field, value);
 }
 
 static void rna_RenderLayer_passes_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)

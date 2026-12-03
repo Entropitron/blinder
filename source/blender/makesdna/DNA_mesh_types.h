@@ -212,7 +212,7 @@ struct Mesh {
   /**
    * This array represents the selection order when the user manually picks elements in edit-mode,
    * some tools take advantage of this information. All elements in this array are expected to be
-   * selected, see #BKE_mesh_mselect_validate which ensures this. For procedurally created meshes,
+   * selected, see #BLK_mesh_mselect_validate which ensures this. For procedurally created meshes,
    * this is generally empty (selections are stored as boolean attributes in the corresponding
    * custom data).
    */

@@ -20,13 +20,13 @@
 #include <pxr/usd/usdLux/domeLight.h>
 #include <pxr/usd/usdLux/tokens.h>
 
-#include "BKE_image.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_image.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_math_vector_c.hh"
@@ -98,7 +98,7 @@ static Image *load_image(std::string tex_path, Main *bmain, const USDImportParam
     tex_path = import_asset(tex_path, textures_dir, name_collision_mode, nullptr);
   }
 
-  Image *image = BKE_image_load_exists(bmain, tex_path.c_str());
+  Image *image = BLK_image_load_exists(bmain, tex_path.c_str());
   if (!image) {
     return nullptr;
   }
@@ -108,9 +108,9 @@ static Image *load_image(std::string tex_path, Main *bmain, const USDImportParam
   }
 
   if (import_textures && params.import_textures_mode == TexImportMode::Pack &&
-      !BKE_image_has_packedfile(image))
+      !BLK_image_has_packedfile(image))
   {
-    BKE_image_packfiles(nullptr, image, ID_BLEND_PATH(bmain, &image->id));
+    BLK_image_packfiles(nullptr, image, ID_BLEND_PATH(bmain, &image->id));
     if (BLI_is_dir(temp_textures_dir())) {
       BLI_delete(temp_textures_dir(), true, true);
     }
@@ -294,7 +294,7 @@ void dome_light_to_world_material(const USDImportParams &params,
     }
 
     bke::node_set_active(*ntree, *output);
-    BKE_ntree_update_after_single_tree_change(*bmain, *ntree);
+    BLK_ntree_update_after_single_tree_change(*bmain, *ntree);
 
     return;
   }
@@ -402,7 +402,7 @@ void dome_light_to_world_material(const USDImportParams &params,
 
   bke::node_set_active(*ntree, *output);
   DEG_id_tag_update(&ntree->id, ID_RECALC_NTREE_OUTPUT);
-  BKE_ntree_update_after_single_tree_change(*bmain, *ntree);
+  BLK_ntree_update_after_single_tree_change(*bmain, *ntree);
 }
 
 static bool node_search(bNode *fromnode, bNode * /*tonode*/, void *userdata, bool /*reversed*/)

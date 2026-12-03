@@ -30,13 +30,13 @@
 #    include "BLI_timeit.hh"
 #  endif
 
-#  include "BKE_attribute.hh"
-#  include "BKE_attribute_math.hh"
-#  include "BKE_deform.hh"
-#  include "BKE_geometry_set.hh"
-#  include "BKE_instances.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_mesh.hh"
+#  include "BLK_attribute.hh"
+#  include "BLK_attribute_math.hh"
+#  include "BLK_deform.hh"
+#  include "BLK_geometry_set.hh"
+#  include "BLK_instances.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_mesh.hh"
 
 #  include "GEO_realize_instances.hh"
 
@@ -355,7 +355,7 @@ static void get_manifolds(MutableSpan<Manifold> manifolds,
       transformed_meshes[i] = meshes[i];
     }
     else {
-      Mesh *transformed_mesh = BKE_mesh_copy_for_eval(*meshes[i]);
+      Mesh *transformed_mesh = BLK_mesh_copy_for_eval(*meshes[i]);
       bke::mesh_transform(*transformed_mesh, transforms[i], false);
       transformed_meshes[i] = transformed_mesh;
     }
@@ -374,7 +374,7 @@ static void get_manifolds(MutableSpan<Manifold> manifolds,
 
   for (const int i : transformed_meshes.index_range()) {
     if (transformed_meshes[i] != meshes[i]) {
-      BKE_id_free(nullptr, const_cast<Mesh *>(transformed_meshes[i]));
+      BLK_id_free(nullptr, const_cast<Mesh *>(transformed_meshes[i]));
     }
   }
 }
@@ -1636,8 +1636,8 @@ static Mesh *meshgl_to_mesh(MeshGL &mgl,
   BLI_assert(mgl.mergeFromVert.empty());
 
   if (mgl.vertProperties.empty() || mgl.triVerts.empty()) {
-    Mesh *mesh = BKE_mesh_new_nomain(0, 0, 0, 0);
-    BKE_mesh_copy_parameters_for_eval(mesh, joined_mesh);
+    Mesh *mesh = BLK_mesh_new_nomain(0, 0, 0, 0);
+    BLK_mesh_copy_parameters_for_eval(mesh, joined_mesh);
     return mesh;
   }
 
@@ -1649,7 +1649,7 @@ static Mesh *meshgl_to_mesh(MeshGL &mgl,
    * using the mesh's face offsets, and we will use Blender's parallelized function to calculate
    * edges later. */
   Mesh *mesh = bke::mesh_new_no_attributes(verts_num, 0, faces_num, 0);
-  BKE_mesh_copy_parameters_for_eval(mesh, joined_mesh);
+  BLK_mesh_copy_parameters_for_eval(mesh, joined_mesh);
 
   /* First the face offsets store the size of each result face, then we accumulate them to form the
    * final offsets. */

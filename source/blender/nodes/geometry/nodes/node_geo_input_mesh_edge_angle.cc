@@ -6,7 +6,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_ordered_edge.hh"
 
-#include "BKE_mesh.hh"
+#include "BLK_mesh.hh"
 
 #include "node_geometry_util.hh"
 

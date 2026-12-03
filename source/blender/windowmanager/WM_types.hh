@@ -105,7 +105,7 @@
 #include "DNA_vec_types.h"
 #include "DNA_xr_types.h"
 
-#include "BKE_wm_runtime.hh"  // IWYU pragma: export
+#include "BLK_wm_runtime.hh"  // IWYU pragma: export
 
 #include "RNA_types.hh"
 
@@ -1109,7 +1109,7 @@ struct wmOperatorType {
   const char *name = nullptr;
   /** Unique identifier (must not exceed #OP_MAX_TYPENAME). */
   const char *idname = nullptr;
-  /** Translation context (must not exceed #BKE_ST_MAXNAME). */
+  /** Translation context (must not exceed #BLK_ST_MAXNAME). */
   const char *translation_context = nullptr;
   /** Use for tooltips and Python docs. */
   const char *description = nullptr;

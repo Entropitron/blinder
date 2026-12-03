@@ -29,15 +29,15 @@
 #include "BLI_set.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_colortools.hh"
-#include "BKE_context.hh"
-#include "BKE_image.hh"
-#include "BKE_image_save.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_colortools.hh"
+#include "BLK_context.hh"
+#include "BLK_image.hh"
+#include "BLK_image_save.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "BLO_read_write.hh"
 
@@ -76,21 +76,21 @@ static SpaceLink *image_create(const ScrArea * /*area*/, const Scene * /*scene*/
   simage->overlay.flag = SI_OVERLAY_SHOW_OVERLAYS | SI_OVERLAY_SHOW_GRID_BACKGROUND;
   simage->overlay.passepartout_alpha = 0.5f;
 
-  BKE_imageuser_default(&simage->iuser);
+  BLK_imageuser_default(&simage->iuser);
   simage->iuser.flag = IMA_SHOW_STEREO | IMA_ANIM_ALWAYS;
-  BKE_scopes_new(&simage->scopes);
+  BLK_scopes_new(&simage->scopes);
   simage->sample_line_hist.height = 100;
   simage->tile_grid_shape[0] = 1;
   simage->tile_grid_shape[1] = 1;
   simage->custom_grid_subdiv[0] = 10;
   simage->custom_grid_subdiv[1] = 10;
 
-  ARegion *region = BKE_area_region_new();
+  ARegion *region = BLK_area_region_new();
   BLI_addtail(&simage->regionbase, region);
   region->regiontype = RGN_TYPE_HEADER;
   region->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
 
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
   BLI_addtail(&simage->regionbase, region);
   region->regiontype = RGN_TYPE_WINDOW;
 
@@ -99,7 +99,7 @@ static SpaceLink *image_create(const ScrArea * /*area*/, const Scene * /*scene*/
 
 static void image_free(SpaceLink *sl)
 {
-  BKE_scopes_free(&reinterpret_cast<SpaceImage *>(sl)->scopes);
+  BLK_scopes_free(&reinterpret_cast<SpaceImage *>(sl)->scopes);
 }
 
 static void image_init(wmWindowManager * /*wm*/, ScrArea * /*area*/) {}
@@ -107,7 +107,7 @@ static void image_init(wmWindowManager * /*wm*/, ScrArea * /*area*/) {}
 static SpaceLink *image_duplicate(SpaceLink *sl)
 {
   SpaceImage *copy = MEM_dupalloc(reinterpret_cast<SpaceImage *>(sl));
-  BKE_scopes_new(&copy->scopes);
+  BLK_scopes_new(&copy->scopes);
   return reinterpret_cast<SpaceLink *>(copy);
 }
 
@@ -124,7 +124,7 @@ static void image_space_blend_read_data(BlendDataReader * /*reader*/, SpaceLink 
   sima->scopes.vecscope = nullptr;
   sima->scopes.vecscope_rgb = nullptr;
   sima->scopes.ok = 0;
-  BKE_scopes_new(&sima->scopes);
+  BLK_scopes_new(&sima->scopes);
 }
 
 static void image_space_blend_write(BlendWriter *writer, SpaceLink *sl)
@@ -178,7 +178,7 @@ void ED_spacetype_image()
   art->draw = image_region_draw;
   BLI_addhead(&st->regiontypes, art);
 
-  BKE_spacetype_register(std::move(st));
+  BLK_spacetype_register(std::move(st));
 }
 
 static bool image_should_be_saved_when_modified(Image *ima)
@@ -188,7 +188,7 @@ static bool image_should_be_saved_when_modified(Image *ima)
 
 static bool image_should_be_saved(Image *ima, bool *r_is_format_writable)
 {
-  if (BKE_image_is_dirty_writable(ima, r_is_format_writable) &&
+  if (BLK_image_is_dirty_writable(ima, r_is_format_writable) &&
       ELEM(ima->source, IMA_SRC_FILE, IMA_SRC_GENERATED, IMA_SRC_TILED))
   {
     return image_should_be_saved_when_modified(ima);
@@ -204,16 +204,16 @@ static bool image_has_valid_path(Image *ima)
 static bool image_should_pack_during_save_all(const Image *ima)
 {
   return (ima->source == IMA_SRC_GENERATED) ||
-         (ima->source == IMA_SRC_TILED && !BKE_image_has_filepath(ima));
+         (ima->source == IMA_SRC_TILED && !BLK_image_has_filepath(ima));
 }
 
 bool ED_image_should_save_modified(const Main *bmain)
 {
   ReportList reports;
-  BKE_reports_init(&reports, RPT_STORE);
+  BLK_reports_init(&reports, RPT_STORE);
   const uint modified_images_count = ED_image_save_all_modified_info(bmain, &reports);
   const bool should_save = modified_images_count || !reports.list.is_empty();
-  BKE_reports_free(&reports);
+  BLK_reports_free(&reports);
   return should_save;
 }
 
@@ -229,12 +229,12 @@ int ED_image_save_all_modified_info(const Main *bmain, ReportList *reports)
     if (!image_should_be_saved(ima, &is_format_writable)) {
       continue;
     }
-    if (BKE_image_has_packedfile(ima) || image_should_pack_during_save_all(ima)) {
+    if (BLK_image_has_packedfile(ima) || image_should_pack_during_save_all(ima)) {
       if (ID_IS_EDITABLE(ima)) {
         num_saveable_images++;
       }
       else {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_WARNING,
                     "Packed library image cannot be saved: \"%s\" from \"%s\"",
                     ima->id.name + 2,
@@ -242,7 +242,7 @@ int ED_image_save_all_modified_info(const Main *bmain, ReportList *reports)
       }
     }
     else if (!is_format_writable) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_WARNING,
                   "Image cannot be saved, use a different file format: \"%s\"",
                   ima->id.name + 2);
@@ -250,7 +250,7 @@ int ED_image_save_all_modified_info(const Main *bmain, ReportList *reports)
     else if (image_has_valid_path(ima)) {
       num_saveable_images++;
       if (unique_paths.contains_as(ima->filepath)) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_WARNING,
                     "Multiple images cannot be saved to an identical path: \"%s\"",
                     ima->filepath);
@@ -260,7 +260,7 @@ int ED_image_save_all_modified_info(const Main *bmain, ReportList *reports)
       }
     }
     else {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_WARNING,
                   "Image cannot be saved, no valid file path: \"%s\"",
                   ima->filepath);
@@ -283,15 +283,15 @@ bool ED_image_save_all_modified(const bContext *C, ReportList *reports)
     if (!image_should_be_saved(ima, &is_format_writable)) {
       continue;
     }
-    if (BKE_image_has_packedfile(ima) || image_should_pack_during_save_all(ima)) {
-      BKE_image_memorypack(ima);
+    if (BLK_image_has_packedfile(ima) || image_should_pack_during_save_all(ima)) {
+      BLK_image_memorypack(ima);
     }
     else if (is_format_writable && image_has_valid_path(ima)) {
       ImageSaveOptions opts;
-      if (BKE_image_save_options_init(&opts, bmain, scene, ima, nullptr, false, false)) {
-        ok = BKE_image_save(reports, bmain, ima, nullptr, &opts) && ok;
+      if (BLK_image_save_options_init(&opts, bmain, scene, ima, nullptr, false, false)) {
+        ok = BLK_image_save(reports, bmain, ima, nullptr, &opts) && ok;
       }
-      BKE_image_save_options_free(&opts);
+      BLK_image_save_options_free(&opts);
     }
   }
   return ok;
@@ -304,10 +304,10 @@ void ED_image_internal_autosave_flush(const Main *bmain)
   {
     bool is_format_writable = false;
     if (image_should_be_saved(ima, &is_format_writable) &&
-        (BKE_image_has_packedfile(ima) || image_should_pack_during_save_all(ima) ||
+        (BLK_image_has_packedfile(ima) || image_should_pack_during_save_all(ima) ||
          (is_format_writable && image_has_valid_path(ima))))
     {
-      BKE_image_autosave_memorypack(ima);
+      BLK_image_autosave_memorypack(ima);
     }
   }
 }
@@ -316,8 +316,8 @@ void ED_image_get_uv_aspect(Image *ima, ImageUser *iuser, float *r_aspx, float *
 {
   if (ima) {
     int w, h;
-    BKE_image_get_aspect(ima, r_aspx, r_aspy);
-    BKE_image_get_size(ima, iuser, &w, &h);
+    BLK_image_get_aspect(ima, r_aspx, r_aspy);
+    BLK_image_get_size(ima, iuser, &w, &h);
     *r_aspx *= float(w);
     *r_aspy *= float(h);
   }

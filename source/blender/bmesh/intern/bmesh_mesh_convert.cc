@@ -91,17 +91,17 @@
 #include "BLI_task.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_multires.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_multires.hh"
 
-#include "BKE_key.hh"
-#include "BKE_main.hh"
+#include "BLK_key.hh"
+#include "BLK_main.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -345,7 +345,7 @@ void BM_mesh_bm_from_me(BMesh *bm, const Mesh *mesh, const BMeshFromMeshParams *
   {
     char buffer[MAX_CUSTOMDATA_LAYER_NAME];
     {
-      const StringRef name = BKE_uv_map_pin_name_get(
+      const StringRef name = BLK_uv_map_pin_name_get(
           CustomData_get_layer_name(&mesh_ldata, CD_PROP_FLOAT2, layer_index), buffer);
       if (CustomData_get_named_layer_index(&mesh_ldata, CD_PROP_BOOL, name) < 0) {
         CustomData_add_layer_named(
@@ -916,7 +916,7 @@ static void bm_to_mesh_shape(BMesh *bm,
       }
     }
     else {
-      currkey = BKE_keyblock_add(key, bm->vdata.layers[i].name);
+      currkey = BLK_keyblock_add(key, bm->vdata.layers[i].name);
       currkey->uid = bm->vdata.layers[i].uid;
     }
   }
@@ -934,7 +934,7 @@ static void bm_to_mesh_shape(BMesh *bm,
       /* Original key-indices are only used to check the vertex existed when entering edit-mode. */
       (cd_shape_keyindex_offset != -1) &&
       /* Offsets are only needed if the current shape is a basis for others. */
-      (dependent = BKE_keyblock_get_dependent_keys(key, bm->shapenr - 1)).has_value())
+      (dependent = BLK_keyblock_get_dependent_keys(key, bm->shapenr - 1)).has_value())
   {
 
     BLI_assert(actkey != nullptr); /* Assured by `actkey_has_layer` check. */
@@ -1318,7 +1318,7 @@ static void bm_face_loop_table_build(BMesh &bm,
         layers.append(layer_index);
       }
     };
-    add_bool_layer(pin_layers, BKE_uv_map_pin_name_get(layer_name, sub_layer_name));
+    add_bool_layer(pin_layers, BLK_uv_map_pin_name_get(layer_name, sub_layer_name));
   }
   Array<int> pin_offsets(pin_layers.size());
   for (const int i : pin_layers.index_range()) {
@@ -1550,7 +1550,7 @@ static void bm_to_mesh_faces(Mesh &mesh,
                              MutableSpan<bool> uv_select_face,
                              MutableSpan<int> material_indices)
 {
-  BKE_mesh_face_offsets_ensure_alloc(&mesh);
+  BLK_mesh_face_offsets_ensure_alloc(&mesh);
 
   MutableSpan<int> dst_face_offsets = mesh.face_offsets_for_write();
 
@@ -1669,14 +1669,14 @@ void BM_mesh_bm_to_me(Main *bmain, BMesh *bm, Mesh *mesh, const BMeshToMeshParam
 {
   const int old_verts_num = mesh->verts_num;
   AttributeOwner owner = AttributeOwner::from_id(&mesh->id);
-  const std::string attributes_active_name = BKE_attributes_active_name_get(owner).value_or("");
+  const std::string attributes_active_name = BLK_attributes_active_name_get(owner).value_or("");
 
   if (attributes_active_name.empty()) {
     BLI_assert(mesh->attributes_active_index == -1);
     mesh->attributes_active_index = -1;
   }
 
-  BKE_mesh_clear_geometry(mesh);
+  BLK_mesh_clear_geometry(mesh);
 
   mesh->verts_num = bm->totvert;
   mesh->edges_num = bm->totedge;
@@ -1960,7 +1960,7 @@ void BM_mesh_bm_to_me(Main *bmain, BMesh *bm, Mesh *mesh, const BMeshToMeshParam
    * Re-resolve the active attribute by name to keep it stable. */
   if (!attributes_active_name.empty()) {
     BLI_assert(bke::allow_procedural_attribute_access(attributes_active_name));
-    BKE_attributes_active_set(owner, attributes_active_name);
+    BLK_attributes_active_set(owner, attributes_active_name);
   }
   else {
     BLI_assert(mesh->attributes_active_index == -1);
@@ -1980,7 +1980,7 @@ static void mesh_bm_to_me_compact(BMesh &bm,
   BLI_assert(mesh.verts_num == 0);
 
   /* Just in case, clear the derived geometry caches from the input mesh. */
-  BKE_mesh_runtime_clear_geometry(&mesh);
+  BLK_mesh_runtime_clear_geometry(&mesh);
 
   mesh.verts_num = bm.totvert;
   mesh.edges_num = bm.totedge;

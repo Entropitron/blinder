@@ -9,7 +9,7 @@
 #include "node_shader_util.hh"
 #include "node_util.hh"
 
-#include "BKE_texture.h"
+#include "BLK_texture.h"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_noise.hh"
@@ -89,8 +89,8 @@ static void node_shader_buts_tex_wave(ui::Layout &layout, bContext * /*C*/, Poin
 static void node_shader_init_tex_wave(bNodeTree * /*ntree*/, bNode *node)
 {
   NodeTexWave *tex = MEM_new<NodeTexWave>(__func__);
-  BKE_texture_mapping_default(&tex->base.tex_mapping, TEXMAP_TYPE_POINT);
-  BKE_texture_colormapping_default(&tex->base.color_mapping);
+  BLK_texture_mapping_default(&tex->base.tex_mapping, TEXMAP_TYPE_POINT);
+  BLK_texture_colormapping_default(&tex->base.color_mapping);
   tex->wave_type = SHD_WAVE_BANDS;
   tex->bands_direction = SHD_WAVE_BANDS_DIRECTION_X;
   tex->rings_direction = SHD_WAVE_RINGS_DIRECTION_X;

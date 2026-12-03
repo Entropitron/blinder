@@ -6,10 +6,10 @@
  * \ingroup spview3d
  */
 
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
 
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -190,14 +190,14 @@ static wmOperatorStatus vr_location_scouting_capture_review_invoke(bContext *C,
   op_data->prev_view3d_persp = rv3d->persp;
 
   /* Build a fake Camera object to set on the View3D. */
-  op_data->cam_ob = BKE_id_new_nomain<Object>("ReviewCaptureCamera");
+  op_data->cam_ob = BLK_id_new_nomain<Object>("ReviewCaptureCamera");
   op_data->cam_ob->type = OB_CAMERA;
 
   /* Lock rotation to prevent user from exiting the review camera view.
    * Re-using quad-view flags. */
   rv3d->viewlock |= RV3D_LOCK_ROTATION;
 
-  op_data->cam_data = BKE_id_new_nomain<Camera>("ReviewCaptureCameraData");
+  op_data->cam_data = BLK_id_new_nomain<Camera>("ReviewCaptureCameraData");
   op_data->cam_ob->data = id_cast<ID *>(op_data->cam_data);
 
   op->customdata = op_data;
@@ -232,8 +232,8 @@ static void vr_location_scouting_capture_review_exit(bContext *C, wmOperator *op
   ED_workspace_status_text(C, nullptr);
 
   /* Free data. */
-  BKE_id_free(nullptr, id_cast<ID *>(op_data->cam_ob));
-  BKE_id_free(nullptr, id_cast<ID *>(op_data->cam_data));
+  BLK_id_free(nullptr, id_cast<ID *>(op_data->cam_ob));
+  BLK_id_free(nullptr, id_cast<ID *>(op_data->cam_data));
 
   MEM_delete(op_data);
 }
@@ -307,7 +307,7 @@ static wmOperatorStatus vr_location_scouting_capture_review_modal(bContext *C,
   auto capture = wm_xr_location_scouting_get_active_capture(scene);
 
   if (!capture.has_value()) {
-    BKE_report(op->reports, RPT_INFO, "No VR captures to display, exiting capture review...");
+    BLK_report(op->reports, RPT_INFO, "No VR captures to display, exiting capture review...");
     vr_location_scouting_capture_review_exit(C, op);
     return OPERATOR_FINISHED;
   }
@@ -337,9 +337,9 @@ static wmOperatorStatus vr_location_scouting_capture_review_modal(bContext *C,
   quat_to_mat4(capture_cam_mat, capture->orientation_quat);
   copy_v3_v3(capture_cam_mat[3], capture->position);
 
-  BKE_object_apply_mat4(op_data->cam_ob, capture_cam_mat, false, false);
+  BLK_object_apply_mat4(op_data->cam_ob, capture_cam_mat, false, false);
   /* Minimum eval without going through the depsgraph. */
-  BKE_object_to_mat4(op_data->cam_ob, op_data->cam_ob->runtime->object_to_world.ptr());
+  BLK_object_to_mat4(op_data->cam_ob, op_data->cam_ob->runtime->object_to_world.ptr());
 
   /* Set fake Camera object as the View3D camera. */
   op_data->v3d->camera = op_data->cam_ob;

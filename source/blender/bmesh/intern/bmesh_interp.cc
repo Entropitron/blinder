@@ -23,11 +23,11 @@
 #include "BLI_memarena.hh"
 #include "BLI_task_c.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_customdata.hh"
-#include "BKE_multires.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_customdata.hh"
+#include "BLK_multires.hh"
 
 #include "bmesh.hh"
 #include "intern/bmesh_private.hh"
@@ -896,7 +896,7 @@ void BM_uv_map_attr_pin_ensure_for_all_layers(BMesh *bm)
         bm,
         &bm->ldata,
         CD_PROP_BOOL,
-        BKE_uv_map_pin_name_get(CustomData_get_layer_name(&bm->ldata, CD_PROP_FLOAT2, l), name));
+        BLK_uv_map_pin_name_get(CustomData_get_layer_name(&bm->ldata, CD_PROP_FLOAT2, l), name));
   }
 }
 
@@ -904,14 +904,14 @@ void BM_uv_map_attr_pin_ensure_named(BMesh *bm, const StringRef uv_map_name)
 {
   char name[MAX_CUSTOMDATA_LAYER_NAME];
   BM_data_layer_ensure_named(
-      bm, &bm->ldata, CD_PROP_BOOL, BKE_uv_map_pin_name_get(uv_map_name, name));
+      bm, &bm->ldata, CD_PROP_BOOL, BLK_uv_map_pin_name_get(uv_map_name, name));
 }
 
 bool BM_uv_map_attr_pin_exists(const BMesh *bm, const StringRef uv_map_name)
 {
   char name[MAX_CUSTOMDATA_LAYER_NAME];
   return (CustomData_get_named_layer_index(
-              &bm->ldata, CD_PROP_BOOL, BKE_uv_map_pin_name_get(uv_map_name, name)) != -1);
+              &bm->ldata, CD_PROP_BOOL, BLK_uv_map_pin_name_get(uv_map_name, name)) != -1);
 }
 
 void BM_data_layer_free(BMesh *bm, CustomData *data, int type)

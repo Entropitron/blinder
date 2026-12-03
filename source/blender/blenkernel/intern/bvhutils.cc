@@ -11,11 +11,11 @@
 
 #include "BLI_math_geom_c.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_mesh.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_attribute.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_mesh.hh"
+#include "BLK_pointcloud.hh"
 
 namespace blinder {
 

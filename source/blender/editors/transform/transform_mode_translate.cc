@@ -18,9 +18,9 @@
 #include "BLI_string_utils.hh"
 #include "BLI_task.hh"
 
-#include "BKE_image.hh"
-#include "BKE_report.hh"
-#include "BKE_unit.hh"
+#include "BLK_image.hh"
+#include "BLK_report.hh"
+#include "BLK_unit.hh"
 
 #include "ED_screen.hh"
 
@@ -167,7 +167,7 @@ static void translate_dist_to_str(char *r_str,
                                   const bool high_precision)
 {
   const int precision = high_precision ? 6 : 4;
-  BKE_unit_value_as_string_scaled(
+  BLK_unit_value_as_string_scaled(
       r_str, r_str_maxncpy, val, precision * -1, B_UNIT_LENGTH, unit, false, true);
 }
 
@@ -463,7 +463,7 @@ static bool clip_uv_transform_translation(TransInfo *t, float vec[2])
 
   /* If tiled image then constrain to correct/closest UDIM tile, else 0-1 UV space. */
   const SpaceImage *sima = t->area->spacedata.first_as<SpaceImage>();
-  BKE_image_find_nearest_tile_with_offset(sima->image, t->center_global, base_offset);
+  BLK_image_find_nearest_tile_with_offset(sima->image, t->center_global, base_offset);
 
   float min[2], max[2];
   min[0] = min[1] = FLT_MAX;
@@ -576,7 +576,7 @@ static void initTranslation(TransInfo *t, wmOperator * /*op*/)
 {
   if (t->spacetype == SPACE_ACTION) {
     /* This space uses time translate. */
-    BKE_report(t->reports,
+    BLK_report(t->reports,
                RPT_ERROR,
                "Use 'Time_Translate' transform mode instead of 'Translation' mode "
                "for translating keyframes in Dope Sheet Editor");

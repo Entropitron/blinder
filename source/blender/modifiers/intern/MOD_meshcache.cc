@@ -22,11 +22,11 @@
 #include "DNA_scene_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_deform.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh.hh"
-#include "BKE_scene.hh"
+#include "BLK_deform.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh.hh"
+#include "BLK_scene.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -95,7 +95,7 @@ static void meshcache_do(MeshCacheModifierData *mcmd,
   /* -------------------------------------------------------------------- */
   /* Interpret Time (the reading functions also do some of this). */
   if (mcmd->play_mode == MOD_MESHCACHE_PLAY_CFEA) {
-    const float ctime = BKE_scene_ctime_get(scene);
+    const float ctime = BLK_scene_ctime_get(scene);
 
     switch (mcmd->time_mode) {
       case MOD_MESHCACHE_TIME_FRAME: {
@@ -162,19 +162,19 @@ static void meshcache_do(MeshCacheModifierData *mcmd,
 
     /* we could support any object type */
     if (ob->type != OB_MESH) [[unlikely]] {
-      BKE_modifier_set_error(ob, &mcmd->modifier, "'Integrate' only valid for Mesh objects");
+      BLK_modifier_set_error(ob, &mcmd->modifier, "'Integrate' only valid for Mesh objects");
     }
     else if (mesh->verts_num != verts_num) [[unlikely]] {
-      BKE_modifier_set_error(ob, &mcmd->modifier, "'Integrate' original mesh vertex mismatch");
+      BLK_modifier_set_error(ob, &mcmd->modifier, "'Integrate' original mesh vertex mismatch");
     }
     else if (mesh->faces_num == 0) [[unlikely]] {
-      BKE_modifier_set_error(ob, &mcmd->modifier, "'Integrate' requires faces");
+      BLK_modifier_set_error(ob, &mcmd->modifier, "'Integrate' requires faces");
     }
     else {
       float (*vertexCos_New)[3] = MEM_new_array_uninitialized<float[3]>(size_t(verts_num),
                                                                         __func__);
 
-      BKE_mesh_calc_relative_deform(
+      BLK_mesh_calc_relative_deform(
           mesh->face_offsets().data(),
           mesh->faces_num,
           mesh->corner_verts().data(),
@@ -198,7 +198,7 @@ static void meshcache_do(MeshCacheModifierData *mcmd,
   /* -------------------------------------------------------------------- */
   /* Apply the transformation matrix (if needed) */
   if (err_str) [[unlikely]] {
-    BKE_modifier_set_error(ob, &mcmd->modifier, "%s", err_str);
+    BLK_modifier_set_error(ob, &mcmd->modifier, "%s", err_str);
   }
   else if (ok) {
     bool use_matrix = false;
@@ -249,7 +249,7 @@ static void meshcache_do(MeshCacheModifierData *mcmd,
              * and the former position of the vertex (for `fac = 1`). */
             const MDeformVert *currentIndexDVert = dvert + i;
             const float local_vertex_fac = global_offset +
-                                           BKE_defvert_find_weight(currentIndexDVert,
+                                           BLK_defvert_find_weight(currentIndexDVert,
                                                                    influence_group_index) *
                                                global_factor;
             interp_v3_v3v3(
@@ -382,7 +382,7 @@ ModifierTypeInfo modifierType_MeshCache = {
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_MESHDEFORM, /* TODO: Use correct icon. */
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,

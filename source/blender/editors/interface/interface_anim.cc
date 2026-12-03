@@ -18,12 +18,12 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_animsys.hh"
-#include "BKE_context.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_fcurve_driver.h"
-#include "BKE_global.hh"
-#include "BKE_nla.hh"
+#include "BLK_animsys.hh"
+#include "BLK_context.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_fcurve_driver.h"
+#include "BLK_global.hh"
+#include "BLK_nla.hh"
 
 #include "DEG_depsgraph_build.hh"
 
@@ -49,7 +49,7 @@ static FCurve *but_get_fcurve(
    * but works well enough in typical cases */
   const int rnaindex = (but->rnaindex == -1) ? 0 : but->rnaindex;
 
-  return BKE_fcurve_find_by_rna_context_ui(static_cast<bContext *>(but->block->evil_C),
+  return BLK_fcurve_find_by_rna_context_ui(static_cast<bContext *>(but->block->evil_C),
                                            &but->rnapoin,
                                            but->rnaprop,
                                            rnaindex,
@@ -84,7 +84,7 @@ void button_anim_flag(Button *but, const AnimationEvalContext *anim_eval_context
   }
 
   /* Empty curves are ignored by the animation evaluation system. */
-  if (BKE_fcurve_is_empty(fcu)) {
+  if (BLK_fcurve_is_empty(fcu)) {
     return;
   }
 
@@ -96,7 +96,7 @@ void button_anim_flag(Button *but, const AnimationEvalContext *anim_eval_context
    */
   float cfra = anim_eval_context->eval_time;
   if (adt) {
-    cfra = BKE_nla_tweakedit_remap(adt, cfra, NLATIME_CONVERT_UNMAP);
+    cfra = BLK_nla_tweakedit_remap(adt, cfra, NLATIME_CONVERT_UNMAP);
   }
 
   if (animrig::fcurve_frame_has_keyframe(fcu, cfra)) {
@@ -116,7 +116,7 @@ void button_anim_flag(Button *but, const AnimationEvalContext *anim_eval_context
     }
   }
 
-  const AnimationEvalContext remapped_context = BKE_animsys_eval_context_construct_at(
+  const AnimationEvalContext remapped_context = BLK_animsys_eval_context_construct_at(
       anim_eval_context, cfra);
   if (fcurve_is_changed(but->rnapoin, but->rnaprop, fcu, &remapped_context)) {
     but->drawflag |= BUT_ANIMATED_CHANGED;
@@ -240,7 +240,7 @@ bool button_anim_expression_set(Button *but, const char *str)
       STRNCPY_UTF8(driver->expression, str);
 
       /* tag driver as needing to be recompiled */
-      BKE_driver_invalidate_expression(driver, true, false);
+      BLK_driver_invalidate_expression(driver, true, false);
 
       /* clear invalid flags which may prevent this from working */
       driver->flag &= ~DRIVER_FLAG_INVALID;
@@ -314,7 +314,7 @@ bool button_anim_expression_create(Button *but, const char *str)
       STRNCPY_UTF8(driver->expression, str);
 
       /* updates */
-      BKE_driver_invalidate_expression(driver, true, false);
+      BLK_driver_invalidate_expression(driver, true, false);
       DEG_relations_tag_update(CTX_data_main(C));
       WM_event_add_notifier(C, NC_ANIMATION | ND_KEYFRAME | NA_ADDED, nullptr);
       ok = true;

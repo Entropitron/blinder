@@ -9,10 +9,10 @@
 #include "DNA_pointcloud_types.h"
 #include "DNA_volume_types.h"
 
-#include "BKE_curves.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh_types.hh"
+#include "BLK_curves.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh_types.hh"
 
 #include "GEO_foreach_geometry.hh"
 
@@ -56,19 +56,19 @@ static void assign_material_to_id_geometry(ID *id,
   if (selection.size() != domain_size) {
     /* If the entire geometry isn't selected, and there is no material slot yet, add an empty
      * slot so that the faces that aren't selected can still refer to the default material. */
-    BKE_id_material_eval_ensure_default_slot(id);
+    BLK_id_material_eval_ensure_default_slot(id);
   }
 
   int new_index = -1;
-  const int orig_materials_num = *BKE_id_material_len_p(id);
-  if (Material **materials = *BKE_id_material_array_p(id)) {
+  const int orig_materials_num = *BLK_id_material_len_p(id);
+  if (Material **materials = *BLK_id_material_array_p(id)) {
     new_index = Span(materials, orig_materials_num).first_index_try(material);
   }
 
   if (new_index == -1) {
     /* Append a new material index. */
     new_index = orig_materials_num;
-    BKE_id_material_eval_assign(id, new_index + 1, material);
+    BLK_id_material_eval_assign(id, new_index + 1, material);
   }
 
   if (selection.size() == domain_size) {
@@ -119,13 +119,13 @@ static void node_geo_exec(GeoNodeExecParams params)
       }
     }
     if (Volume *volume = geometry_set.get_volume_for_write()) {
-      BKE_id_material_eval_assign(&volume->id, 1, material);
+      BLK_id_material_eval_assign(&volume->id, 1, material);
       if (selection_field.depends_on_input()) {
         volume_selection_warning = true;
       }
     }
     if (PointCloud *pointcloud = geometry_set.get_pointcloud_for_write()) {
-      BKE_id_material_eval_assign(&pointcloud->id, 1, material);
+      BLK_id_material_eval_assign(&pointcloud->id, 1, material);
       if (selection_field.depends_on_input()) {
         point_selection_warning = true;
       }

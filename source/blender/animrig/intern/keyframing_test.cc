@@ -6,19 +6,19 @@
 #include "ANIM_keyframing.hh"
 #include "ANIM_nla.hh"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_armature.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_nla.hh"
-#include "BKE_object.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_armature.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_nla.hh"
+#include "BLK_object.hh"
 
 #include "DNA_anim_types.h"
 #include "DNA_material_types.h"
@@ -61,46 +61,46 @@ class KeyframingTest : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
 
-    object = BKE_object_add_only_object(bmain, OB_EMPTY, "Empty");
+    object = BLK_object_add_only_object(bmain, OB_EMPTY, "Empty");
     object_rna_pointer = RNA_id_pointer_create(&object->id);
 
     Bone *bone = MEM_new<Bone>("BONE");
     STRNCPY(bone->name, "Bone");
 
-    armature = BKE_armature_add(bmain, "Armature");
+    armature = BLK_armature_add(bmain, "Armature");
     BLI_addtail(&armature->bonebase, bone);
 
-    armature_object = BKE_object_add_only_object(bmain, OB_ARMATURE, "Armature");
+    armature_object = BLK_object_add_only_object(bmain, OB_ARMATURE, "Armature");
     armature_object->data = id_cast<ID *>(armature);
-    BKE_pose_ensure(bmain, armature_object, armature, false);
+    BLK_pose_ensure(bmain, armature_object, armature, false);
     armature_object_rna_pointer = RNA_id_pointer_create(&armature_object->id);
 
-    cube = BKE_object_add_only_object(bmain, OB_MESH, "cube");
+    cube = BLK_object_add_only_object(bmain, OB_MESH, "cube");
     cube_rna_pointer = RNA_id_pointer_create(&cube->id);
-    cube_mesh = BKE_mesh_add(bmain, "cube_mesh");
+    cube_mesh = BLK_mesh_add(bmain, "cube_mesh");
     cube_mesh_rna_pointer = RNA_id_pointer_create(&cube_mesh->id);
-    /* Removing the implicit id user. Using BKE_mesh_assign_object increments the user count which
+    /* Removing the implicit id user. Using BLK_mesh_assign_object increments the user count which
      * would leave it at 2 otherwise. */
     id_us_min(&cube_mesh->id);
-    BKE_mesh_assign_object(bmain, cube, cube_mesh);
-    material = BKE_material_add(bmain, "material");
+    BLK_mesh_assign_object(bmain, cube, cube_mesh);
+    material = BLK_material_add(bmain, "material");
     material_rna_pointer = RNA_id_pointer_create(&material->id);
 
     id_us_min(&material->id);
-    BKE_object_material_assign(bmain, cube, material, 0, BKE_MAT_ASSIGN_OBDATA);
+    BLK_object_material_assign(bmain, cube, material, 0, BLK_MAT_ASSIGN_OBDATA);
 
-    object_with_nla = BKE_object_add_only_object(bmain, OB_EMPTY, "EmptyWithNLA");
+    object_with_nla = BLK_object_add_only_object(bmain, OB_EMPTY, "EmptyWithNLA");
     object_with_nla_rna_pointer = RNA_id_pointer_create(&object_with_nla->id);
-    nla_action = BKE_id_new<bAction>(bmain, "NLAAction");
+    nla_action = BLK_id_new<bAction>(bmain, "NLAAction");
     /* Set up an NLA system with a single NLA track with a single offset-in-time
      * NLA strip, and make that strip active and in tweak mode. */
-    AnimData *adt = BKE_animdata_ensure_id(&object_with_nla->id);
-    NlaTrack *track = BKE_nlatrack_new_head(&adt->nla_tracks, false);
+    AnimData *adt = BLK_animdata_ensure_id(&object_with_nla->id);
+    NlaTrack *track = BLK_nlatrack_new_head(&adt->nla_tracks, false);
     ASSERT_NE(track, nullptr);
-    NlaStrip *strip = BKE_nlastrip_new(nla_action, object_with_nla->id);
-    BKE_nlatrack_add_strip(track, strip, false);
+    NlaStrip *strip = BLK_nlastrip_new(nla_action, object_with_nla->id);
+    BLK_nlatrack_add_strip(track, strip, false);
     ASSERT_NE(strip, nullptr);
     ASSERT_TRUE(animrig::nla::assign_action(*strip, nla_action->wrap(), object_with_nla->id));
     track->flag |= NLATRACK_ACTIVE;
@@ -115,7 +115,7 @@ class KeyframingTest : public bke::BlenderGTestBase {
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 
   Channelbag *get_channelbag_in_first_layer(Object &object)
@@ -338,9 +338,9 @@ TEST_F(KeyframingTest, insert_keyframes__action_reuse_material)
 
 TEST_F(KeyframingTest, insert_keyframes__action_reuse_multiuser)
 {
-  Object *another_object = BKE_object_add_only_object(bmain, OB_MESH, "another_object");
+  Object *another_object = BLK_object_add_only_object(bmain, OB_MESH, "another_object");
   PointerRNA another_object_rna_pointer = RNA_id_pointer_create(&another_object->id);
-  BKE_mesh_assign_object(bmain, another_object, cube_mesh);
+  BLK_mesh_assign_object(bmain, another_object, cube_mesh);
 
   ASSERT_EQ(ID_REFCOUNTING_USERS(&cube_mesh->id), 2);
 
@@ -458,7 +458,7 @@ TEST_F(KeyframingTest, insert_keyframes__all_elements)
 TEST_F(KeyframingTest, insert_keyframes__pose_bone_rna_pointer)
 {
   AnimationEvalContext anim_eval_context = {nullptr, 1.0};
-  bPoseChannel *pchan = BKE_pose_channel_find_name(armature_object->pose, "Bone");
+  bPoseChannel *pchan = BLK_pose_channel_find_name(armature_object->pose, "Bone");
   PointerRNA pose_bone_rna_pointer = RNA_pointer_create_discrete(
       &armature_object->id, RNA_PoseBone, pchan);
 
@@ -942,7 +942,7 @@ TEST_F(KeyframingTest, insert_keyframes__optional_channel_group)
  * key's time to the local time of the strip. */
 TEST_F(KeyframingTest, insert_keyframes__nla_time_remapping)
 {
-  BKE_nla_tweakmode_enter({object_with_nla->id, *object_with_nla->adt});
+  BLK_nla_tweakmode_enter({object_with_nla->id, *object_with_nla->adt});
   AnimationEvalContext anim_eval_context = {nullptr, 1.0};
 
   const CombinedKeyingResult result = insert_keyframes(bmain,
@@ -967,7 +967,7 @@ TEST_F(KeyframingTest, insert_keyframes__nla_time_remapping)
   ASSERT_NE(nullptr, fcurve->bezt);
   EXPECT_EQ(1, fcurve->totvert);
   EXPECT_EQ(11.0, fcurve->bezt[0].vec[1][0]);
-  BKE_nla_tweakmode_exit({object_with_nla->id, *object_with_nla->adt});
+  BLK_nla_tweakmode_exit({object_with_nla->id, *object_with_nla->adt});
 }
 
 }  // namespace blinder::animrig::tests

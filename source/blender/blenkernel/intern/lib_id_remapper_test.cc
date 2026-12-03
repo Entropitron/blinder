@@ -4,9 +4,9 @@
 
 #include "testing/testing.h"
 
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_remap.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_remap.hh"
 
 #include "BLI_string.hh"
 

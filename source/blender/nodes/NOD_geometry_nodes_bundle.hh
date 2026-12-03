@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BKE_node.hh"
-#include "BKE_node_socket_value.hh"
+#include "BLK_node.hh"
+#include "BLK_node_socket_value.hh"
 
 #include "BLI_memory_counter_fwd.hh"
 #include "BLI_ustring.hh"

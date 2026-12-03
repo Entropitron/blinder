@@ -15,7 +15,7 @@
 
 #include "BLI_string.hh"
 
-#include "BKE_text_suggestions.h" /* Own include. */
+#include "BLK_text_suggestions.h" /* Own include. */
 
 namespace blinder {
 

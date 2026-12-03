@@ -10,11 +10,11 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_image.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_object.hh"
+#include "BLK_context.hh"
+#include "BLK_image.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_object.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -109,14 +109,14 @@ static bool WIDGETGROUP_empty_image_poll(const bContext *C, wmGizmoGroupType * /
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *base = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *base = BLK_view_layer_active_base_get(view_layer);
   if (base && BASE_SELECTABLE(v3d, base)) {
     const Object *ob = base->object;
     if (ob->type == OB_EMPTY) {
       if (ob->empty_drawtype == OB_EMPTY_IMAGE) {
-        if (BKE_object_empty_image_frame_is_visible_in_view3d(ob, rv3d)) {
-          if (BKE_id_is_editable(CTX_data_main(C), &ob->id)) {
+        if (BLK_object_empty_image_frame_is_visible_in_view3d(ob, rv3d)) {
+          if (BLK_id_is_editable(CTX_data_main(C), &ob->id)) {
             return true;
           }
         }
@@ -153,8 +153,8 @@ static void WIDGETGROUP_empty_image_refresh(const bContext *C, wmGizmoGroup *gzg
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
 
   copy_m4_m4(gz->matrix_basis, ob->object_to_world().ptr());
 
@@ -170,7 +170,7 @@ static void WIDGETGROUP_empty_image_refresh(const bContext *C, wmGizmoGroup *gzg
     const Image *image = id_cast<const Image *>(ob->data);
     ImageUser iuser = *ob->iuser;
     float size[2];
-    BKE_image_get_size_fl(id_cast<Image *>(ob->data), &iuser, size);
+    BLK_image_get_size_fl(id_cast<Image *>(ob->data), &iuser, size);
 
     /* Get the image aspect even if the buffer is invalid */
     if (image->aspx > image->aspy) {

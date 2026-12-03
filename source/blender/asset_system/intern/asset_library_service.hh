@@ -186,7 +186,7 @@ class AssetLibraryService {
     StringRef name_component = "";
   };
   /**
-   * Similar to #BKE_blendfile_library_path_explode, returns the full path as
+   * Similar to #BLK_blendfile_library_path_explode, returns the full path as
    * #resolve_asset_weak_reference_to_library_path, with StringRefs to the `dir` (i.e. blendfile
    * path), `group` (i.e. ID type) and `name` (i.e. ID name) parts.
    */

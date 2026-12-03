@@ -5,22 +5,22 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_appdir.hh"
-#include "BKE_blender.hh"
-#include "BKE_callbacks.hh"
-#include "BKE_context.hh"
-#include "BKE_cpp_types.hh"
-#include "BKE_global.hh"
-#include "BKE_idtype.hh"
-#include "BKE_image.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_mball_tessellate.hh"
-#include "BKE_modifier.hh"
-#include "BKE_node.hh"
-#include "BKE_scene.hh"
-#include "BKE_vfont.hh"
+#include "BLK_appdir.hh"
+#include "BLK_blender.hh"
+#include "BLK_callbacks.hh"
+#include "BLK_context.hh"
+#include "BLK_cpp_types.hh"
+#include "BLK_global.hh"
+#include "BLK_idtype.hh"
+#include "BLK_image.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_mball_tessellate.hh"
+#include "BLK_modifier.hh"
+#include "BLK_node.hh"
+#include "BLK_scene.hh"
+#include "BLK_vfont.hh"
 
 #include "BLF_api.hh"
 
@@ -62,24 +62,24 @@ void BlendfileLoadingBaseTest::SetUpTestCase()
   CLG_init();
   BLI_threadapi_init();
 
-  BKE_blender_globals_init();
+  BLK_blender_globals_init();
 
-  BKE_idtype_init();
-  BKE_cpp_types_init();
-  BKE_appdir_init();
+  BLK_idtype_init();
+  BLK_cpp_types_init();
+  BLK_appdir_init();
   IMB_init();
-  BKE_modifier_init();
+  BLK_modifier_init();
 #ifdef WITH_SEQUENCER
   seq::modifiers_init();
 #endif
   DEG_register_node_types();
   RNA_init();
   bke::node_system_init();
-  BKE_callback_global_init();
-  BKE_vfont_builtin_register(datatoc_bfont_pfb, datatoc_bfont_pfb_size);
+  BLK_callback_global_init();
+  BLK_vfont_builtin_register(datatoc_bfont_pfb, datatoc_bfont_pfb_size);
   BLF_init();
 
-  BKE_blender_globals_main_replace(BKE_main_new());
+  BLK_blender_globals_main_replace(BLK_main_new());
 
   G.background = true;
   G.factory_startup = true;
@@ -87,7 +87,7 @@ void BlendfileLoadingBaseTest::SetUpTestCase()
   /* Allocate a dummy window manager. The real window manager will try and load Python scripts from
    * the release directory, which it won't be able to find. */
   ASSERT_EQ(G.main->wm.first_, nullptr);
-  wmWindowManager *wm = BKE_id_new<wmWindowManager>(G.main, "WMdummy");
+  wmWindowManager *wm = BLK_id_new<wmWindowManager>(G.main, "WMdummy");
   wm->runtime = MEM_new<bke::WindowManagerRuntime>(__func__);
 }
 
@@ -95,17 +95,17 @@ void BlendfileLoadingBaseTest::TearDownTestCase()
 {
   /* Copied from WM_exit_ex() in wm_init_exit.cc, and cherry-picked those lines that match the
    * allocation/initialization done in SetUpTestCase(). */
-  BKE_blender_free();
+  BLK_blender_free();
   RNA_exit();
 
   BLF_exit();
   DEG_free_node_types();
   BLI_threadapi_exit();
 
-  BKE_blender_atexit();
+  BLK_blender_atexit();
 
-  BKE_tempdir_session_purge();
-  BKE_appdir_exit();
+  BLK_tempdir_session_purge();
+  BLK_appdir_exit();
   CLG_exit();
 
   testing::Test::TearDownTestCase();
@@ -113,7 +113,7 @@ void BlendfileLoadingBaseTest::TearDownTestCase()
 
 void BlendfileLoadingBaseTest::TearDown()
 {
-  BKE_mball_cubeTable_free();
+  BLK_mball_cubeTable_free();
   blendfile_free();
   depsgraph_free();
 
@@ -141,7 +141,7 @@ bool BlendfileLoadingBaseTest::blendfile_load(const char *filepath)
   /* Make sure that all view_layers in the file are synced. Depsgraph can make a copy of the whole
    * scene, which will fail when one view layer isn't synced. */
   for (ViewLayer &view_layer : bfile->curscene->view_layers) {
-    BKE_view_layer_synced_ensure(*bfile->main, bfile->curscene, &view_layer);
+    BLK_view_layer_synced_ensure(*bfile->main, bfile->curscene, &view_layer);
   }
 
   return true;
@@ -162,7 +162,7 @@ void BlendfileLoadingBaseTest::depsgraph_create(eEvaluationMode depsgraph_evalua
   depsgraph = DEG_graph_new(
       bfile->main, bfile->curscene, bfile->cur_view_layer, depsgraph_evaluation_mode);
   DEG_graph_build_from_view_layer(depsgraph);
-  BKE_scene_graph_update_tagged(depsgraph, bfile->main);
+  BLK_scene_graph_update_tagged(depsgraph, bfile->main);
 }
 
 void BlendfileLoadingBaseTest::depsgraph_free()

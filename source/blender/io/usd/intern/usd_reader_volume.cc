@@ -7,9 +7,9 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_volume.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_volume.hh"
 
 #include "DNA_object_types.h"
 #include "DNA_volume_types.h"
@@ -21,9 +21,9 @@ namespace blinder::io::usd {
 
 void USDVolumeReader::create_object(Main *bmain)
 {
-  Volume *volume = BKE_volume_add(bmain, name_.c_str());
+  Volume *volume = BLK_volume_add(bmain, name_.c_str());
 
-  object_ = BKE_object_add_only_object(bmain, OB_VOLUME, name_.c_str());
+  object_ = BLK_object_add_only_object(bmain, OB_VOLUME, name_.c_str());
   object_->data = id_cast<ID *>(volume);
 }
 
@@ -53,7 +53,7 @@ void USDVolumeReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
       STRNCPY(volume->filepath, filepath.c_str());
 
       if (import_params_.relative_path && !BLI_path_is_rel(volume->filepath)) {
-        BLI_path_rel(volume->filepath, BKE_main_blendfile_path_from_global());
+        BLI_path_rel(volume->filepath, BLK_main_blendfile_path_from_global());
       }
 
       if (filepathAttr.ValueMightBeTimeVarying()) {

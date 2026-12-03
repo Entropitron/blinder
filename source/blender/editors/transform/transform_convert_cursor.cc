@@ -17,8 +17,8 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_library.hh"
-#include "BKE_report.hh"
+#include "BLK_library.hh"
+#include "BLK_report.hh"
 
 #include "transform.hh"
 #include "transform_convert.hh"
@@ -128,7 +128,7 @@ static void createTransCursor_view3d(bContext * /*C*/, TransInfo *t)
 
   Scene *scene = t->scene;
   if (!ID_IS_EDITABLE(scene)) {
-    BKE_report(t->reports, RPT_ERROR, "Cannot create transform on linked data");
+    BLK_report(t->reports, RPT_ERROR, "Cannot create transform on linked data");
     return;
   }
 

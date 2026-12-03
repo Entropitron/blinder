@@ -16,9 +16,9 @@
 
 #include "BLI_string_utf8.hh"
 
-#include "BKE_global.hh"
-#include "BKE_lib_id.hh" /* For #BKE_id_is_in_global_main. */
-#include "BKE_scene.hh"
+#include "BLK_global.hh"
+#include "BLK_lib_id.hh" /* For #BLK_id_is_in_global_main. */
+#include "BLK_scene.hh"
 
 #include "DNA_view3d_types.h"
 
@@ -472,9 +472,9 @@ static PyObject *pygpu_offscreen_draw_view3d(BPyGPUOffScreen *self, PyObject *ar
     return nullptr;
   }
 
-  BLI_assert(BKE_id_is_in_global_main(&scene->id));
+  BLI_assert(BLK_id_is_in_global_main(&scene->id));
 
-  depsgraph = BKE_scene_ensure_depsgraph(G_MAIN, scene, view_layer);
+  depsgraph = BLK_scene_ensure_depsgraph(G_MAIN, scene, view_layer);
 
   GPU_offscreen_bind(self->ofs, true);
 

@@ -13,7 +13,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "BKE_type_conversions.hh"
+#include "BLK_type_conversions.hh"
 
 #ifdef WITH_COMPOSITOR
 #include "COM_bundle_item.hh"

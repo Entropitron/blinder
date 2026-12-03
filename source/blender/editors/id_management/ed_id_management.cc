@@ -10,9 +10,9 @@
 
 #include "DNA_ID.h"
 
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
 
 #include "WM_api.hh"
 
@@ -27,7 +27,7 @@ bool ED_id_rename(Main &bmain, ID &id, StringRefNull name)
 {
   BLI_assert(ID_IS_EDITABLE(&id));
 
-  const IDNewNameResult result = BKE_id_rename(
+  const IDNewNameResult result = BLK_id_rename(
       bmain, id, name, IDNewNameMode::RenameExistingSameRoot);
 
   switch (result.action) {

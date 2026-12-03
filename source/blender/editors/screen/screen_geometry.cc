@@ -14,7 +14,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_rect.hh"
 
-#include "BKE_screen.hh"
+#include "BLK_screen.hh"
 
 #include "DNA_screen_types.h"
 #include "DNA_windowmanager_types.h"
@@ -182,7 +182,7 @@ static bool screen_geom_vertices_scale_pass(const wmWindow *win,
         if (area.spacetype == SPACE_ACTION && area.v1->vec.y == screen_rect->ymin &&
             screen_geom_area_height(&area) <= int(min * 1.5f))
         {
-          ScrEdge *se = BKE_screen_find_edge(screen, area.v2, area.v3);
+          ScrEdge *se = BLK_screen_find_edge(screen, area.v2, area.v3);
           if (se) {
             const int yval = area.v1->vec.y + min - 1;
 
@@ -223,7 +223,7 @@ static bool screen_geom_vertices_scale_pass(const wmWindow *win,
       const int height = screen_geom_area_height(&area);
       if (height < min) {
         /* lower edge */
-        ScrEdge *se = BKE_screen_find_edge(screen, area.v4, area.v1);
+        ScrEdge *se = BLK_screen_find_edge(screen, area.v4, area.v1);
         if (se && area.v1 != area.v2) {
           const int yval = area.v2->vec.y - min;
 

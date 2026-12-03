@@ -15,9 +15,9 @@
 
 #include "BLI_utildefines.hh"
 
-#include "BKE_global.hh"
-#include "BKE_idtype.hh"
-#include "BKE_scene.hh"
+#include "BLK_global.hh"
+#include "BLK_idtype.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_debug.hh"
@@ -50,8 +50,8 @@ Depsgraph::Depsgraph(Main *bmain, Scene *scene, ViewLayer *view_layer, eEvaluati
       scene(scene),
       view_layer(view_layer),
       mode(mode),
-      frame(BKE_scene_frame_get(scene)),
-      ctime(BKE_scene_ctime_get(scene)),
+      frame(BLK_scene_frame_get(scene)),
+      ctime(BLK_scene_ctime_get(scene)),
       scene_cow(nullptr),
       is_active(false),
       use_visibility_optimization(true),
@@ -119,7 +119,7 @@ IDNode *Depsgraph::add_id_node(ID *id, ID *id_cow_hint)
     id_hash.add_new(id, id_node);
     id_nodes.append(id_node);
 
-    id_type_exist[BKE_idtype_idcode_to_index(GS(id->name))] = 1;
+    id_type_exist[BLK_idtype_idcode_to_index(GS(id->name))] = 1;
   }
   return id_node;
 }

@@ -21,16 +21,16 @@
 #include "BLI_span.hh"
 #include "BLI_task.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_deform.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_remesh_voxel.hh" /* own include */
-#include "BKE_mesh_sample.hh"
-#include "BKE_modifier.hh"
-#include "BKE_report.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_deform.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_remesh_voxel.hh" /* own include */
+#include "BLK_mesh_sample.hh"
+#include "BLK_modifier.hh"
+#include "BLK_report.hh"
 
 #include "bmesh.hh"
 #include "bmesh_tools.hh"
@@ -100,8 +100,8 @@ static Mesh *remesh_quadriflow(const Mesh *input_mesh,
   }
 
   /* Construct the new output mesh */
-  Mesh *mesh = BKE_mesh_new_nomain(qrd.out_totverts, 0, qrd.out_totfaces, qrd.out_totfaces * 4);
-  BKE_mesh_copy_parameters(mesh, input_mesh);
+  Mesh *mesh = BLK_mesh_new_nomain(qrd.out_totverts, 0, qrd.out_totfaces, qrd.out_totfaces * 4);
+  BLK_mesh_copy_parameters(mesh, input_mesh);
   MutableSpan<int> face_offsets = mesh->face_offsets_for_write();
   MutableSpan<int> corner_verts = mesh->corner_verts_for_write();
 
@@ -127,7 +127,7 @@ static Mesh *remesh_quadriflow(const Mesh *input_mesh,
 }
 #endif
 
-Mesh *BKE_mesh_remesh_quadriflow(const Mesh *mesh,
+Mesh *BLK_mesh_remesh_quadriflow(const Mesh *mesh,
                                  int target_faces,
                                  int seed,
                                  bool preserve_sharp,
@@ -205,7 +205,7 @@ static Mesh *remesh_voxel_volume_to_mesh(const openvdb::FloatGrid::Ptr level_set
     return nullptr;
   }
 
-  Mesh *mesh = BKE_mesh_new_nomain(
+  Mesh *mesh = BLK_mesh_new_nomain(
       vertices.size(), 0, quads.size() + tris.size(), quads.size() * 4 + tris.size() * 3);
   MutableSpan<float3> vert_positions = mesh->vert_positions_for_write();
   MutableSpan<int> face_offsets = mesh->face_offsets_for_write();
@@ -243,7 +243,7 @@ static Mesh *remesh_voxel_volume_to_mesh(const openvdb::FloatGrid::Ptr level_set
 }
 #endif
 
-Mesh *BKE_mesh_remesh_voxel(const Mesh *mesh,
+Mesh *BLK_mesh_remesh_voxel(const Mesh *mesh,
                             const float voxel_size,
                             const float adaptivity,
                             const float isovalue,
@@ -259,14 +259,14 @@ Mesh *BKE_mesh_remesh_voxel(const Mesh *mesh,
     /* OpenVDB internally has a limit of 3e-15 for the matrix's determinant and throws
      * ArithmeticError if the provided value is too low.
      * See #136637 for more details. */
-    BKE_modifier_set_error(
+    BLK_modifier_set_error(
         object, modifier_data, "Voxel size of %f too small to be solved", voxel_size);
     return nullptr;
   }
   openvdb::FloatGrid::Ptr level_set = remesh_voxel_level_set_create(mesh, transform);
   Mesh *result = remesh_voxel_volume_to_mesh(level_set, isovalue, adaptivity, false);
   if (result != nullptr) {
-    BKE_mesh_copy_parameters(result, mesh);
+    BLK_mesh_copy_parameters(result, mesh);
   }
   return result;
 #else
@@ -275,7 +275,7 @@ Mesh *BKE_mesh_remesh_voxel(const Mesh *mesh,
 #endif
 }
 
-Mesh *BKE_mesh_remesh_voxel(const Mesh *mesh,
+Mesh *BLK_mesh_remesh_voxel(const Mesh *mesh,
                             const float voxel_size,
                             const float adaptivity,
                             const float isovalue,
@@ -290,13 +290,13 @@ Mesh *BKE_mesh_remesh_voxel(const Mesh *mesh,
     /* OpenVDB internally has a limit of 3e-15 for the matrix's determinant and throws
      * ArithmeticError if the provided value is too low.
      * See #136637 for more details. */
-    BKE_reportf(reports, RPT_ERROR, "Voxel size of %f too small to be solved", voxel_size);
+    BLK_reportf(reports, RPT_ERROR, "Voxel size of %f too small to be solved", voxel_size);
     return nullptr;
   }
   openvdb::FloatGrid::Ptr level_set = remesh_voxel_level_set_create(mesh, transform);
   Mesh *result = remesh_voxel_volume_to_mesh(level_set, isovalue, adaptivity, false);
   if (result != nullptr) {
-    BKE_mesh_copy_parameters(result, mesh);
+    BLK_mesh_copy_parameters(result, mesh);
   }
   return result;
 #else
@@ -581,8 +581,8 @@ void mesh_remesh_reproject_attributes(const Mesh &src, Mesh &dst)
     if (!point_ids.is_empty()) {
       /* Copy vertex group names (otherwise `MeshVertexGroupsAttributeProvider` wont find them -
        * and these would show up as regular attributes afterwards). "vertex_group_active_index" is
-       * taken care of via #BKE_mesh_copy_parameters(). */
-      BKE_defgroup_copy_list(&dst.vertex_group_names, &src.vertex_group_names);
+       * taken care of via #BLK_mesh_copy_parameters(). */
+      BLK_defgroup_copy_list(&dst.vertex_group_names, &src.vertex_group_names);
       sample_vertex_attributes(point_ids,
                                src_corner_verts,
                                src_corner_tris,
@@ -628,10 +628,10 @@ void mesh_remesh_reproject_attributes(const Mesh &src, Mesh &dst)
   }
 
   if (src.active_color_attribute) {
-    BKE_id_attributes_active_color_set(&dst.id, src.active_color_attribute);
+    BLK_id_attributes_active_color_set(&dst.id, src.active_color_attribute);
   }
   if (src.default_color_attribute) {
-    BKE_id_attributes_default_color_set(&dst.id, src.default_color_attribute);
+    BLK_id_attributes_default_color_set(&dst.id, src.default_color_attribute);
   }
   if (!src.active_uv_map_name().is_empty()) {
     dst.uv_maps_active_set(src.active_uv_map_name());
@@ -643,7 +643,7 @@ void mesh_remesh_reproject_attributes(const Mesh &src, Mesh &dst)
 
 }  // namespace bke
 
-Mesh *BKE_mesh_remesh_voxel_fix_poles(const Mesh *mesh)
+Mesh *BLK_mesh_remesh_voxel_fix_poles(const Mesh *mesh)
 {
   const BMAllocTemplate allocsize = BMALLOC_TEMPLATE_FROM_ME(mesh);
 
@@ -743,7 +743,7 @@ Mesh *BKE_mesh_remesh_voxel_fix_poles(const Mesh *mesh)
 
   BMeshToMeshParams bmesh_to_mesh_params{};
   bmesh_to_mesh_params.calc_object_remap = false;
-  Mesh *result = BKE_mesh_from_bmesh_nomain(bm, &bmesh_to_mesh_params, mesh);
+  Mesh *result = BLK_mesh_from_bmesh_nomain(bm, &bmesh_to_mesh_params, mesh);
 
   BM_mesh_free(bm);
   return result;

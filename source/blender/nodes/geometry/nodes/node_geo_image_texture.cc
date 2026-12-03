@@ -4,7 +4,7 @@
 
 #include "node_geometry_util.hh"
 
-#include "BKE_image.hh"
+#include "BLK_image.hh"
 
 #include "BLI_math_vector_types.hh"
 #include "BLI_threads.hh"
@@ -81,7 +81,7 @@ class ImageFieldsFunction : public mf::MultiFunction {
     }();
     this->set_signature(&signature);
 
-    image_buffer_ = BKE_image_acquire_ibuf(&image_, &image_user_, &image_lock_);
+    image_buffer_ = BLK_image_acquire_ibuf(&image_, &image_user_, &image_lock_);
     if (image_buffer_ == nullptr) {
       throw std::runtime_error("cannot acquire image buffer");
     }
@@ -89,7 +89,7 @@ class ImageFieldsFunction : public mf::MultiFunction {
 
   ~ImageFieldsFunction() override
   {
-    BKE_image_release_ibuf(&image_, image_buffer_, image_lock_);
+    BLK_image_release_ibuf(&image_, image_buffer_, image_lock_);
   }
 
   static int wrap_periodic(int x, const int width)
@@ -420,11 +420,11 @@ static void node_geo_exec(GeoNodeExecParams params)
   const NodeGeometryImageTexture &storage = node_storage(params.node());
 
   ImageUser image_user;
-  BKE_imageuser_default(&image_user);
+  BLK_imageuser_default(&image_user);
   image_user.cycl = false;
   image_user.frames = INT_MAX;
   image_user.sfra = 1;
-  image_user.framenr = BKE_image_is_animated(image) ? params.extract_input<int>("Frame"_ustr) : 0;
+  image_user.framenr = BLK_image_is_animated(image) ? params.extract_input<int>("Frame"_ustr) : 0;
 
   std::unique_ptr<ImageFieldsFunction> image_fn;
   try {

@@ -7,16 +7,16 @@
 #include "usd_colorspace_utils.hh"
 #include "usd_reader_utils.hh"
 
-#include "BKE_image.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_report.hh"
+#include "BLK_image.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_report.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_listbase_iterator.hh"
@@ -159,7 +159,7 @@ static Vector<int> get_udim_tiles(const std::string &file_path)
   /* Extract the tile numbers from all files on disk. */
   ListBaseT<LinkData> tiles = {nullptr, nullptr};
   int tile_start, tile_range;
-  bool result = BKE_image_get_tile_info(base_udim_path, &tiles, &tile_start, &tile_range);
+  bool result = BLK_image_get_tile_info(base_udim_path, &tiles, &tile_start, &tile_range);
   if (result) {
     for (LinkData &tile : tiles) {
       int tile_number = POINTER_AS_INT(tile.data);
@@ -179,18 +179,18 @@ static void add_udim_tiles(Image *image, const Vector<int> &indices)
 
   /* All images are created with a default, 1001, first tile. If this tile does not end up being
    * used, it should be removed. */
-  ImageTile *first_tile = BKE_image_get_tile(image, 0);
+  ImageTile *first_tile = BLK_image_get_tile(image, 0);
   bool remove_first = true;
 
   for (int tile_number : indices) {
-    BKE_image_add_tile(image, tile_number, nullptr);
+    BLK_image_add_tile(image, tile_number, nullptr);
     if (tile_number == first_tile->tile_number) {
       remove_first = false;
     }
   }
 
   if (remove_first) {
-    BKE_image_remove_tile(image, first_tile);
+    BLK_image_remove_tile(image, first_tile);
   }
 }
 
@@ -378,7 +378,7 @@ static bNodeSocket *get_input_socket(bNode *node,
 {
   bNodeSocket *sock = bke::node_find_socket(*node, SOCK_IN, UString(identifier));
   if (!sock) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: Error: Couldn't get input socket %s for node %s",
                 __func__,
@@ -454,7 +454,7 @@ Material *USDMaterialReader::add_material(const pxr::UsdShadeMaterial &usd_mater
   std::string mtl_name = usd_material.GetPrim().GetName().GetString();
 
   /* Create the material. */
-  Material *mtl = BKE_material_add(&bmain_, mtl_name.c_str());
+  Material *mtl = BLK_material_add(&bmain_, mtl_name.c_str());
   id_us_min(&mtl->id);
 
   if (read_usd_preview) {
@@ -518,7 +518,7 @@ void USDMaterialReader::import_usd_preview_nodes(Material *mtl,
 
   bke::node_set_active(*ntree, *output);
 
-  BKE_ntree_update_after_single_tree_change(bmain_, *ntree);
+  BLK_ntree_update_after_single_tree_change(bmain_, *ntree);
 
   /* Optionally, set the material blend mode. */
   if (params_.set_material_blend) {
@@ -1386,7 +1386,7 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
   }
 
   const char *im_file = file_path.c_str();
-  Image *image = BKE_image_load_exists(&bmain_, im_file, check_open);
+  Image *image = BLK_image_load_exists(&bmain_, im_file, check_open);
   if (!image) {
     CLOG_WARN(&LOG, "Couldn't open image file '%s' for Texture Image node", im_file);
     return;
@@ -1408,9 +1408,9 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
   }
 
   if (import_textures && params_.import_textures_mode == TexImportMode::Pack &&
-      !BKE_image_has_packedfile(image))
+      !BLK_image_has_packedfile(image))
   {
-    BKE_image_packfiles(nullptr, image, ID_BLEND_PATH(&bmain_, &image->id));
+    BLK_image_packfiles(nullptr, image, ID_BLEND_PATH(&bmain_, &image->id));
     if (BLI_is_dir(temp_textures_dir())) {
       BLI_delete(temp_textures_dir(), true, true);
     }

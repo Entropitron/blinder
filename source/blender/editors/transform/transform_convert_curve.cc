@@ -14,7 +14,7 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_curve.hh"
+#include "BLK_curve.hh"
 
 #include "ED_object.hh"
 
@@ -38,7 +38,7 @@ namespace blinder::ed::transform {
 static int bezt_select_to_transform_triple_flag(const BezTriple *bezt,
                                                 const eNurbHandleTest_Mode handle_mode)
 {
-  int flag = BKE_nurb_bezt_handle_test_calc_flag(bezt, SELECT, handle_mode);
+  int flag = BLK_nurb_bezt_handle_test_calc_flag(bezt, SELECT, handle_mode);
 
   /* Special case for auto & aligned handles:
    * When a center point is being moved without the handles,
@@ -94,7 +94,7 @@ static void createTransCurveVerts(bContext * /*C*/, TransInfo *t)
     }
 
     /* Count total of vertices, check identical as in 2nd loop for making transdata! */
-    ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
+    ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
     for (Nurb &nu : *nurbs) {
       if (nu.type == CU_BEZIER) {
         for (a = 0, bezt = nu.bezt; a < nu.pntsu; a++, bezt++) {
@@ -179,7 +179,7 @@ static void createTransCurveVerts(bContext * /*C*/, TransInfo *t)
     pseudoinverse_m3_m3(smtx, mtx, PSEUDOINVERSE_EPSILON);
 
     TransData *td = tc->data;
-    ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
+    ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
     for (Nurb &nu : *nurbs) {
       TransData *head, *tail;
       head = tail = td;
@@ -193,8 +193,8 @@ static void createTransCurveVerts(bContext * /*C*/, TransInfo *t)
             if (t->around == V3D_AROUND_LOCAL_ORIGINS) {
               float normal[3], plane[3];
 
-              BKE_nurb_bezt_calc_normal(&nu, bezt, normal);
-              BKE_nurb_bezt_calc_plane(&nu, bezt, plane);
+              BLK_nurb_bezt_calc_normal(&nu, bezt, normal);
+              BLK_nurb_bezt_calc_plane(&nu, bezt, plane);
 
               createSpaceNormalTangent_or_fallback(axismtx, normal, plane);
             }
@@ -359,8 +359,8 @@ static void createTransCurveVerts(bContext * /*C*/, TransInfo *t)
                 if (nu.pntsv == 1) {
                   float normal[3], plane[3];
 
-                  BKE_nurb_bpoint_calc_normal(&nu, bp, normal);
-                  BKE_nurb_bpoint_calc_plane(&nu, bp, plane);
+                  BLK_nurb_bpoint_calc_normal(&nu, bp, normal);
+                  BLK_nurb_bpoint_calc_plane(&nu, bp, plane);
 
                   createSpaceNormalTangent_or_fallback(td->axismtx, normal, plane);
                 }
@@ -392,7 +392,7 @@ static void createTransCurveVerts(bContext * /*C*/, TransInfo *t)
       {
         /* Sets the handles based on their selection,
          * do this after the data is copied to the #TransData. */
-        BKE_nurb_handles_test(&nu, handle_mode, use_around_origins_for_handles_test);
+        BLK_nurb_handles_test(&nu, handle_mode, use_around_origins_for_handles_test);
       }
     }
   }
@@ -409,7 +409,7 @@ static void recalcData_curve(TransInfo *t)
 
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
     Curve *cu = id_cast<Curve *>(tc->obedit->data);
-    ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
+    ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
     Nurb *nu = nurbs->first();
 
     DEG_id_tag_update(tc->obedit->data, ID_RECALC_GEOMETRY);
@@ -417,7 +417,7 @@ static void recalcData_curve(TransInfo *t)
     if (t->state == TRANS_CANCEL) {
       while (nu) {
         /* Can't do testhandlesNurb here, it messes up the h1 and h2 flags. */
-        BKE_nurb_handles_calc(nu);
+        BLK_nurb_handles_calc(nu);
         nu = nu->next;
       }
     }
@@ -442,7 +442,7 @@ static void recalcData_curve(TransInfo *t)
       }
 
       /* Normal updating. */
-      BKE_curve_dimension_update(cu);
+      BLK_curve_dimension_update(cu);
     }
   }
 }

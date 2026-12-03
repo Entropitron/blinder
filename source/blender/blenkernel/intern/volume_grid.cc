@@ -6,13 +6,13 @@
  * \ingroup bke
  */
 
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_customdata.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_customdata.hh"
 
-#include "BKE_volume_grid.hh"
-#include "BKE_volume_grid_fields.hh"
-#include "BKE_volume_grid_process.hh"
-#include "BKE_volume_openvdb.hh"
+#include "BLK_volume_grid.hh"
+#include "BLK_volume_grid_fields.hh"
+#include "BLK_volume_grid_process.hh"
+#include "BLK_volume_openvdb.hh"
 
 #include "BLI_index_mask.hh"
 #include "BLI_memory_counter.hh"
@@ -45,7 +45,7 @@ struct CreateGridOp {
 
 static openvdb::GridBase::Ptr create_grid_for_type(const VolumeGridType grid_type)
 {
-  return BKE_volume_grid_type_operation(grid_type, CreateGridOp{});
+  return BLK_volume_grid_type_operation(grid_type, CreateGridOp{});
 }
 
 VolumeGridData::VolumeGridData(const VolumeGridType grid_type)
@@ -214,7 +214,7 @@ const CPPType *VolumeGridData::cpp_type() const
 {
   const VolumeGridType grid_type = this->grid_type();
   const CPPType *cpp_type = nullptr;
-  BKE_volume_grid_type_to_blender_value_type(grid_type,
+  BLK_volume_grid_type_to_blender_value_type(grid_type,
                                              [&]<typename T>() { cpp_type = &CPPType::get<T>(); });
   return cpp_type;
 }
@@ -534,7 +534,7 @@ int get_channels_num(const VolumeGridType type)
 float4x4 get_transform_matrix(const VolumeGridData &grid)
 {
 #ifdef WITH_OPENVDB
-  return BKE_volume_transform_to_blender(grid.transform());
+  return BLK_volume_transform_to_blender(grid.transform());
 #else
   UNUSED_VARS(grid);
   return float4x4::identity();
@@ -544,7 +544,7 @@ float4x4 get_transform_matrix(const VolumeGridData &grid)
 void set_transform_matrix(VolumeGridData &grid, const float4x4 &matrix)
 {
 #ifdef WITH_OPENVDB
-  grid.transform_for_write() = BKE_volume_transform_to_openvdb(matrix);
+  grid.transform_for_write() = BLK_volume_transform_to_openvdb(matrix);
 #else
   UNUSED_VARS(grid, matrix);
 #endif
@@ -728,7 +728,7 @@ openvdb::GridBase::Ptr create_grid_with_topology(const openvdb::MaskTree &topolo
                                                  const VolumeGridType grid_type)
 {
   openvdb::GridBase::Ptr grid;
-  BKE_volume_grid_type_to_static_type(
+  BLK_volume_grid_type_to_static_type(
       grid_type, [&]<std::derived_from<openvdb::GridBase> GridT>() {
         using TreeT = typename GridT::TreeType;
         using ValueType = typename TreeT::ValueType;
@@ -967,7 +967,7 @@ void sample_tree_indices(const VolumeGridType grid_type,
                          GMutableSpan r_values)
 {
   BLI_assert(grid_type == get_type(tree_base));
-  BKE_volume_grid_type_to_blender_value_type(grid_type, [&]<typename T>() {
+  BLK_volume_grid_type_to_blender_value_type(grid_type, [&]<typename T>() {
     if constexpr (is_same_any_v<T, bool, float, int, float3>) {
       sample_tree_indices<T>(static_cast<const bke::OpenvdbTreeType<T> &>(tree_base),
                              xs,

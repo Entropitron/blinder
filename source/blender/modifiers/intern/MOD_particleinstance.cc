@@ -22,13 +22,13 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_customdata.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_particle.h"
-#include "BKE_pointcache.h"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_customdata.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_particle.h"
+#include "BLK_pointcache.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -93,7 +93,7 @@ static bool is_disabled(const Scene *scene, ModifierData *md, bool use_render_pa
           required_mode = eModifierMode_Realtime;
         }
 
-        if (!BKE_modifier_is_enabled(scene, &ob_md, required_mode)) {
+        if (!BLK_modifier_is_enabled(scene, &ob_md, required_mode)) {
           return true;
         }
 
@@ -307,7 +307,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     }
   }
 
-  result = BKE_mesh_new_nomain_from_template(mesh, maxvert, maxedge, maxpoly, maxloop);
+  result = BLK_mesh_new_nomain_from_template(mesh, maxvert, maxedge, maxpoly, maxloop);
 
   const OffsetIndices orig_faces = mesh->faces();
   const Span<int> orig_corner_verts = mesh->corner_verts();
@@ -652,7 +652,7 @@ ModifierTypeInfo modifierType_ParticleInstance = {
         eModifierTypeFlag_SupportsEditmode | eModifierTypeFlag_EnableInEditmode,
     /*icon*/ ICON_MOD_PARTICLE_INSTANCE,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

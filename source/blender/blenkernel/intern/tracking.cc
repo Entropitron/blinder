@@ -40,12 +40,12 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_fcurve.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_movieclip.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
-#include "BKE_tracking.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
+#include "BLK_tracking.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -77,7 +77,7 @@ static struct {
 static void tracking_tracks_free(ListBaseT<MovieTrackingTrack> *tracks)
 {
   for (MovieTrackingTrack &track : *tracks) {
-    BKE_tracking_track_free(&track);
+    BLK_tracking_track_free(&track);
   }
 
   tracks->free_no_destruct();
@@ -87,7 +87,7 @@ static void tracking_tracks_free(ListBaseT<MovieTrackingTrack> *tracks)
 static void tracking_plane_tracks_free(ListBaseT<MovieTrackingPlaneTrack> *plane_tracks)
 {
   for (MovieTrackingPlaneTrack &plane_track : *plane_tracks) {
-    BKE_tracking_plane_track_free(&plane_track);
+    BLK_tracking_plane_track_free(&plane_track);
   }
 
   plane_tracks->free_no_destruct();
@@ -156,12 +156,12 @@ static void tracking_dopesheet_free(MovieTrackingDopesheet *dopesheet)
   dopesheet->tot_channel = 0;
 }
 
-void BKE_tracking_free(MovieTracking *tracking)
+void BLK_tracking_free(MovieTracking *tracking)
 {
   tracking_objects_free(&tracking->objects);
 
   if (tracking->camera.intrinsics) {
-    BKE_tracking_distortion_free(static_cast<MovieDistortion *>(tracking->camera.intrinsics));
+    BLK_tracking_distortion_free(static_cast<MovieDistortion *>(tracking->camera.intrinsics));
   }
 
   tracking_dopesheet_free(&tracking->dopesheet);
@@ -308,7 +308,7 @@ static void tracking_objects_copy(ListBaseT<MovieTrackingObject> *tracking_objec
   }
 }
 
-void BKE_tracking_copy(MovieTracking *tracking_dst,
+void BLK_tracking_copy(MovieTracking *tracking_dst,
                        const MovieTracking *tracking_src,
                        const int flag)
 {
@@ -328,7 +328,7 @@ void BKE_tracking_copy(MovieTracking *tracking_dst,
   tracking_dst->stats = nullptr;
 }
 
-void BKE_tracking_settings_init(MovieTracking *tracking)
+void BLK_tracking_settings_init(MovieTracking *tracking)
 {
   tracking->camera.sensor_width = 35.0f;
   tracking->camera.pixel_aspect = 1.0f;
@@ -366,10 +366,10 @@ void BKE_tracking_settings_init(MovieTracking *tracking)
   tracking->dopesheet.sort_method = TRACKING_DOPE_SORT_AVERAGE_ERROR;
   tracking->dopesheet.flag |= TRACKING_DOPE_SORT_INVERSE;
 
-  BKE_tracking_object_add(tracking, DATA_("Camera"));
+  BLK_tracking_object_add(tracking, DATA_("Camera"));
 }
 
-void BKE_tracking_get_camera_object_matrix(const Object *camera_object, float mat[4][4])
+void BLK_tracking_get_camera_object_matrix(const Object *camera_object, float mat[4][4])
 {
   BLI_assert(camera_object != nullptr);
   /* NOTE: Construct matrix from scratch rather than using obmat because the camera object here
@@ -382,10 +382,10 @@ void BKE_tracking_get_camera_object_matrix(const Object *camera_object, float ma
    * If we ever need to support crazy setups like that one possible solution would be to use
    * final camera matrix and multiple it by an inverse of solved camera matrix at the current
    * frame. */
-  BKE_object_where_is_calc_mat4(camera_object, mat);
+  BLK_object_where_is_calc_mat4(camera_object, mat);
 }
 
-void BKE_tracking_get_projection_matrix(MovieTracking *tracking,
+void BLK_tracking_get_projection_matrix(MovieTracking *tracking,
                                         MovieTrackingObject *tracking_object,
                                         int framenr,
                                         int winx,
@@ -399,7 +399,7 @@ void BKE_tracking_get_projection_matrix(MovieTracking *tracking,
   float ycor = 1.0f / tracking->camera.pixel_aspect;
   float shiftx, shifty, winside = float(min_ii(winx, winy));
 
-  BKE_tracking_camera_shift_get(tracking, winx, winy, &shiftx, &shifty);
+  BLK_tracking_camera_shift_get(tracking, winx, winy, &shiftx, &shifty);
 
   clipsta = 0.1f;
   clipend = 1000.0f;
@@ -425,7 +425,7 @@ void BKE_tracking_get_projection_matrix(MovieTracking *tracking,
 
   perspective_m4(winmat, left, right, bottom, top, clipsta, clipend);
 
-  camera = BKE_tracking_camera_get_reconstructed(tracking, tracking_object, framenr);
+  camera = BLK_tracking_camera_get_reconstructed(tracking, tracking_object, framenr);
 
   if (camera) {
     float imat[4][4];
@@ -442,14 +442,14 @@ void BKE_tracking_get_projection_matrix(MovieTracking *tracking,
  * Clipboard.
  */
 
-void BKE_tracking_clipboard_free()
+void BLK_tracking_clipboard_free()
 {
   MovieTrackingTrack *track = tracking_clipboard.tracks.first(), *next_track;
 
   while (track) {
     next_track = track->next;
 
-    BKE_tracking_track_free(track);
+    BLK_tracking_track_free(track);
     MEM_delete(track);
 
     track = next_track;
@@ -458,32 +458,32 @@ void BKE_tracking_clipboard_free()
   tracking_clipboard.tracks.clear_no_delete();
 }
 
-void BKE_tracking_clipboard_copy_tracks(MovieTracking * /*tracking*/,
+void BLK_tracking_clipboard_copy_tracks(MovieTracking * /*tracking*/,
                                         MovieTrackingObject *tracking_object)
 {
   /* First drop all tracks from current clipboard. */
-  BKE_tracking_clipboard_free();
+  BLK_tracking_clipboard_free();
 
   /* Then copy all selected visible tracks to it. */
   for (MovieTrackingTrack &track : tracking_object->tracks) {
     if (TRACK_SELECTED(&track) && (track.flag & TRACK_HIDDEN) == 0) {
-      MovieTrackingTrack *new_track = BKE_tracking_track_duplicate(&track);
+      MovieTrackingTrack *new_track = BLK_tracking_track_duplicate(&track);
 
       BLI_addtail(&tracking_clipboard.tracks, new_track);
     }
   }
 }
 
-bool BKE_tracking_clipboard_has_tracks()
+bool BLK_tracking_clipboard_has_tracks()
 {
   return (tracking_clipboard.tracks.is_empty() == false);
 }
 
-void BKE_tracking_clipboard_paste_tracks(MovieTracking * /*tracking*/,
+void BLK_tracking_clipboard_paste_tracks(MovieTracking * /*tracking*/,
                                          MovieTrackingObject *tracking_object)
 {
   for (MovieTrackingTrack &track : tracking_clipboard.tracks) {
-    MovieTrackingTrack *new_track = BKE_tracking_track_duplicate(&track);
+    MovieTrackingTrack *new_track = BLK_tracking_track_duplicate(&track);
 
     /* TODO(sergey): Preserve active track from before the copy. */
     if (track.prev == nullptr) {
@@ -491,7 +491,7 @@ void BKE_tracking_clipboard_paste_tracks(MovieTracking * /*tracking*/,
     }
 
     BLI_addtail(&tracking_object->tracks, new_track);
-    BKE_tracking_track_unique_name(&tracking_object->tracks, new_track);
+    BLK_tracking_track_unique_name(&tracking_object->tracks, new_track);
   }
 }
 
@@ -499,7 +499,7 @@ void BKE_tracking_clipboard_paste_tracks(MovieTracking * /*tracking*/,
  * Tracks.
  */
 
-MovieTrackingTrack *BKE_tracking_track_add_empty(MovieTracking *tracking,
+MovieTrackingTrack *BLK_tracking_track_add_empty(MovieTracking *tracking,
                                                  ListBaseT<MovieTrackingTrack> *tracks_list)
 {
   const MovieTrackingSettings *settings = &tracking->settings;
@@ -519,12 +519,12 @@ MovieTrackingTrack *BKE_tracking_track_add_empty(MovieTracking *tracking,
   track->weight_stab = settings->default_weight;
 
   BLI_addtail(tracks_list, track);
-  BKE_tracking_track_unique_name(tracks_list, track);
+  BLK_tracking_track_unique_name(tracks_list, track);
 
   return track;
 }
 
-MovieTrackingTrack *BKE_tracking_track_add(MovieTracking *tracking,
+MovieTrackingTrack *BLK_tracking_track_add(MovieTracking *tracking,
                                            ListBaseT<MovieTrackingTrack> *tracksbase,
                                            float x,
                                            float y,
@@ -534,7 +534,7 @@ MovieTrackingTrack *BKE_tracking_track_add(MovieTracking *tracking,
 {
   const MovieTrackingSettings *settings = &tracking->settings;
 
-  MovieTrackingTrack *track = BKE_tracking_track_add_empty(tracking, tracksbase);
+  MovieTrackingTrack *track = BLK_tracking_track_add_empty(tracking, tracksbase);
 
   const float half_pattern_px = settings->default_pattern_size / 2.0f;
   const float half_search_px = settings->default_search_size / 2.0f;
@@ -559,12 +559,12 @@ MovieTrackingTrack *BKE_tracking_track_add(MovieTracking *tracking,
   copy_v2_v2(marker.search_max, search_size);
   negate_v2_v2(marker.search_min, search_size);
 
-  BKE_tracking_marker_insert(track, &marker);
+  BLK_tracking_marker_insert(track, &marker);
 
   return track;
 }
 
-MovieTrackingTrack *BKE_tracking_track_duplicate(MovieTrackingTrack *track)
+MovieTrackingTrack *BLK_tracking_track_duplicate(MovieTrackingTrack *track)
 {
   MovieTrackingTrack *new_track;
 
@@ -584,7 +584,7 @@ MovieTrackingTrack *BKE_tracking_track_duplicate(MovieTrackingTrack *track)
   return new_track;
 }
 
-void BKE_tracking_track_unique_name(ListBaseT<MovieTrackingTrack> *tracksbase,
+void BLK_tracking_track_unique_name(ListBaseT<MovieTrackingTrack> *tracksbase,
                                     MovieTrackingTrack *track)
 {
   BLI_uniquename(tracksbase,
@@ -595,14 +595,14 @@ void BKE_tracking_track_unique_name(ListBaseT<MovieTrackingTrack> *tracksbase,
                  sizeof(track->name));
 }
 
-void BKE_tracking_track_free(MovieTrackingTrack *track)
+void BLK_tracking_track_free(MovieTrackingTrack *track)
 {
   if (track->markers) {
     MEM_delete(track->markers);
   }
 }
 
-void BKE_tracking_track_first_last_frame_get(const MovieTrackingTrack *track,
+void BLK_tracking_track_first_last_frame_get(const MovieTrackingTrack *track,
                                              int *r_first_frame,
                                              int *r_last_frame)
 {
@@ -612,7 +612,7 @@ void BKE_tracking_track_first_last_frame_get(const MovieTrackingTrack *track,
   *r_last_frame = track->markers[last_marker_index].framenr;
 }
 
-void BKE_tracking_tracks_first_last_frame_minmax(/*const*/ MovieTrackingTrack **tracks,
+void BLK_tracking_tracks_first_last_frame_minmax(/*const*/ MovieTrackingTrack **tracks,
                                                  const int num_tracks,
                                                  int *r_first_frame,
                                                  int *r_last_frame)
@@ -622,13 +622,13 @@ void BKE_tracking_tracks_first_last_frame_minmax(/*const*/ MovieTrackingTrack **
   for (int i = 0; i < num_tracks; ++i) {
     const MovieTrackingTrack *track = tracks[i];
     int track_first_frame, track_last_frame;
-    BKE_tracking_track_first_last_frame_get(track, &track_first_frame, &track_last_frame);
+    BLK_tracking_track_first_last_frame_get(track, &track_first_frame, &track_last_frame);
     *r_first_frame = min_ii(*r_first_frame, track_first_frame);
     *r_last_frame = max_ii(*r_last_frame, track_last_frame);
   }
 }
 
-int BKE_tracking_count_selected_tracks_in_list(const ListBaseT<MovieTrackingTrack> *tracks_list)
+int BLK_tracking_count_selected_tracks_in_list(const ListBaseT<MovieTrackingTrack> *tracks_list)
 {
   int num_selected_tracks = 0;
   for (const MovieTrackingTrack &track : *tracks_list) {
@@ -639,21 +639,21 @@ int BKE_tracking_count_selected_tracks_in_list(const ListBaseT<MovieTrackingTrac
   return num_selected_tracks;
 }
 
-int BKE_tracking_count_selected_tracks_in_active_object(/*const*/ MovieTracking *tracking)
+int BLK_tracking_count_selected_tracks_in_active_object(/*const*/ MovieTracking *tracking)
 {
-  const MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(tracking);
-  return BKE_tracking_count_selected_tracks_in_list(&tracking_object->tracks);
+  const MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(tracking);
+  return BLK_tracking_count_selected_tracks_in_list(&tracking_object->tracks);
 }
 
-MovieTrackingTrack **BKE_tracking_selected_tracks_in_active_object(MovieTracking *tracking,
+MovieTrackingTrack **BLK_tracking_selected_tracks_in_active_object(MovieTracking *tracking,
                                                                    int *r_num_tracks)
 {
   *r_num_tracks = 0;
 
-  const MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(tracking);
+  const MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(tracking);
 
   /* Initialize input. */
-  const int num_selected_tracks = BKE_tracking_count_selected_tracks_in_active_object(tracking);
+  const int num_selected_tracks = BLK_tracking_count_selected_tracks_in_active_object(tracking);
   if (num_selected_tracks == 0) {
     return nullptr;
   }
@@ -674,7 +674,7 @@ MovieTrackingTrack **BKE_tracking_selected_tracks_in_active_object(MovieTracking
   return source_tracks;
 }
 
-void BKE_tracking_track_flag_set(MovieTrackingTrack *track,
+void BLK_tracking_track_flag_set(MovieTrackingTrack *track,
                                  eTrackArea area,
                                  TrackingTrackFlag flag)
 {
@@ -693,7 +693,7 @@ void BKE_tracking_track_flag_set(MovieTrackingTrack *track,
   }
 }
 
-void BKE_tracking_track_flag_clear(MovieTrackingTrack *track,
+void BLK_tracking_track_flag_clear(MovieTrackingTrack *track,
                                    eTrackArea area,
                                    TrackingTrackFlag flag)
 {
@@ -712,14 +712,14 @@ void BKE_tracking_track_flag_clear(MovieTrackingTrack *track,
   }
 }
 
-bool BKE_tracking_track_has_marker_at_frame(MovieTrackingTrack *track, int framenr)
+bool BLK_tracking_track_has_marker_at_frame(MovieTrackingTrack *track, int framenr)
 {
-  return BKE_tracking_marker_get_exact(track, framenr) != nullptr;
+  return BLK_tracking_marker_get_exact(track, framenr) != nullptr;
 }
 
-bool BKE_tracking_track_has_enabled_marker_at_frame(MovieTrackingTrack *track, int framenr)
+bool BLK_tracking_track_has_enabled_marker_at_frame(MovieTrackingTrack *track, int framenr)
 {
-  MovieTrackingMarker *marker = BKE_tracking_marker_get_exact(track, framenr);
+  MovieTrackingMarker *marker = BLK_tracking_marker_get_exact(track, framenr);
 
   return marker && (marker->flag & MARKER_DISABLED) == 0;
 }
@@ -766,20 +766,20 @@ static void path_clear_all(MovieTrackingTrack *track, const int ref_frame)
 {
   MovieTrackingMarker *marker, marker_new;
 
-  marker = BKE_tracking_marker_get(track, ref_frame);
+  marker = BLK_tracking_marker_get(track, ref_frame);
   marker_new = *marker;
 
   MEM_delete(track->markers);
   track->markers = nullptr;
   track->markersnr = 0;
 
-  BKE_tracking_marker_insert(track, &marker_new);
+  BLK_tracking_marker_insert(track, &marker_new);
 
   tracking_marker_insert_disabled(track, &marker_new, true, true);
   tracking_marker_insert_disabled(track, &marker_new, false, true);
 }
 
-void BKE_tracking_track_path_clear(MovieTrackingTrack *track,
+void BLK_tracking_track_path_clear(MovieTrackingTrack *track,
                                    const int ref_frame,
                                    const eTrackClearAction action)
 {
@@ -796,7 +796,7 @@ void BKE_tracking_track_path_clear(MovieTrackingTrack *track,
   };
 }
 
-void BKE_tracking_tracks_join(MovieTracking *tracking,
+void BLK_tracking_tracks_join(MovieTracking *tracking,
                               MovieTrackingTrack *dst_track,
                               MovieTrackingTrack *src_track)
 {
@@ -907,7 +907,7 @@ void BKE_tracking_tracks_join(MovieTracking *tracking,
 
   MEM_delete(markers);
 
-  BKE_tracking_dopesheet_tag_update(tracking);
+  BLK_tracking_dopesheet_tag_update(tracking);
 }
 
 static void accumulate_marker(MovieTrackingMarker *dst_marker,
@@ -945,7 +945,7 @@ static void multiply_marker(MovieTrackingMarker *marker, const float multiplier)
   mul_v2_fl(marker->search_max, multiplier);
 }
 
-/* Helper function for BKE_tracking_tracks_average which takes care of averaging fields of
+/* Helper function for BLK_tracking_tracks_average which takes care of averaging fields of
  * markers (position, patterns, ...). */
 static void tracking_average_markers(MovieTrackingTrack *dst_track,
                                      /*const*/ MovieTrackingTrack **src_tracks,
@@ -953,7 +953,7 @@ static void tracking_average_markers(MovieTrackingTrack *dst_track,
 {
   /* Get global range of frames within which averaging would happen. */
   int first_frame, last_frame;
-  BKE_tracking_tracks_first_last_frame_minmax(
+  BLK_tracking_tracks_first_last_frame_minmax(
       src_tracks, num_src_tracks, &first_frame, &last_frame);
   if (last_frame < first_frame) {
     return;
@@ -975,7 +975,7 @@ static void tracking_average_markers(MovieTrackingTrack *dst_track,
     /*const*/ MovieTrackingTrack *track = src_tracks[track_index];
     for (int frame = first_frame; frame <= last_frame; ++frame) {
       MovieTrackingMarker interpolated_marker;
-      if (!BKE_tracking_marker_get_interpolated(track, frame, &interpolated_marker)) {
+      if (!BLK_tracking_marker_get_interpolated(track, frame, &interpolated_marker)) {
         continue;
       }
       const int frame_index = frame - first_frame;
@@ -994,7 +994,7 @@ static void tracking_average_markers(MovieTrackingTrack *dst_track,
     const float multiplier = 1.0f / float(counters[frame_index]);
     multiply_marker(&accumulator[frame_index], multiplier);
     /* Store the result. */
-    BKE_tracking_marker_insert(dst_track, &accumulator[frame_index]);
+    BLK_tracking_marker_insert(dst_track, &accumulator[frame_index]);
   }
 
   /* Free memory. */
@@ -1002,7 +1002,7 @@ static void tracking_average_markers(MovieTrackingTrack *dst_track,
   MEM_delete(counters);
 }
 
-/* Helper function for BKE_tracking_tracks_average which takes care of averaging fields of
+/* Helper function for BLK_tracking_tracks_average which takes care of averaging fields of
  * tracks (track for example, offset). */
 static void tracking_average_tracks(MovieTrackingTrack *dst_track,
                                     /*const*/ MovieTrackingTrack **src_tracks,
@@ -1016,7 +1016,7 @@ static void tracking_average_tracks(MovieTrackingTrack *dst_track,
   mul_v2_fl(dst_track->offset, 1.0f / num_src_tracks);
 }
 
-void BKE_tracking_tracks_average(MovieTrackingTrack *dst_track,
+void BLK_tracking_tracks_average(MovieTrackingTrack *dst_track,
                                  /*const*/ MovieTrackingTrack **src_tracks,
                                  const int num_src_tracks)
 {
@@ -1028,7 +1028,7 @@ void BKE_tracking_tracks_average(MovieTrackingTrack *dst_track,
   tracking_average_tracks(dst_track, src_tracks, num_src_tracks);
 }
 
-MovieTrackingTrack *BKE_tracking_track_get_for_selection_index(
+MovieTrackingTrack *BLK_tracking_track_get_for_selection_index(
     MovieTracking *tracking, int selection_index, ListBaseT<MovieTrackingTrack> **r_tracksbase)
 {
   int cur = 1;
@@ -1156,7 +1156,7 @@ float *tracking_track_get_mask_for_region(const int frame_width,
   return mask;
 }
 
-float *BKE_tracking_track_get_mask(const int frame_width,
+float *BLK_tracking_track_get_mask(const int frame_width,
                                    const int frame_height,
                                    const MovieTrackingTrack *track,
                                    const MovieTrackingMarker *marker)
@@ -1174,7 +1174,7 @@ float *BKE_tracking_track_get_mask(const int frame_width,
       frame_width, frame_height, region_min, region_max, track);
 }
 
-float BKE_tracking_track_get_weight_for_marker(MovieClip *clip,
+float BLK_tracking_track_get_weight_for_marker(MovieClip *clip,
                                                MovieTrackingTrack *track,
                                                MovieTrackingMarker *marker)
 {
@@ -1185,20 +1185,20 @@ float BKE_tracking_track_get_weight_for_marker(MovieClip *clip,
       &clip->id, track, RNA_MovieTrackingTrack, "weight", 0, nullptr);
 
   if (weight_fcurve) {
-    int scene_framenr = BKE_movieclip_remap_clip_to_scene_frame(clip, marker->framenr);
+    int scene_framenr = BLK_movieclip_remap_clip_to_scene_frame(clip, marker->framenr);
     weight = evaluate_fcurve(weight_fcurve, scene_framenr);
   }
 
   return weight;
 }
 
-void BKE_tracking_track_select(ListBaseT<MovieTrackingTrack> *tracksbase,
+void BLK_tracking_track_select(ListBaseT<MovieTrackingTrack> *tracksbase,
                                MovieTrackingTrack *track,
                                eTrackArea area,
                                bool extend)
 {
   if (extend) {
-    BKE_tracking_track_flag_set(track, area, TRACK_SELECT);
+    BLK_tracking_track_flag_set(track, area, TRACK_SELECT);
   }
   else {
     MovieTrackingTrack *cur = tracksbase->first();
@@ -1206,11 +1206,11 @@ void BKE_tracking_track_select(ListBaseT<MovieTrackingTrack> *tracksbase,
     while (cur) {
       if ((cur->flag & TRACK_HIDDEN) == 0) {
         if (cur == track) {
-          BKE_tracking_track_flag_clear(cur, TRACK_AREA_ALL, TRACK_SELECT);
-          BKE_tracking_track_flag_set(cur, area, TRACK_SELECT);
+          BLK_tracking_track_flag_clear(cur, TRACK_AREA_ALL, TRACK_SELECT);
+          BLK_tracking_track_flag_set(cur, area, TRACK_SELECT);
         }
         else {
-          BKE_tracking_track_flag_clear(cur, TRACK_AREA_ALL, TRACK_SELECT);
+          BLK_tracking_track_flag_clear(cur, TRACK_AREA_ALL, TRACK_SELECT);
         }
       }
 
@@ -1219,16 +1219,16 @@ void BKE_tracking_track_select(ListBaseT<MovieTrackingTrack> *tracksbase,
   }
 }
 
-void BKE_tracking_track_deselect(MovieTrackingTrack *track, eTrackArea area)
+void BLK_tracking_track_deselect(MovieTrackingTrack *track, eTrackArea area)
 {
-  BKE_tracking_track_flag_clear(track, area, TRACK_SELECT);
+  BLK_tracking_track_flag_clear(track, area, TRACK_SELECT);
 }
 
-void BKE_tracking_tracks_deselect_all(ListBaseT<MovieTrackingTrack> *tracksbase)
+void BLK_tracking_tracks_deselect_all(ListBaseT<MovieTrackingTrack> *tracksbase)
 {
   for (MovieTrackingTrack &track : *tracksbase) {
     if ((track.flag & TRACK_HIDDEN) == 0) {
-      BKE_tracking_track_flag_clear(&track, TRACK_AREA_ALL, TRACK_SELECT);
+      BLK_tracking_track_flag_clear(&track, TRACK_AREA_ALL, TRACK_SELECT);
     }
   }
 }
@@ -1237,13 +1237,13 @@ void BKE_tracking_tracks_deselect_all(ListBaseT<MovieTrackingTrack> *tracksbase)
  * Marker.
  */
 
-MovieTrackingMarker *BKE_tracking_marker_insert(MovieTrackingTrack *track,
+MovieTrackingMarker *BLK_tracking_marker_insert(MovieTrackingTrack *track,
                                                 MovieTrackingMarker *marker)
 {
   MovieTrackingMarker *old_marker = nullptr;
 
   if (track->markersnr) {
-    old_marker = BKE_tracking_marker_get_exact(track, marker->framenr);
+    old_marker = BLK_tracking_marker_get_exact(track, marker->framenr);
   }
 
   if (old_marker) {
@@ -1283,7 +1283,7 @@ MovieTrackingMarker *BKE_tracking_marker_insert(MovieTrackingTrack *track,
   return &track->markers[a + 1];
 }
 
-void BKE_tracking_marker_delete(MovieTrackingTrack *track, int framenr)
+void BLK_tracking_marker_delete(MovieTrackingTrack *track, int framenr)
 {
   int a = 0;
 
@@ -1310,10 +1310,10 @@ void BKE_tracking_marker_delete(MovieTrackingTrack *track, int framenr)
   }
 }
 
-void BKE_tracking_marker_clamp_pattern_position(MovieTrackingMarker *marker)
+void BLK_tracking_marker_clamp_pattern_position(MovieTrackingMarker *marker)
 {
   float pat_min[2], pat_max[2];
-  BKE_tracking_marker_pattern_minmax(marker, pat_min, pat_max);
+  BLK_tracking_marker_pattern_minmax(marker, pat_min, pat_max);
 
   for (int a = 0; a < 2; a++) {
     if (pat_min[a] < marker->search_min[a]) {
@@ -1329,10 +1329,10 @@ void BKE_tracking_marker_clamp_pattern_position(MovieTrackingMarker *marker)
   }
 }
 
-void BKE_tracking_marker_clamp_search_size(MovieTrackingMarker *marker)
+void BLK_tracking_marker_clamp_search_size(MovieTrackingMarker *marker)
 {
   float pat_min[2], pat_max[2];
-  BKE_tracking_marker_pattern_minmax(marker, pat_min, pat_max);
+  BLK_tracking_marker_pattern_minmax(marker, pat_min, pat_max);
 
   for (int a = 0; a < 2; a++) {
     marker->search_min[a] = min_ff(pat_min[a], marker->search_min[a]);
@@ -1340,10 +1340,10 @@ void BKE_tracking_marker_clamp_search_size(MovieTrackingMarker *marker)
   }
 }
 
-void BKE_tracking_marker_clamp_search_position(MovieTrackingMarker *marker)
+void BLK_tracking_marker_clamp_search_position(MovieTrackingMarker *marker)
 {
   float pat_min[2], pat_max[2];
-  BKE_tracking_marker_pattern_minmax(marker, pat_min, pat_max);
+  BLK_tracking_marker_pattern_minmax(marker, pat_min, pat_max);
 
   float dim[2];
   sub_v2_v2v2(dim, marker->search_max, marker->search_min);
@@ -1360,7 +1360,7 @@ void BKE_tracking_marker_clamp_search_position(MovieTrackingMarker *marker)
   }
 }
 
-MovieTrackingMarker *BKE_tracking_marker_get(MovieTrackingTrack *track, int framenr)
+MovieTrackingMarker *BLK_tracking_marker_get(MovieTrackingTrack *track, int framenr)
 {
   const int num_markers = track->markersnr;
 
@@ -1393,9 +1393,9 @@ MovieTrackingMarker *BKE_tracking_marker_get(MovieTrackingTrack *track, int fram
   return &track->markers[closest_index];
 }
 
-MovieTrackingMarker *BKE_tracking_marker_get_exact(MovieTrackingTrack *track, int framenr)
+MovieTrackingMarker *BLK_tracking_marker_get_exact(MovieTrackingTrack *track, int framenr)
 {
-  MovieTrackingMarker *marker = BKE_tracking_marker_get(track, framenr);
+  MovieTrackingMarker *marker = BLK_tracking_marker_get(track, framenr);
 
   if (marker->framenr != framenr) {
     return nullptr;
@@ -1404,9 +1404,9 @@ MovieTrackingMarker *BKE_tracking_marker_get_exact(MovieTrackingTrack *track, in
   return marker;
 }
 
-MovieTrackingMarker *BKE_tracking_marker_ensure(MovieTrackingTrack *track, int framenr)
+MovieTrackingMarker *BLK_tracking_marker_ensure(MovieTrackingTrack *track, int framenr)
 {
-  MovieTrackingMarker *marker = BKE_tracking_marker_get(track, framenr);
+  MovieTrackingMarker *marker = BLK_tracking_marker_get(track, framenr);
 
   if (marker->framenr != framenr) {
     MovieTrackingMarker marker_new;
@@ -1414,8 +1414,8 @@ MovieTrackingMarker *BKE_tracking_marker_ensure(MovieTrackingTrack *track, int f
     marker_new = *marker;
     marker_new.framenr = framenr;
 
-    BKE_tracking_marker_insert(track, &marker_new);
-    marker = BKE_tracking_marker_get(track, framenr);
+    BLK_tracking_marker_insert(track, &marker_new);
+    marker = BLK_tracking_marker_get(track, framenr);
   }
 
   return marker;
@@ -1439,11 +1439,11 @@ static const MovieTrackingMarker *get_usable_marker_for_interpolation(
   return nullptr;
 }
 
-bool BKE_tracking_marker_get_interpolated(MovieTrackingTrack *track,
+bool BLK_tracking_marker_get_interpolated(MovieTrackingTrack *track,
                                           const int framenr,
                                           MovieTrackingMarker *r_marker)
 {
-  const MovieTrackingMarker *closest_marker = BKE_tracking_marker_get(track, framenr);
+  const MovieTrackingMarker *closest_marker = BLK_tracking_marker_get(track, framenr);
   if (closest_marker == nullptr) {
     return false;
   }
@@ -1497,7 +1497,7 @@ bool BKE_tracking_marker_get_interpolated(MovieTrackingTrack *track,
   return true;
 }
 
-void BKE_tracking_marker_pattern_minmax(const MovieTrackingMarker *marker,
+void BLK_tracking_marker_pattern_minmax(const MovieTrackingMarker *marker,
                                         float min[2],
                                         float max[2])
 {
@@ -1509,11 +1509,11 @@ void BKE_tracking_marker_pattern_minmax(const MovieTrackingMarker *marker,
   minmax_v2v2_v2(min, max, marker->pattern_corners[3]);
 }
 
-void BKE_tracking_marker_get_subframe_position(MovieTrackingTrack *track,
+void BLK_tracking_marker_get_subframe_position(MovieTrackingTrack *track,
                                                float framenr,
                                                float pos[2])
 {
-  MovieTrackingMarker *marker = BKE_tracking_marker_get(track, int(framenr));
+  MovieTrackingMarker *marker = BLK_tracking_marker_get(track, int(framenr));
   MovieTrackingMarker *marker_last = track->markers + (track->markersnr - 1);
 
   if (marker != marker_last) {
@@ -1544,7 +1544,7 @@ void BKE_tracking_marker_get_subframe_position(MovieTrackingTrack *track,
  * Plane track.
  */
 
-MovieTrackingPlaneTrack *BKE_tracking_plane_track_add(
+MovieTrackingPlaneTrack *BLK_tracking_plane_track_add(
     MovieTracking *tracking,
     ListBaseT<MovieTrackingPlaneTrack> *plane_tracks_base,
     ListBaseT<MovieTrackingTrack> *tracks,
@@ -1561,9 +1561,9 @@ MovieTrackingPlaneTrack *BKE_tracking_plane_track_add(
   INIT_MINMAX2(tracks_min, tracks_max);
   for (MovieTrackingTrack &track : *tracks) {
     if (TRACK_SELECTED(&track)) {
-      MovieTrackingMarker *marker = BKE_tracking_marker_get(&track, framenr);
+      MovieTrackingMarker *marker = BLK_tracking_marker_get(&track, framenr);
       float pattern_min[2], pattern_max[2];
-      BKE_tracking_marker_pattern_minmax(marker, pattern_min, pattern_max);
+      BLK_tracking_marker_pattern_minmax(marker, pattern_min, pattern_max);
       add_v2_v2(pattern_min, marker->pos);
       add_v2_v2(pattern_max, marker->pos);
       minmax_v2v2_v2(tracks_min, tracks_max, pattern_min);
@@ -1608,16 +1608,16 @@ MovieTrackingPlaneTrack *BKE_tracking_plane_track_add(
   plane_marker.corners[3][0] = tracks_min[0];
   plane_marker.corners[3][1] = tracks_max[1];
 
-  BKE_tracking_plane_marker_insert(plane_track, &plane_marker);
+  BLK_tracking_plane_marker_insert(plane_track, &plane_marker);
 
   /* Put new plane track to the list, ensure its name is unique. */
   BLI_addtail(plane_tracks_base, plane_track);
-  BKE_tracking_plane_track_unique_name(plane_tracks_base, plane_track);
+  BLK_tracking_plane_track_unique_name(plane_tracks_base, plane_track);
 
   return plane_track;
 }
 
-void BKE_tracking_plane_track_unique_name(ListBaseT<MovieTrackingPlaneTrack> *plane_tracks_base,
+void BLK_tracking_plane_track_unique_name(ListBaseT<MovieTrackingPlaneTrack> *plane_tracks_base,
                                           MovieTrackingPlaneTrack *plane_track)
 {
   BLI_uniquename(plane_tracks_base,
@@ -1628,7 +1628,7 @@ void BKE_tracking_plane_track_unique_name(ListBaseT<MovieTrackingPlaneTrack> *pl
                  sizeof(plane_track->name));
 }
 
-void BKE_tracking_plane_track_free(MovieTrackingPlaneTrack *plane_track)
+void BLK_tracking_plane_track_free(MovieTrackingPlaneTrack *plane_track)
 {
   if (plane_track->markers) {
     MEM_delete(plane_track->markers);
@@ -1637,14 +1637,14 @@ void BKE_tracking_plane_track_free(MovieTrackingPlaneTrack *plane_track)
   MEM_delete(plane_track->point_tracks);
 }
 
-void BKE_tracking_plane_tracks_deselect_all(ListBaseT<MovieTrackingPlaneTrack> *plane_tracks_base)
+void BLK_tracking_plane_tracks_deselect_all(ListBaseT<MovieTrackingPlaneTrack> *plane_tracks_base)
 {
   for (MovieTrackingPlaneTrack &plane_track : *plane_tracks_base) {
     plane_track.flag &= ~PLANE_TRACK_SELECT;
   }
 }
 
-bool BKE_tracking_plane_track_has_point_track(MovieTrackingPlaneTrack *plane_track,
+bool BLK_tracking_plane_track_has_point_track(MovieTrackingPlaneTrack *plane_track,
                                               MovieTrackingTrack *track)
 {
   for (int i = 0; i < plane_track->point_tracksnr; i++) {
@@ -1655,7 +1655,7 @@ bool BKE_tracking_plane_track_has_point_track(MovieTrackingPlaneTrack *plane_tra
   return false;
 }
 
-bool BKE_tracking_plane_track_remove_point_track(MovieTrackingPlaneTrack *plane_track,
+bool BLK_tracking_plane_track_remove_point_track(MovieTrackingPlaneTrack *plane_track,
                                                  MovieTrackingTrack *track)
 {
   if (plane_track->point_tracksnr <= 4) {
@@ -1678,22 +1678,22 @@ bool BKE_tracking_plane_track_remove_point_track(MovieTrackingPlaneTrack *plane_
   return true;
 }
 
-void BKE_tracking_plane_tracks_remove_point_track(MovieTracking *tracking,
+void BLK_tracking_plane_tracks_remove_point_track(MovieTracking *tracking,
                                                   MovieTrackingTrack *track)
 {
-  MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(tracking);
+  MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(tracking);
   for (MovieTrackingPlaneTrack &plane_track : tracking_object->plane_tracks.items_mutable()) {
-    if (BKE_tracking_plane_track_has_point_track(&plane_track, track)) {
-      if (!BKE_tracking_plane_track_remove_point_track(&plane_track, track)) {
+    if (BLK_tracking_plane_track_has_point_track(&plane_track, track)) {
+      if (!BLK_tracking_plane_track_remove_point_track(&plane_track, track)) {
         /* Delete planes with less than 3 point tracks in it. */
-        BKE_tracking_plane_track_free(&plane_track);
+        BLK_tracking_plane_track_free(&plane_track);
         BLI_freelinkN(&tracking_object->plane_tracks, &plane_track);
       }
     }
   }
 }
 
-void BKE_tracking_plane_track_replace_point_track(MovieTrackingPlaneTrack *plane_track,
+void BLK_tracking_plane_track_replace_point_track(MovieTrackingPlaneTrack *plane_track,
                                                   MovieTrackingTrack *old_track,
                                                   MovieTrackingTrack *new_track)
 {
@@ -1705,14 +1705,14 @@ void BKE_tracking_plane_track_replace_point_track(MovieTrackingPlaneTrack *plane
   }
 }
 
-void BKE_tracking_plane_tracks_replace_point_track(MovieTracking *tracking,
+void BLK_tracking_plane_tracks_replace_point_track(MovieTracking *tracking,
                                                    MovieTrackingTrack *old_track,
                                                    MovieTrackingTrack *new_track)
 {
-  const MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(tracking);
+  const MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(tracking);
   for (MovieTrackingPlaneTrack &plane_track : tracking_object->plane_tracks) {
-    if (BKE_tracking_plane_track_has_point_track(&plane_track, old_track)) {
-      BKE_tracking_plane_track_replace_point_track(&plane_track, old_track, new_track);
+    if (BLK_tracking_plane_track_has_point_track(&plane_track, old_track)) {
+      BLK_tracking_plane_track_replace_point_track(&plane_track, old_track, new_track);
     }
   }
 }
@@ -1721,13 +1721,13 @@ void BKE_tracking_plane_tracks_replace_point_track(MovieTracking *tracking,
  * Plane marker.
  */
 
-MovieTrackingPlaneMarker *BKE_tracking_plane_marker_insert(MovieTrackingPlaneTrack *plane_track,
+MovieTrackingPlaneMarker *BLK_tracking_plane_marker_insert(MovieTrackingPlaneTrack *plane_track,
                                                            MovieTrackingPlaneMarker *plane_marker)
 {
   MovieTrackingPlaneMarker *old_plane_marker = nullptr;
 
   if (plane_track->markersnr) {
-    old_plane_marker = BKE_tracking_plane_marker_get_exact(plane_track, plane_marker->framenr);
+    old_plane_marker = BLK_tracking_plane_marker_get_exact(plane_track, plane_marker->framenr);
   }
 
   if (old_plane_marker) {
@@ -1762,7 +1762,7 @@ MovieTrackingPlaneMarker *BKE_tracking_plane_marker_insert(MovieTrackingPlaneTra
   return &plane_track->markers[a + 1];
 }
 
-void BKE_tracking_plane_marker_delete(MovieTrackingPlaneTrack *plane_track, int framenr)
+void BLK_tracking_plane_marker_delete(MovieTrackingPlaneTrack *plane_track, int framenr)
 {
   int a = 0;
 
@@ -1793,7 +1793,7 @@ void BKE_tracking_plane_marker_delete(MovieTrackingPlaneTrack *plane_track, int 
  *               would be nice to de-duplicate them somehow..
  */
 
-MovieTrackingPlaneMarker *BKE_tracking_plane_marker_get(MovieTrackingPlaneTrack *plane_track,
+MovieTrackingPlaneMarker *BLK_tracking_plane_marker_get(MovieTrackingPlaneTrack *plane_track,
                                                         int framenr)
 {
   int a = plane_track->markersnr - 1;
@@ -1839,10 +1839,10 @@ MovieTrackingPlaneMarker *BKE_tracking_plane_marker_get(MovieTrackingPlaneTrack 
   return &plane_track->markers[a];
 }
 
-MovieTrackingPlaneMarker *BKE_tracking_plane_marker_get_exact(MovieTrackingPlaneTrack *plane_track,
+MovieTrackingPlaneMarker *BLK_tracking_plane_marker_get_exact(MovieTrackingPlaneTrack *plane_track,
                                                               int framenr)
 {
-  MovieTrackingPlaneMarker *plane_marker = BKE_tracking_plane_marker_get(plane_track, framenr);
+  MovieTrackingPlaneMarker *plane_marker = BLK_tracking_plane_marker_get(plane_track, framenr);
 
   if (plane_marker->framenr != framenr) {
     return nullptr;
@@ -1851,10 +1851,10 @@ MovieTrackingPlaneMarker *BKE_tracking_plane_marker_get_exact(MovieTrackingPlane
   return plane_marker;
 }
 
-MovieTrackingPlaneMarker *BKE_tracking_plane_marker_ensure(MovieTrackingPlaneTrack *plane_track,
+MovieTrackingPlaneMarker *BLK_tracking_plane_marker_ensure(MovieTrackingPlaneTrack *plane_track,
                                                            int framenr)
 {
-  MovieTrackingPlaneMarker *plane_marker = BKE_tracking_plane_marker_get(plane_track, framenr);
+  MovieTrackingPlaneMarker *plane_marker = BLK_tracking_plane_marker_get(plane_track, framenr);
 
   if (plane_marker->framenr != framenr) {
     MovieTrackingPlaneMarker plane_marker_new;
@@ -1862,17 +1862,17 @@ MovieTrackingPlaneMarker *BKE_tracking_plane_marker_ensure(MovieTrackingPlaneTra
     plane_marker_new = *plane_marker;
     plane_marker_new.framenr = framenr;
 
-    plane_marker = BKE_tracking_plane_marker_insert(plane_track, &plane_marker_new);
+    plane_marker = BLK_tracking_plane_marker_insert(plane_track, &plane_marker_new);
   }
 
   return plane_marker;
 }
 
-void BKE_tracking_plane_marker_get_subframe_corners(MovieTrackingPlaneTrack *plane_track,
+void BLK_tracking_plane_marker_get_subframe_corners(MovieTrackingPlaneTrack *plane_track,
                                                     float framenr,
                                                     float corners[4][2])
 {
-  MovieTrackingPlaneMarker *marker = BKE_tracking_plane_marker_get(plane_track, int(framenr));
+  MovieTrackingPlaneMarker *marker = BLK_tracking_plane_marker_get(plane_track, int(framenr));
   MovieTrackingPlaneMarker *marker_last = plane_track->markers + (plane_track->markersnr - 1);
   if (marker != marker_last) {
     MovieTrackingPlaneMarker *marker_next = marker + 1;
@@ -1899,7 +1899,7 @@ void BKE_tracking_plane_marker_get_subframe_corners(MovieTrackingPlaneTrack *pla
  * Object.
  */
 
-MovieTrackingObject *BKE_tracking_object_add(MovieTracking *tracking, const char *name)
+MovieTrackingObject *BLK_tracking_object_add(MovieTracking *tracking, const char *name)
 {
   MovieTrackingObject *tracking_object = MEM_new<MovieTrackingObject>("tracking object");
 
@@ -1922,13 +1922,13 @@ MovieTrackingObject *BKE_tracking_object_add(MovieTracking *tracking, const char
   tracking_object->keyframe1 = 1;
   tracking_object->keyframe2 = 30;
 
-  BKE_tracking_object_unique_name(tracking, tracking_object);
-  BKE_tracking_dopesheet_tag_update(tracking);
+  BLK_tracking_object_unique_name(tracking, tracking_object);
+  BLK_tracking_dopesheet_tag_update(tracking);
 
   return tracking_object;
 }
 
-bool BKE_tracking_object_delete(MovieTracking *tracking, MovieTrackingObject *tracking_object)
+bool BLK_tracking_object_delete(MovieTracking *tracking, MovieTrackingObject *tracking_object)
 {
   const int index = BLI_findindex(&tracking->objects, tracking_object);
 
@@ -1953,12 +1953,12 @@ bool BKE_tracking_object_delete(MovieTracking *tracking, MovieTrackingObject *tr
     tracking->objectnr = 0;
   }
 
-  BKE_tracking_dopesheet_tag_update(tracking);
+  BLK_tracking_dopesheet_tag_update(tracking);
 
   return true;
 }
 
-void BKE_tracking_object_unique_name(MovieTracking *tracking, MovieTrackingObject *tracking_object)
+void BLK_tracking_object_unique_name(MovieTracking *tracking, MovieTrackingObject *tracking_object)
 {
   BLI_uniquename(&tracking->objects,
                  tracking_object,
@@ -1968,7 +1968,7 @@ void BKE_tracking_object_unique_name(MovieTracking *tracking, MovieTrackingObjec
                  sizeof(tracking_object->name));
 }
 
-MovieTrackingObject *BKE_tracking_object_get_named(MovieTracking *tracking, const char *name)
+MovieTrackingObject *BLK_tracking_object_get_named(MovieTracking *tracking, const char *name)
 {
   for (MovieTrackingObject &tracking_object : tracking->objects) {
     if (STREQ(tracking_object.name, name)) {
@@ -1979,12 +1979,12 @@ MovieTrackingObject *BKE_tracking_object_get_named(MovieTracking *tracking, cons
   return nullptr;
 }
 
-MovieTrackingObject *BKE_tracking_object_get_active(const MovieTracking *tracking)
+MovieTrackingObject *BLK_tracking_object_get_active(const MovieTracking *tracking)
 {
   return static_cast<MovieTrackingObject *>(BLI_findlink(&tracking->objects, tracking->objectnr));
 }
 
-MovieTrackingObject *BKE_tracking_object_get_camera(const MovieTracking *tracking)
+MovieTrackingObject *BLK_tracking_object_get_camera(const MovieTracking *tracking)
 {
   for (MovieTrackingObject &tracking_object : tracking->objects) {
     if (tracking_object.flag & TRACKING_OBJECT_CAMERA) {
@@ -1995,7 +1995,7 @@ MovieTrackingObject *BKE_tracking_object_get_camera(const MovieTracking *trackin
   return nullptr;
 }
 
-MovieTrackingTrack *BKE_tracking_object_find_track_with_name(MovieTrackingObject *tracking_object,
+MovieTrackingTrack *BLK_tracking_object_find_track_with_name(MovieTrackingObject *tracking_object,
                                                              const char *name)
 {
   for (MovieTrackingTrack &track : tracking_object->tracks) {
@@ -2007,7 +2007,7 @@ MovieTrackingTrack *BKE_tracking_object_find_track_with_name(MovieTrackingObject
   return nullptr;
 }
 
-MovieTrackingPlaneTrack *BKE_tracking_object_find_plane_track_with_name(
+MovieTrackingPlaneTrack *BLK_tracking_object_find_plane_track_with_name(
     MovieTrackingObject *tracking_object, const char *name)
 {
   for (MovieTrackingPlaneTrack &plane_track : tracking_object->plane_tracks) {
@@ -2104,7 +2104,7 @@ static void reconstructed_camera_scale_set(const MovieTrackingObject *tracking_o
   }
 }
 
-void BKE_tracking_camera_shift_get(
+void BLK_tracking_camera_shift_get(
     MovieTracking *tracking, int winx, int winy, float *shiftx, float *shifty)
 {
   float principal_px[2];
@@ -2117,7 +2117,7 @@ void BKE_tracking_camera_shift_get(
   *shifty = (0.5f * winy - principal_px[1]) / winx;
 }
 
-void BKE_tracking_camera_to_blender(
+void BLK_tracking_camera_to_blender(
     MovieTracking *tracking, Scene *scene, Camera *camera, int width, int height)
 {
   float focal = tracking->camera.focal;
@@ -2132,10 +2132,10 @@ void BKE_tracking_camera_to_blender(
   scene->r.xasp = tracking->camera.pixel_aspect;
   scene->r.yasp = 1.0f;
 
-  BKE_tracking_camera_shift_get(tracking, width, height, &camera->shiftx, &camera->shifty);
+  BLK_tracking_camera_shift_get(tracking, width, height, &camera->shiftx, &camera->shifty);
 }
 
-MovieReconstructedCamera *BKE_tracking_camera_get_reconstructed(
+MovieReconstructedCamera *BLK_tracking_camera_get_reconstructed(
     MovieTracking * /*tracking*/, MovieTrackingObject *tracking_object, int framenr)
 {
   MovieTrackingReconstruction *reconstruction = &tracking_object->reconstruction;
@@ -2148,7 +2148,7 @@ MovieReconstructedCamera *BKE_tracking_camera_get_reconstructed(
   return &reconstruction->cameras[a];
 }
 
-void BKE_tracking_camera_get_reconstructed_interpolate(MovieTracking * /*tracking*/,
+void BLK_tracking_camera_get_reconstructed_interpolate(MovieTracking * /*tracking*/,
                                                        MovieTrackingObject *tracking_object,
                                                        float framenr,
                                                        float mat[4][4])
@@ -2174,33 +2174,33 @@ void BKE_tracking_camera_get_reconstructed_interpolate(MovieTracking * /*trackin
   reconstructed_camera_scale_set(tracking_object, mat);
 }
 
-void BKE_tracking_camera_principal_point_pixel_get(MovieClip *clip,
+void BLK_tracking_camera_principal_point_pixel_get(MovieClip *clip,
                                                    float r_principal_point_pixel[2])
 {
   const MovieTrackingCamera *camera = &clip->tracking.camera;
 
   int frame_width, frame_height;
   MovieClipUser user = {};
-  BKE_movieclip_get_size(clip, &user, &frame_width, &frame_height);
+  BLK_movieclip_get_size(clip, &user, &frame_width, &frame_height);
 
   tracking_principal_point_normalized_to_pixel(
       camera->principal_point, frame_width, frame_height, r_principal_point_pixel);
 }
 
-void BKE_tracking_camera_principal_point_pixel_set(MovieClip *clip,
+void BLK_tracking_camera_principal_point_pixel_set(MovieClip *clip,
                                                    const float principal_point_pixel[2])
 {
   MovieTrackingCamera *camera = &clip->tracking.camera;
 
   int frame_width, frame_height;
   MovieClipUser user = {};
-  BKE_movieclip_get_size(clip, &user, &frame_width, &frame_height);
+  BLK_movieclip_get_size(clip, &user, &frame_width, &frame_height);
 
   tracking_principal_point_pixel_to_normalized(
       principal_point_pixel, frame_width, frame_height, camera->principal_point);
 }
 
-bool BKE_tracking_camera_distortion_equal(const MovieTrackingCamera *a,
+bool BLK_tracking_camera_distortion_equal(const MovieTrackingCamera *a,
                                           const MovieTrackingCamera *b)
 {
   if (a->pixel_aspect != b->pixel_aspect || a->focal != b->focal ||
@@ -2231,7 +2231,7 @@ bool BKE_tracking_camera_distortion_equal(const MovieTrackingCamera *a,
   return false;
 }
 
-uint64_t BKE_tracking_camera_distortion_hash(const MovieTrackingCamera *camera)
+uint64_t BLK_tracking_camera_distortion_hash(const MovieTrackingCamera *camera)
 {
   switch (camera->distortion_model) {
     case TRACKING_DISTORTION_MODEL_POLYNOMIAL:
@@ -2265,7 +2265,7 @@ uint64_t BKE_tracking_camera_distortion_hash(const MovieTrackingCamera *camera)
  * (Un)distortion.
  */
 
-MovieDistortion *BKE_tracking_distortion_new(MovieTracking *tracking,
+MovieDistortion *BLK_tracking_distortion_new(MovieTracking *tracking,
                                              int calibration_width,
                                              int calibration_height)
 {
@@ -2275,7 +2275,7 @@ MovieDistortion *BKE_tracking_distortion_new(MovieTracking *tracking,
   tracking_cameraIntrinscisOptionsFromTracking(
       tracking, calibration_width, calibration_height, &camera_intrinsics_options);
 
-  distortion = MEM_new_zeroed<MovieDistortion>("BKE_tracking_distortion_create");
+  distortion = MEM_new_zeroed<MovieDistortion>("BLK_tracking_distortion_create");
   distortion->intrinsics = libmv_cameraIntrinsicsNew(&camera_intrinsics_options);
 
   const MovieTrackingCamera *camera = &tracking->camera;
@@ -2289,7 +2289,7 @@ MovieDistortion *BKE_tracking_distortion_new(MovieTracking *tracking,
   return distortion;
 }
 
-void BKE_tracking_distortion_update(MovieDistortion *distortion,
+void BLK_tracking_distortion_update(MovieDistortion *distortion,
                                     MovieTracking *tracking,
                                     int calibration_width,
                                     int calibration_height)
@@ -2310,18 +2310,18 @@ void BKE_tracking_distortion_update(MovieDistortion *distortion,
   libmv_cameraIntrinsicsUpdate(&camera_intrinsics_options, distortion->intrinsics);
 }
 
-MovieDistortion *BKE_tracking_distortion_copy(MovieDistortion *distortion)
+MovieDistortion *BLK_tracking_distortion_copy(MovieDistortion *distortion)
 {
   MovieDistortion *new_distortion;
 
-  new_distortion = MEM_new_zeroed<MovieDistortion>("BKE_tracking_distortion_create");
+  new_distortion = MEM_new_zeroed<MovieDistortion>("BLK_tracking_distortion_create");
   *new_distortion = *distortion;
   new_distortion->intrinsics = libmv_cameraIntrinsicsCopy(distortion->intrinsics);
 
   return new_distortion;
 }
 
-ImBuf *BKE_tracking_distortion_exec(MovieDistortion *distortion,
+ImBuf *BLK_tracking_distortion_exec(MovieDistortion *distortion,
                                     MovieTracking *tracking,
                                     ImBuf *ibuf,
                                     int calibration_width,
@@ -2331,7 +2331,7 @@ ImBuf *BKE_tracking_distortion_exec(MovieDistortion *distortion,
 {
   ImBuf *resibuf;
 
-  BKE_tracking_distortion_update(distortion, tracking, calibration_width, calibration_height);
+  BLK_tracking_distortion_update(distortion, tracking, calibration_width, calibration_height);
 
   resibuf = IMB_dupImBuf(ibuf);
 
@@ -2381,7 +2381,7 @@ ImBuf *BKE_tracking_distortion_exec(MovieDistortion *distortion,
   return resibuf;
 }
 
-void BKE_tracking_distortion_distort_v2(MovieDistortion *distortion,
+void BLK_tracking_distortion_distort_v2(MovieDistortion *distortion,
                                         const float co[2],
                                         float r_co[2])
 {
@@ -2399,7 +2399,7 @@ void BKE_tracking_distortion_distort_v2(MovieDistortion *distortion,
   r_co[1] = y;
 }
 
-void BKE_tracking_distortion_undistort_v2(MovieDistortion *distortion,
+void BLK_tracking_distortion_undistort_v2(MovieDistortion *distortion,
                                           const float co[2],
                                           float r_co[2])
 {
@@ -2411,14 +2411,14 @@ void BKE_tracking_distortion_undistort_v2(MovieDistortion *distortion,
   r_co[1] = float(y) * distortion->focal + distortion->principal_px[1] * aspy;
 }
 
-void BKE_tracking_distortion_free(MovieDistortion *distortion)
+void BLK_tracking_distortion_free(MovieDistortion *distortion)
 {
   libmv_cameraIntrinsicsDestroy(distortion->intrinsics);
 
   MEM_delete(distortion);
 }
 
-void BKE_tracking_distort_v2(
+void BLK_tracking_distort_v2(
     MovieTracking *tracking, int image_width, int image_height, const float co[2], float r_co[2])
 {
   const MovieTrackingCamera *camera = &tracking->camera;
@@ -2445,7 +2445,7 @@ void BKE_tracking_distort_v2(
   r_co[1] = y;
 }
 
-void BKE_tracking_undistort_v2(
+void BLK_tracking_undistort_v2(
     MovieTracking *tracking, int image_width, int image_height, const float co[2], float r_co[2])
 {
   const MovieTrackingCamera *camera = &tracking->camera;
@@ -2468,7 +2468,7 @@ void BKE_tracking_undistort_v2(
   r_co[1] = float(y) * camera->focal + principal_px[1] * aspy;
 }
 
-ImBuf *BKE_tracking_undistort_frame(MovieTracking *tracking,
+ImBuf *BLK_tracking_undistort_frame(MovieTracking *tracking,
                                     ImBuf *ibuf,
                                     int calibration_width,
                                     int calibration_height,
@@ -2477,11 +2477,11 @@ ImBuf *BKE_tracking_undistort_frame(MovieTracking *tracking,
   MovieTrackingCamera *camera = &tracking->camera;
 
   if (camera->intrinsics == nullptr) {
-    camera->intrinsics = BKE_tracking_distortion_new(
+    camera->intrinsics = BLK_tracking_distortion_new(
         tracking, calibration_width, calibration_height);
   }
 
-  return BKE_tracking_distortion_exec(static_cast<MovieDistortion *>(camera->intrinsics),
+  return BLK_tracking_distortion_exec(static_cast<MovieDistortion *>(camera->intrinsics),
                                       tracking,
                                       ibuf,
                                       calibration_width,
@@ -2490,7 +2490,7 @@ ImBuf *BKE_tracking_undistort_frame(MovieTracking *tracking,
                                       true);
 }
 
-ImBuf *BKE_tracking_distort_frame(MovieTracking *tracking,
+ImBuf *BLK_tracking_distort_frame(MovieTracking *tracking,
                                   ImBuf *ibuf,
                                   int calibration_width,
                                   int calibration_height,
@@ -2499,11 +2499,11 @@ ImBuf *BKE_tracking_distort_frame(MovieTracking *tracking,
   MovieTrackingCamera *camera = &tracking->camera;
 
   if (camera->intrinsics == nullptr) {
-    camera->intrinsics = BKE_tracking_distortion_new(
+    camera->intrinsics = BLK_tracking_distortion_new(
         tracking, calibration_width, calibration_height);
   }
 
-  return BKE_tracking_distortion_exec(static_cast<MovieDistortion *>(camera->intrinsics),
+  return BLK_tracking_distortion_exec(static_cast<MovieDistortion *>(camera->intrinsics),
                                       tracking,
                                       ibuf,
                                       calibration_width,
@@ -2520,14 +2520,14 @@ static void disable_imbuf_channels(ImBuf *ibuf,
                                    const MovieTrackingTrack *track,
                                    const bool grayscale)
 {
-  BKE_tracking_disable_channels(ibuf,
+  BLK_tracking_disable_channels(ibuf,
                                 track->flag & TRACK_DISABLE_RED,
                                 track->flag & TRACK_DISABLE_GREEN,
                                 track->flag & TRACK_DISABLE_BLUE,
                                 grayscale);
 }
 
-ImBuf *BKE_tracking_sample_pattern(const int frame_width,
+ImBuf *BLK_tracking_sample_pattern(const int frame_width,
                                    const int frame_height,
                                    const ImBuf *search_ibuf,
                                    const MovieTrackingTrack *track,
@@ -2580,7 +2580,7 @@ ImBuf *BKE_tracking_sample_pattern(const int frame_width,
   }
 
   if (use_mask) {
-    mask = BKE_tracking_track_get_mask(frame_width, frame_height, track, marker);
+    mask = BLK_tracking_track_get_mask(frame_width, frame_height, track, marker);
   }
 
   if (search_ibuf->float_data()) {
@@ -2624,7 +2624,7 @@ ImBuf *BKE_tracking_sample_pattern(const int frame_width,
   return pattern_ibuf;
 }
 
-ImBuf *BKE_tracking_get_pattern_imbuf(const ImBuf *ibuf,
+ImBuf *BLK_tracking_get_pattern_imbuf(const ImBuf *ibuf,
                                       const MovieTrackingTrack *track,
                                       const MovieTrackingMarker *marker,
                                       const bool anchored,
@@ -2634,15 +2634,15 @@ ImBuf *BKE_tracking_get_pattern_imbuf(const ImBuf *ibuf,
   float pat_min[2], pat_max[2];
   int num_samples_x, num_samples_y;
 
-  BKE_tracking_marker_pattern_minmax(marker, pat_min, pat_max);
+  BLK_tracking_marker_pattern_minmax(marker, pat_min, pat_max);
 
   num_samples_x = (pat_max[0] - pat_min[0]) * ibuf->x;
   num_samples_y = (pat_max[1] - pat_min[1]) * ibuf->y;
 
-  search_ibuf = BKE_tracking_get_search_imbuf(ibuf, track, marker, anchored, disable_channels);
+  search_ibuf = BLK_tracking_get_search_imbuf(ibuf, track, marker, anchored, disable_channels);
 
   if (search_ibuf) {
-    pattern_ibuf = BKE_tracking_sample_pattern(ibuf->x,
+    pattern_ibuf = BLK_tracking_sample_pattern(ibuf->x,
                                                ibuf->y,
                                                search_ibuf,
                                                track,
@@ -2662,7 +2662,7 @@ ImBuf *BKE_tracking_get_pattern_imbuf(const ImBuf *ibuf,
   return pattern_ibuf;
 }
 
-ImBuf *BKE_tracking_get_search_imbuf(const ImBuf *ibuf,
+ImBuf *BLK_tracking_get_search_imbuf(const ImBuf *ibuf,
                                      const MovieTrackingTrack *track,
                                      const MovieTrackingMarker *marker,
                                      const bool anchored,
@@ -2736,7 +2736,7 @@ BLI_INLINE int plane_marker_size_len_in_pixels(const float a[2],
   return ceilf(len_v2v2(a_px, b_px));
 }
 
-ImBuf *BKE_tracking_get_plane_imbuf(const ImBuf *frame_ibuf,
+ImBuf *BLK_tracking_get_plane_imbuf(const ImBuf *frame_ibuf,
                                     const MovieTrackingPlaneMarker *plane_marker)
 {
   /* Alias for corners, allowing shorter access to coordinates. */
@@ -2817,7 +2817,7 @@ ImBuf *BKE_tracking_get_plane_imbuf(const ImBuf *frame_ibuf,
   return plane_ibuf;
 }
 
-void BKE_tracking_disable_channels(
+void BLK_tracking_disable_channels(
     ImBuf *ibuf, bool disable_red, bool disable_green, bool disable_blue, bool grayscale)
 {
   if (!disable_red && !disable_green && !disable_blue && !grayscale) {
@@ -3172,7 +3172,7 @@ static void tracking_dopesheet_channels_segments_calc(MovieTrackingDopesheetChan
 /* Create channels for tracks and calculate tracked segments for them. */
 static void tracking_dopesheet_channels_calc(MovieTracking *tracking)
 {
-  MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(tracking);
+  MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(tracking);
   MovieTrackingDopesheet *dopesheet = &tracking->dopesheet;
   MovieTrackingReconstruction *reconstruction = &tracking_object->reconstruction;
 
@@ -3276,7 +3276,7 @@ static TrackingCoverage coverage_from_count(int count)
 static void tracking_dopesheet_calc_coverage(MovieTracking *tracking)
 {
   MovieTrackingDopesheet *dopesheet = &tracking->dopesheet;
-  MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(tracking);
+  MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(tracking);
   int frames, start_frame = INT_MAX, end_frame = INT_MIN;
   int *per_frame_counter;
   TrackingCoverage prev_coverage;
@@ -3352,14 +3352,14 @@ static void tracking_dopesheet_calc_coverage(MovieTracking *tracking)
   MEM_delete(per_frame_counter);
 }
 
-void BKE_tracking_dopesheet_tag_update(MovieTracking *tracking)
+void BLK_tracking_dopesheet_tag_update(MovieTracking *tracking)
 {
   MovieTrackingDopesheet *dopesheet = &tracking->dopesheet;
 
   dopesheet->ok = false;
 }
 
-void BKE_tracking_dopesheet_update(MovieTracking *tracking)
+void BLK_tracking_dopesheet_update(MovieTracking *tracking)
 {
   MovieTrackingDopesheet *dopesheet = &tracking->dopesheet;
 
@@ -3382,7 +3382,7 @@ void BKE_tracking_dopesheet_update(MovieTracking *tracking)
   dopesheet->ok = true;
 }
 
-MovieTrackingObject *BKE_tracking_find_object_for_track(const MovieTracking *tracking,
+MovieTrackingObject *BLK_tracking_find_object_for_track(const MovieTracking *tracking,
                                                         const MovieTrackingTrack *track)
 {
   for (MovieTrackingObject &tracking_object : tracking->objects) {
@@ -3393,7 +3393,7 @@ MovieTrackingObject *BKE_tracking_find_object_for_track(const MovieTracking *tra
   return nullptr;
 }
 
-MovieTrackingObject *BKE_tracking_find_object_for_plane_track(
+MovieTrackingObject *BLK_tracking_find_object_for_plane_track(
     const MovieTracking *tracking, const MovieTrackingPlaneTrack *plane_track)
 {
   for (MovieTrackingObject &tracking_object : tracking->objects) {
@@ -3404,12 +3404,12 @@ MovieTrackingObject *BKE_tracking_find_object_for_plane_track(
   return nullptr;
 }
 
-void BKE_tracking_get_rna_path_for_track(const MovieTracking *tracking,
+void BLK_tracking_get_rna_path_for_track(const MovieTracking *tracking,
                                          const MovieTrackingTrack *track,
                                          char *rna_path,
                                          size_t rna_path_maxncpy)
 {
-  MovieTrackingObject *tracking_object = BKE_tracking_find_object_for_track(tracking, track);
+  MovieTrackingObject *tracking_object = BLK_tracking_find_object_for_track(tracking, track);
   char track_name_esc[MAX_NAME * 2];
   BLI_str_escape(track_name_esc, track->name, sizeof(track_name_esc));
   if (tracking_object == nullptr) {
@@ -3426,12 +3426,12 @@ void BKE_tracking_get_rna_path_for_track(const MovieTracking *tracking,
   }
 }
 
-void BKE_tracking_get_rna_path_prefix_for_track(const MovieTracking *tracking,
+void BLK_tracking_get_rna_path_prefix_for_track(const MovieTracking *tracking,
                                                 const MovieTrackingTrack *track,
                                                 char *rna_path,
                                                 size_t rna_path_maxncpy)
 {
-  MovieTrackingObject *tracking_object = BKE_tracking_find_object_for_track(tracking, track);
+  MovieTrackingObject *tracking_object = BLK_tracking_find_object_for_track(tracking, track);
   if (tracking_object == nullptr) {
     BLI_strncpy_utf8(rna_path, "tracking.tracks", rna_path_maxncpy);
   }
@@ -3442,12 +3442,12 @@ void BKE_tracking_get_rna_path_prefix_for_track(const MovieTracking *tracking,
   }
 }
 
-void BKE_tracking_get_rna_path_for_plane_track(const MovieTracking *tracking,
+void BLK_tracking_get_rna_path_for_plane_track(const MovieTracking *tracking,
                                                const MovieTrackingPlaneTrack *plane_track,
                                                char *rna_path,
                                                size_t rna_path_maxncpy)
 {
-  MovieTrackingObject *tracking_object = BKE_tracking_find_object_for_plane_track(tracking,
+  MovieTrackingObject *tracking_object = BLK_tracking_find_object_for_plane_track(tracking,
                                                                                   plane_track);
   char track_name_esc[MAX_NAME * 2];
   BLI_str_escape(track_name_esc, plane_track->name, sizeof(track_name_esc));
@@ -3465,12 +3465,12 @@ void BKE_tracking_get_rna_path_for_plane_track(const MovieTracking *tracking,
   }
 }
 
-void BKE_tracking_get_rna_path_prefix_for_plane_track(const MovieTracking *tracking,
+void BLK_tracking_get_rna_path_prefix_for_plane_track(const MovieTracking *tracking,
                                                       const MovieTrackingPlaneTrack *plane_track,
                                                       char *rna_path,
                                                       size_t rna_path_maxncpy)
 {
-  MovieTrackingObject *tracking_object = BKE_tracking_find_object_for_plane_track(tracking,
+  MovieTrackingObject *tracking_object = BLK_tracking_find_object_for_plane_track(tracking,
                                                                                   plane_track);
   if (tracking_object == nullptr) {
     BLI_strncpy_utf8(rna_path, "tracking.plane_tracks", rna_path_maxncpy);

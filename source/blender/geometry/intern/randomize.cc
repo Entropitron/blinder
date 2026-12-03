@@ -15,12 +15,12 @@
 #include "DNA_mesh_types.h"
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_attribute_storage.hh"
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_global.hh"
-#include "BKE_instances.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_global.hh"
+#include "BLK_instances.hh"
 
 #include "BLI_array.hh"
 

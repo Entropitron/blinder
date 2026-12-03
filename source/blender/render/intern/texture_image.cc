@@ -28,7 +28,7 @@
 #include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_image.hh"
+#include "BLK_image.hh"
 
 #include "RE_texture.h"
 
@@ -103,7 +103,7 @@ int imagewrap(Tex *tex,
   }
 
   /* hack for icon render */
-  if (skip_load_image && !BKE_image_has_loaded_ibuf(ima)) {
+  if (skip_load_image && !BLK_image_has_loaded_ibuf(ima)) {
     return retval;
   }
 
@@ -115,7 +115,7 @@ int imagewrap(Tex *tex,
     iuser = &local_iuser;
 
     float new_uv[2];
-    iuser->tile = BKE_image_get_tile_from_pos(ima, texvec, new_uv, nullptr);
+    iuser->tile = BLK_image_get_tile_from_pos(ima, texvec, new_uv, nullptr);
     fx = new_uv[0];
     fy = new_uv[1];
   }
@@ -124,12 +124,12 @@ int imagewrap(Tex *tex,
     fy = texvec[1];
   }
 
-  ImBuf *ibuf = BKE_image_pool_acquire_ibuf(ima, iuser, pool);
+  ImBuf *ibuf = BLK_image_pool_acquire_ibuf(ima, iuser, pool);
 
   ima->flag |= IMA_USED_FOR_RENDER;
 
   if (ibuf == nullptr || (ibuf->byte_data() == nullptr && ibuf->float_data() == nullptr)) {
-    BKE_image_pool_release_ibuf(ima, ibuf, pool);
+    BLK_image_pool_release_ibuf(ima, ibuf, pool);
     return retval;
   }
 
@@ -152,7 +152,7 @@ int imagewrap(Tex *tex,
       }
       else {
         if (ima) {
-          BKE_image_pool_release_ibuf(ima, ibuf, pool);
+          BLK_image_pool_release_ibuf(ima, ibuf, pool);
         }
         return retval;
       }
@@ -160,7 +160,7 @@ int imagewrap(Tex *tex,
     if ((tex->flag & TEX_CHECKER_EVEN) == 0) {
       if ((xs + ys) & 1) {
         if (ima) {
-          BKE_image_pool_release_ibuf(ima, ibuf, pool);
+          BLK_image_pool_release_ibuf(ima, ibuf, pool);
         }
         return retval;
       }
@@ -178,7 +178,7 @@ int imagewrap(Tex *tex,
   if (tex->extend == TEX_CLIPCUBE) {
     if (x < 0 || y < 0 || x >= ibuf->x || y >= ibuf->y || texvec[2] < -1.0f || texvec[2] > 1.0f) {
       if (ima) {
-        BKE_image_pool_release_ibuf(ima, ibuf, pool);
+        BLK_image_pool_release_ibuf(ima, ibuf, pool);
       }
       return retval;
     }
@@ -186,7 +186,7 @@ int imagewrap(Tex *tex,
   else if (ELEM(tex->extend, TEX_CLIP, TEX_CHECKER)) {
     if (x < 0 || y < 0 || x >= ibuf->x || y >= ibuf->y) {
       if (ima) {
-        BKE_image_pool_release_ibuf(ima, ibuf, pool);
+        BLK_image_pool_release_ibuf(ima, ibuf, pool);
       }
       return retval;
     }
@@ -286,7 +286,7 @@ int imagewrap(Tex *tex,
   }
 
   if (ima) {
-    BKE_image_pool_release_ibuf(ima, ibuf, pool);
+    BLK_image_pool_release_ibuf(ima, ibuf, pool);
   }
 
   BRICONTRGB;
@@ -647,7 +647,7 @@ void image_sample(
     Image *ima, float fx, float fy, float dx, float dy, float result[4], ImagePool *pool)
 {
   TexResult texres;
-  ImBuf *ibuf = BKE_image_pool_acquire_ibuf(ima, nullptr, pool);
+  ImBuf *ibuf = BLK_image_pool_acquire_ibuf(ima, nullptr, pool);
 
   if (ibuf == nullptr) [[unlikely]] {
     zero_v4(result);
@@ -660,7 +660,7 @@ void image_sample(
 
   ima->flag |= IMA_USED_FOR_RENDER;
 
-  BKE_image_pool_release_ibuf(ima, ibuf, pool);
+  BLK_image_pool_release_ibuf(ima, ibuf, pool);
 }
 
 }  // namespace blinder

@@ -24,7 +24,7 @@
 #include "BLT_lang.hh"
 #include "BLT_translation.hh"
 
-#include "BKE_studiolight.h"
+#include "BLK_studiolight.h"
 
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
@@ -262,25 +262,25 @@ static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_it
 #  include "DNA_object_types.h"
 #  include "DNA_screen_types.h"
 
-#  include "BKE_addon.h"
-#  include "BKE_appdir.hh"
-#  include "BKE_blender.hh"
-#  include "BKE_blender_project.hh"
-#  include "BKE_blender_version.h"
-#  include "BKE_callbacks.hh"
-#  include "BKE_global.hh"
-#  include "BKE_idprop.hh"
-#  include "BKE_image.hh"
-#  include "BKE_image_gpu.hh"
-#  include "BKE_main.hh"
-#  include "BKE_mesh_runtime.hh"
-#  include "BKE_object.hh"
-#  include "BKE_object_types.hh"
-#  include "BKE_paint.hh"
-#  include "BKE_preferences.h"
-#  include "BKE_scene.hh"
-#  include "BKE_screen.hh"
-#  include "BKE_sound.hh"
+#  include "BLK_addon.h"
+#  include "BLK_appdir.hh"
+#  include "BLK_blender.hh"
+#  include "BLK_blender_project.hh"
+#  include "BLK_blender_version.h"
+#  include "BLK_callbacks.hh"
+#  include "BLK_global.hh"
+#  include "BLK_idprop.hh"
+#  include "BLK_image.hh"
+#  include "BLK_image_gpu.hh"
+#  include "BLK_main.hh"
+#  include "BLK_mesh_runtime.hh"
+#  include "BLK_object.hh"
+#  include "BLK_object_types.hh"
+#  include "BLK_paint.hh"
+#  include "BLK_preferences.h"
+#  include "BLK_scene.hh"
+#  include "BLK_screen.hh"
+#  include "BLK_sound.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -415,7 +415,7 @@ static void rna_userdef_screen_update_header_default(Main *bmain, Scene *scene, 
     for (bScreen *screen = bmain->screens.first(); screen;
          screen = static_cast<bScreen *>(screen->id.next))
     {
-      BKE_screen_header_alignment_reset(screen);
+      BLK_screen_header_alignment_reset(screen);
     }
     rna_userdef_screen_update(bmain, scene, ptr);
   }
@@ -438,14 +438,14 @@ static void rna_userdef_language_update(Main *bmain, Scene * /*scene*/, PointerR
     U.transopts |= (USER_TR_IFACE | USER_TR_TOOLTIPS | USER_TR_REPORTS | USER_TR_NEWDATANAME);
   }
 
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_TRANSLATION_UPDATE_POST);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_TRANSLATION_UPDATE_POST);
   WM_main_add_notifier(NC_UI | ND_UI_LANG, nullptr);
   USERDEF_TAG_DIRTY;
 }
 
 static void rna_userdef_translation_update(Main *bmain, Scene * /*scene*/, PointerRNA * /*ptr*/)
 {
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_TRANSLATION_UPDATE_POST);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_TRANSLATION_UPDATE_POST);
   WM_main_add_notifier(NC_WINDOW, nullptr);
   USERDEF_TAG_DIRTY;
 }
@@ -453,7 +453,7 @@ static void rna_userdef_translation_update(Main *bmain, Scene * /*scene*/, Point
 static void rna_userdef_asset_library_name_set(PointerRNA *ptr, const char *value)
 {
   bUserAssetLibrary *library = static_cast<bUserAssetLibrary *>(ptr->data);
-  BKE_preferences_asset_library_name_set(&U, library, value);
+  BLK_preferences_asset_library_name_set(&U, library, value);
 }
 
 static StructRNA *rna_UserAssetLibrary_refine(PointerRNA *ptr)
@@ -466,7 +466,7 @@ static StructRNA *rna_UserAssetLibrary_refine(PointerRNA *ptr)
 static void rna_userdef_asset_library_path_set(PointerRNA *ptr, const char *value)
 {
   bUserAssetLibrary *library = static_cast<bUserAssetLibrary *>(ptr->data);
-  BKE_preferences_asset_library_path_set(library, value);
+  BLK_preferences_asset_library_path_set(library, value);
 }
 
 int rna_userdef_asset_library_path_editable(const PointerRNA *ptr, const char **r_info)
@@ -483,7 +483,7 @@ int rna_userdef_asset_library_path_editable(const PointerRNA *ptr, const char **
 static void rna_userdef_asset_libraries_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   if (RNA_struct_is_a(ptr->type, RNA_ProjectAssetLibrary)) {
-    bke::BlenderProject *project = BKE_blender_project_get(bmain);
+    bke::BlenderProject *project = BLK_blender_project_get(bmain);
     bke::with_blender_project_write_lock([&] { project->is_dirty = true; });
     WM_main_add_notifier(NC_WINDOW, nullptr);
     return;
@@ -498,7 +498,7 @@ static void rna_userdef_asset_libraries_refresh(bContext *C, PointerRNA *ptr)
 
   if (RNA_struct_is_a(ptr->type, RNA_ProjectAssetLibrary)) {
     Main *bmain = CTX_data_main(C);
-    bke::BlenderProject *project = BKE_blender_project_get(bmain);
+    bke::BlenderProject *project = BLK_blender_project_get(bmain);
     bke::with_blender_project_write_lock([&] { project->is_dirty = true; });
     WM_main_add_notifier(NC_WINDOW, nullptr);
     return;
@@ -509,7 +509,7 @@ static void rna_userdef_asset_libraries_refresh(bContext *C, PointerRNA *ptr)
 static void rna_userdef_asset_library_remote_url_set(PointerRNA *ptr, const char *value)
 {
   bUserAssetLibrary *library = (bUserAssetLibrary *)ptr->data;
-  BKE_preferences_remote_asset_library_url_set(library, value);
+  BLK_preferences_remote_asset_library_url_set(library, value);
 }
 
 static void rna_userdef_asset_library_remote_url_update(bContext *C, PointerRNA *ptr)
@@ -574,7 +574,7 @@ static void rna_userdef_asset_library_auth_token_set(PointerRNA *ptr, const char
   }
 
   if (value[0]) {
-    BKE_preferences_remote_asset_library_auth_token_set(library, value);
+    BLK_preferences_remote_asset_library_auth_token_set(library, value);
   }
 }
 
@@ -596,7 +596,7 @@ static void rna_userdef_asset_library_use_auth_token_update(bContext * /*C*/, Po
  */
 static void rna_userdef_extension_sync_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
-  BKE_callback_exec(bmain, &ptr, 1, BKE_CB_EVT_EXTENSION_REPOS_SYNC);
+  BLK_callback_exec(bmain, &ptr, 1, BLK_CB_EVT_EXTENSION_REPOS_SYNC);
   WM_main_add_notifier(NC_WINDOW, nullptr);
   USERDEF_TAG_DIRTY;
 }
@@ -604,38 +604,38 @@ static void rna_userdef_extension_sync_update(Main *bmain, Scene * /*scene*/, Po
 static void rna_userdef_extension_repo_name_set(PointerRNA *ptr, const char *value)
 {
   bUserExtensionRepo *repo = static_cast<bUserExtensionRepo *>(ptr->data);
-  BKE_preferences_extension_repo_name_set(&U, repo, value);
+  BLK_preferences_extension_repo_name_set(&U, repo, value);
 }
 
 static void rna_userdef_extension_repo_module_set(PointerRNA *ptr, const char *value)
 {
   Main *bmain = G.main;
   bUserExtensionRepo *repo = static_cast<bUserExtensionRepo *>(ptr->data);
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
-  BKE_preferences_extension_repo_module_set(&U, repo, value);
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
+  BLK_preferences_extension_repo_module_set(&U, repo, value);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
 }
 
 static void rna_userdef_extension_repo_custom_directory_set(PointerRNA *ptr, const char *value)
 {
   Main *bmain = G.main;
   bUserExtensionRepo *repo = static_cast<bUserExtensionRepo *>(ptr->data);
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
-  BKE_preferences_extension_repo_custom_dirpath_set(repo, value);
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
+  BLK_preferences_extension_repo_custom_dirpath_set(repo, value);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
 }
 
 static void rna_userdef_extension_repo_directory_get(PointerRNA *ptr, char *value)
 {
   const bUserExtensionRepo *repo = static_cast<bUserExtensionRepo *>(ptr->data);
-  BKE_preferences_extension_repo_dirpath_get(repo, value, FILE_MAX);
+  BLK_preferences_extension_repo_dirpath_get(repo, value, FILE_MAX);
 }
 
 static int rna_userdef_extension_repo_directory_length(PointerRNA *ptr)
 {
   const bUserExtensionRepo *repo = static_cast<bUserExtensionRepo *>(ptr->data);
   char dirpath[FILE_MAX];
-  return BKE_preferences_extension_repo_dirpath_get(repo, dirpath, sizeof(dirpath));
+  return BLK_preferences_extension_repo_dirpath_get(repo, dirpath, sizeof(dirpath));
 }
 
 static void rna_userdef_extension_repo_access_token_get(PointerRNA *ptr, char *value)
@@ -670,9 +670,9 @@ static void rna_userdef_extension_repo_generic_flag_set_impl(PointerRNA *ptr,
 {
   Main *bmain = G.main;
   bUserExtensionRepo *repo = static_cast<bUserExtensionRepo *>(ptr->data);
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
   SET_FLAG_FROM_TEST(repo->flag, value, flag);
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
 }
 
 static void rna_userdef_extension_repo_enabled_set(PointerRNA *ptr, bool value)
@@ -696,9 +696,9 @@ static void rna_userdef_extension_repo_source_set(PointerRNA *ptr, int value)
 {
   Main *bmain = G.main;
   bUserExtensionRepo *repo = static_cast<bUserExtensionRepo *>(ptr->data);
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
   repo->source = eUserExtensionRepo_Source(value);
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
 }
 
 static void rna_userdef_script_autoexec_update(Main * /*bmain*/,
@@ -803,7 +803,7 @@ static void rna_userdef_script_directory_remove(ReportList *reports, PointerRNA 
 {
   bUserScriptDirectory *script_dir = static_cast<bUserScriptDirectory *>(ptr->data);
   if (BLI_findindex(&U.script_directories, script_dir) == -1) {
-    BKE_report(reports, RPT_ERROR, "Script directory not found");
+    BLK_report(reports, RPT_ERROR, "Script directory not found");
     return;
   }
 
@@ -822,14 +822,14 @@ static bUserAssetLibrary *rna_userdef_asset_library_new(const bContext *C,
   const bool is_remote = remote_url && remote_url[0];
   const bool is_extension = extension_id && extension_id[0];
   if (is_extension && !is_remote) {
-    BKE_report(reports, RPT_ERROR, "Extension defined asset libraries require a remote URL");
+    BLK_report(reports, RPT_ERROR, "Extension defined asset libraries require a remote URL");
     return nullptr;
   }
   bUserAssetLibrary *new_library;
   if (is_extension) {
     /* NOTE: don't use #ED_userpref_asset_library_new which activates the library in the UI
      * and requests a download, the extension system manages these libraries. */
-    new_library = BKE_preferences_remote_asset_library_add(
+    new_library = BLK_preferences_remote_asset_library_add(
         &U, name ? name : "", remote_url, nullptr);
     STRNCPY(new_library->extension_id, extension_id);
     WM_main_add_notifier(NC_WINDOW | ND_SPACE_ASSET_PARAMS, nullptr);
@@ -866,7 +866,7 @@ static void rna_AssetLibraryCollection_active_set(PointerRNA * /*ptr*/,
 
 static bool rna_userdef_asset_library_is_available(bUserAssetLibrary *library)
 {
-  return BKE_preferences_asset_library_is_available(&U, library);
+  return BLK_preferences_asset_library_is_available(&U, library);
 }
 
 static void rna_userdef_asset_library_remove(bContext *C, ReportList *reports, PointerRNA *ptr)
@@ -874,7 +874,7 @@ static void rna_userdef_asset_library_remove(bContext *C, ReportList *reports, P
   bUserAssetLibrary *library = static_cast<bUserAssetLibrary *>(ptr->data);
 
   if (BLI_findindex(&U.asset_libraries, library) == -1) {
-    BKE_report(reports, RPT_ERROR, "Asset Library not found");
+    BLK_report(reports, RPT_ERROR, "Asset Library not found");
     return;
   }
 
@@ -891,9 +891,9 @@ static bUserExtensionRepo *rna_userdef_extension_repo_new(const char *name,
                                                           const int source)
 {
   Main *bmain = G.main;
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
 
-  bUserExtensionRepo *repo = BKE_preferences_extension_repo_add(
+  bUserExtensionRepo *repo = BLK_preferences_extension_repo_add(
       &U, name ? name : "", module ? module : "", custom_directory ? custom_directory : "");
 
   if (remote_url) {
@@ -909,7 +909,7 @@ static bUserExtensionRepo *rna_userdef_extension_repo_new(const char *name,
 
   repo->source = eUserExtensionRepo_Source(source);
 
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
   USERDEF_TAG_DIRTY;
   return repo;
 }
@@ -917,17 +917,17 @@ static bUserExtensionRepo *rna_userdef_extension_repo_new(const char *name,
 static void rna_userdef_extension_repo_remove(ReportList *reports, PointerRNA *ptr)
 {
   Main *bmain = G.main;
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
 
   bUserExtensionRepo *repo = static_cast<bUserExtensionRepo *>(ptr->data);
   if (BLI_findindex(&U.extension_repos, repo) == -1) {
-    BKE_report(reports, RPT_ERROR, "Extension repository not found");
+    BLK_report(reports, RPT_ERROR, "Extension repository not found");
     return;
   }
-  BKE_preferences_extension_repo_remove(&U, repo);
+  BLK_preferences_extension_repo_remove(&U, repo);
   ptr->invalidate();
 
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
   USERDEF_TAG_DIRTY;
 }
 
@@ -954,7 +954,7 @@ static void rna_userdef_window_csd_params_update(Main *bmain, Scene *scene, Poin
 
 static void rna_userdef_gl_texture_limit_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
-  BKE_image_free_all_gpu_texture_caches(bmain);
+  BLK_image_free_all_gpu_texture_caches(bmain);
   rna_userdef_update(bmain, scene, ptr);
 }
 
@@ -1074,7 +1074,7 @@ static const EnumPropertyItem *rna_UseDef_active_section_itemf(bContext * /*C*/,
                                                                bool *r_free)
 {
   UserDef *userdef = static_cast<UserDef *>(ptr->data);
-  return BKE_preferences_active_section_itemf(userdef, r_free);
+  return BLK_preferences_active_section_itemf(userdef, r_free);
 }
 
 static PointerRNA rna_UserDef_view_get(PointerRNA *ptr)
@@ -1128,7 +1128,7 @@ static void rna_UserDef_subdivision_update(Main *bmain, Scene *scene, PointerRNA
   Object *ob;
 
   for (ob = bmain->objects.first(); ob; ob = static_cast<Object *>(ob->id.next)) {
-    if (BKE_object_get_last_subsurf_modifier(ob) != nullptr) {
+    if (BLK_object_get_last_subsurf_modifier(ob) != nullptr) {
       DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
     }
   }
@@ -1206,7 +1206,7 @@ static void rna_userdef_autosave_update(Main *bmain, Scene *scene, PointerRNA *p
 static bAddon *rna_userdef_addon_new()
 {
   ListBaseT<bAddon> *addons_list = &U.addons;
-  bAddon *addon = BKE_addon_new();
+  bAddon *addon = BLK_addon_new();
   BLI_addtail(addons_list, addon);
   USERDEF_TAG_DIRTY;
   return addon;
@@ -1217,11 +1217,11 @@ static void rna_userdef_addon_remove(ReportList *reports, PointerRNA *addon_ptr)
   ListBaseT<bAddon> *addons_list = &U.addons;
   bAddon *addon = static_cast<bAddon *>(addon_ptr->data);
   if (BLI_findindex(addons_list, addon) == -1) {
-    BKE_report(reports, RPT_ERROR, "Add-on is no longer valid");
+    BLK_report(reports, RPT_ERROR, "Add-on is no longer valid");
     return;
   }
   BLI_remlink(addons_list, addon);
-  BKE_addon_free(addon);
+  BLK_addon_free(addon);
   addon_ptr->invalidate();
   USERDEF_TAG_DIRTY;
 }
@@ -1238,7 +1238,7 @@ static void rna_userdef_pathcompare_remove(ReportList *reports, PointerRNA *path
 {
   bPathCompare *path_cmp = static_cast<bPathCompare *>(path_cmp_ptr->data);
   if (BLI_findindex(&U.autoexec_paths, path_cmp) == -1) {
-    BKE_report(reports, RPT_ERROR, "Excluded path is no longer valid");
+    BLK_report(reports, RPT_ERROR, "Excluded path is no longer valid");
     return;
   }
 
@@ -1249,7 +1249,7 @@ static void rna_userdef_pathcompare_remove(ReportList *reports, PointerRNA *path
 
 static void rna_userdef_temp_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA * /*ptr*/)
 {
-  BKE_tempdir_init(U.tempdir);
+  BLK_tempdir_init(U.tempdir);
   USERDEF_TAG_DIRTY;
 }
 
@@ -1288,7 +1288,7 @@ static const EnumPropertyItem *rna_userdef_audio_device_itemf(bContext * /*C*/,
 
   int i;
 
-  char **names = BKE_sound_get_device_names();
+  char **names = BLK_sound_get_device_names();
 
   for (i = 0; names[i]; i++) {
     EnumPropertyItem new_item = {i, names[i], 0, names[i], names[i]};
@@ -1346,7 +1346,7 @@ static void rna_Addon_module_set(PointerRNA *ptr, const char *value)
   /* The module may be empty (for newly created data), skip the preferences search.
    * Note that changing existing add-ons module isn't a common operation.
    * Support this to allow for an extension repositories module to change at run-time. */
-  bAddonPrefType *apt = addon->module[0] ? BKE_addon_pref_type_find(addon->module, true) : nullptr;
+  bAddonPrefType *apt = addon->module[0] ? BLK_addon_pref_type_find(addon->module, true) : nullptr;
 
   size_t module_len = STRNCPY_UTF8_RLEN(addon->module, value);
 
@@ -1387,7 +1387,7 @@ static IDProperty **rna_AddonPref_idprops(PointerRNA *ptr)
 static PointerRNA rna_Addon_preferences_get(PointerRNA *ptr)
 {
   bAddon *addon = static_cast<bAddon *>(ptr->data);
-  bAddonPrefType *apt = BKE_addon_pref_type_find(addon->module, true);
+  bAddonPrefType *apt = BLK_addon_pref_type_find(addon->module, true);
   if (apt) {
     if (addon->prop == nullptr) {
       /* name is unimportant. */
@@ -1411,7 +1411,7 @@ static bool rna_AddonPref_unregister(Main *bmain, StructRNA *type)
   RNA_struct_free_extension(type, &apt->rna_ext);
   RNA_struct_free(&RNA_blender_rna_get(), type);
 
-  BKE_addon_pref_type_remove(apt);
+  BLK_addon_pref_type_remove(apt);
 
   /* update while blender is running */
   WM_main_add_notifier(NC_WINDOW, nullptr);
@@ -1442,7 +1442,7 @@ static StructRNA *rna_AddonPref_register(Main *bmain,
 
   STRNCPY(dummy_apt.idname, dummy_addon.module);
   if (strlen(identifier) >= sizeof(dummy_apt.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s '%s' is too long, maximum length is %d",
                 error_prefix,
@@ -1452,9 +1452,9 @@ static StructRNA *rna_AddonPref_register(Main *bmain,
   }
 
   /* Check if we have registered this add-on preference type before, and remove it. */
-  apt = BKE_addon_pref_type_find(dummy_addon.module, true);
+  apt = BLK_addon_pref_type_find(dummy_addon.module, true);
   if (apt) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_INFO,
                 "%s '%s', bl_idname '%s' has been registered before, unregistering previous",
                 error_prefix,
@@ -1463,7 +1463,7 @@ static StructRNA *rna_AddonPref_register(Main *bmain,
 
     StructRNA *srna = apt->rna_ext.srna;
     if (!(srna && rna_AddonPref_unregister(bmain, srna))) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "%s '%s', bl_idname '%s' %s",
                   error_prefix,
@@ -1478,7 +1478,7 @@ static StructRNA *rna_AddonPref_register(Main *bmain,
   /* Create a new add-on preference type. */
   apt = MEM_new_uninitialized<bAddonPrefType>("addonpreftype");
   memcpy(apt, &dummy_apt, sizeof(dummy_apt));
-  BKE_addon_pref_type_add(apt);
+  BLK_addon_pref_type_add(apt);
 
   apt->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), identifier, RNA_AddonPreferences);
   apt->rna_ext.data = data;
@@ -1516,28 +1516,28 @@ static void rna_ThemeUI_roundness_set(PointerRNA *ptr, float value)
 /* Studio Light */
 static void rna_UserDef_studiolight_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
-  rna_iterator_listbase_begin(iter, ptr, &BKE_studiolight_listbase(), nullptr);
+  rna_iterator_listbase_begin(iter, ptr, &BLK_studiolight_listbase(), nullptr);
 }
 
 static void rna_StudioLights_refresh(UserDef * /*userdef*/)
 {
-  BKE_studiolight_refresh();
+  BLK_studiolight_refresh();
 }
 
 static void rna_StudioLights_remove(UserDef * /*userdef*/, StudioLight *studio_light)
 {
-  BKE_studiolight_remove(studio_light);
+  BLK_studiolight_remove(studio_light);
 }
 
 static StudioLight *rna_StudioLights_load(UserDef * /*userdef*/, const char *filepath, int type)
 {
-  return BKE_studiolight_load(filepath, type);
+  return BLK_studiolight_load(filepath, type);
 }
 
 /* TODO: Make it accept arguments. */
 static StudioLight *rna_StudioLights_new(UserDef *userdef, const char *filepath)
 {
-  return BKE_studiolight_create(filepath, userdef->light_param, userdef->light_ambient);
+  return BLK_studiolight_create(filepath, userdef->light_param, userdef->light_ambient);
 }
 
 /* StudioLight.name */
@@ -1855,14 +1855,14 @@ static void rna_experimental_use_3d_texture_paint_update(bContext *C, PointerRNA
 
   if (new_value) {
     if (object->runtime->sculpt_session == nullptr) {
-      BKE_object_sculpt_data_create(object);
+      BLK_object_sculpt_data_create(object);
       DEG_id_tag_update(&object->id, ID_RECALC_GEOMETRY);
-      BKE_scene_graph_evaluated_ensure(depsgraph, bmain);
-      BKE_sculptsession_update_for_edit(depsgraph, object, true);
+      BLK_scene_graph_evaluated_ensure(depsgraph, bmain);
+      BLK_sculptsession_update_for_edit(depsgraph, object, true);
     }
   }
   else {
-    BKE_sculptsession_free(object);
+    BLK_sculptsession_free(object);
   }
 }
 
@@ -7414,7 +7414,7 @@ static void rna_def_userdef_filepaths_extension_repo(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Enabled", "Enable the repository");
   RNA_def_property_boolean_funcs(prop, nullptr, "rna_userdef_extension_repo_enabled_set");
   /* The asset libraries this repository defines become usable or unusable, see
-   * #BKE_preferences_asset_library_is_available. */
+   * #BLK_preferences_asset_library_is_available. */
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, 0, "rna_userdef_asset_libraries_refresh");
 

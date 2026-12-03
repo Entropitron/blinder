@@ -17,17 +17,17 @@
 #include "DNA_space_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_curve.hh"
-#include "BKE_image.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node.hh"
-#include "BKE_node_enum.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_curve.hh"
+#include "BLK_image.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node.hh"
+#include "BLK_node_enum.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_scene.hh"
 
 #include "BLT_translation.hh"
 
@@ -328,7 +328,7 @@ static void node_buts_image_user(ui::Layout &layout,
     Scene *scene = CTX_data_scene(C);
 
     char numstr[32];
-    const int framenr = BKE_image_user_frame_get(iuser, scene->r.cfra, nullptr);
+    const int framenr = BLK_image_user_frame_get(iuser, scene->r.cfra, nullptr);
     SNPRINTF_UTF8(numstr, IFACE_("Frame: %d"), framenr);
     layout.label(numstr, ICON_NONE);
   }
@@ -370,7 +370,7 @@ static void node_buts_image_user(ui::Layout &layout,
     }
 
     /* Avoid losing changes image is painted. */
-    if (BKE_image_is_dirty(static_cast<Image *>(imaptr->data))) {
+    if (BLK_image_is_dirty(static_cast<Image *>(imaptr->data))) {
       split.enabled_set(false);
     }
   }
@@ -899,8 +899,8 @@ static void node_property_update_default(Main *bmain, Scene * /*scene*/, Pointer
 {
   bNodeTree *ntree = id_cast<bNodeTree *>(ptr->owner_id);
   bNode *node = static_cast<bNode *>(ptr->data);
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain);
 }
 
 static void node_socket_template_properties_update(bke::bNodeType *ntype,
@@ -1768,8 +1768,8 @@ void draw_nodespace_back_pix(const bContext &C,
   GPU_depth_test(GPU_DEPTH_NONE);
 
   void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ImBuf *ibuf = BKE_image_acquire_ibuf_gpu(ima, nullptr, &lock);
+  Image *ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  ImBuf *ibuf = BLK_image_acquire_ibuf_gpu(ima, nullptr, &lock);
   if (ibuf) {
     /* somehow the offset has to be calculated inverse */
     wmOrtho2_region_pixelspace(&region);
@@ -1796,7 +1796,7 @@ void draw_nodespace_back_pix(const bContext &C,
     }
   }
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
   GPU_matrix_pop_projection();
   GPU_matrix_pop();
 }
@@ -1867,14 +1867,14 @@ void node_link_bezier_points_evaluated(const bNodeLink &link,
   const std::array<float2, 4> points = node_link_bezier_points(link);
 
   /* The extra +1 in size is required by these functions and would be removed ideally. */
-  BKE_curve_forward_diff_bezier(points[0].x,
+  BLK_curve_forward_diff_bezier(points[0].x,
                                 points[1].x,
                                 points[2].x,
                                 points[3].x,
                                 &coords[0].x,
                                 NODE_LINK_RESOL,
                                 sizeof(float2));
-  BKE_curve_forward_diff_bezier(points[0].y,
+  BLK_curve_forward_diff_bezier(points[0].y,
                                 points[1].y,
                                 points[2].y,
                                 points[3].y,

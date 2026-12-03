@@ -15,9 +15,9 @@
 
 #include "DNA_customdata_types.h"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_grease_pencil.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_grease_pencil.hh"
 
 #include "BLT_translation.hh"
 
@@ -259,13 +259,13 @@ const EnumPropertyItem rna_enum_attribute_curves_domain_items[] = {
 #  include "BLI_math_color_c.hh"
 #  include "BLI_string.hh"
 
-#  include "BKE_anonymous_attribute_id.hh"
-#  include "BKE_attribute_legacy_convert.hh"
-#  include "BKE_curves.hh"
-#  include "BKE_customdata.hh"
-#  include "BKE_editmesh.hh"
-#  include "BKE_mesh_types.hh"
-#  include "BKE_report.hh"
+#  include "BLK_anonymous_attribute_id.hh"
+#  include "BLK_attribute_legacy_convert.hh"
+#  include "BLK_curves.hh"
+#  include "BLK_customdata.hh"
+#  include "BLK_editmesh.hh"
+#  include "BLK_mesh_types.hh"
+#  include "BLK_report.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -451,13 +451,13 @@ void rna_Attribute_name_set(PointerRNA *ptr, const char *value)
     const Mesh *mesh = owner.get_mesh();
     if (mesh->runtime->edit_mesh) {
       const CustomDataLayer *layer = static_cast<const CustomDataLayer *>(ptr->data);
-      BKE_attribute_rename(owner, layer->name, value, nullptr);
+      BLK_attribute_rename(owner, layer->name, value, nullptr);
       return;
     }
   }
 
   const bke::Attribute *attr = ptr->data_as<bke::Attribute>();
-  BKE_attribute_rename(owner, attr->name(), value, nullptr);
+  BLK_attribute_rename(owner, attr->name(), value, nullptr);
 }
 
 static int rna_Attribute_name_editable(const PointerRNA *ptr, const char **r_info)
@@ -467,7 +467,7 @@ static int rna_Attribute_name_editable(const PointerRNA *ptr, const char **r_inf
     const Mesh *mesh = owner.get_mesh();
     if (mesh->runtime->edit_mesh) {
       CustomDataLayer *layer = static_cast<CustomDataLayer *>(ptr->data);
-      if (BKE_attribute_required(owner, layer->name)) {
+      if (BLK_attribute_required(owner, layer->name)) {
         *r_info = N_("Cannot modify name of required geometry attribute");
         return false;
       }
@@ -476,7 +476,7 @@ static int rna_Attribute_name_editable(const PointerRNA *ptr, const char **r_inf
   }
 
   bke::Attribute *attr = ptr->data_as<bke::Attribute>();
-  if (BKE_attribute_required(owner, attr->name())) {
+  if (BLK_attribute_required(owner, attr->name())) {
     *r_info = N_("Cannot modify name of required geometry attribute");
     return false;
   }
@@ -581,9 +581,9 @@ static int rna_Attribute_domain_get(PointerRNA *ptr)
   AttributeOwner owner = owner_from_attribute_pointer_rna(ptr);
   if (owner.type() == AttributeOwnerType::Mesh) {
     const Mesh *mesh = owner.get_mesh();
-    if (const BMesh *bm = BKE_editmesh_bmesh_get(mesh)) {
+    if (const BMesh *bm = BLK_editmesh_bmesh_get(mesh)) {
       return int(
-          BKE_attribute_domain(*mesh, *bm, static_cast<const CustomDataLayer *>(ptr->data)));
+          BLK_attribute_domain(*mesh, *bm, static_cast<const CustomDataLayer *>(ptr->data)));
     }
   }
   const bke::Attribute *attr = static_cast<const bke::Attribute *>(ptr->data);
@@ -598,7 +598,7 @@ static bool rna_Attribute_is_internal_get(PointerRNA *ptr)
 static bool rna_Attribute_is_required_get(PointerRNA *ptr)
 {
   AttributeOwner owner = owner_from_attribute_pointer_rna(ptr);
-  return BKE_attribute_required(owner, rna_Attribute_name_get(*ptr));
+  return BLK_attribute_required(owner, rna_Attribute_name_get(*ptr));
 }
 
 void rna_Attribute_data_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
@@ -819,8 +819,8 @@ static PointerRNA rna_AttributeGroupID_new(
   AttributeOwner owner = AttributeOwner::from_id(id);
   if (owner.type() == AttributeOwnerType::Mesh) {
     Mesh *mesh = owner.get_mesh();
-    if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh)) {
-      CustomDataLayer *layer = BKE_attribute_new(
+    if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh)) {
+      CustomDataLayer *layer = BLK_attribute_new(
           *mesh, *bm, name, eCustomDataType(type), AttrDomain(domain), reports);
       if (!layer) {
         return {};
@@ -856,7 +856,7 @@ static PointerRNA rna_AttributeGroupID_new(
 
   const bke::AttributeAccessor accessor = *owner.get_accessor();
   if (!accessor.domain_supported(AttrDomain(domain))) {
-    BKE_report(reports, RPT_ERROR, "Attribute domain not supported by this geometry type");
+    BLK_report(reports, RPT_ERROR, "Attribute domain not supported by this geometry type");
     return {};
   }
   const int domain_size = accessor.domain_size(AttrDomain(domain));
@@ -864,7 +864,7 @@ static PointerRNA rna_AttributeGroupID_new(
   bke::AttributeStorage &attributes = *owner.get_storage();
   const CPPType &cpp_type = *bke::custom_data_type_to_cpp_type(eCustomDataType(type));
   bke::Attribute &attr = attributes.add(
-      BKE_attribute_calc_unique_name(owner, name),
+      BLK_attribute_calc_unique_name(owner, name),
       AttrDomain(domain),
       *bke::custom_data_type_to_attr_type(eCustomDataType(type)),
       bke::Attribute::ArrayData::from_default_value(cpp_type, domain_size));
@@ -873,10 +873,10 @@ static PointerRNA rna_AttributeGroupID_new(
     Mesh *mesh = owner.get_mesh();
     if (ELEM(attr.data_type(), bke::AttrType::ColorFloat, bke::AttrType::ColorByte)) {
       if (!mesh->active_color_attribute) {
-        BKE_id_attributes_active_color_set(id, attr.name());
+        BLK_id_attributes_active_color_set(id, attr.name());
       }
       if (!mesh->default_color_attribute) {
-        BKE_id_attributes_default_color_set(id, attr.name());
+        BLK_id_attributes_default_color_set(id, attr.name());
       }
     }
     if (ELEM(attr.data_type(), bke::AttrType::Float2)) {
@@ -902,7 +902,7 @@ static void rna_AttributeGroupID_remove(ID *id, ReportList *reports, PointerRNA 
     const Mesh *mesh = owner.get_mesh();
     if (mesh->runtime->edit_mesh) {
       const CustomDataLayer *layer = static_cast<const CustomDataLayer *>(attribute_ptr->data);
-      BKE_attribute_remove(owner, layer->name, reports);
+      BLK_attribute_remove(owner, layer->name, reports);
       attribute_ptr->invalidate();
 
       DEG_id_tag_update(id, ID_RECALC_GEOMETRY);
@@ -912,8 +912,8 @@ static void rna_AttributeGroupID_remove(ID *id, ReportList *reports, PointerRNA 
   }
 
   const bke::Attribute *attr = static_cast<const bke::Attribute *>(attribute_ptr->data);
-  if (BKE_attribute_required(owner, attr->name())) {
-    BKE_report(reports, RPT_ERROR, "Attribute is required and cannot be removed");
+  if (BLK_attribute_required(owner, attr->name())) {
+    BLK_report(reports, RPT_ERROR, "Attribute is required and cannot be removed");
     return;
   }
 
@@ -935,7 +935,7 @@ void rna_AttributeGroup_iterator_begin(CollectionPropertyIterator *iter,
   AttributeOwner owner = owner_from_pointer_rna(ptr);
   if (owner.type() == AttributeOwnerType::Mesh) {
     Mesh *mesh = owner.get_mesh();
-    if (BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh))) {
+    if (BMesh *bm = const_cast<BMesh *>(BLK_editmesh_bmesh_get(mesh))) {
       Vector<CustomDataLayer *, 16> layers;
       const auto add_layers = [&](CustomData &data) {
         for (CustomDataLayer &layer : MutableSpan(data.layers, data.totlayer)) {
@@ -1020,13 +1020,13 @@ void rna_AttributeGroup_color_iterator_begin(CollectionPropertyIterator *iter, P
 int rna_AttributeGroup_color_length(PointerRNA *ptr)
 {
   AttributeOwner owner = owner_from_pointer_rna(ptr);
-  return BKE_attributes_length(owner, ATTR_DOMAIN_MASK_COLOR, CD_MASK_COLOR_ALL);
+  return BLK_attributes_length(owner, ATTR_DOMAIN_MASK_COLOR, CD_MASK_COLOR_ALL);
 }
 
 int rna_AttributeGroup_length(PointerRNA *ptr)
 {
   AttributeOwner owner = owner_from_pointer_rna(ptr);
-  return BKE_attributes_length(owner, ATTR_DOMAIN_MASK_ALL, CD_MASK_PROP_ALL);
+  return BLK_attributes_length(owner, ATTR_DOMAIN_MASK_ALL, CD_MASK_PROP_ALL);
 }
 
 PointerRNA rna_AttributeGroup_lookup_string(const PointerRNA &ptr,
@@ -1037,7 +1037,7 @@ PointerRNA rna_AttributeGroup_lookup_string(const PointerRNA &ptr,
   AttributeOwner owner = owner_from_pointer_rna(&ptr);
   if (owner.type() == AttributeOwnerType::Mesh) {
     const Mesh *mesh = owner.get_mesh();
-    if (const BMesh *bm = BKE_editmesh_bmesh_get(mesh)) {
+    if (const BMesh *bm = BLK_editmesh_bmesh_get(mesh)) {
       const BMDataLayerLookup attr = BM_data_layer_lookup(*bm, key);
       if (!attr) {
         return {};
@@ -1080,13 +1080,13 @@ bool rna_AttributeGroup_lookup_string(PointerRNA *ptr, const char *key, PointerR
 static int rna_AttributeGroupID_active_index_get(PointerRNA *ptr)
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  return *BKE_attributes_active_index_p(owner);
+  return *BLK_attributes_active_index_p(owner);
 }
 
 static PointerRNA rna_AttributeGroupID_active_get(PointerRNA *ptr)
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  const std::optional<StringRef> name = BKE_attributes_active_name_get(owner);
+  const std::optional<StringRef> name = BLK_attributes_active_name_get(owner);
   if (!name) {
     return {};
   }
@@ -1103,10 +1103,10 @@ static void rna_AttributeGroupID_active_set(PointerRNA *ptr,
     if (mesh->runtime->edit_mesh) {
       CustomDataLayer *layer = static_cast<CustomDataLayer *>(attribute_ptr.data);
       if (layer) {
-        BKE_attributes_active_set(owner, layer->name);
+        BLK_attributes_active_set(owner, layer->name);
       }
       else {
-        BKE_attributes_active_clear(owner);
+        BLK_attributes_active_clear(owner);
       }
       return;
     }
@@ -1114,17 +1114,17 @@ static void rna_AttributeGroupID_active_set(PointerRNA *ptr,
 
   bke::Attribute *attr = attribute_ptr.data_as<bke::Attribute>();
   if (!attr) {
-    BKE_attributes_active_clear(owner);
+    BLK_attributes_active_clear(owner);
     return;
   }
 
-  BKE_attributes_active_set(owner, attr->name());
+  BLK_attributes_active_set(owner, attr->name());
 }
 
 static void rna_AttributeGroupID_active_index_set(PointerRNA *ptr, int value)
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  *BKE_attributes_active_index_p(owner) = std::max(-1, value);
+  *BLK_attributes_active_index_p(owner) = std::max(-1, value);
 }
 
 static void rna_AttributeGroupID_active_index_range(
@@ -1161,7 +1161,7 @@ static int rna_AttributeGroupID_domain_size(ID *id, const int domain)
   if (owner.type() == AttributeOwnerType::Mesh) {
     const Mesh *mesh = owner.get_mesh();
     if (mesh->runtime->edit_mesh) {
-      return BKE_attribute_domain_size(owner, domain);
+      return BLK_attribute_domain_size(owner, domain);
     }
   }
 
@@ -1173,7 +1173,7 @@ static PointerRNA rna_AttributeGroupMesh_active_color_get(PointerRNA *ptr)
 {
   return rna_AttributeGroup_lookup_string(
       *ptr,
-      BKE_id_attributes_active_color_name(ptr->owner_id).value_or(""),
+      BLK_id_attributes_active_color_name(ptr->owner_id).value_or(""),
       ATTR_DOMAIN_MASK_COLOR,
       CD_MASK_COLOR_ALL);
 }
@@ -1183,17 +1183,17 @@ static void rna_AttributeGroupMesh_active_color_set(PointerRNA *ptr,
                                                     ReportList * /*reports*/)
 {
   if (!attribute_ptr) {
-    BKE_id_attributes_active_color_clear(ptr->owner_id);
+    BLK_id_attributes_active_color_clear(ptr->owner_id);
     return;
   }
-  BKE_id_attributes_active_color_set(ptr->owner_id, rna_Attribute_name_get(attribute_ptr));
+  BLK_id_attributes_active_color_set(ptr->owner_id, rna_Attribute_name_get(attribute_ptr));
 }
 
 static int rna_AttributeGroupMesh_active_color_index_get(PointerRNA *ptr)
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  return BKE_attribute_to_index(owner,
-                                BKE_id_attributes_active_color_name(ptr->owner_id).value_or(""),
+  return BLK_attribute_to_index(owner,
+                                BLK_id_attributes_active_color_name(ptr->owner_id).value_or(""),
                                 ATTR_DOMAIN_MASK_COLOR,
                                 CD_MASK_COLOR_ALL);
 }
@@ -1201,13 +1201,13 @@ static int rna_AttributeGroupMesh_active_color_index_get(PointerRNA *ptr)
 static void rna_AttributeGroupMesh_active_color_index_set(PointerRNA *ptr, int value)
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  const std::optional<StringRef> name = BKE_attribute_from_index(
+  const std::optional<StringRef> name = BLK_attribute_from_index(
       owner, value, ATTR_DOMAIN_MASK_COLOR, CD_MASK_COLOR_ALL);
   if (!name) {
     fprintf(stderr, "%s: error setting active color index to %d\n", __func__, value);
     return;
   }
-  BKE_id_attributes_active_color_set(ptr->owner_id, name);
+  BLK_id_attributes_active_color_set(ptr->owner_id, name);
 }
 
 static void rna_AttributeGroupMesh_active_color_index_range(
@@ -1215,7 +1215,7 @@ static void rna_AttributeGroupMesh_active_color_index_range(
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
   *min = 0;
-  *max = BKE_attributes_length(owner, ATTR_DOMAIN_MASK_COLOR, CD_MASK_COLOR_ALL);
+  *max = BLK_attributes_length(owner, ATTR_DOMAIN_MASK_COLOR, CD_MASK_COLOR_ALL);
 
   *softmin = *min;
   *softmax = *max;
@@ -1224,8 +1224,8 @@ static void rna_AttributeGroupMesh_active_color_index_range(
 static int rna_AttributeGroupMesh_render_color_index_get(PointerRNA *ptr)
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  return BKE_attribute_to_index(owner,
-                                BKE_id_attributes_default_color_name(ptr->owner_id).value_or(""),
+  return BLK_attribute_to_index(owner,
+                                BLK_id_attributes_default_color_name(ptr->owner_id).value_or(""),
                                 ATTR_DOMAIN_MASK_COLOR,
                                 CD_MASK_COLOR_ALL);
 }
@@ -1233,13 +1233,13 @@ static int rna_AttributeGroupMesh_render_color_index_get(PointerRNA *ptr)
 static void rna_AttributeGroupMesh_render_color_index_set(PointerRNA *ptr, int value)
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  const std::optional<StringRef> name = BKE_attribute_from_index(
+  const std::optional<StringRef> name = BLK_attribute_from_index(
       owner, value, ATTR_DOMAIN_MASK_COLOR, CD_MASK_COLOR_ALL);
   if (!name) {
     fprintf(stderr, "%s: error setting render color index to %d\n", __func__, value);
     return;
   }
-  BKE_id_attributes_default_color_set(ptr->owner_id, name);
+  BLK_id_attributes_default_color_set(ptr->owner_id, name);
 }
 
 static void rna_AttributeGroupMesh_render_color_index_range(
@@ -1247,7 +1247,7 @@ static void rna_AttributeGroupMesh_render_color_index_range(
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
   *min = 0;
-  *max = BKE_attributes_length(owner, ATTR_DOMAIN_MASK_COLOR, CD_MASK_COLOR_ALL);
+  *max = BLK_attributes_length(owner, ATTR_DOMAIN_MASK_COLOR, CD_MASK_COLOR_ALL);
 
   *softmin = *min;
   *softmax = *max;
@@ -1256,14 +1256,14 @@ static void rna_AttributeGroupMesh_render_color_index_range(
 static void rna_AttributeGroupMesh_default_color_name_get(PointerRNA *ptr, char *value)
 {
   const ID *id = ptr->owner_id;
-  const StringRef name = BKE_id_attributes_default_color_name(id).value_or("");
+  const StringRef name = BLK_id_attributes_default_color_name(id).value_or("");
   name.copy_unsafe(value);
 }
 
 static int rna_AttributeGroupMesh_default_color_name_length(PointerRNA *ptr)
 {
   const ID *id = ptr->owner_id;
-  const StringRef name = BKE_id_attributes_default_color_name(id).value_or("");
+  const StringRef name = BLK_id_attributes_default_color_name(id).value_or("");
   return name.size();
 }
 
@@ -1282,14 +1282,14 @@ static void rna_AttributeGroupMesh_default_color_name_set(PointerRNA *ptr, const
 static void rna_AttributeGroupMesh_active_color_name_get(PointerRNA *ptr, char *value)
 {
   const ID *id = ptr->owner_id;
-  const StringRef name = BKE_id_attributes_active_color_name(id).value_or("");
+  const StringRef name = BLK_id_attributes_active_color_name(id).value_or("");
   name.copy_unsafe(value);
 }
 
 static int rna_AttributeGroupMesh_active_color_name_length(PointerRNA *ptr)
 {
   const ID *id = ptr->owner_id;
-  const StringRef name = BKE_id_attributes_active_color_name(id).value_or("");
+  const StringRef name = BLK_id_attributes_active_color_name(id).value_or("");
   return name.size();
 }
 
@@ -1315,7 +1315,7 @@ static PointerRNA rna_AttributeGroupGreasePencilDrawing_new(ID *grease_pencil_id
   AttributeOwner owner = AttributeOwner(AttributeOwnerType::GreasePencilDrawing, drawing);
   const bke::AttributeAccessor accessor = *owner.get_accessor();
   if (!accessor.domain_supported(AttrDomain(domain))) {
-    BKE_report(reports, RPT_ERROR, "Attribute domain not supported by this geometry type");
+    BLK_report(reports, RPT_ERROR, "Attribute domain not supported by this geometry type");
     return {};
   }
   const int domain_size = accessor.domain_size(AttrDomain(domain));
@@ -1341,8 +1341,8 @@ static void rna_AttributeGroupGreasePencilDrawing_remove(ID *grease_pencil_id,
 {
   AttributeOwner owner = AttributeOwner(AttributeOwnerType::GreasePencilDrawing, drawing);
   const bke::Attribute *attr = static_cast<const bke::Attribute *>(attribute_ptr->data);
-  if (BKE_attribute_required(owner, attr->name())) {
-    BKE_report(reports, RPT_ERROR, "Attribute is required and cannot be removed");
+  if (BLK_attribute_required(owner, attr->name())) {
+    BLK_report(reports, RPT_ERROR, "Attribute is required and cannot be removed");
     return;
   }
 
@@ -1358,7 +1358,7 @@ static PointerRNA rna_AttributeGroupGreasePencilDrawing_active_get(PointerRNA *p
 {
   GreasePencilDrawing *drawing = static_cast<GreasePencilDrawing *>(ptr->data);
   AttributeOwner owner = AttributeOwner(AttributeOwnerType::GreasePencilDrawing, drawing);
-  const std::optional<StringRef> name = BKE_attributes_active_name_get(owner);
+  const std::optional<StringRef> name = BLK_attributes_active_name_get(owner);
   if (!name) {
     return {};
   }
@@ -1374,10 +1374,10 @@ static void rna_AttributeGroupGreasePencilDrawing_active_set(PointerRNA *ptr,
   GreasePencilDrawing *drawing = static_cast<GreasePencilDrawing *>(ptr->data);
   AttributeOwner owner = AttributeOwner(AttributeOwnerType::GreasePencilDrawing, drawing);
   if (!attribute_ptr) {
-    BKE_attributes_active_clear(owner);
+    BLK_attributes_active_clear(owner);
     return;
   }
-  BKE_attributes_active_set(owner, rna_Attribute_name_get(attribute_ptr));
+  BLK_attributes_active_set(owner, rna_Attribute_name_get(attribute_ptr));
 }
 
 static bool rna_AttributeGroupGreasePencilDrawing_active_poll(PointerRNA *ptr,
@@ -1392,14 +1392,14 @@ static int rna_AttributeGroupGreasePencilDrawing_active_index_get(PointerRNA *pt
 {
   GreasePencilDrawing *drawing = static_cast<GreasePencilDrawing *>(ptr->data);
   AttributeOwner owner = AttributeOwner(AttributeOwnerType::GreasePencilDrawing, drawing);
-  return *BKE_attributes_active_index_p(owner);
+  return *BLK_attributes_active_index_p(owner);
 }
 
 static void rna_AttributeGroupGreasePencilDrawing_active_index_set(PointerRNA *ptr, int value)
 {
   GreasePencilDrawing *drawing = static_cast<GreasePencilDrawing *>(ptr->data);
   AttributeOwner owner = AttributeOwner(AttributeOwnerType::GreasePencilDrawing, drawing);
-  *BKE_attributes_active_index_p(owner) = std::max(-1, value);
+  *BLK_attributes_active_index_p(owner) = std::max(-1, value);
 }
 
 static void rna_AttributeGroupGreasePencilDrawing_active_index_range(

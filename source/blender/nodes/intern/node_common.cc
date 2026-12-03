@@ -30,10 +30,10 @@
 
 #include "BLO_read_write.hh"
 
-#include "BKE_context.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_interface.hh"
+#include "BLK_context.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_interface.hh"
 
 #ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"

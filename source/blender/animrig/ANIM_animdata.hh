@@ -58,12 +58,12 @@ bool animdata_remove_empty_action(AnimData *adt);
 Vector<ID *> find_related_ids(Main &bmain, ID &id);
 
 /**
- * Compatibility helper function for `BKE_animadata_fcurve_find_by_rna_path()`.
+ * Compatibility helper function for `BLK_animadata_fcurve_find_by_rna_path()`.
  *
  * Searches each layer (top to bottom) to find an FCurve that matches the given
  * RNA path & index.
  *
- * \see BKE_animadata_fcurve_find_by_rna_path
+ * \see BLK_animadata_fcurve_find_by_rna_path
  *
  * \note The returned FCurve should NOT be used for keyframe manipulation. Its
  * existence is an indicator for "this property is animated".

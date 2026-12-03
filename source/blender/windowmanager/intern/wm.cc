@@ -28,16 +28,16 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
-#include "BKE_workspace.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
+#include "BLK_workspace.hh"
 
 #include "PRF_profile.hh"
 
@@ -53,7 +53,7 @@
 #  include "wm_xr.hh"
 #endif
 
-#include "BKE_undo_system.hh"
+#include "BLK_undo_system.hh"
 #include "ED_screen.hh"
 
 #ifdef WITH_PYTHON
@@ -75,43 +75,43 @@ static void window_manager_free_data(ID *id)
 static void window_manager_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   wmWindowManager *wm = reinterpret_cast<wmWindowManager *>(id);
-  const int flag = BKE_lib_query_foreachid_process_flags_get(data);
+  const int flag = BLK_lib_query_foreachid_process_flags_get(data);
 
   for (wmWindow &win : wm->windows) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, win.scene, IDWALK_CB_USER_ONE);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, win.scene, IDWALK_CB_USER_ONE);
 
     /* This pointer can be nullptr during old files reading. */
     if (win.workspace_hook != nullptr) {
-      ID *workspace = id_cast<ID *>(BKE_workspace_active_get(win.workspace_hook));
-      BKE_lib_query_foreachid_process(data, &workspace, IDWALK_CB_USER);
+      ID *workspace = id_cast<ID *>(BLK_workspace_active_get(win.workspace_hook));
+      BLK_lib_query_foreachid_process(data, &workspace, IDWALK_CB_USER);
       /* Allow callback to set a different workspace. */
-      BKE_workspace_active_set(win.workspace_hook, id_cast<WorkSpace *>(workspace));
-      if (BKE_lib_query_foreachid_iter_stop(data)) {
+      BLK_workspace_active_set(win.workspace_hook, id_cast<WorkSpace *>(workspace));
+      if (BLK_lib_query_foreachid_iter_stop(data)) {
         return;
       }
     }
 
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, win.unpinned_scene, IDWALK_CB_NOP);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, win.unpinned_scene, IDWALK_CB_NOP);
 
     if (flag & IDWALK_INCLUDE_UI) {
       for (ScrArea &area : win.global_areas.areabase) {
-        BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data,
-                                                BKE_screen_foreach_id_screen_area(data, &area));
+        BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data,
+                                                BLK_screen_foreach_id_screen_area(data, &area));
       }
     }
 
     if (flag & IDWALK_DO_DEPRECATED_POINTERS) {
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, win.screen, IDWALK_CB_NOP);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, win.screen, IDWALK_CB_NOP);
     }
   }
 
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(
       data, wm->xr.session_settings.base_pose_object, IDWALK_CB_USER_ONE);
 }
 
 static void write_wm_xr_data(BlendWriter *writer, wmXrData *xr_data)
 {
-  BKE_screen_view3d_shading_blend_write(writer, &xr_data->session_settings.shading);
+  BLK_screen_view3d_shading_blend_write(writer, &xr_data->session_settings.shading);
 }
 
 static void window_manager_blend_write(BlendWriter *writer, ID *id, const void *id_address)
@@ -129,12 +129,12 @@ static void window_manager_blend_write(BlendWriter *writer, ID *id, const void *
     shallow_wm.extensions_blocked = 0;
     shallow_wm.autosave_scheduled = 0;
   });
-  BKE_id_blend_write(writer, &wm->id);
+  BLK_id_blend_write(writer, &wm->id);
   write_wm_xr_data(writer, &wm->xr);
 
   for (wmWindow &win : wm->windows) {
     /* Update deprecated screen member (for so loading in 2.7x uses the correct screen). */
-    win.screen = BKE_workspace_active_screen_get(win.workspace_hook);
+    win.screen = BLK_workspace_active_screen_get(win.workspace_hook);
 
     writer->write_struct(&win, [](BlendStructWriter<wmWindow> &struct_writer) {
       wmWindow &shallow_win = struct_writer.shallow_data;
@@ -152,7 +152,7 @@ static void window_manager_blend_write(BlendWriter *writer, ID *id, const void *
     writer->write_struct(win.workspace_hook);
     writer->write_struct(win.stereo3d_format);
 
-    BKE_screen_area_map_blend_write(writer, &win.global_areas);
+    BLK_screen_area_map_blend_write(writer, &win.global_areas);
 
     /* Data is written, clear deprecated data again. */
     win.screen = nullptr;
@@ -161,7 +161,7 @@ static void window_manager_blend_write(BlendWriter *writer, ID *id, const void *
 
 static void direct_link_wm_xr_data(BlendDataReader *reader, wmXrData *xr_data)
 {
-  BKE_screen_view3d_shading_blend_read_data(reader, &xr_data->session_settings.shading);
+  BLK_screen_view3d_shading_blend_read_data(reader, &xr_data->session_settings.shading);
 }
 
 static void window_manager_blend_read_data(BlendDataReader *reader, ID *id)
@@ -189,7 +189,7 @@ static void window_manager_blend_read_data(BlendDataReader *reader, ID *id)
       win.workspace_hook->temp_layout_store = nullptr;
     }
 
-    if (!BKE_screen_area_map_blend_read_data(reader, &win.global_areas)) {
+    if (!BLK_screen_area_map_blend_read_data(reader, &win.global_areas)) {
       BLO_read_data_invalidate(reader, "Corrupt .blend file, failed to read window areas.");
     }
 
@@ -234,7 +234,7 @@ static void window_manager_blend_read_after_liblink(BlendLibReader *reader, ID *
 
   for (wmWindow &win : wm->windows) {
     for (ScrArea &area : win.global_areas.areabase) {
-      BKE_screen_area_blend_read_after_liblink(reader, id, &area);
+      BLK_screen_area_blend_read_after_liblink(reader, id, &area);
     }
   }
 }
@@ -294,7 +294,7 @@ void WM_operator_free(wmOperator *op)
   }
 
   if (op->reports && (op->reports->flag & RPT_FREE)) {
-    BKE_reports_free(op->reports);
+    BLK_reports_free(op->reports);
     MEM_delete(op->reports);
   }
 
@@ -559,18 +559,18 @@ void wm_clear_default_size(bContext *C)
 void wm_add_default(Main *bmain, bContext *C)
 {
   wmWindowManager *wm = static_cast<wmWindowManager *>(
-      BKE_libblock_alloc(bmain, ID_WM, "WinMan", 0));
+      BLK_libblock_alloc(bmain, ID_WM, "WinMan", 0));
   wmWindow *win;
   bScreen *screen = CTX_wm_screen(C); /* XXX: from file read hrmf. */
   WorkSpace *workspace;
-  WorkSpaceLayout *layout = BKE_workspace_layout_find_global(bmain, screen, &workspace);
+  WorkSpaceLayout *layout = BLK_workspace_layout_find_global(bmain, screen, &workspace);
 
   CTX_wm_manager_set(C, wm);
   win = wm_window_new(bmain, wm, nullptr, false);
   win->scene = CTX_data_scene(C);
   STRNCPY_UTF8(win->view_layer_name, CTX_data_view_layer(C)->name);
-  BKE_workspace_active_set(win->workspace_hook, workspace);
-  BKE_workspace_active_layout_set(win->workspace_hook, win->winid, workspace, layout);
+  BLK_workspace_active_set(win->workspace_hook, workspace);
+  BLK_workspace_active_layout_set(win->workspace_hook, win->winid, workspace, layout);
   screen->winid = win->winid;
 
   wm->runtime = MEM_new<bke::WindowManagerRuntime>(__func__);
@@ -608,7 +608,7 @@ void wm_close_and_free(bContext *C, wmWindowManager *wm)
     /* Prevent draw clear to use screen. `workspace_hook` may be null for a window that was not
      * completely read from an invalid file. */
     if (win->workspace_hook != nullptr) {
-      BKE_workspace_active_set(win->workspace_hook, nullptr);
+      BLK_workspace_active_set(win->workspace_hook, nullptr);
     }
     wm_window_free(C, wm, win);
   }

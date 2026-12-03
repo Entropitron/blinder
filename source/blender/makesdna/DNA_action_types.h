@@ -307,13 +307,13 @@ enum eRotationModes : short {
 
 /* Pose->flag */
 enum ePose_Flags : short {
-  /* results in BKE_pose_rebuild being called */
+  /* results in BLK_pose_rebuild being called */
   POSE_RECALC = (1 << 0),
   /* pose has constraints which depend on time (used when depsgraph updates for a new frame) */
   POSE_CONSTRAINTS_TIMEDEPEND = (1 << 3),
   /* recalculate bone paths */
   /* POSE_RECALCPATHS = (1 << 4), */ /* UNUSED */
-  /* set by BKE_pose_rebuild to give a chance to the IK solver to rebuild IK tree */
+  /* set by BLK_pose_rebuild to give a chance to the IK solver to rebuild IK tree */
   POSE_WAS_REBUILT = (1 << 5),
   POSE_FLAG_DEPRECATED = (1 << 6), /* deprecated. */
   /* pose constraint flags needs to be updated */
@@ -906,7 +906,7 @@ struct bPoseChannel {
    * Prefer bone_get(object) over this function, as that performs more checks at runtime.
    *
    * \warning only use when you are sure bone indices are up to date.
-   * Call `BKE_pose_ensure_bone_indices` to ensure bone indices are correct.
+   * Call `BLK_pose_ensure_bone_indices` to ensure bone indices are correct.
    */
   const Bone *bone_get(const bArmature &armature) const;
   Bone *bone_get(bArmature &armature);
@@ -931,7 +931,7 @@ struct bPose {
   float ctime = 0;
   /** Applied to object. */
   float stride_offset[3] = {};
-  /** Result of match and cycles, applied in BKE_pose_where_is(). */
+  /** Result of match and cycles, applied in BLK_pose_where_is(). */
   float cyclic_offset[3] = {};
 
   /** List of bActionGroups. */
@@ -1282,7 +1282,7 @@ struct ActionSlot {
    *
    * Only valid within the Action that owns this Slot.
    *
-   * NOTE: keep this type in sync with `slot_handle_t` in BKE_action.hh.
+   * NOTE: keep this type in sync with `slot_handle_t` in BLK_action.hh.
    *
    * \see #animrig::Action::slot_for_handle()
    */

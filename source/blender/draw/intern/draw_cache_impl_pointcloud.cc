@@ -22,9 +22,9 @@
 #include "DNA_pointcloud_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_material.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_attribute.hh"
+#include "BLK_material.hh"
+#include "BLK_pointcloud.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_material.hh"
@@ -98,7 +98,7 @@ static bool pointcloud_batch_cache_valid(PointCloud &pointcloud)
   if (cache == nullptr) {
     return false;
   }
-  if (cache->eval_cache.mat_len != BKE_id_material_used_with_fallback_eval(pointcloud.id)) {
+  if (cache->eval_cache.mat_len != BLK_id_material_used_with_fallback_eval(pointcloud.id)) {
     return false;
   }
   return cache->is_dirty == false;
@@ -118,7 +118,7 @@ static void pointcloud_batch_cache_init(PointCloud &pointcloud)
     cache->edit_selection_indices = nullptr;
   }
 
-  cache->eval_cache.mat_len = BKE_id_material_used_with_fallback_eval(pointcloud.id);
+  cache->eval_cache.mat_len = BLK_id_material_used_with_fallback_eval(pointcloud.id);
   cache->eval_cache.surface_per_mat = MEM_new_array_zeroed<gpu::Batch *>(cache->eval_cache.mat_len,
                                                                          __func__);
 
@@ -132,7 +132,7 @@ void DRW_pointcloud_batch_cache_dirty_tag(PointCloud *pointcloud, int mode)
     return;
   }
   switch (mode) {
-    case BKE_POINTCLOUD_BATCH_DIRTY_ALL:
+    case BLK_POINTCLOUD_BATCH_DIRTY_ALL:
       cache->is_dirty = true;
       break;
     default:

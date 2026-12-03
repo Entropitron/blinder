@@ -20,23 +20,23 @@
 
 #include "IMB_imbuf.hh"
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_compute_context_cache.hh"
-#include "BKE_compute_contexts.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_nodes_gizmos_transforms.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_socket_value.hh"
-#include "BKE_report.hh"
-#include "BKE_scene_runtime.hh"
-#include "BKE_type_conversions.hh"
-#include "BKE_volume.hh"
-#include "BKE_volume_grid.hh"
-#include "BKE_volume_openvdb.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_nodes_gizmos_transforms.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_socket_value.hh"
+#include "BLK_report.hh"
+#include "BLK_scene_runtime.hh"
+#include "BLK_type_conversions.hh"
+#include "BLK_volume.hh"
+#include "BLK_volume_grid.hh"
+#include "BLK_volume_openvdb.hh"
 
 #include "DNA_grease_pencil_types.h"
 #include "DNA_modifier_types.h"
@@ -176,9 +176,9 @@ GeometryInfoLog::GeometryInfoLog(const bke::GeometrySet &geometry_set)
         const auto &volume_component = *static_cast<const bke::VolumeComponent *>(component);
         if (const Volume *volume = volume_component.get()) {
           VolumeInfo &info = this->volume_info.emplace();
-          info.grids.resize(BKE_volume_num_grids(volume));
-          for (const int i : IndexRange(BKE_volume_num_grids(volume))) {
-            const bke::VolumeGridData *grid = BKE_volume_grid_get(volume, i);
+          info.grids.resize(BLK_volume_num_grids(volume));
+          for (const int i : IndexRange(BLK_volume_num_grids(volume))) {
+            const bke::VolumeGridData *grid = BLK_volume_grid_get(volume, i);
             info.grids[i] = {grid->name(), bke::volume_grid::get_type(*grid)};
           }
         }
@@ -226,7 +226,7 @@ GridInfoLog::GridInfoLog(const bke::GVolumeGrid &grid)
   const VolumeGridType grid_type = bke::volume_grid::get_type(vdb_grid);
 
   GridIsEmptyOp is_empty_op{vdb_grid};
-  if (BKE_volume_grid_type_operation(grid_type, is_empty_op)) {
+  if (BLK_volume_grid_type_operation(grid_type, is_empty_op)) {
     this->is_empty = is_empty_op.result;
   }
   else {
@@ -419,9 +419,9 @@ const bke::GeometrySet *ViewerNodeLog::main_geometry() const
 #ifdef WITH_OPENVDB
       if (item.value.is_volume_grid()) {
         const bke::GVolumeGrid grid = *item.value.get_if<bke::GVolumeGrid>();
-        Volume *volume = BKE_id_new_nomain<Volume>(nullptr);
+        Volume *volume = BLK_id_new_nomain<Volume>(nullptr);
         grid->add_user();
-        BKE_volume_grid_add(volume, grid.get());
+        BLK_volume_grid_add(volume, grid.get());
         main_geometry_cache_ = bke::GeometrySet::from_volume(volume);
         return;
       }
@@ -445,7 +445,7 @@ void NodeTreeLog::ensure_node_warnings(const NodesModifierData &nmd)
     return;
   }
   Map<uint32_t, const bNodeTree *> map;
-  BKE_library_foreach_ID_link(
+  BLK_library_foreach_ID_link(
       nullptr,
       &nmd.node_group->id,
       [&](LibraryIDLinkCallbackData *cb_data) {

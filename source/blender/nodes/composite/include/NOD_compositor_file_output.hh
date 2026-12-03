@@ -13,7 +13,7 @@
 
 #include "DNA_node_types.h"
 
-#include "BKE_image_format.hh"
+#include "BLK_image_format.hh"
 
 #include "NOD_socket_items.hh"
 
@@ -54,13 +54,13 @@ struct FileOutputItemsAccessor : public socket_items::SocketItemsAccessorDefault
   {
     destination = source;
     destination.name = BLI_strdup_null(destination.name);
-    BKE_image_format_copy(&destination.format, &source.format);
+    BLK_image_format_copy(&destination.format, &source.format);
   }
 
   static void destruct_item(NodeCompositorFileOutputItem *item)
   {
     MEM_SAFE_DELETE(item->name);
-    BKE_image_format_free(&item->format);
+    BLK_image_format_free(&item->format);
   }
 
   static void blend_write_item(BlendWriter *writer, const ItemT &item);
@@ -109,8 +109,8 @@ struct FileOutputItemsAccessor : public socket_items::SocketItemsAccessorDefault
     socket_items::set_item_name_and_make_unique<FileOutputItemsAccessor>(node, item, name);
 
     item.save_as_render = true;
-    BKE_image_format_init(&item.format);
-    BKE_image_format_update_color_space_for_type(&item.format);
+    BLK_image_format_init(&item.format);
+    BLK_image_format_update_color_space_for_type(&item.format);
   }
 
   static std::string validate_name(const StringRef name);

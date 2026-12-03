@@ -22,8 +22,8 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_main.hh"
-#include "BKE_screen.hh"
+#include "BLK_main.hh"
+#include "BLK_screen.hh"
 
 #include "UI_interface_types.hh"
 

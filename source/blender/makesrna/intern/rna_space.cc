@@ -13,10 +13,10 @@
 #include "BLI_string_ref.hh"
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_movieclip.hh"
-#include "BKE_object_types.hh"
+#include "BLK_context.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_object_types.hh"
 
 #include "ED_buttons.hh"
 #include "ED_spreadsheet.hh"
@@ -728,26 +728,26 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_anim_data.hh"
-#  include "BKE_brush.hh"
-#  include "BKE_context.hh"
-#  include "BKE_global.hh"
-#  include "BKE_icons.hh"
-#  include "BKE_idprop.hh"
-#  include "BKE_image.hh"
-#  include "BKE_key.hh"
-#  include "BKE_layer.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_main.hh"
-#  include "BKE_nla.hh"
-#  include "BKE_node.hh"
-#  include "BKE_paint.hh"
-#  include "BKE_preferences.h"
-#  include "BKE_scene.hh"
-#  include "BKE_scene_context.hh"
-#  include "BKE_screen.hh"
-#  include "BKE_studiolight.h"
-#  include "BKE_workspace.hh"
+#  include "BLK_anim_data.hh"
+#  include "BLK_brush.hh"
+#  include "BLK_context.hh"
+#  include "BLK_global.hh"
+#  include "BLK_icons.hh"
+#  include "BLK_idprop.hh"
+#  include "BLK_image.hh"
+#  include "BLK_key.hh"
+#  include "BLK_layer.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_main.hh"
+#  include "BLK_nla.hh"
+#  include "BLK_node.hh"
+#  include "BLK_paint.hh"
+#  include "BLK_preferences.h"
+#  include "BLK_scene.hh"
+#  include "BLK_scene_context.hh"
+#  include "BLK_screen.hh"
+#  include "BLK_studiolight.h"
+#  include "BLK_workspace.hh"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -860,7 +860,7 @@ static ScrArea *rna_area_from_space(const PointerRNA *ptr)
     }
     case ID_SCR: {
       const bScreen *screen = id_cast<bScreen *>(ptr->owner_id);
-      return BKE_screen_find_area_from_space(screen, link);
+      return BLK_screen_find_area_from_space(screen, link);
     }
     default:
       break;
@@ -921,7 +921,7 @@ static bool rna_Space_bool_from_region_flag_get_by_type(PointerRNA *ptr,
                                                         const eRegion_Flag region_flag)
 {
   ScrArea *area = rna_area_from_space(ptr);
-  ARegion *region = BKE_area_find_region_type(area, region_type);
+  ARegion *region = BLK_area_find_region_type(area, region_type);
   if (region) {
     return (region->flag & region_flag);
   }
@@ -934,7 +934,7 @@ static void rna_Space_bool_from_region_flag_set_by_type(PointerRNA *ptr,
                                                         bool value)
 {
   ScrArea *area = rna_area_from_space(ptr);
-  ARegion *region = BKE_area_find_region_type(area, region_type);
+  ARegion *region = BLK_area_find_region_type(area, region_type);
   if (region && (region->alignment != RGN_ALIGN_NONE)) {
     SET_FLAG_FROM_TEST(region->flag, value, region_flag);
   }
@@ -947,7 +947,7 @@ static void rna_Space_bool_from_region_flag_update_by_type(bContext *C,
                                                            const eRegion_Flag region_flag)
 {
   ScrArea *area = rna_area_from_space(ptr);
-  ARegion *region = BKE_area_find_region_type(area, region_type);
+  ARegion *region = BLK_area_find_region_type(area, region_type);
   if (region) {
     if (region_flag == RGN_FLAG_HIDDEN) {
       /* Only support animation when the area is in the current context. */
@@ -991,7 +991,7 @@ static void rna_Space_show_region_header_set(PointerRNA *ptr, bool value)
   bool value_for_tool_header = value;
   if (value == true) {
     ScrArea *area = rna_area_from_space(ptr);
-    ARegion *region_tool_header = BKE_area_find_region_type(area, RGN_TYPE_TOOL_HEADER);
+    ARegion *region_tool_header = BLK_area_find_region_type(area, RGN_TYPE_TOOL_HEADER);
     if (region_tool_header != nullptr) {
       value_for_tool_header = !(region_tool_header->flag & RGN_FLAG_HIDDEN_BY_USER);
     }
@@ -1089,12 +1089,12 @@ static void rna_Space_show_region_ui_set(PointerRNA *ptr, bool value)
 {
   if (value) {
     ScrArea *area = rna_area_from_space(ptr);
-    ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_UI);
+    ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_UI);
     const float aspect = (region->v2d.flag & V2D_IS_INIT) ?
                              (BLI_rctf_size_x(&region->v2d.cur) /
                               (BLI_rcti_size_x(&region->v2d.mask) + 1)) :
                              1.0f;
-    if (region->runtime->type && BKE_regiontype_uses_category_tabs(region->runtime->type) &&
+    if (region->runtime->type && BLK_regiontype_uses_category_tabs(region->runtime->type) &&
         (float(region->sizex) <= (UI_PANEL_CATEGORY_MIN_WIDTH / aspect)))
     {
       /* If the region is showing only tabs, increase to full width. */
@@ -1136,7 +1136,7 @@ static void rna_Space_show_region_asset_shelf_set(PointerRNA *ptr, bool value)
 static int rna_Space_show_region_asset_shelf_editable(const PointerRNA *ptr, const char **r_info)
 {
   ScrArea *area = rna_area_from_space(ptr);
-  ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_ASSET_SHELF);
+  ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_ASSET_SHELF);
 
   if (!region) {
     return 0;
@@ -1174,10 +1174,10 @@ static bool rna_Space_view2d_sync_get(PointerRNA *ptr)
   }
 
   if (area->spacetype == SPACE_CLIP) {
-    region = BKE_area_find_region_type(area, RGN_TYPE_PREVIEW);
+    region = BLK_area_find_region_type(area, RGN_TYPE_PREVIEW);
   }
   else {
-    region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+    region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   }
   if (region) {
     View2D *v2d = &region->v2d;
@@ -1198,7 +1198,7 @@ static void rna_Space_view2d_sync_set(PointerRNA *ptr, bool value)
   }
 
   if (!ui::view2d_area_supports_sync(area)) {
-    BKE_reportf(nullptr,
+    BLK_reportf(nullptr,
                 RPT_ERROR,
                 "'show_locked_time' is not supported for the '%s' editor",
                 area->type->name);
@@ -1206,10 +1206,10 @@ static void rna_Space_view2d_sync_set(PointerRNA *ptr, bool value)
   }
 
   if (area->spacetype == SPACE_CLIP) {
-    region = BKE_area_find_region_type(area, RGN_TYPE_PREVIEW);
+    region = BLK_area_find_region_type(area, RGN_TYPE_PREVIEW);
   }
   else {
-    region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+    region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   }
   if (region) {
     View2D *v2d = &region->v2d;
@@ -1233,10 +1233,10 @@ static void rna_Space_view2d_sync_update(Main * /*bmain*/, Scene * /*scene*/, Po
   }
 
   if (area->spacetype == SPACE_CLIP) {
-    region = BKE_area_find_region_type(area, RGN_TYPE_PREVIEW);
+    region = BLK_area_find_region_type(area, RGN_TYPE_PREVIEW);
   }
   else {
-    region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+    region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   }
 
   if (region) {
@@ -1549,7 +1549,7 @@ static void rna_3DViewShading_type_update(Main *bmain, Scene *scene, PointerRNA 
 
   View3DShading *shading = static_cast<View3DShading *>(ptr->data);
   if (shading->type == OB_MATERIAL ||
-      (shading->type == OB_RENDER && !BKE_scene_uses_blender_workbench(scene)))
+      (shading->type == OB_RENDER && !BLK_scene_uses_blender_workbench(scene)))
   {
     /* When switching from workbench to render or material mode the geometry of any
      * active sculpt session needs to be recalculated. */
@@ -1615,10 +1615,10 @@ static int rna_3DViewShading_type_get(PointerRNA *ptr)
   RenderEngineType *type = (scene) ? RE_engines_find(scene->r.engine) : nullptr;
   View3DShading *shading = static_cast<View3DShading *>(ptr->data);
 
-  if (scene == nullptr || BKE_scene_uses_blender_eevee(scene)) {
+  if (scene == nullptr || BLK_scene_uses_blender_eevee(scene)) {
     return shading->type;
   }
-  else if (BKE_scene_uses_blender_workbench(scene)) {
+  else if (BLK_scene_uses_blender_workbench(scene)) {
     return (shading->type == OB_MATERIAL) ? int(OB_SOLID) : shading->type;
   }
   else {
@@ -1654,11 +1654,11 @@ static const EnumPropertyItem *rna_3DViewShading_type_itemf(bContext * /*C*/,
   RNA_enum_items_add_value(&item, &totitem, rna_enum_shading_type_items, OB_WIRE);
   RNA_enum_items_add_value(&item, &totitem, rna_enum_shading_type_items, OB_SOLID);
 
-  if (scene == nullptr || BKE_scene_uses_blender_eevee(scene)) {
+  if (scene == nullptr || BLK_scene_uses_blender_eevee(scene)) {
     RNA_enum_items_add_value(&item, &totitem, rna_enum_shading_type_items, OB_MATERIAL);
     RNA_enum_items_add_value(&item, &totitem, rna_enum_shading_type_items, OB_RENDER);
   }
-  else if (BKE_scene_uses_blender_workbench(scene)) {
+  else if (BLK_scene_uses_blender_workbench(scene)) {
     RNA_enum_items_add_value(&item, &totitem, rna_enum_shading_type_items, OB_RENDER);
   }
   else {
@@ -1680,14 +1680,14 @@ static PointerRNA rna_View3DShading_selected_studio_light_get(PointerRNA *ptr)
   View3DShading *shading = static_cast<View3DShading *>(ptr->data);
   StudioLight *sl;
   if (shading->type == OB_SOLID && shading->light == V3D_LIGHTING_MATCAP) {
-    sl = BKE_studiolight_find(shading->matcap, STUDIOLIGHT_TYPE_MATCAP);
+    sl = BLK_studiolight_find(shading->matcap, STUDIOLIGHT_TYPE_MATCAP);
   }
   else if (shading->type == OB_SOLID && shading->light == V3D_LIGHTING_STUDIO) {
-    sl = BKE_studiolight_find(shading->studio_light, STUDIOLIGHT_TYPE_STUDIO);
+    sl = BLK_studiolight_find(shading->studio_light, STUDIOLIGHT_TYPE_STUDIO);
   }
   else {
     /* OB_MATERIAL and OB_RENDER */
-    sl = BKE_studiolight_find(shading->lookdev_light, STUDIOLIGHT_TYPE_WORLD);
+    sl = BLK_studiolight_find(shading->lookdev_light, STUDIOLIGHT_TYPE_WORLD);
   }
   return RNA_pointer_create_with_parent(*ptr, RNA_StudioLight, sl);
 }
@@ -1719,7 +1719,7 @@ static int rna_View3DShading_studio_light_get(PointerRNA *ptr)
   int flag;
 
   rna_View3DShading_studio_light_get_storage(shading, &dna_storage, &flag);
-  StudioLight *sl = BKE_studiolight_find(dna_storage, flag);
+  StudioLight *sl = BLK_studiolight_find(dna_storage, flag);
   if (sl) {
     BLI_strncpy(dna_storage, sl->name, FILE_MAXFILE);
     return sl->index;
@@ -1736,7 +1736,7 @@ static void rna_View3DShading_studio_light_set(PointerRNA *ptr, int value)
   int flag;
 
   rna_View3DShading_studio_light_get_storage(shading, &dna_storage, &flag);
-  StudioLight *sl = BKE_studiolight_findindex(value, flag);
+  StudioLight *sl = BLK_studiolight_findindex(value, flag);
   if (sl) {
     BLI_strncpy(dna_storage, sl->name, FILE_MAXFILE);
   }
@@ -1754,7 +1754,7 @@ static const EnumPropertyItem *rna_View3DShading_studio_light_itemf(bContext * /
   if (shading->type == OB_SOLID && shading->light == V3D_LIGHTING_MATCAP) {
     const int flags = (STUDIOLIGHT_EXTERNAL_FILE | STUDIOLIGHT_TYPE_MATCAP);
 
-    const ListBaseT<StudioLight> &studio_lights = BKE_studiolight_listbase();
+    const ListBaseT<StudioLight> &studio_lights = BLK_studiolight_listbase();
     for (const StudioLight &sl : studio_lights) {
       int icon_id = (shading->flag & V3D_SHADING_MATCAP_FLIP_X) ? sl.icon_id_matcap_flipped :
                                                                   sl.icon_id_matcap;
@@ -1765,7 +1765,7 @@ static const EnumPropertyItem *rna_View3DShading_studio_light_itemf(bContext * /
     }
   }
   else {
-    const ListBaseT<StudioLight> &studio_lights = BKE_studiolight_listbase();
+    const ListBaseT<StudioLight> &studio_lights = BLK_studiolight_listbase();
     for (const StudioLight &sl : studio_lights) {
       int icon_id = sl.icon_id_irradiance;
       bool show_studiolight = false;
@@ -1819,7 +1819,7 @@ static const EnumPropertyItem *rna_3DViewShading_render_pass_itemf(bContext *C,
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  const bool aov_available = BKE_view_layer_has_valid_aov(view_layer);
+  const bool aov_available = BLK_view_layer_has_valid_aov(view_layer);
   const bool eevee_active = STREQ(scene->r.engine, "BLENDER_EEVEE");
 
   int totitem = 0;
@@ -1916,7 +1916,7 @@ static void rna_SpaceView3D_use_local_collections_update(bContext *C, PointerRNA
   View3D *v3d = static_cast<View3D *>(ptr->data);
 
   if (ED_view3d_local_collections_set(bmain, v3d)) {
-    BKE_layer_collection_local_sync(*bmain, scene, view_layer, v3d);
+    BLK_layer_collection_local_sync(*bmain, scene, view_layer, v3d);
     DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
   }
 }
@@ -1993,7 +1993,7 @@ static PointerRNA rna_SpaceView3D_overlay_get(PointerRNA *ptr)
 
 static std::optional<std::string> rna_View3DOverlay_path(const PointerRNA *ptr)
 {
-  std::optional<std::string> editor_path = BKE_screen_path_to_space(ptr);
+  std::optional<std::string> editor_path = BLK_screen_path_to_space(ptr);
   return fmt::format("{}{}{}", editor_path.value_or(""), editor_path ? "." : "", "overlay");
 }
 
@@ -2006,13 +2006,13 @@ static PointerRNA rna_SpaceImage_overlay_get(PointerRNA *ptr)
 
 static std::optional<std::string> rna_SpaceImageOverlay_path(const PointerRNA *ptr)
 {
-  std::optional<std::string> editor_path = BKE_screen_path_to_space(ptr);
+  std::optional<std::string> editor_path = BLK_screen_path_to_space(ptr);
   return fmt::format("{}{}{}", editor_path.value_or(""), editor_path ? "." : "", "overlay");
 }
 
 static std::optional<std::string> rna_SpaceUVEditor_path(const PointerRNA *ptr)
 {
-  std::optional<std::string> editor_path = BKE_screen_path_to_space(ptr);
+  std::optional<std::string> editor_path = BLK_screen_path_to_space(ptr);
   return fmt::format("{}{}{}", editor_path.value_or(""), editor_path ? "." : "", "uv_editor");
 }
 
@@ -2062,10 +2062,10 @@ static void rna_SpaceImageEditor_show_stereo_update(Main * /*bmain*/,
 
   if (ima) {
     if (ima->rr) {
-      BKE_image_multilayer_index(ima->rr, &sima->iuser);
+      BLK_image_multilayer_index(ima->rr, &sima->iuser);
     }
     else {
-      BKE_image_multiview_index(ima, &sima->iuser);
+      BLK_image_multiview_index(ima, &sima->iuser);
     }
   }
 }
@@ -2111,8 +2111,8 @@ static bool rna_SpaceImageEditor_show_uvedit_get(PointerRNA *ptr)
     ViewLayer *view_layer = WM_window_get_active_view_layer(win);
     /* FIXME Using G_MAIN is weak, but should work in practice given current context
      * (code already relies on 'G_MAIN data'). */
-    BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
-    obedit = BKE_view_layer_edit_object_get(view_layer);
+    BLK_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+    obedit = BLK_view_layer_edit_object_get(view_layer);
   }
   return ED_space_image_show_uvedit(sima, obedit);
 }
@@ -2128,8 +2128,8 @@ static bool rna_SpaceImageEditor_show_maskedit_get(PointerRNA *ptr)
     ViewLayer *view_layer = WM_window_get_active_view_layer(win);
     /* FIXME Using G_MAIN is weak, but should work in practice given current context
      * (code already relies on 'G_MAIN data'). */
-    BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
-    obedit = BKE_view_layer_edit_object_get(view_layer);
+    BLK_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+    obedit = BLK_view_layer_edit_object_get(view_layer);
   }
   return ED_space_image_check_show_maskedit(sima, obedit);
 }
@@ -2138,7 +2138,7 @@ static void rna_SpaceImageEditor_image_set(PointerRNA *ptr,
                                            PointerRNA value,
                                            ReportList * /*reports*/)
 {
-  BLI_assert(BKE_id_is_in_global_main(static_cast<ID *>(value.data)));
+  BLI_assert(BLK_id_is_in_global_main(static_cast<ID *>(value.data)));
   SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
   ED_space_image_set(G_MAIN, sima, static_cast<Image *>(value.data), false);
 }
@@ -2216,7 +2216,7 @@ static void rna_SpaceImageEditor_zoom_get(PointerRNA *ptr, float *values)
 
   /* Find #ARegion. */
   area = rna_area_from_space(ptr); /* can be nullptr */
-  region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+  region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   if (region) {
     ED_space_image_get_zoom(sima, region, &values[0], &values[1]);
   }
@@ -2274,12 +2274,12 @@ static void rna_SpaceImageEditor_image_update(Main * /*bmain*/, Scene * /*scene*
   /* make sure all the iuser settings are valid for the sima image */
   if (ima) {
     if (ima->rr) {
-      if (BKE_image_multilayer_index(sima->image->rr, &sima->iuser) == nullptr) {
-        BKE_image_init_imageuser(sima->image, &sima->iuser);
+      if (BLK_image_multilayer_index(sima->image->rr, &sima->iuser) == nullptr) {
+        BLK_image_init_imageuser(sima->image, &sima->iuser);
       }
     }
     else {
-      BKE_image_multiview_index(ima, &sima->iuser);
+      BLK_image_multiview_index(ima, &sima->iuser);
     }
   }
 }
@@ -2372,7 +2372,7 @@ static void rna_SpaceTextEditor_text_set(PointerRNA *ptr,
 
   ScrArea *area = rna_area_from_space(ptr);
   if (area) {
-    ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+    ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
     if (region) {
 #ifdef WITH_UI_EDITORS
       ED_space_text_scroll_to_cursor(st, region, true);
@@ -2561,7 +2561,7 @@ static void rna_SpaceProperties_search_filter_update(Main * /*bmain*/,
   ScrArea *area = rna_area_from_space(ptr);
 
   /* Update the search filter flag for the main region with the panels. */
-  ARegion *main_region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+  ARegion *main_region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   BLI_assert(main_region != nullptr);
   ED_region_search_filter_update(area, main_region);
 }
@@ -2605,7 +2605,7 @@ static void rna_SpaceUserPref_search_filter_update(Main * /*bmain*/,
 {
   ScrArea *area = rna_area_from_space(ptr);
   /* Update the search filter flag for the main region with the panels. */
-  ARegion *main_region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+  ARegion *main_region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   BLI_assert(main_region != nullptr);
   ED_region_search_filter_update(area, main_region);
 }
@@ -2677,7 +2677,7 @@ static void rna_SpaceDopeSheetEditor_mode_update(bContext *C, PointerRNA *ptr)
   ScrArea *area = CTX_wm_area(C);
 
   if (area && area->spacedata.first_as<SpaceAction>() == saction) {
-    ARegion *channels_region = BKE_area_find_region_type(area, RGN_TYPE_CHANNELS);
+    ARegion *channels_region = BLK_area_find_region_type(area, RGN_TYPE_CHANNELS);
     if (channels_region) {
       channels_region->flag &= ~RGN_FLAG_HIDDEN;
       ED_region_visibility_change_update(C, area, channels_region);
@@ -2837,7 +2837,7 @@ static void rna_SequenceEditor_clamp_view_set(PointerRNA *ptr, bool value)
     return;
   }
 
-  region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+  region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   if (region) {
     if (value) {
       sseq->flag |= SEQ_CLAMP_VIEW;
@@ -2868,7 +2868,7 @@ static PointerRNA rna_SpaceSequenceEditor_preview_overlay_get(PointerRNA *ptr)
 
 static std::optional<std::string> rna_SpaceSequencerPreviewOverlay_path(const PointerRNA *ptr)
 {
-  std::optional<std::string> editor_path = BKE_screen_path_to_space(ptr);
+  std::optional<std::string> editor_path = BLK_screen_path_to_space(ptr);
   return fmt::format(
       "{}{}{}", editor_path.value_or(""), editor_path ? "." : "", "preview_overlay");
 }
@@ -2885,7 +2885,7 @@ static PointerRNA rna_SpaceSequenceEditor_timeline_overlay_get(PointerRNA *ptr)
 
 static std::optional<std::string> rna_SpaceSequencerTimelineOverlay_path(const PointerRNA *ptr)
 {
-  std::optional<std::string> editor_path = BKE_screen_path_to_space(ptr);
+  std::optional<std::string> editor_path = BLK_screen_path_to_space(ptr);
   return fmt::format(
       "{}{}{}", editor_path.value_or(""), editor_path ? "." : "", "timeline_overlay");
 }
@@ -2902,7 +2902,7 @@ static PointerRNA rna_SpaceSequenceEditor_cache_overlay_get(PointerRNA *ptr)
 
 static std::optional<std::string> rna_SpaceSequencerCacheOverlay_path(const PointerRNA *ptr)
 {
-  std::optional<std::string> editor_path = BKE_screen_path_to_space(ptr);
+  std::optional<std::string> editor_path = BLK_screen_path_to_space(ptr);
   return fmt::format("{}{}{}", editor_path.value_or(""), editor_path ? "." : "", "cache_overlay");
 }
 
@@ -2912,7 +2912,7 @@ static float rna_SpaceSequenceEditor_zoom_percentage_get(PointerRNA *ptr)
   if (area == nullptr) {
     return 100.0f;
   }
-  ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_PREVIEW);
+  ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_PREVIEW);
   if (region == nullptr) {
     return 100.0f;
   }
@@ -2929,7 +2929,7 @@ static void rna_SpaceSequenceEditor_zoom_percentage_set(PointerRNA *ptr, const f
   if (area == nullptr) {
     return;
   }
-  ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_PREVIEW);
+  ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_PREVIEW);
   if (region == nullptr) {
     return;
   }
@@ -2948,7 +2948,7 @@ static PointerRNA rna_SpaceDopeSheet_overlay_get(PointerRNA *ptr)
 
 static std::optional<std::string> rna_SpaceDopeSheetOverlay_path(const PointerRNA *ptr)
 {
-  std::optional<std::string> editor_path = BKE_screen_path_to_space(ptr);
+  std::optional<std::string> editor_path = BLK_screen_path_to_space(ptr);
   if (!editor_path) {
     return std::nullopt;
   }
@@ -2968,7 +2968,7 @@ static bool rna_SpaceNode_supports_previews(PointerRNA *ptr)
 
 static std::optional<std::string> rna_SpaceNodeOverlay_path(const PointerRNA *ptr)
 {
-  std::optional<std::string> editor_path = BKE_screen_path_to_space(ptr);
+  std::optional<std::string> editor_path = BLK_screen_path_to_space(ptr);
   return fmt::format("{}{}{}", editor_path.value_or(""), editor_path ? "." : "", "overlay");
 }
 
@@ -2977,9 +2977,9 @@ static void rna_SpaceNodeEditor_node_tree_set(PointerRNA *ptr,
                                               ReportList * /*reports*/)
 {
   SpaceNode *snode = ptr->data_as<SpaceNode>();
-  ScrArea *area = BKE_screen_find_area_from_space(reinterpret_cast<const bScreen *>(ptr->owner_id),
+  ScrArea *area = BLK_screen_find_area_from_space(reinterpret_cast<const bScreen *>(ptr->owner_id),
                                                   reinterpret_cast<const SpaceLink *>(snode));
-  ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+  ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   ED_node_tree_start(region, snode, static_cast<bNodeTree *>(value.data), nullptr, nullptr);
 }
 
@@ -3180,9 +3180,9 @@ static ARegion *find_snode_region(SpaceNode *snode, bContext *C)
   if (wmWindowManager *wm = CTX_wm_manager(C)) {
     for (wmWindow &win : wm->windows) {
       bScreen *screen = WM_window_get_active_screen(&win);
-      ScrArea *area = BKE_screen_find_area_from_space(screen,
+      ScrArea *area = BLK_screen_find_area_from_space(screen,
                                                       reinterpret_cast<const SpaceLink *>(snode));
-      if (ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW)) {
+      if (ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW)) {
         return region;
       }
     }
@@ -3312,7 +3312,7 @@ static PointerRNA rna_SpaceClip_overlay_get(PointerRNA *ptr)
 
 static std::optional<std::string> rna_SpaceClipOverlay_path(const PointerRNA *ptr)
 {
-  std::optional<std::string> editor_path = BKE_screen_path_to_space(ptr);
+  std::optional<std::string> editor_path = BLK_screen_path_to_space(ptr);
   return fmt::format("{}{}{}", editor_path.value_or(""), editor_path ? "." : "", "overlay");
 }
 
@@ -3325,7 +3325,7 @@ static std::optional<std::string> rna_FileSelectParams_path(const PointerRNA *pt
     return std::nullopt;
   }
 
-  std::optional<std::string> editor_path = BKE_screen_path_to_space(&space_ptr);
+  std::optional<std::string> editor_path = BLK_screen_path_to_space(&space_ptr);
   if (!editor_path) {
     return std::nullopt;
   }
@@ -3470,13 +3470,13 @@ static int rna_FileAssetSelectParams_asset_library_get(PointerRNA *ptr)
   /* Just an extra sanity check to ensure this isn't somehow called for RNA_FileSelectParams. */
   BLI_assert(ptr->type == RNA_FileAssetSelectParams);
 
-  return BKE_asset_library_reference_to_enum_value(&params->asset_library_ref);
+  return BLK_asset_library_reference_to_enum_value(&params->asset_library_ref);
 }
 
 static void rna_FileAssetSelectParams_asset_library_set(PointerRNA *ptr, int value)
 {
   FileAssetSelectParams *params = static_cast<FileAssetSelectParams *>(ptr->data);
-  BKE_asset_library_reference_from_enum_value(value, &params->asset_library_ref);
+  BLK_asset_library_reference_from_enum_value(value, &params->asset_library_ref);
 }
 
 static PointerRNA rna_FileAssetSelectParams_filter_id_get(PointerRNA *ptr)
@@ -4132,7 +4132,7 @@ static const EnumPropertyItem *rna_FileAssetSelectParams_import_method_itemf(
     if ((item->value == FILE_ASSET_IMPORT_LINK) &&
         (params->asset_library_ref.type == ASSET_LIBRARY_CUSTOM))
     {
-      const bUserAssetLibrary *user_library = BKE_preferences_asset_library_find_index(
+      const bUserAssetLibrary *user_library = BLK_preferences_asset_library_find_index(
           &U, params->asset_library_ref.custom_library_index);
       if (user_library && user_library->flag & ASSET_LIBRARY_USE_REMOTE_URL) {
         /* Don't allow linking with remote libraries. */
@@ -4173,7 +4173,7 @@ static ARegion *rna_SpaceProject_main_region_get(PointerRNA *ptr)
   const bScreen *screen = blinder::id_cast<bScreen *>(ptr->owner_id);
   const SpaceProject *space_project = static_cast<SpaceProject *>(ptr->data);
 
-  return BKE_screen_find_region_in_space(
+  return BLK_screen_find_region_in_space(
       screen, reinterpret_cast<const SpaceLink *>(space_project), RGN_TYPE_WINDOW);
 }
 
@@ -4323,7 +4323,7 @@ static void rna_def_space(BlenderRNA *brna)
   srna = RNA_def_struct(brna, "Space", nullptr);
   RNA_def_struct_sdna(srna, "SpaceLink");
   RNA_def_struct_ui_text(srna, "Space", "Space data for a screen area");
-  RNA_def_struct_path_func(srna, "BKE_screen_path_to_space");
+  RNA_def_struct_path_func(srna, "BLK_screen_path_to_space");
   RNA_def_struct_refine_func(srna, "rna_Space_refine");
 
   prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);

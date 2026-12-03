@@ -10,8 +10,8 @@
 
 #include "BLI_math_base.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_mesh.hh"
 
 #include "GEO_mesh_primitive_uv_sphere.hh"
 
@@ -304,7 +304,7 @@ Mesh *create_uv_sphere_mesh(const float radius,
                             const int rings,
                             const std::optional<StringRef> uv_map_id)
 {
-  Mesh *mesh = BKE_mesh_new_nomain(sphere_vert_total(segments, rings),
+  Mesh *mesh = BLK_mesh_new_nomain(sphere_vert_total(segments, rings),
                                    sphere_edge_total(segments, rings),
                                    sphere_face_total(segments, rings),
                                    sphere_corner_total(segments, rings));

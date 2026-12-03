@@ -6,7 +6,7 @@
 
 #include "BLI_string_utf8.hh"
 
-#include "BKE_idprop.hh"
+#include "BLK_idprop.hh"
 
 #include "NOD_geo_closure.hh"
 #include "NOD_socket_items_blend.hh"

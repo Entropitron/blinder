@@ -20,13 +20,13 @@
 #include "DNA_armature_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_idprop.hh"
-#include "BKE_layer.hh"
-#include "BKE_object.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_idprop.hh"
+#include "BLK_layer.hh"
+#include "BLK_object.hh"
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -72,7 +72,7 @@ static eAction_TransformFlags get_item_transform_flags_and_fcurves(ID &id,
                                                                    PointerRNA &ptr,
                                                                    Vector<FCurve *> &r_curves)
 {
-  AnimData *adt = BKE_animdata_from_id(&id);
+  AnimData *adt = BLK_animdata_from_id(&id);
   if (!adt || !adt->action) {
     return eAction_TransformFlags(0);
   }
@@ -255,7 +255,7 @@ static void pchan_to_slide_subject(ListBaseT<SlideSubject> &slide_subjects,
 
 static Object *animated_armature_ob_get(Object *ob_)
 {
-  Object *ob = BKE_object_pose_armature_get(ob_);
+  Object *ob = BLK_object_pose_armature_get(ob_);
   if (!ELEM(nullptr, ob, ob->data, ob->adt, ob->adt->action)) {
     return ob;
   }
@@ -293,7 +293,7 @@ static void get_pose_bones_for_slide(bContext *C, ListBaseT<SlideSubject> &slide
     pchan_to_slide_subject(slide_subjects, *ob_pose_armature, *pchan);
 
     if (ob_pose_armature->pose->flag & POSE_MIRROR_EDIT) {
-      bPoseChannel *pchan_mirror = BKE_pose_channel_get_mirrored(ob->pose, pchan->name);
+      bPoseChannel *pchan_mirror = BLK_pose_channel_get_mirrored(ob->pose, pchan->name);
       if (pchan_mirror && inserted_bones.add(pchan_mirror)) {
         pchan_to_slide_subject(slide_subjects, *ob_pose_armature, *pchan_mirror);
       }
@@ -413,7 +413,7 @@ void slide_subjects_refresh(bContext *C, const SlideSubject &slide_subject)
       break;
   }
 
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (adt && adt->action) {
     DEG_id_tag_update(&adt->action->id, ID_RECALC_ANIMATION_NO_FLUSH);
   }

@@ -81,7 +81,7 @@ struct RenderEngineType {
   struct RenderEngineType *next, *prev;
 
   /* Type info. */
-  char idname[/*BKE_ST_MAXNAME*/ 64];
+  char idname[/*BLK_ST_MAXNAME*/ 64];
   char name[64];
   int flag;
 

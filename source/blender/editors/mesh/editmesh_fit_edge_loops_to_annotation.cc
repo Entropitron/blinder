@@ -10,9 +10,9 @@
 #include "DNA_object_types.h"
 #include "DNA_view3d_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix.hh"
@@ -31,7 +31,7 @@
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
-#include "BKE_annotations.h"
+#include "BLK_annotations.h"
 #include "DNA_gpencil_legacy_types.h"
 #ifdef WITH_GREASE_PENCIL_EDITOR
 #  include "ED_gpencil_legacy.hh"
@@ -67,7 +67,7 @@ static wmOperatorStatus edbm_fit_edge_loops_to_annotation_exec(bContext *C, wmOp
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   const float factor = RNA_float_get(op->ptr, "factor");
@@ -82,12 +82,12 @@ static wmOperatorStatus edbm_fit_edge_loops_to_annotation_exec(bContext *C, wmOp
 #else
   bGPdata *gpd = nullptr;
 #endif
-  bGPDlayer *gpl = gpd ? BKE_annotations_layer_active_get(gpd) : nullptr;
+  bGPDlayer *gpl = gpd ? BLK_annotations_layer_active_get(gpd) : nullptr;
   bGPDframe *gpf = gpl ? gpl->actframe : nullptr;
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     Vector<Vector<float3>> all_points;
     if (gpf) {
@@ -151,7 +151,7 @@ static wmOperatorStatus edbm_fit_edge_loops_to_annotation_exec(bContext *C, wmOp
       gps_next = gps->next;
       if (gps->totpoints >= 2 && (gps->flag & GP_STROKE_3DSPACE)) {
         BLI_remlink(&gpf->strokes, gps);
-        BKE_annotations_free_stroke(gps);
+        BLK_annotations_free_stroke(gps);
         deleted = true;
       }
     }

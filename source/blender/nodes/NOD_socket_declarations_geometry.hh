@@ -10,7 +10,7 @@
 
 #include "BLI_vector.hh"
 
-#include "BKE_geometry_set.hh"
+#include "BLK_geometry_set.hh"
 
 #include "NOD_node_declaration.hh"
 

@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "BKE_geometry_fields.hh"
-#include "BKE_volume_grid_fields.hh"
+#include "BLK_geometry_fields.hh"
+#include "BLK_volume_grid_fields.hh"
 
 #include "BLT_translation.hh"
 

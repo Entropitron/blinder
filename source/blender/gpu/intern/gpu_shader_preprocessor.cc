@@ -6,7 +6,7 @@
  * \ingroup gpu
  */
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 #include "BLI_bit_vector.hh"
 
 #include "shader_tool/expression.hh"

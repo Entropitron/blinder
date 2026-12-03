@@ -13,10 +13,10 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_rect.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_crazyspace.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
+#include "BLK_attribute.hh"
+#include "BLK_crazyspace.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
 
 #include "ED_curves.hh"
 #include "ED_select_utils.hh"

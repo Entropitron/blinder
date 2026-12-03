@@ -12,10 +12,10 @@
 
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_attribute_math.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_sample.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_sample.hh"
+#include "BLK_pointcloud.hh"
 
 #include "FN_multi_function_registry.hh"
 

@@ -376,8 +376,8 @@ struct FCurve {
    * Index of active keyframe in #bezt for numerical editing in the interface. A value of
    * #FCURVE_ACTIVE_KEYFRAME_NONE indicates that the FCurve has no active keyframe.
    *
-   * Do not access directly, use #BKE_fcurve_active_keyframe_index() and
-   * #BKE_fcurve_active_keyframe_set() instead.
+   * Do not access directly, use #BLK_fcurve_active_keyframe_index() and
+   * #BLK_fcurve_active_keyframe_set() instead.
    */
   int active_keyframe_index = 0;
 
@@ -791,7 +791,7 @@ static_assert(
 /* Base Struct for Anim ------------------------------------- */
 
 /**
- * Used for #BKE_animdata_from_id()
+ * Used for #BLK_animdata_from_id()
  * All ID-data-blocks which have their own 'local' AnimData
  * should have the same arrangement in their structs.
  */

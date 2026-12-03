@@ -71,7 +71,7 @@ bool BlenderObjectCulling::test(Scene *scene, blinder::Object &b_ob, const Trans
   float3 bb[8];
   std::array<blinder::float3, 8> boundbox;
   if (const std::optional<blinder::Bounds<blinder::float3>> bounds =
-          BKE_object_boundbox_eval_cached_get(&b_ob))
+          BLK_object_boundbox_eval_cached_get(&b_ob))
   {
     boundbox = blinder::bounds::corners(*bounds);
   }

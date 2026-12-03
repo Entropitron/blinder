@@ -18,11 +18,11 @@
 #include "BLI_math_vector.hh"
 #include "BLI_ordered_edge.hh"
 
-#include "BKE_bvh.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_editmesh_bvh.hh"
-#include "BKE_editmesh_cache.hh"
+#include "BLK_bvh.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_editmesh_bvh.hh"
+#include "BLK_editmesh_cache.hh"
 
 #include "extract_mesh.hh"
 
@@ -156,7 +156,7 @@ static void statvis_calc_thickness(const MeshRenderData &mr,
     BMesh *bm = mr.bm;
     BM_mesh_elem_index_ensure(bm, BM_FACE);
 
-    BMBVHTree *bmtree = BKE_bmbvh_new_from_editmesh(em, bm, 0, nullptr, false);
+    BMBVHTree *bmtree = BLK_bmbvh_new_from_editmesh(em, bm, 0, nullptr, false);
     const Span<std::array<BMLoop *, 3>> looptris = em->looptris;
     for (int i = 0; i < mr.corner_tris_num; i++) {
       const BMLoop *const *ltri = looptris[i].data();
@@ -176,7 +176,7 @@ static void statvis_calc_thickness(const MeshRenderData &mr,
         interp_v3_v3v3v3_uv(ray_co, cos[0], cos[1], cos[2], jit_ofs[j]);
         madd_v3_v3fl(ray_co, ray_no, eps_offset);
 
-        BMFace *f_hit = BKE_bmbvh_ray_cast(bmtree, ray_co, ray_no, 0.0f, &dist, nullptr, nullptr);
+        BMFace *f_hit = BLK_bmbvh_ray_cast(bmtree, ray_co, ray_no, 0.0f, &dist, nullptr, nullptr);
         if (f_hit && dist < face_dists[index]) {
           float angle_fac = fabsf(
               dot_v3v3(bm_face_no_get(mr, ltri[0]->f), bm_face_no_get(mr, f_hit)));
@@ -188,7 +188,7 @@ static void statvis_calc_thickness(const MeshRenderData &mr,
         }
       }
     }
-    BKE_bmbvh_free(bmtree);
+    BLK_bmbvh_free(bmtree);
 
     BMIter iter;
     BMFace *f;
@@ -298,8 +298,8 @@ static void statvis_calc_intersect(const MeshRenderData &mr, MutableSpan<float> 
 
     BM_mesh_elem_index_ensure(bm, BM_FACE);
 
-    BMBVHTree *bmtree = BKE_bmbvh_new_from_editmesh(em, bm, 0, nullptr, false);
-    BVHTreeOverlap *overlap = BKE_bmbvh_overlap_self(bmtree, &overlap_len);
+    BMBVHTree *bmtree = BLK_bmbvh_new_from_editmesh(em, bm, 0, nullptr, false);
+    BVHTreeOverlap *overlap = BLK_bmbvh_overlap_self(bmtree, &overlap_len);
 
     if (overlap) {
       for (int i = 0; i < overlap_len; i++) {
@@ -319,7 +319,7 @@ static void statvis_calc_intersect(const MeshRenderData &mr, MutableSpan<float> 
       MEM_delete(overlap);
     }
 
-    BKE_bmbvh_free(bmtree);
+    BLK_bmbvh_free(bmtree);
   }
   else {
     uint overlap_len;

@@ -8,9 +8,9 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
 
 #include "DNA_object_force_types.h"
 #include "DNA_object_types.h"
@@ -48,12 +48,12 @@ static bool WIDGETGROUP_forcefield_poll(const bContext *C, wmGizmoGroupType * /*
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *base = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *base = BLK_view_layer_active_base_get(view_layer);
   if (base && BASE_SELECTABLE(v3d, base)) {
     const Object *ob = base->object;
     if (ob->pd && ob->pd->forcefield) {
-      if (BKE_id_is_editable(CTX_data_main(C), &ob->id)) {
+      if (BLK_id_is_editable(CTX_data_main(C), &ob->id)) {
         return true;
       }
     }
@@ -89,8 +89,8 @@ static void WIDGETGROUP_forcefield_refresh(const bContext *C, wmGizmoGroup *gzgr
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   PartDeflect *pd = ob->pd;
 
   if (pd->forcefield == PFIELD_WIND) {

@@ -20,15 +20,15 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_report.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_report.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -116,14 +116,14 @@ void ED_armature_transform(bArmature *arm, const float mat[4][4], const bool do_
     ED_armature_edit_transform(arm, mat, do_props);
   }
   else {
-    BKE_armature_transform(arm, mat, do_props);
+    BLK_armature_transform(arm, mat, do_props);
   }
 }
 
 void ED_armature_origin_set(
     Main *bmain, Object *ob, const float cursor[3], int centermode, int around)
 {
-  const bool is_editmode = BKE_object_is_in_editmode(ob);
+  const bool is_editmode = BLK_object_is_in_editmode(ob);
   bArmature *arm = id_cast<bArmature *>(ob->data);
   float cent[3];
 
@@ -289,7 +289,7 @@ static wmOperatorStatus armature_calc_roll_exec(bContext *C, wmOperator *op)
                     (type >= CALC_ROLL_TAN_NEG_X) ? true :
                                                     false);
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -388,7 +388,7 @@ static wmOperatorStatus armature_calc_roll_exec(bContext *C, wmOperator *op)
       if (type == CALC_ROLL_VIEW) { /* View */
         RegionView3D *rv3d = CTX_wm_region_view3d(C);
         if (rv3d == nullptr) {
-          BKE_report(op->reports, RPT_ERROR, "No region view3d available");
+          BLK_report(op->reports, RPT_ERROR, "No region view3d available");
           return OPERATOR_CANCELLED;
         }
 
@@ -400,7 +400,7 @@ static wmOperatorStatus armature_calc_roll_exec(bContext *C, wmOperator *op)
         bArmature *arm_active = id_cast<bArmature *>(ob_active->data);
         ebone = static_cast<EditBone *>(arm_active->act_edbone);
         if (ebone == nullptr) {
-          BKE_report(op->reports, RPT_ERROR, "No active bone set");
+          BLK_report(op->reports, RPT_ERROR, "No active bone set");
           return OPERATOR_CANCELLED;
         }
 
@@ -491,7 +491,7 @@ static wmOperatorStatus armature_roll_clear_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const float roll = RNA_float_get(op->ptr, "roll");
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -723,12 +723,12 @@ static wmOperatorStatus armature_fill_bones_exec(bContext *C, wmOperator *op)
   count = points.count();
 
   if (count == 0) {
-    BKE_report(op->reports, RPT_ERROR, "No joints selected");
+    BLK_report(op->reports, RPT_ERROR, "No joints selected");
     return OPERATOR_CANCELLED;
   }
 
   if (mixed_object_error) {
-    BKE_report(op->reports, RPT_ERROR, "Bones for different objects selected");
+    BLK_report(op->reports, RPT_ERROR, "Bones for different objects selected");
     points.free_no_destruct();
     return OPERATOR_CANCELLED;
   }
@@ -780,7 +780,7 @@ static wmOperatorStatus armature_fill_bones_exec(bContext *C, wmOperator *op)
     if (((ebp_a->head_owner == ebp_b->tail_owner) && (ebp_a->head_owner != nullptr)) ||
         ((ebp_a->tail_owner == ebp_b->head_owner) && (ebp_a->tail_owner != nullptr)))
     {
-      BKE_report(op->reports, RPT_ERROR, "Same bone selected...");
+      BLK_report(op->reports, RPT_ERROR, "Same bone selected...");
       points.free_no_destruct();
       return OPERATOR_CANCELLED;
     }
@@ -873,7 +873,7 @@ static wmOperatorStatus armature_fill_bones_exec(bContext *C, wmOperator *op)
     }
   }
   else {
-    BKE_reportf(op->reports, RPT_ERROR, "Too many points selected: %d", count);
+    BLK_reportf(op->reports, RPT_ERROR, "Too many points selected: %d", count);
     points.free_no_destruct();
     return OPERATOR_CANCELLED;
   }
@@ -932,7 +932,7 @@ static wmOperatorStatus armature_switch_direction_exec(bContext *C, wmOperator *
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *ob : objects) {
@@ -1107,7 +1107,7 @@ static wmOperatorStatus armature_align_bones_exec(bContext *C, wmOperator *op)
 
   /* there must be an active bone */
   if (actbone == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "Operation requires an active bone");
+    BLK_report(op->reports, RPT_ERROR, "Operation requires an active bone");
     return OPERATOR_CANCELLED;
   }
 
@@ -1140,7 +1140,7 @@ static wmOperatorStatus armature_align_bones_exec(bContext *C, wmOperator *op)
         bone_align_to_bone(arm->edbo, actmirb, actmirb->parent);
       }
 
-      BKE_reportf(op->reports, RPT_INFO, "Aligned bone '%s' to parent", actbone->name);
+      BLK_reportf(op->reports, RPT_INFO, "Aligned bone '%s' to parent", actbone->name);
     }
   }
   else {
@@ -1167,7 +1167,7 @@ static wmOperatorStatus armature_align_bones_exec(bContext *C, wmOperator *op)
     }
     CTX_DATA_END;
 
-    BKE_reportf(
+    BLK_reportf(
         op->reports, RPT_INFO, "%d bones aligned to bone '%s'", num_selected_bones, actbone->name);
   }
 
@@ -1205,7 +1205,7 @@ static wmOperatorStatus armature_split_exec(bContext *C, wmOperator * /*op*/)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -1272,7 +1272,7 @@ static wmOperatorStatus armature_delete_selected_exec(bContext *C, wmOperator * 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
     bArmature *arm = id_cast<bArmature *>(obedit->data);
@@ -1280,7 +1280,7 @@ static wmOperatorStatus armature_delete_selected_exec(bContext *C, wmOperator * 
 
     armature_select_mirrored(arm);
 
-    BKE_pose_channels_remove(obedit, armature_delete_ebone_cb, arm);
+    BLK_pose_channels_remove(obedit, armature_delete_ebone_cb, arm);
 
     for (curBone = arm->edbo->first(); curBone; curBone = ebone_next) {
       ebone_next = curBone->next;
@@ -1297,7 +1297,7 @@ static wmOperatorStatus armature_delete_selected_exec(bContext *C, wmOperator * 
       changed_multi = true;
 
       ED_armature_edit_sync_selection(arm->edbo);
-      BKE_pose_tag_recalc(CTX_data_main(C), obedit->pose);
+      BLK_pose_tag_recalc(CTX_data_main(C), obedit->pose);
       WM_event_add_notifier(C, NC_OBJECT | ND_BONE_SELECT, obedit);
       DEG_id_tag_update(&arm->id, ID_RECALC_SELECT);
       ED_outliner_select_sync_from_edit_bone_tag(C);
@@ -1361,7 +1361,7 @@ static wmOperatorStatus armature_dissolve_selected_exec(bContext *C, wmOperator 
   EditBone *ebone, *ebone_next;
   bool changed_multi = false;
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
     bArmature *arm = id_cast<bArmature *>(obedit->data);
@@ -1439,7 +1439,7 @@ static wmOperatorStatus armature_dissolve_selected_exec(bContext *C, wmOperator 
       }
     }
 
-    BKE_pose_channels_remove(obedit, armature_dissolve_ebone_cb, arm);
+    BLK_pose_channels_remove(obedit, armature_dissolve_ebone_cb, arm);
 
     for (ebone = arm->edbo->first(); ebone; ebone = ebone_next) {
       ebone_next = ebone->next;
@@ -1519,7 +1519,7 @@ static wmOperatorStatus armature_hide_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
     bArmature *arm = id_cast<bArmature *>(obedit->data);
@@ -1577,7 +1577,7 @@ static wmOperatorStatus armature_reveal_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const bool select = RNA_boolean_get(op->ptr, "select");
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
     bArmature *arm = id_cast<bArmature *>(obedit->data);

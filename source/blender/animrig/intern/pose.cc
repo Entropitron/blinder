@@ -9,11 +9,11 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_rotation_c.hh"
 
-#include "BKE_action.hh"
-#include "BKE_animsys.hh"
-#include "BKE_armature.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_object.hh"
+#include "BLK_action.hh"
+#include "BLK_animsys.hh"
+#include "BLK_armature.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_object.hh"
 
 #include "DNA_anim_types.h"
 #include "DNA_object_types.h"
@@ -54,7 +54,7 @@ Vector<FCurve *> pose_apply_disable_fcurves_for_unselected_bones(
       fcu->flag |= FCURVE_DISABLED;
     }
   };
-  bke::BKE_action_find_fcurves_with_bones(action, slot_handle, disable_unselected_fcurve);
+  bke::BLK_action_find_fcurves_with_bones(action, slot_handle, disable_unselected_fcurve);
   return modified_fcurves;
 }
 
@@ -73,7 +73,7 @@ void pose_apply(Object *ob,
     return;
   }
 
-  const bke::BoneNameSet selected_bone_names = bke::BKE_pose_channel_find_selected_names(ob);
+  const bke::BoneNameSet selected_bone_names = bke::BLK_pose_channel_find_selected_names(ob);
 
   /* Mute all FCurves that are not associated with selected bones. This separates the concept of
    * bone selection from the FCurve evaluation code. */
@@ -98,7 +98,7 @@ static bool is_fcurve_evaluatable(const FCurve &fcu)
   if (fcu.grp != nullptr && (fcu.grp->flag & AGRP_MUTED)) {
     return false;
   }
-  if (BKE_fcurve_is_empty(&fcu)) {
+  if (BLK_fcurve_is_empty(&fcu)) {
     return false;
   }
   return true;
@@ -116,7 +116,7 @@ static float get_fcurve_blend_value(FCurve &fcu,
 
   float current_value;
   float value_to_write;
-  if (!BKE_animsys_read_from_rna_path(&anim_rna, &current_value)) {
+  if (!BLK_animsys_read_from_rna_path(&anim_rna, &current_value)) {
     /* Unable to read the current value for blending, so just apply the FCurve value instead. */
     return fcurve_value;
   }
@@ -223,7 +223,7 @@ static void blend_rotation(PointerRNA &ptr,
     anim_rna.prop_index = fcurve->array_index;
     const float value_to_write = get_fcurve_blend_value(
         *fcurve, anim_rna, anim_eval_context, blend_factor);
-    BKE_animsys_write_to_rna_path(&anim_rna, value_to_write);
+    BLK_animsys_write_to_rna_path(&anim_rna, value_to_write);
   }
 }
 
@@ -279,15 +279,15 @@ static void blend_rotation_with_conversion(PointerRNA &ptr,
   float4 interp_quat;
   if (ptr.type == RNA_PoseBone) {
     bPoseChannel *pose_bone = static_cast<bPoseChannel *>(ptr.data);
-    const float4 quat = BKE_pchan_rot_to_quat(*pose_bone);
+    const float4 quat = BLK_pchan_rot_to_quat(*pose_bone);
     interp_qt_qtqt(interp_quat, quat, fcurve_quat, blend_factor);
-    BKE_pchan_quat_to_rot(*pose_bone, interp_quat);
+    BLK_pchan_quat_to_rot(*pose_bone, interp_quat);
   }
   else if (ptr.type == RNA_Object) {
     Object *object = static_cast<Object *>(ptr.data);
-    const float4 quat = BKE_object_rot_to_quat(*object);
+    const float4 quat = BLK_object_rot_to_quat(*object);
     interp_qt_qtqt(interp_quat, quat, fcurve_quat, blend_factor);
-    BKE_object_quat_to_rot(*object, interp_quat);
+    BLK_object_quat_to_rot(*object, interp_quat);
   }
   else {
     BLI_assert_unreachable();
@@ -376,13 +376,13 @@ static void animsys_blend_in_fcurves(PointerRNA &ptr,
     }
 
     PathResolvedRNA anim_rna;
-    if (!BKE_animsys_rna_path_resolve(&ptr, rna_path, fcu->array_index, &anim_rna)) {
+    if (!BLK_animsys_rna_path_resolve(&ptr, rna_path, fcu->array_index, &anim_rna)) {
       continue;
     }
 
     const float value_to_write = get_fcurve_blend_value(
         *fcu, anim_rna, anim_eval_context, blend_factor);
-    BKE_animsys_write_to_rna_path(&anim_rna, value_to_write);
+    BLK_animsys_write_to_rna_path(&anim_rna, value_to_write);
   }
 }
 

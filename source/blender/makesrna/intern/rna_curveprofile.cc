@@ -23,7 +23,7 @@
 
 #  include "RNA_access.hh"
 
-#  include "BKE_curveprofile.h"
+#  include "BLK_curveprofile.h"
 
 namespace blinder {
 
@@ -37,8 +37,8 @@ static void rna_CurveProfilePoint_handle_type_set(PointerRNA *ptr, int value)
   CurveProfile *profile = point->profile;
 
   if (profile) {
-    BKE_curveprofile_selected_handle_set(profile, value, value);
-    BKE_curveprofile_update(profile, PROF_UPDATE_NONE);
+    BLK_curveprofile_selected_handle_set(profile, value, value);
+    BLK_curveprofile_update(profile, PROF_UPDATE_NONE);
     WM_main_add_notifier(NC_GEOM | ND_DATA, nullptr);
   }
 }
@@ -54,7 +54,7 @@ static void rna_CurveProfile_clip_set(PointerRNA *ptr, bool value)
     profile->flag &= ~PROF_USE_CLIP;
   }
 
-  BKE_curveprofile_update(profile, PROF_UPDATE_CLIP);
+  BLK_curveprofile_update(profile, PROF_UPDATE_CLIP);
 }
 
 static void rna_CurveProfile_sample_straight_set(PointerRNA *ptr, bool value)
@@ -68,7 +68,7 @@ static void rna_CurveProfile_sample_straight_set(PointerRNA *ptr, bool value)
     profile->flag &= ~PROF_SAMPLE_STRAIGHT_EDGES;
   }
 
-  BKE_curveprofile_update(profile, PROF_UPDATE_NONE);
+  BLK_curveprofile_update(profile, PROF_UPDATE_NONE);
 }
 
 static void rna_CurveProfile_sample_even_set(PointerRNA *ptr, bool value)
@@ -82,7 +82,7 @@ static void rna_CurveProfile_sample_even_set(PointerRNA *ptr, bool value)
     profile->flag &= ~PROF_SAMPLE_EVEN_LENGTHS;
   }
 
-  BKE_curveprofile_update(profile, PROF_UPDATE_NONE);
+  BLK_curveprofile_update(profile, PROF_UPDATE_NONE);
 }
 
 static void rna_CurveProfile_remove_point(CurveProfile *profile,
@@ -90,8 +90,8 @@ static void rna_CurveProfile_remove_point(CurveProfile *profile,
                                           PointerRNA *point_ptr)
 {
   CurveProfilePoint *point = static_cast<CurveProfilePoint *>(point_ptr->data);
-  if (BKE_curveprofile_remove_point(profile, point) == false) {
-    BKE_report(reports, RPT_ERROR, "Unable to remove path point");
+  if (BLK_curveprofile_remove_point(profile, point) == false) {
+    BLK_report(reports, RPT_ERROR, "Unable to remove path point");
     return;
   }
 
@@ -104,19 +104,19 @@ static void rna_CurveProfile_evaluate(CurveProfile *profile,
                                       float location[2])
 {
   if (!profile->table) {
-    BKE_report(reports, RPT_ERROR, "CurveProfile table not initialized, call initialize()");
+    BLK_report(reports, RPT_ERROR, "CurveProfile table not initialized, call initialize()");
   }
-  BKE_curveprofile_evaluate_length_portion(profile, length_portion, &location[0], &location[1]);
+  BLK_curveprofile_evaluate_length_portion(profile, length_portion, &location[0], &location[1]);
 }
 
 static void rna_CurveProfile_initialize(CurveProfile *profile, int segments_len)
 {
-  BKE_curveprofile_init(profile, short(segments_len));
+  BLK_curveprofile_init(profile, short(segments_len));
 }
 
 static void rna_CurveProfile_update(CurveProfile *profile)
 {
-  BKE_curveprofile_update(profile, PROF_UPDATE_REMOVE_DOUBLES | PROF_UPDATE_CLIP);
+  BLK_curveprofile_update(profile, PROF_UPDATE_REMOVE_DOUBLES | PROF_UPDATE_CLIP);
 }
 
 }  // namespace blinder
@@ -174,7 +174,7 @@ static void rna_def_curveprofile_points_api(BlenderRNA *brna, PropertyRNA *cprop
   RNA_def_struct_sdna(srna, "CurveProfile");
   RNA_def_struct_ui_text(srna, "Profile Point", "Collection of Profile Points");
 
-  func = RNA_def_function(srna, "add", "BKE_curveprofile_insert");
+  func = RNA_def_function(srna, "add", "BLK_curveprofile_insert");
   RNA_def_function_ui_description(func, "Add point to the profile");
   parm = RNA_def_float(func,
                        "x",
@@ -250,7 +250,7 @@ static void rna_def_curveprofile(BlenderRNA *brna)
   func = RNA_def_function(srna, "update", "rna_CurveProfile_update");
   RNA_def_function_ui_description(func, "Refresh internal data, remove doubles and clip points");
 
-  func = RNA_def_function(srna, "reset_view", "BKE_curveprofile_reset_view");
+  func = RNA_def_function(srna, "reset_view", "BLK_curveprofile_reset_view");
   RNA_def_function_ui_description(func, "Reset the curve profile grid to its clipping size");
 
   func = RNA_def_function(srna, "initialize", "rna_CurveProfile_initialize");

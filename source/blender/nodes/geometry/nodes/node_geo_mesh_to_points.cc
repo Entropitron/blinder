@@ -2,14 +2,14 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_attribute.h"
+#include "BLK_attribute.h"
 #include "BLI_array_utils.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_attribute_math.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_pointcloud.hh"
 
 #include "NOD_rna_define.hh"
 
@@ -107,7 +107,7 @@ static void geometry_set_mesh_to_points(GeometrySet &geometry_set,
     pointcloud->attributes_for_write().add<float3>("position", AttrDomain::Point, init);
   }
   else {
-    pointcloud = BKE_pointcloud_new_nomain(PointCloudType::Points, selection.size());
+    pointcloud = BLK_pointcloud_new_nomain(PointCloudType::Points, selection.size());
     array_utils::gather(positions_eval, selection, pointcloud->positions_for_write());
   }
 

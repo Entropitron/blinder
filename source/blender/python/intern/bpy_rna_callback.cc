@@ -20,7 +20,7 @@
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
 
-#include "BKE_screen.hh"
+#include "BLK_screen.hh"
 
 #include "WM_api.hh"
 
@@ -364,8 +364,8 @@ PyObject *pyrna_callback_classmethod_add(PyObject * /*self*/, PyObject *args)
       return nullptr;
     }
 
-    SpaceType *st = BKE_spacetype_from_id(spaceid);
-    ARegionType *art = BKE_regiontype_from_id(st, params.region_type_enum.value);
+    SpaceType *st = BLK_spacetype_from_id(spaceid);
+    ARegionType *art = BLK_regiontype_from_id(st, params.region_type_enum.value);
     if (art == nullptr) {
       PyErr_Format(
           PyExc_TypeError, "region type %R not in space", params.region_type_enum.value_orig);
@@ -465,8 +465,8 @@ PyObject *pyrna_callback_classmethod_remove(PyObject * /*self*/, PyObject *args)
       return nullptr;
     }
 
-    SpaceType *st = BKE_spacetype_from_id(spaceid);
-    ARegionType *art = BKE_regiontype_from_id(st, params.region_type_enum.value);
+    SpaceType *st = BLK_spacetype_from_id(spaceid);
+    ARegionType *art = BLK_regiontype_from_id(st, params.region_type_enum.value);
     if (art == nullptr) {
       PyErr_Format(PyExc_TypeError,
                    "%s: region type %R not in space",

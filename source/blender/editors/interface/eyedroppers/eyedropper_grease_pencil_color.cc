@@ -21,12 +21,12 @@
 #include "DNA_brush_types.h"
 #include "DNA_material_types.h"
 
-#include "BKE_brush.hh"
-#include "BKE_context.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_material.hh"
-#include "BKE_paint.hh"
+#include "BLK_brush.hh"
+#include "BLK_context.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_material.hh"
+#include "BLK_paint.hh"
 
 #include "IMB_colormanagement.hh"
 
@@ -155,9 +155,9 @@ static void eyedropper_add_material(bContext *C, const float3 color, const Mater
   bool found = false;
 
   /* Look for a similar material in grease pencil slots. */
-  short *totcol = BKE_object_material_len_p(ob);
+  short *totcol = BLK_object_material_len_p(ob);
   for (short i = 0; i < *totcol; i++) {
-    ma = BKE_object_material_get(ob, i + 1);
+    ma = BLK_object_material_get(ob, i + 1);
     if (ma == nullptr) {
       continue;
     }
@@ -193,7 +193,7 @@ static void eyedropper_add_material(bContext *C, const float3 color, const Mater
    * depending of the secondary key (LMB: Stroke, Shift: Fill, Shift+Ctrl: Stroke/Fill)
    */
   int idx;
-  Material *ma_new = BKE_grease_pencil_object_material_new(bmain, ob, "Material", &idx);
+  Material *ma_new = BLK_grease_pencil_object_material_new(bmain, ob, "Material", &idx);
   WM_main_add_notifier(NC_OBJECT | ND_OB_SHADING, &ob->id);
   WM_main_add_notifier(NC_MATERIAL | ND_SHADING_LINKS, nullptr);
   DEG_relations_tag_update(bmain);
@@ -237,13 +237,13 @@ static void eyedropper_add_palette_color(bContext *C, const float3 color)
 
   /* Check for Palette in Draw and Vertex Paint Mode. */
   if (paint->palette == nullptr) {
-    Palette *palette = BKE_palette_add(bmain, "Grease Pencil");
+    Palette *palette = BLK_palette_add(bmain, "Grease Pencil");
     id_us_min(&palette->id);
 
-    BKE_paint_palette_set(paint, palette);
+    BLK_paint_palette_set(paint, palette);
 
     if (vertexpaint->palette == nullptr) {
-      BKE_paint_palette_set(vertexpaint, palette);
+      BLK_paint_palette_set(vertexpaint, palette);
     }
   }
 
@@ -258,10 +258,10 @@ static void eyedropper_add_palette_color(bContext *C, const float3 color)
   }
 
   /* Create Colors. */
-  PaletteColor *palcol = BKE_palette_color_add(palette);
+  PaletteColor *palcol = BLK_palette_color_add(palette);
   if (palcol) {
     palette->active_color = palette->colors.count() - 1;
-    BKE_palette_color_set(palcol, color);
+    BLK_palette_color_set(palcol, color);
   }
 }
 
@@ -271,14 +271,14 @@ static void eyedropper_set_brush_color(bContext *C, const float3 &color)
   Scene *scene = CTX_data_scene(C);
   ToolSettings *ts = scene->toolsettings;
   Paint *paint = &ts->gp_paint->paint;
-  Brush *brush = BKE_paint_brush(paint);
+  Brush *brush = BLK_paint_brush(paint);
   if (brush == nullptr) {
     return;
   }
 
-  BKE_brush_color_set(paint, brush, color);
-  BKE_brush_color_sync_legacy(brush);
-  BKE_brush_tag_unsaved_changes(brush);
+  BLK_brush_color_set(paint, brush, color);
+  BLK_brush_color_sync_legacy(brush);
+  BLK_brush_tag_unsaved_changes(brush);
 }
 
 /* Set the material or the palette color. */

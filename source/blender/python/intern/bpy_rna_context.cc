@@ -13,10 +13,10 @@
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_main.hh"
-#include "BKE_screen.hh"
-#include "BKE_workspace.hh"
+#include "BLK_context.hh"
+#include "BLK_main.hh"
+#include "BLK_screen.hh"
+#include "BLK_workspace.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -47,7 +47,7 @@ static void bpy_rna_context_temp_set_screen_for_window(bContext *C, wmWindow *wi
   }
 
   WorkSpace *workspace;
-  BKE_workspace_layout_find_global(CTX_data_main(C), screen, &workspace);
+  BLK_workspace_layout_find_global(CTX_data_main(C), screen, &workspace);
   /* Changing workspace instead of just screen as they are tied. */
   WM_window_set_active_workspace(C, win, workspace);
   WM_window_set_active_screen(win, workspace, screen);
@@ -61,7 +61,7 @@ static bool wm_check_screen_switch_supported(const bScreen *screen)
   if (screen->temp != 0) {
     return false;
   }
-  if (BKE_screen_is_fullscreen_area(screen)) {
+  if (BLK_screen_is_fullscreen_area(screen)) {
     return false;
   }
   return true;
@@ -260,7 +260,7 @@ static bool bpy_rna_context_temp_override_enter_ok_or_error(const BPyContextTemp
                         "Overriding context with temporary screen isn't supported");
         return false;
       }
-      if (BKE_workspace_layout_find_global(bmain, screen, nullptr) == nullptr) {
+      if (BLK_workspace_layout_find_global(bmain, screen, nullptr) == nullptr) {
         PyErr_SetString(PyExc_TypeError, "Screen has no workspace");
         return false;
       }

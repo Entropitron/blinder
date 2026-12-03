@@ -690,7 +690,7 @@ struct ParticleSystem {
    * this function is no more! - need to investigate. */
 
   /* note2: make sure any uses of this struct in DNA are
-   * accounted for in #BKE_object_copy_particlesystems. */
+   * accounted for in #BLK_object_copy_particlesystems. */
 
   struct ParticleSystem *next = nullptr, *prev = nullptr;
 

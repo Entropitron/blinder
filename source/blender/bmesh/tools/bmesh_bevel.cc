@@ -29,11 +29,11 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_curveprofile.h"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
+#include "BLK_curveprofile.h"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
 
 #include "eigen_capi.h"
 
@@ -3126,7 +3126,7 @@ static void bevel_harden_normals(BevelParams *bp, BMesh *bm)
         }
         int l_index = BM_elem_index_get(l);
         short *clnors = static_cast<short *>(BM_ELEM_CD_GET_VOID_P(l, cd_clnors_offset));
-        BKE_lnor_space_custom_normal_to_data(bm->lnor_spacearr->lspacearr[l_index], pnorm, clnors);
+        BLK_lnor_space_custom_normal_to_data(bm->lnor_spacearr->lspacearr[l_index], pnorm, clnors);
       }
     }
   }
@@ -6949,7 +6949,7 @@ static BevVert *bevel_vert_construct(BMesh *bm, BevelParams *bp, BMVert *v)
   if (bp->affect_type == BEVEL_AFFECT_VERTICES) {
     /* Modify the offset by the vertex group or bevel weight if they are specified. */
     if (bp->dvert != nullptr && bp->vertex_group != -1) {
-      weight = BKE_defvert_find_weight(bp->dvert + BM_elem_index_get(v), bp->vertex_group);
+      weight = BLK_defvert_find_weight(bp->dvert + BM_elem_index_get(v), bp->vertex_group);
       bv->offset *= weight;
     }
     else if (bp->use_weights) {
@@ -7950,7 +7950,7 @@ static void set_profile_spacing(BevelParams *bp, ProfileSpacing *pro_spacing, bo
         BLI_memarena_alloc(bp->mem_arena, sizeof(double) * (seg_2 + 1)));
     if (custom) {
       /* Make sure the curve profile widget's sample table is full of the seg_2 samples. */
-      BKE_curveprofile_init(const_cast<CurveProfile *>(bp->custom_profile), short(seg_2));
+      BLK_curveprofile_init(const_cast<CurveProfile *>(bp->custom_profile), short(seg_2));
 
       /* Copy segment locations into the profile spacing struct. */
       for (int i = 0; i < seg_2 + 1; i++) {
@@ -7972,7 +7972,7 @@ static void set_profile_spacing(BevelParams *bp, ProfileSpacing *pro_spacing, bo
   if (custom) {
     /* Make sure the curve profile's sample table is full. */
     if (bp->custom_profile->segments_len != seg || !bp->custom_profile->segments) {
-      BKE_curveprofile_init(const_cast<CurveProfile *>(bp->custom_profile), short(seg));
+      BLK_curveprofile_init(const_cast<CurveProfile *>(bp->custom_profile), short(seg));
     }
 
     /* Copy segment locations into the profile spacing struct. */

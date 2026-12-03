@@ -9,7 +9,7 @@
  * We use it for depth and non-mesh objects.
  */
 
-#include "BKE_paint.hh"
+#include "BLK_paint.hh"
 #include "DRW_engine.hh"
 #include "DRW_render.hh"
 
@@ -151,7 +151,7 @@ class Prepass {
 
     particle_sync(manager, ob_ref);
 
-    const bool use_sculpt_pbvh = BKE_sculptsession_use_pbvh_draw(ob_ref.object, draw_ctx.rv3d);
+    const bool use_sculpt_pbvh = BLK_sculptsession_use_pbvh_draw(ob_ref.object, draw_ctx.rv3d);
 
     if (use_sculpt_pbvh) {
       sculpt_sync(manager, ob_ref);

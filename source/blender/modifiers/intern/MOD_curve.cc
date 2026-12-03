@@ -16,12 +16,12 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_curve.hh"
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
+#include "BLK_curve.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -101,10 +101,10 @@ static void deform_verts(ModifierData *md,
   int defgrp_index = -1;
   MOD_get_vgroup(ctx->object, mesh, cmd->name, &dvert, &defgrp_index);
 
-  /* Silly that defaxis and BKE_curve_deform_coords are off by 1
+  /* Silly that defaxis and BLK_curve_deform_coords are off by 1
    * but leave for now to save having to call do_versions */
   const int defaxis = std::clamp(cmd->defaxis - 1, 0, 5);
-  BKE_curve_deform_coords(cmd->object,
+  BLK_curve_deform_coords(cmd->object,
                           ctx->object,
                           reinterpret_cast<float (*)[3]>(positions.data()),
                           positions.size(),
@@ -129,7 +129,7 @@ static void deform_verts_EM(ModifierData *md,
   int defgrp_index = -1;
 
   if (ctx->object->type == OB_MESH && cmd->name[0] != '\0') {
-    defgrp_index = BKE_object_defgroup_name_index(ctx->object, cmd->name);
+    defgrp_index = BLK_object_defgroup_name_index(ctx->object, cmd->name);
     if (defgrp_index != -1) {
       use_dverts = true;
     }
@@ -137,17 +137,17 @@ static void deform_verts_EM(ModifierData *md,
 
   const int defaxis = std::clamp(cmd->defaxis - 1, 0, 5);
   if (use_dverts) {
-    BKE_curve_deform_coords_with_editmesh(cmd->object,
+    BLK_curve_deform_coords_with_editmesh(cmd->object,
                                           ctx->object,
                                           reinterpret_cast<float (*)[3]>(positions.data()),
                                           positions.size(),
                                           defgrp_index,
                                           cmd->flag,
                                           defaxis,
-                                          *BKE_editmesh_bmesh_get(mesh));
+                                          *BLK_editmesh_bmesh_get(mesh));
   }
   else {
-    BKE_curve_deform_coords(cmd->object,
+    BLK_curve_deform_coords(cmd->object,
                             ctx->object,
                             reinterpret_cast<float (*)[3]>(positions.data()),
                             positions.size(),
@@ -191,7 +191,7 @@ ModifierTypeInfo modifierType_Curve = {
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_CURVE,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,

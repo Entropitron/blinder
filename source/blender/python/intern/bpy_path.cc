@@ -14,7 +14,7 @@
 
 #include "../generic/py_capi_utils.hh"
 
-#include "BKE_autoexec.hh"
+#include "BLK_autoexec.hh"
 
 /* #include "IMB_imbuf_types.hh" */
 
@@ -90,7 +90,7 @@ static PyObject *bpy_path_is_autoexec(PyObject * /*self*/, PyObject *args, PyObj
     PyErr_SetString(PyExc_ValueError, "is_autoexec: path must not be empty");
   }
   else {
-    const bool is_autoexec = BKE_autoexec_default_trust_source(
+    const bool is_autoexec = BLK_autoexec_default_trust_source(
         path_data.value,
         {
             .skip_overrides = skip_overrides,

@@ -8,7 +8,7 @@
 
 #include <cstring>
 
-#include "BKE_file_handler.hh"
+#include "BLK_file_handler.hh"
 
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"

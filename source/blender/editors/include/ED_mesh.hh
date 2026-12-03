@@ -11,7 +11,7 @@
 #include <optional>
 #include <string>
 
-#include "BKE_attribute.hh"
+#include "BLK_attribute.hh"
 
 #include "BLI_compiler_attrs.hh"
 #include "BLI_math_vector_types.hh"
@@ -125,13 +125,13 @@ void EDBM_mesh_make(Object *ob, int select_mode, bool add_key_index);
 /** Replaces the edit-mesh in the object with a new one based on the given mesh. */
 void EDBM_mesh_make_from_mesh(Object *ob, Mesh *src_mesh, int select_mode, bool add_key_index);
 /**
- * Should only be called on the active edit-mesh, otherwise call #BKE_editmesh_free_data.
+ * Should only be called on the active edit-mesh, otherwise call #BLK_editmesh_free_data.
  */
 void EDBM_mesh_free_data(BMEditMesh *em);
 /**
  * \warning This can invalidate the #Mesh runtime cache of other objects (for linked duplicates).
  * Most callers should run #DEG_id_tag_update on `ob->data`, see: #46738, #46913.
- * This ensures #BKE_object_free_derived_caches runs on all objects that use this mesh.
+ * This ensures #BLK_object_free_derived_caches runs on all objects that use this mesh.
  */
 void EDBM_mesh_load_ex(Main *bmain, Object *ob, bool free_data);
 void EDBM_mesh_load(Main *bmain, Object *ob);

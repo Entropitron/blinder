@@ -11,20 +11,20 @@
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_blender_copybuffer.hh"
-#include "BKE_blendfile.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_idmap.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_report.hh"
+#include "BLK_appdir.hh"
+#include "BLK_blender_copybuffer.hh"
+#include "BLK_blendfile.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_idmap.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_report.hh"
 
 #include "BLO_readfile.hh"
 
@@ -49,7 +49,7 @@ namespace blinder::ed::space_node {
 
 static void node_copybuffer_filepath_get(char filepath[FILE_MAX], size_t filepath_maxncpy)
 {
-  BLI_path_join(filepath, filepath_maxncpy, BKE_tempdir_base(), "copybuffer_nodes.blend");
+  BLI_path_join(filepath, filepath_maxncpy, BLK_tempdir_base(), "copybuffer_nodes.blend");
 }
 
 /** Returns the number of nodes copied. */
@@ -88,7 +88,7 @@ static int node_copy_local(bNodeTree &from_tree,
     }
     else {
       if (disabled_hint) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "Cannot add node %s into node tree %s: %s",
                     node->name,
@@ -96,7 +96,7 @@ static int node_copy_local(bNodeTree &from_tree,
                     disabled_hint);
       }
       else {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "Cannot add node %s into node tree %s",
                     node->name,
@@ -234,18 +234,18 @@ static wmOperatorStatus node_clipboard_copy_exec(bContext *C, wmOperator *op)
     return IDWALK_RET_NOP;
   };
 
-  BKE_library_foreach_ID_link(
+  BLK_library_foreach_ID_link(
       nullptr, &copy_tree->id, add_tree_ids_dependencies_cb, nullptr, IDWALK_NOP);
 
   char filepath[FILE_MAX];
   node_copybuffer_filepath_get(filepath, sizeof(filepath));
   if (!copy_buffer.write_as_copypaste_buffer(filepath, *op->reports)) {
     BLI_assert_unreachable();
-    BKE_report(op->reports, RPT_ERROR, "Unable to write to copy buffer on disk.");
+    BLK_report(op->reports, RPT_ERROR, "Unable to write to copy buffer on disk.");
     return OPERATOR_CANCELLED;
   };
 
-  BKE_reportf(op->reports, RPT_INFO, "Copied %d selected node(s)", num_copied);
+  BLK_reportf(op->reports, RPT_INFO, "Copied %d selected node(s)", num_copied);
   return OPERATOR_FINISHED;
 }
 
@@ -280,9 +280,9 @@ static wmOperatorStatus node_clipboard_paste_exec(bContext *C, wmOperator *op)
 
   char filepath[FILE_MAX];
   node_copybuffer_filepath_get(filepath, sizeof(filepath));
-  Main *bmain_src = BKE_copybuffer_read(*bmain_dst, filepath, op->reports, FILTER_ID_NT);
+  Main *bmain_src = BLK_copybuffer_read(*bmain_dst, filepath, op->reports, FILTER_ID_NT);
   if (!bmain_src) {
-    BKE_report(op->reports, RPT_ERROR, "No data to paste");
+    BLK_report(op->reports, RPT_ERROR, "No data to paste");
     return OPERATOR_CANCELLED;
   }
 
@@ -306,7 +306,7 @@ static wmOperatorStatus node_clipboard_paste_exec(bContext *C, wmOperator *op)
     }
     /* All scenes that will be added through merging the two bmains are removed. */
     if (!dst_scenes.contains({scene.id.name, scene_lib_filepath(scene)})) {
-      BKE_id_delete(bmain_src, &scene.id);
+      BLK_id_delete(bmain_src, &scene.id);
     }
   }
 
@@ -319,8 +319,8 @@ static wmOperatorStatus node_clipboard_paste_exec(bContext *C, wmOperator *op)
   }
   FOREACH_NODETREE_END;
   if (from_tree == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "No data to paste");
-    BKE_main_free(bmain_src);
+    BLK_report(op->reports, RPT_ERROR, "No data to paste");
+    BLK_main_free(bmain_src);
     return OPERATOR_CANCELLED;
   }
 
@@ -330,7 +330,7 @@ static wmOperatorStatus node_clipboard_paste_exec(bContext *C, wmOperator *op)
    * #158049). */
   Set<ID *> force_merge_ids = {id_cast<ID *>(from_tree)};
   /* Frees bmain_src. */
-  BKE_main_merge(bmain_dst, &force_merge_ids, &bmain_src, merge_reports);
+  BLK_main_merge(bmain_dst, &force_merge_ids, &bmain_src, merge_reports);
 
   bNodeTree *to_tree = snode->edittree;
   node_deselect_all(*to_tree);
@@ -363,9 +363,9 @@ static wmOperatorStatus node_clipboard_paste_exec(bContext *C, wmOperator *op)
     /* Note: we don't return OPERATOR_CANCELLED here although the copy fails to avoid corrupting
      * the undo stack after merging two bmains. */
   };
-  BKE_id_delete(bmain_dst, &from_tree->id);
+  BLK_id_delete(bmain_dst, &from_tree->id);
 
-  BKE_main_ensure_invariants(*bmain_dst);
+  BLK_main_ensure_invariants(*bmain_dst);
   /* Pasting nodes can create arbitrary new relations because nodes can reference IDs. */
   DEG_relations_tag_update(bmain_dst);
 

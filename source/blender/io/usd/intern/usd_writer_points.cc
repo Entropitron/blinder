@@ -6,9 +6,9 @@
 #include "usd_attribute_utils.hh"
 #include "usd_utils.hh"
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_attribute.hh"
-#include "BKE_report.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_attribute.hh"
+#include "BLK_report.hh"
 
 #include "DNA_object_types.h"
 #include "DNA_pointcloud_types.h"
@@ -81,7 +81,7 @@ void USDPointsWriter::write_generic_data(const bke::AttributeIter &attr,
   const std::optional<pxr::SdfValueTypeName> pv_type = convert_blender_type_to_usd(attr.data_type);
 
   if (!pv_interp || !pv_type) {
-    BKE_reportf(this->reports(),
+    BLK_reportf(this->reports(),
                 RPT_WARNING,
                 "Attribute '%s' (Blender domain %d, type %d) cannot be converted to USD",
                 attr.name.c_str(),

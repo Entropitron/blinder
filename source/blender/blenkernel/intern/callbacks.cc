@@ -8,7 +8,7 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_callbacks.hh"
+#include "BLK_callbacks.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -17,16 +17,16 @@
 
 namespace blinder {
 
-static ListBaseT<bCallbackFuncStore> callback_slots[BKE_CB_EVT_TOT] = {{nullptr}};
+static ListBaseT<bCallbackFuncStore> callback_slots[BLK_CB_EVT_TOT] = {{nullptr}};
 
 static bool callbacks_initialized = false;
 
 #define ASSERT_CALLBACKS_INITIALIZED() \
   BLI_assert_msg(callbacks_initialized, \
-                 "Callbacks should be initialized with BKE_callback_global_init() before using " \
+                 "Callbacks should be initialized with BLK_callback_global_init() before using " \
                  "the callback system.")
 
-void BKE_callback_exec(Main *bmain, PointerRNA **pointers, const int pointers_num, eCbEvent evt)
+void BLK_callback_exec(Main *bmain, PointerRNA **pointers, const int pointers_num, eCbEvent evt)
 {
   ASSERT_CALLBACKS_INITIALIZED();
 
@@ -37,21 +37,21 @@ void BKE_callback_exec(Main *bmain, PointerRNA **pointers, const int pointers_nu
   }
 }
 
-void BKE_callback_exec_null(Main *bmain, eCbEvent evt)
+void BLK_callback_exec_null(Main *bmain, eCbEvent evt)
 {
-  BKE_callback_exec(bmain, nullptr, 0, evt);
+  BLK_callback_exec(bmain, nullptr, 0, evt);
 }
 
-void BKE_callback_exec_id(Main *bmain, ID *id, eCbEvent evt)
+void BLK_callback_exec_id(Main *bmain, ID *id, eCbEvent evt)
 {
   PointerRNA id_ptr = RNA_id_pointer_create(id);
 
   PointerRNA *pointers[1] = {&id_ptr};
 
-  BKE_callback_exec(bmain, pointers, ARRAY_SIZE(pointers), evt);
+  BLK_callback_exec(bmain, pointers, ARRAY_SIZE(pointers), evt);
 }
 
-void BKE_callback_exec_id_depsgraph(Main *bmain, ID *id, Depsgraph *depsgraph, eCbEvent evt)
+void BLK_callback_exec_id_depsgraph(Main *bmain, ID *id, Depsgraph *depsgraph, eCbEvent evt)
 {
   PointerRNA id_ptr = RNA_id_pointer_create(id);
 
@@ -59,10 +59,10 @@ void BKE_callback_exec_id_depsgraph(Main *bmain, ID *id, Depsgraph *depsgraph, e
 
   PointerRNA *pointers[2] = {&id_ptr, &depsgraph_ptr};
 
-  BKE_callback_exec(bmain, pointers, ARRAY_SIZE(pointers), evt);
+  BLK_callback_exec(bmain, pointers, ARRAY_SIZE(pointers), evt);
 }
 
-void BKE_callback_exec_boolean(Main *bmain, bool value, eCbEvent evt)
+void BLK_callback_exec_boolean(Main *bmain, bool value, eCbEvent evt)
 {
   PrimitiveBooleanRNA data = {};
   data.value = value;
@@ -70,10 +70,10 @@ void BKE_callback_exec_boolean(Main *bmain, bool value, eCbEvent evt)
 
   PointerRNA *pointers[1] = {&boolean_ptr};
 
-  BKE_callback_exec(bmain, pointers, ARRAY_SIZE(pointers), evt);
+  BLK_callback_exec(bmain, pointers, ARRAY_SIZE(pointers), evt);
 }
 
-void BKE_callback_exec_string(Main *bmain, const char *str, eCbEvent evt)
+void BLK_callback_exec_string(Main *bmain, const char *str, eCbEvent evt)
 {
   PrimitiveStringRNA data = {nullptr};
   data.value = str;
@@ -81,21 +81,21 @@ void BKE_callback_exec_string(Main *bmain, const char *str, eCbEvent evt)
 
   PointerRNA *pointers[1] = {&str_ptr};
 
-  BKE_callback_exec(bmain, pointers, ARRAY_SIZE(pointers), evt);
+  BLK_callback_exec(bmain, pointers, ARRAY_SIZE(pointers), evt);
 }
 
-void BKE_callback_add(bCallbackFuncStore *funcstore, eCbEvent evt)
+void BLK_callback_add(bCallbackFuncStore *funcstore, eCbEvent evt)
 {
   ASSERT_CALLBACKS_INITIALIZED();
   ListBaseT<bCallbackFuncStore> *lb = &callback_slots[evt];
   BLI_addtail(lb, funcstore);
 }
 
-void BKE_callback_remove(bCallbackFuncStore *funcstore, eCbEvent evt)
+void BLK_callback_remove(bCallbackFuncStore *funcstore, eCbEvent evt)
 {
-  /* The callback may have already been removed by BKE_callback_global_finalize(), for
-   * example when removing callbacks in response to a BKE_blender_atexit_register callback
-   * function. `BKE_blender_atexit()` runs after `BKE_callback_global_finalize()`. */
+  /* The callback may have already been removed by BLK_callback_global_finalize(), for
+   * example when removing callbacks in response to a BLK_blender_atexit_register callback
+   * function. `BLK_blender_atexit()` runs after `BLK_callback_global_finalize()`. */
   if (!callbacks_initialized) {
     return;
   }
@@ -112,21 +112,21 @@ void BKE_callback_remove(bCallbackFuncStore *funcstore, eCbEvent evt)
   }
 }
 
-void BKE_callback_global_init()
+void BLK_callback_global_init()
 {
   callbacks_initialized = true;
 }
 
-void BKE_callback_global_finalize()
+void BLK_callback_global_finalize()
 {
-  for (int evt_i = 0; evt_i < BKE_CB_EVT_TOT; evt_i++) {
+  for (int evt_i = 0; evt_i < BLK_CB_EVT_TOT; evt_i++) {
     const eCbEvent evt = eCbEvent(evt_i);
     ListBaseT<bCallbackFuncStore> *lb = &callback_slots[evt];
     bCallbackFuncStore *funcstore;
     bCallbackFuncStore *funcstore_next;
     for (funcstore = lb->first(); funcstore; funcstore = funcstore_next) {
       funcstore_next = funcstore->next;
-      BKE_callback_remove(funcstore, evt);
+      BLK_callback_remove(funcstore, evt);
     }
   }
 

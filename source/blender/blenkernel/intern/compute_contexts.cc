@@ -13,11 +13,11 @@
 #include "DNA_modifier_types.h"
 #include "DNA_node_types.h"
 
-#include "BKE_compute_context_cache.hh"
-#include "BKE_compute_contexts.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
 
 namespace blinder::bke {
 
@@ -285,7 +285,7 @@ void ShaderComputeContext::print_current_in_line(std::ostream &stream) const
 {
   stream << "Shader ";
   if (tree_) {
-    stream << BKE_id_name(tree_->id);
+    stream << BLK_id_name(tree_->id);
   }
 }
 

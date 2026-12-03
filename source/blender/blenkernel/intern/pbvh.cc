@@ -25,14 +25,14 @@
 
 #include "DNA_object_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_ccg.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_paint.hh"
-#include "BKE_paint_bvh.hh"
-#include "BKE_paint_bvh_pixels.hh"
-#include "BKE_subdiv_ccg.hh"
+#include "BLK_attribute.hh"
+#include "BLK_ccg.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_paint.hh"
+#include "BLK_paint_bvh.hh"
+#include "BLK_paint_bvh_pixels.hh"
+#include "BLK_subdiv_ccg.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -471,7 +471,7 @@ Tree Tree::from_grids(const Mesh &base_mesh, const SubdivCCG &subdiv_ccg)
     return pbvh;
   }
 
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   const Span<float3> positions = subdiv_ccg.positions;
   if (positions.is_empty()) {
     return pbvh;
@@ -813,7 +813,7 @@ static PositionSourceResult cache_source_get(const Object &object_orig, const Ob
   const Mesh &mesh_orig = *id_cast<const Mesh *>(object_orig.data);
   BLI_assert(bke::object::pbvh_get(object_orig)->type() == Type::Mesh);
   if (object_orig.mode & (OB_MODE_VERTEX_PAINT | OB_MODE_WEIGHT_PAINT)) {
-    if (const Mesh *mesh_eval = BKE_object_get_evaluated_mesh_no_subsurf(&object_eval)) {
+    if (const Mesh *mesh_eval = BLK_object_get_evaluated_mesh_no_subsurf(&object_eval)) {
       if (mesh_topology_count_matches(*mesh_eval, mesh_orig)) {
         return {PositionSource::Eval, mesh_eval};
       }
@@ -822,7 +822,7 @@ static PositionSourceResult cache_source_get(const Object &object_orig, const Ob
       BLI_assert(ss.deform_cos.size() == mesh_orig.verts_num);
       return {PositionSource::RuntimeDeform, nullptr};
     }
-    if (const Mesh *mesh_eval = BKE_object_get_mesh_deform_eval(&object_eval)) {
+    if (const Mesh *mesh_eval = BLK_object_get_mesh_deform_eval(&object_eval)) {
       return {PositionSource::EvalDeform, mesh_eval};
     }
   }
@@ -1165,7 +1165,7 @@ void Tree::update_normals(Object &object_orig, Object &object_eval)
       IndexMaskMemory memory;
       const IndexMask faces_to_update = nodes_to_face_selection_grids(
           subdiv_ccg, nodes, nodes_to_update, memory);
-      BKE_subdiv_ccg_update_normals(subdiv_ccg, faces_to_update);
+      BLK_subdiv_ccg_update_normals(subdiv_ccg, faces_to_update);
       break;
     }
     case Type::BMesh: {
@@ -1387,7 +1387,7 @@ void node_update_mask_grids(const CCGKey &key, const Span<float> masks, GridsNod
 void update_mask_grids(const SubdivCCG &subdiv_ccg, const IndexMask &node_mask, Tree &pbvh)
 {
   const MutableSpan<GridsNode> nodes = pbvh.nodes<GridsNode>();
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   if (subdiv_ccg.masks.is_empty()) {
     node_mask.foreach_index([&](const int i) {
       nodes[i].flag_ &= ~Node::FullyMasked;
@@ -1553,7 +1553,7 @@ int count_grid_quads(const BitGroupVector<> &grid_hidden,
     /* grid hidden are present, have to check each element */
     for (int y = 0; y < gridsize - skip; y += skip) {
       for (int x = 0; x < gridsize - skip; x += skip) {
-        if (!BKE_paint_is_grid_face_hidden(gh, gridsize, x, y)) {
+        if (!BLK_paint_is_grid_face_hidden(gh, gridsize, x, y)) {
           totquad++;
         }
       }
@@ -1603,14 +1603,14 @@ Bounds<float3> bounds_get(const Tree &pbvh)
 
 /***************************** Node Access ***********************************/
 
-void BKE_pbvh_mark_rebuild_pixels(bke::pbvh::Tree &pbvh)
+void BLK_pbvh_mark_rebuild_pixels(bke::pbvh::Tree &pbvh)
 {
   if (pbvh.pixels_) {
     pbvh.pixels_->flags.dirty = true;
   }
 }
 
-void BKE_pbvh_node_fully_hidden_set(bke::pbvh::Node &node, int fully_hidden)
+void BLK_pbvh_node_fully_hidden_set(bke::pbvh::Node &node, int fully_hidden)
 {
   BLI_assert(node.flag_ & bke::pbvh::Node::Leaf);
 
@@ -1622,12 +1622,12 @@ void BKE_pbvh_node_fully_hidden_set(bke::pbvh::Node &node, int fully_hidden)
   }
 }
 
-bool BKE_pbvh_node_fully_hidden_get(const bke::pbvh::Node &node)
+bool BLK_pbvh_node_fully_hidden_get(const bke::pbvh::Node &node)
 {
   return (node.flag_ & bke::pbvh::Node::Leaf) && (node.flag_ & bke::pbvh::Node::FullyHidden);
 }
 
-void BKE_pbvh_node_fully_masked_set(bke::pbvh::Node &node, int fully_masked)
+void BLK_pbvh_node_fully_masked_set(bke::pbvh::Node &node, int fully_masked)
 {
   BLI_assert(node.flag_ & bke::pbvh::Node::Leaf);
 
@@ -1639,12 +1639,12 @@ void BKE_pbvh_node_fully_masked_set(bke::pbvh::Node &node, int fully_masked)
   }
 }
 
-bool BKE_pbvh_node_fully_masked_get(const bke::pbvh::Node &node)
+bool BLK_pbvh_node_fully_masked_get(const bke::pbvh::Node &node)
 {
   return (node.flag_ & bke::pbvh::Node::Leaf) && (node.flag_ & bke::pbvh::Node::FullyMasked);
 }
 
-void BKE_pbvh_node_fully_unmasked_set(bke::pbvh::Node &node, int fully_masked)
+void BLK_pbvh_node_fully_unmasked_set(bke::pbvh::Node &node, int fully_masked)
 {
   BLI_assert(node.flag_ & bke::pbvh::Node::Leaf);
 
@@ -1656,7 +1656,7 @@ void BKE_pbvh_node_fully_unmasked_set(bke::pbvh::Node &node, int fully_masked)
   }
 }
 
-bool BKE_pbvh_node_fully_unmasked_get(const bke::pbvh::Node &node)
+bool BLK_pbvh_node_fully_unmasked_get(const bke::pbvh::Node &node)
 {
   return (node.flag_ & bke::pbvh::Node::Leaf) && (node.flag_ & bke::pbvh::Node::FullyUnmasked);
 }
@@ -1682,7 +1682,7 @@ Span<int> node_face_indices_calc_grids(const SubdivCCG &subdiv_ccg,
 
 }  // namespace bke::pbvh
 
-void BKE_pbvh_node_get_bm_orco_data(const bke::pbvh::BMeshNode &node,
+void BLK_pbvh_node_get_bm_orco_data(const bke::pbvh::BMeshNode &node,
                                     Span<float3> &r_orig_positions,
                                     Span<int3> &r_orig_tris)
 {
@@ -2002,7 +2002,7 @@ bool node_raycast_grids(const SubdivCCG &subdiv_ccg,
                         int &r_active_grid_index,
                         float3 &r_face_normal)
 {
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   const Span<int> grids = node.grids();
   const int grid_size = key.grid_size;
   bool hit = false;
@@ -2015,7 +2015,7 @@ bool node_raycast_grids(const SubdivCCG &subdiv_ccg,
       for (const short y : IndexRange(grid_size - 1)) {
         for (const short x : IndexRange(grid_size - 1)) {
           if (!grid_hidden.is_empty()) {
-            if (BKE_paint_is_grid_face_hidden(grid_hidden[grid], grid_size, x, y)) {
+            if (BLK_paint_is_grid_face_hidden(grid_hidden[grid], grid_size, x, y)) {
               continue;
             }
           }
@@ -2050,7 +2050,7 @@ bool node_raycast_grids(const SubdivCCG &subdiv_ccg,
       for (const short y : IndexRange(grid_size - 1)) {
         for (const short x : IndexRange(grid_size - 1)) {
           if (!grid_hidden.is_empty()) {
-            if (BKE_paint_is_grid_face_hidden(grid_hidden[grid], grid_size, x, y)) {
+            if (BLK_paint_is_grid_face_hidden(grid_hidden[grid], grid_size, x, y)) {
               continue;
             }
           }
@@ -2268,7 +2268,7 @@ static bool pbvh_grids_node_nearest_to_ray(const SubdivCCG &subdiv_ccg,
                                            float *r_depth,
                                            float *dist_sq)
 {
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   const Span<int> grids = node.grids();
   const int grid_size = key.grid_size;
   const BitGroupVector<> &grid_hidden = subdiv_ccg.grid_hidden;
@@ -2281,7 +2281,7 @@ static bool pbvh_grids_node_nearest_to_ray(const SubdivCCG &subdiv_ccg,
       for (const short y : IndexRange(grid_size - 1)) {
         for (const short x : IndexRange(grid_size - 1)) {
           if (!grid_hidden.is_empty()) {
-            if (BKE_paint_is_grid_face_hidden(grid_hidden[grid], grid_size, x, y)) {
+            if (BLK_paint_is_grid_face_hidden(grid_hidden[grid], grid_size, x, y)) {
               continue;
             }
           }
@@ -2305,7 +2305,7 @@ static bool pbvh_grids_node_nearest_to_ray(const SubdivCCG &subdiv_ccg,
       for (const short y : IndexRange(grid_size - 1)) {
         for (const short x : IndexRange(grid_size - 1)) {
           if (!grid_hidden.is_empty()) {
-            if (BKE_paint_is_grid_face_hidden(grid_hidden[grid], grid_size, x, y)) {
+            if (BLK_paint_is_grid_face_hidden(grid_hidden[grid], grid_size, x, y)) {
               continue;
             }
           }
@@ -2425,7 +2425,7 @@ bool node_frustum_exclude_aabb(const Node &node, const Span<float4> frustum_plan
 
 }  // namespace bke::pbvh
 
-void BKE_pbvh_vert_coords_apply(bke::pbvh::Tree &pbvh, const Span<float3> vert_positions)
+void BLK_pbvh_vert_coords_apply(bke::pbvh::Tree &pbvh, const Span<float3> vert_positions)
 {
   using namespace blinder::bke::pbvh;
   pbvh.tag_positions_changed(IndexRange(pbvh.nodes_num()));
@@ -2433,12 +2433,12 @@ void BKE_pbvh_vert_coords_apply(bke::pbvh::Tree &pbvh, const Span<float3> vert_p
   store_bounds_orig(pbvh);
 }
 
-int BKE_pbvh_debug_draw_gen_get(bke::pbvh::Node &node)
+int BLK_pbvh_debug_draw_gen_get(bke::pbvh::Node &node)
 {
   return node.debug_draw_gen_;
 }
 
-void BKE_pbvh_sync_visibility_from_verts(Object &object)
+void BLK_pbvh_sync_visibility_from_verts(Object &object)
 {
   using namespace blinder::bke;
   const SculptSession &ss = *object.runtime->sculpt_session;
@@ -2481,7 +2481,7 @@ void BKE_pbvh_sync_visibility_from_verts(Object &object)
       Mesh &mesh = *id_cast<Mesh *>(object.data);
       const SubdivCCG &subdiv_ccg = *ss.subdiv_ccg;
       const BitGroupVector<> &grid_hidden = subdiv_ccg.grid_hidden;
-      const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+      const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
       const OffsetIndices faces = mesh.faces();
 
       IndexMaskMemory memory;

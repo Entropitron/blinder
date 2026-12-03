@@ -12,7 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_icons.hh"
+#include "BLK_icons.hh"
 
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
@@ -84,7 +84,7 @@ static PyObject *bpy_app_icons_new_triangles(PyObject * /*self*/, PyObject *args
   geom->colors = colors;
   geom->icon_id = 0;
   geom->mem = nullptr;
-  const int icon_id = BKE_icon_geom_ensure(geom);
+  const int icon_id = BLK_icon_geom_ensure(geom);
   return PyLong_FromLong(icon_id);
 }
 
@@ -118,14 +118,14 @@ static PyObject *bpy_app_icons_new_triangles_from_file(PyObject * /*self*/,
     return nullptr;
   }
 
-  Icon_Geom *geom = BKE_icon_geom_from_file(filepath_data.value);
+  Icon_Geom *geom = BLK_icon_geom_from_file(filepath_data.value);
   Py_XDECREF(filepath_data.value_coerce);
 
   if (geom == nullptr) {
     PyErr_SetString(PyExc_ValueError, "Unable to load from file");
     return nullptr;
   }
-  const int icon_id = BKE_icon_geom_ensure(geom);
+  const int icon_id = BLK_icon_geom_ensure(geom);
   return PyLong_FromLong(icon_id);
 }
 
@@ -152,7 +152,7 @@ static PyObject *bpy_app_icons_release(PyObject * /*self*/, PyObject *args, PyOb
     return nullptr;
   }
 
-  if (!BKE_icon_delete_unmanaged(icon_id)) {
+  if (!BLK_icon_delete_unmanaged(icon_id)) {
     PyErr_SetString(PyExc_ValueError, "invalid icon_id");
     return nullptr;
   }

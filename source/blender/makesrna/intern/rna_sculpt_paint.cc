@@ -20,7 +20,7 @@
 #include "DNA_brush_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_paint.hh"
+#include "BLK_paint.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -105,17 +105,17 @@ const EnumPropertyItem rna_enum_symmetrize_direction_items[] = {
 #ifdef RNA_RUNTIME
 #  include "MEM_guardedalloc.h"
 
-#  include "BKE_brush.hh"
-#  include "BKE_collection.hh"
-#  include "BKE_colortools.hh"
-#  include "BKE_context.hh"
-#  include "BKE_layer.hh"
-#  include "BKE_material.hh"
-#  include "BKE_object.hh"
-#  include "BKE_paint.hh"
-#  include "BKE_paint_types.hh"
-#  include "BKE_particle.h"
-#  include "BKE_pointcache.h"
+#  include "BLK_brush.hh"
+#  include "BLK_collection.hh"
+#  include "BLK_colortools.hh"
+#  include "BLK_context.hh"
+#  include "BLK_layer.hh"
+#  include "BLK_material.hh"
+#  include "BLK_object.hh"
+#  include "BLK_paint.hh"
+#  include "BLK_paint_types.hh"
+#  include "BLK_particle.h"
+#  include "BLK_pointcache.h"
 
 #  include "DEG_depsgraph.hh"
 
@@ -167,8 +167,8 @@ static void rna_ParticleEdit_update(bContext *C, PointerRNA * /*ptr*/)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
 
   if (ob) {
     DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
@@ -202,8 +202,8 @@ static const EnumPropertyItem *rna_ParticleEdit_tool_itemf(bContext *C,
     const Main *bmain = CTX_data_main(C);
     const Scene *scene = CTX_data_scene(C);
     ViewLayer *view_layer = CTX_data_view_layer(C);
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    Object *ob = BKE_view_layer_active_object_get(view_layer);
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    Object *ob = BLK_view_layer_active_object_get(view_layer);
 #  if 0
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
   Scene *scene = CTX_data_scene(C);
@@ -246,7 +246,7 @@ static std::optional<std::string> rna_ParticleEdit_path(const PointerRNA * /*ptr
 static PointerRNA rna_Paint_brush_get(PointerRNA *ptr)
 {
   Paint *paint = static_cast<Paint *>(ptr->data);
-  Brush *brush = BKE_paint_brush(paint);
+  Brush *brush = BLK_paint_brush(paint);
   if (!brush) {
     return {};
   }
@@ -266,8 +266,8 @@ static void rna_Sculpt_update(bContext *C, PointerRNA * /*ptr*/)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
 
   if (ob) {
     DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
@@ -280,8 +280,8 @@ static void rna_Paint_update(bContext *C, PointerRNA * /*ptr*/)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
 
   if (ob) {
     DEG_id_tag_update(&ob->id, ID_RECALC_SHADING);
@@ -360,12 +360,12 @@ static void rna_ImaPaint_mode_update(bContext *C, PointerRNA * /*ptr*/)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
 
   if (ob && ob->type == OB_MESH) {
     /* of course we need to invalidate here */
-    BKE_texpaint_slots_refresh_object(scene, ob);
+    BLK_texpaint_slots_refresh_object(scene, ob);
 
     /* We assume that changing the current mode will invalidate the uv layers
      * so we need to refresh display. */
@@ -381,8 +381,8 @@ static void rna_ImaPaint_stencil_update(bContext *C, PointerRNA * /*ptr*/)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
 
   if (ob && ob->type == OB_MESH) {
 #  ifdef WITH_SCULPT_PAINT
@@ -397,8 +397,8 @@ static void rna_ImaPaint_canvas_update(bContext *C, PointerRNA * /*ptr*/)
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   Image *ima = scene->toolsettings->imapaint.canvas;
 
   ED_space_image_sync(bmain, ima, false);
@@ -416,7 +416,7 @@ static void rna_UvSculpt_curve_preset_set(PointerRNA *ptr, int value)
   Scene *scene = reinterpret_cast<Scene *>(ptr->owner_id);
   if (value == BRUSH_CURVE_CUSTOM) {
     if (!scene->toolsettings->uvsculpt.curve_distance_falloff) {
-      scene->toolsettings->uvsculpt.curve_distance_falloff = BKE_curvemapping_add(
+      scene->toolsettings->uvsculpt.curve_distance_falloff = BLK_curvemapping_add(
           1, 0.0f, 0.0f, 1.0f, 1.0f);
     }
   }
@@ -434,7 +434,7 @@ static void rna_PaintModeSettings_canvas_source_update(bContext *C, PointerRNA *
   /* When canvas source changes the #pbvh::Tree would require updates when switching between color
    * attributes. */
   if (ob && ob->type == OB_MESH) {
-    BKE_texpaint_slots_refresh_object(scene, ob);
+    BLK_texpaint_slots_refresh_object(scene, ob);
     DEG_id_tag_update(&ob->id, 0);
     WM_main_add_notifier(NC_GEOM | ND_DATA, &ob->id);
   }
@@ -533,7 +533,7 @@ static void rna_MeshAutomaskingSettings_update(bContext *C, PointerRNA *ptr)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Brush *brush = BKE_paint_brush(BKE_paint_get_active(*bmain, scene, view_layer));
+  Brush *brush = BLK_paint_brush(BLK_paint_get_active(*bmain, scene, view_layer));
 
   switch (GS(ptr->owner_id->name)) {
     case ID_BR:
@@ -552,7 +552,7 @@ static void rna_UnifiedPaintSettings_update(bContext *C, PointerRNA * /*ptr*/)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Brush *br = BKE_paint_brush(BKE_paint_get_active(*bmain, scene, view_layer));
+  Brush *br = BLK_paint_brush(BLK_paint_get_active(*bmain, scene, view_layer));
   /* TODO: Verify if tagging the brush for these settings being changed is correct. */
   WM_main_add_notifier(NC_BRUSH | NA_EDITED, br);
   WM_main_add_notifier(NC_SCENE | ND_TOOLSETTINGS, scene);
@@ -562,7 +562,7 @@ static void rna_UnifiedPaintSettings_color_update(bContext *C, PointerRNA *ptr)
 {
   UnifiedPaintSettings *ups = static_cast<UnifiedPaintSettings *>(ptr->data);
   rna_UnifiedPaintSettings_update(C, ptr);
-  BKE_brush_color_sync_legacy(ups);
+  BLK_brush_color_sync_legacy(ups);
 }
 
 static void rna_UnifiedPaintSettings_size_set(PointerRNA *ptr, int value)
@@ -570,7 +570,7 @@ static void rna_UnifiedPaintSettings_size_set(PointerRNA *ptr, int value)
   UnifiedPaintSettings *ups = static_cast<UnifiedPaintSettings *>(ptr->data);
 
   /* scale unprojected size so it stays consistent with brush size */
-  BKE_brush_scale_unprojected_size(&ups->unprojected_size, value, ups->size);
+  BLK_brush_scale_unprojected_size(&ups->unprojected_size, value, ups->size);
   ups->size = value;
 }
 
@@ -579,7 +579,7 @@ static void rna_UnifiedPaintSettings_unprojected_size_set(PointerRNA *ptr, float
   UnifiedPaintSettings *ups = static_cast<UnifiedPaintSettings *>(ptr->data);
 
   /* scale brush size so it stays consistent with unprojected_size */
-  BKE_brush_scale_size(&ups->size, value, ups->unprojected_size);
+  BLK_brush_scale_size(&ups->size, value, ups->unprojected_size);
   ups->unprojected_size = value;
 }
 

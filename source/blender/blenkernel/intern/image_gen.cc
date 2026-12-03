@@ -15,7 +15,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_task.hh"
 
-#include "BKE_image.hh"
+#include "BLK_image.hh"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf.hh"
@@ -25,7 +25,7 @@
 
 namespace blinder {
 
-void BKE_image_buf_fill_color(
+void BLK_image_buf_fill_color(
     uchar *rect_byte, float *rect_float, int width, int height, const float color[4])
 {
   threading::parallel_for(
@@ -149,7 +149,7 @@ static void image_buf_fill_checker_slice(
   }
 }
 
-void BKE_image_buf_fill_checker(uchar *rect, float *rect_float, int width, int height)
+void BLK_image_buf_fill_checker(uchar *rect, float *rect_float, int width, int height)
 {
   threading::parallel_for(IndexRange(height), 64, [&](const IndexRange y_range) {
     int64_t offset = y_range.first() * width * 4;
@@ -159,7 +159,7 @@ void BKE_image_buf_fill_checker(uchar *rect, float *rect_float, int width, int h
   });
 }
 
-/* Utility functions for BKE_image_buf_fill_checker_color */
+/* Utility functions for BLK_image_buf_fill_checker_color */
 
 #define BLEND_FLOAT(real, add) (real + add <= 1.0f) ? (real + add) : 1.0f
 #define BLEND_CHAR(real, add) \
@@ -369,7 +369,7 @@ static void checker_board_color_prepare_slice(
   checker_board_grid_fill(rect, rect_float, width, height, 1.0f / 4.0f, offset);
 }
 
-void BKE_image_buf_fill_checker_color(uchar *rect, float *rect_float, int width, int height)
+void BLK_image_buf_fill_checker_color(uchar *rect, float *rect_float, int width, int height)
 {
   threading::parallel_for(IndexRange(height), 64, [&](const IndexRange y_range) {
     int64_t offset = y_range.first() * width * 4;

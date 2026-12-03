@@ -22,9 +22,9 @@
 #include "BLI_sort_utils.hh"
 #include "BLI_task_c.hh"
 
-#include "BKE_fcurve.hh"
-#include "BKE_movieclip.hh"
-#include "BKE_tracking.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_tracking.hh"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf.hh"
@@ -144,7 +144,7 @@ static float fetch_from_fcurve(const FCurve *animationCurve,
                                float default_value)
 {
   if (ctx && ctx->use_animation && animationCurve) {
-    int scene_framenr = BKE_movieclip_remap_clip_to_scene_frame(ctx->clip, framenr);
+    int scene_framenr = BLK_movieclip_remap_clip_to_scene_frame(ctx->clip, framenr);
     return evaluate_fcurve(animationCurve, scene_framenr);
   }
   return default_value;
@@ -185,7 +185,7 @@ static float get_animated_weight(StabContext *ctx, MovieTrackingTrack *track, in
 {
   TrackStabilizationBase *working_data = access_stabilization_baseline_data(ctx, track);
   if (working_data && working_data->track_weight_curve) {
-    int scene_framenr = BKE_movieclip_remap_clip_to_scene_frame(ctx->clip, framenr);
+    int scene_framenr = BLK_movieclip_remap_clip_to_scene_frame(ctx->clip, framenr);
     return evaluate_fcurve(working_data->track_weight_curve, scene_framenr);
   }
   /* Use weight at global 'current frame' as fallback default. */
@@ -225,7 +225,7 @@ static StabContext *init_stabilization_working_context(MovieClip *clip)
  * Discard all private working data attached to this call context.
  *
  * \note We allocate the record for the per track baseline contribution
- * locally for each call context (i.e. call to #BKE_tracking_stabilization_data_get)
+ * locally for each call context (i.e. call to #BLK_tracking_stabilization_data_get)
  * Thus it is correct to discard all allocations found within the
  * corresponding _local_ GHash.
  */
@@ -261,7 +261,7 @@ static bool is_effectively_disabled(StabContext *ctx,
 
 static int search_closest_marker_index(MovieTrackingTrack *track, int ref_frame)
 {
-  const MovieTrackingMarker *marker = BKE_tracking_marker_get(track, ref_frame);
+  const MovieTrackingMarker *marker = BLK_tracking_marker_get(track, ref_frame);
   return marker - track->markers;
 }
 
@@ -310,7 +310,7 @@ static void find_next_working_frames(StabContext *ctx,
                                      int *next_lower,
                                      int *next_higher)
 {
-  MovieTrackingObject *tracking_camera_object = BKE_tracking_object_get_camera(ctx->tracking);
+  MovieTrackingObject *tracking_camera_object = BLK_tracking_object_get_camera(ctx->tracking);
 
   for (MovieTrackingTrack &track : tracking_camera_object->tracks) {
     if (is_usable_for_stabilization(ctx, &track)) {
@@ -333,10 +333,10 @@ static MovieTrackingMarker *get_closest_marker(StabContext *ctx,
   retrieve_next_lower_usable_frame(ctx, track, i, ref_frame, &next_lower);
 
   if ((next_higher - ref_frame) < (ref_frame - next_lower)) {
-    return BKE_tracking_marker_get_exact(track, next_higher);
+    return BLK_tracking_marker_get_exact(track, next_higher);
   }
 
-  return BKE_tracking_marker_get_exact(track, next_lower);
+  return BLK_tracking_marker_get_exact(track, next_lower);
 }
 
 /* Retrieve tracking data, if available and applicable for this frame.
@@ -349,7 +349,7 @@ static MovieTrackingMarker *get_tracking_data_point(StabContext *ctx,
                                                     int framenr,
                                                     float *r_weight)
 {
-  MovieTrackingMarker *marker = BKE_tracking_marker_get_exact(track, framenr);
+  MovieTrackingMarker *marker = BLK_tracking_marker_get_exact(track, framenr);
   if (marker != nullptr && !(marker->flag & MARKER_DISABLED)) {
     *r_weight = get_animated_weight(ctx, track, framenr);
     return marker;
@@ -524,7 +524,7 @@ static bool average_track_contributions(StabContext *ctx,
   float weight_sum;
   MovieTracking *tracking = ctx->tracking;
   MovieTrackingStabilization *stab = &tracking->stabilization;
-  MovieTrackingObject *tracking_camera_object = BKE_tracking_object_get_camera(ctx->tracking);
+  MovieTrackingObject *tracking_camera_object = BLK_tracking_object_get_camera(ctx->tracking);
   float ref_pos[2];
   BLI_assert(stab->flag & TRACKING_2D_STABILIZATION);
 
@@ -629,7 +629,7 @@ static void average_marker_positions(StabContext *ctx, int framenr, float r_ref_
 {
   bool ok = false;
   float weight_sum;
-  MovieTrackingObject *tracking_camera_object = BKE_tracking_object_get_camera(ctx->tracking);
+  MovieTrackingObject *tracking_camera_object = BLK_tracking_object_get_camera(ctx->tracking);
 
   zero_v2(r_ref_pos);
   weight_sum = 0.0f;
@@ -748,7 +748,7 @@ static int establish_track_initialization_order(StabContext *ctx, TrackInitOrder
 {
   size_t tracknr = 0;
   MovieTracking *tracking = ctx->tracking;
-  MovieTrackingObject *tracking_camera_object = BKE_tracking_object_get_camera(tracking);
+  MovieTrackingObject *tracking_camera_object = BLK_tracking_object_get_camera(tracking);
   int anchor_frame = tracking->stabilization.anchor_frame;
 
   for (MovieTrackingTrack &track : tracking_camera_object->tracks) {
@@ -830,7 +830,7 @@ static void init_track_for_stabilization(StabContext *ctx,
 {
   float pos[2], angle, len;
   TrackStabilizationBase *local_data = access_stabilization_baseline_data(ctx, track);
-  MovieTrackingMarker *marker = BKE_tracking_marker_get_exact(track, reference_frame);
+  MovieTrackingMarker *marker = BLK_tracking_marker_get_exact(track, reference_frame);
   /* Logic for initialization order ensures there *is* a marker on that
    * very frame.
    */
@@ -859,7 +859,7 @@ static void init_all_tracks(StabContext *ctx, float aspect)
   size_t track_len = 0;
   MovieClip *clip = ctx->clip;
   MovieTracking *tracking = ctx->tracking;
-  MovieTrackingObject *tracking_camera_object = BKE_tracking_object_get_camera(tracking);
+  MovieTrackingObject *tracking_camera_object = BLK_tracking_object_get_camera(tracking);
   TrackInitOrder *order;
 
   /* Attempt to start initialization at anchor_frame.
@@ -1115,7 +1115,7 @@ static void stabilization_data_to_mat4(float pixel_aspect,
 static float calculate_autoscale_factor(StabContext *ctx, int size, float aspect)
 {
   MovieTrackingStabilization *stab = ctx->stab;
-  MovieTrackingObject *tracking_camera_object = BKE_tracking_object_get_camera(ctx->tracking);
+  MovieTrackingObject *tracking_camera_object = BLK_tracking_object_get_camera(ctx->tracking);
   float pixel_aspect = ctx->tracking->camera.pixel_aspect;
   int height = size, width = aspect * size;
 
@@ -1253,7 +1253,7 @@ static StabContext *init_stabilizer(MovieClip *clip, int size, float aspect)
 
 /* === public interface functions === */
 
-void BKE_tracking_stabilization_data_get(MovieClip *clip,
+void BLK_tracking_stabilization_data_get(MovieClip *clip,
                                          int framenr,
                                          int width,
                                          int height,
@@ -1365,7 +1365,7 @@ static void tracking_stabilize_frame_interpolation_cb(void *__restrict userdata,
   }
 }
 
-ImBuf *BKE_tracking_stabilize_frame(
+ImBuf *BLK_tracking_stabilize_frame(
     MovieClip *clip, int framenr, ImBuf *ibuf, float translation[2], float *scale, float *angle)
 {
   float tloc[2], tscale, tangle;
@@ -1415,8 +1415,8 @@ ImBuf *BKE_tracking_stabilize_frame(
   IMB_colormanagement_copy_settings(ibuf, tmpibuf);
 
   /* Calculate stabilization matrix. */
-  BKE_tracking_stabilization_data_get(clip, framenr, width, height, tloc, &tscale, &tangle);
-  BKE_tracking_stabilization_data_to_mat4(
+  BLK_tracking_stabilization_data_get(clip, framenr, width, height, tloc, &tscale, &tangle);
+  BLK_tracking_stabilization_data_to_mat4(
       ibuf->x, ibuf->y, pixel_aspect, tloc, tscale, tangle, mat);
 
   /* The following code visits each nominal target grid position
@@ -1451,7 +1451,7 @@ ImBuf *BKE_tracking_stabilize_frame(
   return tmpibuf;
 }
 
-void BKE_tracking_stabilization_data_to_mat4(int buffer_width,
+void BLK_tracking_stabilization_data_to_mat4(int buffer_width,
                                              int buffer_height,
                                              float pixel_aspect,
                                              float translation[2],

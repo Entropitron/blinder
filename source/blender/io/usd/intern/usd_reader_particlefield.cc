@@ -10,10 +10,10 @@
 #include "BLI_span.hh"
 #include "BLI_task.hh"
 
-#include "BKE_geometry_set.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_pointcloud.hh"
 
 #include "DNA_object_types.h"
 #include "DNA_pointcloud_types.h"
@@ -110,8 +110,8 @@ struct UsdWrappedQuat : UsdWrappedData<pxr::VtQuatfArray, pxr::VtQuathArray> {
 
 void USDParticleFieldReader::create_object(Main *bmain)
 {
-  PointCloud *point_cloud = BKE_pointcloud_add(bmain, name_.c_str());
-  object_ = BKE_object_add_only_object(bmain, OB_POINTCLOUD, name_.c_str());
+  PointCloud *point_cloud = BLK_pointcloud_add(bmain, name_.c_str());
+  object_ = BLK_object_add_only_object(bmain, OB_POINTCLOUD, name_.c_str());
   object_->data = id_cast<ID *>(point_cloud);
 }
 
@@ -131,7 +131,7 @@ void USDParticleFieldReader::read_object_data(Main *bmain, pxr::UsdTimeCode time
       geometry_set.get_component_for_write<bke::PointCloudComponent>().release();
 
   if (read_point_cloud != point_cloud) {
-    BKE_pointcloud_nomain_to_pointcloud(read_point_cloud, point_cloud);
+    BLK_pointcloud_nomain_to_pointcloud(read_point_cloud, point_cloud);
   }
 
   if (is_animated()) {
@@ -202,7 +202,7 @@ void USDParticleFieldReader::read_geometry(bke::GeometrySet &geometry_set,
 
   PointCloud *point_cloud = geometry_set.get_pointcloud_for_write();
   if (point_cloud->totpoint != usd_positions.size()) {
-    point_cloud = BKE_pointcloud_new_nomain(PointCloudType::GSplat, usd_positions.size());
+    point_cloud = BLK_pointcloud_new_nomain(PointCloudType::GSplat, usd_positions.size());
   }
 
   MutableSpan<float3> positions = point_cloud->positions_for_write();

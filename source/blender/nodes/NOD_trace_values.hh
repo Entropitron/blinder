@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BKE_compute_context_cache_fwd.hh"
+#include "BLK_compute_context_cache_fwd.hh"
 
 #include "BLI_compute_context.hh"
 

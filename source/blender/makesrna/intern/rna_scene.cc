@@ -23,7 +23,7 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_paint.hh"
+#include "BLK_paint.hh"
 
 #include "ED_object.hh"
 #ifdef WITH_SEQUENCER
@@ -748,31 +748,31 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
 
 #  include "MOV_util.hh"
 
-#  include "BKE_animsys.hh"
-#  include "BKE_armature.hh"
-#  include "BKE_bake_geometry_nodes_modifier.hh"
-#  include "BKE_brush.hh"
-#  include "BKE_collection.hh"
-#  include "BKE_compositor.hh"
-#  include "BKE_context.hh"
-#  include "BKE_editmesh.hh"
-#  include "BKE_freestyle.h"
-#  include "BKE_global.hh"
-#  include "BKE_idprop.hh"
-#  include "BKE_image.hh"
-#  include "BKE_image_format.hh"
-#  include "BKE_layer.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_main.hh"
-#  include "BKE_main_invariants.hh"
-#  include "BKE_mesh.hh"
-#  include "BKE_node.hh"
-#  include "BKE_node_legacy_types.hh"
-#  include "BKE_node_runtime.hh"
-#  include "BKE_pointcache.h"
-#  include "BKE_scene.hh"
-#  include "BKE_screen.hh"
-#  include "BKE_unit.hh"
+#  include "BLK_animsys.hh"
+#  include "BLK_armature.hh"
+#  include "BLK_bake_geometry_nodes_modifier.hh"
+#  include "BLK_brush.hh"
+#  include "BLK_collection.hh"
+#  include "BLK_compositor.hh"
+#  include "BLK_context.hh"
+#  include "BLK_editmesh.hh"
+#  include "BLK_freestyle.h"
+#  include "BLK_global.hh"
+#  include "BLK_idprop.hh"
+#  include "BLK_image.hh"
+#  include "BLK_image_format.hh"
+#  include "BLK_layer.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_main.hh"
+#  include "BLK_main_invariants.hh"
+#  include "BLK_mesh.hh"
+#  include "BLK_node.hh"
+#  include "BLK_node_legacy_types.hh"
+#  include "BLK_node_runtime.hh"
+#  include "BLK_pointcache.h"
+#  include "BLK_scene.hh"
+#  include "BLK_screen.hh"
+#  include "BLK_unit.hh"
 
 #  include "NOD_composite.hh"
 #  include "NOD_compositor_file_output.hh"
@@ -962,20 +962,20 @@ static void rna_Scene_objects_begin(CollectionPropertyIterator *iter, PointerRNA
   Scene *scene = static_cast<Scene *>(ptr->data);
   iter->internal.custom = MEM_new_zeroed<BLI_Iterator>(__func__);
 
-  BKE_scene_objects_iterator_begin(static_cast<BLI_Iterator *>(iter->internal.custom),
+  BLK_scene_objects_iterator_begin(static_cast<BLI_Iterator *>(iter->internal.custom),
                                    static_cast<void *>(scene));
   iter->valid = (static_cast<BLI_Iterator *>(iter->internal.custom))->valid;
 }
 
 static void rna_Scene_objects_next(CollectionPropertyIterator *iter)
 {
-  BKE_scene_objects_iterator_next(static_cast<BLI_Iterator *>(iter->internal.custom));
+  BLK_scene_objects_iterator_next(static_cast<BLI_Iterator *>(iter->internal.custom));
   iter->valid = (static_cast<BLI_Iterator *>(iter->internal.custom))->valid;
 }
 
 static void rna_Scene_objects_end(CollectionPropertyIterator *iter)
 {
-  BKE_scene_objects_iterator_end(static_cast<BLI_Iterator *>(iter->internal.custom));
+  BLK_scene_objects_iterator_end(static_cast<BLI_Iterator *>(iter->internal.custom));
   MEM_delete_void(iter->internal.custom);
 }
 
@@ -1064,8 +1064,8 @@ static const char *rna_Scene_statistics_string_get(Scene *scene,
                                                    ReportList *reports,
                                                    ViewLayer *view_layer)
 {
-  if (!BKE_scene_has_view_layer(scene, view_layer)) {
-    BKE_reportf(reports,
+  if (!BLK_scene_has_view_layer(scene, view_layer)) {
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "View Layer '%s' not found in scene '%s'",
                 view_layer->name,
@@ -1115,7 +1115,7 @@ static float rna_Scene_frame_current_final_get(PointerRNA *ptr)
 {
   Scene *scene = static_cast<Scene *>(ptr->data);
 
-  return BKE_scene_frame_to_ctime(scene, float(scene->r.cfra));
+  return BLK_scene_frame_to_ctime(scene, float(scene->r.cfra));
 }
 
 static void rna_Scene_start_frame_set(PointerRNA *ptr, int value)
@@ -1328,7 +1328,7 @@ static void rna_Scene_compositing_node_group_set(PointerRNA *scene_ptr,
   Scene *scene = scene_ptr->data_as<Scene>();
   bNodeTree *node_tree = value.data_as<bNodeTree>();
   if (node_tree && node_tree->type != NTREE_COMPOSIT) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Node tree '%s' is not a compositing node group.",
                 node_tree->id.name + 2);
@@ -1557,7 +1557,7 @@ std::optional<std::string> rna_ColorManagedInputColorspaceSettings_path(const Po
 static int rna_RenderSettings_threads_get(PointerRNA *ptr)
 {
   RenderData *rd = static_cast<RenderData *>(ptr->data);
-  return BKE_render_num_threads(rd);
+  return BLK_render_num_threads(rd);
 }
 
 static int rna_RenderSettings_threads_mode_get(PointerRNA *ptr)
@@ -1576,7 +1576,7 @@ static int rna_RenderSettings_threads_mode_get(PointerRNA *ptr)
 static bool rna_RenderSettings_is_movie_format_get(PointerRNA *ptr)
 {
   RenderData *rd = static_cast<RenderData *>(ptr->data);
-  return BKE_imtype_is_movie(rd->im_format.imtype);
+  return BLK_imtype_is_movie(rd->im_format.imtype);
 }
 
 static const EnumPropertyItem *rna_ImageFormatSettings_media_type_itemf(bContext * /*C*/,
@@ -1600,12 +1600,12 @@ static const EnumPropertyItem *rna_ImageFormatSettings_media_type_itemf(bContext
 static void rna_ImageFormatSettings_media_type_set(PointerRNA *ptr, int value)
 {
   ImageFormatData *format = ptr->data_as<ImageFormatData>();
-  BKE_image_format_media_type_set(format, ptr->owner_id, static_cast<MediaType>(value));
+  BLK_image_format_media_type_set(format, ptr->owner_id, static_cast<MediaType>(value));
 }
 
 static void rna_ImageFormatSettings_file_format_set(PointerRNA *ptr, int value)
 {
-  BKE_image_format_set(static_cast<ImageFormatData *>(ptr->data), ptr->owner_id, value);
+  BLK_image_format_set(static_cast<ImageFormatData *>(ptr->data), ptr->owner_id, value);
 }
 
 static const EnumPropertyItem *rna_ImageFormatSettings_file_format_itemf(bContext * /*C*/,
@@ -1639,7 +1639,7 @@ static const EnumPropertyItem *rna_ImageFormatSettings_color_mode_itemf(bContext
    * where 'BW' will force grayscale even if the output format writes
    * as RGBA, this is age old blender convention and not sure how useful
    * it really is but keep it for now. */
-  char chan_flag = BKE_imtype_valid_channels(imf->imtype) | (is_render ? IMA_CHAN_FLAG_BW : 0);
+  char chan_flag = BLK_imtype_valid_channels(imf->imtype) | (is_render ? IMA_CHAN_FLAG_BW : 0);
 
   /* a WAY more crappy case than B&W flag: depending on codec, file format MIGHT support
    * alpha channel. for example MPEG format with h264 codec can't do alpha channel, but
@@ -1691,7 +1691,7 @@ static const EnumPropertyItem *rna_ImageFormatSettings_color_depth_itemf(bContex
     return rna_enum_image_color_depth_items;
   }
   else {
-    const eImageFormatDepth depth_ok = BKE_imtype_valid_depths_with_video(imf->imtype,
+    const eImageFormatDepth depth_ok = BLK_imtype_valid_depths_with_video(imf->imtype,
                                                                           ptr->owner_id);
     const int is_float = ELEM(
         imf->imtype, R_IMF_IMTYPE_RADHDR, R_IMF_IMTYPE_OPENEXR, R_IMF_IMTYPE_MULTILAYER);
@@ -1806,7 +1806,7 @@ static const EnumPropertyItem *rna_ImageFormatSettings_exr_codec_itemf(bContext 
 static bool rna_ImageFormatSettings_has_linear_colorspace_get(PointerRNA *ptr)
 {
   ImageFormatData *imf = static_cast<ImageFormatData *>(ptr->data);
-  return BKE_imtype_requires_linear_float(imf->imtype);
+  return BLK_imtype_requires_linear_float(imf->imtype);
 }
 
 static void rna_ImageFormatSettings_color_management_set(PointerRNA *ptr, int value)
@@ -1821,10 +1821,10 @@ static void rna_ImageFormatSettings_color_management_set(PointerRNA *ptr, int va
       ID *owner_id = ptr->owner_id;
       if (owner_id && GS(owner_id->name) == ID_NT) {
         /* For compositing nodes, find the corresponding scene. */
-        owner_id = BKE_id_owner_get(owner_id);
+        owner_id = BLK_id_owner_get(owner_id);
       }
       if (owner_id && GS(owner_id->name) == ID_SCE) {
-        BKE_image_format_color_management_copy_from_scene(imf, id_cast<Scene *>(owner_id));
+        BLK_image_format_color_management_copy_from_scene(imf, id_cast<Scene *>(owner_id));
       }
     }
   }
@@ -1833,16 +1833,16 @@ static void rna_ImageFormatSettings_color_management_set(PointerRNA *ptr, int va
 static int rna_SceneRender_file_ext_length(PointerRNA *ptr)
 {
   const RenderData *rd = static_cast<RenderData *>(ptr->data);
-  const char *ext_array[BKE_IMAGE_PATH_EXT_MAX];
-  int ext_num = BKE_image_path_ext_from_imformat(&rd->im_format, ext_array);
+  const char *ext_array[BLK_IMAGE_PATH_EXT_MAX];
+  int ext_num = BLK_image_path_ext_from_imformat(&rd->im_format, ext_array);
   return ext_num ? strlen(ext_array[0]) : 0;
 }
 
 static void rna_SceneRender_file_ext_get(PointerRNA *ptr, char *value)
 {
   const RenderData *rd = static_cast<RenderData *>(ptr->data);
-  const char *ext_array[BKE_IMAGE_PATH_EXT_MAX];
-  int ext_num = BKE_image_path_ext_from_imformat(&rd->im_format, ext_array);
+  const char *ext_array[BLK_IMAGE_PATH_EXT_MAX];
+  int ext_num = BLK_image_path_ext_from_imformat(&rd->im_format, ext_array);
   strcpy(value, ext_num ? ext_array[0] : "");
 }
 
@@ -1905,7 +1905,7 @@ static void rna_RenderSettings_active_view_set(PointerRNA *ptr,
 static SceneRenderView *rna_RenderView_new(ID *id, RenderData * /*rd*/, const char *name)
 {
   Scene *scene = id_cast<Scene *>(id);
-  SceneRenderView *srv = BKE_scene_add_render_view(scene, name);
+  SceneRenderView *srv = BLK_scene_add_render_view(scene, name);
 
   WM_main_add_notifier(NC_SCENE | ND_RENDER_OPTIONS, nullptr);
 
@@ -1918,8 +1918,8 @@ static void rna_RenderView_remove(
   SceneRenderView *srv = static_cast<SceneRenderView *>(srv_ptr->data);
   Scene *scene = id_cast<Scene *>(id);
 
-  if (!BKE_scene_remove_render_view(scene, srv)) {
-    BKE_reportf(reports,
+  if (!BLK_scene_remove_render_view(scene, srv)) {
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Render view '%s' could not be removed from scene '%s'",
                 srv->name,
@@ -2013,7 +2013,7 @@ static bool rna_RenderSettings_multiple_engines_get(PointerRNA * /*ptr*/)
 static bool rna_RenderSettings_use_spherical_stereo_get(PointerRNA *ptr)
 {
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
-  return BKE_scene_use_spherical_stereo(scene);
+  return BLK_scene_use_spherical_stereo(scene);
 }
 
 void rna_Scene_render_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
@@ -2059,8 +2059,8 @@ void rna_Scene_use_freestyle_update(Main *bmain, Scene * /*scene*/, PointerRNA *
 
   DEG_id_tag_update(&scene->id, ID_RECALC_SYNC_TO_EVAL);
 
-  BKE_ntree_update_tag_id_changed(bmain, &scene->id);
-  BKE_ntree_update(*bmain);
+  BLK_ntree_update_tag_id_changed(bmain, &scene->id);
+  BLK_ntree_update(*bmain);
 }
 
 void rna_Scene_compositor_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
@@ -2081,8 +2081,8 @@ void rna_ViewLayer_name_set(PointerRNA *ptr, const char *value)
 {
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
   ViewLayer *view_layer = static_cast<ViewLayer *>(ptr->data);
-  BLI_assert(BKE_id_is_in_global_main(&scene->id));
-  BKE_view_layer_rename(G_MAIN, scene, view_layer, value);
+  BLI_assert(BLK_id_is_in_global_main(&scene->id));
+  BLK_view_layer_rename(G_MAIN, scene, view_layer, value);
 }
 
 static void rna_SceneRenderView_name_set(PointerRNA *ptr, const char *value)
@@ -2115,11 +2115,11 @@ void rna_ViewLayer_pass_update(Main *bmain, Scene *activescene, PointerRNA *ptr)
   }
   else if (ptr->type == RNA_AOV) {
     ViewLayerAOV *aov = static_cast<ViewLayerAOV *>(ptr->data);
-    view_layer = BKE_view_layer_find_with_aov(scene, aov);
+    view_layer = BLK_view_layer_find_with_aov(scene, aov);
   }
   else if (ptr->type == RNA_Lightgroup) {
     ViewLayerLightgroup *lightgroup = static_cast<ViewLayerLightgroup *>(ptr->data);
-    view_layer = BKE_view_layer_find_with_lightgroup(scene, lightgroup);
+    view_layer = BLK_view_layer_find_with_lightgroup(scene, lightgroup);
   }
 
   if (view_layer) {
@@ -2127,15 +2127,15 @@ void rna_ViewLayer_pass_update(Main *bmain, Scene *activescene, PointerRNA *ptr)
     if (engine_type && engine_type->update_render_passes) {
       RenderEngine *engine = RE_engine_create(engine_type);
       if (engine) {
-        BKE_view_layer_verify_aov(engine, scene, view_layer);
+        BLK_view_layer_verify_aov(engine, scene, view_layer);
       }
       RE_engine_free(engine);
       engine = nullptr;
     }
   }
 
-  BKE_ntree_update_tag_id_changed(bmain, &scene->id);
-  BKE_ntree_update(*bmain);
+  BLK_ntree_update_tag_id_changed(bmain, &scene->id);
+  BLK_ntree_update(*bmain);
 
   rna_Scene_render_update(bmain, activescene, ptr);
 }
@@ -2232,7 +2232,7 @@ static void rna_Physics_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *
 {
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
   FOREACH_SCENE_OBJECT_BEGIN (scene, ob) {
-    BKE_ptcache_object_reset(scene, ob, PTCACHE_RESET_DEPSGRAPH);
+    BLK_ptcache_object_reset(scene, ob, PTCACHE_RESET_DEPSGRAPH);
   }
   FOREACH_SCENE_OBJECT_END;
 
@@ -2256,11 +2256,11 @@ static void rna_Scene_editmesh_select_mode_set(PointerRNA *ptr, const bool *valu
       if (view_layer) {
         /* FIXME Using G_MAIN is weak, but should work in practice given current context (code
          * already relies on 'G_MAIN data'). */
-        BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
-        Object *object = BKE_view_layer_active_object_get(view_layer);
+        BLK_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+        Object *object = BLK_view_layer_active_object_get(view_layer);
         if (object && object->type == OB_MESH) {
-          if (BMEditMesh *em = BKE_editmesh_from_object(object)) {
-            BMesh *bm = BKE_editmesh_bmesh_get_for_write(object);
+          if (BMEditMesh *em = BLK_editmesh_from_object(object)) {
+            BMesh *bm = BLK_editmesh_bmesh_get_for_write(object);
             if (em->selectmode != selectmode) {
               EDBM_selectmode_set(em, bm, selectmode);
             }
@@ -2278,10 +2278,10 @@ static void rna_Scene_editmesh_select_mode_update(bContext *C, PointerRNA * /*pt
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Mesh *mesh = nullptr;
 
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *object = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *object = BLK_view_layer_active_object_get(view_layer);
   if (object) {
-    mesh = BKE_mesh_from_object(object);
+    mesh = BLK_mesh_from_object(object);
     if (mesh && mesh->runtime->edit_mesh == nullptr) {
       mesh = nullptr;
     }
@@ -2375,7 +2375,7 @@ static void rna_Scene_simplify_update_impl(Main *bmain,
   Scene *sce_iter;
   Base *base;
 
-  BKE_main_id_tag_listbase(&bmain->objects.cast<ID>(), ID_TAG_DOIT, true);
+  BLK_main_id_tag_listbase(&bmain->objects.cast<ID>(), ID_TAG_DOIT, true);
   FOREACH_SCENE_OBJECT_BEGIN (sce, ob) {
     object_simplify_update(sce, ob, update_normals, depsgraph);
   }
@@ -2509,7 +2509,7 @@ static void rna_View3DCursor_rotation_mode_set(PointerRNA *ptr, int value)
   View3DCursor *cursor = static_cast<View3DCursor *>(ptr->data);
 
   /* use API Method for conversions... */
-  BKE_rotMode_change_values(cursor->rotation_quaternion,
+  BLK_rotMode_change_values(cursor->rotation_quaternion,
                             cursor->rotation_euler,
                             cursor->rotation_axis,
                             &cursor->rotation_angle,
@@ -2590,7 +2590,7 @@ static void rna_TimeLine_remove(Scene *scene, ReportList *reports, PointerRNA *m
 {
   TimeMarker *marker = static_cast<TimeMarker *>(marker_ptr->data);
   if (BLI_remlink_safe(&scene->markers, marker) == false) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Timeline marker '%s' not found in scene '%s'",
                 marker->name,
@@ -2598,7 +2598,7 @@ static void rna_TimeLine_remove(Scene *scene, ReportList *reports, PointerRNA *m
     return;
   }
 
-  BKE_free_time_marker(*marker, true);
+  BLK_free_time_marker(*marker, true);
   marker_ptr->invalidate();
 
   WM_main_add_notifier(NC_SCENE | ND_MARKERS, nullptr);
@@ -2607,7 +2607,7 @@ static void rna_TimeLine_remove(Scene *scene, ReportList *reports, PointerRNA *m
 
 static void rna_TimeLine_clear(Scene *scene)
 {
-  BKE_free_time_markers(scene->markers, true);
+  BLK_free_time_markers(scene->markers, true);
 
   WM_main_add_notifier(NC_SCENE | ND_MARKERS, nullptr);
   WM_main_add_notifier(NC_ANIMATION | ND_MARKERS, nullptr);
@@ -2626,14 +2626,14 @@ static KeyingSet *rna_Scene_keying_set_new(Scene *sce,
   KeyingSet *ks = nullptr;
 
   /* call the API func, and set the active keyingset index */
-  ks = BKE_keyingset_add(&sce->keyingsets, idname, name, KEYINGSET_ABSOLUTE, INSERTKEY_NOFLAGS);
+  ks = BLK_keyingset_add(&sce->keyingsets, idname, name, KEYINGSET_ABSOLUTE, INSERTKEY_NOFLAGS);
 
   if (ks) {
     sce->active_keyingset = sce->keyingsets.count();
     return ks;
   }
   else {
-    BKE_report(reports, RPT_ERROR, "Keying set could not be added");
+    BLK_report(reports, RPT_ERROR, "Keying set could not be added");
     return nullptr;
   }
 }
@@ -2656,12 +2656,12 @@ static void rna_EditMesh_update(bContext *C, PointerRNA * /*ptr*/)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
-    Mesh *mesh = BKE_mesh_from_object(obedit);
+    Mesh *mesh = BLK_mesh_from_object(obedit);
 
     DEG_id_tag_update(&mesh->id, ID_RECALC_GEOMETRY);
     WM_main_add_notifier(NC_GEOM | ND_DATA, mesh);
@@ -2683,8 +2683,8 @@ static void rna_Scene_update_active_object_data(bContext *C, PointerRNA * /*ptr*
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
 
   if (ob) {
     DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
@@ -2746,7 +2746,7 @@ FreestyleLineSet *rna_FreestyleSettings_lineset_add(ID *id,
                                                     const char *name)
 {
   Scene *scene = id_cast<Scene *>(id);
-  FreestyleLineSet *lineset = BKE_freestyle_lineset_add(
+  FreestyleLineSet *lineset = BLK_freestyle_lineset_add(
       bmain, reinterpret_cast<FreestyleConfig *>(config), name);
 
   DEG_id_tag_update(&scene->id, ID_RECALC_SYNC_TO_EVAL);
@@ -2763,8 +2763,8 @@ void rna_FreestyleSettings_lineset_remove(ID *id,
   FreestyleLineSet *lineset = static_cast<FreestyleLineSet *>(lineset_ptr->data);
   Scene *scene = id_cast<Scene *>(id);
 
-  if (!BKE_freestyle_lineset_delete(reinterpret_cast<FreestyleConfig *>(config), lineset)) {
-    BKE_reportf(reports, RPT_ERROR, "Line set '%s' could not be removed", lineset->name);
+  if (!BLK_freestyle_lineset_delete(reinterpret_cast<FreestyleConfig *>(config), lineset)) {
+    BLK_reportf(reports, RPT_ERROR, "Line set '%s' could not be removed", lineset->name);
     return;
   }
 
@@ -2777,7 +2777,7 @@ void rna_FreestyleSettings_lineset_remove(ID *id,
 PointerRNA rna_FreestyleSettings_active_lineset_get(PointerRNA *ptr)
 {
   FreestyleConfig *config = static_cast<FreestyleConfig *>(ptr->data);
-  FreestyleLineSet *lineset = BKE_freestyle_lineset_get_active(config);
+  FreestyleLineSet *lineset = BLK_freestyle_lineset_get_active(config);
   return RNA_pointer_create_with_parent(*ptr, RNA_FreestyleLineSet, lineset);
 }
 
@@ -2793,19 +2793,19 @@ void rna_FreestyleSettings_active_lineset_index_range(
 int rna_FreestyleSettings_active_lineset_index_get(PointerRNA *ptr)
 {
   FreestyleConfig *config = static_cast<FreestyleConfig *>(ptr->data);
-  return BKE_freestyle_lineset_get_active_index(config);
+  return BLK_freestyle_lineset_get_active_index(config);
 }
 
 void rna_FreestyleSettings_active_lineset_index_set(PointerRNA *ptr, int value)
 {
   FreestyleConfig *config = static_cast<FreestyleConfig *>(ptr->data);
-  BKE_freestyle_lineset_set_active_index(config, value);
+  BLK_freestyle_lineset_set_active_index(config, value);
 }
 
 FreestyleModuleConfig *rna_FreestyleSettings_module_add(ID *id, FreestyleSettings *config)
 {
   Scene *scene = id_cast<Scene *>(id);
-  FreestyleModuleConfig *module = BKE_freestyle_module_add(
+  FreestyleModuleConfig *module = BLK_freestyle_module_add(
       reinterpret_cast<FreestyleConfig *>(config));
 
   DEG_id_tag_update(&scene->id, ID_RECALC_SYNC_TO_EVAL);
@@ -2822,15 +2822,15 @@ void rna_FreestyleSettings_module_remove(ID *id,
   Scene *scene = id_cast<Scene *>(id);
   FreestyleModuleConfig *module = static_cast<FreestyleModuleConfig *>(module_ptr->data);
 
-  if (!BKE_freestyle_module_delete(reinterpret_cast<FreestyleConfig *>(config), module)) {
+  if (!BLK_freestyle_module_delete(reinterpret_cast<FreestyleConfig *>(config), module)) {
     if (module->script) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Style module '%s' could not be removed",
                   module->script->id.name + 2);
     }
     else {
-      BKE_report(reports, RPT_ERROR, "Style module could not be removed");
+      BLK_report(reports, RPT_ERROR, "Style module could not be removed");
     }
     return;
   }
@@ -2850,16 +2850,16 @@ static void rna_Stereo3dFormat_update(Main *bmain, Scene * /*scene*/, PointerRNA
     ImBuf *ibuf;
     void *lock;
 
-    if (!BKE_image_is_stereo(ima)) {
+    if (!BLK_image_is_stereo(ima)) {
       return;
     }
 
-    ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+    ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
 
     if (ibuf) {
-      BKE_image_signal(bmain, ima, nullptr, IMA_SIGNAL_FREE);
+      BLK_image_signal(bmain, ima, nullptr, IMA_SIGNAL_FREE);
     }
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
   }
   else if (id && GS(id->name) == ID_SCE) {
     Scene *scene = id_cast<Scene *>(id);
@@ -2888,7 +2888,7 @@ static void rna_Stereo3dFormat_update(Main *bmain, Scene * /*scene*/, PointerRNA
 static ViewLayer *rna_ViewLayer_new(ID *id, Scene * /*sce*/, Main *bmain, const char *name)
 {
   Scene *scene = id_cast<Scene *>(id);
-  ViewLayer *view_layer = BKE_view_layer_add(bmain, scene, name, nullptr, VIEWLAYER_ADD_NEW);
+  ViewLayer *view_layer = BLK_view_layer_add(bmain, scene, name, nullptr, VIEWLAYER_ADD_NEW);
 
   DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
   DEG_relations_tag_update(bmain);
@@ -2918,7 +2918,7 @@ static void rna_ViewLayer_move(
   Scene *scene = id_cast<Scene *>(id);
 
   if (!BLI_listbase_move_index(&scene->view_layers, from, to)) {
-    BKE_reportf(reports, RPT_ERROR, "Could not move layer from index '%d' to '%d'", from, to);
+    BLK_reportf(reports, RPT_ERROR, "Could not move layer from index '%d' to '%d'", from, to);
     return;
   }
 
@@ -2988,9 +2988,9 @@ static void rna_ViewLayerLightgroup_name_set(PointerRNA *ptr, const char *value)
 {
   ViewLayerLightgroup *lightgroup = static_cast<ViewLayerLightgroup *>(ptr->data);
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
-  ViewLayer *view_layer = BKE_view_layer_find_with_lightgroup(scene, lightgroup);
+  ViewLayer *view_layer = BLK_view_layer_find_with_lightgroup(scene, lightgroup);
 
-  BKE_view_layer_rename_lightgroup(scene, view_layer, lightgroup, value);
+  BLK_view_layer_rename_lightgroup(scene, view_layer, lightgroup, value);
 }
 
 /* Fake value, used internally (not saved to DNA). */
@@ -3005,7 +3005,7 @@ static int rna_TransformOrientationSlot_type_get(PointerRNA *ptr)
       return V3D_ORIENT_DEFAULT;
     }
   }
-  return BKE_scene_orientation_slot_get_index(orient_slot);
+  return BLK_scene_orientation_slot_get_index(orient_slot);
 }
 
 void rna_TransformOrientationSlot_type_set(PointerRNA *ptr, int value)
@@ -3023,7 +3023,7 @@ void rna_TransformOrientationSlot_type_set(PointerRNA *ptr, int value)
     }
   }
 
-  BKE_scene_orientation_slot_set_index(orient_slot, value);
+  BLK_scene_orientation_slot_set_index(orient_slot, value);
 }
 
 static PointerRNA rna_TransformOrientationSlot_get(PointerRNA *ptr)
@@ -3035,7 +3035,7 @@ static PointerRNA rna_TransformOrientationSlot_get(PointerRNA *ptr)
     orientation = nullptr;
   }
   else {
-    orientation = BKE_scene_transform_orientation_find(scene, orient_slot->index_custom);
+    orientation = BLK_scene_transform_orientation_find(scene, orient_slot->index_custom);
   }
   return RNA_pointer_create_with_parent(*ptr, RNA_TransformOrientation, orientation);
 }
@@ -3124,7 +3124,7 @@ static const EnumPropertyItem *rna_UnitSettings_itemf_wrapper(const int system,
 {
   const void *usys;
   int len;
-  BKE_unit_system_get(system, type, &usys, &len);
+  BLK_unit_system_get(system, type, &usys, &len);
 
   EnumPropertyItem *items = nullptr;
   int totitem = 0;
@@ -3136,10 +3136,10 @@ static const EnumPropertyItem *rna_UnitSettings_itemf_wrapper(const int system,
   RNA_enum_item_add(&items, &totitem, &adaptive);
 
   for (int i = 0; i < len; i++) {
-    if (!BKE_unit_is_suppressed(usys, i)) {
+    if (!BLK_unit_is_suppressed(usys, i)) {
       EnumPropertyItem tmp = {0};
-      tmp.identifier = BKE_unit_identifier_get(usys, i);
-      tmp.name = BKE_unit_display_name_get(usys, i);
+      tmp.identifier = BLK_unit_identifier_get(usys, i);
+      tmp.name = BLK_unit_display_name_get(usys, i);
       tmp.value = i;
       RNA_enum_item_add(&items, &totitem, &tmp);
     }
@@ -3195,8 +3195,8 @@ static void rna_UnitSettings_system_update(Main * /*bmain*/, Scene *scene, Point
     unit->mass_unit = USER_UNIT_ADAPTIVE;
   }
   else {
-    unit->length_unit = BKE_unit_base_of_type_get(unit->system, B_UNIT_LENGTH);
-    unit->mass_unit = BKE_unit_base_of_type_get(unit->system, B_UNIT_MASS);
+    unit->length_unit = BLK_unit_base_of_type_get(unit->system, B_UNIT_LENGTH);
+    unit->mass_unit = BLK_unit_base_of_type_get(unit->system, B_UNIT_MASS);
   }
 }
 
@@ -3226,10 +3226,10 @@ static void rna_FFmpegSettings_codec_update(Main * /*bmain*/, Scene * /*scene*/,
   const bool is_render = (id && GS(id->name) == ID_SCE);
   if (is_render) {
     Scene *scene = (Scene *)ptr->owner_id;
-    const eImageFormatDepth valid_depths = BKE_imtype_valid_depths_with_video(
+    const eImageFormatDepth valid_depths = BLK_imtype_valid_depths_with_video(
         scene->r.im_format.imtype, id);
     if ((scene->r.im_format.depth & valid_depths) == 0) {
-      scene->r.im_format.depth = BKE_imtype_first_valid_depth(valid_depths);
+      scene->r.im_format.depth = BLK_imtype_first_valid_depth(valid_depths);
     }
   }
 }
@@ -3308,7 +3308,7 @@ static void rna_SceneCompositorEffects_remove(ID *scene_id,
   Scene *scene = id_cast<Scene *>(scene_id);
   SceneCompositorEffect *effect = effect_ptr->data_as<SceneCompositorEffect>();
   if (BLI_findindex(&scene->compositor_effects, effect) == -1) {
-    BKE_report(reports, RPT_ERROR, "Effect was not found in the stack");
+    BLK_report(reports, RPT_ERROR, "Effect was not found in the stack");
     return;
   }
   bke::compositor::remove_effect(*scene, *effect);
@@ -5219,7 +5219,7 @@ static void rna_def_view_layer_aovs(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_struct_sdna(srna, "ViewLayer");
   RNA_def_struct_ui_text(srna, "List of AOVs", "Collection of AOVs");
 
-  func = RNA_def_function(srna, "add", "BKE_view_layer_add_aov");
+  func = RNA_def_function(srna, "add", "BLK_view_layer_add_aov");
   parm = RNA_def_pointer(func, "aov", "AOV", "", "Newly created AOV");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
@@ -5273,13 +5273,13 @@ static void rna_def_view_layer_lightgroups(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_struct_sdna(srna, "ViewLayer");
   RNA_def_struct_ui_text(srna, "List of Lightgroups", "Collection of Lightgroups");
 
-  func = RNA_def_function(srna, "add", "BKE_view_layer_add_lightgroup");
+  func = RNA_def_function(srna, "add", "BLK_view_layer_add_lightgroup");
   parm = RNA_def_pointer(func, "lightgroup", "Lightgroup", "", "Newly created Lightgroup");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
   parm = RNA_def_string(func, "name", nullptr, 0, "Name", "Name of newly created lightgroup");
 
-  func = RNA_def_function(srna, "remove", "BKE_view_layer_remove_lightgroup");
+  func = RNA_def_function(srna, "remove", "BLK_view_layer_remove_lightgroup");
   parm = RNA_def_pointer(func, "lightgroup", "Lightgroup", "", "Lightgroup to remove");
   RNA_def_function_ui_description(func, "Remove given light group");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);

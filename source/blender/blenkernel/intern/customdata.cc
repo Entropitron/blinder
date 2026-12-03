@@ -6,7 +6,7 @@
  * \ingroup bke
  * Implementation of CustomData.
  *
- * BKE_customdata.hh contains the function prototypes for this file.
+ * BLK_customdata.hh contains the function prototypes for this file.
  */
 
 #include <algorithm>
@@ -49,18 +49,18 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_attribute_storage.hh"
-#include "BKE_ccg.hh"
-#include "BKE_customdata.hh"
-#include "BKE_customdata_file.h"
-#include "BKE_deform.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh_remap.hh"
-#include "BKE_multires.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_ccg.hh"
+#include "BLK_customdata.hh"
+#include "BLK_customdata_file.h"
+#include "BLK_deform.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh_remap.hh"
+#include "BLK_multires.hh"
 
 #include "BLO_read_write.hh"
 
@@ -4797,7 +4797,7 @@ static void blend_write_layer_data(BlendWriter *writer,
 {
   switch (layer.type) {
     case CD_MDEFORMVERT:
-      BKE_defvert_blend_write(writer, count, static_cast<const MDeformVert *>(layer.data));
+      BLK_defvert_blend_write(writer, count, static_cast<const MDeformVert *>(layer.data));
       break;
     case CD_MDISPS:
       write_mdisps(
@@ -4909,7 +4909,7 @@ static void blend_read_layer_data(BlendDataReader *reader, CustomDataLayer &laye
   switch (layer.type) {
     case CD_MDEFORMVERT:
       if (BLO_read_array(reader, reinterpret_cast<MDeformVert **>(&layer.data), count)) {
-        BKE_defvert_blend_read(reader, count, static_cast<MDeformVert *>(layer.data));
+        BLK_defvert_blend_read(reader, count, static_cast<MDeformVert *>(layer.data));
       }
       break;
     case CD_MDISPS:

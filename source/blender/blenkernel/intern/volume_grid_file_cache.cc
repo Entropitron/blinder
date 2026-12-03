@@ -8,8 +8,8 @@
 
 #ifdef WITH_OPENVDB
 
-#  include "BKE_volume_grid_file_cache.hh"
-#  include "BKE_volume_openvdb.hh"
+#  include "BLK_volume_grid_file_cache.hh"
+#  include "BLK_volume_openvdb.hh"
 
 #  include "BLI_map.hh"
 #  include "BLI_memory_cache.hh"
@@ -223,7 +223,7 @@ static LazyLoadedGrid load_single_grid_from_disk_cached(const StringRef file_pat
       const VolumeGridType grid_type = main_grid->grid_type();
       const float resolution_factor = 1.0f / (1 << key.simplify_level);
       VolumeTreeAccessToken tree_token;
-      grid = BKE_volume_grid_create_with_changed_resolution(
+      grid = BLK_volume_grid_create_with_changed_resolution(
           grid_type, main_grid->grid(tree_token), resolution_factor);
     }
     auto value = std::make_unique<GridReadValue>();

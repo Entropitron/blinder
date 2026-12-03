@@ -20,15 +20,15 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_editmesh_bvh.hh"
-#include "BKE_layer.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_report.hh"
+#include "BLK_attribute.h"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_editmesh_bvh.hh"
+#include "BLK_layer.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_report.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -70,7 +70,7 @@ void EDBM_redo_state_restore(BMBackup *backup, BMEditMesh *em, BMesh *bm, bool r
   tmpbm = nullptr;
 
   if (recalc_looptris) {
-    BKE_editmesh_looptris_calc(em, bm);
+    BLK_editmesh_looptris_calc(em, bm);
   }
 }
 
@@ -84,7 +84,7 @@ void EDBM_redo_state_restore_and_free(BMBackup *backup,
   MEM_delete(backup->bmcopy);
   backup->bmcopy = nullptr;
   if (recalc_looptris) {
-    BKE_editmesh_looptris_calc(em, bm);
+    BLK_editmesh_looptris_calc(em, bm);
   }
 }
 
@@ -109,7 +109,7 @@ bool EDBM_op_init(BMesh *bm, BMOperator *bmop, wmOperator *op, const char *fmt, 
   va_start(list, fmt);
 
   if (!BMO_op_vinitf(bm, bmop, BMO_FLAG_DEFAULTS, fmt, list)) {
-    BKE_reportf(op->reports, RPT_ERROR, "Parse error in %s", __func__);
+    BLK_reportf(op->reports, RPT_ERROR, "Parse error in %s", __func__);
     va_end(list);
     return false;
   }
@@ -163,7 +163,7 @@ bool EDBM_op_finish(BMesh *bm, BMOperator *bmop, wmOperator *op, const bool do_r
     }
 
     if (do_report) {
-      BKE_report(op->reports, type, errmsg);
+      BLK_report(op->reports, type, errmsg);
     }
   }
   if (changed_was_set == false) {
@@ -189,7 +189,7 @@ bool EDBM_op_callf(BMesh *bm, wmOperator *op, const char *fmt, ...)
   va_start(list, fmt);
 
   if (!BMO_op_vinitf(bm, &bmop, BMO_FLAG_DEFAULTS, fmt, list)) {
-    BKE_reportf(op->reports, RPT_ERROR, "Parse error in %s", __func__);
+    BLK_reportf(op->reports, RPT_ERROR, "Parse error in %s", __func__);
     va_end(list);
     return false;
   }
@@ -210,7 +210,7 @@ bool EDBM_op_vcall_and_selectf(BMesh *bm,
   BMOperator bmop;
 
   if (!BMO_op_vinitf(bm, &bmop, BMO_FLAG_DEFAULTS, fmt, list)) {
-    BKE_reportf(op->reports, RPT_ERROR, "Parse error in %s", __func__);
+    BLK_reportf(op->reports, RPT_ERROR, "Parse error in %s", __func__);
     return false;
   }
 
@@ -306,9 +306,9 @@ void EDBM_mesh_make_from_mesh(Object *ob,
   const int shapenr = object_shapenr_basis_index_ensured(ob);
 
   AttributeOwner owner = AttributeOwner::from_id(const_cast<ID *>(&mesh->id));
-  const std::string attributes_active_name = BKE_attributes_active_name_get(owner).value_or("");
+  const std::string attributes_active_name = BLK_attributes_active_name_get(owner).value_or("");
 
-  BMesh *bm = BKE_mesh_to_bmesh(src_mesh, shapenr, add_key_index, &create_params);
+  BMesh *bm = BLK_mesh_to_bmesh(src_mesh, shapenr, add_key_index, &create_params);
 
   if (mesh->runtime->edit_mesh) {
     /* this happens when switching shape keys */
@@ -344,7 +344,7 @@ void EDBM_mesh_make_from_mesh(Object *ob,
    * Re-resolve the active attribute by name to keep it stable. */
   if (!attributes_active_name.empty()) {
     BLI_assert(bke::allow_procedural_attribute_access(attributes_active_name));
-    BKE_attributes_active_set(owner, attributes_active_name);
+    BLK_attributes_active_set(owner, attributes_active_name);
   }
   else {
     BLI_assert(mesh->attributes_active_index == -1);
@@ -355,7 +355,7 @@ void EDBM_mesh_make_from_mesh(Object *ob,
 void EDBM_mesh_load_ex(Main *bmain, Object *ob, bool free_data)
 {
   Mesh *mesh = id_cast<Mesh *>(ob->data);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
 
   /* Workaround for #42360, 'ob->shapenr' should be 1 in this case.
    * however this isn't synchronized between objects at the moment. */
@@ -382,7 +382,7 @@ void EDBM_mesh_free_data(BMEditMesh *em)
   ED_mesh_mirror_spatial_table_end(nullptr);
   ED_mesh_mirror_topo_table_end(nullptr);
 
-  BKE_editmesh_free_data(em);
+  BLK_editmesh_free_data(em);
 }
 
 /** \} */
@@ -395,7 +395,7 @@ void EDBM_selectmode_to_scene(bContext *C)
 {
   Scene *scene = CTX_data_scene(C);
   Object *obedit = CTX_data_edit_object(C);
-  BMEditMesh *em = BKE_editmesh_from_object(obedit);
+  BMEditMesh *em = BLK_editmesh_from_object(obedit);
 
   if (!em) {
     return;
@@ -543,7 +543,7 @@ UvVertMap *BM_uv_vert_map_create(BMesh *bm, const bool use_select, const bool re
   UvMapVert *buf = vmap->buf = MEM_new_array_zeroed<UvMapVert>(totuv, "UvMapVert");
 
   if (!vmap->vert || !vmap->buf) {
-    BKE_mesh_uv_vert_map_free(vmap);
+    BLK_mesh_uv_vert_map_free(vmap);
     return nullptr;
   }
 
@@ -1285,7 +1285,7 @@ BMFace *EDBM_uv_active_face_get(Mesh *mesh, const bool sloppy, const bool select
   if (!EDBM_uv_check(mesh)) {
     return nullptr;
   }
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
   BMFace *efa = BM_mesh_active_face_get(bm, sloppy, selected);
   if (efa) {
     return efa;
@@ -1299,7 +1299,7 @@ bool EDBM_uv_check(const Mesh *mesh)
   if (!mesh->runtime->edit_mesh) {
     return false;
   }
-  const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
+  const BMesh *bm = BLK_editmesh_bmesh_get(mesh);
   if (!bm->totface) {
     return false;
   }
@@ -1806,14 +1806,14 @@ void EDBM_stats_update(BMesh *bm)
 void EDBM_update(Mesh *mesh, const EDBMUpdate_Params *params)
 {
   BMEditMesh *em = mesh->runtime->edit_mesh.get();
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
   /* Order of calling isn't important. */
   DEG_id_tag_update(&mesh->id, ID_RECALC_GEOMETRY);
   WM_main_add_notifier(NC_GEOM | ND_DATA, &mesh->id);
 
   if (params->calc_normals && params->calc_looptris) {
     /* Calculating both has some performance gains. */
-    BKE_editmesh_looptris_and_normals_calc(em, bm);
+    BLK_editmesh_looptris_and_normals_calc(em, bm);
   }
   else {
     if (params->calc_normals) {
@@ -1821,7 +1821,7 @@ void EDBM_update(Mesh *mesh, const EDBMUpdate_Params *params)
     }
 
     if (params->calc_looptris) {
-      BKE_editmesh_looptris_calc(em, bm);
+      BLK_editmesh_looptris_calc(em, bm);
     }
   }
 
@@ -1852,7 +1852,7 @@ void EDBM_update_extern(Mesh *mesh, const bool do_tessellation, const bool is_de
   /* Python may assign `BMesh.select_mode`, apply it to the edit-mesh.
    * Since Python doesn't expose the edit-mesh, see: #166007. */
   BMEditMesh *em = mesh->runtime->edit_mesh.get();
-  const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
+  const BMesh *bm = BLK_editmesh_bmesh_get(mesh);
   if (em->selectmode != bm->selectmode) {
     em->selectmode = bm->selectmode;
     DEG_id_tag_update(&mesh->id, ID_RECALC_SELECT);
@@ -1949,12 +1949,12 @@ int EDBM_elem_to_index_any_multi(const Main &bmain,
 {
   int elem_index = -1;
   *r_object_index = -1;
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode(
       bmain, scene, view_layer, nullptr);
   for (const int base_index : bases.index_range()) {
     Base *base_iter = bases[base_index];
-    if (BKE_editmesh_from_object(base_iter->object) == em) {
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(base_iter->object);
+    if (BLK_editmesh_from_object(base_iter->object) == em) {
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(base_iter->object);
       *r_object_index = base_index;
       elem_index = EDBM_elem_to_index_any(bm, ele);
       break;
@@ -1970,12 +1970,12 @@ BMElem *EDBM_elem_from_index_any_multi(const Main &bmain,
                                        uint elem_index,
                                        Object **r_obedit)
 {
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode(
       bmain, scene, view_layer, nullptr);
   *r_obedit = nullptr;
   Object *obedit = (object_index < bases.size()) ? bases[object_index]->object : nullptr;
   if (obedit != nullptr) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BMElem *ele = EDBM_elem_from_index_any(bm, elem_index);
     if (ele != nullptr) {
       *r_obedit = obedit;
@@ -1998,7 +1998,7 @@ static BMFace *edge_ray_cast(const BMBVHTree *tree,
                              const BMEdge *e,
                              float *r_dist)
 {
-  BMFace *f = BKE_bmbvh_ray_cast(tree, co, dir, 0.0f, r_dist, r_hitout, nullptr);
+  BMFace *f = BLK_bmbvh_ray_cast(tree, co, dir, 0.0f, r_dist, r_hitout, nullptr);
 
   if (f && BM_edge_in_face(e, f)) {
     return nullptr;
@@ -2096,7 +2096,7 @@ void EDBM_project_snap_verts(bContext *C, Depsgraph *depsgraph, ARegion *region,
   BMVert *eve;
 
   ED_view3d_init_mats_rv3d(obedit, static_cast<RegionView3D *>(region->regiondata));
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
   const Scene *scene = CTX_data_scene(C);
   transform::SnapObjectContext *snap_context = transform::snap_object_context_create();

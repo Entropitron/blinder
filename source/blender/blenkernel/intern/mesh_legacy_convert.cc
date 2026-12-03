@@ -34,22 +34,22 @@
 #include "BLI_task.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_customdata.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_main_namemap.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_legacy_convert.hh"
-#include "BKE_modifier.hh"
-#include "BKE_multires.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_customdata.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_main_namemap.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_legacy_convert.hh"
+#include "BLK_modifier.hh"
+#include "BLK_multires.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "NOD_geometry_nodes_srna.hh"
 
@@ -222,7 +222,7 @@ static void mesh_calc_edges_mdata(const MVert * /*allvert*/,
   *r_totedge = totedge_final;
 }
 
-void BKE_mesh_calc_edges_legacy(Mesh *mesh)
+void BLK_mesh_calc_edges_legacy(Mesh *mesh)
 {
   MEdge *edges;
   int totedge = 0;
@@ -254,10 +254,10 @@ void BKE_mesh_calc_edges_legacy(Mesh *mesh)
   mesh->edges_num = totedge;
 
   mesh->tag_topology_changed();
-  BKE_mesh_strip_loose_faces(mesh);
+  BLK_mesh_strip_loose_faces(mesh);
 }
 
-void BKE_mesh_strip_loose_faces(Mesh *mesh)
+void BLK_mesh_strip_loose_faces(Mesh *mesh)
 {
   /* NOTE: We need to keep this for edge creation (for now?), and some old `readfile.cc` code. */
   MFace *f;
@@ -285,7 +285,7 @@ void BKE_mesh_strip_loose_faces(Mesh *mesh)
 /** \name CD Flag Initialization
  * \{ */
 
-void BKE_mesh_do_versions_cd_flag_init(Mesh *mesh)
+void BLK_mesh_do_versions_cd_flag_init(Mesh *mesh)
 {
   if (mesh->cd_flag) [[unlikely]] {
     return;
@@ -713,7 +713,7 @@ static void mesh_ensure_tessellation_customdata(Mesh *mesh)
     const int totcol_tessface = CustomData_number_of_layers(&mesh->fdata_legacy, CD_MCOL);
 
     if (tottex_tessface != tottex_original || totcol_tessface != totcol_original) {
-      BKE_mesh_tessface_clear(mesh);
+      BLK_mesh_tessface_clear(mesh);
 
       add_mface_layers(*mesh, &mesh->fdata_legacy, &mesh->corner_data, mesh->totface_legacy);
 
@@ -738,7 +738,7 @@ static void mesh_ensure_tessellation_customdata(Mesh *mesh)
   }
 }
 
-void BKE_mesh_convert_mfaces_to_mpolys(Mesh *mesh)
+void BLK_mesh_convert_mfaces_to_mpolys(Mesh *mesh)
 {
   convert_mfaces_to_mpolys(&mesh->id,
                            &mesh->fdata_legacy,
@@ -753,8 +753,8 @@ void BKE_mesh_convert_mfaces_to_mpolys(Mesh *mesh)
                                CustomData_get_layer(&mesh->fdata_legacy, CD_MFACE))),
                            &mesh->corners_num,
                            &mesh->faces_num);
-  BKE_mesh_legacy_convert_loops_to_corners(mesh);
-  BKE_mesh_legacy_convert_polys_to_offsets(mesh);
+  BLK_mesh_legacy_convert_loops_to_corners(mesh);
+  BLK_mesh_legacy_convert_polys_to_offsets(mesh);
   mesh->attribute_storage.wrap().remove(".corner_vert");
   mesh->attribute_storage.wrap().remove(".corner_edge");
   /* The face and corner domains may have changed size during the conversion above,
@@ -794,7 +794,7 @@ static void CustomData_bmesh_do_versions_update_active_layers(CustomData *fdata_
   }
 }
 
-void BKE_mesh_do_versions_convert_mfaces_to_mpolys(Mesh *mesh)
+void BLK_mesh_do_versions_convert_mfaces_to_mpolys(Mesh *mesh)
 {
   convert_mfaces_to_mpolys(&mesh->id,
                            &mesh->fdata_legacy,
@@ -809,8 +809,8 @@ void BKE_mesh_do_versions_convert_mfaces_to_mpolys(Mesh *mesh)
                                CustomData_get_layer(&mesh->fdata_legacy, CD_MFACE))),
                            &mesh->corners_num,
                            &mesh->faces_num);
-  BKE_mesh_legacy_convert_loops_to_corners(mesh);
-  BKE_mesh_legacy_convert_polys_to_offsets(mesh);
+  BLK_mesh_legacy_convert_loops_to_corners(mesh);
+  BLK_mesh_legacy_convert_polys_to_offsets(mesh);
   bke::mesh_convert_customdata_to_storage(*mesh);
 
   CustomData_bmesh_do_versions_update_active_layers(&mesh->fdata_legacy, &mesh->corner_data);
@@ -921,7 +921,7 @@ static void mesh_loops_to_tessdata(Mesh &mesh,
   }
 }
 
-int BKE_mesh_mface_index_validate(MFace *mface, CustomData *fdata_legacy, int mfindex, int nr)
+int BLK_mesh_mface_index_validate(MFace *mface, CustomData *fdata_legacy, int mfindex, int nr)
 {
   /* first test if the face is legal */
   if ((mface->v3 || nr == 4) && mface->v3 == mface->v4) {
@@ -1213,13 +1213,13 @@ static void mesh_tessface_calc(Mesh &mesh)
 
   /* NOTE: quad detection issue - fourth vert-index vs fourth loop-index:
    * ...However, most #TFace code uses `MFace->v4 == 0` test to check whether it is a tri or quad.
-   * BKE_mesh_mface_index_validate() will check this and rotate the tessellated face if needed.
+   * BLK_mesh_mface_index_validate() will check this and rotate the tessellated face if needed.
    */
 #ifdef USE_TESSFACE_QUADS
   mf = mface;
   for (mface_index = 0; mface_index < totface; mface_index++, mf++) {
     if (mf->edcode == TESSFACE_IS_QUAD) {
-      BKE_mesh_mface_index_validate(mf, fdata_legacy, mface_index, 4);
+      BLK_mesh_mface_index_validate(mf, fdata_legacy, mface_index, 4);
       mf->edcode = eMFace_EdgeCode{};
     }
   }
@@ -1236,17 +1236,17 @@ static void mesh_tessface_calc(Mesh &mesh)
 #undef ML_TO_MF_QUAD
 }
 
-void BKE_mesh_tessface_calc(Mesh *mesh)
+void BLK_mesh_tessface_calc(Mesh *mesh)
 {
   mesh_tessface_calc(*mesh);
 
   mesh_ensure_tessellation_customdata(mesh);
 }
 
-void BKE_mesh_tessface_ensure(Mesh *mesh)
+void BLK_mesh_tessface_ensure(Mesh *mesh)
 {
   if (mesh->faces_num && mesh->totface_legacy == 0) {
-    BKE_mesh_tessface_calc(mesh);
+    BLK_mesh_tessface_calc(mesh);
   }
 }
 
@@ -1256,7 +1256,7 @@ void BKE_mesh_tessface_ensure(Mesh *mesh)
 /** \name Sharp Edge Conversion
  * \{ */
 
-void BKE_mesh_legacy_sharp_faces_from_flags(Mesh *mesh)
+void BLK_mesh_legacy_sharp_faces_from_flags(Mesh *mesh)
 {
   using namespace bke;
   MutableAttributeAccessor attributes = mesh->attributes_for_write();
@@ -1290,7 +1290,7 @@ void BKE_mesh_legacy_sharp_faces_from_flags(Mesh *mesh)
 /** \name Face Set Conversion
  * \{ */
 
-void BKE_mesh_legacy_face_set_to_generic(Mesh *mesh)
+void BLK_mesh_legacy_face_set_to_generic(Mesh *mesh)
 {
   if (mesh->attributes().contains(".sculpt_face_set")) {
     return;
@@ -1375,7 +1375,7 @@ static void move_face_map_data_to_attributes(Mesh *mesh)
   }
 }
 
-void BKE_mesh_legacy_face_map_to_generic(Main *bmain)
+void BLK_mesh_legacy_face_map_to_generic(Main *bmain)
 {
   for (Mesh &mesh : bmain->meshes) {
     move_face_map_data_to_attributes(&mesh);
@@ -1400,7 +1400,7 @@ void BKE_mesh_legacy_face_map_to_generic(Main *bmain)
 /** \name Bevel Weight Conversion
  * \{ */
 
-void BKE_mesh_legacy_bevel_weight_to_layers(Mesh *mesh)
+void BLK_mesh_legacy_bevel_weight_to_layers(Mesh *mesh)
 {
   if (mesh->mvert && !CustomData_has_layer(&mesh->vert_data, CD_BWEIGHT)) {
     const Span<MVert> verts(mesh->mvert, mesh->verts_num);
@@ -1453,7 +1453,7 @@ static void replace_custom_data_layer_with_named(CustomData &custom_data,
   }
 }
 
-void BKE_mesh_legacy_bevel_weight_to_generic(Mesh *mesh)
+void BLK_mesh_legacy_bevel_weight_to_generic(Mesh *mesh)
 {
   if (!mesh->attributes().contains("bevel_weight_vert")) {
     replace_custom_data_layer_with_named(
@@ -1471,7 +1471,7 @@ void BKE_mesh_legacy_bevel_weight_to_generic(Mesh *mesh)
 /** \name Crease Conversion
  * \{ */
 
-void BKE_mesh_legacy_edge_crease_to_layers(Mesh *mesh)
+void BLK_mesh_legacy_edge_crease_to_layers(Mesh *mesh)
 {
   if (!mesh->medge) {
     return;
@@ -1489,7 +1489,7 @@ void BKE_mesh_legacy_edge_crease_to_layers(Mesh *mesh)
   }
 }
 
-void BKE_mesh_legacy_crease_to_generic(Mesh *mesh)
+void BLK_mesh_legacy_crease_to_generic(Mesh *mesh)
 {
   if (!mesh->attributes().contains("crease_vert")) {
     replace_custom_data_layer_with_named(
@@ -1507,7 +1507,7 @@ void BKE_mesh_legacy_crease_to_generic(Mesh *mesh)
 /** \name Sharp Edge Conversion
  * \{ */
 
-void BKE_mesh_legacy_sharp_edges_from_flags(Mesh *mesh)
+void BLK_mesh_legacy_sharp_edges_from_flags(Mesh *mesh)
 {
   using namespace bke;
   if (!mesh->medge) {
@@ -1539,7 +1539,7 @@ void BKE_mesh_legacy_sharp_edges_from_flags(Mesh *mesh)
 /** \name UV Seam Conversion
  * \{ */
 
-void BKE_mesh_legacy_uv_seam_from_flags(Mesh *mesh)
+void BLK_mesh_legacy_uv_seam_from_flags(Mesh *mesh)
 {
   using namespace bke;
   if (!mesh->medge) {
@@ -1571,7 +1571,7 @@ void BKE_mesh_legacy_uv_seam_from_flags(Mesh *mesh)
 /** \name Hide Attribute and Legacy Flag Conversion
  * \{ */
 
-void BKE_mesh_legacy_convert_flags_to_hide_layers(Mesh *mesh)
+void BLK_mesh_legacy_convert_flags_to_hide_layers(Mesh *mesh)
 {
   using namespace bke;
   MutableAttributeAccessor attributes = mesh->attributes_for_write();
@@ -1636,7 +1636,7 @@ void BKE_mesh_legacy_convert_flags_to_hide_layers(Mesh *mesh)
 /** \name Material Index Conversion
  * \{ */
 
-void BKE_mesh_legacy_convert_mpoly_to_material_indices(Mesh *mesh)
+void BLK_mesh_legacy_convert_mpoly_to_material_indices(Mesh *mesh)
 {
   using namespace bke;
   MutableAttributeAccessor attributes = mesh->attributes_for_write();
@@ -1666,7 +1666,7 @@ void BKE_mesh_legacy_convert_mpoly_to_material_indices(Mesh *mesh)
 /** \name Generic UV Map Conversion
  * \{ */
 
-void BKE_mesh_legacy_convert_uvs_to_generic(Mesh *mesh)
+void BLK_mesh_legacy_convert_uvs_to_generic(Mesh *mesh)
 {
   using namespace bke;
   if (!CustomData_has_layer(&mesh->corner_data, CD_MLOOPUV)) {
@@ -1721,7 +1721,7 @@ void BKE_mesh_legacy_convert_uvs_to_generic(Mesh *mesh)
 
     /* #CustomData_add_layer_named_with_data will make the name unique, and then we
      * find the last added UV layer to get that name. Can't use the newer API like
-     * #BKE_attribute_calc_unique_name because it uses new attribute storage. */
+     * #BLK_attribute_calc_unique_name because it uses new attribute storage. */
     CustomData_add_layer_named_with_data(
         &mesh->corner_data, CD_PROP_FLOAT2, coords, mesh->corners_num, uv_names[i], nullptr);
     const int new_layer_i = CustomData_get_layer_index_n(
@@ -1736,7 +1736,7 @@ void BKE_mesh_legacy_convert_uvs_to_generic(Mesh *mesh)
                                            CD_PROP_BOOL,
                                            pin,
                                            mesh->corners_num,
-                                           BKE_uv_map_pin_name_get(uv_names[i], buffer),
+                                           BLK_uv_map_pin_name_get(uv_names[i], buffer),
                                            nullptr);
     }
   }
@@ -1763,7 +1763,7 @@ void BKE_mesh_legacy_convert_uvs_to_generic(Mesh *mesh)
 /** \name Selection Attribute and Legacy Flag Conversion
  * \{ */
 
-void BKE_mesh_legacy_convert_flags_to_selection_layers(Mesh *mesh)
+void BLK_mesh_legacy_convert_flags_to_selection_layers(Mesh *mesh)
 {
   using namespace bke;
   MutableAttributeAccessor attributes = mesh->attributes_for_write();
@@ -1828,7 +1828,7 @@ void BKE_mesh_legacy_convert_flags_to_selection_layers(Mesh *mesh)
 /** \name Vertex and Position Conversion
  * \{ */
 
-void BKE_mesh_legacy_convert_verts_to_positions(Mesh *mesh)
+void BLK_mesh_legacy_convert_verts_to_positions(Mesh *mesh)
 {
   using namespace bke;
   const MVert *mvert = static_cast<const MVert *>(
@@ -1858,7 +1858,7 @@ void BKE_mesh_legacy_convert_verts_to_positions(Mesh *mesh)
 /** \name MEdge and int2 conversion
  * \{ */
 
-void BKE_mesh_legacy_convert_edges_to_generic(Mesh *mesh)
+void BLK_mesh_legacy_convert_edges_to_generic(Mesh *mesh)
 {
   using namespace bke;
   const MEdge *medge = static_cast<const MEdge *>(
@@ -1888,7 +1888,7 @@ void BKE_mesh_legacy_convert_edges_to_generic(Mesh *mesh)
 /** \name Attribute Active Flag to String Conversion
  * \{ */
 
-void BKE_mesh_legacy_attribute_flags_to_strings(Mesh *mesh)
+void BLK_mesh_legacy_attribute_flags_to_strings(Mesh *mesh)
 {
   /* It's not clear whether the active/render status was stored in the dedicated flags or in the
    * generic CustomData layer indices, so convert from both, preferring the explicit flags. */
@@ -1957,7 +1957,7 @@ void BKE_mesh_legacy_attribute_flags_to_strings(Mesh *mesh)
 /** \name Face Corner Conversion
  * \{ */
 
-void BKE_mesh_legacy_convert_loops_to_corners(Mesh *mesh)
+void BLK_mesh_legacy_convert_loops_to_corners(Mesh *mesh)
 {
   if (CustomData_has_layer_named(&mesh->corner_data, CD_PROP_INT32, ".corner_vert") &&
       CustomData_has_layer_named(&mesh->corner_data, CD_PROP_INT32, ".corner_edge"))
@@ -2001,7 +2001,7 @@ static bool poly_loops_orders_match(const Span<MPoly> polys)
   return true;
 }
 
-void BKE_mesh_legacy_convert_polys_to_offsets(Mesh *mesh)
+void BLK_mesh_legacy_convert_polys_to_offsets(Mesh *mesh)
 {
   if (mesh->face_offset_indices) {
     return;
@@ -2010,7 +2010,7 @@ void BKE_mesh_legacy_convert_polys_to_offsets(Mesh *mesh)
       static_cast<const MPoly *>(CustomData_get_layer(&mesh->face_data, CD_MPOLY)),
       mesh->faces_num);
 
-  BKE_mesh_face_offsets_ensure_alloc(mesh);
+  BLK_mesh_face_offsets_ensure_alloc(mesh);
   MutableSpan<int> offsets = mesh->face_offsets_for_write();
 
   if (poly_loops_orders_match(polys)) {
@@ -2172,7 +2172,7 @@ static bNodeTree *add_auto_smooth_node_tree(Main &bmain, Library *owner_library)
     node_set_selected(node, false);
   }
 
-  BKE_ntree_update_after_single_tree_change(bmain, *group);
+  BLK_ntree_update_after_single_tree_change(bmain, *group);
 
   return group;
 }
@@ -2263,9 +2263,9 @@ static ModifierData *create_auto_smooth_modifier(
     const FunctionRef<bNodeTree *(Library *owner_library)> get_node_group,
     const float angle)
 {
-  auto *md = reinterpret_cast<NodesModifierData *>(BKE_modifier_new(eModifierType_Nodes));
+  auto *md = reinterpret_cast<NodesModifierData *>(BLK_modifier_new(eModifierType_Nodes));
   STRNCPY_UTF8(md->modifier.name, DATA_("Auto Smooth"));
-  BKE_modifier_unique_name(&object.modifiers, &md->modifier);
+  BLK_modifier_unique_name(&object.modifiers, &md->modifier);
   md->node_group = get_node_group(object.id.lib);
   id_us_plus(&md->node_group->id);
 
@@ -2286,13 +2286,13 @@ static ModifierData *create_auto_smooth_modifier(
 
   md->modifier.system_properties = system_props;
 
-  BKE_modifiers_persistent_uid_init(object, md->modifier);
+  BLK_modifiers_persistent_uid_init(object, md->modifier);
   return &md->modifier;
 }
 
 }  // namespace bke
 
-void BKE_main_mesh_legacy_convert_auto_smooth(Main &bmain)
+void BLK_main_mesh_legacy_convert_auto_smooth(Main &bmain)
 {
   using namespace bke;
 
@@ -2760,7 +2760,7 @@ void mesh_uv_select_to_single_attribute(Mesh &mesh)
 
 /** \} */
 
-void BKE_mesh_calc_edges_tessface(Mesh *mesh)
+void BLK_mesh_calc_edges_tessface(Mesh *mesh)
 {
   const int nulegacy_faces = mesh->totface_legacy;
   VectorSet<OrderedEdge> eh;

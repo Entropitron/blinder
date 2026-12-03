@@ -13,7 +13,7 @@
 
 #include "DNA_volume_types.h"
 
-#include "BKE_volume.hh"
+#include "BLK_volume.hh"
 
 namespace blinder::deg {
 
@@ -32,7 +32,7 @@ void VolumeBackup::init_from_volume(Volume *volume)
 void VolumeBackup::restore_to_volume(Volume *volume)
 {
   if (grids) {
-    BKE_volume_grids_backup_restore(volume, grids, filepath);
+    BLK_volume_grids_backup_restore(volume, grids, filepath);
     grids = nullptr;
   }
 }

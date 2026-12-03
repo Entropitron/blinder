@@ -34,21 +34,21 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_annotations.h"
-#include "BKE_brush.hh"
-#include "BKE_collection.hh"
-#include "BKE_colortools.hh"
-#include "BKE_deform.hh"
-#include "BKE_icons.hh"
-#include "BKE_idtype.hh"
-#include "BKE_image.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_paint.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_annotations.h"
+#include "BLK_brush.hh"
+#include "BLK_collection.hh"
+#include "BLK_colortools.hh"
+#include "BLK_deform.hh"
+#include "BLK_icons.hh"
+#include "BLK_idtype.hh"
+#include "BLK_image.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_paint.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -81,7 +81,7 @@ static void greasepencil_copy_data(Main * /*bmain*/,
     gpd_dst->mat = MEM_dupalloc(gpd_src->mat);
   }
 
-  BKE_defgroup_copy_list(&gpd_dst->vertex_group_names, &gpd_src->vertex_group_names);
+  BLK_defgroup_copy_list(&gpd_dst->vertex_group_names, &gpd_src->vertex_group_names);
 
   /* copy layers */
   gpd_dst->layers.clear_no_delete();
@@ -89,7 +89,7 @@ static void greasepencil_copy_data(Main * /*bmain*/,
     /* make a copy of source layer and its data */
 
     /* TODO: here too could add unused flags... */
-    bGPDlayer *gpl_dst = BKE_annotations_layer_duplicate(&gpl_src, true, true);
+    bGPDlayer *gpl_dst = BLK_annotations_layer_duplicate(&gpl_src, true, true);
 
     /* Apply local layer transform to all frames. Calc the active frame is not enough
      * because onion skin can use more frames. This is more slow but required here. */
@@ -125,7 +125,7 @@ static void greasepencil_free_data(ID *id)
 {
   /* Really not ideal, but for now will do... In theory custom behaviors like not freeing cache
    * should be handled through specific API, and not be part of the generic one. */
-  BKE_annotations_free_data(id_cast<bGPdata *>(id), true);
+  BLK_annotations_free_data(id_cast<bGPdata *>(id), true);
 }
 
 static void greasepencil_foreach_id(ID *id, LibraryForeachIDData *data)
@@ -133,11 +133,11 @@ static void greasepencil_foreach_id(ID *id, LibraryForeachIDData *data)
   bGPdata *annotations = id_cast<bGPdata *>(id);
   /* materials */
   for (int i = 0; i < annotations->totcol; i++) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, annotations->mat[i], IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, annotations->mat[i], IDWALK_CB_USER);
   }
 
   for (bGPDlayer &gplayer : annotations->layers) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, gplayer.parent, IDWALK_CB_NOP);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, gplayer.parent, IDWALK_CB_NOP);
   }
 }
 
@@ -154,9 +154,9 @@ static void greasepencil_blend_write(BlendWriter *writer, ID *id, const void *id
 
   /* write gpd data block to file */
   writer->write_id_struct(id_address, gpd);
-  BKE_id_blend_write(writer, &gpd->id);
+  BLK_id_blend_write(writer, &gpd->id);
 
-  BKE_defbase_blend_write(writer, &gpd->vertex_group_names);
+  BLK_defbase_blend_write(writer, &gpd->vertex_group_names);
 
   writer->write_pointer_array(gpd->totcol, gpd->mat);
 
@@ -173,7 +173,7 @@ static void greasepencil_blend_write(BlendWriter *writer, ID *id, const void *id
       for (bGPDstroke &gps : gpf.strokes) {
         writer->write_struct_array(gps.totpoints, gps.points);
         writer->write_struct_array(gps.tot_triangles, gps.triangles);
-        BKE_defvert_blend_write(writer, gps.totpoints, gps.dvert);
+        BLK_defvert_blend_write(writer, gps.totpoints, gps.dvert);
         if (gps.editcurve != nullptr) {
           bGPDcurve *gpc = gps.editcurve;
           writer->write_struct(gpc);
@@ -184,7 +184,7 @@ static void greasepencil_blend_write(BlendWriter *writer, ID *id, const void *id
   }
 }
 
-void BKE_annotations_blend_read_data(BlendDataReader *reader, bGPdata *gpd)
+void BLK_annotations_blend_read_data(BlendDataReader *reader, bGPdata *gpd)
 {
   /* We must firstly have some grease-pencil data to link! */
   if (gpd == nullptr) {
@@ -253,7 +253,7 @@ void BKE_annotations_blend_read_data(BlendDataReader *reader, bGPdata *gpd)
 
         /* Relink weight data. */
         if (gps.dvert && BLO_read_array(reader, &gps.dvert, gps.totpoints)) {
-          BKE_defvert_blend_read(reader, gps.totpoints, gps.dvert);
+          BLK_defvert_blend_read(reader, gps.totpoints, gps.dvert);
         }
       }
     }
@@ -263,7 +263,7 @@ void BKE_annotations_blend_read_data(BlendDataReader *reader, bGPdata *gpd)
 static void greasepencil_blend_read_data(BlendDataReader *reader, ID *id)
 {
   bGPdata *gpd = id_cast<bGPdata *>(id);
-  BKE_annotations_blend_read_data(reader, gpd);
+  BLK_annotations_blend_read_data(reader, gpd);
 }
 
 IDTypeInfo IDType_ID_GD_LEGACY = {
@@ -301,7 +301,7 @@ IDTypeInfo IDType_ID_GD_LEGACY = {
 /* ************************************************** */
 /* Memory Management */
 
-void BKE_annotations_free_point_weights(MDeformVert *dvert)
+void BLK_annotations_free_point_weights(MDeformVert *dvert)
 {
   if (dvert == nullptr) {
     return;
@@ -309,7 +309,7 @@ void BKE_annotations_free_point_weights(MDeformVert *dvert)
   MEM_SAFE_DELETE(dvert->dw);
 }
 
-void BKE_annotations_free_stroke_weights(bGPDstroke *gps)
+void BLK_annotations_free_stroke_weights(bGPDstroke *gps)
 {
   if (gps == nullptr) {
     return;
@@ -321,11 +321,11 @@ void BKE_annotations_free_stroke_weights(bGPDstroke *gps)
 
   for (int i = 0; i < gps->totpoints; i++) {
     MDeformVert *dvert = &gps->dvert[i];
-    BKE_annotations_free_point_weights(dvert);
+    BLK_annotations_free_point_weights(dvert);
   }
 }
 
-void BKE_annotations_free_stroke_editcurve(bGPDstroke *gps)
+void BLK_annotations_free_stroke_editcurve(bGPDstroke *gps)
 {
   if (gps == nullptr) {
     return;
@@ -339,7 +339,7 @@ void BKE_annotations_free_stroke_editcurve(bGPDstroke *gps)
   gps->editcurve = nullptr;
 }
 
-void BKE_annotations_free_stroke(bGPDstroke *gps)
+void BLK_annotations_free_stroke(bGPDstroke *gps)
 {
   if (gps == nullptr) {
     return;
@@ -349,33 +349,33 @@ void BKE_annotations_free_stroke(bGPDstroke *gps)
     MEM_delete(gps->points);
   }
   if (gps->dvert) {
-    BKE_annotations_free_stroke_weights(gps);
+    BLK_annotations_free_stroke_weights(gps);
     MEM_delete(gps->dvert);
   }
   if (gps->triangles) {
     MEM_delete(gps->triangles);
   }
   if (gps->editcurve != nullptr) {
-    BKE_annotations_free_stroke_editcurve(gps);
+    BLK_annotations_free_stroke_editcurve(gps);
   }
 
   MEM_delete(gps);
 }
 
-bool BKE_annotations_free_strokes(bGPDframe *gpf)
+bool BLK_annotations_free_strokes(bGPDframe *gpf)
 {
   bool changed = (gpf->strokes.is_empty() == false);
 
   /* free strokes */
   for (bGPDstroke &gps : gpf->strokes.items_mutable()) {
-    BKE_annotations_free_stroke(&gps);
+    BLK_annotations_free_stroke(&gps);
   }
   gpf->strokes.clear_no_delete();
 
   return changed;
 }
 
-void BKE_annotations_free_frames(bGPDlayer *gpl)
+void BLK_annotations_free_frames(bGPDlayer *gpl)
 {
   bGPDframe *gpf_next;
 
@@ -389,13 +389,13 @@ void BKE_annotations_free_frames(bGPDlayer *gpl)
     gpf_next = gpf->next;
 
     /* free strokes and their associated memory */
-    BKE_annotations_free_strokes(gpf);
+    BLK_annotations_free_strokes(gpf);
     BLI_freelinkN(&gpl->frames, gpf);
   }
   gpl->actframe = nullptr;
 }
 
-void BKE_annotations_free_layer_masks(bGPDlayer *gpl)
+void BLK_annotations_free_layer_masks(bGPDlayer *gpl)
 {
   /* Free masks. */
   bGPDlayer_Mask *mask_next = nullptr;
@@ -404,7 +404,7 @@ void BKE_annotations_free_layer_masks(bGPDlayer *gpl)
     BLI_freelinkN(&gpl->mask_layers, mask);
   }
 }
-void BKE_annotations_free_layers(ListBaseT<bGPDlayer> *list)
+void BLK_annotations_free_layers(ListBaseT<bGPDlayer> *list)
 {
   bGPDlayer *gpl_next;
 
@@ -418,16 +418,16 @@ void BKE_annotations_free_layers(ListBaseT<bGPDlayer> *list)
     gpl_next = gpl->next;
 
     /* free layers and their data */
-    BKE_annotations_free_frames(gpl);
+    BLK_annotations_free_frames(gpl);
 
     /* Free masks. */
-    BKE_annotations_free_layer_masks(gpl);
+    BLK_annotations_free_layer_masks(gpl);
 
     BLI_freelinkN(list, gpl);
   }
 }
 
-void BKE_annotations_free_legacy_palette_data(ListBaseT<bGPDpalette> *list)
+void BLK_annotations_free_legacy_palette_data(ListBaseT<bGPDpalette> *list)
 {
   for (bGPDpalette &palette : list->items_mutable()) {
     palette.colors.free_no_destruct();
@@ -436,11 +436,11 @@ void BKE_annotations_free_legacy_palette_data(ListBaseT<bGPDpalette> *list)
   list->clear_no_delete();
 }
 
-void BKE_annotations_free_data(bGPdata *gpd, bool /*free_all*/)
+void BLK_annotations_free_data(bGPdata *gpd, bool /*free_all*/)
 {
   /* free layers */
-  BKE_annotations_free_layers(&gpd->layers);
-  BKE_annotations_free_legacy_palette_data(&gpd->palettes);
+  BLK_annotations_free_layers(&gpd->layers);
+  BLK_annotations_free_legacy_palette_data(&gpd->palettes);
 
   /* materials */
   MEM_SAFE_DELETE(gpd->mat);
@@ -448,7 +448,7 @@ void BKE_annotations_free_data(bGPdata *gpd, bool /*free_all*/)
   gpd->vertex_group_names.free_no_destruct();
 }
 
-void BKE_annotations_tag(bGPdata *gpd)
+void BLK_annotations_tag(bGPdata *gpd)
 {
   DEG_id_tag_update(&gpd->id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY);
 }
@@ -456,7 +456,7 @@ void BKE_annotations_tag(bGPdata *gpd)
 /* ************************************************** */
 /* Container Creation */
 
-bGPDframe *BKE_annotations_frame_addnew(bGPDlayer *gpl, int cframe)
+bGPDframe *BLK_annotations_frame_addnew(bGPDlayer *gpl, int cframe)
 {
   bGPDframe *gpf = nullptr, *gf = nullptr;
   short state = 0;
@@ -509,7 +509,7 @@ bGPDframe *BKE_annotations_frame_addnew(bGPDlayer *gpl, int cframe)
   return gpf;
 }
 
-bGPDframe *BKE_annotations_frame_addcopy(bGPDlayer *gpl, int cframe)
+bGPDframe *BLK_annotations_frame_addcopy(bGPDlayer *gpl, int cframe)
 {
   bGPDframe *new_frame;
   bool found = false;
@@ -521,11 +521,11 @@ bGPDframe *BKE_annotations_frame_addcopy(bGPDlayer *gpl, int cframe)
   }
   if (gpl->actframe == nullptr) {
     /* no active frame, so just create a new one from scratch */
-    return BKE_annotations_frame_addnew(gpl, cframe);
+    return BLK_annotations_frame_addnew(gpl, cframe);
   }
 
   /* Create a copy of the frame */
-  new_frame = BKE_annotations_frame_duplicate(gpl->actframe, true);
+  new_frame = BLK_annotations_frame_duplicate(gpl->actframe, true);
 
   /* Find frame to insert it before */
   for (bGPDframe &gpf : gpl->frames) {
@@ -540,7 +540,7 @@ bGPDframe *BKE_annotations_frame_addcopy(bGPDlayer *gpl, int cframe)
       /* This only happens when we're editing with frame-lock on.
        * - Delete the new frame and don't do anything else here.
        */
-      BKE_annotations_free_strokes(new_frame);
+      BLK_annotations_free_strokes(new_frame);
       MEM_delete(new_frame);
       new_frame = nullptr;
 
@@ -563,7 +563,7 @@ bGPDframe *BKE_annotations_frame_addcopy(bGPDlayer *gpl, int cframe)
   return new_frame;
 }
 
-bGPDlayer *BKE_annotations_layer_addnew(bGPdata *gpd,
+bGPDlayer *BLK_annotations_layer_addnew(bGPdata *gpd,
                                         const char *name,
                                         const bool setactive,
                                         const bool add_to_header)
@@ -579,7 +579,7 @@ bGPDlayer *BKE_annotations_layer_addnew(bGPdata *gpd,
   /* allocate memory for frame and add to end of list */
   gpl = MEM_new<bGPDlayer>("bGPDlayer");
 
-  gpl_active = BKE_annotations_layer_active_get(gpd);
+  gpl_active = BLK_annotations_layer_active_get(gpd);
 
   /* Add to data-block. */
   if (add_to_header) {
@@ -640,19 +640,19 @@ bGPDlayer *BKE_annotations_layer_addnew(bGPdata *gpd,
 
   /* make this one the active one */
   if (setactive) {
-    BKE_annotations_layer_active_set(gpd, gpl);
+    BLK_annotations_layer_active_set(gpd, gpl);
   }
 
   /* return layer */
   return gpl;
 }
 
-bGPdata *BKE_annotations_data_addnew(Main *bmain, const char name[])
+bGPdata *BLK_annotations_data_addnew(Main *bmain, const char name[])
 {
   bGPdata *gpd;
 
   /* allocate memory for a new block */
-  gpd = static_cast<bGPdata *>(BKE_libblock_alloc(bmain, ID_GD_LEGACY, name, 0));
+  gpd = static_cast<bGPdata *>(BLK_libblock_alloc(bmain, ID_GD_LEGACY, name, 0));
 
   /* initial settings */
   gpd->flag = (GP_DATA_DISPINFO | GP_DATA_EXPAND);
@@ -699,17 +699,17 @@ bGPdata *BKE_annotations_data_addnew(Main *bmain, const char name[])
 /* ************************************************** */
 /* Data Duplication */
 
-void BKE_gpencil_stroke_weights_duplicate(bGPDstroke *gps_src, bGPDstroke *gps_dst)
+void BLK_gpencil_stroke_weights_duplicate(bGPDstroke *gps_src, bGPDstroke *gps_dst)
 {
   if (gps_src == nullptr) {
     return;
   }
   BLI_assert(gps_src->totpoints == gps_dst->totpoints);
 
-  BKE_defvert_array_copy(gps_dst->dvert, gps_src->dvert, gps_src->totpoints);
+  BLK_defvert_array_copy(gps_dst->dvert, gps_src->dvert, gps_src->totpoints);
 }
 
-bGPDstroke *BKE_gpencil_stroke_duplicate(bGPDstroke *gps_src,
+bGPDstroke *BLK_gpencil_stroke_duplicate(bGPDstroke *gps_src,
                                          const bool dup_points,
                                          const bool /*dup_curve*/)
 {
@@ -724,7 +724,7 @@ bGPDstroke *BKE_gpencil_stroke_duplicate(bGPDstroke *gps_src,
 
     if (gps_src->dvert != nullptr) {
       gps_dst->dvert = MEM_dupalloc(gps_src->dvert);
-      BKE_gpencil_stroke_weights_duplicate(gps_src, gps_dst);
+      BLK_gpencil_stroke_weights_duplicate(gps_src, gps_dst);
     }
     else {
       gps_dst->dvert = nullptr;
@@ -741,7 +741,7 @@ bGPDstroke *BKE_gpencil_stroke_duplicate(bGPDstroke *gps_src,
   return gps_dst;
 }
 
-bGPDframe *BKE_annotations_frame_duplicate(const bGPDframe *gpf_src, const bool dup_strokes)
+bGPDframe *BLK_annotations_frame_duplicate(const bGPDframe *gpf_src, const bool dup_strokes)
 {
   bGPDstroke *gps_dst = nullptr;
   bGPDframe *gpf_dst;
@@ -760,7 +760,7 @@ bGPDframe *BKE_annotations_frame_duplicate(const bGPDframe *gpf_src, const bool 
   if (dup_strokes) {
     for (bGPDstroke &gps_src : gpf_src->strokes) {
       /* make copy of source stroke */
-      gps_dst = BKE_gpencil_stroke_duplicate(&gps_src, true, true);
+      gps_dst = BLK_gpencil_stroke_duplicate(&gps_src, true, true);
       BLI_addtail(&gpf_dst->strokes, gps_dst);
     }
   }
@@ -769,7 +769,7 @@ bGPDframe *BKE_annotations_frame_duplicate(const bGPDframe *gpf_src, const bool 
   return gpf_dst;
 }
 
-bGPDlayer *BKE_annotations_layer_duplicate(const bGPDlayer *gpl_src,
+bGPDlayer *BLK_annotations_layer_duplicate(const bGPDlayer *gpl_src,
                                            const bool dup_frames,
                                            const bool dup_strokes)
 {
@@ -790,7 +790,7 @@ bGPDlayer *BKE_annotations_layer_duplicate(const bGPDlayer *gpl_src,
   if (dup_frames) {
     for (bGPDframe &gpf_src : gpl_src->frames) {
       /* make a copy of source frame */
-      gpf_dst = BKE_annotations_frame_duplicate(&gpf_src, dup_strokes);
+      gpf_dst = BLK_annotations_frame_duplicate(&gpf_src, dup_strokes);
       BLI_addtail(&gpl_dst->frames, gpf_dst);
 
       /* if source frame was the current layer's 'active' frame, reassign that too */
@@ -804,7 +804,7 @@ bGPDlayer *BKE_annotations_layer_duplicate(const bGPDlayer *gpl_src,
   return gpl_dst;
 }
 
-bGPdata *BKE_annotations_data_duplicate(Main *bmain, const bGPdata *gpd_src, bool internal_copy)
+bGPdata *BLK_annotations_data_duplicate(Main *bmain, const bGPdata *gpd_src, bool internal_copy)
 {
   bGPdata *gpd_dst;
 
@@ -823,7 +823,7 @@ bGPdata *BKE_annotations_data_duplicate(Main *bmain, const bGPdata *gpd_src, boo
   }
   else {
     BLI_assert(bmain != nullptr);
-    gpd_dst = id_cast<bGPdata *>(BKE_id_copy(bmain, &gpd_src->id));
+    gpd_dst = id_cast<bGPdata *>(BLK_id_copy(bmain, &gpd_src->id));
   }
 
   /* Copy internal data (layers, etc.) */
@@ -836,7 +836,7 @@ bGPdata *BKE_annotations_data_duplicate(Main *bmain, const bGPdata *gpd_src, boo
 /* ************************************************** */
 /* GP Layer API */
 
-bool BKE_annotations_layer_is_editable(const bGPDlayer *gpl)
+bool BLK_annotations_layer_is_editable(const bGPDlayer *gpl)
 {
   /* Sanity check */
   if (gpl == nullptr) {
@@ -852,7 +852,7 @@ bool BKE_annotations_layer_is_editable(const bGPDlayer *gpl)
   return false;
 }
 
-bGPDframe *BKE_annotations_layer_frame_find(bGPDlayer *gpl, int cframe)
+bGPDframe *BLK_annotations_layer_frame_find(bGPDlayer *gpl, int cframe)
 {
   /* Search in reverse order, since this is often used for playback/adding,
    * where it's less likely that we're interested in the earlier frames
@@ -866,7 +866,7 @@ bGPDframe *BKE_annotations_layer_frame_find(bGPDlayer *gpl, int cframe)
   return nullptr;
 }
 
-bGPDframe *BKE_annotations_layer_frame_get(bGPDlayer *gpl, int cframe, eGP_GetFrame_Mode addnew)
+bGPDframe *BLK_annotations_layer_frame_get(bGPDlayer *gpl, int cframe, eGP_GetFrame_Mode addnew)
 {
   bGPDframe *gpf = nullptr;
   bool found = false;
@@ -912,13 +912,13 @@ bGPDframe *BKE_annotations_layer_frame_get(bGPDlayer *gpl, int cframe, eGP_GetFr
           gpl->actframe = gpf;
         }
         else if (addnew == GP_GETFRAME_ADD_COPY) {
-          /* The #BKE_annotations_frame_addcopy function copies the active frame of gpl,
+          /* The #BLK_annotations_frame_addcopy function copies the active frame of gpl,
            * so we need to set the active frame before copying. */
           gpl->actframe = gpf;
-          gpl->actframe = BKE_annotations_frame_addcopy(gpl, cframe);
+          gpl->actframe = BLK_annotations_frame_addcopy(gpl, cframe);
         }
         else {
-          gpl->actframe = BKE_annotations_frame_addnew(gpl, cframe);
+          gpl->actframe = BLK_annotations_frame_addnew(gpl, cframe);
         }
       }
       else if (found) {
@@ -942,13 +942,13 @@ bGPDframe *BKE_annotations_layer_frame_get(bGPDlayer *gpl, int cframe, eGP_GetFr
           gpl->actframe = gpf;
         }
         else if (addnew == GP_GETFRAME_ADD_COPY) {
-          /* The #BKE_annotations_frame_addcopy function copies the active frame of gpl;
+          /* The #BLK_annotations_frame_addcopy function copies the active frame of gpl;
            * so we need to set the active frame before copying. */
           gpl->actframe = gpf;
-          gpl->actframe = BKE_annotations_frame_addcopy(gpl, cframe);
+          gpl->actframe = BLK_annotations_frame_addcopy(gpl, cframe);
         }
         else {
-          gpl->actframe = BKE_annotations_frame_addnew(gpl, cframe);
+          gpl->actframe = BLK_annotations_frame_addnew(gpl, cframe);
         }
       }
       else if (found) {
@@ -989,7 +989,7 @@ bGPDframe *BKE_annotations_layer_frame_get(bGPDlayer *gpl, int cframe, eGP_GetFr
         gpl->actframe = gpf;
       }
       else {
-        gpl->actframe = BKE_annotations_frame_addnew(gpl, cframe);
+        gpl->actframe = BLK_annotations_frame_addnew(gpl, cframe);
       }
     }
     else if (found) {
@@ -1010,7 +1010,7 @@ bGPDframe *BKE_annotations_layer_frame_get(bGPDlayer *gpl, int cframe, eGP_GetFr
   else {
     /* currently no frames (add if allowed to) */
     if (addnew) {
-      gpl->actframe = BKE_annotations_frame_addnew(gpl, cframe);
+      gpl->actframe = BLK_annotations_frame_addnew(gpl, cframe);
     }
     else {
       /* don't do anything... this may be when no frames yet! */
@@ -1029,7 +1029,7 @@ bGPDframe *BKE_annotations_layer_frame_get(bGPDlayer *gpl, int cframe, eGP_GetFr
   return gpl->actframe;
 }
 
-bool BKE_annotations_layer_frame_delete(bGPDlayer *gpl, bGPDframe *gpf)
+bool BLK_annotations_layer_frame_delete(bGPDlayer *gpl, bGPDframe *gpf)
 {
   bool changed = false;
 
@@ -1046,13 +1046,13 @@ bool BKE_annotations_layer_frame_delete(bGPDlayer *gpl, bGPDframe *gpf)
   }
 
   /* free the frame and its data */
-  changed = BKE_annotations_free_strokes(gpf);
+  changed = BLK_annotations_free_strokes(gpf);
   BLI_freelinkN(&gpl->frames, gpf);
 
   return changed;
 }
 
-bGPDlayer *BKE_annotations_layer_named_get(bGPdata *gpd, const char *name)
+bGPDlayer *BLK_annotations_layer_named_get(bGPdata *gpd, const char *name)
 {
   if (name[0] == '\0') {
     return nullptr;
@@ -1081,12 +1081,12 @@ static int annotations_cb_cmp_frame(void *thunk, const void *a, const void *b)
   return 0;
 }
 
-void BKE_annotations_layer_frames_sort(bGPDlayer *gpl, bool *r_has_duplicate_frames)
+void BLK_annotations_layer_frames_sort(bGPDlayer *gpl, bool *r_has_duplicate_frames)
 {
   BLI_listbase_sort_r(&gpl->frames, annotations_cb_cmp_frame, r_has_duplicate_frames);
 }
 
-bGPDlayer *BKE_annotations_layer_active_get(bGPdata *gpd)
+bGPDlayer *BLK_annotations_layer_active_get(bGPdata *gpd)
 {
   /* error checking */
   if (ELEM(nullptr, gpd, gpd->layers.first())) {
@@ -1104,7 +1104,7 @@ bGPDlayer *BKE_annotations_layer_active_get(bGPdata *gpd)
   return nullptr;
 }
 
-void BKE_annotations_layer_active_set(bGPdata *gpd, bGPDlayer *active)
+void BLK_annotations_layer_active_set(bGPdata *gpd, bGPDlayer *active)
 {
   /* error checking */
   if (ELEM(nullptr, gpd, gpd->layers.first(), active)) {
@@ -1126,7 +1126,7 @@ void BKE_annotations_layer_active_set(bGPdata *gpd, bGPDlayer *active)
   }
 }
 
-void BKE_annotations_layer_delete(bGPdata *gpd, bGPDlayer *gpl)
+void BLK_annotations_layer_delete(bGPdata *gpd, bGPDlayer *gpl)
 {
   /* error checking */
   if (ELEM(nullptr, gpd, gpl)) {
@@ -1134,13 +1134,13 @@ void BKE_annotations_layer_delete(bGPdata *gpd, bGPDlayer *gpl)
   }
 
   /* free layer */
-  BKE_annotations_free_frames(gpl);
+  BLK_annotations_free_frames(gpl);
 
   /* Free Masks. */
-  BKE_annotations_free_layer_masks(gpl);
+  BLK_annotations_free_layer_masks(gpl);
 
   /* free icon providing preview of icon color */
-  BKE_icon_delete(gpl->runtime.icon_id);
+  BLK_icon_delete(gpl->runtime.icon_id);
 
   BLI_freelinkN(&gpd->layers, gpl);
 }

@@ -10,9 +10,9 @@
 
 #include "BLI_math_matrix.hh"
 
-#include "BKE_attribute_math.hh"
-#include "BKE_curves.hh"
-#include "BKE_grease_pencil.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_curves.hh"
+#include "BLK_grease_pencil.hh"
 
 #include "GEO_join_geometries.hh"
 
@@ -50,9 +50,9 @@ GreasePencil *merge_layers(const GreasePencil &src_grease_pencil,
 {
   using namespace bke::greasepencil;
 
-  GreasePencil *new_grease_pencil = BKE_grease_pencil_new_nomain();
+  GreasePencil *new_grease_pencil = BLK_grease_pencil_new_nomain();
 
-  BKE_grease_pencil_copy_parameters(src_grease_pencil, *new_grease_pencil);
+  BLK_grease_pencil_copy_parameters(src_grease_pencil, *new_grease_pencil);
   new_grease_pencil->runtime->eval_frame = src_grease_pencil.runtime->eval_frame;
 
   const int new_layers_num = layers_to_merge.size();

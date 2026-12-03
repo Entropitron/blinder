@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BKE_global.hh" /* IWYU pragma: keep. Used in macro. */
+#include "BLK_global.hh" /* IWYU pragma: keep. Used in macro. */
 
 namespace blinder {
 

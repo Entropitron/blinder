@@ -14,10 +14,10 @@
 
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_object.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_object.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -82,7 +82,7 @@ void uiTemplateEditModeSelection(ui::Layout *layout, bContext *C)
     return;
   }
 
-  BMEditMesh *em = BKE_editmesh_from_object(obedit);
+  BMEditMesh *em = BLK_editmesh_from_object(obedit);
   ui::Layout &row = layout->row(true);
 
   wmOperatorType *ot = WM_operatortype_find("MESH_OT_select_mode", true);
@@ -112,8 +112,8 @@ static void uiTemplatePaintModeSelection(ui::Layout *layout, bContext *C)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
 
   /* Gizmos aren't used in paint modes */
   if (!ELEM(ob->mode, OB_MODE_SCULPT, OB_MODE_PARTICLE_EDIT)) {
@@ -128,7 +128,7 @@ static void uiTemplatePaintModeSelection(ui::Layout *layout, bContext *C)
       row.prop(&meshptr, "use_paint_mask_vertex", ui::ITEM_R_ICON_ONLY, "", ICON_NONE);
 
       /* Show the bone selection mode icon only if there is a pose mode armature */
-      Object *ob_armature = BKE_object_pose_armature_get(ob);
+      Object *ob_armature = BLK_object_pose_armature_get(ob);
       if (ob_armature) {
         row.prop(&meshptr, "use_paint_bone_selection", ui::ITEM_R_ICON_ONLY, "", ICON_NONE);
       }
@@ -141,8 +141,8 @@ void template_header3D_mode(ui::Layout *layout, bContext *C)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   Object *obedit = CTX_data_edit_object(C);
 
   bool is_paint = (ob && ELEM(ob->mode,

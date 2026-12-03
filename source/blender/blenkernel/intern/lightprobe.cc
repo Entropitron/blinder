@@ -17,10 +17,10 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_lightprobe.h"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_lightprobe.h"
 
 #include "BLT_translation.hh"
 
@@ -38,7 +38,7 @@ static void lightprobe_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   LightProbe *probe = id_cast<LightProbe *>(id);
 
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, probe->visibility_grp, IDWALK_CB_NOP);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, probe->visibility_grp, IDWALK_CB_NOP);
 }
 
 static void lightprobe_blend_write(BlendWriter *writer, ID *id, const void *id_address)
@@ -47,7 +47,7 @@ static void lightprobe_blend_write(BlendWriter *writer, ID *id, const void *id_a
 
   /* write LibData */
   writer->write_id_struct(id_address, prb);
-  BKE_id_blend_write(writer, &prb->id);
+  BLK_id_blend_write(writer, &prb->id);
 }
 
 IDTypeInfo IDType_ID_LP = {
@@ -82,7 +82,7 @@ IDTypeInfo IDType_ID_LP = {
     .lib_override_apply_post = nullptr,
 };
 
-void BKE_lightprobe_type_set(LightProbe *probe, const eLightProbeType lightprobe_type)
+void BLK_lightprobe_type_set(LightProbe *probe, const eLightProbeType lightprobe_type)
 {
   probe->type = lightprobe_type;
 
@@ -106,11 +106,11 @@ void BKE_lightprobe_type_set(LightProbe *probe, const eLightProbeType lightprobe
   }
 }
 
-LightProbe *BKE_lightprobe_add(Main *bmain, const char *name)
+LightProbe *BLK_lightprobe_add(Main *bmain, const char *name)
 {
   LightProbe *probe;
 
-  probe = BKE_id_new<LightProbe>(bmain, name);
+  probe = BLK_id_new<LightProbe>(bmain, name);
 
   return probe;
 }
@@ -120,7 +120,7 @@ static void lightprobe_grid_cache_frame_blend_write(BlendWriter *writer,
 {
   writer->write_struct_array(cache->block_len, cache->block_infos);
 
-  int64_t sample_count = BKE_lightprobe_grid_cache_frame_sample_count(cache);
+  int64_t sample_count = BLK_lightprobe_grid_cache_frame_sample_count(cache);
 
   writer->write_float3_array(sample_count, reinterpret_cast<float *>(cache->irradiance.L0));
   writer->write_float3_array(sample_count, reinterpret_cast<float *>(cache->irradiance.L1_a));
@@ -148,7 +148,7 @@ static void lightprobe_grid_cache_frame_blend_read(BlendDataReader *reader,
 
   BLO_read_array_and_validate_size(reader, &cache->block_infos, &cache->block_len);
 
-  int64_t sample_count = BKE_lightprobe_grid_cache_frame_sample_count(cache);
+  int64_t sample_count = BLK_lightprobe_grid_cache_frame_sample_count(cache);
 
   /* Baking data is not stored. */
   cache->baking.L0 = nullptr;
@@ -181,7 +181,7 @@ static void lightprobe_grid_cache_frame_blend_read(BlendDataReader *reader,
   }
 }
 
-void BKE_lightprobe_cache_blend_write(BlendWriter *writer, LightProbeObjectCache *cache)
+void BLK_lightprobe_cache_blend_write(BlendWriter *writer, LightProbeObjectCache *cache)
 {
   if (cache->grid_static_cache != nullptr) {
     writer->write_struct(cache->grid_static_cache);
@@ -189,7 +189,7 @@ void BKE_lightprobe_cache_blend_write(BlendWriter *writer, LightProbeObjectCache
   }
 }
 
-void BKE_lightprobe_cache_blend_read(BlendDataReader *reader, LightProbeObjectCache *cache)
+void BLK_lightprobe_cache_blend_read(BlendDataReader *reader, LightProbeObjectCache *cache)
 {
   if (cache->grid_static_cache != nullptr) {
     BLO_read_struct(reader, LightProbeGridCacheFrame, &cache->grid_static_cache);
@@ -213,13 +213,13 @@ template<typename DataT, typename T> static void spherical_harmonic_copy(T &dst,
   dst.L1_c = MEM_dupalloc(src.L1_c);
 }
 
-LightProbeGridCacheFrame *BKE_lightprobe_grid_cache_frame_create()
+LightProbeGridCacheFrame *BLK_lightprobe_grid_cache_frame_create()
 {
   LightProbeGridCacheFrame *cache = MEM_new<LightProbeGridCacheFrame>("LightProbeGridCacheFrame");
   return cache;
 }
 
-LightProbeGridCacheFrame *BKE_lightprobe_grid_cache_frame_copy(LightProbeGridCacheFrame *src)
+LightProbeGridCacheFrame *BLK_lightprobe_grid_cache_frame_copy(LightProbeGridCacheFrame *src)
 {
   LightProbeGridCacheFrame *dst = MEM_dupalloc(src);
   dst->block_infos = MEM_dupalloc(src->block_infos);
@@ -237,7 +237,7 @@ LightProbeGridCacheFrame *BKE_lightprobe_grid_cache_frame_copy(LightProbeGridCac
   return dst;
 }
 
-void BKE_lightprobe_grid_cache_frame_free(LightProbeGridCacheFrame *cache)
+void BLK_lightprobe_grid_cache_frame_free(LightProbeGridCacheFrame *cache)
 {
   MEM_SAFE_DELETE(cache->block_infos);
   spherical_harmonic_free(cache->baking);
@@ -251,27 +251,27 @@ void BKE_lightprobe_grid_cache_frame_free(LightProbeGridCacheFrame *cache)
   MEM_SAFE_DELETE(cache);
 }
 
-void BKE_lightprobe_cache_create(Object *object)
+void BLK_lightprobe_cache_create(Object *object)
 {
   BLI_assert(object->lightprobe_cache == nullptr);
 
   object->lightprobe_cache = MEM_new<LightProbeObjectCache>("LightProbeObjectCache");
 }
 
-LightProbeObjectCache *BKE_lightprobe_cache_copy(LightProbeObjectCache *src_cache)
+LightProbeObjectCache *BLK_lightprobe_cache_copy(LightProbeObjectCache *src_cache)
 {
   BLI_assert(src_cache != nullptr);
 
   LightProbeObjectCache *dst_cache = MEM_dupalloc(src_cache);
 
   if (src_cache->grid_static_cache) {
-    dst_cache->grid_static_cache = BKE_lightprobe_grid_cache_frame_copy(
+    dst_cache->grid_static_cache = BLK_lightprobe_grid_cache_frame_copy(
         src_cache->grid_static_cache);
   }
   return dst_cache;
 }
 
-void BKE_lightprobe_cache_free(Object *object)
+void BLK_lightprobe_cache_free(Object *object)
 {
   if (object->lightprobe_cache == nullptr) {
     return;
@@ -281,14 +281,14 @@ void BKE_lightprobe_cache_free(Object *object)
 
   if (cache->shared == false) {
     if (cache->grid_static_cache != nullptr) {
-      BKE_lightprobe_grid_cache_frame_free(cache->grid_static_cache);
+      BLK_lightprobe_grid_cache_frame_free(cache->grid_static_cache);
     }
   }
 
   MEM_SAFE_DELETE(object->lightprobe_cache);
 }
 
-int64_t BKE_lightprobe_grid_cache_frame_sample_count(const LightProbeGridCacheFrame *cache)
+int64_t BLK_lightprobe_grid_cache_frame_sample_count(const LightProbeGridCacheFrame *cache)
 {
   /* Overflow is checked to detect invalid file reads. */
   int64_t result;

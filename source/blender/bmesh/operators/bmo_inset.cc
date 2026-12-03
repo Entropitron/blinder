@@ -20,7 +20,7 @@
 
 #include "DNA_modifier_enums.h"
 
-#include "BKE_customdata.hh"
+#include "BLK_customdata.hh"
 
 #include "bmesh.hh"
 

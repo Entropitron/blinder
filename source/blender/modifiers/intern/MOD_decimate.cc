@@ -20,8 +20,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_deform.hh"
-#include "BKE_mesh.hh"
+#include "BLK_deform.hh"
+#include "BLK_mesh.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -69,7 +69,7 @@ static DecimateModifierData *getOriginalModifierData(const DecimateModifierData 
 {
   Object *ob_orig = DEG_get_original(ctx->object);
   return reinterpret_cast<DecimateModifierData *>(
-      BKE_modifiers_findby_name(ob_orig, dmd->modifier.name));
+      BLK_modifiers_findby_name(ob_orig, dmd->modifier.name));
 }
 
 static void updateFaceCount(const ModifierEvalContext *ctx,
@@ -128,7 +128,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   }
 
   if (dmd->face_count <= 3) {
-    BKE_modifier_set_error(ctx->object, md, "Modifier requires more than 3 input faces");
+    BLK_modifier_set_error(ctx->object, md, "Modifier requires more than 3 input faces");
     return mesh;
   }
 
@@ -147,12 +147,12 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 
         if (dmd->flag & MOD_DECIM_FLAG_INVERT_VGROUP) {
           for (i = 0; i < vert_tot; i++) {
-            vweights[i] = 1.0f - BKE_defvert_find_weight(&dvert[i], defgrp_index);
+            vweights[i] = 1.0f - BLK_defvert_find_weight(&dvert[i], defgrp_index);
           }
         }
         else {
           for (i = 0; i < vert_tot; i++) {
-            vweights[i] = BKE_defvert_find_weight(&dvert[i], defgrp_index);
+            vweights[i] = BLK_defvert_find_weight(&dvert[i], defgrp_index);
           }
         }
       }
@@ -167,7 +167,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   convert_params.cd_mask_extra.emask = CD_MASK_ORIGINDEX;
   convert_params.cd_mask_extra.pmask = CD_MASK_ORIGINDEX;
 
-  bm = BKE_mesh_to_bmesh_ex(mesh, &create_params, &convert_params);
+  bm = BLK_mesh_to_bmesh_ex(mesh, &create_params, &convert_params);
 
   switch (dmd->mode) {
     case MOD_DECIM_MODE_COLLAPSE: {
@@ -204,7 +204,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   BLI_assert(bm->vtoolflagpool == nullptr && bm->etoolflagpool == nullptr &&
              bm->ftoolflagpool == nullptr);
 
-  result = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
+  result = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
 
   BM_mesh_free(bm);
 
@@ -282,7 +282,7 @@ ModifierTypeInfo modifierType_Decimate = {
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs,
     /*icon*/ ICON_MOD_DECIM,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

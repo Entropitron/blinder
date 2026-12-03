@@ -4,7 +4,7 @@
 
 #include "DNA_mesh_types.h"
 
-#include "BKE_mesh_mapping.hh"
+#include "BLK_mesh_mapping.hh"
 
 #include "BLI_array_utils.hh"
 

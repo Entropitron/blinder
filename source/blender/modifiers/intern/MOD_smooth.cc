@@ -17,7 +17,7 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_deform.hh"
+#include "BLK_deform.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -119,8 +119,8 @@ static void smoothModifier_do(
         }
         float *vco_new = accumulated_vecs[i];
 
-        const float f_vgroup = invert_vgroup ? (1.0f - BKE_defvert_find_weight(dv, defgrp_index)) :
-                                               BKE_defvert_find_weight(dv, defgrp_index);
+        const float f_vgroup = invert_vgroup ? (1.0f - BLK_defvert_find_weight(dv, defgrp_index)) :
+                                               BLK_defvert_find_weight(dv, defgrp_index);
         if (f_vgroup <= 0.0f) {
           continue;
         }
@@ -213,7 +213,7 @@ ModifierTypeInfo modifierType_Smooth = {
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_SMOOTH,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,

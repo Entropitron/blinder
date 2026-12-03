@@ -8,10 +8,10 @@
  * Template for building the panel layout for the active object or bone's constraints.
  */
 
-#include "BKE_constraint.h"
-#include "BKE_context.hh"
-#include "BKE_library.hh"
-#include "BKE_screen.hh"
+#include "BLK_constraint.h"
+#include "BLK_context.hh"
+#include "BLK_library.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_utils.hh"
@@ -237,25 +237,25 @@ static void set_constraint_expand_flag(const bContext * /*C*/, Panel *panel, sho
 static void object_constraint_panel_id(void *md_link, char *r_idname)
 {
   bConstraint *con = static_cast<bConstraint *>(md_link);
-  const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_from_type(con->type);
+  const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_from_type(con->type);
 
   /* Cannot get TypeInfo for invalid/legacy constraints. */
   if (cti == nullptr) {
     return;
   }
-  BLI_string_join(r_idname, BKE_ST_MAXNAME, CONSTRAINT_TYPE_PANEL_PREFIX, cti->struct_name);
+  BLI_string_join(r_idname, BLK_ST_MAXNAME, CONSTRAINT_TYPE_PANEL_PREFIX, cti->struct_name);
 }
 
 static void bone_constraint_panel_id(void *md_link, char *r_idname)
 {
   bConstraint *con = static_cast<bConstraint *>(md_link);
-  const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_from_type(con->type);
+  const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_from_type(con->type);
 
   /* Cannot get TypeInfo for invalid/legacy constraints. */
   if (cti == nullptr) {
     return;
   }
-  BLI_string_join(r_idname, BKE_ST_MAXNAME, CONSTRAINT_BONE_TYPE_PANEL_PREFIX, cti->struct_name);
+  BLI_string_join(r_idname, BLK_ST_MAXNAME, CONSTRAINT_BONE_TYPE_PANEL_PREFIX, cti->struct_name);
 }
 
 void template_constraints(Layout * /*layout*/, bContext *C, bool use_bone_constraints)

@@ -10,11 +10,11 @@
 
 #include "BLI_path_utils.hh"
 
-#include "BKE_blendfile.hh"
-#include "BKE_icons.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_preview_image.hh"
+#include "BLK_blendfile.hh"
+#include "BLK_icons.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_preview_image.hh"
 
 #include "DNA_ID.h"
 #include "DNA_asset_types.h"
@@ -69,7 +69,7 @@ AssetRepresentation::~AssetRepresentation()
   if (const ExternalAsset *extern_asset = std::get_if<ExternalAsset>(&asset_);
       extern_asset && extern_asset->preview_)
   {
-    BKE_previewimg_cached_release(this->full_path().c_str());
+    BLK_previewimg_cached_release(this->full_path().c_str());
   }
 }
 
@@ -81,8 +81,8 @@ AssetWeakReference AssetRepresentation::make_weak_reference() const
 void AssetRepresentation::ensure_previewable(const bContext &C, ReportList *reports)
 {
   if (ID *id = this->local_id()) {
-    PreviewImage *preview = BKE_previewimg_id_get(id);
-    BKE_icon_preview_ensure(id, preview);
+    PreviewImage *preview = BLK_previewimg_id_get(id);
+    BLK_icon_preview_ensure(id, preview);
     return;
   }
 
@@ -106,7 +106,7 @@ void AssetRepresentation::ensure_previewable(const bContext &C, ReportList *repo
 
     const std::string preview_path = remote_library_asset_preview_path(*this);
     /* Doesn't do the actual reading, just allocates and attaches the derived load info. */
-    extern_asset.preview_ = BKE_previewimg_online_thumbnail_read(
+    extern_asset.preview_ = BLK_previewimg_online_thumbnail_read(
         this->full_path().c_str(), preview_path.c_str(), false, count_preview_users);
     remote_library_request_preview_download(C, *this, preview_path, reports);
   }
@@ -115,17 +115,17 @@ void AssetRepresentation::ensure_previewable(const bContext &C, ReportList *repo
     const std::string full_path = this->full_path();
 
     /* Doesn't do the actual reading, just allocates and attaches the derived load info. */
-    extern_asset.preview_ = BKE_previewimg_cached_thumbnail_read(
+    extern_asset.preview_ = BLK_previewimg_cached_thumbnail_read(
         full_path.c_str(), full_path.c_str(), THB_SOURCE_BLEND, false, count_preview_users);
   }
 
-  BKE_icon_preview_ensure(nullptr, extern_asset.preview_);
+  BLK_icon_preview_ensure(nullptr, extern_asset.preview_);
 }
 
 PreviewImage *AssetRepresentation::get_preview() const
 {
   if (const ID *id = this->local_id()) {
-    return BKE_previewimg_id_get(id);
+    return BLK_previewimg_id_get(id);
   }
 
   return std::get<ExternalAsset>(asset_).preview_;
@@ -158,10 +158,10 @@ AssetMetaData &AssetRepresentation::get_metadata() const
 StringRefNull AssetRepresentation::library_relative_identifier() const
 {
   if (const ID *id = this->local_id()) {
-    StringRef idname = BKE_id_name(*id);
+    StringRef idname = BLK_id_name(*id);
     /* Lazy-create/-update with the latest ID name. */
     if (!StringRef{relative_identifier_}.endswith(idname)) {
-      relative_identifier_ = StringRef{BKE_idtype_idcode_to_name(GS(id->name))} + SEP_STR + idname;
+      relative_identifier_ = StringRef{BLK_idtype_idcode_to_name(GS(id->name))} + SEP_STR + idname;
     }
   }
 
@@ -183,7 +183,7 @@ std::string AssetRepresentation::full_library_path() const
   std::string asset_path = full_path();
 
   char blend_path[/*FILE_MAX_LIBEXTRA*/ 1282];
-  if (!BKE_blendfile_library_path_explode(asset_path.c_str(), blend_path, nullptr, nullptr)) {
+  if (!BLK_blendfile_library_path_explode(asset_path.c_str(), blend_path, nullptr, nullptr)) {
     return {};
   }
 

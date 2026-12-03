@@ -17,7 +17,7 @@
 
 #  include "BLI_string.hh"
 
-#  include "BKE_curve.hh"
+#  include "BLK_curve.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -25,19 +25,19 @@ namespace blinder {
 
 static void rna_Curve_transform(Curve *cu, const float mat[16], bool shape_keys)
 {
-  BKE_curve_transform(cu, reinterpret_cast<const float (*)[4]>(mat), shape_keys, true);
+  BLK_curve_transform(cu, reinterpret_cast<const float (*)[4]>(mat), shape_keys, true);
 
   DEG_id_tag_update(&cu->id, 0);
 }
 
 static void rna_Curve_update_gpu_tag(Curve *cu)
 {
-  BKE_curve_batch_cache_dirty_tag(cu, BKE_CURVE_BATCH_DIRTY_ALL);
+  BLK_curve_batch_cache_dirty_tag(cu, BLK_CURVE_BATCH_DIRTY_ALL);
 }
 
 static float rna_Nurb_calc_length(Nurb *nu, int resolution_u)
 {
-  return BKE_nurb_calc_length(nu, resolution_u);
+  return BLK_nurb_calc_length(nu, resolution_u);
 }
 
 static void rna_Nurb_valid_message(Nurb *nu, int direction, const char **r_result, int *result_len)
@@ -59,7 +59,7 @@ static void rna_Nurb_valid_message(Nurb *nu, int direction, const char **r_resul
   }
 
   char buf[64];
-  if (BKE_nurb_valid_message(pnts, order, flag, type, is_surf, direction, buf, sizeof(buf))) {
+  if (BLK_nurb_valid_message(pnts, order, flag, type, is_surf, direction, buf, sizeof(buf))) {
     const int buf_len = strlen(buf);
     *r_result = BLI_strdupn(buf, buf_len);
     *result_len = buf_len;
@@ -87,7 +87,7 @@ void RNA_api_curve(StructRNA *srna)
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   RNA_def_boolean(func, "shape_keys", false, "", "Transform Shape Keys");
 
-  func = RNA_def_function(srna, "validate_material_indices", "BKE_curve_material_index_validate");
+  func = RNA_def_function(srna, "validate_material_indices", "BLK_curve_material_index_validate");
   RNA_def_function_ui_description(
       func,
       "Validate material indices of splines or letters, return True when the curve "

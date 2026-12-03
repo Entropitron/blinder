@@ -13,8 +13,8 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_main.hh"
+#include "BLK_context.hh"
+#include "BLK_main.hh"
 
 #include "DNA_space_types.h"
 
@@ -89,7 +89,7 @@ Vector<std::string> paths_from_operator_properties(PointerRNA *ptr)
 
     RNA_string_get(ptr, "directory", directory);
     if (is_relative_path && !BLI_path_is_rel(directory)) {
-      BLI_path_rel(directory, BKE_main_blendfile_path_from_global());
+      BLI_path_rel(directory, BLK_main_blendfile_path_from_global());
     }
 
     PropertyRNA *files_prop = RNA_struct_find_collection_property_check(
@@ -111,7 +111,7 @@ Vector<std::string> paths_from_operator_properties(PointerRNA *ptr)
     char filepath[FILE_MAX];
     RNA_string_get(ptr, "filepath", filepath);
     if (is_relative_path && !BLI_path_is_rel(filepath)) {
-      BLI_path_rel(filepath, BKE_main_blendfile_path_from_global());
+      BLI_path_rel(filepath, BLK_main_blendfile_path_from_global());
     }
     paths.append_non_duplicates(filepath);
   }

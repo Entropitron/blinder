@@ -8,7 +8,7 @@
 
 #include <fmt/format.h>
 
-#include "BKE_unit.hh"
+#include "BLK_unit.hh"
 
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
@@ -30,10 +30,10 @@ static std::string format_unit_value(float value, PropertySubType subtype, Layou
 
   /* Change negative zero to regular zero, without altering anything else. */
   value += +0.0f;
-  double value_scaled = BKE_unit_value_scale(*unit, unit_type, value);
+  double value_scaled = BLK_unit_value_scale(*unit, unit_type, value);
 
   char new_str[UI_MAX_DRAW_STR];
-  BKE_unit_value_as_string(new_str,
+  BLK_unit_value_as_string(new_str,
                            sizeof(new_str),
                            value_scaled,
                            RNA_TRANSLATION_PREC_DEFAULT,

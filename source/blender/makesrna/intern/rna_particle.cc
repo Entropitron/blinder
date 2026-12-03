@@ -138,21 +138,21 @@ static const EnumPropertyItem part_fluid_type_items[] = {
 #  include "BLI_string_utf8.hh"
 #  include "BLI_string_utils.hh"
 
-#  include "BKE_boids.h"
-#  include "BKE_cloth.hh"
-#  include "BKE_context.hh"
-#  include "BKE_customdata.hh"
-#  include "BKE_deform.hh"
-#  include "BKE_effect.h"
-#  include "BKE_lib_id.hh"
-#  include "BKE_main.hh"
-#  include "BKE_material.hh"
-#  include "BKE_mesh.hh"
-#  include "BKE_mesh_legacy_convert.hh"
-#  include "BKE_modifier.hh"
-#  include "BKE_particle.h"
-#  include "BKE_pointcache.h"
-#  include "BKE_texture.h"
+#  include "BLK_boids.h"
+#  include "BLK_cloth.hh"
+#  include "BLK_context.hh"
+#  include "BLK_customdata.hh"
+#  include "BLK_deform.hh"
+#  include "BLK_effect.h"
+#  include "BLK_lib_id.hh"
+#  include "BLK_main.hh"
+#  include "BLK_material.hh"
+#  include "BLK_mesh.hh"
+#  include "BLK_mesh_legacy_convert.hh"
+#  include "BLK_modifier.hh"
+#  include "BLK_particle.h"
+#  include "BLK_pointcache.h"
+#  include "BLK_texture.h"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -257,7 +257,7 @@ static int hair_key_index_get(const Object *object,
 
   const ParticleSystemModifierData *original_modifier =
       reinterpret_cast<ParticleSystemModifierData *>(
-          BKE_modifier_get_original(object, &modifier->modifier));
+          BLK_modifier_get_original(object, &modifier->modifier));
   const ParticleSystem *original_particle_system = original_modifier->psys;
   const ParticleData *original_particle = &original_particle_system->particles[particle_index];
 
@@ -363,7 +363,7 @@ static void rna_ParticleHairKey_co_object_set(ID *id,
   /* Mark particle system as edited, so then particle_system_update() does not reset the hair
    * keys from path. This behavior is similar to how particle edit mode sets flags. */
   ParticleSystemModifierData *orig_modifier = reinterpret_cast<ParticleSystemModifierData *>(
-      BKE_modifier_get_original(object, &modifier->modifier));
+      BLK_modifier_get_original(object, &modifier->modifier));
   orig_modifier->psys->flag |= PSYS_EDITED;
 
   hair_key_location_object_set(hair_key, object, modifier, particle, co);
@@ -384,7 +384,7 @@ static void rna_Particle_uv_on_emitter(ParticleData *particle,
 #  endif
 
   if (modifier->mesh_final == nullptr) {
-    BKE_report(reports, RPT_ERROR, "uv_on_emitter() requires a modifier from an evaluated object");
+    BLK_report(reports, RPT_ERROR, "uv_on_emitter() requires a modifier from an evaluated object");
     return;
   }
 
@@ -393,11 +393,11 @@ static void rna_Particle_uv_on_emitter(ParticleData *particle,
   int from = modifier->psys->part->from;
 
   if (modifier->mesh_final->uv_map_names().is_empty()) {
-    BKE_report(reports, RPT_ERROR, "Mesh has no UV data");
+    BLK_report(reports, RPT_ERROR, "Mesh has no UV data");
     return;
   }
-  BKE_mesh_tessface_ensure(modifier->mesh_final); /* BMESH - UNTIL MODIFIER IS UPDATED FOR POLYS */
-#  include "BKE_mesh_legacy_convert.hh"
+  BLK_mesh_tessface_ensure(modifier->mesh_final); /* BMESH - UNTIL MODIFIER IS UPDATED FOR POLYS */
+#  include "BLK_mesh_legacy_convert.hh"
 
   if (ELEM(num, DMCACHE_NOTFOUND, DMCACHE_ISCHILD)) {
     if (particle->num < modifier->mesh_final->totface_legacy) {
@@ -470,7 +470,7 @@ static const EnumPropertyItem *rna_Particle_Material_itemf(bContext *C,
 
   if (ob_found && ob_found->totcol > 0) {
     for (i = 1; i <= ob_found->totcol; i++) {
-      ma = BKE_object_material_get(ob_found, i);
+      ma = BLK_object_material_get(ob_found, i);
       tmp.value = i;
       tmp.icon = ICON_MATERIAL_DATA;
       if (ma) {
@@ -586,7 +586,7 @@ static void rna_Particle_change_physics_type(Main *bmain, Scene *scene, PointerR
   }
   else if (part->phystype == PART_PHYS_FLUID && part->fluid == nullptr) {
     part->fluid = MEM_new<SPHFluidSettings>("SPH Fluid Settings");
-    BKE_particlesettings_fluid_default_settings(part);
+    BLK_particlesettings_fluid_default_settings(part);
   }
 
   DEG_relations_tag_update(bmain);
@@ -680,7 +680,7 @@ static void rna_Particle_hair_dynamics_update(Main *bmain, Scene *scene, Pointer
   ParticleSystem *psys = static_cast<ParticleSystem *>(ptr->data);
 
   if (psys && !psys->clmd) {
-    psys->clmd = reinterpret_cast<ClothModifierData *>(BKE_modifier_new(eModifierType_Cloth));
+    psys->clmd = reinterpret_cast<ClothModifierData *>(BLK_modifier_new(eModifierType_Cloth));
     psys->clmd->sim_parms->goalspring = 0.0f;
     psys->clmd->sim_parms->flags |= CLOTH_SIMSETTINGS_FLAG_RESIST_SPRING_COMPRESS;
     psys->clmd->coll_parms->flags &= ~CLOTH_COLLSETTINGS_FLAG_SELF;
@@ -856,7 +856,7 @@ static void rna_ParticleSettings_use_clump_curve_update(Main *bmain, Scene *scen
 
   if (part->child_flag & PART_CHILD_USE_CLUMP_CURVE) {
     if (!part->clumpcurve) {
-      BKE_particlesettings_clump_curve_init(part);
+      BLK_particlesettings_clump_curve_init(part);
     }
   }
 
@@ -871,7 +871,7 @@ static void rna_ParticleSettings_use_roughness_curve_update(Main *bmain,
 
   if (part->child_flag & PART_CHILD_USE_ROUGH_CURVE) {
     if (!part->roughcurve) {
-      BKE_particlesettings_rough_curve_init(part);
+      BLK_particlesettings_rough_curve_init(part);
     }
   }
 
@@ -884,7 +884,7 @@ static void rna_ParticleSettings_use_twist_curve_update(Main *bmain, Scene *scen
 
   if (part->child_flag & PART_CHILD_USE_TWIST_CURVE) {
     if (!part->twistcurve) {
-      BKE_particlesettings_twist_curve_init(part);
+      BLK_particlesettings_twist_curve_init(part);
     }
   }
 
@@ -1218,7 +1218,7 @@ static void psys_vg_name_get__internal(PointerRNA *ptr, char *value, int index)
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
   ParticleSystem *psys = static_cast<ParticleSystem *>(ptr->data);
-  const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+  const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
 
   if (psys->vgroup[index] > 0) {
     bDeformGroup *defGroup = static_cast<bDeformGroup *>(
@@ -1238,7 +1238,7 @@ static int psys_vg_name_len__internal(PointerRNA *ptr, int index)
   ParticleSystem *psys = static_cast<ParticleSystem *>(ptr->data);
 
   if (psys->vgroup[index] > 0) {
-    const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+    const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
     bDeformGroup *defGroup = static_cast<bDeformGroup *>(
         BLI_findlink(defbase, psys->vgroup[index] - 1));
 
@@ -1257,7 +1257,7 @@ static void psys_vg_name_set__internal(PointerRNA *ptr, const char *value, int i
     psys->vgroup[index] = 0;
   }
   else {
-    int defgrp_index = BKE_object_defgroup_name_index(ob, value);
+    int defgrp_index = BLK_object_defgroup_name_index(ob, value);
 
     if (defgrp_index == -1) {
       return;
@@ -3797,7 +3797,7 @@ static void rna_def_particle_system(BlenderRNA *brna)
   RNA_def_struct_path_func(srna, "rna_ParticleSystem_path");
 
   /* extract cached hair location data */
-  func = RNA_def_function(srna, "co_hair", "BKE_particle_co_hair");
+  func = RNA_def_function(srna, "co_hair", "BLK_particle_co_hair");
   RNA_def_function_ui_description(func, "Obtain cache hair data");
   parm = RNA_def_pointer(func, "object", "Object", "", "Object");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
@@ -3809,7 +3809,7 @@ static void rna_def_particle_system(BlenderRNA *brna)
   RNA_def_function_output(func, parm);
 
   /* extract hair UVs */
-  func = RNA_def_function(srna, "uv_on_emitter", "BKE_particle_uv_on_emitter");
+  func = RNA_def_function(srna, "uv_on_emitter", "BLK_particle_uv_on_emitter");
   RNA_def_function_ui_description(func, "Obtain uv for all particles");
   RNA_def_function_flag(func, FUNC_USE_REPORTS);
   parm = RNA_def_pointer(func, "modifier", "ParticleSystemModifier", "", "Particle modifier");
@@ -3824,7 +3824,7 @@ static void rna_def_particle_system(BlenderRNA *brna)
   RNA_def_function_output(func, parm);
 
   /* Extract hair vertex-colors. */
-  func = RNA_def_function(srna, "mcol_on_emitter", "BKE_particle_mcol_on_emitter");
+  func = RNA_def_function(srna, "mcol_on_emitter", "BLK_particle_mcol_on_emitter");
   RNA_def_function_flag(func, FUNC_USE_REPORTS);
   RNA_def_function_ui_description(func, "Obtain mcol for all particles");
   parm = RNA_def_pointer(func, "modifier", "ParticleSystemModifier", "", "Particle modifier");

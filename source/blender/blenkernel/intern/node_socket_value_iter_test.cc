@@ -2,12 +2,12 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_geometry_set.hh"
-#include "BKE_gtest_base.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_gtest_base.hh"
 
-#include "BKE_instances.hh"
-#include "BKE_mesh.h"
-#include "BKE_node_socket_value_iter.hh"
+#include "BLK_instances.hh"
+#include "BLK_mesh.h"
+#include "BLK_node_socket_value_iter.hh"
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_list.hh"
 
@@ -17,7 +17,7 @@ class SocketValueVisitorTest : public BlenderGTestBase {};
 
 TEST_F(SocketValueVisitorTest, simple_attribute_check)
 {
-  GeometrySet geometry = GeometrySet::from_mesh(BKE_mesh_new_nomain(0, 0, 0, 0));
+  GeometrySet geometry = GeometrySet::from_mesh(BLK_mesh_new_nomain(0, 0, 0, 0));
   Set<std::string> names;
   auto check_attributes = [&](const AttributeAccessor &attributes) {
     attributes.foreach_attribute([&](const AttributeIter &iter) { names.add(iter.name); });
@@ -31,7 +31,7 @@ TEST_F(SocketValueVisitorTest, simple_attribute_check)
 
 TEST_F(SocketValueVisitorTest, edit_in_nested_mesh)
 {
-  Mesh *mesh = BKE_mesh_new_nomain(0, 0, 0, 0);
+  Mesh *mesh = BLK_mesh_new_nomain(0, 0, 0, 0);
 
   /* This deep data-structure is also build in a way that the mesh is never copied in the process
    * due to it having two users. */

@@ -10,7 +10,7 @@
 
 #include "GEO_foreach_geometry.hh"
 
-#include "BKE_grease_pencil.hh"
+#include "BLK_grease_pencil.hh"
 
 namespace blinder::nodes::node_geo_material_replace_cc {
 

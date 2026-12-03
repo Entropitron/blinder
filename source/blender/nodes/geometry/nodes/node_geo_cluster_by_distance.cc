@@ -8,7 +8,7 @@
 #include "BLI_kdtree_new.hh"
 #include "BLI_linear_allocator.hh"
 
-#include "BKE_geometry_fields.hh"
+#include "BLK_geometry_fields.hh"
 
 #include "node_geometry_util.hh"
 

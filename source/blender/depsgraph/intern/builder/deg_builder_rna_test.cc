@@ -6,7 +6,7 @@
  * \ingroup depsgraph
  */
 
-#include "BKE_gtest_base.hh"
+#include "BLK_gtest_base.hh"
 
 #include "intern/builder/deg_builder_rna.h"
 

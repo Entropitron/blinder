@@ -13,9 +13,9 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -61,8 +61,8 @@ static void gizmo_spot_blend_prop_matrix_get(const wmGizmo * /*gz*/,
   const bContext *C = static_cast<const bContext *>(gz_prop->custom_func.user_data);
   const Main *bmain = CTX_data_main(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, CTX_data_scene(C), view_layer);
-  Light *la = id_cast<Light *>(BKE_view_layer_active_object_get(view_layer)->data);
+  BLK_view_layer_synced_ensure(*bmain, CTX_data_scene(C), view_layer);
+  Light *la = id_cast<Light *>(BLK_view_layer_active_object_get(view_layer)->data);
 
   float a = cosf(la->spotsize * 0.5f);
   float b = la->spotblend;
@@ -83,8 +83,8 @@ static void gizmo_spot_blend_foreach_rna_prop(
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Light *la = id_cast<Light *>(BKE_view_layer_active_object_get(view_layer)->data);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Light *la = id_cast<Light *>(BLK_view_layer_active_object_get(view_layer)->data);
   PointerRNA light_ptr = RNA_pointer_create_discrete(&la->id, RNA_Light, la);
   PropertyRNA *spot_blend_prop = RNA_struct_find_property(&light_ptr, "spot_blend");
 
@@ -102,8 +102,8 @@ static void gizmo_spot_blend_prop_matrix_set(const wmGizmo * /*gz*/,
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Light *la = id_cast<Light *>(BKE_view_layer_active_object_get(view_layer)->data);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Light *la = id_cast<Light *>(BLK_view_layer_active_object_get(view_layer)->data);
 
   float a = cosf(la->spotsize * 0.5f);
   float t = matrix[0][0] * 0.5f * INV_CONE_SCALE / a;
@@ -127,8 +127,8 @@ static void gizmo_light_radius_foreach_rna_prop(
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Light *la = id_cast<Light *>(BKE_view_layer_active_object_get(view_layer)->data);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Light *la = id_cast<Light *>(BLK_view_layer_active_object_get(view_layer)->data);
   PointerRNA light_ptr = RNA_pointer_create_discrete(&la->id, RNA_Light, la);
   PropertyRNA *radius_prop = RNA_struct_find_property(&light_ptr, "shadow_soft_size");
 
@@ -145,8 +145,8 @@ static void gizmo_light_radius_prop_matrix_get(const wmGizmo * /*gz*/,
   const bContext *C = static_cast<const bContext *>(gz_prop->custom_func.user_data);
   const Main *bmain = CTX_data_main(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, CTX_data_scene(C), view_layer);
-  const Light *la = id_cast<const Light *>(BKE_view_layer_active_object_get(view_layer)->data);
+  BLK_view_layer_synced_ensure(*bmain, CTX_data_scene(C), view_layer);
+  const Light *la = id_cast<const Light *>(BLK_view_layer_active_object_get(view_layer)->data);
 
   const float diameter = 2.0f * la->radius;
   matrix[0][0] = diameter;
@@ -164,8 +164,8 @@ static void gizmo_light_radius_prop_matrix_set(const wmGizmo * /*gz*/,
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Light *la = id_cast<Light *>(BKE_view_layer_active_object_get(view_layer)->data);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Light *la = id_cast<Light *>(BLK_view_layer_active_object_get(view_layer)->data);
 
   const float radius = 0.5f * len_v3(matrix[0]);
 
@@ -189,14 +189,14 @@ static bool WIDGETGROUP_light_spot_poll(const bContext *C, wmGizmoGroupType * /*
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *base = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *base = BLK_view_layer_active_base_get(view_layer);
   if (base && BASE_SELECTABLE(v3d, base)) {
     const Object *ob = base->object;
     if (ob->type == OB_LAMP) {
       const Light *la = id_cast<Light *>(ob->data);
       if (la->type == LA_SPOT) {
-        if (BKE_id_is_editable(CTX_data_main(C), &la->id)) {
+        if (BLK_id_is_editable(CTX_data_main(C), &la->id)) {
           return true;
         }
       }
@@ -274,8 +274,8 @@ static void WIDGETGROUP_light_spot_refresh(const bContext *C, wmGizmoGroup *gzgr
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   Light *la = id_cast<Light *>(ob->data);
   const float4x4 &ob_mat = ob->object_to_world();
 
@@ -312,8 +312,8 @@ static void WIDGETGROUP_light_spot_draw_prepare(const bContext *C, wmGizmoGroup 
   LightSpotWidgetGroup *ls_gzgroup = static_cast<LightSpotWidgetGroup *>(gzgroup->customdata);
   const Main *bmain = CTX_data_main(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, CTX_data_scene(C), view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, CTX_data_scene(C), view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   const float4x4 &ob_mat = ob->object_to_world();
 
   /* Spot radius gizmo. */
@@ -359,14 +359,14 @@ static bool WIDGETGROUP_light_point_poll(const bContext *C, wmGizmoGroupType * /
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  const Base *base = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  const Base *base = BLK_view_layer_active_base_get(view_layer);
   if (base && BASE_SELECTABLE(v3d, base)) {
     const Object *ob = base->object;
     if (ob->type == OB_LAMP) {
       const Light *la = id_cast<const Light *>(ob->data);
       if (la->type == LA_LOCAL) {
-        if (BKE_id_is_editable(CTX_data_main(C), &la->id)) {
+        if (BLK_id_is_editable(CTX_data_main(C), &la->id)) {
           return true;
         }
       }
@@ -410,8 +410,8 @@ static void WIDGETGROUP_light_point_draw_prepare(const bContext *C, wmGizmoGroup
   wmGizmoWrapper *wwrapper = static_cast<wmGizmoWrapper *>(gzgroup->customdata);
   const Main *bmain = CTX_data_main(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, CTX_data_scene(C), view_layer);
-  const Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, CTX_data_scene(C), view_layer);
+  const Object *ob = BLK_view_layer_active_object_get(view_layer);
   const float4x4 &ob_mat = ob->object_to_world();
 
   /* Point radius gizmo. */
@@ -507,14 +507,14 @@ static bool WIDGETGROUP_light_area_poll(const bContext *C, wmGizmoGroupType * /*
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *base = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *base = BLK_view_layer_active_base_get(view_layer);
   if (base && BASE_SELECTABLE(v3d, base)) {
     const Object *ob = base->object;
     if (ob->type == OB_LAMP) {
       const Light *la = id_cast<Light *>(ob->data);
       if (la->type == LA_AREA) {
-        if (BKE_id_is_editable(CTX_data_main(C), &la->id)) {
+        if (BLK_id_is_editable(CTX_data_main(C), &la->id)) {
           return true;
         }
       }
@@ -549,8 +549,8 @@ static void WIDGETGROUP_light_area_refresh(const bContext *C, wmGizmoGroup *gzgr
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   Light *la = id_cast<Light *>(ob->data);
   const float4x4 &ob_mat = ob->object_to_world();
   wmGizmo *gz = wwrapper->gizmo;
@@ -605,11 +605,11 @@ static bool WIDGETGROUP_light_target_poll(const bContext *C, wmGizmoGroupType * 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *base = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *base = BLK_view_layer_active_base_get(view_layer);
   if (base && BASE_SELECTABLE(v3d, base)) {
     const Object *ob = base->object;
-    if (BKE_id_is_editable(CTX_data_main(C), &ob->id)) {
+    if (BLK_id_is_editable(CTX_data_main(C), &ob->id)) {
       if (ob->type == OB_LAMP) {
         /* No need to check the light is editable, only the object is transformed. */
         const Light *la = id_cast<Light *>(ob->data);
@@ -656,8 +656,8 @@ static void WIDGETGROUP_light_target_draw_prepare(const bContext *C, wmGizmoGrou
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   const float4x4 &ob_mat = ob->object_to_world();
   wmGizmo *gz = wwrapper->gizmo;
 

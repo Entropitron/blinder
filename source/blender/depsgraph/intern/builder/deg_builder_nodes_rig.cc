@@ -19,10 +19,10 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
-#include "BKE_lib_query.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
+#include "BLK_lib_query.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -41,7 +41,7 @@ void DepsgraphNodeBuilder::build_pose_constraints(Object *object,
   /* Pull indirect dependencies via constraints. */
   BuilderWalkUserData data;
   data.builder = this;
-  BKE_constraints_id_loop(&pchan->constraints, constraint_walk, IDWALK_NOP, &data);
+  BLK_constraints_id_loop(&pchan->constraints, constraint_walk, IDWALK_NOP, &data);
 
   /* Create node for constraint stack. */
   Scene *scene_cow = get_cow_datablock(scene_);
@@ -51,7 +51,7 @@ void DepsgraphNodeBuilder::build_pose_constraints(Object *object,
                      pchan->name,
                      OperationCode::BONE_CONSTRAINTS,
                      [scene_cow, object_cow, pchan_index](blinder::Depsgraph *depsgraph) {
-                       BKE_pose_constraints_evaluate(
+                       BLK_pose_constraints_evaluate(
                            depsgraph, scene_cow, object_cow, pchan_index);
                      });
 }
@@ -61,7 +61,7 @@ void DepsgraphNodeBuilder::build_ik_pose(Object *object, bPoseChannel *pchan, bC
   bKinematicConstraint *data = static_cast<bKinematicConstraint *>(con->data);
 
   /* Find the chain's root. */
-  bPoseChannel *rootchan = BKE_armature_ik_solver_find_root(pchan, data);
+  bPoseChannel *rootchan = BLK_armature_ik_solver_find_root(pchan, data);
   if (rootchan == nullptr) {
     return;
   }
@@ -83,7 +83,7 @@ void DepsgraphNodeBuilder::build_ik_pose(Object *object, bPoseChannel *pchan, bC
                      rootchan->name,
                      OperationCode::POSE_IK_SOLVER,
                      [scene_cow, object_cow, rootchan_index](blinder::Depsgraph *depsgraph) {
-                       BKE_pose_iktree_evaluate(depsgraph, scene_cow, object_cow, rootchan_index);
+                       BLK_pose_iktree_evaluate(depsgraph, scene_cow, object_cow, rootchan_index);
                      });
 }
 
@@ -94,7 +94,7 @@ void DepsgraphNodeBuilder::build_splineik_pose(Object *object,
   bSplineIKConstraint *data = static_cast<bSplineIKConstraint *>(con->data);
 
   /* Find the chain's root. */
-  bPoseChannel *rootchan = BKE_armature_splineik_solver_find_root(pchan, data);
+  bPoseChannel *rootchan = BLK_armature_splineik_solver_find_root(pchan, data);
 
   if (has_operation_node(
           &object->id, NodeType::EVAL_POSE, rootchan->name, OperationCode::POSE_SPLINE_IK_SOLVER))
@@ -115,7 +115,7 @@ void DepsgraphNodeBuilder::build_splineik_pose(Object *object,
                      rootchan->name,
                      OperationCode::POSE_SPLINE_IK_SOLVER,
                      [scene_cow, object_cow, rootchan_index](blinder::Depsgraph *depsgraph) {
-                       BKE_pose_splineik_evaluate(
+                       BLK_pose_splineik_evaluate(
                            depsgraph, scene_cow, object_cow, rootchan_index);
                      });
 }
@@ -139,19 +139,19 @@ void DepsgraphNodeBuilder::build_rig(Object *object)
   /* Rebuild pose if not up to date. */
   if (object->pose == nullptr || (object->pose->flag & POSE_RECALC)) {
     /* By definition, no need to tag depsgraph as dirty from here, so we can pass nullptr bmain. */
-    BKE_pose_rebuild(nullptr, object, armature, true);
+    BLK_pose_rebuild(nullptr, object, armature, true);
   }
   else {
     /* Ensure the pose bone indices are up to date, so that the rest of the depsgraph building code
      * can use `pchan->bone_get(armature)`, which is faster than passing the object. */
-    BKE_pose_ensure_bone_indices(*object);
+    BLK_pose_ensure_bone_indices(*object);
   }
 
   /* Speed optimization for animation lookups. */
   if (object->pose != nullptr) {
-    BKE_pose_channels_hash_ensure(object->pose);
+    BLK_pose_channels_hash_ensure(object->pose);
     if (object->pose->flag & POSE_CONSTRAINTS_NEED_UPDATE_FLAGS) {
-      BKE_pose_update_constraint_flags(*object);
+      BLK_pose_update_constraint_flags(*object);
     }
   }
   /* Pose Rig Graph
@@ -178,7 +178,7 @@ void DepsgraphNodeBuilder::build_rig(Object *object)
                                NodeType::EVAL_POSE,
                                OperationCode::POSE_INIT,
                                [scene_cow, object_cow](blinder::Depsgraph *depsgraph) {
-                                 BKE_pose_eval_init(depsgraph, scene_cow, object_cow);
+                                 BLK_pose_eval_init(depsgraph, scene_cow, object_cow);
                                });
   op_node->set_as_entry();
 
@@ -186,21 +186,21 @@ void DepsgraphNodeBuilder::build_rig(Object *object)
                                NodeType::EVAL_POSE,
                                OperationCode::POSE_INIT_IK,
                                [scene_cow, object_cow](blinder::Depsgraph *depsgraph) {
-                                 BKE_pose_eval_init_ik(depsgraph, scene_cow, object_cow);
+                                 BLK_pose_eval_init_ik(depsgraph, scene_cow, object_cow);
                                });
 
   add_operation_node(&object->id,
                      NodeType::EVAL_POSE,
                      OperationCode::POSE_CLEANUP,
                      [scene_cow, object_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_pose_eval_cleanup(depsgraph, scene_cow, object_cow);
+                       BLK_pose_eval_cleanup(depsgraph, scene_cow, object_cow);
                      });
 
   op_node = add_operation_node(
       &object->id,
       NodeType::EVAL_POSE,
       OperationCode::POSE_DONE,
-      [object_cow](blinder::Depsgraph *depsgraph) { BKE_pose_eval_done(depsgraph, object_cow); });
+      [object_cow](blinder::Depsgraph *depsgraph) { BLK_pose_eval_done(depsgraph, object_cow); });
   op_node->set_as_exit();
   /* Bones. */
   int pchan_index = 0;
@@ -220,7 +220,7 @@ void DepsgraphNodeBuilder::build_rig(Object *object)
                        pchan.name,
                        OperationCode::BONE_POSE_PARENT,
                        [scene_cow, object_cow, pchan_index](blinder::Depsgraph *depsgraph) {
-                         BKE_pose_eval_bone(depsgraph, scene_cow, object_cow, pchan_index);
+                         BLK_pose_eval_bone(depsgraph, scene_cow, object_cow, pchan_index);
                        });
 
     /* NOTE: Dedicated noop for easier relationship construction. */
@@ -231,7 +231,7 @@ void DepsgraphNodeBuilder::build_rig(Object *object)
                                  pchan.name,
                                  OperationCode::BONE_DONE,
                                  [object_cow, pchan_index](blinder::Depsgraph *depsgraph) {
-                                   BKE_pose_bone_done(depsgraph, object_cow, pchan_index);
+                                   BLK_pose_bone_done(depsgraph, object_cow, pchan_index);
                                  });
 
     /* B-Bone shape computation - the real last step if present. */
@@ -241,7 +241,7 @@ void DepsgraphNodeBuilder::build_rig(Object *object)
                                    pchan.name,
                                    OperationCode::BONE_SEGMENTS,
                                    [object_cow, pchan_index](blinder::Depsgraph *depsgraph) {
-                                     BKE_pose_eval_bbone_segments(
+                                     BLK_pose_eval_bbone_segments(
                                          depsgraph, object_cow, pchan_index);
                                    });
     }

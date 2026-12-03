@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BKE_crazyspace.hh"
-#include "BKE_curves.hh"
+#include "BLK_crazyspace.hh"
+#include "BLK_curves.hh"
 
 #include "BLI_index_mask_fwd.hh"
 #include "BLI_vector.hh"

@@ -34,9 +34,9 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_rect.hh"
 
-#include "BKE_context.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "ED_screen.hh"
 
@@ -324,7 +324,7 @@ wmOperatorStatus popover_panel_invoke(
   Layout *layout;
   PanelType *pt = WM_paneltype_find(idname, true);
   if (pt == nullptr) {
-    BKE_reportf(reports, RPT_ERROR, "Panel \"%s\" not found", idname);
+    BLK_reportf(reports, RPT_ERROR, "Panel \"%s\" not found", idname);
     return OPERATOR_CANCELLED;
   }
 

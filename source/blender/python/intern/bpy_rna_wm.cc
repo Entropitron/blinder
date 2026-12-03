@@ -25,7 +25,7 @@
 #include "BLI_rect.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "WM_api.hh"
 

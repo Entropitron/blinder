@@ -21,15 +21,15 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_modifier.hh"
-#include "BKE_multires.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_modifier.hh"
+#include "BLK_multires.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
 
 #include "RE_multires_bake.h"
 #include "RE_pipeline.h"
@@ -113,7 +113,7 @@ static bool multiresbake_check(bContext *C, wmOperator *op)
     ob = base->object;
 
     if (ob->type != OB_MESH) {
-      BKE_report(
+      BLK_report(
           op->reports, RPT_ERROR, "Baking of multires data only works with an active mesh object");
 
       ok = false;
@@ -130,7 +130,7 @@ static bool multiresbake_check(bContext *C, wmOperator *op)
       ok = mmd->totlvl > 0;
 
       for (md = static_cast<ModifierData *>(mmd->modifier.next); md && ok; md = md->next) {
-        if (BKE_modifier_is_enabled(scene, md, eModifierMode_Realtime)) {
+        if (BLK_modifier_is_enabled(scene, md, eModifierMode_Realtime)) {
           ok = false;
         }
       }
@@ -140,13 +140,13 @@ static bool multiresbake_check(bContext *C, wmOperator *op)
     }
 
     if (!ok) {
-      BKE_report(op->reports, RPT_ERROR, "Multires data baking requires multi-resolution object");
+      BLK_report(op->reports, RPT_ERROR, "Multires data baking requires multi-resolution object");
 
       break;
     }
 
     if (mesh->uv_map_names().is_empty()) {
-      BKE_report(op->reports, RPT_ERROR, "Mesh should be unwrapped before multires data baking");
+      BLK_report(op->reports, RPT_ERROR, "Mesh should be unwrapped before multires data baking");
 
       ok = false;
     }
@@ -160,7 +160,7 @@ static bool multiresbake_check(bContext *C, wmOperator *op)
                                            material_indices.is_empty() ? 0 : material_indices[a]);
 
         if (!ima) {
-          BKE_report(
+          BLK_report(
               op->reports, RPT_ERROR, "You should have active texture to use multires baker");
 
           ok = false;
@@ -168,13 +168,13 @@ static bool multiresbake_check(bContext *C, wmOperator *op)
         else {
           for (ImageTile &tile : ima->tiles) {
             ImageUser iuser;
-            BKE_imageuser_default(&iuser);
+            BLK_imageuser_default(&iuser);
             iuser.tile = tile.tile_number;
 
-            ImBuf *ibuf = BKE_image_acquire_ibuf(ima, &iuser, nullptr);
+            ImBuf *ibuf = BLK_image_acquire_ibuf(ima, &iuser, nullptr);
 
             if (!ibuf) {
-              BKE_report(
+              BLK_report(
                   op->reports, RPT_ERROR, "Baking should happen to image with image buffer");
 
               ok = false;
@@ -189,11 +189,11 @@ static bool multiresbake_check(bContext *C, wmOperator *op)
               }
 
               if (!ok) {
-                BKE_report(op->reports, RPT_ERROR, "Baking to unsupported image type");
+                BLK_report(op->reports, RPT_ERROR, "Baking to unsupported image type");
               }
             }
 
-            BKE_image_release_ibuf(ima, ibuf, nullptr);
+            BLK_image_release_ibuf(ima, ibuf, nullptr);
           }
         }
       }
@@ -225,10 +225,10 @@ static void clear_single_image(Image *image, ClearFlag flag)
   if ((image->id.tag & ID_TAG_DOIT) == 0) {
     for (ImageTile &tile : image->tiles) {
       ImageUser iuser;
-      BKE_imageuser_default(&iuser);
+      BLK_imageuser_default(&iuser);
       iuser.tile = tile.tile_number;
 
-      ImBuf *ibuf = BKE_image_acquire_ibuf(image, &iuser, nullptr);
+      ImBuf *ibuf = BLK_image_acquire_ibuf(image, &iuser, nullptr);
 
       if (flag == CLEAR_TANGENT_NORMAL) {
         IMB_rectfill(ibuf, ibuf->can_contain_alpha() ? nor_alpha : nor_solid);
@@ -242,7 +242,7 @@ static void clear_single_image(Image *image, ClearFlag flag)
 
       image->id.tag |= ID_TAG_DOIT;
 
-      BKE_image_release_ibuf(image, ibuf, nullptr);
+      BLK_image_release_ibuf(image, ibuf, nullptr);
     }
   }
 }
@@ -331,7 +331,7 @@ static wmOperatorStatus multiresbake_image_exec_locked(bContext *C, wmOperator *
   CTX_DATA_END;
 
   if (!objects_baked) {
-    BKE_report(op->reports, RPT_ERROR, "No objects found to bake from");
+    BLK_report(op->reports, RPT_ERROR, "No objects found to bake from");
   }
 
   return OPERATOR_FINISHED;
@@ -456,7 +456,7 @@ static wmOperatorStatus multiresbake_image_exec(bContext *C, wmOperator *op)
   init_multiresbake_job(C, bkr);
 
   if (!bkr->data.first_) {
-    BKE_report(op->reports, RPT_ERROR, "No objects found to bake from");
+    BLK_report(op->reports, RPT_ERROR, "No objects found to bake from");
     MEM_delete(bkr);
     return OPERATOR_CANCELLED;
   }

@@ -12,7 +12,7 @@
 #include "BLI_index_mask.hh"
 #include "BLI_offset_indices.hh"
 
-#include "BKE_curves.hh"
+#include "BLK_curves.hh"
 
 namespace blinder::geometry {
 

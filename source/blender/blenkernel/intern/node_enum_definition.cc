@@ -9,7 +9,7 @@
 #include "DNA_array_utils.hh"
 #include "DNA_node_types.h"
 
-#include "BKE_node_enum.hh"
+#include "BLK_node_enum.hh"
 
 namespace blinder {
 

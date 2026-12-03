@@ -9,7 +9,7 @@
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
-#include "BKE_packedFile.hh"
+#include "BLK_packedFile.hh"
 
 #include "rna_internal.hh"
 
@@ -19,31 +19,31 @@ namespace blinder {
 
 #  include "DNA_vfont_types.h"
 
-#  include "BKE_lib_id.hh"
-#  include "BKE_library.hh"
-#  include "BKE_main.hh"
-#  include "BKE_report.hh"
-#  include "BKE_vfont.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_library.hh"
+#  include "BLK_main.hh"
+#  include "BLK_report.hh"
+#  include "BLK_vfont.hh"
 
 static void rna_VectorFont_pack(VFont *vfont, Main *bmain, ReportList *reports)
 {
-  BKE_vfont_packfile_ensure(bmain, vfont, reports);
+  BLK_vfont_packfile_ensure(bmain, vfont, reports);
 }
 
 static void rna_VectorFont_unpack(VFont *vfont, Main *bmain, ReportList *reports, int method)
 {
   if (!vfont->packedfile) {
-    BKE_report(reports, RPT_ERROR, "Font not packed");
+    BLK_report(reports, RPT_ERROR, "Font not packed");
     return;
   }
 
   if (!ID_IS_EDITABLE(&vfont->id)) {
-    BKE_report(reports, RPT_ERROR, "Font is not editable");
+    BLK_report(reports, RPT_ERROR, "Font is not editable");
     return;
   }
 
   /* reports its own error on failure */
-  BKE_packedfile_unpack_vfont(bmain, reports, vfont, ePF_FileStatus(method));
+  BLK_packedfile_unpack_vfont(bmain, reports, vfont, ePF_FileStatus(method));
 }
 
 }  // namespace blinder

@@ -22,18 +22,18 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_icons.hh"
-#include "BKE_image.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_sound.hh"
-#include "BKE_workspace.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_icons.hh"
+#include "BLK_image.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_sound.hh"
+#include "BLK_workspace.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -96,7 +96,7 @@ static void screen_delarea(bContext *C, bScreen *screen, ScrArea *area)
 
   ED_area_exit(C, area);
 
-  BKE_screen_area_free(area);
+  BLK_screen_area_free(area);
 
   BLI_remlink(&screen->areabase, area);
   MEM_delete(area);
@@ -189,15 +189,15 @@ ScrArea *area_split(const wmWindow *win,
     ED_area_data_copy(newa, area, true);
   }
 
-  BKE_screen_remove_double_scredges(screen);
-  BKE_screen_remove_unused_scredges(screen);
+  BLK_screen_remove_double_scredges(screen);
+  BLK_screen_remove_unused_scredges(screen);
 
   return newa;
 }
 
 bScreen *screen_add(Main *bmain, const char *name, const rcti *rect)
 {
-  bScreen *screen = BKE_id_new<bScreen>(bmain, name);
+  bScreen *screen = BLK_id_new<bScreen>(bmain, name);
 
   ScrVert *sv1 = screen_geom_vertex_add(screen, rect->xmin, rect->ymin);
   ScrVert *sv2 = screen_geom_vertex_add(screen, rect->xmin, rect->ymax - 1);
@@ -349,7 +349,7 @@ static bool screen_areas_can_align(
       if (area.v3->vec.x - area.v1->vec.x < tolerance &&
           (area.v1->vec.x == xmin || area.v3->vec.x == xmax))
       {
-        BKE_report(reports, RPT_ERROR, "A narrow vertical area interferes with this operation");
+        BLK_report(reports, RPT_ERROR, "A narrow vertical area interferes with this operation");
         return false;
       }
     }
@@ -364,7 +364,7 @@ static bool screen_areas_can_align(
       if (area.v3->vec.y - area.v1->vec.y < tolerance &&
           (area.v1->vec.y == ymin || area.v3->vec.y == ymax))
       {
-        BKE_report(reports, RPT_ERROR, "A narrow horizontal area interferes with this operation");
+        BLK_report(reports, RPT_ERROR, "A narrow horizontal area interferes with this operation");
         return false;
       }
     }
@@ -455,9 +455,9 @@ static bool screen_area_join_aligned(
   }
 
   screen_delarea(C, screen, sa2);
-  BKE_screen_remove_double_scrverts(screen);
+  BLK_screen_remove_double_scrverts(screen);
   /* Update preview thumbnail */
-  BKE_icon_changed(screen->id.icon_id);
+  BLK_icon_changed(screen->id.icon_id);
 
   return true;
 }
@@ -554,7 +554,7 @@ static bool screen_area_join_ex(bContext *C,
     screen->active_region = nullptr;
   }
 
-  BKE_icon_changed(screen->id.icon_id);
+  BLK_icon_changed(screen->id.icon_id);
   return true;
 }
 
@@ -601,7 +601,7 @@ bool screen_area_close(
 
 void screen_area_spacelink_add(const Scene *scene, ScrArea *area, eSpace_Type space_type)
 {
-  SpaceType *stype = BKE_spacetype_from_id(space_type);
+  SpaceType *stype = BLK_spacetype_from_id(space_type);
   SpaceLink *slink = stype->create(area, scene);
 
   area->regionbase = slink->regionbase;
@@ -846,8 +846,8 @@ void ED_screens_init(bContext *C, Main *bmain, wmWindowManager *wm)
     /* Region polls may need window/screen context. */
     CTX_wm_window_set(C, &win);
 
-    if (BKE_workspace_active_get(win.workspace_hook) == nullptr) {
-      BKE_workspace_active_set(win.workspace_hook, bmain->workspaces.first());
+    if (BLK_workspace_active_get(win.workspace_hook) == nullptr) {
+      BLK_workspace_active_set(win.workspace_hook, bmain->workspaces.first());
     }
 
     ED_screen_refresh(C, wm, &win);
@@ -858,7 +858,7 @@ void ED_screens_init(bContext *C, Main *bmain, wmWindowManager *wm)
 
   if (U.uiflag & USER_HEADER_FROM_PREF) {
     for (bScreen &screen : bmain->screens) {
-      BKE_screen_header_alignment_reset(&screen);
+      BLK_screen_header_alignment_reset(&screen);
     }
   }
 }
@@ -871,7 +871,7 @@ void ED_screen_ensure_updated(bContext *C, wmWindowManager *wm, wmWindow *win)
 void ED_region_remove(bContext *C, ScrArea *area, ARegion *region)
 {
   ED_region_exit(C, region);
-  BKE_area_region_free(area->type, region);
+  BLK_area_region_free(area->type, region);
   BLI_freelinkN(&area->regionbase, region);
 }
 
@@ -1316,7 +1316,7 @@ void ED_screen_global_areas_sync(wmWindow *win)
 {
   /* Update screen flags from height in window, this is weak and perhaps
    * global areas should just become part of the screen instead. */
-  bScreen *screen = BKE_workspace_active_screen_get(win->workspace_hook);
+  bScreen *screen = BLK_workspace_active_screen_get(win->workspace_hook);
 
   screen->flag &= ~SCREEN_COLLAPSE_STATUSBAR;
 
@@ -1332,11 +1332,11 @@ void ED_screen_global_areas_sync(wmWindow *win)
 void ED_screen_global_areas_refresh(wmWindow *win)
 {
   /* Don't create global area for child and temporary windows. */
-  bScreen *screen = BKE_workspace_active_screen_get(win->workspace_hook);
+  bScreen *screen = BLK_workspace_active_screen_get(win->workspace_hook);
   if (!WM_window_is_main_top_level(win)) {
     if (win->global_areas.areabase.first_) {
       screen->do_refresh = true;
-      BKE_screen_area_map_free(&win->global_areas);
+      BLK_screen_area_map_free(&win->global_areas);
     }
     return;
   }
@@ -1387,14 +1387,14 @@ void screen_change_prepare(
 void screen_change_update(bContext *C, wmWindow *win, bScreen *screen)
 {
   Scene *scene = WM_window_get_active_scene(win);
-  WorkSpace *workspace = BKE_workspace_active_get(win->workspace_hook);
-  WorkSpaceLayout *layout = BKE_workspace_layout_find(workspace, screen);
+  WorkSpace *workspace = BLK_workspace_active_get(win->workspace_hook);
+  WorkSpaceLayout *layout = BLK_workspace_layout_find(workspace, screen);
 
   CTX_wm_window_set(C, win); /* stores C->wm.screen... hrmf */
 
   ED_screen_refresh(C, CTX_wm_manager(C), win);
 
-  BKE_screen_view3d_scene_sync(screen, scene); /* sync new screen with scene data */
+  BLK_screen_view3d_scene_sync(screen, scene); /* sync new screen with scene data */
   WM_event_add_notifier(C, NC_WINDOW, nullptr);
   WM_event_add_notifier(C, NC_SCREEN | ND_LAYOUTSET, layout);
 
@@ -1406,15 +1406,15 @@ bool ED_screen_change(bContext *C, bScreen *screen)
 {
   Main *bmain = CTX_data_main(C);
   wmWindow *win = CTX_wm_window(C);
-  WorkSpace *workspace = BKE_workspace_active_get(win->workspace_hook);
-  WorkSpaceLayout *layout = BKE_workspace_layout_find(workspace, screen);
+  WorkSpace *workspace = BLK_workspace_active_get(win->workspace_hook);
+  WorkSpaceLayout *layout = BLK_workspace_layout_find(workspace, screen);
   bScreen *screen_old = CTX_wm_screen(C);
 
   /* Get the actual layout/screen to be activated (guaranteed to be unused, even if that means
    * having to duplicate an existing one). */
   WorkSpaceLayout *layout_new = ED_workspace_screen_change_ensure_unused_layout(
       bmain, workspace, layout, layout, win);
-  bScreen *screen_new = BKE_workspace_layout_screen_get(layout_new);
+  bScreen *screen_new = BLK_workspace_layout_screen_get(layout_new);
 
   screen_change_prepare(screen_old, screen_new, bmain, C, win);
 
@@ -1432,11 +1432,11 @@ static void screen_set_3dview_camera(
     const Main &bmain, Scene *scene, ViewLayer *view_layer, ScrArea *area, View3D *v3d)
 {
   /* Fix any cameras that are used in the 3d view but not in the scene. */
-  BKE_screen_view3d_sync(v3d, scene);
+  BLK_screen_view3d_sync(v3d, scene);
 
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  if (!v3d->camera || !BKE_view_layer_base_find(view_layer, v3d->camera)) {
-    v3d->camera = BKE_view_layer_camera_find(bmain, scene, view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  if (!v3d->camera || !BLK_view_layer_base_find(view_layer, v3d->camera)) {
+    v3d->camera = BLK_view_layer_camera_find(bmain, scene, view_layer);
   }
   ListBaseT<ARegion> *regionbase;
 
@@ -1492,10 +1492,10 @@ void ED_screen_scene_change(bContext *C,
   /* Mode Syncing. */
   if (view_layer_old) {
     WorkSpace *workspace = CTX_wm_workspace(C);
-    Object *obact_new = BKE_view_layer_active_object_get(view_layer);
+    Object *obact_new = BLK_view_layer_active_object_get(view_layer);
     UNUSED_VARS(obact_new);
     eObjectMode object_mode_old = workspace->object_mode;
-    Object *obact_old = BKE_view_layer_active_object_get(view_layer_old);
+    Object *obact_old = BLK_view_layer_active_object_get(view_layer_old);
     UNUSED_VARS(obact_old, object_mode_old);
   }
 #endif
@@ -1635,7 +1635,7 @@ static bScreen *screen_state_to_nonnormal(bContext *C,
 
   layout_new = ED_workspace_layout_add(bmain, workspace, win, newname);
 
-  bScreen *screen = BKE_workspace_layout_screen_get(layout_new);
+  bScreen *screen = BLK_workspace_layout_screen_get(layout_new);
   screen->state = state;
   screen->redraws_flag = oldscreen->redraws_flag;
   screen->temp = oldscreen->temp;
@@ -1764,8 +1764,8 @@ ScrArea *ED_screen_state_toggle(bContext *C,
     screen = area->full;                                   /* the old screen to restore */
     bScreen *oldscreen = WM_window_get_active_screen(win); /* the one disappearing */
 
-    BLI_assert(BKE_workspace_layout_screen_get(layout_old) != screen);
-    BLI_assert(BKE_workspace_layout_screen_get(layout_old)->state != SCREENNORMAL);
+    BLI_assert(BLK_workspace_layout_screen_get(layout_old) != screen);
+    BLI_assert(BLK_workspace_layout_screen_get(layout_old)->state != SCREENNORMAL);
 
     screen->state = SCREENNORMAL;
     screen->flag = oldscreen->flag;
@@ -1848,7 +1848,7 @@ ScrArea *ED_screen_state_toggle(bContext *C,
 
     ED_screen_change(C, screen);
 
-    BKE_workspace_layout_remove(CTX_data_main(C), workspace, layout_old);
+    BLK_workspace_layout_remove(CTX_data_main(C), workspace, layout_old);
 
     /* After we've restored back to SCREENNORMAL, we have to wait with
      * screen handling as it uses the area coords which aren't updated yet.
@@ -1986,7 +1986,7 @@ void ED_screen_animation_timer(
 
     sad->sfra = scene->r.cfra;
     /* Make sure that were are inside the scene or preview frame range. */
-    BKE_scene_frame_clamp_for_playback(scene, enable > 0);
+    BLK_scene_frame_clamp_for_playback(scene, enable > 0);
     if (scene->r.cfra != sad->sfra) {
       sad->flag |= ANIMPLAY_FLAG_JUMPED;
     }
@@ -2058,12 +2058,12 @@ void ED_update_for_newframe(Main *bmain, Depsgraph *depsgraph)
 
   DEG_time_tag_update(bmain);
 
-  void *camera = BKE_scene_camera_switch_find(scene, int(BKE_scene_ctime_get(scene)));
+  void *camera = BLK_scene_camera_switch_find(scene, int(BLK_scene_ctime_get(scene)));
   if (camera && scene->camera != camera) {
     scene->camera = static_cast<Object *>(camera);
     /* are there cameras in the views that are not in the scene? */
     for (bScreen &screen : bmain->screens) {
-      BKE_screen_view3d_scene_sync(&screen, scene);
+      BLK_screen_view3d_scene_sync(&screen, scene);
     }
     DEG_id_tag_update(&scene->id, ID_RECALC_SYNC_TO_EVAL | ID_RECALC_PARAMETERS);
   }
@@ -2071,7 +2071,7 @@ void ED_update_for_newframe(Main *bmain, Depsgraph *depsgraph)
   ED_clip_update_frame(bmain, scene->r.cfra);
 
   /* this function applies the changes too */
-  BKE_scene_graph_update_for_newframe(depsgraph);
+  BLK_scene_graph_update_for_newframe(depsgraph);
 }
 
 bool ED_screen_stereo3d_required(const bScreen *screen, const Scene *scene)
@@ -2106,7 +2106,7 @@ bool ED_screen_stereo3d_required(const bScreen *screen, const Scene *scene)
         /* images should always show in stereo, even if
          * the file doesn't have views enabled */
         sima = area.spacedata.first_as<SpaceImage>();
-        if (sima->image && BKE_image_is_stereo(sima->image) &&
+        if (sima->image && BLK_image_is_stereo(sima->image) &&
             (sima->iuser.flag & IMA_SHOW_STEREO))
         {
           return true;

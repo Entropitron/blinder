@@ -50,16 +50,16 @@
 #include "BLI_threads.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_blender_project.hh"
-#include "BKE_colortools.hh"
-#include "BKE_context.hh"
-#include "BKE_idtype.hh"
-#include "BKE_image_format.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
+#include "BLK_appdir.hh"
+#include "BLK_blender_project.hh"
+#include "BLK_colortools.hh"
+#include "BLK_context.hh"
+#include "BLK_idtype.hh"
+#include "BLK_image_format.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
 
 #include "GPU_capabilities.hh"
 
@@ -191,7 +191,7 @@ static struct GlobalGPUState : NonCopyable {
   {
     gpu_shader_bound = false;
     if (curve_mapping) {
-      BKE_curvemapping_free(curve_mapping);
+      BLK_curvemapping_free(curve_mapping);
       curve_mapping = nullptr;
     }
     orig_curve_mapping = nullptr;
@@ -416,7 +416,7 @@ static std::string colormanage_project_config_path_resolve(const StringRef path,
     return path;
   }
 
-  return BKE_blender_project_path_resolve(path, project);
+  return BLK_blender_project_path_resolve(path, project);
 }
 
 static Vector<ColorManagedConfigPath> colormanage_config_candidates_get(const Main *bmain)
@@ -436,7 +436,7 @@ static Vector<ColorManagedConfigPath> colormanage_config_candidates_get(const Ma
 
   /* Active project. */
   if (bmain != nullptr) {
-    BKE_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
+    BLK_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
       if (project == nullptr) {
         return;
       }
@@ -449,7 +449,7 @@ static Vector<ColorManagedConfigPath> colormanage_config_candidates_get(const Ma
   }
 
   /* Blender config. */
-  const std::optional<std::string> configdir = BKE_appdir_folder_id(BLENDER_DATAFILES,
+  const std::optional<std::string> configdir = BLK_appdir_folder_id(BLENDER_DATAFILES,
                                                                     "colormanagement");
   if (configdir.has_value()) {
     char configfile[FILE_MAX];
@@ -795,14 +795,14 @@ static void curve_mapping_apply_pixel(const CurveMapping *curve_mapping,
                                       int channels)
 {
   if (channels == 1) {
-    pixel[0] = BKE_curvemap_evaluateF(curve_mapping, curve_mapping->cm, pixel[0]);
+    pixel[0] = BLK_curvemap_evaluateF(curve_mapping, curve_mapping->cm, pixel[0]);
   }
   else if (channels == 2) {
-    pixel[0] = BKE_curvemap_evaluateF(curve_mapping, curve_mapping->cm, pixel[0]);
-    pixel[1] = BKE_curvemap_evaluateF(curve_mapping, curve_mapping->cm, pixel[1]);
+    pixel[0] = BLK_curvemap_evaluateF(curve_mapping, curve_mapping->cm, pixel[0]);
+    pixel[1] = BLK_curvemap_evaluateF(curve_mapping, curve_mapping->cm, pixel[1]);
   }
   else {
-    BKE_curvemapping_evaluate_premulRGBF(curve_mapping, pixel, pixel);
+    BLK_curvemapping_evaluate_premulRGBF(curve_mapping, pixel, pixel);
   }
 }
 
@@ -1453,7 +1453,7 @@ Vector<char> IMB_colormanagement_space_to_icc_profile(const ColorSpace *colorspa
     return {};
   }
 
-  const std::optional<std::string> dir = BKE_appdir_folder_id(BLENDER_DATAFILES,
+  const std::optional<std::string> dir = BLK_appdir_folder_id(BLENDER_DATAFILES,
                                                               "colormanagement");
   if (!dir.has_value()) {
     return {};
@@ -2764,12 +2764,12 @@ ImBuf *IMB_colormanagement_imbuf_for_write(ImBuf *ibuf,
   ImBuf *colormanaged_ibuf = ibuf;
 
   /* Detect if we are writing to a file format that needs a linear float buffer. */
-  const bool linear_float_output = BKE_imtype_requires_linear_float(image_format->imtype);
+  const bool linear_float_output = BLK_imtype_requires_linear_float(image_format->imtype);
 
   /* Detect if we are writing output a byte buffer, which we would need to create
    * with color management conversions applied. This may be for either applying the
    * display transform for renders, or a user specified color space for the file. */
-  const bool byte_output = BKE_image_format_is_byte(image_format);
+  const bool byte_output = BLK_image_format_is_byte(image_format);
 
   /* Create temporary byte image buffer if we are saving byte as float. */
   if (byte_output && ibuf->float_data() && ibuf->byte_data()) {
@@ -3576,7 +3576,7 @@ void IMB_colormanagement_working_space_convert(Main *bmain,
       }
     }
 
-    const IDTypeInfo *id_type = BKE_idtype_get_info_from_id(id_iter);
+    const IDTypeInfo *id_type = BLK_idtype_get_info_from_id(id_iter);
     if (id_type->foreach_working_space_color) {
       id_type->foreach_working_space_color(id_iter, fn);
       if (depsgraph_tag) {
@@ -3585,7 +3585,7 @@ void IMB_colormanagement_working_space_convert(Main *bmain,
     }
 
     if (bNodeTree *node_tree = bke::node_tree_from_id(id_iter)) {
-      const IDTypeInfo *id_type = BKE_idtype_get_info_from_id(&node_tree->id);
+      const IDTypeInfo *id_type = BLK_idtype_get_info_from_id(&node_tree->id);
       if (id_type->foreach_working_space_color) {
         id_type->foreach_working_space_color(&node_tree->id, fn);
       }
@@ -3931,7 +3931,7 @@ ColormanageProcessor &ColormanageProcessor::operator=(ColormanageProcessor &&oth
   }
 
   if (curve_mapping_) {
-    BKE_curvemapping_free(curve_mapping_);
+    BLK_curvemapping_free(curve_mapping_);
   }
 
   cpu_processor_ = std::move(other.cpu_processor_);
@@ -3948,7 +3948,7 @@ ColormanageProcessor &ColormanageProcessor::operator=(ColormanageProcessor &&oth
 ColormanageProcessor::~ColormanageProcessor()
 {
   if (curve_mapping_) {
-    BKE_curvemapping_free(curve_mapping_);
+    BLK_curvemapping_free(curve_mapping_);
   }
 }
 
@@ -4034,8 +4034,8 @@ ColormanageProcessor ColormanageProcessor::display_processor_new(
                                                              inverse);
 
   if (applied_view_settings->flag & COLORMANAGE_VIEW_USE_CURVES) {
-    cm_processor.curve_mapping_ = BKE_curvemapping_copy(applied_view_settings->curve_mapping);
-    BKE_curvemapping_premultiply(cm_processor.curve_mapping_, false);
+    cm_processor.curve_mapping_ = BLK_curvemapping_copy(applied_view_settings->curve_mapping);
+    BLK_curvemapping_premultiply(cm_processor.curve_mapping_, false);
   }
 
   return cm_processor;
@@ -4091,7 +4091,7 @@ bool ColormanageProcessor::is_noop() const
 void ColormanageProcessor::apply_v4(float pixel[4]) const
 {
   if (curve_mapping_) {
-    BKE_curvemapping_evaluate_premulRGBF(curve_mapping_, pixel, pixel);
+    BLK_curvemapping_evaluate_premulRGBF(curve_mapping_, pixel, pixel);
   }
 
   const ocio::CPUProcessor *cpu_processor = get_cpu_processor();
@@ -4103,7 +4103,7 @@ void ColormanageProcessor::apply_v4(float pixel[4]) const
 void ColormanageProcessor::apply_v4_predivide(float pixel[4]) const
 {
   if (curve_mapping_) {
-    BKE_curvemapping_evaluate_premulRGBF(curve_mapping_, pixel, pixel);
+    BLK_curvemapping_evaluate_premulRGBF(curve_mapping_, pixel, pixel);
   }
 
   const ocio::CPUProcessor *cpu_processor = get_cpu_processor();
@@ -4115,7 +4115,7 @@ void ColormanageProcessor::apply_v4_predivide(float pixel[4]) const
 void ColormanageProcessor::apply_v3(float pixel[3]) const
 {
   if (curve_mapping_) {
-    BKE_curvemapping_evaluate_premulRGBF(curve_mapping_, pixel, pixel);
+    BLK_curvemapping_evaluate_premulRGBF(curve_mapping_, pixel, pixel);
   }
 
   const ocio::CPUProcessor *cpu_processor = get_cpu_processor();
@@ -4218,10 +4218,10 @@ static CurveMapping *update_glsl_curve_mapping(const ColorManagedViewSettings *v
   /* We're using curve mapping's address as a cache ID, so we need to make sure re-allocation
    * gives new address here. We do this by allocating new curve mapping before freeing old one.
    */
-  CurveMapping *new_curve_mapping = BKE_curvemapping_copy(view_settings->curve_mapping);
+  CurveMapping *new_curve_mapping = BLK_curvemapping_copy(view_settings->curve_mapping);
 
   if (global_gpu_state.curve_mapping) {
-    BKE_curvemapping_free(global_gpu_state.curve_mapping);
+    BLK_curvemapping_free(global_gpu_state.curve_mapping);
     global_gpu_state.curve_mapping = nullptr;
   }
 

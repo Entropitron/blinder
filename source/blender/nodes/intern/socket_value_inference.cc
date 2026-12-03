@@ -18,11 +18,11 @@
 #include "DNA_material_types.h"
 #include "DNA_node_types.h"
 
-#include "BKE_compute_context_cache.hh"
-#include "BKE_compute_contexts.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_type_conversions.hh"
 
 #include "ANIM_action.hh"
 #include "ANIM_action_iterators.hh"

@@ -11,7 +11,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_blendfile.hh"
+#include "BLK_blendfile.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_ghash.hh"
@@ -639,7 +639,7 @@ ImBuf *IMB_thumb_manage(const char *file_or_lib_path,
    * into a .blend, the path of the .blend. */
   const char *file_path = file_or_lib_path;
   if (source == THB_SOURCE_BLEND) {
-    if (BKE_blendfile_library_path_explode(file_or_lib_path, path_buff, &blen_group, &blen_id)) {
+    if (BLK_blendfile_library_path_explode(file_or_lib_path, path_buff, &blen_group, &blen_id)) {
       if (blen_group) {
         if (!blen_id) {
           /* No preview for blen groups */

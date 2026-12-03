@@ -49,43 +49,43 @@
 #include "DNA_vfont_types.h"
 #include "DNA_world_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_armature.hh"
-#include "BKE_bake_geometry_nodes_modifier.hh"
-#include "BKE_cachefile.hh"
-#include "BKE_collection.hh"
-#include "BKE_constraint.h"
-#include "BKE_curve.hh"
-#include "BKE_fcurve_driver.h"
-#include "BKE_grease_pencil.hh"
-#include "BKE_grease_pencil_modifiers.h"
-#include "BKE_idprop.hh"
-#include "BKE_image.hh"
-#include "BKE_key.hh"
-#include "BKE_lattice.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_light.h"
-#include "BKE_mask.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_movieclip.hh"
-#include "BKE_nla.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_object.hh"
-#include "BKE_particle.h"
-#include "BKE_pointcache.h"
-#include "BKE_rigidbody.h"
-#include "BKE_scene.hh"
-#include "BKE_shader_fx.hh"
-#include "BKE_sound.hh"
-#include "BKE_volume.hh"
-#include "BKE_world.h"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_armature.hh"
+#include "BLK_bake_geometry_nodes_modifier.hh"
+#include "BLK_cachefile.hh"
+#include "BLK_collection.hh"
+#include "BLK_constraint.h"
+#include "BLK_curve.hh"
+#include "BLK_fcurve_driver.h"
+#include "BLK_grease_pencil.hh"
+#include "BLK_grease_pencil_modifiers.h"
+#include "BLK_idprop.hh"
+#include "BLK_image.hh"
+#include "BLK_key.hh"
+#include "BLK_lattice.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_light.h"
+#include "BLK_mask.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_nla.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_object.hh"
+#include "BLK_particle.h"
+#include "BLK_pointcache.h"
+#include "BLK_rigidbody.h"
+#include "BLK_scene.hh"
+#include "BLK_shader_fx.hh"
+#include "BLK_sound.hh"
+#include "BLK_volume.hh"
+#include "BLK_world.h"
 
 #include "RNA_access.hh"
 #include "RNA_path.hh"
@@ -415,7 +415,7 @@ void DepsgraphNodeBuilder::begin_build()
   graph_->entry_tags.clear();
 }
 
-/* Utility callbacks for `BKE_library_foreach_ID_link`, used to detect when an evaluated ID is
+/* Utility callbacks for `BLK_library_foreach_ID_link`, used to detect when an evaluated ID is
  * using ID pointers that are either:
  *  - evaluated ID pointers that do not exist anymore in current depsgraph.
  *  - Orig ID pointers that do have now an evaluated version in current depsgraph.
@@ -521,7 +521,7 @@ void DepsgraphNodeBuilder::update_invalid_cow_pointers()
        */
       continue;
     }
-    BKE_library_foreach_ID_link(nullptr,
+    BLK_library_foreach_ID_link(nullptr,
                                 id_node->id_cow,
                                 deg::foreach_id_cow_detect_need_for_update_callback,
                                 this,
@@ -809,19 +809,19 @@ void DepsgraphNodeBuilder::build_object(int base_index,
   if (object->greasepencil_modifiers.first() != nullptr) {
     BuilderWalkUserData data;
     data.builder = this;
-    BKE_grease_pencil_modifiers_foreach_ID_link(object, modifier_walk, &data);
+    BLK_grease_pencil_modifiers_foreach_ID_link(object, modifier_walk, &data);
   }
   /* Shader FX. */
   if (object->shader_fx.first() != nullptr) {
     BuilderWalkUserData data;
     data.builder = this;
-    BKE_shaderfx_foreach_ID_link(object, modifier_walk, &data);
+    BLK_shaderfx_foreach_ID_link(object, modifier_walk, &data);
   }
   /* Constraints. */
   if (object->constraints.first() != nullptr) {
     BuilderWalkUserData data;
     data.builder = this;
-    BKE_constraints_id_loop(&object->constraints, constraint_walk, IDWALK_NOP, &data);
+    BLK_constraints_id_loop(&object->constraints, constraint_walk, IDWALK_NOP, &data);
   }
   /* Object data. */
   build_object_data(object);
@@ -872,7 +872,7 @@ void DepsgraphNodeBuilder::build_object(int base_index,
                      NodeType::SYNCHRONIZATION,
                      OperationCode::SYNCHRONIZE_TO_ORIGINAL,
                      [object_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_object_sync_to_original(depsgraph, object_cow);
+                       BLK_object_sync_to_original(depsgraph, object_cow);
                      });
 }
 
@@ -908,7 +908,7 @@ void DepsgraphNodeBuilder::build_object_flags(int base_index,
       OperationCode::OBJECT_BASE_FLAGS,
       [view_layer_index = view_layer_index_, scene_cow, object_cow, base_index, is_from_set](
           blinder::Depsgraph *depsgraph) {
-        BKE_object_eval_eval_base_flags(
+        BLK_object_eval_eval_base_flags(
             depsgraph, scene_cow, view_layer_index, object_cow, base_index, is_from_set);
       });
 }
@@ -981,7 +981,7 @@ void DepsgraphNodeBuilder::build_object_modifiers(Object *object)
    * to flush the visibility from a modifier into collections it depends on. */
   const bool is_current_parent_collection_visible = is_parent_collection_visible_;
   is_parent_collection_visible_ = false;
-  BKE_modifiers_foreach_ID_link(object, modifier_walk, &data);
+  BLK_modifiers_foreach_ID_link(object, modifier_walk, &data);
   is_parent_collection_visible_ = is_current_parent_collection_visible;
 }
 
@@ -1033,9 +1033,9 @@ void DepsgraphNodeBuilder::build_object_data(Object *object)
     }
   }
   /* Materials. */
-  Material ***materials_ptr = BKE_object_material_array_p(object);
+  Material ***materials_ptr = BLK_object_material_array_p(object);
   if (materials_ptr != nullptr) {
-    short *num_materials_ptr = BKE_object_material_len_p(object);
+    short *num_materials_ptr = BLK_object_material_len_p(object);
     build_materials(*materials_ptr, *num_materials_ptr);
   }
 }
@@ -1092,7 +1092,7 @@ void DepsgraphNodeBuilder::build_object_transform(Object *object)
                      NodeType::TRANSFORM,
                      OperationCode::TRANSFORM_LOCAL,
                      [ob_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_object_eval_local_transform(depsgraph, ob_cow);
+                       BLK_object_eval_local_transform(depsgraph, ob_cow);
                      });
   /* Object parent. */
   if (object->parent != nullptr) {
@@ -1100,7 +1100,7 @@ void DepsgraphNodeBuilder::build_object_transform(Object *object)
         &object->id,
         NodeType::TRANSFORM,
         OperationCode::TRANSFORM_PARENT,
-        [ob_cow](blinder::Depsgraph *depsgraph) { BKE_object_eval_parent(depsgraph, ob_cow); });
+        [ob_cow](blinder::Depsgraph *depsgraph) { BLK_object_eval_parent(depsgraph, ob_cow); });
   }
   /* Object constraints. */
   if (object->constraints.first() != nullptr) {
@@ -1111,7 +1111,7 @@ void DepsgraphNodeBuilder::build_object_transform(Object *object)
                      NodeType::TRANSFORM,
                      OperationCode::TRANSFORM_EVAL,
                      [ob_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_object_eval_uber_transform(depsgraph, ob_cow);
+                       BLK_object_eval_uber_transform(depsgraph, ob_cow);
                      });
   /* Operation to take of rigid body simulation. soft bodies and other friends
    * in the context of point cache invalidation. */
@@ -1121,7 +1121,7 @@ void DepsgraphNodeBuilder::build_object_transform(Object *object)
                                NodeType::TRANSFORM,
                                OperationCode::TRANSFORM_FINAL,
                                [ob_cow](blinder::Depsgraph *depsgraph) {
-                                 BKE_object_eval_transform_final(depsgraph, ob_cow);
+                                 BLK_object_eval_transform_final(depsgraph, ob_cow);
                                });
   op_node->set_as_exit();
 }
@@ -1152,13 +1152,13 @@ void DepsgraphNodeBuilder::build_object_constraints(Object *object)
                      NodeType::TRANSFORM,
                      OperationCode::TRANSFORM_CONSTRAINTS,
                      [scene_cow, object_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_object_eval_constraints(depsgraph, scene_cow, object_cow);
+                       BLK_object_eval_constraints(depsgraph, scene_cow, object_cow);
                      });
 }
 
 void DepsgraphNodeBuilder::build_object_pointcache(Object *object)
 {
-  if (!BKE_ptcache_object_has(scene_, object, 0)) {
+  if (!BLK_ptcache_object_has(scene_, object, 0)) {
     return;
   }
   Scene *scene_cow = get_cow_datablock(scene_);
@@ -1167,7 +1167,7 @@ void DepsgraphNodeBuilder::build_object_pointcache(Object *object)
                      NodeType::POINT_CACHE,
                      OperationCode::POINT_CACHE_RESET,
                      [scene_cow, object_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_object_eval_ptcache_reset(depsgraph, scene_cow, object_cow);
+                       BLK_object_eval_ptcache_reset(depsgraph, scene_cow, object_cow);
                      });
 }
 
@@ -1181,7 +1181,7 @@ void DepsgraphNodeBuilder::build_object_light_linking(Object *object)
                      NodeType::SHADING,
                      OperationCode::LIGHT_LINKING_UPDATE,
                      [object_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_object_eval_light_linking(depsgraph, object_cow);
+                       BLK_object_eval_light_linking(depsgraph, object_cow);
                      });
 
   graph_->light_linking_cache.add_emitter(*graph_->scene, *object);
@@ -1232,7 +1232,7 @@ void DepsgraphNodeBuilder::build_object_shading(Object *object)
                      NodeType::SHADING,
                      OperationCode::SHADING,
                      [object_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_object_eval_shading(depsgraph, object_cow);
+                       BLK_object_eval_shading(depsgraph, object_cow);
                      });
 
   OperationNode *done_node = add_operation_node(
@@ -1245,7 +1245,7 @@ void DepsgraphNodeBuilder::build_animdata(ID *id)
   /* Special handling for animated images/sequences. */
   build_animation_images(id);
   /* Regular animation. */
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (adt == nullptr) {
     return;
   }
@@ -1265,14 +1265,14 @@ void DepsgraphNodeBuilder::build_animdata(ID *id)
         id,
         NodeType::ANIMATION,
         OperationCode::ANIMATION_EVAL,
-        [id_cow](blinder::Depsgraph *depsgraph) { BKE_animsys_eval_animdata(depsgraph, id_cow); });
+        [id_cow](blinder::Depsgraph *depsgraph) { BLK_animsys_eval_animdata(depsgraph, id_cow); });
     /* Explicit exit operation. */
     operation_node = add_operation_node(id, NodeType::ANIMATION, OperationCode::ANIMATION_EXIT);
     operation_node->set_as_exit();
   }
   /* NLA strips contain actions. */
   for (NlaTrack &nlt : adt->nla_tracks) {
-    if (!BKE_nlatrack_is_enabled(*adt, nlt)) {
+    if (!BLK_nlatrack_is_enabled(*adt, nlt)) {
       continue;
     }
     build_animdata_nlastrip_targets(&nlt.strips);
@@ -1306,13 +1306,13 @@ void DepsgraphNodeBuilder::build_animation_images(ID *id)
     }
   }
 
-  if (has_image_animation || BKE_image_user_id_has_animation(id)) {
+  if (has_image_animation || BLK_image_user_id_has_animation(id)) {
     ID *id_cow = get_cow_id(id);
     add_operation_node(id,
                        NodeType::IMAGE_ANIMATION,
                        OperationCode::IMAGE_ANIMATION,
                        [id_cow](blinder::Depsgraph *depsgraph) {
-                         BKE_image_user_id_eval_animation(depsgraph, id_cow);
+                         BLK_image_user_id_eval_animation(depsgraph, id_cow);
                        });
   }
 }
@@ -1356,7 +1356,7 @@ void DepsgraphNodeBuilder::build_animdata_drivers(ID *id, AnimData *adt)
                         NodeType::PARAMETERS,
                         OperationCode::DRIVER_UNSHARE,
                         [id_cow](blinder::Depsgraph *depsgraph) {
-                          BKE_animsys_eval_driver_unshare(depsgraph, id_cow);
+                          BLK_animsys_eval_driver_unshare(depsgraph, id_cow);
                         });
 }
 
@@ -1374,7 +1374,7 @@ void DepsgraphNodeBuilder::build_driver(ID *id, FCurve *fcurve, int driver_index
       NodeType::PARAMETERS,
       OperationCode::DRIVER,
       [id_cow, driver_index, fcurve](blinder::Depsgraph *depsgraph) {
-        BKE_animsys_eval_driver(depsgraph, id_cow, driver_index, fcurve);
+        BLK_animsys_eval_driver(depsgraph, id_cow, driver_index, fcurve);
       },
       fcurve->rna_path().c_str(),
       fcurve->array_index);
@@ -1487,7 +1487,7 @@ void DepsgraphNodeBuilder::build_parameters(ID *id)
                        NodeType::PARAMETERS,
                        OperationCode::PARAMETERS_EVAL,
                        [id_cow, id](blinder::Depsgraph * /*depsgraph*/) {
-                         BKE_id_eval_properties_copy(id_cow, id);
+                         BLK_id_eval_properties_copy(id_cow, id);
                        });
   }
   else {
@@ -1518,7 +1518,7 @@ void DepsgraphNodeBuilder::build_world(World *world)
       &world->id,
       NodeType::SHADING,
       OperationCode::WORLD_UPDATE,
-      [world_cow](blinder::Depsgraph *depsgraph) { BKE_world_eval(depsgraph, world_cow); });
+      [world_cow](blinder::Depsgraph *depsgraph) { BLK_world_eval(depsgraph, world_cow); });
   build_idproperties(world->id.properties);
   build_idproperties(world->id.system_properties);
   /* Animation. */
@@ -1560,14 +1560,14 @@ void DepsgraphNodeBuilder::build_rigidbody(Scene *scene)
                      NodeType::TRANSFORM,
                      OperationCode::RIGIDBODY_REBUILD,
                      [scene_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_rigidbody_rebuild_sim(depsgraph, scene_cow);
+                       BLK_rigidbody_rebuild_sim(depsgraph, scene_cow);
                      });
   /* Do-sim operation. */
   OperationNode *sim_node = add_operation_node(&scene->id,
                                                NodeType::TRANSFORM,
                                                OperationCode::RIGIDBODY_SIM,
                                                [scene_cow](blinder::Depsgraph *depsgraph) {
-                                                 BKE_rigidbody_eval_simulation(depsgraph,
+                                                 BLK_rigidbody_eval_simulation(depsgraph,
                                                                                scene_cow);
                                                });
   sim_node->set_as_entry();
@@ -1596,7 +1596,7 @@ void DepsgraphNodeBuilder::build_rigidbody(Scene *scene)
                          NodeType::TRANSFORM,
                          OperationCode::RIGIDBODY_TRANSFORM_COPY,
                          [scene_cow, object_cow](blinder::Depsgraph *depsgraph) {
-                           BKE_rigidbody_object_sync_transforms(depsgraph, scene_cow, object_cow);
+                           BLK_rigidbody_object_sync_transforms(depsgraph, scene_cow, object_cow);
                          });
     }
     FOREACH_COLLECTION_OBJECT_RECURSIVE_END;
@@ -1639,7 +1639,7 @@ void DepsgraphNodeBuilder::build_particle_systems(Object *object, bool is_object
   OperationNode *op_node;
   op_node = add_operation_node(
       psys_comp, OperationCode::PARTICLE_SYSTEM_INIT, [ob_cow](blinder::Depsgraph *depsgraph) {
-        BKE_particle_system_eval_init(depsgraph, ob_cow);
+        BLK_particle_system_eval_init(depsgraph, ob_cow);
       });
   op_node->set_as_entry();
   /* Build all particle systems. */
@@ -1700,7 +1700,7 @@ void DepsgraphNodeBuilder::build_particle_settings(ParticleSettings *particle_se
                      NodeType::PARTICLE_SETTINGS,
                      OperationCode::PARTICLE_SETTINGS_RESET,
                      [particle_settings_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_particle_settings_eval_reset(depsgraph, particle_settings_cow);
+                       BLK_particle_settings_eval_reset(depsgraph, particle_settings_cow);
                      });
   op_node = add_operation_node(
       &particle_settings->id, NodeType::PARTICLE_SETTINGS, OperationCode::PARTICLE_SETTINGS_EVAL);
@@ -1744,10 +1744,10 @@ void DepsgraphNodeBuilder::build_empty_object(Object *object)
   if (!has_modifiers) {
     if (deg_eval_copy_is_expanded(&object_cow->id)) {
       /* The empty might have had modifiers previously, so it might still have cached evaluated
-       * geometry. Usually this would be freed by #BKE_object_eval_uber_data during the next
+       * geometry. Usually this would be freed by #BLK_object_eval_uber_data during the next
        * evaluation. However, since the geometry evaluation is fully skipped, we need to free the
        * data here already. */
-      BKE_object_free_derived_caches(object_cow);
+      BLK_object_free_derived_caches(object_cow);
     }
     return;
   }
@@ -1762,7 +1762,7 @@ void DepsgraphNodeBuilder::build_empty_object(Object *object)
                                NodeType::GEOMETRY,
                                OperationCode::GEOMETRY_EVAL,
                                [scene_cow, object_cow](blinder::Depsgraph *depsgraph) {
-                                 BKE_object_eval_uber_data(depsgraph, scene_cow, object_cow);
+                                 BLK_object_eval_uber_data(depsgraph, scene_cow, object_cow);
                                });
   op_node->set_as_exit();
 }
@@ -1783,7 +1783,7 @@ void DepsgraphNodeBuilder::build_object_data_geometry(Object *object)
                                NodeType::GEOMETRY,
                                OperationCode::GEOMETRY_EVAL,
                                [scene_cow, object_cow](blinder::Depsgraph *depsgraph) {
-                                 BKE_object_eval_uber_data(depsgraph, scene_cow, object_cow);
+                                 BLK_object_eval_uber_data(depsgraph, scene_cow, object_cow);
                                });
   op_node->set_as_exit();
   /* Materials. */
@@ -1798,7 +1798,7 @@ void DepsgraphNodeBuilder::build_object_data_geometry(Object *object)
                      NodeType::BATCH_CACHE,
                      OperationCode::GEOMETRY_SELECT_UPDATE,
                      [object_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_object_select_update(depsgraph, object_cow);
+                       BLK_object_select_update(depsgraph, object_cow);
                      });
 }
 
@@ -1816,7 +1816,7 @@ void DepsgraphNodeBuilder::build_object_data_geometry_datablock(ID *obdata)
   /* Animation. */
   build_animdata(obdata);
   /* ShapeKeys */
-  Key *key = BKE_key_from_id(obdata);
+  Key *key = BLK_key_from_id(obdata);
   if (key) {
     build_shapekeys(key);
   }
@@ -1829,7 +1829,7 @@ void DepsgraphNodeBuilder::build_object_data_geometry_datablock(ID *obdata)
                                    NodeType::GEOMETRY,
                                    OperationCode::GEOMETRY_EVAL,
                                    [obdata_cow](blinder::Depsgraph *depsgraph) {
-                                     BKE_mesh_eval_geometry(depsgraph,
+                                     BLK_mesh_eval_geometry(depsgraph,
                                                             id_cast<Mesh *>(obdata_cow));
                                    });
       op_node->set_as_entry();
@@ -1845,7 +1845,7 @@ void DepsgraphNodeBuilder::build_object_data_geometry_datablock(ID *obdata)
                                    NodeType::GEOMETRY,
                                    OperationCode::GEOMETRY_EVAL,
                                    [obdata_cow](blinder::Depsgraph *depsgraph) {
-                                     BKE_curve_eval_geometry(depsgraph,
+                                     BLK_curve_eval_geometry(depsgraph,
                                                              id_cast<Curve *>(obdata_cow));
                                    });
       op_node->set_as_entry();
@@ -1866,7 +1866,7 @@ void DepsgraphNodeBuilder::build_object_data_geometry_datablock(ID *obdata)
                                    NodeType::GEOMETRY,
                                    OperationCode::GEOMETRY_EVAL,
                                    [obdata_cow](blinder::Depsgraph *depsgraph) {
-                                     BKE_lattice_eval_geometry(
+                                     BLK_lattice_eval_geometry(
                                          depsgraph, reinterpret_cast<Lattice *>(obdata_cow));
                                    });
       op_node->set_as_entry();
@@ -1895,7 +1895,7 @@ void DepsgraphNodeBuilder::build_object_data_geometry_datablock(ID *obdata)
                                    NodeType::GEOMETRY,
                                    OperationCode::GEOMETRY_EVAL,
                                    [obdata_cow](blinder::Depsgraph *depsgraph) {
-                                     BKE_volume_eval_geometry(depsgraph,
+                                     BLK_volume_eval_geometry(depsgraph,
                                                               id_cast<Volume *>(obdata_cow));
                                    });
       op_node->set_as_entry();
@@ -1906,7 +1906,7 @@ void DepsgraphNodeBuilder::build_object_data_geometry_datablock(ID *obdata)
                                    NodeType::GEOMETRY,
                                    OperationCode::GEOMETRY_EVAL,
                                    [obdata_cow](blinder::Depsgraph *depsgraph) {
-                                     BKE_grease_pencil_eval_geometry(
+                                     BLK_grease_pencil_eval_geometry(
                                          depsgraph, reinterpret_cast<GreasePencil *>(obdata_cow));
                                    });
       op_node->set_as_entry();
@@ -1925,7 +1925,7 @@ void DepsgraphNodeBuilder::build_object_data_geometry_datablock(ID *obdata)
                      NodeType::BATCH_CACHE,
                      OperationCode::GEOMETRY_SELECT_UPDATE,
                      [obdata_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_object_data_select_update(depsgraph, obdata_cow);
+                       BLK_object_data_select_update(depsgraph, obdata_cow);
                      });
   /* Shading (No-Op).
    * Needed to allow the Material shading updates reach the Object. */
@@ -2003,7 +2003,7 @@ void DepsgraphNodeBuilder::build_light(Light *lamp)
       &lamp->id,
       NodeType::SHADING,
       OperationCode::LIGHT_UPDATE,
-      [lamp_cow](blinder::Depsgraph *depsgraph) { BKE_light_eval(depsgraph, lamp_cow); });
+      [lamp_cow](blinder::Depsgraph *depsgraph) { BLK_light_eval(depsgraph, lamp_cow); });
 }
 
 void DepsgraphNodeBuilder::build_nodetree_socket(bNodeSocket *socket)
@@ -2166,7 +2166,7 @@ void DepsgraphNodeBuilder::build_material(Material *material)
                      NodeType::SHADING,
                      OperationCode::MATERIAL_UPDATE,
                      [material_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_material_eval(depsgraph, material_cow);
+                       BLK_material_eval(depsgraph, material_cow);
                      });
   build_idproperties(material->id.properties);
   build_idproperties(material->id.system_properties);
@@ -2245,7 +2245,7 @@ void DepsgraphNodeBuilder::build_cachefile(CacheFile *cache_file)
                      NodeType::CACHE,
                      OperationCode::FILE_CACHE_UPDATE,
                      [bmain = bmain_, cache_file_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_cachefile_eval(bmain, depsgraph, cache_file_cow);
+                       BLK_cachefile_eval(bmain, depsgraph, cache_file_cow);
                      });
 }
 
@@ -2266,13 +2266,13 @@ void DepsgraphNodeBuilder::build_mask(Mask *mask)
       mask_id,
       NodeType::ANIMATION,
       OperationCode::MASK_ANIMATION,
-      [mask_cow](blinder::Depsgraph *depsgraph) { BKE_mask_eval_animation(depsgraph, mask_cow); });
+      [mask_cow](blinder::Depsgraph *depsgraph) { BLK_mask_eval_animation(depsgraph, mask_cow); });
   /* Final mask evaluation. */
   add_operation_node(
       mask_id,
       NodeType::PARAMETERS,
       OperationCode::MASK_EVAL,
-      [mask_cow](blinder::Depsgraph *depsgraph) { BKE_mask_eval_update(depsgraph, mask_cow); });
+      [mask_cow](blinder::Depsgraph *depsgraph) { BLK_mask_eval_update(depsgraph, mask_cow); });
   /* Build parents. */
   for (MaskLayer &mask_layer : mask->masklayers) {
     for (MaskSpline &spline : mask_layer.splines) {
@@ -2319,7 +2319,7 @@ void DepsgraphNodeBuilder::build_movieclip(MovieClip *clip)
                      NodeType::PARAMETERS,
                      OperationCode::MOVIECLIP_EVAL,
                      [bmain = bmain_, clip_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_movieclip_eval_update(depsgraph, bmain, clip_cow);
+                       BLK_movieclip_eval_update(depsgraph, bmain, clip_cow);
                      });
 }
 
@@ -2363,7 +2363,7 @@ void DepsgraphNodeBuilder::build_sound(bSound *sound)
                      NodeType::AUDIO,
                      OperationCode::SOUND_EVAL,
                      [bmain = bmain_, sound_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_sound_evaluate(depsgraph, bmain, sound_cow);
+                       BLK_sound_evaluate(depsgraph, bmain, sound_cow);
                      });
   build_idproperties(sound->id.properties);
   build_idproperties(sound->id.system_properties);
@@ -2398,7 +2398,7 @@ static bool strip_node_build_cb(Strip *strip, void *user_data)
     if (strip->flag & SEQ_SCENE_STRIPS) {
       nb->build_scene_sequencer(strip->scene);
     }
-    ViewLayer *strip_view_layer = BKE_view_layer_find(strip->scene, strip->scene_view_layer_name);
+    ViewLayer *strip_view_layer = BLK_view_layer_find(strip->scene, strip->scene_view_layer_name);
     nb->build_scene_speakers(strip->scene, strip_view_layer);
   }
 
@@ -2465,14 +2465,14 @@ void DepsgraphNodeBuilder::build_scene_audio(Scene *scene)
                      NodeType::AUDIO,
                      OperationCode::AUDIO_VOLUME,
                      [scene_cow](blinder::Depsgraph *depsgraph) {
-                       BKE_scene_update_tag_audio_volume(depsgraph, scene_cow);
+                       BLK_scene_update_tag_audio_volume(depsgraph, scene_cow);
                      });
 }
 
 void DepsgraphNodeBuilder::build_scene_speakers(Scene *scene, ViewLayer *view_layer)
 {
-  BKE_view_layer_synced_ensure(*bmain_, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*bmain_, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     Object *object = base.object;
     if (object->type != OB_SPEAKER || !need_pull_base_into_graph(&base)) {
       continue;

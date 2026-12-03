@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BKE_pose_backup.h"
+#include "BLK_pose_backup.h"
 
 #include <cstring>
 
@@ -18,10 +18,10 @@
 #include "DNA_armature_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_idprop.hh"
-#include "BKE_object_types.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_idprop.hh"
+#include "BLK_object_types.hh"
 
 #include "ANIM_action.hh"
 #include "ANIM_pose.hh"
@@ -70,7 +70,7 @@ static void pose_backup_create(const Object *ob,
       return;
     }
 
-    bPoseChannel *pchan = BKE_pose_channel_find_name(ob->pose, bone_name);
+    bPoseChannel *pchan = BLK_pose_channel_find_name(ob->pose, bone_name);
     if (pchan == nullptr) {
       /* FCurve targets non-existent bone. */
       return;
@@ -98,7 +98,7 @@ static void pose_backup_create(const Object *ob,
 
   animrig::Slot &slot = animrig::get_best_pose_slot_for_id(ob->id, action->wrap());
   /* Call `store_animated_pchans()` for each FCurve that targets a bone. */
-  BKE_action_find_fcurves_with_bones(action, slot.handle, store_animated_pchans);
+  BLK_action_find_fcurves_with_bones(action, slot.handle, store_animated_pchans);
 }
 
 static Set<bPoseChannel *> armature_find_selected_pose_bones(Span<Object *> objects)
@@ -126,7 +126,7 @@ static Set<bPoseChannel *> armature_find_selected_pose_bones(Span<Object *> obje
   return selected_bones;
 }
 
-PoseBackup *BKE_pose_backup_create_all_bones(Span<Object *> objects, const bAction *action)
+PoseBackup *BLK_pose_backup_create_all_bones(Span<Object *> objects, const bAction *action)
 {
   PoseBackup *pose_backup = MEM_new_zeroed<PoseBackup>(__func__);
   pose_backup->backups = {nullptr, nullptr};
@@ -137,7 +137,7 @@ PoseBackup *BKE_pose_backup_create_all_bones(Span<Object *> objects, const bActi
   return pose_backup;
 }
 
-PoseBackup *BKE_pose_backup_create_selected_bones(Span<Object *> objects, const bAction *action)
+PoseBackup *BLK_pose_backup_create_selected_bones(Span<Object *> objects, const bAction *action)
 {
   PoseBackup *pose_backup = MEM_new_zeroed<PoseBackup>(__func__);
   pose_backup->backups = {nullptr, nullptr};
@@ -145,19 +145,19 @@ PoseBackup *BKE_pose_backup_create_selected_bones(Span<Object *> objects, const 
   pose_backup->is_bone_selection_relevant = !selected_bones.is_empty();
 
   for (Object *ob : objects) {
-    const BoneNameSet selected_bone_names = BKE_pose_channel_find_selected_names(ob);
+    const BoneNameSet selected_bone_names = BLK_pose_channel_find_selected_names(ob);
     pose_backup_create(ob, const_cast<bAction *>(action), selected_bone_names, *pose_backup);
   }
 
   return pose_backup;
 }
 
-bool BKE_pose_backup_is_selection_relevant(const PoseBackup *pose_backup)
+bool BLK_pose_backup_is_selection_relevant(const PoseBackup *pose_backup)
 {
   return pose_backup->is_bone_selection_relevant;
 }
 
-void BKE_pose_backup_restore(const PoseBackup *pbd)
+void BLK_pose_backup_restore(const PoseBackup *pbd)
 {
   for (PoseChannelBackup &chan_bak : pbd->backups) {
     *chan_bak.pchan = dna::shallow_copy(chan_bak.olddata);
@@ -174,7 +174,7 @@ void BKE_pose_backup_restore(const PoseBackup *pbd)
   }
 }
 
-void BKE_pose_backup_free(PoseBackup *pbd)
+void BLK_pose_backup_free(PoseBackup *pbd)
 {
   if (!pbd) {
     /* Can happen if initialization was aborted. */
@@ -192,29 +192,29 @@ void BKE_pose_backup_free(PoseBackup *pbd)
   MEM_delete(pbd);
 }
 
-void BKE_pose_backup_create_on_object(Object *ob, const bAction *action)
+void BLK_pose_backup_create_on_object(Object *ob, const bAction *action)
 {
-  BKE_pose_backup_clear(ob);
-  PoseBackup *pose_backup = BKE_pose_backup_create_all_bones({ob}, action);
+  BLK_pose_backup_clear(ob);
+  PoseBackup *pose_backup = BLK_pose_backup_create_all_bones({ob}, action);
   ob->runtime->pose_backup = pose_backup;
 }
 
-bool BKE_pose_backup_restore_on_object(Object *ob)
+bool BLK_pose_backup_restore_on_object(Object *ob)
 {
   if (ob->runtime->pose_backup == nullptr) {
     return false;
   }
-  BKE_pose_backup_restore(ob->runtime->pose_backup);
+  BLK_pose_backup_restore(ob->runtime->pose_backup);
   return true;
 }
 
-void BKE_pose_backup_clear(Object *ob)
+void BLK_pose_backup_clear(Object *ob)
 {
   if (ob->runtime->pose_backup == nullptr) {
     return;
   }
 
-  BKE_pose_backup_free(ob->runtime->pose_backup);
+  BLK_pose_backup_free(ob->runtime->pose_backup);
   ob->runtime->pose_backup = nullptr;
 }
 

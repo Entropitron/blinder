@@ -14,13 +14,13 @@
 #include "BLI_path_utils.hh"
 #include "BLI_span.hh"
 
-#include "BKE_blender_project.hh"
-#include "BKE_context.hh"
-#include "BKE_idprop.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_path_templates.hh"
-#include "BKE_scene.hh"
+#include "BLK_blender_project.hh"
+#include "BLK_context.hh"
+#include "BLK_idprop.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_path_templates.hh"
+#include "BLK_scene.hh"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -193,7 +193,7 @@ bool operator==(const Error &left, const Error &right)
 
 using namespace bke::path_templates;
 
-std::optional<VariableMap> BKE_build_template_variables_for_prop(const bContext *C,
+std::optional<VariableMap> BLK_build_template_variables_for_prop(const bContext *C,
                                                                  PointerRNA *ptr,
                                                                  PropertyRNA *prop)
 {
@@ -208,22 +208,22 @@ std::optional<VariableMap> BKE_build_template_variables_for_prop(const bContext 
    * This function is organized into two sections: a `switch` giving each
    * purpose its "general" and "purpose-specific" variables, and one for
    * "type-specific" variables. (See the top-level documentation in
-   * BKE_path_templates.hh for details on what that means).
+   * BLK_path_templates.hh for details on what that means).
    *
    * To add support for additional variables here:
    *
    * - For "general" variables, simply add them to
-   *   #BKE_add_template_variables_general(). Nothing else special needs to be
+   *   #BLK_add_template_variables_general(). Nothing else special needs to be
    *   done.
    * - For "purpose-specific" variables, add them to the appropriate
    *   purpose-specific function (e.g.
-   *   #BKE_add_template_variables_for_render_path()). If no function exists
+   *   #BLK_add_template_variables_for_render_path()). If no function exists
    *   for your purpose yet, add a new enum item to #PropertyPathTemplateType
    *   and a corresponding new function, add your variable to the new function,
    *   and then call it from the `switch` on #RNA_property_path_template_type()
    *   below.
    * - For "type-specific" variables, add them to the appropriate type-specific
-   *   function (e.g. #BKE_add_template_variables_for_node()). If no function
+   *   function (e.g. #BLK_add_template_variables_for_node()). If no function
    *   exists for that type yet, create a new function for it, add the variable
    *   there, and then call it from the bottom section of this function, with an
    *   appropriate guard on the struct type.
@@ -242,16 +242,16 @@ std::optional<VariableMap> BKE_build_template_variables_for_prop(const bContext 
   /* General and purpose-specific variables. */
   switch (RNA_property_path_template_type(prop)) {
     case PROP_VARIABLES_NONE: {
-      BKE_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
-        BKE_add_template_variables_general(variables, ptr->owner_id, project);
+      BLK_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
+        BLK_add_template_variables_general(variables, ptr->owner_id, project);
       });
       break;
     }
 
     /* Scene render output path, the compositor's File Output node's paths, etc. */
     case PROP_VARIABLES_RENDER_OUTPUT: {
-      BKE_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
-        BKE_add_template_variables_general(variables, ptr->owner_id, project);
+      BLK_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
+        BLK_add_template_variables_general(variables, ptr->owner_id, project);
       });
 
       const Scene *scene;
@@ -262,15 +262,15 @@ std::optional<VariableMap> BKE_build_template_variables_for_prop(const bContext 
         scene = CTX_data_scene(C);
       }
 
-      BKE_add_template_variables_for_render_path(variables, *scene);
+      BLK_add_template_variables_for_render_path(variables, *scene);
       break;
     }
 
     /* Project settings. */
     case PROP_VARIABLES_PROJECT: {
-      BKE_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
+      BLK_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
         if (project) {
-          BKE_add_template_variables_for_project(variables, *project);
+          BLK_add_template_variables_for_project(variables, *project);
         }
       });
       break;
@@ -284,13 +284,13 @@ std::optional<VariableMap> BKE_build_template_variables_for_prop(const bContext 
           ptr, RNA_Node))
   {
     const bNode *bnode = reinterpret_cast<const bNode *>(node_rna_ptr->data);
-    BKE_add_template_variables_for_node(variables, *bnode);
+    BLK_add_template_variables_for_node(variables, *bnode);
   }
 
   return variables;
 }
 
-void BKE_add_template_variables_for_project(VariableMap &variables,
+void BLK_add_template_variables_for_project(VariableMap &variables,
                                             const bke::BlenderProject &project)
 {
   variables.add_string("project_name", project.get_name());
@@ -320,19 +320,19 @@ void BKE_add_template_variables_for_project(VariableMap &variables,
   }
 }
 
-void BKE_add_template_variables_general(bke::path_templates::VariableMap &variables,
+void BLK_add_template_variables_general(bke::path_templates::VariableMap &variables,
                                         const ID *path_owner_id,
                                         const bke::BlenderProject *project)
 {
   /* Project variables. */
   if (project) {
-    BKE_add_template_variables_for_project(variables, *project);
+    BLK_add_template_variables_for_project(variables, *project);
   }
 
   /* Global blend filepath (a.k.a. path to the blend file that's currently
    * open). */
   {
-    const char *g_blend_file_path = BKE_main_blendfile_path_from_global();
+    const char *g_blend_file_path = BLK_main_blendfile_path_from_global();
 
     variables.add_filename_only("blend_name", g_blend_file_path, StringRef(DATA_("Unsaved")));
 
@@ -355,17 +355,17 @@ void BKE_add_template_variables_general(bke::path_templates::VariableMap &variab
   }
 }
 
-void BKE_add_template_variables_for_render_path(VariableMap &variables, const Scene &scene)
+void BLK_add_template_variables_for_render_path(VariableMap &variables, const Scene &scene)
 {
   /* Resolution variables. */
   int res_x, res_y;
-  BKE_render_resolution(&scene.r, false, &res_x, &res_y);
+  BLK_render_resolution(&scene.r, false, &res_x, &res_y);
   variables.add_integer("resolution_x", res_x);
   variables.add_integer("resolution_y", res_y);
 
   /* FPS variable.
    *
-   * FPS eval code copied from #BKE_cachefile_filepath_get().
+   * FPS eval code copied from #BLK_cachefile_filepath_get().
    *
    * TODO: should probably use one function for this everywhere to ensure that
    * fps is computed consistently, but at the time of writing no such function
@@ -383,7 +383,7 @@ void BKE_add_template_variables_for_render_path(VariableMap &variables, const Sc
   }
 }
 
-void BKE_add_template_variables_for_node(bke::path_templates::VariableMap &variables,
+void BLK_add_template_variables_for_node(bke::path_templates::VariableMap &variables,
                                          const bNode &owning_node)
 {
   variables.add_string("node_name", owning_node.name);
@@ -891,12 +891,12 @@ static std::optional<Error> token_to_syntax_error(const Token &token)
   return std::nullopt;
 }
 
-bool BKE_path_contains_template_syntax(StringRef path)
+bool BLK_path_contains_template_syntax(StringRef path)
 {
   return path.find_first_of("{}") != std::string_view::npos;
 }
 
-std::string BKE_path_template_escape(const StringRef text)
+std::string BLK_path_template_escape(const StringRef text)
 {
   std::string escaped;
   escaped.reserve(text.size());
@@ -1046,13 +1046,13 @@ static Vector<Error> eval_template(std::string *r_out_path,
   return errors;
 }
 
-Vector<Error> BKE_path_validate_template(
+Vector<Error> BLK_path_validate_template(
     StringRef path, const bke::path_templates::VariableMap &template_variables)
 {
   return eval_template(nullptr, path, template_variables);
 }
 
-Vector<Error> BKE_path_apply_template(char *path,
+Vector<Error> BLK_path_apply_template(char *path,
                                       int path_maxncpy,
                                       const VariableMap &template_variables)
 {
@@ -1068,7 +1068,7 @@ Vector<Error> BKE_path_apply_template(char *path,
   return errors;
 }
 
-Vector<Error> BKE_path_apply_template_alloc(char **path,
+Vector<Error> BLK_path_apply_template_alloc(char **path,
                                             int path_maxncpy,
                                             const VariableMap &template_variables)
 {
@@ -1092,7 +1092,7 @@ Vector<Error> BKE_path_apply_template_alloc(char **path,
   return {};
 }
 
-std::string BKE_path_template_error_to_string(const Error &error, StringRef path)
+std::string BLK_path_template_error_to_string(const Error &error, StringRef path)
 {
   StringRef subpath = path.substr(error.byte_range.start(), error.byte_range.size());
 
@@ -1118,7 +1118,7 @@ std::string BKE_path_template_error_to_string(const Error &error, StringRef path
   return "Unknown error.";
 }
 
-void BKE_report_path_template_errors(ReportList *reports,
+void BLK_report_path_template_errors(ReportList *reports,
                                      const eReportType report_type,
                                      StringRef path,
                                      Span<Error> errors)
@@ -1127,13 +1127,13 @@ void BKE_report_path_template_errors(ReportList *reports,
 
   std::string error_message = "Parse errors in path '" + path + "':";
   for (const Error &error : errors) {
-    error_message += "\n- " + BKE_path_template_error_to_string(error, path);
+    error_message += "\n- " + BLK_path_template_error_to_string(error, path);
   }
 
-  BKE_report(reports, report_type, error_message.c_str());
+  BLK_report(reports, report_type, error_message.c_str());
 }
 
-std::optional<std::string> BKE_path_template_format_float(const StringRef format_specifier,
+std::optional<std::string> BLK_path_template_format_float(const StringRef format_specifier,
                                                           const double value)
 {
   const FormatSpecifier format = parse_format_specifier(format_specifier);
@@ -1145,7 +1145,7 @@ std::optional<std::string> BKE_path_template_format_float(const StringRef format
   return buffer;
 }
 
-std::optional<std::string> BKE_path_template_format_int(const StringRef format_specifier,
+std::optional<std::string> BLK_path_template_format_int(const StringRef format_specifier,
                                                         const int64_t value)
 {
   const FormatSpecifier format = parse_format_specifier(format_specifier);

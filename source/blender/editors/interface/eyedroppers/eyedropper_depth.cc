@@ -24,12 +24,12 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_unit.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_unit.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -95,14 +95,14 @@ static bool depthdropper_get_path(PointerRNA *ctx_ptr,
 
   /* Get rna from path. */
   if (!RNA_path_resolve(ctx_ptr, prop_path, r_ptr, r_prop)) {
-    BKE_reportf(op->reports, RPT_ERROR, "Could not resolve path '%s'", prop_path);
+    BLK_reportf(op->reports, RPT_ERROR, "Could not resolve path '%s'", prop_path);
     return false;
   }
 
   /* Check property type. */
   PropertyType prop_type = RNA_property_type(*r_prop);
   if (prop_type != PROP_FLOAT) {
-    BKE_reportf(op->reports, RPT_ERROR, "Property from path '%s' is not a float", prop_path);
+    BLK_reportf(op->reports, RPT_ERROR, "Property from path '%s' is not a float", prop_path);
     return false;
   }
 
@@ -141,7 +141,7 @@ static bool depthdropper_test(bContext *C, wmOperator *op)
     if (rv3d && rv3d->persp == RV3D_CAMOB) {
       View3D *v3d = CTX_wm_view3d(C);
       if (v3d->camera && v3d->camera->type == OB_CAMERA && v3d->camera->data &&
-          BKE_id_is_editable(CTX_data_main(C), static_cast<const ID *>(v3d->camera->data)))
+          BLK_id_is_editable(CTX_data_main(C), static_cast<const ID *>(v3d->camera->data)))
       {
         return true;
       }
@@ -178,7 +178,7 @@ static int depthdropper_init(bContext *C, wmOperator *op)
       if (rv3d && rv3d->persp == RV3D_CAMOB) {
         View3D *v3d = CTX_wm_view3d(C);
         if (v3d->camera && v3d->camera->type == OB_CAMERA && v3d->camera->data &&
-            BKE_id_is_editable(CTX_data_main(C), static_cast<const ID *>(v3d->camera->data)))
+            BLK_id_is_editable(CTX_data_main(C), static_cast<const ID *>(v3d->camera->data)))
         {
           Camera *camera = id_cast<Camera *>(v3d->camera->data);
           ddr->ptr = RNA_pointer_create_discrete(&camera->id, RNA_CameraDOFSettings, &camera->dof);
@@ -201,8 +201,8 @@ static int depthdropper_init(bContext *C, wmOperator *op)
   }
   op->customdata = ddr;
 
-  SpaceType *st = BKE_spacetype_from_id(SPACE_VIEW3D);
-  ARegionType *art = BKE_regiontype_from_id(st, RGN_TYPE_WINDOW);
+  SpaceType *st = BLK_spacetype_from_id(SPACE_VIEW3D);
+  ARegionType *art = BLK_regiontype_from_id(st, RGN_TYPE_WINDOW);
 
   ddr->art = art;
   ddr->draw_handle_pixel = ED_region_draw_cb_activate(
@@ -238,7 +238,7 @@ static void depthdropper_depth_sample_pt(bContext *C,
 {
   /* we could use some clever */
   bScreen *screen = CTX_wm_screen(C);
-  ScrArea *area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, m_xy);
+  ScrArea *area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, m_xy);
   Scene *scene = CTX_data_scene(C);
 
   ScrArea *area_prev = CTX_wm_area(C);
@@ -248,7 +248,7 @@ static void depthdropper_depth_sample_pt(bContext *C,
 
   if (area) {
     if (area->spacetype == SPACE_VIEW3D) {
-      ARegion *region = BKE_area_find_region_xy(area, RGN_TYPE_WINDOW, m_xy);
+      ARegion *region = BLK_area_find_region_xy(area, RGN_TYPE_WINDOW, m_xy);
       if (region) {
         Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
         View3D *v3d = area->spacedata.first_as<View3D>();
@@ -284,7 +284,7 @@ static void depthdropper_depth_sample_pt(bContext *C,
 
           *r_depth = len_v3v3(view_co, co_align);
 
-          BKE_unit_value_as_string(ddr->name,
+          BLK_unit_value_as_string(ddr->name,
                                    sizeof(ddr->name),
                                    double(*r_depth),
                                    -4,
@@ -313,7 +313,7 @@ static void depthdropper_depth_set(bContext *C, DepthDropper *ddr, const float d
   Scene *scene = CTX_data_scene(C);
   const bool only_when_keyed = animrig::is_keying_flag(scene, AUTOKEY_FLAG_INSERTAVAILABLE);
   animrig::autokeyframe_property(
-      C, scene, &ddr->ptr, ddr->prop, 0, BKE_scene_frame_get(scene), only_when_keyed);
+      C, scene, &ddr->ptr, ddr->prop, 0, BLK_scene_frame_get(scene), only_when_keyed);
 }
 
 /* set sample from accumulated values */
@@ -469,7 +469,7 @@ static bool depthdropper_poll(bContext *C)
     if (rv3d && rv3d->persp == RV3D_CAMOB) {
       View3D *v3d = CTX_wm_view3d(C);
       if (v3d->camera && v3d->camera->type == OB_CAMERA && v3d->camera->data &&
-          BKE_id_is_editable(CTX_data_main(C), static_cast<const ID *>(v3d->camera->data)))
+          BLK_id_is_editable(CTX_data_main(C), static_cast<const ID *>(v3d->camera->data)))
       {
         return true;
       }

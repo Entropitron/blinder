@@ -187,11 +187,11 @@ static const EnumPropertyItem curve2d_fill_mode_items[] = {
 #  include "BLI_math_vector_c.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_curve.hh"
-#  include "BKE_curveprofile.h"
-#  include "BKE_lib_id.hh"
-#  include "BKE_main.hh"
-#  include "BKE_vfont.hh"
+#  include "BLK_curve.hh"
+#  include "BLK_curveprofile.h"
+#  include "BLK_lib_id.hh"
+#  include "BLK_main.hh"
+#  include "BLK_vfont.hh"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -206,7 +206,7 @@ namespace blinder {
 /* highly irritating but from RNA we can't know this */
 static Nurb *curve_nurb_from_point(Curve *cu, const void *point, int *nu_index, int *pt_index)
 {
-  ListBaseT<Nurb> *nurbs = BKE_curve_nurbs_get(cu);
+  ListBaseT<Nurb> *nurbs = BLK_curve_nurbs_get(cu);
   Nurb *nu;
   int i = 0;
 
@@ -302,7 +302,7 @@ static void rna_Curve_texspace_set(Main * /*bmain*/, Scene * /*scene*/, PointerR
   Curve *cu = static_cast<Curve *>(ptr->data);
 
   if (cu->texspace_flag & CU_TEXSPACE_FLAG_AUTO) {
-    BKE_curve_texspace_calc(cu);
+    BLK_curve_texspace_calc(cu);
   }
 }
 
@@ -316,7 +316,7 @@ static void rna_Curve_texspace_location_get(PointerRNA *ptr, float *values)
 {
   Curve *cu = static_cast<Curve *>(ptr->data);
 
-  BKE_curve_texspace_ensure(cu);
+  BLK_curve_texspace_ensure(cu);
 
   copy_v3_v3(values, cu->texspace_location);
 }
@@ -332,7 +332,7 @@ static void rna_Curve_texspace_size_get(PointerRNA *ptr, float *values)
 {
   Curve *cu = static_cast<Curve *>(ptr->data);
 
-  BKE_curve_texspace_ensure(cu);
+  BLK_curve_texspace_ensure(cu);
 
   copy_v3_v3(values, cu->texspace_size);
 }
@@ -381,7 +381,7 @@ static void rna_Curve_dimension_set(PointerRNA *ptr, int value)
   }
   else {
     cu->flag &= ~CU_3D;
-    BKE_curve_dimension_update(cu);
+    BLK_curve_dimension_update(cu);
   }
 }
 
@@ -412,7 +412,7 @@ static void rna_Nurb_type_set(PointerRNA *ptr, int value)
   Nurb *nu = static_cast<Nurb *>(ptr->data);
   const int pntsu_prev = nu->pntsu;
 
-  if (BKE_nurb_type_convert(nu, eNurbType(value), true, nullptr)) {
+  if (BLK_nurb_type_convert(nu, eNurbType(value), true, nullptr)) {
     if (nu->pntsu != pntsu_prev) {
       cu->actvert = CU_ACT_NONE;
     }
@@ -454,7 +454,7 @@ static void rna_Curve_update_points(Main *bmain, Scene *scene, PointerRNA *ptr)
   Nurb *nu = curve_nurb_from_point(cu, ptr->data, nullptr, nullptr);
 
   if (nu) {
-    BKE_nurb_handles_calc(nu);
+    BLK_nurb_handles_calc(nu);
   }
 
   rna_Curve_update_data(bmain, scene, ptr);
@@ -499,7 +499,7 @@ static void rna_Curve_bevel_resolution_update(Main *bmain, Scene *scene, Pointer
   Curve *cu = static_cast<Curve *>(ptr->data);
 
   if (cu->bevel_mode == CU_BEV_MODE_CURVE_PROFILE) {
-    BKE_curveprofile_init(cu->bevel_profile, cu->bevresol + 1);
+    BLK_curveprofile_init(cu->bevel_profile, cu->bevresol + 1);
   }
 
   rna_Curve_update_data(bmain, scene, ptr);
@@ -511,8 +511,8 @@ static void rna_Curve_bevel_mode_set(PointerRNA *ptr, int value)
 
   if (value == CU_BEV_MODE_CURVE_PROFILE) {
     if (cu->bevel_profile == nullptr) {
-      cu->bevel_profile = BKE_curveprofile_add(PROF_PRESET_LINE);
-      BKE_curveprofile_init(cu->bevel_profile, cu->bevresol + 1);
+      cu->bevel_profile = BLK_curveprofile_add(PROF_PRESET_LINE);
+      BLK_curveprofile_init(cu->bevel_profile, cu->bevresol + 1);
     }
   }
 
@@ -566,7 +566,7 @@ static void rna_Curve_taperObject_set(PointerRNA *ptr, PointerRNA value, ReportL
 static void rna_Curve_resolution_u_update_data(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   Curve *cu = reinterpret_cast<Curve *>(ptr->owner_id);
-  ListBaseT<Nurb> *nurbs = BKE_curve_nurbs_get(cu);
+  ListBaseT<Nurb> *nurbs = BLK_curve_nurbs_get(cu);
 
   for (Nurb &nu : *nurbs) {
     nu.resolu = cu->resolu;
@@ -578,7 +578,7 @@ static void rna_Curve_resolution_u_update_data(Main *bmain, Scene *scene, Pointe
 static void rna_Curve_resolution_v_update_data(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   Curve *cu = reinterpret_cast<Curve *>(ptr->owner_id);
-  ListBaseT<Nurb> *nurbs = BKE_curve_nurbs_get(cu);
+  ListBaseT<Nurb> *nurbs = BLK_curve_nurbs_get(cu);
 
   for (Nurb &nu : *nurbs) {
     nu.resolv = cu->resolv;
@@ -642,10 +642,10 @@ static void rna_Nurb_update_cyclic_u(Main *bmain, Scene *scene, PointerRNA *ptr)
   Nurb *nu = static_cast<Nurb *>(ptr->data);
 
   if (nu->type == CU_BEZIER) {
-    BKE_nurb_handles_calc(nu);
+    BLK_nurb_handles_calc(nu);
   }
   else {
-    BKE_nurb_knot_calc_u(nu);
+    BLK_nurb_knot_calc_u(nu);
   }
 
   rna_Curve_update_data(bmain, scene, ptr);
@@ -655,7 +655,7 @@ static void rna_Nurb_update_cyclic_v(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   Nurb *nu = static_cast<Nurb *>(ptr->data);
 
-  BKE_nurb_knot_calc_v(nu);
+  BLK_nurb_knot_calc_v(nu);
 
   rna_Curve_update_data(bmain, scene, ptr);
 }
@@ -664,8 +664,8 @@ static void rna_Nurb_update_knot_u(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   Nurb *nu = static_cast<Nurb *>(ptr->data);
 
-  BKE_nurb_order_clamp_u(nu);
-  BKE_nurb_knot_calc_u(nu);
+  BLK_nurb_order_clamp_u(nu);
+  BLK_nurb_knot_calc_u(nu);
 
   rna_Curve_update_data(bmain, scene, ptr);
 }
@@ -674,8 +674,8 @@ static void rna_Nurb_update_knot_v(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   Nurb *nu = static_cast<Nurb *>(ptr->data);
 
-  BKE_nurb_order_clamp_v(nu);
-  BKE_nurb_knot_calc_v(nu);
+  BLK_nurb_order_clamp_v(nu);
+  BLK_nurb_knot_calc_v(nu);
 
   rna_Curve_update_data(bmain, scene, ptr);
 }
@@ -683,17 +683,17 @@ static void rna_Nurb_update_knot_v(Main *bmain, Scene *scene, PointerRNA *ptr)
 static void rna_Curve_spline_points_add(ID *id, Nurb *nu, ReportList *reports, int number)
 {
   if (nu->type == CU_BEZIER) {
-    BKE_report(reports, RPT_ERROR, "Bézier spline cannot have points added");
+    BLK_report(reports, RPT_ERROR, "Bézier spline cannot have points added");
   }
   else if (number == 0) {
     /* do nothing */
   }
   else {
 
-    BKE_nurb_points_add(nu, number);
+    BLK_nurb_points_add(nu, number);
 
     /* update */
-    BKE_nurb_knot_calc_u(nu);
+    BLK_nurb_knot_calc_u(nu);
 
     rna_Curve_update_data_id(nullptr, nullptr, id);
   }
@@ -702,16 +702,16 @@ static void rna_Curve_spline_points_add(ID *id, Nurb *nu, ReportList *reports, i
 static void rna_Curve_spline_bezpoints_add(ID *id, Nurb *nu, ReportList *reports, int number)
 {
   if (nu->type != CU_BEZIER) {
-    BKE_report(reports, RPT_ERROR, "Only Bézier splines can be added");
+    BLK_report(reports, RPT_ERROR, "Only Bézier splines can be added");
   }
   else if (number == 0) {
     /* do nothing */
   }
   else {
-    BKE_nurb_bezierPoints_add(nu, number);
+    BLK_nurb_bezierPoints_add(nu, number);
 
     /* update */
-    BKE_nurb_knot_calc_u(nu);
+    BLK_nurb_knot_calc_u(nu);
 
     rna_Curve_update_data_id(nullptr, nullptr, id);
   }
@@ -742,7 +742,7 @@ static Nurb *rna_Curve_spline_new(Curve *cu, int type_i)
   nu->resolv = cu->resolv;
   nu->flag = CU_SMOOTH;
 
-  BLI_addtail(BKE_curve_nurbs_get(cu), nu);
+  BLI_addtail(BLK_curve_nurbs_get(cu), nu);
 
   return nu;
 }
@@ -750,14 +750,14 @@ static Nurb *rna_Curve_spline_new(Curve *cu, int type_i)
 static void rna_Curve_spline_remove(Curve *cu, ReportList *reports, PointerRNA *nu_ptr)
 {
   Nurb *nu = static_cast<Nurb *>(nu_ptr->data);
-  ListBaseT<Nurb> *nurbs = BKE_curve_nurbs_get(cu);
+  ListBaseT<Nurb> *nurbs = BLK_curve_nurbs_get(cu);
 
   if (BLI_remlink_safe(nurbs, nu) == false) {
-    BKE_reportf(reports, RPT_ERROR, "Curve '%s' does not contain spline given", cu->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "Curve '%s' does not contain spline given", cu->id.name + 2);
     return;
   }
 
-  BKE_nurb_free(nu);
+  BLK_nurb_free(nu);
   nu_ptr->invalidate();
 
   DEG_id_tag_update(&cu->id, ID_RECALC_GEOMETRY);
@@ -766,9 +766,9 @@ static void rna_Curve_spline_remove(Curve *cu, ReportList *reports, PointerRNA *
 
 static void rna_Curve_spline_clear(Curve *cu)
 {
-  ListBaseT<Nurb> *nurbs = BKE_curve_nurbs_get(cu);
+  ListBaseT<Nurb> *nurbs = BLK_curve_nurbs_get(cu);
 
-  BKE_nurbList_free(nurbs);
+  BLK_nurbList_free(nurbs);
 
   DEG_id_tag_update(&cu->id, ID_RECALC_GEOMETRY);
   WM_main_add_notifier(NC_GEOM | ND_DATA, nullptr);
@@ -778,7 +778,7 @@ static PointerRNA rna_Curve_active_spline_get(PointerRNA *ptr)
 {
   Curve *cu = static_cast<Curve *>(ptr->data);
   Nurb *nu;
-  ListBaseT<Nurb> *nurbs = BKE_curve_nurbs_get(cu);
+  ListBaseT<Nurb> *nurbs = BLK_curve_nurbs_get(cu);
 
   /* For curve outside editmode will set to -1,
    * should be changed to be allowed outside of editmode. */
@@ -797,7 +797,7 @@ static void rna_Curve_active_spline_set(PointerRNA *ptr,
 {
   Curve *cu = static_cast<Curve *>(ptr->data);
   Nurb *nu = static_cast<Nurb *>(value.data);
-  ListBaseT<Nurb> *nubase = BKE_curve_nurbs_get(cu);
+  ListBaseT<Nurb> *nubase = BLK_curve_nurbs_get(cu);
 
   /* -1 is ok for an unset index */
   if (nu == nullptr) {
@@ -811,7 +811,7 @@ static void rna_Curve_active_spline_set(PointerRNA *ptr,
 static std::optional<std::string> rna_Curve_spline_path(const PointerRNA *ptr)
 {
   Curve *cu = reinterpret_cast<Curve *>(ptr->owner_id);
-  ListBaseT<Nurb> *nubase = BKE_curve_nurbs_get(cu);
+  ListBaseT<Nurb> *nubase = BLK_curve_nurbs_get(cu);
   Nurb *nu = static_cast<Nurb *>(ptr->data);
   int index = BLI_findindex(nubase, nu);
 
@@ -855,7 +855,7 @@ static std::optional<std::string> rna_TextBox_path(const PointerRNA *ptr)
 static void rna_Curve_splines_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
   Curve *cu = reinterpret_cast<Curve *>(ptr->owner_id);
-  rna_iterator_listbase_begin(iter, ptr, BKE_curve_nurbs_get(cu), nullptr);
+  rna_iterator_listbase_begin(iter, ptr, BLK_curve_nurbs_get(cu), nullptr);
 }
 
 static bool rna_Curve_is_editmode_get(PointerRNA *ptr)

@@ -6,7 +6,7 @@
 #include "usd_attribute_utils.hh"
 #include "usd_colorspace_utils.hh"
 
-#include "BKE_attribute.hh"
+#include "BLK_attribute.hh"
 
 #include "DNA_mesh_types.h"
 

@@ -26,9 +26,9 @@
 #include "BLI_string.hh"
 #include "BLI_string_utils.hh"
 
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "DNA_array_utils.hh"
 
@@ -377,7 +377,7 @@ template<typename Accessor>
         extend_node, SOCK_OUT, UString(item_identifier.c_str()));
     link.fromsock = new_socket;
   }
-  BKE_ntree_update_tag_node_property(&ntree, &storage_node);
+  BLK_ntree_update_tag_node_property(&ntree, &storage_node);
   return true;
 }
 

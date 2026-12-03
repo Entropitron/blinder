@@ -20,8 +20,8 @@
 #include "BLI_utildefines.hh"
 #include "BLI_virtual_array.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_mesh.hh"
 
 namespace blinder {
 
@@ -80,7 +80,7 @@ float face_area_calc(const Span<float3> vert_positions, const Span<int> face_ver
 
 }  // namespace bke::mesh
 
-float BKE_mesh_calc_area(const Mesh *mesh)
+float BLK_mesh_calc_area(const Mesh *mesh)
 {
   const Span<float3> positions = mesh->vert_positions();
   const OffsetIndices faces = mesh->faces();
@@ -232,7 +232,7 @@ void face_angles_calc(const Span<float3> vert_positions,
 /** \name Mesh Center Calculation
  * \{ */
 
-bool BKE_mesh_center_median(const Mesh *mesh, float r_cent[3])
+bool BLK_mesh_center_median(const Mesh *mesh, float r_cent[3])
 {
   float3 center = array_utils::compute_sum<float3>(mesh->vert_positions());
 
@@ -246,7 +246,7 @@ bool BKE_mesh_center_median(const Mesh *mesh, float r_cent[3])
   return (mesh->verts_num != 0);
 }
 
-bool BKE_mesh_center_median_from_faces(const Mesh *mesh, float r_cent[3])
+bool BLK_mesh_center_median_from_faces(const Mesh *mesh, float r_cent[3])
 {
   int tot = 0;
   const Span<float3> positions = mesh->vert_positions();
@@ -266,7 +266,7 @@ bool BKE_mesh_center_median_from_faces(const Mesh *mesh, float r_cent[3])
   return (mesh->faces_num != 0);
 }
 
-bool BKE_mesh_center_of_surface(const Mesh *mesh, float r_cent[3])
+bool BLK_mesh_center_of_surface(const Mesh *mesh, float r_cent[3])
 {
   float face_area;
   float total_area = 0.0f;
@@ -292,13 +292,13 @@ bool BKE_mesh_center_of_surface(const Mesh *mesh, float r_cent[3])
 
   /* zero area faces cause this, fallback to median */
   if (!is_finite_v3(r_cent)) [[unlikely]] {
-    return BKE_mesh_center_median(mesh, r_cent);
+    return BLK_mesh_center_median(mesh, r_cent);
   }
 
   return (mesh->faces_num != 0);
 }
 
-bool BKE_mesh_center_of_volume(const Mesh *mesh, float r_cent[3])
+bool BLK_mesh_center_of_volume(const Mesh *mesh, float r_cent[3])
 {
   float face_volume;
   float total_volume = 0.0f;
@@ -309,7 +309,7 @@ bool BKE_mesh_center_of_volume(const Mesh *mesh, float r_cent[3])
 
   /* Use an initial center to avoid numeric instability of geometry far away from the center. */
   float init_cent[3];
-  const bool init_cent_result = BKE_mesh_center_median_from_faces(mesh, init_cent);
+  const bool init_cent_result = BLK_mesh_center_median_from_faces(mesh, init_cent);
 
   zero_v3(r_cent);
 
@@ -382,7 +382,7 @@ static bool mesh_calc_center_centroid_ex(const float (*positions)[3],
   return true;
 }
 
-void BKE_mesh_calc_volume(const float (*vert_positions)[3],
+void BLK_mesh_calc_volume(const float (*vert_positions)[3],
                           const int mverts_num,
                           const int3 *corner_tris,
                           const int corner_tris_num,
@@ -454,7 +454,7 @@ void BKE_mesh_calc_volume(const float (*vert_positions)[3],
 /** \name Mesh Displacement Data Flip
  * \{ */
 
-void BKE_mesh_mdisp_flip(MDisps *md, const bool use_loop_mdisp_flip)
+void BLK_mesh_mdisp_flip(MDisps *md, const bool use_loop_mdisp_flip)
 {
   if (!md->totdisp || !md->disps) [[unlikely]] {
     return;
@@ -718,7 +718,7 @@ void mesh_select_edge_flush(Mesh &mesh)
 /** \name Mesh Spatial Calculation
  * \{ */
 
-void BKE_mesh_calc_relative_deform(const int *face_offsets,
+void BLK_mesh_calc_relative_deform(const int *face_offsets,
                                    const int faces_num,
                                    const int *corner_verts,
                                    const int totvert,

@@ -6,9 +6,9 @@
 
 #include "DNA_mesh_types.h"
 
-#include "BKE_lib_id.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
 
 #include "GEO_randomize.hh"
 
@@ -96,8 +96,8 @@ static Mesh *create_ico_sphere_mesh(const int subdivisions,
 
   BMeshToMeshParams params{};
   params.calc_object_remap = false;
-  Mesh *mesh = BKE_id_new_nomain<Mesh>(nullptr);
-  BKE_id_material_eval_ensure_default_slot(&mesh->id);
+  Mesh *mesh = BLK_id_new_nomain<Mesh>(nullptr);
+  BLK_id_material_eval_ensure_default_slot(&mesh->id);
   BM_mesh_bm_to_me(nullptr, bm, mesh, &params);
   BM_mesh_free(bm);
 

@@ -20,12 +20,12 @@
 #include "BLI_gsqueue.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_ccg.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_multires.hh"
-#include "BKE_report.hh"
+#include "BLK_attribute.hh"
+#include "BLK_ccg.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_multires.hh"
+#include "BLK_report.hh"
 
 #include "bmesh.hh"
 
@@ -1193,7 +1193,7 @@ bool multires_unsubdivide_to_basemesh(MultiresUnsubdivideContext *context,
   /* Store the new base-mesh as a mesh in context, free bmesh.
    * NOTE(@ideasman42): passing the original mesh in the template is important so mesh settings &
    * vertex groups are kept, see: #93911. */
-  context->base_mesh = BKE_mesh_new_nomain_from_template(original_mesh, 0, 0, 0, 0);
+  context->base_mesh = BLK_mesh_new_nomain_from_template(original_mesh, 0, 0, 0, 0);
 
   /* De-select all.
    * The user-selection has been overwritten and this selection has not been flushed. */
@@ -1309,7 +1309,7 @@ int multiresModifier_rebuild_subdiv(Depsgraph *depsgraph,
 
   /* Copy the new base mesh to the original mesh. */
   Mesh *base_mesh = id_cast<Mesh *>(object->data);
-  BKE_mesh_nomain_to_mesh(unsubdiv_context.base_mesh, base_mesh, object);
+  BLK_mesh_nomain_to_mesh(unsubdiv_context.base_mesh, base_mesh, object);
   multires_create_grids_in_unsubdivided_base_mesh(&unsubdiv_context, base_mesh);
 
   /* Update the levels in the modifier. Force always to display at level 0 as it contains the new
@@ -1346,7 +1346,7 @@ void multiresModifier_unsubdivide_report_if_needed(const MultiresUnsubdivideInfo
                                                    ReportList *reports)
 {
   if (info.unsupported_grid_count != 0) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%d grid(s) with unexpected topology found, "
                 "multi-res data will be incomplete",

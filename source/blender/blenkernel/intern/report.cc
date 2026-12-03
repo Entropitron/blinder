@@ -24,8 +24,8 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_global.hh" /* G.background only */
-#include "BKE_report.hh"
+#include "BLK_global.hh" /* G.background only */
+#include "BLK_report.hh"
 
 #include "CLG_log.h"
 
@@ -39,7 +39,7 @@ static int report_session_uid_counter_get_next()
   return report_session_uid_counter.fetch_add(1, std::memory_order_relaxed) + 1;
 }
 
-void BKE_report_log(eReportType type, const char *message, CLG_LogRef *log)
+void BLK_report_log(eReportType type, const char *message, CLG_LogRef *log)
 {
   switch (type) {
     case RPT_DEBUG:
@@ -62,7 +62,7 @@ void BKE_report_log(eReportType type, const char *message, CLG_LogRef *log)
   }
 }
 
-const char *BKE_report_type_str(eReportType type)
+const char *BLK_report_type_str(eReportType type)
 {
   switch (type) {
     case RPT_DEBUG:
@@ -88,7 +88,7 @@ const char *BKE_report_type_str(eReportType type)
   }
 }
 
-void BKE_reports_init(ReportList *reports, int flag)
+void BLK_reports_init(ReportList *reports, int flag)
 {
   if (!reports) {
     return;
@@ -103,19 +103,19 @@ void BKE_reports_init(ReportList *reports, int flag)
   reports->lock = MEM_new<std::mutex>(__func__);
 }
 
-void BKE_reports_free(ReportList *reports)
+void BLK_reports_free(ReportList *reports)
 {
   if (!reports) {
     return;
   }
 
-  BKE_reports_clear(reports);
+  BLK_reports_clear(reports);
 
   MEM_delete(reports->lock);
   reports->lock = nullptr;
 }
 
-void BKE_reports_clear(ReportList *reports)
+void BLK_reports_clear(ReportList *reports)
 {
   Report *report, *report_next;
 
@@ -137,17 +137,17 @@ void BKE_reports_clear(ReportList *reports)
   reports->list.clear_no_delete();
 }
 
-void BKE_reports_lock(ReportList *reports)
+void BLK_reports_lock(ReportList *reports)
 {
   reports->lock->lock();
 }
 
-void BKE_reports_unlock(ReportList *reports)
+void BLK_reports_unlock(ReportList *reports)
 {
   reports->lock->unlock();
 }
 
-void BKE_reports_move_to_reports(ReportList *reports_dst, ReportList *reports_src)
+void BLK_reports_move_to_reports(ReportList *reports_dst, ReportList *reports_src)
 {
   BLI_assert(reports_dst);
   if (!reports_src) {
@@ -159,14 +159,14 @@ void BKE_reports_move_to_reports(ReportList *reports_dst, ReportList *reports_sr
   BLI_movelisttolist(&reports_dst->list, &reports_src->list);
 }
 
-void BKE_report(ReportList *reports, eReportType type, const char *_message)
+void BLK_report(ReportList *reports, eReportType type, const char *_message)
 {
   Report *report;
   int len;
   const char *message = RPT_(_message);
 
-  if (BKE_reports_print_test(reports, type)) {
-    BKE_report_log(type, message, &LOG);
+  if (BLK_reports_print_test(reports, type)) {
+    BLK_report_log(type, message, &LOG);
     fflush(stdout); /* this ensures the message is printed before a crash */
   }
 
@@ -176,7 +176,7 @@ void BKE_report(ReportList *reports, eReportType type, const char *_message)
     char *message_alloc;
     report = MEM_new<Report>("Report");
     report->type = type;
-    report->typestr = BKE_report_type_str(type);
+    report->typestr = BLK_report_type_str(type);
 
     len = strlen(message);
     message_alloc = MEM_new_array_uninitialized<char>(size_t(len) + 1, "ReportMessage");
@@ -188,17 +188,17 @@ void BKE_report(ReportList *reports, eReportType type, const char *_message)
   }
 }
 
-void BKE_reportf(ReportList *reports, eReportType type, const char *_format, ...)
+void BLK_reportf(ReportList *reports, eReportType type, const char *_format, ...)
 {
   Report *report;
   va_list args;
   const char *format = RPT_(_format);
 
-  if (BKE_reports_print_test(reports, type)) {
+  if (BLK_reports_print_test(reports, type)) {
     va_start(args, _format);
     const char *message = BLI_vsprintfN(format, args);
     va_end(args);
-    BKE_report_log(type, message, &LOG);
+    BLK_report_log(type, message, &LOG);
     fflush(stdout); /* this ensures the message is printed before a crash */
     MEM_delete(message);
   }
@@ -214,7 +214,7 @@ void BKE_reportf(ReportList *reports, eReportType type, const char *_format, ...
 
     report->len = strlen(report->message);
     report->type = type;
-    report->typestr = BKE_report_type_str(type);
+    report->typestr = BLK_report_type_str(type);
     report->session_uid = report_session_uid_counter_get_next();
 
     BLI_addtail(&reports->list, report);
@@ -222,7 +222,7 @@ void BKE_reportf(ReportList *reports, eReportType type, const char *_format, ...
 }
 
 /**
- * Shared logic behind #BKE_reports_prepend & #BKE_reports_prependf.
+ * Shared logic behind #BLK_reports_prepend & #BLK_reports_prependf.
  */
 static void reports_prepend_impl(ReportList *reports, const char *prepend)
 {
@@ -241,7 +241,7 @@ static void reports_prepend_impl(ReportList *reports, const char *prepend)
   }
 }
 
-void BKE_reports_prepend(ReportList *reports, const char *prepend)
+void BLK_reports_prepend(ReportList *reports, const char *prepend)
 {
   if (!reports || !reports->list.first()) {
     return;
@@ -249,7 +249,7 @@ void BKE_reports_prepend(ReportList *reports, const char *prepend)
   reports_prepend_impl(reports, RPT_(prepend));
 }
 
-void BKE_reports_prependf(ReportList *reports, const char *prepend_format, ...)
+void BLK_reports_prependf(ReportList *reports, const char *prepend_format, ...)
 {
   if (!reports || !reports->list.first()) {
     return;
@@ -264,7 +264,7 @@ void BKE_reports_prependf(ReportList *reports, const char *prepend_format, ...)
   MEM_delete(prepend);
 }
 
-eReportType BKE_report_print_level(ReportList *reports)
+eReportType BLK_report_print_level(ReportList *reports)
 {
   if (!reports) {
     return RPT_ERROR;
@@ -273,7 +273,7 @@ eReportType BKE_report_print_level(ReportList *reports)
   return eReportType(reports->printlevel);
 }
 
-void BKE_report_print_level_set(ReportList *reports, eReportType level)
+void BLK_report_print_level_set(ReportList *reports, eReportType level)
 {
   if (!reports) {
     return;
@@ -284,7 +284,7 @@ void BKE_report_print_level_set(ReportList *reports, eReportType level)
   reports->printlevel = level;
 }
 
-eReportType BKE_report_store_level(ReportList *reports)
+eReportType BLK_report_store_level(ReportList *reports)
 {
   if (!reports) {
     return RPT_ERROR;
@@ -293,7 +293,7 @@ eReportType BKE_report_store_level(ReportList *reports)
   return eReportType(reports->storelevel);
 }
 
-void BKE_report_store_level_set(ReportList *reports, eReportType level)
+void BLK_report_store_level_set(ReportList *reports, eReportType level)
 {
   if (!reports) {
     return;
@@ -304,7 +304,7 @@ void BKE_report_store_level_set(ReportList *reports, eReportType level)
   reports->storelevel = level;
 }
 
-char *BKE_reports_string(ReportList *reports, eReportType level)
+char *BLK_reports_string(ReportList *reports, eReportType level)
 {
   DynStr *ds;
   char *cstring;
@@ -333,7 +333,7 @@ char *BKE_reports_string(ReportList *reports, eReportType level)
   return cstring;
 }
 
-bool BKE_reports_print_test(const ReportList *reports, eReportType type)
+bool BLK_reports_print_test(const ReportList *reports, eReportType type)
 {
   if (reports == nullptr) {
     return true;
@@ -351,7 +351,7 @@ bool BKE_reports_print_test(const ReportList *reports, eReportType type)
   return (reports->flag & RPT_PRINT) && (type >= reports->printlevel);
 }
 
-void BKE_reports_log(ReportList *reports, eReportType level, CLG_LogRef *log)
+void BLK_reports_log(ReportList *reports, eReportType level, CLG_LogRef *log)
 {
   if (reports == nullptr) {
     return;
@@ -359,14 +359,14 @@ void BKE_reports_log(ReportList *reports, eReportType level, CLG_LogRef *log)
 
   for (Report &report : reports->list) {
     if (report.type >= level) {
-      BKE_report_log(eReportType(report.type), report.message, log);
+      BLK_report_log(eReportType(report.type), report.message, log);
     }
   }
 }
 
-void BKE_reports_print(ReportList *reports, eReportType level)
+void BLK_reports_print(ReportList *reports, eReportType level)
 {
-  char *cstring = BKE_reports_string(reports, level);
+  char *cstring = BLK_reports_string(reports, level);
 
   if (cstring == nullptr) {
     return;
@@ -378,7 +378,7 @@ void BKE_reports_print(ReportList *reports, eReportType level)
   MEM_delete(cstring);
 }
 
-Report *BKE_reports_last_displayable(ReportList *reports)
+Report *BLK_reports_last_displayable(ReportList *reports)
 {
   std::scoped_lock lock(*reports->lock);
 
@@ -391,7 +391,7 @@ Report *BKE_reports_last_displayable(ReportList *reports)
   return nullptr;
 }
 
-bool BKE_reports_contain(ReportList *reports, eReportType level)
+bool BLK_reports_contain(ReportList *reports, eReportType level)
 {
   if (reports != nullptr) {
     std::scoped_lock lock(*reports->lock);
@@ -405,7 +405,7 @@ bool BKE_reports_contain(ReportList *reports, eReportType level)
   return false;
 }
 
-bool BKE_report_write_file_fp(FILE *fp, ReportList *reports, const char *header)
+bool BLK_report_write_file_fp(FILE *fp, ReportList *reports, const char *header)
 {
   if (header) {
     fputs(header, fp);
@@ -420,7 +420,7 @@ bool BKE_report_write_file_fp(FILE *fp, ReportList *reports, const char *header)
   return true;
 }
 
-bool BKE_report_write_file(const char *filepath, ReportList *reports, const char *header)
+bool BLK_report_write_file(const char *filepath, ReportList *reports, const char *header)
 {
   FILE *fp;
 
@@ -434,7 +434,7 @@ bool BKE_report_write_file(const char *filepath, ReportList *reports, const char
     return false;
   }
 
-  BKE_report_write_file_fp(fp, reports, header);
+  BLK_report_write_file_fp(fp, reports, header);
 
   fclose(fp);
 

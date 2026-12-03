@@ -2,10 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_lib_id.hh"
-#include "BKE_volume.hh"
-#include "BKE_volume_grid_file_cache.hh"
-#include "BKE_volume_openvdb.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_volume.hh"
+#include "BLK_volume_grid_file_cache.hh"
+#include "BLK_volume_openvdb.hh"
 
 #include "DNA_volume_types.h"
 
@@ -42,11 +42,11 @@ static void node_geo_exec(GeoNodeExecParams params)
     return;
   }
 
-  Volume *volume = static_cast<Volume *>(BKE_id_new_nomain(ID_VO, "Volume"));
-  BKE_volume_metadata_set(*volume, grids_from_file.file_meta_data);
+  Volume *volume = static_cast<Volume *>(BLK_id_new_nomain(ID_VO, "Volume"));
+  BLK_volume_metadata_set(*volume, grids_from_file.file_meta_data);
   for (bke::GVolumeGrid &grid : grids_from_file.grids) {
     grid->add_user();
-    BKE_volume_grid_add(volume, grid.get());
+    BLK_volume_grid_add(volume, grid.get());
   }
 
   params.set_output("Volume"_ustr, GeometrySet::from_volume(volume));

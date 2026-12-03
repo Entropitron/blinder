@@ -12,7 +12,7 @@
 
 #include "DNA_object_types.h"
 
-#include "BKE_action.hh"
+#include "BLK_action.hh"
 
 #include "intern/node/deg_node_factory.hh"
 #include "intern/node/deg_node_id.hh"
@@ -272,7 +272,7 @@ void BoneComponentNode::init(const ID *id, const char *subdata)
 
   /* bone-specific node data */
   Object *object = id_cast<Object *>(const_cast<ID *>(id));
-  this->pchan = BKE_pose_channel_find_name(object->pose, subdata);
+  this->pchan = BLK_pose_channel_find_name(object->pose, subdata);
 }
 
 /** \} */

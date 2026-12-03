@@ -29,7 +29,7 @@
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_report.hh"
+#  include "BLK_report.hh"
 
 #  include "SEQ_add.hh"
 #  include "SEQ_effects.hh"
@@ -60,7 +60,7 @@ static void rna_Strip_swap_internal(ID *id,
   Scene *scene = id_cast<Scene *>(id);
 
   if (seq::edit_strip_swap(scene, strip_self, strip_other, &error_msg) == false) {
-    BKE_report(reports, RPT_ERROR, error_msg);
+    BLK_report(reports, RPT_ERROR, error_msg);
   }
 }
 
@@ -72,7 +72,7 @@ static void rna_Strips_move_strip_to_meta(
 
   /* Move strip to meta. */
   if (!seq::edit_move_strip_to_meta(scene, strip_self, meta_dst, &error_msg)) {
-    BKE_report(reports, RPT_ERROR, error_msg);
+    BLK_report(reports, RPT_ERROR, error_msg);
   }
 
   /* Update depsgraph. */
@@ -105,7 +105,7 @@ static Strip *rna_Strip_split(ID *id,
                                              ignore_connections,
                                              &error_msg);
   if (error_msg != nullptr) {
-    BKE_report(reports, RPT_ERROR, error_msg);
+    BLK_report(reports, RPT_ERROR, error_msg);
   }
 
   /* Update depsgraph. */
@@ -264,7 +264,7 @@ static Strip *rna_Strips_new_image(ID *id,
   Strip *strip = seq::add_image_strip(bmain, scene, seqbase, &load_data);
 
   if (!STREQ(vt_old, scene->view_settings.view_transform)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "View transform set to %s (converted from %s)",
                 scene->view_settings.view_transform,
@@ -337,7 +337,7 @@ static Strip *rna_Strips_new_movie(ID *id,
   Strip *strip = seq::add_movie_strip(bmain, scene, seqbase, &load_data);
 
   if (!STREQ(vt_old, scene->view_settings.view_transform)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "View transform set to %s (converted from %s)",
                 scene->view_settings.view_transform,
@@ -345,7 +345,7 @@ static Strip *rna_Strips_new_movie(ID *id,
   }
 
   if (fps_old != scene->r.frs_sec / scene->r.frs_sec_base) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "Scene frame rate set to %.4g (converted from %.4g)",
                 scene->r.frs_sec / scene->r.frs_sec_base,
@@ -408,7 +408,7 @@ static Strip *rna_Strips_new_sound(ID *id,
   Strip *strip = seq::add_sound_strip(bmain, scene, seqbase, &load_data);
 
   if (strip == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Unable to open sound file");
+    BLK_report(reports, RPT_ERROR, "Unable to open sound file");
     return nullptr;
   }
 
@@ -429,7 +429,7 @@ static Strip *rna_Strips_new_sound(ID * /*id*/,
                                    int /*frame_start*/,
                                    int /*stream*/)
 {
-  BKE_report(reports, RPT_ERROR, "Blinder compiled without Audaspace support");
+  BLK_report(reports, RPT_ERROR, "Blinder compiled without Audaspace support");
   return nullptr;
 }
 #  endif /* WITH_AUDASPACE */
@@ -504,24 +504,24 @@ static Strip *rna_Strips_new_effect(ID *id,
   switch (min_inputs) {
     case 0:
       if (length <= 0 && !compositor_with_inputs) {
-        BKE_report(reports, RPT_ERROR, "Invalid length");
+        BLK_report(reports, RPT_ERROR, "Invalid length");
         return nullptr;
       }
       break;
     case 1:
       if (input1 == nullptr) {
-        BKE_report(reports, RPT_ERROR, "Effect takes 1 input strip");
+        BLK_report(reports, RPT_ERROR, "Effect takes 1 input strip");
         return nullptr;
       }
       break;
     case 2:
       if (input1 == nullptr || input2 == nullptr) {
-        BKE_report(reports, RPT_ERROR, "Effect takes 2 input strips");
+        BLK_report(reports, RPT_ERROR, "Effect takes 2 input strips");
         return nullptr;
       }
       break;
     default:
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Effect expects more than 2 inputs (%d, should never happen!)",
                   min_inputs);
@@ -585,7 +585,7 @@ static void rna_Strips_remove(
   Scene *scene = id_cast<Scene *>(id);
 
   if (BLI_findindex(seqbase, strip) == -1) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Strip '%s' not in scene '%s'", strip->name + 2, scene->id.name + 2);
     return;
   }
@@ -641,7 +641,7 @@ static void rna_StripElements_pop(ID *id, Strip *strip, ReportList *reports, int
    * (#Strip::anim_startofs / #Strip::anim_endofs), not just the visible ones. */
   const int old_len = strip->data->stripdata_num;
   if (old_len == 1) {
-    BKE_report(reports, RPT_ERROR, "Cannot pop the last element");
+    BLK_report(reports, RPT_ERROR, "Cannot pop the last element");
     return;
   }
 
@@ -651,14 +651,14 @@ static void rna_StripElements_pop(ID *id, Strip *strip, ReportList *reports, int
   }
 
   if (old_len <= index || index < 0) {
-    BKE_report(reports, RPT_ERROR, "Index out of range");
+    BLK_report(reports, RPT_ERROR, "Index out of range");
     return;
   }
 
   const bool is_visible = index >= strip->anim_startofs &&
                           index < strip->anim_startofs + strip->content_length();
   if (is_visible && strip->content_length() == 1) {
-    BKE_report(reports, RPT_ERROR, "StripElements.pop: cannot pop the last element");
+    BLK_report(reports, RPT_ERROR, "StripElements.pop: cannot pop the last element");
     return;
   }
 

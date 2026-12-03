@@ -12,10 +12,10 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_editmesh.hh"
-#include "BKE_mesh.hh"
-#include "BKE_report.hh"
-#include "BKE_unit.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_mesh.hh"
+#include "BLK_report.hh"
+#include "BLK_unit.hh"
 
 #include "ED_screen.hh"
 
@@ -48,11 +48,11 @@ void freeCustomNormalArray(TransInfo *t, TransDataContainer *tc, TransCustomData
 
   if (t->state == TRANS_CANCEL) {
     BMLoopNorEditData *lnor_ed = lnors_ed_arr->lnor_editdata;
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
 
     /* Restore custom loop normal on cancel. */
     for (int i = 0; i < lnors_ed_arr->totloop; i++, lnor_ed++) {
-      BKE_lnor_space_custom_normal_to_data(
+      BLK_lnor_space_custom_normal_to_data(
           bm->lnor_spacearr->lspacearr[lnor_ed->loop_index], lnor_ed->niloc, lnor_ed->clnors_data);
     }
   }
@@ -95,7 +95,7 @@ static void applyNormalRotation(TransInfo *t)
   t->values_final[0] = angle;
 
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
 
     BMLoopNorEditDataArray *lnors_ed_arr = static_cast<BMLoopNorEditDataArray *>(
         tc->custom.mode.data);
@@ -106,7 +106,7 @@ static void applyNormalRotation(TransInfo *t)
     for (int i = 0; i < lnors_ed_arr->totloop; i++, lnor_ed++) {
       mul_v3_m3v3(lnor_ed->nloc, mat, lnor_ed->niloc);
 
-      BKE_lnor_space_custom_normal_to_data(
+      BLK_lnor_space_custom_normal_to_data(
           bm->lnor_spacearr->lspacearr[lnor_ed->loop_index], lnor_ed->nloc, lnor_ed->clnors_data);
     }
   }
@@ -119,7 +119,7 @@ static void applyNormalRotation(TransInfo *t)
 static void initNormalRotation(TransInfo *t, wmOperator * /*op*/)
 {
   if ((t->flag & T_EDIT) == 0 || (t->obedit_type != OB_MESH)) {
-    BKE_report(t->reports, RPT_ERROR, "'Rotate Normals' is only supported in mesh edit mode");
+    BLK_report(t->reports, RPT_ERROR, "'Rotate Normals' is only supported in mesh edit mode");
     t->state = TRANS_CANCEL;
     return;
   }
@@ -138,9 +138,9 @@ static void initNormalRotation(TransInfo *t, wmOperator * /*op*/)
   t->num.unit_type[0] = B_UNIT_ROTATION;
 
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
 
-    BKE_editmesh_lnorspace_update(bm);
+    BLK_editmesh_lnorspace_update(bm);
 
     storeCustomLNorValue(tc, bm);
   }

@@ -15,9 +15,9 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_compositor.hh"
-#include "BKE_context.hh"
-#include "BKE_mask.hh"
+#include "BLK_compositor.hh"
+#include "BLK_context.hh"
+#include "BLK_mask.hh"
 
 #include "ED_clip.hh"
 #include "ED_image.hh"
@@ -85,7 +85,7 @@ static void flushTransMasking(TransInfo *t)
     mul_m3_v2(tdm->parent_inverse_matrix, td->loc2d);
 
     if (tdm->is_handle) {
-      BKE_mask_point_set_handle(tdm->point,
+      BLK_mask_point_set_handle(tdm->point,
                                 tdm->which_handle,
                                 td->loc2d,
                                 (t->flag & T_ALT_TRANSFORM) != 0,

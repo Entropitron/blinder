@@ -7,9 +7,9 @@
 #include "GEO_mesh_copy_selection.hh"
 #include "GEO_randomize.hh"
 
-#include "BKE_curves.hh"
-#include "BKE_instances.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_curves.hh"
+#include "BLK_instances.hh"
+#include "BLK_pointcloud.hh"
 
 #include "NOD_rna_define.hh"
 
@@ -179,7 +179,7 @@ static void split_pointcloud_groups(const PointCloudComponent &component,
       const IndexMask &mask = split_groups.group_masks[group_index];
       const int group_id = split_groups.group_ids[group_index];
 
-      PointCloud *group_pointcloud = BKE_pointcloud_new_nomain(src_pointcloud.type, mask.size());
+      PointCloud *group_pointcloud = BLK_pointcloud_new_nomain(src_pointcloud.type, mask.size());
 
       const AttributeAccessor src_attributes = src_pointcloud.attributes();
       MutableAttributeAccessor dst_attributes = group_pointcloud->attributes_for_write();

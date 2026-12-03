@@ -21,15 +21,15 @@
 #include "DNA_mesh_types.h"
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_nodes_gizmos_transforms.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_mesh.hh"
-#include "BKE_pointcloud.hh"
-#include "BKE_volume.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_nodes_gizmos_transforms.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_mesh.hh"
+#include "BLK_pointcloud.hh"
+#include "BLK_volume.hh"
 
 namespace blinder::geometry {
 
@@ -126,14 +126,14 @@ static void transform_volume(Volume &volume,
   memcpy(vdb_matrix.asPointer(), &transform, sizeof(float[4][4]));
   openvdb::Mat4d vdb_matrix_d{vdb_matrix};
 
-  const int grids_num = BKE_volume_num_grids(&volume);
+  const int grids_num = BLK_volume_num_grids(&volume);
   for (const int i : IndexRange(grids_num)) {
-    bke::VolumeGridData *volume_grid = BKE_volume_grid_get_for_write(&volume, i);
+    bke::VolumeGridData *volume_grid = BLK_volume_grid_get_for_write(&volume, i);
 
     float4x4 grid_matrix = bke::volume_grid::get_transform_matrix(*volume_grid);
     grid_matrix = transform * grid_matrix;
     const float determinant = math::determinant(grid_matrix);
-    if (!BKE_volume_grid_determinant_valid(determinant)) {
+    if (!BLK_volume_grid_determinant_valid(determinant)) {
       r_errors.volume_too_small = true;
       /* Clear the tree because it is too small. */
       bke::volume_grid::clear_tree(*volume_grid);

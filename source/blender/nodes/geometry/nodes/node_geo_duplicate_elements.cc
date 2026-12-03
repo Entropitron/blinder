@@ -10,14 +10,14 @@
 
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_attribute_math.hh"
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_mesh.h"
-#include "BKE_mesh.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_mesh.h"
+#include "BLK_mesh.hh"
+#include "BLK_pointcloud.hh"
 
 #include "node_geometry_util.hh"
 
@@ -531,8 +531,8 @@ static void duplicate_faces(GeometrySet &geometry_set,
 
   const OffsetIndices<int> duplicates(offset_data);
 
-  Mesh *new_mesh = BKE_mesh_new_nomain(total_loops, total_loops, total_faces, total_loops);
-  BKE_mesh_copy_parameters_for_eval(new_mesh, &mesh);
+  Mesh *new_mesh = BLK_mesh_new_nomain(total_loops, total_loops, total_faces, total_loops);
+  BLK_mesh_copy_parameters_for_eval(new_mesh, &mesh);
   MutableSpan<int2> new_edges = new_mesh->edges_for_write();
   MutableSpan<int> new_face_offsets = new_mesh->face_offsets_for_write();
   MutableSpan<int> new_corner_verts = new_mesh->corner_verts_for_write();
@@ -804,8 +804,8 @@ static void duplicate_edges(GeometrySet &geometry_set,
       selection, counts, offset_data);
   const int output_edges_num = duplicates.total_size();
 
-  Mesh *new_mesh = BKE_mesh_new_nomain(output_edges_num * 2, output_edges_num, 0, 0);
-  BKE_mesh_copy_parameters_for_eval(new_mesh, &mesh);
+  Mesh *new_mesh = BLK_mesh_new_nomain(output_edges_num * 2, output_edges_num, 0, 0);
+  BLK_mesh_copy_parameters_for_eval(new_mesh, &mesh);
   MutableSpan<int2> new_edges = new_mesh->edges_for_write();
 
   Array<int> vert_orig_indices(output_edges_num * 2);
@@ -1042,8 +1042,8 @@ static void duplicate_points_mesh(GeometrySet &geometry_set,
   const OffsetIndices<int> duplicates = accumulate_counts_to_offsets(
       selection, counts, offset_data);
 
-  Mesh *new_mesh = BKE_mesh_new_nomain(duplicates.total_size(), 0, 0, 0);
-  BKE_mesh_copy_parameters_for_eval(new_mesh, &mesh);
+  Mesh *new_mesh = BLK_mesh_new_nomain(duplicates.total_size(), 0, 0, 0);
+  BLK_mesh_copy_parameters_for_eval(new_mesh, &mesh);
 
   bke::gather_attributes_to_groups(mesh.attributes(),
                                    AttrDomain::Point,
@@ -1111,7 +1111,7 @@ static void duplicate_points_pointcloud(GeometrySet &geometry_set,
   const OffsetIndices<int> duplicates = accumulate_counts_to_offsets(
       selection, counts, offset_data);
 
-  PointCloud *pointcloud = BKE_pointcloud_new_nomain(src_points.type, duplicates.total_size());
+  PointCloud *pointcloud = BLK_pointcloud_new_nomain(src_points.type, duplicates.total_size());
 
   bke::gather_attributes_to_groups(src_points.attributes(),
                                    AttrDomain::Point,
@@ -1220,8 +1220,8 @@ static void duplicate_layers(GeometrySet &geometry_set,
     return;
   }
 
-  GreasePencil *new_grease_pencil = BKE_grease_pencil_new_nomain();
-  BKE_grease_pencil_copy_parameters(src_grease_pencil, *new_grease_pencil);
+  GreasePencil *new_grease_pencil = BLK_grease_pencil_new_nomain();
+  BLK_grease_pencil_copy_parameters(src_grease_pencil, *new_grease_pencil);
 
   new_grease_pencil->add_layers_with_empty_drawings_for_eval(new_layers_num);
   static bke::CurvesGeometry static_empty_curves;
@@ -1236,7 +1236,7 @@ static void duplicate_layers(GeometrySet &geometry_set,
                                                           static_empty_curves;
     const StringRefNull src_layer_name = src_layer.name();
     for (Layer *new_layer : new_grease_pencil->layers_for_write().slice(range)) {
-      BKE_grease_pencil_copy_layer_parameters(src_layer, *new_layer);
+      BLK_grease_pencil_copy_layer_parameters(src_layer, *new_layer);
       new_layer->set_name(src_layer_name);
       Drawing *new_drawing = new_grease_pencil->get_eval_drawing(*new_layer);
       new_drawing->strokes_for_write() = src_curves;

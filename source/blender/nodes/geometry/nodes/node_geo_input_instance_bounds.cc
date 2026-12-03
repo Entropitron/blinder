@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_instances.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_instances.hh"
 
 #include "node_geometry_util.hh"
 

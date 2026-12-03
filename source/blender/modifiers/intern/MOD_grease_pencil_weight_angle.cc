@@ -18,12 +18,12 @@
 
 #include "RNA_access.hh"
 
-#include "BKE_curves.hh"
-#include "BKE_deform.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_grease_pencil_vertex_groups.hh"
-#include "BKE_modifier.hh"
+#include "BLK_curves.hh"
+#include "BLK_deform.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_grease_pencil_vertex_groups.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -51,7 +51,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
   GreasePencilWeightAngleModifierData *tgmd =
       reinterpret_cast<GreasePencilWeightAngleModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
   modifier::greasepencil::copy_influence_data(&gmd->influence, &tgmd->influence, flag);
 }
 
@@ -98,7 +98,7 @@ static void blend_read(BlendDataReader *reader, ModifierData *md)
 static bool target_vertex_group_available(const StringRefNull name,
                                           const ListBaseT<bDeformGroup> &vertex_group_names)
 {
-  const int def_nr = BKE_defgroup_name_index(&vertex_group_names, name);
+  const int def_nr = BLK_defgroup_name_index(&vertex_group_names, name);
   if (def_nr < 0) {
     return false;
   }

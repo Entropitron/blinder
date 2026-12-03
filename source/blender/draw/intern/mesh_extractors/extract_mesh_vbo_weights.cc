@@ -10,7 +10,7 @@
 
 #include "BLI_array_utils.hh"
 
-#include "BKE_deform.hh"
+#include "BLK_deform.hh"
 
 #include "draw_subdivision.hh"
 #include "extract_mesh.hh"
@@ -29,7 +29,7 @@ static float evaluate_vertex_weight(const MDeformVert *dvert, const DRW_MeshWeig
     /* Multi-Paint feature */
     bool is_normalized = (wstate->flags & (DRW_MESH_WEIGHT_STATE_AUTO_NORMALIZE |
                                            DRW_MESH_WEIGHT_STATE_LOCK_RELATIVE));
-    input = BKE_defvert_multipaint_collective_weight(dvert,
+    input = BLK_defvert_multipaint_collective_weight(dvert,
                                                      wstate->defgroup_len,
                                                      wstate->defgroup_sel,
                                                      wstate->defgroup_sel_count,
@@ -41,7 +41,7 @@ static float evaluate_vertex_weight(const MDeformVert *dvert, const DRW_MeshWeig
   }
   else {
     /* default, non tricky behavior */
-    input = BKE_defvert_find_weight(dvert, wstate->defgroup_active);
+    input = BLK_defvert_find_weight(dvert, wstate->defgroup_active);
 
     if (input == 0.0f) {
       switch (wstate->alert_mode) {
@@ -49,7 +49,7 @@ static float evaluate_vertex_weight(const MDeformVert *dvert, const DRW_MeshWeig
           return -1.0f;
           break;
         case OB_DRAW_GROUPUSER_ALL:
-          if (BKE_defvert_is_weight_zero(dvert, wstate->defgroup_len)) {
+          if (BLK_defvert_is_weight_zero(dvert, wstate->defgroup_len)) {
             return -1.0f;
           }
           break;
@@ -59,7 +59,7 @@ static float evaluate_vertex_weight(const MDeformVert *dvert, const DRW_MeshWeig
 
   /* Lock-Relative: display the fraction of current weight vs total unlocked weight. */
   if (wstate->flags & DRW_MESH_WEIGHT_STATE_LOCK_RELATIVE) {
-    input = BKE_defvert_lock_relative_weight(
+    input = BLK_defvert_lock_relative_weight(
         input, dvert, wstate->defgroup_len, wstate->defgroup_locked, wstate->defgroup_unlocked);
   }
 

@@ -12,7 +12,7 @@
 
 #include "BLI_utildefines.hh"
 
-#include "BKE_customdata.hh"
+#include "BLK_customdata.hh"
 
 #include "bmesh.hh"
 #include "intern/bmesh_walkers_private.hh"

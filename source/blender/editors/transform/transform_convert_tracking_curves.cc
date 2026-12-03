@@ -13,11 +13,11 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_compositor.hh"
-#include "BKE_context.hh"
-#include "BKE_movieclip.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_tracking.hh"
+#include "BLK_compositor.hh"
+#include "BLK_context.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_tracking.hh"
 #include "BLI_math_matrix_c.hh"
 
 #include "ED_clip.hh"
@@ -93,11 +93,11 @@ static void createTransTrackingCurvesData(bContext *C, TransInfo *t)
   TransData2D *td2d;
   SpaceClip *sc = CTX_wm_space_clip(C);
   MovieClip *clip = ED_space_clip_get_clip(sc);
-  const MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(&clip->tracking);
+  const MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
   TransDataTrackingCurves *tdt;
 
   int width, height;
-  BKE_movieclip_get_size(clip, &sc->user, &width, &height);
+  BLK_movieclip_get_size(clip, &sc->user, &width, &height);
 
   TransDataContainer *tc = TRANS_DATA_CONTAINER_FIRST_SINGLE(t);
 
@@ -186,7 +186,7 @@ static void createTransTrackingCurves(bContext *C, TransInfo *t)
     return;
   }
 
-  BKE_movieclip_get_size(clip, &sc->user, &width, &height);
+  BLK_movieclip_get_size(clip, &sc->user, &width, &height);
 
   if (width == 0 || height == 0) {
     return;
@@ -291,8 +291,8 @@ static void special_aftertrans_update__movieclip_for_curves(bContext *C, TransIn
      */
     if (t->context != nullptr) {
       Main *bmain = CTX_data_main(C);
-      BKE_ntree_update_tag_id_changed(bmain, &clip->id);
-      BKE_ntree_update(*bmain);
+      BLK_ntree_update_tag_id_changed(bmain, &clip->id);
+      BLK_ntree_update(*bmain);
       WM_event_add_notifier(C, NC_SCENE | ND_NODES, nullptr);
     }
   }

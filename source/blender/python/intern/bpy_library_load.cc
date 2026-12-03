@@ -22,14 +22,14 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_asset.hh"
-#include "BKE_blender_version.h"
-#include "BKE_blendfile_link_append.hh"
-#include "BKE_context.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
+#include "BLK_asset.hh"
+#include "BLK_blender_version.h"
+#include "BLK_blendfile_link_append.hh"
+#include "BLK_context.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
 
 #include "DNA_space_types.h" /* FILE_LINK, FILE_RELPATH */
 
@@ -346,8 +346,8 @@ static PyObject *bpy_lib_load(BPy_PropertyRNA *self, PyObject *args, PyObject *k
 
   /* #BPy_Library::liboverride_flags */
   struct {
-    BoolFlagPair reuse_liboverrides = {false, BKE_LIBLINK_OVERRIDE_USE_EXISTING_LIBOVERRIDES};
-    BoolFlagPair create_liboverrides_runtime = {false, BKE_LIBLINK_OVERRIDE_CREATE_RUNTIME};
+    BoolFlagPair reuse_liboverrides = {false, BLK_LIBLINK_OVERRIDE_USE_EXISTING_LIBOVERRIDES};
+    BoolFlagPair create_liboverrides_runtime = {false, BLK_LIBLINK_OVERRIDE_CREATE_RUNTIME};
   } liboverride_flag_vars;
 
   static const char *_keywords[] = {
@@ -415,7 +415,7 @@ static PyObject *bpy_lib_load(BPy_PropertyRNA *self, PyObject *args, PyObject *k
     return nullptr;
   }
 
-  const char *blendfile_path = BKE_main_blendfile_path(bmain);
+  const char *blendfile_path = BLK_main_blendfile_path(bmain);
   char filepath_rel[FILE_MAX];
   char filepath_abs[FILE_MAX];
 
@@ -427,7 +427,7 @@ static PyObject *bpy_lib_load(BPy_PropertyRNA *self, PyObject *args, PyObject *k
   if (blendfile_path[0]) {
     /* NOTE: intentionally leave `filepath_abs` and only use normalizing for comparison.
      * It's important that this comparison matches read-files logic for matching paths.
-     * See the logic inside #BKE_blendfile_link.
+     * See the logic inside #BLK_blendfile_link.
      *
      * This means it's not necessary to check if the paths are *actually* the same.
      * It's possible to load from this file if a user makes a symbolic-link - for example.
@@ -539,7 +539,7 @@ static PyObject *_bpy_ids_info(BPy_Library *self, int blocktype)
     BLI_linklist_free(ids_info, [](void *link) -> void {
       BLODataBlockInfo *id_info = static_cast<BLODataBlockInfo *>(link);
       if (id_info->free_asset_data) {
-        BKE_asset_metadata_free(&id_info->asset_data);
+        BLK_asset_metadata_free(&id_info->asset_data);
       }
       MEM_delete(id_info);
     });
@@ -561,7 +561,7 @@ static PyObject *bpy_lib_enter(BPy_Library *self)
   ReportList *reports = &self->reports;
   BlendFileReadReport *bf_reports = &self->bf_reports;
 
-  BKE_reports_init(reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
+  BLK_reports_init(reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
   memset(bf_reports, 0, sizeof(*bf_reports));
   bf_reports->reports = reports;
 
@@ -579,13 +579,13 @@ static PyObject *bpy_lib_enter(BPy_Library *self)
   int dict_num_offset = 0;
 
   int i = 0, code;
-  while ((code = BKE_idtype_idcode_iter_step(&i))) {
+  while ((code = BLK_idtype_idcode_iter_step(&i))) {
     const bool is_library = (code == ID_LI);
-    if (!is_library && !BKE_idtype_idcode_is_linkable(code)) {
+    if (!is_library && !BLK_idtype_idcode_is_linkable(code)) {
       dict_num_offset += 1;
       continue;
     }
-    const char *name_plural = BKE_idtype_idcode_to_name_plural(code);
+    const char *name_plural = BLK_idtype_idcode_to_name_plural(code);
     PyObject *str = PyUnicode_FromString(name_plural);
     PyObject *item;
 
@@ -635,7 +635,7 @@ static PyObject *bpy_lib_enter(BPy_Library *self)
   self_src->blo_handle = nullptr;
   self_src->flag = 0;
   self_src->create_liboverrides = false;
-  self_src->liboverride_flags = BKE_LIBLINK_OVERRIDE_INIT;
+  self_src->liboverride_flags = BLK_LIBLINK_OVERRIDE_INIT;
   self_src->dict = dict_src; /* owns the dict */
 
   /* While it's not a bug if the sizes differ, the size is expected to match.
@@ -644,7 +644,7 @@ static PyObject *bpy_lib_enter(BPy_Library *self)
   BLI_assert(PyDict_GET_SIZE(self->dict) + dict_num_offset == bpy_library_dict_num);
   UNUSED_VARS_NDEBUG(dict_num_offset);
 
-  BKE_reports_clear(reports);
+  BLK_reports_clear(reports);
 
   /* Return a pair. */
   PyObject *ret = PyTuple_New(2);
@@ -705,15 +705,15 @@ static bool bpy_lib_exit_lapp_context_items_cb(BlendfileLinkAppendContext *lapp_
   /* Since `bpy_lib_exit` loops over all ID types, all items in `lapp_context` end up being looped
    * over for each ID type, so when it does not match the item can simply be skipped: it either has
    * already been processed, or will be processed in a later loop. */
-  if (BKE_blendfile_link_append_context_item_idcode_get(lapp_context, item) != data.idcode) {
+  if (BLK_blendfile_link_append_context_item_idcode_get(lapp_context, item) != data.idcode) {
     return true;
   }
 
   const int py_list_index = POINTER_AS_INT(
-      BKE_blendfile_link_append_context_item_userdata_get(lapp_context, item));
-  ID *new_id = BKE_blendfile_link_append_context_item_newid_get(lapp_context, item);
+      BLK_blendfile_link_append_context_item_userdata_get(lapp_context, item));
+  ID *new_id = BLK_blendfile_link_append_context_item_newid_get(lapp_context, item);
   ID *liboverride_id = data.py_library->create_liboverrides ?
-                           BKE_blendfile_link_append_context_item_liboverrideid_get(lapp_context,
+                           BLK_blendfile_link_append_context_item_liboverrideid_get(lapp_context,
                                                                                     item) :
                            nullptr;
 
@@ -736,7 +736,7 @@ static bool bpy_lib_exit_lapp_context_items_cb(BlendfileLinkAppendContext *lapp_
   }
   else {
     const char *item_idname = PyUnicode_AsUTF8(item_src);
-    const char *idcode_name_plural = BKE_idtype_idcode_to_name_plural(data.idcode);
+    const char *idcode_name_plural = BLK_idtype_idcode_to_name_plural(data.idcode);
 
     bpy_lib_exit_warn_idname(data.py_library, idcode_name_plural, item_idname);
 
@@ -766,27 +766,27 @@ static PyObject *bpy_lib_exit(BPy_Library *self, PyObject * /*args*/)
    */
   BLI_assert(!do_append || !create_liboverrides);
 
-  BKE_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, true);
+  BLK_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, true);
 
   /* here appending/linking starts */
   const int id_tag_extra = self->bmain_is_temp ? int(ID_TAG_TEMP_MAIN) : 0;
   LibraryLink_Params liblink_params;
   BLO_library_link_params_init(&liblink_params, bmain, self->flag, id_tag_extra);
 
-  BlendfileLinkAppendContext *lapp_context = BKE_blendfile_link_append_context_new(
+  BlendfileLinkAppendContext *lapp_context = BLK_blendfile_link_append_context_new(
       &liblink_params);
   /* NOTE: Transfers the ownership of the `blo_handle` to the `lapp_context`. */
-  BKE_blendfile_link_append_context_library_add(lapp_context, self->abspath, self->blo_handle);
+  BLK_blendfile_link_append_context_library_add(lapp_context, self->abspath, self->blo_handle);
   self->blo_handle = nullptr;
 
   int idcode_step = 0;
   short idcode;
-  while ((idcode = BKE_idtype_idcode_iter_step(&idcode_step))) {
-    if (!BKE_idtype_idcode_is_linkable(idcode) || (idcode == ID_WS && !do_append)) {
+  while ((idcode = BLK_idtype_idcode_iter_step(&idcode_step))) {
+    if (!BLK_idtype_idcode_is_linkable(idcode) || (idcode == ID_WS && !do_append)) {
       continue;
     }
 
-    const char *name_plural = BKE_idtype_idcode_to_name_plural(idcode);
+    const char *name_plural = BLK_idtype_idcode_to_name_plural(idcode);
     PyObject *ls = PyDict_GetItemString(self->dict, name_plural);
     // printf("lib: %s\n", name_plural);
     if (ls == nullptr || !PyList_Check(ls)) {
@@ -808,9 +808,9 @@ static PyObject *bpy_lib_exit(BPy_Library *self, PyObject * /*args*/)
       /* NOTE: index of item in py list is stored in userdata pointer, so that it can be found
        * later on to replace the ID name by the actual ID pointer. */
       if (item_idname != nullptr) {
-        BlendfileLinkAppendContextItem *item = BKE_blendfile_link_append_context_item_add(
+        BlendfileLinkAppendContextItem *item = BLK_blendfile_link_append_context_item_add(
             lapp_context, item_idname, idcode, POINTER_FROM_INT(i));
-        BKE_blendfile_link_append_context_item_library_index_enable(lapp_context, item, 0);
+        BLK_blendfile_link_append_context_item_library_index_enable(lapp_context, item, 0);
       }
       else {
         /* XXX, could complain about this */
@@ -827,29 +827,29 @@ static PyObject *bpy_lib_exit(BPy_Library *self, PyObject * /*args*/)
     }
   }
 
-  BKE_blendfile_link_append_context_init_done(lapp_context);
+  BLK_blendfile_link_append_context_init_done(lapp_context);
 
-  BKE_blendfile_link(lapp_context, nullptr);
+  BLK_blendfile_link(lapp_context, nullptr);
   if (do_pack) {
-    BKE_blendfile_link_pack(lapp_context, nullptr);
+    BLK_blendfile_link_pack(lapp_context, nullptr);
   }
   else if (do_append) {
-    BKE_blendfile_append(lapp_context, nullptr);
+    BLK_blendfile_append(lapp_context, nullptr);
   }
   else if (create_liboverrides) {
-    BKE_blendfile_override(lapp_context, self->liboverride_flags, nullptr);
+    BLK_blendfile_override(lapp_context, self->liboverride_flags, nullptr);
   }
 
-  BKE_blendfile_link_append_context_finalize(lapp_context);
+  BLK_blendfile_link_append_context_finalize(lapp_context);
 
 /* If enabled, replace named items in given lists by the final matching new ID pointer. */
 #ifdef USE_RNA_DATABLOCKS
   idcode_step = 0;
-  while ((idcode = BKE_idtype_idcode_iter_step(&idcode_step))) {
-    if (!BKE_idtype_idcode_is_linkable(idcode) || (idcode == ID_WS && !do_append)) {
+  while ((idcode = BLK_idtype_idcode_iter_step(&idcode_step))) {
+    if (!BLK_idtype_idcode_is_linkable(idcode) || (idcode == ID_WS && !do_append)) {
       continue;
     }
-    const char *name_plural = BKE_idtype_idcode_to_name_plural(idcode);
+    const char *name_plural = BLK_idtype_idcode_to_name_plural(idcode);
     PyObject *ls = PyDict_GetItemString(self->dict, name_plural);
     // printf("lib: %s\n", name_plural);
     if (ls == nullptr || !PyList_Check(ls)) {
@@ -868,20 +868,20 @@ static PyObject *bpy_lib_exit(BPy_Library *self, PyObject * /*args*/)
     iter_data.py_library = self;
     iter_data.py_list = ls;
     iter_data.py_list_size = size;
-    BKE_blendfile_link_append_context_item_foreach(
+    BLK_blendfile_link_append_context_item_foreach(
         lapp_context,
         [&iter_data](BlendfileLinkAppendContext *lapp_context,
                      BlendfileLinkAppendContextItem *item) -> bool {
           return bpy_lib_exit_lapp_context_items_cb(lapp_context, item, iter_data);
         },
-        BKE_BLENDFILE_LINK_APPEND_FOREACH_ITEM_FLAG_DO_DIRECT);
+        BLK_BLENDFILE_LINK_APPEND_FOREACH_ITEM_FLAG_DO_DIRECT);
   }
 #endif  // USE_RNA_DATABLOCKS
 
-  BKE_blendfile_link_append_context_free(lapp_context);
-  BKE_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, false);
+  BLK_blendfile_link_append_context_free(lapp_context);
+  BLK_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, false);
 
-  BKE_reports_free(&self->reports);
+  BLK_reports_free(&self->reports);
 
   Py_RETURN_NONE;
 }

@@ -12,9 +12,9 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_file_handler.hh"
-#include "BKE_preferences.h"
-#include "BKE_screen.hh"
+#include "BLK_file_handler.hh"
+#include "BLK_preferences.h"
+#include "BLK_screen.hh"
 
 #include "RNA_define.hh"
 
@@ -72,10 +72,10 @@ const EnumPropertyItem rna_enum_uilist_layout_type_items[] = {
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_main.hh"
-#  include "BKE_report.hh"
-#  include "BKE_screen.hh"
+#  include "BLK_context.hh"
+#  include "BLK_main.hh"
+#  include "BLK_report.hh"
+#  include "BLK_screen.hh"
 
 
 #  include "WM_api.hh"
@@ -89,7 +89,7 @@ static ARegionType *region_type_find(ReportList *reports, int space_type, int re
   SpaceType *st;
   ARegionType *art;
 
-  st = BKE_spacetype_from_id(space_type);
+  st = BLK_spacetype_from_id(space_type);
 
   for (art = (st) ? st->regiontypes.first() : nullptr; art; art = art->next) {
     if (art->regionid == region_type) {
@@ -99,7 +99,7 @@ static ARegionType *region_type_find(ReportList *reports, int space_type, int re
 
   /* region type not found? abort */
   if (art == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Region not found in space type");
+    BLK_report(reports, RPT_ERROR, "Region not found in space type");
     return nullptr;
   }
 
@@ -283,7 +283,7 @@ static StructRNA *rna_Panel_register(Main *bmain,
   }
 
   if (strlen(identifier) >= sizeof(dummy_pt.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s '%s' is too long, maximum length is %d",
                 error_prefix,
@@ -296,7 +296,7 @@ static StructRNA *rna_Panel_register(Main *bmain,
     return nullptr;
   }
 
-  if (BKE_regiontype_uses_categories(art)) {
+  if (BLK_regiontype_uses_categories(art)) {
     if (dummy_pt.category[0] == '\0') {
       /* Use a fallback, otherwise an empty value will draw the panel in every category. */
       STRNCPY(dummy_pt.category, PNL_CATEGORY_FALLBACK);
@@ -308,7 +308,7 @@ static StructRNA *rna_Panel_register(Main *bmain,
   else {
     if (dummy_pt.category[0] != '\0') {
       if ((1 << dummy_pt.space_type) & WM_TOOLSYSTEM_SPACE_MASK) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "%s '%s' has category '%s'",
                     error_prefix,
@@ -325,14 +325,14 @@ static StructRNA *rna_Panel_register(Main *bmain,
       PanelType *pt_next = pt->next;
       StructRNA *srna = pt->rna_ext.srna;
       if (srna) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_INFO,
                     "%s '%s', bl_idname '%s' has been registered before, unregistering previous",
                     error_prefix,
                     identifier,
                     dummy_pt.idname);
         if (!rna_Panel_unregister(bmain, srna)) {
-          BKE_reportf(reports,
+          BLK_reportf(reports,
                       RPT_ERROR,
                       "%s '%s', bl_idname '%s' could not be unregistered",
                       error_prefix,
@@ -369,7 +369,7 @@ static StructRNA *rna_Panel_register(Main *bmain,
     return nullptr;
   }
   if (dummy_pt.parent_id[0] && !parent) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s parent '%s' for '%s' not found",
                 error_prefix,
@@ -730,7 +730,7 @@ static StructRNA *rna_UIList_register(Main *bmain,
   }
 
   if (strlen(identifier) >= sizeof(dummy_ult.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s '%s' is too long, maximum length is %d",
                 error_prefix,
@@ -742,7 +742,7 @@ static StructRNA *rna_UIList_register(Main *bmain,
   /* Check if we have registered this UI-list type before, and remove it. */
   ult = WM_uilisttype_find(dummy_ult.idname, true);
   if (ult) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_INFO,
                 "%s '%s', bl_idname '%s' has been registered before, unregistering previous",
                 error_prefix,
@@ -751,7 +751,7 @@ static StructRNA *rna_UIList_register(Main *bmain,
 
     StructRNA *srna = ult->rna_ext.srna;
     if (!(srna && rna_UIList_unregister(bmain, srna))) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "%s '%s', bl_idname '%s' %s",
                   error_prefix,
@@ -865,7 +865,7 @@ static StructRNA *rna_Header_register(Main *bmain,
   }
 
   if (strlen(identifier) >= sizeof(dummy_ht.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s '%s' is too long, maximum length is %d",
                 error_prefix,
@@ -882,7 +882,7 @@ static StructRNA *rna_Header_register(Main *bmain,
   ht = static_cast<HeaderType *>(
       BLI_findstring(&art->headertypes, dummy_ht.idname, offsetof(HeaderType, idname)));
   if (ht) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_INFO,
                 "%s '%s', bl_idname '%s' has been registered before, unregistering previous",
                 error_prefix,
@@ -891,7 +891,7 @@ static StructRNA *rna_Header_register(Main *bmain,
 
     StructRNA *srna = ht->rna_ext.srna;
     if (!(srna && rna_Header_unregister(bmain, srna))) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "%s '%s', bl_idname '%s' %s",
                   error_prefix,
@@ -1029,7 +1029,7 @@ static StructRNA *rna_Menu_register(Main *bmain,
   }
 
   if (strlen(identifier) >= sizeof(dummy_mt.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s '%s' is too long, maximum length is %d",
                 error_prefix,
@@ -1041,7 +1041,7 @@ static StructRNA *rna_Menu_register(Main *bmain,
   /* check if we have registered this menu type before, and remove it */
   mt = WM_menutype_find(dummy_mt.idname, true);
   if (mt) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_INFO,
                 "%s '%s', bl_idname '%s' has been registered before, unregistering previous",
                 error_prefix,
@@ -1050,7 +1050,7 @@ static StructRNA *rna_Menu_register(Main *bmain,
 
     StructRNA *srna = mt->rna_ext.srna;
     if (!(srna && rna_Menu_unregister(bmain, srna))) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "%s '%s', bl_idname '%s' %s",
                   error_prefix,
@@ -1204,13 +1204,13 @@ static StructRNA *rna_AssetShelf_refine(PointerRNA *shelf_ptr)
 static int rna_AssetShelf_asset_library_get(PointerRNA *ptr)
 {
   AssetShelf *shelf = static_cast<AssetShelf *>(ptr->data);
-  return BKE_asset_library_reference_to_enum_value(&shelf->settings.asset_library_reference);
+  return BLK_asset_library_reference_to_enum_value(&shelf->settings.asset_library_reference);
 }
 
 static void rna_AssetShelf_asset_library_set(PointerRNA *ptr, int value)
 {
   AssetShelf *shelf = static_cast<AssetShelf *>(ptr->data);
-  BKE_asset_library_reference_from_enum_value(value, &shelf->settings.asset_library_reference);
+  BLK_asset_library_reference_from_enum_value(value, &shelf->settings.asset_library_reference);
 }
 
 static int rna_AssetShelf_preview_size_default(PointerRNA *ptr, PropertyRNA * /*prop*/)
@@ -1477,7 +1477,7 @@ static StructRNA *rna_FileHandler_register(Main *bmain,
   }
 
   if (strlen(identifier) >= sizeof(dummy_file_handler_type.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Registering file handler class: '%s' is too long, maximum length is %d",
                 identifier,

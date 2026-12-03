@@ -11,9 +11,9 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
 
 #include "transform.hh"
 #include "transform_convert.hh"
@@ -27,7 +27,7 @@ namespace blinder::ed::transform {
 static void createTransEdge(bContext * /*C*/, TransInfo *t)
 {
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
     TransData *td = nullptr;
     BMEdge *eed;
     BMIter iter;

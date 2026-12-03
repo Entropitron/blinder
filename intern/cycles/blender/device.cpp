@@ -6,7 +6,7 @@
 #include "blender/session.h"
 #include "blender/util.h"
 
-#include "BKE_scene.hh"
+#include "BLK_scene.hh"
 #include "RNA_prototypes.hh"
 
 CCL_NAMESPACE_BEGIN
@@ -27,7 +27,7 @@ int blender_device_threads(blinder::Scene &b_scene)
   blinder::RenderData &b_r = b_scene.r;
   int threads_override = blinder::BLI_system_num_threads_override_get();
   if (threads_override > 0 || (b_r.mode & blinder::R_FIXED_THREADS) != 0) {
-    return BKE_render_num_threads(&b_r);
+    return BLK_render_num_threads(&b_r);
   }
 
   return 0;

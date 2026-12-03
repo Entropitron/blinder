@@ -74,7 +74,7 @@ enum class TextAlignAnchor : int {
 
 #  include "DNA_asset_types.h"
 
-#  include "BKE_report.hh"
+#  include "BLK_report.hh"
 
 #  include "ED_geometry.hh"
 #  include "ED_node.hh"
@@ -1108,7 +1108,7 @@ void rna_uiLayoutPanelProp(Layout *layout,
 {
   Panel *panel = layout->root_panel();
   if (panel == nullptr) {
-    BKE_reportf(reports, RPT_ERROR, "Layout panels can not be used in this context");
+    BLK_reportf(reports, RPT_ERROR, "Layout panels can not be used in this context");
     *r_layout_header = nullptr;
     *r_layout_body = nullptr;
     return;
@@ -1129,7 +1129,7 @@ void rna_uiLayoutPanel(Layout *layout,
 {
   Panel *panel = layout->root_panel();
   if (panel == nullptr) {
-    BKE_reportf(reports, RPT_ERROR, "Layout panels can not be used in this context");
+    BLK_reportf(reports, RPT_ERROR, "Layout panels can not be used in this context");
     *r_layout_header = nullptr;
     *r_layout_body = nullptr;
     return;
@@ -1324,7 +1324,7 @@ PointerRNA rna_uiTemplatePopupConfirm(Layout *layout,
                      opname);
   }
   else if (!popup_block_template_confirm_is_supported(layout->block())) {
-    BKE_reportf(reports, RPT_ERROR, "template_popup_confirm used outside of a popup");
+    BLK_reportf(reports, RPT_ERROR, "template_popup_confirm used outside of a popup");
   }
   else {
     std::optional<StringRefNull> text_str = rna_translate_ui_text(

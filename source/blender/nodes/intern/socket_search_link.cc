@@ -11,8 +11,8 @@
 #include "BLI_listbase.hh"
 #include "BLI_set.hh"
 
-#include "BKE_context.hh"
-#include "BKE_node.hh"
+#include "BLK_context.hh"
+#include "BLK_node.hh"
 
 #include "UI_interface.hh"
 

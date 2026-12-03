@@ -16,8 +16,8 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_lib_id.hh"
-#include "BKE_report.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_report.hh"
 
 #include "DNA_material_types.h"
 #include "DNA_object_types.h"
@@ -352,7 +352,7 @@ static void handle_python_error(USDHook *hook, ReportList *reports)
 
   PyErr_Print();
 
-  BKE_reportf(reports,
+  BLK_reportf(reports,
               RPT_ERROR,
               "An exception occurred invoking USD hook '%s'. Please see the console for details",
               hook->name);
@@ -410,7 +410,7 @@ class USDHookInvoker {
         handle_python_error(hook, reports_);
       }
       catch (...) {
-        BKE_reportf(
+        BLK_reportf(
             reports_, RPT_ERROR, "An exception occurred invoking USD hook '%s'", hook->name);
       }
     }

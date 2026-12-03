@@ -20,19 +20,19 @@
 #include "BLI_set.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_anim_data.hh"
-#include "BKE_asset.hh"
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_key.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_main_namemap.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_asset.hh"
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_key.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_main_namemap.hh"
 
 #include "BLO_readfile.hh"
 
@@ -48,7 +48,7 @@ namespace blinder {
 
 using namespace bke::id;
 
-void BKE_libblock_free_data(ID *id, const bool do_id_user)
+void BLK_libblock_free_data(ID *id, const bool do_id_user)
 {
   if (id->properties) {
     IDP_FreeProperty_ex(id->properties, do_id_user);
@@ -60,26 +60,26 @@ void BKE_libblock_free_data(ID *id, const bool do_id_user)
   }
 
   if (id->override_library) {
-    BKE_lib_override_library_free(&id->override_library, do_id_user);
+    BLK_lib_override_library_free(&id->override_library, do_id_user);
     id->override_library = nullptr;
   }
 
   if (id->asset_data) {
-    BKE_asset_metadata_free(&id->asset_data);
+    BLK_asset_metadata_free(&id->asset_data);
   }
 
   if (id->library_weak_reference != nullptr) {
     MEM_delete(id->library_weak_reference);
   }
 
-  BKE_animdata_free(id, do_id_user);
+  BLK_animdata_free(id, do_id_user);
 
-  BKE_libblock_free_runtime_data(id);
+  BLK_libblock_free_runtime_data(id);
 }
 
-void BKE_libblock_free_datablock(ID *id, const int /*flag*/)
+void BLK_libblock_free_datablock(ID *id, const int /*flag*/)
 {
-  const IDTypeInfo *idtype_info = BKE_idtype_get_info_from_id(id);
+  const IDTypeInfo *idtype_info = BLK_idtype_get_info_from_id(id);
 
   if (idtype_info != nullptr) {
     if (idtype_info->free_data != nullptr) {
@@ -91,7 +91,7 @@ void BKE_libblock_free_datablock(ID *id, const int /*flag*/)
   BLI_assert_msg(0, "IDType Missing IDTypeInfo");
 }
 
-void BKE_libblock_free_runtime_data(ID *id)
+void BLK_libblock_free_runtime_data(ID *id)
 {
   if (id->runtime) {
     /* During "normal" file loading this data is released when versioning ends. Some versioning
@@ -143,23 +143,23 @@ static int id_free(Main *bmain, void *idv, int flag, const bool use_flag_from_id
     DEG_id_type_tag(bmain, type);
   }
 
-  BKE_libblock_free_data_py(id);
+  BLK_libblock_free_data_py(id);
 
-  Key *key = ((flag & LIB_ID_FREE_NO_MAIN) == 0) ? BKE_key_from_id(id) : nullptr;
+  Key *key = ((flag & LIB_ID_FREE_NO_MAIN) == 0) ? BLK_key_from_id(id) : nullptr;
 
   if ((flag & LIB_ID_FREE_NO_USER_REFCOUNT) == 0) {
-    BKE_libblock_relink_ex(bmain, id, nullptr, nullptr, ID_REMAP_SKIP_USER_CLEAR);
+    BLK_libblock_relink_ex(bmain, id, nullptr, nullptr, ID_REMAP_SKIP_USER_CLEAR);
   }
 
   if ((flag & LIB_ID_FREE_NO_MAIN) == 0 && key != nullptr) {
     id_free(bmain, &key->id, flag, use_flag_from_idtag);
   }
 
-  BKE_libblock_free_datablock(id, flag);
+  BLK_libblock_free_datablock(id, flag);
 
   /* avoid notifying on removed data */
   if ((flag & LIB_ID_FREE_NO_MAIN) == 0) {
-    BKE_main_lock(bmain);
+    BLK_main_lock(bmain);
   }
 
   if ((flag & LIB_ID_FREE_NO_UI_USER) == 0) {
@@ -178,14 +178,14 @@ static int id_free(Main *bmain, void *idv, int flag, const bool use_flag_from_id
     ListBaseT<ID> *lb = which_libbase(bmain, type);
     BLI_remlink(lb, id);
     if ((flag & LIB_ID_FREE_NO_NAMEMAP_REMOVE) == 0) {
-      BKE_main_namemap_remove_id(*bmain, *id);
+      BLK_main_namemap_remove_id(*bmain, *id);
     }
   }
 
-  BKE_libblock_free_data(id, (flag & LIB_ID_FREE_NO_USER_REFCOUNT) == 0);
+  BLK_libblock_free_data(id, (flag & LIB_ID_FREE_NO_USER_REFCOUNT) == 0);
 
   if ((flag & LIB_ID_FREE_NO_MAIN) == 0) {
-    BKE_main_unlock(bmain);
+    BLK_main_unlock(bmain);
   }
 
   if ((flag & LIB_ID_FREE_NOT_ALLOCATED) == 0) {
@@ -195,13 +195,13 @@ static int id_free(Main *bmain, void *idv, int flag, const bool use_flag_from_id
   return flag;
 }
 
-void BKE_id_free_ex(Main *bmain, void *idv, const int flag_orig, const bool use_flag_from_idtag)
+void BLK_id_free_ex(Main *bmain, void *idv, const int flag_orig, const bool use_flag_from_idtag)
 {
   /* ViewLayer resync needs to be delayed during Scene freeing, since internal relationships
    * between the Scene's master collection and its view_layers become invalid
    * (due to remapping). */
   if (bmain && (flag_orig & LIB_ID_FREE_NO_MAIN) == 0) {
-    BKE_layer_collection_resync_forbid(*bmain);
+    BLK_layer_collection_resync_forbid(*bmain);
   }
 
   const ID_Type id_type = static_cast<ID *>(idv)->id_type();
@@ -210,23 +210,23 @@ void BKE_id_free_ex(Main *bmain, void *idv, const int flag_orig, const bool use_
 
   if (bmain) {
     if ((flag_orig & LIB_ID_FREE_NO_MAIN) == 0) {
-      BKE_layer_collection_resync_allow(*bmain);
+      BLK_layer_collection_resync_allow(*bmain);
     }
 
     if ((flag_final & LIB_ID_FREE_NO_MAIN) == 0) {
       if (ELEM(id_type, ID_SCE, ID_GR, ID_OB)) {
-        BKE_main_collection_sync_remap(bmain);
+        BLK_main_collection_sync_remap(bmain);
       }
     }
   }
 }
 
-void BKE_id_free(Main *bmain, void *idv)
+void BLK_id_free(Main *bmain, void *idv)
 {
-  BKE_id_free_ex(bmain, idv, 0, true);
+  BLK_id_free_ex(bmain, idv, 0, true);
 }
 
-void BKE_id_free_us(Main *bmain, void *idv) /* test users */
+void BLK_id_free_us(Main *bmain, void *idv) /* test users */
 {
   ID *id = static_cast<ID *>(idv);
 
@@ -247,12 +247,12 @@ void BKE_id_free_us(Main *bmain, void *idv) /* test users */
   if (id->us == 0) {
     const bool is_lib = id->id_type() == ID_LI;
 
-    BKE_libblock_unlink(bmain, id, false);
+    BLK_libblock_unlink(bmain, id, false);
 
-    BKE_id_free(bmain, id);
+    BLK_id_free(bmain, id);
 
     if (is_lib) {
-      BKE_library_main_rebuild_hierarchy(bmain);
+      BLK_library_main_rebuild_hierarchy(bmain);
     }
   }
 }
@@ -263,19 +263,19 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
   bool has_deleted_library = false;
   bool has_deleted_linked_or_liboverride_id = false;
 
-  /* Used by batch tagged deletion, when we call BKE_id_free then, id is no more in Main database,
+  /* Used by batch tagged deletion, when we call BLK_id_free then, id is no more in Main database,
    * and has already properly unlinked its other IDs usages.
-   * UI users are always cleared in BKE_libblock_remap_locked() call, so we can always skip it. */
+   * UI users are always cleared in BLK_libblock_remap_locked() call, so we can always skip it. */
   const int free_flag = LIB_ID_FREE_NO_UI_USER | LIB_ID_FREE_NO_MAIN |
                         LIB_ID_FREE_NO_USER_REFCOUNT;
   const int remapping_flags = (ID_REMAP_STORE_NEVER_NULL_USAGE | ID_REMAP_FORCE_NEVER_NULL_USAGE |
                                ID_REMAP_FORCE_INTERNAL_RUNTIME_POINTERS | extra_remapping_flags);
 
-  MainListsArray lbarray = BKE_main_lists_get(*bmain);
+  MainListsArray lbarray = BLK_main_lists_get(*bmain);
   const int base_count = lbarray.size();
 
-  BKE_main_lock(bmain);
-  BKE_layer_collection_resync_forbid(*bmain);
+  BLK_main_lock(bmain);
+  BLK_layer_collection_resync_forbid(*bmain);
   IDRemapper id_remapper;
 
   auto process_id_to_delete =
@@ -285,7 +285,7 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
      * code has some specific handling of 'no main' IDs that would be a problem in that
      * case). */
     BLI_remlink(lb, id_iter);
-    BKE_main_namemap_remove_id(*bmain, *id_iter);
+    BLK_main_namemap_remove_id(*bmain, *id_iter);
     ids_to_delete.add(id_iter);
     id_remapper.add(id_iter, nullptr);
 
@@ -325,7 +325,7 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
           /* Forcefully also delete shapekeys of the deleted ID if any, 'orphaned' shapekeys are
            * not allowed in Blender and will cause lots of problem in modern code (liboverrides,
            * warning on write & read, etc.). */
-          Key *shape_key = BKE_key_from_id(id_iter);
+          Key *shape_key = BLK_key_from_id(id_iter);
           if (shape_key && !ids_to_delete.contains(&shape_key->id)) {
             process_id_to_delete(&bmain->shapekeys.cast<ID>(), &shape_key->id);
           }
@@ -338,11 +338,11 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
 
     /* Will tag 'never nullptr' users of this ID too.
      *
-     * NOTE: #BKE_libblock_unlink() cannot be used here, since it would ignore indirect
+     * NOTE: #BLK_libblock_unlink() cannot be used here, since it would ignore indirect
      * links, this can lead to nasty crashing here in second, actual deleting loop.
      * Also, this will also flag users of deleted data that cannot be unlinked
      * (object using deleted obdata, etc.), so that they also get deleted. */
-    BKE_libblock_remap_multiple_locked(bmain, id_remapper, remapping_flags);
+    BLK_libblock_remap_multiple_locked(bmain, id_remapper, remapping_flags);
     for (ID *id_never_null_iter : id_remapper.never_null_users()) {
       ids_to_delete.add(id_never_null_iter);
       keep_looping = true;
@@ -356,7 +356,7 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
 
   /* Since we removed IDs from Main, their own other IDs usages need to be removed 'manually'. */
   Vector<ID *> cleanup_ids{ids_to_delete.begin(), ids_to_delete.end()};
-  BKE_libblock_relink_multiple(
+  BLK_libblock_relink_multiple(
       bmain,
       cleanup_ids,
       ID_REMAP_TYPE_CLEANUP,
@@ -382,28 +382,28 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
     id_free(bmain, id, free_flag, false);
   }
 
-  BKE_main_unlock(bmain);
-  BKE_layer_collection_resync_allow(*bmain);
-  BKE_main_collection_sync_remap(bmain);
+  BLK_main_unlock(bmain);
+  BLK_layer_collection_resync_allow(*bmain);
+  BLK_main_collection_sync_remap(bmain);
   if (!options.prevent_invariants_update) {
-    BKE_main_ensure_invariants(*bmain);
+    BLK_main_ensure_invariants(*bmain);
   }
 
   if (has_deleted_library) {
-    BKE_library_main_rebuild_hierarchy(bmain);
+    BLK_library_main_rebuild_hierarchy(bmain);
   }
 
   /* Deleting a liboverride or linked ID may have had some impact on validity of liboverrides
    * hierarchy roots, these need to be re-validated/re-generated. */
   if (has_deleted_linked_or_liboverride_id && !options.prevent_liboverride_hierarchy_root_ensure) {
-    BKE_lib_override_library_main_hierarchy_root_ensure(bmain);
+    BLK_lib_override_library_main_hierarchy_root_ensure(bmain);
   }
 
   bmain->is_memfile_undo_written = false;
   return size_t(ids_to_delete.size());
 }
 
-void BKE_id_delete(Main *bmain, void *idv, const BKEIDDeleteOptions &options)
+void BLK_id_delete(Main *bmain, void *idv, const BKEIDDeleteOptions &options)
 {
   ID *id = static_cast<ID *>(idv);
   BLI_assert_msg((id->tag & ID_TAG_NO_MAIN) == 0, "Cannot be used with IDs outside of Main");
@@ -412,7 +412,7 @@ void BKE_id_delete(Main *bmain, void *idv, const BKEIDDeleteOptions &options)
   id_delete(bmain, ids_to_delete, options);
 }
 
-size_t BKE_id_multi_tagged_delete(Main *bmain, const BKEIDDeleteOptions &options)
+size_t BLK_id_multi_tagged_delete(Main *bmain, const BKEIDDeleteOptions &options)
 {
   Set<ID *> ids_to_delete;
   ID *id_iter;
@@ -425,7 +425,7 @@ size_t BKE_id_multi_tagged_delete(Main *bmain, const BKEIDDeleteOptions &options
   return id_delete(bmain, ids_to_delete, options);
 }
 
-size_t BKE_id_multi_delete(Main *bmain,
+size_t BLK_id_multi_delete(Main *bmain,
                            Set<ID *> &ids_to_delete,
                            const BKEIDDeleteOptions &options)
 {
@@ -436,7 +436,7 @@ size_t BKE_id_multi_delete(Main *bmain,
 /** \name Python Data Handling
  * \{ */
 
-void BKE_libblock_free_data_py(ID *id)
+void BLK_libblock_free_data_py(ID *id)
 {
 #ifdef WITH_PYTHON
 #  ifdef WITH_PYTHON_SAFETY

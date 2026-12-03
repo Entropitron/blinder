@@ -9,7 +9,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_nla.hh"
+#include "BLK_nla.hh"
 
 #include "DNA_space_types.h"
 
@@ -89,15 +89,15 @@ static void transform_snap_anim_flush_data_ex(
 
   /* Convert frame to nla-action time (if needed). */
   if (adt) {
-    val = BKE_nla_tweakedit_remap(adt, val, NLATIME_CONVERT_MAP);
-    ival = BKE_nla_tweakedit_remap(adt, ival, NLATIME_CONVERT_MAP);
+    val = BLK_nla_tweakedit_remap(adt, val, NLATIME_CONVERT_MAP);
+    ival = BLK_nla_tweakedit_remap(adt, ival, NLATIME_CONVERT_MAP);
   }
 
   snapFrameTransform(t, snap_mode, ival, val, &val);
 
   /* Convert frame out of nla-action time. */
   if (adt) {
-    val = BKE_nla_tweakedit_remap(adt, val, NLATIME_CONVERT_UNMAP);
+    val = BLK_nla_tweakedit_remap(adt, val, NLATIME_CONVERT_UNMAP);
   }
 
   *r_val_final = val;

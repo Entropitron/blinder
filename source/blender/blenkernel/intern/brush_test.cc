@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "testing/testing.h"
 
-#include "BKE_brush.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
+#include "BLK_brush.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
 
 #include "BLI_listbase.hh"
 
@@ -23,12 +23,12 @@ class BrushTest : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 };
 
@@ -51,21 +51,21 @@ static void check_embedded_copy(const ID *a, const ID *b)
 
 TEST_F(BrushTest, deep_copy)
 {
-  Brush *brush = BKE_brush_add(bmain, "UnitTestBrush", OB_MODE_SCULPT);
-  /* TODO: Ideally this shouldn't be needed, but BKE_brush_add generates an extra user. Remove this
+  Brush *brush = BLK_brush_add(bmain, "UnitTestBrush", OB_MODE_SCULPT);
+  /* TODO: Ideally this shouldn't be needed, but BLK_brush_add generates an extra user. Remove this
    * once that has been fixed. */
   id_us_min(&brush->id);
 
   /* Normal Linked Data */
-  brush->paint_curve = static_cast<PaintCurve *>(BKE_id_new(bmain, ID_PC, "UnitTestPaintCurve"));
-  brush->mtex.tex = static_cast<Tex *>(BKE_id_new(bmain, ID_TE, "UnitTestTexture"));
-  brush->mtex.tex->ima = static_cast<Image *>(BKE_id_new(bmain, ID_IM, "UnitTestImage"));
+  brush->paint_curve = static_cast<PaintCurve *>(BLK_id_new(bmain, ID_PC, "UnitTestPaintCurve"));
+  brush->mtex.tex = static_cast<Tex *>(BLK_id_new(bmain, ID_TE, "UnitTestTexture"));
+  brush->mtex.tex->ima = static_cast<Image *>(BLK_id_new(bmain, ID_IM, "UnitTestImage"));
 
   /* Embedded Data */
-  brush->mtex.tex->nodetree = BKE_id_new_nomain<bNodeTree>("UnitTestNodeTree");
+  brush->mtex.tex->nodetree = BLK_id_new_nomain<bNodeTree>("UnitTestNodeTree");
   brush->mtex.tex->nodetree->id.flag |= ID_FLAG_EMBEDDED_DATA;
 
-  Brush *duplicated_brush = BKE_brush_duplicate(
+  Brush *duplicated_brush = BLK_brush_duplicate(
       bmain, brush, USER_DUP_OBDATA | USER_DUP_LINKED_ID, LIB_ID_DUPLICATE_IS_ROOT_ID);
 
   check_id_and_name(&brush->id, &duplicated_brush->id);
@@ -82,19 +82,19 @@ TEST_F(BrushTest, deep_copy_grease_pencil_brush)
 {
   /* Grease pencil brushes potentially have more ID linked to them, hence a separate test */
 
-  Brush *brush = BKE_brush_add(bmain, "UnitTestBrush", OB_MODE_PAINT_GREASE_PENCIL);
-  /* TODO: Ideally this shouldn't be needed, but #BKE_brush_add generates an extra user.
+  Brush *brush = BLK_brush_add(bmain, "UnitTestBrush", OB_MODE_PAINT_GREASE_PENCIL);
+  /* TODO: Ideally this shouldn't be needed, but #BLK_brush_add generates an extra user.
    * Remove this once that has been fixed. */
   id_us_min(&brush->id);
 
   /* Normal Linked Data */
-  brush->paint_curve = static_cast<PaintCurve *>(BKE_id_new(bmain, ID_PC, "UnitTestPaintCurve"));
+  brush->paint_curve = static_cast<PaintCurve *>(BLK_id_new(bmain, ID_PC, "UnitTestPaintCurve"));
   brush->gpencil_settings->material = static_cast<Material *>(
-      BKE_id_new(bmain, ID_MA, "UnitTestMaterial"));
+      BLK_id_new(bmain, ID_MA, "UnitTestMaterial"));
   brush->gpencil_settings->material_alt = static_cast<Material *>(
-      BKE_id_new(bmain, ID_MA, "UnitTestMaterialAlt"));
+      BLK_id_new(bmain, ID_MA, "UnitTestMaterialAlt"));
 
-  Brush *duplicated_brush = BKE_brush_duplicate(
+  Brush *duplicated_brush = BLK_brush_duplicate(
       bmain, brush, USER_DUP_OBDATA | USER_DUP_LINKED_ID, LIB_ID_DUPLICATE_IS_ROOT_ID);
 
   check_id_and_name(&brush->id, &duplicated_brush->id);

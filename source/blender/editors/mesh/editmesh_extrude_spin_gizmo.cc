@@ -12,9 +12,9 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -49,7 +49,7 @@ namespace blinder {
 // #define USE_SELECT_CENTER
 
 #ifdef USE_SELECT_CENTER
-#  include "BKE_editmesh.hh"
+#  include "BLK_editmesh.hh"
 #endif
 
 static const float dial_angle_partial = M_PI_2;
@@ -233,7 +233,7 @@ static void gizmo_mesh_spin_init_draw_prepare(const bContext *C, wmGizmoGroup *g
 
   {
     Scene *scene = CTX_data_scene(C);
-    const TransformOrientationSlot *orient_slot = BKE_scene_orientation_slot_get(
+    const TransformOrientationSlot *orient_slot = BLK_scene_orientation_slot_get(
         scene, SCE_ORIENT_ROTATE);
     switch (orient_slot->type) {
       case V3D_ORIENT_VIEW: {
@@ -351,7 +351,7 @@ static void gizmo_mesh_spin_init_refresh(const bContext *C, wmGizmoGroup *gzgrou
 #ifdef USE_SELECT_CENTER
   {
     Object *obedit = CTX_data_edit_object(C);
-    BMesh *bm = BKE_editmesh_bmesh_get(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get(obedit);
     float select_center[3] = {0};
     int totsel = 0;
 

@@ -13,8 +13,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_rand.hh"
 
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -91,7 +91,7 @@ static wmOperatorStatus object_rand_verts_exec(bContext *C, wmOperator *op)
 
   bool changed_multi = false;
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C), eObjectMode(ob_mode));
   for (const int ob_index : objects.index_range()) {
     Object *ob_iter = objects[ob_index];

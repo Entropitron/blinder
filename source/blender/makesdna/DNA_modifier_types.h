@@ -191,7 +191,7 @@ struct ModifierData {
    * stack.
    *
    * A valid identifier is non-negative (>= 1). Modifiers that are currently not on an object may
-   * have invalid identifiers. It has to be initialized with #BKE_modifiers_persistent_uid_init
+   * have invalid identifiers. It has to be initialized with #BLK_modifiers_persistent_uid_init
    * when it is added to an object.
    */
   int persistent_uid = 0;
@@ -1154,7 +1154,7 @@ struct ParticleSystemModifierData {
    * \note Storing the particle system pointer here is very weak, as it prevents modifiers' data
    * copying to be self-sufficient (extra external code needs to ensure the pointer remains valid
    * when the modifier data is copied from one object to another). See e.g.
-   * `BKE_object_copy_particlesystems` or `BKE_object_copy_modifier`.
+   * `BLK_object_copy_particlesystems` or `BLK_object_copy_modifier`.
    */
   struct ParticleSystem *psys = nullptr;
   /** Final Mesh - its topology may differ from orig mesh. */
@@ -2223,7 +2223,7 @@ struct DataTransferModifierData {
   /** See DT_TYPE_ enum in ED_object.hh. */
   int data_types = 0;
 
-  /* See MREMAP_MODE_ enum in BKE_mesh_mapping.hh */
+  /* See MREMAP_MODE_ enum in BLK_mesh_mapping.hh */
   int vmap_mode = MREMAP_MODE_VERT_NEAREST;
   int emap_mode = MREMAP_MODE_EDGE_NEAREST;
   int lmap_mode = MREMAP_MODE_LOOP_NEAREST_POLYNOR;
@@ -2242,7 +2242,7 @@ struct DataTransferModifierData {
   int layers_select_dst[/*DT_MULTILAYER_INDEX_MAX*/ 5] = {
       DT_LAYERS_NAME_DST, DT_LAYERS_NAME_DST, DT_LAYERS_NAME_DST, DT_LAYERS_NAME_DST};
 
-  /** See CDT_MIX_ enum in BKE_customdata.hh. */
+  /** See CDT_MIX_ enum in BLK_customdata.hh. */
   int mix_mode = CDT_MIX_TRANSFER;
   float mix_factor = 0.0f;
   char defgrp_name[/*MAX_VGROUP_NAME*/ 64] = "";
@@ -3089,7 +3089,7 @@ enum GreasePencilLineartModifierSource : char {
 enum GreasePencilLineartModifierShadowFilter : uchar {
   /* These options need to be ordered in this way because those latter options requires line art to
    * run a few extra stages. Having those values set up this way will allow
-   * #BKE_gpencil_get_lineart_modifier_limits() to find out maximum stages needed in multiple
+   * #BLK_gpencil_get_lineart_modifier_limits() to find out maximum stages needed in multiple
    * cached line art modifiers. */
   LINEART_SHADOW_FILTER_NONE = 0,
   LINEART_SHADOW_FILTER_ILLUMINATED = 1,

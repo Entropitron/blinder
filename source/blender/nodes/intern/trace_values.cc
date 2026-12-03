@@ -15,8 +15,8 @@
 #include "NOD_socket_declarations.hh"
 #include "NOD_trace_values.hh"
 
-#include "BKE_compute_context_cache.hh"
-#include "BKE_node_tree_zones.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_node_tree_zones.hh"
 
 #include "ED_node.hh"
 

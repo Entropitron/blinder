@@ -2,15 +2,15 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_node_socket_value.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_node_socket_value.hh"
+#include "BLK_type_conversions.hh"
 
 #include "FN_field.hh"
 #include "FN_field_evaluation.hh"
 
-#include "BKE_volume_grid.hh"
+#include "BLK_volume_grid.hh"
 
-#include "BKE_volume_grid_multi_function_eval.hh"
+#include "BLK_volume_grid_multi_function_eval.hh"
 
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_closure.hh"

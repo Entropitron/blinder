@@ -28,11 +28,11 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_attribute_storage.hh"
-#include "BKE_attribute_storage_blend_write.hh"
-#include "BKE_idtype.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_attribute_storage_blend_write.hh"
+#include "BLK_idtype.hh"
 
 #include <ranges>
 

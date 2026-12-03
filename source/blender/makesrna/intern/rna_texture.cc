@@ -11,7 +11,7 @@
 
 #include "DNA_texture_types.h"
 
-#include "BKE_paint.hh"
+#include "BLK_paint.hh"
 
 #include "BLT_translation.hh"
 
@@ -119,16 +119,16 @@ static const EnumPropertyItem blend_type_items[] = {
 
 #  include "BLI_string.hh"
 
-#  include "BKE_brush.hh"
-#  include "BKE_colorband.hh"
-#  include "BKE_context.hh"
-#  include "BKE_image.hh"
-#  include "BKE_main.hh"
-#  include "BKE_main_invariants.hh"
-#  include "BKE_node_legacy_types.hh"
-#  include "BKE_node_runtime.hh"
-#  include "BKE_node_tree_update.hh"
-#  include "BKE_texture.h"
+#  include "BLK_brush.hh"
+#  include "BLK_colorband.hh"
+#  include "BLK_context.hh"
+#  include "BLK_image.hh"
+#  include "BLK_main.hh"
+#  include "BLK_main_invariants.hh"
+#  include "BLK_node_legacy_types.hh"
+#  include "BLK_node_runtime.hh"
+#  include "BLK_node_tree_update.hh"
+#  include "BLK_texture.h"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -184,7 +184,7 @@ static void rna_Texture_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
   }
   else if (GS(id->name) == ID_NT) {
     bNodeTree *ntree = id_cast<bNodeTree *>(ptr->owner_id);
-    BKE_main_ensure_invariants(*bmain, ntree->id);
+    BLK_main_ensure_invariants(*bmain, ntree->id);
   }
 }
 
@@ -192,7 +192,7 @@ static void rna_Texture_mapping_update(Main *bmain, Scene *scene, PointerRNA *pt
 {
   ID *id = ptr->owner_id;
   TexMapping *texmap = static_cast<TexMapping *>(ptr->data);
-  BKE_texture_mapping_init(texmap);
+  BLK_texture_mapping_init(texmap);
 
   if (GS(id->name) == ID_NT) {
     bNodeTree *ntree = id_cast<bNodeTree *>(ptr->owner_id);
@@ -202,7 +202,7 @@ static void rna_Texture_mapping_update(Main *bmain, Scene *scene, PointerRNA *pt
        * generally true, see #NodeTexBase. If the assumption happens to be false, there might be a
        * missing update. */
       if (node->storage == texmap) {
-        BKE_ntree_update_tag_node_property(ntree, node);
+        BLK_ntree_update_tag_node_property(ntree, node);
       }
     }
   }
@@ -229,7 +229,7 @@ static void rna_Texture_type_set(PointerRNA *ptr, int value)
 {
   Tex *tex = static_cast<Tex *>(ptr->data);
 
-  BKE_texture_type_set(tex, eTex_Type(value));
+  BLK_texture_type_set(tex, eTex_Type(value));
 }
 
 void rna_TextureSlotTexture_update(bContext *C, PointerRNA *ptr)
@@ -260,7 +260,7 @@ void rna_TextureSlot_update(bContext *C, PointerRNA *ptr)
       Scene *scene = CTX_data_scene(C);
       MTex *mtex = static_cast<MTex *>(ptr->data);
       bke::paint::invalidate_overlay_tex(*scene, mtex->tex);
-      BKE_brush_tag_unsaved_changes(reinterpret_cast<Brush *>(id));
+      BLK_brush_tag_unsaved_changes(reinterpret_cast<Brush *>(id));
       WM_main_add_notifier(NC_BRUSH, id);
       break;
     }
@@ -425,7 +425,7 @@ static void rna_Texture_use_color_ramp_set(PointerRNA *ptr, bool value)
   }
 
   if ((tex->flag & TEX_COLORBAND) && tex->coba == nullptr) {
-    tex->coba = BKE_colorband_add(false);
+    tex->coba = BLK_colorband_add(false);
   }
 }
 

@@ -6,7 +6,7 @@
 
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_gtest_base.hh"
+#include "BLK_gtest_base.hh"
 
 #include "bmesh.hh"
 

@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_dot_export.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_dot_export.hh"
 
 #include "BLI_dot_export.hh"
 

@@ -23,11 +23,11 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
+#include "BLK_attribute.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
 
 #include "ED_armature.hh"
 #include "ED_mesh.hh"
@@ -1539,7 +1539,7 @@ static void meshdeform_matrix_solve(MeshDeformModifierData *mmd, MeshDeformBind 
       }
     }
     else {
-      BKE_modifier_set_error(
+      BLK_modifier_set_error(
           mmd->object, &mmd->modifier, "Failed to find bind solution (increase precision?)");
       error("Mesh Deform: failed to find bind solution.");
       break;
@@ -1748,7 +1748,7 @@ void ED_mesh_deform_bind_callback(Object *object,
                                   float cagemat[4][4])
 {
   MeshDeformModifierData *mmd_orig = reinterpret_cast<MeshDeformModifierData *>(
-      BKE_modifier_get_original(object, &mmd->modifier));
+      BLK_modifier_get_original(object, &mmd->modifier));
   MeshDeformBind mdb{};
   int a;
 
@@ -1756,7 +1756,7 @@ void ED_mesh_deform_bind_callback(Object *object,
   start_progress_bar();
 
   /* No need to support other kinds of mesh data as binding is a one-off action. */
-  BKE_mesh_wrapper_ensure_mdata(cagemesh);
+  BLK_mesh_wrapper_ensure_mdata(cagemesh);
 
   /* get mesh and cage mesh */
   mdb.vertexcos = MEM_new_array_zeroed<float[3]>(verts_num, "MeshDeformCos");
@@ -1794,7 +1794,7 @@ void ED_mesh_deform_bind_callback(Object *object,
   MEM_delete(mdb.vertexcos);
 
   /* compact weights */
-  BKE_modifier_mdef_compact_influences(reinterpret_cast<ModifierData *>(mmd_orig));
+  BLK_modifier_mdef_compact_influences(reinterpret_cast<ModifierData *>(mmd_orig));
 
   end_progress_bar();
   waitcursor(0);

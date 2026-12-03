@@ -2,12 +2,12 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_anim_data.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_scene.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_scene.hh"
 
 #include "DNA_defs.h"
 
@@ -27,7 +27,7 @@ class SceneTest : public ::testing::Test {
   static void SetUpTestSuite()
   {
     bke::gtest_setup();
-    /* #BKE_scene_duplicate() uses #U::dupflag. */
+    /* #BLK_scene_duplicate() uses #U::dupflag. */
     U = dna::shallow_copy(UserDef());
   }
 
@@ -38,12 +38,12 @@ class SceneTest : public ::testing::Test {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 };
 
@@ -54,36 +54,36 @@ TEST_F(SceneTest, frame_snap_by_seconds)
   /* Regular 24 FPS snapping. */
   fake_scene.r.frs_sec = 24;
   fake_scene.r.frs_sec_base = 1.0;
-  EXPECT_FLOAT_EQ(48.0, BKE_scene_frame_snap_by_seconds(&fake_scene, 1.0, 47));
-  EXPECT_FLOAT_EQ(48.0, BKE_scene_frame_snap_by_seconds(&fake_scene, 1.0, 49));
-  EXPECT_FLOAT_EQ(48.0, BKE_scene_frame_snap_by_seconds(&fake_scene, 1.0, 59));
-  EXPECT_FLOAT_EQ(72.0, BKE_scene_frame_snap_by_seconds(&fake_scene, 1.0, 60));
-  EXPECT_FLOAT_EQ(9984.0, BKE_scene_frame_snap_by_seconds(&fake_scene, 2.0, 10000.0));
+  EXPECT_FLOAT_EQ(48.0, BLK_scene_frame_snap_by_seconds(&fake_scene, 1.0, 47));
+  EXPECT_FLOAT_EQ(48.0, BLK_scene_frame_snap_by_seconds(&fake_scene, 1.0, 49));
+  EXPECT_FLOAT_EQ(48.0, BLK_scene_frame_snap_by_seconds(&fake_scene, 1.0, 59));
+  EXPECT_FLOAT_EQ(72.0, BLK_scene_frame_snap_by_seconds(&fake_scene, 1.0, 60));
+  EXPECT_FLOAT_EQ(9984.0, BLK_scene_frame_snap_by_seconds(&fake_scene, 2.0, 10000.0));
 
   /* 12 FPS snapping by incrementing the base. */
   fake_scene.r.frs_sec = 24;
   fake_scene.r.frs_sec_base = 2.0;
-  EXPECT_FLOAT_EQ(48.0, BKE_scene_frame_snap_by_seconds(&fake_scene, 1.0, 47));
-  EXPECT_FLOAT_EQ(48.0, BKE_scene_frame_snap_by_seconds(&fake_scene, 1.0, 49));
-  EXPECT_FLOAT_EQ(48.0, BKE_scene_frame_snap_by_seconds(&fake_scene, 1.0, 53));
-  EXPECT_FLOAT_EQ(60.0, BKE_scene_frame_snap_by_seconds(&fake_scene, 1.0, 54));
-  EXPECT_FLOAT_EQ(9996.0, BKE_scene_frame_snap_by_seconds(&fake_scene, 1.0, 10000.0));
+  EXPECT_FLOAT_EQ(48.0, BLK_scene_frame_snap_by_seconds(&fake_scene, 1.0, 47));
+  EXPECT_FLOAT_EQ(48.0, BLK_scene_frame_snap_by_seconds(&fake_scene, 1.0, 49));
+  EXPECT_FLOAT_EQ(48.0, BLK_scene_frame_snap_by_seconds(&fake_scene, 1.0, 53));
+  EXPECT_FLOAT_EQ(60.0, BLK_scene_frame_snap_by_seconds(&fake_scene, 1.0, 54));
+  EXPECT_FLOAT_EQ(9996.0, BLK_scene_frame_snap_by_seconds(&fake_scene, 1.0, 10000.0));
 
   /* 0.1 FPS snapping to 2-second intervals. */
   fake_scene.r.frs_sec = 1;
   fake_scene.r.frs_sec_base = 10.0;
-  EXPECT_FLOAT_EQ(48.0, BKE_scene_frame_snap_by_seconds(&fake_scene, 2.0, 48.0));
-  EXPECT_FLOAT_EQ(48.0, BKE_scene_frame_snap_by_seconds(&fake_scene, 2.0, 48.1));
-  EXPECT_FLOAT_EQ(48.2, BKE_scene_frame_snap_by_seconds(&fake_scene, 2.0, 48.2));
-  EXPECT_FLOAT_EQ(10000.0, BKE_scene_frame_snap_by_seconds(&fake_scene, 2.0, 10000.0));
+  EXPECT_FLOAT_EQ(48.0, BLK_scene_frame_snap_by_seconds(&fake_scene, 2.0, 48.0));
+  EXPECT_FLOAT_EQ(48.0, BLK_scene_frame_snap_by_seconds(&fake_scene, 2.0, 48.1));
+  EXPECT_FLOAT_EQ(48.2, BLK_scene_frame_snap_by_seconds(&fake_scene, 2.0, 48.2));
+  EXPECT_FLOAT_EQ(10000.0, BLK_scene_frame_snap_by_seconds(&fake_scene, 2.0, 10000.0));
 }
 
 TEST_F(SceneTest, linked_copy_id_remapping)
 {
-  Scene *scene_src = BKE_id_new<Scene>(bmain, "Scene_source");
-  bAction *action_src = BKE_id_new<bAction>(bmain, "Scene_source_action");
-  BKE_animdata_set_action(nullptr, &scene_src->id, action_src);
-  AnimData *animdata_src = BKE_animdata_from_id(&scene_src->id);
+  Scene *scene_src = BLK_id_new<Scene>(bmain, "Scene_source");
+  bAction *action_src = BLK_id_new<bAction>(bmain, "Scene_source_action");
+  BLK_animdata_set_action(nullptr, &scene_src->id, action_src);
+  AnimData *animdata_src = BLK_animdata_from_id(&scene_src->id);
   ASSERT_NE(animdata_src, nullptr);
   EXPECT_EQ(animdata_src->action, action_src);
 
@@ -104,7 +104,7 @@ TEST_F(SceneTest, linked_copy_id_remapping)
   IDP_AddToGroup(action_idgroup_src,
                  bke::idprop::create(idp_action2action_name, &action_src->id).release());
 
-  Scene *scene_copy = BKE_scene_duplicate(
+  Scene *scene_copy = BLK_scene_duplicate(
       bmain,
       scene_src,
       SCE_COPY_LINK_COLLECTION,
@@ -126,7 +126,7 @@ TEST_F(SceneTest, linked_copy_id_remapping)
   /* Copied data should have its ID usages remapped to new copies if possible. */
 
   EXPECT_NE(scene_copy, scene_src);
-  AnimData *animdata_copy = BKE_animdata_from_id(&scene_copy->id);
+  AnimData *animdata_copy = BLK_animdata_from_id(&scene_copy->id);
   ASSERT_NE(animdata_copy, nullptr);
   EXPECT_NE(animdata_copy, animdata_src);
   bAction *action_copy = animdata_copy->action;

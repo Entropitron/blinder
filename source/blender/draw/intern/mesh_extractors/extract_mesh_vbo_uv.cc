@@ -10,8 +10,8 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_attribute.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_attribute.hh"
 
 #include "draw_subdivision.hh"
 #include "extract_mesh.hh"

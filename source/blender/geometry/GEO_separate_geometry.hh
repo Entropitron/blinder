@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BKE_attribute.hh"
-#include "BKE_geometry_set.hh"
+#include "BLK_attribute.hh"
+#include "BLK_geometry_set.hh"
 
 #include "DNA_node_types.h"
 

@@ -8,7 +8,7 @@
 
 #include "BLI_bounds.hh"
 
-#include "BKE_mesh.hh"
+#include "BLK_mesh.hh"
 
 #include "GEO_mesh_primitive_line.hh"
 
@@ -21,7 +21,7 @@ Mesh *create_line_mesh(const float3 start, const float3 delta, const int count)
   }
 
   const int edges_num = count - 1;
-  Mesh *mesh = BKE_mesh_new_nomain(count, edges_num, 0, 0);
+  Mesh *mesh = BLK_mesh_new_nomain(count, edges_num, 0, 0);
   MutableSpan<float3> positions = mesh->vert_positions_for_write();
   MutableSpan<int2> edges = mesh->edges_for_write();
 

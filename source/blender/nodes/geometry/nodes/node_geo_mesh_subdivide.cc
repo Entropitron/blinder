@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_mesh.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_mesh.hh"
 
 #include "GEO_foreach_geometry.hh"
 #include "GEO_randomize.hh"

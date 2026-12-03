@@ -10,11 +10,11 @@
 #include "BLI_task.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
 
-#include "BKE_curves.hh"
+#include "BLK_curves.hh"
 
 #include "ED_curves.hh"
 #include "ED_object.hh"
@@ -36,7 +36,7 @@ static wmOperatorStatus separate_exec(bContext *C, wmOperator * /*op*/)
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   VectorSet<Curves *> src_curves;
@@ -87,7 +87,7 @@ static wmOperatorStatus separate_exec(bContext *C, wmOperator * /*op*/)
   Array<Curves *> dst_curves(src_curves.size(), nullptr);
   for (const int i : dst_curves.index_range()) {
     if (std::optional<bke::CurvesGeometry> &dst = dst_geometry[i]) {
-      dst_curves[i] = BKE_curves_add(bmain, BKE_id_name(src_curves[i]->id));
+      dst_curves[i] = BLK_curves_add(bmain, BLK_id_name(src_curves[i]->id));
       dst_curves[i]->geometry.wrap() = std::move(*dst);
       bke::curves_copy_parameters(*src_curves[i], *dst_curves[i]);
     }

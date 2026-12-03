@@ -13,17 +13,17 @@
 #include "BLI_memory_counter.hh"
 #include "BLI_task.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object_types.hh"
-#include "BKE_subdiv_modifier.hh"
-#include "BKE_volume.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object_types.hh"
+#include "BLK_subdiv_modifier.hh"
+#include "BLK_volume.hh"
 
 #include "NOD_geometry_nodes_bundle.hh"
 
@@ -197,7 +197,7 @@ std::optional<Bounds<float3>> GeometrySet::compute_boundbox_without_instances(
     }
   }
   if (const Volume *volume = this->get_volume()) {
-    bounds = bounds::merge(bounds, BKE_volume_min_max(volume));
+    bounds = bounds::merge(bounds, BLK_volume_min_max(volume));
   }
   if (const Curves *curves_id = this->get_curves()) {
     bounds = bounds::merge(bounds, curves_id->geometry.wrap().bounds_min_max(use_radius));
@@ -242,7 +242,7 @@ std::ostream &operator<<(std::ostream &stream, const GeometrySet &geometry_set)
     parts.append(std::to_string(pointcloud->totpoint) + " points");
   }
   if (const Volume *volume = geometry_set.get_volume()) {
-    parts.append(std::to_string(BKE_volume_num_grids(volume)) + " volume grids");
+    parts.append(std::to_string(BLK_volume_num_grids(volume)) + " volume grids");
   }
   if (geometry_set.has_instances()) {
     parts.append(std::to_string(geometry_set.get_instances()->instances_num()) + " instances");

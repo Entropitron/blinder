@@ -24,16 +24,16 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_context.hh"
-#include "BKE_curve.hh"
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_mesh_types.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
+#include "BLK_action.hh"
+#include "BLK_context.hh"
+#include "BLK_curve.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_mesh_types.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -61,7 +61,7 @@ static int return_editmesh_indexar(Mesh &mesh,
                                    int **r_indexar,
                                    float r_cent[3])
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(&mesh);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(&mesh);
   BMVert *eve;
   BMIter iter;
   int *index, nr, indexar_num = 0;
@@ -96,8 +96,8 @@ static int return_editmesh_indexar(Mesh &mesh,
 
 static bool return_editmesh_vgroup(Object *obedit, Mesh &mesh, char *r_name, float r_cent[3])
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(&mesh);
-  const int active_index = BKE_object_defgroup_active_index_get(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(&mesh);
+  const int active_index = BLK_object_defgroup_active_index_get(obedit);
   const int cd_dvert_offset = active_index ? CustomData_get_offset(&bm->vdata, CD_MDEFORMVERT) :
                                              -1;
 
@@ -113,13 +113,13 @@ static bool return_editmesh_vgroup(Object *obedit, Mesh &mesh, char *r_name, flo
     BM_ITER_MESH (eve, &iter, bm, BM_VERTS_OF_MESH) {
       dvert = static_cast<MDeformVert *>(BM_ELEM_CD_GET_VOID_P(eve, cd_dvert_offset));
 
-      if (BKE_defvert_find_weight(dvert, defgrp_index) > 0.0f) {
+      if (BLK_defvert_find_weight(dvert, defgrp_index) > 0.0f) {
         add_v3_v3(r_cent, eve->co);
         indexar_num++;
       }
     }
     if (indexar_num) {
-      const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(obedit);
+      const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(obedit);
       bDeformGroup *dg = static_cast<bDeformGroup *>(BLI_findlink(defbase, defgrp_index));
       BLI_strncpy_utf8(r_name, dg->name, sizeof(dg->name));
       mul_v3_fl(r_cent, 1.0f / float(indexar_num));
@@ -134,7 +134,7 @@ static void select_editbmesh_hook(Object *ob, HookModifierData *hmd)
 {
   Mesh *mesh = id_cast<Mesh *>(ob->data);
   BMEditMesh *em = mesh->runtime->edit_mesh.get();
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
   BMVert *eve;
   BMIter iter;
   int index = 0, nr = 0;
@@ -232,7 +232,7 @@ static int return_editcurve_indexar(Object *obedit,
                                     int *r_indexar_num,
                                     float r_cent[3])
 {
-  ListBaseT<Nurb> *editnurb = BKE_curve_editNurbs_get(id_cast<Curve *>(obedit->data));
+  ListBaseT<Nurb> *editnurb = BLK_curve_editNurbs_get(id_cast<Curve *>(obedit->data));
   if (editnurb == nullptr) {
     return 0;
   }
@@ -346,7 +346,7 @@ static bool object_hook_index_array(Main *bmain,
 
       BMEditMesh *em = mesh->runtime->edit_mesh.get();
 
-      BKE_editmesh_looptris_and_normals_calc(em, BKE_editmesh_bmesh_get_for_write(mesh));
+      BLK_editmesh_looptris_and_normals_calc(em, BLK_editmesh_bmesh_get_for_write(mesh));
 
       /* check selected vertices first */
       if (return_editmesh_indexar(*mesh, r_indexar_num, r_indexar, r_cent) == 0) {
@@ -368,7 +368,7 @@ static bool object_hook_index_array(Main *bmain,
 
 static void select_editcurve_hook(Object *obedit, HookModifierData *hmd)
 {
-  ListBaseT<Nurb> *editnurb = BKE_curve_editNurbs_get(id_cast<Curve *>(obedit->data));
+  ListBaseT<Nurb> *editnurb = BLK_curve_editNurbs_get(id_cast<Curve *>(obedit->data));
   if (editnurb == nullptr) {
     return;
   }
@@ -495,17 +495,17 @@ static Object *add_hook_object_new(
 {
   Base *basedit;
   Object *ob;
-  ob = BKE_object_add(bmain, scene, view_layer, OB_EMPTY, nullptr);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *basact = BKE_view_layer_active_base_get(view_layer);
+  ob = BLK_object_add(bmain, scene, view_layer, OB_EMPTY, nullptr);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *basact = BLK_view_layer_active_base_get(view_layer);
   BLI_assert(basact->object == ob);
   if (v3d && v3d->localvd) {
     basact->local_view_bits |= v3d->local_view_uid;
   }
 
-  /* icky, BKE_object_add sets new base as active.
+  /* icky, BLK_object_add sets new base as active.
    * so set it back to the original edit object */
-  basedit = BKE_view_layer_base_find(view_layer, obedit);
+  basedit = BLK_view_layer_base_find(view_layer, obedit);
   view_layer->basact = basedit;
 
   return ob;
@@ -531,7 +531,7 @@ static int add_hook_object(const bContext *C,
   ok = object_hook_index_array(bmain, scene, obedit, &indexar, &indexar_num, name, cent);
 
   if (!ok) {
-    BKE_report(reports, RPT_ERROR, "Requires selected vertices or active vertex group");
+    BLK_report(reports, RPT_ERROR, "Requires selected vertices or active vertex group");
     return false;
   }
 
@@ -543,11 +543,11 @@ static int add_hook_object(const bContext *C,
     mul_v3_m4v3(ob->loc, obedit->object_to_world().ptr(), cent);
   }
 
-  hmd = reinterpret_cast<HookModifierData *>(BKE_modifier_new(eModifierType_Hook));
-  BKE_modifiers_add_at_end_if_possible(obedit, &hmd->modifier);
+  hmd = reinterpret_cast<HookModifierData *>(BLK_modifier_new(eModifierType_Hook));
+  BLK_modifiers_add_at_end_if_possible(obedit, &hmd->modifier);
   SNPRINTF_UTF8(hmd->modifier.name, "Hook-%s", ob->id.name + 2);
-  BKE_modifier_unique_name(&obedit->modifiers, reinterpret_cast<ModifierData *>(hmd));
-  BKE_modifiers_persistent_uid_init(*obedit, hmd->modifier);
+  BLK_modifier_unique_name(&obedit->modifiers, reinterpret_cast<ModifierData *>(hmd));
+  BLK_modifiers_persistent_uid_init(*obedit, hmd->modifier);
 
   hmd->object = ob;
   hmd->indexar = indexar;
@@ -574,7 +574,7 @@ static int add_hook_object(const bContext *C,
 
       STRNCPY_UTF8(hmd->subtarget, arm->act_bone->name);
 
-      pchan_act = BKE_pose_channel_active_if_bonecoll_visible(ob);
+      pchan_act = BLK_pose_channel_active_if_bonecoll_visible(ob);
       if (pchan_act) [[likely]] {
         invert_m4_m4(pose_mat, pchan_act->pose_mat);
         mul_v3_m4v3(cent, ob->object_to_world().ptr(), pchan_act->pose_mat[3]);
@@ -582,7 +582,7 @@ static int add_hook_object(const bContext *C,
       }
     }
     else {
-      BKE_report(reports, RPT_WARNING, "Armature has no active object bone");
+      BLK_report(reports, RPT_WARNING, "Armature has no active object bone");
     }
   }
 
@@ -594,8 +594,8 @@ static int add_hook_object(const bContext *C,
   /*        (parentinv) */
   Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
   Object *object_eval = DEG_get_evaluated(depsgraph, ob);
-  BKE_object_transform_copy(object_eval, ob);
-  BKE_object_where_is_calc(depsgraph, scene_eval, object_eval);
+  BLK_object_transform_copy(object_eval, ob);
+  BLK_object_where_is_calc(depsgraph, scene_eval, object_eval);
 
   invert_m4_m4(object_eval->runtime->world_to_object.ptr(), object_eval->object_to_world().ptr());
   /* apparently this call goes from right to left... */
@@ -629,12 +629,12 @@ static wmOperatorStatus object_add_hook_selob_exec(bContext *C, wmOperator *op)
   CTX_DATA_END;
 
   if (!obsel) {
-    BKE_report(op->reports, RPT_ERROR, "Cannot add hook with no other selected objects");
+    BLK_report(op->reports, RPT_ERROR, "Cannot add hook with no other selected objects");
     return OPERATOR_CANCELLED;
   }
 
   if (use_bone && obsel->type != OB_ARMATURE) {
-    BKE_report(op->reports, RPT_ERROR, "Cannot add hook bone for a non armature object");
+    BLK_report(op->reports, RPT_ERROR, "Cannot add hook bone for a non armature object");
     return OPERATOR_CANCELLED;
   }
 
@@ -706,14 +706,14 @@ static wmOperatorStatus object_hook_remove_exec(bContext *C, wmOperator *op)
   Object *ob = CTX_data_edit_object(C);
   ModifierData *md = static_cast<ModifierData *>(BLI_findlink(&ob->modifiers, num));
   if (!(md && md->type == eModifierType_Hook)) {
-    BKE_report(op->reports, RPT_ERROR, "Could not find hook modifier");
+    BLK_report(op->reports, RPT_ERROR, "Could not find hook modifier");
     return OPERATOR_CANCELLED;
   }
 
   /* remove functionality */
 
-  BKE_modifier_remove_from_list(ob, md);
-  BKE_modifier_free(md);
+  BLK_modifier_remove_from_list(ob, md);
+  BLK_modifier_free(md);
 
   DEG_relations_tag_update(CTX_data_main(C));
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
@@ -789,11 +789,11 @@ static wmOperatorStatus object_hook_reset_exec(bContext *C, wmOperator *op)
 
   object_hook_from_context(C, &ptr, num, &ob, &hmd);
   if (hmd == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "Could not find hook modifier");
+    BLK_report(op->reports, RPT_ERROR, "Could not find hook modifier");
     return OPERATOR_CANCELLED;
   }
 
-  BKE_object_modifier_hook_reset(ob, hmd);
+  BLK_object_modifier_hook_reset(ob, hmd);
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, ob);
@@ -839,7 +839,7 @@ static wmOperatorStatus object_hook_recenter_exec(bContext *C, wmOperator *op)
 
   object_hook_from_context(C, &ptr, num, &ob, &hmd);
   if (hmd == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "Could not find hook modifier");
+    BLK_report(op->reports, RPT_ERROR, "Could not find hook modifier");
     return OPERATOR_CANCELLED;
   }
 
@@ -897,14 +897,14 @@ static wmOperatorStatus object_hook_assign_exec(bContext *C, wmOperator *op)
 
   object_hook_from_context(C, &ptr, num, &ob, &hmd);
   if (hmd == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "Could not find hook modifier");
+    BLK_report(op->reports, RPT_ERROR, "Could not find hook modifier");
     return OPERATOR_CANCELLED;
   }
 
   /* assign functionality */
 
   if (!object_hook_index_array(bmain, scene, ob, &indexar, &indexar_num, name, cent)) {
-    BKE_report(op->reports, RPT_WARNING, "Requires selected vertices or active vertex group");
+    BLK_report(op->reports, RPT_WARNING, "Requires selected vertices or active vertex group");
     return OPERATOR_CANCELLED;
   }
   if (hmd->indexar) {
@@ -959,7 +959,7 @@ static wmOperatorStatus object_hook_select_exec(bContext *C, wmOperator *op)
 
   object_hook_from_context(C, &ptr, num, &ob, &hmd);
   if (hmd == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "Could not find hook modifier");
+    BLK_report(op->reports, RPT_ERROR, "Could not find hook modifier");
     return OPERATOR_CANCELLED;
   }
 

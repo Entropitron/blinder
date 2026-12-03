@@ -6,7 +6,7 @@
  * \ingroup spnode
  */
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
 #include "BLI_math_base_c.hh"
 #include "BLI_rect.hh"

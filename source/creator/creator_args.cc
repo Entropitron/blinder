@@ -36,20 +36,20 @@
 #    include "BLI_mempool.hh"
 #  endif
 
-#  include "BKE_appdir.hh"
-#  include "BKE_blender.hh"
-#  include "BKE_blender_cli_command.hh"
-#  include "BKE_blender_version.h"
-#  include "BKE_blendfile.hh"
-#  include "BKE_context.hh"
+#  include "BLK_appdir.hh"
+#  include "BLK_blender.hh"
+#  include "BLK_blender_cli_command.hh"
+#  include "BLK_blender_version.h"
+#  include "BLK_blendfile.hh"
+#  include "BLK_context.hh"
 
-#  include "BKE_global.hh"
-#  include "BKE_image_format.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_main.hh"
-#  include "BKE_report.hh"
-#  include "BKE_scene.hh"
-#  include "BKE_sound.hh"
+#  include "BLK_global.hh"
+#  include "BLK_image_format.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_main.hh"
+#  include "BLK_report.hh"
+#  include "BLK_scene.hh"
+#  include "BLK_sound.hh"
 
 #  include "GPU_context.hh"
 #  ifdef WITH_OPENGL_BACKEND
@@ -604,7 +604,7 @@ static void arg_py_context_restore(bContext *C, BlendePyContextStore *c_py)
 
 static void print_version_full()
 {
-  printf("Blinder %s\n", BKE_blender_version_string());
+  printf("Blinder %s\n", BLK_blender_version_string());
 #  ifdef BUILD_DATE
   printf("\tbuild date: %s\n", build_date);
   printf("\tbuild time: %s\n", build_time);
@@ -627,12 +627,12 @@ static void print_version_short()
   /* NOTE: We include built time since sometimes we need to tell broken from
    * working built of the same hash. */
   printf("Blinder %s (hash %s built %s %s)\n",
-         BKE_blender_version_string(),
+         BLK_blender_version_string(),
          build_hash,
          build_date,
          build_time);
 #  else
-  printf("Blinder %s\n", BKE_blender_version_string());
+  printf("Blinder %s\n", BLK_blender_version_string());
 #  endif
 }
 
@@ -644,7 +644,7 @@ static int arg_handle_print_version(int /*argc*/, const char ** /*argv*/, void *
   print_version_full();
 
   /* Handles cleanup before exit. */
-  BKE_blender_atexit();
+  BLK_blender_atexit();
 
   exit(EXIT_SUCCESS);
   BLI_assert_unreachable();
@@ -661,7 +661,7 @@ static void print_help(bArgs *ba, bool all)
 
 #  define PRINT(...) BLI_args_printf(ba, __VA_ARGS__)
 
-  PRINT("Blinder %s\n", BKE_blender_version_string());
+  PRINT("Blinder %s\n", BLK_blender_version_string());
   PRINT("Usage: blinder [args ...] [file] [args ...]\n");
   PRINT("\n");
 
@@ -963,7 +963,7 @@ static int arg_handle_print_help(int /*argc*/, const char ** /*argv*/, void *dat
   print_help(ba, false);
 
   /* Handles cleanup before exit. */
-  BKE_blender_atexit();
+  BLK_blender_atexit();
 
   exit(EXIT_SUCCESS);
   BLI_assert_unreachable();
@@ -1106,7 +1106,7 @@ static void background_mode_set()
    * - Having to remember to include `-noaudio` with batch operations.
    * - A quiet but audible click when Blender starts & configures its audio device.
    */
-  BKE_sound_force_device("None");
+  BLK_sound_force_device("None");
 }
 
 static const char arg_handle_background_mode_set_doc[] =
@@ -1152,11 +1152,11 @@ static int arg_handle_command_set(int argc, const char **argv, void *data)
     const char *id = argv[1];
     int exit_code;
     if (STREQ(id, "help")) {
-      BKE_blender_cli_command_print_help();
+      BLK_blender_cli_command_print_help();
       exit_code = EXIT_SUCCESS;
     }
     else {
-      exit_code = BKE_blender_cli_command_exec(C, id, argc - 2, argv + 2);
+      exit_code = BLK_blender_cli_command_exec(C, id, argc - 2, argv + 2);
     }
     main_arg_deferred_exit_code_set(exit_code);
   }
@@ -1358,7 +1358,7 @@ static int arg_handle_list_clog_cats(int /*argc*/, const char ** /*argv*/, void 
 {
   auto print_identifier = [](const char *identifier, void *) { printf("%s\n", identifier); };
   CLG_logref_list_all(print_identifier, nullptr);
-  BKE_blender_atexit();
+  BLK_blender_atexit();
   exit(EXIT_SUCCESS);
   return 0;
 }
@@ -1373,7 +1373,7 @@ static const char arg_handle_debug_mode_set_doc[] =
 static int arg_handle_debug_mode_set(int /*argc*/, const char ** /*argv*/, void *data)
 {
   G.debug |= G_DEBUG;
-  printf("Blinder %s\n", BKE_blender_version_string());
+  printf("Blinder %s\n", BLK_blender_version_string());
   MEM_set_memory_debug();
 #  ifndef NDEBUG
   BLI_mempool_set_memory_debug();
@@ -1730,10 +1730,10 @@ static int arg_handle_gpu_backend_set(int argc, const char **argv, void * /*data
 
 static void arg_handle_gpu_device_exit(const int exit_code)
 {
-  /* `BKE_blender_atexit` expects `BKE_appdir_init` to have been called.
+  /* `BLK_blender_atexit` expects `BLK_appdir_init` to have been called.
    * `--gpu-device` is parsed in the environment pass, before the usual appdir initialization. */
-  BKE_appdir_init();
-  BKE_blender_atexit();
+  BLK_appdir_init();
+  BLK_blender_atexit();
   exit(exit_code);
   BLI_assert_unreachable();
 }
@@ -2258,7 +2258,7 @@ static const char arg_handle_audio_disable_doc[] =
     "Force sound system to None.";
 static int arg_handle_audio_disable(int /*argc*/, const char ** /*argv*/, void * /*data*/)
 {
-  BKE_sound_force_device("None");
+  BLK_sound_force_device("None");
   return 0;
 }
 
@@ -2279,7 +2279,7 @@ static int arg_handle_audio_set(int argc, const char **argv, void * /*data*/)
     device = nullptr;
   }
 
-  BKE_sound_force_device(device);
+  BLK_sound_force_device(device);
   return 1;
 }
 
@@ -2383,7 +2383,7 @@ static int arg_handle_image_type_set(int argc, const char **argv, void *data)
     const char *imtype = argv[1];
     Scene *scene = CTX_data_scene(C);
     if (scene) {
-      const char imtype_new = BKE_imtype_from_arg(imtype);
+      const char imtype_new = BLK_imtype_from_arg(imtype);
 
       if (imtype_new == R_IMF_IMTYPE_INVALID) {
         fprintf(stderr,
@@ -2391,7 +2391,7 @@ static int arg_handle_image_type_set(int argc, const char **argv, void *data)
                 "release.\n");
       }
       else {
-        BKE_image_format_set(&scene->r.im_format, &scene->id, imtype_new);
+        BLK_image_format_set(&scene->r.im_format, &scene->id, imtype_new);
         DEG_id_tag_update(&scene->id, ID_RECALC_SYNC_TO_EVAL);
       }
     }
@@ -2537,16 +2537,16 @@ static int arg_handle_render_frame(int argc, const char **argv, void *data)
         return 1;
       }
 
-      BKE_reports_init(&reports, RPT_STORE);
+      BLK_reports_init(&reports, RPT_STORE);
 
       if (!RE_disable_save_output_allowed(true, *scene, &reports)) {
-        BKE_reports_free(&reports);
+        BLK_reports_free(&reports);
         MEM_delete(frame_range_arr);
         return 1;
       }
 
       if (!RE_is_rendering_allowed(*bmain, scene, nullptr, nullptr, &reports)) {
-        BKE_reports_free(&reports);
+        BLK_reports_free(&reports);
         MEM_delete(frame_range_arr);
         return 1;
       }
@@ -2566,7 +2566,7 @@ static int arg_handle_render_frame(int argc, const char **argv, void *data)
         }
       }
       RE_SetReports(re, nullptr);
-      BKE_reports_free(&reports);
+      BLK_reports_free(&reports);
       MEM_delete(frame_range_arr);
       return 1;
     }
@@ -2590,15 +2590,15 @@ static int arg_handle_render_animation(int /*argc*/, const char ** /*argv*/, voi
     Main *bmain = CTX_data_main(C);
 
     ReportList reports;
-    BKE_reports_init(&reports, RPT_STORE);
+    BLK_reports_init(&reports, RPT_STORE);
 
     if (!RE_disable_save_output_allowed(true, *scene, &reports)) {
-      BKE_reports_free(&reports);
+      BLK_reports_free(&reports);
       return 0;
     }
 
     if (!RE_is_rendering_allowed(*bmain, scene, nullptr, nullptr, &reports)) {
-      BKE_reports_free(&reports);
+      BLK_reports_free(&reports);
       return 0;
     }
 
@@ -2608,7 +2608,7 @@ static int arg_handle_render_animation(int /*argc*/, const char ** /*argv*/, voi
     RE_RenderAnim(
         re, bmain, scene, nullptr, nullptr, scene->r.sfra, scene->r.efra, scene->r.frame_step);
     RE_SetReports(re, nullptr);
-    BKE_reports_free(&reports);
+    BLK_reports_free(&reports);
   }
   else {
     fprintf(stderr, "\nError: no blend loaded. cannot use '-a'.\n");
@@ -2623,7 +2623,7 @@ static int arg_handle_scene_set(int argc, const char **argv, void *data)
 {
   if (argc > 1) {
     bContext *C = static_cast<bContext *>(data);
-    Scene *scene = BKE_scene_set_name(CTX_data_main(C), argv[1]);
+    Scene *scene = BLK_scene_set_name(CTX_data_main(C), argv[1]);
     if (scene) {
       CTX_data_scene_set(C, scene);
 
@@ -2781,7 +2781,7 @@ static int arg_handle_python_text_run(int argc, const char **argv, void *data)
 #  ifdef WITH_PYTHON
     Main *bmain = CTX_data_main(C);
     /* Make the path absolute because its needed for relative linked blends to be found. */
-    Text *text = reinterpret_cast<Text *>(BKE_libblock_find_name(bmain, ID_TXT, argv[1]));
+    Text *text = reinterpret_cast<Text *>(BLK_libblock_find_name(bmain, ID_TXT, argv[1]));
     bool ok;
 
     if (text) {
@@ -2965,8 +2965,8 @@ static bool handle_load_file(bContext *C, const char *filepath_arg, const bool l
 
   /* Load the file. */
   ReportList reports;
-  BKE_reports_init(&reports, RPT_PRINT | RPT_STORE);
-  BKE_report_print_level_set(&reports, RPT_WARNING);
+  BLK_reports_init(&reports, RPT_PRINT | RPT_STORE);
+  BLK_report_print_level_set(&reports, RPT_WARNING);
   /* When activating from the command line there isn't an exact equivalent to operator properties.
    * Instead, enabling auto-execution via `--enable-autoexec` causes the auto-execution
    * check to be skipped (if it's set), so it's fine to always enable the check here. */
@@ -2977,7 +2977,7 @@ static bool handle_load_file(bContext *C, const char *filepath_arg, const bool l
 
   wmWindowManager *wm = CTX_wm_manager(C);
   WM_reports_from_reports_move(wm, &reports);
-  BKE_reports_free(&reports);
+  BLK_reports_free(&reports);
 
   if (success) {
     if (G.background) {
@@ -3007,7 +3007,7 @@ static bool handle_load_file(bContext *C, const char *filepath_arg, const bool l
   if (load_empty_file == false) {
     error_msg = error_msg_generic;
   }
-  else if (!BKE_blendfile_extension_check(filepath)) {
+  else if (!BLK_blendfile_extension_check(filepath)) {
     /* Non-blend. Continue loading and give warning. */
     G_MAIN->is_read_invalid = true;
     return true;

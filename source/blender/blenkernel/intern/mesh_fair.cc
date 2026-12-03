@@ -13,8 +13,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_mesh.hh"
-#include "BKE_mesh_fair.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_fair.hh"
 
 #include "eigen_capi.h"
 
@@ -364,7 +364,7 @@ static void prefair_and_fair_verts(FairingContext &fairing_context,
   fairing_context.fair_verts(affected_verts, depth, voronoi_vertex_weights, uniform_loop_weights);
 }
 
-void BKE_mesh_prefair_and_fair_verts(Mesh *mesh,
+void BLK_mesh_prefair_and_fair_verts(Mesh *mesh,
                                      MutableSpan<float3> deform_vert_positions,
                                      const bool affected_verts[],
                                      const eMeshFairingDepth depth)

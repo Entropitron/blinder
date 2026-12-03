@@ -16,7 +16,7 @@
 #include "DNA_anim_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"

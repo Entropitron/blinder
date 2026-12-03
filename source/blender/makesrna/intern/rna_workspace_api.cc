@@ -23,8 +23,8 @@
 
 #  include "BLI_string.hh"
 
-#  include "BKE_paint.hh"
-#  include "BKE_report.hh"
+#  include "BLK_paint.hh"
+#  include "BLK_report.hh"
 
 #  include "ED_screen.hh"
 
@@ -85,7 +85,7 @@ static PointerRNA rna_WorkSpaceTool_operator_properties(bToolRef *tref,
     return ptr;
   }
 
-  BKE_reportf(reports, RPT_ERROR, "Operator '%s' not found!", idname);
+  BLK_reportf(reports, RPT_ERROR, "Operator '%s' not found!", idname);
   return {};
 }
 
@@ -99,7 +99,7 @@ static PointerRNA rna_WorkSpaceTool_gizmo_group_properties(bToolRef *tref,
     WM_toolsystem_ref_properties_ensure_from_gizmo_group(tref, gzgt, &ptr);
     return ptr;
   }
-  BKE_reportf(reports, RPT_ERROR, "Gizmo group '%s' not found!", idname);
+  BLK_reportf(reports, RPT_ERROR, "Gizmo group '%s' not found!", idname);
 
   return {};
 }

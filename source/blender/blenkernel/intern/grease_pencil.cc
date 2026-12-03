@@ -9,32 +9,32 @@
 #include <iostream>
 #include <optional>
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_asset_edit.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_attribute_storage.hh"
-#include "BKE_attribute_storage_blend_write.hh"
-#include "BKE_bake_data_block_id.hh"
-#include "BKE_brush.hh"
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.h"
-#include "BKE_grease_pencil.hh"
-#include "BKE_grease_pencil_fills.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_paint.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_asset_edit.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_attribute_storage_blend_write.hh"
+#include "BLK_bake_data_block_id.hh"
+#include "BLK_brush.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.h"
+#include "BLK_grease_pencil.hh"
+#include "BLK_grease_pencil_fills.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_paint.hh"
 
 #include "BLI_array_utils.hh"
 #include "BLI_bounds.hh"
@@ -209,7 +209,7 @@ static void grease_pencil_replace_end_frames_after_read(GreasePencil &grease_pen
     CLOG_WARN(&LOG,
               "Converted %d end frames to regular frames using an empty drawing in \"%s\"",
               empty_drawing_users,
-              BKE_id_name(grease_pencil.id));
+              BLK_id_name(grease_pencil.id));
   }
 }
 
@@ -254,7 +254,7 @@ static void grease_pencil_copy_data(Main * /*bmain*/,
   grease_pencil_dst->material_array = static_cast<Material **>(
       MEM_dupalloc(grease_pencil_src->material_array));
 
-  BKE_grease_pencil_duplicate_drawing_array(grease_pencil_src, grease_pencil_dst);
+  BLK_grease_pencil_duplicate_drawing_array(grease_pencil_src, grease_pencil_dst);
 
   /* Duplicate layer tree. */
   grease_pencil_dst->root_group_ptr = MEM_new<bke::greasepencil::LayerGroup>(
@@ -271,7 +271,7 @@ static void grease_pencil_copy_data(Main * /*bmain*/,
   new (&grease_pencil_dst->attribute_storage.wrap())
       bke::AttributeStorage(grease_pencil_src->attribute_storage.wrap());
 
-  BKE_defgroup_copy_list(&grease_pencil_dst->vertex_group_names,
+  BLK_defgroup_copy_list(&grease_pencil_dst->vertex_group_names,
                          &grease_pencil_src->vertex_group_names);
 
   /* Make sure the runtime pointer exists. */
@@ -291,7 +291,7 @@ static void grease_pencil_copy_data(Main * /*bmain*/,
 static void grease_pencil_free_data(ID *id)
 {
   GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(id);
-  BKE_animdata_free(&grease_pencil->id, false);
+  BLK_animdata_free(&grease_pencil->id, false);
 
   MEM_SAFE_DELETE(grease_pencil->material_array);
 
@@ -302,7 +302,7 @@ static void grease_pencil_free_data(ID *id)
 
   grease_pencil->vertex_group_names.free_no_destruct();
 
-  BKE_grease_pencil_batch_cache_free(grease_pencil);
+  BLK_grease_pencil_batch_cache_free(grease_pencil);
 
   MEM_delete(grease_pencil->runtime);
   grease_pencil->runtime = nullptr;
@@ -312,18 +312,18 @@ static void grease_pencil_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(id);
   for (int i = 0; i < grease_pencil->material_array_num; i++) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, grease_pencil->material_array[i], IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, grease_pencil->material_array[i], IDWALK_CB_USER);
   }
   for (GreasePencilDrawingBase *drawing_base : grease_pencil->drawings()) {
     if (drawing_base->type == GP_DRAWING_REFERENCE) {
       GreasePencilDrawingReference *drawing_reference =
           reinterpret_cast<GreasePencilDrawingReference *>(drawing_base);
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, drawing_reference->id_reference, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, drawing_reference->id_reference, IDWALK_CB_USER);
     }
   }
   for (const bke::greasepencil::Layer *layer : grease_pencil->layers()) {
     if (layer->parent) {
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, layer->parent, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, layer->parent, IDWALK_CB_USER);
     }
   }
 }
@@ -368,7 +368,7 @@ static void grease_pencil_blend_write(BlendWriter *writer, ID *id, const void *i
       id_address, grease_pencil, [](BlendStructWriter<GreasePencil> &struct_writer) {
         struct_writer.generated_ptr(offsetof(GreasePencil, attribute_storage.dna_attributes));
       });
-  BKE_id_blend_write(writer, &grease_pencil->id);
+  BLK_id_blend_write(writer, &grease_pencil->id);
 
   grease_pencil->attribute_storage.wrap().blend_write(*writer, attribute_data);
 
@@ -380,7 +380,7 @@ static void grease_pencil_blend_write(BlendWriter *writer, ID *id, const void *i
   /* Write materials. */
   writer->write_pointer_array(grease_pencil->material_array_num, grease_pencil->material_array);
   /* Write vertex group names. */
-  BKE_defbase_blend_write(writer, &grease_pencil->vertex_group_names);
+  BLK_defbase_blend_write(writer, &grease_pencil->vertex_group_names);
 }
 
 static void grease_pencil_blend_read_data(BlendDataReader *reader, ID *id)
@@ -2040,7 +2040,7 @@ float4x4 Layer::parent_to_world(const Object &parent) const
 {
   const float4x4 &parent_object_to_world = parent.object_to_world();
   if (parent.type == OB_ARMATURE && !this->parent_bone_name().is_empty()) {
-    if (bPoseChannel *channel = BKE_pose_channel_find_name(parent.pose,
+    if (bPoseChannel *channel = BLK_pose_channel_find_name(parent.pose,
                                                            this->parent_bone_name().c_str()))
     {
       return parent_object_to_world * float4x4_view(channel->pose_mat);
@@ -2491,34 +2491,34 @@ std::optional<MutableSpan<float3>> GreasePencilDrawingEditHints::positions_for_w
 /** \name Grease Pencil kernel functions
  * \{ */
 
-bool BKE_grease_pencil_drawing_attribute_required(const GreasePencilDrawing * /*drawing*/,
+bool BLK_grease_pencil_drawing_attribute_required(const GreasePencilDrawing * /*drawing*/,
                                                   const StringRef name)
 {
   return name == ATTR_POSITION;
 }
 
-GreasePencil *BKE_grease_pencil_add(Main *bmain, const char *name)
+GreasePencil *BLK_grease_pencil_add(Main *bmain, const char *name)
 {
-  GreasePencil *grease_pencil = BKE_id_new<GreasePencil>(bmain, name);
+  GreasePencil *grease_pencil = BLK_id_new<GreasePencil>(bmain, name);
 
   return grease_pencil;
 }
 
-GreasePencil *BKE_grease_pencil_new_nomain()
+GreasePencil *BLK_grease_pencil_new_nomain()
 {
-  GreasePencil *grease_pencil = BKE_id_new_nomain<GreasePencil>(nullptr);
+  GreasePencil *grease_pencil = BLK_id_new_nomain<GreasePencil>(nullptr);
   return grease_pencil;
 }
 
-GreasePencil *BKE_grease_pencil_copy_for_eval(const GreasePencil *grease_pencil_src)
+GreasePencil *BLK_grease_pencil_copy_for_eval(const GreasePencil *grease_pencil_src)
 {
   GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(
-      BKE_id_copy_ex(nullptr, &grease_pencil_src->id, nullptr, LIB_ID_COPY_LOCALIZE));
+      BLK_id_copy_ex(nullptr, &grease_pencil_src->id, nullptr, LIB_ID_COPY_LOCALIZE));
   grease_pencil->runtime->eval_frame = grease_pencil_src->runtime->eval_frame;
   return grease_pencil;
 }
 
-void BKE_grease_pencil_copy_parameters(const GreasePencil &src, GreasePencil &dst)
+void BLK_grease_pencil_copy_parameters(const GreasePencil &src, GreasePencil &dst)
 {
   dst.material_array_num = src.material_array_num;
   dst.material_array = MEM_dupalloc(src.material_array);
@@ -2529,7 +2529,7 @@ void BKE_grease_pencil_copy_parameters(const GreasePencil &src, GreasePencil &ds
   dst.onion_skinning_settings = src.onion_skinning_settings;
 }
 
-void BKE_grease_pencil_copy_layer_parameters(const bke::greasepencil::Layer &src,
+void BLK_grease_pencil_copy_layer_parameters(const bke::greasepencil::Layer &src,
                                              bke::greasepencil::Layer &dst)
 {
   using namespace blinder::bke::greasepencil;
@@ -2556,7 +2556,7 @@ void BKE_grease_pencil_copy_layer_parameters(const bke::greasepencil::Layer &src
   dst.set_view_layer_name(src.viewlayername);
 }
 
-void BKE_grease_pencil_copy_layer_group_parameters(const bke::greasepencil::LayerGroup &src,
+void BLK_grease_pencil_copy_layer_group_parameters(const bke::greasepencil::LayerGroup &src,
                                                    bke::greasepencil::LayerGroup &dst)
 {
   using namespace blinder::bke::greasepencil;
@@ -2565,7 +2565,7 @@ void BKE_grease_pencil_copy_layer_group_parameters(const bke::greasepencil::Laye
   dst.color_tag = src.color_tag;
 }
 
-void BKE_grease_pencil_nomain_to_grease_pencil(GreasePencil *grease_pencil_src,
+void BLK_grease_pencil_nomain_to_grease_pencil(GreasePencil *grease_pencil_src,
                                                GreasePencil *grease_pencil_dst)
 {
   using bke::greasepencil::Drawing;
@@ -2612,10 +2612,10 @@ void BKE_grease_pencil_nomain_to_grease_pencil(GreasePencil *grease_pencil_src,
 
   DEG_id_tag_update(&grease_pencil_dst->id, ID_RECALC_GEOMETRY);
 
-  BKE_id_free(nullptr, grease_pencil_src);
+  BLK_id_free(nullptr, grease_pencil_src);
 }
 
-void BKE_grease_pencil_vgroup_name_update(Object *ob, const char *old_name, const char *new_name)
+void BLK_grease_pencil_vgroup_name_update(Object *ob, const char *old_name, const char *new_name)
 {
   using namespace blinder::bke::greasepencil;
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob->data);
@@ -2638,18 +2638,18 @@ static void grease_pencil_evaluate_modifiers(Depsgraph *depsgraph,
   /* Modifier evaluation modes. */
   const bool use_render = DEG_get_mode(depsgraph) == DAG_EVAL_RENDER;
   ModifierMode required_mode = use_render ? eModifierMode_Render : eModifierMode_Realtime;
-  if (BKE_object_is_in_editmode(object)) {
+  if (BLK_object_is_in_editmode(object)) {
     required_mode |= eModifierMode_Editmode;
   }
   ModifierApplyFlag apply_flag = use_render ? MOD_APPLY_RENDER : MOD_APPLY_USECACHE;
   const ModifierEvalContext mectx = {depsgraph, object, apply_flag};
 
-  BKE_modifiers_clear_errors(object);
+  BLK_modifiers_clear_errors(object);
 
   /* Get effective list of modifiers to execute. Some effects like shape keys
    * are added as virtual modifiers before the user created modifiers. */
   VirtualModifierData virtualModifierData;
-  ModifierData *md = BKE_modifiers_get_virtual_modifierlist(object, &virtualModifierData);
+  ModifierData *md = BLK_modifiers_get_virtual_modifierlist(object, &virtualModifierData);
 
   /* Evaluate time modifiers.
    * The time offset modifier can change what drawings are shown on the current frame. But it
@@ -2657,9 +2657,9 @@ static void grease_pencil_evaluate_modifiers(Depsgraph *depsgraph,
    * for the current frame, so we run the time offset modifiers before all the other ones. */
   ModifierData *tmd = md;
   for (; tmd; tmd = tmd->next) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(tmd->type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(tmd->type);
 
-    if (!BKE_modifier_is_enabled(scene, tmd, required_mode) ||
+    if (!BLK_modifier_is_enabled(scene, tmd, required_mode) ||
         tmd->type != eModifierType_GreasePencilTime)
     {
       continue;
@@ -2674,9 +2674,9 @@ static void grease_pencil_evaluate_modifiers(Depsgraph *depsgraph,
 
   /* Evaluate drawing modifiers. */
   for (; md; md = md->next) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
-    if (!BKE_modifier_is_enabled(scene, md, required_mode) ||
+    if (!BLK_modifier_is_enabled(scene, md, required_mode) ||
         md->type == eModifierType_GreasePencilTime)
     {
       continue;
@@ -2782,7 +2782,7 @@ static void grease_pencil_evaluate_layers(GreasePencil &grease_pencil)
   }
 }
 
-void BKE_grease_pencil_eval_geometry(Depsgraph *depsgraph, GreasePencil *grease_pencil)
+void BLK_grease_pencil_eval_geometry(Depsgraph *depsgraph, GreasePencil *grease_pencil)
 {
   /* Store the frame that this grease pencil is evaluated on. */
   grease_pencil->runtime->eval_frame = int(DEG_get_ctime(depsgraph));
@@ -2790,11 +2790,11 @@ void BKE_grease_pencil_eval_geometry(Depsgraph *depsgraph, GreasePencil *grease_
   grease_pencil_evaluate_layers(*grease_pencil);
 }
 
-void BKE_object_eval_grease_pencil(Depsgraph *depsgraph, Scene *scene, Object *object)
+void BLK_object_eval_grease_pencil(Depsgraph *depsgraph, Scene *scene, Object *object)
 {
   using namespace blinder::bke;
   /* Free any evaluated data and restore original data. */
-  BKE_object_free_derived_caches(object);
+  BLK_object_free_derived_caches(object);
 
   GreasePencil *grease_pencil = id_cast<GreasePencil *>(object->data);
   GeometrySet geometry_set = GeometrySet::from_grease_pencil(grease_pencil,
@@ -2827,7 +2827,7 @@ void BKE_object_eval_grease_pencil(Depsgraph *depsgraph, Scene *scene, Object *o
     geometry_set.get_grease_pencil()->runtime->eval_frame = int(DEG_get_ctime(depsgraph));
   }
   else {
-    GreasePencil *empty_grease_pencil = BKE_grease_pencil_new_nomain();
+    GreasePencil *empty_grease_pencil = BLK_grease_pencil_new_nomain();
     empty_grease_pencil->runtime->eval_frame = int(DEG_get_ctime(depsgraph));
     geometry_set.replace_grease_pencil(empty_grease_pencil);
   }
@@ -2837,11 +2837,11 @@ void BKE_object_eval_grease_pencil(Depsgraph *depsgraph, Scene *scene, Object *o
   GreasePencil *grease_pencil_eval = const_cast<GreasePencil *>(geometry_set.get_grease_pencil());
 
   /* Assign evaluated object. */
-  BKE_object_eval_assign_data(object, &grease_pencil_eval->id, false);
+  BLK_object_eval_assign_data(object, &grease_pencil_eval->id, false);
   object->runtime->geometry_set_eval = new GeometrySet(std::move(geometry_set));
 }
 
-void BKE_grease_pencil_duplicate_drawing_array(const GreasePencil *grease_pencil_src,
+void BLK_grease_pencil_duplicate_drawing_array(const GreasePencil *grease_pencil_src,
                                                GreasePencil *grease_pencil_dst)
 {
   grease_pencil_dst->drawing_array_num = grease_pencil_src->drawing_array_num;
@@ -2860,7 +2860,7 @@ void BKE_grease_pencil_duplicate_drawing_array(const GreasePencil *grease_pencil
  *  \note Used for "move only origins" in object_data_transform.cc.
  * \{ */
 
-bool BKE_grease_pencil_has_curve_with_type(const GreasePencil &grease_pencil, const CurveType type)
+bool BLK_grease_pencil_has_curve_with_type(const GreasePencil &grease_pencil, const CurveType type)
 {
   for (const GreasePencilDrawingBase *base : grease_pencil.drawings()) {
     if (base->type != GP_DRAWING) {
@@ -2877,7 +2877,7 @@ bool BKE_grease_pencil_has_curve_with_type(const GreasePencil &grease_pencil, co
   return false;
 }
 
-int BKE_grease_pencil_stroke_point_count(const GreasePencil &grease_pencil)
+int BLK_grease_pencil_stroke_point_count(const GreasePencil &grease_pencil)
 {
   int total_points = 0;
 
@@ -2900,7 +2900,7 @@ int BKE_grease_pencil_stroke_point_count(const GreasePencil &grease_pencil)
   return total_points;
 }
 
-void BKE_grease_pencil_point_coords_get(const GreasePencil &grease_pencil,
+void BLK_grease_pencil_point_coords_get(const GreasePencil &grease_pencil,
                                         MutableSpan<float3> all_positions,
                                         MutableSpan<float> all_radii)
 {
@@ -2946,7 +2946,7 @@ void BKE_grease_pencil_point_coords_get(const GreasePencil &grease_pencil,
   }
 }
 
-void BKE_grease_pencil_point_coords_apply(GreasePencil &grease_pencil,
+void BLK_grease_pencil_point_coords_apply(GreasePencil &grease_pencil,
                                           Span<float3> all_positions,
                                           Span<float> all_radii)
 {
@@ -2995,7 +2995,7 @@ void BKE_grease_pencil_point_coords_apply(GreasePencil &grease_pencil,
   }
 }
 
-void BKE_grease_pencil_point_coords_apply_with_mat4(GreasePencil &grease_pencil,
+void BLK_grease_pencil_point_coords_apply_with_mat4(GreasePencil &grease_pencil,
                                                     Span<float3> all_positions,
                                                     Span<float> all_radii,
                                                     const float4x4 &mat)
@@ -3053,12 +3053,12 @@ void BKE_grease_pencil_point_coords_apply_with_mat4(GreasePencil &grease_pencil,
 /** \name Grease Pencil material functions
  * \{ */
 
-int BKE_grease_pencil_object_material_index_get_by_name(Object *ob, const char *name)
+int BLK_grease_pencil_object_material_index_get_by_name(Object *ob, const char *name)
 {
-  short *totcol = BKE_object_material_len_p(ob);
+  short *totcol = BLK_object_material_len_p(ob);
   Material *read_ma = nullptr;
   for (short i = 0; i < *totcol; i++) {
-    read_ma = BKE_object_material_get(ob, i + 1);
+    read_ma = BLK_object_material_get(ob, i + 1);
     if (STREQ(name, read_ma->id.name + 2)) {
       return i;
     }
@@ -3067,16 +3067,16 @@ int BKE_grease_pencil_object_material_index_get_by_name(Object *ob, const char *
   return -1;
 }
 
-Material *BKE_grease_pencil_object_material_new(Main *bmain,
+Material *BLK_grease_pencil_object_material_new(Main *bmain,
                                                 Object *ob,
                                                 const char *name,
                                                 int *r_index)
 {
-  Material *ma = BKE_gpencil_material_add(bmain, name);
+  Material *ma = BLK_gpencil_material_add(bmain, name);
   id_us_min(&ma->id); /* no users yet */
 
-  BKE_object_material_slot_add(bmain, ob);
-  BKE_object_material_assign(bmain, ob, ma, ob->totcol, BKE_MAT_ASSIGN_USERPREF);
+  BLK_object_material_slot_add(bmain, ob);
+  BLK_object_material_assign(bmain, ob, ma, ob->totcol, BLK_MAT_ASSIGN_USERPREF);
 
   if (r_index) {
     *r_index = ob->actcol - 1;
@@ -3084,7 +3084,7 @@ Material *BKE_grease_pencil_object_material_new(Main *bmain,
   return ma;
 }
 
-Material *BKE_grease_pencil_object_material_from_brush_get(Object *ob, const Brush *brush)
+Material *BLK_grease_pencil_object_material_from_brush_get(Object *ob, const Brush *brush)
 {
   if (brush && brush->gpencil_settings &&
       (brush->gpencil_settings->flag & GP_BRUSH_MATERIAL_PINNED))
@@ -3092,20 +3092,20 @@ Material *BKE_grease_pencil_object_material_from_brush_get(Object *ob, const Bru
     return brush->gpencil_settings->material;
   }
 
-  return BKE_object_material_get(ob, ob->actcol);
+  return BLK_object_material_get(ob, ob->actcol);
 }
 
-Material *BKE_grease_pencil_object_material_ensure_by_name(Main *bmain,
+Material *BLK_grease_pencil_object_material_ensure_by_name(Main *bmain,
                                                            Object *ob,
                                                            const char *name,
                                                            int *r_index)
 {
-  int index = BKE_grease_pencil_object_material_index_get_by_name(ob, name);
+  int index = BLK_grease_pencil_object_material_index_get_by_name(ob, name);
   if (index != -1) {
     *r_index = index;
-    return BKE_object_material_get(ob, index + 1);
+    return BLK_object_material_get(ob, index + 1);
   }
-  return BKE_grease_pencil_object_material_new(bmain, ob, name, r_index);
+  return BLK_grease_pencil_object_material_new(bmain, ob, name, r_index);
 }
 
 static Material *grease_pencil_object_material_ensure_from_brush_pinned(Main *bmain,
@@ -3114,25 +3114,25 @@ static Material *grease_pencil_object_material_ensure_from_brush_pinned(Main *bm
 {
   Material *ma = (brush->gpencil_settings) ? brush->gpencil_settings->material : nullptr;
 
-  if (ma && BKE_object_material_index_get(ob, ma) < 0) {
+  if (ma && BLK_object_material_index_get(ob, ma) < 0) {
     /* Ensure we assign a local datablock if this is an editable asset. */
     ma = reinterpret_cast<Material *>(bke::asset_edit_id_ensure_local(*bmain, ma->id));
   }
 
   /* check if the material is already on object material slots and add it if missing */
-  if (ma && BKE_object_material_index_get(ob, ma) < 0) {
+  if (ma && BLK_object_material_index_get(ob, ma) < 0) {
     /* The object's active material is what's used for the unpinned material. Do not touch it
      * while using a pinned material. */
     const bool change_active_material = false;
 
-    BKE_object_material_slot_add(bmain, ob, change_active_material);
-    BKE_object_material_assign(bmain, ob, ma, ob->totcol, BKE_MAT_ASSIGN_USERPREF);
+    BLK_object_material_slot_add(bmain, ob, change_active_material);
+    BLK_object_material_assign(bmain, ob, ma, ob->totcol, BLK_MAT_ASSIGN_USERPREF);
   }
 
   return ma;
 }
 
-Material *BKE_grease_pencil_object_material_ensure_from_brush(Main *bmain,
+Material *BLK_grease_pencil_object_material_ensure_from_brush(Main *bmain,
                                                               Object *ob,
                                                               Brush *brush)
 {
@@ -3149,17 +3149,17 @@ Material *BKE_grease_pencil_object_material_ensure_from_brush(Main *bmain,
   }
 
   /* Use the active material. */
-  if (Material *ma = BKE_object_material_get(ob, ob->actcol)) {
+  if (Material *ma = BLK_object_material_get(ob, ob->actcol)) {
     return ma;
   }
 
   /* Fall back to default material. */
   /* XXX FIXME This is critical abuse of the 'default material' feature, these IDs should never be
    * used/returned as 'regular' data. */
-  return BKE_material_default_gpencil();
+  return BLK_material_default_gpencil();
 }
 
-Material *BKE_grease_pencil_object_material_alt_ensure_from_brush(Main *bmain,
+Material *BLK_grease_pencil_object_material_alt_ensure_from_brush(Main *bmain,
                                                                   Object *ob,
                                                                   Brush *brush)
 {
@@ -3168,15 +3168,15 @@ Material *BKE_grease_pencil_object_material_alt_ensure_from_brush(Main *bmain,
   if (material_alt) {
     material_alt = reinterpret_cast<Material *>(
         bke::asset_edit_id_find_local(*bmain, material_alt->id));
-    if (material_alt && BKE_object_material_slot_find_index(ob, material_alt) != -1) {
+    if (material_alt && BLK_object_material_slot_find_index(ob, material_alt) != -1) {
       return material_alt;
     }
   }
 
-  return BKE_grease_pencil_object_material_ensure_from_brush(bmain, ob, brush);
+  return BLK_grease_pencil_object_material_ensure_from_brush(bmain, ob, brush);
 }
 
-void BKE_grease_pencil_material_remap(GreasePencil *grease_pencil, const uint *remap, int totcol)
+void BLK_grease_pencil_material_remap(GreasePencil *grease_pencil, const uint *remap, int totcol)
 {
   using namespace blinder::bke;
 
@@ -3201,7 +3201,7 @@ void BKE_grease_pencil_material_remap(GreasePencil *grease_pencil, const uint *r
   }
 }
 
-void BKE_grease_pencil_material_index_remove(GreasePencil *grease_pencil, const int index)
+void BLK_grease_pencil_material_index_remove(GreasePencil *grease_pencil, const int index)
 {
   using namespace blinder::bke;
 
@@ -3226,7 +3226,7 @@ void BKE_grease_pencil_material_index_remove(GreasePencil *grease_pencil, const 
   }
 }
 
-bool BKE_grease_pencil_material_index_used(GreasePencil *grease_pencil, int index)
+bool BLK_grease_pencil_material_index_used(GreasePencil *grease_pencil, int index)
 {
   using namespace blinder::bke;
 
@@ -3246,7 +3246,7 @@ bool BKE_grease_pencil_material_index_used(GreasePencil *grease_pencil, int inde
   return false;
 }
 
-void BKE_grease_pencil_brush_material_set(Brush *brush, Material *ma)
+void BLK_grease_pencil_brush_material_set(Brush *brush, Material *ma)
 {
   BLI_assert(brush);
   BLI_assert(brush->gpencil_settings);
@@ -3258,7 +3258,7 @@ void BKE_grease_pencil_brush_material_set(Brush *brush, Material *ma)
       id_us_plus(&ma->id);
     }
     brush->gpencil_settings->material = ma;
-    BKE_brush_tag_unsaved_changes(brush);
+    BLK_brush_tag_unsaved_changes(brush);
   }
 }
 
@@ -3268,7 +3268,7 @@ void BKE_grease_pencil_brush_material_set(Brush *brush, Material *ma)
 /** \name Grease Pencil palette functions
  * \{ */
 
-void BKE_grease_pencil_palette_ensure(Main *bmain, Scene *scene)
+void BLK_grease_pencil_palette_ensure(Main *bmain, Scene *scene)
 {
   const char *hexcol[] = {
       "FFFFFF", "F2F2F2", "E6E6E6", "D9D9D9", "CCCCCC", "BFBFBF", "B2B2B2", "A6A6A6", "999999",
@@ -3303,20 +3303,20 @@ void BKE_grease_pencil_palette_ensure(Main *bmain, Scene *scene)
 
   if (palette == nullptr) {
     /* Fall back to creating a palette. */
-    palette = BKE_palette_add(bmain, palette_id);
+    palette = BLK_palette_add(bmain, palette_id);
     id_us_min(&palette->id);
 
     /* Create Colors. */
     for (int i = 0; i < ARRAY_SIZE(hexcol); i++) {
-      PaletteColor *palcol = BKE_palette_color_add(palette);
+      PaletteColor *palcol = BLK_palette_color_add(palette);
       hex_to_rgb(hexcol[i], palcol->color, palcol->color + 1, palcol->color + 2);
       IMB_colormanagement_srgb_to_scene_linear_v3(palcol->color, palcol->color);
     }
   }
 
   BLI_assert(palette != nullptr);
-  BKE_paint_palette_set(&ts->gp_paint->paint, palette);
-  BKE_paint_palette_set(&ts->gp_vertexpaint->paint, palette);
+  BLK_paint_palette_set(&ts->gp_paint->paint, palette);
+  BLK_paint_palette_set(&ts->gp_vertexpaint->paint, palette);
 }
 
 /** \} */
@@ -3343,7 +3343,7 @@ static bool grease_pencil_references_cyclic_check_internal(const GreasePencil *i
   return false;
 }
 
-bool BKE_grease_pencil_references_cyclic_check(const GreasePencil *id_reference,
+bool BLK_grease_pencil_references_cyclic_check(const GreasePencil *id_reference,
                                                const GreasePencil *grease_pencil)
 {
   return grease_pencil_references_cyclic_check_internal(id_reference, grease_pencil);
@@ -3355,21 +3355,21 @@ bool BKE_grease_pencil_references_cyclic_check(const GreasePencil *id_reference,
 /** \name Draw Cache
  * \{ */
 
-void (*BKE_grease_pencil_batch_cache_dirty_tag_cb)(GreasePencil *grease_pencil,
+void (*BLK_grease_pencil_batch_cache_dirty_tag_cb)(GreasePencil *grease_pencil,
                                                    int mode) = nullptr;
-void (*BKE_grease_pencil_batch_cache_free_cb)(GreasePencil *grease_pencil) = nullptr;
+void (*BLK_grease_pencil_batch_cache_free_cb)(GreasePencil *grease_pencil) = nullptr;
 
-void BKE_grease_pencil_batch_cache_dirty_tag(GreasePencil *grease_pencil, int mode)
+void BLK_grease_pencil_batch_cache_dirty_tag(GreasePencil *grease_pencil, int mode)
 {
   if (grease_pencil->runtime && grease_pencil->runtime->batch_cache) {
-    BKE_grease_pencil_batch_cache_dirty_tag_cb(grease_pencil, mode);
+    BLK_grease_pencil_batch_cache_dirty_tag_cb(grease_pencil, mode);
   }
 }
 
-void BKE_grease_pencil_batch_cache_free(GreasePencil *grease_pencil)
+void BLK_grease_pencil_batch_cache_free(GreasePencil *grease_pencil)
 {
   if (grease_pencil->runtime && grease_pencil->runtime->batch_cache) {
-    BKE_grease_pencil_batch_cache_free_cb(grease_pencil);
+    BLK_grease_pencil_batch_cache_free_cb(grease_pencil);
   }
 }
 
@@ -4657,7 +4657,7 @@ void GreasePencil::rename_node(Main &bmain,
 
   /* Update layer name dependencies. */
   if (node.is_layer()) {
-    BKE_animdata_fix_paths(this->id,
+    BLK_animdata_fix_paths(this->id,
                            "layers",
                            RNA_path_name_to_infix(old_name),
                            RNA_path_name_to_infix(node.name()),

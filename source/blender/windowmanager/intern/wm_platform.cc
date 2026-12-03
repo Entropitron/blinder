@@ -18,7 +18,7 @@
 #  ifdef WITH_PYTHON
 #    include "BLI_string.hh"
 
-#    include "BKE_context.hh"
+#    include "BLK_context.hh"
 
 #    include "BPY_extern_run.hh"
 #  endif

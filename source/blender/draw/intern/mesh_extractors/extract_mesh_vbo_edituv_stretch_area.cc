@@ -9,8 +9,8 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_mesh.hh"
 
 #include "extract_mesh.hh"
 

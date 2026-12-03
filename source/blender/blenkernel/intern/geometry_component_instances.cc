@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "BKE_geometry_set.hh"
-#include "BKE_instances.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_instances.hh"
 
 namespace blinder::bke {
 

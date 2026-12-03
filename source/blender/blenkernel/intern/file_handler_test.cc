@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
-#include "BKE_file_handler.hh"
-#include "BKE_gtest_base.hh"
+#include "BLK_file_handler.hh"
+#include "BLK_gtest_base.hh"
 
 #include "BLI_string.hh"
 

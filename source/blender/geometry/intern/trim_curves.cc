@@ -8,10 +8,10 @@
 
 #include "BLI_length_parameterize.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
 
 #include "GEO_trim_curves.hh"
 

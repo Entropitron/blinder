@@ -15,10 +15,10 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_task.hh"
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
-#include "BKE_image.hh"
-#include "BKE_unit.hh"
+#include "BLK_image.hh"
+#include "BLK_unit.hh"
 
 #include "BLT_translation.hh"
 
@@ -122,7 +122,7 @@ static bool clip_uv_transform_resize(TransInfo *t, float vec[2])
 
   /* If tiled image then constrain to correct/closest UDIM tile, else 0-1 UV space. */
   const SpaceImage *sima = t->area->spacedata.first_as<SpaceImage>();
-  BKE_image_find_nearest_tile_with_offset(sima->image, t->center_global, base_offset);
+  BLK_image_find_nearest_tile_with_offset(sima->image, t->center_global, base_offset);
 
   /* Assume no change is required. */
   float scale = 1.0f;

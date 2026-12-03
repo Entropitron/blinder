@@ -13,7 +13,7 @@
 
 #include "DNA_space_types.h"
 
-#include "BKE_screen.hh"
+#include "BLK_screen.hh"
 
 #include "ED_node.hh"
 #include "UI_interface_layout.hh"

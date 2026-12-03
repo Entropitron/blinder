@@ -13,7 +13,7 @@
 #include "BLI_system.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "GPU_debug.hh"
 #include "GPU_platform.hh"

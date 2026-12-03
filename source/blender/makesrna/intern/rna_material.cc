@@ -16,7 +16,7 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_customdata.hh"
+#include "BLK_customdata.hh"
 
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
@@ -71,22 +71,22 @@ const EnumPropertyItem rna_enum_ramp_blend_items[] = {
 
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_attribute.h"
-#  include "BKE_attribute.hh"
-#  include "BKE_colorband.hh"
-#  include "BKE_context.hh"
-#  include "BKE_editmesh.hh"
-#  include "BKE_grease_pencil.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_main.hh"
-#  include "BKE_material.hh"
-#  include "BKE_mesh.hh"
-#  include "BKE_mesh_types.hh"
-#  include "BKE_node.hh"
-#  include "BKE_paint.hh"
-#  include "BKE_scene.hh"
-#  include "BKE_texture.h"
-#  include "BKE_workspace.hh"
+#  include "BLK_attribute.h"
+#  include "BLK_attribute.hh"
+#  include "BLK_colorband.hh"
+#  include "BLK_context.hh"
+#  include "BLK_editmesh.hh"
+#  include "BLK_grease_pencil.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_main.hh"
+#  include "BLK_material.hh"
+#  include "BLK_mesh.hh"
+#  include "BLK_mesh_types.hh"
+#  include "BLK_node.hh"
+#  include "BLK_paint.hh"
+#  include "BLK_scene.hh"
+#  include "BLK_texture.h"
+#  include "BLK_workspace.hh"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -171,7 +171,7 @@ static void rna_Material_active_paint_texture_index_update(bContext *C, PointerR
   Material *ma = id_cast<Material *>(ptr->owner_id);
 
   if (ma->nodetree) {
-    std::pair<bNodeTree *, bNode *> found = BKE_texpaint_slot_material_find_node(
+    std::pair<bNodeTree *, bNode *> found = BLK_texpaint_slot_material_find_node(
         ma, ma->paint_active_slot);
 
     if (found.second) {
@@ -200,13 +200,13 @@ static void rna_Material_active_paint_texture_index_update(bContext *C, PointerR
           if (const BMDataLayerLookup attr = BM_data_layer_lookup(*mesh->runtime->edit_mesh->bm,
                                                                   name))
           {
-            BKE_id_attributes_active_color_set(&mesh->id, name);
+            BLK_id_attributes_active_color_set(&mesh->id, name);
           }
         }
         else {
           const bke::AttributeAccessor attributes = mesh->attributes();
           if (bke::mesh::is_color_attribute(attributes.lookup_meta_data(name))) {
-            BKE_id_attributes_active_color_set(&mesh->id, name);
+            BLK_id_attributes_active_color_set(&mesh->id, name);
           }
         }
         DEG_id_tag_update(&ob->id, 0);
@@ -285,9 +285,9 @@ static void rna_Material_use_nodes_set(PointerRNA * /*ptr*/, bool /*new_value*/)
 
 MTex *rna_mtex_texture_slots_add(ID *self_id, bContext *C, ReportList *reports)
 {
-  MTex *mtex = BKE_texture_mtex_add_id(self_id, -1);
+  MTex *mtex = BLK_texture_mtex_add_id(self_id, -1);
   if (mtex == nullptr) {
-    BKE_reportf(reports, RPT_ERROR, "Maximum number of textures added %d", MAX_MTEX);
+    BLK_reportf(reports, RPT_ERROR, "Maximum number of textures added %d", MAX_MTEX);
     return nullptr;
   }
 
@@ -302,11 +302,11 @@ MTex *rna_mtex_texture_slots_create(ID *self_id, bContext *C, ReportList *report
   MTex *mtex;
 
   if (index < 0 || index >= MAX_MTEX) {
-    BKE_reportf(reports, RPT_ERROR, "Index %d is invalid", index);
+    BLK_reportf(reports, RPT_ERROR, "Index %d is invalid", index);
     return nullptr;
   }
 
-  mtex = BKE_texture_mtex_add_id(self_id, index);
+  mtex = BLK_texture_mtex_add_id(self_id, index);
 
   /* for redraw only */
   WM_event_add_notifier(C, NC_TEXTURE, CTX_data_scene(C));
@@ -322,12 +322,12 @@ void rna_mtex_texture_slots_clear(ID *self_id, bContext *C, ReportList *reports,
   give_active_mtex(self_id, &mtex_ar, &act);
 
   if (mtex_ar == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Mtex not found for this type");
+    BLK_report(reports, RPT_ERROR, "Mtex not found for this type");
     return;
   }
 
   if (index < 0 || index >= MAX_MTEX) {
-    BKE_reportf(reports, RPT_ERROR, "Index %d is invalid", index);
+    BLK_reportf(reports, RPT_ERROR, "Index %d is invalid", index);
     return;
   }
 
@@ -428,7 +428,7 @@ static void rna_grease_pencil_fill_style_set(PointerRNA *ptr, int value)
   pcolor->fill_style = eMaterialGPencilStyle_FillStyle(value);
 
   if ((pcolor->fill_style == GP_MATERIAL_FILL_STYLE_GRADIENT) && pcolor->gradient == nullptr) {
-    pcolor->gradient = BKE_colorband_add(true);
+    pcolor->gradient = BLK_colorband_add(true);
   }
 }
 
@@ -437,7 +437,7 @@ static PointerRNA rna_grease_pencil_gradient_get(PointerRNA *ptr)
   MaterialGPencilStyle *pcolor = static_cast<MaterialGPencilStyle *>(ptr->data);
 
   if (pcolor->gradient == nullptr) {
-    pcolor->gradient = BKE_colorband_add(true);
+    pcolor->gradient = BLK_colorband_add(true);
   }
 
   return RNA_pointer_create_discrete(ptr->owner_id, RNA_ColorRamp, pcolor->gradient);

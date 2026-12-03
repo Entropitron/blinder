@@ -6,7 +6,7 @@
  * \ingroup draw
  */
 
-#include "BKE_attribute.hh"
+#include "BLK_attribute.hh"
 
 #include "extract_mesh.hh"
 

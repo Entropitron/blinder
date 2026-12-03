@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "BKE_pose.hh"
+#include "BLK_pose.hh"
 
 #include "DNA_armature_types.h"
 

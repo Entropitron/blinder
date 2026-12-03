@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BKE_subdiv_ccg.hh"
+#include "BLK_subdiv_ccg.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -20,10 +20,10 @@
 #include "BLI_task.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_ccg.hh"
-#include "BKE_mesh.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_eval.hh"
+#include "BLK_ccg.hh"
+#include "BLK_mesh.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_eval.hh"
 
 #ifdef WITH_OPENSUBDIV
 #  include "opensubdiv_topology_refiner.hh"
@@ -223,7 +223,7 @@ static bool subdiv_ccg_evaluate_grids(SubdivCCG &subdiv_ccg,
   /* If displacement is used, need to calculate normals after all final
    * coordinates are known. */
   if (subdiv.displacement_evaluator != nullptr) {
-    BKE_subdiv_ccg_recalc_normals(subdiv_ccg);
+    BLK_subdiv_ccg_recalc_normals(subdiv_ccg);
   }
   return true;
 }
@@ -373,7 +373,7 @@ static void subdiv_ccg_init_faces_neighborhood(SubdivCCG &subdiv_ccg)
 /** \name Creation / evaluation
  * \{ */
 
-std::unique_ptr<SubdivCCG> BKE_subdiv_to_ccg(Subdiv &subdiv,
+std::unique_ptr<SubdivCCG> BLK_subdiv_to_ccg(Subdiv &subdiv,
                                              const SubdivToCCGSettings &settings,
                                              const Mesh &coarse_mesh,
                                              SubdivCCGMaskEvaluator *mask_evaluator)
@@ -405,7 +405,7 @@ std::unique_ptr<SubdivCCG> BKE_subdiv_to_ccg(Subdiv &subdiv,
 #endif
 }
 
-Mesh *BKE_subdiv_to_ccg_mesh(Subdiv &subdiv,
+Mesh *BLK_subdiv_to_ccg_mesh(Subdiv &subdiv,
                              const SubdivToCCGSettings &settings,
                              const Mesh &coarse_mesh)
 {
@@ -418,8 +418,8 @@ Mesh *BKE_subdiv_to_ccg_mesh(Subdiv &subdiv,
   }
   stats_end(&subdiv.stats, SUBDIV_STATS_SUBDIV_TO_CCG);
   SubdivCCGMaskEvaluator mask_evaluator;
-  bool has_mask = BKE_subdiv_ccg_mask_init_from_paint(&mask_evaluator, &coarse_mesh);
-  std::unique_ptr<SubdivCCG> subdiv_ccg = BKE_subdiv_to_ccg(
+  bool has_mask = BLK_subdiv_ccg_mask_init_from_paint(&mask_evaluator, &coarse_mesh);
+  std::unique_ptr<SubdivCCG> subdiv_ccg = BLK_subdiv_to_ccg(
       subdiv, settings, coarse_mesh, has_mask ? &mask_evaluator : nullptr);
   if (has_mask) {
     mask_evaluator.free(&mask_evaluator);
@@ -427,7 +427,7 @@ Mesh *BKE_subdiv_to_ccg_mesh(Subdiv &subdiv,
   if (!subdiv_ccg) {
     return nullptr;
   }
-  Mesh *result = BKE_mesh_copy_for_eval(coarse_mesh);
+  Mesh *result = BLK_mesh_copy_for_eval(coarse_mesh);
   result->runtime->subdiv_ccg = std::move(subdiv_ccg);
   return result;
 }
@@ -439,7 +439,7 @@ SubdivCCG::~SubdivCCG()
   }
 }
 
-CCGKey BKE_subdiv_ccg_key(const SubdivCCG & /*subdiv_ccg*/, int level)
+CCGKey BLK_subdiv_ccg_key(const SubdivCCG & /*subdiv_ccg*/, int level)
 {
 #ifdef WITH_OPENSUBDIV
   /* Most #CCGKey fields are unused for #SubdivCCG but still used in other areas of Blender.
@@ -463,9 +463,9 @@ CCGKey BKE_subdiv_ccg_key(const SubdivCCG & /*subdiv_ccg*/, int level)
 #endif
 }
 
-CCGKey BKE_subdiv_ccg_key_top_level(const SubdivCCG &subdiv_ccg)
+CCGKey BLK_subdiv_ccg_key_top_level(const SubdivCCG &subdiv_ccg)
 {
-  return BKE_subdiv_ccg_key(subdiv_ccg, subdiv_ccg.level);
+  return BLK_subdiv_ccg_key(subdiv_ccg, subdiv_ccg.level);
 }
 
 /** \} */
@@ -544,7 +544,7 @@ static void subdiv_ccg_average_inner_face_normals(SubdivCCG &subdiv_ccg,
 /* Recalculate normals which corresponds to non-boundaries elements of grids. */
 static void subdiv_ccg_recalc_inner_grid_normals(SubdivCCG &subdiv_ccg, const IndexMask &face_mask)
 {
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
 
   const int grid_size_1 = subdiv_ccg.grid_size - 1;
   threading::EnumerableThreadSpecific<Array<float3>> face_normals_tls(
@@ -568,7 +568,7 @@ static void subdiv_ccg_recalc_inner_grid_normals(SubdivCCG &subdiv_ccg, const In
 
 #endif
 
-void BKE_subdiv_ccg_recalc_normals(SubdivCCG &subdiv_ccg)
+void BLK_subdiv_ccg_recalc_normals(SubdivCCG &subdiv_ccg)
 {
 #ifdef WITH_OPENSUBDIV
   if (subdiv_ccg.normals.is_empty()) {
@@ -576,13 +576,13 @@ void BKE_subdiv_ccg_recalc_normals(SubdivCCG &subdiv_ccg)
     return;
   }
   subdiv_ccg_recalc_inner_grid_normals(subdiv_ccg, subdiv_ccg.faces.index_range());
-  BKE_subdiv_ccg_average_grids(subdiv_ccg);
+  BLK_subdiv_ccg_average_grids(subdiv_ccg);
 #else
   UNUSED_VARS(subdiv_ccg);
 #endif
 }
 
-void BKE_subdiv_ccg_update_normals(SubdivCCG &subdiv_ccg, const IndexMask &face_mask)
+void BLK_subdiv_ccg_update_normals(SubdivCCG &subdiv_ccg, const IndexMask &face_mask)
 {
 #ifdef WITH_OPENSUBDIV
   if (subdiv_ccg.normals.is_empty()) {
@@ -595,7 +595,7 @@ void BKE_subdiv_ccg_update_normals(SubdivCCG &subdiv_ccg, const IndexMask &face_
   }
   subdiv_ccg_recalc_inner_grid_normals(subdiv_ccg, face_mask);
 
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   subdiv_ccg_average_faces_boundaries_and_corners(subdiv_ccg, key, face_mask);
 #else
   UNUSED_VARS(subdiv_ccg, face_mask);
@@ -810,10 +810,10 @@ static void subdiv_ccg_average_inner_faces(SubdivCCG &subdiv_ccg,
 
 #endif
 
-void BKE_subdiv_ccg_average_grids(SubdivCCG &subdiv_ccg)
+void BLK_subdiv_ccg_average_grids(SubdivCCG &subdiv_ccg)
 {
 #ifdef WITH_OPENSUBDIV
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   /* Average inner boundaries of grids (within one face), across faces
    * from different face-corners. */
   subdiv_ccg_average_inner_faces(subdiv_ccg, key, subdiv_ccg.faces.index_range());
@@ -876,10 +876,10 @@ void subdiv_ccg_average_faces_boundaries_and_corners(SubdivCCG &subdiv_ccg,
 
 #endif
 
-void BKE_subdiv_ccg_average_stitch_faces(SubdivCCG &subdiv_ccg, const IndexMask &face_mask)
+void BLK_subdiv_ccg_average_stitch_faces(SubdivCCG &subdiv_ccg, const IndexMask &face_mask)
 {
 #ifdef WITH_OPENSUBDIV
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   subdiv_ccg_average_inner_faces(subdiv_ccg, key, face_mask);
   subdiv_ccg_average_faces_boundaries_and_corners(subdiv_ccg, key, face_mask);
 #else
@@ -887,7 +887,7 @@ void BKE_subdiv_ccg_average_stitch_faces(SubdivCCG &subdiv_ccg, const IndexMask 
 #endif
 }
 
-void BKE_subdiv_ccg_topology_counters(const SubdivCCG &subdiv_ccg,
+void BLK_subdiv_ccg_topology_counters(const SubdivCCG &subdiv_ccg,
                                       int &r_num_vertices,
                                       int &r_num_edges,
                                       int &r_num_faces,
@@ -909,12 +909,12 @@ void BKE_subdiv_ccg_topology_counters(const SubdivCCG &subdiv_ccg,
 /** \name Neighbors
  * \{ */
 
-void BKE_subdiv_ccg_print_coord(const char *message, const SubdivCCGCoord &coord)
+void BLK_subdiv_ccg_print_coord(const char *message, const SubdivCCGCoord &coord)
 {
   printf("%s: grid index: %d, coord: (%d, %d)\n", message, coord.grid_index, coord.x, coord.y);
 }
 
-bool BKE_subdiv_ccg_check_coord_valid(const SubdivCCG &subdiv_ccg, const SubdivCCGCoord &coord)
+bool BLK_subdiv_ccg_check_coord_valid(const SubdivCCG &subdiv_ccg, const SubdivCCGCoord &coord)
 {
   if (coord.grid_index < 0 || coord.grid_index >= subdiv_ccg.grids_num) {
     return false;
@@ -1419,7 +1419,7 @@ static void neighbor_coords_inner_get(const SubdivCCG &subdiv_ccg,
 
 #endif
 
-void BKE_subdiv_ccg_neighbor_coords_get(const SubdivCCG &subdiv_ccg,
+void BLK_subdiv_ccg_neighbor_coords_get(const SubdivCCG &subdiv_ccg,
                                         const SubdivCCGCoord &coord,
                                         const bool include_duplicates,
                                         SubdivCCGNeighbors &r_neighbors)
@@ -1444,7 +1444,7 @@ void BKE_subdiv_ccg_neighbor_coords_get(const SubdivCCG &subdiv_ccg,
 
 #  ifndef NDEBUG
   for (const int i : r_neighbors.coords.index_range()) {
-    BLI_assert(BKE_subdiv_ccg_check_coord_valid(subdiv_ccg, r_neighbors.coords[i]));
+    BLI_assert(BLK_subdiv_ccg_check_coord_valid(subdiv_ccg, r_neighbors.coords[i]));
   }
 #  endif
 #else
@@ -1460,7 +1460,7 @@ static void adjacent_vertices_index_from_adjacent_edge(const SubdivCCG &subdiv_c
                                                        int &r_v2)
 {
   const int grid_size_1 = subdiv_ccg.grid_size - 1;
-  const int face_index = BKE_subdiv_ccg_grid_to_face_index(subdiv_ccg, coord.grid_index);
+  const int face_index = BLK_subdiv_ccg_grid_to_face_index(subdiv_ccg, coord.grid_index);
   const IndexRange face = faces[face_index];
   r_v1 = corner_verts[coord.grid_index];
 
@@ -1475,7 +1475,7 @@ static void adjacent_vertices_index_from_adjacent_edge(const SubdivCCG &subdiv_c
   }
 }
 
-SubdivCCGAdjacencyType BKE_subdiv_ccg_coarse_mesh_adjacency_info_get(
+SubdivCCGAdjacencyType BLK_subdiv_ccg_coarse_mesh_adjacency_info_get(
     const SubdivCCG &subdiv_ccg,
     const SubdivCCGCoord &coord,
     const Span<int> corner_verts,
@@ -1511,7 +1511,7 @@ SubdivCCGAdjacencyType BKE_subdiv_ccg_coarse_mesh_adjacency_info_get(
   return SubdivCCGAdjacencyType::None;
 }
 
-bool BKE_subdiv_ccg_coord_is_mesh_boundary(const OffsetIndices<int> faces,
+bool BLK_subdiv_ccg_coord_is_mesh_boundary(const OffsetIndices<int> faces,
                                            const Span<int> corner_verts,
                                            const BitSpan boundary_verts,
                                            const Set<OrderedEdge> &boundary_edges,
@@ -1519,7 +1519,7 @@ bool BKE_subdiv_ccg_coord_is_mesh_boundary(const OffsetIndices<int> faces,
                                            const SubdivCCGCoord coord)
 {
   int v1, v2;
-  const SubdivCCGAdjacencyType adjacency = BKE_subdiv_ccg_coarse_mesh_adjacency_info_get(
+  const SubdivCCGAdjacencyType adjacency = BLK_subdiv_ccg_coarse_mesh_adjacency_info_get(
       subdiv_ccg, coord, corner_verts, faces, v1, v2);
   switch (adjacency) {
     case SubdivCCGAdjacencyType::Vertex:
@@ -1533,7 +1533,7 @@ bool BKE_subdiv_ccg_coord_is_mesh_boundary(const OffsetIndices<int> faces,
   return false;
 }
 
-BitGroupVector<> &BKE_subdiv_ccg_grid_hidden_ensure(SubdivCCG &subdiv_ccg)
+BitGroupVector<> &BLK_subdiv_ccg_grid_hidden_ensure(SubdivCCG &subdiv_ccg)
 {
   if (subdiv_ccg.grid_hidden.is_empty()) {
     const int grid_area = subdiv_ccg.grid_area;
@@ -1542,7 +1542,7 @@ BitGroupVector<> &BKE_subdiv_ccg_grid_hidden_ensure(SubdivCCG &subdiv_ccg)
   return subdiv_ccg.grid_hidden;
 }
 
-void BKE_subdiv_ccg_grid_hidden_free(SubdivCCG &subdiv_ccg)
+void BLK_subdiv_ccg_grid_hidden_free(SubdivCCG &subdiv_ccg)
 {
   subdiv_ccg.grid_hidden = {};
 }
@@ -1561,7 +1561,7 @@ static void subdiv_ccg_coord_to_ptex_coord(const SubdivCCG &subdiv_ccg,
   const float grid_u = coord.x * grid_size_1_inv;
   const float grid_v = coord.y * grid_size_1_inv;
 
-  const int face_index = BKE_subdiv_ccg_grid_to_face_index(subdiv_ccg, coord.grid_index);
+  const int face_index = BLK_subdiv_ccg_grid_to_face_index(subdiv_ccg, coord.grid_index);
   const OffsetIndices<int> faces = subdiv_ccg.faces;
   const IndexRange face = faces[face_index];
   const Span<int> face_ptex_offset = face_ptex_offset_get(subdiv);
@@ -1579,7 +1579,7 @@ static void subdiv_ccg_coord_to_ptex_coord(const SubdivCCG &subdiv_ccg,
   }
 }
 
-void BKE_subdiv_ccg_eval_limit_positions(const SubdivCCG &subdiv_ccg,
+void BLK_subdiv_ccg_eval_limit_positions(const SubdivCCG &subdiv_ccg,
                                          const CCGKey &key,
                                          const int grid_index,
                                          const MutableSpan<float3> r_limit_positions)

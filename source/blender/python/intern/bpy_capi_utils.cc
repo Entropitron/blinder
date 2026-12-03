@@ -15,7 +15,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_report.hh"
+#include "BLK_report.hh"
 
 #include "../generic/py_capi_utils.hh"
 
@@ -25,10 +25,10 @@ short BPy_reports_to_error(ReportList *reports, PyObject *exception, const bool 
 {
   char *report_str;
 
-  report_str = BKE_reports_string(reports, RPT_ERROR);
+  report_str = BLK_reports_string(reports, RPT_ERROR);
 
   if (clear == true) {
-    BKE_reports_free(reports);
+    BLK_reports_free(reports);
   }
 
   if (report_str) {
@@ -103,12 +103,12 @@ bool BPy_errors_to_report_ex(ReportList *reports,
   ReportList *reports_orig = reports;
   if ((reports->flag & RPT_PRINT_HANDLED_BY_OWNER) == 0) {
     reports = &_reports_buf;
-    BKE_reports_init(reports, reports_orig->flag | RPT_PRINT_HANDLED_BY_OWNER);
+    BLK_reports_init(reports, reports_orig->flag | RPT_PRINT_HANDLED_BY_OWNER);
     reports->storelevel = reports_orig->storelevel;
   }
 
   if (location_filepath) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: %.*s\n"
                 /* Location (when available). */
@@ -120,12 +120,12 @@ bool BPy_errors_to_report_ex(ReportList *reports,
                 location_line_number);
   }
   else {
-    BKE_reportf(reports, RPT_ERROR, "%s: %.*s", error_prefix, int(err_str_len), err_str);
+    BLK_reportf(reports, RPT_ERROR, "%s: %.*s", error_prefix, int(err_str_len), err_str);
   }
 
   if (reports != reports_orig) {
-    BKE_reports_move_to_reports(reports_orig, reports);
-    BKE_reports_free(reports);
+    BLK_reports_move_to_reports(reports_orig, reports);
+    BLK_reports_free(reports);
   }
 
   /* Ensure this is _always_ printed to the output so developers don't miss exceptions. */

@@ -2,11 +2,11 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_gtest_base.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
-#include "BKE_viewer_path.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
+#include "BLK_viewer_path.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -26,21 +26,21 @@ class DepsgraphObjectIteratorTest : public bke::BlenderGTestBase {};
 
 TEST_F(DepsgraphObjectIteratorTest, ObjectOnlyViewerPath)
 {
-  Main *bmain = BKE_main_new();
-  BLI_SCOPED_DEFER([&]() { BKE_main_free(bmain); });
-  Scene *scene = BKE_scene_add(bmain, "Scene");
+  Main *bmain = BLK_main_new();
+  BLI_SCOPED_DEFER([&]() { BLK_main_free(bmain); });
+  Scene *scene = BLK_scene_add(bmain, "Scene");
   ViewLayer *view_layer = scene->view_layers.first();
-  Object *object_a = BKE_object_add(bmain, scene, view_layer, OB_EMPTY, "Object A");
-  Object *object_b = BKE_object_add(bmain, scene, view_layer, OB_EMPTY, "Object B");
+  Object *object_a = BLK_object_add(bmain, scene, view_layer, OB_EMPTY, "Object A");
+  Object *object_b = BLK_object_add(bmain, scene, view_layer, OB_EMPTY, "Object B");
 
   Depsgraph *depsgraph = DEG_graph_new(bmain, scene, view_layer, DAG_EVAL_VIEWPORT);
   BLI_SCOPED_DEFER([&]() { DEG_graph_free(depsgraph); });
   DEG_graph_build_from_view_layer(depsgraph);
-  BKE_scene_graph_update_tagged(depsgraph, bmain);
+  BLK_scene_graph_update_tagged(depsgraph, bmain);
 
   ViewerPath viewer_path{};
-  BLI_SCOPED_DEFER([&]() { BKE_viewer_path_clear(&viewer_path); });
-  IDViewerPathElem *id_elem = BKE_viewer_path_elem_new_id();
+  BLI_SCOPED_DEFER([&]() { BLK_viewer_path_clear(&viewer_path); });
+  IDViewerPathElem *id_elem = BLK_viewer_path_elem_new_id();
   id_elem->id = &object_a->id;
   BLI_addtail(&viewer_path.path, id_elem);
 

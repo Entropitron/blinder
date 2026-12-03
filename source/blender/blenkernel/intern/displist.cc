@@ -31,18 +31,18 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_anim_path.h"
-#include "BKE_curve.hh"
-#include "BKE_curve_legacy_convert.hh"
-#include "BKE_displist.h"
-#include "BKE_geometry_set.hh"
-#include "BKE_key.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_vfont.hh"
+#include "BLK_anim_path.h"
+#include "BLK_curve.hh"
+#include "BLK_curve_legacy_convert.hh"
+#include "BLK_displist.h"
+#include "BLK_geometry_set.hh"
+#include "BLK_key.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_vfont.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -65,14 +65,14 @@ static void displist_elem_free(DispList *dl)
   }
 }
 
-void BKE_displist_free(ListBaseT<DispList> *lb)
+void BLK_displist_free(ListBaseT<DispList> *lb)
 {
   while (DispList *dl = static_cast<DispList *>(BLI_pophead(lb))) {
     displist_elem_free(dl);
   }
 }
 
-DispList *BKE_displist_find(ListBaseT<DispList> *lb, int type)
+DispList *BLK_displist_find(ListBaseT<DispList> *lb, int type)
 {
   for (DispList &dl : *lb) {
     if (dl.type == type) {
@@ -83,7 +83,7 @@ DispList *BKE_displist_find(ListBaseT<DispList> *lb, int type)
   return nullptr;
 }
 
-bool BKE_displist_surfindex_get(
+bool BLK_displist_surfindex_get(
     const DispList *dl, int a, int *b, int *p1, int *p2, int *p3, int *p4)
 {
   if ((dl->flag & DL_CYCL_V) == 0 && a == (dl->parts) - 1) {
@@ -129,7 +129,7 @@ static void curve_to_displist(const Curve *cu,
     if (nu.hide != 0 && editmode) {
       continue;
     }
-    if (!BKE_nurb_check_valid_u(&nu)) {
+    if (!BLK_nurb_check_valid_u(&nu)) {
       continue;
     }
 
@@ -170,7 +170,7 @@ static void curve_to_displist(const Curve *cu,
       const bool use_cyclic_sample = is_cyclic && (samples_len != 2);
 
       DispList *dl = MEM_new_zeroed<DispList>(__func__);
-      /* Add one to the length because of #BKE_curve_forward_diff_bezier. */
+      /* Add one to the length because of #BLK_curve_forward_diff_bezier. */
       dl->verts = MEM_new_array_uninitialized<float>(3 * size_t(samples_len + 1), __func__);
       BLI_addtail(r_dispbase, dl);
       dl->parts = 1;
@@ -191,7 +191,7 @@ static void curve_to_displist(const Curve *cu,
         }
         else {
           for (int j = 0; j < 3; j++) {
-            BKE_curve_forward_diff_bezier(prevbezt->vec[1][j],
+            BLK_curve_forward_diff_bezier(prevbezt->vec[1][j],
                                           prevbezt->vec[2][j],
                                           bezt->vec[0][j],
                                           bezt->vec[1][j],
@@ -208,7 +208,7 @@ static void curve_to_displist(const Curve *cu,
         }
         else {
           for (int j = 0; j < 3; j++) {
-            BKE_curve_forward_diff_bezier(bezt_last->vec[1][j],
+            BLK_curve_forward_diff_bezier(bezt_last->vec[1][j],
                                           bezt_last->vec[2][j],
                                           bezt_first->vec[0][j],
                                           bezt_first->vec[1][j],
@@ -233,7 +233,7 @@ static void curve_to_displist(const Curve *cu,
       dl->charidx = nu.charidx;
       dl->type = is_cyclic ? DL_POLY : DL_SEGM;
 
-      BKE_nurb_makeCurve(&nu, dl->verts, nullptr, nullptr, nullptr, resolution, sizeof(float[3]));
+      BLK_nurb_makeCurve(&nu, dl->verts, nullptr, nullptr, nullptr, resolution, sizeof(float[3]));
     }
     else if (nu.type == CU_POLY) {
       const int len = nu.pntsu;
@@ -669,7 +669,7 @@ static void displist_fill_cdt(const ListBaseT<DispList> *dispbase,
   }
 }
 
-void BKE_displist_fill(const ListBaseT<DispList> *dispbase,
+void BLK_displist_fill(const ListBaseT<DispList> *dispbase,
                        ListBaseT<DispList> *to,
                        const float normal_proj[3],
                        const bool flip_normal,
@@ -752,23 +752,23 @@ static void bevels_to_filledpoly(const Curve *cu, ListBaseT<DispList> *dispbase)
   }
 
   const float z_up[3] = {0.0f, 0.0f, -1.0f};
-  BKE_displist_fill(&front,
+  BLK_displist_fill(&front,
                     dispbase,
                     z_up,
                     true,
                     CurveFillSolverType(cu->fill_solver),
                     CurveFillRuleType(cu->fill_rule));
-  BKE_displist_fill(&back,
+  BLK_displist_fill(&back,
                     dispbase,
                     z_up,
                     false,
                     CurveFillSolverType(cu->fill_solver),
                     CurveFillRuleType(cu->fill_rule));
 
-  BKE_displist_free(&front);
-  BKE_displist_free(&back);
+  BLK_displist_free(&front);
+  BLK_displist_free(&back);
 
-  BKE_displist_fill(dispbase,
+  BLK_displist_fill(dispbase,
                     dispbase,
                     z_up,
                     false,
@@ -787,7 +787,7 @@ static void curve_to_filledpoly(const Curve *cu, ListBaseT<DispList> *dispbase)
   }
   else {
     const float z_up[3] = {0.0f, 0.0f, -1.0f};
-    BKE_displist_fill(dispbase,
+    BLK_displist_fill(dispbase,
                       dispbase,
                       z_up,
                       false,
@@ -813,7 +813,7 @@ static float displist_calc_taper(Depsgraph *depsgraph,
   DispList *dl = taperobj->runtime->curve_cache ? taperobj->runtime->curve_cache->disp.first() :
                                                   nullptr;
   if (dl == nullptr) {
-    BKE_displist_make_curveTypes(depsgraph, scene, taperobj, false);
+    BLK_displist_make_curveTypes(depsgraph, scene, taperobj, false);
     dl = taperobj->runtime->curve_cache->disp.first();
   }
   if (dl) {
@@ -845,7 +845,7 @@ static float displist_calc_taper(Depsgraph *depsgraph,
   return 1.0;
 }
 
-float BKE_displist_calc_taper(
+float BLK_displist_calc_taper(
     Depsgraph *depsgraph, const Scene *scene, Object *taperobj, int cur, int tot)
 {
   const float fac = float(cur) / float(tot - 1);
@@ -859,7 +859,7 @@ static ModifierData *curve_get_tessellate_point(const Scene *scene,
                                                 const bool editmode)
 {
   VirtualModifierData virtual_modifier_data;
-  ModifierData *md = BKE_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data);
+  ModifierData *md = BLK_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data);
 
   ModifierMode required_mode = for_render ? eModifierMode_Render : eModifierMode_Realtime;
   if (editmode) {
@@ -868,9 +868,9 @@ static ModifierData *curve_get_tessellate_point(const Scene *scene,
 
   ModifierData *pretessellatePoint = nullptr;
   for (; md; md = md->next) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
-    if (!BKE_modifier_is_enabled(scene, md, required_mode)) {
+    if (!BLK_modifier_is_enabled(scene, md, required_mode)) {
       continue;
     }
     if (mti->type == ModifierTypeType::Constructive) {
@@ -899,7 +899,7 @@ static ModifierData *curve_get_tessellate_point(const Scene *scene,
   return pretessellatePoint;
 }
 
-void BKE_curve_calc_modifiers_pre(Depsgraph *depsgraph,
+void BLK_curve_calc_modifiers_pre(Depsgraph *depsgraph,
                                   const Scene *scene,
                                   Object *ob,
                                   ListBaseT<Nurb> *source_nurb,
@@ -908,7 +908,7 @@ void BKE_curve_calc_modifiers_pre(Depsgraph *depsgraph,
 {
   const Curve *cu = id_cast<const Curve *>(ob->data);
 
-  BKE_modifiers_clear_errors(ob);
+  BLK_modifiers_clear_errors(ob);
 
   const bool editmode = (!for_render && (cu->editnurb || cu->editfont));
   ModifierMode required_mode = for_render ? eModifierMode_Render : eModifierMode_Realtime;
@@ -928,16 +928,16 @@ void BKE_curve_calc_modifiers_pre(Depsgraph *depsgraph,
   Array<float3> deformedVerts;
   if (!editmode) {
     int numElems = 0;
-    keyVerts = BKE_key_evaluate_object(ob, &numElems);
+    keyVerts = BLK_key_evaluate_object(ob, &numElems);
 
     if (keyVerts) {
-      BLI_assert(BKE_keyblock_curve_element_count(source_nurb) == numElems);
+      BLI_assert(BLK_keyblock_curve_element_count(source_nurb) == numElems);
 
       /* split coords from key data, the latter also includes
        * tilts, which is passed through in the modifier stack.
        * this is also the reason curves do not use a virtual
        * shape key modifier yet. */
-      deformedVerts = BKE_curve_nurbs_key_vert_coords_alloc(source_nurb, keyVerts);
+      deformedVerts = BLK_curve_nurbs_key_vert_coords_alloc(source_nurb, keyVerts);
     }
   }
 
@@ -946,12 +946,12 @@ void BKE_curve_calc_modifiers_pre(Depsgraph *depsgraph,
 
   if (pretessellatePoint) {
     VirtualModifierData virtual_modifier_data;
-    for (ModifierData *md = BKE_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data); md;
+    for (ModifierData *md = BLK_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data); md;
          md = md->next)
     {
-      const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+      const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
-      if (!BKE_modifier_is_enabled(scene, md, required_mode)) {
+      if (!BLK_modifier_is_enabled(scene, md, required_mode)) {
         continue;
       }
       if (mti->type != ModifierTypeType::OnlyDeform) {
@@ -961,7 +961,7 @@ void BKE_curve_calc_modifiers_pre(Depsgraph *depsgraph,
       bke::ScopedModifierTimer modifier_timer{*md};
 
       if (deformedVerts.is_empty()) {
-        deformedVerts = BKE_curve_nurbs_vert_coords_alloc(source_nurb);
+        deformedVerts = BLK_curve_nurbs_vert_coords_alloc(source_nurb);
       }
 
       mti->deform_verts(md, &mectx, nullptr, deformedVerts);
@@ -973,10 +973,10 @@ void BKE_curve_calc_modifiers_pre(Depsgraph *depsgraph,
   }
 
   if (!deformedVerts.is_empty()) {
-    BKE_curve_nurbs_vert_coords_apply(target_nurb, deformedVerts, false);
+    BLK_curve_nurbs_vert_coords_apply(target_nurb, deformedVerts, false);
   }
   if (keyVerts) { /* these are not passed through modifier stack */
-    BKE_curve_nurbs_key_vert_tilts_apply(target_nurb, keyVerts);
+    BLK_curve_nurbs_key_vert_tilts_apply(target_nurb, keyVerts);
   }
 
   if (keyVerts) {
@@ -1018,7 +1018,7 @@ static bool do_curve_implicit_mesh_conversion(const Curve *curve,
    * force conversion to mesh, since only the nodes modifier supports curve data. */
   ModifierData *md = first_modifier;
   for (; md; md = md->next) {
-    if (BKE_modifier_is_enabled(scene, md, required_mode)) {
+    if (BLK_modifier_is_enabled(scene, md, required_mode)) {
       if (md->type == eModifierType_Nodes) {
         break;
       }
@@ -1054,14 +1054,14 @@ static bke::GeometrySet curve_calc_modifiers_post(Depsgraph *depsgraph,
 
   VirtualModifierData virtual_modifier_data;
   ModifierData *md = pretessellatePoint == nullptr ?
-                         BKE_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data) :
+                         BLK_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data) :
                          pretessellatePoint->next;
 
   bke::GeometrySet geometry_set;
   if (ob->type == OB_SURF ||
       do_curve_implicit_mesh_conversion(cu, md, scene, required_mode, editmode))
   {
-    Mesh *mesh = BKE_mesh_new_nomain_from_curve_displist(ob, dispbase);
+    Mesh *mesh = BLK_mesh_new_nomain_from_curve_displist(ob, dispbase);
     geometry_set.replace_mesh(mesh);
   }
   else {
@@ -1070,8 +1070,8 @@ static bke::GeometrySet curve_calc_modifiers_post(Depsgraph *depsgraph,
   }
 
   for (; md; md = md->next) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
-    if (!BKE_modifier_is_enabled(scene, md, required_mode)) {
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
+    if (!BLK_modifier_is_enabled(scene, md, required_mode)) {
       continue;
     }
 
@@ -1083,7 +1083,7 @@ static bke::GeometrySet curve_calc_modifiers_post(Depsgraph *depsgraph,
     }
 
     if (!geometry_set.has_mesh()) {
-      geometry_set.replace_mesh(BKE_mesh_new_nomain(0, 0, 0, 0));
+      geometry_set.replace_mesh(BLK_mesh_new_nomain(0, 0, 0, 0));
     }
     Mesh *mesh = geometry_set.get_mesh_for_write();
 
@@ -1119,7 +1119,7 @@ static void displist_surf_indices(DispList *dl)
 
   for (int a = 0; a < dl->parts; a++) {
 
-    if (BKE_displist_surfindex_get(dl, a, &b, &p1, &p2, &p3, &p4) == 0) {
+    if (BLK_displist_surfindex_get(dl, a, &b, &p1, &p2, &p3, &p4) == 0) {
       break;
     }
 
@@ -1151,16 +1151,16 @@ static bke::GeometrySet evaluate_surface_object(Depsgraph *depsgraph,
   ListBaseT<Nurb> *deformed_nurbs = &ob->runtime->curve_cache->deformed_nurbs;
 
   if (!for_render && cu->editnurb) {
-    BKE_nurbList_duplicate(deformed_nurbs, BKE_curve_editNurbs_get_for_read(cu));
+    BLK_nurbList_duplicate(deformed_nurbs, BLK_curve_editNurbs_get_for_read(cu));
   }
   else {
-    BKE_nurbList_duplicate(deformed_nurbs, &cu->nurb);
+    BLK_nurbList_duplicate(deformed_nurbs, &cu->nurb);
   }
 
-  BKE_curve_calc_modifiers_pre(depsgraph, scene, ob, deformed_nurbs, deformed_nurbs, for_render);
+  BLK_curve_calc_modifiers_pre(depsgraph, scene, ob, deformed_nurbs, deformed_nurbs, for_render);
 
   for (const Nurb &nu : *deformed_nurbs) {
-    if (!(for_render || nu.hide == 0) || !BKE_nurb_check_valid_uv(&nu)) {
+    if (!(for_render || nu.hide == 0) || !BLK_nurb_check_valid_uv(&nu)) {
       continue;
     }
 
@@ -1188,7 +1188,7 @@ static bke::GeometrySet evaluate_surface_object(Depsgraph *depsgraph,
         dl->type = DL_SEGM;
       }
 
-      BKE_nurb_makeCurve(&nu, data, nullptr, nullptr, nullptr, resolu, sizeof(float[3]));
+      BLK_nurb_makeCurve(&nu, data, nullptr, nullptr, nullptr, resolu, sizeof(float[3]));
     }
     else {
       const int len = (nu.pntsu * resolu) * (nu.pntsv * resolv);
@@ -1213,7 +1213,7 @@ static bke::GeometrySet evaluate_surface_object(Depsgraph *depsgraph,
         dl->flag |= DL_CYCL_V;
       }
 
-      BKE_nurb_makeFaces(&nu, data, 0, resolu, resolv);
+      BLK_nurb_makeFaces(&nu, data, 0, resolu, resolv);
 
       /* gl array drawing: using indices */
       displist_surf_indices(dl);
@@ -1224,7 +1224,7 @@ static bke::GeometrySet evaluate_surface_object(Depsgraph *depsgraph,
   bke::GeometrySet geometry_set = curve_calc_modifiers_post(
       depsgraph, scene, ob, r_dispbase, for_render);
   if (!geometry_set.has_mesh()) {
-    geometry_set.replace_mesh(BKE_mesh_new_nomain(0, 0, 0, 0));
+    geometry_set.replace_mesh(BLK_mesh_new_nomain(0, 0, 0, 0));
   }
   return geometry_set;
 }
@@ -1378,7 +1378,7 @@ static void calc_bevfac_mapping(const Curve *cu,
   float tmpf, total_length = 0.0f;
   int end = 0, i;
 
-  if ((BKE_nurb_check_valid_u(nu) == false) ||
+  if ((BLK_nurb_check_valid_u(nu) == false) ||
       /* not essential, but skips unnecessary calculation */
       (min_ff(cu->bevfac1, cu->bevfac2) == 0.0f && max_ff(cu->bevfac1, cu->bevfac2) == 1.0f))
   {
@@ -1460,24 +1460,24 @@ static bke::GeometrySet evaluate_curve_type_object(Depsgraph *depsgraph,
   ListBaseT<Nurb> *deformed_nurbs = &ob->runtime->curve_cache->deformed_nurbs;
 
   if (ob->type == OB_FONT) {
-    BKE_vfont_to_curve_nubase(ob, FO_EDIT, deformed_nurbs);
+    BLK_vfont_to_curve_nubase(ob, FO_EDIT, deformed_nurbs);
   }
   else {
-    BKE_nurbList_duplicate(deformed_nurbs, BKE_curve_nurbs_get_for_read(cu));
+    BLK_nurbList_duplicate(deformed_nurbs, BLK_curve_nurbs_get_for_read(cu));
   }
 
-  BKE_curve_calc_modifiers_pre(depsgraph, scene, ob, deformed_nurbs, deformed_nurbs, for_render);
+  BLK_curve_calc_modifiers_pre(depsgraph, scene, ob, deformed_nurbs, deformed_nurbs, for_render);
 
-  BKE_curve_bevelList_make(ob, deformed_nurbs, for_render);
+  BLK_curve_bevelList_make(ob, deformed_nurbs, for_render);
 
   if ((cu->flag & CU_PATH) ||
       DEG_get_eval_flags_for_id(depsgraph, &ob->id) & DAG_EVAL_NEED_CURVE_PATH)
   {
-    BKE_anim_path_calc_data(ob);
+    BLK_anim_path_calc_data(ob);
   }
 
   /* If curve has no bevel will return nothing */
-  ListBaseT<DispList> dlbev = BKE_curve_bevel_make(cu);
+  ListBaseT<DispList> dlbev = BLK_curve_bevel_make(cu);
 
   /* no bevel or extrude, and no width correction? */
   if (dlbev.is_empty() && cu->offset == 1.0f) {
@@ -1658,43 +1658,43 @@ static bke::GeometrySet evaluate_curve_type_object(Depsgraph *depsgraph,
         }
 
         if (bottom_capbase.first()) {
-          BKE_displist_fill(&bottom_capbase,
+          BLK_displist_fill(&bottom_capbase,
                             r_dispbase,
                             bottom_no,
                             false,
                             CurveFillSolverType(cu->fill_solver),
                             CurveFillRuleType(cu->fill_rule));
-          BKE_displist_free(&bottom_capbase);
+          BLK_displist_free(&bottom_capbase);
         }
         if (top_capbase.first()) {
-          BKE_displist_fill(&top_capbase,
+          BLK_displist_fill(&top_capbase,
                             r_dispbase,
                             top_no,
                             false,
                             CurveFillSolverType(cu->fill_solver),
                             CurveFillRuleType(cu->fill_rule));
-          BKE_displist_free(&top_capbase);
+          BLK_displist_free(&top_capbase);
         }
       }
     }
   }
 
-  BKE_displist_free(&dlbev);
+  BLK_displist_free(&dlbev);
 
   curve_to_filledpoly(cu, r_dispbase);
   return curve_calc_modifiers_post(depsgraph, scene, ob, r_dispbase, for_render);
 }
 
-void BKE_displist_make_curveTypes(Depsgraph *depsgraph,
+void BLK_displist_make_curveTypes(Depsgraph *depsgraph,
                                   const Scene *scene,
                                   Object *ob,
                                   const bool for_render)
 {
   BLI_assert(ELEM(ob->type, OB_SURF, OB_CURVES_LEGACY, OB_FONT));
 
-  BKE_object_free_derived_caches(ob);
+  BLK_object_free_derived_caches(ob);
 
-  /* It's important to retrieve this after calling #BKE_object_free_derived_caches,
+  /* It's important to retrieve this after calling #BLK_object_free_derived_caches,
    * which may reset the object data pointer in some cases. */
   const Curve &original_curve = *id_cast<const Curve *>(ob->data);
 
@@ -1725,20 +1725,20 @@ void BKE_displist_make_curveTypes(Depsgraph *depsgraph,
        * (see #95355), this somewhat hacky inefficient solution is relatively temporary.
        */
       Curve &cow_curve = *reinterpret_cast<Curve *>(
-          BKE_id_copy_ex(nullptr, &original_curve.id, nullptr, LIB_ID_COPY_LOCALIZE));
+          BLK_id_copy_ex(nullptr, &original_curve.id, nullptr, LIB_ID_COPY_LOCALIZE));
       cow_curve.curve_eval = geometry.get_curves();
       /* Copy edit mode pointers necessary for drawing to the duplicated curve. */
       cow_curve.editnurb = original_curve.editnurb;
       cow_curve.editfont = original_curve.editfont;
       cow_curve.edit_data_from_original = true;
-      BKE_object_eval_assign_data(ob, &cow_curve.id, true);
+      BLK_object_eval_assign_data(ob, &cow_curve.id, true);
     }
 
     ob->runtime->geometry_set_eval = new bke::GeometrySet(std::move(geometry));
   }
 }
 
-void BKE_displist_minmax(const ListBaseT<DispList> *dispbase, float min[3], float max[3])
+void BLK_displist_minmax(const ListBaseT<DispList> *dispbase, float min[3], float max[3])
 {
   bool empty = true;
 

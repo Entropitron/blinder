@@ -23,10 +23,10 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_idprop.hh"
-#include "BKE_main.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_idprop.hh"
+#include "BLK_main.hh"
+#include "BLK_screen.hh"
 
 #include "ED_buttons.hh"
 #include "ED_keyframing.hh"
@@ -1403,7 +1403,7 @@ int popup_context_menu_for_panel(bContext *C, ARegion *region, Panel *panel)
     return WM_UI_HANDLER_CONTINUE;
   }
 
-  if (!BKE_regiontype_uses_category_tabs(region->runtime->type)) {
+  if (!BLK_regiontype_uses_category_tabs(region->runtime->type)) {
     return WM_UI_HANDLER_CONTINUE;
   }
 
@@ -1412,7 +1412,7 @@ int popup_context_menu_for_panel(bContext *C, ARegion *region, Panel *panel)
   PopupMenu *pup = popup_menu_begin(C, IFACE_("Sidebar"), ICON_NONE);
   Layout &layout = *popup_menu_layout(pup);
 
-  if (BKE_regiontype_uses_panel_categories_search(region->runtime->type)) {
+  if (BLK_regiontype_uses_panel_categories_search(region->runtime->type)) {
     layout.op("UI_OT_region_start_filter",
               IFACE_("Search..."),
               ICON_VIEWZOOM,

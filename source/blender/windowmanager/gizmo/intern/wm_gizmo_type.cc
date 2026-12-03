@@ -11,8 +11,8 @@
 #include "BLI_listbase.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_main.hh"
-#include "BKE_screen.hh"
+#include "BLK_main.hh"
+#include "BLK_screen.hh"
 
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"

@@ -7,14 +7,14 @@
  * Operator for creating bézier splines.
  */
 
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_deform.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_material.hh"
-#include "BKE_report.hh"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_deform.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_material.hh"
+#include "BLK_report.hh"
 
 #include "BLI_array_utils.hh"
 
@@ -623,7 +623,7 @@ static std::optional<bke::CurvesGeometry> extrude_curves(const PenToolOperation 
   }
 
   bke::CurvesGeometry dst(dst_to_src_points.size(), src.curves_num());
-  BKE_defgroup_copy_list(&dst.vertex_group_names, &src.vertex_group_names);
+  BLK_defgroup_copy_list(&dst.vertex_group_names, &src.vertex_group_names);
 
   /* Setup curve offsets, based on the number of points in each curve. */
   MutableSpan<int> new_curve_offsets = dst.offsets_for_write();
@@ -727,7 +727,7 @@ static void insert_point_to_curve(const PenToolOperation &ptd, bke::CurvesGeomet
   dst_curve_counts[curve_index]++;
 
   bke::CurvesGeometry dst(dst_to_src_points.size(), src.curves_num());
-  BKE_defgroup_copy_list(&dst.vertex_group_names, &src.vertex_group_names);
+  BLK_defgroup_copy_list(&dst.vertex_group_names, &src.vertex_group_names);
 
   /* Setup curve offsets, based on the number of points in each curve. */
   MutableSpan<int> new_curve_offsets = dst.offsets_for_write();
@@ -1356,7 +1356,7 @@ class CurvesPenToolOperation : public PenToolOperation {
   bool can_create_new_curve(wmOperator *op) const override
   {
     if (this->active_drawing_index == std::nullopt) {
-      BKE_report(op->reports, RPT_ERROR, "No active Curves Object");
+      BLK_report(op->reports, RPT_ERROR, "No active Curves Object");
       return false;
     }
 

@@ -8,7 +8,7 @@
 
 #include "AS_remote_library.hh"
 
-#include "BKE_appdir.hh"
+#include "BLK_appdir.hh"
 
 #include "BLI_path_utils.hh"
 #include "BLI_string_ref.hh"
@@ -117,7 +117,7 @@ void EssentialsAssetLibrary::refresh_catalogs()
 StringRefNull essentials_directory_path()
 {
   static std::string path = []() {
-    const std::optional<std::string> datafiles_path = BKE_appdir_folder_id(
+    const std::optional<std::string> datafiles_path = BLK_appdir_folder_id(
         BLINDER_SYSTEM_DATAFILES, "assets");
     return datafiles_path.value_or("");
   }();

@@ -21,9 +21,9 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_fcurve.hh"
-#include "BKE_movieclip.hh"
-#include "BKE_tracking.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_tracking.hh"
 
 #include "RNA_prototypes.hh"
 
@@ -85,7 +85,7 @@ static libmv_Tracks *libmv_tracks_new(MovieClip *clip,
         float weight = track->weight;
 
         if (weight_fcurve) {
-          int scene_framenr = BKE_movieclip_remap_clip_to_scene_frame(clip, marker->framenr);
+          int scene_framenr = BLK_movieclip_remap_clip_to_scene_frame(clip, marker->framenr);
           weight = evaluate_fcurve(weight_fcurve, scene_framenr);
         }
 
@@ -132,7 +132,7 @@ static bool reconstruct_retrieve_libmv_tracks(MovieReconstructContext *context,
   int sfra = context->sfra, efra = context->efra;
   float imat[4][4];
 
-  MovieTrackingObject *tracking_object = BKE_tracking_object_get_named(tracking,
+  MovieTrackingObject *tracking_object = BLK_tracking_object_get_named(tracking,
                                                                        context->object_name);
   MovieTrackingReconstruction *reconstruction = &tracking_object->reconstruction;
 
@@ -283,8 +283,8 @@ static int reconstruct_count_tracks_on_both_keyframes(MovieTrackingObject *track
 
   int tot = 0;
   for (MovieTrackingTrack &track : tracking_object->tracks) {
-    if (BKE_tracking_track_has_enabled_marker_at_frame(&track, frame1)) {
-      if (BKE_tracking_track_has_enabled_marker_at_frame(&track, frame2)) {
+    if (BLK_tracking_track_has_enabled_marker_at_frame(&track, frame1)) {
+      if (BLK_tracking_track_has_enabled_marker_at_frame(&track, frame2)) {
         tot++;
       }
     }
@@ -293,7 +293,7 @@ static int reconstruct_count_tracks_on_both_keyframes(MovieTrackingObject *track
   return tot;
 }
 
-bool BKE_tracking_reconstruction_check(MovieTracking *tracking,
+bool BLK_tracking_reconstruction_check(MovieTracking *tracking,
                                        MovieTrackingObject *tracking_object,
                                        char *error_msg,
                                        int error_msg_maxncpy)
@@ -323,7 +323,7 @@ bool BKE_tracking_reconstruction_check(MovieTracking *tracking,
   return true;
 }
 
-MovieReconstructContext *BKE_tracking_reconstruction_context_new(
+MovieReconstructContext *BLK_tracking_reconstruction_context_new(
     MovieClip *clip,
     MovieTrackingObject *tracking_object,
     int keyframe1,
@@ -390,7 +390,7 @@ MovieReconstructContext *BKE_tracking_reconstruction_context_new(
   return context;
 }
 
-void BKE_tracking_reconstruction_report_error_message(MovieReconstructContext *context,
+void BLK_tracking_reconstruction_report_error_message(MovieReconstructContext *context,
                                                       const char *error_message)
 {
   if (context->error_message[0]) {
@@ -400,12 +400,12 @@ void BKE_tracking_reconstruction_report_error_message(MovieReconstructContext *c
   STRNCPY_UTF8(context->error_message, error_message);
 }
 
-const char *BKE_tracking_reconstruction_error_message_get(const MovieReconstructContext *context)
+const char *BLK_tracking_reconstruction_error_message_get(const MovieReconstructContext *context)
 {
   return context->error_message;
 }
 
-void BKE_tracking_reconstruction_context_free(MovieReconstructContext *context)
+void BLK_tracking_reconstruction_context_free(MovieReconstructContext *context)
 {
   if (context->reconstruction) {
     libmv_reconstructionDestroy(context->reconstruction);
@@ -444,7 +444,7 @@ static void reconstructionOptionsFromContext(libmv_ReconstructionOptions *recons
   reconstruction_options->refine_intrinsics = context->refine_flags;
 }
 
-void BKE_tracking_reconstruction_solve(MovieReconstructContext *context,
+void BLK_tracking_reconstruction_solve(MovieReconstructContext *context,
                                        bool *stop,
                                        bool *do_update,
                                        float *progress,
@@ -491,18 +491,18 @@ void BKE_tracking_reconstruction_solve(MovieReconstructContext *context,
   context->reprojection_error = error;
 }
 
-bool BKE_tracking_reconstruction_finish(MovieReconstructContext *context, MovieTracking *tracking)
+bool BLK_tracking_reconstruction_finish(MovieReconstructContext *context, MovieTracking *tracking)
 {
   if (!libmv_reconstructionIsValid(context->reconstruction)) {
-    BKE_tracking_reconstruction_report_error_message(
+    BLK_tracking_reconstruction_report_error_message(
         context, "Failed to solve the motion: most likely there are no good keyframes");
     return false;
   }
 
   tracks_map_merge(context->tracks_map, tracking);
-  BKE_tracking_dopesheet_tag_update(tracking);
+  BLK_tracking_dopesheet_tag_update(tracking);
 
-  MovieTrackingObject *tracking_object = BKE_tracking_object_get_named(tracking,
+  MovieTrackingObject *tracking_object = BLK_tracking_object_get_named(tracking,
                                                                        context->object_name);
   MovieTrackingReconstruction *reconstruction = &tracking_object->reconstruction;
 
@@ -546,7 +546,7 @@ static void tracking_scale_reconstruction(ListBaseT<MovieTrackingTrack> *tracksb
   }
 }
 
-void BKE_tracking_reconstruction_scale(MovieTracking *tracking, float scale[3])
+void BLK_tracking_reconstruction_scale(MovieTracking *tracking, float scale[3])
 {
   for (MovieTrackingObject &object : tracking->objects) {
     tracking_scale_reconstruction(&object.tracks, &object.reconstruction, scale);

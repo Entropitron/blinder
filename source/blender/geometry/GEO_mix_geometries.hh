@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BKE_geometry_set.hh"
-#include "BKE_node_socket_value.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_node_socket_value.hh"
 
 namespace blinder::geometry {
 

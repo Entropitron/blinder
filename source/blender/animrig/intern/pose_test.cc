@@ -2,21 +2,21 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_pose.hh"
+#include "BLK_pose.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
 #include "BLI_string.hh"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_armature.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_armature.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -46,17 +46,17 @@ class PoseTest : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
-    pose_action = BKE_id_new<Action>(bmain, "pose_data");
+    bmain = BLK_main_new();
+    pose_action = BLK_id_new<Action>(bmain, "pose_data");
     Layer &layer = pose_action->layer_add("first_layer");
     Strip &strip = layer.strip_add(*pose_action, Strip::Type::Keyframe);
     keyframe_data = &strip.data<StripKeyframeData>(*pose_action);
 
-    obj_empty = BKE_object_add_only_object(bmain, OB_EMPTY, "obj_empty");
-    obj_armature_a = BKE_object_add_only_object(bmain, OB_ARMATURE, "obj_armature_a");
-    obj_armature_b = BKE_object_add_only_object(bmain, OB_ARMATURE, "obj_armature_b");
+    obj_empty = BLK_object_add_only_object(bmain, OB_EMPTY, "obj_empty");
+    obj_armature_a = BLK_object_add_only_object(bmain, OB_ARMATURE, "obj_armature_a");
+    obj_armature_b = BLK_object_add_only_object(bmain, OB_ARMATURE, "obj_armature_b");
 
-    bArmature *armature = BKE_armature_add(bmain, "ArmatureA");
+    bArmature *armature = BLK_armature_add(bmain, "ArmatureA");
     obj_armature_a->data = id_cast<ID *>(armature);
 
     Bone *bone = MEM_new<Bone>("BONE");
@@ -67,9 +67,9 @@ class PoseTest : public bke::BlenderGTestBase {
     STRNCPY(bone->name, "BoneB");
     BLI_addtail(&armature->bonebase, bone);
 
-    BKE_pose_ensure(bmain, obj_armature_a, armature, false);
+    BLK_pose_ensure(bmain, obj_armature_a, armature, false);
 
-    armature = BKE_armature_add(bmain, "ArmatureB");
+    armature = BLK_armature_add(bmain, "ArmatureB");
     obj_armature_b->data = id_cast<ID *>(armature);
 
     bone = MEM_new<Bone>("BONE");
@@ -80,12 +80,12 @@ class PoseTest : public bke::BlenderGTestBase {
     STRNCPY(bone->name, "BoneB");
     BLI_addtail(&armature->bonebase, bone);
 
-    BKE_pose_ensure(bmain, obj_armature_b, armature, false);
+    BLK_pose_ensure(bmain, obj_armature_b, armature, false);
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 };
 
@@ -119,8 +119,8 @@ TEST_F(PoseTest, apply_action_all_bones_single_slot)
   keyframe_data->keyframe_insert(
       bmain, first_slot, {"pose.bones[\"BoneB\"].location", 1}, {1, 5}, key_settings);
 
-  bPoseChannel *bone_a = BKE_pose_channel_find_name(obj_armature_a->pose, "BoneA");
-  bPoseChannel *bone_b = BKE_pose_channel_find_name(obj_armature_a->pose, "BoneB");
+  bPoseChannel *bone_a = BLK_pose_channel_find_name(obj_armature_a->pose, "BoneA");
+  bPoseChannel *bone_b = BLK_pose_channel_find_name(obj_armature_a->pose, "BoneB");
 
   bone_a->loc[1] = 1.0;
   bone_a->loc[2] = 2.0;
@@ -150,11 +150,11 @@ TEST_F(PoseTest, apply_action_all_bones_multiple_slots)
   keyframe_data->keyframe_insert(
       bmain, slot_b, {"pose.bones[\"BoneB\"].location", 1}, {1, 10}, key_settings);
 
-  bPoseChannel *arm_a_bone_a = BKE_pose_channel_find_name(obj_armature_a->pose, "BoneA");
-  bPoseChannel *arm_a_bone_b = BKE_pose_channel_find_name(obj_armature_a->pose, "BoneB");
+  bPoseChannel *arm_a_bone_a = BLK_pose_channel_find_name(obj_armature_a->pose, "BoneA");
+  bPoseChannel *arm_a_bone_b = BLK_pose_channel_find_name(obj_armature_a->pose, "BoneB");
 
-  bPoseChannel *arm_b_bone_a = BKE_pose_channel_find_name(obj_armature_b->pose, "BoneA");
-  bPoseChannel *arm_b_bone_b = BKE_pose_channel_find_name(obj_armature_b->pose, "BoneB");
+  bPoseChannel *arm_b_bone_a = BLK_pose_channel_find_name(obj_armature_b->pose, "BoneA");
+  bPoseChannel *arm_b_bone_b = BLK_pose_channel_find_name(obj_armature_b->pose, "BoneB");
 
   AnimationEvalContext eval_context = {nullptr, 1.0f};
   animrig::pose_apply_action_all_bones(obj_armature_a, pose_action, slot_a.handle, &eval_context);
@@ -190,8 +190,8 @@ TEST_F(PoseTest, apply_action_blend_single_slot)
   keyframe_data->keyframe_insert(
       bmain, first_slot, {"pose.bones[\"BoneB\"].location", 1}, {1, 5}, key_settings);
 
-  bPoseChannel *bone_a = BKE_pose_channel_find_name(obj_armature_a->pose, "BoneA");
-  bPoseChannel *bone_b = BKE_pose_channel_find_name(obj_armature_a->pose, "BoneB");
+  bPoseChannel *bone_a = BLK_pose_channel_find_name(obj_armature_a->pose, "BoneA");
+  bPoseChannel *bone_b = BLK_pose_channel_find_name(obj_armature_a->pose, "BoneB");
 
   bone_a->loc[0] = 0.0;
   bone_b->loc[1] = 0.0;
@@ -241,11 +241,11 @@ TEST_F(PoseTest, apply_action_multiple_objects)
   keyframe_data->keyframe_insert(
       bmain, slot_b, {"pose.bones[\"BoneB\"].location", 1}, {1, 10}, key_settings);
 
-  bPoseChannel *arm_a_bone_a = BKE_pose_channel_find_name(obj_armature_a->pose, "BoneA");
-  bPoseChannel *arm_a_bone_b = BKE_pose_channel_find_name(obj_armature_a->pose, "BoneB");
+  bPoseChannel *arm_a_bone_a = BLK_pose_channel_find_name(obj_armature_a->pose, "BoneA");
+  bPoseChannel *arm_a_bone_b = BLK_pose_channel_find_name(obj_armature_a->pose, "BoneB");
 
-  bPoseChannel *arm_b_bone_a = BKE_pose_channel_find_name(obj_armature_b->pose, "BoneA");
-  bPoseChannel *arm_b_bone_b = BKE_pose_channel_find_name(obj_armature_b->pose, "BoneB");
+  bPoseChannel *arm_b_bone_a = BLK_pose_channel_find_name(obj_armature_b->pose, "BoneA");
+  bPoseChannel *arm_b_bone_b = BLK_pose_channel_find_name(obj_armature_b->pose, "BoneB");
 
   Vector<bPoseChannel *> all_bones = {arm_a_bone_a, arm_a_bone_b, arm_b_bone_a, arm_b_bone_b};
 
@@ -334,11 +334,11 @@ TEST_F(PoseTest, apply_action_multiple_objects_single_slot)
   keyframe_data->keyframe_insert(
       bmain, slot_a, {"pose.bones[\"BoneB\"].location", 0}, {1, 5}, key_settings);
 
-  bPoseChannel *arm_a_bone_a = BKE_pose_channel_find_name(obj_armature_a->pose, "BoneA");
-  bPoseChannel *arm_a_bone_b = BKE_pose_channel_find_name(obj_armature_a->pose, "BoneB");
+  bPoseChannel *arm_a_bone_a = BLK_pose_channel_find_name(obj_armature_a->pose, "BoneA");
+  bPoseChannel *arm_a_bone_b = BLK_pose_channel_find_name(obj_armature_a->pose, "BoneB");
 
-  bPoseChannel *arm_b_bone_a = BKE_pose_channel_find_name(obj_armature_b->pose, "BoneA");
-  bPoseChannel *arm_b_bone_b = BKE_pose_channel_find_name(obj_armature_b->pose, "BoneB");
+  bPoseChannel *arm_b_bone_a = BLK_pose_channel_find_name(obj_armature_b->pose, "BoneA");
+  bPoseChannel *arm_b_bone_b = BLK_pose_channel_find_name(obj_armature_b->pose, "BoneB");
 
   Vector<bPoseChannel *> all_bones = {arm_a_bone_a, arm_a_bone_b, arm_b_bone_a, arm_b_bone_b};
 
@@ -389,7 +389,7 @@ TEST_F(PoseTest, apply_action_differing_rotation_mode_from_euler)
   keyframe_data->keyframe_insert(
       bmain, slot_a, {"pose.bones[\"BoneA\"].rotation_euler", 2}, {1, 0}, key_settings);
 
-  bPoseChannel *bone_a = BKE_pose_channel_find_name(obj_armature_a->pose, "BoneA");
+  bPoseChannel *bone_a = BLK_pose_channel_find_name(obj_armature_a->pose, "BoneA");
   const bke::PChanBone pchanbone_a{bone_a, bone_a->bone_get(*obj_armature_a)};
   AnimationEvalContext eval_context = {nullptr, 1.0f};
 
@@ -400,19 +400,19 @@ TEST_F(PoseTest, apply_action_differing_rotation_mode_from_euler)
   EXPECT_NEAR(bone_a->eul[1], 1, 0.001);
   EXPECT_NEAR(bone_a->eul[2], 0, 0.001);
 
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   float expected_matrix[4][4];
   copy_m4_m4(expected_matrix, bone_a->chan_mat);
 
   /* Check that other rotation modes work the same as applying euler directly. */
   bone_a->rotmode = ROT_MODE_QUAT;
   animrig::pose_apply_action({obj_armature_a}, *pose_action, &eval_context, 1.0);
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   EXPECT_M4_NEAR(expected_matrix, bone_a->chan_mat, 0.001);
 
   bone_a->rotmode = ROT_MODE_AXISANGLE;
   animrig::pose_apply_action({obj_armature_a}, *pose_action, &eval_context, 1.0);
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   EXPECT_M4_NEAR(expected_matrix, bone_a->chan_mat, 0.001);
 
   /* Not doing blend testing here since the rotation matrix will not align. Component wise
@@ -451,7 +451,7 @@ TEST_F(PoseTest, apply_action_differing_rotation_mode_from_quaternion)
                                  {1, quaternion[3]},
                                  key_settings);
 
-  bPoseChannel *bone_a = BKE_pose_channel_find_name(obj_armature_a->pose, "BoneA");
+  bPoseChannel *bone_a = BLK_pose_channel_find_name(obj_armature_a->pose, "BoneA");
   const bke::PChanBone pchanbone_a{bone_a, bone_a->bone_get(*obj_armature_a)};
   AnimationEvalContext eval_context = {nullptr, 1.0f};
 
@@ -463,19 +463,19 @@ TEST_F(PoseTest, apply_action_differing_rotation_mode_from_quaternion)
   EXPECT_NEAR(bone_a->quat[2], quaternion[2], 0.001);
   EXPECT_NEAR(bone_a->quat[3], quaternion[3], 0.001);
 
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   float expected_matrix[4][4];
   copy_m4_m4(expected_matrix, bone_a->chan_mat);
 
   /* Check that other rotation modes work the same as applying quaternion directly. */
   bone_a->rotmode = ROT_MODE_XYZ;
   animrig::pose_apply_action({obj_armature_a}, *pose_action, &eval_context, 1.0);
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   EXPECT_M4_NEAR(expected_matrix, bone_a->chan_mat, 0.001);
 
   bone_a->rotmode = ROT_MODE_AXISANGLE;
   animrig::pose_apply_action({obj_armature_a}, *pose_action, &eval_context, 1.0);
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   EXPECT_M4_NEAR(expected_matrix, bone_a->chan_mat, 0.001);
 
   reset_pose_bone_rotations(*bone_a);
@@ -483,17 +483,17 @@ TEST_F(PoseTest, apply_action_differing_rotation_mode_from_quaternion)
   /* Also test with blend factor other than 1. */
   bone_a->rotmode = ROT_MODE_QUAT;
   animrig::pose_apply_action({obj_armature_a}, *pose_action, &eval_context, 0.7);
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   copy_m4_m4(expected_matrix, bone_a->chan_mat);
 
   bone_a->rotmode = ROT_MODE_AXISANGLE;
   animrig::pose_apply_action({obj_armature_a}, *pose_action, &eval_context, 0.7);
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   EXPECT_M4_NEAR(expected_matrix, bone_a->chan_mat, 0.001);
 
   bone_a->rotmode = ROT_MODE_XYZ;
   animrig::pose_apply_action({obj_armature_a}, *pose_action, &eval_context, 0.7);
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   EXPECT_M4_NEAR(expected_matrix, bone_a->chan_mat, 0.001);
 }
 
@@ -512,7 +512,7 @@ TEST_F(PoseTest, apply_action_differing_rotation_mode_from_axisangle)
   keyframe_data->keyframe_insert(
       bmain, slot_a, {"pose.bones[\"BoneA\"].rotation_axis_angle", 3}, {1, -0.42}, key_settings);
 
-  bPoseChannel *bone_a = BKE_pose_channel_find_name(obj_armature_a->pose, "BoneA");
+  bPoseChannel *bone_a = BLK_pose_channel_find_name(obj_armature_a->pose, "BoneA");
   const bke::PChanBone pchanbone_a{bone_a, bone_a->bone_get(*obj_armature_a)};
   AnimationEvalContext eval_context = {nullptr, 1.0f};
 
@@ -524,19 +524,19 @@ TEST_F(PoseTest, apply_action_differing_rotation_mode_from_axisangle)
   EXPECT_NEAR(bone_a->rotAxis[1], 0.86, 0.001);
   EXPECT_NEAR(bone_a->rotAxis[2], -0.42, 0.001);
 
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   float expected_matrix[4][4];
   copy_m4_m4(expected_matrix, bone_a->chan_mat);
 
   /* Check that other rotation modes work the same as applying quaternion directly. */
   bone_a->rotmode = ROT_MODE_XYZ;
   animrig::pose_apply_action({obj_armature_a}, *pose_action, &eval_context, 1.0);
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   EXPECT_M4_NEAR(expected_matrix, bone_a->chan_mat, 0.001);
 
   bone_a->rotmode = ROT_MODE_QUAT;
   animrig::pose_apply_action({obj_armature_a}, *pose_action, &eval_context, 1.0);
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   EXPECT_M4_NEAR(expected_matrix, bone_a->chan_mat, 0.001);
 
   reset_pose_bone_rotations(*bone_a);
@@ -544,17 +544,17 @@ TEST_F(PoseTest, apply_action_differing_rotation_mode_from_axisangle)
   /* Also test with blend factor other than 1. */
   bone_a->rotmode = ROT_MODE_AXISANGLE;
   animrig::pose_apply_action({obj_armature_a}, *pose_action, &eval_context, 0.7);
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   copy_m4_m4(expected_matrix, bone_a->chan_mat);
 
   bone_a->rotmode = ROT_MODE_QUAT;
   animrig::pose_apply_action({obj_armature_a}, *pose_action, &eval_context, 0.7);
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   EXPECT_M4_NEAR(expected_matrix, bone_a->chan_mat, 0.001);
 
   bone_a->rotmode = ROT_MODE_XYZ;
   animrig::pose_apply_action({obj_armature_a}, *pose_action, &eval_context, 0.7);
-  BKE_pchan_calc_mat(pchanbone_a);
+  BLK_pchan_calc_mat(pchanbone_a);
   EXPECT_M4_NEAR(expected_matrix, bone_a->chan_mat, 0.001);
 }
 

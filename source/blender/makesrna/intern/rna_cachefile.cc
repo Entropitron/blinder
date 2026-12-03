@@ -31,9 +31,9 @@ const EnumPropertyItem rna_enum_velocity_unit_items[] = {
 #  include "BLI_listbase.hh"
 #  include "BLI_math_base_c.hh"
 
-#  include "BKE_cachefile.hh"
-#  include "BKE_context.hh"
-#  include "BKE_report.hh"
+#  include "BLK_cachefile.hh"
+#  include "BLK_context.hh"
+#  include "BLK_report.hh"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -73,7 +73,7 @@ static PointerRNA rna_CacheFile_active_layer_get(PointerRNA *ptr)
 {
   CacheFile *cache_file = id_cast<CacheFile *>(ptr->owner_id);
   return RNA_pointer_create_with_parent(
-      *ptr, RNA_CacheFileLayer, BKE_cachefile_get_active_layer(cache_file));
+      *ptr, RNA_CacheFileLayer, BLK_cachefile_get_active_layer(cache_file));
 }
 
 static void rna_CacheFile_active_layer_set(PointerRNA *ptr, PointerRNA value, ReportList *reports)
@@ -81,7 +81,7 @@ static void rna_CacheFile_active_layer_set(PointerRNA *ptr, PointerRNA value, Re
   CacheFile *cache_file = id_cast<CacheFile *>(ptr->owner_id);
   int index = BLI_findindex(&cache_file->layers, value.data);
   if (index == -1) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Layer '%s' not found in object '%s'",
                 (static_cast<CacheFileLayer *>(value.data))->filepath,
@@ -130,15 +130,15 @@ static CacheFileLayer *rna_CacheFile_layer_new(CacheFile *cache_file,
                                                ReportList *reports,
                                                const char *filepath)
 {
-  CacheFileLayer *layer = BKE_cachefile_add_layer(cache_file, filepath);
+  CacheFileLayer *layer = BLK_cachefile_add_layer(cache_file, filepath);
   if (layer == nullptr) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Cannot add a layer to CacheFile '%s'", cache_file->id.name + 2);
     return nullptr;
   }
 
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
-  BKE_cachefile_reload(depsgraph, cache_file);
+  BLK_cachefile_reload(depsgraph, cache_file);
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, nullptr);
   return layer;
 }
@@ -146,9 +146,9 @@ static CacheFileLayer *rna_CacheFile_layer_new(CacheFile *cache_file,
 static void rna_CacheFile_layer_remove(CacheFile *cache_file, bContext *C, PointerRNA *layer_ptr)
 {
   CacheFileLayer *layer = static_cast<CacheFileLayer *>(layer_ptr->data);
-  BKE_cachefile_remove_layer(cache_file, layer);
+  BLK_cachefile_remove_layer(cache_file, layer);
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
-  BKE_cachefile_reload(depsgraph, cache_file);
+  BLK_cachefile_reload(depsgraph, cache_file);
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, nullptr);
 }
 

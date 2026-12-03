@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BKE_bake_items_paths.hh"
+#include "BLK_bake_items_paths.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"

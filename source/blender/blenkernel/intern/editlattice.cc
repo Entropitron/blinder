@@ -17,14 +17,14 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_deform.hh"
-#include "BKE_key.hh"
+#include "BLK_deform.hh"
+#include "BLK_key.hh"
 
-#include "BKE_editlattice.h" /* own include */
+#include "BLK_editlattice.h" /* own include */
 
 namespace blinder {
 
-void BKE_editlattice_free(Object *ob)
+void BLK_editlattice_free(Object *ob)
 {
   Lattice *lt = id_cast<Lattice *>(ob->data);
 
@@ -35,7 +35,7 @@ void BKE_editlattice_free(Object *ob)
       MEM_delete(editlt->def);
     }
     if (editlt->dvert) {
-      BKE_defvert_array_free(editlt->dvert, editlt->pntsu * editlt->pntsv * editlt->pntsw);
+      BLK_defvert_array_free(editlt->dvert, editlt->pntsu * editlt->pntsv * editlt->pntsw);
     }
     MEM_delete(editlt);
     MEM_delete(lt->editlatt);
@@ -44,16 +44,16 @@ void BKE_editlattice_free(Object *ob)
   }
 }
 
-void BKE_editlattice_make(Object *obedit)
+void BLK_editlattice_make(Object *obedit)
 {
   Lattice *lt = id_cast<Lattice *>(obedit->data);
   KeyBlock *actkey;
 
-  BKE_editlattice_free(obedit);
+  BLK_editlattice_free(obedit);
 
-  actkey = BKE_keyblock_from_object(obedit);
+  actkey = BLK_keyblock_from_object(obedit);
   if (actkey) {
-    BKE_keyblock_convert_to_lattice(actkey, lt);
+    BLK_keyblock_convert_to_lattice(actkey, lt);
   }
   lt->editlatt = MEM_new<EditLatt>("editlatt");
   lt->editlatt->latt = MEM_dupalloc(lt);
@@ -63,7 +63,7 @@ void BKE_editlattice_make(Object *obedit)
     int tot = lt->pntsu * lt->pntsv * lt->pntsw;
     lt->editlatt->latt->dvert = MEM_new_array_uninitialized<MDeformVert>(size_t(tot),
                                                                          "Lattice MDeformVert");
-    BKE_defvert_array_copy(lt->editlatt->latt->dvert, lt->dvert, tot);
+    BLK_defvert_array_copy(lt->editlatt->latt->dvert, lt->dvert, tot);
   }
 
   if (lt->key) {
@@ -71,7 +71,7 @@ void BKE_editlattice_make(Object *obedit)
   }
 }
 
-void BKE_editlattice_load(Object *obedit)
+void BLK_editlattice_load(Object *obedit)
 {
   Lattice *lt, *editlt;
   KeyBlock *actkey;
@@ -127,7 +127,7 @@ void BKE_editlattice_load(Object *obedit)
   }
 
   if (lt->dvert) {
-    BKE_defvert_array_free(lt->dvert, lt->pntsu * lt->pntsv * lt->pntsw);
+    BLK_defvert_array_free(lt->dvert, lt->pntsu * lt->pntsv * lt->pntsw);
     lt->dvert = nullptr;
   }
 
@@ -135,7 +135,7 @@ void BKE_editlattice_load(Object *obedit)
     tot = lt->pntsu * lt->pntsv * lt->pntsw;
 
     lt->dvert = MEM_new_array_uninitialized<MDeformVert>(size_t(tot), "Lattice MDeformVert");
-    BKE_defvert_array_copy(lt->dvert, editlt->dvert, tot);
+    BLK_defvert_array_copy(lt->dvert, editlt->dvert, tot);
   }
 }
 

@@ -25,8 +25,8 @@
 #  include "BLI_string.hh"
 #  include "BLI_utildefines.hh"
 
-#  include "BKE_report.hh"
-#  include "BKE_sound.hh"
+#  include "BLK_report.hh"
+#  include "BLK_sound.hh"
 
 #  include "CLG_log.h"
 
@@ -175,14 +175,14 @@ bool movie_audio_open(MovieWriter *context,
         specs.format = aud::FORMAT_FLOAT64;
         break;
       default:
-        BKE_report(reports, RPT_ERROR, "Audio sample format unsupported");
+        BLK_report(reports, RPT_ERROR, "Audio sample format unsupported");
         success = false;
         break;
     }
 
     specs.rate = mixrate;
     if (success) {
-      context->audio_mixdown_device = BKE_sound_mixdown(scene, specs, start_frame, volume);
+      context->audio_mixdown_device = BLK_sound_mixdown(scene, specs, start_frame, volume);
     }
   }
 #  else
@@ -263,7 +263,7 @@ AVStream *alloc_audio_stream(MovieWriter *context,
     case AV_CODEC_ID_MP2:
       if (context->ffmpeg_audio_bitrate > 384) {
         context->ffmpeg_audio_bitrate = 384;
-        BKE_report(reports,
+        BLK_report(reports,
                    RPT_INFO,
                    "The audio is rendered with a bitrate of 384kbit/s, the maximum bitrate MP2 "
                    "supports.");
@@ -272,7 +272,7 @@ AVStream *alloc_audio_stream(MovieWriter *context,
     case AV_CODEC_ID_MP3:
       if (context->ffmpeg_audio_bitrate > 320) {
         context->ffmpeg_audio_bitrate = 320;
-        BKE_report(reports,
+        BLK_report(reports,
                    RPT_INFO,
                    "The audio is rendered with a bitrate of 320kbit/s, the maximum bitrate MP3 "
                    "supports.");
@@ -282,7 +282,7 @@ AVStream *alloc_audio_stream(MovieWriter *context,
       if (context->ffmpeg_audio_bitrate > 250 * channel_count) {
         /* AAC doesn't specify a maximum bitrate. Instead, the maximum bitrate is dependent on the
          * encoder used. Clamping of the bitrate is therefore left to the encoder. */
-        BKE_report(
+        BLK_report(
             reports,
             RPT_INFO,
             "The audio is rendered with a bitrate of roughly 250kbit/s per channel, the maximum "
@@ -292,7 +292,7 @@ AVStream *alloc_audio_stream(MovieWriter *context,
     case AV_CODEC_ID_AC3:
       if (context->ffmpeg_audio_bitrate > 640) {
         context->ffmpeg_audio_bitrate = 640;
-        BKE_report(reports,
+        BLK_report(reports,
                    RPT_INFO,
                    "The audio is rendered with a bitrate of 640kbit/s, the maximum bitrate AC3 "
                    "supports.");
@@ -301,7 +301,7 @@ AVStream *alloc_audio_stream(MovieWriter *context,
     case AV_CODEC_ID_OPUS:
       if (context->ffmpeg_audio_bitrate > 256 * channel_count) {
         context->ffmpeg_audio_bitrate = 256 * channel_count;
-        BKE_report(reports,
+        BLK_report(reports,
                    RPT_INFO,
                    "The audio is rendered with a bitrate of 256kbit/s per channel, the maximum "
                    "bitrate Opus supports.");
@@ -310,7 +310,7 @@ AVStream *alloc_audio_stream(MovieWriter *context,
     case AV_CODEC_ID_VORBIS:
       if (context->ffmpeg_audio_bitrate > 240 * channel_count) {
         context->ffmpeg_audio_bitrate = 240 * channel_count;
-        BKE_report(reports,
+        BLK_report(reports,
                    RPT_INFO,
                    "The audio is rendered with a bitrate of 240kbit/s per channel, the maximum "
                    "bitrate Vorbis supports.");

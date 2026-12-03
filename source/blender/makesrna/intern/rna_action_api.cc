@@ -16,8 +16,8 @@
 
 #ifdef RNA_RUNTIME
 
-#  include "BKE_action.hh"
-#  include "BKE_report.hh"
+#  include "BLK_action.hh"
+#  include "BLK_report.hh"
 
 #  include "DNA_object_types.h"
 
@@ -28,10 +28,10 @@ namespace blinder {
 static void rna_Action_flip_with_pose(bAction *act, ReportList *reports, Object *ob)
 {
   if (ob->type != OB_ARMATURE) {
-    BKE_report(reports, RPT_ERROR, "Only armature objects are supported");
+    BLK_report(reports, RPT_ERROR, "Only armature objects are supported");
     return;
   }
-  BKE_action_flip_with_pose(act, {ob});
+  BLK_action_flip_with_pose(act, {ob});
 
   /* Only for redraw. */
   WM_main_add_notifier(NC_ANIMATION | ND_KEYFRAME | NA_EDITED, nullptr);

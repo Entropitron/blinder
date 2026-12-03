@@ -24,12 +24,12 @@
 #include "DNA_modifier_types.h"
 #include "DNA_particle_types.h"
 
-#include "BKE_customdata.hh"
-#include "BKE_global.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_legacy_convert.hh"
-#include "BKE_particle.h"
+#include "BLK_customdata.hh"
+#include "BLK_global.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_legacy_convert.hh"
+#include "BLK_particle.h"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -506,7 +506,7 @@ static void distribute_from_verts_exec(ParticleTask *thread, ParticleData *pa, i
 
     psys_particle_on_dm(
         ctx->mesh, from, pa->num, pa->num_dmcache, pa->fuv, pa->foffset, co1, 0, 0, 0, orco1, 0);
-    BKE_mesh_orco_verts_transform(ob->data, &orco1, 1, true);
+    BLK_mesh_orco_verts_transform(ob->data, &orco1, 1, true);
     maxw = kdtree_find_nearest_n<float3>(ctx->tree, orco1, ptn, 3);
 
     for (w = 0; w < maxw; w++) {
@@ -740,7 +740,7 @@ static void distribute_children_exec(ParticleTask *thread, ChildParticle *cpa, i
                         nullptr,
                         nullptr,
                         orco1);
-    BKE_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &orco1, 1, true);
+    BLK_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &orco1, 1, true);
     maxw = kdtree_find_nearest_n<float3>(ctx->tree, orco1, ptn, 3);
 
     maxd = ptn[maxw - 1].dist;
@@ -955,23 +955,23 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
         mesh = final_mesh;
       }
       else {
-        mesh = id_cast<Mesh *>(BKE_id_copy_ex(
+        mesh = id_cast<Mesh *>(BLK_id_copy_ex(
             nullptr, static_cast<const ID *>(ob->data), nullptr, LIB_ID_COPY_LOCALIZE));
       }
-      BKE_mesh_tessface_ensure(mesh);
+      BLK_mesh_tessface_ensure(mesh);
 
       distribute_grid(mesh, psys);
 
       if (mesh != final_mesh) {
-        BKE_id_free(nullptr, mesh);
+        BLK_id_free(nullptr, mesh);
       }
 
       return 0;
     }
   }
 
-  /* After this #BKE_mesh_orco_verts_transform can be used safely from multiple threads. */
-  BKE_mesh_texspace_ensure(final_mesh);
+  /* After this #BLK_mesh_orco_verts_transform can be used safely from multiple threads. */
+  BLK_mesh_texspace_ensure(final_mesh);
 
   /* Create trees and original coordinates if needed */
   if (from == PART_FROM_CHILD) {
@@ -980,7 +980,7 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
     mesh = final_mesh;
 
     /* BMESH ONLY */
-    BKE_mesh_tessface_ensure(mesh);
+    BLK_mesh_tessface_ensure(mesh);
 
     children = 1;
 
@@ -998,7 +998,7 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
                           nullptr,
                           nullptr,
                           orco);
-      BKE_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &orco, 1, true);
+      BLK_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &orco, 1, true);
       kdtree_insert<float3>(tree, p, orco);
     }
 
@@ -1016,14 +1016,14 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
       mesh = final_mesh;
     }
     else {
-      mesh = id_cast<Mesh *>(BKE_id_copy_ex(
+      mesh = id_cast<Mesh *>(BLK_id_copy_ex(
           nullptr, static_cast<const ID *>(ob->data), nullptr, LIB_ID_COPY_LOCALIZE));
     }
 
-    BKE_mesh_tessface_ensure(mesh);
+    BLK_mesh_tessface_ensure(mesh);
 
     /* we need orco for consistent distributions */
-    BKE_mesh_orco_ensure(ob, mesh);
+    BLK_mesh_orco_ensure(ob, mesh);
 
     if (from == PART_FROM_VERT) {
       const Span<float3> positions = mesh->vert_positions();
@@ -1036,7 +1036,7 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
       for (p = 0; p < totvert; p++) {
         if (orcodata) {
           copy_v3_v3(co, orcodata[p]);
-          BKE_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &co, 1, true);
+          BLK_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &co, 1, true);
         }
         else {
           copy_v3_v3(co, positions[p]);
@@ -1059,7 +1059,7 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
     }
 
     if (mesh != final_mesh) {
-      BKE_id_free(nullptr, mesh);
+      BLK_id_free(nullptr, mesh);
     }
 
     kdtree_free<float3>(tree);
@@ -1089,12 +1089,12 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
         copy_v3_v3(co1, orcodata[mf->v1]);
         copy_v3_v3(co2, orcodata[mf->v2]);
         copy_v3_v3(co3, orcodata[mf->v3]);
-        BKE_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &co1, 1, true);
-        BKE_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &co2, 1, true);
-        BKE_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &co3, 1, true);
+        BLK_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &co1, 1, true);
+        BLK_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &co2, 1, true);
+        BLK_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &co3, 1, true);
         if (mf->v4) {
           copy_v3_v3(co4, orcodata[mf->v4]);
-          BKE_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &co4, 1, true);
+          BLK_mesh_orco_verts_transform(id_cast<Mesh *>(ob->data), &co4, 1, true);
         }
       }
       else {
@@ -1172,7 +1172,7 @@ static int psys_thread_context_init_distribute(ParticleThreadContext *ctx,
   if (totmapped == 0) {
     /* We are not allowed to distribute particles anywhere... */
     if (mesh != final_mesh) {
-      BKE_id_free(nullptr, mesh);
+      BLK_id_free(nullptr, mesh);
     }
     kdtree_free<float3>(tree);
     BLI_rng_free(rng);
@@ -1370,7 +1370,7 @@ static void distribute_particles_on_dm(ParticleSimulationData *sim, int from)
   psys_calc_dmcache(sim->ob, final_mesh, sim->psmd->mesh_original, sim->psys);
 
   if (ctx.mesh != final_mesh) {
-    BKE_id_free(nullptr, ctx.mesh);
+    BLK_id_free(nullptr, ctx.mesh);
   }
 
   psys_tasks_free(tasks);

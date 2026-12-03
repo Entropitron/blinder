@@ -15,7 +15,7 @@
 #include <cstring> /* required for STREQ later on. */
 #include <optional>
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 #include "DNA_modifier_types.h"
 
 #include "BLI_listbase.hh"
@@ -55,30 +55,30 @@
 #include "DNA_volume_types.h"
 #include "DNA_world_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_collection.hh"
-#include "BKE_collision.h"
-#include "BKE_constraint.h"
-#include "BKE_effect.h"
-#include "BKE_fcurve_driver.h"
-#include "BKE_grease_pencil.hh"
-#include "BKE_grease_pencil_modifiers.h"
-#include "BKE_idprop.hh"
-#include "BKE_image.hh"
-#include "BKE_key.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mask.hh"
-#include "BKE_material.hh"
-#include "BKE_mball.hh"
-#include "BKE_modifier.hh"
-#include "BKE_nla.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_pointcache.h"
-#include "BKE_shader_fx.hh"
-#include "BKE_shrinkwrap.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_collection.hh"
+#include "BLK_collision.h"
+#include "BLK_constraint.h"
+#include "BLK_effect.h"
+#include "BLK_fcurve_driver.h"
+#include "BLK_grease_pencil.hh"
+#include "BLK_grease_pencil_modifiers.h"
+#include "BLK_idprop.hh"
+#include "BLK_image.hh"
+#include "BLK_key.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mask.hh"
+#include "BLK_material.hh"
+#include "BLK_mball.hh"
+#include "BLK_modifier.hh"
+#include "BLK_nla.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_pointcache.h"
+#include "BLK_shader_fx.hh"
+#include "BLK_shrinkwrap.hh"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -159,7 +159,7 @@ bool driver_variables_depends_on_time(const ListBaseT<DriverVar> *variables)
 
 bool driver_depends_on_time(ChannelDriver *driver)
 {
-  if (BKE_driver_expression_depends_on_time(driver)) {
+  if (BLK_driver_expression_depends_on_time(driver)) {
     return true;
   }
   if (driver_variables_depends_on_time(&driver->variables)) {
@@ -198,7 +198,7 @@ bool object_particles_depends_on_time(Object *object)
 
 bool check_id_has_anim_component(ID *id)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (adt == nullptr) {
     return false;
   }
@@ -207,7 +207,7 @@ bool check_id_has_anim_component(ID *id)
 
 bool check_id_has_driver_component(ID *id)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (adt == nullptr) {
     return false;
   }
@@ -789,21 +789,21 @@ void DepsgraphRelationBuilder::build_object(Object *object)
   if (object->greasepencil_modifiers.first() != nullptr) {
     BuilderWalkUserData data;
     data.builder = this;
-    BKE_grease_pencil_modifiers_foreach_ID_link(object, modifier_walk, &data);
+    BLK_grease_pencil_modifiers_foreach_ID_link(object, modifier_walk, &data);
   }
 
   /* Shader FX. */
   if (object->shader_fx.first() != nullptr) {
     BuilderWalkUserData data;
     data.builder = this;
-    BKE_shaderfx_foreach_ID_link(object, modifier_walk, &data);
+    BLK_shaderfx_foreach_ID_link(object, modifier_walk, &data);
   }
 
   /* Constraints. */
   if (object->constraints.first() != nullptr) {
     BuilderWalkUserData data;
     data.builder = this;
-    BKE_constraints_id_loop(&object->constraints, constraint_walk, IDWALK_NOP, &data);
+    BLK_constraints_id_loop(&object->constraints, constraint_walk, IDWALK_NOP, &data);
   }
 
   /* Object constraints. */
@@ -963,7 +963,7 @@ void DepsgraphRelationBuilder::build_object_modifiers(Object *object)
     /* Relation for the modifier stack chain. */
     add_relation(previous_key, modifier_key, "Modifier");
 
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(modifier.type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(modifier.type);
     if (mti->update_depsgraph) {
       const BuilderStack::ScopedEntry stack_entry = stack_.trace(modifier);
 
@@ -973,7 +973,7 @@ void DepsgraphRelationBuilder::build_object_modifiers(Object *object)
     }
 
     /* Time dependency. */
-    if (BKE_modifier_depends_ontime(scene_, &modifier)) {
+    if (BLK_modifier_depends_ontime(scene_, &modifier)) {
       const TimeSourceKey time_src_key;
       add_relation(time_src_key, modifier_key, "Time Source -> Modifier");
     }
@@ -985,7 +985,7 @@ void DepsgraphRelationBuilder::build_object_modifiers(Object *object)
   /* Build IDs referenced by the modifiers. */
   BuilderWalkUserData data;
   data.builder = this;
-  BKE_modifiers_foreach_ID_link(object, modifier_walk, &data);
+  BLK_modifiers_foreach_ID_link(object, modifier_walk, &data);
 }
 
 void DepsgraphRelationBuilder::build_object_data(Object *object)
@@ -1048,7 +1048,7 @@ void DepsgraphRelationBuilder::build_object_data(Object *object)
     case OB_TYPE_MAX:
       break;
   }
-  Key *key = BKE_key_from_object(object);
+  Key *key = BLK_key_from_object(object);
   if (key != nullptr) {
     ComponentKey geometry_key(object->data, NodeType::GEOMETRY);
     ComponentKey key_key(&key->id, NodeType::GEOMETRY);
@@ -1056,9 +1056,9 @@ void DepsgraphRelationBuilder::build_object_data(Object *object)
     build_nested_shapekey(&object->id, key);
   }
   /* Materials. */
-  Material ***materials_ptr = BKE_object_material_array_p(object);
+  Material ***materials_ptr = BLK_object_material_array_p(object);
   if (materials_ptr != nullptr) {
-    short *num_materials_ptr = BKE_object_material_len_p(object);
+    short *num_materials_ptr = BLK_object_material_len_p(object);
     ID *obdata = object->data;
     build_materials(obdata, *materials_ptr, *num_materials_ptr);
   }
@@ -1235,7 +1235,7 @@ void DepsgraphRelationBuilder::build_object_pointcache(Object *object)
   bool has_rigid_body_relation = false;
   bool has_geometry_eval_relation = false;
   const ModifierData *last_input_modifier = nullptr;
-  BKE_ptcache_foreach_object_cache(
+  BLK_ptcache_foreach_object_cache(
       *object, *scene_, false, [&](PTCacheID &ptcache_id, ModifierData *md) {
         if (!point_cache_key) {
           point_cache_key = ComponentKey(&object->id, NodeType::POINT_CACHE);
@@ -1437,7 +1437,7 @@ void DepsgraphRelationBuilder::build_constraints(ID *id,
                                      OperationCode::TRANSFORM_CONSTRAINTS);
   /* Add dependencies for each constraint in turn. */
   for (bConstraint &con : *constraints) {
-    const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_get(&con);
+    const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_get(&con);
     ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
     /* Invalid constraint type. */
     if (cti == nullptr) {
@@ -1491,7 +1491,7 @@ void DepsgraphRelationBuilder::build_constraints(ID *id,
         add_relation(cache_key, constraint_op_key, cti->name);
       }
     }
-    else if (BKE_constraint_targets_get(&con, &targets)) {
+    else if (BLK_constraint_targets_get(&con, &targets)) {
       for (bConstraintTarget &ct : targets) {
         if (ct.tar == nullptr) {
           continue;
@@ -1516,7 +1516,7 @@ void DepsgraphRelationBuilder::build_constraints(ID *id,
             opcode = OperationCode::BONE_DONE;
           }
           /* if needs bbone shape, reference the segment computation */
-          if (BKE_constraint_target_uses_bbone(&con, &ct) &&
+          if (BLK_constraint_target_uses_bbone(&con, &ct) &&
               check_pchan_has_bbone_segments(ct.tar, ct.subtarget))
           {
             opcode = OperationCode::BONE_SEGMENTS;
@@ -1606,7 +1606,7 @@ void DepsgraphRelationBuilder::build_constraints(ID *id,
           add_relation(target_transform_key, constraint_op_key, cti->name);
         }
       }
-      BKE_constraint_targets_flush(&con, &targets, true);
+      BLK_constraint_targets_flush(&con, &targets, true);
     }
   }
 }
@@ -1630,7 +1630,7 @@ void DepsgraphRelationBuilder::build_animdata(ID *id)
 
 void DepsgraphRelationBuilder::build_animdata_curves(ID *id)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (adt == nullptr) {
     return;
   }
@@ -1666,7 +1666,7 @@ void DepsgraphRelationBuilder::build_animdata_curves(ID *id)
     build_animdata_action_targets(id, adt->slot_handle, adt_key, operation_from, adt->action);
   }
   for (NlaTrack &nlt : adt->nla_tracks) {
-    if (!BKE_nlatrack_is_enabled(*adt, nlt)) {
+    if (!BLK_nlatrack_is_enabled(*adt, nlt)) {
       continue;
     }
     build_animdata_nlastrip_targets(id, adt_key, operation_from, &nlt.strips);
@@ -1776,7 +1776,7 @@ void DepsgraphRelationBuilder::build_animdata_nlastrip_targets(ID *id,
 
 void DepsgraphRelationBuilder::build_animdata_drivers(ID *id)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (adt == nullptr || adt->drivers.is_empty()) {
     return;
   }
@@ -1819,7 +1819,7 @@ void DepsgraphRelationBuilder::build_animation_images(ID *id)
     }
   }
 
-  if (has_image_animation || BKE_image_user_id_has_animation(id)) {
+  if (has_image_animation || BLK_image_user_id_has_animation(id)) {
     OperationKey image_animation_key(
         id, NodeType::IMAGE_ANIMATION, OperationCode::IMAGE_ANIMATION);
     TimeSourceKey time_src_key;
@@ -1958,7 +1958,7 @@ void DepsgraphRelationBuilder::build_driver_data(ID *id, FCurve *fcu)
         continue;
       }
 
-      bPoseChannel *pchan = BKE_pose_channel_find_name(object->pose, bone->name);
+      bPoseChannel *pchan = BLK_pose_channel_find_name(object->pose, bone->name);
       if (pchan == nullptr) {
         continue;
       }
@@ -2061,7 +2061,7 @@ void DepsgraphRelationBuilder::build_driver_variables(ID *id, FCurve *fcu)
       if ((dtar->flag & DTAR_FLAG_STRUCT_REF) && (object && object->type == OB_ARMATURE) &&
           (dtar->pchan_name[0]))
       {
-        bPoseChannel *target_pchan = BKE_pose_channel_find_name(object->pose, dtar->pchan_name);
+        bPoseChannel *target_pchan = BLK_pose_channel_find_name(object->pose, dtar->pchan_name);
         if (target_pchan == nullptr) {
           continue;
         }
@@ -2095,7 +2095,7 @@ void DepsgraphRelationBuilder::build_driver_variables(ID *id, FCurve *fcu)
         }
 
         /* The RNA getter for `object.data` can write to the mesh datablock due
-         * to the call to `BKE_mesh_wrapper_ensure_subdivision()`. This relation
+         * to the call to `BLK_mesh_wrapper_ensure_subdivision()`. This relation
          * ensures it is safe to call when the driver is evaluated.
          *
          * For the sake of making the code more generic/defensive, the relation
@@ -2405,7 +2405,7 @@ void DepsgraphRelationBuilder::build_particle_systems(Object *object)
   OperationKey eval_done_key(
       &object->id, NodeType::PARTICLE_SYSTEM, OperationCode::PARTICLE_SYSTEM_DONE);
   ComponentKey eval_key(&object->id, NodeType::PARTICLE_SYSTEM);
-  if (BKE_ptcache_object_has(scene_, object, 0)) {
+  if (BLK_ptcache_object_has(scene_, object, 0)) {
     ComponentKey point_cache_key(&object->id, NodeType::POINT_CACHE);
     add_relation(
         eval_key, point_cache_key, "Particle Point Cache", RELATION_FLAG_FLUSH_USER_EDIT_ONLY);
@@ -2638,13 +2638,13 @@ void DepsgraphRelationBuilder::build_object_data_geometry(Object *object)
     ctx.scene = scene_;
     ctx.object = object;
     for (ShaderFxData &fx : object->shader_fx) {
-      const ShaderFxTypeInfo *fxi = BKE_shaderfx_get_info(ShaderFxType(fx.type));
+      const ShaderFxTypeInfo *fxi = BLK_shaderfx_get_info(ShaderFxType(fx.type));
       if (fxi->update_depsgraph) {
         DepsNodeHandle handle = create_node_handle(obdata_ubereval_key);
         ctx.node = reinterpret_cast<blinder::DepsNodeHandle *>(&handle);
         fxi->update_depsgraph(&fx, &ctx);
       }
-      if (BKE_shaderfx_depends_ontime(&fx)) {
+      if (BLK_shaderfx_depends_ontime(&fx)) {
         TimeSourceKey time_src_key;
         add_relation(time_src_key, obdata_ubereval_key, "Time Source");
       }
@@ -2664,7 +2664,7 @@ void DepsgraphRelationBuilder::build_object_data_geometry(Object *object)
     add_relation(geom_init_key, obdata_ubereval_key, "Object Geometry UberEval");
   }
   if (object->type == OB_MBALL) {
-    Object *mom = BKE_mball_basis_find(*bmain_, scene_, object);
+    Object *mom = BLK_mball_basis_find(*bmain_, scene_, object);
     ComponentKey mom_geom_key(&mom->id, NodeType::GEOMETRY);
     /* motherball - mom depends on children! */
     if (mom == object) {
@@ -2692,7 +2692,7 @@ void DepsgraphRelationBuilder::build_object_data_geometry(Object *object)
   }
   /* Object data data-block. */
   build_object_data_geometry_datablock(object->data);
-  Key *key = BKE_key_from_object(object);
+  Key *key = BLK_key_from_object(object);
   if (key != nullptr) {
     if (key->adt != nullptr) {
       if (key->adt->action || key->adt->nla_tracks.first_) {
@@ -2736,7 +2736,7 @@ void DepsgraphRelationBuilder::build_object_data_geometry_datablock(ID *obdata)
   build_animdata(obdata);
   build_parameters(obdata);
   /* ShapeKeys. */
-  Key *key = BKE_key_from_id(obdata);
+  Key *key = BLK_key_from_id(obdata);
   if (key != nullptr) {
     build_shapekeys(key);
   }
@@ -3314,7 +3314,7 @@ void DepsgraphRelationBuilder::build_texture(Tex *texture)
     add_relation(animation_key, texture_key, "Datablock Animation");
   }
 
-  if (BKE_image_user_id_has_animation(&texture->id)) {
+  if (BLK_image_user_id_has_animation(&texture->id)) {
     ComponentKey image_animation_key(&texture->id, NodeType::IMAGE_ANIMATION);
     add_relation(image_animation_key, texture_key, "Datablock Image Animation");
   }
@@ -3382,7 +3382,7 @@ void DepsgraphRelationBuilder::build_mask(Mask *mask)
   build_parameters(mask_id);
   /* Own mask animation. */
   OperationKey mask_animation_key(mask_id, NodeType::ANIMATION, OperationCode::MASK_ANIMATION);
-  if (BKE_mask_is_animated(*mask)) {
+  if (BLK_mask_is_animated(*mask)) {
     TimeSourceKey time_src_key;
     add_relation(time_src_key, mask_animation_key, "TimeSrc -> Mask Animation");
   }
@@ -3530,7 +3530,7 @@ static bool strip_build_prop_cb(Strip *strip, void *user_data)
       cd->builder->add_relation(
           sequence_scene_key, cd->sequencer_key, "Sequence Scene -> Sequencer");
     }
-    ViewLayer *strip_view_layer = BKE_view_layer_find(strip->scene, strip->scene_view_layer_name);
+    ViewLayer *strip_view_layer = BLK_view_layer_find(strip->scene, strip->scene_view_layer_name);
     cd->builder->build_scene_speakers(strip->scene, strip_view_layer);
   }
   if (strip->type == STRIP_TYPE_COMPOSITOR && strip->effectdata) {
@@ -3605,8 +3605,8 @@ void DepsgraphRelationBuilder::build_scene_audio(Scene *scene)
 
 void DepsgraphRelationBuilder::build_scene_speakers(Scene *scene, ViewLayer *view_layer)
 {
-  BKE_view_layer_synced_ensure(*bmain_, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*bmain_, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     Object *object = base.object;
     if (object->type != OB_SPEAKER || !need_pull_base_into_graph(&base)) {
       continue;
@@ -3798,7 +3798,7 @@ void DepsgraphRelationBuilder::build_copy_on_write_relations(IDNode *id_node)
   /* Copy-on-eval of write will iterate over f-curves to store current values corresponding
    * to their RNA path. This means that action must be copied prior to the ID's copy-on-evaluation,
    * otherwise depsgraph might try to access freed data. */
-  AnimData *animation_data = BKE_animdata_from_id(id_orig);
+  AnimData *animation_data = BLK_animdata_from_id(id_orig);
   if (animation_data != nullptr) {
     if (animation_data->action != nullptr) {
       OperationKey action_copy_on_write_key(

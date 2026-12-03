@@ -22,7 +22,7 @@
 #include "BLI_polyfill_2d.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_bvhutils.hh"
+#include "BLK_bvhutils.hh"
 
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_utildefines.hh"
@@ -34,11 +34,11 @@
 #  include "DNA_mesh_types.h"
 #  include "DNA_object_types.h"
 
-#  include "BKE_customdata.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_mesh.hh"
-#  include "BKE_mesh_runtime.hh"
-#  include "BKE_object.hh"
+#  include "BLK_customdata.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_mesh.hh"
+#  include "BLK_mesh_runtime.hh"
+#  include "BLK_object.hh"
 
 #  include "DEG_depsgraph_query.hh"
 
@@ -1110,7 +1110,7 @@ static const Mesh *bvh_get_mesh(const char *funcname,
         mesh = bke::mesh_get_eval_deform(depsgraph, scene, ob_eval, &data_masks);
       }
       else {
-        mesh = BKE_object_get_evaluated_mesh(ob_eval);
+        mesh = BLK_object_get_evaluated_mesh(ob_eval);
       }
       if (mesh == nullptr) {
         PyErr_Format(PyExc_ValueError,
@@ -1255,7 +1255,7 @@ static PyObject *C_BVHTree_FromObject(PyObject * /*cls*/, PyObject *args, PyObje
       int(corner_tris.size()), epsilon, PY_BVH_TREE_TYPE_DEFAULT, PY_BVH_AXIS_DEFAULT);
   if (tree) {
     orig_index = MEM_new_array_uninitialized<int>(size_t(corner_tris.size()), __func__);
-    if (!BKE_mesh_face_normals_are_dirty(mesh)) {
+    if (!BLK_mesh_face_normals_are_dirty(mesh)) {
       const Span<float3> face_normals = mesh->face_normals();
       orig_normal = MEM_new_array_uninitialized<float3>(size_t(mesh->faces_num), __func__);
       MutableSpan(orig_normal, face_normals.size()).copy_from(face_normals);
@@ -1280,7 +1280,7 @@ static PyObject *C_BVHTree_FromObject(PyObject * /*cls*/, PyObject *args, PyObje
   }
 
   if (free_mesh) {
-    BKE_id_free(nullptr, const_cast<Mesh *>(mesh));
+    BLK_id_free(nullptr, const_cast<Mesh *>(mesh));
   }
 
   return bvhtree_CreatePyObject(tree,

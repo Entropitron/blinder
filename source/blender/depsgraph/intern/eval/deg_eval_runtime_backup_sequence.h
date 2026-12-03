@@ -10,7 +10,7 @@
 
 #include "DNA_listBase.h"
 
-#include "BKE_sound_types.hh"
+#include "BLK_sound_types.hh"
 
 #include "BLI_map.hh"
 

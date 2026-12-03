@@ -35,45 +35,45 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_animsys.hh"
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_curve.hh"
-#include "BKE_curves.h"
-#include "BKE_curves.hh"
-#include "BKE_displist.h"
-#include "BKE_editmesh.hh"
-#include "BKE_effect.h"
-#include "BKE_geometry_set.hh"
-#include "BKE_global.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_idprop.hh"
-#include "BKE_key.hh"
-#include "BKE_lattice.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_material.hh"
-#include "BKE_mball.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_modifier.hh"
-#include "BKE_multires.hh"
-#include "BKE_object.hh"
-#include "BKE_object_deform.h"
-#include "BKE_object_types.hh"
-#include "BKE_ocean.h"
-#include "BKE_paint.hh"
-#include "BKE_particle.h"
-#include "BKE_pointcloud.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_softbody.h"
-#include "BKE_volume.hh"
+#include "BLK_animsys.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_curve.hh"
+#include "BLK_curves.h"
+#include "BLK_curves.hh"
+#include "BLK_displist.h"
+#include "BLK_editmesh.hh"
+#include "BLK_effect.h"
+#include "BLK_geometry_set.hh"
+#include "BLK_global.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_idprop.hh"
+#include "BLK_key.hh"
+#include "BLK_lattice.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_material.hh"
+#include "BLK_mball.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_modifier.hh"
+#include "BLK_multires.hh"
+#include "BLK_object.hh"
+#include "BLK_object_deform.h"
+#include "BLK_object_types.hh"
+#include "BLK_ocean.h"
+#include "BLK_paint.hh"
+#include "BLK_particle.h"
+#include "BLK_pointcloud.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_softbody.h"
+#include "BLK_volume.hh"
 
 #include "BLT_translation.hh"
 
@@ -121,29 +121,29 @@ static void object_force_modifier_update_for_bind(Depsgraph *depsgraph, Object *
 {
   Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
   Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
-  BKE_object_eval_reset(ob_eval);
+  BLK_object_eval_reset(ob_eval);
   if (ob->type == OB_MESH) {
     Mesh *mesh_eval = bke::mesh_create_eval_final(
         depsgraph, scene_eval, ob_eval, &CD_MASK_DERIVEDMESH);
-    BKE_id_free(nullptr, mesh_eval);
+    BLK_id_free(nullptr, mesh_eval);
   }
   else if (ob->type == OB_LATTICE) {
-    BKE_lattice_modifiers_calc(depsgraph, scene_eval, ob_eval);
+    BLK_lattice_modifiers_calc(depsgraph, scene_eval, ob_eval);
   }
   else if (ob->type == OB_MBALL) {
-    BKE_mball_data_update(depsgraph, scene_eval, ob_eval);
+    BLK_mball_data_update(depsgraph, scene_eval, ob_eval);
   }
   else if (ELEM(ob->type, OB_CURVES_LEGACY, OB_SURF, OB_FONT)) {
-    BKE_displist_make_curveTypes(depsgraph, scene_eval, ob_eval, false);
+    BLK_displist_make_curveTypes(depsgraph, scene_eval, ob_eval, false);
   }
   else if (ob->type == OB_CURVES) {
-    BKE_curves_data_update(depsgraph, scene_eval, ob);
+    BLK_curves_data_update(depsgraph, scene_eval, ob);
   }
   else if (ob->type == OB_POINTCLOUD) {
-    BKE_pointcloud_data_update(depsgraph, scene_eval, ob);
+    BLK_pointcloud_data_update(depsgraph, scene_eval, ob);
   }
   else if (ob->type == OB_VOLUME) {
-    BKE_volume_data_update(depsgraph, scene_eval, ob);
+    BLK_volume_data_update(depsgraph, scene_eval, ob);
   }
 }
 
@@ -151,7 +151,7 @@ static void object_force_modifier_bind_simple_options(Depsgraph *depsgraph,
                                                       Object *object,
                                                       ModifierData *md)
 {
-  ModifierData *md_eval = BKE_modifier_get_evaluated(depsgraph, object, md);
+  ModifierData *md_eval = BLK_modifier_get_evaluated(depsgraph, object, md);
   const ModifierMode mode = md_eval->mode;
   md_eval->mode |= eModifierMode_Realtime;
   object_force_modifier_update_for_bind(depsgraph, object);
@@ -162,17 +162,17 @@ ModifierData *modifier_add(
     ReportList *reports, Main *bmain, Scene *scene, Object *ob, const char *name, int type)
 {
   ModifierData *new_md = nullptr;
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(ModifierType(type));
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(ModifierType(type));
 
   /* Check compatibility of modifier [#25291, #50373]. */
-  if (!BKE_object_support_modifier_type_check(ob, type)) {
-    BKE_reportf(reports, RPT_WARNING, "Modifiers cannot be added to object '%s'", ob->id.name + 2);
+  if (!BLK_object_support_modifier_type_check(ob, type)) {
+    BLK_reportf(reports, RPT_WARNING, "Modifiers cannot be added to object '%s'", ob->id.name + 2);
     return nullptr;
   }
 
   if (mti->flags & eModifierTypeFlag_Single) {
-    if (BKE_modifiers_findby_type(ob, ModifierType(type))) {
-      BKE_report(reports, RPT_WARNING, "Only one modifier of this type is allowed");
+    if (BLK_modifiers_findby_type(ob, ModifierType(type))) {
+      BLK_report(reports, RPT_WARNING, "Only one modifier of this type is allowed");
       return nullptr;
     }
   }
@@ -185,17 +185,17 @@ ModifierData *modifier_add(
   }
   else {
     /* get new modifier data to add */
-    new_md = BKE_modifier_new(type);
+    new_md = BLK_modifier_new(type);
 
-    BKE_modifiers_add_at_end_if_possible(ob, new_md);
-    BKE_modifiers_persistent_uid_init(*ob, *new_md);
+    BLK_modifiers_add_at_end_if_possible(ob, new_md);
+    BLK_modifiers_persistent_uid_init(*ob, *new_md);
 
     if (name) {
       STRNCPY_UTF8(new_md->name, name);
     }
 
     /* make sure modifier data has unique name */
-    BKE_modifier_unique_name(&ob->modifiers, new_md);
+    BLK_modifier_unique_name(&ob->modifiers, new_md);
 
     /* special cases */
     if (type == eModifierType_Softbody) {
@@ -206,7 +206,7 @@ ModifierData *modifier_add(
     }
     else if (type == eModifierType_Collision) {
       if (!ob->pd) {
-        ob->pd = BKE_partdeflect_new(PFIELD_NULL);
+        ob->pd = BLK_partdeflect_new(PFIELD_NULL);
       }
 
       ob->pd->deflect = 1;
@@ -220,17 +220,17 @@ ModifierData *modifier_add(
 
       if (ob->mode & OB_MODE_SCULPT) {
         /* ensure that grid paint mask layer is created */
-        BKE_sculpt_mask_layers_ensure(
+        BLK_sculpt_mask_layers_ensure(
             nullptr, nullptr, ob, reinterpret_cast<MultiresModifierData *>(new_md));
       }
     }
     else if (type == eModifierType_Skin) {
       /* ensure skin-node customdata exists */
-      BKE_mesh_ensure_skin_customdata(id_cast<Mesh *>(ob->data));
+      BLK_mesh_ensure_skin_customdata(id_cast<Mesh *>(ob->data));
     }
   }
 
-  BKE_object_modifier_set_active(ob, new_md);
+  BLK_object_modifier_set_active(ob, new_md);
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   DEG_relations_tag_update(bmain);
@@ -369,11 +369,11 @@ static bool object_modifier_remove(
     ob->mode &= ~OB_MODE_PARTICLE_EDIT;
   }
 
-  BKE_animdata_drivers_remove_for_rna_struct(ob->id, *RNA_Modifier, md);
+  BLK_animdata_drivers_remove_for_rna_struct(ob->id, *RNA_Modifier, md);
 
-  BKE_modifier_remove_from_list(ob, md);
-  BKE_modifier_free(md);
-  BKE_object_free_derived_caches(ob);
+  BLK_modifier_remove_from_list(ob, md);
+  BLK_modifier_free(md);
+  BLK_object_free_derived_caches(ob);
 
   return true;
 }
@@ -385,7 +385,7 @@ bool modifier_remove(ReportList *reports, Main *bmain, Scene *scene, Object *ob,
   bool ok = object_modifier_remove(bmain, scene, ob, md, &sort_depsgraph);
 
   if (!ok) {
-    BKE_reportf(reports, RPT_ERROR, "Modifier '%s' not in object '%s'", md->name, ob->id.name);
+    BLK_reportf(reports, RPT_ERROR, "Modifier '%s' not in object '%s'", md->name, ob->id.name);
     return false;
   }
 
@@ -425,19 +425,19 @@ static bool object_modifier_check_move_before(ReportList *reports,
     if (md->flag & eModifierFlag_PinLast && !(md_prev->flag & eModifierFlag_PinLast)) {
       return false;
     }
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
     if (mti->type != ModifierTypeType::OnlyDeform) {
-      const ModifierTypeInfo *nmti = BKE_modifier_get_info(md_prev->type);
+      const ModifierTypeInfo *nmti = BLK_modifier_get_info(md_prev->type);
 
       if (nmti->flags & eModifierTypeFlag_RequiresOriginalData) {
-        BKE_report(reports, error_type, "Cannot move above a modifier requiring original data");
+        BLK_report(reports, error_type, "Cannot move above a modifier requiring original data");
         return false;
       }
     }
   }
   else {
-    BKE_report(reports, error_type, "Cannot move modifier beyond the start of the list");
+    BLK_report(reports, error_type, "Cannot move modifier beyond the start of the list");
     return false;
   }
 
@@ -463,19 +463,19 @@ static bool object_modifier_check_move_after(ReportList *reports,
     if (md_next->flag & eModifierFlag_PinLast && !(md->flag & eModifierFlag_PinLast)) {
       return false;
     }
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
     if (mti->flags & eModifierTypeFlag_RequiresOriginalData) {
-      const ModifierTypeInfo *nmti = BKE_modifier_get_info(md_next->type);
+      const ModifierTypeInfo *nmti = BLK_modifier_get_info(md_next->type);
 
       if (nmti->type != ModifierTypeType::OnlyDeform) {
-        BKE_report(reports, error_type, "Cannot move beyond a non-deforming modifier");
+        BLK_report(reports, error_type, "Cannot move beyond a non-deforming modifier");
         return false;
       }
     }
   }
   else {
-    BKE_report(reports, error_type, "Cannot move modifier beyond the end of the list");
+    BLK_report(reports, error_type, "Cannot move modifier beyond the end of the list");
     return false;
   }
 
@@ -502,7 +502,7 @@ bool modifier_move_to_index(ReportList *reports,
   BLI_assert(md != nullptr);
 
   if (index < 0 || index >= ob->modifiers.count()) {
-    BKE_report(reports, error_type, "Cannot move modifier beyond the end of the stack");
+    BLK_report(reports, error_type, "Cannot move modifier beyond the end of the stack");
     return false;
   }
 
@@ -562,7 +562,7 @@ bool modifier_move_to_index(ReportList *reports,
 
 void modifier_link(bContext *C, Object *ob_dst, Object *ob_src)
 {
-  BKE_object_link_modifiers(ob_dst, ob_src);
+  BLK_object_link_modifiers(ob_dst, ob_src);
   WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, ob_dst);
   DEG_id_tag_update(&ob_dst->id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY | ID_RECALC_ANIMATION);
 
@@ -577,13 +577,13 @@ ModifierData *modifier_copy_to_object(Main *bmain,
                                       Object *ob_dst,
                                       ReportList *reports)
 {
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
   BLI_assert(ob_src != ob_dst);
 
-  /* Checked in #BKE_object_copy_modifier, but check here too so we can give a better message. */
-  if (!BKE_object_support_modifier_type_check(ob_dst, md->type)) {
-    BKE_reportf(reports,
+  /* Checked in #BLK_object_copy_modifier, but check here too so we can give a better message. */
+  if (!BLK_object_support_modifier_type_check(ob_dst, md->type)) {
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "Object '%s' does not support %s modifiers",
                 ob_dst->id.name + 2,
@@ -592,8 +592,8 @@ ModifierData *modifier_copy_to_object(Main *bmain,
   }
 
   if (mti->flags & eModifierTypeFlag_Single) {
-    if (BKE_modifiers_findby_type(ob_dst, md->type)) {
-      BKE_reportf(reports,
+    if (BLK_modifiers_findby_type(ob_dst, md->type)) {
+      BLK_reportf(reports,
                   RPT_WARNING,
                   "Modifier can only be added once to object '%s'",
                   ob_dst->id.name + 2);
@@ -601,9 +601,9 @@ ModifierData *modifier_copy_to_object(Main *bmain,
     }
   }
 
-  ModifierData *md_dst = BKE_object_copy_modifier(bmain, scene, ob_dst, ob_src, md);
+  ModifierData *md_dst = BLK_object_copy_modifier(bmain, scene, ob_dst, ob_src, md);
   if (!md_dst) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Copying modifier '%s' to object '%s' failed",
                 md->name,
@@ -678,7 +678,7 @@ bool convert_psys_to_mesh(ReportList * /*reports*/,
     return false;
   }
 
-  Mesh *mesh = BKE_mesh_new_nomain(verts_num, edges_num, 0, 0);
+  Mesh *mesh = BLK_mesh_new_nomain(verts_num, edges_num, 0, 0);
   MutableSpan<float3> positions = mesh->vert_positions_for_write();
   MutableSpan<int2> edges = mesh->edges_for_write();
 
@@ -726,8 +726,8 @@ bool convert_psys_to_mesh(ReportList * /*reports*/,
 
   select_vert.finish();
 
-  Object *obn = BKE_object_add(bmain, scene, view_layer, OB_MESH, nullptr);
-  BKE_mesh_nomain_to_mesh(mesh, id_cast<Mesh *>(obn->data), obn);
+  Object *obn = BLK_object_add(bmain, scene, view_layer, OB_MESH, nullptr);
+  BLK_mesh_nomain_to_mesh(mesh, id_cast<Mesh *>(obn->data), obn);
 
   DEG_relations_tag_update(bmain);
 
@@ -780,7 +780,7 @@ static Mesh *create_applied_mesh_for_modifier(Depsgraph *depsgraph,
   Mesh *mesh = ob_eval->runtime->data_orig ?
                    reinterpret_cast<Mesh *>(ob_eval->runtime->data_orig) :
                    reinterpret_cast<Mesh *>(ob_eval->data);
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(md_eval->type);
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(md_eval->type);
   const ModifierEvalContext mectx = {depsgraph, ob_eval, MOD_APPLY_TO_ORIGINAL};
 
   if (!(md_eval->mode & eModifierMode_Realtime)) {
@@ -795,26 +795,26 @@ static Mesh *create_applied_mesh_for_modifier(Depsgraph *depsgraph,
     if (KeyBlock *kb = static_cast<KeyBlock *>(
             BLI_findlink(&mesh->key->block, ob_eval->shapenr - 1)))
     {
-      BKE_keyblock_convert_to_mesh(kb, mesh->vert_positions_for_write());
+      BLK_keyblock_convert_to_mesh(kb, mesh->vert_positions_for_write());
     }
   }
 
   Mesh *mesh_temp = reinterpret_cast<Mesh *>(
-      BKE_id_copy_ex(nullptr, &mesh->id, nullptr, LIB_ID_COPY_LOCALIZE));
+      BLK_id_copy_ex(nullptr, &mesh->id, nullptr, LIB_ID_COPY_LOCALIZE));
   MutableSpan<float3> deformedVerts = mesh_temp->vert_positions_for_write();
 
   if (use_virtual_modifiers) {
     VirtualModifierData virtual_modifier_data;
     for (ModifierData *md_eval_virt =
-             BKE_modifiers_get_virtual_modifierlist(ob_eval, &virtual_modifier_data);
+             BLK_modifiers_get_virtual_modifierlist(ob_eval, &virtual_modifier_data);
          md_eval_virt && (md_eval_virt != ob_eval->modifiers.first_);
          md_eval_virt = md_eval_virt->next)
     {
-      if (!BKE_modifier_is_enabled(scene, md_eval_virt, eModifierMode_Realtime)) {
+      if (!BLK_modifier_is_enabled(scene, md_eval_virt, eModifierMode_Realtime)) {
         continue;
       }
       /* All virtual modifiers are deform modifiers. */
-      const ModifierTypeInfo *mti_virt = BKE_modifier_get_info(md_eval_virt->type);
+      const ModifierTypeInfo *mti_virt = BLK_modifier_get_info(md_eval_virt->type);
       BLI_assert(mti_virt->type == ModifierTypeType::OnlyDeform);
       if (mti_virt->type != ModifierTypeType::OnlyDeform) {
         continue;
@@ -844,7 +844,7 @@ static Mesh *create_applied_mesh_for_modifier(Depsgraph *depsgraph,
           mesh_temp, bke::GeometryOwnershipType::Owned);
       mti->modify_geometry_set(md_eval, &mectx, &geometry_set);
       if (!geometry_set.has_mesh()) {
-        BKE_report(reports, RPT_ERROR, "Evaluated geometry from modifier does not contain a mesh");
+        BLK_report(reports, RPT_ERROR, "Evaluated geometry from modifier does not contain a mesh");
         return nullptr;
       }
       result = geometry_set.get_component_for_write<bke::MeshComponent>().release();
@@ -852,7 +852,7 @@ static Mesh *create_applied_mesh_for_modifier(Depsgraph *depsgraph,
     else {
       result = mti->modify_mesh(md_eval, &mectx, mesh_temp);
       if (mesh_temp != result) {
-        BKE_id_free(nullptr, mesh_temp);
+        BLK_id_free(nullptr, mesh_temp);
       }
     }
   }
@@ -867,16 +867,16 @@ static bool modifier_apply_shape(Main *bmain,
                                  Object *ob,
                                  ModifierData *md_eval)
 {
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(md_eval->type);
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(md_eval->type);
 
   if (mti->is_disabled && mti->is_disabled(scene, md_eval, false)) {
-    BKE_report(reports, RPT_ERROR, "Modifier is disabled, skipping apply");
+    BLK_report(reports, RPT_ERROR, "Modifier is disabled, skipping apply");
     return false;
   }
 
   /* We could investigate using the #CD_ORIGINDEX layer
    * to support other kinds of modifiers besides deforming modifiers.
-   * as this is done in many other places, see: #BKE_mesh_foreach_mapped_vert_coords_get.
+   * as this is done in many other places, see: #BLK_mesh_foreach_mapped_vert_coords_get.
    *
    * This isn't high priority in practice since most modifiers users
    * want to apply as a shape are deforming modifiers.
@@ -888,8 +888,8 @@ static bool modifier_apply_shape(Main *bmain,
     Mesh *mesh = id_cast<Mesh *>(ob->data);
     Key *key = mesh->key;
 
-    if (!BKE_modifier_is_same_topology(md_eval) || mti->type == ModifierTypeType::NonGeometrical) {
-      BKE_report(reports, RPT_ERROR, "Only deforming modifiers can be applied to shapes");
+    if (!BLK_modifier_is_same_topology(md_eval) || mti->type == ModifierTypeType::NonGeometrical) {
+      BLK_report(reports, RPT_ERROR, "Only deforming modifiers can be applied to shapes");
       return false;
     }
 
@@ -901,26 +901,26 @@ static bool modifier_apply_shape(Main *bmain,
                                                           false,
                                                           reports);
     if (!mesh_applied) {
-      BKE_report(reports, RPT_ERROR, "Modifier is disabled or returned error, skipping apply");
+      BLK_report(reports, RPT_ERROR, "Modifier is disabled or returned error, skipping apply");
       return false;
     }
 
     if (key == nullptr) {
-      key = mesh->key = BKE_key_add(bmain, id_cast<ID *>(mesh));
+      key = mesh->key = BLK_key_add(bmain, id_cast<ID *>(mesh));
       key->type = KEY_RELATIVE;
       /* if that was the first key block added, then it was the basis.
        * Initialize it with the mesh, and add another for the modifier */
-      KeyBlock *kb = BKE_keyblock_add(key, nullptr);
-      BKE_keyblock_convert_from_mesh(mesh, key, kb);
+      KeyBlock *kb = BLK_keyblock_add(key, nullptr);
+      BLK_keyblock_convert_from_mesh(mesh, key, kb);
     }
 
-    KeyBlock *kb = BKE_keyblock_add(key, md_eval->name);
-    BKE_mesh_nomain_to_meshkey(mesh_applied, mesh, kb);
+    KeyBlock *kb = BLK_keyblock_add(key, md_eval->name);
+    BLK_mesh_nomain_to_meshkey(mesh_applied, mesh, kb);
 
-    BKE_id_free(nullptr, mesh_applied);
+    BLK_id_free(nullptr, mesh_applied);
   }
   else {
-    BKE_report(reports, RPT_ERROR, "Cannot apply modifier for this object type");
+    BLK_report(reports, RPT_ERROR, "Cannot apply modifier for this object type");
     return false;
   }
   return true;
@@ -933,7 +933,7 @@ static bool apply_grease_pencil_for_modifier(Depsgraph *depsgraph,
 {
   using namespace bke;
   using namespace bke::greasepencil;
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(md_eval->type);
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(md_eval->type);
   Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
   GreasePencil *grease_pencil_for_eval = ob_eval->runtime->data_orig ?
                                              reinterpret_cast<GreasePencil *>(
@@ -941,7 +941,7 @@ static bool apply_grease_pencil_for_modifier(Depsgraph *depsgraph,
                                              &grease_pencil_orig;
   const int eval_frame = int(DEG_get_ctime(depsgraph));
   GreasePencil *grease_pencil_temp = reinterpret_cast<GreasePencil *>(
-      BKE_id_copy_ex(nullptr, &grease_pencil_for_eval->id, nullptr, LIB_ID_COPY_LOCALIZE));
+      BLK_id_copy_ex(nullptr, &grease_pencil_for_eval->id, nullptr, LIB_ID_COPY_LOCALIZE));
   grease_pencil_temp->runtime->eval_frame = eval_frame;
   GeometrySet eval_geometry_set = GeometrySet::from_grease_pencil(grease_pencil_temp,
                                                                   GeometryOwnershipType::Owned);
@@ -964,7 +964,7 @@ static bool apply_grease_pencil_for_modifier(Depsgraph *depsgraph,
   Main *bmain = DEG_get_bmain(depsgraph);
   /* There might be layers with empty names after evaluation. Make sure to rename them. */
   bke::greasepencil::ensure_non_empty_layer_names(*bmain, grease_pencil_result);
-  BKE_object_material_from_eval_data(bmain, ob, &grease_pencil_result.id);
+  BLK_object_material_from_eval_data(bmain, ob, &grease_pencil_result.id);
   return true;
 #else
   UNUSED_VARS(grease_pencil_result);
@@ -983,7 +983,7 @@ static bool apply_grease_pencil_for_modifier_all_keyframes(Depsgraph *depsgraph,
   using namespace bke::greasepencil;
   Main *bmain = DEG_get_bmain(depsgraph);
 
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
   WM_cursor_wait(true);
 
@@ -1012,7 +1012,7 @@ static bool apply_grease_pencil_for_modifier_all_keyframes(Depsgraph *depsgraph,
   for (const int eval_frame : sorted_frame_times) {
     const Span<int> layer_indices = layer_indices_to_apply_per_frame.lookup(eval_frame).as_span();
     scene->r.cfra = eval_frame;
-    BKE_scene_graph_update_for_newframe(depsgraph);
+    BLK_scene_graph_update_for_newframe(depsgraph);
 
     Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
     GreasePencil *grease_pencil_for_eval = ob_eval->runtime->data_orig ?
@@ -1021,12 +1021,12 @@ static bool apply_grease_pencil_for_modifier_all_keyframes(Depsgraph *depsgraph,
                                                &grease_pencil_orig;
 
     GreasePencil *grease_pencil_temp = reinterpret_cast<GreasePencil *>(
-        BKE_id_copy_ex(nullptr, &grease_pencil_for_eval->id, nullptr, LIB_ID_COPY_LOCALIZE));
+        BLK_id_copy_ex(nullptr, &grease_pencil_for_eval->id, nullptr, LIB_ID_COPY_LOCALIZE));
     grease_pencil_temp->runtime->eval_frame = eval_frame;
     GeometrySet eval_geometry_set = GeometrySet::from_grease_pencil(grease_pencil_temp,
                                                                     GeometryOwnershipType::Owned);
 
-    ModifierData *md_eval = BKE_modifier_get_evaluated(depsgraph, ob, md);
+    ModifierData *md_eval = BLK_modifier_get_evaluated(depsgraph, ob, md);
     ModifierEvalContext mectx = {depsgraph, ob_eval, MOD_APPLY_TO_ORIGINAL};
     mti->modify_geometry_set(md_eval, &mectx, &eval_geometry_set);
     if (!eval_geometry_set.has_grease_pencil()) {
@@ -1040,12 +1040,12 @@ static bool apply_grease_pencil_for_modifier_all_keyframes(Depsgraph *depsgraph,
     ed::greasepencil::apply_eval_grease_pencil_data(
         grease_pencil_result, eval_frame, orig_layers_to_apply, grease_pencil_orig);
 
-    BKE_object_material_from_eval_data(bmain, ob, &grease_pencil_result.id);
+    BLK_object_material_from_eval_data(bmain, ob, &grease_pencil_result.id);
     changed = true;
   }
 
   scene->r.cfra = prev_frame;
-  BKE_scene_graph_update_for_newframe(depsgraph);
+  BLK_scene_graph_update_for_newframe(depsgraph);
 
   /* There might be layers with empty names after evaluation. Make sure to rename them. */
   bke::greasepencil::ensure_non_empty_layer_names(*bmain, grease_pencil_orig);
@@ -1065,10 +1065,10 @@ static bool modifier_apply_obdata(ReportList *reports,
                                   ModifierData *md_eval,
                                   const bool do_all_keyframes)
 {
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(md_eval->type);
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(md_eval->type);
 
   if (mti->is_disabled && mti->is_disabled(scene, md_eval, false)) {
-    BKE_report(reports, RPT_ERROR, "Modifier is disabled, skipping apply");
+    BLK_report(reports, RPT_ERROR, "Modifier is disabled, skipping apply");
     return false;
   }
 
@@ -1077,7 +1077,7 @@ static bool modifier_apply_obdata(ReportList *reports,
     MultiresModifierData *mmd = find_multires_modifier_before(scene, md_eval);
 
     if (mesh->key && mti->type != ModifierTypeType::NonGeometrical) {
-      BKE_report(reports, RPT_ERROR, "Modifier cannot be applied to a mesh with shape keys");
+      BLK_report(reports, RPT_ERROR, "Modifier cannot be applied to a mesh with shape keys");
       return false;
     }
 
@@ -1090,7 +1090,7 @@ static bool modifier_apply_obdata(ReportList *reports,
         (mti->type == ModifierTypeType::OnlyDeform || md_eval->type == eModifierType_Nodes))
     {
       if (!multiresModifier_reshapeFromDeformModifier(depsgraph, ob, mmd, md_eval)) {
-        BKE_report(reports, RPT_ERROR, "Multires modifier returned error, skipping apply");
+        BLK_report(reports, RPT_ERROR, "Multires modifier returned error, skipping apply");
         return false;
       }
     }
@@ -1110,8 +1110,8 @@ static bool modifier_apply_obdata(ReportList *reports,
       }
 
       Main *bmain = DEG_get_bmain(depsgraph);
-      BKE_object_material_from_eval_data(bmain, ob, &mesh_applied->id);
-      BKE_mesh_nomain_to_mesh(mesh_applied, mesh, ob);
+      BLK_object_material_from_eval_data(bmain, ob, &mesh_applied->id);
+      BLK_mesh_nomain_to_mesh(mesh_applied, mesh, ob);
 
       /* Anonymous attributes shouldn't be available on the applied geometry. */
       mesh->attributes_for_write().remove_anonymous();
@@ -1134,20 +1134,20 @@ static bool modifier_apply_obdata(ReportList *reports,
     ModifierEvalContext mectx = {depsgraph, object_eval, MOD_APPLY_TO_ORIGINAL};
 
     if (ELEM(mti->type, ModifierTypeType::Constructive, ModifierTypeType::Nonconstructive)) {
-      BKE_report(
+      BLK_report(
           reports,
           RPT_ERROR,
           "Cannot apply constructive modifiers on curve. Convert curve to mesh in order to apply");
       return false;
     }
 
-    BKE_report(reports,
+    BLK_report(reports,
                RPT_INFO,
                "Applied modifier only changed CV points, not tessellated/bevel vertices");
 
-    Array<float3> vertexCos = BKE_curve_nurbs_vert_coords_alloc(&curve_eval->nurb);
+    Array<float3> vertexCos = BLK_curve_nurbs_vert_coords_alloc(&curve_eval->nurb);
     mti->deform_verts(md_eval, &mectx, nullptr, vertexCos);
-    BKE_curve_nurbs_vert_coords_apply(&curve->nurb, vertexCos, false);
+    BLK_curve_nurbs_vert_coords_apply(&curve->nurb, vertexCos, false);
 
     DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   }
@@ -1157,13 +1157,13 @@ static bool modifier_apply_obdata(ReportList *reports,
     ModifierEvalContext mectx = {depsgraph, object_eval, MOD_APPLY_TO_ORIGINAL};
 
     if (ELEM(mti->type, ModifierTypeType::Constructive, ModifierTypeType::Nonconstructive)) {
-      BKE_report(reports, RPT_ERROR, "Constructive modifiers cannot be applied");
+      BLK_report(reports, RPT_ERROR, "Constructive modifiers cannot be applied");
       return false;
     }
 
-    Array<float3> positions = BKE_lattice_vert_coords_alloc(lattice);
+    Array<float3> positions = BLK_lattice_vert_coords_alloc(lattice);
     mti->deform_verts(md_eval, &mectx, nullptr, positions);
-    BKE_lattice_vert_coords_apply(lattice, positions);
+    BLK_lattice_vert_coords_apply(lattice, positions);
 
     DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   }
@@ -1181,7 +1181,7 @@ static bool modifier_apply_obdata(ReportList *reports,
     ModifierEvalContext mectx = {depsgraph, ob, MOD_APPLY_TO_ORIGINAL};
     mti->modify_geometry_set(md_eval, &mectx, &geometry_set);
     if (!geometry_set.has_curves()) {
-      BKE_report(reports, RPT_ERROR, "Evaluated geometry from modifier does not contain curves");
+      BLK_report(reports, RPT_ERROR, "Evaluated geometry from modifier does not contain curves");
       return false;
     }
     Curves &curves_eval = *geometry_set.get_curves_for_write();
@@ -1191,7 +1191,7 @@ static bool modifier_apply_obdata(ReportList *reports,
 
     curves.geometry.wrap() = std::move(curves_eval.geometry.wrap());
     Main *bmain = DEG_get_bmain(depsgraph);
-    BKE_object_material_from_eval_data(bmain, ob, &curves_eval.id);
+    BLK_object_material_from_eval_data(bmain, ob, &curves_eval.id);
   }
   else if (ob->type == OB_POINTCLOUD) {
     PointCloud &points = *id_cast<PointCloud *>(ob->data);
@@ -1201,12 +1201,12 @@ static bool modifier_apply_obdata(ReportList *reports,
     }
 
     bke::GeometrySet geometry_set = bke::GeometrySet::from_pointcloud(
-        BKE_pointcloud_copy_for_eval(&points));
+        BLK_pointcloud_copy_for_eval(&points));
 
     ModifierEvalContext mectx = {depsgraph, ob, MOD_APPLY_TO_ORIGINAL};
     mti->modify_geometry_set(md_eval, &mectx, &geometry_set);
     if (!geometry_set.has_pointcloud()) {
-      BKE_report(
+      BLK_report(
           reports, RPT_ERROR, "Evaluated geometry from modifier does not contain a point cloud");
       return false;
     }
@@ -1217,12 +1217,12 @@ static bool modifier_apply_obdata(ReportList *reports,
     pointcloud_eval->attributes_for_write().remove_anonymous();
 
     Main *bmain = DEG_get_bmain(depsgraph);
-    BKE_object_material_from_eval_data(bmain, ob, &pointcloud_eval->id);
-    BKE_pointcloud_nomain_to_pointcloud(pointcloud_eval, &points);
+    BLK_object_material_from_eval_data(bmain, ob, &pointcloud_eval->id);
+    BLK_pointcloud_nomain_to_pointcloud(pointcloud_eval, &points);
   }
   else if (ob->type == OB_GREASE_PENCIL) {
     if (mti->modify_geometry_set == nullptr) {
-      BKE_report(reports, RPT_ERROR, "Cannot apply this modifier to Grease Pencil geometry");
+      BLK_report(reports, RPT_ERROR, "Cannot apply this modifier to Grease Pencil geometry");
       return false;
     }
     GreasePencil &grease_pencil_orig = *id_cast<GreasePencil *>(ob->data);
@@ -1232,7 +1232,7 @@ static bool modifier_apply_obdata(ReportList *reports,
        * the evaluated modifier for each keyframe. The original modifier is passed
        * to ensure the evaluated modifier is not used, as it will be invalid when
        * the scene graph is updated for the next keyframe. */
-      ModifierData *md = BKE_modifier_get_original(ob, md_eval);
+      ModifierData *md = BLK_modifier_get_original(ob, md_eval);
       success = apply_grease_pencil_for_modifier_all_keyframes(
           depsgraph, scene, ob, grease_pencil_orig, md);
     }
@@ -1240,7 +1240,7 @@ static bool modifier_apply_obdata(ReportList *reports,
       success = apply_grease_pencil_for_modifier(depsgraph, ob, grease_pencil_orig, md_eval);
     }
     if (!success) {
-      BKE_report(reports,
+      BLK_report(reports,
                  RPT_ERROR,
                  "Evaluated geometry from modifier does not contain Grease Pencil geometry");
       return false;
@@ -1248,7 +1248,7 @@ static bool modifier_apply_obdata(ReportList *reports,
   }
   else {
     /* TODO: implement for volumes. */
-    BKE_report(reports, RPT_ERROR, "Cannot apply modifier for this object type");
+    BLK_report(reports, RPT_ERROR, "Cannot apply modifier for this object type");
     return false;
   }
 
@@ -1276,31 +1276,31 @@ bool modifier_apply(Main *bmain,
                     bool keep_modifier,
                     const bool do_all_keyframes)
 {
-  if (BKE_object_is_in_editmode(ob)) {
-    BKE_report(reports, RPT_ERROR, "Modifiers cannot be applied in edit mode");
+  if (BLK_object_is_in_editmode(ob)) {
+    BLK_report(reports, RPT_ERROR, "Modifiers cannot be applied in edit mode");
     return false;
   }
   if (mode != MODIFIER_APPLY_SHAPE && ID_REAL_USERS(ob->data) > 1) {
-    BKE_report(reports, RPT_ERROR, "Modifiers cannot be applied to multi-user data");
+    BLK_report(reports, RPT_ERROR, "Modifiers cannot be applied to multi-user data");
     return false;
   }
   if ((ob->mode & OB_MODE_SCULPT) && find_multires_modifier_before(scene, md) &&
-      (BKE_modifier_is_same_topology(md) == false))
+      (BLK_modifier_is_same_topology(md) == false))
   {
-    BKE_report(reports,
+    BLK_report(reports,
                RPT_ERROR,
                "Constructive modifier cannot be applied to multi-res data in sculpt mode");
     return false;
   }
 
   if (md != ob->modifiers.first_) {
-    BKE_report(reports, RPT_INFO, "Applied modifier was not first, result may not be as expected");
+    BLK_report(reports, RPT_INFO, "Applied modifier was not first, result may not be as expected");
   }
 
   /* Get evaluated modifier, so object links pointer to evaluated data,
    * but still use original object it is applied to the original mesh. */
   Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
-  ModifierData *md_eval = (ob_eval) ? BKE_modifiers_findby_name(ob_eval, md->name) : md;
+  ModifierData *md_eval = (ob_eval) ? BLK_modifiers_findby_name(ob_eval, md->name) : md;
 
   Depsgraph *apply_depsgraph = depsgraph;
   Depsgraph *local_depsgraph = nullptr;
@@ -1325,7 +1325,7 @@ bool modifier_apply(Main *bmain,
 
     /* The evaluated object and modifier are now from the different dependency graph. */
     ob_eval = DEG_get_evaluated(local_depsgraph, ob);
-    md_eval = BKE_modifiers_findby_name(ob_eval, md->name);
+    md_eval = BLK_modifiers_findby_name(ob_eval, md->name);
 
     /* Force mode on the evaluated modifier, enforcing the modifier evaluation in the apply()
      * functions. */
@@ -1343,10 +1343,10 @@ bool modifier_apply(Main *bmain,
 
   if (did_apply) {
     if (!keep_modifier) {
-      BKE_modifier_remove_from_list(ob, md);
-      BKE_modifier_free(md);
+      BLK_modifier_remove_from_list(ob, md);
+      BLK_modifier_free(md);
     }
-    BKE_object_free_derived_caches(ob);
+    BLK_object_free_derived_caches(ob);
   }
 
   if (local_depsgraph != nullptr) {
@@ -1364,17 +1364,17 @@ bool modifier_copy(
         bmain, scene, ob, (reinterpret_cast<ParticleSystemModifierData *>(md))->psys);
     BLI_remlink(&ob->modifiers, nmd);
     BLI_insertlinkafter(&ob->modifiers, md, nmd);
-    BKE_object_modifier_set_active(ob, nmd);
+    BLK_object_modifier_set_active(ob, nmd);
     return true;
   }
 
-  ModifierData *nmd = BKE_modifier_new(md->type);
-  BKE_modifier_copydata(md, nmd);
+  ModifierData *nmd = BLK_modifier_new(md->type);
+  BLK_modifier_copydata(md, nmd);
   BLI_insertlinkafter(&ob->modifiers, md, nmd);
   STRNCPY_UTF8(nmd->name, md->name);
-  BKE_modifier_unique_name(&ob->modifiers, nmd);
-  BKE_modifiers_persistent_uid_init(*ob, *nmd);
-  BKE_object_modifier_set_active(ob, nmd);
+  BLK_modifier_unique_name(&ob->modifiers, nmd);
+  BLK_modifiers_persistent_uid_init(*ob, *nmd);
+  BLK_object_modifier_set_active(ob, nmd);
 
   nmd->flag |= eModifierFlag_OverrideLibrary_Local;
 
@@ -1464,13 +1464,13 @@ static const EnumPropertyItem *modifier_add_itemf(bContext *C,
     const EnumPropertyItem *md_item = &rna_enum_object_modifier_type_items[a];
 
     if (md_item->identifier[0]) {
-      const ModifierTypeInfo *mti = BKE_modifier_get_info(ModifierType(md_item->value));
+      const ModifierTypeInfo *mti = BLK_modifier_get_info(ModifierType(md_item->value));
 
       if (mti->flags & eModifierTypeFlag_NoUserAdd) {
         continue;
       }
 
-      if (!BKE_object_support_modifier_type_check(ob, md_item->value)) {
+      if (!BLK_object_support_modifier_type_check(ob, md_item->value)) {
         continue;
       }
     }
@@ -1548,20 +1548,20 @@ bool edit_modifier_poll_generic(bContext *C,
   ModifierData *mod = static_cast<ModifierData *>(ptr.data); /* May be nullptr. */
 
   if (mod == nullptr && ob != nullptr) {
-    mod = BKE_object_active_modifier(ob);
+    mod = BLK_object_active_modifier(ob);
   }
 
-  if (!ob || !BKE_id_is_editable(bmain, &ob->id)) {
+  if (!ob || !BLK_id_is_editable(bmain, &ob->id)) {
     return false;
   }
   if (obtype_flag && ((1 << ob->type) & obtype_flag) == 0) {
     return false;
   }
-  if (ptr.owner_id && !BKE_id_is_editable(bmain, ptr.owner_id)) {
+  if (ptr.owner_id && !BLK_id_is_editable(bmain, ptr.owner_id)) {
     return false;
   }
 
-  if (!is_liboverride_allowed && BKE_modifier_is_nonlocal_in_liboverride(ob, mod)) {
+  if (!is_liboverride_allowed && BLK_modifier_is_nonlocal_in_liboverride(ob, mod)) {
     CTX_wm_operator_poll_msg_set(
         C, "Cannot edit modifiers coming from linked data in a library override");
     return false;
@@ -1680,7 +1680,7 @@ ModifierData *edit_modifier_property_get(wmOperator *op, Object *ob, int type)
   char modifier_name[MAX_NAME];
   RNA_string_get(op->ptr, "modifier", modifier_name);
 
-  ModifierData *md = BKE_modifiers_findby_name(ob, modifier_name);
+  ModifierData *md = BLK_modifiers_findby_name(ob, modifier_name);
 
   if (md && type != 0 && md->type != type) {
     md = nullptr;
@@ -1707,7 +1707,7 @@ static wmOperatorStatus modifier_remove_exec(bContext *C, wmOperator *op)
   bool changed = false;
   for (const PointerRNA &ptr : modifier_get_edit_objects(*C, *op)) {
     Object *ob = static_cast<Object *>(ptr.data);
-    ModifierData *md = BKE_modifiers_findby_name(ob, name);
+    ModifierData *md = BLK_modifiers_findby_name(ob, name);
     if (md == nullptr) {
       continue;
     }
@@ -1724,8 +1724,8 @@ static wmOperatorStatus modifier_remove_exec(bContext *C, wmOperator *op)
     /* if cloth/softbody was removed, particle mode could be cleared */
     if (mode_orig & OB_MODE_PARTICLE_EDIT) {
       if ((ob->mode & OB_MODE_PARTICLE_EDIT) == 0) {
-        BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-        if (ob == BKE_view_layer_active_object_get(view_layer)) {
+        BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+        if (ob == BLK_view_layer_active_object_get(view_layer)) {
           WM_event_add_notifier(C, NC_SCENE | ND_MODE | NS_MODE_OBJECT, nullptr);
         }
       }
@@ -1737,7 +1737,7 @@ static wmOperatorStatus modifier_remove_exec(bContext *C, wmOperator *op)
   }
 
   if (RNA_boolean_get(op->ptr, "report")) {
-    BKE_reportf(op->reports, RPT_INFO, "Removed modifier: %s", name);
+    BLK_reportf(op->reports, RPT_INFO, "Removed modifier: %s", name);
   }
 
   return OPERATOR_FINISHED;
@@ -1789,7 +1789,7 @@ static bool modifiers_clear_poll(bContext *C)
     return false;
   }
   const Object *object = context_active_object(C);
-  if (!BKE_object_supports_modifiers(object)) {
+  if (!BLK_object_supports_modifiers(object)) {
     return false;
   }
   return true;
@@ -1915,7 +1915,7 @@ static wmOperatorStatus modifier_move_to_index_exec(bContext *C, wmOperator *op)
   bool changed = false;
   for (const PointerRNA &ptr : modifier_get_edit_objects(*C, *op)) {
     Object *ob = static_cast<Object *>(ptr.data);
-    ModifierData *md = BKE_modifiers_findby_name(ob, name);
+    ModifierData *md = BLK_modifiers_findby_name(ob, name);
     if (!md) {
       continue;
     }
@@ -1990,7 +1990,7 @@ static bool modifier_apply_poll(bContext *C)
   }
   if (md != nullptr) {
     if ((ob->mode & OB_MODE_SCULPT) && find_multires_modifier_before(scene, md) &&
-        (BKE_modifier_is_same_topology(md) == false))
+        (BLK_modifier_is_same_topology(md) == false))
     {
       CTX_wm_operator_poll_msg_set(
           C, "Constructive modifier cannot be applied to multi-res data in sculpt mode");
@@ -2029,16 +2029,16 @@ static wmOperatorStatus modifier_apply_exec_ex(bContext *C,
   bool changed = false;
   for (const PointerRNA &ptr : objects) {
     Object *ob = static_cast<Object *>(ptr.data);
-    ModifierData *md = BKE_modifiers_findby_name(ob, name);
+    ModifierData *md = BLK_modifiers_findby_name(ob, name);
     if (md == nullptr) {
       continue;
     }
 
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
     if (do_single_user && ID_REAL_USERS(ob->data) > 1) {
       single_obdata_user_make(bmain, scene, ob);
-      BKE_main_id_newptr_and_tag_clear(bmain);
+      BLK_main_id_newptr_and_tag_clear(bmain);
       WM_event_add_notifier(C, NC_WINDOW, nullptr);
       DEG_relations_tag_update(bmain);
     }
@@ -2060,7 +2060,7 @@ static wmOperatorStatus modifier_apply_exec_ex(bContext *C,
     if (ob->type == OB_MESH && do_merge_customdata &&
         ELEM(mti->type, ModifierTypeType::Constructive, ModifierTypeType::Nonconstructive))
     {
-      BKE_mesh_merge_customdata_for_apply_modifier(id_cast<Mesh *>(ob->data));
+      BLK_mesh_merge_customdata_for_apply_modifier(id_cast<Mesh *>(ob->data));
     }
 
     DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
@@ -2076,7 +2076,7 @@ static wmOperatorStatus modifier_apply_exec_ex(bContext *C,
     /* Only add this report if the operator didn't cause another one. The purpose here is
      * to alert that something happened, and the previous report will do that anyway. */
     if (op->reports->list.count() == reports_len) {
-      BKE_reportf(op->reports, RPT_INFO, "Applied modifier: %s", name);
+      BLK_reportf(op->reports, RPT_INFO, "Applied modifier: %s", name);
     }
   }
 
@@ -2283,7 +2283,7 @@ static wmOperatorStatus modifier_copy_exec(bContext *C, wmOperator *op)
   bool changed = false;
   for (const PointerRNA &ptr : modifier_get_edit_objects(*C, *op)) {
     Object *ob = static_cast<Object *>(ptr.data);
-    ModifierData *md = BKE_modifiers_findby_name(ob, name);
+    ModifierData *md = BLK_modifiers_findby_name(ob, name);
     if (!md) {
       continue;
     }
@@ -2341,7 +2341,7 @@ static wmOperatorStatus modifier_set_active_exec(bContext *C, wmOperator *op)
   ModifierData *md = edit_modifier_property_get(op, ob, 0);
 
   /* If there is no modifier set for this operator, clear the active modifier field. */
-  BKE_object_modifier_set_active(ob, md);
+  BLK_object_modifier_set_active(ob, md);
 
   WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, ob);
 
@@ -2402,7 +2402,7 @@ static wmOperatorStatus modifier_copy_to_selected_exec(bContext *C, wmOperator *
     }
     ModifierData *md_dst = modifier_copy_to_object(bmain, scene, obact, md, ob, op->reports);
     if (md_dst) {
-      BKE_object_modifier_set_active(ob, md_dst);
+      BLK_object_modifier_set_active(ob, md_dst);
       WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER | NA_ADDED, ob);
       num_copied++;
     }
@@ -2413,7 +2413,7 @@ static wmOperatorStatus modifier_copy_to_selected_exec(bContext *C, wmOperator *
     DEG_relations_tag_update(bmain);
   }
   else {
-    BKE_reportf(op->reports, RPT_ERROR, "Modifier '%s' was not copied to any objects", md->name);
+    BLK_reportf(op->reports, RPT_ERROR, "Modifier '%s' was not copied to any objects", md->name);
     return OPERATOR_CANCELLED;
   }
 
@@ -2437,7 +2437,7 @@ static bool modifier_copy_to_selected_poll(bContext *C)
   Object *obact = edit_modifier_object_get(C, ptr);
   ModifierData *md = static_cast<ModifierData *>(ptr.data);
 
-  /* This just mirrors the check in #BKE_object_copy_modifier,
+  /* This just mirrors the check in #BLK_object_copy_modifier,
    * but there is no reasoning for it there. */
   if (md && ELEM(md->type, eModifierType_Hook, eModifierType_Collision)) {
     CTX_wm_operator_poll_msg_set(C, R"(Not supported for "Collision" or "Hook" modifiers)");
@@ -2449,7 +2449,7 @@ static bool modifier_copy_to_selected_poll(bContext *C)
     return false;
   }
 
-  if (!BKE_object_supports_modifiers(obact)) {
+  if (!BLK_object_supports_modifiers(obact)) {
     CTX_wm_operator_poll_msg_set(C, "Object type of source object is not supported");
     return false;
   }
@@ -2465,12 +2465,12 @@ static bool modifier_copy_to_selected_poll(bContext *C)
 
     if (!md) {
       /* Skip type check if modifier could not be found ("modifier" context variable not set). */
-      if (BKE_object_supports_modifiers(ob)) {
+      if (BLK_object_supports_modifiers(ob)) {
         found_supported_objects = true;
         break;
       }
     }
-    else if (BKE_object_support_modifier_type_check(ob, md->type)) {
+    else if (BLK_object_support_modifier_type_check(ob, md->type)) {
       found_supported_objects = true;
       break;
     }
@@ -2517,7 +2517,7 @@ static wmOperatorStatus object_modifiers_copy_exec(bContext *C, wmOperator *op)
       if (md_dst) {
         WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER | NA_ADDED, object);
         if (md.flag & eModifierFlag_Active) {
-          BKE_object_modifier_set_active(object, md_dst);
+          BLK_object_modifier_set_active(object, md_dst);
         }
       }
     }
@@ -2539,7 +2539,7 @@ static bool modifiers_copy_to_selected_poll(bContext *C)
     return false;
   }
   const Object *active_object = context_active_object(C);
-  if (!BKE_object_supports_modifiers(active_object)) {
+  if (!BLK_object_supports_modifiers(active_object)) {
     return false;
   }
   if (active_object->modifiers.is_empty()) {
@@ -2570,7 +2570,7 @@ void OBJECT_OT_modifiers_copy_to_selected(wmOperatorType *ot)
 static void modifier_skin_customdata_delete(Object *ob)
 {
   Mesh *mesh = id_cast<Mesh *>(ob->data);
-  if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh)) {
+  if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh)) {
     BM_data_layer_free_named(bm, &bm->vdata, "skin_modifier_radius");
     BM_data_layer_free_named(bm, &bm->vdata, "skin_modifier_root");
     BM_data_layer_free_named(bm, &bm->vdata, "skin_modifier_loose");
@@ -2593,7 +2593,7 @@ static bool skin_edit_poll(bContext *C)
    * so the poll validates the object that will actually be edited. */
   PointerRNA ptr = edit_modifier_ptr_get(C, RNA_SkinModifier);
   Object *ob = edit_modifier_object_get(C, ptr);
-  return (ob != nullptr && BKE_object_is_in_editmode(ob) &&
+  return (ob != nullptr && BLK_object_is_in_editmode(ob) &&
           edit_modifier_poll_generic(C, RNA_SkinModifier, (1 << OB_MESH), true, false) &&
           !ID_IS_OVERRIDE_LIBRARY(ob) && !ID_IS_OVERRIDE_LIBRARY(ob->data));
 }
@@ -2619,11 +2619,11 @@ static wmOperatorStatus skin_root_mark_exec(bContext *C, wmOperator * /*op*/)
 {
   PointerRNA ptr = edit_modifier_ptr_get(C, RNA_SkinModifier);
   Object *ob = edit_modifier_object_get(C, ptr);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
 
   Set<BMVert *> visited;
 
-  BKE_mesh_ensure_skin_customdata(id_cast<Mesh *>(ob->data));
+  BLK_mesh_ensure_skin_customdata(id_cast<Mesh *>(ob->data));
 
   const int cd_skin_root_offset = CustomData_get_offset_named(
       &bm->vdata, CD_PROP_BOOL, "skin_modifier_root");
@@ -2668,7 +2668,7 @@ static wmOperatorStatus skin_loose_mark_clear_exec(bContext *C, wmOperator *op)
 {
   PointerRNA ptr = edit_modifier_ptr_get(C, RNA_SkinModifier);
   Object *ob = edit_modifier_object_get(C, ptr);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
   SkinLooseAction action = static_cast<SkinLooseAction>(RNA_enum_get(op->ptr, "action"));
 
   if (!CustomData_has_layer_named(&bm->vdata, CD_PROP_FLOAT2, "skin_modifier_radius")) {
@@ -2725,7 +2725,7 @@ static wmOperatorStatus skin_radii_equalize_exec(bContext *C, wmOperator * /*op*
 {
   PointerRNA ptr = edit_modifier_ptr_get(C, RNA_SkinModifier);
   Object *ob = edit_modifier_object_get(C, ptr);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
 
   const int cd_skin_radius_offset = CustomData_get_offset_named(
       &bm->vdata, CD_PROP_FLOAT2, "skin_modifier_radius");
@@ -2797,7 +2797,7 @@ static void skin_armature_bone_create(Object *skin_ob,
     SNPRINTF_UTF8(bone->name, "Bone.%.2d", endx);
 
     /* add bDeformGroup */
-    bDeformGroup *dg = BKE_object_defgroup_add_name(skin_ob, bone->name);
+    bDeformGroup *dg = BLK_object_defgroup_add_name(skin_ob, bone->name);
     if (dg != nullptr) {
       ed::object::vgroup_vert_add(skin_ob, dg, parent_v, 1, WEIGHT_REPLACE);
       ed::object::vgroup_vert_add(skin_ob, dg, v, 1, WEIGHT_REPLACE);
@@ -2825,8 +2825,8 @@ static Object *modifier_skin_armature_create(Depsgraph *depsgraph, Main *bmain, 
 
   Scene *scene = DEG_get_input_scene(depsgraph);
   ViewLayer *view_layer = DEG_get_input_view_layer(depsgraph);
-  Object *arm_ob = BKE_object_add(bmain, scene, view_layer, OB_ARMATURE, nullptr);
-  BKE_object_transform_copy(arm_ob, skin_ob);
+  Object *arm_ob = BLK_object_add(bmain, scene, view_layer, OB_ARMATURE, nullptr);
+  BLK_object_transform_copy(arm_ob, skin_ob);
   bArmature *arm = id_cast<bArmature *>(arm_ob->data);
   ANIM_armature_bonecoll_show_all(arm);
   arm_ob->dtx |= OB_DRAW_IN_FRONT;
@@ -2887,7 +2887,7 @@ static wmOperatorStatus skin_armature_create_exec(bContext *C, wmOperator *op)
   ModifierData *skin_md;
 
   if (!mesh->attributes().contains("skin_modifier_radius")) {
-    BKE_reportf(op->reports, RPT_WARNING, "Mesh '%s' has no skin vertex data", mesh->id.name + 2);
+    BLK_reportf(op->reports, RPT_WARNING, "Mesh '%s' has no skin vertex data", mesh->id.name + 2);
     return OPERATOR_CANCELLED;
   }
 
@@ -2896,12 +2896,12 @@ static wmOperatorStatus skin_armature_create_exec(bContext *C, wmOperator *op)
 
   /* add a modifier to connect the new armature to the mesh */
   ArmatureModifierData *arm_md = reinterpret_cast<ArmatureModifierData *>(
-      BKE_modifier_new(eModifierType_Armature));
+      BLK_modifier_new(eModifierType_Armature));
   if (arm_md) {
     skin_md = edit_modifier_property_get(op, ob, eModifierType_Skin);
     BLI_insertlinkafter(&ob->modifiers, skin_md, arm_md);
-    BKE_modifier_unique_name(&ob->modifiers, &arm_md->modifier);
-    BKE_modifiers_persistent_uid_init(*ob, arm_md->modifier);
+    BLK_modifier_unique_name(&ob->modifiers, &arm_md->modifier);
+    BLK_modifiers_persistent_uid_init(*ob, arm_md->modifier);
 
     arm_md->object = arm_ob;
     arm_md->deformflag = ARM_DEF_VGROUP | ARM_DEF_QUATERNION;
@@ -2962,8 +2962,8 @@ static wmOperatorStatus correctivesmooth_bind_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  if (!BKE_modifier_is_enabled(scene, &csmd->modifier, eModifierMode_Realtime)) {
-    BKE_report(op->reports, RPT_ERROR, "Modifier is disabled");
+  if (!BLK_modifier_is_enabled(scene, &csmd->modifier, eModifierMode_Realtime)) {
+    BLK_report(op->reports, RPT_ERROR, "Modifier is disabled");
     return OPERATOR_CANCELLED;
   }
 
@@ -2979,7 +2979,7 @@ static wmOperatorStatus correctivesmooth_bind_exec(bContext *C, wmOperator *op)
   else {
     /* Signal to modifier to recalculate. */
     CorrectiveSmoothModifierData *csmd_eval = reinterpret_cast<CorrectiveSmoothModifierData *>(
-        BKE_modifier_get_evaluated(depsgraph, ob, &csmd->modifier));
+        BLK_modifier_get_evaluated(depsgraph, ob, &csmd->modifier));
     csmd_eval->bind_coords_num = uint(-1);
 
     /* Force modifier to run, it will call binding routine
@@ -3059,7 +3059,7 @@ static wmOperatorStatus meshdeform_bind_exec(bContext *C, wmOperator *op)
     /* Force modifier to run, it will call binding routine
      * (this has to happen outside of depsgraph evaluation). */
     MeshDeformModifierData *mmd_eval = reinterpret_cast<MeshDeformModifierData *>(
-        BKE_modifier_get_evaluated(depsgraph, ob, &mmd->modifier));
+        BLK_modifier_get_evaluated(depsgraph, ob, &mmd->modifier));
     mmd_eval->bindfunc = ED_mesh_deform_bind_callback;
     object_force_modifier_bind_simple_options(depsgraph, ob, &mmd->modifier);
     mmd_eval->bindfunc = nullptr;
@@ -3214,7 +3214,7 @@ static void oceanbake_startjob(void *customdata, wmJobWorkerStatus *worker_statu
 
   G.is_break = false; /* XXX shared with render - replace with job 'stop' switch */
 
-  BKE_ocean_bake(oj->ocean, oj->och, oceanbake_update, static_cast<void *>(oj));
+  BLK_ocean_bake(oj->ocean, oj->och, oceanbake_update, static_cast<void *>(oj));
 
   worker_status->do_update = true;
   worker_status->stop = false;
@@ -3225,7 +3225,7 @@ static void oceanbake_endjob(void *customdata)
   OceanBakeJob *oj = static_cast<OceanBakeJob *>(customdata);
 
   if (oj->ocean) {
-    BKE_ocean_free(oj->ocean);
+    BLK_ocean_free(oj->ocean);
     oj->ocean = nullptr;
   }
 
@@ -3250,14 +3250,14 @@ static wmOperatorStatus ocean_bake_exec(bContext *C, wmOperator *op)
   }
 
   if (free) {
-    BKE_ocean_free_modifier_cache(omd);
+    BLK_ocean_free_modifier_cache(omd);
     DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
     WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, ob);
     return OPERATOR_FINISHED;
   }
 
-  OceanCache *och = BKE_ocean_init_cache(omd->cachepath,
-                                         BKE_modifier_path_relbase(bmain, ob),
+  OceanCache *och = BLK_ocean_init_cache(omd->cachepath,
+                                         BLK_modifier_path_relbase(bmain, ob),
                                          omd->bakestart,
                                          omd->bakeend,
                                          omd->wave_scale,
@@ -3279,9 +3279,9 @@ static wmOperatorStatus ocean_bake_exec(bContext *C, wmOperator *op)
     /* TODO(sergey): This operates on an original data, so no flush is needed. However, baking
      * usually should happen on an evaluated objects, so this seems to be deeper issue here. */
 
-    const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(depsgraph,
+    const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(depsgraph,
                                                                                       f);
-    BKE_animsys_evaluate_animdata(
+    BLK_animsys_evaluate_animdata(
         id_cast<ID *>(ob), ob->adt, &anim_eval_context, ADT_RECALC_ANIM, false);
 
     och->time[i] = omd->time;
@@ -3289,11 +3289,11 @@ static wmOperatorStatus ocean_bake_exec(bContext *C, wmOperator *op)
   }
 
   /* Make a copy of ocean to use for baking - thread-safety. */
-  Ocean *ocean = BKE_ocean_add();
-  BKE_ocean_init_from_modifier(ocean, omd, omd->resolution);
+  Ocean *ocean = BLK_ocean_add();
+  BLK_ocean_init_from_modifier(ocean, omd, omd->resolution);
 
 #if 0
-  BKE_ocean_bake(ocean, och);
+  BLK_ocean_bake(ocean, och);
 
   omd->oceancache = och;
   omd->cached = true;
@@ -3385,7 +3385,7 @@ static wmOperatorStatus laplaciandeform_bind_exec(bContext *C, wmOperator *op)
   }
 
   LaplacianDeformModifierData *lmd_eval = reinterpret_cast<LaplacianDeformModifierData *>(
-      BKE_modifier_get_evaluated(depsgraph, ob, &lmd->modifier));
+      BLK_modifier_get_evaluated(depsgraph, ob, &lmd->modifier));
   lmd_eval->flag = lmd->flag;
 
   /* Force modifier to run, it will call binding routine
@@ -3467,7 +3467,7 @@ static wmOperatorStatus surfacedeform_bind_exec(bContext *C, wmOperator *op)
   }
 
   SurfaceDeformModifierData *smd_eval = reinterpret_cast<SurfaceDeformModifierData *>(
-      BKE_modifier_get_evaluated(depsgraph, ob, &smd->modifier));
+      BLK_modifier_get_evaluated(depsgraph, ob, &smd->modifier));
   smd_eval->flags = smd->flags;
 
   /* Force modifier to run, it will call binding routine
@@ -3523,7 +3523,7 @@ static wmOperatorStatus geometry_nodes_input_attribute_toggle_exec(bContext *C, 
   char modifier_name[MAX_NAME];
   RNA_string_get(op->ptr, "modifier_name", modifier_name);
   NodesModifierData *nmd = reinterpret_cast<NodesModifierData *>(
-      BKE_modifiers_findby_name(ob, modifier_name));
+      BLK_modifiers_findby_name(ob, modifier_name));
   if (nmd == nullptr) {
     return OPERATOR_CANCELLED;
   }
@@ -3584,7 +3584,7 @@ static wmOperatorStatus geometry_node_tree_copy_assign_exec(bContext *C, wmOpera
 {
   Main *bmain = CTX_data_main(C);
   Object *ob = context_active_object(C);
-  ModifierData *md = BKE_object_active_modifier(ob);
+  ModifierData *md = BLK_object_active_modifier(ob);
   if (!(md && md->type == eModifierType_Nodes)) {
     return OPERATOR_CANCELLED;
   }
@@ -3596,7 +3596,7 @@ static wmOperatorStatus geometry_node_tree_copy_assign_exec(bContext *C, wmOpera
   }
 
   bNodeTree *new_tree = id_cast<bNodeTree *>(
-      BKE_id_copy_ex(bmain, &tree->id, nullptr, LIB_ID_COPY_ACTIONS | LIB_ID_COPY_DEFAULT));
+      BLK_id_copy_ex(bmain, &tree->id, nullptr, LIB_ID_COPY_ACTIONS | LIB_ID_COPY_DEFAULT));
 
   nmd->flag &= ~NODES_MODIFIER_HIDE_DATABLOCK_SELECTOR;
 
@@ -3607,7 +3607,7 @@ static wmOperatorStatus geometry_node_tree_copy_assign_exec(bContext *C, wmOpera
   nmd->node_group = new_tree;
   id_us_min(&tree->id);
 
-  BKE_main_ensure_invariants(*bmain);
+  BLK_main_ensure_invariants(*bmain);
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   DEG_relations_tag_update(bmain);
   WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, ob);

@@ -2,10 +2,10 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
-#include "BKE_appdir.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_object_types.hh"
-#include "BKE_scene.hh"
+#include "BLK_appdir.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_object_types.hh"
+#include "BLK_scene.hh"
 #include "DEG_depsgraph_query.hh"
 #include "DNA_scene_types.h"
 #include "DNA_userdef_types.h"
@@ -175,7 +175,7 @@ void BlenderSync::sync_recalc(blinder::Depsgraph &b_depsgraph,
           /* Need to recompute geometry if the geometry changed, or the transform changed
            * and using adaptive subdivision. */
           if (updated_geometry || (updated_transform && use_adaptive_subdiv)) {
-            blinder::ID *key = BKE_object_is_modified(*b_ob) ?
+            blinder::ID *key = BLK_object_is_modified(*b_ob) ?
                                    &b_ob->id :
                                    object_get_data(*b_ob, use_adaptive_subdiv);
             geometry_map.set_recalc(key);
@@ -306,7 +306,7 @@ void BlenderSync::sync_data(blinder::RenderData &b_render,
 {
   /* For auto refresh images. */
   ImageManager *image_manager = scene->image_manager.get();
-  const float frame = BKE_scene_frame_get(b_scene);
+  const float frame = BLK_scene_frame_get(b_scene);
   const bool frame_update = frame_last_synced != frame;
   const bool auto_refresh_update = image_manager->set_animation_frame_update(frame);
 
@@ -601,7 +601,7 @@ void BlenderSync::sync_scene_attributes()
   SceneAttributes *scene_attribute = scene->scene_attribute;
 
   blinder::Scene *scene = b_scene;
-  float frame = BKE_scene_frame_get(b_scene);
+  float frame = BLK_scene_frame_get(b_scene);
   float time = FRA2TIME(frame);
 
   scene_attribute->set_time(time);
@@ -728,7 +728,7 @@ void BlenderSync::sync_images()
   for (blinder::Image &b_image : b_data->images) {
     const bool is_builtin = image_is_builtin(b_image, *b_engine);
     if (is_builtin == false) {
-      BKE_image_free_buffers_ex(&b_image, true);
+      BLK_image_free_buffers_ex(&b_image, true);
     }
     /* TODO(sergey): Free builtin images not used by any shader. */
   }
@@ -958,7 +958,7 @@ void BlenderSync::free_data_after_sync(blinder::Depsgraph &b_depsgraph)
     {
       continue;
     }
-    BKE_object_free_caches(b_ob);
+    BLK_object_free_caches(b_ob);
   }
   ITER_END;
 }
@@ -1049,7 +1049,7 @@ SessionParams BlenderSync::get_session_params(blinder::RenderEngine &b_engine,
      * parameters more often than the background render.
      * Optimize RNA-C++ usage and memory allocation a bit by saving string access which we know
      * is not needed for viewport render. */
-    params.temp_dir = blinder::BKE_tempdir_session();
+    params.temp_dir = blinder::BLK_tempdir_session();
   }
 
   /* Headless and background rendering. */

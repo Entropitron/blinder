@@ -17,9 +17,9 @@
 #include "DNA_modifier_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_mesh.hh"
-#include "BKE_mesh_remesh_voxel.hh"
-#include "BKE_mesh_runtime.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_remesh_voxel.hh"
+#include "BLK_mesh_runtime.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -64,7 +64,7 @@ static void init_dualcon_mesh(DualConInput *input, Mesh *mesh)
 
   input->corner_tris = (DualConTri)mesh->corner_tris().data();
   input->tri_stride = sizeof(int3);
-  input->tottri = BKE_mesh_runtime_corner_tris_len(mesh);
+  input->tottri = BLK_mesh_runtime_corner_tris_len(mesh);
 
   const Bounds<float3> bounds = *mesh->bounds_min_max();
   copy_v3_v3(input->min, bounds.min);
@@ -90,7 +90,7 @@ static void *dualcon_alloc_output(int totvert, int totquad)
     return nullptr;
   }
 
-  output->mesh = BKE_mesh_new_nomain(totvert, 0, totquad, 4 * totquad);
+  output->mesh = BLK_mesh_new_nomain(totvert, 0, totquad, 4 * totquad);
   output->vert_positions = output->mesh->vert_positions_for_write().data();
   output->face_offsets = output->mesh->face_offsets_for_write().data();
   output->corner_verts = output->mesh->corner_verts_for_write().data();
@@ -133,17 +133,17 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   if (rmd->mode == MOD_REMESH_VOXEL) {
     /* OpenVDB modes. */
     if (rmd->voxel_size == 0.0f) {
-      BKE_modifier_set_error(ctx->object, md, "Zero voxel size cannot be solved");
+      BLK_modifier_set_error(ctx->object, md, "Zero voxel size cannot be solved");
       return nullptr;
     }
-    result = BKE_mesh_remesh_voxel(mesh, rmd->voxel_size, rmd->adaptivity, 0.0f, ctx->object, md);
+    result = BLK_mesh_remesh_voxel(mesh, rmd->voxel_size, rmd->adaptivity, 0.0f, ctx->object, md);
     if (result == nullptr) {
       return nullptr;
     }
   }
   else {
     if (rmd->scale == 0.0f) {
-      BKE_modifier_set_error(ctx->object, md, "Zero scale cannot be solved");
+      BLK_modifier_set_error(ctx->object, md, "Zero scale cannot be solved");
       return nullptr;
     }
 
@@ -197,7 +197,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 
   bke::mesh_smooth_set(*result, rmd->flag & MOD_REMESH_SMOOTH_SHADING);
 
-  BKE_mesh_copy_parameters_for_eval(result, mesh);
+  BLK_mesh_copy_parameters_for_eval(result, mesh);
   bke::mesh_calc_edges(*result, true, false);
 
   geometry::debug_randomize_mesh_order(result);
@@ -271,7 +271,7 @@ ModifierTypeInfo modifierType_Remesh = {
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_REMESH,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

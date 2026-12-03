@@ -6,8 +6,8 @@
  * \ingroup spnode
  */
 
-#include "BKE_library.hh"
-#include "BKE_screen.hh"
+#include "BLK_library.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"

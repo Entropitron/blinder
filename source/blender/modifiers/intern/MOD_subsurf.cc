@@ -23,18 +23,18 @@
 #include "DNA_scene_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_global.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_types.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_scene.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_ccg.hh"
-#include "BKE_subdiv_deform.hh"
-#include "BKE_subdiv_mesh.hh"
-#include "BKE_subdiv_modifier.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_global.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_types.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_scene.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_ccg.hh"
+#include "BLK_subdiv_deform.hh"
+#include "BLK_subdiv_mesh.hh"
+#include "BLK_subdiv_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -147,7 +147,7 @@ static Mesh *subdiv_as_ccg(SubsurfModifierData *smd,
   if (ccg_settings.resolution < 3) {
     return result;
   }
-  result = BKE_subdiv_to_ccg_mesh(*subdiv, ccg_settings, *mesh);
+  result = BLK_subdiv_to_ccg_mesh(*subdiv, ccg_settings, *mesh);
   return result;
 }
 
@@ -177,7 +177,7 @@ static ModifierData *modifier_get_last_enabled_for_mode(const Scene *scene,
   ModifierData *md = ob->modifiers.last();
 
   while (md) {
-    if (BKE_modifier_is_enabled(scene, md, required_mode)) {
+    if (BLK_modifier_is_enabled(scene, md, required_mode)) {
       break;
     }
 
@@ -193,11 +193,11 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 {
   Mesh *result = mesh;
 #if !defined(WITH_OPENSUBDIV)
-  BKE_modifier_set_error(ctx->object, md, "Disabled, built without OpenSubdiv");
+  BLK_modifier_set_error(ctx->object, md, "Disabled, built without OpenSubdiv");
   return result;
 #endif
   SubsurfModifierData *smd = reinterpret_cast<SubsurfModifierData *>(md);
-  if (!BKE_subsurf_modifier_runtime_init(smd, (ctx->flag & MOD_APPLY_RENDER) != 0)) {
+  if (!BLK_subsurf_modifier_runtime_init(smd, (ctx->flag & MOD_APPLY_RENDER) != 0)) {
     return result;
   }
 
@@ -222,12 +222,12 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
      * assigned at this stage of modifier stack evaluation. */
     const bool is_render_mode = (ctx->flag & MOD_APPLY_RENDER) != 0;
     const bool is_editmode = (mesh->runtime->edit_mesh != nullptr);
-    const int required_mode = BKE_subsurf_modifier_eval_required_mode(is_render_mode, is_editmode);
+    const int required_mode = BLK_subsurf_modifier_eval_required_mode(is_render_mode, is_editmode);
 
     /* Check if we are the last modifier in the stack. */
     ModifierData *md = modifier_get_last_enabled_for_mode(scene, ctx->object, required_mode);
     if (md == reinterpret_cast<const ModifierData *>(smd)) {
-      const bool has_gpu_subdiv = BKE_subsurf_modifier_can_do_gpu_subdiv(smd, mesh);
+      const bool has_gpu_subdiv = BLK_subsurf_modifier_can_do_gpu_subdiv(smd, mesh);
       subdiv_cache_mesh_wrapper_settings(ctx, mesh, smd, runtime_data, has_gpu_subdiv);
 
       /* Delay for:
@@ -240,20 +240,20 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
        * as part of multithreaded depsgraph evaluation. */
       const bool delay = G.background || is_render_mode || has_gpu_subdiv;
       if (!delay) {
-        BKE_mesh_wrapper_ensure_subdivision(mesh);
+        BLK_mesh_wrapper_ensure_subdivision(mesh);
       }
 
       return result;
     }
   }
 
-  bke::subdiv::Subdiv *subdiv = BKE_subsurf_modifier_subdiv_descriptor_ensure(
+  bke::subdiv::Subdiv *subdiv = BLK_subsurf_modifier_subdiv_descriptor_ensure(
       runtime_data, mesh, false);
   if (subdiv == nullptr) {
     /* Happens on bad topology, but also on empty input mesh. */
     return result;
   }
-  const bool use_clnors = BKE_subsurf_modifier_use_custom_loop_normals(smd, mesh);
+  const bool use_clnors = BLK_subsurf_modifier_use_custom_loop_normals(smd, mesh);
   if (use_clnors) {
     void *data = CustomData_add_layer(
         &mesh->corner_data, CD_NORMAL, CD_CONSTRUCT, mesh->corners_num);
@@ -290,18 +290,18 @@ static void deform_matrices(ModifierData *md,
                             MutableSpan<float3x3> /*matrices*/)
 {
 #if !defined(WITH_OPENSUBDIV)
-  BKE_modifier_set_error(ctx->object, md, "Disabled, built without OpenSubdiv");
+  BLK_modifier_set_error(ctx->object, md, "Disabled, built without OpenSubdiv");
   return;
 #endif
 
   /* Subsurf does not require extra space mapping, keep matrices as is. */
 
   SubsurfModifierData *smd = reinterpret_cast<SubsurfModifierData *>(md);
-  if (!BKE_subsurf_modifier_runtime_init(smd, (ctx->flag & MOD_APPLY_RENDER) != 0)) {
+  if (!BLK_subsurf_modifier_runtime_init(smd, (ctx->flag & MOD_APPLY_RENDER) != 0)) {
     return;
   }
   SubsurfRuntimeData *runtime_data = static_cast<SubsurfRuntimeData *>(smd->modifier.runtime);
-  bke::subdiv::Subdiv *subdiv = BKE_subsurf_modifier_subdiv_descriptor_ensure(
+  bke::subdiv::Subdiv *subdiv = BLK_subsurf_modifier_subdiv_descriptor_ensure(
       runtime_data, mesh, false);
   if (subdiv == nullptr) {
     /* Happens on bad topology, but also on empty input mesh. */
@@ -353,14 +353,14 @@ static void panel_draw(const bContext *C, Panel *panel)
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
   SubsurfModifierData *smd = static_cast<SubsurfModifierData *>(ptr->data);
   Object *ob = static_cast<Object *>(ob_ptr.data);
-  if (ob->type == OB_MESH && BKE_subsurf_modifier_force_disable_gpu_evaluation_for_mesh(
+  if (ob->type == OB_MESH && BLK_subsurf_modifier_force_disable_gpu_evaluation_for_mesh(
                                  smd, id_cast<const Mesh *>(ob->data)))
   {
     layout.label(RPT_("Sharp edges or custom normals detected, disabling GPU subdivision"),
                  ICON_STATUS_INFO);
   }
   else if (Object *ob_eval = DEG_get_evaluated(depsgraph, ob)) {
-    if (ModifierData *md_eval = BKE_modifiers_findby_name(ob_eval, smd->modifier.name)) {
+    if (ModifierData *md_eval = BLK_modifiers_findby_name(ob_eval, smd->modifier.name)) {
       if (md_eval->type == eModifierType_Subsurf) {
         SubsurfRuntimeData *runtime_data = static_cast<SubsurfRuntimeData *>(md_eval->runtime);
 
@@ -455,7 +455,7 @@ ModifierTypeInfo modifierType_Subsurf = {
         eModifierTypeFlag_AcceptsCVs,
     /*icon*/ ICON_MOD_SUBSURF,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ deform_matrices,

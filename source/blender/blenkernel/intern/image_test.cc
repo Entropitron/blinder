@@ -8,12 +8,12 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_global.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_image.hh"
-#include "BKE_main.hh"
+#include "BLK_appdir.hh"
+#include "BLK_global.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_image.hh"
+#include "BLK_main.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -40,7 +40,7 @@ TEST_F(UdimTest, image_ensure_tile_token)
     char result[FILE_MAX];
 
     STRNCPY(result, original);
-    BKE_image_ensure_tile_token_filename_only(result, sizeof(result));
+    BLK_image_ensure_tile_token_filename_only(result, sizeof(result));
     EXPECT_STREQ(result, expected);
   };
 
@@ -101,27 +101,27 @@ TEST_F(UdimTest, image_get_tile_strformat)
   char *udim_pattern;
 
   /* Parameter validation. */
-  udim_pattern = BKE_image_get_tile_strformat(nullptr, &tile_format);
+  udim_pattern = BLK_image_get_tile_strformat(nullptr, &tile_format);
   EXPECT_EQ(udim_pattern, nullptr);
 
-  udim_pattern = BKE_image_get_tile_strformat("", nullptr);
+  udim_pattern = BLK_image_get_tile_strformat("", nullptr);
   EXPECT_EQ(udim_pattern, nullptr);
 
   /* Typical usage. */
-  udim_pattern = BKE_image_get_tile_strformat("", &tile_format);
+  udim_pattern = BLK_image_get_tile_strformat("", &tile_format);
   EXPECT_EQ(tile_format, UDIM_TILE_FORMAT_NONE);
   EXPECT_EQ(udim_pattern, nullptr);
 
-  udim_pattern = BKE_image_get_tile_strformat("test.<UNKNOWN>.png", &tile_format);
+  udim_pattern = BLK_image_get_tile_strformat("test.<UNKNOWN>.png", &tile_format);
   EXPECT_EQ(tile_format, UDIM_TILE_FORMAT_NONE);
   EXPECT_EQ(udim_pattern, nullptr);
 
-  udim_pattern = BKE_image_get_tile_strformat("test.<UDIM>.png", &tile_format);
+  udim_pattern = BLK_image_get_tile_strformat("test.<UDIM>.png", &tile_format);
   EXPECT_EQ(tile_format, UDIM_TILE_FORMAT_UDIM);
   EXPECT_STREQ(udim_pattern, "test.%d.png");
   MEM_delete(udim_pattern);
 
-  udim_pattern = BKE_image_get_tile_strformat("test.<UVTILE>.png", &tile_format);
+  udim_pattern = BLK_image_get_tile_strformat("test.<UVTILE>.png", &tile_format);
   EXPECT_EQ(tile_format, UDIM_TILE_FORMAT_UVTILE);
   EXPECT_STREQ(udim_pattern, "test.u%d_v%d.png");
   MEM_delete(udim_pattern);
@@ -133,50 +133,50 @@ TEST_F(UdimTest, image_get_tile_number_from_filepath)
   char *udim_pattern;
   int tile_number;
 
-  udim_pattern = BKE_image_get_tile_strformat("test.<UDIM>.png", &tile_format);
+  udim_pattern = BLK_image_get_tile_strformat("test.<UDIM>.png", &tile_format);
   EXPECT_EQ(tile_format, UDIM_TILE_FORMAT_UDIM);
   EXPECT_NE(udim_pattern, nullptr);
 
   /* Parameter validation. */
   EXPECT_FALSE(
-      BKE_image_get_tile_number_from_filepath(nullptr, udim_pattern, tile_format, &tile_number));
-  EXPECT_FALSE(BKE_image_get_tile_number_from_filepath(
+      BLK_image_get_tile_number_from_filepath(nullptr, udim_pattern, tile_format, &tile_number));
+  EXPECT_FALSE(BLK_image_get_tile_number_from_filepath(
       "test.1004.png", nullptr, tile_format, &tile_number));
-  EXPECT_FALSE(BKE_image_get_tile_number_from_filepath(
+  EXPECT_FALSE(BLK_image_get_tile_number_from_filepath(
       "test.1004.png", udim_pattern, UDIM_TILE_FORMAT_NONE, &tile_number));
-  EXPECT_FALSE(BKE_image_get_tile_number_from_filepath(
+  EXPECT_FALSE(BLK_image_get_tile_number_from_filepath(
       "test.1004.png", udim_pattern, tile_format, nullptr));
 
   /* UDIM tile format tests. */
-  EXPECT_TRUE(BKE_image_get_tile_number_from_filepath(
+  EXPECT_TRUE(BLK_image_get_tile_number_from_filepath(
       "test.1004.png", udim_pattern, tile_format, &tile_number));
   EXPECT_EQ(tile_number, 1004);
 
-  EXPECT_FALSE(BKE_image_get_tile_number_from_filepath(
+  EXPECT_FALSE(BLK_image_get_tile_number_from_filepath(
       "has_no_number.png", udim_pattern, tile_format, &tile_number));
-  EXPECT_FALSE(BKE_image_get_tile_number_from_filepath(
+  EXPECT_FALSE(BLK_image_get_tile_number_from_filepath(
       "test.X.png", udim_pattern, tile_format, &tile_number));
-  EXPECT_FALSE(BKE_image_get_tile_number_from_filepath(
+  EXPECT_FALSE(BLK_image_get_tile_number_from_filepath(
       "wrong.1004.png", udim_pattern, tile_format, &tile_number));
 
   MEM_delete(udim_pattern);
 
   /* UVTILE tile format tests. */
-  udim_pattern = BKE_image_get_tile_strformat("test.<UVTILE>.png", &tile_format);
+  udim_pattern = BLK_image_get_tile_strformat("test.<UVTILE>.png", &tile_format);
   EXPECT_EQ(tile_format, UDIM_TILE_FORMAT_UVTILE);
   EXPECT_NE(udim_pattern, nullptr);
 
-  EXPECT_TRUE(BKE_image_get_tile_number_from_filepath(
+  EXPECT_TRUE(BLK_image_get_tile_number_from_filepath(
       "test.u2_v2.png", udim_pattern, tile_format, &tile_number));
   EXPECT_EQ(tile_number, 1012);
 
-  EXPECT_FALSE(BKE_image_get_tile_number_from_filepath(
+  EXPECT_FALSE(BLK_image_get_tile_number_from_filepath(
       "has_no_number.png", udim_pattern, tile_format, &tile_number));
-  EXPECT_FALSE(BKE_image_get_tile_number_from_filepath(
+  EXPECT_FALSE(BLK_image_get_tile_number_from_filepath(
       "test.u1_vX.png", udim_pattern, tile_format, &tile_number));
-  EXPECT_FALSE(BKE_image_get_tile_number_from_filepath(
+  EXPECT_FALSE(BLK_image_get_tile_number_from_filepath(
       "test.uX_v1.png", udim_pattern, tile_format, &tile_number));
-  EXPECT_FALSE(BKE_image_get_tile_number_from_filepath(
+  EXPECT_FALSE(BLK_image_get_tile_number_from_filepath(
       "wrong.u2_v2.png", udim_pattern, tile_format, &tile_number));
 
   MEM_delete(udim_pattern);
@@ -187,7 +187,7 @@ TEST_F(UdimTest, image_set_filepath_from_tile_number)
   eUDIM_TILE_FORMAT tile_format;
   char *udim_pattern;
 
-  udim_pattern = BKE_image_get_tile_strformat("test.<UDIM>.png", &tile_format);
+  udim_pattern = BLK_image_get_tile_strformat("test.<UDIM>.png", &tile_format);
   EXPECT_EQ(tile_format, UDIM_TILE_FORMAT_UDIM);
   EXPECT_NE(udim_pattern, nullptr);
 
@@ -196,23 +196,23 @@ TEST_F(UdimTest, image_set_filepath_from_tile_number)
   /* Parameter validation. */
   STRNCPY(filepath, "xxxx");
 
-  BKE_image_set_filepath_from_tile_number(nullptr, udim_pattern, tile_format, 1028);
-  BKE_image_set_filepath_from_tile_number(filepath, nullptr, tile_format, 1028);
+  BLK_image_set_filepath_from_tile_number(nullptr, udim_pattern, tile_format, 1028);
+  BLK_image_set_filepath_from_tile_number(filepath, nullptr, tile_format, 1028);
   EXPECT_STREQ(filepath, "xxxx");
-  BKE_image_set_filepath_from_tile_number(filepath, udim_pattern, UDIM_TILE_FORMAT_NONE, 1028);
+  BLK_image_set_filepath_from_tile_number(filepath, udim_pattern, UDIM_TILE_FORMAT_NONE, 1028);
   EXPECT_STREQ(filepath, "xxxx");
 
   /* UDIM tile format tests. */
-  BKE_image_set_filepath_from_tile_number(filepath, udim_pattern, tile_format, 1028);
+  BLK_image_set_filepath_from_tile_number(filepath, udim_pattern, tile_format, 1028);
   EXPECT_STREQ(filepath, "test.1028.png");
   MEM_delete(udim_pattern);
 
   /* UVTILE tile format tests. */
-  udim_pattern = BKE_image_get_tile_strformat("test.<UVTILE>.png", &tile_format);
+  udim_pattern = BLK_image_get_tile_strformat("test.<UVTILE>.png", &tile_format);
   EXPECT_EQ(tile_format, UDIM_TILE_FORMAT_UVTILE);
   EXPECT_NE(udim_pattern, nullptr);
 
-  BKE_image_set_filepath_from_tile_number(filepath, udim_pattern, tile_format, 1028);
+  BLK_image_set_filepath_from_tile_number(filepath, udim_pattern, tile_format, 1028);
   EXPECT_STREQ(filepath, "test.u8_v3.png");
   MEM_delete(udim_pattern);
 }
@@ -223,10 +223,10 @@ class ImageTest : public BlenderGTestBase {
   RenderResult *get_image_render_result(Image &image)
   {
     ImageUser iuser{};
-    BKE_imageuser_default(&iuser);
+    BLK_imageuser_default(&iuser);
 
-    ImBuf *temp_ibuf = BKE_image_acquire_ibuf(&image, &iuser, nullptr);
-    BKE_image_release_ibuf(&image, temp_ibuf, nullptr);
+    ImBuf *temp_ibuf = BLK_image_acquire_ibuf(&image, &iuser, nullptr);
+    BLK_image_release_ibuf(&image, temp_ibuf, nullptr);
 
     return image.rr;
   }
@@ -234,20 +234,20 @@ class ImageTest : public BlenderGTestBase {
  protected:
   void SetUp() override
   {
-    bmain_ = BKE_main_new();
+    bmain_ = BLK_main_new();
     G_MAIN = bmain_;
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain_);
+    BLK_main_free(bmain_);
     G_MAIN = nullptr;
   }
 
   Image *load_image(const char *path)
   {
     const std::string asset_dir = blinder::tests::flags_test_asset_dir();
-    return BKE_image_load(bmain_, (asset_dir + SEP_STR + "imbuf_io" + SEP_STR + path).c_str());
+    return BLK_image_load(bmain_, (asset_dir + SEP_STR + "imbuf_io" + SEP_STR + path).c_str());
   }
 
   Vector<std::string> get_image_layer_names(Image &image)

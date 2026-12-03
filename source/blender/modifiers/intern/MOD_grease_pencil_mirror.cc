@@ -10,12 +10,12 @@
 
 #include "DNA_modifier_types.h"
 
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
 
 #include "BLO_read_write.hh"
 
@@ -49,7 +49,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 
   modifier::greasepencil::free_influence_data(&tmmd->influence);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
   modifier::greasepencil::copy_influence_data(&mmd->influence, &tmmd->influence, flag);
 }
 

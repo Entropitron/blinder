@@ -24,9 +24,9 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_idprop.hh"
-#include "BKE_idprop_hash.hh"
-#include "BKE_lib_id.hh"
+#include "BLK_idprop.hh"
+#include "BLK_idprop_hash.hh"
+#include "BLK_lib_id.hh"
 
 #include "CLG_log.h"
 

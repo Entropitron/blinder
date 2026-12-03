@@ -2,9 +2,9 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_bvh.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_sample.hh"
+#include "BLK_bvh.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_sample.hh"
 
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"

@@ -18,10 +18,10 @@
 
 #ifdef RNA_RUNTIME
 
-#  include "BKE_animsys.hh"
-#  include "BKE_armature.hh"
-#  include "BKE_context.hh"
-#  include "BKE_pose_backup.h"
+#  include "BLK_animsys.hh"
+#  include "BLK_armature.hh"
+#  include "BLK_context.hh"
+#  include "BLK_pose_backup.h"
 
 #  include "DNA_action_types.h"
 #  include "DNA_anim_types.h"
@@ -62,18 +62,18 @@ static void rna_PoseBone_bbone_segment_index(ID *self,
 {
   Bone *bone = pchan->bone_get(id_cast<Object &>(*self));
   if (!bone || bone->segments <= 1) {
-    BKE_reportf(reports, RPT_ERROR, "Bone '%s' is not a B-Bone!", pchan->name);
+    BLK_reportf(reports, RPT_ERROR, "Bone '%s' is not a B-Bone!", pchan->name);
     return;
   }
   if (pchan->runtime.bbone_segments != bone->segments) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Bone '%s' has out of date B-Bone segment data - depsgraph update required!",
                 pchan->name);
     return;
   }
 
-  BKE_pchan_bbone_deform_segment_index({pchan, bone}, pt, r_index, r_blend_next);
+  BLK_pchan_bbone_deform_segment_index({pchan, bone}, pt, r_index, r_blend_next);
 }
 
 static void rna_PoseBone_bbone_segment_matrix(
@@ -81,18 +81,18 @@ static void rna_PoseBone_bbone_segment_matrix(
 {
   Bone *bone = pchan->bone_get(id_cast<Object &>(*self));
   if (!bone || bone->segments <= 1) {
-    BKE_reportf(reports, RPT_ERROR, "Bone '%s' is not a B-Bone!", pchan->name);
+    BLK_reportf(reports, RPT_ERROR, "Bone '%s' is not a B-Bone!", pchan->name);
     return;
   }
   if (pchan->runtime.bbone_segments != bone->segments) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Bone '%s' has out of date B-Bone segment data - depsgraph update required!",
                 pchan->name);
     return;
   }
   if (index < 0 || index > pchan->runtime.bbone_segments) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Invalid index %d for B-Bone segments of '%s'!", index, pchan->name);
     return;
   }
@@ -121,14 +121,14 @@ static void rna_PoseBone_compute_bbone_handles(ID *self,
 
   Bone *bone = pchan->bone_get(*ob);
   if (!bone || bone->segments <= 1) {
-    BKE_reportf(reports, RPT_ERROR, "Bone '%s' is not a B-Bone!", pchan->name);
+    BLK_reportf(reports, RPT_ERROR, "Bone '%s' is not a B-Bone!", pchan->name);
     return;
   }
 
   BBoneSplineParameters params;
 
-  BKE_pchan_bbone_spline_params_get({pchan, bone}, armature, rest, &params);
-  BKE_pchan_bbone_handles_compute(
+  BLK_pchan_bbone_spline_params_get({pchan, bone}, armature, rest, &params);
+  BLK_pchan_bbone_handles_compute(
       &params, ret_h1, ret_roll1, ret_h2, ret_roll2, ease || offsets, offsets);
 }
 
@@ -174,7 +174,7 @@ static void rna_Pose_backup_create(ID *pose_owner, bAction *action)
     return;
   }
   Object *pose_owner_ob = id_cast<Object *>(pose_owner);
-  BKE_pose_backup_create_on_object(pose_owner_ob, action);
+  BLK_pose_backup_create_on_object(pose_owner_ob, action);
 }
 
 static bool rna_Pose_backup_restore(ID *pose_owner, bContext *C)
@@ -182,7 +182,7 @@ static bool rna_Pose_backup_restore(ID *pose_owner, bContext *C)
   BLI_assert(GS(pose_owner->name) == ID_OB);
   Object *pose_owner_ob = id_cast<Object *>(pose_owner);
 
-  const bool success = BKE_pose_backup_restore_on_object(pose_owner_ob);
+  const bool success = BLK_pose_backup_restore_on_object(pose_owner_ob);
   if (!success) {
     return false;
   }
@@ -199,7 +199,7 @@ static void rna_Pose_backup_clear(ID *pose_owner)
   BLI_assert(GS(pose_owner->name) == ID_OB);
   Object *pose_owner_ob = id_cast<Object *>(pose_owner);
 
-  BKE_pose_backup_clear(pose_owner_ob);
+  BLK_pose_backup_clear(pose_owner_ob);
 }
 
 }  // namespace blinder

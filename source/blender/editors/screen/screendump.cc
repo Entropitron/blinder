@@ -24,13 +24,13 @@
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_image_format.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_image_format.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "BLT_translation.hh"
 
@@ -79,7 +79,7 @@ static int screenshot_data_create(bContext *C, wmOperator *op, ScrArea *area)
       scd->crop = area->totrct;
     }
 
-    BKE_image_format_init(&scd->im_format);
+    BLK_image_format_init(&scd->im_format);
 
     op->customdata = scd;
 
@@ -113,7 +113,7 @@ static wmOperatorStatus screenshot_exec(bContext *C, wmOperator *op)
       char filepath[FILE_MAX];
 
       RNA_string_get(op->ptr, "filepath", filepath);
-      BLI_path_abs(filepath, BKE_main_blendfile_path_from_global());
+      BLI_path_abs(filepath, BLK_main_blendfile_path_from_global());
 
       /* operator ensures the extension */
       ibuf = IMB_allocImBuf(scd->dumpsx, scd->dumpsy, ImBufFlags::Zero);
@@ -134,11 +134,11 @@ static wmOperatorStatus screenshot_exec(bContext *C, wmOperator *op)
         /* bw screenshot? - users will notice if it fails! */
         IMB_color_to_bw(ibuf);
       }
-      if (BKE_imbuf_write(ibuf, filepath, &scd->im_format)) {
+      if (BLK_imbuf_write(ibuf, filepath, &scd->im_format)) {
         ok = true;
       }
       else {
-        BKE_reportf(op->reports, RPT_ERROR, "Could not write image: %s", strerror(errno));
+        BLK_reportf(op->reports, RPT_ERROR, "Could not write image: %s", strerror(errno));
       }
 
       IMB_freeImBuf(ibuf);
@@ -157,7 +157,7 @@ static wmOperatorStatus screenshot_invoke(bContext *C, wmOperator *op, const wmE
   if (use_crop) {
     area = CTX_wm_area(C);
     bScreen *screen = CTX_wm_screen(C);
-    ScrArea *area_test = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, event->xy);
+    ScrArea *area_test = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, event->xy);
     if (area_test != nullptr) {
       area = area_test;
     }
@@ -170,7 +170,7 @@ static wmOperatorStatus screenshot_invoke(bContext *C, wmOperator *op, const wmE
 
     /* extension is added by 'screenshot_check' after */
     char filepath[FILE_MAX];
-    const char *blendfile_path = BKE_main_blendfile_path_from_global();
+    const char *blendfile_path = BLK_main_blendfile_path_from_global();
     if (blendfile_path[0] != '\0') {
       STRNCPY(filepath, blendfile_path);
       BLI_path_extension_strip(filepath); /* Strip `.blend`. */

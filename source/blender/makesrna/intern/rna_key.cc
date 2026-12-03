@@ -50,9 +50,9 @@ const EnumPropertyItem rna_enum_keyblock_type_items[] = {
 #  include "BLI_string_utf8.hh"
 #  include "BLI_string_utils.hh"
 
-#  include "BKE_global.hh"
-#  include "BKE_key.hh"
-#  include "BKE_main.hh"
+#  include "BLK_global.hh"
+#  include "BLK_key.hh"
+#  include "BLK_main.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -73,7 +73,7 @@ static Key *rna_ShapeKey_find_key(ID *id)
     case ID_ME:
       return (id_cast<Mesh *>(id))->key;
     case ID_OB:
-      return BKE_key_from_object(id_cast<Object *>(id));
+      return BLK_key_from_object(id_cast<Object *>(id));
     default:
       return nullptr;
   }
@@ -86,7 +86,7 @@ static void rna_ShapeKey_name_set(PointerRNA *ptr, const char *value)
   BLI_assert(ptr->owner_id);
   /* make sure the name is truly unique */
   Key *key = rna_ShapeKey_find_key(ptr->owner_id);
-  BKE_keyblock_rename(*G_MAIN, key, kb, value);
+  BLK_keyblock_rename(*G_MAIN, key, kb, value);
 }
 
 static float rna_ShapeKey_frame_get(PointerRNA *ptr)
@@ -210,7 +210,7 @@ static void rna_KeyBlock_normals_vert_calc(ID *id,
 
   *normals = MEM_new_array_uninitialized<float>(size_t(*normals_num), __func__);
 
-  BKE_keyblock_mesh_calc_normals(
+  BLK_keyblock_mesh_calc_normals(
       data, mesh, reinterpret_cast<float (*)[3]>(*normals), nullptr, nullptr);
 }
 
@@ -241,7 +241,7 @@ static void rna_KeyBlock_normals_poly_calc(ID *id,
 
   *normals = MEM_new_array_uninitialized<float>(size_t(*normals_num), __func__);
 
-  BKE_keyblock_mesh_calc_normals(
+  BLK_keyblock_mesh_calc_normals(
       data, mesh, nullptr, reinterpret_cast<float (*)[3]>(*normals), nullptr);
 }
 
@@ -272,7 +272,7 @@ static void rna_KeyBlock_normals_loop_calc(ID *id,
 
   *normals = MEM_new_array_uninitialized<float>(size_t(*normals_num), __func__);
 
-  BKE_keyblock_mesh_calc_normals(
+  BLK_keyblock_mesh_calc_normals(
       data, mesh, nullptr, nullptr, reinterpret_cast<float (*)[3]>(*normals));
 }
 
@@ -731,7 +731,7 @@ static void rna_Key_update_data(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
   Object *ob;
 
   for (ob = bmain->objects.first(); ob; ob = static_cast<Object *>(ob->id.next)) {
-    if (BKE_key_from_object(ob) == key) {
+    if (BLK_key_from_object(ob) == key) {
       DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
       WM_main_add_notifier(NC_OBJECT | ND_MODIFIER, ob);
     }

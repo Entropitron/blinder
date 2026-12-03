@@ -13,9 +13,9 @@
 
 #include "BLI_math_base_c.hh"
 
-#include "BKE_camera.h"
-#include "BKE_fcurve.hh"
-#include "BKE_object.hh"
+#include "BLK_camera.h"
+#include "BLK_fcurve.hh"
+#include "BLK_object.hh"
 
 #include "DNA_camera_types.h"
 #include "DNA_object_types.h"
@@ -188,9 +188,9 @@ void read_aperture_data(Camera *camera,
 
 void USDCameraReader::create_object(Main *bmain)
 {
-  Camera *camera = BKE_camera_add(bmain, name_.c_str());
+  Camera *camera = BLK_camera_add(bmain, name_.c_str());
 
-  object_ = BKE_object_add_only_object(bmain, OB_CAMERA, name_.c_str());
+  object_ = BLK_object_add_only_object(bmain, OB_CAMERA, name_.c_str());
   object_->data = id_cast<ID *>(camera);
 }
 
@@ -339,7 +339,7 @@ void USDCameraReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
   /* Recalculate any animation curve handles. */
   for (FCurve *fcu : channelbag.fcurves()) {
     if (fcu) {
-      BKE_fcurve_handles_recalc(*fcu);
+      BLK_fcurve_handles_recalc(*fcu);
     }
   }
 

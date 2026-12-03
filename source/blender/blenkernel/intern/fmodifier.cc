@@ -27,7 +27,7 @@
 #include "BLI_noise_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_fcurve.hh"
+#include "BLK_fcurve.hh"
 
 namespace blinder {
 
@@ -503,7 +503,7 @@ static FModifierTypeInfo FMI_ENVELOPE = {
  */
 #define BINARYSEARCH_FRAMEEQ_THRESH 0.0001f
 
-int BKE_fcm_envelope_find_index(FCM_EnvelopeData array[],
+int BLK_fcm_envelope_find_index(FCM_EnvelopeData array[],
                                 float frame,
                                 int arraylen,
                                 bool *r_exists)
@@ -1196,10 +1196,10 @@ FModifier *add_fmodifier(ListBaseT<FModifier> *modifiers, int type, FCurve *owne
   fcm->influence = 1.0f;
   BLI_addtail(modifiers, fcm);
 
-  BKE_fmodifier_ensure_flag(modifiers);
+  BLK_fmodifier_ensure_flag(modifiers);
 
   /* Set modifier name and make sure it is unique. */
-  BKE_fmodifier_name_set(fcm, "");
+  BLK_fmodifier_name_set(fcm, "");
 
   /* tag modifier as "active" if no other modifiers exist in the stack yet */
   if (modifiers->is_single()) {
@@ -1216,7 +1216,7 @@ FModifier *add_fmodifier(ListBaseT<FModifier> *modifiers, int type, FCurve *owne
 
   /* update the fcurve if the Cycles modifier is added */
   if ((owner_fcu) && (type == FMODIFIER_TYPE_CYCLES)) {
-    BKE_fcurve_handles_recalc(*owner_fcu);
+    BLK_fcurve_handles_recalc(*owner_fcu);
   }
 
   /* return modifier for further editing */
@@ -1305,10 +1305,10 @@ bool remove_fmodifier(ListBaseT<FModifier> *modifiers, FModifier *fcm)
 
     /* update the fcurve if the Cycles modifier is removed */
     if (update_fcu) {
-      BKE_fcurve_handles_recalc(*update_fcu);
+      BLK_fcurve_handles_recalc(*update_fcu);
     }
 
-    BKE_fmodifier_ensure_flag(modifiers);
+    BLK_fmodifier_ensure_flag(modifiers);
     return true;
   }
 

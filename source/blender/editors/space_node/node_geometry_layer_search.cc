@@ -15,12 +15,12 @@
 #include "DNA_node_types.h"
 #include "DNA_space_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_node_tree_zones.hh"
+#include "BLK_context.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_node_tree_zones.hh"
 
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"

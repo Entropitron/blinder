@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BKE_attribute_legacy_convert.hh"
+#include "BLK_attribute_legacy_convert.hh"
 #include "MEM_guardedalloc.h"
 
 #include "DNA_customdata_types.h"
@@ -19,19 +19,19 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_customdata.hh"
-#include "BKE_data_transfer.h"
-#include "BKE_deform.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_mesh_remap.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_customdata.hh"
+#include "BLK_data_transfer.h"
+#include "BLK_deform.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_mesh_remap.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -39,7 +39,7 @@
 
 namespace blinder {
 
-void BKE_object_data_transfer_dttypes_to_cdmask(const int dtdata_types,
+void BLK_object_data_transfer_dttypes_to_cdmask(const int dtdata_types,
                                                 CustomData_MeshMasks *r_data_masks)
 {
   for (int i = 0; i < DT_TYPE_MAX; i++) {
@@ -50,7 +50,7 @@ void BKE_object_data_transfer_dttypes_to_cdmask(const int dtdata_types,
       continue;
     }
 
-    cddata_type = BKE_object_data_transfer_dttype_to_cdtype(dtdata_type);
+    cddata_type = BLK_object_data_transfer_dttype_to_cdtype(dtdata_type);
     if (!(cddata_type & CD_FAKE)) {
       if (DT_DATATYPE_IS_VERT(dtdata_type)) {
         r_data_masks->vmask |= 1LL << cddata_type;
@@ -74,7 +74,7 @@ void BKE_object_data_transfer_dttypes_to_cdmask(const int dtdata_types,
   }
 }
 
-bool BKE_object_data_transfer_get_dttypes_capacity(const int dtdata_types,
+bool BLK_object_data_transfer_get_dttypes_capacity(const int dtdata_types,
                                                    bool *r_advanced_mixing,
                                                    bool *r_threshold)
 {
@@ -153,7 +153,7 @@ bool BKE_object_data_transfer_get_dttypes_capacity(const int dtdata_types,
   return ret;
 }
 
-int BKE_object_data_transfer_get_dttypes_item_types(const int dtdata_types)
+int BLK_object_data_transfer_get_dttypes_item_types(const int dtdata_types)
 {
   int i, ret = 0;
 
@@ -181,7 +181,7 @@ int BKE_object_data_transfer_get_dttypes_item_types(const int dtdata_types)
   return ret;
 }
 
-int BKE_object_data_transfer_dttype_to_cdtype(const int dtdata_type)
+int BLK_object_data_transfer_dttype_to_cdtype(const int dtdata_type)
 {
   switch (dtdata_type) {
     case DT_TYPE_MDEFORMVERT:
@@ -222,7 +222,7 @@ int BKE_object_data_transfer_dttype_to_cdtype(const int dtdata_type)
   return 0; /* Should never be reached! */
 }
 
-int BKE_object_data_transfer_dttype_to_srcdst_index(const int dtdata_type)
+int BLK_object_data_transfer_dttype_to_srcdst_index(const int dtdata_type)
 {
   switch (dtdata_type) {
     case DT_TYPE_MDEFORMVERT:
@@ -441,7 +441,7 @@ static MeshRemapIslandsCalc data_transfer_get_loop_islands_generator(const int c
 {
   switch (cddata_type) {
     case CD_FAKE_UV:
-      return BKE_mesh_calc_islands_loop_face_edgeseam;
+      return BLK_mesh_calc_islands_loop_face_edgeseam;
     default:
       break;
   }
@@ -1288,7 +1288,7 @@ static bool data_transfer_layersmapping_generate(Vector<CustomDataTransferLayerM
   return false;
 }
 
-void BKE_object_data_transfer_layout(Depsgraph *depsgraph,
+void BLK_object_data_transfer_layout(Depsgraph *depsgraph,
                                      Object *ob_src,
                                      Object *ob_dst,
                                      const int data_types,
@@ -1306,7 +1306,7 @@ void BKE_object_data_transfer_layout(Depsgraph *depsgraph,
 
   /* Get source evaluated mesh. */
   const Object *ob_src_eval = DEG_get_evaluated(depsgraph, ob_src);
-  const Mesh *me_src = BKE_object_get_evaluated_mesh(ob_src_eval);
+  const Mesh *me_src = BLK_object_get_evaluated_mesh(ob_src_eval);
   if (!me_src) {
     return;
   }
@@ -1321,9 +1321,9 @@ void BKE_object_data_transfer_layout(Depsgraph *depsgraph,
       continue;
     }
 
-    cddata_type = BKE_object_data_transfer_dttype_to_cdtype(dtdata_type);
+    cddata_type = BLK_object_data_transfer_dttype_to_cdtype(dtdata_type);
 
-    fromto_idx = BKE_object_data_transfer_dttype_to_srcdst_index(dtdata_type);
+    fromto_idx = BLK_object_data_transfer_dttype_to_srcdst_index(dtdata_type);
 
     if (fromto_idx != DT_MULTILAYER_INDEX_INVALID) {
       fromlayers = fromlayers_select[fromto_idx];
@@ -1406,7 +1406,7 @@ void BKE_object_data_transfer_layout(Depsgraph *depsgraph,
   }
 }
 
-bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
+bool BLK_object_data_transfer_ex(Depsgraph *depsgraph,
                                  Object *ob_src,
                                  Object *ob_dst,
                                  Mesh *me_dst,
@@ -1466,22 +1466,22 @@ bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
   if (vgroup_name) {
     mdef = me_dst->deform_verts().data();
     if (mdef) {
-      vg_idx = BKE_id_defgroup_name_index(&me_dst->id, vgroup_name);
+      vg_idx = BLK_id_defgroup_name_index(&me_dst->id, vgroup_name);
     }
   }
 
   /* Get source evaluated mesh. */
   if (is_modifier) {
-    me_src = BKE_modifier_get_evaluated_mesh_from_evaluated_object(ob_src);
+    me_src = BLK_modifier_get_evaluated_mesh_from_evaluated_object(ob_src);
   }
   else {
     const Object *ob_eval = DEG_get_evaluated(depsgraph, ob_src);
-    me_src = BKE_object_get_evaluated_mesh(ob_eval);
+    me_src = BLK_object_get_evaluated_mesh(ob_eval);
   }
   if (!me_src) {
     return changed;
   }
-  BKE_mesh_wrapper_ensure_mdata(const_cast<Mesh *>(me_src));
+  BLK_mesh_wrapper_ensure_mdata(const_cast<Mesh *>(me_src));
 
   if (auto_transform) {
     if (space_transform == nullptr) {
@@ -1489,7 +1489,7 @@ bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
     }
 
     if ((me_src->verts_num != 0) && (me_dst->verts_num != 0)) {
-      BKE_mesh_remap_find_best_match_from_mesh(me_dst->vert_positions(), me_src, space_transform);
+      BLK_mesh_remap_find_best_match_from_mesh(me_dst->vert_positions(), me_src, space_transform);
     }
     else {
       /* Just use the object matrices if there is no geometry, #160022. */
@@ -1508,9 +1508,9 @@ bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
       continue;
     }
 
-    cddata_type = BKE_object_data_transfer_dttype_to_cdtype(dtdata_type);
+    cddata_type = BLK_object_data_transfer_dttype_to_cdtype(dtdata_type);
 
-    fromto_idx = BKE_object_data_transfer_dttype_to_srcdst_index(dtdata_type);
+    fromto_idx = BLK_object_data_transfer_dttype_to_srcdst_index(dtdata_type);
     if (fromto_idx != DT_MULTILAYER_INDEX_INVALID) {
       fromlayers = fromlayers_select[fromto_idx];
       tolayers = tolayers_select[fromto_idx];
@@ -1527,35 +1527,35 @@ bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
         const int num_verts_src = me_src->verts_num;
 
         if ((map_vert_mode == MREMAP_MODE_TOPOLOGY) && (num_verts_dst != num_verts_src)) {
-          BKE_report(reports,
+          BLK_report(reports,
                      RPT_ERROR,
                      "Source and destination meshes do not have the same number of vertices, "
                      "'Topology' mapping cannot be used in this case");
           continue;
         }
         if ((map_vert_mode & MREMAP_USE_EDGE) && (me_src->edges_num == 0)) {
-          BKE_report(reports,
+          BLK_report(reports,
                      RPT_ERROR,
                      "Source mesh does not have any edges, "
                      "none of the 'Edge' mappings can be used in this case");
           continue;
         }
         if ((map_vert_mode & MREMAP_USE_POLY) && (me_src->faces_num == 0)) {
-          BKE_report(reports,
+          BLK_report(reports,
                      RPT_ERROR,
                      "Source mesh does not have any faces, "
                      "none of the 'Face' mappings can be used in this case");
           continue;
         }
         if (ELEM(0, num_verts_dst, num_verts_src)) {
-          BKE_report(reports,
+          BLK_report(reports,
                      RPT_ERROR,
                      "Source or destination meshes do not have any vertices, cannot transfer "
                      "vertex data");
           continue;
         }
 
-        BKE_mesh_remap_calc_verts_from_mesh(map_vert_mode,
+        BLK_mesh_remap_calc_verts_from_mesh(map_vert_mode,
                                             space_transform,
                                             max_distance,
                                             ray_radius,
@@ -1568,7 +1568,7 @@ bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
 
       if (mdef && vg_idx != -1 && !weights[VDATA]) {
         weights[VDATA] = MEM_new_array_uninitialized<float>(size_t(num_verts_dst), __func__);
-        BKE_defvert_extract_vgroup_to_vertweights(
+        BLK_defvert_extract_vgroup_to_vertweights(
             mdef, vg_idx, num_verts_dst, invert_vgroup, weights[VDATA]);
       }
 
@@ -1607,28 +1607,28 @@ bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
         const int num_edges_src = me_src->edges_num;
 
         if ((map_edge_mode == MREMAP_MODE_TOPOLOGY) && (edges_dst.size() != num_edges_src)) {
-          BKE_report(reports,
+          BLK_report(reports,
                      RPT_ERROR,
                      "Source and destination meshes do not have the same number of edges, "
                      "'Topology' mapping cannot be used in this case");
           continue;
         }
         if ((map_edge_mode & MREMAP_USE_POLY) && (me_src->faces_num == 0)) {
-          BKE_report(reports,
+          BLK_report(reports,
                      RPT_ERROR,
                      "Source mesh does not have any faces, "
                      "none of the 'Face' mappings can be used in this case");
           continue;
         }
         if (ELEM(0, edges_dst.size(), num_edges_src)) {
-          BKE_report(
+          BLK_report(
               reports,
               RPT_ERROR,
               "Source or destination meshes do not have any edges, cannot transfer edge data");
           continue;
         }
 
-        BKE_mesh_remap_calc_edges_from_mesh(map_edge_mode,
+        BLK_mesh_remap_calc_edges_from_mesh(map_edge_mode,
                                             space_transform,
                                             max_distance,
                                             ray_radius,
@@ -1642,7 +1642,7 @@ bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
 
       if (mdef && vg_idx != -1 && !weights[EDATA]) {
         weights[EDATA] = MEM_new_array_uninitialized<float>(size_t(edges_dst.size()), __func__);
-        BKE_defvert_extract_vgroup_to_edgeweights(
+        BLK_defvert_extract_vgroup_to_edgeweights(
             mdef, vg_idx, num_verts_dst, edges_dst, invert_vgroup, weights[EDATA]);
       }
 
@@ -1684,28 +1684,28 @@ bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
 
         if ((map_loop_mode == MREMAP_MODE_TOPOLOGY) && (corner_verts_dst.size() != num_loops_src))
         {
-          BKE_report(reports,
+          BLK_report(reports,
                      RPT_ERROR,
                      "Source and destination meshes do not have the same number of face corners, "
                      "'Topology' mapping cannot be used in this case");
           continue;
         }
         if ((map_loop_mode & MREMAP_USE_EDGE) && (me_src->edges_num == 0)) {
-          BKE_report(reports,
+          BLK_report(reports,
                      RPT_ERROR,
                      "Source mesh does not have any edges, "
                      "none of the 'Edge' mappings can be used in this case");
           continue;
         }
         if (ELEM(0, corner_verts_dst.size(), num_loops_src)) {
-          BKE_report(
+          BLK_report(
               reports,
               RPT_ERROR,
               "Source or destination meshes do not have any faces, cannot transfer corner data");
           continue;
         }
 
-        BKE_mesh_remap_calc_loops_from_mesh(map_loop_mode,
+        BLK_mesh_remap_calc_loops_from_mesh(map_loop_mode,
                                             space_transform,
                                             max_distance,
                                             ray_radius,
@@ -1723,7 +1723,7 @@ bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
       if (mdef && vg_idx != -1 && !weights[LDATA]) {
         weights[LDATA] = MEM_new_array_uninitialized<float>(size_t(corner_verts_dst.size()),
                                                             __func__);
-        BKE_defvert_extract_vgroup_to_loopweights(
+        BLK_defvert_extract_vgroup_to_loopweights(
             mdef, vg_idx, num_verts_dst, corner_verts_dst, invert_vgroup, weights[LDATA]);
       }
 
@@ -1762,28 +1762,28 @@ bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
         const int num_faces_src = me_src->faces_num;
 
         if ((map_face_mode == MREMAP_MODE_TOPOLOGY) && (faces_dst.size() != num_faces_src)) {
-          BKE_report(reports,
+          BLK_report(reports,
                      RPT_ERROR,
                      "Source and destination meshes do not have the same number of faces, "
                      "'Topology' mapping cannot be used in this case");
           continue;
         }
         if ((map_face_mode & MREMAP_USE_EDGE) && (me_src->edges_num == 0)) {
-          BKE_report(reports,
+          BLK_report(reports,
                      RPT_ERROR,
                      "Source mesh does not have any edges, "
                      "none of the 'Edge' mappings can be used in this case");
           continue;
         }
         if (ELEM(0, faces_dst.size(), num_faces_src)) {
-          BKE_report(
+          BLK_report(
               reports,
               RPT_ERROR,
               "Source or destination meshes do not have any faces, cannot transfer face data");
           continue;
         }
 
-        BKE_mesh_remap_calc_faces_from_mesh(map_face_mode,
+        BLK_mesh_remap_calc_faces_from_mesh(map_face_mode,
                                             space_transform,
                                             max_distance,
                                             ray_radius,
@@ -1798,7 +1798,7 @@ bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
 
       if (mdef && vg_idx != -1 && !weights[PDATA]) {
         weights[PDATA] = MEM_new_array_uninitialized<float>(size_t(faces_dst.size()), __func__);
-        BKE_defvert_extract_vgroup_to_faceweights(mdef,
+        BLK_defvert_extract_vgroup_to_faceweights(mdef,
                                                   vg_idx,
                                                   num_verts_dst,
                                                   corner_verts_dst,
@@ -1837,7 +1837,7 @@ bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
   }
 
   for (int i = 0; i < DATAMAX; i++) {
-    BKE_mesh_remap_free(&geom_map[i]);
+    BLK_mesh_remap_free(&geom_map[i]);
     MEM_SAFE_DELETE(weights[i]);
   }
 
@@ -1850,7 +1850,7 @@ bool BKE_object_data_transfer_ex(Depsgraph *depsgraph,
 #undef DATAMAX
 }
 
-bool BKE_object_data_transfer_mesh(Depsgraph *depsgraph,
+bool BLK_object_data_transfer_mesh(Depsgraph *depsgraph,
                                    Object *ob_src,
                                    Object *ob_dst,
                                    const int data_types,
@@ -1872,7 +1872,7 @@ bool BKE_object_data_transfer_mesh(Depsgraph *depsgraph,
                                    const bool invert_vgroup,
                                    ReportList *reports)
 {
-  return BKE_object_data_transfer_ex(depsgraph,
+  return BLK_object_data_transfer_ex(depsgraph,
                                      ob_src,
                                      ob_dst,
                                      nullptr,

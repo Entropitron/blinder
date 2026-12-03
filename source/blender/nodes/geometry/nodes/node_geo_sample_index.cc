@@ -4,7 +4,7 @@
 
 #include "BLI_task.hh"
 
-#include "BKE_attribute_math.hh"
+#include "BLK_attribute_math.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"

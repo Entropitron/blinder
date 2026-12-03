@@ -24,13 +24,13 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -91,7 +91,7 @@ static void node_link_item_apply(bNodeTree *ntree, bNode *node, NodeLinkItem *it
 {
   if (node->is_group()) {
     node->id = id_cast<ID *>(item->ngroup);
-    BKE_ntree_update_tag_node_property(ntree, node);
+    BLK_ntree_update_tag_node_property(ntree, node);
   }
   else {
     /* nothing to do for now */
@@ -181,8 +181,8 @@ static void node_socket_disconnect(Main *bmain,
   bke::node_remove_link(ntree, *sock_to->link);
   sock_to->flag |= SOCK_COLLAPSED;
 
-  BKE_ntree_update_tag_node_property(ntree, node_to);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node_to);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 }
 
 /* remove all nodes connected to this socket, if they aren't connected to other nodes */
@@ -195,8 +195,8 @@ static void node_socket_remove(Main *bmain, bNodeTree *ntree, bNode *node_to, bN
   node_remove_linked(bmain, ntree, sock_to->link->fromnode);
   sock_to->flag |= SOCK_COLLAPSED;
 
-  BKE_ntree_update_tag_node_property(ntree, node_to);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node_to);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 }
 
 /* add new node connected to this socket, or replace an existing one */
@@ -251,7 +251,7 @@ static void node_socket_add_replace(const bContext *C,
     }
 
     node_link_item_apply(ntree, node_from, item);
-    BKE_main_ensure_invariants(*bmain, ntree->id);
+    BLK_main_ensure_invariants(*bmain, ntree->id);
   }
 
   bke::node_set_active(*ntree, *node_from);
@@ -299,9 +299,9 @@ static void node_socket_add_replace(const bContext *C,
     node_remove_linked(bmain, ntree, node_prev);
   }
 
-  BKE_ntree_update_tag_node_property(ntree, node_from);
-  BKE_ntree_update_tag_node_property(ntree, node_to);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node_from);
+  BLK_ntree_update_tag_node_property(ntree, node_to);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 }
 
 /****************************** Node Link Menu *******************************/
@@ -331,7 +331,7 @@ static Vector<NodeLinkItem> ui_node_link_items(NodeLinkArg *arg,
 
   if (arg->node_type->type_legacy == NODE_GROUP) {
     for (bNodeTree &ngroup : arg->bmain->nodetrees) {
-      if (BKE_id_name(ngroup.id)[0] == '.') {
+      if (BLK_id_name(ngroup.id)[0] == '.') {
         /* Don't display hidden node groups, just like the add menu. */
         continue;
       }

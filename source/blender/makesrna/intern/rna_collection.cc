@@ -8,7 +8,7 @@
 
 #include <cstdlib>
 
-#include "BKE_file_handler.hh"
+#include "BLK_file_handler.hh"
 
 #include "DNA_collection_types.h"
 
@@ -57,13 +57,13 @@ BLI_STATIC_ASSERT(ARRAY_SIZE(rna_enum_collection_color_items) - 2 == COLLECTION_
 
 #  include "BLI_listbase.hh"
 
-#  include "BKE_collection.hh"
-#  include "BKE_global.hh"
-#  include "BKE_idprop.hh"
-#  include "BKE_layer.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_library.hh"
-#  include "BKE_report.hh"
+#  include "BLK_collection.hh"
+#  include "BLK_global.hh"
+#  include "BLK_idprop.hh"
+#  include "BLK_layer.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_library.hh"
+#  include "BLK_report.hh"
 
 #  include "BLT_translation.hh"
 
@@ -76,7 +76,7 @@ namespace blinder {
 static void rna_Collection_all_objects_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
   Collection *collection = static_cast<Collection *>(ptr->data);
-  ListBaseT<Base> collection_objects = BKE_collection_object_cache_get(collection);
+  ListBaseT<Base> collection_objects = BLK_collection_object_cache_get(collection);
   rna_iterator_listbase_begin(iter, ptr, &collection_objects, nullptr);
 }
 
@@ -109,18 +109,18 @@ static bool rna_collection_objects_edit_check(Collection *collection,
                                               Object *object)
 {
   if (!DEG_is_original(collection)) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Collection '%s' is not an original ID", collection->id.name + 2);
     return false;
   }
   if (!DEG_is_original(object)) {
-    BKE_reportf(reports, RPT_ERROR, "Collection '%s' is not an original ID", object->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "Collection '%s' is not an original ID", object->id.name + 2);
     return false;
   }
 
   std::string reason;
-  if (!BKE_collection_is_content_editable(collection, &reason)) {
-    BKE_reportf(reports,
+  if (!BLK_collection_is_content_editable(collection, &reason)) {
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Could not (un)link the object '%s'. %s",
                 object->id.name + 2,
@@ -139,8 +139,8 @@ static void rna_Collection_objects_link(Collection *collection,
   if (!rna_collection_objects_edit_check(collection, reports, object)) {
     return;
   }
-  if (!BKE_collection_object_add(bmain, collection, object)) {
-    BKE_reportf(reports,
+  if (!BLK_collection_object_add(bmain, collection, object)) {
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Object '%s' already in collection '%s'",
                 object->id.name + 2,
@@ -161,8 +161,8 @@ static void rna_Collection_objects_unlink(Collection *collection,
   if (!rna_collection_objects_edit_check(collection, reports, object)) {
     return;
   }
-  if (!BKE_collection_object_remove(bmain, collection, object, false)) {
-    BKE_reportf(reports,
+  if (!BLK_collection_object_remove(bmain, collection, object, false)) {
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Object '%s' not in collection '%s'",
                 object->id.name + 2,
@@ -202,7 +202,7 @@ static bool rna_Collection_objects_override_apply(Main *bmain,
     return true;
   }
 
-  if (!BKE_collection_object_replace(bmain, coll_dst, ob_dst, ob_src)) {
+  if (!BLK_collection_object_replace(bmain, coll_dst, ob_dst, ob_src)) {
     BLI_assert_msg(0, "Could not find destination object in destination collection!");
     return false;
   }
@@ -231,18 +231,18 @@ static bool rna_collection_children_edit_check(Collection *collection,
                                                Collection *child)
 {
   if (!DEG_is_original(collection)) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Collection '%s' is not an original ID", collection->id.name + 2);
     return false;
   }
   if (!DEG_is_original(child)) {
-    BKE_reportf(reports, RPT_ERROR, "Collection '%s' is not an original ID", child->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "Collection '%s' is not an original ID", child->id.name + 2);
     return false;
   }
 
   std::string reason;
-  if (!BKE_collection_is_content_editable(collection, &reason)) {
-    BKE_reportf(reports,
+  if (!BLK_collection_is_content_editable(collection, &reason)) {
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Could not (un)link the collection '%s'. %s",
                 child->id.name + 2,
@@ -260,8 +260,8 @@ static void rna_Collection_children_link(Collection *collection,
   if (!rna_collection_children_edit_check(collection, reports, child)) {
     return;
   }
-  if (!BKE_collection_child_add(bmain, collection, child)) {
-    BKE_reportf(reports,
+  if (!BLK_collection_child_add(bmain, collection, child)) {
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Collection '%s' already in collection '%s'",
                 child->id.name + 2,
@@ -282,8 +282,8 @@ static void rna_Collection_children_unlink(Collection *collection,
   if (!rna_collection_children_edit_check(collection, reports, child)) {
     return;
   }
-  if (!BKE_collection_child_remove(bmain, collection, child)) {
-    BKE_reportf(reports,
+  if (!BLK_collection_child_remove(bmain, collection, child)) {
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Collection '%s' not in collection '%s'",
                 child->id.name + 2,
@@ -328,13 +328,13 @@ static bool rna_Collection_children_override_apply(Main *bmain,
   }
 
   /* XXX TODO: We most certainly rather want to have a 'swap object pointer in collection'
-   * util in BKE_collection. This is only temp quick dirty test! */
+   * util in BLK_collection. This is only temp quick dirty test! */
   id_us_min(&collchild_dst->collection->id);
   collchild_dst->collection = subcoll_src;
   id_us_plus(&collchild_dst->collection->id);
 
-  BKE_collection_object_cache_free(bmain, coll_dst, 0);
-  BKE_main_collection_sync(bmain);
+  BLK_collection_object_cache_free(bmain, coll_dst, 0);
+  BLK_main_collection_sync(bmain);
 
   RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
   return true;
@@ -374,8 +374,8 @@ static void rna_Collection_hide_render_set(PointerRNA *ptr, bool value)
 static void rna_Collection_flag_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   Collection *collection = static_cast<Collection *>(ptr->data);
-  BKE_collection_object_cache_free(bmain, collection, 0);
-  BKE_main_collection_sync(bmain);
+  BLK_collection_object_cache_free(bmain, collection, 0);
+  BLK_main_collection_sync(bmain);
 
   DEG_id_tag_update(&collection->id, ID_RECALC_SYNC_TO_EVAL);
   DEG_relations_tag_update(bmain);
@@ -491,7 +491,7 @@ static PointerRNA rna_CollectionImport_import_properties_get(PointerRNA *ptr)
 static void rna_CollectionExport_name_set(PointerRNA *ptr, const char *value)
 {
   CollectionExport *data = reinterpret_cast<CollectionExport *>(ptr->data);
-  BKE_collection_exporter_name_set(nullptr, data, value);
+  BLK_collection_exporter_name_set(nullptr, data, value);
 }
 
 static CollectionExport *rna_CollectionExport_new(Collection *collection,
@@ -505,21 +505,21 @@ static CollectionExport *rna_CollectionExport_new(Collection *collection,
     fh = types[type].get();
   }
   if (fh) {
-    CollectionExport *exporter = BKE_collection_exporter_add(
+    CollectionExport *exporter = BLK_collection_exporter_add(
         collection, fh->idname, name ? const_cast<char *>(name) : fh->label);
 
     WM_main_add_notifier(NC_SCENE, nullptr);
     return exporter;
   }
   else {
-    BKE_reportf(reports, RPT_ERROR, "File handler not found");
+    BLK_reportf(reports, RPT_ERROR, "File handler not found");
     return nullptr;
   }
 }
 
 static void rna_CollectionExport_remove(Collection *collection, CollectionExport *exporter)
 {
-  BKE_collection_exporter_remove(collection, exporter);
+  BLK_collection_exporter_remove(collection, exporter);
   WM_main_add_notifier(NC_SCENE, nullptr);
 }
 
@@ -528,8 +528,8 @@ static void rna_CollectionExport_move(Collection *collection,
                                       const int from,
                                       const int to)
 {
-  if (!BKE_collection_exporter_move(collection, from, to)) {
-    BKE_reportf(reports,
+  if (!BLK_collection_exporter_move(collection, from, to)) {
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Could not move collection exporter from index '%d' to '%d'",
                 from,

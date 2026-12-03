@@ -9,10 +9,10 @@
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_report.hh"
 
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
@@ -55,11 +55,11 @@ static wmOperatorStatus edbm_screw_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     if (bm->totvertsel < 2) {
       if (bm->totvertsel == 0) {
@@ -151,10 +151,10 @@ static wmOperatorStatus edbm_screw_exec(bContext *C, wmOperator *op)
   }
 
   if (failed_axis_len == objects.size() - objects_empty_len) {
-    BKE_report(op->reports, RPT_ERROR, "Invalid/unset axis");
+    BLK_report(op->reports, RPT_ERROR, "Invalid/unset axis");
   }
   else if (failed_verts_len == objects.size() - objects_empty_len) {
-    BKE_report(op->reports, RPT_ERROR, "You have to select a string of connected vertices too");
+    BLK_report(op->reports, RPT_ERROR, "You have to select a string of connected vertices too");
   }
 
   return OPERATOR_FINISHED;

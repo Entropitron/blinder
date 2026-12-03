@@ -8,10 +8,10 @@
 
 #include "GEO_mix_geometries.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_curves.hh"
-#include "BKE_instances.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_curves.hh"
+#include "BLK_instances.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_pointcloud_types.h"

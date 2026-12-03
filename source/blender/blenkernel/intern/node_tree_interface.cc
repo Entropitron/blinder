@@ -8,16 +8,16 @@
 
 #include <queue>
 
-#include "BKE_context.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_node.hh"
-#include "BKE_node_enum.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_interface.hh"
-#include "BKE_node_tree_interface_convert.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_context.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_node.hh"
+#include "BLK_node_enum.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_interface.hh"
+#include "BLK_node_tree_interface_convert.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_stack.hh"
@@ -388,46 +388,46 @@ void socket_data_foreach_id_impl(LibraryForeachIDData * /*data*/, T & /*data*/)
 }
 template<> void socket_data_foreach_id_impl(LibraryForeachIDData *cb, bNodeSocketValueObject &data)
 {
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
 }
 template<> void socket_data_foreach_id_impl(LibraryForeachIDData *cb, bNodeSocketValueImage &data)
 {
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
 }
 template<>
 void socket_data_foreach_id_impl(LibraryForeachIDData *cb, bNodeSocketValueCollection &data)
 {
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
 }
 template<>
 void socket_data_foreach_id_impl(LibraryForeachIDData *cb, bNodeSocketValueTexture &data)
 {
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
 }
 template<>
 void socket_data_foreach_id_impl(LibraryForeachIDData *cb, bNodeSocketValueMaterial &data)
 {
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
 }
 template<> void socket_data_foreach_id_impl(LibraryForeachIDData *cb, bNodeSocketValueFont &data)
 {
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
 }
 template<> void socket_data_foreach_id_impl(LibraryForeachIDData *cb, bNodeSocketValueScene &data)
 {
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
 }
 template<> void socket_data_foreach_id_impl(LibraryForeachIDData *cb, bNodeSocketValueText &data)
 {
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
 }
 template<> void socket_data_foreach_id_impl(LibraryForeachIDData *cb, bNodeSocketValueMask &data)
 {
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
 }
 template<> void socket_data_foreach_id_impl(LibraryForeachIDData *cb, bNodeSocketValueSound &data)
 {
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(cb, data.value, IDWALK_CB_USER);
 }
 
 static void socket_data_foreach_id(LibraryForeachIDData *data, bNodeTreeInterfaceSocket &socket)
@@ -730,9 +730,9 @@ static void item_foreach_id(LibraryForeachIDData *data, bNodeTreeInterfaceItem &
     case NodeTreeInterfaceItemType::Socket: {
       bNodeTreeInterfaceSocket &socket = reinterpret_cast<bNodeTreeInterfaceSocket &>(item);
 
-      BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+      BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
           data, IDP_foreach_property(socket.properties, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
-            BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+            BLK_lib_query_idpropertiesForeachIDLink_callback(prop, data);
           }));
 
       socket_types::socket_data_foreach_id(data, socket);
@@ -1683,8 +1683,8 @@ bNode *create_proxy_converter_node(const eNodeSocketDatatype socket_type,
   bNode *proxy_node = bke::node_add_node(&C, dst_tree, "NodeImplicitConversion"_ustr);
   auto &data = *static_cast<NodeImplicitConversion *>(proxy_node->storage);
   STRNCPY(data.type_idname, socket_idname.c_str());
-  BKE_ntree_update_tag_node_property(&dst_tree, proxy_node);
-  BKE_ntree_update_after_single_tree_change(*CTX_data_main(&C), dst_tree);
+  BLK_ntree_update_tag_node_property(&dst_tree, proxy_node);
+  BLK_ntree_update_after_single_tree_change(*CTX_data_main(&C), dst_tree);
 
   bNodeSocket *socket = proxy_node->inputs.first();
   bke::socket_value_copy_content(socket->type, socket->default_value, src_value, true);

@@ -76,14 +76,14 @@ const EnumPropertyItem rna_enum_color_sets_items[] = {
 
 #  include "BIK_api.h"
 
-#  include "BKE_action.hh"
-#  include "BKE_armature.hh"
-#  include "BKE_constraint.h"
-#  include "BKE_context.hh"
-#  include "BKE_global.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_main.hh"
-#  include "BKE_report.hh"
+#  include "BLK_action.hh"
+#  include "BLK_armature.hh"
+#  include "BLK_constraint.h"
+#  include "BLK_context.hh"
+#  include "BLK_global.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_main.hh"
+#  include "BLK_report.hh"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -147,7 +147,7 @@ static std::optional<std::string> rna_PoseBone_path(const PointerRNA *ptr)
 static bool rna_bone_group_poll(Object *ob, ReportList *reports)
 {
   if (ID_IS_OVERRIDE_LIBRARY(ob)) {
-    BKE_report(reports, RPT_ERROR, "Cannot edit bone groups for library overrides");
+    BLK_report(reports, RPT_ERROR, "Cannot edit bone groups for library overrides");
     return false;
   }
 
@@ -200,7 +200,7 @@ static void rna_Pose_ik_solver_set(PointerRNA *ptr, int value)
     BIK_clear_data(pose);
     MEM_SAFE_DELETE(pose->ikparam);
     pose->iksolver = ePose_IKSolverType(value);
-    BKE_pose_ikparam_init(pose);
+    BLK_pose_ikparam_init(pose);
   }
 }
 
@@ -210,10 +210,10 @@ static void rna_Pose_ik_solver_update(Main *bmain, Scene * /*scene*/, PointerRNA
   bPose *pose = static_cast<bPose *>(ptr->data);
   BLI_assert(ob->pose == pose);
 
-  BKE_pose_tag_recalc(bmain, pose); /* checks & sorts pose channels */
+  BLK_pose_tag_recalc(bmain, pose); /* checks & sorts pose channels */
   DEG_relations_tag_update(bmain);
 
-  BKE_pose_update_constraint_flags(*ob);
+  BLK_pose_update_constraint_flags(*ob);
 
   ed::object::object_test_constraints(bmain, ob);
 
@@ -247,7 +247,7 @@ static void rna_PoseChannel_rotation_mode_set(PointerRNA *ptr, int value)
   bPoseChannel *pchan = static_cast<bPoseChannel *>(ptr->data);
 
   /* use API Method for conversions... */
-  BKE_rotMode_change_values(pchan->quat,
+  BLK_rotMode_change_values(pchan->quat,
                             pchan->eul,
                             pchan->rotAxis,
                             &pchan->rotAngle,
@@ -287,8 +287,8 @@ static void rna_PoseChannel_name_set(PointerRNA *ptr, const char *value)
   STRNCPY_UTF8(newname, value);
   STRNCPY(oldname, pchan->name); /* Allow non UTF8 encoding for the old name. */
 
-  BLI_assert(BKE_id_is_in_global_main(&ob->id));
-  BLI_assert(BKE_id_is_in_global_main(ob->data));
+  BLI_assert(BLK_id_is_in_global_main(&ob->id));
+  BLI_assert(BLK_id_is_in_global_main(ob->data));
   ED_armature_bone_rename(G_MAIN, id_cast<bArmature *>(ob->data), oldname, newname);
 }
 
@@ -321,7 +321,7 @@ static bool rna_PoseChannel_has_ik_get(PointerRNA *ptr)
   Object *ob = id_cast<Object *>(ptr->owner_id);
   bPoseChannel *pchan = static_cast<bPoseChannel *>(ptr->data);
 
-  return BKE_pose_channel_in_IK_chain(ob, pchan);
+  return BLK_pose_channel_in_IK_chain(ob, pchan);
 }
 
 static StructRNA *rna_IKParam_refine(PointerRNA *ptr)
@@ -377,14 +377,14 @@ static void rna_Itasc_update_rebuild(Main *bmain, Scene *scene, PointerRNA *ptr)
   Object *ob = id_cast<Object *>(ptr->owner_id);
   bPose *pose = ob->pose;
 
-  BKE_pose_tag_recalc(bmain, pose); /* checks & sorts pose channels */
+  BLK_pose_tag_recalc(bmain, pose); /* checks & sorts pose channels */
   rna_Itasc_update(bmain, scene, ptr);
 }
 
 static PointerRNA rna_PoseChannel_active_constraint_get(PointerRNA *ptr)
 {
   bPoseChannel *pchan = static_cast<bPoseChannel *>(ptr->data);
-  bConstraint *con = BKE_constraints_active_get(&pchan->constraints);
+  bConstraint *con = BLK_constraints_active_get(&pchan->constraints);
   return RNA_pointer_create_with_parent(*ptr, RNA_Constraint, con);
 }
 
@@ -393,14 +393,14 @@ static void rna_PoseChannel_active_constraint_set(PointerRNA *ptr,
                                                   ReportList * /*reports*/)
 {
   bPoseChannel *pchan = static_cast<bPoseChannel *>(ptr->data);
-  BKE_constraints_active_set(&pchan->constraints, static_cast<bConstraint *>(value.data));
+  BLK_constraints_active_set(&pchan->constraints, static_cast<bConstraint *>(value.data));
 }
 
 static bConstraint *rna_PoseChannel_constraints_new(
     ID *id, bPoseChannel *pchan, Main *main, int type, const char *name)
 {
   Object *ob = id_cast<Object *>(id);
-  bConstraint *new_con = BKE_constraint_add_for_pose(ob, pchan, name, eBConstraint_Types(type));
+  bConstraint *new_con = BLK_constraint_add_for_pose(ob, pchan, name, eBConstraint_Types(type));
 
   ed::object::constraint_dependency_tag_update(main, ob, new_con);
   WM_main_add_notifier(NC_OBJECT | ND_CONSTRAINT | NA_ADDED, id);
@@ -416,19 +416,19 @@ static void rna_PoseChannel_constraints_remove(
   Object *ob = id_cast<Object *>(id);
 
   if (BLI_findindex(&pchan->constraints, con) == -1) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Constraint '%s' not found in pose bone '%s'", con->name, pchan->name);
     return;
   }
 
-  BKE_constraint_remove_ex(&pchan->constraints, ob, con);
+  BLK_constraint_remove_ex(&pchan->constraints, ob, con);
   con_ptr->invalidate();
 
   ed::object::constraint_update(bmain, ob);
   DEG_relations_tag_update(bmain);
 
   /* XXX(@ideasman42): is this really needed? */
-  BKE_constraints_active_set(&pchan->constraints, nullptr);
+  BLK_constraints_active_set(&pchan->constraints, nullptr);
 
   WM_main_add_notifier(NC_OBJECT | ND_CONSTRAINT | NA_REMOVED, id);
 
@@ -447,7 +447,7 @@ static void rna_PoseChannel_constraints_move(
   }
 
   if (!BLI_listbase_move_index(&pchan->constraints, from, to)) {
-    BKE_reportf(reports, RPT_ERROR, "Could not move constraint from index '%d' to '%d'", from, to);
+    BLK_reportf(reports, RPT_ERROR, "Could not move constraint from index '%d' to '%d'", from, to);
     return;
   }
 
@@ -462,7 +462,7 @@ static bConstraint *rna_PoseChannel_constraints_copy(ID *id,
 {
   Object *ob = id_cast<Object *>(id);
   bConstraint *con = static_cast<bConstraint *>(con_ptr->data);
-  bConstraint *new_con = BKE_constraint_copy_for_pose(ob, pchan, con);
+  bConstraint *new_con = BLK_constraint_copy_for_pose(ob, pchan, con);
   new_con->flag |= CONSTRAINT_OVERRIDE_LIBRARY_LOCAL;
 
   ed::object::constraint_dependency_tag_update(bmain, ob, new_con);
@@ -504,7 +504,7 @@ bool rna_PoseChannel_constraints_override_apply(Main *bmain,
     return false;
   }
 
-  bConstraint *con_dst = BKE_constraint_duplicate_ex(con_src, 0, true);
+  bConstraint *con_dst = BLK_constraint_duplicate_ex(con_src, 0, true);
 
   /* This handles nullptr anchor as expected by adding at head of list. */
   BLI_insertlinkafter(&pchan_dst->constraints, con_anchor, con_dst);
@@ -512,7 +512,7 @@ bool rna_PoseChannel_constraints_override_apply(Main *bmain,
   /* This should actually *not* be needed in typical cases.
    * However, if overridden source was edited,
    * we *may* have some new conflicting names. */
-  BKE_constraint_unique_name(con_dst, &pchan_dst->constraints);
+  BLK_constraint_unique_name(con_dst, &pchan_dst->constraints);
 
   //  printf("%s: We inserted a constraint...\n", __func__);
   RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
@@ -614,7 +614,7 @@ static int rna_PoseChannel_rotation_4d_editable(const PointerRNA *ptr, int index
 static bool rna_PoseBones_lookup_string(PointerRNA *ptr, const char *key, PointerRNA *r_ptr)
 {
   bPose *pose = static_cast<bPose *>(ptr->data);
-  bPoseChannel *pchan = BKE_pose_channel_find_name(pose, key);
+  bPoseChannel *pchan = BLK_pose_channel_find_name(pose, key);
   if (pchan) {
     rna_pointer_create_with_ancestors(*ptr, RNA_PoseBone, pchan, *r_ptr);
     return true;
@@ -626,14 +626,14 @@ static void rna_PoseChannel_matrix_basis_get(PointerRNA *ptr, float *values)
 {
   bPoseChannel *pchan = static_cast<bPoseChannel *>(ptr->data);
   Object *ob = id_cast<Object *>(ptr->owner_id);
-  BKE_pchan_to_mat4({pchan, pchan->bone_get(*ob)}, reinterpret_cast<float (*)[4]>(values));
+  BLK_pchan_to_mat4({pchan, pchan->bone_get(*ob)}, reinterpret_cast<float (*)[4]>(values));
 }
 
 static void rna_PoseChannel_matrix_basis_set(PointerRNA *ptr, const float *values)
 {
   bPoseChannel *pchan = static_cast<bPoseChannel *>(ptr->data);
   /* No compatibility for predictable result. */
-  BKE_pchan_apply_mat4(pchan, reinterpret_cast<const float (*)[4]>(values), false);
+  BLK_pchan_apply_mat4(pchan, reinterpret_cast<const float (*)[4]>(values), false);
 }
 
 static void rna_PoseChannel_matrix_set(PointerRNA *ptr, const float *values)
@@ -642,11 +642,11 @@ static void rna_PoseChannel_matrix_set(PointerRNA *ptr, const float *values)
   Object *ob = id_cast<Object *>(ptr->owner_id);
   float tmat[4][4];
 
-  BKE_armature_mat_pose_to_bone_ex(
+  BLK_armature_mat_pose_to_bone_ex(
       nullptr, ob, pchan, reinterpret_cast<const float (*)[4]>(values), tmat);
 
   /* No compatibility for predictable result. */
-  BKE_pchan_apply_mat4(pchan, tmat, false);
+  BLK_pchan_apply_mat4(pchan, tmat, false);
 }
 
 static bPoseChannel *rna_PoseChannel_ensure_own_pchan(Object *ob,
@@ -657,7 +657,7 @@ static bPoseChannel *rna_PoseChannel_ensure_own_pchan(Object *ob,
     /* We are trying to set a pchan from another object! Forbidden,
      * try to find by name, or abort. */
     if (ref_pchan != nullptr) {
-      ref_pchan = BKE_pose_channel_find_name(ob->pose, ref_pchan->name);
+      ref_pchan = BLK_pose_channel_find_name(ob->pose, ref_pchan->name);
     }
   }
   return ref_pchan;
@@ -689,7 +689,7 @@ void rna_Pose_custom_shape_set(PointerRNA *ptr, PointerRNA value, struct ReportL
   BLI_assert(GS(custom_shape->id.name) == ID_OB);
 
   if (custom_shape->type == OB_ARMATURE) {
-    BKE_report(reports, RPT_ERROR, "Cannot use armature object as custom bone shape");
+    BLK_report(reports, RPT_ERROR, "Cannot use armature object as custom bone shape");
     return;
   }
 

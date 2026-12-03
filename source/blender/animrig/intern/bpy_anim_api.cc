@@ -26,12 +26,12 @@
 #include "DNA_scene_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_fcurve_driver.h"
-#include "BKE_nla.hh"
-#include "BKE_report.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_fcurve_driver.h"
+#include "BLK_nla.hh"
+#include "BLK_report.hh"
 
 #include "BLT_translation.hh"
 
@@ -64,7 +64,7 @@ void update_autoflags_fcurve(FCurve *fcu, bContext *C, ReportList *reports, Poin
   int old_flag = fcu->flag;
 
   if (!*ptr) {
-    BKE_report(reports, RPT_ERROR, "No RNA pointer available to retrieve values for this F-curve");
+    BLK_report(reports, RPT_ERROR, "No RNA pointer available to retrieve values for this F-curve");
     return;
   }
 
@@ -73,7 +73,7 @@ void update_autoflags_fcurve(FCurve *fcu, bContext *C, ReportList *reports, Poin
     /* property not found... */
     const char *idname = (ptr->owner_id) ? ptr->owner_id->name : RPT_("<No ID pointer>");
 
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Could not update flags for this F-curve, as RNA path is invalid for the given ID "
                 "(ID = %s, path = %s)",
@@ -170,9 +170,9 @@ FCurve *verify_driver_fcurve(ID *id,
   }
 
   /* init animdata if none available yet */
-  adt = BKE_animdata_from_id(id);
+  adt = BLK_animdata_from_id(id);
   if (adt == nullptr && creation_mode != DRIVER_FCURVE_LOOKUP_ONLY) {
-    adt = BKE_animdata_ensure_id(id);
+    adt = BLK_animdata_ensure_id(id);
   }
   if (adt == nullptr) {
     /* if still none (as not allowed to add, or ID doesn't have animdata for some reason) */
@@ -183,7 +183,7 @@ FCurve *verify_driver_fcurve(ID *id,
    * - add if not found and allowed to add one
    * TODO: add auto-grouping support? how this works will need to be resolved
    */
-  fcu = BKE_fcurve_find(&adt->drivers, rna_path, array_index);
+  fcu = BLK_fcurve_find(&adt->drivers, rna_path, array_index);
 
   if (fcu == nullptr && creation_mode != DRIVER_FCURVE_LOOKUP_ONLY) {
     /* use default settings to make a F-Curve */
@@ -202,7 +202,7 @@ FCurve *alloc_driver_fcurve(const char rna_path[],
                             eDriverFCurveCreationMode creation_mode)
 {
   using namespace blinder::animrig;
-  FCurve *fcu = BKE_fcurve_create();
+  FCurve *fcu = BLK_fcurve_create();
 
   fcu->flag = (FCURVE_VISIBLE | FCURVE_SELECTED);
   fcu->auto_smoothing = U.auto_smoothing_new;
@@ -225,7 +225,7 @@ FCurve *alloc_driver_fcurve(const char rna_path[],
     insert_vert_fcurve(fcu, {0.0f, 0.0f}, settings, INSERTKEY_FAST);
     insert_vert_fcurve(fcu, {1.0f, 1.0f}, settings, INSERTKEY_FAST);
     fcu->extend = FCURVE_EXTRAPOLATE_LINEAR;
-    BKE_fcurve_handles_recalc(*fcu);
+    BLK_fcurve_handles_recalc(*fcu);
   }
 
   return fcu;
@@ -398,7 +398,7 @@ int ANIM_add_driver_with_target(ReportList *reports,
   /* validate pointers first - exit if failure */
   PointerRNA id_ptr = RNA_id_pointer_create(dst_id);
   if (RNA_path_resolve_property(&id_ptr, dst_path, &ptr, &prop) == false) {
-    BKE_reportf(
+    BLK_reportf(
         reports,
         RPT_ERROR,
         "Could not add driver, as RNA path is invalid for the given ID (ID = %s, path = %s)",
@@ -504,7 +504,7 @@ int ANIM_add_driver(ReportList *reports,
   /* validate pointer first - exit if failure */
   PointerRNA id_ptr = RNA_id_pointer_create(id);
   if (RNA_path_resolve_property(&id_ptr, rna_path, &ptr, &prop) == false) {
-    BKE_reportf(
+    BLK_reportf(
         reports,
         RPT_ERROR,
         "Could not add driver, as RNA path is invalid for the given ID (ID = %s, path = %s)",
@@ -616,7 +616,7 @@ int ANIM_add_driver(ReportList *reports,
 
 bool ANIM_remove_driver(ID *id, const char rna_path[], int array_index)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (!adt) {
     return false;
   }
@@ -629,7 +629,7 @@ bool ANIM_remove_driver(ID *id, const char rna_path[], int array_index)
     }
 
     BLI_remlink(&adt->drivers, fcu);
-    BKE_fcurve_free(fcu);
+    BLK_fcurve_free(fcu);
     return true;
   }
 
@@ -637,12 +637,12 @@ bool ANIM_remove_driver(ID *id, const char rna_path[], int array_index)
   bool any_driver_removed = false;
   FCurve *fcu_iter = adt->drivers.first();
   FCurve *fcu;
-  while ((fcu = BKE_fcurve_iter_step(fcu_iter, rna_path)) != nullptr) {
+  while ((fcu = BLK_fcurve_iter_step(fcu_iter, rna_path)) != nullptr) {
     /* Store the next fcurve for looping. */
     fcu_iter = fcu->next;
 
     BLI_remlink(&adt->drivers, fcu);
-    BKE_fcurve_free(fcu);
+    BLK_fcurve_free(fcu);
 
     any_driver_removed = true;
   }

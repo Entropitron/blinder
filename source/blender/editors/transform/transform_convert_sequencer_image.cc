@@ -12,7 +12,7 @@
 #include "DNA_sequence_types.h"
 #include "DNA_space_types.h"
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
 #include "BLI_array.hh"
 #include "BLI_math_matrix.hh"

@@ -70,33 +70,33 @@
 #include "AS_asset_library.hh"
 
 #ifndef WITH_CYCLES
-#  include "BKE_addon.h"
+#  include "BLK_addon.h"
 #endif
-#include "BKE_appdir.hh"
-#include "BKE_autoexec.hh"
-#include "BKE_blender.hh"
-#include "BKE_blender_project.hh"
-#include "BKE_blender_version.h"
-#include "BKE_blendfile.hh"
-#include "BKE_callbacks.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_namemap.hh"
-#include "BKE_node.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_packedFile.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_sound.hh"
-#include "BKE_undo_system.hh"
-#include "BKE_workspace.hh"
+#include "BLK_appdir.hh"
+#include "BLK_autoexec.hh"
+#include "BLK_blender.hh"
+#include "BLK_blender_project.hh"
+#include "BLK_blender_version.h"
+#include "BLK_blendfile.hh"
+#include "BLK_callbacks.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_namemap.hh"
+#include "BLK_node.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_packedFile.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_sound.hh"
+#include "BLK_undo_system.hh"
+#include "BLK_workspace.hh"
 
 #include "BLO_writefile.hh"
 
@@ -354,8 +354,8 @@ static void wm_file_read_setup_wm_keep_old(const bContext *C,
     for (wmWindow &win : wm->windows) {
       WorkSpace *workspace;
 
-      WorkSpaceLayout *layout_ref = BKE_workspace_layout_find_global(bmain, screen, &workspace);
-      BKE_workspace_active_set(win.workspace_hook, workspace);
+      WorkSpaceLayout *layout_ref = BLK_workspace_layout_find_global(bmain, screen, &workspace);
+      BLK_workspace_active_set(win.workspace_hook, workspace);
       win.scene = CTX_data_scene(C);
 
       /* All windows get active screen from file. */
@@ -426,10 +426,10 @@ static void wm_file_read_setup_wm_use_new(bContext *C,
   wm_setup_data->old_wm = nullptr;
   wm_close_and_free(C, old_wm);
   /* Don't handle user counts as this is only ever called once #G_MAIN has already been freed via
-   * #BKE_main_free so any access to ID's referenced by the window-manager (from ID properties)
+   * #BLK_main_free so any access to ID's referenced by the window-manager (from ID properties)
    * will crash. See: #100703. */
-  BKE_libblock_free_data(&old_wm->id, false);
-  BKE_libblock_free_data_py(&old_wm->id);
+  BLK_libblock_free_data(&old_wm->id, false);
+  BLK_libblock_free_data_py(&old_wm->id);
   MEM_delete(old_wm);
 
   wmWindow *win = wm->runtime->winactive ? wm->runtime->winactive : wm->windows.first();
@@ -526,7 +526,7 @@ static void wm_init_userdef(Main *bmain)
 {
   /* Not versioning, just avoid errors. */
 #ifndef WITH_CYCLES
-  BKE_addon_remove_safe(&U.addons, "cycles");
+  BLK_addon_remove_safe(&U.addons, "cycles");
 #endif
 
   ui::init_userdef();
@@ -547,10 +547,10 @@ static void wm_init_userdef(Main *bmain)
   MEM_CacheLimiter_set_maximum(cache_limit);
   memory_cache::set_approximate_size_limit(cache_limit);
 
-  BKE_sound_init(bmain);
+  BLK_sound_init(bmain);
 
   /* Update the temporary directory from the preferences or fall back to the system default. */
-  BKE_tempdir_init(U.tempdir);
+  BLK_tempdir_init(U.tempdir);
 
   /* Update input device preference. */
   WM_init_input_devices();
@@ -565,12 +565,12 @@ static void wm_init_userdef(Main *bmain)
 }
 
 /* Return codes. */
-#define BKE_READ_EXOTIC_FAIL_PATH -3   /* File format is not supported. */
-#define BKE_READ_EXOTIC_FAIL_FORMAT -2 /* File format is not supported. */
-#define BKE_READ_EXOTIC_FAIL_OPEN -1   /* Can't open the file. */
-#define BKE_READ_EXOTIC_OK_BLEND 0     /* `.blend` file. */
+#define BLK_READ_EXOTIC_FAIL_PATH -3   /* File format is not supported. */
+#define BLK_READ_EXOTIC_FAIL_FORMAT -2 /* File format is not supported. */
+#define BLK_READ_EXOTIC_FAIL_OPEN -1   /* Can't open the file. */
+#define BLK_READ_EXOTIC_OK_BLEND 0     /* `.blend` file. */
 #if 0
-#  define BKE_READ_EXOTIC_OK_OTHER 1 /* Other supported formats. */
+#  define BLK_READ_EXOTIC_OK_OTHER 1 /* Other supported formats. */
 #endif
 
 /** \} */
@@ -589,24 +589,24 @@ static int wm_read_exotic(const char *filepath)
 
   int filepath_len = strlen(filepath);
   if (filepath_len > 0 && ELEM(filepath[filepath_len - 1], '/', '\\')) {
-    return BKE_READ_EXOTIC_FAIL_PATH;
+    return BLK_READ_EXOTIC_FAIL_PATH;
   }
 
   /* Open the file. */
   const int filedes = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
   if (filedes == -1) {
-    return BKE_READ_EXOTIC_FAIL_OPEN;
+    return BLK_READ_EXOTIC_FAIL_OPEN;
   }
   FileReader *file = BLO_file_reader_uncompressed_from_descriptor(filedes);
   if (!file) {
-    return BKE_READ_EXOTIC_FAIL_FORMAT;
+    return BLK_READ_EXOTIC_FAIL_FORMAT;
   }
   BLI_SCOPED_DEFER([&]() { file->close(file); });
   const BlenderHeaderVariant header_variant = BLO_readfile_blender_header_decode(file);
   if (std::holds_alternative<BlenderHeader>(header_variant)) {
-    return BKE_READ_EXOTIC_OK_BLEND;
+    return BLK_READ_EXOTIC_OK_BLEND;
   }
-  return BKE_READ_EXOTIC_FAIL_FORMAT;
+  return BLK_READ_EXOTIC_FAIL_FORMAT;
 }
 
 /** \} */
@@ -622,7 +622,7 @@ void WM_file_autoexec_init(const char *filepath)
   }
   if (G.f & G_FLAG_SCRIPT_AUTOEXEC) {
     /* Recovering a session that was never saved has no path to check. */
-    if ((filepath[0] != '\0') && BKE_autoexec_match(filepath, false, true)) {
+    if ((filepath[0] != '\0') && BLK_autoexec_match(filepath, false, true)) {
       G.f &= ~G_FLAG_SCRIPT_AUTOEXEC;
     }
   }
@@ -637,7 +637,7 @@ void wm_file_read_report(Main *bmain, wmWindow *win)
     if (scene.r.engine[0] &&
         BLI_findstring(&R_engines, scene.r.engine, offsetof(RenderEngineType, idname)) == nullptr)
     {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Engine '%s' not available for scene '%s' (an add-on may need to be installed "
                   "or enabled)",
@@ -723,7 +723,7 @@ static void wm_file_read_post(bContext *C,
       bool reset_all = use_userdef;
       if (use_userdef || reset_app_template) {
         /* Only run when we have a template path found. */
-        if (BKE_appdir_app_template_any()) {
+        if (BLK_appdir_app_template_any()) {
           const char *imports[] = {"bl_app_template_utils", nullptr};
           BPY_run_string_eval(C, imports, "bl_app_template_utils.reset()");
           reset_all = true;
@@ -763,30 +763,30 @@ static void wm_file_read_post(bContext *C,
 
   if (use_userdef) {
     if (is_factory_startup) {
-      BKE_callback_exec_null(bmain, BKE_CB_EVT_LOAD_FACTORY_USERDEF_POST);
+      BLK_callback_exec_null(bmain, BLK_CB_EVT_LOAD_FACTORY_USERDEF_POST);
     }
   }
 
   if (is_factory_startup && BLT_translate_new_dataname()) {
     /* Translate workspace names. */
     for (WorkSpace &workspace : bmain->workspaces.items_mutable()) {
-      BKE_libblock_rename(
+      BLK_libblock_rename(
           *bmain, workspace.id, CTX_DATA_(BLT_I18NCONTEXT_ID_WORKSPACE, workspace.id.name + 2));
     }
   }
 
   if (use_data) {
     /* Important to do before nulling the context. */
-    BKE_callback_exec_null(bmain, BKE_CB_EVT_VERSION_UPDATE);
+    BLK_callback_exec_null(bmain, BLK_CB_EVT_VERSION_UPDATE);
 
     /* Load-post must run before evaluating drivers & depsgraph, see: #109720.
-     * On failure, the caller handles #BKE_CB_EVT_LOAD_POST_FAIL. */
+     * On failure, the caller handles #BLK_CB_EVT_LOAD_POST_FAIL. */
     if (params->success) {
-      BKE_callback_exec_string(bmain, filepath, BKE_CB_EVT_LOAD_POST);
+      BLK_callback_exec_string(bmain, filepath, BLK_CB_EVT_LOAD_POST);
     }
 
     if (is_factory_startup) {
-      BKE_callback_exec_null(bmain, BKE_CB_EVT_LOAD_FACTORY_STARTUP_POST);
+      BLK_callback_exec_null(bmain, BLK_CB_EVT_LOAD_FACTORY_STARTUP_POST);
     }
   }
 
@@ -807,9 +807,9 @@ static void wm_file_read_post(bContext *C,
      * now loaded. */
     if (is_startup_file) {
       for (Scene &scene : bmain->scenes) {
-        BKE_ntree_update_tag_id_changed(bmain, &scene.id);
+        BLK_ntree_update_tag_id_changed(bmain, &scene.id);
       }
-      BKE_ntree_update(*bmain);
+      BLK_ntree_update(*bmain);
     }
 
 #if 1
@@ -830,13 +830,13 @@ static void wm_file_read_post(bContext *C,
   if (use_data) {
     if (!G.background) {
       if (wm->runtime->undo_stack == nullptr) {
-        wm->runtime->undo_stack = BKE_undosys_stack_create();
+        wm->runtime->undo_stack = BLK_undosys_stack_create();
       }
       else {
-        BKE_undosys_stack_clear(wm->runtime->undo_stack);
+        BLK_undosys_stack_clear(wm->runtime->undo_stack);
       }
-      BKE_undosys_stack_init_from_main(wm->runtime->undo_stack, bmain);
-      BKE_undosys_stack_init_from_context(wm->runtime->undo_stack, C);
+      BLK_undosys_stack_init_from_main(wm->runtime->undo_stack, bmain);
+      BLK_undosys_stack_init_from_context(wm->runtime->undo_stack, C);
     }
   }
 
@@ -859,15 +859,15 @@ static void wm_file_read_post(bContext *C,
 static void wm_read_callback_pre_wrapper(bContext *C, const char *filepath)
 {
   Main *bmain = CTX_data_main(C);
-  /* NOTE: either #BKE_CB_EVT_LOAD_POST or #BKE_CB_EVT_LOAD_POST_FAIL must run.
+  /* NOTE: either #BLK_CB_EVT_LOAD_POST or #BLK_CB_EVT_LOAD_POST_FAIL must run.
    * Runs at the end of this function, don't return beforehand. */
-  BKE_callback_exec_string(bmain, filepath, BKE_CB_EVT_LOAD_PRE);
+  BLK_callback_exec_string(bmain, filepath, BLK_CB_EVT_LOAD_PRE);
 
   /* Auto save (if enabled) the project config and then see if we should load in a
    * new project if the project root path has changed.
    */
-  BKE_blender_project_config_autosave(bmain);
-  BKE_blender_project_refresh(bmain, filepath);
+  BLK_blender_project_config_autosave(bmain);
+  BLK_blender_project_refresh(bmain, filepath);
 
   /* The function above switch to the project of the new file, immediately update
    * color management to match as blend file read needs the project config. */
@@ -886,9 +886,9 @@ static void wm_read_callback_post_wrapper(bContext *C, const char *filepath, con
     CTX_wm_window_set(C, win);
   }
 
-  /* On success: #BKE_CB_EVT_LOAD_POST runs from #wm_file_read_post. */
+  /* On success: #BLK_CB_EVT_LOAD_POST runs from #wm_file_read_post. */
   if (success == false) {
-    BKE_callback_exec_string(bmain, filepath, BKE_CB_EVT_LOAD_POST_FAIL);
+    BLK_callback_exec_string(bmain, filepath, BLK_CB_EVT_LOAD_POST_FAIL);
   }
 
   /* This function should leave the window null when the function entered. */
@@ -967,7 +967,7 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
          node_lib = node_lib->next)
     {
       Library *library = static_cast<Library *>(node_lib->link);
-      BKE_reportf(bf_reports->reports,
+      BLK_reportf(bf_reports->reports,
                   RPT_INFO,
                   "Library \"%s\" needs overrides resync",
                   library->filepath);
@@ -975,7 +975,7 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
   }
 
   if (bf_reports->count.missing_libraries != 0 || bf_reports->count.missing_linked_id != 0) {
-    BKE_reportf(bf_reports->reports,
+    BLK_reportf(bf_reports->reports,
                 RPT_WARNING,
                 "%d libraries and %d linked data-blocks are missing (including %d ObjectData), "
                 "please check the Info and Outliner editors for details",
@@ -992,7 +992,7 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
   }
 
   if (bf_reports->resynced_lib_overrides_libraries_count != 0) {
-    BKE_reportf(bf_reports->reports,
+    BLK_reportf(bf_reports->reports,
                 RPT_WARNING,
                 "%d libraries have overrides needing resync (auto resynced in %.0fm%.2fs), "
                 "please check the Info editor for details",
@@ -1004,7 +1004,7 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
   if (bf_reports->count.proxies_to_lib_overrides_success != 0 ||
       bf_reports->count.proxies_to_lib_overrides_failures != 0)
   {
-    BKE_reportf(bf_reports->reports,
+    BLK_reportf(bf_reports->reports,
                 RPT_WARNING,
                 "Proxies have been removed from Blinder (%d proxies were automatically converted "
                 "to library overrides, %d proxies could not be converted and were cleared). "
@@ -1015,7 +1015,7 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
 
 #ifdef WITH_SEQUENCER
   if (bf_reports->count.sequence_strips_skipped != 0) {
-    BKE_reportf(bf_reports->reports,
+    BLK_reportf(bf_reports->reports,
                 RPT_ERROR,
                 "%d sequence strips were not read because they were in a channel larger than %d",
                 bf_reports->count.sequence_strips_skipped,
@@ -1027,7 +1027,7 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
   bf_reports->resynced_lib_overrides_libraries = nullptr;
 
   if (bf_reports->pre_animato_file_loaded) {
-    BKE_report(
+    BLK_report(
         bf_reports->reports,
         RPT_WARNING,
         "Loaded a pre-2.50 blend file, animation data has not been loaded. Open & save the file "
@@ -1064,7 +1064,7 @@ bool WM_file_read(bContext *C,
   const int retval = wm_read_exotic(filepath);
 
   /* We didn't succeed, now try to read Blender file. */
-  if (retval == BKE_READ_EXOTIC_OK_BLEND) {
+  if (retval == BLK_READ_EXOTIC_OK_BLEND) {
     BlendFileReadParams params{};
     params.is_startup = false;
     /* Loading preferences when the user intended to load a regular file is a security
@@ -1075,7 +1075,7 @@ bool WM_file_read(bContext *C,
     BlendFileReadReport bf_reports{};
     bf_reports.reports = reports;
     bf_reports.duration.whole = BLI_time_now_seconds();
-    BlendFileData *bfd = BKE_blendfile_read(filepath, &params, &bf_reports);
+    BlendFileData *bfd = BLK_blendfile_read(filepath, &params, &bf_reports);
     if (bfd != nullptr) {
       wm_file_read_pre(use_data, use_userdef);
 
@@ -1091,7 +1091,7 @@ bool WM_file_read(bContext *C,
       const int G_f_orig = G.f;
 
       /* Frees the current main and replaces it with the new one read from file. */
-      BKE_blendfile_read_setup_readfile(
+      BLK_blendfile_read_setup_readfile(
           C, bfd, &params, wm_setup_data, &bf_reports, false, nullptr);
       bmain = CTX_data_main(C);
 
@@ -1117,7 +1117,7 @@ bool WM_file_read(bContext *C,
 
       if (do_history_file_update) {
         wm_history_file_update();
-        BKE_blender_project_recent_update(CTX_data_main(C));
+        BLK_blender_project_recent_update(CTX_data_main(C));
       }
 
       wmFileReadPost_Params read_file_post_params{};
@@ -1137,25 +1137,25 @@ bool WM_file_read(bContext *C,
     }
   }
 #if 0
-  else if (retval == BKE_READ_EXOTIC_OK_OTHER) {
-    BKE_undo_write(C, "Import file");
+  else if (retval == BLK_READ_EXOTIC_OK_OTHER) {
+    BLK_undo_write(C, "Import file");
   }
 #endif
-  else if (retval == BKE_READ_EXOTIC_FAIL_OPEN) {
-    BKE_reportf(reports,
+  else if (retval == BLK_READ_EXOTIC_FAIL_OPEN) {
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Cannot read file \"%s\": %s",
                 filepath,
                 errno ? strerror(errno) : RPT_("unable to open the file"));
   }
-  else if (retval == BKE_READ_EXOTIC_FAIL_FORMAT) {
-    BKE_reportf(reports, RPT_ERROR, "File format is not supported in file \"%s\"", filepath);
+  else if (retval == BLK_READ_EXOTIC_FAIL_FORMAT) {
+    BLK_reportf(reports, RPT_ERROR, "File format is not supported in file \"%s\"", filepath);
   }
-  else if (retval == BKE_READ_EXOTIC_FAIL_PATH) {
-    BKE_reportf(reports, RPT_ERROR, "File path \"%s\" invalid", filepath);
+  else if (retval == BLK_READ_EXOTIC_FAIL_PATH) {
+    BLK_reportf(reports, RPT_ERROR, "File path \"%s\" invalid", filepath);
   }
   else {
-    BKE_reportf(reports, RPT_ERROR, "Unknown error loading \"%s\"", filepath);
+    BLK_reportf(reports, RPT_ERROR, "Unknown error loading \"%s\"", filepath);
     BLI_assert_msg(0, "invalid 'retval'");
   }
 
@@ -1167,24 +1167,24 @@ bool WM_file_read(bContext *C,
 
   wm_read_callback_post_wrapper(C, filepath, success);
 
-  BLI_assert(BKE_main_namemap_validate(*CTX_data_main(C)));
+  BLI_assert(BLK_main_namemap_validate(*CTX_data_main(C)));
 
   return success;
 }
 
 bool WM_file_read_project(bContext *C, const char *filepath, ReportList *reports)
 {
-  const std::string project_root_path = BKE_is_path_inside_blender_project(filepath);
+  const std::string project_root_path = BLK_is_path_inside_blender_project(filepath);
 
   if (project_root_path.empty()) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Could not find a project within the specified path: %s", filepath);
     return false;
   }
 
   /* Initialize project before blend file, so it is taken into account. */
-  if (!BKE_blender_project_init_from_root_path(CTX_data_main(C), project_root_path)) {
-    BKE_reportf(
+  if (!BLK_blender_project_init_from_root_path(CTX_data_main(C), project_root_path)) {
+    BLK_reportf(
         reports, RPT_ERROR, "Failed to load project from path: %s", project_root_path.c_str());
     return false;
   }
@@ -1198,7 +1198,7 @@ bool WM_file_read_project(bContext *C, const char *filepath, ReportList *reports
   wm_homefile_read(C, &read_homefile_params, reports);
 
   if (!G.background) {
-    BKE_blender_project_recent_update(CTX_data_main(C));
+    BLK_blender_project_recent_update(CTX_data_main(C));
   }
 
   return true;
@@ -1367,7 +1367,7 @@ void wm_homefile_read_ex(bContext *C,
   app_template_system[0] = '\0';
   app_template_config[0] = '\0';
 
-  const std::optional<std::string> cfgdir = BKE_appdir_folder_id(BLENDER_USER_CONFIG, nullptr);
+  const std::optional<std::string> cfgdir = BLK_appdir_folder_id(BLENDER_USER_CONFIG, nullptr);
   if (!use_factory_settings) {
     if (cfgdir.has_value()) {
       BLI_path_join(
@@ -1395,11 +1395,11 @@ void wm_homefile_read_ex(bContext *C,
       skip_flags |= BLO_READ_SKIP_USERDEF;
     }
     else if (!use_factory_settings && BLI_exists(filepath_userdef)) {
-      UserDef *userdef = BKE_blendfile_userdef_read(filepath_userdef, nullptr);
+      UserDef *userdef = BLK_blendfile_userdef_read(filepath_userdef, nullptr);
       if (userdef != nullptr) {
         CLOG_INFO(&LOG, "Read prefs: \"%s\"", filepath_userdef);
 
-        BKE_blender_userdef_data_set_and_free(userdef);
+        BLK_blender_userdef_data_set_and_free(userdef);
         userdef = nullptr;
 
         skip_flags |= BLO_READ_SKIP_USERDEF;
@@ -1413,11 +1413,11 @@ void wm_homefile_read_ex(bContext *C,
   }
 
   if ((app_template != nullptr) && (app_template[0] != '\0')) {
-    if (!BKE_appdir_app_template_id_search(
+    if (!BLK_appdir_app_template_id_search(
             app_template, app_template_system, sizeof(app_template_system)))
     {
       /* Can safely continue with code below, just warn it's not found. */
-      BKE_reportf(reports, RPT_WARNING, "Application Template \"%s\" not found", app_template);
+      BLK_reportf(reports, RPT_WARNING, "Application Template \"%s\" not found", app_template);
     }
 
     /* Insert template name into startup file. */
@@ -1456,13 +1456,13 @@ void wm_homefile_read_ex(bContext *C,
       params.skip_flags = skip_flags | BLO_READ_SKIP_USERDEF;
       BlendFileReadReport bf_reports{};
       bf_reports.reports = reports;
-      BlendFileData *bfd = BKE_blendfile_read(filepath_startup, &params, &bf_reports);
+      BlendFileData *bfd = BLK_blendfile_read(filepath_startup, &params, &bf_reports);
 
       if (bfd != nullptr) {
         CLOG_INFO(&LOG, "Read startup: \"%s\"", filepath_startup);
 
         /* Frees the current main and replaces it with the new one read from file. */
-        BKE_blendfile_read_setup_readfile(C,
+        BLK_blendfile_read_setup_readfile(C,
                                           bfd,
                                           &params,
                                           wm_setup_data,
@@ -1480,15 +1480,15 @@ void wm_homefile_read_ex(bContext *C,
 
   if (use_userdef) {
     if ((skip_flags & BLO_READ_SKIP_USERDEF) == 0) {
-      UserDef *userdef_default = BKE_blendfile_userdef_from_defaults();
-      BKE_blender_userdef_data_set_and_free(userdef_default);
+      UserDef *userdef_default = BLK_blendfile_userdef_from_defaults();
+      BLK_blender_userdef_data_set_and_free(userdef_default);
       skip_flags |= BLO_READ_SKIP_USERDEF;
     }
   }
 
   if (success == false && filepath_startup_override && reports) {
     /* We can not return from here because wm is already reset. */
-    BKE_reportf(reports, RPT_ERROR, "Could not read \"%s\"", filepath_startup_override);
+    BLK_reportf(reports, RPT_ERROR, "Could not read \"%s\"", filepath_startup_override);
   }
 
   bool loaded_factory_settings = false;
@@ -1497,12 +1497,12 @@ void wm_homefile_read_ex(bContext *C,
     read_file_params.is_startup = true;
     read_file_params.is_factory_settings = use_factory_settings;
     read_file_params.skip_flags = skip_flags;
-    BlendFileData *bfd = BKE_blendfile_read_from_memory(
+    BlendFileData *bfd = BLK_blendfile_read_from_memory(
         datatoc_startup_blend, datatoc_startup_blend_size, &read_file_params, nullptr);
     if (bfd != nullptr) {
       BlendFileReadReport read_report{};
       /* Frees the current main and replaces it with the new one read from file. */
-      BKE_blendfile_read_setup_readfile(
+      BLK_blendfile_read_setup_readfile(
           C, bfd, &read_file_params, wm_setup_data, &read_report, true, nullptr);
       success = true;
       loaded_factory_settings = true;
@@ -1511,12 +1511,12 @@ void wm_homefile_read_ex(bContext *C,
   }
 
   if (use_empty_data) {
-    BKE_blendfile_read_make_empty(C);
+    BLK_blendfile_read_make_empty(C);
   }
 
   /* Load template preferences,
    * unlike regular preferences we only use some of the settings,
-   * see: #BKE_blender_userdef_set_app_template. */
+   * see: #BLK_blender_userdef_set_app_template. */
   if (app_template_system[0] != '\0') {
     char temp_path[FILE_MAX];
     temp_path[0] = '\0';
@@ -1535,17 +1535,17 @@ void wm_homefile_read_ex(bContext *C,
       UserDef *userdef_template = nullptr;
       /* Just avoids missing file warning. */
       if (BLI_exists(temp_path)) {
-        userdef_template = BKE_blendfile_userdef_read(temp_path, nullptr);
+        userdef_template = BLK_blendfile_userdef_read(temp_path, nullptr);
         if (userdef_template) {
           CLOG_INFO(&LOG, "Read prefs from app-template: \"%s\"", temp_path);
         }
       }
       if (userdef_template == nullptr) {
         /* We need to have preferences load to overwrite preferences from previous template. */
-        userdef_template = BKE_blendfile_userdef_from_defaults();
+        userdef_template = BLK_blendfile_userdef_from_defaults();
       }
       if (userdef_template) {
-        BKE_blender_userdef_app_template_data_set_and_free(userdef_template);
+        BLK_blender_userdef_app_template_data_set_and_free(userdef_template);
         userdef_template = nullptr;
       }
     }
@@ -1639,7 +1639,7 @@ void wm_homefile_read_post(bContext *C, const wmFileReadPost_Params *params_file
 
 void wm_history_file_read()
 {
-  const std::optional<std::string> cfgdir = BKE_appdir_folder_id(BLENDER_USER_CONFIG, nullptr);
+  const std::optional<std::string> cfgdir = BLK_appdir_folder_id(BLENDER_USER_CONFIG, nullptr);
   if (!cfgdir.has_value()) {
     return;
   }
@@ -1706,7 +1706,7 @@ static void wm_history_file_write()
   FILE *fp;
 
   /* Will be nullptr in background mode. */
-  const std::optional<std::string> user_config_dir = BKE_appdir_folder_id_create(
+  const std::optional<std::string> user_config_dir = BLK_appdir_folder_id_create(
       BLENDER_USER_CONFIG, nullptr);
   if (!user_config_dir.has_value()) {
     return;
@@ -1729,7 +1729,7 @@ static void wm_history_file_write()
 static void wm_history_file_update()
 {
   RecentFile *recent;
-  const char *blendfile_path = BKE_main_blendfile_path_from_global();
+  const char *blendfile_path = BLK_main_blendfile_path_from_global();
 
   /* No write history for recovered startup files. */
   if (blendfile_path[0] == '\0') {
@@ -1776,7 +1776,7 @@ static void wm_history_file_update()
 
 static std::optional<std::string> wm_project_root_path_get(const Main *bmain)
 {
-  return BKE_blender_project_read_callback(
+  return BLK_blender_project_read_callback(
       bmain, [](const bke::BlenderProject *project) -> std::optional<std::string> {
         if (project == nullptr) {
           return std::nullopt;
@@ -1971,7 +1971,7 @@ static ImBuf *blend_file_thumb_from_screenshot(bContext *C, BlendThumbnail **r_t
       MEM_delete(buffer);
       ibuf = IMB_allocFromBufferOwn(rect_2x, nullptr, thumb_size_2x.x, thumb_size_2x.y, 24);
 
-      BlendThumbnail *thumb = BKE_main_thumbnail_from_buffer(nullptr, rect, thumb_size);
+      BlendThumbnail *thumb = BLK_main_thumbnail_from_buffer(nullptr, rect, thumb_size);
       MEM_delete(rect);
       *r_thumb = thumb;
     }
@@ -1988,7 +1988,7 @@ static ImBuf *blend_file_thumb_from_screenshot(bContext *C, BlendThumbnail **r_t
       ImBuf *thumb_ibuf = IMB_scale_into_new(
           ibuf, thumb_size.x, thumb_size.y, IMBScaleFilter::Box, false);
 
-      BlendThumbnail *thumb = BKE_main_thumbnail_from_imbuf(nullptr, thumb_ibuf);
+      BlendThumbnail *thumb = BLK_main_thumbnail_from_imbuf(nullptr, thumb_ibuf);
       IMB_freeImBuf(thumb_ibuf);
       *r_thumb = thumb;
     }
@@ -2036,10 +2036,10 @@ static ImBuf *blend_file_thumb_from_camera(const bContext *C,
   View3D *v3d = nullptr;
 
   if (screen != nullptr) {
-    area = BKE_screen_find_big_area(screen, SPACE_VIEW3D, 0);
+    area = BLK_screen_find_big_area(screen, SPACE_VIEW3D, 0);
     if (area) {
       v3d = area->spacedata.first_as<View3D>();
-      region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+      region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
     }
   }
 
@@ -2109,7 +2109,7 @@ static ImBuf *blend_file_thumb_from_camera(const bContext *C,
     /* BLEN_THUMB_SIZE is size of thumbnail inside blend file: 128x128. */
     ImBuf *thumb_ibuf = IMB_scale_into_new(
         ibuf, BLEN_THUMB_SIZE, BLEN_THUMB_SIZE, IMBScaleFilter::Box, false);
-    thumb = BKE_main_thumbnail_from_imbuf(nullptr, thumb_ibuf);
+    thumb = BLK_main_thumbnail_from_imbuf(nullptr, thumb_ibuf);
     IMB_freeImBuf(thumb_ibuf);
     /* Thumbnail saved to file-system should be 256x256. */
     IMB_scale(ibuf,
@@ -2140,7 +2140,7 @@ bool write_crash_blend()
 {
   char filepath[FILE_MAX];
 
-  STRNCPY(filepath, BKE_main_blendfile_path_from_global());
+  STRNCPY(filepath, BLK_main_blendfile_path_from_global());
   BLI_path_extension_replace(filepath, sizeof(filepath), "_crash.blend");
   BlendFileWriteParams params{};
   const bool success = BLO_write_file(G_MAIN, filepath, G.fileflags, &params, nullptr);
@@ -2158,23 +2158,23 @@ static bool wm_file_write_check_with_report_on_failure(Main *bmain,
 {
   const int filepath_len = strlen(filepath);
   if (filepath_len == 0) {
-    BKE_report(reports, RPT_ERROR, "Path is empty, cannot save");
+    BLK_report(reports, RPT_ERROR, "Path is empty, cannot save");
     return false;
   }
 
   if (filepath_len >= FILE_MAX) {
-    BKE_report(reports, RPT_ERROR, "Path too long, cannot save");
+    BLK_report(reports, RPT_ERROR, "Path too long, cannot save");
     return false;
   }
 
   if (bmain->is_asset_edit_file && StringRef(filepath).endswith(BLENDER_ASSET_FILE_SUFFIX)) {
-    BKE_report(reports, RPT_ERROR, "Cannot overwrite files that are managed by the asset system");
+    BLK_report(reports, RPT_ERROR, "Cannot overwrite files that are managed by the asset system");
     return false;
   }
 
   for (Library &li : bmain->libraries) {
     if (BLI_path_cmp(li.runtime->filepath_abs, filepath) == 0) {
-      BKE_reportf(reports, RPT_ERROR, "Cannot overwrite used library '%.240s'", filepath);
+      BLK_reportf(reports, RPT_ERROR, "Cannot overwrite used library '%.240s'", filepath);
       return false;
     }
   }
@@ -2207,16 +2207,16 @@ static bool wm_file_write(bContext *C,
   /* Call pre-save callbacks before writing preview,
    * that way you can generate custom file thumbnail. */
 
-  /* NOTE: either #BKE_CB_EVT_SAVE_POST or #BKE_CB_EVT_SAVE_POST_FAIL must run.
+  /* NOTE: either #BLK_CB_EVT_SAVE_POST or #BLK_CB_EVT_SAVE_POST_FAIL must run.
    * Runs at the end of this function, don't return beforehand. */
-  BKE_callback_exec_string(bmain, filepath, BKE_CB_EVT_SAVE_PRE);
+  BLK_callback_exec_string(bmain, filepath, BLK_CB_EVT_SAVE_PRE);
 
   /* Check if file write permission is OK. */
   if (const int st_mode = BLI_file_stat_mode(filepath)) {
     bool ok = true;
 
     if (!BLI_file_is_writable(filepath)) {
-      BKE_reportf(
+      BLK_reportf(
           reports, RPT_ERROR, "Cannot save blend file, path \"%s\" is not writable", filepath);
       ok = false;
     }
@@ -2226,20 +2226,20 @@ static bool wm_file_write(bContext *C,
        * Besides it being unlikely the user wants to replace a directory,
        * the file versioning logic (to create `*.blend1` files)
        * would rename the directory with a `1` suffix, see #134101. */
-      BKE_reportf(
+      BLK_reportf(
           reports, RPT_ERROR, "Cannot save blend file, path \"%s\" is a directory", filepath);
       ok = false;
     }
 
     if (!ok) {
-      BKE_callback_exec_string(bmain, filepath, BKE_CB_EVT_SAVE_POST_FAIL);
+      BLK_callback_exec_string(bmain, filepath, BLK_CB_EVT_SAVE_POST_FAIL);
       return false;
     }
   }
 
 
   /* Enforce full override check/generation on file save. */
-  BKE_lib_override_library_main_operations_create(bmain, true, nullptr);
+  BLK_lib_override_library_main_operations_create(bmain, true, nullptr);
 
   /* NOTE: Ideally we would call `WM_redraw_windows` here to remove any open menus.
    * But we can crash if saving from a script, see #92704 & #97627.
@@ -2261,7 +2261,7 @@ static bool wm_file_write(bContext *C,
     main_thumb = thumb = bmain->blen_thumb;
     if (thumb != nullptr) {
       /* In case we are given a valid thumbnail data, just generate image from it. */
-      ibuf_thumb = BKE_main_thumbnail_to_imbuf(nullptr, thumb);
+      ibuf_thumb = BLK_main_thumbnail_to_imbuf(nullptr, thumb);
     }
     else if (BLI_thread_is_main()) {
       int file_preview_type = U.file_preview_type;
@@ -2270,7 +2270,7 @@ static bool wm_file_write(bContext *C,
         Scene *scene = CTX_data_scene(C);
         bScreen *screen = CTX_wm_screen(C);
         bool do_render = (scene != nullptr && scene->camera != nullptr && screen != nullptr &&
-                          (BKE_screen_find_big_area(screen, SPACE_VIEW3D, 0) != nullptr));
+                          (BLK_screen_find_big_area(screen, SPACE_VIEW3D, 0) != nullptr));
         file_preview_type = do_render ? USER_FILE_PREVIEW_CAMERA : USER_FILE_PREVIEW_SCREENSHOT;
       }
 
@@ -2293,7 +2293,7 @@ static bool wm_file_write(bContext *C,
   /* Operator now handles overwrite checks. */
 
   if (G.fileflags & G_FILE_AUTOPACK) {
-    BKE_packedfile_pack_all(bmain, reports, false);
+    BLK_packedfile_pack_all(bmain, reports, false);
   }
 
   ED_editors_flush_edits(bmain);
@@ -2329,22 +2329,22 @@ static bool wm_file_write(bContext *C,
     }
   }
 
-  BKE_callback_exec_string(
-      bmain, filepath, success ? BKE_CB_EVT_SAVE_POST : BKE_CB_EVT_SAVE_POST_FAIL);
+  BLK_callback_exec_string(
+      bmain, filepath, success ? BLK_CB_EVT_SAVE_POST : BLK_CB_EVT_SAVE_POST_FAIL);
 
   /* Auto save (if enabled) the project config and then see if we should load in a
    * new project if the project root path has changed.
    */
-  BKE_blender_project_config_autosave(bmain);
-  BKE_blender_project_refresh(bmain, bmain->filepath);
+  BLK_blender_project_config_autosave(bmain);
+  BLK_blender_project_refresh(bmain, bmain->filepath);
 
   /* Prevent background mode scripts from clobbering history.
-   * After BKE_blender_project_refresh which activates the project. */
+   * After BLK_blender_project_refresh which activates the project. */
   const bool do_history_file_update = (G.background == false) &&
                                       (CTX_wm_manager(C)->op_undo_depth == 0);
   if (success && do_history_file_update) {
     wm_history_file_update();
-    BKE_blender_project_recent_update(bmain);
+    BLK_blender_project_recent_update(bmain);
   }
 
   if (ibuf_thumb) {
@@ -2373,7 +2373,7 @@ static void wm_autosave_location(char filepath[FILE_MAX])
   /* Normally there is no need to check for this to be nullptr,
    * however this runs on exit when it may be cleared. */
   Main *bmain = G_MAIN;
-  const char *blendfile_path = bmain ? BKE_main_blendfile_path(bmain) : nullptr;
+  const char *blendfile_path = bmain ? BLK_main_blendfile_path(bmain) : nullptr;
 
   if (blendfile_path && (blendfile_path[0] != '\0')) {
     const char *basename = BLI_path_basename(blendfile_path);
@@ -2384,7 +2384,7 @@ static void wm_autosave_location(char filepath[FILE_MAX])
     SNPRINTF(filename, "%d_autosave.blend", pid);
   }
 
-  const char *tempdir_base = BKE_tempdir_base();
+  const char *tempdir_base = BLK_tempdir_base();
   BLI_path_join(filepath, FILE_MAX, tempdir_base, filename);
 }
 
@@ -2509,7 +2509,7 @@ void wm_autosave_delete()
 
   if (BLI_exists(filepath)) {
     char filepath_quit[FILE_MAX];
-    BLI_path_join(filepath_quit, sizeof(filepath_quit), BKE_tempdir_base(), BLENDER_QUIT_FILE);
+    BLI_path_join(filepath_quit, sizeof(filepath_quit), BLK_tempdir_base(), BLENDER_QUIT_FILE);
 
     /* For global undo; remove temporarily saved file, otherwise rename. */
     if (U.uiflag & USER_GLOBALUNDO) {
@@ -2609,7 +2609,7 @@ enum class OpenTrust {
         value = G.autoexec_override.value_or((U.flag & USER_SCRIPT_AUTOEXEC_DISABLE) == 0);
       }
       else {
-        value = BKE_autoexec_default_trust_source(filepath,
+        value = BLK_autoexec_default_trust_source(filepath,
                                                   {
                                                       .skip_overrides = false,
                                                       .canonicalize = true,
@@ -2654,16 +2654,16 @@ static wmOperatorStatus wm_homefile_write_exec(bContext *C, wmOperator *op)
   int fileflags;
 
   const char *app_template = U.app_template[0] ? U.app_template : nullptr;
-  const std::optional<std::string> cfgdir = BKE_appdir_folder_id_create(BLENDER_USER_CONFIG,
+  const std::optional<std::string> cfgdir = BLK_appdir_folder_id_create(BLENDER_USER_CONFIG,
                                                                         app_template);
   if (!cfgdir.has_value()) {
-    BKE_report(op->reports, RPT_ERROR, "Unable to create user config path");
+    BLK_report(op->reports, RPT_ERROR, "Unable to create user config path");
     return OPERATOR_CANCELLED;
   }
 
-  /* NOTE: either #BKE_CB_EVT_SAVE_POST or #BKE_CB_EVT_SAVE_POST_FAIL must run.
+  /* NOTE: either #BLK_CB_EVT_SAVE_POST or #BLK_CB_EVT_SAVE_POST_FAIL must run.
    * Runs at the end of this function, don't return beforehand. */
-  BKE_callback_exec_string(bmain, "", BKE_CB_EVT_SAVE_PRE);
+  BLK_callback_exec_string(bmain, "", BLK_CB_EVT_SAVE_PRE);
 
   /* Check current window and close it if temp. */
   if (win && WM_window_is_temp_screen(win)) {
@@ -2693,10 +2693,10 @@ static wmOperatorStatus wm_homefile_write_exec(bContext *C, wmOperator *op)
   const bool success = BLO_write_file(
       bmain, filepath, fileflags, &blend_write_params, op->reports);
 
-  BKE_callback_exec_string(bmain, "", success ? BKE_CB_EVT_SAVE_POST : BKE_CB_EVT_SAVE_POST_FAIL);
+  BLK_callback_exec_string(bmain, "", success ? BLK_CB_EVT_SAVE_POST : BLK_CB_EVT_SAVE_POST_FAIL);
 
   if (success) {
-    BKE_report(op->reports, RPT_INFO, "Startup file saved");
+    BLK_report(op->reports, RPT_INFO, "Startup file saved");
     return OPERATOR_FINISHED;
   }
   CLOG_WARN(&LOG, "Failed to write startup file");
@@ -2756,7 +2756,7 @@ static wmOperatorStatus wm_userpref_write_exec(bContext *C, wmOperator *op)
   /* Update keymaps in user preferences. */
   WM_keyconfig_update(wm);
 
-  const bool success = BKE_blendfile_userdef_write_all(op->reports);
+  const bool success = BLK_blendfile_userdef_write_all(op->reports);
 
   return success ? OPERATOR_FINISHED : OPERATOR_CANCELLED;
 }
@@ -2854,7 +2854,7 @@ static wmOperatorStatus wm_userpref_read_exec(bContext *C, wmOperator *op)
   const bool use_factory_settings_app_template_only =
       (use_factory_settings && RNA_boolean_get(op->ptr, "use_factory_startup_app_template_only"));
 
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
 
   UserDef U_backup = dna::shallow_copy(U);
 
@@ -2886,7 +2886,7 @@ static wmOperatorStatus wm_userpref_read_exec(bContext *C, wmOperator *op)
     }
   }
 
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
 
   /* Needed to recalculate UI scaling values (eg, #UserDef.inv_scale_factor). */
   wm_window_clear_drawable(bmain->wm.first());
@@ -3024,7 +3024,7 @@ static wmOperatorStatus wm_homefile_read_exec(bContext *C, wmOperator *op)
       RNA_property_string_get(op->ptr, prop, filepath_buf);
       filepath = filepath_buf;
       if (BLI_access(filepath, R_OK)) {
-        BKE_reportf(
+        BLK_reportf(
             op->reports, RPT_ERROR, "Cannot read alternative start-up file: \"%s\"", filepath);
         return OPERATOR_CANCELLED;
       }
@@ -3054,8 +3054,8 @@ static wmOperatorStatus wm_homefile_read_exec(bContext *C, wmOperator *op)
 
     if (!use_factory_settings) {
       /* Always load preferences when switching templates with own preferences. */
-      use_userdef = BKE_appdir_app_template_has_userpref(app_template) ||
-                    BKE_appdir_app_template_has_userpref(U.app_template);
+      use_userdef = BLK_appdir_app_template_has_userpref(app_template) ||
+                    BLK_appdir_app_template_has_userpref(U.app_template);
     }
 
     /* Turn override off, since we're explicitly loading a different app-template. */
@@ -3067,7 +3067,7 @@ static wmOperatorStatus wm_homefile_read_exec(bContext *C, wmOperator *op)
   }
 
   if (use_userdef) {
-    BKE_callback_exec_null(CTX_data_main(C), BKE_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
+    BLK_callback_exec_null(CTX_data_main(C), BLK_CB_EVT_EXTENSION_REPOS_UPDATE_PRE);
   }
 
   wmHomeFileRead_Params read_homefile_params{};
@@ -3103,7 +3103,7 @@ static wmOperatorStatus wm_homefile_read_exec(bContext *C, wmOperator *op)
 
   if (use_userdef) {
     BLT_lang_set(nullptr);
-    BKE_callback_exec_null(CTX_data_main(C), BKE_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
+    BLK_callback_exec_null(CTX_data_main(C), BLK_CB_EVT_EXTENSION_REPOS_UPDATE_POST);
   }
 
   if (G.fileflags & G_FILE_NO_UI) {
@@ -3349,13 +3349,13 @@ static wmOperatorStatus wm_open_mainfile__select_file_path_exec(bContext *C, wmO
   set_next_operator_state(op, OPEN_MAINFILE_STATE_OPEN);
 
   Main *bmain = CTX_data_main(C);
-  const char *blendfile_path = BKE_main_blendfile_path(bmain);
+  const char *blendfile_path = BLK_main_blendfile_path(bmain);
 
   if (CTX_wm_window(C) == nullptr) {
     /* In rare cases this could happen, when trying to invoke in background
      * mode on load for example. Don't use poll for this because exec()
      * can still run without a window. */
-    BKE_report(op->reports, RPT_ERROR, "Context window not set");
+    BLK_report(op->reports, RPT_ERROR, "Context window not set");
     return OPERATOR_CANCELLED;
   }
 
@@ -3385,7 +3385,7 @@ static wmOperatorStatus wm_open_mainfile__open(bContext *C, wmOperator *op)
   BLI_path_canonicalize_native(filepath, sizeof(filepath));
 
   /* For file opening, also print in console for warnings, not only errors. */
-  BKE_report_print_level_set(op->reports, RPT_WARNING);
+  BLK_report_print_level_set(op->reports, RPT_WARNING);
 
   /* Re-use last loaded setting so we can reload a file without changing. */
   wm_open_init_load_ui(op, false);
@@ -3487,7 +3487,7 @@ static bool wm_open_mainfile_check(bContext * /*C*/, wmOperator *op)
   /* Excluded paths can't be trusted, unless the command line overrides the preference. */
   if (((U.flag & USER_SCRIPT_AUTOEXEC_DISABLE) == 0) && !G.autoexec_override.has_value()) {
     /* The file selector may start without a path, e.g. an unsaved session. */
-    if ((filepath[0] != '\0') && BKE_autoexec_match(filepath, true, true)) {
+    if ((filepath[0] != '\0') && BLK_autoexec_match(filepath, true, true)) {
       RNA_property_boolean_set(op->ptr, prop, false);
       is_untrusted = true;
     }
@@ -3599,7 +3599,7 @@ static wmOperatorStatus wm_revert_mainfile_exec(bContext *C, wmOperator *op)
 
   SET_FLAG_FROM_TEST(G.f, RNA_boolean_get(op->ptr, "use_scripts"), G_FLAG_SCRIPT_AUTOEXEC);
 
-  STRNCPY(filepath, BKE_main_blendfile_path(bmain));
+  STRNCPY(filepath, BLK_main_blendfile_path(bmain));
   success = wm_file_read_opwrap(C, filepath, use_scripts_autoexec_check, op->reports);
 
   if (success) {
@@ -3610,7 +3610,7 @@ static wmOperatorStatus wm_revert_mainfile_exec(bContext *C, wmOperator *op)
 
 static bool wm_revert_mainfile_poll(bContext * /*C*/)
 {
-  const char *blendfile_path = BKE_main_blendfile_path_from_global();
+  const char *blendfile_path = BLK_main_blendfile_path_from_global();
   return (blendfile_path[0] != '\0');
 }
 
@@ -3638,7 +3638,7 @@ bool WM_file_recover_last_session(bContext *C,
                                   ReportList *reports)
 {
   char filepath[FILE_MAX];
-  BLI_path_join(filepath, sizeof(filepath), BKE_tempdir_base(), BLENDER_QUIT_FILE);
+  BLI_path_join(filepath, sizeof(filepath), BLK_tempdir_base(), BLENDER_QUIT_FILE);
   G.fileflags |= G_FILE_RECOVER_READ;
   const bool success = wm_file_read_opwrap(C, filepath, use_scripts_autoexec_check, reports);
   G.fileflags &= ~G_FILE_RECOVER_READ;
@@ -3909,7 +3909,7 @@ static ui::Block *block_create_save_modified_images_dialog(bContext *C, ARegion 
 
   /* Image Saving Warnings. */
   ReportList reports;
-  BKE_reports_init(&reports, RPT_STORE);
+  BLK_reports_init(&reports, RPT_STORE);
   uint modified_images_count = ED_image_save_all_modified_info(bmain, &reports);
   wm_block_image_save_errors(layout, reports);
 
@@ -3929,7 +3929,7 @@ static ui::Block *block_create_save_modified_images_dialog(bContext *C, ARegion 
             0,
             "");
 
-  BKE_reports_free(&reports);
+  BLK_reports_free(&reports);
 
   layout.separator(2.0f);
 
@@ -4028,7 +4028,7 @@ static void save_set_compress(wmOperator *op)
 
   prop = RNA_struct_find_property(op->ptr, "compress");
   if (!RNA_property_is_set(op->ptr, prop)) {
-    const char *blendfile_path = BKE_main_blendfile_path_from_global();
+    const char *blendfile_path = BLK_main_blendfile_path_from_global();
     if (blendfile_path[0] != '\0') { /* Keep flag for existing file. */
       RNA_property_boolean_set(op->ptr, prop, (G.fileflags & G_FILE_COMPRESS) != 0);
     }
@@ -4046,7 +4046,7 @@ static void save_set_filepath(bContext *C, wmOperator *op)
 
   prop = RNA_struct_find_property(op->ptr, "filepath");
   if (!RNA_property_is_set(op->ptr, prop)) {
-    const char *blendfile_path = BKE_main_blendfile_path(bmain);
+    const char *blendfile_path = BLK_main_blendfile_path(bmain);
     /* If not saved before, get the name of the most recently used `.blend` file. */
     if (blendfile_path[0] == '\0') {
       STRNCPY(filepath, wm_recent_filepath_get(bmain).c_str());
@@ -4142,11 +4142,11 @@ static wmOperatorStatus wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
     BLI_path_canonicalize_native(filepath, sizeof(filepath));
   }
   else {
-    STRNCPY(filepath, BKE_main_blendfile_path(bmain));
+    STRNCPY(filepath, BLK_main_blendfile_path(bmain));
   }
 
   if (filepath[0] == '\0') {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_ERROR,
                "Unable to save an unsaved file with an empty or unset \"filepath\" property");
     return OPERATOR_CANCELLED;
@@ -4172,7 +4172,7 @@ static wmOperatorStatus wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
       in_use = BLI_exists(filepath);
     } while (in_use && tries < tries_limit && num < INT_MAX);
     if (in_use) {
-      BKE_report(op->reports, RPT_ERROR, "Unable to find an available incremented file name");
+      BLK_report(op->reports, RPT_ERROR, "Unable to find an available incremented file name");
       return OPERATOR_CANCELLED;
     }
   }
@@ -4200,19 +4200,19 @@ static wmOperatorStatus wm_save_as_mainfile_exec(bContext *C, wmOperator *op)
   const char *filename = BLI_path_basename(filepath);
 
   if (is_incremental) {
-    BKE_reportf(op->reports, RPT_INFO, "Saved incremental as \"%s\"", filename);
+    BLK_reportf(op->reports, RPT_INFO, "Saved incremental as \"%s\"", filename);
   }
   else if (is_save_as) {
     /* use_save_as_copy depends upon is_save_as. */
     if (use_save_as_copy) {
-      BKE_reportf(op->reports, RPT_INFO, "Saved copy as \"%s\"", filename);
+      BLK_reportf(op->reports, RPT_INFO, "Saved copy as \"%s\"", filename);
     }
     else {
-      BKE_reportf(op->reports, RPT_INFO, "Saved as \"%s\"", filename);
+      BLK_reportf(op->reports, RPT_INFO, "Saved as \"%s\"", filename);
     }
   }
   else {
-    BKE_reportf(op->reports, RPT_INFO, "Saved \"%s\"", filename);
+    BLK_reportf(op->reports, RPT_INFO, "Saved \"%s\"", filename);
   }
 
   if (!use_save_as_copy) {
@@ -4246,7 +4246,7 @@ static bool wm_save_mainfile_check(bContext * /*C*/, wmOperator *op)
 {
   char filepath[FILE_MAX];
   RNA_string_get(op->ptr, "filepath", filepath);
-  if (!BKE_blendfile_extension_check(filepath)) {
+  if (!BLK_blendfile_extension_check(filepath)) {
     /* NOTE(@ideasman42): some users would prefer #BLI_path_extension_replace(),
      * we have had some nitpicking bug reports about this.
      * Always adding the extension as users may use '.' as part of the file-name. */
@@ -4350,7 +4350,7 @@ static wmOperatorStatus wm_save_mainfile_invoke(bContext *C,
   /* If we're saving for the first time and prefer relative paths -
    * any existing paths will be absolute,
    * enable the option to remap paths to avoid confusion, see: #37240. */
-  const char *blendfile_path = BKE_main_blendfile_path_from_global();
+  const char *blendfile_path = BLK_main_blendfile_path_from_global();
   if ((blendfile_path[0] == '\0') && (U.flag & USER_RELPATHS)) {
     PropertyRNA *prop = RNA_struct_find_property(op->ptr, "relative_remap");
     if (!RNA_property_is_set(op->ptr, prop)) {
@@ -4359,7 +4359,7 @@ static wmOperatorStatus wm_save_mainfile_invoke(bContext *C,
   }
 
   if (blendfile_path[0] != '\0') {
-    if (BKE_main_needs_overwrite_confirm(bmain)) {
+    if (BLK_main_needs_overwrite_confirm(bmain)) {
       wm_save_file_overwrite_dialog(C, op);
       ret = OPERATOR_INTERFACE;
     }
@@ -4516,7 +4516,7 @@ static wmOperatorStatus wm_clear_recent_projects_invoke(bContext *C,
 static wmOperatorStatus wm_clear_recent_projects_exec(bContext * /*C*/, wmOperator *op)
 {
   const ClearRecentInclude include = ClearRecentInclude(RNA_enum_get(op->ptr, "remove"));
-  BKE_blender_project_recent_clear(include == CLEAR_RECENT_MISSING);
+  BLK_blender_project_recent_clear(include == CLEAR_RECENT_MISSING);
   return OPERATOR_FINISHED;
 }
 
@@ -4573,14 +4573,14 @@ static void wm_block_autorun_warning_enable_scripts(bContext *C, ui::Block *bloc
 
   /* Force a full refresh, but without reloading the file. */
   for (Scene &scene : bmain->scenes) {
-    BKE_scene_free_depsgraph_hash(&scene);
+    BLK_scene_free_depsgraph_hash(&scene);
   }
 }
 
 /* Build the auto-run warning dialog UI. */
 static ui::Block *block_create_autorun_warning(bContext *C, ARegion *region, void * /*arg1*/)
 {
-  const char *blendfile_path = BKE_main_blendfile_path_from_global();
+  const char *blendfile_path = BLK_main_blendfile_path_from_global();
   wmWindowManager *wm = CTX_wm_manager(C);
 
   ui::Block *block = block_begin(C, region, "autorun_warning_popup", ui::EmbossType::Emboss);
@@ -4799,15 +4799,15 @@ static void file_overwrite_detailed_info_show(ui::Layout &parent_layout, Main *b
     char writer_ver_str[16];
     char current_ver_str[16];
     if (bmain->versionfile == BLENDER_VERSION) {
-      BKE_blender_version_blendfile_string_from_values(
+      BLK_blender_version_blendfile_string_from_values(
           writer_ver_str, sizeof(writer_ver_str), bmain->versionfile, bmain->subversionfile);
-      BKE_blender_version_blendfile_string_from_values(
+      BLK_blender_version_blendfile_string_from_values(
           current_ver_str, sizeof(current_ver_str), BLENDER_FILE_VERSION, BLENDER_FILE_SUBVERSION);
     }
     else {
-      BKE_blender_version_blendfile_string_from_values(
+      BLK_blender_version_blendfile_string_from_values(
           writer_ver_str, sizeof(writer_ver_str), bmain->versionfile, -1);
-      BKE_blender_version_blendfile_string_from_values(
+      BLK_blender_version_blendfile_string_from_values(
           current_ver_str, sizeof(current_ver_str), BLENDER_VERSION, -1);
     }
 
@@ -4968,7 +4968,7 @@ static ui::Block *block_create_save_file_overwrite_dialog(bContext *C, ARegion *
   }
 
   /* Filename. */
-  const char *blendfile_path = BKE_main_blendfile_path(CTX_data_main(C));
+  const char *blendfile_path = BLK_main_blendfile_path(CTX_data_main(C));
   char filename[FILE_MAX];
   if (blendfile_path[0] != '\0') {
     BLI_path_split_file_part(blendfile_path, filename, sizeof(filename));
@@ -5081,7 +5081,7 @@ static void wm_block_file_close_save(bContext *C, void *arg_block, void *arg_dat
     }
   }
 
-  bool file_has_been_saved_before = BKE_main_blendfile_path(bmain)[0] != '\0';
+  bool file_has_been_saved_before = BLK_main_blendfile_path(bmain)[0] != '\0';
 
   if (file_has_been_saved_before) {
     if (bmain->has_forward_compatibility_issues || bmain->colorspace.is_missing_opencolorio_config)
@@ -5180,13 +5180,13 @@ static ui::Block *block_create__close_file_dialog(bContext *C, ARegion *region, 
   ui::Layout &layout = *uiItemsAlertBox(
       block, (bmain->colorspace.is_missing_opencolorio_config) ? 44 : 34, ui::AlertIcon::Question);
 
-  const bool needs_overwrite_confirm = BKE_main_needs_overwrite_confirm(bmain);
+  const bool needs_overwrite_confirm = BLK_main_needs_overwrite_confirm(bmain);
 
   /* Title. */
   uiItemL_ex(&layout, RPT_("Save changes before closing?"), ICON_NONE, true, false);
 
   /* Filename. */
-  const char *blendfile_path = BKE_main_blendfile_path(CTX_data_main(C));
+  const char *blendfile_path = BLK_main_blendfile_path(CTX_data_main(C));
   char filename[FILE_MAX];
   if (blendfile_path[0] != '\0') {
     BLI_path_split_file_part(blendfile_path, filename, sizeof(filename));
@@ -5204,7 +5204,7 @@ static ui::Block *block_create__close_file_dialog(bContext *C, ARegion *region, 
 
   /* Image Saving Warnings. */
   ReportList reports;
-  BKE_reports_init(&reports, RPT_STORE);
+  BLK_reports_init(&reports, RPT_STORE);
   uint modified_images_count = ED_image_save_all_modified_info(bmain, &reports);
   wm_block_image_save_errors(layout, reports);
 
@@ -5261,7 +5261,7 @@ static ui::Block *block_create__close_file_dialog(bContext *C, ARegion *region, 
     has_extra_checkboxes = true;
   }
 
-  BKE_reports_free(&reports);
+  BLK_reports_free(&reports);
 
   layout.separator(2.0f);
 

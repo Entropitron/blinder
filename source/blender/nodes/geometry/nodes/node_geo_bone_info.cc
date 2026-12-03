@@ -4,8 +4,8 @@
 
 #include "BLI_math_matrix.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -159,7 +159,7 @@ static BoneInfo compute_bone_info(const Object &object,
                               math::invert(parent_pose) * pose;
 
   float4x4 transform_pose;
-  BKE_pchan_to_mat4({&pchan, bone}, transform_pose.ptr());
+  BLK_pchan_to_mat4({&pchan, bone}, transform_pose.ptr());
 
   return {
       pose,
@@ -214,7 +214,7 @@ static void node_geo_exec(GeoNodeExecParams params)
     geometry_transform = self_object->world_to_object() * object->object_to_world();
   }
 
-  const bPoseChannel *pchan = BKE_pose_channel_find_name(object->pose, bone_name.c_str());
+  const bPoseChannel *pchan = BLK_pose_channel_find_name(object->pose, bone_name.c_str());
   if (!pchan) {
     params.set_default_remaining_outputs();
     if (!params.output_is_required("Exists"_ustr)) {
@@ -268,7 +268,7 @@ class BoneInfoOperation : public compositor::NodeOperation {
       return;
     }
 
-    const bPoseChannel *pchan = BKE_pose_channel_find_name(object->pose, bone_name.c_str());
+    const bPoseChannel *pchan = BLK_pose_channel_find_name(object->pose, bone_name.c_str());
     if (!pchan) {
       this->allocate_default_remaining_outputs();
       if (!this->get_result("Exists").should_compute()) {

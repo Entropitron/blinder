@@ -12,9 +12,9 @@
 #include "BLI_rect.hh"
 #include "BLI_time.hh"
 
-#include "BKE_camera.h"
-#include "BKE_context.hh"
-#include "BKE_screen.hh"
+#include "BLK_camera.h"
+#include "BLK_context.hh"
+#include "BLK_screen.hh"
 
 #include "WM_api.hh"
 
@@ -70,10 +70,10 @@ static void view_zoom_to_window_xy_camera(Scene *scene,
                                           const int zoom_xy[2])
 {
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-  const float zoomfac = BKE_screen_view3d_zoom_to_fac(rv3d->camzoom);
+  const float zoomfac = BLK_screen_view3d_zoom_to_fac(rv3d->camzoom);
   const float zoomfac_new = clamp_f(
       zoomfac * (1.0f / dfac), RV3D_CAMZOOM_MIN_FACTOR, RV3D_CAMZOOM_MAX_FACTOR);
-  const float camzoom_new = BKE_screen_view3d_zoom_from_fac(zoomfac_new);
+  const float camzoom_new = BLK_screen_view3d_zoom_from_fac(zoomfac_new);
 
   if (zoom_xy != nullptr) {
     float zoomfac_px;
@@ -93,13 +93,13 @@ static void view_zoom_to_window_xy_camera(Scene *scene,
 
       const float2x2 rot_invert = math::from_rotation<float2x2>(math::AngleRadian(-rv3d->camroll));
 
-      camera_frame_old = BKE_camera_view_border(
+      camera_frame_old = BLK_camera_view_border(
           scene, depsgraph, v3d, rv3d, region->winx, region->winy, false, false, true);
 
       rv3d->camzoom = camzoom_new;
       CLAMP(rv3d->camzoom, RV3D_CAMZOOM_MIN, RV3D_CAMZOOM_MAX);
 
-      camera_frame_new = BKE_camera_view_border(
+      camera_frame_new = BLK_camera_view_border(
           scene, depsgraph, v3d, rv3d, region->winx, region->winy, false, false, true);
 
       BLI_rctf_transform_pt_v(&camera_frame_new, &camera_frame_old, pt_dst, pt_src_rotated);
@@ -114,13 +114,13 @@ static void view_zoom_to_window_xy_camera(Scene *scene,
       delta_px = rot_invert * delta_px;
     }
     else {
-      camera_frame_old = BKE_camera_view_border(
+      camera_frame_old = BLK_camera_view_border(
           scene, depsgraph, v3d, rv3d, region->winx, region->winy, false, false, true);
 
       rv3d->camzoom = camzoom_new;
       CLAMP(rv3d->camzoom, RV3D_CAMZOOM_MIN, RV3D_CAMZOOM_MAX);
 
-      camera_frame_new = BKE_camera_view_border(
+      camera_frame_new = BLK_camera_view_border(
           scene, depsgraph, v3d, rv3d, region->winx, region->winy, false, false, true);
 
       BLI_rctf_transform_pt_v(&camera_frame_new, &camera_frame_old, pt_dst, pt_src);
@@ -130,7 +130,7 @@ static void view_zoom_to_window_xy_camera(Scene *scene,
 
     /* translate the camera offset using pixel space delta
      * mapped back to the camera (same logic as panning in camera view) */
-    zoomfac_px = BKE_screen_view3d_zoom_to_fac(rv3d->camzoom) * 2.0f;
+    zoomfac_px = BLK_screen_view3d_zoom_to_fac(rv3d->camzoom) * 2.0f;
 
     rv3d->camdx += delta_px.x / (region->winx * zoomfac_px);
     rv3d->camdy += delta_px.y / (region->winy * zoomfac_px);
@@ -295,8 +295,8 @@ static void viewzoom_apply_camera(ViewOpsData *vod,
                                   const bool zoom_to_pos)
 {
   float zfac;
-  float zoomfac_prev = BKE_screen_view3d_zoom_to_fac(vod->init.camzoom) * 2.0f;
-  float zoomfac = BKE_screen_view3d_zoom_to_fac(vod->rv3d->camzoom) * 2.0f;
+  float zoomfac_prev = BLK_screen_view3d_zoom_to_fac(vod->init.camzoom) * 2.0f;
+  float zoomfac = BLK_screen_view3d_zoom_to_fac(vod->rv3d->camzoom) * 2.0f;
 
   zfac = viewzoom_scale_value_offset(&vod->region->winrct,
                                      viewzoom,

@@ -17,8 +17,8 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
 
 #include "bmesh_wireframe.hh"
 
@@ -259,7 +259,7 @@ void BM_mesh_wireframe(BMesh *bm,
         if (cd_dvert_offset != -1) {
           MDeformVert *dvert = static_cast<MDeformVert *>(
               BM_ELEM_CD_GET_VOID_P(v_src, cd_dvert_offset));
-          float defgrp_fac = BKE_defvert_find_weight(dvert, defgrp_index);
+          float defgrp_fac = BLK_defvert_find_weight(dvert, defgrp_index);
 
           if (defgrp_invert) {
             defgrp_fac = 1.0f - defgrp_fac;

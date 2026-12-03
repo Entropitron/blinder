@@ -6,7 +6,7 @@
  * \ingroup draw
  */
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 #include "BLI_string.hh"
 
 #include "GPU_texture.hh"

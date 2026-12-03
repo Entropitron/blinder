@@ -16,7 +16,7 @@
 
 #  include "DNA_text_types.h"
 
-#  include "BKE_text.h"
+#  include "BLK_text.h"
 
 #  include "WM_api.hh"
 #  include "WM_types.hh"
@@ -25,20 +25,20 @@ namespace blinder {
 
 static void rna_Text_clear(Text *text)
 {
-  BKE_text_clear(text);
+  BLK_text_clear(text);
   WM_main_add_notifier(NC_TEXT | NA_EDITED, text);
 }
 
 static void rna_Text_write(Text *text, const char *str)
 {
-  BKE_text_write(text, str, strlen(str));
+  BLK_text_write(text, str, strlen(str));
   WM_main_add_notifier(NC_TEXT | NA_EDITED, text);
 }
 
 static void rna_Text_from_string(Text *text, const char *str)
 {
-  BKE_text_clear(text);
-  BKE_text_write(text, str, strlen(str));
+  BLK_text_clear(text);
+  BLK_text_write(text, str, strlen(str));
 }
 
 static void rna_Text_as_string(Text *text, const char **result, int *r_result_len)

@@ -10,10 +10,10 @@
 
 #include "DNA_curve_types.h"
 
-#include "BKE_curves.hh"
-#include "BKE_geometry_fields.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_lib_id.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_fields.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_lib_id.hh"
 
 namespace blinder::bke {
 
@@ -37,7 +37,7 @@ GeometryComponentPtr CurveComponent::copy() const
 {
   CurveComponent *new_component = new CurveComponent();
   if (curves_ != nullptr) {
-    new_component->curves_ = BKE_curves_copy_for_eval(curves_);
+    new_component->curves_ = BLK_curves_copy_for_eval(curves_);
     new_component->ownership_ = GeometryOwnershipType::Owned;
   }
   return GeometryComponentPtr(new_component);
@@ -48,12 +48,12 @@ void CurveComponent::clear()
   BLI_assert(this->is_mutable() || this->is_expired());
   if (curves_ != nullptr) {
     if (ownership_ == GeometryOwnershipType::Owned) {
-      BKE_id_free(nullptr, curves_);
+      BLK_id_free(nullptr, curves_);
     }
     if (curve_for_render_ != nullptr) {
       /* The curve created by this component should not have any edit mode data. */
       BLI_assert(curve_for_render_->editfont == nullptr && curve_for_render_->editnurb == nullptr);
-      BKE_id_free(nullptr, curve_for_render_);
+      BLK_id_free(nullptr, curve_for_render_);
       curve_for_render_ = nullptr;
     }
 
@@ -91,7 +91,7 @@ Curves *CurveComponent::get_for_write()
 {
   BLI_assert(this->is_mutable());
   if (ownership_ == GeometryOwnershipType::ReadOnly) {
-    curves_ = BKE_curves_copy_for_eval(curves_);
+    curves_ = BLK_curves_copy_for_eval(curves_);
     ownership_ = GeometryOwnershipType::Owned;
   }
   return curves_;
@@ -112,7 +112,7 @@ void CurveComponent::ensure_owns_direct_data()
   BLI_assert(this->is_mutable());
   if (ownership_ != GeometryOwnershipType::Owned) {
     if (curves_) {
-      curves_ = BKE_curves_copy_for_eval(curves_);
+      curves_ = BLK_curves_copy_for_eval(curves_);
     }
     ownership_ = GeometryOwnershipType::Owned;
   }
@@ -138,7 +138,7 @@ const Curve *CurveComponent::get_curve_for_render() const
     return curve_for_render_;
   }
 
-  curve_for_render_ = BKE_id_new_nomain<Curve>(nullptr);
+  curve_for_render_ = BLK_id_new_nomain<Curve>(nullptr);
   curve_for_render_->curve_eval = curves_;
 
   return curve_for_render_;

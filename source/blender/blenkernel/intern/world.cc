@@ -22,13 +22,13 @@
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_icons.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_node.hh"
-#include "BKE_preview_image.hh"
-#include "BKE_world.h"
+#include "BLK_icons.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_node.hh"
+#include "BLK_preview_image.hh"
+#include "BLK_world.h"
 
 #include "BLT_translation.hh"
 
@@ -58,8 +58,8 @@ static void world_free_data(ID *id)
 
   GPU_material_free(&wrld->gpumaterial);
 
-  BKE_icon_id_delete(id_cast<ID *>(wrld));
-  BKE_previewimg_id_free(&wrld->id);
+  BLK_icon_id_delete(id_cast<ID *>(wrld));
+  BLK_previewimg_id_free(&wrld->id);
 
   MEM_SAFE_DELETE(wrld->lightgroup);
 }
@@ -77,11 +77,11 @@ static void world_init_data(ID *id)
  * Only copy internal data of World ID from source
  * to already allocated/initialized destination.
  * You probably never want to use that directly,
- * use #BKE_id_copy or #BKE_id_copy_ex for typical needs.
+ * use #BLK_id_copy or #BLK_id_copy_ex for typical needs.
  *
  * WARNING! This function will not handle ID user count!
  *
- * \param flag: Copying options (see BKE_lib_id.hh's LIB_ID_COPY_... flags for more).
+ * \param flag: Copying options (see BLK_lib_id.hh's LIB_ID_COPY_... flags for more).
  */
 static void world_copy_data(Main *bmain,
                             std::optional<Library *> owner_library,
@@ -103,7 +103,7 @@ static void world_copy_data(Main *bmain,
       wrld_dst->nodetree = bke::node_tree_localize(wrld_src->nodetree, &wrld_dst->id);
     }
     else {
-      BKE_id_copy_in_lib(bmain,
+      BLK_id_copy_in_lib(bmain,
                          owner_library,
                          &wrld_src->nodetree->id,
                          &wrld_dst->id,
@@ -115,7 +115,7 @@ static void world_copy_data(Main *bmain,
   wrld_dst->gpumaterial.clear_no_delete();
 
   if ((flag & LIB_ID_COPY_NO_PREVIEW) == 0) {
-    BKE_previewimg_id_copy(&wrld_dst->id, &wrld_src->id);
+    BLK_previewimg_id_copy(&wrld_dst->id, &wrld_src->id);
   }
   else {
     wrld_dst->preview = nullptr;
@@ -132,8 +132,8 @@ static void world_foreach_id(ID *id, LibraryForeachIDData *data)
 
   if (world->nodetree) {
     /* nodetree **are owned by IDs**, treat them as mere sub-data and not real ID! */
-    BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
-        data, BKE_library_foreach_ID_embedded(data, (ID **)&world->nodetree));
+    BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+        data, BLK_library_foreach_ID_embedded(data, (ID **)&world->nodetree));
   }
 }
 
@@ -158,7 +158,7 @@ static void world_blend_write(BlendWriter *writer, ID *id, const void *id_addres
 
   /* write LibData */
   writer->write_id_struct(id_address, wrld);
-  BKE_id_blend_write(writer, &wrld->id);
+  BLK_id_blend_write(writer, &wrld->id);
 
   /* nodetree is integral part of world, no libdata */
   if (wrld->nodetree) {
@@ -168,7 +168,7 @@ static void world_blend_write(BlendWriter *writer, ID *id, const void *id_addres
     bke::node_tree_blend_write(writer, temp_ntree);
   }
 
-  BKE_previewimg_blend_write(writer, wrld->preview);
+  BLK_previewimg_blend_write(writer, wrld->preview);
 
   if (wrld->lightgroup) {
     writer->write_struct(wrld->lightgroup);
@@ -180,7 +180,7 @@ static void world_blend_read_data(BlendDataReader *reader, ID *id)
   World *wrld = id_cast<World *>(id);
 
   BLO_read_struct(reader, PreviewImage, &wrld->preview);
-  BKE_previewimg_blend_read(reader, wrld->preview);
+  BLK_previewimg_blend_read(reader, wrld->preview);
   wrld->gpumaterial.clear_no_delete();
 
   BLO_read_struct(reader, LightgroupMembership, &wrld->lightgroup);
@@ -218,16 +218,16 @@ IDTypeInfo IDType_ID_WO = {
     .lib_override_apply_post = nullptr,
 };
 
-World *BKE_world_add(Main *bmain, const char *name)
+World *BLK_world_add(Main *bmain, const char *name)
 {
   World *wrld;
 
-  wrld = BKE_id_new<World>(bmain, name);
+  wrld = BLK_id_new<World>(bmain, name);
 
   return wrld;
 }
 
-void BKE_world_eval(Depsgraph *depsgraph, World *world)
+void BLK_world_eval(Depsgraph *depsgraph, World *world)
 {
   DEG_debug_print_eval(depsgraph, __func__, world->id.name, world);
   GPU_material_free(&world->gpumaterial);

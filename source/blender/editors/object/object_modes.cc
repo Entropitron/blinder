@@ -16,16 +16,16 @@
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_idtype.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_paint.hh"
-#include "BKE_paint_types.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_idtype.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_paint.hh"
+#include "BLK_paint_types.hh"
+#include "BLK_report.hh"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
@@ -158,7 +158,7 @@ bool mode_compat_set(bContext *C, Object *ob, eObjectMode mode, ReportList *repo
     ok = ELEM(ob->mode, mode, OB_MODE_OBJECT);
     if (!ok) {
       wmOperatorType *ot = WM_operatortype_find(opstring, false);
-      BKE_reportf(reports, RPT_ERROR, "Unable to execute '%s', error changing modes", ot->name);
+      BLK_reportf(reports, RPT_ERROR, "Unable to execute '%s', error changing modes", ot->name);
     }
   }
   else {
@@ -185,8 +185,8 @@ bool mode_set_ex(bContext *C, eObjectMode mode, bool use_undo, ReportList *repor
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   if (ob == nullptr) {
     return (mode == OB_MODE_OBJECT);
   }
@@ -201,7 +201,7 @@ bool mode_set_ex(bContext *C, eObjectMode mode, bool use_undo, ReportList *repor
 
   const char *opstring = object_mode_op_string((mode == OB_MODE_OBJECT) ? ob->mode : mode);
   if (opstring == nullptr) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Unable to set invalid object mode %d",
                 int((mode == OB_MODE_OBJECT) ? ob->mode : mode));
@@ -224,30 +224,30 @@ bool mode_set_ex(bContext *C, eObjectMode mode, bool use_undo, ReportList *repor
       const ID &obdata_id = *ob->data;
       char obdata_idtype_name_lower[MAX_ID_NAME];
       const size_t obdata_idtype_name_lower_len = STRNCPY_RLEN(
-          obdata_idtype_name_lower, BKE_idtype_idcode_to_name(GS(obdata_id.name)));
+          obdata_idtype_name_lower, BLK_idtype_idcode_to_name(GS(obdata_id.name)));
       BLI_str_tolower_ascii(obdata_idtype_name_lower, obdata_idtype_name_lower_len);
 
       if (ID_IS_PACKED(ob->data)) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "The '%s' %s data-block is packed and not editable. Use \"Make Local\" to "
                     "make it editable.",
-                    BKE_id_name(obdata_id),
+                    BLK_id_name(obdata_id),
                     obdata_idtype_name_lower);
         return false;
       }
       if (ID_IS_LINKED(ob->data)) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "The '%s' %s data-block is linked and not editable. Use \"Make Local\" to "
                     "make it editable.",
-                    BKE_id_name(obdata_id),
+                    BLK_id_name(obdata_id),
                     obdata_idtype_name_lower);
         return false;
       }
     }
 
-    BKE_reportf(reports, RPT_ERROR, "Unable to execute '%s', error changing modes", ot->name);
+    BLK_reportf(reports, RPT_ERROR, "Unable to execute '%s', error changing modes", ot->name);
     return false;
   }
 
@@ -272,7 +272,7 @@ static bool ed_object_mode_generic_exit_ex(
 #  endif
   BLI_assert((bmain == nullptr) == only_test);
   if (ob->mode & OB_MODE_EDIT) {
-    if (BKE_object_is_in_editmode(ob)) {
+    if (BLK_object_is_in_editmode(ob)) {
       if (only_test) {
         return true;
       }
@@ -375,8 +375,8 @@ static void ed_object_posemode_set_for_weight_paint_ex(bContext *C,
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
   if (ob_arm != nullptr) {
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    const Base *base_arm = BKE_view_layer_base_find(view_layer, ob_arm);
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    const Base *base_arm = BLK_view_layer_base_find(view_layer, ob_arm);
     if (base_arm && BASE_VISIBLE(v3d, base_arm)) {
       if (is_mode_set) {
         if ((ob_arm->mode & OB_MODE_POSE) != 0) {
@@ -402,7 +402,7 @@ static void ed_object_posemode_set_for_weight_paint_ex(bContext *C,
 void posemode_set_for_weight_paint(bContext *C, Main *bmain, Object *ob, const bool is_mode_set)
 {
   VirtualModifierData virtual_modifier_data;
-  ModifierData *md = BKE_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data);
+  ModifierData *md = BLK_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data);
   for (; md; md = md->next) {
     if (md->type == eModifierType_Armature) {
       ArmatureModifierData *amd = reinterpret_cast<ArmatureModifierData *>(md);
@@ -525,10 +525,10 @@ static bool object_transfer_mode_to_base(bContext *C,
 
   const bool mode_transferred = mode_set_ex(C, OB_MODE_OBJECT, true, op->reports);
   if (mode_transferred) {
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    Base *base_dst = BKE_view_layer_base_find(view_layer, ob_dst);
-    BKE_view_layer_base_deselect_all(*bmain, scene, view_layer);
-    BKE_view_layer_base_select_and_set_active(view_layer, base_dst);
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    Base *base_dst = BLK_view_layer_base_find(view_layer, ob_dst);
+    BLK_view_layer_base_deselect_all(*bmain, scene, view_layer);
+    BLK_view_layer_base_select_and_set_active(view_layer, base_dst);
 
     /* Not entirely clear why, but this extra undo step (the two calls to #mode_set_ex should
      * already create their own) is required. Otherwise some mode switching does not work as
@@ -558,7 +558,7 @@ static wmOperatorStatus object_transfer_mode_invoke(bContext *C,
 
   Base *base_dst = ED_view3d_give_base_under_cursor(C, event->mval);
   if (!base_dst) {
-    BKE_reportf(op->reports, RPT_ERROR, "No target object to transfer the mode to");
+    BLK_reportf(op->reports, RPT_ERROR, "No target object to transfer the mode to");
     return OPERATOR_CANCELLED;
   }
 
@@ -570,13 +570,13 @@ static wmOperatorStatus object_transfer_mode_invoke(bContext *C,
 
   BLI_assert(ob_dst->id.orig_id == nullptr);
   if (!ID_IS_EDITABLE(ob_dst) || !ID_IS_EDITABLE(ob_src)) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_ERROR,
                 "Unable to transfer mode, the source and/or target objects are not editable");
     return OPERATOR_CANCELLED;
   }
   if (ID_IS_OVERRIDE_LIBRARY(ob_dst) && !ELEM(mode_src, OB_MODE_OBJECT, OB_MODE_POSE)) {
-    BKE_reportf(
+    BLK_reportf(
         op->reports,
         RPT_ERROR,
         "Current mode of source object '%s' is not compatible with target liboverride object '%s'",
@@ -585,7 +585,7 @@ static wmOperatorStatus object_transfer_mode_invoke(bContext *C,
     return OPERATOR_CANCELLED;
   }
   if (!mode_compat_test(ob_dst, mode_src)) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_ERROR,
                 "Current mode of source object '%s' is not compatible with target object '%s'",
                 ob_src->id.name + 2,
@@ -606,7 +606,7 @@ static wmOperatorStatus object_transfer_mode_invoke(bContext *C,
 
   WM_toolsystem_update_from_context_view3d(C);
   if (mode_src & OB_MODE_ALL_PAINT_MESH) {
-    Paint *paint = BKE_paint_get_active_from_context(C);
+    Paint *paint = BLK_paint_get_active_from_context(C);
     object_transfer_mode_reposition_view_pivot(region, paint, event->mval);
   }
 

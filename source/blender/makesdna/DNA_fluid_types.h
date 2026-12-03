@@ -575,7 +575,7 @@ struct FluidDomainSettings {
   gpu::Texture *tex_flags = nullptr;
   gpu::Texture *tex_range_field = nullptr;
   struct Object *guide_parent = nullptr;
-  struct EffectorWeights *effector_weights = nullptr; /* #BKE_effector_add_weights. */
+  struct EffectorWeights *effector_weights = nullptr; /* #BLK_effector_add_weights. */
 
   /* Domain object data. */
   float p0[3] = {0.0f, 0.0f, 0.0f};        /* Start point of BB in local space
@@ -785,7 +785,7 @@ struct FluidDomainSettings {
    * Smoke uses only one cache from now on (index [0]),
    * but keeping the array for now for reading old files.
    */
-  struct PointCache *point_cache[2] = {nullptr, nullptr}; /* Use #BKE_ptcache_add. */
+  struct PointCache *point_cache[2] = {nullptr, nullptr}; /* Use #BLK_ptcache_add. */
   struct ListBaseT<PointCache> ptcaches[2] = {
     {nullptr, nullptr}, {nullptr, nullptr},
   };

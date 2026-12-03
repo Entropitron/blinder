@@ -12,7 +12,7 @@
 #include "DNA_space_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BKE_node.hh"
+#include "BLK_node.hh"
 
 #include "NOD_rna_define.hh"
 #include "NOD_socket.hh"

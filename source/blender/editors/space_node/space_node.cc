@@ -8,7 +8,7 @@
 
 #include "AS_asset_representation.hh"
 
-#include "BKE_node_socket_value.hh"
+#include "BLK_node_socket_value.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_stack.hh"
@@ -27,20 +27,20 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_annotations.h"
-#include "BKE_asset.hh"
-#include "BKE_compositor.hh"
-#include "BKE_compute_context_cache.hh"
-#include "BKE_compute_contexts.hh"
-#include "BKE_context.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_zones.hh"
-#include "BKE_screen.hh"
+#include "BLK_annotations.h"
+#include "BLK_asset.hh"
+#include "BLK_compositor.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_context.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_zones.hh"
+#include "BLK_screen.hh"
 
 #include "BLT_translation.hh"
 
@@ -661,14 +661,14 @@ static SpaceLink *node_create(const ScrArea * /*area*/, const Scene * /*scene*/)
   }
 
   /* header */
-  ARegion *region = BKE_area_region_new();
+  ARegion *region = BLK_area_region_new();
 
   BLI_addtail(&snode->regionbase, region);
   region->regiontype = RGN_TYPE_HEADER;
   region->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
 
   /* asset shelf */
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
 
   BLI_addtail(&snode->regionbase, region);
   region->regiontype = RGN_TYPE_ASSET_SHELF;
@@ -676,21 +676,21 @@ static SpaceLink *node_create(const ScrArea * /*area*/, const Scene * /*scene*/)
   region->flag |= RGN_FLAG_HIDDEN;
 
   /* asset shelf header */
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
 
   BLI_addtail(&snode->regionbase, region);
   region->regiontype = RGN_TYPE_ASSET_SHELF_HEADER;
   region->alignment = RGN_ALIGN_BOTTOM | RGN_ALIGN_HIDE_WITH_PREV;
 
   /* buttons/list view */
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
 
   BLI_addtail(&snode->regionbase, region);
   region->regiontype = RGN_TYPE_UI;
   region->alignment = RGN_ALIGN_RIGHT;
 
   /* toolbar */
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
 
   BLI_addtail(&snode->regionbase, region);
   region->regiontype = RGN_TYPE_TOOLS;
@@ -699,7 +699,7 @@ static SpaceLink *node_create(const ScrArea * /*area*/, const Scene * /*scene*/)
   region->flag = RGN_FLAG_HIDDEN;
 
   /* main region */
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
 
   BLI_addtail(&snode->regionbase, region);
   region->regiontype = RGN_TYPE_WINDOW;
@@ -792,7 +792,7 @@ static void node_area_listener(const wmSpaceTypeListenerParams *params)
           ED_area_tag_redraw(area);
           /* Backdrop image offset is calculated during compositing so gizmos need to be updated
            * afterwards. */
-          const ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+          const ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
           WM_gizmomap_tag_refresh(region->runtime->gizmo_map);
           break;
         }
@@ -1054,7 +1054,7 @@ static bool node_group_drop_poll(bContext *C, wmDrag *drag, const wmEvent * /*ev
       return false;
     }
     const AssetMetaData *metadata = &asset_data->asset->get_metadata();
-    const IDProperty *tree_type = BKE_asset_metadata_idprop_find(metadata, "type");
+    const IDProperty *tree_type = BLK_asset_metadata_idprop_find(metadata, "type");
     if (!tree_type || IDP_int_get(tree_type) != snode->edittree->type) {
       return false;
     }
@@ -1590,22 +1590,22 @@ static void node_id_remap(ScrArea * /*area*/,
 static void node_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
 {
   SpaceNode *snode = reinterpret_cast<SpaceNode *>(space_link);
-  const int data_flags = BKE_lib_query_foreachid_process_flags_get(data);
+  const int data_flags = BLK_lib_query_foreachid_process_flags_get(data);
   const bool is_readonly = (data_flags & IDWALK_READONLY) != 0;
   const bool allow_pointer_access = (data_flags & IDWALK_NO_ORIG_POINTERS_ACCESS) == 0;
   bool is_embedded_nodetree = snode->id != nullptr && allow_pointer_access &&
                               bke::node_tree_from_id(snode->id) == snode->nodetree;
 
-  BKE_LIB_FOREACHID_PROCESS_ID(data, snode->id, IDWALK_CB_DIRECT_WEAK_LINK);
-  BKE_LIB_FOREACHID_PROCESS_ID(data, snode->from, IDWALK_CB_DIRECT_WEAK_LINK);
+  BLK_LIB_FOREACHID_PROCESS_ID(data, snode->id, IDWALK_CB_DIRECT_WEAK_LINK);
+  BLK_LIB_FOREACHID_PROCESS_ID(data, snode->from, IDWALK_CB_DIRECT_WEAK_LINK);
 
   bNodeTreePath *path = snode->treepath.first();
   BLI_assert(path == nullptr || path->nodetree == snode->nodetree);
 
   if (is_embedded_nodetree) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, snode->nodetree, IDWALK_CB_EMBEDDED_NOT_OWNING);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, snode->nodetree, IDWALK_CB_EMBEDDED_NOT_OWNING);
     if (path != nullptr) {
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, path->nodetree, IDWALK_CB_EMBEDDED_NOT_OWNING);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, path->nodetree, IDWALK_CB_EMBEDDED_NOT_OWNING);
     }
 
     /* Embedded ID pointers are not remapped (besides exceptions), ensure it still matches
@@ -1619,15 +1619,15 @@ static void node_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
     }
   }
   else {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(
         data, snode->nodetree, IDWALK_CB_USER_ONE | IDWALK_CB_DIRECT_WEAK_LINK);
     if (path != nullptr) {
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(
           data, path->nodetree, IDWALK_CB_USER_ONE | IDWALK_CB_DIRECT_WEAK_LINK);
     }
   }
 
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(
       data, snode->selected_node_group, IDWALK_CB_USER_ONE | IDWALK_CB_DIRECT_WEAK_LINK);
 
   /* Both `snode->id` and `snode->nodetree` have been remapped now, so their data can be
@@ -1654,7 +1654,7 @@ static void node_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
         BLI_assert((path->nodetree->id.flag & ID_FLAG_EMBEDDED_DATA) == 0);
       }
 
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(
           data, path->nodetree, IDWALK_CB_USER_ONE | IDWALK_CB_DIRECT_WEAK_LINK);
 
       if (path->nodetree == nullptr) {
@@ -1686,10 +1686,10 @@ static void node_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
     /* Only process this pointer in readonly case, otherwise could lead to a bad
      * double-remapping e.g. */
     if (is_embedded_nodetree && snode->edittree == snode->nodetree) {
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, snode->edittree, IDWALK_CB_EMBEDDED_NOT_OWNING);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, snode->edittree, IDWALK_CB_EMBEDDED_NOT_OWNING);
     }
     else {
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, snode->edittree, IDWALK_CB_DIRECT_WEAK_LINK);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, snode->edittree, IDWALK_CB_DIRECT_WEAK_LINK);
     }
   }
 }
@@ -1742,7 +1742,7 @@ static void node_space_blend_read_data(BlendDataReader *reader, SpaceLink *sl)
 
   if (snode->gpd) {
     BLO_read_struct(reader, bGPdata, &snode->gpd);
-    BKE_annotations_blend_read_data(reader, snode->gpd);
+    BLK_annotations_blend_read_data(reader, snode->gpd);
   }
 
   BLO_read_struct_list(reader, bNodeTreePath, &snode->treepath);
@@ -1883,7 +1883,7 @@ void ED_spacetype_node()
   WM_menutype_add(MEM_new<MenuType>(__func__, add_root_catalogs_menu_type()));
   WM_menutype_add(MEM_new<MenuType>(__func__, swap_root_catalogs_menu_type()));
 
-  BKE_spacetype_register(std::move(st));
+  BLK_spacetype_register(std::move(st));
 }
 
 }  // namespace blinder

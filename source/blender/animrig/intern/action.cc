@@ -19,14 +19,14 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_nla.hh"
-#include "BKE_report.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_nla.hh"
+#include "BLK_report.hh"
 
 #include "RNA_access.hh"
 #include "RNA_path.hh"
@@ -446,7 +446,7 @@ void Action::slot_identifier_propagate(Main &bmain, const Slot &slot)
         break;
       }
 
-      AnimData *adt = BKE_animdata_from_id(id);
+      AnimData *adt = BLK_animdata_from_id(id);
       if (!adt || adt->action != this) {
         /* Not animated by this Action. */
         continue;
@@ -535,7 +535,7 @@ Slot &Action::slot_add_for_id(const ID &animated_id)
   /* Determine the identifier for this slot, prioritizing transparent
    * auto-selection when toggling between Actions. That's why the last-used slot
    * identifier is used here, and the ID name only as fallback. */
-  const AnimData *adt = BKE_animdata_from_id(&animated_id);
+  const AnimData *adt = BLK_animdata_from_id(&animated_id);
   const StringRefNull last_slot_identifier = adt ? adt->last_slot_identifier : "";
 
   StringRefNull slot_identifier = last_slot_identifier;
@@ -819,7 +819,7 @@ static float2 get_frame_range_of_fcurves(Span<const FCurve *> fcurves,
        *   single-keyframe curves will increase the overall length by
        *   a phantom frame (#50354)
        */
-      BKE_fcurve_calc_range(fcu, &nmin, &nmax, false);
+      BLK_fcurve_calc_range(fcu, &nmin, &nmax, false);
 
       /* compare to the running tally */
       min = min_ff(min, nmin);
@@ -1157,7 +1157,7 @@ void Slot::identifier_ensure_prefix()
 
 Action &action_add(Main &bmain, const StringRefNull name)
 {
-  bAction *dna_action = BKE_action_add(&bmain, name.c_str());
+  bAction *dna_action = BLK_action_add(&bmain, name.c_str());
   BLI_assert(dna_action->id.us == 1);
   id_us_min(&dna_action->id);
   return dna_action->wrap();
@@ -1165,7 +1165,7 @@ Action &action_add(Main &bmain, const StringRefNull name)
 
 bool assign_action(bAction *action, ID &animated_id)
 {
-  AnimData *adt = BKE_animdata_ensure_id(&animated_id);
+  AnimData *adt = BLK_animdata_ensure_id(&animated_id);
   if (!adt) {
     return false;
   }
@@ -1174,9 +1174,9 @@ bool assign_action(bAction *action, ID &animated_id)
 
 bool assign_action(bAction *action, const OwnedAnimData owned_adt)
 {
-  if (!BKE_animdata_action_editable(&owned_adt.adt)) {
+  if (!BLK_animdata_action_editable(&owned_adt.adt)) {
     /* Cannot remove, otherwise things turn to custard. */
-    BKE_report(nullptr, RPT_ERROR, "Cannot change action, as it is still being edited in NLA");
+    BLK_report(nullptr, RPT_ERROR, "Cannot change action, as it is still being edited in NLA");
     return false;
   }
 
@@ -1208,7 +1208,7 @@ bool unassign_action(OwnedAnimData owned_adt)
 
 Slot *assign_action_ensure_slot_for_keying(Action &action, ID &animated_id)
 {
-  AnimData *adt = BKE_animdata_from_id(&animated_id);
+  AnimData *adt = BLK_animdata_from_id(&animated_id);
   Slot *slot;
 
   /* Find a suitable slot, but be stricter about when to allow searching by name
@@ -1490,7 +1490,7 @@ ActionSlotAssignmentResult generic_assign_action_slot_handle(slot_handle_t slot_
 
 ActionSlotAssignmentResult assign_action_slot(Slot *slot_to_assign, ID &animated_id)
 {
-  AnimData *adt = BKE_animdata_from_id(&animated_id);
+  AnimData *adt = BLK_animdata_from_id(&animated_id);
   if (!adt) {
     return ActionSlotAssignmentResult::MissingAction;
   }
@@ -1525,7 +1525,7 @@ ActionSlotAssignmentResult assign_tmpaction_and_slot_handle(bAction *action,
 
 Action *get_action(ID &animated_id)
 {
-  AnimData *adt = BKE_animdata_from_id(&animated_id);
+  AnimData *adt = BLK_animdata_from_id(&animated_id);
   if (!adt) {
     return nullptr;
   }
@@ -1537,7 +1537,7 @@ Action *get_action(ID &animated_id)
 
 std::optional<std::pair<Action *, Slot *>> get_action_slot_pair(ID &animated_id)
 {
-  AnimData *adt = BKE_animdata_from_id(&animated_id);
+  AnimData *adt = BLK_animdata_from_id(&animated_id);
   if (!adt || !adt->action) {
     /* Not animated by any Action. */
     return std::nullopt;
@@ -1942,7 +1942,7 @@ FCurve &Channelbag::fcurve_clone(const FCurve &old_fcurve,
     new_fcurve->totvert = old_fcurve.totvert;
   }
   else {
-    new_fcurve = BKE_fcurve_copy(&old_fcurve);
+    new_fcurve = BLK_fcurve_copy(&old_fcurve);
     new_fcurve->rna_path_set(new_path);
     new_fcurve->array_index = new_array_index;
     this->fcurve_append(*new_fcurve);
@@ -1963,7 +1963,7 @@ void Channelbag::fcurve_append(FCurve &fcurve)
 
 static void fcurve_ptr_destructor(FCurve **fcurve_ptr)
 {
-  BKE_fcurve_free(*fcurve_ptr);
+  BLK_fcurve_free(*fcurve_ptr);
 };
 
 bool Channelbag::fcurve_remove(FCurve &fcurve_to_remove)
@@ -1971,7 +1971,7 @@ bool Channelbag::fcurve_remove(FCurve &fcurve_to_remove)
   if (!this->fcurve_detach(fcurve_to_remove)) {
     return false;
   }
-  BKE_fcurve_free(&fcurve_to_remove);
+  BLK_fcurve_free(&fcurve_to_remove);
   return true;
 }
 
@@ -1982,7 +1982,7 @@ void Channelbag::fcurve_remove_by_index(const int64_t fcurve_index)
 
   this->fcurve_detach_by_index(fcurve_index);
 
-  BKE_fcurve_free(fcurve_to_remove);
+  BLK_fcurve_free(fcurve_to_remove);
 }
 
 static void fcurve_ptr_noop_destructor(FCurve ** /*fcurve_ptr*/) {}
@@ -2052,7 +2052,7 @@ void Channelbag::fcurves_clear()
 
 static void cyclic_keying_ensure_modifier(FCurve &fcurve)
 {
-  /* #BKE_fcurve_get_cycle_type() only looks at the first modifier to see if it's a Cycle modifier,
+  /* #BLK_fcurve_get_cycle_type() only looks at the first modifier to see if it's a Cycle modifier,
    * so if we're going to add one, better make sure it's the first one.
    *
    * BUT: #add_fmodifier() only allows adding a Cycle modifier when there are none yet, so that's
@@ -2142,7 +2142,7 @@ SingleKeyingResult StripKeyframeData::keyframe_insert(Main *bmain,
     return SingleKeyingResult::CANNOT_CREATE_FCURVE;
   }
 
-  if (!BKE_fcurve_is_keyframable(*fcurve)) {
+  if (!BLK_fcurve_is_keyframable(*fcurve)) {
     /* TODO: handle this properly, in a way that can be communicated to the user. */
     CLOG_WARN(&LOG,
               "FCurve %s[%d] for slot %s doesn't allow inserting keys.\n",
@@ -2196,7 +2196,7 @@ Channelbag::Channelbag(const Channelbag &other)
   this->fcurve_array = MEM_new_array_zeroed<FCurve *>(other.fcurve_array_num, __func__);
   for (int i = 0; i < other.fcurve_array_num; i++) {
     const FCurve *fcu_src = other.fcurve_array[i];
-    this->fcurve_array[i] = BKE_fcurve_copy(fcu_src);
+    this->fcurve_array[i] = BLK_fcurve_copy(fcu_src);
   }
 
   this->group_array_num = other.group_array_num;
@@ -2207,7 +2207,7 @@ Channelbag::Channelbag(const Channelbag &other)
     this->group_array[i]->channelbag = this;
   }
 
-  /* BKE_fcurve_copy() resets the FCurve's group pointer. Which is good, because the groups are
+  /* BLK_fcurve_copy() resets the FCurve's group pointer. Which is good, because the groups are
    * duplicated too. This sets the group pointers to the correct values. */
   this->restore_channel_group_invariants();
 }
@@ -2215,7 +2215,7 @@ Channelbag::Channelbag(const Channelbag &other)
 Channelbag::~Channelbag()
 {
   for (FCurve *fcu : this->fcurves()) {
-    BKE_fcurve_free(fcu);
+    BLK_fcurve_free(fcu);
   }
   MEM_SAFE_DELETE(this->fcurve_array);
   this->fcurve_array_num = 0;
@@ -2746,7 +2746,7 @@ FCurve &action_fcurve_ensure(Main *bmain,
 bool action_fcurve_remove(Action &action, FCurve &fcu)
 {
   if (action_fcurve_detach(action, fcu)) {
-    BKE_fcurve_free(&fcu);
+    BLK_fcurve_free(&fcu);
     return true;
   }
 

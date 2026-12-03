@@ -15,14 +15,14 @@
 
 #include <sstream>
 
-#include "BKE_duplilist.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_idtype.hh"
-#include "BKE_instances.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_duplilist.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_idtype.hh"
+#include "BLK_instances.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_pointcloud.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -81,7 +81,7 @@ static void BPy_GeometrySet_dealloc(BPy_GeometrySet *self)
 {
   std::destroy_at(&self->geometry);
   if (self->instances_pointcloud) {
-    BKE_id_free(nullptr, self->instances_pointcloud);
+    BLK_id_free(nullptr, self->instances_pointcloud);
   }
   Py_TYPE(self)->tp_free(reinterpret_cast<PyObject *>(self));
 }
@@ -121,7 +121,7 @@ static BPy_GeometrySet *BPy_GeometrySet_static_from_evaluated_object(PyObject * 
   if (GS(evaluated_object_id->name) != ID_OB) {
     PyErr_Format(PyExc_TypeError,
                  "Expected an Object, not %.200s",
-                 BKE_idtype_idcode_to_name(GS(evaluated_object_id->name)));
+                 BLK_idtype_idcode_to_name(GS(evaluated_object_id->name)));
     return nullptr;
   }
   Object *evaluated_object = reinterpret_cast<Object *>(evaluated_object_id);
@@ -198,7 +198,7 @@ static PyObject *BPy_GeometrySet_get_instances_pointcloud(BPy_GeometrySet *self)
   }
   if (self->instances_pointcloud == nullptr) {
     const int instances_num = instances->instances_num();
-    PointCloud *pointcloud = BKE_pointcloud_new_nomain(PointCloudType::Points, instances_num);
+    PointCloud *pointcloud = BLK_pointcloud_new_nomain(PointCloudType::Points, instances_num);
     bke::instance_position_varray(*instances).materialize(pointcloud->positions_for_write());
     bke::gather_attributes(instances->attributes(),
                            bke::AttrDomain::Instance,
@@ -291,7 +291,7 @@ static PyObject *BPy_GeometrySet_get_mesh(BPy_GeometrySet *self, void * /*closur
   if (!base_mesh) {
     Py_RETURN_NONE;
   }
-  Mesh *mesh = BKE_mesh_wrapper_ensure_subdivision(base_mesh);
+  Mesh *mesh = BLK_mesh_wrapper_ensure_subdivision(base_mesh);
   return pyrna_id_CreatePyObject(reinterpret_cast<ID *>(mesh));
 }
 

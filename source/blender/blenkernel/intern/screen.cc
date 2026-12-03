@@ -38,12 +38,12 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_preview_image.hh"
-#include "BKE_screen.hh"
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_preview_image.hh"
+#include "BLK_screen.hh"
 
 #include "BLO_read_write.hh"
 
@@ -82,14 +82,14 @@ static void screen_free_data(ID *id)
   /* No animation-data here. */
 
   for (ARegion &region : screen->regionbase) {
-    BKE_area_region_free(nullptr, &region);
+    BLK_area_region_free(nullptr, &region);
   }
 
   screen->regionbase.free_no_destruct();
 
-  BKE_screen_area_map_free(AREAMAP_FROM_SCREEN(screen));
+  BLK_screen_area_map_free(AREAMAP_FROM_SCREEN(screen));
 
-  BKE_previewimg_id_free(&screen->id);
+  BLK_previewimg_id_free(&screen->id);
 
   /* Region and timer are freed by the window manager. */
   /* Cannot use MEM_SAFE_DELETE, as #wmTooltipState type is only defined in `WM_types.hh`, which is
@@ -153,7 +153,7 @@ static void screen_copy_data(Main * /*bmain*/,
       area_dst->actionzones.clear_no_delete();
       area_dst->handlers.clear_no_delete();
 
-      BKE_area_copy(area_dst, area_src);
+      BLK_area_copy(area_dst, area_src);
     }
   }
 
@@ -168,19 +168,19 @@ static void screen_copy_data(Main * /*bmain*/,
   screen_dst->tool_tip = nullptr;
 
   if ((flag & LIB_ID_COPY_NO_PREVIEW) == 0) {
-    BKE_previewimg_id_copy(&screen_dst->id, &screen_src->id);
+    BLK_previewimg_id_copy(&screen_dst->id, &screen_src->id);
   }
   else {
     screen_dst->preview = nullptr;
   }
 }
 
-void BKE_screen_foreach_id_screen_area(LibraryForeachIDData *data, ScrArea *area)
+void BLK_screen_foreach_id_screen_area(LibraryForeachIDData *data, ScrArea *area)
 {
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, area->full, IDWALK_CB_NOP);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, area->full, IDWALK_CB_NOP);
 
   for (SpaceLink &sl : area->spacedata) {
-    SpaceType *space_type = BKE_spacetype_from_id(sl.spacetype);
+    SpaceType *space_type = BLK_spacetype_from_id(sl.spacetype);
 
     if (space_type && space_type->foreach_id) {
       space_type->foreach_id(&sl, data);
@@ -191,16 +191,16 @@ void BKE_screen_foreach_id_screen_area(LibraryForeachIDData *data, ScrArea *area
 static void screen_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   bScreen *screen = reinterpret_cast<bScreen *>(id);
-  const int flag = BKE_lib_query_foreachid_process_flags_get(data);
+  const int flag = BLK_lib_query_foreachid_process_flags_get(data);
 
   if (flag & IDWALK_DO_DEPRECATED_POINTERS) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, screen->scene, IDWALK_CB_NOP);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, screen->scene, IDWALK_CB_NOP);
   }
 
   if (flag & IDWALK_INCLUDE_UI) {
     for (ScrArea &area : screen->areabase) {
-      BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data,
-                                              BKE_screen_foreach_id_screen_area(data, &area));
+      BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data,
+                                              BLK_screen_foreach_id_screen_area(data, &area));
     }
   }
 }
@@ -226,15 +226,15 @@ static void screen_blend_write(BlendWriter *writer, ID *id, const void *id_addre
         shallow_screen.context = nullptr;
         shallow_screen.tool_tip = nullptr;
       });
-  BKE_id_blend_write(writer, &screen->id);
+  BLK_id_blend_write(writer, &screen->id);
 
-  BKE_previewimg_blend_write(writer, screen->preview);
+  BLK_previewimg_blend_write(writer, screen->preview);
 
   /* direct data */
-  BKE_screen_area_map_blend_write(writer, AREAMAP_FROM_SCREEN(screen));
+  BLK_screen_area_map_blend_write(writer, AREAMAP_FROM_SCREEN(screen));
 }
 
-bool BKE_screen_blend_read_data(BlendDataReader *reader, bScreen *screen)
+bool BLK_screen_blend_read_data(BlendDataReader *reader, bScreen *screen)
 {
   bool success = true;
 
@@ -246,9 +246,9 @@ bool BKE_screen_blend_read_data(BlendDataReader *reader, bScreen *screen)
   screen->scrubbing = false;
 
   BLO_read_struct(reader, PreviewImage, &screen->preview);
-  BKE_previewimg_blend_read(reader, screen->preview);
+  BLK_previewimg_blend_read(reader, screen->preview);
 
-  if (!BKE_screen_area_map_blend_read_data(reader, AREAMAP_FROM_SCREEN(screen))) {
+  if (!BLK_screen_area_map_blend_read_data(reader, AREAMAP_FROM_SCREEN(screen))) {
     printf("Error reading Screen %s... removing it.\n", screen->id.name + 2);
     success = false;
   }
@@ -263,7 +263,7 @@ static void screen_blend_read_after_liblink(BlendLibReader *reader, ID *id)
   bScreen *screen = reinterpret_cast<bScreen *>(id);
 
   for (ScrArea &area : screen->areabase) {
-    BKE_screen_area_blend_read_after_liblink(reader, &screen->id, &area);
+    BLK_screen_area_blend_read_after_liblink(reader, &screen->id, &area);
   }
 }
 
@@ -345,12 +345,12 @@ SpaceType::~SpaceType()
   this->regiontypes.free_no_destruct();
 }
 
-void BKE_spacetypes_free()
+void BLK_spacetypes_free()
 {
   get_space_types().clear_and_shrink();
 }
 
-SpaceType *BKE_spacetype_from_id(int spaceid)
+SpaceType *BLK_spacetype_from_id(int spaceid)
 {
   for (std::unique_ptr<SpaceType> &st : get_space_types()) {
     if (st->spaceid == spaceid) {
@@ -360,7 +360,7 @@ SpaceType *BKE_spacetype_from_id(int spaceid)
   return nullptr;
 }
 
-ARegionType *BKE_regiontype_from_id(const SpaceType *st, int regionid)
+ARegionType *BLK_regiontype_from_id(const SpaceType *st, int regionid)
 {
   for (ARegionType &art : st->regiontypes) {
     if (art.regionid == regionid) {
@@ -370,17 +370,17 @@ ARegionType *BKE_regiontype_from_id(const SpaceType *st, int regionid)
   return nullptr;
 }
 
-Span<std::unique_ptr<SpaceType>> BKE_spacetypes_list()
+Span<std::unique_ptr<SpaceType>> BLK_spacetypes_list()
 {
   return get_space_types();
 }
 
-void BKE_spacetype_register(std::unique_ptr<SpaceType> st)
+void BLK_spacetype_register(std::unique_ptr<SpaceType> st)
 {
   BLI_assert(st->struct_size >= int(sizeof(SpaceLink)));
 
   /* sanity check */
-  SpaceType *stype = BKE_spacetype_from_id(st->spaceid);
+  SpaceType *stype = BLK_spacetype_from_id(st->spaceid);
   if (stype) {
     printf("error: redefinition of spacetype %s\n", stype->name);
     return;
@@ -389,21 +389,21 @@ void BKE_spacetype_register(std::unique_ptr<SpaceType> st)
   get_space_types().append(std::move(st));
 }
 
-bool BKE_spacetype_exists(int spaceid)
+bool BLK_spacetype_exists(int spaceid)
 {
-  return BKE_spacetype_from_id(spaceid) != nullptr;
+  return BLK_spacetype_from_id(spaceid) != nullptr;
 }
 
-bool BKE_regiontype_uses_categories(const ARegionType *region_type)
+bool BLK_regiontype_uses_categories(const ARegionType *region_type)
 {
-  if (BKE_regiontype_uses_category_tabs(region_type)) {
+  if (BLK_regiontype_uses_category_tabs(region_type)) {
     return true;
   }
 
   return bool(region_type->flag & ARegionTypeFlag::UsePanelCategories);
 }
 
-bool BKE_regiontype_uses_category_tabs(const ARegionType *region_type)
+bool BLK_regiontype_uses_category_tabs(const ARegionType *region_type)
 {
   /* Some region types always support category tabs. */
   if (ELEM(region_type->regionid, RGN_TYPE_UI)) {
@@ -413,14 +413,14 @@ bool BKE_regiontype_uses_category_tabs(const ARegionType *region_type)
   return bool(region_type->flag & ARegionTypeFlag::UsePanelCategoryTabs);
 }
 
-bool BKE_regiontype_uses_panel_categories_search(const ARegionType *region_type)
+bool BLK_regiontype_uses_panel_categories_search(const ARegionType *region_type)
 {
   return bool(region_type->flag & ARegionTypeFlag::UsePanelCategoriesSearch);
 }
 
-bool BKE_region_panel_categories_search_filter_visible(const ARegion *region)
+bool BLK_region_panel_categories_search_filter_visible(const ARegion *region)
 {
-  return BKE_regiontype_uses_panel_categories_search(region->runtime->type) &&
+  return BLK_regiontype_uses_panel_categories_search(region->runtime->type) &&
          region->flag & RGN_FLAG_SEARCH_FILTER_SHOW;
 };
 
@@ -430,14 +430,14 @@ bool BKE_region_panel_categories_search_filter_visible(const ARegion *region)
 /** \name Space handling
  * \{ */
 
-void BKE_spacedata_freelist(ListBaseT<SpaceLink> *lb)
+void BLK_spacedata_freelist(ListBaseT<SpaceLink> *lb)
 {
   for (SpaceLink &sl : *lb) {
-    SpaceType *st = BKE_spacetype_from_id(sl.spacetype);
+    SpaceType *st = BLK_spacetype_from_id(sl.spacetype);
 
     /* free regions for pushed spaces */
     for (ARegion &region : sl.regionbase) {
-      BKE_area_region_free(st, &region);
+      BLK_area_region_free(st, &region);
     }
 
     sl.regionbase.free_no_destruct();
@@ -455,7 +455,7 @@ static void panel_list_copy(ListBaseT<Panel> *newlb, const ListBaseT<Panel> *lb)
   newlb->clear_no_delete();
 
   for (const Panel &old_panel : *lb) {
-    Panel *new_panel = BKE_panel_new(old_panel.type);
+    Panel *new_panel = BLK_panel_new(old_panel.type);
     Panel_Runtime *new_runtime = new_panel->runtime;
     *new_panel = old_panel;
     new_panel->runtime = new_runtime;
@@ -475,7 +475,7 @@ static void panel_list_copy(ListBaseT<Panel> *newlb, const ListBaseT<Panel> *lb)
   }
 }
 
-ARegion *BKE_area_region_copy(const SpaceType *st, const ARegion *region)
+ARegion *BLK_area_region_copy(const SpaceType *st, const ARegion *region)
 {
   ARegion *dst = MEM_dupalloc(region);
 
@@ -489,7 +489,7 @@ ARegion *BKE_area_region_copy(const SpaceType *st, const ARegion *region)
 
   /* use optional regiondata callback */
   if (region->regiondata) {
-    ARegionType *art = BKE_regiontype_from_id(st, region->regiontype);
+    ARegionType *art = BLK_regiontype_from_id(st, region->regiontype);
 
     if (art && art->duplicate) {
       dst->regiondata = art->duplicate(region->regiondata);
@@ -518,7 +518,7 @@ ARegion *BKE_area_region_copy(const SpaceType *st, const ARegion *region)
   return dst;
 }
 
-ARegion *BKE_area_region_new()
+ARegion *BLK_area_region_new()
 {
   ARegion *region = MEM_new<ARegion>(__func__);
   region->runtime = MEM_new<bke::ARegionRuntime>(__func__);
@@ -532,17 +532,17 @@ static void region_copylist(SpaceType *st, ListBaseT<ARegion> *lb_dst, ListBaseT
   lb_dst->clear_no_delete();
 
   for (ARegion &region : *lb_src) {
-    ARegion *region_new = BKE_area_region_copy(st, &region);
+    ARegion *region_new = BLK_area_region_copy(st, &region);
     BLI_addtail(lb_dst, region_new);
   }
 }
 
-void BKE_spacedata_copylist(ListBaseT<SpaceLink> *lb_dst, ListBaseT<SpaceLink> *lb_src)
+void BLK_spacedata_copylist(ListBaseT<SpaceLink> *lb_dst, ListBaseT<SpaceLink> *lb_src)
 {
   lb_dst->clear_no_delete(); /* to be sure */
 
   for (SpaceLink &sl : *lb_src) {
-    SpaceType *st = BKE_spacetype_from_id(sl.spacetype);
+    SpaceType *st = BLK_spacetype_from_id(sl.spacetype);
 
     if (st && st->duplicate) {
       SpaceLink *slnew = st->duplicate(&sl);
@@ -554,7 +554,7 @@ void BKE_spacedata_copylist(ListBaseT<SpaceLink> *lb_dst, ListBaseT<SpaceLink> *
   }
 }
 
-void BKE_spacedata_draw_locks(ARegionDrawLockFlags lock_flags)
+void BLK_spacedata_draw_locks(ARegionDrawLockFlags lock_flags)
 {
   for (std::unique_ptr<SpaceType> &st : get_space_types()) {
     for (ARegionType &art : st->regiontypes) {
@@ -568,7 +568,7 @@ void BKE_spacedata_draw_locks(ARegionDrawLockFlags lock_flags)
   }
 }
 
-ARegion *BKE_spacedata_find_region_type(const SpaceLink *slink,
+ARegion *BLK_spacedata_find_region_type(const SpaceLink *slink,
                                         const ScrArea *area,
                                         int region_type)
 {
@@ -587,7 +587,7 @@ ARegion *BKE_spacedata_find_region_type(const SpaceLink *slink,
   }
 
   /* Should really unit test this instead. */
-  BLI_assert(!is_slink_active || region == BKE_area_find_region_type(area, region_type));
+  BLI_assert(!is_slink_active || region == BLK_area_find_region_type(area, region_type));
 
   return region;
 }
@@ -597,12 +597,12 @@ static void (*spacedata_id_remap_cb)(ScrArea *area,
                                      ID *old_id,
                                      ID *new_id) = nullptr;
 
-void BKE_spacedata_callback_id_remap_set(void (*func)(ScrArea *area, SpaceLink *sl, ID *, ID *))
+void BLK_spacedata_callback_id_remap_set(void (*func)(ScrArea *area, SpaceLink *sl, ID *, ID *))
 {
   spacedata_id_remap_cb = func;
 }
 
-void BKE_spacedata_id_unref(ScrArea *area, SpaceLink *sl, ID *id)
+void BLK_spacedata_id_unref(ScrArea *area, SpaceLink *sl, ID *id)
 {
   if (spacedata_id_remap_cb) {
     spacedata_id_remap_cb(area, sl, id, nullptr);
@@ -614,12 +614,12 @@ void BKE_spacedata_id_unref(ScrArea *area, SpaceLink *sl, ID *id)
  */
 static void (*region_refresh_tag_gizmomap_callback)(wmGizmoMap *) = nullptr;
 
-void BKE_region_callback_refresh_tag_gizmomap_set(void (*callback)(wmGizmoMap *))
+void BLK_region_callback_refresh_tag_gizmomap_set(void (*callback)(wmGizmoMap *))
 {
   region_refresh_tag_gizmomap_callback = callback;
 }
 
-void BKE_screen_gizmo_tag_refresh(bScreen *screen)
+void BLK_screen_gizmo_tag_refresh(bScreen *screen)
 {
   if (region_refresh_tag_gizmomap_callback == nullptr) {
     return;
@@ -634,7 +634,7 @@ void BKE_screen_gizmo_tag_refresh(bScreen *screen)
   }
 }
 
-void BKE_screen_runtime_refresh_for_blendfile(bScreen *screen)
+void BLK_screen_runtime_refresh_for_blendfile(bScreen *screen)
 {
   for (ScrArea &area : screen->areabase) {
     area.runtime.tool = nullptr;
@@ -647,12 +647,12 @@ void BKE_screen_runtime_refresh_for_blendfile(bScreen *screen)
  */
 static void (*region_free_gizmomap_callback)(wmGizmoMap *) = nullptr;
 
-void BKE_region_callback_free_gizmomap_set(void (*callback)(wmGizmoMap *))
+void BLK_region_callback_free_gizmomap_set(void (*callback)(wmGizmoMap *))
 {
   region_free_gizmomap_callback = callback;
 }
 
-LayoutPanelState *BKE_panel_layout_panel_state_ensure(Panel *panel,
+LayoutPanelState *BLK_panel_layout_panel_state_ensure(Panel *panel,
                                                       const StringRef idname,
                                                       const bool default_closed)
 {
@@ -681,7 +681,7 @@ LayoutPanelState *BKE_panel_layout_panel_state_ensure(Panel *panel,
   return state;
 }
 
-Panel *BKE_panel_new(PanelType *panel_type)
+Panel *BLK_panel_new(PanelType *panel_type)
 {
   Panel *panel = MEM_new<Panel>(__func__);
   panel->runtime = MEM_new<Panel_Runtime>(__func__);
@@ -698,7 +698,7 @@ static void layout_panel_state_delete(LayoutPanelState *state)
   MEM_delete(state);
 }
 
-void BKE_panel_free(Panel *panel)
+void BLK_panel_free(Panel *panel)
 {
   MEM_SAFE_DELETE_VOID(panel->activedata);
   MEM_SAFE_DELETE(panel->drawname);
@@ -717,10 +717,10 @@ static void area_region_panels_free_recursive(Panel *panel)
   for (Panel &child_panel : panel->children.items_mutable()) {
     area_region_panels_free_recursive(&child_panel);
   }
-  BKE_panel_free(panel);
+  BLK_panel_free(panel);
 }
 
-void BKE_area_region_panels_free(ListBaseT<Panel> *panels)
+void BLK_area_region_panels_free(ListBaseT<Panel> *panels)
 {
   for (Panel &panel : panels->items_mutable()) {
     /* Delete custom data just for parent panels to avoid a double deletion. */
@@ -732,10 +732,10 @@ void BKE_area_region_panels_free(ListBaseT<Panel> *panels)
   panels->clear_no_delete();
 }
 
-void BKE_area_region_free(SpaceType *st, ARegion *region)
+void BLK_area_region_free(SpaceType *st, ARegion *region)
 {
   if (st) {
-    ARegionType *art = BKE_regiontype_from_id(st, region->regiontype);
+    ARegionType *art = BLK_regiontype_from_id(st, region->regiontype);
 
     if (art && art->free) {
       art->free(region);
@@ -749,7 +749,7 @@ void BKE_area_region_free(SpaceType *st, ARegion *region)
     region->runtime->type->free(region);
   }
 
-  BKE_area_region_panels_free(&region->panels);
+  BLK_area_region_panels_free(&region->panels);
 
   for (uiList &uilst : region->ui_lists) {
     if (uilst.dyn_data && uilst.dyn_data->free_runtime_data_fn) {
@@ -779,26 +779,26 @@ void BKE_area_region_free(SpaceType *st, ARegion *region)
   MEM_delete(region->runtime);
 }
 
-void BKE_screen_area_free(ScrArea *area)
+void BLK_screen_area_free(ScrArea *area)
 {
-  SpaceType *st = BKE_spacetype_from_id(area->spacetype);
+  SpaceType *st = BLK_spacetype_from_id(area->spacetype);
 
   for (ARegion &region : area->regionbase) {
-    BKE_area_region_free(st, &region);
+    BLK_area_region_free(st, &region);
   }
 
   MEM_SAFE_DELETE(area->global);
   area->regionbase.free_no_destruct();
 
-  BKE_spacedata_freelist(&area->spacedata);
+  BLK_spacedata_freelist(&area->spacedata);
 
   area->actionzones.free_no_destruct();
 }
 
-void BKE_screen_area_map_free(ScrAreaMap *area_map)
+void BLK_screen_area_map_free(ScrAreaMap *area_map)
 {
   for (ScrArea &area : area_map->areabase.items_mutable()) {
-    BKE_screen_area_free(&area);
+    BLK_screen_area_free(&area);
   }
 
   area_map->vertbase.free_no_destruct();
@@ -806,12 +806,12 @@ void BKE_screen_area_map_free(ScrAreaMap *area_map)
   area_map->areabase.free_no_destruct();
 }
 
-void BKE_screen_free_data(bScreen *screen)
+void BLK_screen_free_data(bScreen *screen)
 {
   screen_free_data(&screen->id);
 }
 
-void BKE_screen_copy_data(bScreen *screen_dst, const bScreen *screen_src)
+void BLK_screen_copy_data(bScreen *screen_dst, const bScreen *screen_src)
 {
   screen_copy_data(nullptr, std::nullopt, &screen_dst->id, &screen_src->id, 0);
 }
@@ -822,7 +822,7 @@ void BKE_screen_copy_data(bScreen *screen_dst, const bScreen *screen_src)
 /** \name Screen edges & verts
  * \{ */
 
-bool BKE_screen_scredge_equals(const ScrVert *a1,
+bool BLK_screen_scredge_equals(const ScrVert *a1,
                                const ScrVert *a2,
                                const ScrVert *b1,
                                const ScrVert *b2)
@@ -836,10 +836,10 @@ bool BKE_screen_scredge_equals(const ScrVert *a1,
   return false;
 }
 
-ScrEdge *BKE_screen_find_edge(const bScreen *screen, ScrVert *v1, ScrVert *v2)
+ScrEdge *BLK_screen_find_edge(const bScreen *screen, ScrVert *v1, ScrVert *v2)
 {
   for (ScrEdge &se : screen->edgebase) {
-    if (BKE_screen_scredge_equals(se.v1, se.v2, v1, v2)) {
+    if (BLK_screen_scredge_equals(se.v1, se.v2, v1, v2)) {
       return &se;
     }
   }
@@ -847,7 +847,7 @@ ScrEdge *BKE_screen_find_edge(const bScreen *screen, ScrVert *v1, ScrVert *v2)
   return nullptr;
 }
 
-void BKE_screen_remove_double_scrverts(bScreen *screen)
+void BLK_screen_remove_double_scrverts(bScreen *screen)
 {
   for (ScrVert &verg : screen->vertbase) {
     if (verg.newv == nullptr) { /* !!! */
@@ -897,14 +897,14 @@ void BKE_screen_remove_double_scrverts(bScreen *screen)
   }
 }
 
-void BKE_screen_remove_double_scredges(bScreen *screen)
+void BLK_screen_remove_double_scredges(bScreen *screen)
 {
   /* compare */
   for (ScrEdge &verg : screen->edgebase) {
     ScrEdge *se = verg.next;
     while (se) {
       ScrEdge *sn = se->next;
-      if (BKE_screen_scredge_equals(verg.v1, verg.v2, se->v1, se->v2)) {
+      if (BLK_screen_scredge_equals(verg.v1, verg.v2, se->v1, se->v2)) {
         BLI_remlink(&screen->edgebase, se);
         MEM_delete(se);
       }
@@ -913,33 +913,33 @@ void BKE_screen_remove_double_scredges(bScreen *screen)
   }
 }
 
-void BKE_screen_remove_unused_scredges(bScreen *screen)
+void BLK_screen_remove_unused_scredges(bScreen *screen)
 {
   /* sets flags when edge is used in area */
 
   for (const auto [a, area] : screen->areabase.enumerate()) {
-    ScrEdge *se = BKE_screen_find_edge(screen, area.v1, area.v2);
+    ScrEdge *se = BLK_screen_find_edge(screen, area.v1, area.v2);
     if (se == nullptr) {
       printf("error: area %d edge 1 doesn't exist\n", a);
     }
     else {
       se->flag = 1;
     }
-    se = BKE_screen_find_edge(screen, area.v2, area.v3);
+    se = BLK_screen_find_edge(screen, area.v2, area.v3);
     if (se == nullptr) {
       printf("error: area %d edge 2 doesn't exist\n", a);
     }
     else {
       se->flag = 1;
     }
-    se = BKE_screen_find_edge(screen, area.v3, area.v4);
+    se = BLK_screen_find_edge(screen, area.v3, area.v4);
     if (se == nullptr) {
       printf("error: area %d edge 3 doesn't exist\n", a);
     }
     else {
       se->flag = 1;
     }
-    se = BKE_screen_find_edge(screen, area.v4, area.v1);
+    se = BLK_screen_find_edge(screen, area.v4, area.v1);
     if (se == nullptr) {
       printf("error: area %d edge 4 doesn't exist\n", a);
     }
@@ -958,7 +958,7 @@ void BKE_screen_remove_unused_scredges(bScreen *screen)
   }
 }
 
-void BKE_screen_remove_unused_scrverts(bScreen *screen)
+void BLK_screen_remove_unused_scrverts(bScreen *screen)
 {
   /* we assume edges are ok */
   for (ScrEdge &se : screen->edgebase) {
@@ -983,7 +983,7 @@ void BKE_screen_remove_unused_scrverts(bScreen *screen)
 /** \name Utilities
  * \{ */
 
-ARegion *BKE_region_find_in_listbase_by_type(const ListBaseT<ARegion> *regionbase,
+ARegion *BLK_region_find_in_listbase_by_type(const ListBaseT<ARegion> *regionbase,
                                              const int region_type)
 {
   for (ARegion &region : *regionbase) {
@@ -995,7 +995,7 @@ ARegion *BKE_region_find_in_listbase_by_type(const ListBaseT<ARegion> *regionbas
   return nullptr;
 }
 
-void BKE_area_copy(ScrArea *area_dst, ScrArea *area_src)
+void BLK_area_copy(ScrArea *area_dst, ScrArea *area_src)
 {
   constexpr eScrArea_Flag flag_copy = HEADER_NO_PULLDOWN;
 
@@ -1008,19 +1008,19 @@ void BKE_area_copy(ScrArea *area_dst, ScrArea *area_src)
   area_dst->flag = (area_dst->flag & ~flag_copy) | (area_src->flag & flag_copy);
 
   /* Spaces. */
-  BKE_spacedata_copylist(&area_dst->spacedata, &area_src->spacedata);
+  BLK_spacedata_copylist(&area_dst->spacedata, &area_src->spacedata);
 
   /* Regions. */
   area_dst->regionbase.clear_no_delete();
   /* NOTE: SPACE_EMPTY is possible on new screens. */
-  SpaceType *st = BKE_spacetype_from_id(area_src->spacetype);
+  SpaceType *st = BLK_spacetype_from_id(area_src->spacetype);
   for (ARegion &region_src : area_src->regionbase) {
-    ARegion *region_dst = BKE_area_region_copy(st, &region_src);
+    ARegion *region_dst = BLK_area_region_copy(st, &region_src);
     BLI_addtail(&area_dst->regionbase, region_dst);
   }
 }
 
-ARegion *BKE_area_find_region_type(const ScrArea *area, int region_type)
+ARegion *BLK_area_find_region_type(const ScrArea *area, int region_type)
 {
   if (area) {
     for (ARegion &region : area->regionbase) {
@@ -1033,7 +1033,7 @@ ARegion *BKE_area_find_region_type(const ScrArea *area, int region_type)
   return nullptr;
 }
 
-ARegion *BKE_area_find_region_active_win(const ScrArea *area)
+ARegion *BLK_area_find_region_active_win(const ScrArea *area)
 {
   if (area == nullptr) {
     return nullptr;
@@ -1046,10 +1046,10 @@ ARegion *BKE_area_find_region_active_win(const ScrArea *area)
   }
 
   /* fall back to any */
-  return BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+  return BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
 }
 
-ARegion *BKE_area_find_region_xy(const ScrArea *area, const int regiontype, const int xy[2])
+ARegion *BLK_area_find_region_xy(const ScrArea *area, const int regiontype, const int xy[2])
 {
   if (area == nullptr) {
     return nullptr;
@@ -1065,7 +1065,7 @@ ARegion *BKE_area_find_region_xy(const ScrArea *area, const int regiontype, cons
   return nullptr;
 }
 
-ARegion *BKE_screen_find_region_type(const bScreen *screen, const int region_type)
+ARegion *BLK_screen_find_region_type(const bScreen *screen, const int region_type)
 {
   for (ARegion &region : screen->regionbase) {
     if (region_type == region.regiontype) {
@@ -1075,7 +1075,7 @@ ARegion *BKE_screen_find_region_type(const bScreen *screen, const int region_typ
   return nullptr;
 }
 
-ARegion *BKE_screen_find_region_xy(const bScreen *screen, const int regiontype, const int xy[2])
+ARegion *BLK_screen_find_region_xy(const bScreen *screen, const int regiontype, const int xy[2])
 {
   for (ARegion &region : screen->regionbase) {
     if (ELEM(regiontype, RGN_TYPE_ANY, region.regiontype)) {
@@ -1087,7 +1087,7 @@ ARegion *BKE_screen_find_region_xy(const bScreen *screen, const int regiontype, 
   return nullptr;
 }
 
-ScrArea *BKE_screen_find_area_from_space(const bScreen *screen, const SpaceLink *sl)
+ScrArea *BLK_screen_find_area_from_space(const bScreen *screen, const SpaceLink *sl)
 {
   for (ScrArea &area : screen->areabase) {
     if (BLI_findindex(&area.spacedata, sl) != -1) {
@@ -1098,7 +1098,7 @@ ScrArea *BKE_screen_find_area_from_space(const bScreen *screen, const SpaceLink 
   return nullptr;
 }
 
-ARegion *BKE_screen_find_region_in_space(const bScreen *screen,
+ARegion *BLK_screen_find_region_in_space(const bScreen *screen,
                                          const SpaceLink *sl,
                                          const int region_type)
 {
@@ -1107,14 +1107,14 @@ ARegion *BKE_screen_find_region_in_space(const bScreen *screen,
       if (&slink == sl) {
         ListBaseT<ARegion> *regionbase = (&slink == area.spacedata.first()) ? &area.regionbase :
                                                                               &slink.regionbase;
-        return BKE_region_find_in_listbase_by_type(regionbase, region_type);
+        return BLK_region_find_in_listbase_by_type(regionbase, region_type);
       }
     }
   }
   return nullptr;
 }
 
-std::optional<std::string> BKE_screen_path_to_space(const PointerRNA *ptr)
+std::optional<std::string> BLK_screen_path_to_space(const PointerRNA *ptr)
 {
   const SpaceLink *link = static_cast<const SpaceLink *>(ptr->data);
 
@@ -1152,7 +1152,7 @@ std::optional<std::string> BKE_screen_path_to_space(const PointerRNA *ptr)
   return std::nullopt;
 }
 
-std::optional<std::string> BKE_screen_path_to_area(const PointerRNA *ptr)
+std::optional<std::string> BLK_screen_path_to_area(const PointerRNA *ptr)
 {
   const ScrArea *area = static_cast<const ScrArea *>(ptr->data);
 
@@ -1185,7 +1185,7 @@ std::optional<std::string> BKE_screen_path_to_area(const PointerRNA *ptr)
   return std::nullopt;
 }
 
-ScrArea *BKE_screen_find_big_area(const bScreen *screen, const int spacetype, const short min)
+ScrArea *BLK_screen_find_big_area(const bScreen *screen, const int spacetype, const short min)
 {
   ScrArea *big = nullptr;
   int maxsize = 0;
@@ -1205,7 +1205,7 @@ ScrArea *BKE_screen_find_big_area(const bScreen *screen, const int spacetype, co
   return big;
 }
 
-ScrArea *BKE_screen_area_map_find_area_xy(const ScrAreaMap *areamap,
+ScrArea *BLK_screen_area_map_find_area_xy(const ScrAreaMap *areamap,
                                           const int spacetype,
                                           const int xy[2])
 {
@@ -1222,12 +1222,12 @@ ScrArea *BKE_screen_area_map_find_area_xy(const ScrAreaMap *areamap,
   }
   return nullptr;
 }
-ScrArea *BKE_screen_find_area_xy(const bScreen *screen, const int spacetype, const int xy[2])
+ScrArea *BLK_screen_find_area_xy(const bScreen *screen, const int spacetype, const int xy[2])
 {
-  return BKE_screen_area_map_find_area_xy(AREAMAP_FROM_SCREEN(screen), spacetype, xy);
+  return BLK_screen_area_map_find_area_xy(AREAMAP_FROM_SCREEN(screen), spacetype, xy);
 }
 
-void BKE_screen_view3d_sync(View3D *v3d, Scene *scene)
+void BLK_screen_view3d_sync(View3D *v3d, Scene *scene)
 {
   if (v3d->scenelock && v3d->localvd == nullptr) {
     v3d->camera = scene->camera;
@@ -1245,33 +1245,33 @@ void BKE_screen_view3d_sync(View3D *v3d, Scene *scene)
   }
 }
 
-void BKE_screen_view3d_scene_sync(bScreen *screen, Scene *scene)
+void BLK_screen_view3d_scene_sync(bScreen *screen, Scene *scene)
 {
   /* are there cameras in the views that are not in the scene? */
   for (ScrArea &area : screen->areabase) {
     for (SpaceLink &sl : area.spacedata) {
       if (sl.spacetype == SPACE_VIEW3D) {
         View3D *v3d = reinterpret_cast<View3D *>(&sl);
-        BKE_screen_view3d_sync(v3d, scene);
+        BLK_screen_view3d_sync(v3d, scene);
       }
     }
   }
 }
 
-void BKE_screen_view3d_shading_init(View3DShading *shading)
+void BLK_screen_view3d_shading_init(View3DShading *shading)
 {
   *shading = View3DShading();
 }
 
-ARegion *BKE_screen_find_main_region_at_xy(const bScreen *screen,
+ARegion *BLK_screen_find_main_region_at_xy(const bScreen *screen,
                                            const int space_type,
                                            const int xy[2])
 {
-  ScrArea *area = BKE_screen_find_area_xy(screen, space_type, xy);
+  ScrArea *area = BLK_screen_find_area_xy(screen, space_type, xy);
   if (!area) {
     return nullptr;
   }
-  return BKE_area_find_region_xy(area, RGN_TYPE_WINDOW, xy);
+  return BLK_area_find_region_xy(area, RGN_TYPE_WINDOW, xy);
 }
 
 /* Magic zoom calculation, no idea what it signifies, if you find out, tell me! -zr
@@ -1279,27 +1279,27 @@ ARegion *BKE_screen_find_main_region_at_xy(const bScreen *screen,
  * Simple, its magic dude! Well, to be honest,
  * this gives a natural feeling zooming with multiple keypad presses (ton). */
 
-float BKE_screen_view3d_zoom_to_fac(float camzoom)
+float BLK_screen_view3d_zoom_to_fac(float camzoom)
 {
   return powf((float(M_SQRT2) + camzoom / 50.0f), 2.0f) / 4.0f;
 }
 
-float BKE_screen_view3d_zoom_from_fac(float zoomfac)
+float BLK_screen_view3d_zoom_from_fac(float zoomfac)
 {
   return ((sqrtf(4.0f * zoomfac) - float(M_SQRT2)) * 50.0f);
 }
 
-bool BKE_screen_is_fullscreen_area(const bScreen *screen)
+bool BLK_screen_is_fullscreen_area(const bScreen *screen)
 {
   return ELEM(screen->state, SCREENMAXIMIZED, SCREENFULL);
 }
 
-bool BKE_screen_is_used(const bScreen *screen)
+bool BLK_screen_is_used(const bScreen *screen)
 {
   return (screen->winid != 0);
 }
 
-void BKE_screen_header_alignment_reset(bScreen *screen)
+void BLK_screen_header_alignment_reset(bScreen *screen)
 {
   eRegion_Alignment alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
   for (ScrArea &area : screen->areabase) {
@@ -1341,14 +1341,14 @@ void BKE_screen_header_alignment_reset(bScreen *screen)
 /** \name Blend File IO (Screen & Related Data)
  * \{ */
 
-void BKE_screen_view3d_shading_blend_write(BlendWriter *writer, View3DShading *shading)
+void BLK_screen_view3d_shading_blend_write(BlendWriter *writer, View3DShading *shading)
 {
   if (shading->prop) {
     IDP_BlendWrite(writer, shading->prop);
   }
 }
 
-void BKE_screen_view3d_shading_blend_read_data(BlendDataReader *reader, View3DShading *shading)
+void BLK_screen_view3d_shading_blend_read_data(BlendDataReader *reader, View3DShading *shading)
 {
   if (shading->prop) {
     BLO_read_struct(reader, IDProperty, &shading->prop);
@@ -1504,14 +1504,14 @@ static void write_area(BlendWriter *writer, ScrArea *area)
       write_region(writer, &region, sl.spacetype);
     }
 
-    SpaceType *space_type = BKE_spacetype_from_id(sl.spacetype);
+    SpaceType *space_type = BLK_spacetype_from_id(sl.spacetype);
     if (space_type && space_type->blend_write) {
       space_type->blend_write(writer, &sl);
     }
   }
 }
 
-void BKE_screen_area_map_blend_write(BlendWriter *writer, ScrAreaMap *area_map)
+void BLK_screen_area_map_blend_write(BlendWriter *writer, ScrAreaMap *area_map)
 {
   writer->write_struct_list(&area_map->vertbase);
   writer->write_struct_list(&area_map->edgebase);
@@ -1651,7 +1651,7 @@ static void direct_link_region(BlendDataReader *reader, ARegion *region, int spa
   region->v2d.alpha_hor = region->v2d.alpha_vert = 255; /* visible by default */
 }
 
-void BKE_screen_view3d_do_versions_250(View3D *v3d, ListBaseT<ARegion> *regions)
+void BLK_screen_view3d_do_versions_250(View3D *v3d, ListBaseT<ARegion> *regions)
 {
   for (ARegion &region : *regions) {
     if (region.regiontype == RGN_TYPE_WINDOW && region.regiondata == nullptr) {
@@ -1678,7 +1678,7 @@ static void direct_link_area(BlendDataReader *reader, ScrArea *area)
   const bool has_spacedata = area->spacedata.first() != nullptr;
   BLO_read_struct_list_with_type_size<SpaceLink>(
       reader, &area->spacedata, [](const SpaceLink &sl) {
-        const SpaceType *space_type = BKE_spacetype_from_id(sl.spacetype);
+        const SpaceType *space_type = BLK_spacetype_from_id(sl.spacetype);
         return space_type ? size_t(space_type->struct_size) : sizeof(SpaceLink);
       });
   BLO_read_struct_list(reader, ARegion, &(area->regionbase));
@@ -1689,7 +1689,7 @@ static void direct_link_area(BlendDataReader *reader, ScrArea *area)
   const SpaceLink *sl_active = area->spacedata.first();
   if (sl_active == nullptr) {
     /* Space types removed from DNA (e.g. timeline and logic editors) are handled below. */
-    if (has_spacedata && BKE_spacetype_exists(area->spacetype)) {
+    if (has_spacedata && BLK_spacetype_exists(area->spacetype)) {
       area->spacetype = SPACE_EMPTY;
     }
   }
@@ -1714,7 +1714,7 @@ static void direct_link_area(BlendDataReader *reader, ScrArea *area)
 
   /* if we do not have the spacetype registered we cannot
    * free it, so don't allocate any new memory for such spacetypes. */
-  if (!BKE_spacetype_exists(area->spacetype)) {
+  if (!BLK_spacetype_exists(area->spacetype)) {
     /* Hint for versioning code to replace deprecated space types. */
     area->butspacetype = area->spacetype;
 
@@ -1734,7 +1734,7 @@ static void direct_link_area(BlendDataReader *reader, ScrArea *area)
   }
   /* add local view3d too */
   else if (area->spacetype == SPACE_VIEW3D) {
-    BKE_screen_view3d_do_versions_250(area->spacedata.first_as<View3D>(), &area->regionbase);
+    BLK_screen_view3d_do_versions_250(area->spacedata.first_as<View3D>(), &area->regionbase);
   }
 
   for (SpaceLink &sl : area->spacedata) {
@@ -1742,7 +1742,7 @@ static void direct_link_area(BlendDataReader *reader, ScrArea *area)
 
     /* if we do not have the spacetype registered we cannot
      * free it, so don't allocate any new memory for such spacetypes. */
-    if (!BKE_spacetype_exists(sl.spacetype)) {
+    if (!BLK_spacetype_exists(sl.spacetype)) {
       sl.spacetype = SPACE_EMPTY;
     }
 
@@ -1750,7 +1750,7 @@ static void direct_link_area(BlendDataReader *reader, ScrArea *area)
       direct_link_region(reader, &region, sl.spacetype);
     }
 
-    SpaceType *space_type = BKE_spacetype_from_id(sl.spacetype);
+    SpaceType *space_type = BLK_spacetype_from_id(sl.spacetype);
     if (space_type && space_type->blend_read_data) {
       space_type->blend_read_data(reader, &sl);
     }
@@ -1764,7 +1764,7 @@ static void direct_link_area(BlendDataReader *reader, ScrArea *area)
   BLO_read_struct(reader, ScrVert, &area->v4);
 }
 
-bool BKE_screen_area_map_blend_read_data(BlendDataReader *reader, ScrAreaMap *area_map)
+bool BLK_screen_area_map_blend_read_data(BlendDataReader *reader, ScrAreaMap *area_map)
 {
   BLO_read_struct_list(reader, ScrVert, &area_map->vertbase);
   BLO_read_struct_list(reader, ScrEdge, &area_map->edgebase);
@@ -1795,7 +1795,7 @@ bool BKE_screen_area_map_blend_read_data(BlendDataReader *reader, ScrAreaMap *ar
 static void regions_remove_invalid(SpaceType *space_type, ListBaseT<ARegion> *regionbase)
 {
   for (ARegion &region : regionbase->items_mutable()) {
-    if (BKE_regiontype_from_id(space_type, region.regiontype) != nullptr) {
+    if (BLK_regiontype_from_id(space_type, region.regiontype) != nullptr) {
       continue;
     }
 
@@ -1805,15 +1805,15 @@ static void regions_remove_invalid(SpaceType *space_type, ListBaseT<ARegion> *re
               space_type->name,
               space_type->spaceid);
 
-    BKE_area_region_free(space_type, &region);
+    BLK_area_region_free(space_type, &region);
     BLI_freelinkN(regionbase, &region);
   }
 }
 
-void BKE_screen_area_blend_read_after_liblink(BlendLibReader *reader, ID *parent_id, ScrArea *area)
+void BLK_screen_area_blend_read_after_liblink(BlendLibReader *reader, ID *parent_id, ScrArea *area)
 {
   for (SpaceLink &sl : area->spacedata) {
-    SpaceType *space_type = BKE_spacetype_from_id(sl.spacetype);
+    SpaceType *space_type = BLK_spacetype_from_id(sl.spacetype);
     ListBaseT<ARegion> *regionbase = (&sl == area->spacedata.first()) ? &area->regionbase :
                                                                         &sl.regionbase;
 
@@ -1822,7 +1822,7 @@ void BKE_screen_area_blend_read_after_liblink(BlendLibReader *reader, ID *parent
      * #ARegion.regiondata). */
     if (!space_type) {
       for (ARegion &region : regionbase->items_mutable()) {
-        BKE_area_region_free(nullptr, &region);
+        BLK_area_region_free(nullptr, &region);
         BLI_freelinkN(regionbase, &region);
       }
 

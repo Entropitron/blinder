@@ -23,10 +23,10 @@
 #  include "DNA_scene_types.h"
 #  include "DNA_space_enums.h"
 
-#  include "BKE_context.hh"
-#  include "BKE_file_handler.hh"
-#  include "BKE_main.hh"
-#  include "BKE_report.hh"
+#  include "BLK_context.hh"
+#  include "BLK_file_handler.hh"
+#  include "BLK_main.hh"
+#  include "BLK_report.hh"
 
 #  include "BLI_path_utils.hh"
 #  include "BLI_string_utf8.hh"
@@ -96,7 +96,7 @@ static wmOperatorStatus wm_alembic_export_invoke(bContext *C,
 static wmOperatorStatus wm_alembic_export_exec(bContext *C, wmOperator *op)
 {
   if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false)) {
-    BKE_report(op->reports, RPT_ERROR, "No filepath given");
+    BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
 
@@ -498,10 +498,10 @@ static int get_sequence_len(const char *filepath, int *ofs)
 
   if (dirpath[0] == '\0') {
     /* The `filepath` had no directory component, so just use the blend files directory. */
-    BLI_path_split_dir_part(BKE_main_blendfile_path_from_global(), dirpath, sizeof(dirpath));
+    BLI_path_split_dir_part(BLK_main_blendfile_path_from_global(), dirpath, sizeof(dirpath));
   }
   else {
-    BLI_path_abs(dirpath, BKE_main_blendfile_path_from_global());
+    BLI_path_abs(dirpath, BLK_main_blendfile_path_from_global());
   }
 
   DIR *dir = opendir(dirpath);
@@ -599,7 +599,7 @@ static wmOperatorStatus wm_alembic_import_exec(bContext *C, wmOperator *op)
 {
   Vector<std::string> paths = ed::io::paths_from_operator_properties(op->ptr);
   if (paths.is_empty()) {
-    BKE_report(op->reports, RPT_ERROR, "No filepath given");
+    BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
 
@@ -618,7 +618,7 @@ static wmOperatorStatus wm_alembic_import_exec(bContext *C, wmOperator *op)
       int offset = 0;
       int sequence_len = get_sequence_len(path.c_str(), &offset);
       if (sequence_len < 0) {
-        BKE_report(op->reports, RPT_ERROR, "Unable to determine ABC sequence length");
+        BLK_report(op->reports, RPT_ERROR, "Unable to determine ABC sequence length");
         return OPERATOR_CANCELLED;
       }
       sequence_min_frame = std::min(sequence_min_frame, offset);

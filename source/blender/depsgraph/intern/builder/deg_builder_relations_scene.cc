@@ -11,7 +11,7 @@
 #include "DNA_node_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_compositor.hh"
+#include "BLK_compositor.hh"
 
 #include "BLI_listbase.hh"
 

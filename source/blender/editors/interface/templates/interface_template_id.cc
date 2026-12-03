@@ -6,17 +6,17 @@
  * \ingroup edinterface
  */
 
-#include "BKE_anim_data.hh"
-#include "BKE_collection.hh"
-#include "BKE_context.hh"
-#include "BKE_idtype.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_packedFile.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_collection.hh"
+#include "BLK_context.hh"
+#include "BLK_idtype.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_packedFile.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_search.hh"
@@ -126,7 +126,7 @@ static bool id_search_allows_id(TemplateID *template_ui, const int flag, ID *id,
 
 static bool id_search_add(const bContext *C, TemplateID *template_ui, SearchItems *items, ID *id)
 {
-  /* +1 is needed because BKE_id_ui_prefix used 3 letter prefix
+  /* +1 is needed because BLK_id_ui_prefix used 3 letter prefix
    * followed by ID_NAME-2 characters from id->name
    */
   char name_ui[MAX_ID_FULL_NAME_UI];
@@ -137,7 +137,7 @@ static bool id_search_add(const bContext *C, TemplateID *template_ui, SearchItem
   /* When using previews, the library hint (linked, overridden, missing) is added with a
    * character prefix, otherwise we can use a icon. */
   int name_prefix_offset;
-  BKE_id_full_name_ui_prefix_get(name_ui, id, use_lib_prefix, UI_SEP_CHAR, &name_prefix_offset);
+  BLK_id_full_name_ui_prefix_get(name_ui, id, use_lib_prefix, UI_SEP_CHAR, &name_prefix_offset);
   if (!use_lib_prefix) {
     iconid = icon_from_library(id);
   }
@@ -239,7 +239,7 @@ static void id_search_cb_objects_from_scene(const bContext *C,
     scene = CTX_data_scene(C);
   }
 
-  BKE_main_id_flag_listbase(lb, ID_TAG_DOIT, false);
+  BLK_main_id_flag_listbase(lb, ID_TAG_DOIT, false);
 
   FOREACH_SCENE_OBJECT_BEGIN (scene, ob_iter) {
     ob_iter->id.tag |= ID_TAG_DOIT;
@@ -296,7 +296,7 @@ static Block *id_search_menu_session_uid(bContext *C, ARegion *region, void *arg
 
   template_ui = *(static_cast<TemplateID *>(arg_litem));
   const uint32_t active_session_uid = RNA_property_int_get(&template_ui.ptr, template_ui.prop);
-  ID *active_id = BKE_libblock_find_session_uid(
+  ID *active_id = BLK_libblock_find_session_uid(
       CTX_data_main(C), template_ui.idcode, active_session_uid);
 
   return template_common_search_menu(C,
@@ -397,12 +397,12 @@ static void template_id_liboverride_hierarchy_collections_tag_recursive(
       continue;
     }
     if (GS(target_id->name) == ID_OB &&
-        !BKE_collection_has_object_recursive(iter->collection, id_cast<Object *>(target_id)))
+        !BLK_collection_has_object_recursive(iter->collection, id_cast<Object *>(target_id)))
     {
       continue;
     }
     if (GS(target_id->name) == ID_GR &&
-        !BKE_collection_has_collection(iter->collection, id_cast<Collection *>(target_id)))
+        !BLK_collection_has_collection(iter->collection, id_cast<Collection *>(target_id)))
     {
       continue;
     }
@@ -423,14 +423,14 @@ ID *template_id_liboverride_hierarchy_make(
    * system override with reset. */
   if (!ID_IS_LINKED(id) && ID_IS_OVERRIDE_LIBRARY(id)) {
     if (!ID_IS_OVERRIDE_LIBRARY_REAL(id)) {
-      BKE_lib_override_library_get(bmain, id, nullptr, &id);
+      BLK_lib_override_library_get(bmain, id, nullptr, &id);
     }
     if (id->override_library->flag & LIBOVERRIDE_FLAG_SYSTEM_DEFINED) {
       id->override_library->flag &= ~LIBOVERRIDE_FLAG_SYSTEM_DEFINED;
       *r_undo_push_label = "Make Library Override Hierarchy Editable";
     }
     else {
-      BKE_lib_override_library_id_reset(bmain, id, true);
+      BLK_lib_override_library_id_reset(bmain, id, true);
       *r_undo_push_label = "Clear Library Override Hierarchy";
     }
 
@@ -506,7 +506,7 @@ ID *template_id_liboverride_hierarchy_make(
       if (!ID_IS_OVERRIDE_LIBRARY_REAL(&collection_iter)) {
         continue;
       }
-      if (!BKE_collection_has_object_recursive(&collection_iter, object_active)) {
+      if (!BLK_collection_has_object_recursive(&collection_iter, object_active)) {
         continue;
       }
       int parent_level_best = -1;
@@ -524,13 +524,13 @@ ID *template_id_liboverride_hierarchy_make(
   switch (GS(id->name)) {
     case ID_GR:
       if (collection_active != nullptr &&
-          BKE_collection_has_collection(collection_active, id_cast<Collection *>(id)))
+          BLK_collection_has_collection(collection_active, id_cast<Collection *>(id)))
       {
         template_id_liboverride_hierarchy_collections_tag_recursive(collection_active, id, true);
         if (object_active != nullptr) {
           object_active->id.tag |= ID_TAG_DOIT;
         }
-        BKE_lib_override_library_create(bmain,
+        BLK_lib_override_library_create(bmain,
                                         scene,
                                         view_layer,
                                         nullptr,
@@ -544,7 +544,7 @@ ID *template_id_liboverride_hierarchy_make(
                &object_active->instance_collection->id == id)
       {
         object_active->id.tag |= ID_TAG_DOIT;
-        BKE_lib_override_library_create(bmain,
+        BLK_lib_override_library_create(bmain,
                                         scene,
                                         view_layer,
                                         id->lib,
@@ -557,13 +557,13 @@ ID *template_id_liboverride_hierarchy_make(
       break;
     case ID_OB:
       if (collection_active != nullptr &&
-          BKE_collection_has_object_recursive(collection_active, id_cast<Object *>(id)))
+          BLK_collection_has_object_recursive(collection_active, id_cast<Object *>(id)))
       {
         template_id_liboverride_hierarchy_collections_tag_recursive(collection_active, id, true);
         if (object_active != nullptr) {
           object_active->id.tag |= ID_TAG_DOIT;
         }
-        BKE_lib_override_library_create(bmain,
+        BLK_lib_override_library_create(bmain,
                                         scene,
                                         view_layer,
                                         nullptr,
@@ -577,9 +577,9 @@ ID *template_id_liboverride_hierarchy_make(
         if (object_active != nullptr) {
           object_active->id.tag |= ID_TAG_DOIT;
         }
-        BKE_lib_override_library_create(
+        BLK_lib_override_library_create(
             bmain, scene, view_layer, nullptr, id, nullptr, nullptr, &id_override, false);
-        BKE_scene_collections_object_remove(bmain, scene, id_cast<Object *>(id), true);
+        BLK_scene_collections_object_remove(bmain, scene, id_cast<Object *>(id), true);
         WM_event_add_notifier(C, NC_ID | NA_REMOVED, nullptr);
       }
       break;
@@ -598,11 +598,11 @@ ID *template_id_liboverride_hierarchy_make(
     case ID_NT: /* Essentially geometry nodes from modifier currently. */
       if (object_active != nullptr) {
         if (collection_active != nullptr &&
-            BKE_collection_has_object_recursive(collection_active, object_active))
+            BLK_collection_has_object_recursive(collection_active, object_active))
         {
           template_id_liboverride_hierarchy_collections_tag_recursive(collection_active, id, true);
           object_active->id.tag |= ID_TAG_DOIT;
-          BKE_lib_override_library_create(bmain,
+          BLK_lib_override_library_create(bmain,
                                           scene,
                                           view_layer,
                                           nullptr,
@@ -614,7 +614,7 @@ ID *template_id_liboverride_hierarchy_make(
         }
         else {
           object_active->id.tag |= ID_TAG_DOIT;
-          BKE_lib_override_library_create(bmain,
+          BLK_lib_override_library_create(bmain,
                                           scene,
                                           view_layer,
                                           nullptr,
@@ -626,7 +626,7 @@ ID *template_id_liboverride_hierarchy_make(
         }
       }
       else {
-        BKE_lib_override_library_create(
+        BLK_lib_override_library_create(
             bmain, scene, view_layer, nullptr, id, id, nullptr, &id_override, false);
       }
       break;
@@ -654,23 +654,23 @@ ID *template_id_liboverride_hierarchy_make(
     ID *hierarchy_root = id_override->override_library->hierarchy_root;
     if (GS(hierarchy_root->name) == ID_OB) {
       Object *object_hierarchy_root = reinterpret_cast<Object *>(hierarchy_root);
-      if (!BKE_scene_has_object(*bmain, scene, object_hierarchy_root)) {
+      if (!BLK_scene_has_object(*bmain, scene, object_hierarchy_root)) {
         if (!ID_IS_LINKED(collection_active_context)) {
-          BKE_collection_object_add(bmain, collection_active_context, object_hierarchy_root);
+          BLK_collection_object_add(bmain, collection_active_context, object_hierarchy_root);
         }
         else {
-          BKE_collection_object_add(bmain, scene->master_collection, object_hierarchy_root);
+          BLK_collection_object_add(bmain, scene->master_collection, object_hierarchy_root);
         }
       }
     }
     else if (GS(hierarchy_root->name) == ID_GR) {
       Collection *collection_hierarchy_root = reinterpret_cast<Collection *>(hierarchy_root);
-      if (!BKE_collection_has_collection(scene->master_collection, collection_hierarchy_root)) {
+      if (!BLK_collection_has_collection(scene->master_collection, collection_hierarchy_root)) {
         if (!ID_IS_LINKED(collection_active_context)) {
-          BKE_collection_child_add(bmain, collection_active_context, collection_hierarchy_root);
+          BLK_collection_child_add(bmain, collection_active_context, collection_hierarchy_root);
         }
         else {
-          BKE_collection_child_add(bmain, scene->master_collection, collection_hierarchy_root);
+          BLK_collection_child_add(bmain, scene->master_collection, collection_hierarchy_root);
         }
       }
     }
@@ -760,8 +760,8 @@ static void template_ui_make_local(bContext &C, PropertyPointerRNA &pprop)
     template_id_liboverride_hierarchy_make(&C, bmain, pprop, &idptr, &undo_push_label);
   }
   else {
-    if (BKE_lib_id_make_local(bmain, id, LIB_ID_MAKELOCAL_ASSET_DATA_CLEAR)) {
-      BKE_id_newptr_and_tag_clear(id);
+    if (BLK_lib_id_make_local(bmain, id, LIB_ID_MAKELOCAL_ASSET_DATA_CLEAR)) {
+      BLK_id_newptr_and_tag_clear(id);
 
       /* Reassign to get proper updates/notifiers. */
       idptr = RNA_property_pointer_get(&pprop.ptr, pprop.prop);
@@ -791,7 +791,7 @@ static void template_ui_override(bContext &C, PropertyPointerRNA &pprop)
     template_id_liboverride_hierarchy_make(&C, bmain, pprop, &idptr, &undo_push_label);
   }
   else {
-    BKE_lib_override_library_make_local(bmain, id);
+    BLK_lib_override_library_make_local(bmain, id);
     /* Reassign to get proper updates/notifiers. */
     idptr = RNA_property_pointer_get(&pprop.ptr, pprop.prop);
     RNA_property_pointer_set(&pprop.ptr, pprop.prop, idptr, nullptr);
@@ -829,7 +829,7 @@ static void template_ui_alone(bContext &C, PropertyPointerRNA &pprop)
     WM_event_add_notifier(&C, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
     DEG_relations_tag_update(bmain);
   }
-  BKE_main_ensure_invariants(*CTX_data_main(&C));
+  BLK_main_ensure_invariants(*CTX_data_main(&C));
   ED_undo_push(&C, CTX_N_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Make Single User"));
   WM_event_add_notifier(&C, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
 }
@@ -947,7 +947,7 @@ static void template_id_workspace_pin_extra_icon(const TemplateID &template_ui, 
 static const char *template_id_context(StructRNA *type)
 {
   if (type) {
-    return BKE_idtype_idcode_to_translation_context(RNA_type_to_ID_code(type));
+    return BLK_idtype_idcode_to_translation_context(RNA_type_to_ID_code(type));
   }
   return BLT_I18NCONTEXT_DEFAULT;
 }
@@ -1155,7 +1155,7 @@ static void template_ID(const bContext *C,
 
     if (!hide_buttons && !(idfrom && ID_IS_LINKED(idfrom))) {
       if (ID_IS_LINKED(id)) {
-        const bool disabled = !BKE_idtype_idcode_is_localizable(GS(id->name));
+        const bool disabled = !BLK_idtype_idcode_is_localizable(GS(id->name));
         if (ID_IS_PACKED(id)) {
           but = uiDefIconBut(block,
                              ButtonType::But,
@@ -1262,7 +1262,7 @@ static void template_ID(const bContext *C,
       but->flag |= BUT_UNDO;
       button_func_set(but, [pprop = pprop](bContext &C) mutable { template_ui_alone(C, pprop); });
 
-      if (!BKE_id_copy_is_allowed(id) || (idfrom && !ID_IS_EDITABLE(idfrom)) || (!editable) ||
+      if (!BLK_id_copy_is_allowed(id) || (idfrom && !ID_IS_EDITABLE(idfrom)) || (!editable) ||
           /* object in editmode - don't change data */
           (idfrom && GS(idfrom->name) == ID_OB &&
            ((id_cast<Object *>(idfrom))->mode & OB_MODE_EDIT)))
@@ -1317,7 +1317,7 @@ static void template_ID(const bContext *C,
 
   /* Due to space limit in UI - skip the "open" icon for packed data, and allow to unpack.
    * Only for images, sound and fonts */
-  if (id && BKE_packedfile_id_check(id)) {
+  if (id && BLK_packedfile_id_check(id)) {
     but = uiDefIconButO(block,
                         ButtonType::But,
                         "FILE_OT_unpack_item",
@@ -1466,7 +1466,7 @@ static void template_ID_tabs(const bContext *C,
   Block *block = layout.block();
   const uiStyle *style = style_get_dpi();
 
-  for (ID *id : BKE_id_ordered_list(template_id.idlb)) {
+  for (ID *id : BLK_id_ordered_list(template_id.idlb)) {
     const int name_width = fontstyle_string_width(&style->widget, id->name + 2);
     const int but_width = name_width + UI_UNIT_X;
 
@@ -1616,7 +1616,7 @@ void template_ID_session_uid(
     block_layout_set_current(block, split.property_row);
   }
   const uint32_t session_uid = RNA_property_int_get(ptr, prop);
-  const ID *id = BKE_libblock_find_session_uid(CTX_data_main(C), template_ui.idcode, session_uid);
+  const ID *id = BLK_libblock_find_session_uid(CTX_data_main(C), template_ui.idcode, session_uid);
 
   const uiFontStyle *fstyle = UI_FSTYLE_WIDGET;
   const int margin = UI_UNIT_X * 0.75f;
@@ -1692,7 +1692,7 @@ void template_action(Layout *layout,
    * FIXME: This is a very dirty hack, would be good to find a way to not rely on typed-but-null
    * PointerRNA.
    */
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   PointerRNA adt_ptr = PointerRNA{id, RNA_AnimData, adt, RNA_id_pointer_create(id)};
 
   TemplateID template_ui = {};

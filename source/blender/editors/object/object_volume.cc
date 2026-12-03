@@ -19,11 +19,11 @@
 #include "RNA_access.hh"
 #include "RNA_define.hh"
 
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
-#include "BKE_volume.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
+#include "BLK_volume.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -77,7 +77,7 @@ static wmOperatorStatus volume_import_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   bool imported = false;
 
-  const char *blendfile_path = BKE_main_blendfile_path(bmain);
+  const char *blendfile_path = BLK_main_blendfile_path(bmain);
   ListBaseT<ImageFrameRange> ranges = ED_image_filesel_detect_sequences(
       blendfile_path, blendfile_path, op, false);
   for (ImageFrameRange &range : ranges) {
@@ -90,23 +90,23 @@ static wmOperatorStatus volume_import_exec(bContext *C, wmOperator *op)
 
     STRNCPY(volume->filepath, range.filepath);
 
-    if (!BKE_volume_load(volume, bmain)) {
-      BKE_reportf(op->reports,
+    if (!BLK_volume_load(volume, bmain)) {
+      BLK_reportf(op->reports,
                   RPT_WARNING,
                   "Volume \"%s\" failed to load: %s",
                   filename,
-                  BKE_volume_grids_error_msg(volume));
-      BKE_id_delete(bmain, &object->id);
-      BKE_id_delete(bmain, &volume->id);
+                  BLK_volume_grids_error_msg(volume));
+      BLK_id_delete(bmain, &object->id);
+      BLK_id_delete(bmain, &volume->id);
       continue;
     }
-    if (BKE_volume_is_points_only(volume)) {
-      BKE_reportf(op->reports,
+    if (BLK_volume_is_points_only(volume)) {
+      BLK_reportf(op->reports,
                   RPT_WARNING,
                   "Volume \"%s\" contains points, only voxel grids are supported",
                   filename);
-      BKE_id_delete(bmain, &object->id);
-      BKE_id_delete(bmain, &volume->id);
+      BLK_id_delete(bmain, &object->id);
+      BLK_id_delete(bmain, &volume->id);
       continue;
     }
 
@@ -117,11 +117,11 @@ static wmOperatorStatus volume_import_exec(bContext *C, wmOperator *op)
     volume->frame_start = 1;
     volume->frame_offset = (volume->is_sequence) ? range.offset - 1 : 0;
 
-    if (BKE_volume_is_y_up(volume)) {
+    if (BLK_volume_is_y_up(volume)) {
       object->rot[0] += M_PI_2;
     }
 
-    BKE_volume_unload(volume);
+    BLK_volume_unload(volume);
 
     imported = true;
 

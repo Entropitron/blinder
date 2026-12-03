@@ -25,15 +25,15 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_boids.h"
-#include "BKE_collision.h"
-#include "BKE_effect.h"
-#include "BKE_particle.h"
+#include "BLK_boids.h"
+#include "BLK_collision.h"
+#include "BLK_effect.h"
+#include "BLK_particle.h"
 #include "BLI_kdopbvh.hh"
 
 #include "BLT_translation.hh"
 
-#include "BKE_modifier.hh"
+#include "BLK_modifier.hh"
 
 #include "RNA_enum_types.hh"
 
@@ -255,7 +255,7 @@ static bool rule_avoid_collision(BoidRule *rule,
                                 ray_dir,
                                 radius,
                                 &hit,
-                                BKE_psys_collision_neartest_cb,
+                                BLK_psys_collision_neartest_cb,
                                 &col,
                                 raycast_flag);
       }
@@ -839,7 +839,7 @@ static Object *boid_find_ground(BoidBrainData *bbd,
     float x[3], v[3];
 
     surmd = reinterpret_cast<SurfaceModifierData *>(
-        BKE_modifiers_findby_type(bpa->ground, eModifierType_Surface));
+        BLK_modifiers_findby_type(bpa->ground, eModifierType_Surface));
 
     /* take surface velocity into account */
     closest_point_on_surface(surmd, pa->state.co, x, nullptr, v);
@@ -882,7 +882,7 @@ static Object *boid_find_ground(BoidBrainData *bbd,
                               ray_dir,
                               radius,
                               &hit,
-                              BKE_psys_collision_neartest_cb,
+                              BLK_psys_collision_neartest_cb,
                               &col,
                               raycast_flag);
     }
@@ -914,7 +914,7 @@ static Object *boid_find_ground(BoidBrainData *bbd,
                               ray_dir,
                               radius,
                               &hit,
-                              BKE_psys_collision_neartest_cb,
+                              BLK_psys_collision_neartest_cb,
                               &col,
                               raycast_flag);
     }
@@ -1359,7 +1359,7 @@ void boid_body(BoidBrainData *bbd, ParticleData *pa)
 
   /* account for effectors */
   pd_point_from_particle(bbd->sim, pa, &pa->state, &epoint);
-  BKE_effectors_apply(bbd->sim->psys->effectors,
+  BLK_effectors_apply(bbd->sim->psys->effectors,
                       bbd->sim->colliders,
                       bbd->part->effector_weights,
                       &epoint,

@@ -10,8 +10,8 @@
 
 #include "BLI_map.hh"
 
-#include "BKE_node_runtime.hh"
-#include "BKE_node_socket_value.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_socket_value.hh"
 
 namespace blinder::nodes::inverse_eval {
 

@@ -18,9 +18,9 @@
 #include "BLI_string_ref.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
 
 #include "DNA_ID.h" /* For ID properties. */
 
@@ -1038,7 +1038,7 @@ ID *RNA_find_real_ID_and_path(ID *id, const char **r_path)
     }
   }
 
-  ID *owner_id = BKE_id_owner_get(id);
+  ID *owner_id = BLK_id_owner_get(id);
   BLI_assert_msg(owner_id != nullptr, "Missing handling of embedded id type.");
   return (owner_id != nullptr) ? owner_id : id;
 }
@@ -1315,7 +1315,7 @@ std::string RNA_path_full_ID_py(ID *id)
   BLI_str_escape(id_esc, id->name + 2, sizeof(id_esc));
 
   return fmt::format("bpy.data.{}[\"{}\"{}]{}{}",
-                     BKE_idtype_idcode_to_name_plural(id->id_type()),
+                     BLK_idtype_idcode_to_name_plural(id->id_type()),
                      id_esc,
                      lib_filepath_esc,
                      path[0] ? "." : "",

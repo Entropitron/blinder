@@ -66,12 +66,12 @@ const EnumPropertyItem rna_enum_node_socket_type_items[] = {
 #  include "BLI_string.hh"
 #  include "BLI_string_ref.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_main_invariants.hh"
-#  include "BKE_node.hh"
-#  include "BKE_node_enum.hh"
-#  include "BKE_node_runtime.hh"
-#  include "BKE_node_tree_update.hh"
+#  include "BLK_context.hh"
+#  include "BLK_main_invariants.hh"
+#  include "BLK_node.hh"
+#  include "BLK_node_enum.hh"
+#  include "BLK_node_runtime.hh"
+#  include "BLK_node_tree_update.hh"
 
 #  include "DEG_depsgraph_build.hh"
 
@@ -171,7 +171,7 @@ static bool rna_NodeSocket_unregister(Main *bmain, StructRNA *type)
 
   /* update while blender is running */
   WM_main_add_notifier(NC_NODE | NA_EDITED, nullptr);
-  BKE_main_ensure_invariants(*bmain);
+  BLK_main_ensure_invariants(*bmain);
   return true;
 }
 
@@ -200,7 +200,7 @@ static StructRNA *rna_NodeSocket_register(Main *bmain,
   }
 
   if (strlen(identifier) >= sizeof(dummy_sock.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Registering node socket class: '%s' is too long, maximum length is %d",
                 identifier,
@@ -240,7 +240,7 @@ static StructRNA *rna_NodeSocket_register(Main *bmain,
 
   /* update while blender is running */
   WM_main_add_notifier(NC_NODE | NA_EDITED, nullptr);
-  BKE_main_ensure_invariants(*bmain);
+  BLK_main_ensure_invariants(*bmain);
   return st->ext_socket.srna;
 }
 
@@ -405,8 +405,8 @@ static void rna_NodeSocket_update(Main *bmain, Scene * /*scene*/, PointerRNA *pt
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(ptr->owner_id);
   bNodeSocket *sock = static_cast<bNodeSocket *>(ptr->data);
 
-  BKE_ntree_update_tag_socket_property(ntree, sock);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_socket_property(ntree, sock);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 }
 
 static void rna_NodeSocket_enabled_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
@@ -414,8 +414,8 @@ static void rna_NodeSocket_enabled_update(Main *bmain, Scene * /*scene*/, Pointe
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(ptr->owner_id);
   bNodeSocket *sock = static_cast<bNodeSocket *>(ptr->data);
 
-  BKE_ntree_update_tag_socket_availability(ntree, sock);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_socket_availability(ntree, sock);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 }
 
 static void rna_NodeSocket_label_get(PointerRNA *ptr, char *value)

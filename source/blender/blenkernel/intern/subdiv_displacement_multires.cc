@@ -8,7 +8,7 @@
 
 #include <cmath>
 
-#include "BKE_subdiv.hh"
+#include "BLK_subdiv.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_meshdata_types.h"
@@ -19,9 +19,9 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_offset_indices.hh"
 
-#include "BKE_customdata.hh"
-#include "BKE_multires.hh"
-#include "BKE_subdiv_eval.hh"
+#include "BLK_customdata.hh"
+#include "BLK_multires.hh"
+#include "BLK_subdiv_eval.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -158,7 +158,7 @@ static void average_construct_tangent_matrix(Subdiv &subdiv,
   float3 dPdu;
   float3 dPdv;
   eval_limit_point_and_derivatives(&subdiv, ptex_face_index, u, v, dummy_P, dPdu, dPdv);
-  BKE_multires_construct_tangent_matrix(r_tangent_matrix, dPdu, dPdv, quad_corner);
+  BLK_multires_construct_tangent_matrix(r_tangent_matrix, dPdu, dPdv, quad_corner);
 }
 
 static void average_read_displacement_tangent(const MultiresDisplacementData &data,
@@ -350,7 +350,7 @@ static void eval_displacement(Displacement *displacement,
       *displacement_grid, grid_size, grid_u, grid_v, tangent_D);
   /* Convert it to the object space. */
   float3x3 tangent_matrix;
-  BKE_multires_construct_tangent_matrix(tangent_matrix, dPdu, dPdv, corner_of_quad);
+  BLK_multires_construct_tangent_matrix(tangent_matrix, dPdu, dPdv, corner_of_quad);
 
   r_D = math::transform_direction(tangent_matrix, tangent_D);
   /* For the boundary points of grid average two (or all) neighbor grids. */

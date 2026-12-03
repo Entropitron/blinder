@@ -11,12 +11,12 @@
 #include <shared_mutex>
 #include <vector>
 
-#include "BKE_blender_project.hh"
-#include "BKE_global.hh"
-#include "BKE_main.hh"
-#include "BKE_path_templates.hh"
-#include "BKE_preferences.h"
-#include "BKE_recents.hh"
+#include "BLK_blender_project.hh"
+#include "BLK_global.hh"
+#include "BLK_main.hh"
+#include "BLK_path_templates.hh"
+#include "BLK_preferences.h"
+#include "BLK_recents.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_function_ref.hh"
@@ -37,15 +37,15 @@ namespace blinder {
  * Get a reference to the global Blender project.
  *
  * As a general rule, the project's mutex should be held while accessing this to
- * prevent data races. The public APIs `BKE_blender_project_read_callback()` and
- * `BKE_blender_project_write_callback()` enforce this (if not abused) and should be
+ * prevent data races. The public APIs `BLK_blender_project_read_callback()` and
+ * `BLK_blender_project_write_callback()` enforce this (if not abused) and should be
  * used where possible.
  *
  * \see get_project_mutex()
  *
- * \see BKE_blender_project_read_callback()
+ * \see BLK_blender_project_read_callback()
  *
- * \see BKE_blender_project_write_callback()
+ * \see BLK_blender_project_write_callback()
  */
 static std::optional<bke::BlenderProject> &get_project()
 {
@@ -408,7 +408,7 @@ std::string ensure_is_valid_project_variable_name(StringRef name)
 
 }  // namespace bke
 
-std::string BKE_is_path_inside_blender_project(const char *path)
+std::string BLK_is_path_inside_blender_project(const char *path)
 {
   char project_root_path[FILE_MAX];
   if (BLI_is_file(path)) {
@@ -442,7 +442,7 @@ std::string BKE_is_path_inside_blender_project(const char *path)
   return "";
 }
 
-bke::BlenderProject *BKE_blender_project_get(const Main *bmain)
+bke::BlenderProject *BLK_blender_project_get(const Main *bmain)
 {
   if (bmain == nullptr || !bmain->is_part_of_project) {
     return nullptr;
@@ -456,13 +456,13 @@ bke::BlenderProject *BKE_blender_project_get(const Main *bmain)
   return &*project;
 }
 
-bool BKE_blender_project_init(StringRef name, StringRef root_path)
+bool BLK_blender_project_init(StringRef name, StringRef root_path)
 {
   if (name.is_empty() || root_path.is_empty()) {
     return false;
   }
 
-  BKE_blender_project_clear();
+  BLK_blender_project_clear();
 
   bke::with_blender_project_write_lock([&] {
     std::optional<bke::BlenderProject> &project = get_project();
@@ -476,32 +476,32 @@ bool BKE_blender_project_init(StringRef name, StringRef root_path)
   return true;
 }
 
-void BKE_blender_project_refresh(Main *bmain, const char *filepath)
+void BLK_blender_project_refresh(Main *bmain, const char *filepath)
 {
   if (!bmain || !filepath[0]) {
     return;
   }
 
-  const std::string new_root_path = BKE_is_path_inside_blender_project(filepath);
+  const std::string new_root_path = BLK_is_path_inside_blender_project(filepath);
   if (new_root_path.empty()) {
     /* The current .blend file is not located in any project, clear the active project. */
-    BKE_blender_project_clear();
+    BLK_blender_project_clear();
     return;
   }
 
-  bke::BlenderProject *project = BKE_blender_project_get(bmain);
+  bke::BlenderProject *project = BLK_blender_project_get(bmain);
   if (project != nullptr && new_root_path == project->get_root_path()) {
     /* Same project as before, do nothing. */
     return;
   }
 
-  BKE_blender_project_clear();
+  BLK_blender_project_clear();
 
   /* Load the new project. */
-  BKE_blender_project_init_from_root_path(bmain, new_root_path);
+  BLK_blender_project_init_from_root_path(bmain, new_root_path);
 }
 
-void BKE_blender_project_clear()
+void BLK_blender_project_clear()
 {
   bke::with_blender_project_write_lock([&] {
     std::optional<bke::BlenderProject> &project = get_project();
@@ -512,7 +512,7 @@ void BKE_blender_project_clear()
          * However this should be fine as the UI should be refreshed when
          * we are in the process of clearing out the project data.
          */
-        BKE_preferences_asset_library_remove(&U, &user_library);
+        BLK_preferences_asset_library_remove(&U, &user_library);
       }
     }
 
@@ -520,13 +520,13 @@ void BKE_blender_project_clear()
   });
 }
 
-std::string BKE_blender_project_path_make_relative(const StringRef path,
+std::string BLK_blender_project_path_make_relative(const StringRef path,
                                                    const bool path_is_template,
                                                    const bke::BlenderProject &project)
 {
   const std::string path_str = path;
   const std::string path_escaped = path_is_template ? path_str :
-                                                      BKE_path_template_escape(path_str);
+                                                      BLK_path_template_escape(path_str);
 
   /* If a path is blend file relative or not an absolute regular file path, keep it unchanged. */
   if (BLI_path_is_rel(path_str.c_str()) || !BLI_path_is_abs_from_cwd(path_str.c_str())) {
@@ -534,7 +534,7 @@ std::string BKE_blender_project_path_make_relative(const StringRef path,
   }
 
   /* Compare against the root in the same form as the path. */
-  const std::string root = path_is_template ? BKE_path_template_escape(project.get_root_path()) :
+  const std::string root = path_is_template ? BLK_path_template_escape(project.get_root_path()) :
                                               std::string(project.get_root_path());
 
   const bool walk_up = false;
@@ -552,11 +552,11 @@ std::string BKE_blender_project_path_make_relative(const StringRef path,
   BLI_path_slash_forward_from_native(path_relative);
   const std::string path_relative_escaped = path_is_template ?
                                                 std::string(path_relative) :
-                                                BKE_path_template_escape(path_relative);
+                                                BLK_path_template_escape(path_relative);
   return "{project_root}/" + path_relative_escaped;
 }
 
-std::string BKE_blender_project_path_resolve(const StringRef path,
+std::string BLK_blender_project_path_resolve(const StringRef path,
                                              const bke::BlenderProject &project)
 {
   /* Resolve path templates. */
@@ -564,8 +564,8 @@ std::string BKE_blender_project_path_resolve(const StringRef path,
   path.copy_utf8_truncated(path_expanded);
 
   bke::path_templates::VariableMap variables;
-  BKE_add_template_variables_for_project(variables, project);
-  if (!BKE_path_apply_template(path_expanded, sizeof(path_expanded), variables).is_empty()) {
+  BLK_add_template_variables_for_project(variables, project);
+  if (!BLK_path_apply_template(path_expanded, sizeof(path_expanded), variables).is_empty()) {
     return "";
   }
 
@@ -577,7 +577,7 @@ std::string BKE_blender_project_path_resolve(const StringRef path,
   return path_expanded;
 }
 
-bool BKE_blender_project_dir_is_project(StringRef path)
+bool BLK_blender_project_dir_is_project(StringRef path)
 {
   const std::string project_config_dir = path + SEP_STR + BLENDER_PROJECT_CONFIG_DIR;
 
@@ -593,7 +593,7 @@ bool BKE_blender_project_dir_is_project(StringRef path)
 /* Stored as `{name = "...", path = "..."}` tables. */
 using RecentProjectsTOML = std::vector<std::map<std::string, std::string>>;
 
-Vector<RecentProject> BKE_blender_project_recent_get()
+Vector<RecentProject> BLK_blender_project_recent_get()
 {
   Vector<RecentProject> projects;
   for (const auto &item : recents::Section("project").get<RecentProjectsTOML>("recent")) {
@@ -624,9 +624,9 @@ static void recent_projects_set(const Span<RecentProject> projects)
   }
 }
 
-void BKE_blender_project_recent_update(const Main *bmain)
+void BLK_blender_project_recent_update(const Main *bmain)
 {
-  const std::optional<RecentProject> active = BKE_blender_project_read_callback(
+  const std::optional<RecentProject> active = BLK_blender_project_read_callback(
       bmain, [](const bke::BlenderProject *project) -> std::optional<RecentProject> {
         if (project == nullptr) {
           return std::nullopt;
@@ -641,7 +641,7 @@ void BKE_blender_project_recent_update(const Main *bmain)
     return;
   }
 
-  Vector<RecentProject> projects = BKE_blender_project_recent_get();
+  Vector<RecentProject> projects = BLK_blender_project_recent_get();
   projects.remove_if([&](const RecentProject &project) {
     return BLI_path_cmp(project.path.c_str(), active->path.c_str()) == 0;
   });
@@ -653,11 +653,11 @@ void BKE_blender_project_recent_update(const Main *bmain)
   recent_projects_set(projects);
 }
 
-void BKE_blender_project_recent_clear(const bool only_missing)
+void BLK_blender_project_recent_clear(const bool only_missing)
 {
-  Vector<RecentProject> projects = BKE_blender_project_recent_get();
+  Vector<RecentProject> projects = BLK_blender_project_recent_get();
   projects.remove_if([&](const RecentProject &project) {
-    return !only_missing || !BKE_blender_project_dir_is_project(project.path);
+    return !only_missing || !BLK_blender_project_dir_is_project(project.path);
   });
   recent_projects_set(projects);
 }

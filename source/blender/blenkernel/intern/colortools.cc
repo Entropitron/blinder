@@ -27,9 +27,9 @@
 #include "BLI_task_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_colortools.hh"
-#include "BKE_curve.hh"
-#include "BKE_fcurve.hh"
+#include "BLK_colortools.hh"
+#include "BLK_curve.hh"
+#include "BLK_fcurve.hh"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf_types.hh"
@@ -44,7 +44,7 @@ namespace blinder {
 
 /* ***************** operations on full struct ************* */
 
-void BKE_curvemapping_set_defaults(CurveMapping *cumap,
+void BLK_curvemapping_set_defaults(CurveMapping *cumap,
                                    int tot,
                                    float minx,
                                    float miny,
@@ -96,18 +96,18 @@ void BKE_curvemapping_set_defaults(CurveMapping *cumap,
   cumap->changed_timestamp = 0;
 }
 
-CurveMapping *BKE_curvemapping_add(int tot, float minx, float miny, float maxx, float maxy)
+CurveMapping *BLK_curvemapping_add(int tot, float minx, float miny, float maxx, float maxy)
 {
   CurveMapping *cumap;
 
   cumap = MEM_new<CurveMapping>("new curvemap");
 
-  BKE_curvemapping_set_defaults(cumap, tot, minx, miny, maxx, maxy, HD_AUTO);
+  BLK_curvemapping_set_defaults(cumap, tot, minx, miny, maxx, maxy, HD_AUTO);
 
   return cumap;
 }
 
-void BKE_curvemapping_free_data_single(CurveMapping *cumap, int index)
+void BLK_curvemapping_free_data_single(CurveMapping *cumap, int index)
 {
   if (cumap->cm[index].curve) {
     MEM_delete(cumap->cm[index].curve);
@@ -123,24 +123,24 @@ void BKE_curvemapping_free_data_single(CurveMapping *cumap, int index)
   }
 }
 
-void BKE_curvemapping_free_data(CurveMapping *cumap)
+void BLK_curvemapping_free_data(CurveMapping *cumap)
 {
   int a;
 
   for (a = 0; a < CM_TOT; a++) {
-    BKE_curvemapping_free_data_single(cumap, a);
+    BLK_curvemapping_free_data_single(cumap, a);
   }
 }
 
-void BKE_curvemapping_free(CurveMapping *cumap)
+void BLK_curvemapping_free(CurveMapping *cumap)
 {
   if (cumap) {
-    BKE_curvemapping_free_data(cumap);
+    BLK_curvemapping_free_data(cumap);
     MEM_delete(cumap);
   }
 }
 
-void BKE_curvemapping_copy_data_single(
+void BLK_curvemapping_copy_data_single(
     CurveMapping *target, const CurveMapping *cumap, int to_idx, int from_idx, bool make_copy)
 {
   if (make_copy) {
@@ -161,28 +161,28 @@ void BKE_curvemapping_copy_data_single(
   }
 }
 
-void BKE_curvemapping_copy_data(CurveMapping *target, const CurveMapping *cumap)
+void BLK_curvemapping_copy_data(CurveMapping *target, const CurveMapping *cumap)
 {
   int a;
 
   *target = dna::shallow_copy(*cumap);
 
   for (a = 0; a < CM_TOT; a++) {
-    BKE_curvemapping_copy_data_single(target, cumap, a, a, false);
+    BLK_curvemapping_copy_data_single(target, cumap, a, a, false);
   }
 }
 
-CurveMapping *BKE_curvemapping_copy(const CurveMapping *cumap)
+CurveMapping *BLK_curvemapping_copy(const CurveMapping *cumap)
 {
   if (cumap) {
     CurveMapping *cumapn = MEM_dupalloc(cumap);
-    BKE_curvemapping_copy_data(cumapn, cumap);
+    BLK_curvemapping_copy_data(cumapn, cumap);
     return cumapn;
   }
   return nullptr;
 }
 
-void BKE_curvemapping_set_black_white_ex(const float black[3],
+void BLK_curvemapping_set_black_white_ex(const float black[3],
                                          const float white[3],
                                          float r_bwmul[3])
 {
@@ -194,7 +194,7 @@ void BKE_curvemapping_set_black_white_ex(const float black[3],
   }
 }
 
-void BKE_curvemapping_set_black_white(CurveMapping *cumap,
+void BLK_curvemapping_set_black_white(CurveMapping *cumap,
                                       const float black[3],
                                       const float white[3])
 {
@@ -205,14 +205,14 @@ void BKE_curvemapping_set_black_white(CurveMapping *cumap,
     copy_v3_v3(cumap->black, black);
   }
 
-  BKE_curvemapping_set_black_white_ex(cumap->black, cumap->white, cumap->bwmul);
+  BLK_curvemapping_set_black_white_ex(cumap->black, cumap->white, cumap->bwmul);
   cumap->changed_timestamp++;
 }
 
 /* ***************** operations on single curve ************* */
-/* ********** NOTE: requires BKE_curvemapping_changed() call after ******** */
+/* ********** NOTE: requires BLK_curvemapping_changed() call after ******** */
 
-bool BKE_curvemap_remove_point(CurveMap *cuma, CurveMapPoint *point)
+bool BLK_curvemap_remove_point(CurveMap *cuma, CurveMapPoint *point)
 {
   CurveMapPoint *cmp;
   int a, b, removed = 0;
@@ -241,7 +241,7 @@ bool BKE_curvemap_remove_point(CurveMap *cuma, CurveMapPoint *point)
   return (removed != 0);
 }
 
-void BKE_curvemap_remove(CurveMap *cuma, const short flag)
+void BLK_curvemap_remove(CurveMap *cuma, const short flag)
 {
   CurveMapPoint *cmp = MEM_new_array<CurveMapPoint>(size_t(cuma->totpoint), "curve points");
   int a, b, removed = 0;
@@ -264,7 +264,7 @@ void BKE_curvemap_remove(CurveMap *cuma, const short flag)
   cuma->totpoint -= removed;
 }
 
-CurveMapPoint *BKE_curvemap_insert(CurveMap *cuma, float x, float y)
+CurveMapPoint *BLK_curvemap_insert(CurveMap *cuma, float x, float y)
 {
   cuma->totpoint++;
   CurveMapPoint *new_path = MEM_new_array<CurveMapPoint>(size_t(cuma->totpoint), "curve points");
@@ -298,7 +298,7 @@ CurveMapPoint *BKE_curvemap_insert(CurveMap *cuma, float x, float y)
   return new_pt;
 }
 
-void BKE_curvemap_reset(CurveMap *cuma, const rctf *clipr, int preset, CurveMapSlopeType slope)
+void BLK_curvemap_reset(CurveMap *cuma, const rctf *clipr, int preset, CurveMapSlopeType slope)
 {
   if (cuma->curve) {
     MEM_delete(cuma->curve);
@@ -523,7 +523,7 @@ void BKE_curvemap_reset(CurveMap *cuma, const rctf *clipr, int preset, CurveMapS
   }
 }
 
-void BKE_curvemap_activate_nearest_point(CurveMap *cuma, const int i_last)
+void BLK_curvemap_activate_nearest_point(CurveMap *cuma, const int i_last)
 {
   CurveMapPoint *pts = cuma->curve;
   for (int i = 1;; i++) {
@@ -544,7 +544,7 @@ void BKE_curvemap_activate_nearest_point(CurveMap *cuma, const int i_last)
   }
 }
 
-void BKE_curvemap_handle_set(CurveMap *cuma, int type)
+void BLK_curvemap_handle_set(CurveMap *cuma, int type)
 {
   int a;
 
@@ -721,10 +721,10 @@ static float curvemap_calc_extend(const CurveMapping *cumap,
  * Bezier triples, writing the output to the points array. */
 static void curve_eval_bezier_point(float start[3][3], float end[3][3], float *point)
 {
-  BKE_curve_correct_bezpart(start[1], start[2], end[0], end[1]);
-  BKE_curve_forward_diff_bezier(
+  BLK_curve_correct_bezpart(start[1], start[2], end[0], end[1]);
+  BLK_curve_forward_diff_bezier(
       start[1][0], start[2][0], end[0][0], end[1][0], point, CM_RESOL - 1, sizeof(float[2]));
-  BKE_curve_forward_diff_bezier(
+  BLK_curve_forward_diff_bezier(
       start[1][1], start[2][1], end[0][1], end[1][1], point + 1, CM_RESOL - 1, sizeof(float[2]));
 }
 
@@ -961,7 +961,7 @@ static void curvemap_make_table(const CurveMapping *cumap, CurveMap *cuma)
   cuma->table = cmp;
 }
 
-void BKE_curvemapping_premultiply(CurveMapping *cumap, bool restore)
+void BLK_curvemapping_premultiply(CurveMapping *cumap, bool restore)
 {
   /* It uses a flag to prevent pre-multiply or free to happen twice. */
 
@@ -1004,7 +1004,7 @@ void BKE_curvemapping_premultiply(CurveMapping *cumap, bool restore)
       for (a = 0; a < 3; a++) {
         int b;
         for (b = 0; b <= CM_TABLE; b++) {
-          cumap->cm[a].table[b].y = BKE_curvemap_evaluateF(
+          cumap->cm[a].table[b].y = BLK_curvemap_evaluateF(
               cumap, cumap->cm + 3, cumap->cm[a].table[b].y);
         }
 
@@ -1020,7 +1020,7 @@ void BKE_curvemapping_premultiply(CurveMapping *cumap, bool restore)
 }
 
 /* ************************ more CurveMapping calls *************** */
-CurveMapPoint *BKE_curvemap_active_get(CurveMap *cuma)
+CurveMapPoint *BLK_curvemap_active_get(CurveMap *cuma)
 {
   CurveMapPoint *active_pt = nullptr;
   for (int i = 0; i < cuma->totpoint; i++) {
@@ -1035,7 +1035,7 @@ CurveMapPoint *BKE_curvemap_active_get(CurveMap *cuma)
   return active_pt;
 }
 
-void BKE_curvemap_translate_selection(CurveMap *cuma, const blinder::float2 &offset)
+void BLK_curvemap_translate_selection(CurveMap *cuma, const blinder::float2 &offset)
 {
   for (int i = 0; i < cuma->totpoint; i++) {
     CurveMapPoint *pt = &cuma->curve[i];
@@ -1046,7 +1046,7 @@ void BKE_curvemap_translate_selection(CurveMap *cuma, const blinder::float2 &off
   }
 }
 
-void BKE_curvemapping_changed(CurveMapping *cumap, const bool rem_doubles)
+void BLK_curvemapping_changed(CurveMapping *cumap, const bool rem_doubles)
 {
   CurveMap *cuma = cumap->cm + cumap->cur;
   CurveMapPoint *cmp = cuma->curve;
@@ -1125,34 +1125,34 @@ void BKE_curvemapping_changed(CurveMapping *cumap, const bool rem_doubles)
       }
     }
     if (a != cuma->totpoint - 1) {
-      BKE_curvemap_remove(cuma, CUMA_REMOVE);
+      BLK_curvemap_remove(cuma, CUMA_REMOVE);
     }
   }
   curvemap_make_table(cumap, cuma);
 }
 
-void BKE_curvemapping_changed_all(CurveMapping *cumap)
+void BLK_curvemapping_changed_all(CurveMapping *cumap)
 {
   int a, cur = cumap->cur;
 
   for (a = 0; a < CM_TOT; a++) {
     if (cumap->cm[a].curve) {
       cumap->cur = a;
-      BKE_curvemapping_changed(cumap, false);
+      BLK_curvemapping_changed(cumap, false);
     }
   }
 
   cumap->cur = cur;
 }
 
-void BKE_curvemapping_reset_view(CurveMapping *cumap)
+void BLK_curvemapping_reset_view(CurveMapping *cumap)
 {
   cumap->curr = cumap->clipr;
 }
 
-float BKE_curvemap_evaluateF(const CurveMapping *cumap, const CurveMap *cuma, float value)
+float BLK_curvemap_evaluateF(const CurveMapping *cumap, const CurveMap *cuma, float value)
 {
-  BLI_assert_msg(cuma->table, "Table must be initialized, see 'BKE_curvemapping_init'");
+  BLI_assert_msg(cuma->table, "Table must be initialized, see 'BLK_curvemapping_init'");
 
   /* index in table */
   float fi = (value - cuma->mintable) * cuma->range;
@@ -1174,10 +1174,10 @@ float BKE_curvemap_evaluateF(const CurveMapping *cumap, const CurveMap *cuma, fl
   return (1.0f - fi) * cuma->table[i].y + (fi)*cuma->table[i + 1].y;
 }
 
-float BKE_curvemapping_evaluateF(const CurveMapping *cumap, int cur, float value)
+float BLK_curvemapping_evaluateF(const CurveMapping *cumap, int cur, float value)
 {
   const CurveMap *cuma = cumap->cm + cur;
-  float val = BKE_curvemap_evaluateF(cumap, cuma, value);
+  float val = BLK_curvemap_evaluateF(cumap, cuma, value);
 
   /* account for clipping */
   if (cumap->flag & CUMA_DO_CLIP) {
@@ -1192,23 +1192,23 @@ float BKE_curvemapping_evaluateF(const CurveMapping *cumap, int cur, float value
   return val;
 }
 
-void BKE_curvemapping_evaluate3F(const CurveMapping *cumap, float vecout[3], const float vecin[3])
+void BLK_curvemapping_evaluate3F(const CurveMapping *cumap, float vecout[3], const float vecin[3])
 {
-  vecout[0] = BKE_curvemap_evaluateF(cumap, &cumap->cm[0], vecin[0]);
-  vecout[1] = BKE_curvemap_evaluateF(cumap, &cumap->cm[1], vecin[1]);
-  vecout[2] = BKE_curvemap_evaluateF(cumap, &cumap->cm[2], vecin[2]);
+  vecout[0] = BLK_curvemap_evaluateF(cumap, &cumap->cm[0], vecin[0]);
+  vecout[1] = BLK_curvemap_evaluateF(cumap, &cumap->cm[1], vecin[1]);
+  vecout[2] = BLK_curvemap_evaluateF(cumap, &cumap->cm[2], vecin[2]);
 }
 
-void BKE_curvemapping_evaluateRGBF(const CurveMapping *cumap,
+void BLK_curvemapping_evaluateRGBF(const CurveMapping *cumap,
                                    float vecout[3],
                                    const float vecin[3])
 {
-  vecout[0] = BKE_curvemap_evaluateF(
-      cumap, &cumap->cm[0], BKE_curvemap_evaluateF(cumap, &cumap->cm[3], vecin[0]));
-  vecout[1] = BKE_curvemap_evaluateF(
-      cumap, &cumap->cm[1], BKE_curvemap_evaluateF(cumap, &cumap->cm[3], vecin[1]));
-  vecout[2] = BKE_curvemap_evaluateF(
-      cumap, &cumap->cm[2], BKE_curvemap_evaluateF(cumap, &cumap->cm[3], vecin[2]));
+  vecout[0] = BLK_curvemap_evaluateF(
+      cumap, &cumap->cm[0], BLK_curvemap_evaluateF(cumap, &cumap->cm[3], vecin[0]));
+  vecout[1] = BLK_curvemap_evaluateF(
+      cumap, &cumap->cm[1], BLK_curvemap_evaluateF(cumap, &cumap->cm[3], vecin[1]));
+  vecout[2] = BLK_curvemap_evaluateF(
+      cumap, &cumap->cm[2], BLK_curvemap_evaluateF(cumap, &cumap->cm[3], vecin[2]));
 }
 
 /* Contrary to standard tone curve implementations, the film-like implementation tries to preserve
@@ -1253,8 +1253,8 @@ static float3 evaluate_film_like(const CurveMapping *curve_mapping, float3 input
   const float median = math::max(math::min(input.x, input.y),
                                  math::min(input.z, math::max(input.x, input.y)));
 
-  const float new_min = BKE_curvemap_evaluateF(curve_mapping, curve_map, minimum);
-  const float new_max = BKE_curvemap_evaluateF(curve_mapping, curve_map, maximum);
+  const float new_min = BLK_curvemap_evaluateF(curve_mapping, curve_map, minimum);
+  const float new_max = BLK_curvemap_evaluateF(curve_mapping, curve_map, maximum);
 
   /* Compute the new median using the ratio between the new and the original range. */
   const float scaling_ratio = (new_max - new_min) / (maximum - minimum);
@@ -1269,7 +1269,7 @@ static float3 evaluate_film_like(const CurveMapping *curve_mapping, float3 input
                 input.z == maximum ? new_max : median_or_min.z);
 }
 
-void BKE_curvemapping_evaluate_premulRGBF_ex(const CurveMapping *cumap,
+void BLK_curvemapping_evaluate_premulRGBF_ex(const CurveMapping *cumap,
                                              float vecout[3],
                                              const float vecin[3],
                                              const float black[3],
@@ -1283,9 +1283,9 @@ void BKE_curvemapping_evaluate_premulRGBF_ex(const CurveMapping *cumap,
   switch (cumap->tone) {
     default:
     case CURVE_TONE_STANDARD: {
-      vecout[0] = BKE_curvemap_evaluateF(cumap, &cumap->cm[0], r);
-      vecout[1] = BKE_curvemap_evaluateF(cumap, &cumap->cm[1], g);
-      vecout[2] = BKE_curvemap_evaluateF(cumap, &cumap->cm[2], b);
+      vecout[0] = BLK_curvemap_evaluateF(cumap, &cumap->cm[0], r);
+      vecout[1] = BLK_curvemap_evaluateF(cumap, &cumap->cm[1], g);
+      vecout[2] = BLK_curvemap_evaluateF(cumap, &cumap->cm[2], b);
       break;
     }
     case CURVE_TONE_FILMLIKE: {
@@ -1296,14 +1296,14 @@ void BKE_curvemapping_evaluate_premulRGBF_ex(const CurveMapping *cumap,
   }
 }
 
-void BKE_curvemapping_evaluate_premulRGBF(const CurveMapping *cumap,
+void BLK_curvemapping_evaluate_premulRGBF(const CurveMapping *cumap,
                                           float vecout[3],
                                           const float vecin[3])
 {
-  BKE_curvemapping_evaluate_premulRGBF_ex(cumap, vecout, vecin, cumap->black, cumap->bwmul);
+  BLK_curvemapping_evaluate_premulRGBF_ex(cumap, vecout, vecin, cumap->black, cumap->bwmul);
 }
 
-void BKE_curvemapping_evaluate_premulRGB(const CurveMapping *cumap,
+void BLK_curvemapping_evaluate_premulRGB(const CurveMapping *cumap,
                                          uchar vecout_byte[3],
                                          const uchar vecin_byte[3])
 {
@@ -1313,14 +1313,14 @@ void BKE_curvemapping_evaluate_premulRGB(const CurveMapping *cumap,
   vecin[1] = float(vecin_byte[1]) / 255.0f;
   vecin[2] = float(vecin_byte[2]) / 255.0f;
 
-  BKE_curvemapping_evaluate_premulRGBF(cumap, vecout, vecin);
+  BLK_curvemapping_evaluate_premulRGBF(cumap, vecout, vecin);
 
   vecout_byte[0] = unit_float_to_uchar_clamp(vecout[0]);
   vecout_byte[1] = unit_float_to_uchar_clamp(vecout[1]);
   vecout_byte[2] = unit_float_to_uchar_clamp(vecout[2]);
 }
 
-bool BKE_curvemapping_RGBA_does_something(const CurveMapping *cumap)
+bool BLK_curvemapping_RGBA_does_something(const CurveMapping *cumap)
 {
   if (cumap->black[0] != 0.0f) {
     return true;
@@ -1364,14 +1364,14 @@ bool BKE_curvemapping_RGBA_does_something(const CurveMapping *cumap)
   return false;
 }
 
-void BKE_curvemapping_get_range_minimums(const CurveMapping *curve_mapping, float minimums[CM_TOT])
+void BLK_curvemapping_get_range_minimums(const CurveMapping *curve_mapping, float minimums[CM_TOT])
 {
   for (int i = 0; i < CM_TOT; i++) {
     minimums[i] = curve_mapping->cm[i].mintable;
   }
 }
 
-void BKE_curvemapping_compute_range_dividers(const CurveMapping *curve_mapping,
+void BLK_curvemapping_compute_range_dividers(const CurveMapping *curve_mapping,
                                              float dividers[CM_TOT])
 {
   for (int i = 0; i < CM_TOT; i++) {
@@ -1380,12 +1380,12 @@ void BKE_curvemapping_compute_range_dividers(const CurveMapping *curve_mapping,
   }
 }
 
-void BKE_curvemapping_compute_slopes(const CurveMapping *curve_mapping,
+void BLK_curvemapping_compute_slopes(const CurveMapping *curve_mapping,
                                      float start_slopes[CM_TOT],
                                      float end_slopes[CM_TOT])
 {
   float range_dividers[CM_TOT];
-  BKE_curvemapping_compute_range_dividers(curve_mapping, range_dividers);
+  BLK_curvemapping_compute_range_dividers(curve_mapping, range_dividers);
   for (int i = 0; i < CM_TOT; i++) {
     const CurveMap *curve_map = &curve_mapping->cm[i];
     /* If extrapolation is not enabled, the slopes are horizontal. */
@@ -1411,7 +1411,7 @@ void BKE_curvemapping_compute_slopes(const CurveMapping *curve_mapping,
   }
 }
 
-bool BKE_curvemapping_is_map_identity(const CurveMapping *curve_mapping, int index)
+bool BLK_curvemapping_is_map_identity(const CurveMapping *curve_mapping, int index)
 {
   if (!(curve_mapping->flag & CUMA_EXTEND_EXTRAPOLATE)) {
     return false;
@@ -1438,7 +1438,7 @@ bool BKE_curvemapping_is_map_identity(const CurveMapping *curve_mapping, int ind
   return true;
 }
 
-void BKE_curvemapping_init(CurveMapping *cumap)
+void BLK_curvemapping_init(CurveMapping *cumap)
 {
   int a;
 
@@ -1453,7 +1453,7 @@ void BKE_curvemapping_init(CurveMapping *cumap)
   }
 }
 
-void BKE_curvemapping_table_F(const CurveMapping *cumap, float **array, int *size)
+void BLK_curvemapping_table_F(const CurveMapping *cumap, float **array, int *size)
 {
   int a;
 
@@ -1467,7 +1467,7 @@ void BKE_curvemapping_table_F(const CurveMapping *cumap, float **array, int *siz
   }
 }
 
-void BKE_curvemapping_table_RGBA(const CurveMapping *cumap, float **array, int *size)
+void BLK_curvemapping_table_RGBA(const CurveMapping *cumap, float **array, int *size)
 {
   int a;
 
@@ -1490,7 +1490,7 @@ void BKE_curvemapping_table_RGBA(const CurveMapping *cumap, float **array, int *
   }
 }
 
-int BKE_curvemapping_num_channels(const CurveMapping *cumap)
+int BLK_curvemapping_num_channels(const CurveMapping *cumap)
 {
   if (cumap->cm[3].totpoint > 0) {
     return 4;
@@ -1505,7 +1505,7 @@ int BKE_curvemapping_num_channels(const CurveMapping *cumap)
   return 1;
 }
 
-void BKE_curvemapping_blend_write(BlendWriter *writer, const CurveMapping *cumap)
+void BLK_curvemapping_blend_write(BlendWriter *writer, const CurveMapping *cumap)
 {
   writer->write_struct(cumap, [writer](BlendStructWriter<CurveMapping> &struct_writer) {
     CurveMapping &shallow_cumap = struct_writer.shallow_data;
@@ -1524,17 +1524,17 @@ void BKE_curvemapping_blend_write(BlendWriter *writer, const CurveMapping *cumap
       zero_v2(shallow_cumap.cm[i].premul_ext_out);
     }
   });
-  BKE_curvemapping_curves_blend_write(writer, cumap);
+  BLK_curvemapping_curves_blend_write(writer, cumap);
 }
 
-void BKE_curvemapping_curves_blend_write(BlendWriter *writer, const CurveMapping *cumap)
+void BLK_curvemapping_curves_blend_write(BlendWriter *writer, const CurveMapping *cumap)
 {
   for (int a = 0; a < CM_TOT; a++) {
     writer->write_struct_array(cumap->cm[a].totpoint, cumap->cm[a].curve);
   }
 }
 
-void BKE_curvemapping_blend_read(BlendDataReader *reader, CurveMapping *cumap)
+void BLK_curvemapping_blend_read(BlendDataReader *reader, CurveMapping *cumap)
 {
   /* flag seems to be able to hang? Maybe old files... not bad to clear anyway */
   cumap->flag &= ~CUMA_PREMULLED;
@@ -1620,7 +1620,7 @@ static void save_sample_line(Scopes *scopes,
   }
 }
 
-void BKE_histogram_update_sample_line(Histogram *hist,
+void BLK_histogram_update_sample_line(Histogram *hist,
                                       ImBuf *ibuf,
                                       const ColorManagedViewSettings *view_settings,
                                       const ColorManagedDisplaySettings *display_settings)
@@ -1877,7 +1877,7 @@ static void scopes_update_reduce(const void *__restrict /*userdata*/,
   }
 }
 
-void BKE_scopes_update(Scopes *scopes,
+void BLK_scopes_update(Scopes *scopes,
                        ImBuf *ibuf,
                        const ColorManagedViewSettings *view_settings,
                        const ColorManagedDisplaySettings *display_settings)
@@ -2028,7 +2028,7 @@ void BKE_scopes_update(Scopes *scopes,
   scopes->ok = 1;
 }
 
-void BKE_scopes_free(Scopes *scopes)
+void BLK_scopes_free(Scopes *scopes)
 {
   MEM_SAFE_DELETE(scopes->waveform_1);
   MEM_SAFE_DELETE(scopes->waveform_2);
@@ -2037,7 +2037,7 @@ void BKE_scopes_free(Scopes *scopes)
   MEM_SAFE_DELETE(scopes->vecscope_rgb);
 }
 
-void BKE_scopes_new(Scopes *scopes)
+void BLK_scopes_new(Scopes *scopes)
 {
   scopes->accuracy = 30.0;
   scopes->hist.mode = HISTO_MODE_RGB;
@@ -2054,7 +2054,7 @@ void BKE_scopes_new(Scopes *scopes)
   scopes->vecscope_rgb = nullptr;
 }
 
-void BKE_color_managed_display_settings_init(ColorManagedDisplaySettings *settings)
+void BLK_color_managed_display_settings_init(ColorManagedDisplaySettings *settings)
 {
   const char *display_name = IMB_colormanagement_display_get_default_name();
 
@@ -2062,14 +2062,14 @@ void BKE_color_managed_display_settings_init(ColorManagedDisplaySettings *settin
   settings->emulation = COLORMANAGE_DISPLAY_EMULATION_AUTO;
 }
 
-void BKE_color_managed_display_settings_copy(ColorManagedDisplaySettings *new_settings,
+void BLK_color_managed_display_settings_copy(ColorManagedDisplaySettings *new_settings,
                                              const ColorManagedDisplaySettings *settings)
 {
   STRNCPY_UTF8(new_settings->display_device, settings->display_device);
   new_settings->emulation = settings->emulation;
 }
 
-void BKE_color_managed_view_settings_init(ColorManagedViewSettings *view_settings,
+void BLK_color_managed_view_settings_init(ColorManagedViewSettings *view_settings,
                                           const ColorManagedDisplaySettings *display_settings,
                                           const char *view_transform)
 {
@@ -2096,20 +2096,20 @@ void BKE_color_managed_view_settings_init(ColorManagedViewSettings *view_setting
   IMB_colormanagement_validate_settings(display_settings, view_settings);
 }
 
-void BKE_color_managed_view_settings_copy(ColorManagedViewSettings *new_settings,
+void BLK_color_managed_view_settings_copy(ColorManagedViewSettings *new_settings,
                                           const ColorManagedViewSettings *settings)
 {
-  BKE_color_managed_view_settings_copy_keep_curve_mapping(new_settings, settings);
+  BLK_color_managed_view_settings_copy_keep_curve_mapping(new_settings, settings);
 
   if (settings->curve_mapping) {
-    new_settings->curve_mapping = BKE_curvemapping_copy(settings->curve_mapping);
+    new_settings->curve_mapping = BLK_curvemapping_copy(settings->curve_mapping);
   }
   else {
     new_settings->curve_mapping = nullptr;
   }
 }
 
-void BKE_color_managed_view_settings_copy_keep_curve_mapping(
+void BLK_color_managed_view_settings_copy_keep_curve_mapping(
     ColorManagedViewSettings *new_settings, const ColorManagedViewSettings *settings)
 {
   STRNCPY_UTF8(new_settings->look, settings->look);
@@ -2122,40 +2122,40 @@ void BKE_color_managed_view_settings_copy_keep_curve_mapping(
   new_settings->tint = settings->tint;
 }
 
-void BKE_color_managed_view_settings_free(ColorManagedViewSettings *settings)
+void BLK_color_managed_view_settings_free(ColorManagedViewSettings *settings)
 {
   if (settings->curve_mapping) {
-    BKE_curvemapping_free(settings->curve_mapping);
+    BLK_curvemapping_free(settings->curve_mapping);
     settings->curve_mapping = nullptr;
   }
 }
 
-void BKE_color_managed_view_settings_blend_write(BlendWriter *writer,
+void BLK_color_managed_view_settings_blend_write(BlendWriter *writer,
                                                  const ColorManagedViewSettings *settings)
 {
   if (settings->curve_mapping) {
-    BKE_curvemapping_blend_write(writer, settings->curve_mapping);
+    BLK_curvemapping_blend_write(writer, settings->curve_mapping);
   }
 }
 
-void BKE_color_managed_view_settings_blend_read_data(BlendDataReader *reader,
+void BLK_color_managed_view_settings_blend_read_data(BlendDataReader *reader,
                                                      ColorManagedViewSettings *settings)
 {
   BLO_read_struct(reader, CurveMapping, &settings->curve_mapping);
 
   if (settings->curve_mapping) {
-    BKE_curvemapping_blend_read(reader, settings->curve_mapping);
+    BLK_curvemapping_blend_read(reader, settings->curve_mapping);
   }
 }
 
-void BKE_color_managed_colorspace_settings_init(
+void BLK_color_managed_colorspace_settings_init(
     ColorManagedColorspaceSettings *colorspace_settings)
 {
   STRNCPY_UTF8(colorspace_settings->name, "");
   STRNCPY_UTF8(colorspace_settings->interop_id, "");
 }
 
-void BKE_color_managed_colorspace_settings_copy(
+void BLK_color_managed_colorspace_settings_copy(
     ColorManagedColorspaceSettings *colorspace_settings,
     const ColorManagedColorspaceSettings *settings)
 {
@@ -2163,7 +2163,7 @@ void BKE_color_managed_colorspace_settings_copy(
   STRNCPY_UTF8(colorspace_settings->interop_id, settings->interop_id);
 }
 
-bool BKE_color_managed_colorspace_settings_equals(const ColorManagedColorspaceSettings *settings1,
+bool BLK_color_managed_colorspace_settings_equals(const ColorManagedColorspaceSettings *settings1,
                                                   const ColorManagedColorspaceSettings *settings2)
 {
   return STREQ(settings1->name, settings2->name);

@@ -58,12 +58,12 @@
 #include "DNA_modifier_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_deform.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_modifier.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -935,7 +935,7 @@ static Mesh *subdivide_base(const Mesh *orig)
   }
 
   /* Allocate output mesh */
-  Mesh *result = BKE_mesh_new_nomain_from_template(
+  Mesh *result = BLK_mesh_new_nomain_from_template(
       orig, orig_vert_num + subd_num, orig_edge_num + subd_num, 0, 0);
 
   MutableSpan<float3> out_vert_positions = result->vert_positions_for_write();
@@ -1019,7 +1019,7 @@ static Mesh *subdivide_base(const Mesh *orig)
         weight = interpf(vg->w2, vg->w1, t);
 
         if (weight > 0) {
-          BKE_defvert_add_index_notest(&outdvert[v], vg->def_nr, weight);
+          BLK_defvert_add_index_notest(&outdvert[v], vg->def_nr, weight);
         }
       }
 
@@ -1139,7 +1139,7 @@ static void output_frames(BMesh *bm, SkinNode *sn, const MDeformVert *input_dver
               CustomData_bmesh_get(&bm->vdata, v->head.data, CD_MDEFORMVERT));
 
           BLI_assert(dv->totweight == 0);
-          BKE_defvert_copy(dv, input_dvert);
+          BLK_defvert_copy(dv, input_dvert);
         }
       }
     }
@@ -1976,7 +1976,7 @@ static Mesh *base_skin(Mesh *origmesh, SkinModifierData *smd, eSkinErrorFlag *r_
     return nullptr;
   }
 
-  result = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, origmesh);
+  result = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, origmesh);
   BM_mesh_free(bm);
 
   skin_set_orig_indices(result);
@@ -1996,7 +1996,7 @@ static Mesh *final_skin(SkinModifierData *smd, Mesh *mesh, eSkinErrorFlag *r_err
   mesh = subdivide_base(mesh);
   result = base_skin(mesh, smd, r_error);
 
-  BKE_id_free(nullptr, mesh);
+  BLK_id_free(nullptr, mesh);
   return result;
 }
 
@@ -2022,14 +2022,14 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 
   if (error & SKIN_ERROR_NO_VALID_ROOT) {
     error &= ~SKIN_ERROR_NO_VALID_ROOT;
-    BKE_modifier_set_error(
+    BLK_modifier_set_error(
         ctx->object,
         md,
         "No valid root vertex found (you need one per mesh island you want to skin)");
   }
   if (error & SKIN_ERROR_HULL) {
     error &= ~SKIN_ERROR_HULL;
-    BKE_modifier_set_error(ctx->object, md, "Hull error");
+    BLK_modifier_set_error(ctx->object, md, "Hull error");
   }
   BLI_assert(error == 0);
 
@@ -2104,7 +2104,7 @@ ModifierTypeInfo modifierType_Skin = {
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_SKIN,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

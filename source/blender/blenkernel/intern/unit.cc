@@ -20,7 +20,7 @@
 
 #include "DNA_scene_types.h"
 
-#include "BKE_unit.hh" /* own include */
+#include "BLK_unit.hh" /* own include */
 
 #ifdef WIN32
 #  include "BLI_winstuff.hh"
@@ -1905,7 +1905,7 @@ static size_t unit_as_string_main(char *str,
                         do_unit_suffix);
 }
 
-size_t BKE_unit_value_as_string_adaptive(char *str,
+size_t BLK_unit_value_as_string_adaptive(char *str,
                                          int str_maxncpy,
                                          double value,
                                          int prec,
@@ -1926,7 +1926,7 @@ size_t BKE_unit_value_as_string_adaptive(char *str,
       str, str_maxncpy, value, prec, type, split, pad, do_unit_suffix, units);
 }
 
-size_t BKE_unit_value_as_string(char *str,
+size_t BLK_unit_value_as_string(char *str,
                                 int str_maxncpy,
                                 double value,
                                 int prec,
@@ -1941,7 +1941,7 @@ size_t BKE_unit_value_as_string(char *str,
       str, str_maxncpy, value, prec, type, do_split, pad, do_unit_suffix, units);
 }
 
-size_t BKE_unit_value_as_string_scaled(char *str,
+size_t BLK_unit_value_as_string_scaled(char *str,
                                        int str_maxncpy,
                                        double value,
                                        int prec,
@@ -1950,9 +1950,9 @@ size_t BKE_unit_value_as_string_scaled(char *str,
                                        bool pad,
                                        bool do_unit_suffix)
 {
-  return BKE_unit_value_as_string(str,
+  return BLK_unit_value_as_string(str,
                                   str_maxncpy,
-                                  BKE_unit_value_scale(settings, type, value),
+                                  BLK_unit_value_scale(settings, type, value),
                                   prec,
                                   type,
                                   settings,
@@ -1960,7 +1960,7 @@ size_t BKE_unit_value_as_string_scaled(char *str,
                                   do_unit_suffix);
 }
 
-double BKE_unit_value_scale(const UnitSettings &settings, const int unit_type, double value)
+double BLK_unit_value_scale(const UnitSettings &settings, const int unit_type, double value)
 {
   if (settings.system == USER_UNIT_NONE) {
     /* Never apply scale_length when not using a unit setting! */
@@ -2385,7 +2385,7 @@ static const bUnitDef *unit_detect_from_str(const bUnitCollection *usys,
   return unit;
 }
 
-bool BKE_unit_string_contains_unit(const char *str, int type)
+bool BLK_unit_string_contains_unit(const char *str, int type)
 {
   for (int system = 0; system < UNIT_SYSTEM_TOT; system++) {
     const bUnitCollection *usys = unit_get_system(system, type);
@@ -2399,19 +2399,19 @@ bool BKE_unit_string_contains_unit(const char *str, int type)
   return false;
 }
 
-double BKE_unit_apply_preferred_unit(const UnitSettings &settings, int type, double value)
+double BLK_unit_apply_preferred_unit(const UnitSettings &settings, int type, double value)
 {
   PreferredUnits units = preferred_units_from_UnitSettings(settings);
   const bUnitDef *unit = get_preferred_display_unit_if_used(type, units);
 
-  const double scalar = (unit == nullptr) ? BKE_unit_base_scalar(units.system, type) :
+  const double scalar = (unit == nullptr) ? BLK_unit_base_scalar(units.system, type) :
                                             unit->scalar;
   const double bias = (unit == nullptr) ? 0.0 : unit->bias; /* Base unit shouldn't have a bias. */
 
   return value * scalar + bias;
 }
 
-bool BKE_unit_replace_string(
+bool BLK_unit_replace_string(
     char *str, int str_maxncpy, const char *str_prev, double scale_pref, int system, int type)
 {
   const bUnitCollection *usys = unit_get_system(system, type);
@@ -2440,7 +2440,7 @@ bool BKE_unit_replace_string(
   }
   else {
     /* BLI_snprintf would not fit into str_tmp, can't do much in this case.
-     * Check for this because otherwise BKE_unit_replace_string could call itself forever. */
+     * Check for this because otherwise BLK_unit_replace_string could call itself forever. */
     return changed;
   }
 
@@ -2501,7 +2501,7 @@ bool BKE_unit_replace_string(
   return changed;
 }
 
-void BKE_unit_name_to_alt(char *str, int str_maxncpy, const char *orig_str, int system, int type)
+void BLK_unit_name_to_alt(char *str, int str_maxncpy, const char *orig_str, int system, int type)
 {
   const bUnitCollection *usys = unit_get_system(system, type);
 
@@ -2542,7 +2542,7 @@ void BKE_unit_name_to_alt(char *str, int str_maxncpy, const char *orig_str, int 
   BLI_strncpy(str, orig_str, str_maxncpy);
 }
 
-double BKE_unit_closest_scalar(double value, int system, int type)
+double BLK_unit_closest_scalar(double value, int system, int type)
 {
   const bUnitCollection *usys = unit_get_system(system, type);
 
@@ -2558,7 +2558,7 @@ double BKE_unit_closest_scalar(double value, int system, int type)
   return unit->scalar;
 }
 
-double BKE_unit_base_scalar(int system, int type)
+double BLK_unit_base_scalar(int system, int type)
 {
   const bUnitCollection *usys = unit_get_system(system, type);
   if (usys) {
@@ -2568,12 +2568,12 @@ double BKE_unit_base_scalar(int system, int type)
   return 1.0;
 }
 
-bool BKE_unit_is_valid(int system, int type)
+bool BLK_unit_is_valid(int system, int type)
 {
   return !(system < 0 || system > UNIT_SYSTEM_TOT || type < 0 || type > B_UNIT_TYPE_TOT);
 }
 
-void BKE_unit_system_get(int system, int type, void const **r_usys_pt, int *r_len)
+void BLK_unit_system_get(int system, int type, void const **r_usys_pt, int *r_len)
 {
   const bUnitCollection *usys = unit_get_system(system, type);
   *r_usys_pt = usys;
@@ -2586,45 +2586,45 @@ void BKE_unit_system_get(int system, int type, void const **r_usys_pt, int *r_le
   *r_len = usys->length;
 }
 
-int BKE_unit_base_get(const void *usys_pt)
+int BLK_unit_base_get(const void *usys_pt)
 {
   return (static_cast<bUnitCollection *>(const_cast<void *>(usys_pt)))->base_unit;
 }
 
-int BKE_unit_base_of_type_get(int system, int type)
+int BLK_unit_base_of_type_get(int system, int type)
 {
   return unit_get_system(system, type)->base_unit;
 }
 
-int BKE_preffered_unit_of_type_or_base_get(const UnitSettings &settings, int type)
+int BLK_preffered_unit_of_type_or_base_get(const UnitSettings &settings, int type)
 {
   PreferredUnits units = preferred_units_from_UnitSettings(settings);
   const int unit_index = get_preferred_display_unit_index_if_used(type, units);
   if (unit_index == -1) {
-    return BKE_unit_base_of_type_get(units.system, type);
+    return BLK_unit_base_of_type_get(units.system, type);
   }
   return unit_index;
 }
 
-const char *BKE_unit_name_get(const void *usys_pt, int index)
+const char *BLK_unit_name_get(const void *usys_pt, int index)
 {
   const bUnitCollection *usys = static_cast<const bUnitCollection *>(usys_pt);
   BLI_assert(uint(index) < uint(usys->length));
   return usys->units[index].name;
 }
-const char *BKE_unit_display_name_get(const void *usys_pt, int index)
+const char *BLK_unit_display_name_get(const void *usys_pt, int index)
 {
   const bUnitCollection *usys = static_cast<const bUnitCollection *>(usys_pt);
   BLI_assert(uint(index) < uint(usys->length));
   return usys->units[index].name_display;
 }
-const char *BKE_unit_display_name_short_get(const void *usys_pt, int index)
+const char *BLK_unit_display_name_short_get(const void *usys_pt, int index)
 {
   const bUnitCollection *usys = static_cast<const bUnitCollection *>(usys_pt);
   BLI_assert(uint(index) < uint(usys->length));
   return usys->units[index].name_short;
 }
-const char *BKE_unit_identifier_get(const void *usys_pt, int index)
+const char *BLK_unit_identifier_get(const void *usys_pt, int index)
 {
   const bUnitCollection *usys = static_cast<const bUnitCollection *>(usys_pt);
   BLI_assert(uint(index) < uint(usys->length));
@@ -2635,27 +2635,27 @@ const char *BKE_unit_identifier_get(const void *usys_pt, int index)
   return unit->identifier;
 }
 
-double BKE_unit_scalar_get(const void *usys_pt, int index)
+double BLK_unit_scalar_get(const void *usys_pt, int index)
 {
   const bUnitCollection *usys = static_cast<const bUnitCollection *>(usys_pt);
   BLI_assert(uint(index) < uint(usys->length));
   return usys->units[index].scalar;
 }
 
-bool BKE_unit_is_suppressed(const void *usys_pt, int index)
+bool BLK_unit_is_suppressed(const void *usys_pt, int index)
 {
   const bUnitCollection *usys = static_cast<const bUnitCollection *>(usys_pt);
   BLI_assert(uint(index) < uint(usys->length));
   return (usys->units[index].flag & B_UNIT_DEF_SUPPRESS) != 0;
 }
 
-bool BKE_unit_is_adaptive(const UnitSettings &settings, int type)
+bool BLK_unit_is_adaptive(const UnitSettings &settings, int type)
 {
   PreferredUnits units = preferred_units_from_UnitSettings(settings);
   return is_unit_adaptive(type, units);
 }
 
-UnitConversion BKE_unit_preferred_conversion_get(const UnitSettings &settings, int unit_type)
+UnitConversion BLK_unit_preferred_conversion_get(const UnitSettings &settings, int unit_type)
 {
   const PreferredUnits units = preferred_units_from_UnitSettings(settings);
   const bUnitCollection *usys = unit_get_system(units.system, unit_type);

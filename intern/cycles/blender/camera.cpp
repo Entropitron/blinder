@@ -12,9 +12,9 @@
 
 #include "util/log.h"
 
-#include "BKE_action.hh"
-#include "BKE_camera.h"
-#include "BKE_scene.hh"
+#include "BLK_action.hh"
+#include "BLK_camera.h"
+#include "BLK_scene.hh"
 #include "DEG_depsgraph_query.hh"
 #include "DNA_camera_types.h"
 #include "DNA_light_types.h"
@@ -136,7 +136,7 @@ static float blender_camera_focal_distance(blinder::RenderEngine &b_engine,
 
   const string focus_subtarget = b_camera.dof.focus_subtarget;
   if (b_dof_object->pose && !focus_subtarget.empty()) {
-    if (blinder::bPoseChannel *pchan = BKE_pose_channel_find_name(b_dof_object->pose,
+    if (blinder::bPoseChannel *pchan = BLK_pose_channel_find_name(b_dof_object->pose,
                                                                   focus_subtarget.c_str()))
     {
       dofmat = dofmat * get_transform(blinder::float4x4(pchan->pose_mat));
@@ -202,7 +202,7 @@ static bool is_viewport_stereo3d_active(const blinder::RenderData &b_render,
       /* Cycles does not have access to window to check WM_stereo3d_enabled(), so assume it is
        * enabled. */
       if (((b_render.views_format & blinder::SCE_VIEWS_FORMAT_MULTIVIEW) != 0) &&
-          !BKE_scene_multiview_is_stereo3d(&b_render))
+          !BLK_scene_multiview_is_stereo3d(&b_render))
       {
         return false;
       }
@@ -325,7 +325,7 @@ static void blender_camera_from_object(BlenderCamera *bcam,
 
       const bool is_left = multiview_eye == blinder::STEREO_LEFT_ID;
       const char *viewname = is_left ? STEREO_LEFT_NAME : STEREO_RIGHT_NAME;
-      bcam->shift.x = BKE_camera_multiview_shift_x(&b_render, &b_ob, viewname);
+      bcam->shift.x = BLK_camera_multiview_shift_x(&b_render, &b_ob, viewname);
     }
     else {
       bcam->shift.x = RE_engine_get_camera_shift_x(&b_engine, &b_ob, bcam->use_spherical_stereo);
@@ -420,7 +420,7 @@ static float blender_camera_frame_fit(const BlenderCamera *bcam, const int width
 {
   const float frame_aspect = bcam->use_aspect_override ? bcam->aspect_override :
                                                          float(height) / float(width);
-  const blinder::float2 frame_size = blinder::BKE_camera_frame_size(width, height, frame_aspect);
+  const blinder::float2 frame_size = blinder::BLK_camera_frame_size(width, height, frame_aspect);
 
   return blender_camera_horizontal_fit(bcam, width, height) ? width / frame_size.x :
                                                               height / frame_size.y;
@@ -477,7 +477,7 @@ static void blender_camera_viewplane(BlenderCamera *bcam,
   else {
     /* Account for camera shift and 3d camera view offset. */
     const float2 shift = 2.0f * (aspectratio * bcam->shift + bcam->offset * aspect * 2.0f);
-    const blinder::float2 dv = blinder::BKE_camera_viewplane_offset_transform(
+    const blinder::float2 dv = blinder::BLK_camera_viewplane_offset_transform(
         bcam->roll, bcam->is_flipped_x, blinder::float2(shift.x, shift.y));
 
     /* Set viewplane for perspective or orthographic camera. */
@@ -912,7 +912,7 @@ void BlenderSync::sync_camera_motion(const blinder::RenderData &b_render,
     /* TODO(sergey): De-duplicate calculation with camera sync. */
     const float fov = 2.0f * atanf((0.5f * sensor_size) / bcam.lens / aspectratio);
     if (fov != cam->get_fov()) {
-      LOG_DEBUG << "Camera " << BKE_id_name(b_ob->id) << " FOV change detected.";
+      LOG_DEBUG << "Camera " << BLK_id_name(b_ob->id) << " FOV change detected.";
       if (motion_time == 0.0f) {
         cam->set_fov(fov);
       }
@@ -1111,14 +1111,14 @@ static void blender_camera_border(BlenderCamera *bcam,
 {
   /* Determine camera border inside the viewport. */
   if (b_rv3d->persp == blinder::RV3D_CAMOB && b_v3d->camera) {
-    const blinder::rctf camera_border = BKE_camera_view_border(
+    const blinder::rctf camera_border = BLK_camera_view_border(
         &b_scene, b_depsgraph, b_v3d, b_rv3d, width, height, false, false, true);
     bcam->viewport_camera_border = blender_camera_border_normalized(camera_border, width, height);
   }
 
   /* Determine border to render. */
   blinder::rctf border;
-  if (BKE_camera_view_render_border(
+  if (BLK_camera_view_render_border(
           &b_scene, b_depsgraph, b_v3d, b_rv3d, width, height, &border, nullptr))
   {
     bcam->border = blender_camera_border_normalized(border, width, height);

@@ -8,11 +8,11 @@
 
 #include "BLI_array_utils.hh"
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_deform.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_deform.hh"
 
 #include "GEO_reorder.hh"
 
@@ -384,7 +384,7 @@ static bke::CurvesGeometry copy_data_to_geometry(const bke::CurvesGeometry &src_
                                                  const OffsetIndices<int> dst_offsets)
 {
   bke::CurvesGeometry dst_curves(offsets.last(), dst_to_src_curve.size());
-  BKE_defgroup_copy_list(&dst_curves.vertex_group_names, &src_curves.vertex_group_names);
+  BLK_defgroup_copy_list(&dst_curves.vertex_group_names, &src_curves.vertex_group_names);
 
   if (!dst_curves.is_empty()) {
     array_utils::copy(offsets, dst_curves.offsets_for_write());

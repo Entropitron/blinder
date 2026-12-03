@@ -17,8 +17,8 @@
 #include "BLI_task.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
 
 #include "PRF_profile.hh"
 

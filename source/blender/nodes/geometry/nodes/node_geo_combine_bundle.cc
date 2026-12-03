@@ -10,7 +10,7 @@
 #include "NOD_socket_search_link.hh"
 #include "NOD_sync_sockets.hh"
 
-#include "BKE_idprop.hh"
+#include "BLK_idprop.hh"
 
 #include "BLO_read_write.hh"
 

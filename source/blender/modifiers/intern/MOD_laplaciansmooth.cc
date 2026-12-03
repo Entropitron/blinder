@@ -17,8 +17,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_deform.hh"
-#include "BKE_modifier.hh"
+#include "BLK_deform.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -405,8 +405,8 @@ static void laplaciansmoothModifier_do(
       EIG_linear_solver_right_hand_side_add(sys->context, 2, i, vertexCos[i][2]);
       if (iter == 0) {
         if (dv) {
-          wpaint = invert_vgroup ? 1.0f - BKE_defvert_find_weight(dv, defgrp_index) :
-                                   BKE_defvert_find_weight(dv, defgrp_index);
+          wpaint = invert_vgroup ? 1.0f - BLK_defvert_find_weight(dv, defgrp_index) :
+                                   BLK_defvert_find_weight(dv, defgrp_index);
           dv++;
         }
         else {
@@ -556,7 +556,7 @@ ModifierTypeInfo modifierType_LaplacianSmooth = {
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_SMOOTH,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,

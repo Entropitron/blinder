@@ -28,18 +28,18 @@
 #include "BLI_task.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_key.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_undo_system.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_key.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_undo_system.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -950,7 +950,7 @@ static void *undomesh_from_editmesh(UndoMesh *um,
 
   /* make sure shape keys work */
   if (key != nullptr) {
-    um->mesh->key = id_cast<Key *>(BKE_id_copy_ex(
+    um->mesh->key = id_cast<Key *>(BLK_id_copy_ex(
         nullptr, &key->id, nullptr, LIB_ID_COPY_LOCALIZE | LIB_ID_COPY_NO_ANIMDATA));
   }
   else {
@@ -986,7 +986,7 @@ static void *undomesh_from_editmesh(UndoMesh *um,
   params.cd_mask_extra = cd_mask_extra;
   params.active_shapekey_to_mvert = true;
   BM_mesh_bm_to_me(nullptr, bm, um->mesh, &params);
-  BKE_defgroup_copy_list(&um->mesh->vertex_group_names, vertex_group_names);
+  BLK_defgroup_copy_list(&um->mesh->vertex_group_names, vertex_group_names);
   um->mesh->vertex_group_active_index = vertex_group_active_index;
 
   um->selectmode = em->selectmode;
@@ -1067,14 +1067,14 @@ static void undomesh_to_editmesh(UndoMesh *um,
   convert_params.active_shapekey = um->shapenr;
   BM_mesh_bm_from_me(bm, um->mesh, &convert_params);
   vertex_group_names->free_no_destruct();
-  BKE_defgroup_copy_list(vertex_group_names, &um->mesh->vertex_group_names);
+  BLK_defgroup_copy_list(vertex_group_names, &um->mesh->vertex_group_names);
   *vertex_group_active_index = um->mesh->vertex_group_active_index;
 
-  em_tmp = BKE_editmesh_create(bm);
+  em_tmp = BLK_editmesh_create(bm);
   *em = *em_tmp;
 
   /* Calculate face normals and tessellation at once since it's multi-threaded. */
-  BKE_editmesh_looptris_and_normals_calc(em, bm);
+  BLK_editmesh_looptris_and_normals_calc(em, bm);
 
   em->selectmode = um->selectmode;
   bm->selectmode = um->selectmode;
@@ -1109,11 +1109,11 @@ static void undomesh_free_data(UndoMesh *um)
 #endif
 
   if (mesh->key) {
-    BKE_id_free(nullptr, mesh->key);
+    BLK_id_free(nullptr, mesh->key);
     mesh->key = nullptr;
   }
 
-  BKE_id_free(nullptr, mesh);
+  BLK_id_free(nullptr, mesh);
   um->mesh = nullptr;
 }
 
@@ -1122,8 +1122,8 @@ static Object *editmesh_object_from_context(bContext *C)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obedit = BKE_view_layer_edit_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obedit = BLK_view_layer_edit_object_get(view_layer);
   if (obedit && obedit->type == OB_MESH) {
     const Mesh *mesh = id_cast<Mesh *>(obedit->data);
     if (mesh->runtime->edit_mesh != nullptr) {
@@ -1245,7 +1245,7 @@ static void mesh_undosys_step_decode(
   ED_undo_object_editmode_restore_helper(
       scene, view_layer, &us->elems[0].obedit_ref.ptr, us->elems_len, sizeof(*us->elems));
 
-  BLI_assert(BKE_object_is_in_editmode(us->elems[0].obedit_ref.ptr));
+  BLI_assert(BLK_object_is_in_editmode(us->elems[0].obedit_ref.ptr));
 
   for (uint i = 0; i < us->elems_len; i++) {
     MeshUndoStep_Elem *elem = &us->elems[i];

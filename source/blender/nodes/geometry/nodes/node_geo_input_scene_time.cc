@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_scene.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -24,7 +24,7 @@ static void node_declare(NodeDeclarationBuilder &b)
 static void node_exec(GeoNodeExecParams params)
 {
   const Scene *scene = DEG_get_input_scene(params.depsgraph());
-  const float scene_ctime = BKE_scene_ctime_get(scene);
+  const float scene_ctime = BLK_scene_ctime_get(scene);
   const double frame_rate = double(scene->r.frs_sec) / double(scene->r.frs_sec_base);
   params.set_output("Seconds"_ustr, float(scene_ctime / frame_rate));
   params.set_output("Frame"_ustr, scene_ctime);

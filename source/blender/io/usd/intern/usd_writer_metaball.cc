@@ -4,10 +4,10 @@
 #include "usd_writer_metaball.hh"
 #include "usd_exporter_context.hh"
 
-#include "BKE_lib_id.hh"
-#include "BKE_mball.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mball.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -32,24 +32,24 @@ bool USDMetaballWriter::check_is_animated(const HierarchyContext & /*context*/) 
 
 Mesh *USDMetaballWriter::get_export_mesh(Object *object_eval, bool &r_needsfree)
 {
-  Mesh *mesh_eval = BKE_object_get_evaluated_mesh(object_eval);
+  Mesh *mesh_eval = BLK_object_get_evaluated_mesh(object_eval);
   if (mesh_eval != nullptr) {
     /* Mesh_eval only exists when generative modifiers are in use. */
     r_needsfree = false;
     return mesh_eval;
   }
   r_needsfree = true;
-  return BKE_mesh_new_from_object(usd_export_context_.depsgraph, object_eval, false, false, true);
+  return BLK_mesh_new_from_object(usd_export_context_.depsgraph, object_eval, false, false, true);
 }
 
 void USDMetaballWriter::free_export_mesh(Mesh *mesh)
 {
-  BKE_id_free(nullptr, mesh);
+  BLK_id_free(nullptr, mesh);
 }
 
 bool USDMetaballWriter::is_basis_ball(Scene *scene, Object *ob) const
 {
-  const Object *basis_ob = BKE_mball_basis_find(*usd_export_context_.bmain, scene, ob);
+  const Object *basis_ob = BLK_mball_basis_find(*usd_export_context_.bmain, scene, ob);
   return ob == basis_ob;
 }
 

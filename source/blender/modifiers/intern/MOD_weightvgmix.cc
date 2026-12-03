@@ -21,12 +21,12 @@
 #include "DNA_screen_types.h"
 #include "DNA_texture_types.h"
 
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_texture.h" /* Texture masking. */
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_texture.h" /* Texture masking. */
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -145,7 +145,7 @@ static bool depends_on_time(Scene * /*scene*/, ModifierData *md)
   WeightVGMixModifierData *wmd = reinterpret_cast<WeightVGMixModifierData *>(md);
 
   if (wmd->mask_texture) {
-    return BKE_texture_dependsOnTime(wmd->mask_texture);
+    return BLK_texture_dependsOnTime(wmd->mask_texture);
   }
   return false;
 }
@@ -235,14 +235,14 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   }
 
   /* Get vgroup idx from its name. */
-  const int defgrp_index = BKE_id_defgroup_name_index(&mesh->id, wmd->defgrp_name_a);
+  const int defgrp_index = BLK_id_defgroup_name_index(&mesh->id, wmd->defgrp_name_a);
   if (defgrp_index == -1) {
     return mesh;
   }
   /* Get second vgroup idx from its name, if given. */
   int defgrp_index_other = -1;
   if (wmd->defgrp_name_b[0] != '\0') {
-    defgrp_index_other = BKE_id_defgroup_name_index(&mesh->id, wmd->defgrp_name_b);
+    defgrp_index_other = BLK_id_defgroup_name_index(&mesh->id, wmd->defgrp_name_b);
     if (defgrp_index_other == -1) {
       return mesh;
     }
@@ -272,11 +272,11 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     case MOD_WVG_SET_A:
       /* All vertices in first vgroup. */
       for (i = 0; i < verts_num; i++) {
-        MDeformWeight *dw = BKE_defvert_find_index(&dvert[i], defgrp_index);
+        MDeformWeight *dw = BLK_defvert_find_index(&dvert[i], defgrp_index);
         if (dw) {
           tdw1[index_num] = dw;
           tdw2[index_num] = (defgrp_index_other >= 0) ?
-                                BKE_defvert_find_index(&dvert[i], defgrp_index_other) :
+                                BLK_defvert_find_index(&dvert[i], defgrp_index_other) :
                                 nullptr;
           tidx[index_num++] = i;
         }
@@ -286,10 +286,10 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
       /* All vertices in second vgroup. */
       for (i = 0; i < verts_num; i++) {
         MDeformWeight *dw = (defgrp_index_other >= 0) ?
-                                BKE_defvert_find_index(&dvert[i], defgrp_index_other) :
+                                BLK_defvert_find_index(&dvert[i], defgrp_index_other) :
                                 nullptr;
         if (dw) {
-          tdw1[index_num] = BKE_defvert_find_index(&dvert[i], defgrp_index);
+          tdw1[index_num] = BLK_defvert_find_index(&dvert[i], defgrp_index);
           tdw2[index_num] = dw;
           tidx[index_num++] = i;
         }
@@ -298,9 +298,9 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     case MOD_WVG_SET_OR:
       /* All vertices in one vgroup or the other. */
       for (i = 0; i < verts_num; i++) {
-        MDeformWeight *adw = BKE_defvert_find_index(&dvert[i], defgrp_index);
+        MDeformWeight *adw = BLK_defvert_find_index(&dvert[i], defgrp_index);
         MDeformWeight *bdw = (defgrp_index_other >= 0) ?
-                                 BKE_defvert_find_index(&dvert[i], defgrp_index_other) :
+                                 BLK_defvert_find_index(&dvert[i], defgrp_index_other) :
                                  nullptr;
         if (adw || bdw) {
           tdw1[index_num] = adw;
@@ -312,9 +312,9 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     case MOD_WVG_SET_AND:
       /* All vertices in both vgroups. */
       for (i = 0; i < verts_num; i++) {
-        MDeformWeight *adw = BKE_defvert_find_index(&dvert[i], defgrp_index);
+        MDeformWeight *adw = BLK_defvert_find_index(&dvert[i], defgrp_index);
         MDeformWeight *bdw = (defgrp_index_other >= 0) ?
-                                 BKE_defvert_find_index(&dvert[i], defgrp_index_other) :
+                                 BLK_defvert_find_index(&dvert[i], defgrp_index_other) :
                                  nullptr;
         if (adw && bdw) {
           tdw1[index_num] = adw;
@@ -327,9 +327,9 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     default:
       /* Use all vertices. */
       for (i = 0; i < verts_num; i++) {
-        tdw1[i] = BKE_defvert_find_index(&dvert[i], defgrp_index);
+        tdw1[i] = BLK_defvert_find_index(&dvert[i], defgrp_index);
         tdw2[i] = (defgrp_index_other >= 0) ?
-                      BKE_defvert_find_index(&dvert[i], defgrp_index_other) :
+                      BLK_defvert_find_index(&dvert[i], defgrp_index_other) :
                       nullptr;
       }
       index_num = -1;
@@ -495,7 +495,7 @@ ModifierTypeInfo modifierType_WeightVGMix = {
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_VERTEX_WEIGHT,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

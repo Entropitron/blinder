@@ -14,7 +14,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_string_utils.hh"
 
-#include "BKE_node.hh"
+#include "BLK_node.hh"
 
 #include "NOD_common.hh"
 #include "NOD_composite.hh"

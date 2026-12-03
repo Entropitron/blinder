@@ -10,9 +10,9 @@
 #include "DNA_object_types.h"
 #include "DNA_view3d_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
 
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector_c.hh"
@@ -44,7 +44,7 @@ static wmOperatorStatus edbm_flatten_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   const float factor = RNA_float_get(op->ptr, "factor");
@@ -55,7 +55,7 @@ static wmOperatorStatus edbm_flatten_exec(bContext *C, wmOperator *op)
   RegionView3D *rv3d = method == FLATTEN_VIEW ? CTX_wm_region_view3d(C) : nullptr;
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     float view_normal[3] = {0.0f, 0.0f, 1.0f};
     if (rv3d) {

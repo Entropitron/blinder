@@ -14,16 +14,16 @@
 #include "DNA_modifier_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_colorband.hh"
-#include "BKE_colortools.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_material.hh"
-#include "BKE_modifier.hh"
-#include "BKE_screen.hh"
+#include "BLK_colorband.hh"
+#include "BLK_colortools.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_material.hh"
+#include "BLK_modifier.hh"
+#include "BLK_screen.hh"
 
 #include "BLO_read_write.hh"
 
@@ -56,9 +56,9 @@ static void init_data(ModifierData *md)
   modifier::greasepencil::init_influence_data(&tmd->influence, true);
 
   /* Add default color ramp. */
-  tmd->color_ramp = BKE_colorband_add(false);
+  tmd->color_ramp = BLK_colorband_add(false);
   if (tmd->color_ramp) {
-    BKE_colorband_init(tmd->color_ramp, true);
+    BLK_colorband_init(tmd->color_ramp, true);
     CBData *data = tmd->color_ramp->data;
     data[0].r = data[0].g = data[0].b = data[0].a = 1.0f;
     data[0].pos = 0.0f;
@@ -78,7 +78,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
   modifier::greasepencil::free_influence_data(&ttmd->influence);
   MEM_SAFE_DELETE(ttmd->color_ramp);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
   modifier::greasepencil::copy_influence_data(&tmd->influence, &ttmd->influence, flag);
 
   if (tmd->color_ramp) {
@@ -106,7 +106,7 @@ static void foreach_working_space_color(ModifierData *md,
 {
   auto *tmd = reinterpret_cast<GreasePencilTintModifierData *>(md);
   fn.single(tmd->color);
-  BKE_colorband_foreach_working_space_color(tmd->color_ramp, fn);
+  BLK_colorband_foreach_working_space_color(tmd->color_ramp, fn);
 }
 
 static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_render_params*/)
@@ -157,7 +157,7 @@ static ColorGeometry4f apply_gradient_tint(const GreasePencilTintModifierData &t
       math::safe_divide(math::length(gradient_pos), tmd.radius), 0.0f, 1.0f);
 
   float4 gradient_color;
-  BKE_colorband_evaluate(tmd.color_ramp, gradient_factor, gradient_color);
+  BLK_colorband_evaluate(tmd.color_ramp, gradient_factor, gradient_color);
 
   const float3 input_rgb = {input_color.r, input_color.g, input_color.b};
   /* GP2 compatibility: ignore vertex group factor and use the plain modifier setting for
@@ -186,7 +186,7 @@ static void modify_stroke_color(Object &ob,
 
   /* Common input color and base factor calculation. */
   auto get_material_color = [&](const int64_t curve_i) {
-    const Material *ma = BKE_object_material_get(&ob, stroke_materials[curve_i] + 1);
+    const Material *ma = BLK_object_material_get(&ob, stroke_materials[curve_i] + 1);
     const MaterialGPencilStyle *gp_style = ma ? ma->gp_style : nullptr;
     if (!gp_style) {
       return ColorGeometry4f(0.0f, 0.0f, 0.0f, 0.0f);
@@ -216,7 +216,7 @@ static void modify_stroke_color(Object &ob,
                                             (float(i) / float(points.size() - 1)) :
                                             0.0f;
               const float curve_factor = use_curve ?
-                                             BKE_curvemapping_evaluateF(
+                                             BLK_curvemapping_evaluateF(
                                                  tmd.influence.custom_curve, 0, curve_input) :
                                              1.0f;
               vertex_colors[point_i] = apply_uniform_tint(
@@ -283,7 +283,7 @@ static void modify_fill_color(Object &ob,
 
   /* Common input color and base factor calculation. */
   auto get_material_color = [&](const int64_t curve_i) {
-    const Material *ma = BKE_object_material_get(&ob, stroke_materials[curve_i] + 1);
+    const Material *ma = BLK_object_material_get(&ob, stroke_materials[curve_i] + 1);
     const MaterialGPencilStyle *gp_style = ma ? ma->gp_style : nullptr;
     if (!gp_style) {
       return ColorGeometry4f(0.0f, 0.0f, 0.0f, 0.0f);

@@ -6,9 +6,9 @@
  * \ingroup bke
  */
 
-#include "BKE_lib_query.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_viewer_path.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_viewer_path.hh"
 
 #include "BLI_index_range.hh"
 #include "BLI_listbase.hh"
@@ -21,29 +21,29 @@
 
 namespace blinder {
 
-void BKE_viewer_path_init(ViewerPath *viewer_path)
+void BLK_viewer_path_init(ViewerPath *viewer_path)
 {
   viewer_path->path.clear_no_delete();
 }
 
-void BKE_viewer_path_clear(ViewerPath *viewer_path)
+void BLK_viewer_path_clear(ViewerPath *viewer_path)
 {
   for (ViewerPathElem &elem : viewer_path->path.items_mutable()) {
-    BKE_viewer_path_elem_free(&elem);
+    BLK_viewer_path_elem_free(&elem);
   }
   viewer_path->path.clear_no_delete();
 }
 
-void BKE_viewer_path_copy(ViewerPath *dst, const ViewerPath *src)
+void BLK_viewer_path_copy(ViewerPath *dst, const ViewerPath *src)
 {
-  BKE_viewer_path_init(dst);
+  BLK_viewer_path_init(dst);
   for (const ViewerPathElem &src_elem : src->path) {
-    ViewerPathElem *new_elem = BKE_viewer_path_elem_copy(&src_elem);
+    ViewerPathElem *new_elem = BLK_viewer_path_elem_copy(&src_elem);
     BLI_addtail(&dst->path, new_elem);
   }
 }
 
-bool BKE_viewer_path_equal(const ViewerPath *a,
+bool BLK_viewer_path_equal(const ViewerPath *a,
                            const ViewerPath *b,
                            const ViewerPathEqualFlag flag)
 {
@@ -51,7 +51,7 @@ bool BKE_viewer_path_equal(const ViewerPath *a,
   const ViewerPathElem *elem_b = b->path.first();
 
   while (elem_a != nullptr && elem_b != nullptr) {
-    if (!BKE_viewer_path_elem_equal(elem_a, elem_b, flag)) {
+    if (!BLK_viewer_path_elem_equal(elem_a, elem_b, flag)) {
       return false;
     }
     elem_a = elem_a->next;
@@ -63,17 +63,17 @@ bool BKE_viewer_path_equal(const ViewerPath *a,
   return false;
 }
 
-uint64_t BKE_viewer_path_hash(const ViewerPath &viewer_path)
+uint64_t BLK_viewer_path_hash(const ViewerPath &viewer_path)
 {
   uint64_t hash = 0;
   for (ViewerPathElem &elem : viewer_path.path) {
-    const uint64_t elem_hash = BKE_viewer_path_elem_hash(elem);
+    const uint64_t elem_hash = BLK_viewer_path_elem_hash(elem);
     hash = get_default_hash(hash, elem_hash);
   }
   return hash;
 }
 
-void BKE_viewer_path_blend_write(BlendWriter *writer, const ViewerPath *viewer_path)
+void BLK_viewer_path_blend_write(BlendWriter *writer, const ViewerPath *viewer_path)
 {
   for (ViewerPathElem &elem : viewer_path->path) {
     switch (ViewerPathElemType(elem.type)) {
@@ -146,7 +146,7 @@ static size_t viewer_path_elem_struct_size(const ViewerPathElemType type)
   return sizeof(ViewerPathElem);
 }
 
-void BKE_viewer_path_blend_read_data(BlendDataReader *reader, ViewerPath *viewer_path)
+void BLK_viewer_path_blend_read_data(BlendDataReader *reader, ViewerPath *viewer_path)
 {
   BLO_read_struct_list_with_type_size<ViewerPathElem>(
       reader, &viewer_path->path, [](const ViewerPathElem &elem) {
@@ -169,18 +169,18 @@ void BKE_viewer_path_blend_read_data(BlendDataReader *reader, ViewerPath *viewer
   }
 }
 
-void BKE_viewer_path_foreach_id(LibraryForeachIDData *data, ViewerPath *viewer_path)
+void BLK_viewer_path_foreach_id(LibraryForeachIDData *data, ViewerPath *viewer_path)
 {
   for (ViewerPathElem &elem : viewer_path->path) {
     switch (ViewerPathElemType(elem.type)) {
       case VIEWER_PATH_ELEM_TYPE_ID: {
         auto *typed_elem = reinterpret_cast<IDViewerPathElem *>(&elem);
-        BKE_LIB_FOREACHID_PROCESS_ID(data, typed_elem->id, IDWALK_CB_DIRECT_WEAK_LINK);
+        BLK_LIB_FOREACHID_PROCESS_ID(data, typed_elem->id, IDWALK_CB_DIRECT_WEAK_LINK);
         break;
       }
       case VIEWER_PATH_ELEM_TYPE_EVALUATE_CLOSURE: {
         auto *typed_elem = reinterpret_cast<EvaluateClosureNodeViewerPathElem *>(&elem);
-        BKE_LIB_FOREACHID_PROCESS_ID(
+        BLK_LIB_FOREACHID_PROCESS_ID(
             data, typed_elem->source_node_tree, IDWALK_CB_DIRECT_WEAK_LINK);
         break;
       }
@@ -196,7 +196,7 @@ void BKE_viewer_path_foreach_id(LibraryForeachIDData *data, ViewerPath *viewer_p
   }
 }
 
-void BKE_viewer_path_id_remap(ViewerPath *viewer_path, const bke::id::IDRemapper &mappings)
+void BLK_viewer_path_id_remap(ViewerPath *viewer_path, const bke::id::IDRemapper &mappings)
 {
   for (ViewerPathElem &elem : viewer_path->path) {
     switch (ViewerPathElemType(elem.type)) {
@@ -225,7 +225,7 @@ template<typename T> static T *make_elem(const ViewerPathElemType type)
   return elem;
 }
 
-ViewerPathElem *BKE_viewer_path_elem_new(const ViewerPathElemType type)
+ViewerPathElem *BLK_viewer_path_elem_new(const ViewerPathElemType type)
 {
   switch (type) {
     case VIEWER_PATH_ELEM_TYPE_ID: {
@@ -257,56 +257,56 @@ ViewerPathElem *BKE_viewer_path_elem_new(const ViewerPathElemType type)
   return nullptr;
 }
 
-IDViewerPathElem *BKE_viewer_path_elem_new_id()
+IDViewerPathElem *BLK_viewer_path_elem_new_id()
 {
-  return reinterpret_cast<IDViewerPathElem *>(BKE_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_ID));
+  return reinterpret_cast<IDViewerPathElem *>(BLK_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_ID));
 }
 
-ModifierViewerPathElem *BKE_viewer_path_elem_new_modifier()
+ModifierViewerPathElem *BLK_viewer_path_elem_new_modifier()
 {
   return reinterpret_cast<ModifierViewerPathElem *>(
-      BKE_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_MODIFIER));
+      BLK_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_MODIFIER));
 }
 
-GroupNodeViewerPathElem *BKE_viewer_path_elem_new_group_node()
+GroupNodeViewerPathElem *BLK_viewer_path_elem_new_group_node()
 {
   return reinterpret_cast<GroupNodeViewerPathElem *>(
-      BKE_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_GROUP_NODE));
+      BLK_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_GROUP_NODE));
 }
 
-SimulationZoneViewerPathElem *BKE_viewer_path_elem_new_simulation_zone()
+SimulationZoneViewerPathElem *BLK_viewer_path_elem_new_simulation_zone()
 {
   return reinterpret_cast<SimulationZoneViewerPathElem *>(
-      BKE_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_SIMULATION_ZONE));
+      BLK_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_SIMULATION_ZONE));
 }
 
-ViewerNodeViewerPathElem *BKE_viewer_path_elem_new_viewer_node()
+ViewerNodeViewerPathElem *BLK_viewer_path_elem_new_viewer_node()
 {
   return reinterpret_cast<ViewerNodeViewerPathElem *>(
-      BKE_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_VIEWER_NODE));
+      BLK_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_VIEWER_NODE));
 }
 
-RepeatZoneViewerPathElem *BKE_viewer_path_elem_new_repeat_zone()
+RepeatZoneViewerPathElem *BLK_viewer_path_elem_new_repeat_zone()
 {
   return reinterpret_cast<RepeatZoneViewerPathElem *>(
-      BKE_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_REPEAT_ZONE));
+      BLK_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_REPEAT_ZONE));
 }
 
-ForeachGeometryElementZoneViewerPathElem *BKE_viewer_path_elem_new_foreach_geometry_element_zone()
+ForeachGeometryElementZoneViewerPathElem *BLK_viewer_path_elem_new_foreach_geometry_element_zone()
 {
   return reinterpret_cast<ForeachGeometryElementZoneViewerPathElem *>(
-      BKE_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_FOREACH_GEOMETRY_ELEMENT_ZONE));
+      BLK_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_FOREACH_GEOMETRY_ELEMENT_ZONE));
 }
 
-EvaluateClosureNodeViewerPathElem *BKE_viewer_path_elem_new_evaluate_closure()
+EvaluateClosureNodeViewerPathElem *BLK_viewer_path_elem_new_evaluate_closure()
 {
   return reinterpret_cast<EvaluateClosureNodeViewerPathElem *>(
-      BKE_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_EVALUATE_CLOSURE));
+      BLK_viewer_path_elem_new(VIEWER_PATH_ELEM_TYPE_EVALUATE_CLOSURE));
 }
 
-ViewerPathElem *BKE_viewer_path_elem_copy(const ViewerPathElem *src)
+ViewerPathElem *BLK_viewer_path_elem_copy(const ViewerPathElem *src)
 {
-  ViewerPathElem *dst = BKE_viewer_path_elem_new(ViewerPathElemType(src->type));
+  ViewerPathElem *dst = BLK_viewer_path_elem_new(ViewerPathElemType(src->type));
   if (src->ui_name) {
     dst->ui_name = BLI_strdup(src->ui_name);
   }
@@ -368,7 +368,7 @@ ViewerPathElem *BKE_viewer_path_elem_copy(const ViewerPathElem *src)
   return dst;
 }
 
-bool BKE_viewer_path_elem_equal(const ViewerPathElem *a,
+bool BLK_viewer_path_elem_equal(const ViewerPathElem *a,
                                 const ViewerPathElem *b,
                                 const ViewerPathEqualFlag flag)
 {
@@ -431,7 +431,7 @@ bool BKE_viewer_path_elem_equal(const ViewerPathElem *a,
   return false;
 }
 
-uint64_t BKE_viewer_path_elem_hash(const ViewerPathElem &elem)
+uint64_t BLK_viewer_path_elem_hash(const ViewerPathElem &elem)
 {
   switch (ViewerPathElemType(elem.type)) {
     case VIEWER_PATH_ELEM_TYPE_ID: {
@@ -477,7 +477,7 @@ uint64_t BKE_viewer_path_elem_hash(const ViewerPathElem &elem)
   return 0;
 }
 
-void BKE_viewer_path_elem_free(ViewerPathElem *elem)
+void BLK_viewer_path_elem_free(ViewerPathElem *elem)
 {
   switch (ViewerPathElemType(elem->type)) {
     case VIEWER_PATH_ELEM_TYPE_ID:

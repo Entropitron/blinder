@@ -11,20 +11,20 @@
 
 #include "RNA_define.hh"
 
-#include "BKE_collection.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.h"
-#include "BKE_node.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
+#include "BLK_collection.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.h"
+#include "BLK_node.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
 
 #include "NOD_defaults.hh"
 
@@ -42,7 +42,7 @@ class TestData {
   TestData()
   {
     if (this->bmain == nullptr) {
-      this->bmain = BKE_main_new();
+      this->bmain = BLK_main_new();
       G.main = this->bmain;
     }
 
@@ -55,7 +55,7 @@ class TestData {
   ~TestData()
   {
     if (this->bmain != nullptr) {
-      BKE_main_free(this->bmain);
+      BLK_main_free(this->bmain);
       this->bmain = nullptr;
       G.main = nullptr;
     }
@@ -79,20 +79,20 @@ class WholeIDTestData : public TestData {
 
   WholeIDTestData(const bool generate_cached_bmain_relations = false)
   {
-    this->scene = BKE_scene_add(this->bmain, "IDLibQueryScene");
+    this->scene = BLK_scene_add(this->bmain, "IDLibQueryScene");
     CTX_data_scene_set(this->C, this->scene);
 
-    this->object = BKE_object_add_only_object(this->bmain, OB_MESH, "IDLibQueryObject");
-    this->target = BKE_object_add_only_object(this->bmain, OB_EMPTY, "IDLibQueryTarget");
+    this->object = BLK_object_add_only_object(this->bmain, OB_MESH, "IDLibQueryObject");
+    this->target = BLK_object_add_only_object(this->bmain, OB_EMPTY, "IDLibQueryTarget");
 
-    this->mesh = BKE_mesh_add(this->bmain, "IDLibQueryMesh");
+    this->mesh = BLK_mesh_add(this->bmain, "IDLibQueryMesh");
     this->object->data = id_cast<ID *>(this->mesh);
 
-    BKE_collection_object_add(this->bmain, this->scene->master_collection, this->object);
-    BKE_collection_object_add(this->bmain, this->scene->master_collection, this->target);
+    BLK_collection_object_add(this->bmain, this->scene->master_collection, this->object);
+    BLK_collection_object_add(this->bmain, this->scene->master_collection, this->target);
 
     if (generate_cached_bmain_relations) {
-      BKE_main_relations_create(this->bmain, 0);
+      BLK_main_relations_create(this->bmain, 0);
     }
   }
 };
@@ -105,11 +105,11 @@ class IDSubDataTestData : public WholeIDTestData {
   {
     /* Add a material that contains an embedded nodetree and assign a custom property to one of
      * its nodes. */
-    this->material = BKE_material_add(this->bmain, "Material");
+    this->material = BLK_material_add(this->bmain, "Material");
     nodes::node_tree_shader_default(this->C, this->bmain, &this->material->id);
 
-    BKE_object_material_assign(
-        this->bmain, this->object, this->material, this->object->actcol, BKE_MAT_ASSIGN_OBJECT);
+    BLK_object_material_assign(
+        this->bmain, this->object, this->material, this->object->actcol, BLK_MAT_ASSIGN_OBJECT);
 
     this->node = this->material->nodetree->nodes.first();
 
@@ -118,12 +118,12 @@ class IDSubDataTestData : public WholeIDTestData {
                    bke::idprop::create("ID Pointer", &this->target->id).release());
 
     if (generate_cached_bmain_relations) {
-      BKE_main_relations_create(this->bmain, 0);
+      BLK_main_relations_create(this->bmain, 0);
     }
   }
   ~IDSubDataTestData()
   {
-    BKE_id_free(this->bmain, &this->material->id);
+    BLK_id_free(this->bmain, &this->material->id);
   }
 };
 }  // namespace
@@ -163,7 +163,7 @@ TEST_F(LibQueryTest, libquery_basic)
       }
       return IDWALK_RET_NOP;
     };
-    BKE_library_foreach_ID_link(
+    BLK_library_foreach_ID_link(
         context.bmain, &context.scene->id, set_count, nullptr, IDWALK_READONLY);
     EXPECT_EQ(context.scene->id.us, 42);
     EXPECT_EQ(context.object->id.us, 42);
@@ -177,14 +177,14 @@ TEST_F(LibQueryTest, libquery_basic)
       }
       return IDWALK_RET_NOP;
     };
-    BKE_library_foreach_ID_link(
+    BLK_library_foreach_ID_link(
         context.bmain, &context.object->id, clear_mesh_pointer, nullptr, IDWALK_NOP);
     EXPECT_EQ(context.object->data, nullptr);
 
 #if 0 /* Does not work. */
   /* Modifying data when IDWALK_READONLY is set is forbidden. */
   context.object->data = context.mesh;
-  EXPECT_BLI_ASSERT(BKE_library_foreach_ID_link(context.bmain,
+  EXPECT_BLI_ASSERT(BLK_library_foreach_ID_link(context.bmain,
                                                 &context.scene->id,
                                                 clear_mesh_pointer,
                                                 &context.test_data,
@@ -226,7 +226,7 @@ TEST_F(LibQueryTest, libquery_recursive)
       }
       return IDWALK_RET_NOP;
     };
-    BKE_library_foreach_ID_link(
+    BLK_library_foreach_ID_link(
         context.bmain, &context.scene->id, set_count, nullptr, IDWALK_RECURSE);
     FOREACH_MAIN_ID_BEGIN (context.bmain, id_iter) {
       EXPECT_EQ(id_iter->us, 42);
@@ -246,7 +246,7 @@ TEST_F(LibQueryTest, libquery_recursive)
       }
       return IDWALK_RET_NOP;
     };
-    BKE_library_foreach_ID_link(
+    BLK_library_foreach_ID_link(
         context.bmain, &context.scene->id, compute_count, nullptr, IDWALK_RECURSE);
     EXPECT_EQ(context.scene->id.us, 0);
     EXPECT_EQ(context.object->id.us, 1);
@@ -291,7 +291,7 @@ TEST_F(LibQueryTest, libquery_subdata)
       bke::node_node_foreach_id(context.node, data);
     };
 
-    BKE_library_foreach_subdata_id(context.bmain,
+    BLK_library_foreach_subdata_id(context.bmain,
                                    &context.material->id,
                                    &context.material->nodetree->id,
                                    node_foreach_id,
@@ -332,57 +332,57 @@ class UnusedIDsTestData : public TestData {
   UnusedIDsTestData()
   {
     /* Used data. */
-    this->library = BKE_id_new<Library>(this->bmain, "IDLibQueryLibrary");
+    this->library = BLK_id_new<Library>(this->bmain, "IDLibQueryLibrary");
     used_ids.add(&this->library->id);
     id_us_ensure_real(&this->library->id);
 
-    this->scene = BKE_scene_add(this->bmain, "IDLibQueryScene");
+    this->scene = BLK_scene_add(this->bmain, "IDLibQueryScene");
     used_ids.add(&this->scene->id);
     id_us_ensure_real(&this->scene->id);
     CTX_data_scene_set(this->C, this->scene);
-    this->world = BKE_id_new<World>(this->bmain, "IDLibQueryWorld");
+    this->world = BLK_id_new<World>(this->bmain, "IDLibQueryWorld");
     used_ids.add(&this->world->id);
     scene->world = this->world;
 
-    this->object = BKE_object_add_only_object(this->bmain, OB_MESH, "IDLibQueryObject");
+    this->object = BLK_object_add_only_object(this->bmain, OB_MESH, "IDLibQueryObject");
     used_ids.add(&this->object->id);
-    this->target = BKE_object_add_only_object(this->bmain, OB_EMPTY, "IDLibQueryTarget");
+    this->target = BLK_object_add_only_object(this->bmain, OB_EMPTY, "IDLibQueryTarget");
     used_ids.add(&this->target->id);
 
-    this->mesh = BKE_id_new_in_lib<Mesh>(this->bmain, this->library, "IDLibQueryMesh");
+    this->mesh = BLK_id_new_in_lib<Mesh>(this->bmain, this->library, "IDLibQueryMesh");
     used_ids.add(&this->mesh->id);
     this->object->data = id_cast<ID *>(this->mesh);
 
-    BKE_collection_object_add(this->bmain, this->scene->master_collection, this->object);
-    BKE_collection_object_add(this->bmain, this->scene->master_collection, this->target);
+    BLK_collection_object_add(this->bmain, this->scene->master_collection, this->object);
+    BLK_collection_object_add(this->bmain, this->scene->master_collection, this->target);
 
     /* Unused data. */
     /* 'dummy' unused data. */
-    Mesh *me0 = BKE_id_new_in_lib<Mesh>(this->bmain, this->library, "IDLibQueryMeshUnused");
+    Mesh *me0 = BLK_id_new_in_lib<Mesh>(this->bmain, this->library, "IDLibQueryMeshUnused");
     unused_ids.add(&me0->id);
-    World *world0 = BKE_id_new<World>(this->bmain, "IDLibQueryWorldUnused");
+    World *world0 = BLK_id_new<World>(this->bmain, "IDLibQueryWorldUnused");
     unused_ids.add(&world0->id);
 
     /* 'Fake User' IDs are always considered as used. */
-    Object *ob0 = BKE_object_add_only_object(this->bmain, OB_EMPTY, "IDLibQueryObjectUnused");
+    Object *ob0 = BLK_object_add_only_object(this->bmain, OB_EMPTY, "IDLibQueryObjectUnused");
     id_fake_user_set(&ob0->id);
     used_ids.add(&ob0->id);
 
     /* Libraries are never considered as unused by this code (`IDTYPE_FLAGS_NEVER_UNUSED`). */
-    Library *li0 = BKE_id_new<Library>(this->bmain, "IDLibQueryLibraryUnused");
+    Library *li0 = BLK_id_new<Library>(this->bmain, "IDLibQueryLibraryUnused");
     used_ids.add(&li0->id);
     id_us_ensure_real(&li0->id);
 
     auto make_islands = [this](Library *lib_1, Library *lib_2) -> void {
       /* Disconnected sub-graphs of IDs. */
-      Mesh *me1 = BKE_id_new_in_lib<Mesh>(this->bmain, lib_2, "IDLibQueryMeshUnused_Island_1");
+      Mesh *me1 = BLK_id_new_in_lib<Mesh>(this->bmain, lib_2, "IDLibQueryMeshUnused_Island_1");
       unused_recursive_ids.add(&me1->id);
-      Mesh *me2 = BKE_id_new_in_lib<Mesh>(this->bmain, lib_1, "IDLibQueryMeshUnused2_Island_1");
+      Mesh *me2 = BLK_id_new_in_lib<Mesh>(this->bmain, lib_1, "IDLibQueryMeshUnused2_Island_1");
       unused_recursive_ids.add(&me2->id);
-      World *world1 = BKE_id_new_in_lib<World>(
+      World *world1 = BLK_id_new_in_lib<World>(
           this->bmain, lib_2, "IDLibQueryWorldUnused_Island_1");
       unused_recursive_ids.add(&world1->id);
-      Object *ob1 = BKE_id_new_in_lib<Object>(
+      Object *ob1 = BLK_id_new_in_lib<Object>(
           this->bmain, lib_1, "IDLibQueryObjectUnused_Island_1");
       ob1->type = OB_MESH;
       unused_recursive_ids.add(&ob1->id);
@@ -405,7 +405,7 @@ class UnusedIDsTestData : public TestData {
     make_islands(nullptr, this->library);
 
     /* Ensure all ID refcountings are valid. */
-    BKE_main_id_refcount_recompute(this->bmain, false);
+    BLK_main_id_refcount_recompute(this->bmain, false);
   }
 };
 
@@ -430,7 +430,7 @@ TEST_F(LibQueryTest, libquery_unused_ids_direct)
   /* "Detect nothing" case. */
   LibQueryUnusedIDsData data;
 
-  BKE_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
+  BLK_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
   for (const int64_t index : IndexRange(INDEX_ID_MAX)) {
     EXPECT_EQ(data.num_local[index], 0);
     EXPECT_EQ(data.num_linked[index], 0);
@@ -445,7 +445,7 @@ TEST_F(LibQueryTest, libquery_unused_ids_direct)
   data = {};
   data.do_local_ids = true;
 
-  BKE_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
+  BLK_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
 
   for (const int64_t index : IndexRange(INDEX_ID_MAX)) {
     EXPECT_EQ(data.num_linked[index], 0);
@@ -470,7 +470,7 @@ TEST_F(LibQueryTest, libquery_unused_ids_direct)
   data = {};
   data.do_linked_ids = true;
 
-  BKE_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
+  BLK_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
 
   for (const int64_t index : IndexRange(INDEX_ID_MAX)) {
     EXPECT_EQ(data.num_local[index], 0);
@@ -496,7 +496,7 @@ TEST_F(LibQueryTest, libquery_unused_ids_direct)
   data.do_local_ids = true;
   data.do_linked_ids = true;
 
-  BKE_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
+  BLK_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
 
   EXPECT_EQ(data.num_local[INDEX_ID_WO], 1);
   EXPECT_EQ(data.num_local[INDEX_ID_WO], data.num_total[INDEX_ID_WO]);
@@ -541,7 +541,7 @@ TEST_F(LibQueryTest, libquery_unused_ids_recursive)
   LibQueryUnusedIDsData data;
   data.do_recursive = true;
 
-  BKE_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
+  BLK_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
   for (const int64_t index : IndexRange(INDEX_ID_MAX)) {
     EXPECT_EQ(data.num_local[index], 0);
     EXPECT_EQ(data.num_linked[index], 0);
@@ -557,7 +557,7 @@ TEST_F(LibQueryTest, libquery_unused_ids_recursive)
   data.do_recursive = true;
   data.do_local_ids = true;
 
-  BKE_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
+  BLK_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
 
   for (const int64_t index : IndexRange(INDEX_ID_MAX)) {
     EXPECT_EQ(data.num_linked[index], 0);
@@ -597,7 +597,7 @@ TEST_F(LibQueryTest, libquery_unused_ids_recursive)
   data.do_recursive = true;
   data.do_linked_ids = true;
 
-  BKE_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
+  BLK_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
 
   for (const int64_t index : IndexRange(INDEX_ID_MAX)) {
     EXPECT_EQ(data.num_local[index], 0);
@@ -638,7 +638,7 @@ TEST_F(LibQueryTest, libquery_unused_ids_recursive)
   data.do_local_ids = true;
   data.do_linked_ids = true;
 
-  BKE_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
+  BLK_lib_query_unused_ids_tag(context.bmain, ID_TAG_DOIT, data);
 
   /* Data from the directly unused IDs, and the disconnected graphs. Here IDs from all three
    * disconnected graphs must be tagged. */

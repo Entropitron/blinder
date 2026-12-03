@@ -16,13 +16,13 @@
 #include "DNA_scene_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_recents.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_recents.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "BLT_translation.hh"
 
@@ -44,7 +44,7 @@ namespace blinder {
 /**
  * Returns biggest area that is not uv/image editor. Note that it uses buttons
  * window as the last possible alternative.
- * would use #BKE_screen_find_big_area(...) but this is too specific.
+ * would use #BLK_screen_find_big_area(...) but this is too specific.
  */
 static ScrArea *biggest_non_image_area(bContext *C)
 {
@@ -144,7 +144,7 @@ ScrArea *render_view_open(bContext *C, int mx, int my, ReportList *reports)
 
   if (U.render_display_type == USER_RENDER_DISPLAY_WINDOW) {
     int sizex, sizey;
-    BKE_render_resolution(&scene->r, false, &sizex, &sizey);
+    BLK_render_resolution(&scene->r, false, &sizex, &sizey);
 
     sizex += 30 * UI_SCALE_FAC;
     sizey += 60 * UI_SCALE_FAC;
@@ -186,7 +186,7 @@ ScrArea *render_view_open(bContext *C, int mx, int my, ReportList *reports)
                                    nullptr);
 
     if (win == nullptr) {
-      BKE_report(reports, RPT_ERROR, "Failed to open window!");
+      BLK_report(reports, RPT_ERROR, "Failed to open window!");
       return nullptr;
     }
 
@@ -246,7 +246,7 @@ ScrArea *render_view_open(bContext *C, int mx, int my, ReportList *reports)
       }
       else {
         /* use any area of decent size */
-        area = BKE_screen_find_big_area(CTX_wm_screen(C), SPACE_TYPE_ANY, 0);
+        area = BLK_screen_find_big_area(CTX_wm_screen(C), SPACE_TYPE_ANY, 0);
         if (area->spacetype != SPACE_IMAGE) {
           // XXX newspace(area, SPACE_IMAGE);
           sima = area->spacedata.first_as<SpaceImage>();
@@ -261,7 +261,7 @@ ScrArea *render_view_open(bContext *C, int mx, int my, ReportList *reports)
   sima->link_flag |= SPACE_FLAG_TYPE_TEMPORARY;
 
   /* get the correct image, and scale it */
-  sima->image = BKE_image_ensure_viewer(bmain, IMA_TYPE_R_RESULT, "Render Result");
+  sima->image = BLK_image_ensure_viewer(bmain, IMA_TYPE_R_RESULT, "Render Result");
 
   /* If we're rendering to full screen, set appropriate hints on image editor
    * so it can restore properly on pressing escape. */

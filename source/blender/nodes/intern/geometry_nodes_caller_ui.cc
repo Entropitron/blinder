@@ -9,15 +9,15 @@
 #include <fmt/format.h>
 #include <sstream>
 
-#include "BKE_compute_contexts.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_modifier.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_screen.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_modifier.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
@@ -127,11 +127,11 @@ static std::optional<ed::space_node::ObjectAndModifier> get_modifier_data(
   }
 
   const Object *object = id_cast<Object *>(
-      BKE_libblock_find_session_uid(&bmain, ID_OB, data.object_session_uid));
+      BLK_libblock_find_session_uid(&bmain, ID_OB, data.object_session_uid));
   if (object == nullptr) {
     return std::nullopt;
   }
-  ModifierData *md = BKE_modifiers_findby_name(object, data.modifier_name);
+  ModifierData *md = BLK_modifiers_findby_name(object, data.modifier_name);
   if (md == nullptr) {
     return std::nullopt;
   }

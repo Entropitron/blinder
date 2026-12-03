@@ -17,8 +17,8 @@
 
 #include "MOV_write.hh"
 
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
 
 #ifdef WITH_FFMPEG
 #  include <cstdio>
@@ -35,10 +35,10 @@
 #  include "BLI_string_utf8.hh"
 #  include "BLI_utildefines.hh"
 
-#  include "BKE_blender_project.hh"
-#  include "BKE_image.hh"
-#  include "BKE_main.hh"
-#  include "BKE_path_templates.hh"
+#  include "BLK_blender_project.hh"
+#  include "BLK_image.hh"
+#  include "BLK_main.hh"
+#  include "BLK_path_templates.hh"
 
 #  include "IMB_imbuf.hh"
 
@@ -222,7 +222,7 @@ static void add_stereo3d_metadata(AVCodecParameters *codecpar,
                                   const RenderData &render_data,
                                   const ImageFormatData &imf)
 {
-  if (!BKE_scene_multiview_is_stereo3d(&render_data)) {
+  if (!BLK_scene_multiview_is_stereo3d(&render_data)) {
     return;
   }
   if (imf.views_format != R_IMF_VIEWS_STEREO_3D) {
@@ -378,7 +378,7 @@ static bool write_video_frame(MovieWriter *context, AVFrame *frame, ReportList *
   }
 
   if (!success) {
-    BKE_report(reports, RPT_ERROR, "Error writing frame");
+    BLK_report(reports, RPT_ERROR, "Error writing frame");
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
     CLOG_INFO(&LOG, "ffmpeg: error writing video frame: %s", error_str);
   }
@@ -1355,19 +1355,19 @@ static bool start_ffmpeg_impl(MovieWriter *context,
   /* Sanity checks for the output file extensions. */
   exts = get_file_extensions(context->ffmpeg_type);
   if (!exts) {
-    BKE_report(reports, RPT_ERROR, "No valid formats found");
+    BLK_report(reports, RPT_ERROR, "No valid formats found");
     return false;
   }
 
   fmt = av_guess_format(nullptr, exts[0], nullptr);
   if (!fmt) {
-    BKE_report(reports, RPT_ERROR, "No valid formats found");
+    BLK_report(reports, RPT_ERROR, "No valid formats found");
     return false;
   }
 
   of = avformat_alloc_context();
   if (!of) {
-    BKE_report(reports, RPT_ERROR, "Cannot allocate FFmpeg format context");
+    BLK_report(reports, RPT_ERROR, "Cannot allocate FFmpeg format context");
     return false;
   }
 
@@ -1433,15 +1433,15 @@ static bool start_ffmpeg_impl(MovieWriter *context,
 
   if (video_codec == AV_CODEC_ID_DVVIDEO) {
     if (rectx != 720) {
-      BKE_report(reports, RPT_ERROR, "Render width has to be 720 pixels for DV!");
+      BLK_report(reports, RPT_ERROR, "Render width has to be 720 pixels for DV!");
       goto fail;
     }
     if (rd->frs_sec != 25 && recty != 480) {
-      BKE_report(reports, RPT_ERROR, "Render height has to be 480 pixels for DV-NTSC!");
+      BLK_report(reports, RPT_ERROR, "Render height has to be 480 pixels for DV-NTSC!");
       goto fail;
     }
     if (rd->frs_sec == 25 && recty != 576) {
-      BKE_report(reports, RPT_ERROR, "Render height has to be 576 pixels for DV-PAL!");
+      BLK_report(reports, RPT_ERROR, "Render height has to be 576 pixels for DV-PAL!");
       goto fail;
     }
   }
@@ -1451,7 +1451,7 @@ static bool start_ffmpeg_impl(MovieWriter *context,
     if (context->ffmpeg_audio_codec != AV_CODEC_ID_NONE &&
         rd->ffcodecdata.audio_mixrate != 48000 && rd->ffcodecdata.audio_channels != 2)
     {
-      BKE_report(reports, RPT_ERROR, "FFmpeg only supports 48khz / stereo audio for DV!");
+      BLK_report(reports, RPT_ERROR, "FFmpeg only supports 48khz / stereo audio for DV!");
       goto fail;
     }
   }
@@ -1466,11 +1466,11 @@ static bool start_ffmpeg_impl(MovieWriter *context,
     CLOG_INFO(&LOG, "ffmpeg: alloc video stream %p", context->video_stream);
     if (!context->video_stream) {
       if (error[0]) {
-        BKE_report(reports, RPT_ERROR, error);
+        BLK_report(reports, RPT_ERROR, error);
         CLOG_INFO(&LOG, "ffmpeg: video stream error: %s", error);
       }
       else {
-        BKE_report(reports, RPT_ERROR, "Error initializing video stream");
+        BLK_report(reports, RPT_ERROR, "Error initializing video stream");
         CLOG_STR_INFO(&LOG, "ffmpeg: error initializing video stream");
       }
       goto fail;
@@ -1488,11 +1488,11 @@ static bool start_ffmpeg_impl(MovieWriter *context,
                                                reports);
     if (!context->audio_stream) {
       if (error[0]) {
-        BKE_report(reports, RPT_ERROR, error);
+        BLK_report(reports, RPT_ERROR, error);
         CLOG_INFO(&LOG, "ffmpeg: audio stream error: %s", error);
       }
       else {
-        BKE_report(reports, RPT_ERROR, "Error initializing audio stream");
+        BLK_report(reports, RPT_ERROR, "Error initializing audio stream");
         CLOG_STR_INFO(&LOG, "ffmpeg: error initializing audio stream");
       }
       goto fail;
@@ -1500,20 +1500,20 @@ static bool start_ffmpeg_impl(MovieWriter *context,
   }
   if (!(fmt->flags & AVFMT_NOFILE)) {
     if (avio_open(&of->pb, filepath, AVIO_FLAG_WRITE) < 0) {
-      BKE_report(reports, RPT_ERROR, "Could not open file for writing");
+      BLK_report(reports, RPT_ERROR, "Could not open file for writing");
       CLOG_INFO(&LOG, "ffmpeg: could not open file %s for writing", filepath);
       goto fail;
     }
   }
 
   if (context->stamp_data != nullptr) {
-    BKE_stamp_info_callback(
+    BLK_stamp_info_callback(
         &of->metadata, context->stamp_data, ffmpeg_add_metadata_callback, false);
   }
 
   ret = avformat_write_header(of, nullptr);
   if (ret < 0) {
-    BKE_report(reports,
+    BLK_report(reports,
                RPT_ERROR,
                "Could not initialize streams, probably unsupported codec combination");
     char error_str[AV_ERROR_MAX_STRING_SIZE];
@@ -1620,17 +1620,17 @@ static bool ffmpeg_filepath_get(MovieWriter *context,
   BLI_strncpy(filepath, rd->pic, FILE_MAX);
 
   bke::path_templates::VariableMap template_variables;
-  BKE_add_template_variables_general(template_variables, &scene->id, project);
-  BKE_add_template_variables_for_render_path(template_variables, *scene);
+  BLK_add_template_variables_general(template_variables, &scene->id, project);
+  BLK_add_template_variables_for_render_path(template_variables, *scene);
 
-  const Vector<bke::path_templates::Error> errors = BKE_path_apply_template(
+  const Vector<bke::path_templates::Error> errors = BLK_path_apply_template(
       filepath, FILE_MAX, template_variables);
   if (!errors.is_empty()) {
-    BKE_report_path_template_errors(reports, RPT_ERROR, filepath, errors);
+    BLK_report_path_template_errors(reports, RPT_ERROR, filepath, errors);
     return false;
   }
 
-  BLI_path_abs(filepath, BKE_main_blendfile_path_from_global());
+  BLI_path_abs(filepath, BLK_main_blendfile_path_from_global());
 
   if (!BLI_file_ensure_parent_dir_exists(filepath)) {
     CLOG_ERROR(&LOG, "Couldn't create directory for file %s: %s", filepath, std::strerror(errno));
@@ -1712,7 +1712,7 @@ static MovieWriter *ffmpeg_movie_open(const Scene *scene,
 
   context->ffmpeg_autosplit_count = 0;
   context->ffmpeg_preview = preview;
-  context->stamp_data = BKE_stamp_info_from_scene_static(scene);
+  context->stamp_data = BLK_stamp_info_from_scene_static(scene);
 
   bool success = start_ffmpeg_impl(
       context, scene, project, rd, imf, rectx, recty, suffix, reports);
@@ -1845,7 +1845,7 @@ static void ffmpeg_movie_close(MovieWriter *context)
   }
   end_ffmpeg_impl(context, false);
   if (context->stamp_data) {
-    BKE_stamp_data_free(context->stamp_data);
+    BLK_stamp_data_free(context->stamp_data);
   }
   MEM_delete(context);
 }
@@ -1863,7 +1863,7 @@ MovieWriter *MOV_write_begin(const Scene *scene,
                              const char *suffix)
 {
   if (imf->imtype != R_IMF_IMTYPE_FFMPEG) {
-    BKE_report(reports, RPT_ERROR, "Image format is not a movie format");
+    BLK_report(reports, RPT_ERROR, "Image format is not a movie format");
     return nullptr;
   }
 

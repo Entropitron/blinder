@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_sound_sample.hh"
+#include "BLK_sound_sample.hh"
 
 #include "NOD_socket_usage_inference.hh"
 

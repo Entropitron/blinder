@@ -38,19 +38,19 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_main.hh"
+#include "BLK_main.hh"
 
-#include "BKE_geometry_set.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lattice.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_library.hh"
-#include "BKE_mball.hh"
-#include "BKE_mball_tessellate.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lattice.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_library.hh"
+#include "BLK_mball.hh"
+#include "BLK_mball_tessellate.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -95,7 +95,7 @@ static void metaball_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   MetaBall *metaball = reinterpret_cast<MetaBall *>(id);
   for (int i = 0; i < metaball->totcol; i++) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, metaball->mat[i], IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, metaball->mat[i], IDWALK_CB_USER);
   }
 }
 
@@ -111,7 +111,7 @@ static void metaball_blend_write(BlendWriter *writer, ID *id, const void *id_add
 
   /* write LibData */
   writer->write_id_struct(id_address, mb);
-  BKE_id_blend_write(writer, &mb->id);
+  BLK_id_blend_write(writer, &mb->id);
 
   /* direct data */
   writer->write_pointer_array(mb->totcol, mb->mat);
@@ -170,13 +170,13 @@ IDTypeInfo IDType_ID_MB = {
 
 /* Functions */
 
-MetaBall *BKE_mball_add(Main *bmain, const char *name)
+MetaBall *BLK_mball_add(Main *bmain, const char *name)
 {
-  MetaBall *mb = BKE_id_new<MetaBall>(bmain, name);
+  MetaBall *mb = BLK_id_new<MetaBall>(bmain, name);
   return mb;
 }
 
-MetaElem *BKE_mball_element_add(MetaBall *mb, const int type)
+MetaElem *BLK_mball_element_add(MetaBall *mb, const int type)
 {
   MetaElem *ml = MEM_new<MetaElem>(__func__);
 
@@ -223,7 +223,7 @@ MetaElem *BKE_mball_element_add(MetaBall *mb, const int type)
   return ml;
 }
 
-float2 BKE_mball_element_display_radius_calc_with_stiffness(const MetaElem *ml)
+float2 BLK_mball_element_display_radius_calc_with_stiffness(const MetaElem *ml)
 {
   float2 radius_stiffness = {
       /* Display radius. */
@@ -242,7 +242,7 @@ float2 BKE_mball_element_display_radius_calc_with_stiffness(const MetaElem *ml)
   }
   return radius_stiffness;
 }
-float BKE_mball_element_display_radius_calc(const MetaElem *ml)
+float BLK_mball_element_display_radius_calc(const MetaElem *ml)
 {
   float radius = ml->rad;
   if (ml->type == MB_CUBE) {
@@ -252,7 +252,7 @@ float BKE_mball_element_display_radius_calc(const MetaElem *ml)
   return radius;
 }
 
-bool BKE_mball_is_basis(const Object *ob)
+bool BLK_mball_is_basis(const Object *ob)
 {
   /* Meta-Ball Basis Notes from Blender-2.5x
    * =======================================
@@ -264,8 +264,8 @@ bool BKE_mball_is_basis(const Object *ob)
    * depsgraph on rename and linking into scenes or removal of basis meta-ball.
    * So take care when changing this code.
    *
-   * Main idiot thing here is that the system returns #BKE_mball_basis_find()
-   * objects which fail a #BKE_mball_is_basis() test.
+   * Main idiot thing here is that the system returns #BLK_mball_basis_find()
+   * objects which fail a #BLK_mball_is_basis() test.
    *
    * Not only that but the depsgraph and their areas depend on this behavior,
    * so making small fixes here isn't worth it. */
@@ -275,7 +275,7 @@ bool BKE_mball_is_basis(const Object *ob)
   return !isdigit(ob->id.name[len - 1]);
 }
 
-bool BKE_mball_is_same_group(const Object *ob1, const Object *ob2)
+bool BLK_mball_is_same_group(const Object *ob1, const Object *ob2)
 {
   int basis1nr, basis2nr;
   char basis1name[MAX_ID_NAME], basis2name[MAX_ID_NAME];
@@ -291,12 +291,12 @@ bool BKE_mball_is_same_group(const Object *ob1, const Object *ob2)
   return STREQ(basis1name, basis2name);
 }
 
-bool BKE_mball_is_basis_for(const Object *ob1, const Object *ob2)
+bool BLK_mball_is_basis_for(const Object *ob1, const Object *ob2)
 {
-  return BKE_mball_is_same_group(ob1, ob2) && BKE_mball_is_basis(ob1);
+  return BLK_mball_is_same_group(ob1, ob2) && BLK_mball_is_basis(ob1);
 }
 
-bool BKE_mball_is_any_selected(const MetaBall *mb)
+bool BLK_mball_is_any_selected(const MetaBall *mb)
 {
   for (const MetaElem &ml : *mb->editelems) {
     if (ml.flag & SELECT) {
@@ -306,19 +306,19 @@ bool BKE_mball_is_any_selected(const MetaBall *mb)
   return false;
 }
 
-bool BKE_mball_is_any_selected_multi(const Span<Base *> bases)
+bool BLK_mball_is_any_selected_multi(const Span<Base *> bases)
 {
   for (Base *base : bases) {
     Object *obedit = base->object;
     MetaBall *mb = id_cast<MetaBall *>(obedit->data);
-    if (BKE_mball_is_any_selected(mb)) {
+    if (BLK_mball_is_any_selected(mb)) {
       return true;
     }
   }
   return false;
 }
 
-bool BKE_mball_is_any_unselected(const MetaBall *mb)
+bool BLK_mball_is_any_unselected(const MetaBall *mb)
 {
   for (const MetaElem &ml : *mb->editelems) {
     if ((ml.flag & SELECT) == 0) {
@@ -337,7 +337,7 @@ static void mball_data_properties_copy(MetaBall *mb_dst, MetaBall *mb_src)
   DEG_id_tag_update(&mb_dst->id, 0);
 }
 
-void BKE_mball_properties_copy(Main *bmain, MetaBall *metaball_src)
+void BLK_mball_properties_copy(Main *bmain, MetaBall *metaball_src)
 {
   /**
    * WARNING: This code does not cover all potential corner-cases. E.g. if:
@@ -414,7 +414,7 @@ void BKE_mball_properties_copy(Main *bmain, MetaBall *metaball_src)
   }
 }
 
-Object *BKE_mball_basis_find(const Main &bmain, Scene *scene, Object *object)
+Object *BLK_mball_basis_find(const Main &bmain, Scene *scene, Object *object)
 {
   Object *bob = object;
   int basisnr, obnr;
@@ -423,8 +423,8 @@ Object *BKE_mball_basis_find(const Main &bmain, Scene *scene, Object *object)
   BLI_string_split_name_number(object->id.name + 2, '.', basisname, &basisnr);
 
   for (ViewLayer &view_layer : scene->view_layers) {
-    BKE_view_layer_synced_ensure(bmain, scene, &view_layer);
-    for (Base &base : *BKE_view_layer_object_bases_get(&view_layer)) {
+    BLK_view_layer_synced_ensure(bmain, scene, &view_layer);
+    for (Base &base : *BLK_view_layer_object_bases_get(&view_layer)) {
       Object *ob = base.object;
       if ((ob->type == OB_MBALL) && !(base.flag & BASE_FROM_DUPLI)) {
         if (ob != bob) {
@@ -446,7 +446,7 @@ Object *BKE_mball_basis_find(const Main &bmain, Scene *scene, Object *object)
   return object;
 }
 
-bool BKE_mball_minmax_ex(
+bool BLK_mball_minmax_ex(
     const MetaBall *mb, float min[3], float max[3], const float obmat[4][4], const short flag)
 {
   const float scale = obmat ? mat4_to_scale(obmat) : 1.0f;
@@ -479,7 +479,7 @@ bool BKE_mball_minmax_ex(
   return changed;
 }
 
-bool BKE_mball_minmax(const MetaBall *mb, float min[3], float max[3])
+bool BLK_mball_minmax(const MetaBall *mb, float min[3], float max[3])
 {
   INIT_MINMAX(min, max);
 
@@ -490,7 +490,7 @@ bool BKE_mball_minmax(const MetaBall *mb, float min[3], float max[3])
   return (mb->elems.is_empty() == false);
 }
 
-bool BKE_mball_center_median(const MetaBall *mb, float r_cent[3])
+bool BLK_mball_center_median(const MetaBall *mb, float r_cent[3])
 {
   int total = 0;
 
@@ -508,11 +508,11 @@ bool BKE_mball_center_median(const MetaBall *mb, float r_cent[3])
   return (total != 0);
 }
 
-bool BKE_mball_center_bounds(const MetaBall *mb, float r_cent[3])
+bool BLK_mball_center_bounds(const MetaBall *mb, float r_cent[3])
 {
   float min[3], max[3];
 
-  if (BKE_mball_minmax(mb, min, max)) {
+  if (BLK_mball_minmax(mb, min, max)) {
     mid_v3_v3v3(r_cent, min, max);
     return true;
   }
@@ -520,7 +520,7 @@ bool BKE_mball_center_bounds(const MetaBall *mb, float r_cent[3])
   return false;
 }
 
-void BKE_mball_transform(MetaBall *mb, const float mat[4][4], const bool do_props)
+void BLK_mball_transform(MetaBall *mb, const float mat[4][4], const bool do_props)
 {
   float quat[4];
   const float scale = mat4_to_scale(mat);
@@ -546,14 +546,14 @@ void BKE_mball_transform(MetaBall *mb, const float mat[4][4], const bool do_prop
   }
 }
 
-void BKE_mball_translate(MetaBall *mb, const float offset[3])
+void BLK_mball_translate(MetaBall *mb, const float offset[3])
 {
   for (MetaElem &ml : mb->elems) {
     add_v3_v3(&ml.x, offset);
   }
 }
 
-int BKE_mball_select_count(const MetaBall *mb)
+int BLK_mball_select_count(const MetaBall *mb)
 {
   int sel = 0;
   for (const MetaElem &ml : *mb->editelems) {
@@ -564,18 +564,18 @@ int BKE_mball_select_count(const MetaBall *mb)
   return sel;
 }
 
-int BKE_mball_select_count_multi(const Span<Base *> bases)
+int BLK_mball_select_count_multi(const Span<Base *> bases)
 {
   int sel = 0;
   for (Base *base : bases) {
     Object *obedit = base->object;
     const MetaBall *mb = id_cast<MetaBall *>(obedit->data);
-    sel += BKE_mball_select_count(mb);
+    sel += BLK_mball_select_count(mb);
   }
   return sel;
 }
 
-bool BKE_mball_select_all(MetaBall *mb)
+bool BLK_mball_select_all(MetaBall *mb)
 {
   bool changed = false;
   for (MetaElem &ml : *mb->editelems) {
@@ -587,18 +587,18 @@ bool BKE_mball_select_all(MetaBall *mb)
   return changed;
 }
 
-bool BKE_mball_select_all_multi_ex(const Span<Base *> bases)
+bool BLK_mball_select_all_multi_ex(const Span<Base *> bases)
 {
   bool changed_multi = false;
   for (Base *base : bases) {
     Object *obedit = base->object;
     MetaBall *mb = id_cast<MetaBall *>(obedit->data);
-    changed_multi |= BKE_mball_select_all(mb);
+    changed_multi |= BLK_mball_select_all(mb);
   }
   return changed_multi;
 }
 
-bool BKE_mball_deselect_all(MetaBall *mb)
+bool BLK_mball_deselect_all(MetaBall *mb)
 {
   bool changed = false;
   for (MetaElem &ml : *mb->editelems) {
@@ -610,19 +610,19 @@ bool BKE_mball_deselect_all(MetaBall *mb)
   return changed;
 }
 
-bool BKE_mball_deselect_all_multi_ex(const Span<Base *> bases)
+bool BLK_mball_deselect_all_multi_ex(const Span<Base *> bases)
 {
   bool changed_multi = false;
   for (Base *base : bases) {
     Object *obedit = base->object;
     MetaBall *mb = id_cast<MetaBall *>(obedit->data);
-    changed_multi |= BKE_mball_deselect_all(mb);
+    changed_multi |= BLK_mball_deselect_all(mb);
     DEG_id_tag_update(&mb->id, ID_RECALC_SELECT);
   }
   return changed_multi;
 }
 
-bool BKE_mball_select_swap(MetaBall *mb)
+bool BLK_mball_select_swap(MetaBall *mb)
 {
   bool changed = false;
   for (MetaElem &ml : *mb->editelems) {
@@ -632,32 +632,32 @@ bool BKE_mball_select_swap(MetaBall *mb)
   return changed;
 }
 
-bool BKE_mball_select_swap_multi_ex(const Span<Base *> bases)
+bool BLK_mball_select_swap_multi_ex(const Span<Base *> bases)
 {
   bool changed_multi = false;
   for (Base *base : bases) {
     Object *obedit = base->object;
     MetaBall *mb = id_cast<MetaBall *>(obedit->data);
-    changed_multi |= BKE_mball_select_swap(mb);
+    changed_multi |= BLK_mball_select_swap(mb);
   }
   return changed_multi;
 }
 
 /* **** Depsgraph evaluation **** */
 
-void BKE_mball_data_update(Depsgraph *depsgraph, Scene *scene, Object *ob)
+void BLK_mball_data_update(Depsgraph *depsgraph, Scene *scene, Object *ob)
 {
   using namespace blinder::bke;
   BLI_assert(ob->type == OB_MBALL);
 
-  BKE_object_free_derived_caches(ob);
+  BLK_object_free_derived_caches(ob);
 
-  const Object *basis_object = BKE_mball_basis_find(*DEG_get_bmain(depsgraph), scene, ob);
+  const Object *basis_object = BLK_mball_basis_find(*DEG_get_bmain(depsgraph), scene, ob);
   if (ob != basis_object) {
     return;
   }
 
-  Mesh *mesh = BKE_mball_polygonize(depsgraph, scene, ob);
+  Mesh *mesh = BLK_mball_polygonize(depsgraph, scene, ob);
   if (mesh == nullptr) {
     return;
   }
@@ -667,7 +667,7 @@ void BKE_mball_data_update(Depsgraph *depsgraph, Scene *scene, Object *ob)
   mesh->totcol = mball->totcol;
 
   if (ob->parent && ob->parent->type == OB_LATTICE && ob->partype == PARSKEL) {
-    BKE_lattice_deform_coords(
+    BLK_lattice_deform_coords(
         ob->parent,
         ob,
         reinterpret_cast<float (*)[3]>(mesh->vert_positions_for_write().data()),

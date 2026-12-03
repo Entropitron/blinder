@@ -8,8 +8,8 @@
 
 #include "ANIM_evaluation.hh"
 
-#include "BKE_animsys.hh"
-#include "BKE_fcurve.hh"
+#include "BLK_animsys.hh"
+#include "BLK_fcurve.hh"
 
 #include "BLI_map.hh"
 #include "BLI_math_base.hh"
@@ -108,7 +108,7 @@ static bool is_fcurve_evaluatable(const FCurve *fcu)
   if (fcu->flag & FCURVE_MUTED) {
     return false;
   }
-  if (BKE_fcurve_is_empty(fcu)) {
+  if (BLK_fcurve_is_empty(fcu)) {
     return false;
   }
   return true;
@@ -143,8 +143,8 @@ static void animsys_write_orig_anim_rna(PointerRNA *ptr,
 
   PathResolvedRNA orig_anim_rna;
   /* TODO(sergey): Should be possible to cache resolved path in dependency graph somehow. */
-  if (BKE_animsys_rna_path_resolve(&ptr_orig, rna_path, array_index, &orig_anim_rna)) {
-    BKE_animsys_write_to_rna_path(&orig_anim_rna, value);
+  if (BLK_animsys_rna_path_resolve(&ptr_orig, rna_path, array_index, &orig_anim_rna)) {
+    BLK_animsys_write_to_rna_path(&orig_anim_rna, value);
   }
 }
 
@@ -172,7 +172,7 @@ static EvaluationResult evaluate_keyframe_data(PointerRNA &animated_id_ptr,
     }
 
     PathResolvedRNA &anim_rna = resolved_rna[i];
-    if (!BKE_animsys_rna_path_resolve(
+    if (!BLK_animsys_rna_path_resolve(
             &animated_id_ptr, fcu->rna_path_parsed(), fcu->array_index, &anim_rna))
     {
       continue;
@@ -220,7 +220,7 @@ void apply_evaluation_result(const EvaluationResult &evaluation_result,
     const float animated_value = anim_prop.value;
     PathResolvedRNA anim_rna = anim_prop.prop_rna;
 
-    BKE_animsys_write_to_rna_path(&anim_rna, animated_value);
+    BLK_animsys_write_to_rna_path(&anim_rna, animated_value);
 
     if (flush_to_original) {
       /* Convert the StringRef to a `const char *`, as the rest of the RNA path handling code in

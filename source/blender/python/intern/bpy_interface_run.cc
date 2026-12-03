@@ -20,12 +20,12 @@
 #include "BLI_string.hh"
 #include "BLI_string_utils.hh"
 
-#include "BKE_context.hh"
-#include "BKE_idprop.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
-#include "BKE_text.h"
+#include "BLK_context.hh"
+#include "BLK_idprop.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
+#include "BLK_text.h"
 
 #include "DNA_text_types.h"
 
@@ -508,15 +508,15 @@ static void run_string_handle_error(BPy_RunErrInfo *err_info)
 
   if (err_info->reports != nullptr) {
     if (err_info->report_prefix) {
-      BKE_reportf(err_info->reports, RPT_ERROR, "%s: %s", err_info->report_prefix, err_str);
+      BLK_reportf(err_info->reports, RPT_ERROR, "%s: %s", err_info->report_prefix, err_str);
     }
     else {
-      BKE_report(err_info->reports, RPT_ERROR, err_str);
+      BLK_report(err_info->reports, RPT_ERROR, err_str);
     }
   }
 
   /* Print the reports if they were not printed already. */
-  if ((err_info->reports == nullptr) || !BKE_reports_print_test(err_info->reports, RPT_ERROR)) {
+  if ((err_info->reports == nullptr) || !BLK_reports_print_test(err_info->reports, RPT_ERROR)) {
     if (err_info->report_prefix) {
       fprintf(stderr, "%s: ", err_info->report_prefix);
     }

@@ -12,7 +12,7 @@
 
 #include "GPU_framebuffer.hh"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 #include "BLI_set.hh"
 #include "BLI_vector.hh"
 

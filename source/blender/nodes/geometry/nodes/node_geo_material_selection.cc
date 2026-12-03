@@ -8,8 +8,8 @@
 
 #include "BLI_index_mask.hh"
 
-#include "BKE_curves.hh"
-#include "BKE_grease_pencil.hh"
+#include "BLK_curves.hh"
+#include "BLK_grease_pencil.hh"
 
 namespace blinder::nodes::node_geo_material_selection_cc {
 

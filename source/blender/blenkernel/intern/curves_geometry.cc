@@ -29,17 +29,17 @@
 #include "DNA_material_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_attribute_storage.hh"
-#include "BKE_attribute_storage_blend_write.hh"
-#include "BKE_bake_data_block_id.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_report.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_attribute_storage_blend_write.hh"
+#include "BLK_bake_data_block_id.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_report.hh"
 
 #include "attribute_storage_access.hh"
 
@@ -123,7 +123,7 @@ CurvesGeometry::CurvesGeometry(const CurvesGeometry &other)
   this->point_num = other.point_num;
   this->curve_num = other.curve_num;
 
-  BKE_defgroup_copy_list(&this->vertex_group_names, &other.vertex_group_names);
+  BLK_defgroup_copy_list(&this->vertex_group_names, &other.vertex_group_names);
   this->vertex_group_active_index = other.vertex_group_active_index;
 
   this->attributes_active_index = other.attributes_active_index;
@@ -1554,7 +1554,7 @@ CurvesGeometry curves_copy_point_selection(const CurvesGeometry &curves,
 
   CurvesGeometry dst_curves(points_to_copy.size(), curves_to_copy.size());
 
-  BKE_defgroup_copy_list(&dst_curves.vertex_group_names, &curves.vertex_group_names);
+  BLK_defgroup_copy_list(&dst_curves.vertex_group_names, &curves.vertex_group_names);
 
   threading::parallel_invoke(
       dst_curves.curves_num() > 1024,
@@ -1646,7 +1646,7 @@ CurvesGeometry curves_copy_curve_selection(const CurvesGeometry &curves,
       points_by_curve, curves_to_copy, dst_curves.offsets_for_write());
   dst_curves.resize(dst_points_by_curve.total_size(), dst_curves.curves_num());
 
-  BKE_defgroup_copy_list(&dst_curves.vertex_group_names, &curves.vertex_group_names);
+  BLK_defgroup_copy_list(&dst_curves.vertex_group_names, &curves.vertex_group_names);
 
   const AttributeAccessor src_attributes = curves.attributes();
   MutableAttributeAccessor dst_attributes = dst_curves.attributes_for_write();
@@ -2083,7 +2083,7 @@ void CurvesGeometry::blend_write(BlendWriter &writer,
         [&]() { writer.write_int32_array(this->curve_num + 1, this->curve_offsets); });
   }
 
-  BKE_defbase_blend_write(&writer, &this->vertex_group_names);
+  BLK_defbase_blend_write(&writer, &this->vertex_group_names);
 
   if (this->custom_knot_num) {
     writer.write_shared(

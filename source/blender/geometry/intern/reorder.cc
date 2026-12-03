@@ -6,16 +6,16 @@
  * \ingroup geo
  */
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_filters.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_deform.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_instances.hh"
-#include "BKE_mesh.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_filters.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_deform.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_instances.hh"
+#include "BLK_mesh.hh"
+#include "BLK_pointcloud.hh"
 
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
@@ -350,7 +350,7 @@ Mesh *reorder_mesh(const Mesh &src_mesh,
 {
   Mesh *dst_mesh = bke::mesh_new_no_attributes(
       src_mesh.verts_num, src_mesh.edges_num, src_mesh.faces_num, src_mesh.corners_num);
-  BKE_mesh_copy_parameters_for_eval(dst_mesh, &src_mesh);
+  BLK_mesh_copy_parameters_for_eval(dst_mesh, &src_mesh);
   copy_and_reorder_mesh(src_mesh, old_by_new_map, domain, attribute_filter, *dst_mesh);
   return dst_mesh;
 }
@@ -371,7 +371,7 @@ bke::CurvesGeometry reorder_curves_geometry(const bke::CurvesGeometry &src_curve
 {
   bke::CurvesGeometry dst_curves = bke::curves_new_no_attributes(src_curves.points_num(),
                                                                  src_curves.curves_num());
-  BKE_defgroup_copy_list(&dst_curves.vertex_group_names, &src_curves.vertex_group_names);
+  BLK_defgroup_copy_list(&dst_curves.vertex_group_names, &src_curves.vertex_group_names);
   copy_and_reorder_curves(src_curves, old_by_new_map, attribute_filter, dst_curves);
   return dst_curves;
 }

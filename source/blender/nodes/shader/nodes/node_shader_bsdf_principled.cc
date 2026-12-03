@@ -15,7 +15,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "BKE_node_runtime.hh"
+#include "BLK_node_runtime.hh"
 
 #include "NOD_socket_usage_inference.hh"
 

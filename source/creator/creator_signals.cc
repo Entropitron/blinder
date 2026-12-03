@@ -39,13 +39,13 @@
 #  include "BLI_system.hh"
 #  include BLI_SYSTEM_PID_H
 
-#  include "BKE_appdir.hh" /* #BKE_tempdir_session_purge. */
-#  include "BKE_blender.hh"
-#  include "BKE_blender_version.h"
-#  include "BKE_global.hh"
-#  include "BKE_main.hh"
-#  include "BKE_report.hh"
-#  include "BKE_wm_runtime.hh"
+#  include "BLK_appdir.hh" /* #BLK_tempdir_session_purge. */
+#  include "BLK_blender.hh"
+#  include "BLK_blender_version.h"
+#  include "BLK_global.hh"
+#  include "BLK_main.hh"
+#  include "BLK_report.hh"
+#  include "BLK_wm_runtime.hh"
 
 #  include <csignal>
 
@@ -126,7 +126,7 @@ static void crashlog_file_generate(const char *filepath, const void *os_info)
   }
 
   if (wm) {
-    BKE_report_write_file_fp(fp, &wm->runtime->reports, header);
+    BLK_report_write_file_fp(fp, &wm->runtime->reports, header);
   }
 
   fputs("\n# backtrace\n", fp);
@@ -144,7 +144,7 @@ static void crashlog_file_generate(const char *filepath, const void *os_info)
 static void sig_cleanup_and_terminate(int signum)
 {
   /* Delete content of temp directory. */
-  BKE_tempdir_session_purge();
+  BLK_tempdir_session_purge();
 
   /* Really crash. */
   signal(signum, SIG_DFL);
@@ -159,7 +159,7 @@ static void sig_handle_crash_fn(int signum)
 {
   auto crash_func = [&]() {
     char filepath_crashlog[FILE_MAX];
-    BKE_blender_globals_crash_path_get(filepath_crashlog);
+    BLK_blender_globals_crash_path_get(filepath_crashlog);
     crashlog_file_generate(filepath_crashlog, nullptr);
     sig_cleanup_and_terminate(signum);
   };
@@ -192,7 +192,7 @@ extern LONG WINAPI windows_exception_handler(EXCEPTION_POINTERS *ExceptionInfo)
     auto crash_func = [&]() {
       char filepath_crashlog[FILE_MAX];
       BLI_windows_exception_print_message(ExceptionInfo);
-      BKE_blender_globals_crash_path_get(filepath_crashlog);
+      BLK_blender_globals_crash_path_get(filepath_crashlog);
       crashlog_file_generate(filepath_crashlog, ExceptionInfo);
 
       /* Disable popup in background mode to avoid blocking automation.
@@ -201,9 +201,9 @@ extern LONG WINAPI windows_exception_handler(EXCEPTION_POINTERS *ExceptionInfo)
         std::string version;
 #    ifndef BUILD_DATE
         const char *build_hash = G_MAIN ? G_MAIN->build_hash : "unknown";
-        version = std::string(BKE_blender_version_string()) + ", hash: `" + build_hash + "`";
+        version = std::string(BLK_blender_version_string()) + ", hash: `" + build_hash + "`";
 #    else
-        version = std::string(BKE_blender_version_string()) +
+        version = std::string(BLK_blender_version_string()) +
                   ", Commit date: " + build_commit_date + " " + build_commit_time + ", hash: `" +
                   build_hash + "`";
 #    endif
@@ -228,7 +228,7 @@ extern LONG WINAPI windows_exception_handler(EXCEPTION_POINTERS *ExceptionInfo)
 static void sig_handle_abort(int /*signum*/)
 {
   /* Delete content of temp directory. */
-  BKE_tempdir_session_purge();
+  BLK_tempdir_session_purge();
 }
 
 void main_signal_setup()

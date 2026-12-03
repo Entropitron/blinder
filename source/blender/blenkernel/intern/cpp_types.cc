@@ -8,12 +8,12 @@
 
 #include "BLI_cpp_type_make.hh"
 
-#include "BKE_cpp_types.hh"
-#include "BKE_geometry_nodes_reference_set.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_instances.hh"
-#include "BKE_node_socket_value.hh"
-#include "BKE_volume_grid.hh"
+#include "BLK_cpp_types.hh"
+#include "BLK_geometry_nodes_reference_set.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_instances.hh"
+#include "BLK_node_socket_value.hh"
+#include "BLK_volume_grid.hh"
 
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_closure.hh"
@@ -29,7 +29,7 @@ struct Tex;
 struct Image;
 struct Material;
 
-void BKE_cpp_types_init()
+void BLK_cpp_types_init()
 {
   static bool initialized = false;
   if (initialized) {

@@ -81,17 +81,17 @@
 
 #endif
 
-#include "BKE_bpath.hh"
-#include "BKE_global.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_packedFile.hh"
-#include "BKE_scene_runtime.hh"
-#include "BKE_sound.hh"
-#include "BKE_sound_sample.hh"
+#include "BLK_bpath.hh"
+#include "BLK_global.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_packedFile.hh"
+#include "BLK_scene_runtime.hh"
+#include "BLK_sound.hh"
+#include "BLK_sound_sample.hh"
 
 #include "sound_reader_cache.hh"
 
@@ -208,7 +208,7 @@ static void sound_copy_data(Main * /*bmain*/,
   sound_dst->newpackedfile = nullptr;
 
   if (sound_src->packedfile != nullptr) {
-    sound_dst->packedfile = BKE_packedfile_duplicate(sound_src->packedfile);
+    sound_dst->packedfile = BLK_packedfile_duplicate(sound_src->packedfile);
   }
 
   sound_init_runtime(sound_dst);
@@ -219,7 +219,7 @@ static void sound_free_data(ID *id)
   bSound *sound = id_cast<bSound *>(id);
 
   if (sound->packedfile) {
-    BKE_packedfile_free(sound->packedfile);
+    BLK_packedfile_free(sound->packedfile);
     sound->packedfile = nullptr;
   }
 
@@ -243,13 +243,13 @@ static void sound_foreach_cache(ID *id,
 static void sound_foreach_path(ID *id, BPathForeachPathData *bpath_data)
 {
   bSound *sound = id_cast<bSound *>(id);
-  if (sound->packedfile != nullptr && (bpath_data->flag & BKE_BPATH_FOREACH_PATH_SKIP_PACKED) != 0)
+  if (sound->packedfile != nullptr && (bpath_data->flag & BLK_BPATH_FOREACH_PATH_SKIP_PACKED) != 0)
   {
     return;
   }
 
   /* FIXME: This does not check for empty path... */
-  BKE_bpath_foreach_path_fixed_process(bpath_data, sound->filepath, sizeof(sound->filepath));
+  BLK_bpath_foreach_path_fixed_process(bpath_data, sound->filepath, sizeof(sound->filepath));
 }
 
 static void sound_blend_write(BlendWriter *writer, ID *id, const void *id_address)
@@ -267,9 +267,9 @@ static void sound_blend_write(BlendWriter *writer, ID *id, const void *id_addres
 
   /* write LibData */
   writer->write_id_struct(id_address, sound);
-  BKE_id_blend_write(writer, &sound->id);
+  BLK_id_blend_write(writer, &sound->id);
 
-  BKE_packedfile_blend_write(writer, sound->packedfile);
+  BLK_packedfile_blend_write(writer, sound->packedfile);
 }
 
 static void sound_blend_read_data(BlendDataReader *reader, ID *id)
@@ -280,8 +280,8 @@ static void sound_blend_read_data(BlendDataReader *reader, ID *id)
     sound->runtime->tags |= bke::SoundTags::WaveformNoReload;
   }
 
-  BKE_packedfile_blend_read(reader, &sound->packedfile, sound->filepath);
-  BKE_packedfile_blend_read(reader, &sound->newpackedfile, sound->filepath);
+  BLK_packedfile_blend_read(reader, &sound->packedfile, sound->filepath);
+  BLK_packedfile_blend_read(reader, &sound->newpackedfile, sound->filepath);
 }
 
 IDTypeInfo IDType_ID_SO = {
@@ -341,23 +341,23 @@ BLI_INLINE void sound_verify_evaluated_id(const ID *id)
   BLI_assert(id->tag & (ID_TAG_COPIED_ON_EVAL | ID_TAG_NO_MAIN));
 }
 
-bSound *BKE_sound_new_file(Main *bmain, const char *filepath, short stream_index)
+bSound *BLK_sound_new_file(Main *bmain, const char *filepath, short stream_index)
 {
   bSound *sound;
-  const char *blendfile_path = BKE_main_blendfile_path(bmain);
+  const char *blendfile_path = BLK_main_blendfile_path(bmain);
   char filepath_abs[FILE_MAX];
 
   STRNCPY(filepath_abs, filepath);
   BLI_path_abs(filepath_abs, blendfile_path);
 
-  sound = static_cast<bSound *>(BKE_libblock_alloc(bmain, ID_SO, BLI_path_basename(filepath), 0));
+  sound = static_cast<bSound *>(BLK_libblock_alloc(bmain, ID_SO, BLI_path_basename(filepath), 0));
   STRNCPY(sound->filepath, filepath);
   sound_init_runtime(sound);
   sound->stream_index = stream_index;
 
   /* Extract sound specs for bSound */
   SoundInfo info;
-  bool success = BKE_sound_info_get(bmain, sound, &info);
+  bool success = BLK_sound_info_get(bmain, sound, &info);
   if (success) {
     sound->samplerate = info.specs.samplerate;
     sound->audio_channels = info.specs.channels;
@@ -372,7 +372,7 @@ static bSound *sound_new_file_exists_ex(Main *bmain, const char *filepath, short
   char filepath_abs[FILE_MAX], filepath_test[FILE_MAX];
 
   STRNCPY(filepath_abs, filepath);
-  BLI_path_abs(filepath_abs, BKE_main_blendfile_path(bmain));
+  BLI_path_abs(filepath_abs, BLK_main_blendfile_path(bmain));
 
   /* Search for an existing sound matching both filepath and stream index. */
   for (sound = bmain->sounds.first(); sound; sound = static_cast<bSound *>(sound->id.next)) {
@@ -388,10 +388,10 @@ static bSound *sound_new_file_exists_ex(Main *bmain, const char *filepath, short
     }
   }
 
-  return BKE_sound_new_file(bmain, filepath, stream_index);
+  return BLK_sound_new_file(bmain, filepath, stream_index);
 }
 
-bSound *BKE_sound_new_file_exists(Main *bmain, const char *filepath, short stream_index)
+bSound *BLK_sound_new_file_exists(Main *bmain, const char *filepath, short stream_index)
 {
   return sound_new_file_exists_ex(bmain, filepath, stream_index);
 }
@@ -437,7 +437,7 @@ struct GlobalState {
   ~GlobalState()
   {
     /* Ensure that we don't end up in a deadlock if the global state is being cleaned up
-     * before BKE_sound_exit_once has been called. (For example if someone called exit()
+     * before BLK_sound_exit_once has been called. (For example if someone called exit()
      * to quickly close the program without cleaning up)
      *
      * If we don't do this, we could end up in a state where this destructor is waiting for
@@ -621,12 +621,12 @@ static void sound_sync_callback(void *data, int mode, float time)
   sound_jack_sync_callback(bmain, mode, time);
 }
 
-void BKE_sound_force_device(const char *device)
+void BLK_sound_force_device(const char *device)
 {
   g_state.force_device = device;
 }
 
-void BKE_sound_init_once()
+void BLK_sound_init_once()
 {
   bke::sound_system_initialize();
   if (sound_use_close_thread()) {
@@ -635,7 +635,7 @@ void BKE_sound_init_once()
   }
 }
 
-void BKE_sound_exit_once()
+void BLK_sound_exit_once()
 {
   g_state.exit_threads();
 
@@ -652,7 +652,7 @@ void BKE_sound_exit_once()
   }
 }
 
-void BKE_sound_init(Main *bmain)
+void BLK_sound_init(Main *bmain)
 {
   std::lock_guard lock(g_state.sound_device_mutex);
   /* Make sure no instance of the sound system is running, otherwise we get leaks. */
@@ -664,7 +664,7 @@ void BKE_sound_init(Main *bmain)
   requested_specs.rate = U.audiorate;
 
   if (g_state.force_device == nullptr) {
-    char **names = BKE_sound_get_device_names();
+    char **names = BLK_sound_get_device_names();
     g_state.device_name = names[0];
 
     /* make sure device is within the bounds of the array */
@@ -716,7 +716,7 @@ void BKE_sound_init(Main *bmain)
   }
 }
 
-void BKE_sound_refresh_callback_bmain(Main *bmain)
+void BLK_sound_refresh_callback_bmain(Main *bmain)
 {
   std::lock_guard lock(g_state.sound_device_mutex);
   if (g_state.sound_device) {
@@ -784,13 +784,13 @@ static void sound_load_audio(Main *bmain, bSound *sound, bool free_waveform)
   sound_runtime_generation_replace(sound, std::move(generation));
 }
 
-void BKE_sound_load(Main *bmain, bSound *sound)
+void BLK_sound_load(Main *bmain, bSound *sound)
 {
   sound_verify_evaluated_id(&sound->id);
   sound_load_audio(bmain, sound, true);
 }
 
-void BKE_sound_packfile_ensure(Main *bmain, bSound *sound, ReportList *reports)
+void BLK_sound_packfile_ensure(Main *bmain, bSound *sound, ReportList *reports)
 {
   if (sound->packedfile != nullptr) {
     /* Sound is already packed and considered unmodified, do not attempt to repack it, since its
@@ -801,11 +801,11 @@ void BKE_sound_packfile_ensure(Main *bmain, bSound *sound, ReportList *reports)
     return;
   }
 
-  sound->packedfile = BKE_packedfile_new(
+  sound->packedfile = BLK_packedfile_new(
       reports, sound->filepath, ID_BLEND_PATH(bmain, &sound->id));
 }
 
-AUD_Device BKE_sound_mixdown(const Scene *scene,
+AUD_Device BLK_sound_mixdown(const Scene *scene,
                              const aud::DeviceSpecs &specs,
                              int start,
                              float volume)
@@ -831,7 +831,7 @@ AUD_Device BKE_sound_mixdown(const Scene *scene,
   }
 }
 
-void BKE_sound_create_scene(Scene *scene)
+void BLK_sound_create_scene(Scene *scene)
 {
   sound_verify_evaluated_id(&scene->id);
 
@@ -855,7 +855,7 @@ void BKE_sound_create_scene(Scene *scene)
   audio.speaker_handles.clear();
 }
 
-void BKE_sound_destroy_scene(Scene *scene)
+void BLK_sound_destroy_scene(Scene *scene)
 {
   bke::SceneAudioRuntime &audio = scene->runtime->audio;
   if (audio.playback_handle) {
@@ -873,7 +873,7 @@ void BKE_sound_destroy_scene(Scene *scene)
   audio.sound_scene.reset();
 }
 
-void BKE_sound_lock()
+void BLK_sound_lock()
 {
   g_state.sound_device_mutex.lock();
   if (g_state.sound_device != nullptr) {
@@ -881,7 +881,7 @@ void BKE_sound_lock()
   }
 }
 
-void BKE_sound_unlock()
+void BLK_sound_unlock()
 {
   g_state.sound_device_mutex.unlock();
   if (g_state.sound_device != nullptr) {
@@ -889,7 +889,7 @@ void BKE_sound_unlock()
   }
 }
 
-void BKE_sound_reset_scene_specs(Scene *scene)
+void BLK_sound_reset_scene_specs(Scene *scene)
 {
   sound_verify_evaluated_id(&scene->id);
 
@@ -898,7 +898,7 @@ void BKE_sound_reset_scene_specs(Scene *scene)
   }
 }
 
-void BKE_sound_mute_scene(Scene *scene, bool muted)
+void BLK_sound_mute_scene(Scene *scene, bool muted)
 {
   sound_verify_evaluated_id(&scene->id);
   if (scene->runtime->audio.sound_scene) {
@@ -906,7 +906,7 @@ void BKE_sound_mute_scene(Scene *scene, bool muted)
   }
 }
 
-void BKE_sound_update_fps(Main *bmain, Scene *scene)
+void BLK_sound_update_fps(Main *bmain, Scene *scene)
 {
   sound_verify_evaluated_id(&scene->id);
 
@@ -921,7 +921,7 @@ void BKE_sound_update_fps(Main *bmain, Scene *scene)
 #endif
 }
 
-void BKE_sound_update_scene_listener(Scene *scene)
+void BLK_sound_update_scene_listener(Scene *scene)
 {
   sound_verify_evaluated_id(&scene->id);
 
@@ -931,7 +931,7 @@ void BKE_sound_update_scene_listener(Scene *scene)
   sound->setDistanceModel(aud::DistanceModel(scene->audio.distance_model));
 }
 
-AUD_SequenceEntry BKE_sound_scene_add_scene_sound(Scene *scene, Strip *strip)
+AUD_SequenceEntry BLK_sound_scene_add_scene_sound(Scene *scene, Strip *strip)
 {
   sound_verify_evaluated_id(&scene->id);
 #ifdef WITH_SEQUENCER
@@ -952,7 +952,7 @@ AUD_SequenceEntry BKE_sound_scene_add_scene_sound(Scene *scene, Strip *strip)
   return nullptr;
 }
 
-AUD_SequenceEntry BKE_sound_add_scene_sound(Scene *scene, Strip *strip)
+AUD_SequenceEntry BLK_sound_add_scene_sound(Scene *scene, Strip *strip)
 {
   sound_verify_evaluated_id(&scene->id);
   /* Happens when sequence's sound data-block was removed. */
@@ -983,17 +983,17 @@ AUD_SequenceEntry BKE_sound_add_scene_sound(Scene *scene, Strip *strip)
 #endif
 }
 
-void BKE_sound_remove_scene_sound(Scene *scene, AUD_SequenceEntry handle)
+void BLK_sound_remove_scene_sound(Scene *scene, AUD_SequenceEntry handle)
 {
   scene->runtime->audio.sound_scene->remove(handle);
 }
 
-void BKE_sound_mute_scene_sound(AUD_SequenceEntry handle, bool mute)
+void BLK_sound_mute_scene_sound(AUD_SequenceEntry handle, bool mute)
 {
   handle->mute(mute);
 }
 
-void BKE_sound_move_scene_sound(const Scene *scene,
+void BLK_sound_move_scene_sound(const Scene *scene,
                                 AUD_SequenceEntry handle,
                                 int startframe,
                                 int endframe,
@@ -1011,7 +1011,7 @@ void BKE_sound_move_scene_sound(const Scene *scene,
   }
 }
 
-void BKE_sound_move_scene_sound_defaults(Scene *scene, Strip *strip)
+void BLK_sound_move_scene_sound_defaults(Scene *scene, Strip *strip)
 {
   sound_verify_evaluated_id(&scene->id);
 #ifdef WITH_SEQUENCER
@@ -1020,7 +1020,7 @@ void BKE_sound_move_scene_sound_defaults(Scene *scene, Strip *strip)
     if (strip->sound != nullptr) {
       offset_time = strip->sound->offset_time + strip->sound_offset;
     }
-    BKE_sound_move_scene_sound(scene,
+    BLK_sound_move_scene_sound(scene,
                                strip->runtime->scene_sound,
                                strip->left_handle(),
                                strip->right_handle(scene),
@@ -1032,14 +1032,14 @@ void BKE_sound_move_scene_sound_defaults(Scene *scene, Strip *strip)
 #endif
 }
 
-void BKE_sound_update_scene_sound(AUD_SequenceEntry handle, bSound *sound)
+void BLK_sound_update_scene_sound(AUD_SequenceEntry handle, bSound *sound)
 {
   handle->setSound(sound->runtime->playback_handle);
 }
 
 #endif /* WITH_AUDASPACE */
 
-void BKE_sound_update_sequence_handle(AUD_SequenceEntry handle, AUD_Sound sound_handle)
+void BLK_sound_update_sequence_handle(AUD_SequenceEntry handle, AUD_Sound sound_handle)
 {
 #ifdef WITH_AUDASPACE
   handle->setSound(sound_handle);
@@ -1068,7 +1068,7 @@ static void set_audaspace_anim_property(std::shared_ptr<T> sound,
   }
 }
 
-void BKE_sound_set_scene_volume(Scene *scene, float volume)
+void BLK_sound_set_scene_volume(Scene *scene, float volume)
 {
   sound_verify_evaluated_id(&scene->id);
   if (scene->runtime->audio.sound_scene == nullptr) {
@@ -1080,7 +1080,7 @@ void BKE_sound_set_scene_volume(Scene *scene, float volume)
       scene->runtime->audio.sound_scene, aud::AP_VOLUME, frame, &volume, animated);
 }
 
-void BKE_sound_set_scene_sound_volume_at_frame(AUD_SequenceEntry handle,
+void BLK_sound_set_scene_sound_volume_at_frame(AUD_SequenceEntry handle,
                                                const int frame,
                                                float volume,
                                                bool animated)
@@ -1088,7 +1088,7 @@ void BKE_sound_set_scene_sound_volume_at_frame(AUD_SequenceEntry handle,
   set_audaspace_anim_property(handle, aud::AP_VOLUME, frame, &volume, animated);
 }
 
-void BKE_sound_set_scene_sound_pitch_at_frame(AUD_SequenceEntry handle,
+void BLK_sound_set_scene_sound_pitch_at_frame(AUD_SequenceEntry handle,
                                               const int frame,
                                               float pitch,
                                               bool animated)
@@ -1096,7 +1096,7 @@ void BKE_sound_set_scene_sound_pitch_at_frame(AUD_SequenceEntry handle,
   set_audaspace_anim_property(handle, aud::AP_PITCH, frame, &pitch, animated);
 }
 
-void BKE_sound_set_scene_sound_pitch_constant_range(AUD_SequenceEntry handle,
+void BLK_sound_set_scene_sound_pitch_constant_range(AUD_SequenceEntry handle,
                                                     int frame_start,
                                                     int frame_end,
                                                     float pitch)
@@ -1107,7 +1107,7 @@ void BKE_sound_set_scene_sound_pitch_constant_range(AUD_SequenceEntry handle,
   prop->writeConstantRange(&pitch, frame_start, frame_end);
 }
 
-void BKE_sound_set_scene_sound_pan_at_frame(AUD_SequenceEntry handle,
+void BLK_sound_set_scene_sound_pan_at_frame(AUD_SequenceEntry handle,
                                             const int frame,
                                             float pan,
                                             bool animated)
@@ -1115,7 +1115,7 @@ void BKE_sound_set_scene_sound_pan_at_frame(AUD_SequenceEntry handle,
   set_audaspace_anim_property(handle, aud::AP_PANNING, frame, &pan, animated);
 }
 
-void BKE_sound_update_sequencer(Main *main, bSound *sound)
+void BLK_sound_update_sequencer(Main *main, bSound *sound)
 {
   BLI_assert_msg(0, "is not supposed to be used, is weird function.");
 
@@ -1141,7 +1141,7 @@ static void sound_start_play_scene(Scene *scene)
     audio.playback_handle.reset();
   }
 
-  BKE_sound_reset_scene_specs(scene);
+  BLK_sound_reset_scene_specs(scene);
 
   audio.playback_handle = bke::sound_device_play(g_state.sound_device, audio.sound_scene);
   if (audio.playback_handle) {
@@ -1149,7 +1149,7 @@ static void sound_start_play_scene(Scene *scene)
   }
 }
 
-void BKE_sound_play_scene(Scene *scene)
+void BLK_sound_play_scene(Scene *scene)
 {
   std::lock_guard lock(g_state.sound_device_mutex);
   sound_device_use_begin();
@@ -1197,7 +1197,7 @@ void BKE_sound_play_scene(Scene *scene)
   g_state.sound_device->unlock();
 }
 
-void BKE_sound_stop_scene(Scene *scene)
+void BLK_sound_stop_scene(Scene *scene)
 {
   std::lock_guard lock(g_state.sound_device_mutex);
   BLI_assert(g_state.sound_device);
@@ -1211,7 +1211,7 @@ void BKE_sound_stop_scene(Scene *scene)
   sound_device_use_end();
 }
 
-void BKE_sound_seek_scene(Main *bmain, Scene *scene)
+void BLK_sound_seek_scene(Main *bmain, Scene *scene)
 {
   std::lock_guard lock(g_state.sound_device_mutex);
   bool animation_playing = false;
@@ -1286,7 +1286,7 @@ void BKE_sound_seek_scene(Main *bmain, Scene *scene)
   g_state.sound_device->unlock();
 }
 
-double BKE_sound_sync_scene(Scene *scene)
+double BLK_sound_sync_scene(Scene *scene)
 {
   sound_verify_evaluated_id(&scene->id);
 
@@ -1377,10 +1377,10 @@ static int sound_read(
   return length;
 }
 
-void BKE_sound_read_waveform(Main *bmain, bSound *sound, bool *stop)
+void BLK_sound_read_waveform(Main *bmain, bSound *sound, bool *stop)
 {
   if (*stop) {
-    BKE_sound_runtime_clear_waveform_loading_tag(sound);
+    BLK_sound_runtime_clear_waveform_loading_tag(sound);
     return;
   }
 
@@ -1501,7 +1501,7 @@ static void sound_update_base(Scene *scene, Object *object, Set<AUD_SequenceEntr
   }
 }
 
-void BKE_sound_update_scene(Depsgraph *depsgraph, Scene *scene)
+void BLK_sound_update_scene(Depsgraph *depsgraph, Scene *scene)
 {
   sound_verify_evaluated_id(&scene->id);
 
@@ -1538,25 +1538,25 @@ void BKE_sound_update_scene(Depsgraph *depsgraph, Scene *scene)
   audio.speaker_handles = new_set;
 }
 
-AUD_Sound BKE_sound_get_factory(void *sound)
+AUD_Sound BLK_sound_get_factory(void *sound)
 {
   return ((bSound *)sound)->runtime->playback_handle;
 }
 
-float BKE_sound_get_length(Main *bmain, bSound *sound)
+float BLK_sound_get_length(Main *bmain, bSound *sound)
 {
   if (sound->runtime->playback_handle != nullptr) {
     SoundInfo info = bke::sound_info_get(sound->runtime->playback_handle);
     return info.length;
   }
   SoundInfo info;
-  if (!BKE_sound_info_get(bmain, sound, &info)) {
+  if (!BLK_sound_info_get(bmain, sound, &info)) {
     return 0.0f;
   }
   return info.length;
 }
 
-char **BKE_sound_get_device_names()
+char **BLK_sound_get_device_names()
 {
   if (audio_device_names == nullptr) {
 
@@ -1576,7 +1576,7 @@ char **BKE_sound_get_device_names()
   return audio_device_names;
 }
 
-bool BKE_sound_info_get(Main *main, bSound *sound, SoundInfo *sound_info)
+bool BLK_sound_info_get(Main *main, bSound *sound, SoundInfo *sound_info)
 {
   if (sound->runtime->playback_handle != nullptr) {
     *sound_info = bke::sound_info_get(sound->runtime->playback_handle);
@@ -1594,14 +1594,14 @@ bool BKE_sound_info_get(Main *main, bSound *sound, SoundInfo *sound_info)
   return result;
 }
 
-bool BKE_sound_stream_info_get(Main *main,
+bool BLK_sound_stream_info_get(Main *main,
                                const char *filepath,
                                int stream,
                                SoundStreamInfo *sound_info)
 {
   char filepath_abs[FILE_MAX];
   STRNCPY(filepath_abs, filepath);
-  const char *blendfile_path = BKE_main_blendfile_path(main);
+  const char *blendfile_path = BLK_main_blendfile_path(main);
   BLI_path_abs(filepath_abs, blendfile_path);
 
   std::vector<aud::StreamInfo> streams;
@@ -1621,11 +1621,11 @@ bool BKE_sound_stream_info_get(Main *main,
   return true;
 }
 
-int BKE_sound_stream_count(Main *main, const char *filepath)
+int BLK_sound_stream_count(Main *main, const char *filepath)
 {
   char filepath_abs[FILE_MAX];
   STRNCPY(filepath_abs, filepath);
-  BLI_path_abs(filepath_abs, BKE_main_blendfile_path(main));
+  BLI_path_abs(filepath_abs, BLK_main_blendfile_path(main));
 
   std::vector<aud::StreamInfo> streams;
   try {
@@ -1638,7 +1638,7 @@ int BKE_sound_stream_count(Main *main, const char *filepath)
 }
 
 #  ifdef WITH_RUBBERBAND
-AUD_Sound BKE_sound_ensure_time_stretch_effect(const Strip *strip, float fps)
+AUD_Sound BLK_sound_ensure_time_stretch_effect(const Strip *strip, float fps)
 {
 #ifdef WITH_SEQUENCER
   seq::StripRuntime &runtime = *strip->runtime;
@@ -1651,7 +1651,7 @@ AUD_Sound BKE_sound_ensure_time_stretch_effect(const Strip *strip, float fps)
   /* Otherwise create the time stretch effect. */
   runtime.clear_sound_time_stretch();
   runtime.sound_time_stretch = AUD_Sound(
-      new aud::AnimateableTimeStretchPitchScale(BKE_sound_playback_handle_get(strip->sound),
+      new aud::AnimateableTimeStretchPitchScale(BLK_sound_playback_handle_get(strip->sound),
                                                 fps,
                                                 1.0f,
                                                 1.0f,
@@ -1665,7 +1665,7 @@ AUD_Sound BKE_sound_ensure_time_stretch_effect(const Strip *strip, float fps)
 #endif
 }
 
-void BKE_sound_set_scene_sound_time_stretch_at_frame(AUD_Sound handle,
+void BLK_sound_set_scene_sound_time_stretch_at_frame(AUD_Sound handle,
                                                      int frame,
                                                      float time_stretch,
                                                      bool animated)
@@ -1683,7 +1683,7 @@ void BKE_sound_set_scene_sound_time_stretch_at_frame(AUD_Sound handle,
   }
 }
 
-void BKE_sound_set_scene_sound_time_stretch_constant_range(AUD_Sound handle,
+void BLK_sound_set_scene_sound_time_stretch_constant_range(AUD_Sound handle,
                                                            int frame_start,
                                                            int frame_end,
                                                            float time_stretch)
@@ -1956,30 +1956,30 @@ bool bke::sound_mixdown(AUD_Sequence sequence,
 
 #  include "BLI_utildefines.hh"
 
-void BKE_sound_force_device(const char * /*device*/) {}
-void BKE_sound_init_once() {}
-void BKE_sound_init(Main * /*bmain*/) {}
-void BKE_sound_exit_once() {}
-void BKE_sound_load(Main * /*bmain*/, bSound * /*sound*/) {}
-void BKE_sound_packfile_ensure(Main * /*bmain*/, bSound * /*sound*/, ReportList * /*reports*/) {}
-void BKE_sound_create_scene(Scene * /*scene*/) {}
-void BKE_sound_destroy_scene(Scene * /*scene*/) {}
-void BKE_sound_lock() {}
-void BKE_sound_unlock() {}
-void BKE_sound_refresh_callback_bmain(Main * /*bmain*/) {}
-void BKE_sound_reset_scene_specs(Scene * /*scene*/) {}
-void BKE_sound_mute_scene(Scene * /*scene*/, bool /*muted*/) {}
-AUD_SequenceEntry BKE_sound_scene_add_scene_sound(Scene * /*scene*/, Strip * /*strip*/)
+void BLK_sound_force_device(const char * /*device*/) {}
+void BLK_sound_init_once() {}
+void BLK_sound_init(Main * /*bmain*/) {}
+void BLK_sound_exit_once() {}
+void BLK_sound_load(Main * /*bmain*/, bSound * /*sound*/) {}
+void BLK_sound_packfile_ensure(Main * /*bmain*/, bSound * /*sound*/, ReportList * /*reports*/) {}
+void BLK_sound_create_scene(Scene * /*scene*/) {}
+void BLK_sound_destroy_scene(Scene * /*scene*/) {}
+void BLK_sound_lock() {}
+void BLK_sound_unlock() {}
+void BLK_sound_refresh_callback_bmain(Main * /*bmain*/) {}
+void BLK_sound_reset_scene_specs(Scene * /*scene*/) {}
+void BLK_sound_mute_scene(Scene * /*scene*/, bool /*muted*/) {}
+AUD_SequenceEntry BLK_sound_scene_add_scene_sound(Scene * /*scene*/, Strip * /*strip*/)
 {
   return nullptr;
 }
-AUD_SequenceEntry BKE_sound_add_scene_sound(Scene * /*scene*/, Strip * /*strip*/)
+AUD_SequenceEntry BLK_sound_add_scene_sound(Scene * /*scene*/, Strip * /*strip*/)
 {
   return nullptr;
 }
-void BKE_sound_remove_scene_sound(Scene * /*scene*/, AUD_SequenceEntry /*handle*/) {}
-void BKE_sound_mute_scene_sound(AUD_SequenceEntry /*handle*/, bool /*mute*/) {}
-void BKE_sound_move_scene_sound(const Scene * /*scene*/,
+void BLK_sound_remove_scene_sound(Scene * /*scene*/, AUD_SequenceEntry /*handle*/) {}
+void BLK_sound_mute_scene_sound(AUD_SequenceEntry /*handle*/, bool /*mute*/) {}
+void BLK_sound_move_scene_sound(const Scene * /*scene*/,
                                 AUD_SequenceEntry /*handle*/,
                                 int /*startframe*/,
                                 int /*endframe*/,
@@ -1987,15 +1987,15 @@ void BKE_sound_move_scene_sound(const Scene * /*scene*/,
                                 double /*audio_offset*/)
 {
 }
-void BKE_sound_move_scene_sound_defaults(Scene * /*scene*/, Strip * /*strip*/) {}
-void BKE_sound_play_scene(Scene * /*scene*/) {}
-void BKE_sound_stop_scene(Scene * /*scene*/) {}
-void BKE_sound_seek_scene(Main * /*bmain*/, Scene * /*scene*/) {}
-double BKE_sound_sync_scene(Scene * /*scene*/)
+void BLK_sound_move_scene_sound_defaults(Scene * /*scene*/, Strip * /*strip*/) {}
+void BLK_sound_play_scene(Scene * /*scene*/) {}
+void BLK_sound_stop_scene(Scene * /*scene*/) {}
+void BLK_sound_seek_scene(Main * /*bmain*/, Scene * /*scene*/) {}
+double BLK_sound_sync_scene(Scene * /*scene*/)
 {
   return NAN_FLT;
 }
-void BKE_sound_read_waveform(Main *bmain,
+void BLK_sound_read_waveform(Main *bmain,
                              bSound *sound,
                              /* NOLINTNEXTLINE: readability-non-const-parameter. */
                              bool *stop)
@@ -2003,52 +2003,52 @@ void BKE_sound_read_waveform(Main *bmain,
   UNUSED_VARS(sound, stop, bmain);
 }
 
-void BKE_sound_update_sequencer(Main * /*main*/, bSound * /*sound*/) {}
-void BKE_sound_update_scene(Depsgraph * /*depsgraph*/, Scene * /*scene*/) {}
-void BKE_sound_update_scene_sound(AUD_SequenceEntry /*handle*/, bSound * /*sound*/) {}
-void BKE_sound_update_scene_listener(Scene * /*scene*/) {}
-void BKE_sound_update_fps(Main * /*bmain*/, Scene * /*scene*/) {}
-void BKE_sound_set_scene_sound_volume_at_frame(AUD_SequenceEntry /*handle*/,
+void BLK_sound_update_sequencer(Main * /*main*/, bSound * /*sound*/) {}
+void BLK_sound_update_scene(Depsgraph * /*depsgraph*/, Scene * /*scene*/) {}
+void BLK_sound_update_scene_sound(AUD_SequenceEntry /*handle*/, bSound * /*sound*/) {}
+void BLK_sound_update_scene_listener(Scene * /*scene*/) {}
+void BLK_sound_update_fps(Main * /*bmain*/, Scene * /*scene*/) {}
+void BLK_sound_set_scene_sound_volume_at_frame(AUD_SequenceEntry /*handle*/,
                                                int /*frame*/,
                                                float /*volume*/,
                                                bool /*animated*/)
 {
 }
-void BKE_sound_set_scene_sound_pan_at_frame(AUD_SequenceEntry /*handle*/,
+void BLK_sound_set_scene_sound_pan_at_frame(AUD_SequenceEntry /*handle*/,
                                             int /*frame*/,
                                             float /*pan*/,
                                             bool /*animated*/)
 {
 }
-void BKE_sound_set_scene_volume(Scene * /*scene*/, float /*volume*/) {}
-void BKE_sound_set_scene_sound_pitch_at_frame(AUD_SequenceEntry /*handle*/,
+void BLK_sound_set_scene_volume(Scene * /*scene*/, float /*volume*/) {}
+void BLK_sound_set_scene_sound_pitch_at_frame(AUD_SequenceEntry /*handle*/,
                                               int /*frame*/,
                                               float /*pitch*/,
                                               bool /*animated*/)
 {
 }
-void BKE_sound_set_scene_sound_pitch_constant_range(AUD_SequenceEntry /*handle*/,
+void BLK_sound_set_scene_sound_pitch_constant_range(AUD_SequenceEntry /*handle*/,
                                                     int /*frame_start*/,
                                                     int /*frame_end*/,
                                                     float /*pitch*/)
 {
 }
-float BKE_sound_get_length(Main * /*bmain*/, bSound * /*sound*/)
+float BLK_sound_get_length(Main * /*bmain*/, bSound * /*sound*/)
 {
   return 0;
 }
-char **BKE_sound_get_device_names()
+char **BLK_sound_get_device_names()
 {
   static char *names[1] = {nullptr};
   return names;
 }
 
-bool BKE_sound_info_get(Main * /*main*/, bSound * /*sound*/, SoundInfo * /*sound_info*/)
+bool BLK_sound_info_get(Main * /*main*/, bSound * /*sound*/, SoundInfo * /*sound_info*/)
 {
   return false;
 }
 
-bool BKE_sound_stream_info_get(Main * /*main*/,
+bool BLK_sound_stream_info_get(Main * /*main*/,
                                const char * /*filepath*/,
                                int /*stream*/,
                                SoundStreamInfo * /*sound_info*/)
@@ -2056,7 +2056,7 @@ bool BKE_sound_stream_info_get(Main * /*main*/,
   return false;
 }
 
-int BKE_sound_stream_count(Main * /*main*/, const char * /*filepath*/)
+int BLK_sound_stream_count(Main * /*main*/, const char * /*filepath*/)
 {
   return 0;
 }
@@ -2064,18 +2064,18 @@ int BKE_sound_stream_count(Main * /*main*/, const char * /*filepath*/)
 #endif /* WITH_AUDASPACE */
 
 #if !defined(WITH_AUDASPACE) || !defined(WITH_RUBBERBAND)
-AUD_Sound BKE_sound_ensure_time_stretch_effect(const Strip * /*strip*/, float /*fps*/)
+AUD_Sound BLK_sound_ensure_time_stretch_effect(const Strip * /*strip*/, float /*fps*/)
 {
   return nullptr;
 }
 
-void BKE_sound_set_scene_sound_time_stretch_at_frame(AUD_Sound /*handle*/,
+void BLK_sound_set_scene_sound_time_stretch_at_frame(AUD_Sound /*handle*/,
                                                      int /*frame*/,
                                                      float /*time_stretch*/,
                                                      bool /*animated*/)
 {
 }
-void BKE_sound_set_scene_sound_time_stretch_constant_range(AUD_Sound /*handle*/,
+void BLK_sound_set_scene_sound_time_stretch_constant_range(AUD_Sound /*handle*/,
                                                            int /*frame_start*/,
                                                            int /*frame_end*/,
                                                            float /*time_stretch*/)
@@ -2083,12 +2083,12 @@ void BKE_sound_set_scene_sound_time_stretch_constant_range(AUD_Sound /*handle*/,
 }
 #endif
 
-void BKE_sound_ensure_scene(Scene *scene)
+void BLK_sound_ensure_scene(Scene *scene)
 {
   if (scene->runtime->audio.sound_scene != nullptr) {
     return;
   }
-  BKE_sound_create_scene(scene);
+  BLK_sound_create_scene(scene);
 }
 
 static void sound_ensure_loaded(Main *bmain, bSound *sound)
@@ -2096,10 +2096,10 @@ static void sound_ensure_loaded(Main *bmain, bSound *sound)
   if (sound->runtime->cache != nullptr) {
     return;
   }
-  BKE_sound_load(bmain, sound);
+  BLK_sound_load(bmain, sound);
 }
 
-void BKE_sound_jack_sync_callback_set(SoundJackSyncCallback callback)
+void BLK_sound_jack_sync_callback_set(SoundJackSyncCallback callback)
 {
 #if defined(WITH_AUDASPACE)
   sound_jack_sync_callback = callback;
@@ -2108,7 +2108,7 @@ void BKE_sound_jack_sync_callback_set(SoundJackSyncCallback callback)
 #endif
 }
 
-void BKE_sound_jack_scene_update(Scene *scene, int mode, double time)
+void BLK_sound_jack_scene_update(Scene *scene, int mode, double time)
 {
   sound_verify_evaluated_id(&scene->id);
 
@@ -2120,10 +2120,10 @@ void BKE_sound_jack_scene_update(Scene *scene, int mode, double time)
   g_state.sound_device->lock();
 
   if (mode) {
-    BKE_sound_play_scene(scene);
+    BLK_sound_play_scene(scene);
   }
   else {
-    BKE_sound_stop_scene(scene);
+    BLK_sound_stop_scene(scene);
   }
   if (scene->runtime->audio.playback_handle != nullptr) {
     scene->runtime->audio.playback_handle->seek(time);
@@ -2134,7 +2134,7 @@ void BKE_sound_jack_scene_update(Scene *scene, int mode, double time)
 #endif
 }
 
-void BKE_sound_evaluate(Depsgraph *depsgraph, Main *bmain, bSound *sound)
+void BLK_sound_evaluate(Depsgraph *depsgraph, Main *bmain, bSound *sound)
 {
   DEG_debug_print_eval(depsgraph, __func__, sound->id.name, sound);
   if (sound->id.recalc & ID_RECALC_SOURCE) {
@@ -2144,13 +2144,13 @@ void BKE_sound_evaluate(Depsgraph *depsgraph, Main *bmain, bSound *sound)
   }
 
   if (sound->id.recalc & ID_RECALC_AUDIO) {
-    BKE_sound_load(bmain, sound);
+    BLK_sound_load(bmain, sound);
     return;
   }
   sound_ensure_loaded(bmain, sound);
 }
 
-void BKE_sound_runtime_state_get_and_clear(const bSound *sound,
+void BLK_sound_runtime_state_get_and_clear(const bSound *sound,
                                            AUD_Sound *r_cache,
                                            AUD_Sound *r_playback_handle,
                                            Vector<float> **r_waveform)
@@ -2164,7 +2164,7 @@ void BKE_sound_runtime_state_get_and_clear(const bSound *sound,
   runtime->waveform = nullptr;
 }
 
-void BKE_sound_runtime_state_set(const bSound *sound,
+void BLK_sound_runtime_state_set(const bSound *sound,
                                  AUD_Sound cache,
                                  AUD_Sound playback_handle,
                                  Vector<float> *waveform)
@@ -2175,7 +2175,7 @@ void BKE_sound_runtime_state_set(const bSound *sound,
   runtime->waveform = waveform;
 }
 
-AUD_Sound BKE_sound_playback_handle_get(const bSound *sound)
+AUD_Sound BLK_sound_playback_handle_get(const bSound *sound)
 {
   if (sound == nullptr) {
     return nullptr;
@@ -2183,7 +2183,7 @@ AUD_Sound BKE_sound_playback_handle_get(const bSound *sound)
   return sound->runtime->playback_handle;
 }
 
-void BKE_sound_runtime_clear_waveform_loading_tag(bSound *sound)
+void BLK_sound_runtime_clear_waveform_loading_tag(bSound *sound)
 {
   bke::SoundRuntime *runtime = sound->runtime;
   BLI_spin_lock(&runtime->spinlock);
@@ -2191,7 +2191,7 @@ void BKE_sound_runtime_clear_waveform_loading_tag(bSound *sound)
   BLI_spin_unlock(&runtime->spinlock);
 }
 
-bool BKE_sound_runtime_start_waveform_loading(bSound *sound)
+bool BLK_sound_runtime_start_waveform_loading(bSound *sound)
 {
   bke::SoundRuntime *runtime = sound->runtime;
   bool result = false;
@@ -2208,7 +2208,7 @@ bool BKE_sound_runtime_start_waveform_loading(bSound *sound)
   return result;
 }
 
-const Vector<float> *BKE_sound_runtime_get_waveform(const bSound *sound)
+const Vector<float> *BLK_sound_runtime_get_waveform(const bSound *sound)
 {
   return sound->runtime->waveform;
 }

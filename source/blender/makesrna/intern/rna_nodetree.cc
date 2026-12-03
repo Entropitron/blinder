@@ -21,14 +21,14 @@
 #include "DNA_object_types.h"
 #include "DNA_texture_types.h"
 
-#include "BKE_animsys.hh"
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_global.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_animsys.hh"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_global.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
 
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
@@ -699,20 +699,20 @@ static const EnumPropertyItem node_cryptomatte_layer_name_items[] = {
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_cryptomatte.hh"
-#  include "BKE_global.hh"
-#  include "BKE_image.hh"
-#  include "BKE_layer.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_main.hh"
-#  include "BKE_main_invariants.hh"
-#  include "BKE_node_legacy_types.hh"
-#  include "BKE_node_runtime.hh"
-#  include "BKE_node_tree_update.hh"
-#  include "BKE_report.hh"
-#  include "BKE_scene.hh"
-#  include "BKE_texture.h"
+#  include "BLK_context.hh"
+#  include "BLK_cryptomatte.hh"
+#  include "BLK_global.hh"
+#  include "BLK_image.hh"
+#  include "BLK_layer.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_main.hh"
+#  include "BLK_main_invariants.hh"
+#  include "BLK_node_legacy_types.hh"
+#  include "BLK_node_runtime.hh"
+#  include "BLK_node_tree_update.hh"
+#  include "BLK_report.hh"
+#  include "BLK_scene.hh"
+#  include "BLK_texture.h"
 
 #  include "BLF_api.hh"
 
@@ -1170,7 +1170,7 @@ static bool rna_NodeTree_unregister(Main *bmain, StructRNA *type)
 
   /* update while blender is running */
   WM_main_add_notifier(NC_NODE | NA_EDITED, nullptr);
-  BKE_main_ensure_invariants(*bmain);
+  BLK_main_ensure_invariants(*bmain);
   return true;
 }
 
@@ -1197,7 +1197,7 @@ static StructRNA *rna_NodeTree_register(Main *bmain,
   }
 
   if (strlen(identifier) >= sizeof(dummy_ntree.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Registering node tree class: '%s' is too long, maximum length is %d",
                 identifier,
@@ -1208,7 +1208,7 @@ static StructRNA *rna_NodeTree_register(Main *bmain,
   /* check if we have registered this tree type before, and remove it */
   nt = bke::node_tree_type_find(dummy_nt.idname.ref());
   if (nt) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_INFO,
                 "Registering node tree class: '%s', bl_idname '%s' has been registered before, "
                 "unregistering previous",
@@ -1217,7 +1217,7 @@ static StructRNA *rna_NodeTree_register(Main *bmain,
 
     /* NOTE: unlike most types `nt->rna_ext.srna` doesn't need to be checked for nullptr. */
     if (!rna_NodeTree_unregister(bmain, nt->rna_ext.srna)) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Registering node tree class: '%s', bl_idname '%s' could not be unregistered",
                   identifier,
@@ -1249,7 +1249,7 @@ static StructRNA *rna_NodeTree_register(Main *bmain,
 
   /* update while blender is running */
   WM_main_add_notifier(NC_NODE | NA_EDITED, nullptr);
-  BKE_main_ensure_invariants(*bmain);
+  BLK_main_ensure_invariants(*bmain);
   return nt->rna_ext.srna;
 }
 
@@ -1257,7 +1257,7 @@ static bool rna_NodeTree_check(bNodeTree *ntree, ReportList *reports)
 {
   if (!bke::node_tree_is_registered(*ntree)) {
     if (reports) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Node tree '%s' has undefined type %s",
                   ntree->id.name + 2,
@@ -1277,7 +1277,7 @@ static void rna_NodeTree_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
   WM_main_add_notifier(NC_NODE | NA_EDITED, &ntree->id);
   WM_main_add_notifier(NC_SCENE | ND_NODES, &ntree->id);
 
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 }
 
 static void rna_NodeTree_update_asset(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -1356,14 +1356,14 @@ static bNode *rna_NodeTree_node_new(bNodeTree *ntree,
 
   ntype = bke::node_type_find(UString(type));
   if (!ntype) {
-    BKE_reportf(reports, RPT_ERROR, "Node type %s undefined", type.c_str());
+    BLK_reportf(reports, RPT_ERROR, "Node type %s undefined", type.c_str());
     return nullptr;
   }
 
   const char *disabled_hint = nullptr;
   if (ntype->poll && !ntype->poll(ntype, ntree, &disabled_hint)) {
     if (disabled_hint) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Cannot add node of type %s to node tree '%s'\n  %s",
                   type.c_str(),
@@ -1372,7 +1372,7 @@ static bNode *rna_NodeTree_node_new(bNodeTree *ntree,
       return nullptr;
     }
     else {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Cannot add node of type %s to node tree '%s'",
                   type.c_str(),
@@ -1389,7 +1389,7 @@ static bNode *rna_NodeTree_node_new(bNodeTree *ntree,
   }
 
   Main *bmain = CTX_data_main(C);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 
   return node;
@@ -1407,7 +1407,7 @@ static void rna_NodeTree_node_remove(bNodeTree *ntree,
   }
 
   if (BLI_findindex(&ntree->nodes, node) == -1) {
-    BKE_reportf(reports, RPT_ERROR, "Unable to locate node '%s' in node tree", node->name);
+    BLK_reportf(reports, RPT_ERROR, "Unable to locate node '%s' in node tree", node->name);
     return;
   }
 
@@ -1415,7 +1415,7 @@ static void rna_NodeTree_node_remove(bNodeTree *ntree,
 
   node_ptr->invalidate();
 
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -1435,7 +1435,7 @@ static void rna_NodeTree_node_clear(bNodeTree *ntree, Main *bmain, ReportList *r
     node = next_node;
   }
 
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -1467,7 +1467,7 @@ static void rna_NodeTree_active_node_set(PointerRNA *ptr,
       }
       node->flag |= NODE_DO_OUTPUT;
       bke::node_tree_set_output(*ntree);
-      BKE_ntree_update_tag_active_output_changed(ntree);
+      BLK_ntree_update_tag_active_output_changed(ntree);
     }
   }
   else {
@@ -1527,7 +1527,7 @@ static bNodeLink *rna_NodeTree_link_new(bNodeTree *ntree,
   }
 
   if (fromsock->in_out == tosock->in_out) {
-    BKE_report(reports, RPT_ERROR, "Same input/output direction of sockets");
+    BLK_report(reports, RPT_ERROR, "Same input/output direction of sockets");
     return nullptr;
   }
 
@@ -1585,7 +1585,7 @@ static bNodeLink *rna_NodeTree_link_new(bNodeTree *ntree,
   fromsock->flag &= ~SOCK_HIDDEN;
   tosock->flag &= ~SOCK_HIDDEN;
 
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 
   return &ret;
@@ -1603,14 +1603,14 @@ static void rna_NodeTree_link_remove(bNodeTree *ntree,
   }
 
   if (BLI_findindex(&ntree->links, link) == -1) {
-    BKE_report(reports, RPT_ERROR, "Unable to locate link in node tree");
+    BLK_report(reports, RPT_ERROR, "Unable to locate link in node tree");
     return;
   }
 
   bke::node_remove_link(ntree, *link);
   link_ptr->invalidate();
 
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -1629,7 +1629,7 @@ static void rna_NodeTree_link_clear(bNodeTree *ntree, Main *bmain, ReportList *r
 
     link = next_link;
   }
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -1764,7 +1764,7 @@ static void rna_NodeTree_debug_zone_lazy_function_graph(
   /* Make sure that dependencies of this tree will be evaluated. */
   DEG_id_tag_update_for_side_effect_request(depsgraph, &tree->id, ID_RECALC_NTREE_OUTPUT);
   /* Actually do evaluation. */
-  BKE_scene_graph_evaluated_ensure(depsgraph, bmain);
+  BLK_scene_graph_evaluated_ensure(depsgraph, bmain);
 
   /* Get logged graph if it was evaluated. */
   std::optional<std::string> dot_str = tree->runtime->logged_zone_graphs->graph_by_zone_id.pop_try(
@@ -1780,7 +1780,7 @@ static void rna_NodeTree_interface_update(bNodeTree *ntree, bContext *C)
 {
   Main *bmain = CTX_data_main(C);
   ntree->tree_interface.tag_items_changed_generic();
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 }
 
 /* ******** NodeLink ******** */
@@ -1795,15 +1795,15 @@ static void rna_NodeLink_swap_multi_input_sort_id(
     ID *id, bNodeLink *self, Main *bmain, ReportList *reports, bNodeLink *other)
 {
   if (self->tosock != other->tosock) {
-    BKE_report(reports, RPT_ERROR_INVALID_INPUT, "The links must be siblings");
+    BLK_report(reports, RPT_ERROR_INVALID_INPUT, "The links must be siblings");
     return;
   }
 
   std::swap(self->multi_input_sort_id, other->multi_input_sort_id);
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-  BKE_ntree_update_tag_link_changed(ntree);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_link_changed(ntree);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -2096,7 +2096,7 @@ static bool rna_Node_unregister(Main *bmain, StructRNA *type)
 
   /* update while blender is running */
   WM_main_add_notifier(NC_NODE | NA_EDITED, nullptr);
-  BKE_main_ensure_invariants(*bmain);
+  BLK_main_ensure_invariants(*bmain);
   return true;
 }
 
@@ -2132,7 +2132,7 @@ static bke::bNodeType *rna_Node_register_base(Main *bmain,
   }
 
   if (strlen(identifier) >= sizeof(dummy_node.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Registering node class: '%s' is too long, maximum length is %d",
                 identifier,
@@ -2145,7 +2145,7 @@ static bke::bNodeType *rna_Node_register_base(Main *bmain,
   if (nt) {
     /* If it's an internal node, we cannot proceed. */
     if (rna_Node_is_builtin(nt)) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Registering node class: '%s', bl_idname '%s' is a builtin node",
                   identifier,
@@ -2153,7 +2153,7 @@ static bke::bNodeType *rna_Node_register_base(Main *bmain,
       return nullptr;
     }
 
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_INFO,
                 "Registering node class: '%s', bl_idname '%s' has been registered before, "
                 "unregistering previous",
@@ -2162,7 +2162,7 @@ static bke::bNodeType *rna_Node_register_base(Main *bmain,
 
     /* NOTE: unlike most types `nt->rna_ext.srna` doesn't need to be checked for nullptr. */
     if (!rna_Node_unregister(bmain, nt->rna_ext.srna)) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Registering node class: '%s', bl_idname '%s' could not be unregistered",
                   identifier,
@@ -2236,7 +2236,7 @@ static StructRNA *rna_Node_register(Main *bmain,
 
   /* update while blender is running */
   WM_main_add_notifier(NC_NODE | NA_EDITED, nullptr);
-  BKE_main_ensure_invariants(*bmain);
+  BLK_main_ensure_invariants(*bmain);
   return nt->rna_ext.srna;
 }
 
@@ -2781,8 +2781,8 @@ void rna_Node_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(ptr->owner_id);
   bNode *node = ptr->data_as<bNode>();
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 }
 
 void rna_Node_update_relations(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -2793,8 +2793,8 @@ void rna_Node_update_relations(Main *bmain, Scene *scene, PointerRNA *ptr)
 
 static void rna_Node_socket_value_update(ID *id, bNode * /*node*/, bContext *C)
 {
-  BKE_ntree_update_tag_all(reinterpret_cast<bNodeTree *>(id));
-  BKE_main_ensure_invariants(*CTX_data_main(C), *id);
+  BLK_ntree_update_tag_all(reinterpret_cast<bNodeTree *>(id));
+  BLK_main_ensure_invariants(*CTX_data_main(C), *id);
 }
 
 static void rna_Node_select_set(PointerRNA *ptr, bool value)
@@ -2825,7 +2825,7 @@ static void rna_Node_name_set(PointerRNA *ptr, const char *value)
   bke::node_unique_name(*ntree, *node);
 
   /* fix all the animation data which may link to this */
-  BKE_animdata_fix_paths(ntree->id,
+  BLK_animdata_fix_paths(ntree->id,
                          "nodes",
                          RNA_path_name_to_infix(oldname),
                          RNA_path_name_to_infix(node->name),
@@ -2859,7 +2859,7 @@ static bNodeSocket *rna_Node_inputs_new(ID *id,
                                         const bool use_multi_input)
 {
   if (!allow_adding_sockets(*node)) {
-    BKE_report(reports, RPT_ERROR, "Cannot add socket to built-in node");
+    BLK_report(reports, RPT_ERROR, "Cannot add socket to built-in node");
     return nullptr;
   }
   if (identifier == nullptr) {
@@ -2871,13 +2871,13 @@ static bNodeSocket *rna_Node_inputs_new(ID *id,
   bNodeSocket *sock = bke::node_add_socket(*ntree, *node, SOCK_IN, type, identifier, name);
 
   if (sock == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Unable to create socket");
+    BLK_report(reports, RPT_ERROR, "Unable to create socket");
   }
   else {
     if (use_multi_input) {
       sock->flag |= SOCK_MULTI_INPUT;
     }
-    BKE_main_ensure_invariants(*bmain, ntree->id);
+    BLK_main_ensure_invariants(*bmain, ntree->id);
     WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
   }
 
@@ -2894,12 +2894,12 @@ static bNodeSocket *rna_Node_outputs_new(ID *id,
                                          const bool use_multi_input)
 {
   if (!allow_adding_sockets(*node)) {
-    BKE_report(reports, RPT_ERROR, "Cannot add socket to built-in node");
+    BLK_report(reports, RPT_ERROR, "Cannot add socket to built-in node");
     return nullptr;
   }
 
   if (use_multi_input) {
-    BKE_report(reports, RPT_ERROR, "Output sockets cannot be multi-input");
+    BLK_report(reports, RPT_ERROR, "Output sockets cannot be multi-input");
     return nullptr;
   }
 
@@ -2912,10 +2912,10 @@ static bNodeSocket *rna_Node_outputs_new(ID *id,
   bNodeSocket *sock = bke::node_add_socket(*ntree, *node, SOCK_OUT, type, identifier, name);
 
   if (sock == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Unable to create socket");
+    BLK_report(reports, RPT_ERROR, "Unable to create socket");
   }
   else {
-    BKE_main_ensure_invariants(*bmain, ntree->id);
+    BLK_main_ensure_invariants(*bmain, ntree->id);
     WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
   }
 
@@ -2926,19 +2926,19 @@ static void rna_Node_socket_remove(
     ID *id, bNode *node, Main *bmain, ReportList *reports, bNodeSocket *sock)
 {
   if (!allow_changing_sockets(node)) {
-    BKE_report(reports, RPT_ERROR, "Unable to remove socket from built-in node");
+    BLK_report(reports, RPT_ERROR, "Unable to remove socket from built-in node");
     return;
   }
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
 
   if (BLI_findindex(&node->inputs, sock) == -1 && BLI_findindex(&node->outputs, sock) == -1) {
-    BKE_reportf(reports, RPT_ERROR, "Unable to locate socket '%s' in node", sock->identifier);
+    BLK_reportf(reports, RPT_ERROR, "Unable to locate socket '%s' in node", sock->identifier);
   }
   else {
     bke::node_remove_socket(*ntree, *node, *sock);
 
-    BKE_main_ensure_invariants(*bmain, ntree->id);
+    BLK_main_ensure_invariants(*bmain, ntree->id);
     WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
   }
 }
@@ -2946,7 +2946,7 @@ static void rna_Node_socket_remove(
 static void rna_Node_inputs_clear(ID *id, bNode *node, Main *bmain, ReportList *reports)
 {
   if (!allow_changing_sockets(node)) {
-    BKE_report(reports, RPT_ERROR, "Unable to remove sockets from built-in node");
+    BLK_report(reports, RPT_ERROR, "Unable to remove sockets from built-in node");
     return;
   }
 
@@ -2958,14 +2958,14 @@ static void rna_Node_inputs_clear(ID *id, bNode *node, Main *bmain, ReportList *
     bke::node_remove_socket(*ntree, *node, *sock);
   }
 
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
 static void rna_Node_outputs_clear(ID *id, bNode *node, Main *bmain, ReportList *reports)
 {
   if (!allow_changing_sockets(node)) {
-    BKE_report(reports, RPT_ERROR, "Unable to remove socket from built-in node");
+    BLK_report(reports, RPT_ERROR, "Unable to remove socket from built-in node");
     return;
   }
 
@@ -2977,7 +2977,7 @@ static void rna_Node_outputs_clear(ID *id, bNode *node, Main *bmain, ReportList 
     bke::node_remove_socket(*ntree, *node, *sock);
   }
 
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -2985,7 +2985,7 @@ static void rna_Node_inputs_move(
     ID *id, bNode *node, Main *bmain, ReportList *reports, int from_index, int to_index)
 {
   if (!allow_changing_sockets(node)) {
-    BKE_report(reports, RPT_ERROR, "Unable to move sockets in built-in node");
+    BLK_report(reports, RPT_ERROR, "Unable to move sockets in built-in node");
     return;
   }
 
@@ -3015,8 +3015,8 @@ static void rna_Node_inputs_move(
     }
   }
 
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -3024,7 +3024,7 @@ static void rna_Node_outputs_move(
     ID *id, bNode *node, Main *bmain, ReportList *reports, int from_index, int to_index)
 {
   if (!allow_changing_sockets(node)) {
-    BKE_report(reports, RPT_ERROR, "Unable to move sockets in built-in node");
+    BLK_report(reports, RPT_ERROR, "Unable to move sockets in built-in node");
     return;
   }
 
@@ -3054,8 +3054,8 @@ static void rna_Node_outputs_move(
     }
   }
 
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -3174,8 +3174,8 @@ static bool rna_NodeInternal_poll_instance(bNode *node, bNodeTree *ntree)
 static void rna_NodeInternal_update(ID *id, bNode *node, Main *bmain)
 {
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 }
 
 static void rna_NodeInternal_draw_buttons(ID *id, bNode *node, bContext *C, ui::Layout *layout)
@@ -3307,8 +3307,8 @@ static void rna_Node_tex_image_update(Main *bmain, Scene * /*scene*/, PointerRNA
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(ptr->owner_id);
   bNode *node = ptr->data_as<bNode>();
 
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   DEG_relations_tag_update(bmain);
   WM_main_add_notifier(NC_IMAGE, nullptr);
 }
@@ -3318,8 +3318,8 @@ static void rna_NodeGroup_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(ptr->owner_id);
   bNode *node = ptr->data_as<bNode>();
 
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   DEG_relations_tag_update(bmain);
 }
 
@@ -3384,8 +3384,8 @@ static void rna_Node_image_layer_view_update(Main *bmain, Scene *scene, PointerR
     return;
   }
 
-  BKE_image_multilayer_index(ima->rr, iuser);
-  BKE_image_signal(bmain, ima, iuser, IMA_SIGNAL_SRC_CHANGE);
+  BLK_image_multilayer_index(ima->rr, iuser);
+  BLK_image_signal(bmain, ima, iuser, IMA_SIGNAL_SRC_CHANGE);
 
   rna_Node_update(bmain, scene, ptr);
 }
@@ -3752,7 +3752,7 @@ static void rna_NodeCryptomatte_matte_get(PointerRNA *ptr, char *value)
 {
   bNode *node = ptr->data_as<bNode>();
   NodeCryptomatte *nc = static_cast<NodeCryptomatte *>(node->storage);
-  char *matte_id = BKE_cryptomatte_entries_to_matte_id(nc);
+  char *matte_id = BLK_cryptomatte_entries_to_matte_id(nc);
   strcpy(value, matte_id);
   MEM_delete(matte_id);
 }
@@ -3761,7 +3761,7 @@ static int rna_NodeCryptomatte_matte_length(PointerRNA *ptr)
 {
   bNode *node = ptr->data_as<bNode>();
   NodeCryptomatte *nc = static_cast<NodeCryptomatte *>(node->storage);
-  char *matte_id = BKE_cryptomatte_entries_to_matte_id(nc);
+  char *matte_id = BLK_cryptomatte_entries_to_matte_id(nc);
   int result = strlen(matte_id);
   MEM_delete(matte_id);
   return result;
@@ -3771,12 +3771,12 @@ static void rna_NodeCryptomatte_matte_set(PointerRNA *ptr, const char *value)
 {
   bNode *node = ptr->data_as<bNode>();
   NodeCryptomatte *nc = static_cast<NodeCryptomatte *>(node->storage);
-  BKE_cryptomatte_matte_id_to_entries(nc, value);
+  BLK_cryptomatte_matte_id_to_entries(nc, value);
 }
 
 static void rna_NodeCryptomatte_update_add(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
-  BKE_main_view_layers_synced_ensure(bmain);
+  BLK_main_view_layers_synced_ensure(bmain);
   ntreeCompositCryptomatteSyncFromAdd(ptr->data_as<bNode>());
   rna_Node_update(bmain, scene, ptr);
 }
@@ -3803,7 +3803,7 @@ static bool rna_Node_pair_with_output(
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
   const bke::bNodeZoneType &zone_type = *bke::zone_type_by_node_type(node->type_legacy);
   if (output_node->type_legacy != zone_type.output_type) {
-    BKE_reportf(
+    BLK_reportf(
         reports,
         RPT_ERROR,
         "Cannot pair zone input node %s with %s because it does not have the same zone type",
@@ -3814,7 +3814,7 @@ static bool rna_Node_pair_with_output(
   for (const bNode *other_input_node : ntree->nodes_by_type(zone_type.input_idname)) {
     if (other_input_node != node) {
       if (zone_type.get_corresponding_output(*ntree, *other_input_node) == output_node) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "The output node %s is already paired with %s",
                     output_node->name,
@@ -3826,8 +3826,8 @@ static bool rna_Node_pair_with_output(
   int &output_node_id = zone_type.get_corresponding_output_id(*node);
   output_node_id = output_node->identifier;
 
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*CTX_data_main(C), ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*CTX_data_main(C), ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
   return true;
 }
@@ -3844,12 +3844,12 @@ static void rna_Node_ItemArray_remove(ID *id,
     if constexpr (Accessor::has_name) {
       char **name_ptr = Accessor::get_name(*item_to_remove);
       if (name_ptr && *name_ptr) {
-        BKE_reportf(reports, RPT_ERROR, "Unable to locate item '%s' in node", *name_ptr);
+        BLK_reportf(reports, RPT_ERROR, "Unable to locate item '%s' in node", *name_ptr);
         return;
       }
     }
     else {
-      BKE_report(reports, RPT_ERROR, "Unable to locate item in node");
+      BLK_report(reports, RPT_ERROR, "Unable to locate item in node");
     }
     return;
   }
@@ -3858,8 +3858,8 @@ static void rna_Node_ItemArray_remove(ID *id,
       ref.items, ref.items_num, ref.active_index, remove_index, Accessor::destruct_item);
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -3869,8 +3869,8 @@ template<typename Accessor> static void rna_Node_ItemArray_clear(ID *id, bNode *
   dna::array::clear(ref.items, ref.items_num, ref.active_index, Accessor::destruct_item);
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -3886,8 +3886,8 @@ static void rna_Node_ItemArray_move(
   dna::array::move_index(*ref.items, items_num, from_index, to_index);
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -3927,8 +3927,8 @@ static void rna_Node_ItemArray_item_update(Main *bmain, Scene * /*scene*/, Point
   bNode *node = nodes::socket_items::find_node_by_item<Accessor>(ntree, item);
   BLI_assert(node != nullptr);
 
-  BKE_ntree_update_tag_node_property(&ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree.id);
+  BLK_ntree_update_tag_node_property(&ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree.id);
 }
 
 template<typename Accessor>
@@ -3974,14 +3974,14 @@ typename Accessor::ItemT *rna_Node_ItemArray_new_with_socket_and_name(
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
   if (!Accessor::supports_socket_type(eNodeSocketDatatype(socket_type), ntree->type)) {
-    BKE_report(reports, RPT_ERROR, "Unable to create item with this socket type");
+    BLK_report(reports, RPT_ERROR, "Unable to create item with this socket type");
     return nullptr;
   }
   ItemT *new_item = nodes::socket_items::add_item_with_socket_type_and_name<Accessor>(
       *ntree, *node, eNodeSocketDatatype(socket_type), name);
 
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 
   return new_item;
@@ -4069,8 +4069,8 @@ static IndexSwitchItem *rna_NodeIndexSwitchItems_new(ID *id, bNode *node, Main *
   IndexSwitchItem *new_item = nodes::socket_items::add_item<IndexSwitchItemsAccessor>(*node);
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 
   return new_item;
@@ -4085,8 +4085,8 @@ static NodeGeometryRasterizePointsItem *rna_NodeGeometryRasterizePointsItems_new
       nodes::socket_items::add_item_with_name<RasterizePointsItemsAccessor>(*node, name);
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 
   return new_item;
@@ -4097,8 +4097,8 @@ static CombineListItem *rna_NodeCombineListItems_new(ID *id, bNode *node, Main *
   CombineListItem *new_item = nodes::socket_items::add_item<CombineListItemsAccessor>(*node);
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 
   return new_item;
@@ -4247,8 +4247,8 @@ static void rna_ShaderNodeScript_update(Main *bmain, Scene *scene, PointerRNA *p
     RE_engine_free(engine);
   }
 
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 }
 
 static void rna_ShaderNode_socket_update(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -4458,8 +4458,8 @@ static NodeEnumItem *rna_NodeMenuSwitchItems_new(ID *id,
                                                                                             name);
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 
   return new_item;

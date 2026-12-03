@@ -20,9 +20,9 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_constraint.h"
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
+#include "BLK_constraint.h"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
 
 #include "BLT_translation.hh"
 
@@ -44,8 +44,8 @@ eTfmMode transform_mode_really_used(bContext *C, eTfmMode mode)
     Main &bmain = *CTX_data_main(C);
     Scene *scene = CTX_data_scene(C);
     ViewLayer *view_layer = CTX_data_view_layer(C);
-    BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-    const Object *ob = BKE_view_layer_active_object_get(view_layer);
+    BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+    const Object *ob = BLK_view_layer_active_object_get(view_layer);
     BLI_assert(ob);
     if (ob->type != OB_ARMATURE) {
       return TFM_RESIZE;
@@ -253,9 +253,9 @@ void protectedScaleBits(short protectflag, float scale[3])
 void constraintTransLim(const TransInfo *t, const TransDataContainer *tc, TransData *td)
 {
   if (td->con) {
-    const bConstraintTypeInfo *ctiLoc = BKE_constraint_typeinfo_from_type(
+    const bConstraintTypeInfo *ctiLoc = BLK_constraint_typeinfo_from_type(
         CONSTRAINT_TYPE_LOCLIMIT);
-    const bConstraintTypeInfo *ctiDist = BKE_constraint_typeinfo_from_type(
+    const bConstraintTypeInfo *ctiDist = BLK_constraint_typeinfo_from_type(
         CONSTRAINT_TYPE_DISTLIMIT);
 
     bConstraintOb cob = {nullptr};
@@ -271,7 +271,7 @@ void constraintTransLim(const TransInfo *t, const TransDataContainer *tc, TransD
 
     /* Evaluate valid constraints. */
     for (con = td->con; con; con = con->next) {
-      if (!BKE_constraint_has_influence(con)) {
+      if (!BLK_constraint_has_influence(con)) {
         continue;
       }
 
@@ -315,10 +315,10 @@ void constraintTransLim(const TransInfo *t, const TransDataContainer *tc, TransD
         }
 
         /* Initialize the custom space for use in calculating the matrices. */
-        BKE_constraint_custom_object_space_init(&cob, con);
+        BLK_constraint_custom_object_space_init(&cob, con);
 
         /* Get constraint targets if needed. */
-        BKE_constraint_targets_for_solving_get(t->depsgraph, con, &cob, &targets, ctime);
+        BLK_constraint_targets_for_solving_get(t->depsgraph, con, &cob, &targets, ctime);
 
         /* Do constraint. */
         cti->evaluate_constraint(con, &cob, &targets);
@@ -377,14 +377,14 @@ static void constraintob_from_transdata(bConstraintOb *cob, TransDataExtension *
 static void constraintRotLim(const TransInfo * /*t*/, TransData *td, TransDataExtension *td_ext)
 {
   if (td->con) {
-    const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_from_type(CONSTRAINT_TYPE_ROTLIMIT);
+    const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_from_type(CONSTRAINT_TYPE_ROTLIMIT);
     bConstraintOb cob;
     bConstraint *con;
     bool do_limit = false;
 
     /* Evaluate valid constraints. */
     for (con = td->con; con; con = con->next) {
-      if (!BKE_constraint_has_influence(con)) {
+      if (!BLK_constraint_has_influence(con)) {
         continue;
       }
 
@@ -468,7 +468,7 @@ void constraintScaleLim(const TransInfo *t, const TransDataContainer *tc, int td
     return;
   }
 
-  const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_from_type(CONSTRAINT_TYPE_SIZELIMIT);
+  const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_from_type(CONSTRAINT_TYPE_SIZELIMIT);
   bConstraintOb cob = {nullptr};
   bConstraint *con;
   float scale_sign[3], scale_abs[3];
@@ -486,7 +486,7 @@ void constraintScaleLim(const TransInfo *t, const TransDataContainer *tc, int td
 
   /* Evaluate valid constraints. */
   for (con = td->con; con; con = con->next) {
-    if (!BKE_constraint_has_influence(con)) {
+    if (!BLK_constraint_has_influence(con)) {
       continue;
     }
 

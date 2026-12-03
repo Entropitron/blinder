@@ -11,11 +11,11 @@
 #include "DNA_ID.h"
 #include "DNA_layer_types.h"
 
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_assert.hh"
 #include "BLI_math_vector_c.hh"
@@ -131,8 +131,8 @@ static int bonedropper_init(bContext *C, wmOperator *op)
 
   bone_dropper->is_undo = button_flag_is_set(button, BUT_UNDO);
 
-  SpaceType *space_type = BKE_spacetype_from_id(SPACE_VIEW3D);
-  ARegionType *area_region_type = BKE_regiontype_from_id(space_type, RGN_TYPE_WINDOW);
+  SpaceType *space_type = BLK_spacetype_from_id(SPACE_VIEW3D);
+  ARegionType *area_region_type = BLK_regiontype_from_id(space_type, RGN_TYPE_WINDOW);
   bone_dropper->cursor_area = CTX_wm_area(C);
   bone_dropper->area_region_type = area_region_type;
   bone_dropper->draw_handle_pixel = ED_region_draw_cb_activate(
@@ -175,11 +175,11 @@ static void bonedropper_set_draw_callback_region(ScrArea &area, BoneDropper &bdr
   /* If the spacetype changed remove the old callback. */
   ED_region_draw_cb_exit(bdr.area_region_type, bdr.draw_handle_pixel);
 
-  ARegion *region = BKE_area_find_region_type(bdr.cursor_area, RGN_TYPE_WINDOW);
+  ARegion *region = BLK_area_find_region_type(bdr.cursor_area, RGN_TYPE_WINDOW);
   ED_region_tag_redraw(region);
 
   /* Set draw callback in new region. */
-  ARegionType *art = BKE_regiontype_from_id(area.type, RGN_TYPE_WINDOW);
+  ARegionType *art = BLK_regiontype_from_id(area.type, RGN_TYPE_WINDOW);
 
   bdr.cursor_area = &area;
   bdr.area_region_type = art;
@@ -316,7 +316,7 @@ static BoneSampleData bonedropper_sample_pt(
     return {};
   }
 
-  ARegion *region = BKE_area_find_region_xy(&area, RGN_TYPE_WINDOW, event_xy);
+  ARegion *region = BLK_area_find_region_xy(&area, RGN_TYPE_WINDOW, event_xy);
 
   if (!region) {
     return {};
@@ -418,26 +418,26 @@ static void generate_sample_warning(SampleResult result, wmOperator *op)
 {
   switch (result) {
     case SampleResult::UNKNOWN_FAILURE:
-      BKE_report(op->reports, RPT_WARNING, "Picking a bone failed");
+      BLK_report(op->reports, RPT_WARNING, "Picking a bone failed");
       break;
     case SampleResult::WRONG_ARMATURE:
-      BKE_report(
+      BLK_report(
           op->reports, RPT_WARNING, "Picked bone does not belong to the already chosen armature");
       break;
 
     case SampleResult::NO_BONE_3DVIEW:
-      BKE_report(op->reports,
+      BLK_report(op->reports,
                  RPT_WARNING,
                  "Selection is not a bone. Armature needs to be in Pose Mode or Edit Mode "
                  "to pick in the 3D Viewport");
       break;
 
     case SampleResult::NO_BONE_OUTLINER:
-      BKE_report(op->reports, RPT_WARNING, "Selection is not a bone");
+      BLK_report(op->reports, RPT_WARNING, "Selection is not a bone");
       break;
 
     case SampleResult::WRONG_AREA:
-      BKE_report(op->reports, RPT_WARNING, "Can only pick from the 3D viewport or the outliner");
+      BLK_report(op->reports, RPT_WARNING, "Can only pick from the 3D viewport or the outliner");
       break;
 
     case SampleResult::SUCCESS:
@@ -488,7 +488,7 @@ static wmOperatorStatus bonedropper_modal(bContext *C, wmOperator *op, const wmE
 static wmOperatorStatus bonedropper_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
 {
   /* This is needed to ensure viewport picking works. */
-  BKE_object_update_select_id(CTX_data_main(C));
+  BLK_object_update_select_id(CTX_data_main(C));
 
   if (bonedropper_init(C, op)) {
     wmWindow *win = CTX_wm_window(C);

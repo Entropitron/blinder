@@ -8,10 +8,10 @@
 
 #include "NOD_geometry.hh"
 
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_node.hh"
-#include "BKE_object.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_node.hh"
+#include "BLK_object.hh"
 
 #include "DNA_modifier_types.h"
 #include "DNA_node_types.h"
@@ -48,14 +48,14 @@ static void geometry_node_tree_get_from_context(const bContext *C,
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
 
   if (ob == nullptr) {
     return;
   }
 
-  const ModifierData *md = BKE_object_active_modifier(ob);
+  const ModifierData *md = BLK_object_active_modifier(ob);
 
   if (md == nullptr) {
     return;

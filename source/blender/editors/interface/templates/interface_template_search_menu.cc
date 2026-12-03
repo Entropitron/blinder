@@ -30,9 +30,9 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_screen.hh"
 
 #include "ED_screen.hh"
 
@@ -531,7 +531,7 @@ static MenuSearch_Data *menu_items_from_ui_create(bContext *C,
     }
 
     for (ScrArea &area : screen->areabase) {
-      ARegion *region = BKE_area_find_region_type(&area, RGN_TYPE_WINDOW);
+      ARegion *region = BLK_area_find_region_type(&area, RGN_TYPE_WINDOW);
       if (region != nullptr) {
         PointerRNA ptr = RNA_pointer_create_discrete(&screen->id, RNA_Area, &area);
         const int space_type_ui = RNA_property_enum_get(&ptr, prop_ui_type);

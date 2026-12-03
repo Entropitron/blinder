@@ -40,28 +40,28 @@
 #include "DNA_scene_types.h"
 #include "DNA_texture_types.h"
 
-#include "BKE_armature.hh"
-#include "BKE_bvhutils.hh" /* bvh tree */
-#include "BKE_collision.h"
-#include "BKE_colorband.hh"
-#include "BKE_constraint.h"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_dynamicpaint.h"
-#include "BKE_effect.h"
-#include "BKE_image.hh"
-#include "BKE_image_format.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_particle.h"
-#include "BKE_pointcache.h"
-#include "BKE_scene.hh"
+#include "BLK_armature.hh"
+#include "BLK_bvhutils.hh" /* bvh tree */
+#include "BLK_collision.h"
+#include "BLK_colorband.hh"
+#include "BLK_constraint.h"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_dynamicpaint.h"
+#include "BLK_effect.h"
+#include "BLK_image.hh"
+#include "BLK_image_format.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_particle.h"
+#include "BLK_pointcache.h"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -276,12 +276,12 @@ void dynamicPaint_Modifier_free_runtime(DynamicPaintRuntime *runtime_data)
     return;
   }
   if (runtime_data->canvas_mesh) {
-    BKE_id_free(nullptr, runtime_data->canvas_mesh);
+    BLK_id_free(nullptr, runtime_data->canvas_mesh);
   }
   {
     std::lock_guard lock(runtime_data->brush_mutex);
     if (runtime_data->brush_mesh) {
-      BKE_id_free(nullptr, runtime_data->brush_mesh);
+      BLK_id_free(nullptr, runtime_data->brush_mesh);
     }
   }
   MEM_delete(runtime_data);
@@ -358,7 +358,7 @@ bool dynamicPaint_outputLayerExists(DynamicPaintSurface *surface, Object *ob, in
       return meta_data == AttributeMetaData{AttrDomain::Corner, AttrType::ColorByte};
     }
     if (surface->type == MOD_DPAINT_SURFACE_T_WEIGHT) {
-      return (BKE_object_defgroup_name_index(ob, name) != -1);
+      return (BLK_object_defgroup_name_index(ob, name) != -1);
     }
   }
 
@@ -547,7 +547,7 @@ static void scene_setSubframe(Scene *scene, float subframe)
 static int surface_getBrushFlags(DynamicPaintSurface *surface, Depsgraph *depsgraph)
 {
   uint numobjects;
-  Object **objects = BKE_collision_objects_create(
+  Object **objects = BLK_collision_objects_create(
       depsgraph, nullptr, surface->brush_group, &numobjects, eModifierType_DynamicPaint);
 
   int flags = 0;
@@ -555,7 +555,7 @@ static int surface_getBrushFlags(DynamicPaintSurface *surface, Depsgraph *depsgr
   for (int i = 0; i < numobjects; i++) {
     Object *brushObj = objects[i];
 
-    ModifierData *md = BKE_modifiers_findby_type(brushObj, eModifierType_DynamicPaint);
+    ModifierData *md = BLK_modifiers_findby_type(brushObj, eModifierType_DynamicPaint);
     if (md && md->mode & (eModifierMode_Realtime | eModifierMode_Render)) {
       DynamicPaintModifierData *pmd2 = reinterpret_cast<DynamicPaintModifierData *>(md);
 
@@ -569,7 +569,7 @@ static int surface_getBrushFlags(DynamicPaintSurface *surface, Depsgraph *depsgr
     }
   }
 
-  BKE_collision_objects_free(objects);
+  BLK_collision_objects_free(objects);
 
   return flags;
 }
@@ -1011,7 +1011,7 @@ void dynamicPaint_freeSurface(const DynamicPaintModifierData *pmd, DynamicPaintS
 {
   /* point cache */
   if ((pmd->modifier.flag & eModifierFlag_SharedCaches) == 0) {
-    BKE_ptcache_free_list(&(surface->ptcaches));
+    BLK_ptcache_free_list(&(surface->ptcaches));
   }
   surface->pointcache = nullptr;
 
@@ -1065,7 +1065,7 @@ DynamicPaintSurface *dynamicPaint_createNewSurface(DynamicPaintCanvasSettings *c
   surface->type = MOD_DPAINT_SURFACE_T_PAINT;
 
   /* cache */
-  surface->pointcache = BKE_ptcache_add(&(surface->ptcaches));
+  surface->pointcache = BLK_ptcache_add(&(surface->ptcaches));
   surface->pointcache->flag |= PTCACHE_DISK_CACHE;
   surface->pointcache->step = 1;
 
@@ -1114,13 +1114,13 @@ DynamicPaintSurface *dynamicPaint_createNewSurface(DynamicPaintCanvasSettings *c
   surface->wave_spring = 0.20f;
   surface->wave_smoothness = 1.0f;
 
-  BKE_modifier_path_init(
+  BLK_modifier_path_init(
       surface->image_output_path, sizeof(surface->image_output_path), "cache_dynamicpaint");
 
   /* Using ID_BRUSH i18n context, as we have no physics/dynamic-paint one for now. */
   dynamicPaintSurface_setUniqueName(surface, CTX_DATA_(BLT_I18NCONTEXT_ID_BRUSH, "Surface"));
 
-  surface->effector_weights = BKE_effector_add_weights(nullptr);
+  surface->effector_weights = BLK_effector_add_weights(nullptr);
 
   dynamicPaintSurface_updateType(surface);
 
@@ -1188,7 +1188,7 @@ bool dynamicPaint_createType(DynamicPaintModifierData *pmd, int type, Scene *sce
       {
         CBData *ramp;
 
-        brush->paint_ramp = BKE_colorband_add(false);
+        brush->paint_ramp = BLK_colorband_add(false);
         if (!brush->paint_ramp) {
           return false;
         }
@@ -1205,7 +1205,7 @@ bool dynamicPaint_createType(DynamicPaintModifierData *pmd, int type, Scene *sce
       {
         CBData *ramp;
 
-        brush->vel_ramp = BKE_colorband_add(false);
+        brush->vel_ramp = BLK_colorband_add(false);
         if (!brush->vel_ramp) {
           return false;
         }
@@ -1253,7 +1253,7 @@ void dynamicPaint_Modifier_copy(const DynamicPaintModifierData *pmd,
       if (flag & LIB_ID_COPY_SET_COPIED_ON_WRITE) {
         /* TODO(sergey): Consider passing some tips to the surface
          * creation to avoid this allocate-and-free cache behavior. */
-        BKE_ptcache_free_list(&t_surface->ptcaches);
+        BLK_ptcache_free_list(&t_surface->ptcaches);
         tpmd->modifier.flag |= eModifierFlag_SharedCaches;
         t_surface->ptcaches = surface->ptcaches;
         t_surface->pointcache = surface->pointcache;
@@ -1330,7 +1330,7 @@ void dynamicPaint_Modifier_copy(const DynamicPaintModifierData *pmd,
 
     /* NOTE: This is dangerous, as it will generate invalid data in case we are copying between
      * different objects. Extra external code has to be called to ensure proper remapping of
-     * that pointer. See e.g. `BKE_object_copy_particlesystems` or `BKE_object_copy_modifier`. */
+     * that pointer. See e.g. `BLK_object_copy_particlesystems` or `BLK_object_copy_modifier`. */
     t_brush->psys = brush->psys;
 
     if (brush->paint_ramp) {
@@ -1664,7 +1664,7 @@ static void dynamicPaint_setInitialColor(const Scene * /*scene*/, DynamicPaintSu
     /* For vertex surface loop through `corner_tris` and find UV color
      * that provides highest alpha. */
     if (surface->format == MOD_DPAINT_SURFACE_F_VERTEX) {
-      ImagePool *pool = BKE_image_pool_new();
+      ImagePool *pool = BLK_image_pool_new();
 
       DynamicPaintSetInitColorData data{};
       data.surface = surface;
@@ -1678,7 +1678,7 @@ static void dynamicPaint_setInitialColor(const Scene * /*scene*/, DynamicPaintSu
       settings.use_threading = (corner_tris.size() > 1000);
       BLI_task_parallel_range(
           0, corner_tris.size(), &data, dynamic_paint_set_init_color_tex_to_vcol_cb, &settings);
-      BKE_image_pool_free(pool);
+      BLK_image_pool_free(pool);
     }
     else if (surface->format == MOD_DPAINT_SURFACE_F_IMAGESEQ) {
       DynamicPaintSetInitColorData data{};
@@ -1928,7 +1928,7 @@ static void dynamic_paint_apply_surface_wave_cb(void *__restrict userdata,
 static Mesh *dynamicPaint_Modifier_apply(DynamicPaintModifierData *pmd, Object *ob, Mesh *mesh)
 {
   using namespace blinder::bke;
-  Mesh *result = BKE_mesh_copy_for_eval(*mesh);
+  Mesh *result = BLK_mesh_copy_for_eval(*mesh);
 
   if (pmd->canvas && !(pmd->canvas->flags & MOD_DPAINT_BAKING) &&
       pmd->type == MOD_DYNAMICPAINT_TYPE_CANVAS)
@@ -2021,7 +2021,7 @@ static Mesh *dynamicPaint_Modifier_apply(DynamicPaintModifierData *pmd, Object *
           }
           /* vertex group paint */
           else if (surface->type == MOD_DPAINT_SURFACE_T_WEIGHT) {
-            int defgrp_index = BKE_object_defgroup_name_index(ob, surface->output_name);
+            int defgrp_index = BLK_object_defgroup_name_index(ob, surface->output_name);
             float *weight = static_cast<float *>(sData->type_data);
 
             /* apply weights into a vertex group, if doesn't exists add a new layer */
@@ -2029,13 +2029,13 @@ static Mesh *dynamicPaint_Modifier_apply(DynamicPaintModifierData *pmd, Object *
             if (defgrp_index != -1) {
               for (int i = 0; i < sData->total_points; i++) {
                 MDeformVert *dv = &dverts[i];
-                MDeformWeight *def_weight = BKE_defvert_find_index(dv, defgrp_index);
+                MDeformWeight *def_weight = BLK_defvert_find_index(dv, defgrp_index);
 
                 /* skip if weight value is 0 and no existing weight is found */
                 if ((def_weight != nullptr) || (weight[i] != 0.0f)) {
                   /* if not found, add a weight for it */
                   if (def_weight == nullptr) {
-                    def_weight = BKE_defvert_ensure_index(dv, defgrp_index);
+                    def_weight = BLK_defvert_ensure_index(dv, defgrp_index);
                   }
 
                   /* set weight value */
@@ -2074,9 +2074,9 @@ static Mesh *dynamicPaint_Modifier_apply(DynamicPaintModifierData *pmd, Object *
     BLI_assert(runtime_data != nullptr);
     std::lock_guard lock(runtime_data->brush_mutex);
     if (runtime_data->brush_mesh != nullptr) {
-      BKE_id_free(nullptr, runtime_data->brush_mesh);
+      BLK_id_free(nullptr, runtime_data->brush_mesh);
     }
-    runtime_data->brush_mesh = BKE_mesh_copy_for_eval(*result);
+    runtime_data->brush_mesh = BLK_mesh_copy_for_eval(*result);
   }
 
   return result;
@@ -2094,10 +2094,10 @@ static void canvas_copyMesh(DynamicPaintCanvasSettings *canvas, Mesh *mesh)
 {
   DynamicPaintRuntime *runtime = dynamicPaint_Modifier_runtime_ensure(canvas->pmd);
   if (runtime->canvas_mesh != nullptr) {
-    BKE_id_free(nullptr, runtime->canvas_mesh);
+    BLK_id_free(nullptr, runtime->canvas_mesh);
   }
 
-  runtime->canvas_mesh = BKE_mesh_copy_for_eval(*mesh);
+  runtime->canvas_mesh = BLK_mesh_copy_for_eval(*mesh);
 }
 
 /*
@@ -2150,23 +2150,23 @@ static void dynamicPaint_frameUpdate(
         surface->current_frame = current_frame;
 
         /* read point cache */
-        BKE_ptcache_id_from_dynamicpaint(&pid, ob, surface);
+        BLK_ptcache_id_from_dynamicpaint(&pid, ob, surface);
         pid.cache->startframe = surface->start_frame;
         pid.cache->endframe = surface->end_frame;
-        BKE_ptcache_id_time(&pid, scene, float(scene->r.cfra), nullptr, nullptr, nullptr);
+        BLK_ptcache_id_time(&pid, scene, float(scene->r.cfra), nullptr, nullptr, nullptr);
 
         /* reset non-baked cache at first frame */
         if (scene->r.cfra == surface->start_frame && !(cache->flag & PTCACHE_BAKED)) {
           cache->flag |= PTCACHE_REDO_NEEDED;
-          BKE_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
+          BLK_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
           cache->flag &= ~PTCACHE_REDO_NEEDED;
         }
 
         /* try to read from cache */
         bool can_simulate = (scene->r.cfra == current_frame) && !(cache->flag & PTCACHE_BAKED);
 
-        if (BKE_ptcache_read(&pid, float(scene->r.cfra), can_simulate)) {
-          BKE_ptcache_validate(cache, scene->r.cfra);
+        if (BLK_ptcache_read(&pid, float(scene->r.cfra), can_simulate)) {
+          BLK_ptcache_validate(cache, scene->r.cfra);
         }
         /* if read failed and we're on surface range do recalculate */
         else if (can_simulate) {
@@ -2182,8 +2182,8 @@ static void dynamicPaint_frameUpdate(
             canvas_copyMesh(canvas, mesh);
           }
 
-          BKE_ptcache_validate(cache, surface->current_frame);
-          BKE_ptcache_write(&pid, surface->current_frame);
+          BLK_ptcache_validate(cache, surface->current_frame);
+          BLK_ptcache_write(&pid, surface->current_frame);
         }
       }
     }
@@ -3002,7 +3002,7 @@ int dynamicPaint_createUVSurface(Scene *scene,
         MeshElemMap *vert_to_tri_map;
         int *vert_to_tri_map_mem;
 
-        BKE_mesh_vert_corner_tri_map_create(&vert_to_tri_map,
+        BLK_mesh_vert_corner_tri_map_create(&vert_to_tri_map,
                                             &vert_to_tri_map_mem,
                                             mesh->verts_num,
                                             corner_tris.data(),
@@ -3330,10 +3330,10 @@ void dynamicPaint_outputSurfaceImage(DynamicPaintSurface *surface,
     return;
   }
   STRNCPY(output_file, filepath);
-  BKE_image_path_ext_from_imtype_ensure(output_file, sizeof(output_file), format);
+  BLK_image_path_ext_from_imtype_ensure(output_file, sizeof(output_file), format);
 
   /* Validate output file path */
-  BLI_path_abs(output_file, BKE_main_blendfile_path_from_global());
+  BLI_path_abs(output_file, BLK_main_blendfile_path_from_global());
   BLI_file_ensure_parent_dir_exists(output_file);
 
   /* Init image buffer */
@@ -3598,7 +3598,7 @@ static void dynamicPaint_updatePointData(const DynamicPaintSurface *surface,
     vel_factor /= brush->max_velocity;
     CLAMP(vel_factor, 0.0f, 1.0f);
 
-    if (BKE_colorband_evaluate(brush->vel_ramp, vel_factor, coba_res)) {
+    if (BLK_colorband_evaluate(brush->vel_ramp, vel_factor, coba_res)) {
       if (brush->flags & MOD_DPAINT_VELOCITY_COLOR) {
         copy_v3_v3(paint, coba_res);
       }
@@ -3749,12 +3749,12 @@ static void dynamicPaint_brushMeshCalculateVelocity(Depsgraph *depsgraph,
   scene->r.cfra = prev_fra;
   scene->r.subframe = prev_sfra;
 
-  BKE_object_modifier_update_subframe(depsgraph,
+  BLK_object_modifier_update_subframe(depsgraph,
                                       scene,
                                       ob,
                                       true,
                                       SUBFRAME_RECURSION,
-                                      BKE_scene_ctime_get(scene),
+                                      BLK_scene_ctime_get(scene),
                                       eModifierType_DynamicPaint);
 
   {
@@ -3763,7 +3763,7 @@ static void dynamicPaint_brushMeshCalculateVelocity(Depsgraph *depsgraph,
       return;
     }
     std::lock_guard lock(runtime_data->brush_mutex);
-    mesh_p = BKE_mesh_copy_for_eval(*runtime_data->brush_mesh);
+    mesh_p = BLK_mesh_copy_for_eval(*runtime_data->brush_mesh);
   }
   numOfVerts_p = mesh_p->verts_num;
 
@@ -3775,12 +3775,12 @@ static void dynamicPaint_brushMeshCalculateVelocity(Depsgraph *depsgraph,
   scene->r.cfra = cur_fra;
   scene->r.subframe = cur_sfra;
 
-  BKE_object_modifier_update_subframe(depsgraph,
+  BLK_object_modifier_update_subframe(depsgraph,
                                       scene,
                                       ob,
                                       true,
                                       SUBFRAME_RECURSION,
-                                      BKE_scene_ctime_get(scene),
+                                      BLK_scene_ctime_get(scene),
                                       eModifierType_DynamicPaint);
   auto *runtime_data = static_cast<DynamicPaintRuntime *>(brush->pmd->modifier.runtime);
   if (!runtime_data) {
@@ -3820,7 +3820,7 @@ static void dynamicPaint_brushMeshCalculateVelocity(Depsgraph *depsgraph,
   BLI_task_parallel_range(
       0, numOfVerts_c, &data, dynamic_paint_brush_velocity_compute_cb, &settings);
 
-  BKE_id_free(nullptr, mesh_p);
+  BLK_id_free(nullptr, mesh_p);
 }
 
 /* calculate velocity for object center point */
@@ -3843,24 +3843,24 @@ static void dynamicPaint_brushObjectCalculateVelocity(
   /* previous frame mesh */
   scene->r.cfra = prev_fra;
   scene->r.subframe = prev_sfra;
-  BKE_object_modifier_update_subframe(depsgraph,
+  BLK_object_modifier_update_subframe(depsgraph,
                                       scene,
                                       ob,
                                       false,
                                       SUBFRAME_RECURSION,
-                                      BKE_scene_ctime_get(scene),
+                                      BLK_scene_ctime_get(scene),
                                       eModifierType_DynamicPaint);
   copy_m4_m4(prev_obmat, ob->object_to_world().ptr());
 
   /* current frame mesh */
   scene->r.cfra = cur_fra;
   scene->r.subframe = cur_sfra;
-  BKE_object_modifier_update_subframe(depsgraph,
+  BLK_object_modifier_update_subframe(depsgraph,
                                       scene,
                                       ob,
                                       false,
                                       SUBFRAME_RECURSION,
-                                      BKE_scene_ctime_get(scene),
+                                      BLK_scene_ctime_get(scene),
                                       eModifierType_DynamicPaint);
 
   /* calculate speed */
@@ -4092,7 +4092,7 @@ static void dynamic_paint_paint_mesh_cell_point_cb_ex(void *__restrict userdata,
       else if (hit_found == HIT_PROXIMITY) {
         /* apply falloff curve to the proximity_factor */
         if (brush->proximity_falloff == MOD_DPAINT_PRFALL_RAMP &&
-            BKE_colorband_evaluate(brush->paint_ramp, (1.0f - proximity_factor), prox_colorband))
+            BLK_colorband_evaluate(brush->paint_ramp, (1.0f - proximity_factor), prox_colorband))
         {
           proximity_factor = prox_colorband[3];
         }
@@ -4242,7 +4242,7 @@ static bool dynamicPaint_paintMesh(Depsgraph *depsgraph,
     Bounds3D mesh_bb = {{0}};
     DynamicPaintVolumeGrid *grid = bData->grid;
 
-    mesh = BKE_mesh_copy_for_eval(*brush_mesh);
+    mesh = BLK_mesh_copy_for_eval(*brush_mesh);
     MutableSpan<float3> positions = mesh->vert_positions_for_write();
     const Span<float3> vert_normals = mesh->vert_normals();
     const Span<int> corner_verts = mesh->corner_verts();
@@ -4323,7 +4323,7 @@ static bool dynamicPaint_paintMesh(Depsgraph *depsgraph,
         }
       }
     }
-    BKE_id_free(nullptr, mesh);
+    BLK_id_free(nullptr, mesh);
   }
 
   /* free brush velocity data */
@@ -4668,7 +4668,7 @@ static void dynamic_paint_paint_single_point_cb_ex(void *__restrict userdata,
 
     /* color ramp */
     if (brush->proximity_falloff == MOD_DPAINT_PRFALL_RAMP &&
-        BKE_colorband_evaluate(brush->paint_ramp, (1.0f - strength), colorband))
+        BLK_colorband_evaluate(brush->paint_ramp, (1.0f - strength), colorband))
     {
       strength = colorband[3];
     }
@@ -5052,7 +5052,7 @@ static void dynamic_paint_prepare_effect_cb(void *__restrict userdata,
     EffectedPoint epoint;
     pd_point_from_loc(scene, realCoord[bData->s_pos[index]].v, vel, index, &epoint);
     epoint.vel_to_sec = 1.0f;
-    BKE_effectors_apply(
+    BLK_effectors_apply(
         effectors, nullptr, surface->effector_weights, &epoint, forc, nullptr, nullptr);
   }
 
@@ -5101,7 +5101,7 @@ static int dynamicPaint_prepareEffectStep(Depsgraph *depsgraph,
 
   /* Init force data if required */
   if (surface->effect & MOD_DPAINT_EFFECT_DO_DRIP) {
-    ListBaseT<EffectorCache> *effectors = BKE_effectors_create(
+    ListBaseT<EffectorCache> *effectors = BLK_effectors_create(
         depsgraph, ob, nullptr, surface->effector_weights, false);
 
     /* allocate memory for force data (dir vector + strength) */
@@ -5127,7 +5127,7 @@ static int dynamicPaint_prepareEffectStep(Depsgraph *depsgraph,
       }
       average_force /= sData->total_points;
     }
-    BKE_effectors_free(effectors);
+    BLK_effectors_free(effectors);
   }
 
   /* Get number of required steps using average point distance
@@ -6177,7 +6177,7 @@ static int dynamicPaint_doStep(Depsgraph *depsgraph,
    */
   {
     uint numobjects;
-    Object **objects = BKE_collision_objects_create(
+    Object **objects = BLK_collision_objects_create(
         depsgraph, nullptr, surface->brush_group, &numobjects, eModifierType_DynamicPaint);
 
     /* backup current scene frame */
@@ -6188,7 +6188,7 @@ static int dynamicPaint_doStep(Depsgraph *depsgraph,
       Object *brushObj = objects[i];
 
       /* check if target has an active dp modifier */
-      ModifierData *md = BKE_modifiers_findby_type(brushObj, eModifierType_DynamicPaint);
+      ModifierData *md = BLK_modifiers_findby_type(brushObj, eModifierType_DynamicPaint);
       if (md && md->mode & (eModifierMode_Realtime | eModifierMode_Render)) {
         DynamicPaintModifierData *pmd2 = reinterpret_cast<DynamicPaintModifierData *>(md);
         /* make sure we're dealing with a brush */
@@ -6211,12 +6211,12 @@ static int dynamicPaint_doStep(Depsgraph *depsgraph,
           /* update object data on this subframe */
           if (subframe) {
             scene_setSubframe(scene, subframe);
-            BKE_object_modifier_update_subframe(depsgraph,
+            BLK_object_modifier_update_subframe(depsgraph,
                                                 scene,
                                                 brushObj,
                                                 true,
                                                 SUBFRAME_RECURSION,
-                                                BKE_scene_ctime_get(scene),
+                                                BLK_scene_ctime_get(scene),
                                                 eModifierType_DynamicPaint);
           }
 
@@ -6253,12 +6253,12 @@ static int dynamicPaint_doStep(Depsgraph *depsgraph,
           if (subframe) {
             scene->r.cfra = scene_frame;
             scene->r.subframe = scene_subframe;
-            BKE_object_modifier_update_subframe(depsgraph,
+            BLK_object_modifier_update_subframe(depsgraph,
                                                 scene,
                                                 brushObj,
                                                 true,
                                                 SUBFRAME_RECURSION,
-                                                BKE_scene_ctime_get(scene),
+                                                BLK_scene_ctime_get(scene),
                                                 eModifierType_DynamicPaint);
           }
 
@@ -6275,7 +6275,7 @@ static int dynamicPaint_doStep(Depsgraph *depsgraph,
       }
     }
 
-    BKE_collision_objects_free(objects);
+    BLK_collision_objects_free(objects);
   }
 
   /* surfaces operations that use adjacency data */

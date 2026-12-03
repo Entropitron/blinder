@@ -14,9 +14,9 @@
 
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_geometry_set.hh"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_geometry_set.hh"
 
 #include "ED_curves.hh"
 

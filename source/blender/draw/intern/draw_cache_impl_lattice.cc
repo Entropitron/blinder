@@ -16,8 +16,8 @@
 #include "DNA_lattice_types.h"
 #include "DNA_meshdata_types.h"
 
-#include "BKE_deform.hh"
-#include "BKE_lattice.hh"
+#include "BLK_deform.hh"
+#include "BLK_lattice.hh"
 
 #include "GPU_batch.hh"
 
@@ -280,10 +280,10 @@ void DRW_lattice_batch_cache_dirty_tag(Lattice *lt, int mode)
     return;
   }
   switch (mode) {
-    case BKE_LATTICE_BATCH_DIRTY_ALL:
+    case BLK_LATTICE_BATCH_DIRTY_ALL:
       cache->is_dirty = true;
       break;
-    case BKE_LATTICE_BATCH_DIRTY_SELECT:
+    case BLK_LATTICE_BATCH_DIRTY_SELECT:
       /* TODO: Separate Flag VBO. */
       GPU_BATCH_DISCARD_SAFE(cache->overlay_verts);
       break;
@@ -342,7 +342,7 @@ static gpu::VertBuf *lattice_batch_cache_get_pos(LatticeRenderData *rdata,
 
       if (use_weight) {
         const float no_active_weight = 666.0f;
-        float weight = (actdef > -1) ? BKE_defvert_find_weight(rdata->dvert + i, actdef) :
+        float weight = (actdef > -1) ? BLK_defvert_find_weight(rdata->dvert + i, actdef) :
                                        no_active_weight;
         GPU_vertbuf_attr_set(cache->pos, attr_id.col, i, &weight);
       }

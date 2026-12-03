@@ -18,12 +18,12 @@
 #include "BLI_linklist.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_mesh_types.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_mesh_types.hh"
+#include "BLK_report.hh"
 
 #include "ED_mesh.hh"
 #include "ED_object.hh"
@@ -181,8 +181,8 @@ static void mouse_mesh_shortest_path_vert(Scene * /*scene*/,
                                           BMVert *v_act,
                                           BMVert *v_dst)
 {
-  BMEditMesh *em = BKE_editmesh_from_object(obedit);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMEditMesh *em = BLK_editmesh_from_object(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
   int cd_offset = -1;
   switch (op_params->edge_mode) {
@@ -348,7 +348,7 @@ static void edgetag_set_cb(BMEdge *e, bool val, void *user_data_v)
 
 static void edgetag_ensure_cd_flag(Mesh *mesh, const char edge_mode)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
 
   switch (edge_mode) {
     case EDGE_MODE_TAG_CREASE:
@@ -379,8 +379,8 @@ static void edgetag_ensure_cd_flag(Mesh *mesh, const char edge_mode)
 static void mouse_mesh_shortest_path_edge(
     Scene *scene, Object *obedit, const PathSelectParams *op_params, BMEdge *e_act, BMEdge *e_dst)
 {
-  BMEditMesh *em = BKE_editmesh_from_object(obedit);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMEditMesh *em = BLK_editmesh_from_object(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
   edgetag_ensure_cd_flag(id_cast<Mesh *>(obedit->data), op_params->edge_mode);
 
@@ -530,8 +530,8 @@ static void mouse_mesh_shortest_path_face(Scene * /*scene*/,
                                           BMFace *f_act,
                                           BMFace *f_dst)
 {
-  BMEditMesh *em = BKE_editmesh_from_object(obedit);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMEditMesh *em = BLK_editmesh_from_object(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
   int cd_offset = -1;
   switch (op_params->edge_mode) {
@@ -735,16 +735,16 @@ static wmOperatorStatus edbm_shortest_path_pick_invoke(bContext *C,
 
   ViewContext vc = em_setup_viewcontext(C);
   copy_v2_v2_int(vc.mval, event->mval);
-  BKE_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
-  Base *basact = BKE_view_layer_active_base_get(vc.view_layer);
+  BLK_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
+  Base *basact = BLK_view_layer_active_base_get(vc.view_layer);
   BMEditMesh *em = vc.em;
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc.obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(vc.obedit);
 
   view3d_operator_needs_gpu(C);
 
   {
     int base_index = -1;
-    Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode(
+    Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode(
         *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
     if (EDBM_unified_findnearest(&vc, bases, &base_index, &eve, &eed, &efa)) {
       basact = bases[base_index];
@@ -791,8 +791,8 @@ static wmOperatorStatus edbm_shortest_path_pick_invoke(bContext *C,
     return OPERATOR_PASS_THROUGH;
   }
 
-  BKE_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
-  if (BKE_view_layer_active_base_get(vc.view_layer) != basact) {
+  BLK_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
+  if (BLK_view_layer_active_base_get(vc.view_layer) != basact) {
     ed::object::base_activate(C, basact);
   }
 
@@ -809,7 +809,7 @@ static wmOperatorStatus edbm_shortest_path_pick_exec(bContext *C, wmOperator *op
 {
   Scene *scene = CTX_data_scene(C);
   Object *obedit = CTX_data_edit_object(C);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
   const int index = RNA_int_get(op->ptr, "index");
   if (index < 0 || index >= (bm->totvert + bm->totedge + bm->totface)) {
@@ -873,11 +873,11 @@ static wmOperatorStatus edbm_shortest_path_select_exec(bContext *C, wmOperator *
   bool found_valid_elements = false;
 
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BMIter iter;
     BMEditSelection *ese_src, *ese_dst;
     BMElem *ele_src = nullptr, *ele_dst = nullptr, *ele;
@@ -957,7 +957,7 @@ static wmOperatorStatus edbm_shortest_path_select_exec(bContext *C, wmOperator *
   }
 
   if (!found_valid_elements) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_WARNING, "Path selection requires two matching elements to be selected");
     return OPERATOR_CANCELLED;
   }

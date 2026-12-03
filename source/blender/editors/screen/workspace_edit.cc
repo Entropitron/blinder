@@ -18,14 +18,14 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_blendfile.hh"
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_screen.hh"
-#include "BKE_workspace.hh"
+#include "BLK_appdir.hh"
+#include "BLK_blendfile.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_screen.hh"
+#include "BLK_workspace.hh"
 
 #include "BLO_readfile.hh"
 
@@ -61,7 +61,7 @@ namespace blinder {
 
 WorkSpace *ED_workspace_add(Main *bmain, const char *name)
 {
-  return BKE_workspace_add(bmain, name);
+  return BLK_workspace_add(bmain, name);
 }
 
 static void workspace_exit(WorkSpace *workspace, wmWindow *win)
@@ -169,7 +169,7 @@ static WorkSpaceLayout *workspace_change_get_new_layout(Main *bmain,
     layout_new = win->workspace_hook->temp_layout_store;
   }
   else {
-    layout_new = BKE_workspace_active_layout_for_workspace_get(win->workspace_hook, workspace_new);
+    layout_new = BLK_workspace_active_layout_for_workspace_get(win->workspace_hook, workspace_new);
     if (!layout_new) {
       layout_new = workspace_new->layouts.first();
     }
@@ -184,8 +184,8 @@ bool ED_workspace_change(WorkSpace *workspace_new, bContext *C, wmWindowManager 
   Main *bmain = CTX_data_main(C);
   WorkSpace *workspace_old = WM_window_get_active_workspace(win);
   WorkSpaceLayout *layout_new = workspace_change_get_new_layout(bmain, workspace_new, win);
-  bScreen *screen_new = BKE_workspace_layout_screen_get(layout_new);
-  bScreen *screen_old = BKE_workspace_active_screen_get(win->workspace_hook);
+  bScreen *screen_new = BLK_workspace_layout_screen_get(layout_new);
+  bScreen *screen_old = BLK_workspace_active_screen_get(win->workspace_hook);
 
   win->workspace_hook->temp_layout_store = nullptr;
   if (workspace_old == workspace_new) {
@@ -202,8 +202,8 @@ bool ED_workspace_change(WorkSpace *workspace_new, bContext *C, wmWindowManager 
     return false;
   }
 
-  BKE_workspace_active_layout_set(win->workspace_hook, win->winid, workspace_new, layout_new);
-  BKE_workspace_active_set(win->workspace_hook, workspace_new);
+  BLK_workspace_active_layout_set(win->workspace_hook, win->winid, workspace_new, layout_new);
+  BLK_workspace_active_set(win->workspace_hook, workspace_new);
 
   /* update screen *after* changing workspace - which also causes the
    * actual screen change and updates context (including CTX_wm_workspace) */
@@ -221,7 +221,7 @@ bool ED_workspace_change(WorkSpace *workspace_new, bContext *C, wmWindowManager 
        * switching, ignore the view-port even if it's available. */
       const View3D *v3d = nullptr;
 
-      const bool base_visible = BKE_base_is_visible(v3d, base);
+      const bool base_visible = BLK_base_is_visible(v3d, base);
       if (!base_visible && object->mode == OB_MODE_OBJECT) {
         /* Set this to nullptr to indicate that the mode should not be switched. This matches
          * CTX_data_active_object behavior in the 3D Viewport. See `view3d_context` for more
@@ -240,8 +240,8 @@ bool ED_workspace_change(WorkSpace *workspace_new, bContext *C, wmWindowManager 
 
 WorkSpace *ED_workspace_duplicate(WorkSpace *workspace_old, Main *bmain, wmWindow *win)
 {
-  WorkSpaceLayout *layout_active_old = BKE_workspace_active_layout_get(win->workspace_hook);
-  WorkSpace *workspace_new = id_cast<WorkSpace *>(BKE_id_copy(bmain, &workspace_old->id));
+  WorkSpaceLayout *layout_active_old = BLK_workspace_active_layout_get(win->workspace_hook);
+  WorkSpace *workspace_new = id_cast<WorkSpace *>(BLK_id_copy(bmain, &workspace_old->id));
 
   /* Try to keep active the layout from the new workspace matching the current active one from
    * the old workspace. */
@@ -261,7 +261,7 @@ bool ED_workspace_delete(WorkSpace *workspace, Main *bmain, bContext *C, wmWindo
     return false;
   }
 
-  Vector<ID *> ordered = BKE_id_ordered_list(
+  Vector<ID *> ordered = BLK_id_ordered_list(
       reinterpret_cast<const ListBaseT<ID> *>(&bmain->workspaces));
   const int index = ordered.first_index_of(&workspace->id);
 
@@ -277,18 +277,18 @@ bool ED_workspace_delete(WorkSpace *workspace, Main *bmain, bContext *C, wmWindo
 
   /* Also delete managed screens if they have no other users. */
   for (WorkSpaceLayout &layout : workspace->layouts) {
-    BKE_id_free_us(bmain, layout.screen);
+    BLK_id_free_us(bmain, layout.screen);
     layout.screen = nullptr;
   }
 
-  BKE_id_free(bmain, &workspace->id);
+  BLK_id_free(bmain, &workspace->id);
   return true;
 }
 
 void ED_workspace_scene_data_sync(WorkSpaceInstanceHook *hook, Scene *scene)
 {
-  bScreen *screen = BKE_workspace_active_screen_get(hook);
-  BKE_screen_view3d_scene_sync(screen, scene);
+  bScreen *screen = BLK_workspace_active_screen_get(hook);
+  BLK_screen_view3d_scene_sync(screen, scene);
 }
 
 /** \} Workspace API */
@@ -406,10 +406,10 @@ static wmOperatorStatus workspace_append_activate_exec(bContext *C, wmOperator *
   WorkSpace *appended_workspace = nullptr;
   /* NOTE: Need to check `filepath`, in the rare case where the usual source of work-spaces
    * (the startup blend-file) is the one currently open (see #144305). */
-  const char *blendfile_path = BKE_main_blendfile_path(bmain);
+  const char *blendfile_path = BLK_main_blendfile_path(bmain);
   if ((blendfile_path[0] != '\0') && (BLI_path_cmp(blendfile_path, filepath) == 0)) {
     appended_workspace = reinterpret_cast<WorkSpace *>(
-        BKE_libblock_find_name(bmain, ID_WS, idname, nullptr));
+        BLK_libblock_find_name(bmain, ID_WS, idname, nullptr));
     if (appended_workspace) {
       /* Copy, to mimic behavior when appending from another file (which always creates a new copy
        * of the data). */
@@ -431,7 +431,7 @@ static wmOperatorStatus workspace_append_activate_exec(bContext *C, wmOperator *
   if (appended_workspace) {
     /* Translate workspace name, unless it was taken from current blendfile. */
     if (BLT_translate_new_dataname()) {
-      BKE_libblock_rename(
+      BLK_libblock_rename(
           *bmain, appended_workspace->id, CTX_DATA_(BLT_I18NCONTEXT_ID_WORKSPACE, idname));
     }
 
@@ -439,7 +439,7 @@ static wmOperatorStatus workspace_append_activate_exec(bContext *C, wmOperator *
     BLO_update_defaults_workspace(appended_workspace, nullptr);
 
     /* Reorder to last position. */
-    BKE_id_reorder(reinterpret_cast<const ListBaseT<ID> *>(&bmain->workspaces),
+    BLK_id_reorder(reinterpret_cast<const ListBaseT<ID> *>(&bmain->workspaces),
                    &appended_workspace->id,
                    nullptr,
                    true);
@@ -478,7 +478,7 @@ static void WORKSPACE_OT_append_activate(wmOperatorType *ot)
 
 static WorkspaceConfigFileData *workspace_config_file_read(const char *app_template)
 {
-  const std::optional<std::string> cfgdir = BKE_appdir_folder_id(BLENDER_USER_CONFIG,
+  const std::optional<std::string> cfgdir = BLK_appdir_folder_id(BLENDER_USER_CONFIG,
                                                                  app_template);
   char startup_file_path[FILE_MAX] = {0};
 
@@ -488,19 +488,19 @@ static WorkspaceConfigFileData *workspace_config_file_read(const char *app_templ
   }
 
   bool has_path = BLI_exists(startup_file_path);
-  return (has_path) ? BKE_blendfile_workspace_config_read(startup_file_path, nullptr, 0, nullptr) :
+  return (has_path) ? BLK_blendfile_workspace_config_read(startup_file_path, nullptr, 0, nullptr) :
                       nullptr;
 }
 
 static WorkspaceConfigFileData *workspace_system_file_read(const char *app_template)
 {
   if (app_template == nullptr) {
-    return BKE_blendfile_workspace_config_read(
+    return BLK_blendfile_workspace_config_read(
         nullptr, datatoc_startup_blend, datatoc_startup_blend_size, nullptr);
   }
 
   char template_dir[FILE_MAX];
-  if (!BKE_appdir_app_template_id_search(app_template, template_dir, sizeof(template_dir))) {
+  if (!BLK_appdir_app_template_id_search(app_template, template_dir, sizeof(template_dir))) {
     return nullptr;
   }
 
@@ -508,7 +508,7 @@ static WorkspaceConfigFileData *workspace_system_file_read(const char *app_templ
   BLI_path_join(startup_file_path, sizeof(startup_file_path), template_dir, BLENDER_STARTUP_FILE);
 
   bool has_path = BLI_exists(startup_file_path);
-  return (has_path) ? BKE_blendfile_workspace_config_read(startup_file_path, nullptr, 0, nullptr) :
+  return (has_path) ? BLK_blendfile_workspace_config_read(startup_file_path, nullptr, 0, nullptr) :
                       nullptr;
 }
 
@@ -576,10 +576,10 @@ static void workspace_add_menu(bContext * /*C*/, ui::Layout *layout, void *templ
   }
 
   if (startup_config) {
-    BKE_blendfile_workspace_config_data_free(startup_config);
+    BLK_blendfile_workspace_config_data_free(startup_config);
   }
   if (builtin_config) {
-    BKE_blendfile_workspace_config_data_free(builtin_config);
+    BLK_blendfile_workspace_config_data_free(builtin_config);
   }
 }
 
@@ -598,7 +598,7 @@ static void workspace_add_menu_draw(ui::Layout &layout)
   layout.menu_fn(IFACE_("General"), ICON_NONE, workspace_add_menu, nullptr);
 
   ListBaseT<LinkData> templates;
-  BKE_appdir_app_templates(&templates);
+  BLK_appdir_app_templates(&templates);
 
   for (LinkData &link : templates) {
     char *app_template = static_cast<char *>(link.data);
@@ -658,7 +658,7 @@ static wmOperatorStatus workspace_reorder_to_back_exec(bContext *C, wmOperator *
   Main *bmain = CTX_data_main(C);
   WorkSpace *workspace = workspace_context_get(C);
 
-  BKE_id_reorder(
+  BLK_id_reorder(
       reinterpret_cast<const ListBaseT<ID> *>(&bmain->workspaces), &workspace->id, nullptr, true);
   WM_event_add_notifier(C, NC_WINDOW, nullptr);
 
@@ -682,7 +682,7 @@ static wmOperatorStatus workspace_reorder_to_front_exec(bContext *C, wmOperator 
   Main *bmain = CTX_data_main(C);
   WorkSpace *workspace = workspace_context_get(C);
 
-  BKE_id_reorder(
+  BLK_id_reorder(
       reinterpret_cast<const ListBaseT<ID> *>(&bmain->workspaces), &workspace->id, nullptr, false);
   WM_event_add_notifier(C, NC_WINDOW, nullptr);
 

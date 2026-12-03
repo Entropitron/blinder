@@ -19,8 +19,8 @@
 #include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_movieclip.hh"
-#include "BKE_tracking.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_tracking.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -331,10 +331,10 @@ static bool autotrack_is_track_trackable(const AutoTrackContext *context,
   if (TRACK_SELECTED(track) && (track->flag & (TRACK_LOCKED | TRACK_HIDDEN)) == 0) {
     const AutoTrackClip *autotrack_clip = &context->autotrack_clips[autotrack_track->clip_index];
     MovieClip *clip = autotrack_clip->clip;
-    const int clip_frame_number = BKE_movieclip_remap_scene_to_clip_frame(
+    const int clip_frame_number = BLK_movieclip_remap_scene_to_clip_frame(
         clip, context->start_scene_frame);
 
-    const MovieTrackingMarker *marker = BKE_tracking_marker_get(track, clip_frame_number);
+    const MovieTrackingMarker *marker = BLK_tracking_marker_get(track, clip_frame_number);
     return autotrack_is_marker_usable(*marker);
   }
   return false;
@@ -349,7 +349,7 @@ static void autotrack_context_init_clips(AutoTrackContext *context,
   context->num_clips = 1;
 
   context->autotrack_clips[0].clip = clip;
-  BKE_movieclip_get_size(
+  BLK_movieclip_get_size(
       clip, user, &context->autotrack_clips[0].width, &context->autotrack_clips[0].height);
 }
 
@@ -364,7 +364,7 @@ static void autotrack_context_init_tracks_for_clip(AutoTrackContext *context, in
 
   const AutoTrackClip *autotrack_clip = &context->autotrack_clips[clip_index];
   MovieClip *clip = autotrack_clip->clip;
-  const MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(&clip->tracking);
+  const MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
 
   const int num_clip_tracks = tracking_object->tracks.count();
   if (num_clip_tracks == 0) {
@@ -523,11 +523,11 @@ static void autotrack_context_init_markers(AutoTrackContext *context)
 
     const AutoTrackClip *autotrack_clip = &context->autotrack_clips[autotrack_track->clip_index];
     MovieClip *clip = autotrack_clip->clip;
-    const int clip_frame_number = BKE_movieclip_remap_scene_to_clip_frame(
+    const int clip_frame_number = BLK_movieclip_remap_scene_to_clip_frame(
         clip, context->start_scene_frame);
 
     /*const*/ MovieTrackingTrack &track = *context->all_autotrack_tracks[track_index].track;
-    const MovieTrackingMarker &marker = *BKE_tracking_marker_get(&track, clip_frame_number);
+    const MovieTrackingMarker &marker = *BLK_tracking_marker_get(&track, clip_frame_number);
 
     AutoTrackMarker *autotrack_marker = &context->autotrack_markers[autotrack_marker_index++];
     autotrack_marker->libmv_marker = dna_marker_to_libmv_marker(track,
@@ -540,7 +540,7 @@ static void autotrack_context_init_markers(AutoTrackContext *context)
   }
 }
 
-AutoTrackContext *BKE_autotrack_context_new(MovieClip *clip,
+AutoTrackContext *BLK_autotrack_context_new(MovieClip *clip,
                                             MovieClipUser *user,
                                             const bool is_backwards)
 {
@@ -592,24 +592,24 @@ static void reference_keyframed_image_buffers(AutoTrackContext *context)
       continue;
     }
 
-    const int scene_frame = BKE_movieclip_remap_clip_to_scene_frame(
+    const int scene_frame = BLK_movieclip_remap_clip_to_scene_frame(
         autotrack_clip->clip, autotrack_marker->libmv_marker.reference_frame);
 
     MovieClipUser user_at_keyframe;
-    BKE_movieclip_user_set_frame(&user_at_keyframe, scene_frame);
+    BLK_movieclip_user_set_frame(&user_at_keyframe, scene_frame);
     user_at_keyframe.render_size = MCLIP_PROXY_RENDER_SIZE_FULL;
     user_at_keyframe.render_flag = eMovieClipProxy_RenderFlag{};
 
     /* Keep reference to the image buffer so that we can manipulate its flags later on.
      * Also request the movie cache to not remove the image buffer from the cache. */
-    ImBuf *ibuf = BKE_movieclip_get_ibuf(autotrack_clip->clip, &user_at_keyframe);
+    ImBuf *ibuf = BLK_movieclip_get_ibuf(autotrack_clip->clip, &user_at_keyframe);
     ibuf->userflags |= IB_PERSISTENT;
 
     context->referenced_image_buffers[context->num_referenced_image_buffers++] = ibuf;
   }
 }
 
-void BKE_autotrack_context_start(AutoTrackContext *context)
+void BLK_autotrack_context_start(AutoTrackContext *context)
 {
   reference_keyframed_image_buffers(context);
 }
@@ -705,7 +705,7 @@ static void autotrack_context_reduce(const void *__restrict /*userdata*/,
   BLI_movelisttolist(&autotrack_tls_join->results, &autotrack_tls->results);
 }
 
-bool BKE_autotrack_context_step(AutoTrackContext *context)
+bool BLK_autotrack_context_step(AutoTrackContext *context)
 {
   if (context->num_autotrack_markers == 0) {
     return false;
@@ -758,7 +758,7 @@ bool BKE_autotrack_context_step(AutoTrackContext *context)
  *
  * \{ */
 
-void BKE_autotrack_context_sync(AutoTrackContext *context)
+void BLK_autotrack_context_sync(AutoTrackContext *context)
 {
   const int frame_delta = context->is_backwards ? -1 : 1;
 
@@ -776,7 +776,7 @@ void BKE_autotrack_context_sync(AutoTrackContext *context)
     const AutoTrackTrack &autotrack_track = context->all_autotrack_tracks[track_index];
     MovieTrackingTrack *track = autotrack_track.track;
 
-    const int start_clip_frame = BKE_movieclip_remap_scene_to_clip_frame(
+    const int start_clip_frame = BLK_movieclip_remap_scene_to_clip_frame(
         clip, context->start_scene_frame);
     const int first_result_frame = start_clip_frame + frame_delta;
 
@@ -786,7 +786,7 @@ void BKE_autotrack_context_sync(AutoTrackContext *context)
     if (!autotrack_result.success) {
       marker.flag |= MARKER_DISABLED;
     }
-    BKE_tracking_marker_insert(track, &marker);
+    BLK_tracking_marker_insert(track, &marker);
 
     /* Insert disabled marker at the end of tracked segment.
      * When tracking forward the disabled marker is added at the next frame from the result,
@@ -794,7 +794,7 @@ void BKE_autotrack_context_sync(AutoTrackContext *context)
     tracking_marker_insert_disabled(track, &marker, context->is_backwards, false);
 
     if (marker.framenr == first_result_frame) {
-      MovieTrackingMarker *prev_marker = BKE_tracking_marker_get_exact(
+      MovieTrackingMarker *prev_marker = BLK_tracking_marker_get_exact(
           track, marker.framenr - frame_delta);
       BLI_assert(prev_marker != nullptr);
 
@@ -802,7 +802,7 @@ void BKE_autotrack_context_sync(AutoTrackContext *context)
     }
 
     /* Update synchronized frame to the latest tracked fame from the current results. */
-    const int marker_scene_frame = BKE_movieclip_remap_clip_to_scene_frame(clip, marker.framenr);
+    const int marker_scene_frame = BLK_movieclip_remap_clip_to_scene_frame(clip, marker.framenr);
     if (context->is_backwards) {
       context->synchronized_scene_frame = min_ii(context->synchronized_scene_frame,
                                                  marker_scene_frame);
@@ -817,14 +817,14 @@ void BKE_autotrack_context_sync(AutoTrackContext *context)
 
   for (int clip_index = 0; clip_index < context->num_clips; clip_index++) {
     MovieTracking *tracking = &context->autotrack_clips[clip_index].clip->tracking;
-    BKE_tracking_dopesheet_tag_update(tracking);
+    BLK_tracking_dopesheet_tag_update(tracking);
   }
 }
 
-void BKE_autotrack_context_sync_user(AutoTrackContext *context, MovieClipUser *user)
+void BLK_autotrack_context_sync_user(AutoTrackContext *context, MovieClipUser *user)
 {
   /* TODO(sergey): Find a way to avoid this function,
-   * somehow making all needed logic in #BKE_autotrack_context_sync(). */
+   * somehow making all needed logic in #BLK_autotrack_context_sync(). */
 
   user->framenr = context->synchronized_scene_frame;
 }
@@ -835,13 +835,13 @@ void BKE_autotrack_context_sync_user(AutoTrackContext *context, MovieClipUser *u
 /** \name Finalization.
  * \{ */
 
-void BKE_autotrack_context_finish(AutoTrackContext *context)
+void BLK_autotrack_context_finish(AutoTrackContext *context)
 {
   for (int clip_index = 0; clip_index < context->num_clips; clip_index++) {
     const AutoTrackClip *autotrack_clip = &context->autotrack_clips[clip_index];
     MovieClip *clip = autotrack_clip->clip;
-    const MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(&clip->tracking);
-    const int start_clip_frame = BKE_movieclip_remap_scene_to_clip_frame(
+    const MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
+    const int start_clip_frame = BLK_movieclip_remap_scene_to_clip_frame(
         clip, context->start_scene_frame);
 
     for (MovieTrackingPlaneTrack &plane_track : tracking_object->plane_tracks) {
@@ -854,8 +854,8 @@ void BKE_autotrack_context_finish(AutoTrackContext *context)
           continue;
         }
         MovieTrackingTrack *track = autotrack_track->track;
-        if (BKE_tracking_plane_track_has_point_track(&plane_track, track)) {
-          BKE_tracking_track_plane_from_existing_motion(&plane_track, start_clip_frame);
+        if (BLK_tracking_plane_track_has_point_track(&plane_track, track)) {
+          BLK_tracking_track_plane_from_existing_motion(&plane_track, start_clip_frame);
           break;
         }
       }
@@ -877,7 +877,7 @@ static void release_keyframed_image_buffers(AutoTrackContext *context)
   MEM_delete(context->referenced_image_buffers);
 }
 
-void BKE_autotrack_context_free(AutoTrackContext *context)
+void BLK_autotrack_context_free(AutoTrackContext *context)
 {
   if (context->autotrack != nullptr) {
     libmv_autoTrackDestroy(context->autotrack);

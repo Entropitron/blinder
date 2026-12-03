@@ -8,13 +8,13 @@
 
 #include "BLI_generic_pointer.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_mesh.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_mesh.hh"
+#include "BLK_type_conversions.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -142,13 +142,13 @@ static wmOperatorStatus mesh_set_attribute_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   Mesh *active_mesh = ED_mesh_context(C);
-  BMesh *active_bm = BKE_editmesh_bmesh_get_for_write(active_mesh);
+  BMesh *active_bm = BLK_editmesh_bmesh_get_for_write(active_mesh);
   AttributeOwner active_owner = AttributeOwner::from_id(&active_mesh->id);
-  const StringRef name = *BKE_attributes_active_name_get(active_owner);
+  const StringRef name = *BLK_attributes_active_name_get(active_owner);
   const BMDataLayerLookup active_attr = BM_data_layer_lookup(*active_bm, name);
   const bke::AttrType active_type = active_attr.type;
   const CPPType &type = bke::attribute_type_to_cpp_type(active_type);
@@ -163,8 +163,8 @@ static wmOperatorStatus mesh_set_attribute_exec(bContext *C, wmOperator *op)
   bool changed = false;
   for (Object *object : objects) {
     Mesh *mesh = id_cast<Mesh *>(object->data);
-    BMEditMesh *em = BKE_editmesh_from_object(object);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+    BMEditMesh *em = BLK_editmesh_from_object(object);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
     BMDataLayerLookup attr = BM_data_layer_lookup(*bm, name);
     if (!attr) {
       continue;
@@ -216,10 +216,10 @@ static wmOperatorStatus mesh_set_attribute_invoke(bContext *C,
                                                   const wmEvent *event)
 {
   Mesh *mesh = ED_mesh_context(C);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
   AttributeOwner owner = AttributeOwner::from_id(&mesh->id);
 
-  const StringRef name = *BKE_attributes_active_name_get(owner);
+  const StringRef name = *BLK_attributes_active_name_get(owner);
   const BMDataLayerLookup attr = BM_data_layer_lookup(*bm, name);
   const bke::AttrType data_type = attr.type;
   const bke::AttrDomain domain = attr.domain;
@@ -252,9 +252,9 @@ static void mesh_set_attribute_ui(bContext *C, wmOperator *op)
   layout.use_property_decorate_set(false);
 
   Mesh *mesh = ED_mesh_context(C);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
   AttributeOwner owner = AttributeOwner::from_id(&mesh->id);
-  const StringRef name = *BKE_attributes_active_name_get(owner);
+  const StringRef name = *BLK_attributes_active_name_get(owner);
   const BMDataLayerLookup attr = BM_data_layer_lookup(*bm, name);
   const StringRefNull prop_name = geometry::rna_property_name_for_type(attr.type);
   layout.prop(op->ptr, prop_name, UI_ITEM_NONE, name, ICON_NONE);

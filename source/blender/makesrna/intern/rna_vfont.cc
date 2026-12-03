@@ -19,8 +19,8 @@
 #  include "DNA_object_types.h"
 #  include "DNA_vfont_types.h"
 
-#  include "BKE_library.hh"
-#  include "BKE_vfont.hh"
+#  include "BLK_library.hh"
+#  include "BLK_vfont.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -32,7 +32,7 @@ namespace blinder {
 static int rna_VectorFont_filepath_editable(const PointerRNA *ptr, const char ** /*r_info*/)
 {
   VFont *vfont = id_cast<VFont *>(ptr->owner_id);
-  if (BKE_vfont_is_builtin(vfont)) {
+  if (BLK_vfont_is_builtin(vfont)) {
     return 0;
   }
   return PROP_EDITABLE;
@@ -41,7 +41,7 @@ static int rna_VectorFont_filepath_editable(const PointerRNA *ptr, const char **
 static void rna_VectorFont_reload_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
   VFont *vf = id_cast<VFont *>(ptr->owner_id);
-  BKE_vfont_data_free(vf);
+  BLK_vfont_data_free(vf);
 
   /* update */
   WM_main_add_notifier(NC_GEOM | ND_DATA, nullptr);

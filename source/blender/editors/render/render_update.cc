@@ -29,17 +29,17 @@
 #include "BLI_listbase.hh"
 #include "BLI_threads.hh"
 
-#include "BKE_brush.hh"
-#include "BKE_context.hh"
-#include "BKE_icons.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_material.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_paint.hh"
-#include "BKE_scene.hh"
-#include "BKE_scene_runtime.hh"
+#include "BLK_brush.hh"
+#include "BLK_context.hh"
+#include "BLK_icons.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_material.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_paint.hh"
+#include "BLK_scene.hh"
+#include "BLK_scene_runtime.hh"
 
 #include "RE_engine.h"
 #include "RE_pipeline.h"
@@ -252,7 +252,7 @@ void ED_render_engine_changed(Main *bmain, const bool update_scene_data)
   /* Stop and invalidate all shader previews. */
   ED_preview_kill_jobs(bmain->wm.first(), bmain);
   for (Material &ma : bmain->materials) {
-    BKE_material_make_node_previews_dirty(&ma);
+    BLK_material_make_node_previews_dirty(&ma);
   }
   RE_FreePersistentData(nullptr);
   /* Inform all render engines and draw managers. */
@@ -262,16 +262,16 @@ void ED_render_engine_changed(Main *bmain, const bool update_scene_data)
     update_ctx.scene = scene;
     for (ViewLayer &view_layer : scene->view_layers) {
       /* TODO(sergey): Iterate over depsgraphs instead? */
-      update_ctx.depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, &view_layer);
+      update_ctx.depsgraph = BLK_scene_ensure_depsgraph(bmain, scene, &view_layer);
       update_ctx.view_layer = &view_layer;
       ED_render_id_flush_update(&update_ctx, &scene->id);
     }
     if (update_scene_data) {
-      BKE_ntree_update_tag_id_changed(bmain, &scene->id);
-      BKE_ntree_update(*bmain);
+      BLK_ntree_update_tag_id_changed(bmain, &scene->id);
+      BLK_ntree_update(*bmain);
     }
   }
-  BKE_main_ensure_invariants(*bmain);
+  BLK_main_ensure_invariants(*bmain);
 }
 
 void ED_render_view_layer_changed(Main *bmain, bScreen *screen)
@@ -295,21 +295,21 @@ void ED_render_view_layer_changed(Main *bmain, bScreen *screen)
 static void material_changed(Main *bmain, Material *ma)
 {
   /* icons */
-  BKE_icon_changed(BKE_icon_id_ensure(&ma->id));
+  BLK_icon_changed(BLK_icon_id_ensure(&ma->id));
   ED_previews_tag_dirty_by_id(*bmain, ma->id);
 }
 
 static void lamp_changed(Main *bmain, Light *la)
 {
   /* icons */
-  BKE_icon_changed(BKE_icon_id_ensure(&la->id));
+  BLK_icon_changed(BLK_icon_id_ensure(&la->id));
   ED_previews_tag_dirty_by_id(*bmain, la->id);
 }
 
 static void texture_changed(Main *bmain, Tex *tex)
 {
   /* icons */
-  BKE_icon_changed(BKE_icon_id_ensure(&tex->id));
+  BLK_icon_changed(BLK_icon_id_ensure(&tex->id));
   ED_previews_tag_dirty_by_id(*bmain, tex->id);
 
   for (Scene &scene : bmain->scenes) {
@@ -319,7 +319,7 @@ static void texture_changed(Main *bmain, Tex *tex)
 
   for (Brush &brush : bmain->brushes) {
     if (ELEM(tex, brush.mtex.tex, brush.mask_mtex.tex)) {
-      BKE_brush_tag_unsaved_changes(&brush);
+      BLK_brush_tag_unsaved_changes(&brush);
     }
   }
 }
@@ -327,7 +327,7 @@ static void texture_changed(Main *bmain, Tex *tex)
 static void world_changed(Main *bmain, World *wo)
 {
   /* icons */
-  BKE_icon_changed(BKE_icon_id_ensure(&wo->id));
+  BLK_icon_changed(BLK_icon_id_ensure(&wo->id));
   ED_previews_tag_dirty_by_id(*bmain, wo->id);
 }
 
@@ -336,7 +336,7 @@ static void image_changed(Main *bmain, Image *ima)
   Tex *tex;
 
   /* icons */
-  BKE_icon_changed(BKE_icon_id_ensure(&ima->id));
+  BLK_icon_changed(BLK_icon_id_ensure(&ima->id));
   ED_previews_tag_dirty_by_id(*bmain, ima->id);
 
   /* textures */
@@ -357,7 +357,7 @@ static void scene_changed(Main *bmain, Scene *scene)
   /* glsl */
   for (ob = bmain->objects.first(); ob; ob = static_cast<Object *>(ob->id.next)) {
     if (ob->mode & OB_MODE_TEXTURE_PAINT) {
-      BKE_texpaint_slots_refresh_object(scene, ob);
+      BLK_texpaint_slots_refresh_object(scene, ob);
 #  ifdef WITH_SCULPT_PAINT
       ED_paint_proj_mesh_data_check(*scene, *ob, nullptr, nullptr, nullptr, nullptr);
 #  endif
@@ -440,7 +440,7 @@ void ED_render_id_flush_update(const DEGEditorUpdateContext *update_ctx, ID *id)
       scene_changed(bmain, id_cast<Scene *>(id));
       break;
     case ID_BR:
-      BKE_brush_tag_unsaved_changes(reinterpret_cast<Brush *>(id));
+      BLK_brush_tag_unsaved_changes(reinterpret_cast<Brush *>(id));
       break;
     default:
       break;

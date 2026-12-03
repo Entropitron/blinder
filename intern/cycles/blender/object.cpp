@@ -22,10 +22,10 @@
 #include "util/log.h"
 #include "util/task.h"
 
-#include "BKE_duplilist.hh"
-#include "BKE_layer.hh"
-#include "BKE_material.hh"
-#include "BKE_object.hh"
+#include "BLK_duplilist.hh"
+#include "BLK_layer.hh"
+#include "BLK_material.hh"
+#include "BLK_object.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -37,7 +37,7 @@ CCL_NAMESPACE_BEGIN
 
 /* Utilities */
 
-bool BlenderSync::BKE_object_is_modified(blinder::Object &b_ob)
+bool BlenderSync::BLK_object_is_modified(blinder::Object &b_ob)
 {
   /* test if we can instance or if the object is modified */
   if (b_ob.type == blinder::OB_MBALL) {
@@ -45,14 +45,14 @@ bool BlenderSync::BKE_object_is_modified(blinder::Object &b_ob)
     return true;
   }
   const int settings = preview ? blinder::eModifierMode_Realtime : blinder::eModifierMode_Render;
-  if ((blinder::BKE_object_is_modified(b_scene, &b_ob) & settings) != 0) {
+  if ((blinder::BLK_object_is_modified(b_scene, &b_ob) & settings) != 0) {
     /* modifiers */
     return true;
   }
 
   /* Object level material links. Note the geometry material slot array may not match
    * the object matbits array, so we need to guard against out of bounds. */
-  for (const int i : blinder::IndexRange(BKE_object_material_count_eval(&b_ob))) {
+  for (const int i : blinder::IndexRange(BLK_object_material_count_eval(&b_ob))) {
     if (i < b_ob.totcol && b_ob.matbits && b_ob.matbits[i] != 0) {
       return true;
     }
@@ -197,7 +197,7 @@ Object *BlenderSync::sync_object(blinder::ViewLayer &b_view_layer,
   blinder::PointerRNA b_ob_rna_ptr = RNA_id_pointer_create(&b_ob.id);
   blinder::PointerRNA cobject = RNA_pointer_get(&b_ob_rna_ptr, "cycles");
   /* Note base_parent is null for objects from the background scene. */
-  const blinder::Base *base_parent = BKE_view_layer_base_find(&b_view_layer, b_parent);
+  const blinder::Base *base_parent = BLK_view_layer_base_find(&b_view_layer, b_parent);
   const bool use_holdout = (base_parent && (base_parent->flag & blinder::BASE_HOLDOUT) != 0) ||
                            ((b_parent->visibility_flag & blinder::OB_HOLDOUT) != 0);
   PathRayVisibility visibility = object_ray_visibility(b_ob);
@@ -304,10 +304,10 @@ Object *BlenderSync::sync_object(blinder::ViewLayer &b_view_layer,
     while (parent->parent) {
       parent = parent->parent;
     }
-    parent_name = BKE_id_name(parent->id);
+    parent_name = BLK_id_name(parent->id);
   }
   else {
-    parent_name = BKE_id_name(b_ob.id);
+    parent_name = BLK_id_name(b_ob.id);
   }
   object->set_asset_name(parent_name);
 
@@ -317,7 +317,7 @@ Object *BlenderSync::sync_object(blinder::ViewLayer &b_view_layer,
   const bool do_sync = object->is_modified() || object_updated ||
                        (object->get_geometry() && object->get_geometry()->is_modified());
   if (do_sync) {
-    object->name = BKE_id_name(b_ob.id);
+    object->name = BLK_id_name(b_ob.id);
     object->set_pass_id(b_ob.index);
     const float *object_color = b_ob.color;
     object->set_color(make_float3(object_color[0], object_color[1], object_color[2]));
@@ -381,7 +381,7 @@ static float4 lookup_instance_property(blinder::Object &ob,
   }
 
   float4 value;
-  BKE_object_dupli_find_rgba_attribute(&ob, dupli, dupli_parent, name.c_str(), &value.x);
+  BLK_object_dupli_find_rgba_attribute(&ob, dupli, dupli_parent, name.c_str(), &value.x);
 
   return value;
 }
@@ -488,7 +488,7 @@ void BlenderSync::sync_objects(blinder::Depsgraph &b_depsgraph,
 
   blinder::ViewLayer &b_view_layer = *DEG_get_evaluated_view_layer(&b_depsgraph);
 
-  BKE_view_layer_synced_ensure(*b_data, b_scene, &b_view_layer);
+  BLK_view_layer_synced_ensure(*b_data, b_scene, &b_view_layer);
 
   blinder::DEGObjectIterSettings deg_iter_settings{};
   deg_iter_settings.depsgraph = &b_depsgraph;
@@ -506,7 +506,7 @@ void BlenderSync::sync_objects(blinder::Depsgraph &b_depsgraph,
               b_ob)
   {
     /* Viewport visibility. */
-    const bool show_in_viewport = !b_v3d || BKE_object_is_visible_in_viewport(b_v3d, b_ob);
+    const bool show_in_viewport = !b_v3d || BLK_object_is_visible_in_viewport(b_v3d, b_ob);
     if (show_in_viewport == false) {
       continue;
     }
@@ -514,7 +514,7 @@ void BlenderSync::sync_objects(blinder::Depsgraph &b_depsgraph,
     /* Load per-object culling data. */
     culling.init_object(scene, *b_ob);
 
-    const int ob_visibility = BKE_object_visibility(b_ob, deg_iter_data.eval_mode);
+    const int ob_visibility = BLK_object_visibility(b_ob, deg_iter_data.eval_mode);
 
     /* Ensure the object geom supporting the hair is processed before adding
      * the hair processing task to the task pool, calling .to_mesh() on the

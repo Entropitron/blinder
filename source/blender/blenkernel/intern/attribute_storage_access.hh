@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_storage.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_storage.hh"
 
 #include "DNA_meshdata_types.h"
 #include "DNA_object_types.h"

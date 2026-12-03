@@ -9,8 +9,8 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -58,8 +58,8 @@ static void createTransMeshVertCData(bContext * /*C*/, TransInfo *t)
 {
   BLI_assert(ELEM(t->mode, TFM_BWEIGHT, TFM_VERT_CREASE));
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-    BMEditMesh *em = BKE_editmesh_from_object(tc->obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(tc->obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
     BMVert *eve;
     BMIter iter;
     float mtx[3][3], smtx[3][3];

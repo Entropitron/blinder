@@ -9,7 +9,7 @@
 #include "FN_multi_function_procedure_executor.hh"
 #include "FN_multi_function_test_common.hh"
 
-#include "BKE_gtest_base.hh"
+#include "BLK_gtest_base.hh"
 
 namespace blinder::fn::multi_function::tests {
 

@@ -16,8 +16,8 @@
 
 #include "IMB_imbuf_types.hh"
 
-#include "BKE_image.hh"
-#include "BKE_image_gpu.hh"
+#include "BLK_image.hh"
+#include "BLK_image_gpu.hh"
 
 #include "DRW_render.hh"
 
@@ -41,7 +41,7 @@ struct ShaderParameters {
     shuffle = float4(1.0f);
     far_near = float2(100.0f, 0.0f);
 
-    use_premul_alpha = BKE_image_has_gpu_texture_premultiplied_alpha(image, image_buffer);
+    use_premul_alpha = BLK_image_has_gpu_texture_premultiplied_alpha(image, image_buffer);
 
     if (scene->camera && scene->camera->type == OB_CAMERA) {
       const Camera &camera = DRW_object_get_data_for_drawing<const Camera>(*scene->camera);

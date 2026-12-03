@@ -50,19 +50,19 @@
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_collision.h"
-#include "BKE_curve.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_effect.h"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_pointcache.h"
-#include "BKE_scene.hh"
-#include "BKE_softbody.h"
+#include "BLK_collision.h"
+#include "BLK_curve.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_effect.h"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_pointcache.h"
+#include "BLK_scene.hh"
+#include "BLK_softbody.h"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -281,7 +281,7 @@ static ccd_Mesh *ccd_mesh_make(Object *ob)
   int i;
 
   cmd = reinterpret_cast<CollisionModifierData *>(
-      BKE_modifiers_findby_type(ob, eModifierType_Collision));
+      BLK_modifiers_findby_type(ob, eModifierType_Collision));
 
   /* first some paranoia checks */
   if (!cmd) {
@@ -368,7 +368,7 @@ static void ccd_mesh_update(Object *ob, ccd_Mesh *pccd_M)
   int i;
 
   cmd = reinterpret_cast<CollisionModifierData *>(
-      BKE_modifiers_findby_type(ob, eModifierType_Collision));
+      BLK_modifiers_findby_type(ob, eModifierType_Collision));
 
   /* first some paranoia checks */
   if (!cmd) {
@@ -515,7 +515,7 @@ static void ccd_build_deflector_hash(Depsgraph *depsgraph,
   }
 
   uint numobjects;
-  Object **objects = BKE_collision_objects_create(
+  Object **objects = BLK_collision_objects_create(
       depsgraph, vertexowner, collection, &numobjects, eModifierType_Collision);
 
   for (int i = 0; i < numobjects; i++) {
@@ -526,7 +526,7 @@ static void ccd_build_deflector_hash(Depsgraph *depsgraph,
     }
   }
 
-  BKE_collision_objects_free(objects);
+  BLK_collision_objects_free(objects);
 }
 
 static void ccd_update_deflector_hash_single(ColliderMeshMap *hash, Object *ob)
@@ -552,7 +552,7 @@ static void ccd_update_deflector_hash(Depsgraph *depsgraph,
   }
 
   uint numobjects;
-  Object **objects = BKE_collision_objects_create(
+  Object **objects = BLK_collision_objects_create(
       depsgraph, vertexowner, collection, &numobjects, eModifierType_Collision);
 
   for (int i = 0; i < numobjects; i++) {
@@ -563,7 +563,7 @@ static void ccd_update_deflector_hash(Depsgraph *depsgraph,
     }
   }
 
-  BKE_collision_objects_free(objects);
+  BLK_collision_objects_free(objects);
 }
 
 /*--- collider caching and dicing ---*/
@@ -965,9 +965,9 @@ static void free_softbody_intern(SoftBody *sb)
 static int query_external_colliders(Depsgraph *depsgraph, Collection *collection)
 {
   uint numobjects;
-  Object **objects = BKE_collision_objects_create(
+  Object **objects = BLK_collision_objects_create(
       depsgraph, nullptr, collection, &numobjects, eModifierType_Collision);
-  BKE_collision_objects_free(objects);
+  BLK_collision_objects_free(objects);
 
   return (numobjects != 0);
 }
@@ -1435,7 +1435,7 @@ static void _scan_for_ext_spring_forces(Scene *scene,
             mid_v3_v3v3(pos, sb->bpoint[bs->v1].pos, sb->bpoint[bs->v2].pos);
             mid_v3_v3v3(vel, sb->bpoint[bs->v1].vec, sb->bpoint[bs->v2].vec);
             pd_point_from_soft(scene, pos, vel, -1, &epoint);
-            BKE_effectors_apply(
+            BLK_effectors_apply(
                 effectors, nullptr, sb->effector_weights, &epoint, force, nullptr, speed);
 
             mul_v3_fl(speed, windfactor);
@@ -1492,11 +1492,11 @@ static void sb_sfesf_threads_run(Depsgraph *depsgraph,
    * or even be UI option sb->spawn_cf_threads_nopts */
   int lowsprings = 100;
 
-  ListBaseT<EffectorCache> *effectors = BKE_effectors_create(
+  ListBaseT<EffectorCache> *effectors = BLK_effectors_create(
       depsgraph, ob, nullptr, ob->soft->effector_weights, false);
 
   /* figure the number of threads while preventing pretty pointless threading overhead */
-  totthread = BKE_scene_num_threads(scene);
+  totthread = BLK_scene_num_threads(scene);
   /* What if we got zillions of CPUs running but less to spread. */
   while ((totsprings / totthread < lowsprings) && (totthread > 1)) {
     totthread--;
@@ -1540,7 +1540,7 @@ static void sb_sfesf_threads_run(Depsgraph *depsgraph,
   /* clean up */
   MEM_delete(sb_threads);
 
-  BKE_effectors_free(effectors);
+  BLK_effectors_free(effectors);
 }
 
 /* --- the spring external section. */
@@ -2055,7 +2055,7 @@ static int _softbody_calc_forces_slice_in_a_thread(Scene *scene,
         float eval_sb_fric_force_scale = sb_fric_force_scale(ob);
 
         pd_point_from_soft(scene, bp->pos, bp->vec, sb->bpoint - bp, &epoint);
-        BKE_effectors_apply(
+        BLK_effectors_apply(
             effectors, nullptr, sb->effector_weights, &epoint, force, nullptr, speed);
 
         /* Apply force-field. */
@@ -2165,7 +2165,7 @@ static void sb_cf_threads_run(Scene *scene,
   int lowpoints = 100;
 
   /* figure the number of threads while preventing pretty pointless threading overhead */
-  totthread = BKE_scene_num_threads(scene);
+  totthread = BLK_scene_num_threads(scene);
   /* What if we got zillions of CPUs running but less to spread. */
   while ((totpoint / totthread < lowpoints) && (totthread > 1)) {
     totthread--;
@@ -2246,7 +2246,7 @@ static void softbody_calc_forces(
   }
 
   /* After spring scan because it uses effectors too. */
-  ListBaseT<EffectorCache> *effectors = BKE_effectors_create(
+  ListBaseT<EffectorCache> *effectors = BLK_effectors_create(
       depsgraph, ob, nullptr, sb->effector_weights, false);
 
   if (do_deflector) {
@@ -2271,7 +2271,7 @@ static void softbody_calc_forces(
   }
 
   /* finish matrix and solve */
-  BKE_effectors_free(effectors);
+  BLK_effectors_free(effectors);
 }
 
 static void softbody_apply_forces(Object *ob, float forcetime, int mode, float *err, int mid_flags)
@@ -2654,8 +2654,8 @@ static void mesh_to_softbody(Object *ob)
   const MDeformVert *dvert = mesh->deform_verts().data();
 
   defgroup_index = dvert ? (sb->vertgroup - 1) : -1;
-  defgroup_index_mass = dvert ? BKE_id_defgroup_name_index(&mesh->id, sb->namedVG_Mass) : -1;
-  defgroup_index_spring = dvert ? BKE_id_defgroup_name_index(&mesh->id, sb->namedVG_Spring_K) : -1;
+  defgroup_index_mass = dvert ? BLK_id_defgroup_name_index(&mesh->id, sb->namedVG_Mass) : -1;
+  defgroup_index_spring = dvert ? BLK_id_defgroup_name_index(&mesh->id, sb->namedVG_Spring_K) : -1;
 
   for (a = 0; a < mesh->verts_num; a++, bp++) {
     /* get scalar values needed  *per vertex* from vertex group functions,
@@ -2668,7 +2668,7 @@ static void mesh_to_softbody(Object *ob)
       BLI_assert(bp->goal == sb->defgoal);
     }
     if ((ob->softflag & OB_SB_GOAL) && (defgroup_index != -1)) {
-      bp->goal *= BKE_defvert_find_weight(&dvert[a], defgroup_index);
+      bp->goal *= BLK_defvert_find_weight(&dvert[a], defgroup_index);
     }
 
     /* to proof the concept
@@ -2676,11 +2676,11 @@ static void mesh_to_softbody(Object *ob)
      */
 
     if (defgroup_index_mass != -1) {
-      bp->mass *= BKE_defvert_find_weight(&dvert[a], defgroup_index_mass);
+      bp->mass *= BLK_defvert_find_weight(&dvert[a], defgroup_index_mass);
     }
 
     if (defgroup_index_spring != -1) {
-      bp->springweight *= BKE_defvert_find_weight(&dvert[a], defgroup_index_spring);
+      bp->springweight *= BLK_defvert_find_weight(&dvert[a], defgroup_index_spring);
     }
   }
 
@@ -2883,8 +2883,8 @@ static void lattice_to_softbody(Object *ob)
   bp = sb->bpoint;
 
   defgroup_index = lt->dvert ? (sb->vertgroup - 1) : -1;
-  defgroup_index_mass = lt->dvert ? BKE_id_defgroup_name_index(&lt->id, sb->namedVG_Mass) : -1;
-  defgroup_index_spring = lt->dvert ? BKE_id_defgroup_name_index(&lt->id, sb->namedVG_Spring_K) :
+  defgroup_index_mass = lt->dvert ? BLK_id_defgroup_name_index(&lt->id, sb->namedVG_Mass) : -1;
+  defgroup_index_spring = lt->dvert ? BLK_id_defgroup_name_index(&lt->id, sb->namedVG_Spring_K) :
                                       -1;
 
   /* same code used as for mesh vertices */
@@ -2895,18 +2895,18 @@ static void lattice_to_softbody(Object *ob)
     }
 
     if ((ob->softflag & OB_SB_GOAL) && (defgroup_index != -1)) {
-      bp->goal *= BKE_defvert_find_weight(&lt->dvert[a], defgroup_index);
+      bp->goal *= BLK_defvert_find_weight(&lt->dvert[a], defgroup_index);
     }
     else {
       bp->goal *= bpnt->weight;
     }
 
     if (defgroup_index_mass != -1) {
-      bp->mass *= BKE_defvert_find_weight(&lt->dvert[a], defgroup_index_mass);
+      bp->mass *= BLK_defvert_find_weight(&lt->dvert[a], defgroup_index_mass);
     }
 
     if (defgroup_index_spring != -1) {
-      bp->springweight *= BKE_defvert_find_weight(&lt->dvert[a], defgroup_index_spring);
+      bp->springweight *= BLK_defvert_find_weight(&lt->dvert[a], defgroup_index_spring);
     }
   }
 
@@ -2932,7 +2932,7 @@ static void curve_surf_to_softbody(Object *ob)
   int a, curindex = 0;
   int totvert, totspring = 0, setgoal = 0;
 
-  totvert = BKE_nurbList_verts_count(&cu->nurb);
+  totvert = BLK_nurbList_verts_count(&cu->nurb);
 
   if (ob->softflag & OB_SB_EDGES) {
     if (ob->type == OB_CURVES_LEGACY) {
@@ -3106,10 +3106,10 @@ SoftBody *sbNew()
   sb->solverflags |= SBSO_OLDERR;
 
   sb->shared = MEM_new<SoftBody_Shared>("SoftBody_Shared");
-  sb->shared->pointcache = BKE_ptcache_add(&sb->shared->ptcaches);
+  sb->shared->pointcache = BLK_ptcache_add(&sb->shared->ptcaches);
 
   if (!sb->effector_weights) {
-    sb->effector_weights = BKE_effector_add_weights(nullptr);
+    sb->effector_weights = BLK_effector_add_weights(nullptr);
   }
 
   sb->last_frame = MINFRAME - 1;
@@ -3130,7 +3130,7 @@ void sbFree(Object *ob)
 
   if (is_orig) {
     /* Only free shared data on non-evaluated copies */
-    BKE_ptcache_free_list(&sb->shared->ptcaches);
+    BLK_ptcache_free_list(&sb->shared->ptcaches);
     sb->shared->pointcache = nullptr;
     MEM_delete(sb->shared);
   }
@@ -3180,7 +3180,7 @@ SoftBody *sbCopy(SoftBody *sb, int flag)
 
   if (is_orig) {
     sbn->shared = MEM_dupalloc(sb->shared);
-    sbn->shared->pointcache = BKE_ptcache_copy_list(
+    sbn->shared->pointcache = BLK_ptcache_copy_list(
         &sbn->shared->ptcaches, &sb->shared->ptcaches, flag);
   }
 
@@ -3529,19 +3529,19 @@ void sbObjectStep(Depsgraph *depsgraph,
   framenr = int(cfra);
   framedelta = framenr - cache->simframe;
 
-  BKE_ptcache_id_from_softbody(&pid, ob, sb);
-  BKE_ptcache_id_time(&pid, scene, framenr, &startframe, &endframe, &timescale);
+  BLK_ptcache_id_from_softbody(&pid, ob, sb);
+  BLK_ptcache_id_time(&pid, scene, framenr, &startframe, &endframe, &timescale);
 
   /* check for changes in mesh, should only happen in case the mesh
    * structure changes during an animation */
   if (sb->bpoint && numVerts != sb->totpoint) {
-    BKE_ptcache_invalidate(cache);
+    BLK_ptcache_invalidate(cache);
     return;
   }
 
   /* clamp frame ranges */
   if (framenr < startframe) {
-    BKE_ptcache_invalidate(cache);
+    BLK_ptcache_invalidate(cache);
     return;
   }
   framenr = std::min(framenr, endframe);
@@ -3576,12 +3576,12 @@ void sbObjectStep(Depsgraph *depsgraph,
     return;
   }
   if (framenr == startframe) {
-    BKE_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
+    BLK_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
 
     /* first frame, no simulation to do, just set the vert_positions */
     softbody_update_positions(ob, sb, vertexCos, numVerts);
 
-    BKE_ptcache_validate(cache, framenr);
+    BLK_ptcache_validate(cache, framenr);
     cache->flag &= ~PTCACHE_REDO_NEEDED;
 
     sbStoreLastFrame(depsgraph, ob, framenr);
@@ -3594,7 +3594,7 @@ void sbObjectStep(Depsgraph *depsgraph,
   bool can_simulate = (framenr == sb->last_frame + 1) && !(cache->flag & PTCACHE_BAKED) &&
                       can_write_cache;
 
-  cache_result = BKE_ptcache_read(&pid, float(framenr) + scene->r.subframe, can_simulate);
+  cache_result = BLK_ptcache_read(&pid, float(framenr) + scene->r.subframe, can_simulate);
 
   if (cache_result == PTCACHE_READ_EXACT || cache_result == PTCACHE_READ_INTERPOLATED ||
       (!can_simulate && cache_result == PTCACHE_READ_OLD))
@@ -3603,12 +3603,12 @@ void sbObjectStep(Depsgraph *depsgraph,
     softbody_update_positions(ob, sb, vertexCos, numVerts);
     softbody_to_object(ob, vertexCos, numVerts, sb->local);
 
-    BKE_ptcache_validate(cache, framenr);
+    BLK_ptcache_validate(cache, framenr);
 
     if (cache_result == PTCACHE_READ_INTERPOLATED && cache->flag & PTCACHE_REDO_NEEDED &&
         can_write_cache)
     {
-      BKE_ptcache_write(&pid, framenr);
+      BLK_ptcache_write(&pid, framenr);
     }
 
     sbStoreLastFrame(depsgraph, ob, framenr);
@@ -3624,7 +3624,7 @@ void sbObjectStep(Depsgraph *depsgraph,
   {
     /* If baked and nothing in cache, do nothing. */
     if (can_write_cache) {
-      BKE_ptcache_invalidate(cache);
+      BLK_ptcache_invalidate(cache);
     }
     return;
   }
@@ -3636,7 +3636,7 @@ void sbObjectStep(Depsgraph *depsgraph,
   /* if on second frame, write cache for first frame */
   if (cache->simframe == startframe && (cache->flag & PTCACHE_OUTDATED || cache->last_exact == 0))
   {
-    BKE_ptcache_write(&pid, startframe);
+    BLK_ptcache_write(&pid, startframe);
   }
 
   softbody_update_positions(ob, sb, vertexCos, numVerts);
@@ -3649,8 +3649,8 @@ void sbObjectStep(Depsgraph *depsgraph,
 
   softbody_to_object(ob, vertexCos, numVerts, 0);
 
-  BKE_ptcache_validate(cache, framenr);
-  BKE_ptcache_write(&pid, framenr);
+  BLK_ptcache_validate(cache, framenr);
+  BLK_ptcache_write(&pid, framenr);
 
   sbStoreLastFrame(depsgraph, ob, framenr);
 }

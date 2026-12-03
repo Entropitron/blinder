@@ -18,7 +18,7 @@
 
 #include "DNA_scene_types.h"
 
-#include "BKE_camera.h"
+#include "BLK_camera.h"
 
 /* this module */
 #include "RE_pipeline.h"
@@ -31,7 +31,7 @@ namespace blinder {
 Object *RE_GetCamera(Render *re)
 {
   Object *camera = re->camera_override ? re->camera_override : re->scene->camera;
-  return BKE_camera_multiview_render(*re->main, re->scene, camera, re->viewname);
+  return BLK_camera_multiview_render(*re->main, re->scene, camera, re->viewname);
 }
 
 void RE_SetOverrideCamera(Render *re, Object *cam_ob)
@@ -44,13 +44,13 @@ void RE_SetCamera(Render *re, const Object *cam_ob)
   CameraParams params;
 
   /* setup parameters */
-  BKE_camera_params_init(&params);
-  BKE_camera_params_from_object(&params, cam_ob);
-  BKE_camera_multiview_params(&re->r, &params, cam_ob, re->viewname);
+  BLK_camera_params_init(&params);
+  BLK_camera_params_from_object(&params, cam_ob);
+  BLK_camera_multiview_params(&re->r, &params, cam_ob, re->viewname);
 
   /* Compute matrix, view-plane, etc. */
-  BKE_camera_params_compute_viewplane(&params, re->winx, re->winy, re->r.xasp, re->r.yasp);
-  BKE_camera_params_compute_matrix(&params);
+  BLK_camera_params_compute_viewplane(&params, re->winx, re->winy, re->r.xasp, re->r.yasp);
+  BLK_camera_params_compute_matrix(&params);
 
   /* extract results */
   copy_m4_m4(re->winmat, params.winmat);
@@ -73,7 +73,7 @@ void RE_GetCameraWindowWithOverscan(const Render *re, float overscan, float r_wi
 
 void RE_GetCameraModelMatrix(const Render *re, const Object *camera, float r_modelmat[4][4])
 {
-  BKE_camera_multiview_model_matrix(&re->r, camera, re->viewname, r_modelmat);
+  BLK_camera_multiview_model_matrix(&re->r, camera, re->viewname, r_modelmat);
 }
 
 void RE_GetWindowMatrixWithOverscan(bool is_ortho,
@@ -95,7 +95,7 @@ void RE_GetWindowMatrixWithOverscan(bool is_ortho,
   params.viewplane.xmax += overscan;
   params.viewplane.ymin -= overscan;
   params.viewplane.ymax += overscan;
-  BKE_camera_params_compute_matrix(&params);
+  BLK_camera_params_compute_matrix(&params);
   copy_m4_m4(r_winmat, params.winmat);
 }
 

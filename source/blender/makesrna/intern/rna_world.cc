@@ -21,10 +21,10 @@
 
 #ifdef RNA_RUNTIME
 
-#  include "BKE_context.hh"
-#  include "BKE_layer.hh"
-#  include "BKE_main.hh"
-#  include "BKE_texture.h"
+#  include "BLK_context.hh"
+#  include "BLK_layer.hh"
+#  include "BLK_main.hh"
+#  include "BLK_texture.h"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -76,19 +76,19 @@ void rna_World_lightgroup_get(PointerRNA *ptr, char *value)
 {
   LightgroupMembership *lgm = (id_cast<World *>(ptr->owner_id))->lightgroup;
   char value_buf[sizeof(lgm->name)];
-  int len = BKE_lightgroup_membership_get(lgm, value_buf);
+  int len = BLK_lightgroup_membership_get(lgm, value_buf);
   memcpy(value, value_buf, len + 1);
 }
 
 int rna_World_lightgroup_length(PointerRNA *ptr)
 {
   LightgroupMembership *lgm = (id_cast<World *>(ptr->owner_id))->lightgroup;
-  return BKE_lightgroup_membership_length(lgm);
+  return BLK_lightgroup_membership_length(lgm);
 }
 
 void rna_World_lightgroup_set(PointerRNA *ptr, const char *value)
 {
-  BKE_lightgroup_membership_set(&(id_cast<World *>(ptr->owner_id))->lightgroup, value);
+  BLK_lightgroup_membership_set(&(id_cast<World *>(ptr->owner_id))->lightgroup, value);
 }
 
 bool rna_World_use_nodes_get(PointerRNA * /*ptr*/)

@@ -26,22 +26,22 @@
 #include "DNA_userdef_types.h"
 #include "DNA_view3d_types.h"
 
-#include "BKE_callbacks.hh"
-#include "BKE_colortools.hh"
-#include "BKE_compositor.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_image_format.hh"
-#include "BKE_image_gpu.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_callbacks.hh"
+#include "BLK_colortools.hh"
+#include "BLK_compositor.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_image_format.hh"
+#include "BLK_image_gpu.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -118,7 +118,7 @@ static void screen_render_single_layer_set(
     if (scn) {
       /* camera switch won't have updated */
       scn->r.cfra = (*scene)->r.cfra;
-      BKE_scene_camera_switch_update(scn);
+      BLK_scene_camera_switch_update(scn);
 
       *scene = scn;
     }
@@ -183,13 +183,13 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
   Scene *scene = use_sequencer_scene ? CTX_data_sequencer_scene(C) : CTX_data_scene(C);
 
   if (scene == nullptr) {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_ERROR,
                use_sequencer_scene ? "No sequencer scene to render" : "No scene to render");
     return OPERATOR_CANCELLED;
   }
 
-  ViewLayer *active_layer = use_sequencer_scene ? BKE_view_layer_default_render(scene) :
+  ViewLayer *active_layer = use_sequencer_scene ? BLK_view_layer_default_render(scene) :
                                                   CTX_data_view_layer(C);
   RenderEngineType *re_type = RE_engines_find(scene->r.engine);
   Object *camera_override = v3d ? V3D_CAMERA_LOCAL(v3d) : nullptr;
@@ -200,12 +200,12 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
   }
 
   if (use_sequencer_scene && !RE_seq_render_active(scene, &scene->r)) {
-    BKE_report(op->reports, RPT_ERROR, "No sequencer scene with video strips to render");
+    BLK_report(op->reports, RPT_ERROR, "No sequencer scene with video strips to render");
     return OPERATOR_CANCELLED;
   }
 
   if (!is_animation && render_operator_has_custom_frame_range(op)) {
-    BKE_report(op->reports, RPT_ERROR, "Frame start/end specified in a non-animation render");
+    BLK_report(op->reports, RPT_ERROR, "Frame start/end specified in a non-animation render");
     return OPERATOR_CANCELLED;
   }
 
@@ -215,12 +215,12 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
   int frame_start, frame_end;
   get_render_operator_frame_range(op, scene, frame_start, frame_end);
   if (is_animation && frame_start > frame_end) {
-    BKE_report(op->reports, RPT_ERROR, "Start frame is larger than end frame");
+    BLK_report(op->reports, RPT_ERROR, "Start frame is larger than end frame");
     return OPERATOR_CANCELLED;
   }
 
-  if (!is_animation && is_write_still && BKE_imtype_is_movie(scene->r.im_format.imtype)) {
-    BKE_report(
+  if (!is_animation && is_write_still && BLK_imtype_is_movie(scene->r.im_format.imtype)) {
+    BLK_report(
         op->reports, RPT_ERROR, "Cannot write a single file with an animation format selected");
     return OPERATOR_CANCELLED;
   }
@@ -239,9 +239,9 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
   RE_draw_lock_cb(re, nullptr, nullptr);
   RE_test_break_cb(re, nullptr, render_break);
 
-  ima = BKE_image_ensure_viewer(mainp, IMA_TYPE_R_RESULT, "Render Result");
-  BKE_image_signal(mainp, ima, nullptr, IMA_SIGNAL_FREE);
-  BKE_image_backup_render(scene, ima, true);
+  ima = BLK_image_ensure_viewer(mainp, IMA_TYPE_R_RESULT, "Render Result");
+  BLK_image_signal(mainp, ima, nullptr, IMA_SIGNAL_FREE);
+  BLK_image_backup_render(scene, ima, true);
 
   RE_SetReports(re, op->reports);
 
@@ -280,7 +280,7 @@ static wmOperatorStatus screen_render_exec(bContext *C, wmOperator *op)
       /* NOTE(@ideasman42): Report, otherwise the error is entirely hidden from script authors.
        * This is only done for the #wmOperatorType::exec function because it's assumed users
        * rendering interactively will view the render and see the error message there. */
-      BKE_report(op->reports, RPT_ERROR, rr->error);
+      BLK_report(op->reports, RPT_ERROR, rr->error);
     }
     RE_ReleaseResult(re);
   }
@@ -300,7 +300,7 @@ static void render_freejob(void *rjv)
 {
   RenderJob *rj = static_cast<RenderJob *>(rjv);
 
-  BKE_color_managed_view_settings_free(&rj->view_settings);
+  BLK_color_managed_view_settings_free(&rj->view_settings);
   MEM_delete(rj);
 }
 
@@ -441,7 +441,7 @@ static void image_renderinfo_cb(void *rjv, RenderStats *rs)
   RE_ReleaseResult(rj->re);
 
   if (rs->infostr != nullptr) {
-    BKE_callback_exec_string(G_MAIN, rs->infostr, BKE_CB_EVT_RENDER_STATS);
+    BLK_callback_exec_string(G_MAIN, rs->infostr, BLK_CB_EVT_RENDER_STATS);
   }
 
   /* make jobs timer to send notifier */
@@ -535,9 +535,9 @@ static void image_rect_update(void *rjv, RenderResult *rr)
      * thread is not drawing the buffer at the same time. */
     rj->image_outdated = false;
     void *lock;
-    ImBuf *ibuf = BKE_image_acquire_ibuf(ima, &rj->iuser, &lock);
-    BKE_image_free_buffers(ima);
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    ImBuf *ibuf = BLK_image_acquire_ibuf(ima, &rj->iuser, &lock);
+    BLK_image_free_buffers(ima);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     *(rj->do_update) = true;
     return;
   }
@@ -641,7 +641,7 @@ static void render_endjob(void *rjv)
   RE_display_free(rj->re);
 
   if (rj->main != G_MAIN) {
-    BKE_main_free(rj->main);
+    BLK_main_free(rj->main);
   }
 
   /* Update depsgraph for returning to the original frame before animation render job. */
@@ -652,7 +652,7 @@ static void render_endjob(void *rjv)
        * may get allocated with the same pointer, but worst case it will cause an
        * unnecessary update. */
       if (BLI_findindex(&rj->scene->view_layers, rj->view_layer) != -1) {
-        Depsgraph *depsgraph = BKE_scene_get_depsgraph(rj->scene, rj->view_layer);
+        Depsgraph *depsgraph = BLK_scene_get_depsgraph(rj->scene, rj->view_layer);
         if (depsgraph) {
           ED_update_for_newframe(G_MAIN, depsgraph);
         }
@@ -664,8 +664,8 @@ static void render_endjob(void *rjv)
   rj->scene->r.scemode &= ~R_NO_FRAME_UPDATE;
 
   if (rj->single_layer) {
-    BKE_ntree_update_tag_id_changed(rj->main, &rj->scene->id);
-    BKE_ntree_update(*rj->main);
+    BLK_ntree_update_tag_id_changed(rj->main, &rj->scene->id);
+    BLK_ntree_update(*rj->main);
     WM_main_add_notifier(NC_NODE | NA_EDITED, rj->scene);
   }
 
@@ -726,7 +726,7 @@ static void render_drawlock(void *rjv, bool lock)
 
   /* If interface is locked, renderer callback shall do nothing. */
   if (!rj->interface_locked) {
-    BKE_spacedata_draw_locks(lock ? REGION_DRAW_LOCK_RENDER : REGION_DRAW_LOCK_NONE);
+    BLK_spacedata_draw_locks(lock ? REGION_DRAW_LOCK_RENDER : REGION_DRAW_LOCK_NONE);
   }
 }
 
@@ -767,7 +767,7 @@ static void clean_viewport_memory_base(Base *base)
 
   object->id.tag &= ~ID_TAG_DOIT;
   if (RE_allow_render_generic_object(object)) {
-    BKE_object_free_derived_caches(object);
+    BLK_object_free_derived_caches(object);
   }
 }
 
@@ -777,7 +777,7 @@ static void clean_viewport_memory(Main *bmain, Scene *scene)
   Base *base;
 
   /* Tag all the available objects. */
-  BKE_main_id_tag_listbase(&bmain->objects.cast<ID>(), ID_TAG_DOIT, true);
+  BLK_main_id_tag_listbase(&bmain->objects.cast<ID>(), ID_TAG_DOIT, true);
 
   /* Go over all the visible objects. */
 
@@ -785,9 +785,9 @@ static void clean_viewport_memory(Main *bmain, Scene *scene)
   for (wmWindowManager &wm : bmain->wm) {
     for (wmWindow &win : wm.windows) {
       ViewLayer *view_layer = WM_window_get_active_view_layer(&win);
-      BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+      BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
 
-      for (Base &b : *BKE_view_layer_object_bases_get(view_layer)) {
+      for (Base &b : *BLK_view_layer_object_bases_get(view_layer)) {
         clean_viewport_memory_base(&b);
       }
     }
@@ -819,13 +819,13 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
   Scene *scene = use_sequencer_scene ? CTX_data_sequencer_scene(C) : CTX_data_scene(C);
 
   if (scene == nullptr) {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_ERROR,
                use_sequencer_scene ? "No sequencer scene to render" : "No scene to render");
     return OPERATOR_CANCELLED;
   }
 
-  ViewLayer *active_layer = use_sequencer_scene ? BKE_view_layer_default_render(scene) :
+  ViewLayer *active_layer = use_sequencer_scene ? BLK_view_layer_default_render(scene) :
                                                   CTX_data_view_layer(C);
   RenderEngineType *re_type = RE_engines_find(scene->r.engine);
   Object *camera_override = v3d ? V3D_CAMERA_LOCAL(v3d) : nullptr;
@@ -836,12 +836,12 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
   }
 
   if (use_sequencer_scene && !RE_seq_render_active(scene, &scene->r)) {
-    BKE_report(op->reports, RPT_ERROR, "No sequencer scene with video strips to render");
+    BLK_report(op->reports, RPT_ERROR, "No sequencer scene with video strips to render");
     return OPERATOR_CANCELLED;
   }
 
   if (!is_animation && render_operator_has_custom_frame_range(op)) {
-    BKE_report(op->reports, RPT_ERROR, "Frame start/end specified in a non-animation render");
+    BLK_report(op->reports, RPT_ERROR, "Frame start/end specified in a non-animation render");
     return OPERATOR_CANCELLED;
   }
 
@@ -851,7 +851,7 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
   int frame_start, frame_end;
   get_render_operator_frame_range(op, scene, frame_start, frame_end);
   if (is_animation && frame_start > frame_end) {
-    BKE_report(op->reports, RPT_ERROR, "Start frame is larger than end frame");
+    BLK_report(op->reports, RPT_ERROR, "Start frame is larger than end frame");
     return OPERATOR_CANCELLED;
   }
 
@@ -868,8 +868,8 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
     return OPERATOR_CANCELLED;
   }
 
-  if (!is_animation && is_write_still && BKE_imtype_is_movie(scene->r.im_format.imtype)) {
-    BKE_report(
+  if (!is_animation && is_write_still && BLK_imtype_is_movie(scene->r.im_format.imtype)) {
+    BLK_report(
         op->reports, RPT_ERROR, "Cannot write a single file with an animation format selected");
     return OPERATOR_CANCELLED;
   }
@@ -922,8 +922,8 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
   rj->frame_start = frame_start;
   rj->frame_end = frame_end;
 
-  BKE_color_managed_display_settings_copy(&rj->display_settings, &scene->display_settings);
-  BKE_color_managed_view_settings_copy(&rj->view_settings, &scene->view_settings);
+  BLK_color_managed_display_settings_copy(&rj->display_settings, &scene->display_settings);
+  BLK_color_managed_view_settings_copy(&rj->view_settings, &scene->view_settings);
 
   if (area) {
     SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
@@ -978,9 +978,9 @@ static wmOperatorStatus screen_render_invoke(bContext *C, wmOperator *op, const 
   }
 
   /* get a render result image, and make sure it is empty */
-  ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_R_RESULT, "Render Result");
-  BKE_image_signal(rj->main, ima, nullptr, IMA_SIGNAL_FREE);
-  BKE_image_backup_render(rj->scene, ima, true);
+  ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_R_RESULT, "Render Result");
+  BLK_image_signal(rj->main, ima, nullptr, IMA_SIGNAL_FREE);
+  BLK_image_backup_render(rj->scene, ima, true);
   rj->image = ima;
 
   /* setup new render */
@@ -1158,11 +1158,11 @@ static wmOperatorStatus render_shutter_curve_preset_exec(bContext *C, wmOperator
 
   mblur_shutter_curve->flag &= ~CUMA_EXTEND_EXTRAPOLATE;
   mblur_shutter_curve->preset = preset;
-  BKE_curvemap_reset(cm,
+  BLK_curvemap_reset(cm,
                      &mblur_shutter_curve->clipr,
                      mblur_shutter_curve->preset,
                      CurveMapSlopeType::PositiveNegative);
-  BKE_curvemapping_changed(mblur_shutter_curve, false);
+  BLK_curvemapping_changed(mblur_shutter_curve, false);
 
   return OPERATOR_FINISHED;
 }

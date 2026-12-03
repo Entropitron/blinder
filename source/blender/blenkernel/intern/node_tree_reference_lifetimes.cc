@@ -11,11 +11,11 @@
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_dot_export.hh"
-#include "BKE_node_tree_reference_lifetimes.hh"
-#include "BKE_node_tree_zones.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_dot_export.hh"
+#include "BLK_node_tree_reference_lifetimes.hh"
+#include "BLK_node_tree_zones.hh"
 
 #include "BLI_bit_group_vector.hh"
 #include "BLI_bit_span_ops.hh"

@@ -8,11 +8,11 @@
 
 #include <cstring>
 
-#include "BKE_collection.hh"
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_mesh_types.hh"
+#include "BLK_collection.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_mesh_types.hh"
 
 #include "DNA_ID.h"
 #include "DNA_layer_types.h"
@@ -25,7 +25,7 @@ namespace blinder {
 /** \name Selected Object Array
  * \{ */
 
-Vector<Object *> BKE_view_layer_array_selected_objects_params(
+Vector<Object *> BLK_view_layer_array_selected_objects_params(
     ViewLayer *view_layer, const View3D *v3d, const ObjectsInViewLayerParams *params)
 {
   if (params->no_dup_data) {
@@ -72,7 +72,7 @@ Vector<Object *> BKE_view_layer_array_selected_objects_params(
 /** \name Objects in Mode Array
  * \{ */
 
-Vector<Base *> BKE_view_layer_array_from_bases_in_mode_params(const Main &bmain,
+Vector<Base *> BLK_view_layer_array_from_bases_in_mode_params(const Main &bmain,
                                                               const Scene *scene,
                                                               ViewLayer *view_layer,
                                                               const View3D *v3d,
@@ -115,14 +115,14 @@ Vector<Base *> BKE_view_layer_array_from_bases_in_mode_params(const Main &bmain,
   return bases;
 }
 
-Vector<Object *> BKE_view_layer_array_from_objects_in_mode_params(
+Vector<Object *> BLK_view_layer_array_from_objects_in_mode_params(
     const Main &bmain,
     const Scene *scene,
     ViewLayer *view_layer,
     const View3D *v3d,
     const ObjectsInModeParams *params)
 {
-  const Vector<Base *> bases = BKE_view_layer_array_from_bases_in_mode_params(
+  const Vector<Base *> bases = BLK_view_layer_array_from_bases_in_mode_params(
       bmain, scene, view_layer, v3d, params);
   Vector<Object *> objects(bases.size());
   std::transform(
@@ -130,27 +130,27 @@ Vector<Object *> BKE_view_layer_array_from_objects_in_mode_params(
   return objects;
 }
 
-Vector<Object *> BKE_view_layer_array_from_objects_in_edit_mode(const Main &bmain,
+Vector<Object *> BLK_view_layer_array_from_objects_in_edit_mode(const Main &bmain,
                                                                 const Scene *scene,
                                                                 ViewLayer *view_layer,
                                                                 const View3D *v3d)
 {
   ObjectsInModeParams params = {0};
   params.object_mode = OB_MODE_EDIT;
-  return BKE_view_layer_array_from_objects_in_mode_params(bmain, scene, view_layer, v3d, &params);
+  return BLK_view_layer_array_from_objects_in_mode_params(bmain, scene, view_layer, v3d, &params);
 }
 
-Vector<Base *> BKE_view_layer_array_from_bases_in_edit_mode(const Main &bmain,
+Vector<Base *> BLK_view_layer_array_from_bases_in_edit_mode(const Main &bmain,
                                                             const Scene *scene,
                                                             ViewLayer *view_layer,
                                                             const View3D *v3d)
 {
   ObjectsInModeParams params = {0};
   params.object_mode = OB_MODE_EDIT;
-  return BKE_view_layer_array_from_bases_in_mode_params(bmain, scene, view_layer, v3d, &params);
+  return BLK_view_layer_array_from_bases_in_mode_params(bmain, scene, view_layer, v3d, &params);
 }
 
-Vector<Object *> BKE_view_layer_array_from_objects_in_edit_mode_unique_data(const Main &bmain,
+Vector<Object *> BLK_view_layer_array_from_objects_in_edit_mode_unique_data(const Main &bmain,
                                                                             const Scene *scene,
                                                                             ViewLayer *view_layer,
                                                                             const View3D *v3d)
@@ -158,10 +158,10 @@ Vector<Object *> BKE_view_layer_array_from_objects_in_edit_mode_unique_data(cons
   ObjectsInModeParams params = {0};
   params.object_mode = OB_MODE_EDIT;
   params.no_dup_data = true;
-  return BKE_view_layer_array_from_objects_in_mode_params(bmain, scene, view_layer, v3d, &params);
+  return BLK_view_layer_array_from_objects_in_mode_params(bmain, scene, view_layer, v3d, &params);
 }
 
-Vector<Base *> BKE_view_layer_array_from_bases_in_edit_mode_unique_data(const Main &bmain,
+Vector<Base *> BLK_view_layer_array_from_bases_in_edit_mode_unique_data(const Main &bmain,
                                                                         const Scene *scene,
                                                                         ViewLayer *view_layer,
                                                                         const View3D *v3d)
@@ -169,20 +169,20 @@ Vector<Base *> BKE_view_layer_array_from_bases_in_edit_mode_unique_data(const Ma
   ObjectsInModeParams params = {0};
   params.object_mode = OB_MODE_EDIT;
   params.no_dup_data = true;
-  return BKE_view_layer_array_from_bases_in_mode_params(bmain, scene, view_layer, v3d, &params);
+  return BLK_view_layer_array_from_bases_in_mode_params(bmain, scene, view_layer, v3d, &params);
 }
 
-Vector<Object *> BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+Vector<Object *> BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
     const Main &bmain, const Scene *scene, ViewLayer *view_layer, const View3D *v3d)
 {
   ObjectsInModeParams params = {0};
   params.object_mode = OB_MODE_EDIT;
   params.no_dup_data = true;
-  params.filter_fn = BKE_view_layer_filter_edit_mesh_has_uvs;
-  return BKE_view_layer_array_from_objects_in_mode_params(bmain, scene, view_layer, v3d, &params);
+  params.filter_fn = BLK_view_layer_filter_edit_mesh_has_uvs;
+  return BLK_view_layer_array_from_objects_in_mode_params(bmain, scene, view_layer, v3d, &params);
 }
 
-Vector<Object *> BKE_view_layer_array_from_objects_in_mode_unique_data(const Main &bmain,
+Vector<Object *> BLK_view_layer_array_from_objects_in_mode_unique_data(const Main &bmain,
                                                                        const Scene *scene,
                                                                        ViewLayer *view_layer,
                                                                        const View3D *v3d,
@@ -191,32 +191,32 @@ Vector<Object *> BKE_view_layer_array_from_objects_in_mode_unique_data(const Mai
   ObjectsInModeParams params = {0};
   params.object_mode = mode;
   params.no_dup_data = true;
-  return BKE_view_layer_array_from_objects_in_mode_params(bmain, scene, view_layer, v3d, &params);
+  return BLK_view_layer_array_from_objects_in_mode_params(bmain, scene, view_layer, v3d, &params);
 }
 
-ListBaseT<Base> *BKE_view_layer_object_bases_unsynced_get(ViewLayer *view_layer)
+ListBaseT<Base> *BLK_view_layer_object_bases_unsynced_get(ViewLayer *view_layer)
 {
   return &view_layer->object_bases;
 }
 
-ListBaseT<Base> *BKE_view_layer_object_bases_get(ViewLayer *view_layer)
+ListBaseT<Base> *BLK_view_layer_object_bases_get(ViewLayer *view_layer)
 {
   BLI_assert_msg((view_layer->flag & VIEW_LAYER_OUT_OF_SYNC) == 0,
-                 "Object Bases out of sync, invoke BKE_view_layer_synced_ensure.");
-  return BKE_view_layer_object_bases_unsynced_get(view_layer);
+                 "Object Bases out of sync, invoke BLK_view_layer_synced_ensure.");
+  return BLK_view_layer_object_bases_unsynced_get(view_layer);
 }
 
-Base *BKE_view_layer_active_base_get(ViewLayer *view_layer)
+Base *BLK_view_layer_active_base_get(ViewLayer *view_layer)
 {
   BLI_assert_msg((view_layer->flag & VIEW_LAYER_OUT_OF_SYNC) == 0,
-                 "Active Base out of sync, invoke BKE_view_layer_synced_ensure.");
+                 "Active Base out of sync, invoke BLK_view_layer_synced_ensure.");
   return view_layer->basact;
 }
 
-LayerCollection *BKE_view_layer_active_collection_get(ViewLayer *view_layer)
+LayerCollection *BLK_view_layer_active_collection_get(ViewLayer *view_layer)
 {
   BLI_assert_msg((view_layer->flag & VIEW_LAYER_OUT_OF_SYNC) == 0,
-                 "Active Collection out of sync, invoke BKE_view_layer_synced_ensure.");
+                 "Active Collection out of sync, invoke BLK_view_layer_synced_ensure.");
   return view_layer->active_collection;
 }
 
@@ -226,11 +226,11 @@ LayerCollection *BKE_view_layer_active_collection_get(ViewLayer *view_layer)
 /** \name Filter Functions
  * \{ */
 
-bool BKE_view_layer_filter_edit_mesh_has_uvs(const Object *ob, void * /*user_data*/)
+bool BLK_view_layer_filter_edit_mesh_has_uvs(const Object *ob, void * /*user_data*/)
 {
   if (ob->type == OB_MESH) {
     const Mesh *mesh = id_cast<const Mesh *>(ob->data);
-    if (const BMesh *bm = BKE_editmesh_bmesh_get(mesh)) {
+    if (const BMesh *bm = BLK_editmesh_bmesh_get(mesh)) {
       if (CustomData_has_layer(&bm->ldata, CD_PROP_FLOAT2)) {
         return true;
       }
@@ -239,11 +239,11 @@ bool BKE_view_layer_filter_edit_mesh_has_uvs(const Object *ob, void * /*user_dat
   return false;
 }
 
-bool BKE_view_layer_filter_edit_mesh_has_edges(const Object *ob, void * /*user_data*/)
+bool BLK_view_layer_filter_edit_mesh_has_edges(const Object *ob, void * /*user_data*/)
 {
   if (ob->type == OB_MESH) {
     const Mesh *mesh = id_cast<const Mesh *>(ob->data);
-    if (const BMesh *bm = BKE_editmesh_bmesh_get(mesh)) {
+    if (const BMesh *bm = BLK_editmesh_bmesh_get(mesh)) {
       if (bm->totedge != 0) {
         return true;
       }
@@ -252,13 +252,13 @@ bool BKE_view_layer_filter_edit_mesh_has_edges(const Object *ob, void * /*user_d
   return false;
 }
 
-Object *BKE_view_layer_non_active_selected_object(const Main &bmain,
+Object *BLK_view_layer_non_active_selected_object(const Main &bmain,
                                                   const Scene *scene,
                                                   ViewLayer *view_layer,
                                                   const View3D *v3d)
 {
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  Object *ob_active = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  Object *ob_active = BLK_view_layer_active_object_get(view_layer);
   Object *ob_result = nullptr;
   FOREACH_SELECTED_OBJECT_BEGIN (view_layer, v3d, ob_iter) {
     if (ob_iter == ob_active) {
@@ -283,15 +283,15 @@ Object *BKE_view_layer_non_active_selected_object(const Main &bmain,
 /** \name Active object accessors.
  * \{ */
 
-Object *BKE_view_layer_active_object_get(const ViewLayer *view_layer)
+Object *BLK_view_layer_active_object_get(const ViewLayer *view_layer)
 {
-  Base *base = BKE_view_layer_active_base_get(const_cast<ViewLayer *>(view_layer));
+  Base *base = BLK_view_layer_active_base_get(const_cast<ViewLayer *>(view_layer));
   return base ? base->object : nullptr;
 }
 
-Object *BKE_view_layer_edit_object_get(const ViewLayer *view_layer)
+Object *BLK_view_layer_edit_object_get(const ViewLayer *view_layer)
 {
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   if (ob == nullptr) {
     return nullptr;
   }

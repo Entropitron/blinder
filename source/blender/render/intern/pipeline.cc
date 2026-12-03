@@ -42,24 +42,24 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh" /* <------ should this be here?, needed for sequencer update */
-#include "BKE_callbacks.hh"
-#include "BKE_camera.h"
-#include "BKE_colortools.hh"
-#include "BKE_compositor.hh"
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_image_format.hh"
-#include "BKE_image_save.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_pointcache.h"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_sound.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh" /* <------ should this be here?, needed for sequencer update */
+#include "BLK_callbacks.hh"
+#include "BLK_camera.h"
+#include "BLK_colortools.hh"
+#include "BLK_compositor.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_image_format.hh"
+#include "BLK_image_save.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_pointcache.h"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_sound.hh"
 
 #include "NOD_composite.hh"
 
@@ -163,7 +163,7 @@ static void render_callback_exec_string(Render *re, Main *bmain, eCbEvent evt, c
   if (re->r.scemode & R_BUTS_PREVIEW) {
     return;
   }
-  BKE_callback_exec_string(bmain, str, evt);
+  BLK_callback_exec_string(bmain, str, evt);
 }
 
 static void render_callback_exec_id(Render *re, Main *bmain, ID *id, eCbEvent evt)
@@ -171,7 +171,7 @@ static void render_callback_exec_id(Render *re, Main *bmain, ID *id, eCbEvent ev
   if (re->r.scemode & R_BUTS_PREVIEW) {
     return;
   }
-  BKE_callback_exec_id(bmain, id, evt);
+  BLK_callback_exec_id(bmain, id, evt);
 }
 
 /** \} */
@@ -220,7 +220,7 @@ static void stats_update(void *arg, RenderStats *rs)
 
   /* NOTE: using G_MAIN seems valid here???
    * Not sure it's actually even used anyway, we could as well pass nullptr? */
-  render_callback_exec_string(re, G_MAIN, BKE_CB_EVT_RENDER_STATS, rs->infostr);
+  render_callback_exec_string(re, G_MAIN, BLK_CB_EVT_RENDER_STATS, rs->infostr);
 
   if (show_info) {
     fflush(stdout);
@@ -478,7 +478,7 @@ void RE_ReleaseResultImage(Render *re)
 void RE_ResultGet32(Render *re, uint8_t *dst)
 {
   RenderResult rres;
-  const int view_id = BKE_scene_multiview_view_id_get(&re->r, re->viewname);
+  const int view_id = BLK_scene_multiview_view_id_get(&re->r, re->viewname);
 
   RE_AcquireResultImageViews(re, &rres);
   render_result_rect_get_pixels(&rres,
@@ -778,11 +778,11 @@ static void re_init_resolution(
 void render_copy_renderdata(RenderData *to, const RenderData *from)
 {
   /* Mostly shallow copy referencing pointers in scene renderdata. */
-  BKE_curvemapping_free_data(&to->mblur_shutter_curve);
+  BLK_curvemapping_free_data(&to->mblur_shutter_curve);
 
   *to = dna::shallow_copy(*from);
 
-  BKE_curvemapping_copy_data(&to->mblur_shutter_curve, &from->mblur_shutter_curve);
+  BLK_curvemapping_copy_data(&to->mblur_shutter_curve, &from->mblur_shutter_curve);
 }
 
 void RE_InitState(Render *re,
@@ -825,9 +825,9 @@ void RE_InitState(Render *re,
   }
 
   if (re->rectx < 1 || re->recty < 1 ||
-      (BKE_imtype_is_movie(rd->im_format.imtype) && (re->rectx < 16 || re->recty < 16)))
+      (BLK_imtype_is_movie(rd->im_format.imtype) && (re->rectx < 16 || re->recty < 16)))
   {
-    BKE_report(re->reports, RPT_ERROR, "Image too small");
+    BLK_report(re->reports, RPT_ERROR, "Image too small");
     re->ok = false;
     return;
   }
@@ -881,7 +881,7 @@ void RE_InitState(Render *re,
     re->result = MEM_new<RenderResult>("new render result");
     re->result->rectx = re->rectx;
     re->result->recty = re->recty;
-    BKE_scene_ppm_get(&re->r, re->result->ppm);
+    BLK_scene_ppm_get(&re->r, re->result->ppm);
     render_result_view_new(re->result, "");
   }
 
@@ -1028,7 +1028,7 @@ static void render_result_uncrop(Render *re)
       render_result_disprect_to_full_resolution(re);
 
       rres = render_result_new(re, &re->disprect, RR_ALL_LAYERS, RR_ALL_VIEWS);
-      rres->stamp_data = BKE_stamp_data_copy(re->result->stamp_data);
+      rres->stamp_data = BLK_stamp_data_copy(re->result->stamp_data);
 
       render_result_clone_passes(re, rres, nullptr);
       render_result_passes_allocated_ensure(rres);
@@ -1058,7 +1058,7 @@ static void do_render_engine(Render *re)
   Object *camera = RE_GetCamera(re);
   /* also check for camera here */
   if (camera == nullptr) {
-    BKE_report(re->reports, RPT_ERROR, "Cannot render, no camera");
+    BLK_report(re->reports, RPT_ERROR, "Cannot render, no camera");
     G.is_break = true;
     return;
   }
@@ -1082,11 +1082,11 @@ static void do_render_compositor_scene(Render *re, Scene *sce, int cfra)
 
   sce->r.cfra = cfra;
 
-  BKE_scene_camera_switch_update(sce);
+  BLK_scene_camera_switch_update(sce);
 
   /* exception: scene uses its own size (unfinished code) */
   if (false) {
-    BKE_render_resolution(&sce->r, false, &winx, &winy);
+    BLK_render_resolution(&sce->r, false, &winx, &winy);
   }
 
   /* initial setup */
@@ -1405,7 +1405,7 @@ static void renderresult_set_passes_metadata(Render *re)
   for (RenderLayer &render_layer : render_result->layers) {
     for (RenderPass &render_pass : render_layer.passes.items_reversed()) {
       if (render_pass.ibuf) {
-        BKE_imbuf_stamp_info(render_result, render_pass.ibuf);
+        BLK_imbuf_stamp_info(render_result, render_pass.ibuf);
       }
     }
   }
@@ -1425,7 +1425,7 @@ static void renderresult_stampinfo(Render *re)
 
     if (rres.ibuf != nullptr) {
       Object *ob_camera_eval = DEG_get_evaluated(re->pipeline_depsgraph, RE_GetCamera(re));
-      BKE_image_stamp_buf(re->scene,
+      BLK_image_stamp_buf(re->scene,
                           ob_camera_eval,
                           (re->scene->r.stamp & R_STAMP_STRIPMETA) ? rres.stamp_data : nullptr,
                           rres.ibuf);
@@ -1489,7 +1489,7 @@ static void do_render_sequencer(Render *re)
     re_y = re->result->recty;
   }
 
-  tot_views = BKE_scene_multiview_num_views_get(&re->r);
+  tot_views = BLK_scene_multiview_num_views_get(&re->r);
   Vector<ImBuf *> ibuf_arr(tot_views);
 
   render_new_render_data(re->main,
@@ -1531,8 +1531,8 @@ static void do_render_sequencer(Render *re)
 
       if (ibuf_arr[view_id]->metadata() && (re->scene->r.stamp & R_STAMP_STRIPMETA)) {
         /* ensure render stamp info first */
-        BKE_render_result_stamp_info(nullptr, nullptr, rr, true);
-        BKE_stamp_info_from_imbuf(rr, ibuf_arr[view_id]);
+        BLK_render_result_stamp_info(nullptr, nullptr, rr, true);
+        BLK_stamp_info_from_imbuf(rr, ibuf_arr[view_id]);
       }
 
       if (recurs_depth == 0) { /* With nested scenes, only free on top-level. */
@@ -1582,12 +1582,12 @@ static void do_render_full_pipeline(Render *re)
 
   re->display->current_scene_update_cb(re->display->suh, re->scene);
 
-  BKE_scene_camera_switch_update(re->scene);
+  BLK_scene_camera_switch_update(re->scene);
 
   re->i.starttime = BLI_time_now_seconds();
 
   /* ensure no rendered results are cached from previous animated sequences */
-  BKE_image_all_free_anim_ibufs(re->main, re->r.cfra);
+  BLK_image_all_free_anim_ibufs(re->main, re->r.cfra);
 
   if (RE_engine_render(re, true)) {
     /* in this case external render overrides all */
@@ -1615,7 +1615,7 @@ static void do_render_full_pipeline(Render *re)
     /* sequence rendering should have taken care of that already */
     if (!(render_seq && (re->scene->r.stamp & R_STAMP_STRIPMETA))) {
       Object *ob_camera_eval = DEG_get_evaluated(re->pipeline_depsgraph, RE_GetCamera(re));
-      BKE_render_result_stamp_info(re->scene, ob_camera_eval, re->result, false);
+      BLK_render_result_stamp_info(re->scene, ob_camera_eval, re->result, false);
     }
 
     renderresult_set_passes_metadata(re);
@@ -1643,12 +1643,12 @@ static bool check_valid_compositing_camera(const Main &bmain,
         if (node->type_legacy == CMP_NODE_R_LAYERS && !node->is_muted()) {
           Scene *sce = node->id ? id_cast<Scene *>(node->id) : scene;
           if (sce->camera == nullptr) {
-            sce->camera = BKE_view_layer_camera_find(
-                bmain, sce, BKE_view_layer_default_render(sce));
+            sce->camera = BLK_view_layer_camera_find(
+                bmain, sce, BLK_view_layer_default_render(sce));
           }
           if (sce->camera == nullptr) {
             /* all render layers nodes need camera */
-            BKE_reportf(reports,
+            BLK_reportf(reports,
                         RPT_ERROR,
                         "No camera found in scene \"%s\" (used in compositing of scene \"%s\")",
                         sce->id.name + 2,
@@ -1664,7 +1664,7 @@ static bool check_valid_compositing_camera(const Main &bmain,
 
   const bool ok = (camera_override != nullptr || scene->camera != nullptr);
   if (!ok) {
-    BKE_reportf(reports, RPT_ERROR, "No camera found in scene \"%s\"", scene->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "No camera found in scene \"%s\"", scene->id.name + 2);
   }
 
   return ok;
@@ -1682,17 +1682,17 @@ static bool check_valid_camera_multiview(const Main &bmain,
   }
 
   for (SceneRenderView &srv : scene->r.views) {
-    if (BKE_scene_multiview_is_render_view_active(&scene->r, &srv)) {
+    if (BLK_scene_multiview_is_render_view_active(&scene->r, &srv)) {
       active_view = true;
 
       if (scene->r.views_format == SCE_VIEWS_FORMAT_MULTIVIEW) {
         Object *view_camera;
-        view_camera = BKE_camera_multiview_render(bmain, scene, camera, srv.name);
+        view_camera = BLK_camera_multiview_render(bmain, scene, camera, srv.name);
 
         if (view_camera == camera) {
           /* if the suffix is not in the camera, means we are using the fallback camera */
           if (!BLI_str_endswith(view_camera->id.name + 2, srv.suffix)) {
-            BKE_reportf(reports,
+            BLK_reportf(reports,
                         RPT_ERROR,
                         "Camera \"%s\" is not a multi-view camera",
                         camera->id.name + 2);
@@ -1704,7 +1704,7 @@ static bool check_valid_camera_multiview(const Main &bmain,
   }
 
   if (!active_view) {
-    BKE_reportf(reports, RPT_ERROR, "No active view found in scene \"%s\"", scene->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "No active view found in scene \"%s\"", scene->id.name + 2);
     return false;
   }
 
@@ -1717,7 +1717,7 @@ static int check_valid_camera(const Main &bmain,
                               ReportList *reports)
 {
   if (camera_override == nullptr && scene->camera == nullptr) {
-    scene->camera = BKE_view_layer_camera_find(bmain, scene, BKE_view_layer_default_render(scene));
+    scene->camera = BLK_view_layer_camera_find(bmain, scene, BLK_view_layer_default_render(scene));
   }
 
   if (!check_valid_camera_multiview(bmain, scene, scene->camera, reports)) {
@@ -1732,8 +1732,8 @@ static int check_valid_camera(const Main &bmain,
         {
           if (!strip.scene_camera) {
             if (!strip.scene->camera &&
-                !BKE_view_layer_camera_find(
-                    bmain, strip.scene, BKE_view_layer_default_render(strip.scene)))
+                !BLK_view_layer_camera_find(
+                    bmain, strip.scene, BLK_view_layer_default_render(strip.scene)))
             {
               /* camera could be unneeded due to composite nodes */
               Object *override = (strip.scene == scene) ? camera_override : nullptr;
@@ -1768,9 +1768,9 @@ static bool is_compositing_possible_on_gpu(Scene *scene, ReportList *reports)
   }
 
   int width, height;
-  BKE_render_resolution(&scene->r, false, &width, &height);
+  BLK_render_resolution(&scene->r, false, &width, &height);
   if (width > 8192 || height > 8192) {
-    BKE_report(reports, RPT_ERROR, "Render size too large for GPU, use CPU compositor instead");
+    BLK_report(reports, RPT_ERROR, "Render size too large for GPU, use CPU compositor instead");
     return false;
   }
 
@@ -1784,18 +1784,18 @@ bool RE_disable_save_output_allowed(const bool is_animation, Scene &scene, Repor
   const bool do_sequencer = RE_seq_render_active(&scene, &scene.r);
 
   if (is_animation && do_sequencer && !save_output) {
-    BKE_report(reports, RPT_ERROR, "Render output disabled in Output properties");
+    BLK_report(reports, RPT_ERROR, "Render output disabled in Output properties");
     return false;
   }
 
   if (is_animation && !save_output && !do_compositing) {
-    BKE_report(reports, RPT_ERROR, "Render output and compositing disabled in Output properties");
+    BLK_report(reports, RPT_ERROR, "Render output and compositing disabled in Output properties");
     return false;
   }
 
   if (is_animation && !save_output && do_compositing) {
     if (!scene_has_compositor_file_output(scene)) {
-      BKE_report(reports,
+      BLK_report(reports,
                  RPT_ERROR,
                  "Render output disabled in Output properties and no active compositing File "
                  "Output nodes");
@@ -1816,7 +1816,7 @@ bool RE_is_rendering_allowed(const Main &bmain,
     if (scene->r.border.xmax <= scene->r.border.xmin ||
         scene->r.border.ymax <= scene->r.border.ymin)
     {
-      BKE_report(reports, RPT_ERROR, "No border area selected");
+      BLK_report(reports, RPT_ERROR, "No border area selected");
       return false;
     }
   }
@@ -1824,14 +1824,14 @@ bool RE_is_rendering_allowed(const Main &bmain,
   if (RE_seq_render_active(scene, &scene->r)) {
     /* Sequencer */
     if (scene->r.mode & R_BORDER) {
-      BKE_report(reports, RPT_ERROR, "Border rendering is not supported by sequencer");
+      BLK_report(reports, RPT_ERROR, "Border rendering is not supported by sequencer");
       return false;
     }
   }
   else if (bke::compositor::is_enabled(*scene, bke::compositor::ExecutionMode::Render)) {
     /* Compositor */
     if (!scene_has_any_compositor_output(*scene)) {
-      BKE_report(reports, RPT_ERROR, "No Group Output or File Output nodes in scene");
+      BLK_report(reports, RPT_ERROR, "No Group Output or File Output nodes in scene");
       return false;
     }
 
@@ -1842,7 +1842,7 @@ bool RE_is_rendering_allowed(const Main &bmain,
   else {
     /* Regular Render */
     if (!render_scene_has_layers_to_render(scene, single_layer)) {
-      BKE_report(reports, RPT_ERROR, "All render layers are disabled");
+      BLK_report(reports, RPT_ERROR, "All render layers are disabled");
       return false;
     }
   }
@@ -1866,13 +1866,13 @@ static void update_physics_cache(Render *re,
   baker.bmain = re->main;
   baker.scene = scene;
   baker.view_layer = view_layer;
-  baker.depsgraph = BKE_scene_ensure_depsgraph(re->main, scene, view_layer);
+  baker.depsgraph = BLK_scene_ensure_depsgraph(re->main, scene, view_layer);
   baker.bake = false;
   baker.render = true;
   baker.anim_init = true;
   baker.quick_step = 1;
 
-  BKE_ptcache_bake(&baker);
+  BLK_ptcache_bake(&baker);
 }
 
 void RE_SetActiveRenderView(Render *re, const char *viewname)
@@ -1908,7 +1908,7 @@ static bool render_init_from_main(Render *re,
    * r.border is the clipping rect */
 
   /* calculate actual render result and display size */
-  BKE_render_resolution(rd, false, &winx, &winy);
+  BLK_render_resolution(rd, false, &winx, &winy);
 
   /* We always render smaller part, inserting it in larger image is compositor business,
    * it uses 'disprect' for it. */
@@ -1943,7 +1943,7 @@ static bool render_init_from_main(Render *re,
    */
   if (false) {
     /* make sure dynamics are up to date */
-    ViewLayer *view_layer = BKE_view_layer_context_active_PLACEHOLDER(scene);
+    ViewLayer *view_layer = BLK_view_layer_context_active_PLACEHOLDER(scene);
     update_physics_cache(re, scene, view_layer, anim_init);
   }
 
@@ -1969,15 +1969,15 @@ void RE_SetReports(Render *re, ReportList *reports)
 static void render_update_depsgraph(Render *re)
 {
   Scene *scene = re->scene;
-  BKE_scene_camera_switch_update(re->scene);
-  DEG_evaluate_on_framechange(re->pipeline_depsgraph, BKE_scene_frame_get(scene));
-  BKE_scene_update_sound(re->pipeline_depsgraph, re->main);
+  BLK_scene_camera_switch_update(re->scene);
+  DEG_evaluate_on_framechange(re->pipeline_depsgraph, BLK_scene_frame_get(scene));
+  BLK_scene_update_sound(re->pipeline_depsgraph, re->main);
 }
 
 static void render_init_depsgraph(Render *re)
 {
   Scene *scene = re->scene;
-  ViewLayer *view_layer = BKE_view_layer_default_render(re->scene);
+  ViewLayer *view_layer = BLK_view_layer_default_render(re->scene);
 
   re->pipeline_depsgraph = DEG_graph_new(re->main, scene, view_layer, DAG_EVAL_RENDER);
   DEG_debug_name_set(re->pipeline_depsgraph, "RENDER PIPELINE");
@@ -2021,7 +2021,7 @@ void RE_RenderFrame(Render *re,
 {
   CLOG_INFO(&LOG, "Rendering frame %d", frame);
 
-  render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_INIT);
+  render_callback_exec_id(re, re->main, &scene->id, BLK_CB_EVT_RENDER_INIT);
 
   /* Ugly global still...
    * is to prevent preview events and signal subdivision-surface etc to make full resolution. */
@@ -2036,7 +2036,7 @@ void RE_RenderFrame(Render *re,
     RenderData rd = dna::shallow_copy(scene->r);
     MEM_reset_peak_memory();
 
-    render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_PRE);
+    render_callback_exec_id(re, re->main, &scene->id, BLK_CB_EVT_RENDER_PRE);
 
     /* Reduce GPU memory usage so renderer has more space. */
     RE_FreeGPUTextureCaches();
@@ -2048,20 +2048,20 @@ void RE_RenderFrame(Render *re,
     const bool should_write = write_still && !(re->flag & R_SKIP_WRITE);
     bool is_written = false;
     if (should_write && !G.is_break) {
-      if (BKE_imtype_is_movie(rd.im_format.imtype)) {
+      if (BLK_imtype_is_movie(rd.im_format.imtype)) {
         /* operator checks this but in case its called from elsewhere */
         printf("Error: cannot write single images with a movie format!\n");
       }
       else {
         char filepath_override[FILE_MAX];
-        const char *relbase = BKE_main_blendfile_path(bmain);
+        const char *relbase = BLK_main_blendfile_path(bmain);
         path_templates::VariableMap template_variables;
-        BKE_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
-          BKE_add_template_variables_general(template_variables, &scene->id, project);
+        BLK_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
+          BLK_add_template_variables_general(template_variables, &scene->id, project);
         });
-        BKE_add_template_variables_for_render_path(template_variables, *scene);
+        BLK_add_template_variables_for_render_path(template_variables, *scene);
 
-        const Vector<path_templates::Error> errors = BKE_image_path_from_imformat(
+        const Vector<path_templates::Error> errors = BLK_image_path_from_imformat(
             filepath_override,
             rd.pic,
             relbase,
@@ -2077,22 +2077,22 @@ void RE_RenderFrame(Render *re,
               re, bmain, scene, 0, filepath_override, write_still);
         }
         else {
-          BKE_report_path_template_errors(re->reports, RPT_ERROR, rd.pic, errors);
+          BLK_report_path_template_errors(re->reports, RPT_ERROR, rd.pic, errors);
         }
       }
     }
 
     /* Keep after file save. */
-    render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_POST);
+    render_callback_exec_id(re, re->main, &scene->id, BLK_CB_EVT_RENDER_POST);
     if (is_written) {
-      render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_WRITE);
+      render_callback_exec_id(re, re->main, &scene->id, BLK_CB_EVT_RENDER_WRITE);
     }
   }
 
   render_callback_exec_id(re,
                           re->main,
                           &scene->id,
-                          G.is_break ? BKE_CB_EVT_RENDER_CANCEL : BKE_CB_EVT_RENDER_COMPLETE);
+                          G.is_break ? BLK_CB_EVT_RENDER_CANCEL : BLK_CB_EVT_RENDER_COMPLETE);
 
   render_pipeline_free(re);
 
@@ -2187,7 +2187,7 @@ bool RE_WriteRenderViewsMovie(ReportList *reports,
   }
 
   ImageFormatData image_format;
-  BKE_image_format_init_for_write(&image_format, scene, nullptr, true);
+  BLK_image_format_init_for_write(&image_format, scene, nullptr, true);
 
   const bool is_mono = !RE_ResultIsMultiView(rr);
   const float dither = scene->r.dither_intensity;
@@ -2195,7 +2195,7 @@ bool RE_WriteRenderViewsMovie(ReportList *reports,
   if (is_mono || (image_format.views_format == R_IMF_VIEWS_INDIVIDUAL)) {
     int view_id;
     for (view_id = 0; view_id < totvideos; view_id++) {
-      const char *suffix = BKE_scene_multiview_view_id_suffix_get(&scene->r, view_id);
+      const char *suffix = BLK_scene_multiview_view_id_suffix_get(&scene->r, view_id);
       ImBuf *ibuf = RE_render_result_rect_to_ibuf(rr, &rd->im_format, dither, view_id);
 
       IMB_colormanagement_imbuf_for_write(ibuf, true, false, &image_format);
@@ -2253,7 +2253,7 @@ bool RE_WriteRenderViewsMovie(ReportList *reports,
       }
     }
     else {
-      BKE_report(reports, RPT_ERROR, "Failed to create stereo image buffer");
+      BLK_report(reports, RPT_ERROR, "Failed to create stereo image buffer");
       ok = false;
     }
 
@@ -2265,7 +2265,7 @@ bool RE_WriteRenderViewsMovie(ReportList *reports,
     }
   }
 
-  BKE_image_format_free(&image_format);
+  BLK_image_format_free(&image_format);
 
   return ok;
 }
@@ -2292,8 +2292,8 @@ static bool do_write_image_or_movie(Render *re,
     RE_AcquireResultImageViews(re, &rres);
 
     /* write movie or image */
-    if (BKE_imtype_is_movie(scene->r.im_format.imtype)) {
-      BKE_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
+    if (BLK_imtype_is_movie(scene->r.im_format.imtype)) {
+      BLK_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
         RE_WriteRenderViewsMovie(re->reports,
                                  &rres,
                                  project,
@@ -2309,14 +2309,14 @@ static bool do_write_image_or_movie(Render *re,
         STRNCPY(filepath, filepath_override);
       }
       else {
-        const char *relbase = BKE_main_blendfile_path(bmain);
+        const char *relbase = BLK_main_blendfile_path(bmain);
         path_templates::VariableMap template_variables;
-        BKE_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
-          BKE_add_template_variables_general(template_variables, &scene->id, project);
+        BLK_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
+          BLK_add_template_variables_general(template_variables, &scene->id, project);
         });
-        BKE_add_template_variables_for_render_path(template_variables, *scene);
+        BLK_add_template_variables_for_render_path(template_variables, *scene);
 
-        const Vector<path_templates::Error> errors = BKE_image_path_from_imformat(
+        const Vector<path_templates::Error> errors = BLK_image_path_from_imformat(
             filepath,
             scene->r.pic,
             relbase,
@@ -2327,14 +2327,14 @@ static bool do_write_image_or_movie(Render *re,
             true,
             nullptr);
         if (!errors.is_empty()) {
-          BKE_report_path_template_errors(re->reports, RPT_ERROR, scene->r.pic, errors);
+          BLK_report_path_template_errors(re->reports, RPT_ERROR, scene->r.pic, errors);
           ok = false;
         }
       }
 
       /* write images as individual images or stereo */
       if (ok) {
-        ok = BKE_image_render_write(re->reports, &rres, scene, true, filepath);
+        ok = BLK_image_render_write(re->reports, &rres, scene, true, filepath);
       }
     }
 
@@ -2362,7 +2362,7 @@ static bool do_write_image_or_movie(Render *re,
 
   /* NOTE: using G_MAIN seems valid here???
    * Not sure it's actually even used anyway, we could as well pass nullptr? */
-  render_callback_exec_string(re, G_MAIN, BKE_CB_EVT_RENDER_STATS, message.c_str());
+  render_callback_exec_string(re, G_MAIN, BLK_CB_EVT_RENDER_STATS, message.c_str());
 
   if (show_info) {
     fflush(stdout);
@@ -2393,7 +2393,7 @@ static void get_videos_dimensions(const Render *re,
     height = re->recty;
   }
 
-  BKE_scene_multiview_videos_dimensions_get(rd, imf, width, height, r_width, r_height);
+  BLK_scene_multiview_videos_dimensions_get(rd, imf, width, height, r_width, r_height);
 }
 
 static void re_movie_free_all(Render *re)
@@ -2438,7 +2438,7 @@ void RE_RenderAnim(Render *re,
 
   /* Call hooks before taking a copy of scene->r, so user can alter the render settings prior to
    * copying (e.g. alter the output path). */
-  render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_INIT);
+  render_callback_exec_id(re, re->main, &scene->id, BLK_CB_EVT_RENDER_INIT);
 
   RenderData rd = dna::shallow_copy(scene->r);
   const int cfra_old = rd.cfra;
@@ -2454,10 +2454,10 @@ void RE_RenderAnim(Render *re,
 
   /* Image format for writing. */
   ImageFormatData image_format;
-  BKE_image_format_init_for_write(&image_format, scene, nullptr, true);
+  BLK_image_format_init_for_write(&image_format, scene, nullptr, true);
 
-  const int totvideos = BKE_scene_multiview_num_videos_get(&rd, &image_format);
-  const bool is_movie = BKE_imtype_is_movie(image_format.imtype);
+  const int totvideos = BLK_scene_multiview_num_videos_get(&rd, &image_format);
+  const bool is_movie = BLK_imtype_is_movie(image_format.imtype);
   const bool is_multiview_name = ((rd.scemode & R_MULTIVIEW) != 0 &&
                                   (image_format.views_format == R_IMF_VIEWS_INDIVIDUAL));
   const bool write_anim = (scene->r.mode & R_SAVE_OUTPUT);
@@ -2477,9 +2477,9 @@ void RE_RenderAnim(Render *re,
     bool is_error = false;
     re->movie_writers.reserve(totvideos);
     for (int i = 0; i < totvideos; i++) {
-      const char *suffix = is_multiview_name ? BKE_scene_multiview_view_id_suffix_get(&re->r, i) :
+      const char *suffix = is_multiview_name ? BLK_scene_multiview_view_id_suffix_get(&re->r, i) :
                                                "";
-      MovieWriter *writer = BKE_blender_project_read_callback(
+      MovieWriter *writer = BLK_blender_project_read_callback(
           bmain, [&](const bke::BlenderProject *project) {
             return MOV_write_begin(re->pipeline_scene_eval,
                                    project,
@@ -2500,7 +2500,7 @@ void RE_RenderAnim(Render *re,
 
     if (is_error) {
       re_movie_free_all(re);
-      BKE_image_format_free(&image_format);
+      BLK_image_format_free(&image_format);
       render_pipeline_free(re);
       return;
     }
@@ -2534,11 +2534,11 @@ void RE_RenderAnim(Render *re,
      *                                                              -sergey-
      */
     {
-      float ctime = BKE_scene_ctime_get(scene);
-      AnimData *adt = BKE_animdata_from_id(&scene->id);
-      const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(
+      float ctime = BLK_scene_ctime_get(scene);
+      AnimData *adt = BLK_animdata_from_id(&scene->id);
+      const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(
           re->pipeline_depsgraph, ctime);
-      BKE_animsys_evaluate_animdata(&scene->id, adt, &anim_eval_context, ADT_RECALC_ALL, false);
+      BLK_animsys_evaluate_animdata(&scene->id, adt, &anim_eval_context, ADT_RECALC_ALL, false);
     }
 
     render_update_depsgraph(re);
@@ -2556,15 +2556,15 @@ void RE_RenderAnim(Render *re,
     /* Touch/NoOverwrite options are only valid for image's */
     if (is_movie == false && do_write_file) {
       path_templates::VariableMap template_variables;
-      BKE_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
-        BKE_add_template_variables_general(template_variables, &scene->id, project);
+      BLK_blender_project_read_callback(bmain, [&](const bke::BlenderProject *project) {
+        BLK_add_template_variables_general(template_variables, &scene->id, project);
       });
-      BKE_add_template_variables_for_render_path(template_variables, *scene);
+      BLK_add_template_variables_for_render_path(template_variables, *scene);
 
-      const Vector<path_templates::Error> errors = BKE_image_path_from_imformat(
+      const Vector<path_templates::Error> errors = BLK_image_path_from_imformat(
           filepath,
           rd.pic,
-          BKE_main_blendfile_path(bmain),
+          BLK_main_blendfile_path(bmain),
           &template_variables,
           scene->r.cfra,
           &image_format,
@@ -2575,7 +2575,7 @@ void RE_RenderAnim(Render *re,
       /* The filepath cannot be parsed, so we can't save the renders anywhere.
        * So we just cancel. */
       if (!errors.is_empty()) {
-        BKE_report_path_template_errors(re->reports, RPT_ERROR, rd.pic, errors);
+        BLK_report_path_template_errors(re->reports, RPT_ERROR, rd.pic, errors);
         /* We have to set the `is_break` flag here so that final cleanup code
          * recognizes that the render has failed. */
         G.is_break = true;
@@ -2595,11 +2595,11 @@ void RE_RenderAnim(Render *re,
           char filepath_view[FILE_MAX];
 
           for (SceneRenderView &srv : scene->r.views) {
-            if (!BKE_scene_multiview_is_render_view_active(&scene->r, &srv)) {
+            if (!BLK_scene_multiview_is_render_view_active(&scene->r, &srv)) {
               continue;
             }
 
-            BKE_scene_multiview_filepath_get(&srv, filepath, filepath_view);
+            BLK_scene_multiview_filepath_get(&srv, filepath, filepath_view);
             if (BLI_exists(filepath_view)) {
               is_skip = true;
               CLOG_INFO(
@@ -2622,11 +2622,11 @@ void RE_RenderAnim(Render *re,
           char filepath_view[FILE_MAX];
 
           for (SceneRenderView &srv : scene->r.views) {
-            if (!BKE_scene_multiview_is_render_view_active(&scene->r, &srv)) {
+            if (!BLK_scene_multiview_is_render_view_active(&scene->r, &srv)) {
               continue;
             }
 
-            BKE_scene_multiview_filepath_get(&srv, filepath, filepath_view);
+            BLK_scene_multiview_filepath_get(&srv, filepath, filepath_view);
 
             touch_file(filepath);
           }
@@ -2638,7 +2638,7 @@ void RE_RenderAnim(Render *re,
     re->r.subframe = scene->r.subframe;
 
     /* run callbacks before rendering, before the scene is updated */
-    render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_PRE);
+    render_callback_exec_id(re, re->main, &scene->id, BLK_CB_EVT_RENDER_PRE);
 
     do_render_full_pipeline(re);
     totrendered++;
@@ -2660,9 +2660,9 @@ void RE_RenderAnim(Render *re,
     /* A written frame is complete, even if cancelled during file save. */
     if (is_written || !G.is_break) {
       /* keep after file save */
-      render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_POST);
+      render_callback_exec_id(re, re->main, &scene->id, BLK_CB_EVT_RENDER_POST);
       if (is_written) {
-        render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_WRITE);
+        render_callback_exec_id(re, re->main, &scene->id, BLK_CB_EVT_RENDER_WRITE);
       }
     }
 
@@ -2680,11 +2680,11 @@ void RE_RenderAnim(Render *re,
             char filepath_view[FILE_MAX];
 
             for (SceneRenderView &srv : scene->r.views) {
-              if (!BKE_scene_multiview_is_render_view_active(&scene->r, &srv)) {
+              if (!BLK_scene_multiview_is_render_view_active(&scene->r, &srv)) {
                 continue;
               }
 
-              BKE_scene_multiview_filepath_get(&srv, filepath, filepath_view);
+              BLK_scene_multiview_filepath_get(&srv, filepath, filepath_view);
 
               if (BLI_file_size(filepath_view) == 0) {
                 /* BLI_exists(filepath_view) is implicit */
@@ -2703,10 +2703,10 @@ void RE_RenderAnim(Render *re,
     re_movie_free_all(re);
   }
 
-  BKE_image_format_free(&image_format);
+  BLK_image_format_free(&image_format);
 
   if (totskipped && totrendered == 0) {
-    BKE_report(re->reports, RPT_INFO, "No frames rendered, skipped to not overwrite");
+    BLK_report(re->reports, RPT_INFO, "No frames rendered, skipped to not overwrite");
   }
 
   scene->r.cfra = cfra_old;
@@ -2715,8 +2715,8 @@ void RE_RenderAnim(Render *re,
   render_callback_exec_id(re,
                           re->main,
                           &scene->id,
-                          G.is_break ? BKE_CB_EVT_RENDER_CANCEL : BKE_CB_EVT_RENDER_COMPLETE);
-  BKE_sound_reset_scene_specs(re->pipeline_scene_eval);
+                          G.is_break ? BLK_CB_EVT_RENDER_CANCEL : BLK_CB_EVT_RENDER_COMPLETE);
+  BLK_sound_reset_scene_specs(re->pipeline_scene_eval);
 
   render_pipeline_free(re);
 
@@ -2735,7 +2735,7 @@ void RE_PreviewRender(Render *re, Main *bmain, Scene *sce)
   Object *camera;
   int winx, winy;
 
-  BKE_render_resolution(&sce->r, false, &winx, &winy);
+  BLK_render_resolution(&sce->r, false, &winx, &winy);
 
   RE_InitState(re, nullptr, &sce->r, &sce->view_layers, nullptr, winx, winy, nullptr);
 
@@ -2769,7 +2769,7 @@ bool RE_ReadRenderResult(Scene *scene, Scene *scenode)
   rcti disprect;
 
   /* calculate actual render result and display size */
-  BKE_render_resolution(&scene->r, false, &winx, &winy);
+  BLK_render_resolution(&scene->r, false, &winx, &winy);
 
   /* only in movie case we render smaller part */
   if (scene->r.mode & R_BORDER) {
@@ -2826,7 +2826,7 @@ void RE_layer_load_from_file(
   }
 
   if (rpass == nullptr) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: no Combined pass found in the render layer '%s'",
                 __func__,
@@ -2851,7 +2851,7 @@ void RE_layer_load_from_file(
         IMB_partial_update_mark_full(rpass->ibuf);
       }
       else {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "%s: incorrect dimensions for partial copy '%s'",
                     __func__,
@@ -2862,14 +2862,14 @@ void RE_layer_load_from_file(
     IMB_freeImBuf(ibuf);
   }
   else {
-    BKE_reportf(reports, RPT_ERROR, "%s: failed to load '%s'", __func__, filepath);
+    BLK_reportf(reports, RPT_ERROR, "%s: failed to load '%s'", __func__, filepath);
   }
 }
 
 void RE_result_load_from_file(RenderResult *result, ReportList *reports, const char *filepath)
 {
   if (!render_result_exr_file_read_path(result, nullptr, reports, filepath)) {
-    BKE_reportf(reports, RPT_ERROR, "%s: failed to load '%s'", __func__, filepath);
+    BLK_reportf(reports, RPT_ERROR, "%s: failed to load '%s'", __func__, filepath);
     return;
   }
 }
@@ -2956,7 +2956,7 @@ bool RE_allow_render_generic_object(Object *ob)
 
 void RE_init_threadcount(Render *re)
 {
-  re->r.threads = BKE_render_num_threads(&re->r);
+  re->r.threads = BLK_render_num_threads(&re->r);
 }
 
 /** \} */

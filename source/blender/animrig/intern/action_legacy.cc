@@ -11,7 +11,7 @@
 
 #include "BLI_listbase_wrapper.hh"
 
-#include "BKE_fcurve.hh"
+#include "BLK_fcurve.hh"
 
 #include "BLT_translation.hh"
 

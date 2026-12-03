@@ -6,10 +6,10 @@
  * \ingroup bke
  */
 
-#include "BKE_attribute_math.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_sample.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_sample.hh"
 
 #include "BLI_array_utils.hh"
 #include "BLI_math_geom_c.hh"

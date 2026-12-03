@@ -1290,7 +1290,7 @@ void GPU_texture_get_mipmap_size(gpu::Texture *texture, int mip_level, int *r_si
 
 /**
  * Width & Height (of source data), optional.
- * WORKAROUND: Calling #BKE_image_get_size may free the texture. Store the source image size
+ * WORKAROUND: Calling #BLK_image_get_size may free the texture. Store the source image size
  * (before down-scaling) inside the #gpu::Texture to retrieve the original size later (Ref
  * #59347).
  */

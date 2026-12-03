@@ -30,11 +30,11 @@
 #include "BLI_rect.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_image.hh"
-#include "BKE_layer.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_image.hh"
+#include "BLK_layer.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "GHOST_ISystem.hh"
 #include "GHOST_IWindow.hh"
@@ -77,7 +77,7 @@
 namespace blinder {
 
 #ifdef WITH_OPENSUBDIV
-#  include "BKE_subsurf.hh"
+#  include "BLK_subsurf.hh"
 #endif
 
 /* -------------------------------------------------------------------- */
@@ -471,7 +471,7 @@ static bool wm_draw_region_stereo_set(Main *bmain,
       if (region->regiontype == RGN_TYPE_WINDOW) {
         SpaceNode *snode = area->spacedata.first_as<SpaceNode>();
         if ((snode->flag & SNODE_BACKDRAW) && ED_node_is_compositor(snode)) {
-          Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+          Image *ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
           ima->eye = sview;
           return true;
         }
@@ -1607,7 +1607,7 @@ static bool wm_draw_update_test_window(Main *bmain, bContext *C, wmWindow *win)
   const wmWindowManager *wm = CTX_wm_manager(C);
   Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
+  Depsgraph *depsgraph = BLK_scene_ensure_depsgraph(bmain, scene, view_layer);
   bScreen *screen = WM_window_get_active_screen(win);
   bool do_draw = false;
 

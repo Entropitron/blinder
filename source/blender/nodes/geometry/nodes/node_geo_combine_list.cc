@@ -6,7 +6,7 @@
 
 #include "BLO_read_write.hh"
 
-#include "BKE_node_socket_value.hh"
+#include "BLK_node_socket_value.hh"
 
 #include "NOD_geo_combine_list.hh"
 #include "NOD_geometry_nodes_list.hh"

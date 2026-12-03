@@ -16,21 +16,21 @@
 #include "DNA_collection_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_armature.hh"
-#include "BKE_collection.hh"
-#include "BKE_curve.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_mball.hh"
-#include "BKE_modifier.hh"
-#include "BKE_multires.hh"
-#include "BKE_node.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_object.hh"
+#include "BLK_armature.hh"
+#include "BLK_collection.hh"
+#include "BLK_curve.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_mball.hh"
+#include "BLK_modifier.hh"
+#include "BLK_multires.hh"
+#include "BLK_node.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_object.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -43,17 +43,17 @@ using namespace blinder::bke::id;
 
 static CLG_LogRef LOG = {"lib.remap"};
 
-BKE_library_free_notifier_reference_cb free_notifier_reference_cb = nullptr;
+BLK_library_free_notifier_reference_cb free_notifier_reference_cb = nullptr;
 
-void BKE_library_callback_free_notifier_reference_set(BKE_library_free_notifier_reference_cb func)
+void BLK_library_callback_free_notifier_reference_set(BLK_library_free_notifier_reference_cb func)
 {
   free_notifier_reference_cb = func;
 }
 
-BKE_library_remap_editor_id_reference_cb remap_editor_id_reference_cb = nullptr;
+BLK_library_remap_editor_id_reference_cb remap_editor_id_reference_cb = nullptr;
 
-void BKE_library_callback_remap_editor_id_reference_set(
-    BKE_library_remap_editor_id_reference_cb func)
+void BLK_library_callback_remap_editor_id_reference_set(
+    BLK_library_remap_editor_id_reference_cb func)
 {
   remap_editor_id_reference_cb = func;
 }
@@ -69,7 +69,7 @@ struct IDRemap {
   int flag;
 };
 
-/* IDRemap->flag enums defined in BKE_lib.h */
+/* IDRemap->flag enums defined in BLK_lib.h */
 
 static void foreach_libblock_remap_callback_skip(const ID * /*id_owner*/,
                                                  ID **id_ptr,
@@ -134,7 +134,7 @@ static void foreach_libblock_remap_callback_apply(ID *id_owner,
       if (GS(id_self->name) == ID_NT) {
         /* Make sure that the node tree is updated after a property in it changed. Ideally, we
          * would know which nodes property was changed so that only this node is tagged. */
-        BKE_ntree_update_tag_all(id_cast<bNodeTree *>(id_self));
+        BLK_ntree_update_tag_all(id_cast<bNodeTree *>(id_self));
       }
     }
   }
@@ -154,7 +154,7 @@ static void foreach_libblock_remap_callback_apply(ID *id_owner,
     /* NOTE: by default we don't user-count IDs which are not in the main database.
      * This is because in certain conditions we can have data-blocks in
      * the main which are referencing data-blocks outside of it.
-     * For example, BKE_mesh_new_from_object() called on an evaluated
+     * For example, BLK_mesh_new_from_object() called on an evaluated
      * object will cause such situation.
      */
     if (force_user_refcount || (old_id->tag & ID_TAG_NO_MAIN) == 0) {
@@ -177,7 +177,7 @@ static int foreach_libblock_remap_callback(LibraryIDLinkCallbackData *cb_data)
   const LibraryForeachIDCallbackFlag cb_flag = cb_data->cb_flag;
 
   /* NOTE: Support remapping of `IDWALK_CB_EMBEDDED_NON_OWNING` pointers, this is necessary in some
-   * complex low-level ID manipulation cases (e.g. in ID swapping, see #BKE_lib_id_swap & co).
+   * complex low-level ID manipulation cases (e.g. in ID swapping, see #BLK_lib_id_swap & co).
    */
   if (cb_flag & IDWALK_CB_EMBEDDED) {
     return IDWALK_RET_NOP;
@@ -245,7 +245,7 @@ static int foreach_libblock_remap_callback(LibraryIDLinkCallbackData *cb_data)
   const bool is_obj = (GS(id_owner->name) == ID_OB);
   /* NOTE: Edit Mode is a 'skip direct' case, unless specifically requested, obdata should not be
    * remapped in this situation. */
-  const bool is_obj_editmode = (is_obj && BKE_object_is_in_editmode(id_cast<Object *>(id_owner)) &&
+  const bool is_obj_editmode = (is_obj && BLK_object_is_in_editmode(id_cast<Object *>(id_owner)) &&
                                 (id_remap_data->flag & ID_REMAP_FORCE_OBDATA_IN_EDITMODE) == 0);
   const bool violates_never_null = ((cb_flag & IDWALK_CB_NEVER_NULL) &&
                                     (expected_mapping_result ==
@@ -337,7 +337,7 @@ static void libblock_remap_data_preprocess_ob(Object *ob,
     ob->pose->flag |= POSE_RECALC;
     /* We need to clear pose bone pointers immediately, some code may access those before
      * pose is actually recomputed, which can lead to segfault. */
-    BKE_pose_clear_pointers(ob->pose);
+    BLK_pose_clear_pointers(ob->pose);
   }
 }
 
@@ -367,17 +367,17 @@ static void libblock_remap_data_postprocess_object_update(Main *bmain,
 {
   /* Will only effectively process collections that have been tagged with
    * #COLLECTION_TAG_COLLECTION_OBJECT_DIRTY. See #collection_foreach_id callback. */
-  BKE_collections_object_remove_invalids(bmain);
+  BLK_collections_object_remove_invalids(bmain);
 
   if (do_sync_collection) {
-    BKE_main_collection_sync_remap(bmain);
+    BLK_main_collection_sync_remap(bmain);
   }
 
   if (old_ob == nullptr) {
     for (Object *ob = bmain->objects.first(); ob != nullptr;
          ob = static_cast<Object *>(ob->id.next))
     {
-      if (ob->type == OB_MBALL && BKE_mball_is_basis(ob)) {
+      if (ob->type == OB_MBALL && BLK_mball_is_basis(ob)) {
         DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
       }
     }
@@ -386,7 +386,7 @@ static void libblock_remap_data_postprocess_object_update(Main *bmain,
     for (Object *ob = bmain->objects.first(); ob != nullptr;
          ob = static_cast<Object *>(ob->id.next))
     {
-      if (ob->type == OB_MBALL && BKE_mball_is_basis_for(ob, old_ob)) {
+      if (ob->type == OB_MBALL && BLK_mball_is_basis_for(ob, old_ob)) {
         DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
         break; /* There is only one basis... */
       }
@@ -403,19 +403,19 @@ static void libblock_remap_data_postprocess_collection_update(Main *bmain,
 {
   if (new_collection == nullptr) {
     /* XXX Complex cases can lead to nullptr pointers in other collections than old_collection,
-     * and BKE_main_collection_sync_remap() does not tolerate any of those, so for now always check
+     * and BLK_main_collection_sync_remap() does not tolerate any of those, so for now always check
      * whole existing collections for nullptr pointers.
      * I'd consider optimizing that whole collection remapping process a TODO: for later. */
-    BKE_collections_child_remove_nulls(bmain, owner_collection, nullptr /*old_collection*/);
+    BLK_collections_child_remove_nulls(bmain, owner_collection, nullptr /*old_collection*/);
   }
   else {
     /* Temp safe fix, but a "tad" brute force... We should probably be able to use parents from
      * old_collection instead? */
     /* NOTE: Also takes care of duplicated child collections that remapping may have created. */
-    BKE_main_collections_parent_relations_rebuild(bmain);
+    BLK_main_collections_parent_relations_rebuild(bmain);
   }
 
-  BKE_main_collection_sync_remap(bmain);
+  BLK_main_collection_sync_remap(bmain);
 }
 
 static void libblock_remap_data_postprocess_obdata_relink(Main *bmain, Object *ob, ID *new_id)
@@ -426,13 +426,13 @@ static void libblock_remap_data_postprocess_obdata_relink(Main *bmain, Object *o
         multires_force_sculpt_rebuild(ob);
         break;
       case ID_CU_LEGACY:
-        BKE_curve_type_test(ob, true);
+        BLK_curve_type_test(ob, true);
         break;
       default:
         break;
     }
-    BKE_modifiers_test_object(ob);
-    BKE_object_materials_sync_length(bmain, ob, new_id);
+    BLK_modifiers_test_object(ob);
+    BLK_object_materials_sync_length(bmain, ob, new_id);
   }
 }
 
@@ -468,9 +468,9 @@ static void libblock_remap_data_update_tags(ID *old_id, ID *new_id, IDRemap *id_
 
 static void libblock_remap_reset_remapping_status_fn(ID *old_id, ID *new_id)
 {
-  BKE_libblock_runtime_reset_remapping_status(old_id);
+  BLK_libblock_runtime_reset_remapping_status(old_id);
   if (new_id != nullptr) {
-    BKE_libblock_runtime_reset_remapping_status(new_id);
+    BLK_libblock_runtime_reset_remapping_status(new_id);
   }
 }
 
@@ -525,9 +525,9 @@ static void libblock_remap_data(
 #ifdef DEBUG_PRINT
     printf("\tchecking id %s (%p, %p)\n", id->name, id, id->lib);
 #endif
-    id_remap_data.id_owner = (id->flag & ID_FLAG_EMBEDDED_DATA) ? BKE_id_owner_get(id) : id;
+    id_remap_data.id_owner = (id->flag & ID_FLAG_EMBEDDED_DATA) ? BLK_id_owner_get(id) : id;
     libblock_remap_data_preprocess(id_remap_data.id_owner, remap_type, id_remapper);
-    BKE_library_foreach_ID_link(
+    BLK_library_foreach_ID_link(
         bmain, id, foreach_libblock_remap_callback, &id_remap_data, foreach_id_flags);
   }
   else {
@@ -537,7 +537,7 @@ static void libblock_remap_data(
     ID *id_curr;
 
     FOREACH_MAIN_ID_BEGIN (bmain, id_curr) {
-      const uint64_t can_use_filter_id = BKE_library_id_can_use_filter_id(id_curr, include_ui);
+      const uint64_t can_use_filter_id = BLK_library_id_can_use_filter_id(id_curr, include_ui);
       const bool has_mapping = id_remapper.contains_mappings_for_any(can_use_filter_id);
 
       /* Continue when id_remapper doesn't have any mappings that can be used by id_curr. */
@@ -552,7 +552,7 @@ static void libblock_remap_data(
        * skipping counters). */
       id_remap_data.id_owner = id_curr;
       libblock_remap_data_preprocess(id_remap_data.id_owner, remap_type, id_remapper);
-      BKE_library_foreach_ID_link(
+      BLK_library_foreach_ID_link(
           bmain, id_curr, foreach_libblock_remap_callback, &id_remap_data, foreach_id_flags);
     }
     FOREACH_MAIN_ID_END;
@@ -641,17 +641,17 @@ static void libblock_remap_foreach_idpair(ID *old_id, ID *new_id, Main *bmain, i
   /* XXX Yuck!!!! nodetree update can do pretty much any thing when talking about py nodes,
    *     including creating new data-blocks (see #50385), so we need to unlock main here. :(
    *     Why can't we have re-entrent locks? */
-  BKE_main_unlock(bmain);
+  BLK_main_unlock(bmain);
   libblock_remap_data_postprocess_nodetree_update(bmain, new_id);
-  BKE_main_lock(bmain);
+  BLK_main_lock(bmain);
 
   /* Full rebuild of DEG! */
   DEG_relations_tag_update(bmain);
 
-  BKE_libblock_runtime_reset_remapping_status(old_id);
+  BLK_libblock_runtime_reset_remapping_status(old_id);
 }
 
-void BKE_libblock_remap_multiple_locked(Main *bmain, IDRemapper &mappings, const int remap_flags)
+void BLK_libblock_remap_multiple_locked(Main *bmain, IDRemapper &mappings, const int remap_flags)
 {
   if (mappings.is_empty()) {
     /* Early exit nothing to do. */
@@ -675,7 +675,7 @@ void BKE_libblock_remap_multiple_locked(Main *bmain, IDRemapper &mappings, const
   DEG_relations_tag_update(bmain);
 }
 
-void BKE_libblock_remap_multiple_raw(Main *bmain, IDRemapper &mappings, const int remap_flags)
+void BLK_libblock_remap_multiple_raw(Main *bmain, IDRemapper &mappings, const int remap_flags)
 {
   if (mappings.is_empty()) {
     /* Early exit nothing to do. */
@@ -689,49 +689,49 @@ void BKE_libblock_remap_multiple_raw(Main *bmain, IDRemapper &mappings, const in
                       remap_flags | ID_REMAP_SKIP_USER_REFCOUNT | ID_REMAP_SKIP_UPDATE_TAGGING);
 }
 
-void BKE_libblock_remap_locked(Main *bmain, void *old_idv, void *new_idv, const int remap_flags)
+void BLK_libblock_remap_locked(Main *bmain, void *old_idv, void *new_idv, const int remap_flags)
 {
   IDRemapper remapper;
   ID *old_id = static_cast<ID *>(old_idv);
   ID *new_id = static_cast<ID *>(new_idv);
   remapper.add(old_id, new_id);
-  BKE_libblock_remap_multiple_locked(bmain, remapper, remap_flags);
+  BLK_libblock_remap_multiple_locked(bmain, remapper, remap_flags);
 }
 
-void BKE_libblock_remap(Main *bmain, void *old_idv, void *new_idv, const int remap_flags)
+void BLK_libblock_remap(Main *bmain, void *old_idv, void *new_idv, const int remap_flags)
 {
-  BKE_main_lock(bmain);
+  BLK_main_lock(bmain);
 
-  BKE_libblock_remap_locked(bmain, old_idv, new_idv, remap_flags);
+  BLK_libblock_remap_locked(bmain, old_idv, new_idv, remap_flags);
 
-  BKE_main_unlock(bmain);
+  BLK_main_unlock(bmain);
 }
 
-void BKE_libblock_remap_multiple(Main *bmain, IDRemapper &mappings, const int remap_flags)
+void BLK_libblock_remap_multiple(Main *bmain, IDRemapper &mappings, const int remap_flags)
 {
-  BKE_main_lock(bmain);
+  BLK_main_lock(bmain);
 
-  BKE_libblock_remap_multiple_locked(bmain, mappings, remap_flags);
+  BLK_libblock_remap_multiple_locked(bmain, mappings, remap_flags);
 
-  BKE_main_unlock(bmain);
+  BLK_main_unlock(bmain);
 }
 
-void BKE_libblock_unlink(Main *bmain, void *idv, const bool do_skip_indirect)
+void BLK_libblock_unlink(Main *bmain, void *idv, const bool do_skip_indirect)
 {
   const int remap_flags = (do_skip_indirect ? ID_REMAP_SKIP_INDIRECT_USAGE : 0);
 
-  BKE_main_lock(bmain);
+  BLK_main_lock(bmain);
 
-  BKE_libblock_remap_locked(bmain, idv, nullptr, remap_flags);
+  BLK_libblock_remap_locked(bmain, idv, nullptr, remap_flags);
 
-  BKE_main_unlock(bmain);
+  BLK_main_unlock(bmain);
 }
 
 /* XXX Arg! Naming... :(
  *     _relink? avoids confusion with _remap, but is confusing with _unlink
  *     _remap_used_ids?
  *     _remap_datablocks?
- *     BKE_id_remap maybe?
+ *     BLK_id_remap maybe?
  *     ... sigh
  */
 
@@ -790,7 +790,7 @@ static void libblock_relink_foreach_idpair(ID *old_id,
   }
 }
 
-void BKE_libblock_relink_multiple(Main *bmain,
+void BLK_libblock_relink_multiple(Main *bmain,
                                   const Span<ID *> ids,
                                   const eIDRemapType remap_type,
                                   IDRemapper &id_remapper,
@@ -852,7 +852,7 @@ void BKE_libblock_relink_multiple(Main *bmain,
   DEG_relations_tag_update(bmain);
 }
 
-void BKE_libblock_relink_ex(
+void BLK_libblock_relink_ex(
     Main *bmain, void *idv, void *old_idv, void *new_idv, const int remap_flags)
 {
 
@@ -879,7 +879,7 @@ void BKE_libblock_relink_ex(
     remap_type = ID_REMAP_TYPE_CLEANUP;
   }
 
-  BKE_libblock_relink_multiple(bmain, ids, remap_type, id_remapper, remap_flags);
+  BLK_libblock_relink_multiple(bmain, ids, remap_type, id_remapper, remap_flags);
 }
 
 struct RelinkToNewIDData {
@@ -926,10 +926,10 @@ static void libblock_relink_to_newid_prepare_data(Main *bmain,
 
   id->tag &= ~ID_TAG_NEW;
   relink_data->ids.append(id);
-  BKE_library_foreach_ID_link(bmain, id, id_relink_to_newid_looper, relink_data, IDWALK_NOP);
+  BLK_library_foreach_ID_link(bmain, id, id_relink_to_newid_looper, relink_data, IDWALK_NOP);
 }
 
-void BKE_libblock_relink_to_newid(Main *bmain, ID *id, const int remap_flag)
+void BLK_libblock_relink_to_newid(Main *bmain, ID *id, const int remap_flag)
 {
   if (ID_IS_LINKED(id)) {
     return;
@@ -943,7 +943,7 @@ void BKE_libblock_relink_to_newid(Main *bmain, ID *id, const int remap_flag)
 
   const int remap_flag_final = remap_flag | ID_REMAP_SKIP_INDIRECT_USAGE |
                                ID_REMAP_SKIP_OVERRIDE_LIBRARY;
-  BKE_libblock_relink_multiple(
+  BLK_libblock_relink_multiple(
       bmain, relink_data.ids, ID_REMAP_TYPE_REMAP, relink_data.id_remapper, remap_flag_final);
 }
 

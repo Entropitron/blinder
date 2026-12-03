@@ -15,12 +15,12 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_span.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_crazyspace.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_geometry_set.hh"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_crazyspace.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_geometry_set.hh"
 
 #include "ED_curves.hh"
 

@@ -25,7 +25,7 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_appdir.hh"
+#include "BLK_appdir.hh"
 
 #include "DNA_userdef_types.h"
 
@@ -70,7 +70,7 @@ static void free_locales()
 
 static void fill_locales()
 {
-  std::optional<std::string> languages_path = BKE_appdir_folder_id(BLENDER_DATAFILES, "locale");
+  std::optional<std::string> languages_path = BLK_appdir_folder_id(BLENDER_DATAFILES, "locale");
   if (!languages_path.has_value()) {
     CLOG_WARN(&LOG, "'locale' data path for translations not found");
     return;
@@ -257,7 +257,7 @@ void BLT_lang_set(const char *str)
   std::string locale_name = str ? str : LOCALE(ulang);
 
   /* #locale assumes UTF8, no need to put it in the name. */
-  const std::optional<std::string> messagepath = BKE_appdir_folder_id(BLENDER_DATAFILES, "locale");
+  const std::optional<std::string> messagepath = BLK_appdir_folder_id(BLENDER_DATAFILES, "locale");
   locale::init(locale_name, {TEXT_DOMAIN_NAME}, {messagepath.value_or("")});
 
 #else

@@ -4,8 +4,8 @@
 
 #include <fmt/format.h>
 
-#include "BKE_volume.hh"
-#include "BKE_volume_grid.hh"
+#include "BLK_volume.hh"
+#include "BLK_volume_grid.hh"
 
 #include "BLI_array_utils.hh"
 #include "BLI_generic_array.hh"
@@ -231,7 +231,7 @@ static void node_geo_exec(GeoNodeExecParams params)
       break;
   }
   const double determinant = math::determinant(grid_transform);
-  if (!BKE_volume_grid_determinant_valid(determinant)) {
+  if (!BLK_volume_grid_determinant_valid(determinant)) {
     params.set_default_remaining_outputs();
     return;
   }

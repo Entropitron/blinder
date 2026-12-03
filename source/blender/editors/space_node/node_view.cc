@@ -11,10 +11,10 @@
 #include "BLI_rect.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_image.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_image.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_screen.hh"
 
 #include "ED_image.hh"
 #include "ED_node.hh" /* own include */
@@ -264,11 +264,11 @@ static wmOperatorStatus snode_bg_viewmove_invoke(bContext *C, wmOperator *op, co
 
   void *lock;
 
-  ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
 
   if (ibuf == nullptr) {
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     return OPERATOR_CANCELLED;
   }
 
@@ -285,7 +285,7 @@ static wmOperatorStatus snode_bg_viewmove_invoke(bContext *C, wmOperator *op, co
   nvm->xof_orig = snode->xof;
   nvm->yof_orig = snode->yof;
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 
   /* add modal handler */
   WM_event_add_modal_handler(C, op);
@@ -437,18 +437,18 @@ static wmOperatorStatus backimage_fit_exec(bContext *C, wmOperator * /*op*/)
 
   float facx, facy;
 
-  ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
 
   if ((ibuf == nullptr) || (ibuf->x == 0) || (ibuf->y == 0)) {
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     return OPERATOR_CANCELLED;
   }
 
   facx = 1.0f * (region->sizex - pad) / (ibuf->x * snode->zoom);
   facy = 1.0f * (region->sizey - pad) / (ibuf->y * snode->zoom);
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 
   snode->zoom *= min_ff(facx, facy) * UI_SCALE_FAC;
 
@@ -527,10 +527,10 @@ bool ED_space_node_get_position(
   }
 
   void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  Image *ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
   if (!ibuf) {
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     return false;
   }
 
@@ -542,7 +542,7 @@ bool ED_space_node_get_position(
   fpos[1] = (bufy > 0.0f ? (float(mval[1]) - 0.5f * region->winy - snode->yof) / bufy + 0.5f :
                            0.0f);
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
   return true;
 }
 
@@ -562,8 +562,8 @@ bool ED_space_node_color_sample(
     return false;
   }
 
-  ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
   if (!ibuf) {
     return false;
   }
@@ -595,7 +595,7 @@ bool ED_space_node_color_sample(
     }
   }
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 
   return ret;
 }
@@ -613,8 +613,8 @@ static void sample_apply(bContext *C, wmOperator *op, const wmEvent *event)
   ImBuf *ibuf;
   float fx, fy, bufx, bufy;
 
-  ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
   if (!ibuf) {
     info->draw = 0;
     return;
@@ -682,7 +682,7 @@ static void sample_apply(bContext *C, wmOperator *op, const wmEvent *event)
     ED_node_sample_set(nullptr);
   }
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 
   ED_area_tag_redraw(CTX_wm_area(C));
 }

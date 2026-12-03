@@ -11,14 +11,14 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_rect.hh"
 
-#include "BKE_camera.h"
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_mask.hh"
-#include "BKE_screen.hh"
-#include "BKE_workspace.hh"
+#include "BLK_camera.h"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_mask.hh"
+#include "BLK_screen.hh"
+#include "BLK_workspace.hh"
 
 #include "GPU_state.hh"
 
@@ -274,7 +274,7 @@ void projectFloatViewCenterFallback(TransInfo *t, float adr[2])
              * for a 3D point that couldn't be projected. */
             const bool no_shift = true;
             rctf viewborder = {0};
-            viewborder = BKE_camera_view_border(t->scene,
+            viewborder = BLK_camera_view_border(t->scene,
                                                 t->depsgraph,
                                                 v3d,
                                                 rv3d,
@@ -319,7 +319,7 @@ void projectIntViewEx(TransInfo *t, const float vec[3], int adr[2], const eV3DPr
       v[0] = vec[0] / t->aspect[0];
       v[1] = vec[1] / t->aspect[1];
 
-      BKE_mask_coord_to_image(sima->image, &sima->iuser, v, v);
+      BLK_mask_coord_to_image(sima->image, &sima->iuser, v, v);
 
       ED_image_point_pos__reverse(sima, t->region, v, v);
 
@@ -392,7 +392,7 @@ void projectIntViewEx(TransInfo *t, const float vec[3], int adr[2], const eV3DPr
         v[0] = vec[0] / t->aspect[0];
         v[1] = vec[1] / t->aspect[1];
 
-        BKE_mask_coord_to_movieclip(sc->clip, &sc->user, v, v);
+        BLK_mask_coord_to_movieclip(sc->clip, &sc->user, v, v);
 
         ED_clip_point_stable_pos__reverse(sc, t->region, v, v);
 
@@ -584,8 +584,8 @@ static void viewRedrawForce(const bContext *C, TransInfo *t)
       /* XXX how to deal with lock? */
       SpaceImage *sima = t->area->spacedata.first_as<SpaceImage>();
       if (sima->lock) {
-        BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-        if (Object *ob = BKE_view_layer_edit_object_get(t->view_layer)) {
+        BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+        if (Object *ob = BLK_view_layer_edit_object_get(t->view_layer)) {
           if (ob->type == OB_MESH) {
             WM_event_add_notifier(C, NC_GEOM | ND_DATA, ob->data);
           }
@@ -620,7 +620,7 @@ static void viewRedrawPost(bContext *C, TransInfo *t)
   ED_area_status_text(t->area, nullptr);
   WorkSpace *workspace = CTX_wm_workspace(C);
   if (workspace) {
-    BKE_workspace_status_clear(workspace);
+    BLK_workspace_status_clear(workspace);
   }
 
   if (t->spacetype == SPACE_VIEW3D) {
@@ -1833,8 +1833,8 @@ static void drawTransformPixel(const bContext * /*C*/, ARegion *region, void *ar
     if (t->options & (CTX_OBJECT | CTX_POSE_BONE)) {
       Scene *scene = t->scene;
       ViewLayer *view_layer = t->view_layer;
-      BKE_view_layer_synced_ensure(*t->bmain, scene, view_layer);
-      Object *ob = BKE_view_layer_active_object_get(view_layer);
+      BLK_view_layer_synced_ensure(*t->bmain, scene, view_layer);
+      Object *ob = BLK_view_layer_active_object_get(view_layer);
 
       if (ob && animrig::autokeyframe_cfra_can_key(scene, &ob->id)) {
         drawAutoKeyWarning(t, region);
@@ -1880,8 +1880,8 @@ void saveTransform(bContext *C, TransInfo *t, wmOperator *op)
       if ((prop = RNA_struct_find_property(op->ptr, "use_proportional_edit")) &&
           !RNA_property_is_set(op->ptr, prop))
       {
-        BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-        const Object *obact = BKE_view_layer_active_object_get(t->view_layer);
+        BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+        const Object *obact = BLK_view_layer_active_object_get(t->view_layer);
         const eObjectMode object_mode = obact ? obact->mode : OB_MODE_OBJECT;
 
         if (t->spacetype == SPACE_GRAPH) {
@@ -2316,7 +2316,7 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
     if ((t->flag & T_EDIT) && t->obedit_type == OB_MESH) {
 
       FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-        BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+        BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
         bool do_skip = false;
 
         /* Currently only used for two of three most frequent transform ops,
@@ -2336,7 +2336,7 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
         else if (!do_skip) {
           const bool preserve_clnor = RNA_property_boolean_get(op->ptr, prop);
           if (preserve_clnor) {
-            BKE_editmesh_lnorspace_update(bm);
+            BLK_editmesh_lnorspace_update(bm);
             t->flag |= T_CLNOR_REBUILD;
           }
           BM_lnorspace_invalidate(bm, true);
@@ -2397,7 +2397,7 @@ wmOperatorStatus transformEnd(bContext *C, TransInfo *t)
     else {
       if (t->flag & T_CLNOR_REBUILD) {
         FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-          BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+          BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
           BM_lnorspace_rebuild(bm, true);
         }
       }

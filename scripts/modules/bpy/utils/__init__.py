@@ -530,7 +530,7 @@ def app_template_paths(*, path=None):
     :rtype: Iterator[str]
     """
     subdir_args = (path,) if path is not None else ()
-    # Note: keep in sync with: Blender's 'BKE_appdir_app_template_any'.
+    # Note: keep in sync with: Blender's 'BLK_appdir_app_template_any'.
     # Uses BLENDER_USER_SCRIPTS
     path_test = _user_resource('SCRIPTS', path=_os.path.join("startup", "bl_app_templates_user", *subdir_args))
     if path_test and _os.path.isdir(path_test):

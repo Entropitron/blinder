@@ -4,11 +4,11 @@
 #include "ANIM_action.hh"
 #include "ANIM_action_iterators.hh"
 
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
 
 #include "DNA_anim_types.h"
 #include "DNA_object_types.h"
@@ -26,13 +26,13 @@ class ActionIteratorsTest : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
-    action = BKE_id_new<Action>(bmain, "ACLayeredAction");
+    bmain = BLK_main_new();
+    action = BLK_id_new<Action>(bmain, "ACLayeredAction");
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 };
 
@@ -100,12 +100,12 @@ TEST_F(ActionIteratorsTest, iterate_all_fcurves_of_slot)
 TEST_F(ActionIteratorsTest, foreach_action_slot_use_with_references)
 {
   /* Create a cube and assign the Action + a slot. */
-  Object *cube = BKE_id_new<Object>(bmain, "OBCube");
+  Object *cube = BLK_id_new<Object>(bmain, "OBCube");
   Slot *slot_cube = assign_action_ensure_slot_for_keying(*action, cube->id);
   ASSERT_NE(slot_cube, nullptr);
 
   /* Create another Action with slot to assign. */
-  Action &other_action = BKE_id_new<bAction>(bmain, "ACAnotherAction")->wrap();
+  Action &other_action = BLK_id_new<bAction>(bmain, "ACAnotherAction")->wrap();
   Slot &another_slot = other_action.slot_add();
 
   std::optional<ActionSlotAssignmentResult> slot_assignment_result;
@@ -147,7 +147,7 @@ TEST_F(ActionIteratorsTest, foreach_action_slot_use_with_references)
 TEST_F(ActionIteratorsTest, foreach_action_slot_use_with_rna)
 {
   /* Create a cube and assign the Action + a slot. */
-  Object *cube = BKE_id_new<Object>(bmain, "OBCube");
+  Object *cube = BLK_id_new<Object>(bmain, "OBCube");
   Slot *slot_cube = assign_action_ensure_slot_for_keying(*action, cube->id);
   ASSERT_NE(slot_cube, nullptr);
   Slot &another_slot = action->slot_add();

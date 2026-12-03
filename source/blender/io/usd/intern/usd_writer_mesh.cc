@@ -22,16 +22,16 @@
 #include "BLI_assert.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_attribute.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
-#include "BKE_subdiv.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_attribute.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
+#include "BLK_subdiv.hh"
 
 #include "bmesh.hh"
 #include "bmesh_tools.hh"
@@ -108,11 +108,11 @@ void USDGenericMeshWriter::do_write(HierarchyContext &context)
     BMeshFromMeshParams bmesh_from_mesh_params{};
     bmesh_from_mesh_params.calc_face_normal = true;
     bmesh_from_mesh_params.calc_vert_normal = true;
-    BMesh *bm = BKE_mesh_to_bmesh_ex(mesh, &bmesh_create_params, &bmesh_from_mesh_params);
+    BMesh *bm = BLK_mesh_to_bmesh_ex(mesh, &bmesh_create_params, &bmesh_from_mesh_params);
 
     BM_mesh_triangulate(bm, quad_method, ngon_method, 4, tag_only, nullptr, nullptr, nullptr);
 
-    Mesh *triangulated_mesh = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
+    Mesh *triangulated_mesh = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
     BM_mesh_free(bm);
 
     if (needsfree) {
@@ -235,10 +235,10 @@ void USDGenericMeshWriter::write_generic_data(const Mesh *mesh,
       attr.data_type, use_color3f_type);
 
   if (!pv_interp || !pv_type) {
-    BKE_reportf(reports(),
+    BLK_reportf(reports(),
                 RPT_WARNING,
                 "Mesh '%s', Attribute '%s' (domain %d, type %d) cannot be converted to USD",
-                BKE_id_name(mesh->id),
+                BLK_id_name(mesh->id),
                 attr.name.c_str(),
                 int8_t(attr.domain),
                 int(attr.data_type));
@@ -279,7 +279,7 @@ void USDGenericMeshWriter::write_uv_data(const Mesh *mesh,
   const OffsetIndices<int> faces = mesh->faces();
   const Span<int> corner_verts = mesh->corner_verts();
   const VArraySpan<float2> uv_data(buffer);
-  UvVertMap *uv_vert_map = BKE_mesh_uv_vert_map_create(
+  UvVertMap *uv_vert_map = BLK_mesh_uv_vert_map_create(
       faces, corner_verts, uv_data, mesh->verts_num, float2(STD_UV_CONNECT_LIMIT), false);
 
   /* This will only be a nullptr if the `faces` are empty OR allocating space for
@@ -297,7 +297,7 @@ void USDGenericMeshWriter::write_uv_data(const Mesh *mesh,
   unique_uvs.reserve(mesh->verts_num);
   Array<int> corner_to_uv_index(corner_verts.size(), -1);
   for (int vertex_index = 0; vertex_index < mesh->verts_num; vertex_index++) {
-    const UvMapVert *uv_vert = BKE_mesh_uv_vert_map_get_vert(uv_vert_map, vertex_index);
+    const UvMapVert *uv_vert = BLK_mesh_uv_vert_map_get_vert(uv_vert_map, vertex_index);
 
     /* Loop over all of the face vertices connected to this mesh vertex and accumulate the
      * unique UVs. */
@@ -310,7 +310,7 @@ void USDGenericMeshWriter::write_uv_data(const Mesh *mesh,
       corner_to_uv_index[corner_index] = unique_uvs.size() - 1;
     }
   }
-  BKE_mesh_uv_vert_map_free(uv_vert_map);
+  BLK_mesh_uv_vert_map_free(uv_vert_map);
 
   /* Finally, build the USD indices array. */
   pxr::VtIntArray indices;
@@ -337,7 +337,7 @@ void USDGenericMeshWriter::write_uv_data(const Mesh *mesh,
 
 void USDGenericMeshWriter::free_export_mesh(Mesh *mesh)
 {
-  BKE_id_free(nullptr, mesh);
+  BLK_id_free(nullptr, mesh);
 }
 
 struct USDMeshData {
@@ -382,7 +382,7 @@ void USDGenericMeshWriter::write_mesh(HierarchyContext &context,
 
   USDMeshData usd_mesh_data;
   /* Ensure data exists if currently in edit mode. */
-  BKE_mesh_wrapper_ensure_mdata(mesh);
+  BLK_mesh_wrapper_ensure_mdata(mesh);
   get_geometry_data(mesh, usd_mesh_data);
 
   pxr::UsdAttribute attr_points = usd_mesh.CreatePointsAttr(pxr::VtValue(), true);
@@ -489,7 +489,7 @@ pxr::TfToken USDGenericMeshWriter::get_subdiv_scheme(const SubsurfModifierData *
     else {
       /* "Simple" is currently the only other subdivision type provided by Blender, */
       /* and we do not yet provide a corresponding representation for USD export. */
-      BKE_reportf(reports(),
+      BLK_reportf(reports(),
                   RPT_WARNING,
                   "USD export: Simple subdivision not supported, exporting subdivided mesh");
     }
@@ -631,7 +631,7 @@ void USDGenericMeshWriter::assign_materials(const HierarchyContext &context,
                                             const pxr::UsdGeomMesh &usd_mesh,
                                             const MaterialFaceGroups &usd_face_groups)
 {
-  const int totcol = BKE_object_material_count_eval(context.object);
+  const int totcol = BLK_object_material_count_eval(context.object);
   if (totcol == 0) {
     return;
   }
@@ -643,7 +643,7 @@ void USDGenericMeshWriter::assign_materials(const HierarchyContext &context,
   auto mesh_prim = usd_mesh.GetPrim();
   pxr::UsdShadeMaterialBindingAPI material_binding_api(mesh_prim);
   for (int mat_num = 0; mat_num < totcol; mat_num++) {
-    Material *material = BKE_object_material_get_eval(context.object, mat_num + 1);
+    Material *material = BLK_object_material_get_eval(context.object, mat_num + 1);
     if (material == nullptr) {
       continue;
     }
@@ -683,7 +683,7 @@ void USDGenericMeshWriter::assign_materials(const HierarchyContext &context,
     short material_number = face_group.key;
     const pxr::VtIntArray &face_indices = face_group.value;
 
-    Material *material = BKE_object_material_get_eval(context.object, material_number + 1);
+    Material *material = BLK_object_material_get_eval(context.object, material_number + 1);
     if (material == nullptr) {
       continue;
     }
@@ -918,7 +918,7 @@ Mesh *USDMeshWriter::get_export_mesh(Object *object_eval, bool &r_needsfree)
 
   /* Return the fully evaluated mesh. */
   r_needsfree = false;
-  return BKE_object_get_evaluated_mesh(object_eval);
+  return BLK_object_get_evaluated_mesh(object_eval);
 }
 
 void USDMeshWriter::add_shape_key_weights_sample(const Object *obj)

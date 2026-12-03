@@ -11,13 +11,13 @@
 
 #include "BLI_math_color_c.hh"
 
-#include "BKE_colortools.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_material.hh"
-#include "BKE_modifier.hh"
-#include "BKE_screen.hh"
+#include "BLK_colortools.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_material.hh"
+#include "BLK_modifier.hh"
+#include "BLK_screen.hh"
 
 #include "BLO_read_write.hh"
 
@@ -56,7 +56,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 
   modifier::greasepencil::free_influence_data(&tcmd->influence);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
   modifier::greasepencil::copy_influence_data(&cmd->influence, &tcmd->influence, flag);
 }
 
@@ -106,7 +106,7 @@ static void modify_stroke_color(Object &ob,
 
   curves_mask.foreach_index(
       [&](const int64_t curve_i) {
-        const Material *ma = BKE_object_material_get(&ob, stroke_materials[curve_i] + 1);
+        const Material *ma = BLK_object_material_get(&ob, stroke_materials[curve_i] + 1);
         const MaterialGPencilStyle *gp_style = ma ? ma->gp_style : nullptr;
         const ColorGeometry4f material_color = (gp_style ?
                                                     ColorGeometry4f(gp_style->stroke_rgba) :
@@ -119,7 +119,7 @@ static void modify_stroke_color(Object &ob,
           if (use_curve) {
             const float curve_input = points.size() >= 2 ? (float(i) / float(points.size() - 1)) :
                                                            0.0f;
-            const float curve_factor = BKE_curvemapping_evaluateF(
+            const float curve_factor = BLK_curvemapping_evaluateF(
                 cmd.influence.custom_curve, 0, curve_input);
             factor *= curve_factor;
           }
@@ -144,7 +144,7 @@ static void modify_fill_color(Object &ob,
 
   curves_mask.foreach_index(
       [&](int64_t curve_i) {
-        const Material *ma = BKE_object_material_get(&ob, stroke_materials[curve_i] + 1);
+        const Material *ma = BLK_object_material_get(&ob, stroke_materials[curve_i] + 1);
         const MaterialGPencilStyle *gp_style = ma ? ma->gp_style : nullptr;
         const ColorGeometry4f material_color = (gp_style ?
                                                     ColorGeometry4f(gp_style->fill_rgba) :

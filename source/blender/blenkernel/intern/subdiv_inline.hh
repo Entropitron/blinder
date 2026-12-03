@@ -11,7 +11,7 @@
 #include "BLI_assert.hh"
 #include "BLI_compiler_compat.hh"
 
-#include "BKE_subdiv.hh"
+#include "BLK_subdiv.hh"
 
 #include <cmath>
 

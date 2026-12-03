@@ -14,8 +14,8 @@
 #include "DNA_scene_types.h"
 #include "DNA_volume_types.h"
 
-#include "BKE_report.hh"
-#include "BKE_volume.hh"
+#include "BLK_report.hh"
+#include "BLK_volume.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_index_range.hh"
@@ -56,11 +56,11 @@ bool USDVolumeWriter::check_is_animated(const HierarchyContext &context) const
 void USDVolumeWriter::do_write(HierarchyContext &context)
 {
   Volume *volume = id_cast<Volume *>(context.object->data);
-  if (!BKE_volume_load(volume, usd_export_context_.bmain)) {
+  if (!BLK_volume_load(volume, usd_export_context_.bmain)) {
     return;
   }
 
-  const int num_grids = BKE_volume_num_grids(volume);
+  const int num_grids = BLK_volume_num_grids(volume);
   if (!num_grids) {
     return;
   }
@@ -68,7 +68,7 @@ void USDVolumeWriter::do_write(HierarchyContext &context)
   const bool has_modifiers = has_varying_modifiers(context.object);
   auto vdb_file_path = resolve_vdb_file(volume, has_modifiers);
   if (!vdb_file_path.has_value()) {
-    BKE_reportf(reports(),
+    BLK_reportf(reports(),
                 RPT_WARNING,
                 "USD Export: failed to resolve .vdb file for object: %s",
                 volume->id.name + 2);
@@ -80,7 +80,7 @@ void USDVolumeWriter::do_write(HierarchyContext &context)
       vdb_file_path = relative_vdb_file_path;
     }
     else {
-      BKE_reportf(reports(),
+      BLK_reportf(reports(),
                   RPT_WARNING,
                   "USD Export: couldn't construct relative file path for .vdb file, absolute path "
                   "will be used instead");
@@ -93,7 +93,7 @@ void USDVolumeWriter::do_write(HierarchyContext &context)
   pxr::UsdVolVolume usd_volume = pxr::UsdVolVolume::Define(stage, volume_path);
 
   for (const int i : IndexRange(num_grids)) {
-    const bke::VolumeGridData *grid = BKE_volume_grid_get(volume, i);
+    const bke::VolumeGridData *grid = BLK_volume_grid_get(volume, i);
     const std::string grid_name = bke::volume_grid::get_name(*grid);
     const std::string grid_id = make_safe_name(grid_name,
                                                usd_export_context_.export_params.allow_unicode);
@@ -117,9 +117,9 @@ void USDVolumeWriter::do_write(HierarchyContext &context)
     usd_volume.CreateFieldRelationship(pxr::TfToken(grid_id), grid_path);
   }
 
-  this->author_extent(usd_volume, BKE_volume_min_max(volume), time);
+  this->author_extent(usd_volume, BLK_volume_min_max(volume), time);
 
-  BKE_volume_unload(volume);
+  BLK_volume_unload(volume);
 }
 
 std::optional<std::string> USDVolumeWriter::resolve_vdb_file(const Volume *volume,
@@ -134,7 +134,7 @@ std::optional<std::string> USDVolumeWriter::resolve_vdb_file(const Volume *volum
      * Write this data as a new `.vdb` files. */
 
     vdb_file_path = construct_vdb_file_path(volume);
-    if (!BKE_volume_save(
+    if (!BLK_volume_save(
             volume, usd_export_context_.bmain, nullptr, vdb_file_path.value_or("").c_str()))
     {
       return std::nullopt;
@@ -142,7 +142,7 @@ std::optional<std::string> USDVolumeWriter::resolve_vdb_file(const Volume *volum
   }
 
   if (!vdb_file_path.has_value()) {
-    vdb_file_path = BKE_volume_grids_frame_filepath(volume);
+    vdb_file_path = BLK_volume_grids_frame_filepath(volume);
     if (vdb_file_path->empty()) {
       return std::nullopt;
     }

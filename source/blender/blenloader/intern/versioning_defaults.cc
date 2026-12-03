@@ -42,27 +42,27 @@
 #include "DNA_workspace_types.h"
 #include "DNA_world_types.h"
 
-#include "BKE_appdir.hh"
-#include "BKE_attribute.hh"
-#include "BKE_brush.hh"
-#include "BKE_colortools.hh"
-#include "BKE_curveprofile.h"
-#include "BKE_customdata.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_idprop.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_main_namemap.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_paint.hh"
-#include "BKE_paint_types.hh"
-#include "BKE_screen.hh"
-#include "BKE_workspace.hh"
+#include "BLK_appdir.hh"
+#include "BLK_attribute.hh"
+#include "BLK_brush.hh"
+#include "BLK_colortools.hh"
+#include "BLK_curveprofile.h"
+#include "BLK_customdata.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_idprop.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_main_namemap.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_paint.hh"
+#include "BLK_paint_types.hh"
+#include "BLK_screen.hh"
+#include "BLK_workspace.hh"
 
 #include "BLO_readfile.hh"
 
@@ -105,7 +105,7 @@ static void blo_update_defaults_screen(bScreen *screen,
       if (sl.spacetype == SPACE_FILE) {
         SpaceFile *sfile = reinterpret_cast<SpaceFile *>(&sl);
         if (sfile->params) {
-          const char *dir_default = BKE_appdir_folder_default();
+          const char *dir_default = BLK_appdir_folder_default();
           if (dir_default) {
             STRNCPY(sfile->params->dir, dir_default);
             sfile->params->file[0] = '\0';
@@ -124,7 +124,7 @@ static void blo_update_defaults_screen(bScreen *screen,
     for (ARegion &region : area.regionbase) {
       /* Remove all stored panels, we want to use defaults
        * (order, open/closed) as defined by UI code here! */
-      BKE_area_region_panels_free(&region.panels);
+      BLK_area_region_panels_free(&region.panels);
       region.panels_category_active.free_no_destruct();
 
       /* Reset size so it uses consistent defaults from the region types. */
@@ -338,7 +338,7 @@ void BLO_update_defaults_workspace(WorkSpace *workspace, const char *app_templat
   if (blo_is_builtin_template(app_template)) {
     /* Clear all tools to use default options instead, ignore the tool saved in the file. */
     while (!workspace->tools.is_empty()) {
-      BKE_workspace_tool_remove(workspace, workspace->tools.first());
+      BLK_workspace_tool_remove(workspace, workspace->tools.first());
     }
 
     /* For 2D animation template. */
@@ -376,7 +376,7 @@ void BLO_update_defaults_workspace(WorkSpace *workspace, const char *app_templat
               }
               ListBaseT<ARegion> *regionbase = (&sl == area.spacedata.first_) ? &area.regionbase :
                                                                                 &sl.regionbase;
-              ARegion *sidebar = BKE_region_find_in_listbase_by_type(regionbase, RGN_TYPE_UI);
+              ARegion *sidebar = BLK_region_find_in_listbase_by_type(regionbase, RGN_TYPE_UI);
               sidebar->flag |= RGN_FLAG_HIDDEN;
             }
             else if (sl.spacetype == SPACE_PROPERTIES) {
@@ -433,13 +433,13 @@ static void blo_update_defaults_paint(Paint *paint)
   copy_v3_v3(paint->unified_paint_settings.secondary_color, default_ups.secondary_color);
 
   if (paint->unified_paint_settings.curve_rand_hue == nullptr) {
-    paint->unified_paint_settings.curve_rand_hue = BKE_paint_default_curve();
+    paint->unified_paint_settings.curve_rand_hue = BLK_paint_default_curve();
   }
   if (paint->unified_paint_settings.curve_rand_saturation == nullptr) {
-    paint->unified_paint_settings.curve_rand_saturation = BKE_paint_default_curve();
+    paint->unified_paint_settings.curve_rand_saturation = BLK_paint_default_curve();
   }
   if (paint->unified_paint_settings.curve_rand_value == nullptr) {
-    paint->unified_paint_settings.curve_rand_value = BKE_paint_default_curve();
+    paint->unified_paint_settings.curve_rand_value = BLK_paint_default_curve();
   }
 }
 
@@ -470,7 +470,7 @@ static void blo_update_defaults_scene(Main *bmain, Scene *scene)
   }
 
   /* Rename render layers. */
-  BKE_view_layer_rename(bmain, scene, scene->view_layers.first(), "ViewLayer");
+  BLK_view_layer_rename(bmain, scene, scene->view_layers.first(), "ViewLayer");
 
   /* Disable Z pass by default. */
   for (ViewLayer &view_layer : scene->view_layers) {
@@ -508,19 +508,19 @@ static void blo_update_defaults_scene(Main *bmain, Scene *scene)
 
   /* Be sure `curfalloff` and primitive are initialized. */
   if (ts->gp_sculpt.cur_falloff == nullptr) {
-    ts->gp_sculpt.cur_falloff = BKE_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
+    ts->gp_sculpt.cur_falloff = BLK_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
     CurveMapping *gp_falloff_curve = ts->gp_sculpt.cur_falloff;
-    BKE_curvemapping_init(gp_falloff_curve);
-    BKE_curvemap_reset(gp_falloff_curve->cm,
+    BLK_curvemapping_init(gp_falloff_curve);
+    BLK_curvemap_reset(gp_falloff_curve->cm,
                        &gp_falloff_curve->clipr,
                        CURVE_PRESET_GAUSS,
                        CurveMapSlopeType::Positive);
   }
   if (ts->gp_sculpt.cur_primitive == nullptr) {
-    ts->gp_sculpt.cur_primitive = BKE_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
+    ts->gp_sculpt.cur_primitive = BLK_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
     CurveMapping *gp_primitive_curve = ts->gp_sculpt.cur_primitive;
-    BKE_curvemapping_init(gp_primitive_curve);
-    BKE_curvemap_reset(gp_primitive_curve->cm,
+    BLK_curvemapping_init(gp_primitive_curve);
+    BLK_curvemap_reset(gp_primitive_curve->cm,
                        &gp_primitive_curve->clipr,
                        CURVE_PRESET_BELL,
                        CurveMapSlopeType::Positive);
@@ -548,7 +548,7 @@ static void blo_update_defaults_scene(Main *bmain, Scene *scene)
 
   /* Make sure that the curve profile is initialized */
   if (ts->custom_bevel_profile_preset == nullptr) {
-    ts->custom_bevel_profile_preset = BKE_curveprofile_add(PROF_PRESET_LINE);
+    ts->custom_bevel_profile_preset = BLK_curveprofile_add(PROF_PRESET_LINE);
   }
 
   /* Clear ID properties so Cycles gets defaults. */
@@ -572,13 +572,13 @@ static void blo_update_defaults_scene(Main *bmain, Scene *scene)
   copy_v3_v3(ts->unified_paint_settings.secondary_color, default_ups.secondary_color);
 
   if (ts->unified_paint_settings.curve_rand_hue == nullptr) {
-    ts->unified_paint_settings.curve_rand_hue = BKE_paint_default_curve();
+    ts->unified_paint_settings.curve_rand_hue = BLK_paint_default_curve();
   }
   if (ts->unified_paint_settings.curve_rand_saturation == nullptr) {
-    ts->unified_paint_settings.curve_rand_saturation = BKE_paint_default_curve();
+    ts->unified_paint_settings.curve_rand_saturation = BLK_paint_default_curve();
   }
   if (ts->unified_paint_settings.curve_rand_value == nullptr) {
-    ts->unified_paint_settings.curve_rand_value = BKE_paint_default_curve();
+    ts->unified_paint_settings.curve_rand_value = BLK_paint_default_curve();
   }
 
   blo_update_defaults_paint(reinterpret_cast<Paint *>(ts->vpaint));
@@ -624,7 +624,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
       ma = static_cast<Material *>(
           BLI_findstring(&bmain->materials, "Dots Stroke", offsetof(ID, name) + 2));
       if (ma == nullptr) {
-        ma = BKE_gpencil_material_add(bmain, "Dots Stroke");
+        ma = BLK_gpencil_material_add(bmain, "Dots Stroke");
       }
       ma->gp_style->mode = GP_MATERIAL_MODE_DOT;
 
@@ -632,7 +632,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
       ma = static_cast<Material *>(
           BLI_findstring(&bmain->materials, "Squares Stroke", offsetof(ID, name) + 2));
       if (ma == nullptr) {
-        ma = BKE_gpencil_material_add(bmain, "Squares Stroke");
+        ma = BLK_gpencil_material_add(bmain, "Squares Stroke");
       }
       ma->gp_style->mode = GP_MATERIAL_MODE_SQUARE;
 
@@ -661,12 +661,12 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
     }
 
     /* Add library weak references to avoid duplicating materials from essentials. */
-    const std::optional<std::string> assets_path = BKE_appdir_folder_id(BLINDER_SYSTEM_DATAFILES,
+    const std::optional<std::string> assets_path = BLK_appdir_folder_id(BLINDER_SYSTEM_DATAFILES,
                                                                         "assets/brushes");
     if (assets_path.has_value()) {
       const std::string assets_blend_path = *assets_path + "/essentials_brushes-gp_draw.blend";
       for (Material &material : bmain->materials) {
-        BKE_main_library_weak_reference_add(
+        BLK_main_library_weak_reference_add(
             &material.id, assets_blend_path.c_str(), material.id.name);
       }
     }
@@ -676,9 +676,9 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
       ToolSettings *ts = scene.toolsettings;
 
       /* Ensure new Paint modes. */
-      BKE_paint_ensure_from_paintmode(&scene, PaintMode::VertexGPencil);
-      BKE_paint_ensure_from_paintmode(&scene, PaintMode::SculptGPencil);
-      BKE_paint_ensure_from_paintmode(&scene, PaintMode::WeightGPencil);
+      BLK_paint_ensure_from_paintmode(&scene, PaintMode::VertexGPencil);
+      BLK_paint_ensure_from_paintmode(&scene, PaintMode::SculptGPencil);
+      BLK_paint_ensure_from_paintmode(&scene, PaintMode::WeightGPencil);
 
       /* Enable cursor. */
       if (ts->gp_paint) {
@@ -687,7 +687,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
 
       /* Ensure Palette by default. */
       if (ts->gp_paint) {
-        BKE_grease_pencil_palette_ensure(bmain, &scene);
+        BLK_grease_pencil_palette_ensure(bmain, &scene);
       }
     }
 
@@ -719,14 +719,14 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
 
     for (wmWindow &win : wm.windows) {
       for (WorkSpace &workspace : bmain->workspaces) {
-        WorkSpaceLayout *layout = BKE_workspace_active_layout_for_workspace_get(win.workspace_hook,
+        WorkSpaceLayout *layout = BLK_workspace_active_layout_for_workspace_get(win.workspace_hook,
                                                                                 &workspace);
         /* Name all screens by their workspaces (avoids 'Default.###' names). */
         /* Default only has one window. */
         if (layout->screen) {
           bScreen *screen = layout->screen;
           if (!STREQ(screen->id.name + 2, workspace.id.name + 2)) {
-            BKE_libblock_rename(*bmain, screen->id, workspace.id.name + 2);
+            BLK_libblock_rename(*bmain, screen->id, workspace.id.name + 2);
           }
         }
 
@@ -734,7 +734,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
          * Clear unused layouts because they're visible in the outliner & Python API. */
         for (WorkSpaceLayout &layout_iter : workspace.layouts.items_mutable()) {
           if (layout != &layout_iter) {
-            BKE_workspace_layout_remove(bmain, &workspace, &layout_iter);
+            BLK_workspace_layout_remove(bmain, &workspace, &layout_iter);
           }
         }
       }
@@ -857,11 +857,11 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
 
           node->location[0] = -200.0f;
           node->location[1] = 100.0f;
-          BKE_ntree_update_tag_node_property(ma.nodetree, node);
+          BLK_ntree_update_tag_node_property(ma.nodetree, node);
         }
         else if (node->type_legacy == SH_NODE_SUBSURFACE_SCATTERING) {
           node->custom1 = SHD_SUBSURFACE_RANDOM_WALK;
-          BKE_ntree_update_tag_node_property(ma.nodetree, node);
+          BLK_ntree_update_tag_node_property(ma.nodetree, node);
         }
         else if (node->type_legacy == SH_NODE_OUTPUT_MATERIAL) {
           node->location[0] = 200.0f;
@@ -890,7 +890,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
       }
     }
     for (Brush &brush : bmain->brushes.items_mutable()) {
-      BKE_id_delete(bmain, &brush);
+      BLK_id_delete(bmain, &brush);
     }
   }
 

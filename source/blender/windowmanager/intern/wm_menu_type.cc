@@ -17,9 +17,9 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_context.hh"
-#include "BKE_screen.hh"
-#include "BKE_workspace.hh"
+#include "BLK_context.hh"
+#include "BLK_screen.hh"
+#include "BLK_workspace.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -96,7 +96,7 @@ bool WM_menutype_poll(bContext *C, MenuType *mt)
   /* If we're tagged, only use compatible. */
   if (mt->owner_id[0] != '\0') {
     const WorkSpace *workspace = CTX_wm_workspace(C);
-    if (BKE_workspace_owner_id_check(workspace, mt->owner_id) == false) {
+    if (BLK_workspace_owner_id_check(workspace, mt->owner_id) == false) {
       return false;
     }
   }

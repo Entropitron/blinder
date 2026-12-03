@@ -18,11 +18,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_mesh.hh"
 
 #include "MOD_solidify_util.hh" /* Own include. */
 #include "MOD_util.hh"
@@ -182,8 +182,8 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
   const MDeformVert *dvert;
   const bool defgrp_invert = (smd->flag & MOD_SOLIDIFY_VGROUP_INV) != 0;
   int defgrp_index;
-  const int shell_defgrp_index = BKE_id_defgroup_name_index(&mesh->id, smd->shell_defgrp_name);
-  const int rim_defgrp_index = BKE_id_defgroup_name_index(&mesh->id, smd->rim_defgrp_name);
+  const int shell_defgrp_index = BLK_id_defgroup_name_index(&mesh->id, smd->shell_defgrp_name);
+  const int rim_defgrp_index = BLK_id_defgroup_name_index(&mesh->id, smd->rim_defgrp_name);
 
   MOD_get_vgroup(ctx->object, mesh, smd->defgrp_name, &dvert, &defgrp_index);
 
@@ -1423,11 +1423,11 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
         for (const int vert : orig_corner_verts.slice(orig_faces[i])) {
           const MDeformVert *dv = &dvert[vert];
           if (defgrp_invert) {
-            scalar_vgroup = min_ff(1.0f - BKE_defvert_find_weight(dv, defgrp_index),
+            scalar_vgroup = min_ff(1.0f - BLK_defvert_find_weight(dv, defgrp_index),
                                    scalar_vgroup);
           }
           else {
-            scalar_vgroup = min_ff(BKE_defvert_find_weight(dv, defgrp_index), scalar_vgroup);
+            scalar_vgroup = min_ff(BLK_defvert_find_weight(dv, defgrp_index), scalar_vgroup);
           }
         }
         scalar_vgroup = offset_fac_vg + (scalar_vgroup * offset_fac_vg_inv);
@@ -1874,10 +1874,10 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
             if (dvert && !do_flat_faces) {
               const MDeformVert *dv = &dvert[i];
               if (defgrp_invert) {
-                scalar_vgroup = 1.0f - BKE_defvert_find_weight(dv, defgrp_index);
+                scalar_vgroup = 1.0f - BLK_defvert_find_weight(dv, defgrp_index);
               }
               else {
-                scalar_vgroup = BKE_defvert_find_weight(dv, defgrp_index);
+                scalar_vgroup = BLK_defvert_find_weight(dv, defgrp_index);
               }
               scalar_vgroup = offset_fac_vg + (scalar_vgroup * offset_fac_vg_inv);
             }
@@ -1993,7 +1993,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
   }
 
   /* Create Mesh *result with proper capacity. */
-  result = BKE_mesh_new_nomain_from_template(
+  result = BLK_mesh_new_nomain_from_template(
       mesh, int(new_verts_num), int(new_edges_num), int(new_faces_num), int(new_loops_num));
 
   MutableSpan<float3> vert_positions = result->vert_positions_for_write();
@@ -2426,7 +2426,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
         uint open_face_edge_index;
         if (!do_flip) {
           if (rim_defgrp_index != -1) {
-            BKE_defvert_ensure_index(&dst_dvert[edges[edge1->new_edge][0]], rim_defgrp_index)
+            BLK_defvert_ensure_index(&dst_dvert[edges[edge1->new_edge][0]], rim_defgrp_index)
                 ->weight = 1.0f;
           }
           corner_interp.copy(loop1, int(loop_index), 1);
@@ -2436,7 +2436,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
           if (!v2_singularity) {
             open_face_edge_index = edge1->link_edge_groups[1]->open_face_edge;
             if (rim_defgrp_index != -1) {
-              BKE_defvert_ensure_index(&dst_dvert[edges[edge1->new_edge][1]], rim_defgrp_index)
+              BLK_defvert_ensure_index(&dst_dvert[edges[edge1->new_edge][1]], rim_defgrp_index)
                   ->weight = 1.0f;
             }
             corner_interp.copy(loop2, int(loop_index), 1);
@@ -2451,7 +2451,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
           }
 
           if (rim_defgrp_index != -1) {
-            BKE_defvert_ensure_index(&dst_dvert[edges[edge2->new_edge][1]], rim_defgrp_index)
+            BLK_defvert_ensure_index(&dst_dvert[edges[edge2->new_edge][1]], rim_defgrp_index)
                 ->weight = 1.0f;
           }
           corner_interp.copy(loop2, int(loop_index), 1);
@@ -2461,7 +2461,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
           if (!v1_singularity) {
             open_face_edge_index = edge2->link_edge_groups[0]->open_face_edge;
             if (rim_defgrp_index != -1) {
-              BKE_defvert_ensure_index(&dst_dvert[edges[edge2->new_edge][0]], rim_defgrp_index)
+              BLK_defvert_ensure_index(&dst_dvert[edges[edge2->new_edge][0]], rim_defgrp_index)
                   ->weight = 1.0f;
             }
             corner_interp.copy(loop1, int(loop_index), 1);
@@ -2479,7 +2479,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
           if (!v1_singularity) {
             open_face_edge_index = edge1->link_edge_groups[0]->open_face_edge;
             if (rim_defgrp_index != -1) {
-              BKE_defvert_ensure_index(&dst_dvert[edges[edge1->new_edge][0]], rim_defgrp_index)
+              BLK_defvert_ensure_index(&dst_dvert[edges[edge1->new_edge][0]], rim_defgrp_index)
                   ->weight = 1.0f;
             }
             corner_interp.copy(loop1, int(loop_index), 1);
@@ -2494,7 +2494,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
           }
 
           if (rim_defgrp_index != -1) {
-            BKE_defvert_ensure_index(&dst_dvert[edges[edge2->new_edge][0]], rim_defgrp_index)
+            BLK_defvert_ensure_index(&dst_dvert[edges[edge2->new_edge][0]], rim_defgrp_index)
                 ->weight = 1.0f;
           }
           corner_interp.copy(loop1, int(loop_index), 1);
@@ -2504,7 +2504,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
           if (!v2_singularity) {
             open_face_edge_index = edge2->link_edge_groups[1]->open_face_edge;
             if (rim_defgrp_index != -1) {
-              BKE_defvert_ensure_index(&dst_dvert[edges[edge2->new_edge][1]], rim_defgrp_index)
+              BLK_defvert_ensure_index(&dst_dvert[edges[edge2->new_edge][1]], rim_defgrp_index)
                   ->weight = 1.0f;
             }
             corner_interp.copy(loop2, int(loop_index), 1);
@@ -2519,7 +2519,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
           }
 
           if (rim_defgrp_index != -1) {
-            BKE_defvert_ensure_index(&dst_dvert[edges[edge1->new_edge][1]], rim_defgrp_index)
+            BLK_defvert_ensure_index(&dst_dvert[edges[edge1->new_edge][1]], rim_defgrp_index)
                 ->weight = 1.0f;
           }
           corner_interp.copy(loop2, int(loop_index), 1);
@@ -2599,7 +2599,7 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
           if (fr.reversed != do_flip) {
             for (int l = int(k) - 1; l >= 0; l--) {
               if (shell_defgrp_index != -1) {
-                BKE_defvert_ensure_index(&dst_dvert[face_verts[l]], shell_defgrp_index)->weight =
+                BLK_defvert_ensure_index(&dst_dvert[face_verts[l]], shell_defgrp_index)->weight =
                     1.0f;
               }
               corner_interp.copy(int(face_loops[l]), int(loop_index), 1);
@@ -2625,21 +2625,21 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
     MEM_delete(face_edges);
   }
   if (edge_index != new_edges_num) {
-    BKE_modifier_set_error(ctx->object,
+    BLK_modifier_set_error(ctx->object,
                            md,
                            "Internal Error: edges array wrong size: %u instead of %u",
                            new_edges_num,
                            edge_index);
   }
   if (face_index != new_faces_num) {
-    BKE_modifier_set_error(ctx->object,
+    BLK_modifier_set_error(ctx->object,
                            md,
                            "Internal Error: faces array wrong size: %u instead of %u",
                            new_faces_num,
                            face_index);
   }
   if (loop_index != new_loops_num) {
-    BKE_modifier_set_error(ctx->object,
+    BLK_modifier_set_error(ctx->object,
                            md,
                            "Internal Error: loops array wrong size: %u instead of %u",
                            new_loops_num,

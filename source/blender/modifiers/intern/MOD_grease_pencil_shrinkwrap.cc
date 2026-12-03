@@ -6,22 +6,22 @@
  * \ingroup modifiers
  */
 
-#include "BKE_attribute.hh"
-#include "BKE_material.hh"
+#include "BLK_attribute.hh"
+#include "BLK_material.hh"
 
 #include "DNA_meshdata_types.h"
 #include "DNA_modifier_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_curves.hh"
-#include "BKE_deform.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
-#include "BKE_screen.hh"
-#include "BKE_shrinkwrap.hh"
+#include "BLK_curves.hh"
+#include "BLK_deform.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
+#include "BLK_screen.hh"
+#include "BLK_shrinkwrap.hh"
 
 #include "BLO_read_write.hh"
 
@@ -59,7 +59,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 
   modifier::greasepencil::free_influence_data(&tsmd->influence);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
   modifier::greasepencil::copy_influence_data(&smd->influence, &tsmd->influence, flag);
 }
 
@@ -69,7 +69,7 @@ static void free_data(ModifierData *md)
   modifier::greasepencil::free_influence_data(&smd->influence);
 
   if (smd->cache_data) {
-    BKE_shrinkwrap_free_tree(smd->cache_data);
+    BLK_shrinkwrap_free_tree(smd->cache_data);
     MEM_delete(smd->cache_data);
   }
 }
@@ -135,7 +135,7 @@ static void modify_drawing(const GreasePencilShrinkwrapModifierData &smd,
   const OffsetIndices<int> points_by_curve = curves.points_by_curve();
   const Span<MDeformVert> dverts = curves.deform_verts();
   const MutableSpan<float3> positions = curves.positions_for_write();
-  const int defgrp_idx = BKE_object_defgroup_name_index(ctx.object,
+  const int defgrp_idx = BLK_object_defgroup_name_index(ctx.object,
                                                         smd.influence.vertex_group_name);
 
   /* Selected source curves. */
@@ -185,15 +185,15 @@ static void ensure_shrinkwrap_cache_data(GreasePencilShrinkwrapModifierData &smd
                                          const ModifierEvalContext &ctx)
 {
   if (smd.cache_data) {
-    BKE_shrinkwrap_free_tree(smd.cache_data);
+    BLK_shrinkwrap_free_tree(smd.cache_data);
     MEM_delete(smd.cache_data);
     smd.cache_data = nullptr;
   }
   Object *target_ob = DEG_get_evaluated(ctx.depsgraph, smd.target);
-  Mesh *target_mesh = BKE_modifier_get_evaluated_mesh_from_evaluated_object(target_ob);
+  Mesh *target_mesh = BLK_modifier_get_evaluated_mesh_from_evaluated_object(target_ob);
 
   smd.cache_data = MEM_new<ShrinkwrapTreeData>(__func__);
-  const bool tree_ok = BKE_shrinkwrap_init_tree(
+  const bool tree_ok = BLK_shrinkwrap_init_tree(
       smd.cache_data, target_mesh, smd.shrink_type, smd.shrink_mode, false);
   if (!tree_ok) {
     MEM_delete(smd.cache_data);

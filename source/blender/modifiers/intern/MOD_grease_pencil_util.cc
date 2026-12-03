@@ -16,11 +16,11 @@
 #include "DNA_material_types.h"
 #include "DNA_modifier_types.h"
 
-#include "BKE_colortools.hh"
-#include "BKE_curves.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_material.hh"
+#include "BLK_colortools.hh"
+#include "BLK_curves.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_material.hh"
 
 #include "BLT_translation.hh"
 
@@ -45,8 +45,8 @@ void init_influence_data(GreasePencilModifierInfluenceData *influence_data,
                          const bool has_custom_curve)
 {
   if (has_custom_curve) {
-    influence_data->custom_curve = BKE_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
-    BKE_curvemapping_init(influence_data->custom_curve);
+    influence_data->custom_curve = BLK_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
+    BLK_curvemapping_init(influence_data->custom_curve);
   }
 }
 
@@ -55,13 +55,13 @@ void copy_influence_data(const GreasePencilModifierInfluenceData *influence_data
                          const int /*flag*/)
 {
   memcpy(influence_data_dst, influence_data_src, sizeof(GreasePencilModifierInfluenceData));
-  influence_data_dst->custom_curve = BKE_curvemapping_copy(influence_data_src->custom_curve);
+  influence_data_dst->custom_curve = BLK_curvemapping_copy(influence_data_src->custom_curve);
 }
 
 void free_influence_data(GreasePencilModifierInfluenceData *influence_data)
 {
   if (influence_data->custom_curve) {
-    BKE_curvemapping_free(influence_data->custom_curve);
+    BLK_curvemapping_free(influence_data->custom_curve);
     influence_data->custom_curve = nullptr;
   }
 }
@@ -78,7 +78,7 @@ void write_influence_data(BlendWriter *writer,
                           const GreasePencilModifierInfluenceData *influence_data)
 {
   if (influence_data->custom_curve) {
-    BKE_curvemapping_blend_write(writer, influence_data->custom_curve);
+    BLK_curvemapping_blend_write(writer, influence_data->custom_curve);
   }
 }
 
@@ -87,9 +87,9 @@ void read_influence_data(BlendDataReader *reader,
 {
   BLO_read_struct(reader, CurveMapping, &influence_data->custom_curve);
   if (influence_data->custom_curve) {
-    BKE_curvemapping_blend_read(reader, influence_data->custom_curve);
+    BLK_curvemapping_blend_read(reader, influence_data->custom_curve);
     /* Make sure the internal table exists. */
-    BKE_curvemapping_init(influence_data->custom_curve);
+    BLK_curvemapping_init(influence_data->custom_curve);
   }
 }
 
@@ -198,10 +198,10 @@ void draw_custom_curve_settings(const bContext * /*C*/, ui::Layout &layout, Poin
  */
 static Vector<int> get_grease_pencil_material_passes(const Object *ob)
 {
-  short *totcol = BKE_object_material_len_p(const_cast<Object *>(ob));
+  short *totcol = BLK_object_material_len_p(const_cast<Object *>(ob));
   Vector<int> result(*totcol, 0);
   for (short i = 0; i < *totcol; i++) {
-    const Material *ma = BKE_object_material_get(const_cast<Object *>(ob), i + 1);
+    const Material *ma = BLK_object_material_get(const_cast<Object *>(ob), i + 1);
     if (ma) {
       /* Pass index of the grease pencil material. */
       result[i] = ma->gp_style->index;
@@ -295,7 +295,7 @@ static IndexMask get_filtered_stroke_mask(const Object *ob,
     return full_mask;
   }
 
-  const int material_filter_index = BKE_object_material_index_get(
+  const int material_filter_index = BLK_object_material_index_get(
       const_cast<Object *>(ob), const_cast<Material *>(material_filter));
   const Vector<int> material_pass_by_index = get_grease_pencil_material_passes(ob);
 

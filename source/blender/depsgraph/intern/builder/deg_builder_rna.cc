@@ -19,7 +19,7 @@
 #include "DNA_key_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_constraint.h"
+#include "BLK_constraint.h"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -254,7 +254,7 @@ RNANodeIdentifier RNANodeQuery::construct_node_identifier(const PointerRNA *ptr,
     bConstraintTarget *tgt = static_cast<bConstraintTarget *>(ptr->data);
     /* Check whether is object or bone constraint. */
     bPoseChannel *pchan = nullptr;
-    bConstraint *con = BKE_constraint_find_from_target(object, tgt, &pchan);
+    bConstraint *con = BLK_constraint_find_from_target(object, tgt, &pchan);
     if (con != nullptr) {
       if (pchan != nullptr) {
         node_identifier.type = NodeType::BONE;

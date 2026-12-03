@@ -18,12 +18,12 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_screen.hh"
-#include "BKE_unit.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_screen.hh"
+#include "BLK_unit.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -86,7 +86,7 @@ static void edbm_inset_update_header(wmOperator *op, bContext *C)
     }
     else {
       const int precision = opdata->shift ? 6 : 4;
-      BKE_unit_value_as_string(flts_str,
+      BLK_unit_value_as_string(flts_str,
                                NUM_STR_REP_LEN,
                                RNA_float_get(op->ptr, "thickness"),
                                precision * -1,
@@ -94,7 +94,7 @@ static void edbm_inset_update_header(wmOperator *op, bContext *C)
                                sce->unit,
                                true,
                                true);
-      BKE_unit_value_as_string(flts_str + NUM_STR_REP_LEN,
+      BLK_unit_value_as_string(flts_str + NUM_STR_REP_LEN,
                                NUM_STR_REP_LEN,
                                RNA_float_get(op->ptr, "depth"),
                                precision * -1,
@@ -138,14 +138,14 @@ static bool edbm_inset_init(bContext *C, wmOperator *op, const bool is_modal)
   opdata->max_obj_scale = FLT_MIN;
 
   {
-    Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+    Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
         *bmain, scene, view_layer, CTX_wm_view3d(C));
     opdata->ob_store = MEM_new_array_uninitialized<InsetObjectStore>(objects.size(), __func__);
     for (uint ob_index = 0; ob_index < objects.size(); ob_index++) {
       Object *obedit = objects[ob_index];
       float scale = mat4_to_scale(obedit->object_to_world().ptr());
       opdata->max_obj_scale = max_ff(opdata->max_obj_scale, scale);
-      const BMesh *bm = BKE_editmesh_bmesh_get(obedit);
+      const BMesh *bm = BLK_editmesh_bmesh_get(obedit);
       if (bm->totvertsel > 0) {
         opdata->ob_store[objects_used_len].ob = obedit;
         objects_used_len++;
@@ -172,7 +172,7 @@ static bool edbm_inset_init(bContext *C, wmOperator *op, const bool is_modal)
 
     for (uint ob_index = 0; ob_index < opdata->ob_store_len; ob_index++) {
       Object *obedit = opdata->ob_store[ob_index].ob;
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
       opdata->ob_store[ob_index].mesh_backup = EDBM_redo_state_store(bm);
     }
 
@@ -218,8 +218,8 @@ static void edbm_inset_cancel(bContext *C, wmOperator *op)
   if (opdata->is_modal) {
     for (uint ob_index = 0; ob_index < opdata->ob_store_len; ob_index++) {
       Object *obedit = opdata->ob_store[ob_index].ob;
-      BMEditMesh *em = BKE_editmesh_from_object(obedit);
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+      BMEditMesh *em = BLK_editmesh_from_object(obedit);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
       EDBM_redo_state_restore_and_free(&opdata->ob_store[ob_index].mesh_backup, em, bm, true);
       EDBMUpdate_Params params{};
       params.calc_looptris = false;
@@ -257,8 +257,8 @@ static bool edbm_inset_calc(wmOperator *op)
 
   for (uint ob_index = 0; ob_index < opdata->ob_store_len; ob_index++) {
     Object *obedit = opdata->ob_store[ob_index].ob;
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     if (opdata->is_modal) {
       EDBM_redo_state_restore(&opdata->ob_store[ob_index].mesh_backup, em, bm, false);

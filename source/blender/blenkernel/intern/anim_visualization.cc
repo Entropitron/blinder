@@ -15,8 +15,8 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_anim_visualization.h"
-#include "BKE_report.hh"
+#include "BLK_anim_visualization.h"
+#include "BLK_report.hh"
 
 #include "GPU_batch.hh"
 
@@ -156,7 +156,7 @@ bMotionPath *ensure(ReportList *reports, Scene *scene, Object *ob, bPoseChannel 
 
   /* Avoid 0 size allocations. */
   if (avs->path_sf >= avs->path_ef) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Motion path frame extents invalid for %s (%d to %d)%s",
                 (pchan) ? pchan->name : ob->id.name,

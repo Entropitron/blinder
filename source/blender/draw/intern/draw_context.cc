@@ -27,33 +27,33 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_camera.h"
-#include "BKE_compositor.hh"
-#include "BKE_context.hh"
-#include "BKE_curve.hh"
-#include "BKE_curves.h"
-#include "BKE_duplilist.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_global.hh"
-#include "BKE_grease_pencil.h"
-#include "BKE_idprop.hh"
-#include "BKE_lattice.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_mball.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_paint.hh"
-#include "BKE_particle.h"
-#include "BKE_pointcache.h"
-#include "BKE_pointcloud.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_subdiv_modifier.hh"
-#include "BKE_volume.hh"
+#include "BLK_camera.h"
+#include "BLK_compositor.hh"
+#include "BLK_context.hh"
+#include "BLK_curve.hh"
+#include "BLK_curves.h"
+#include "BLK_duplilist.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_global.hh"
+#include "BLK_grease_pencil.h"
+#include "BLK_idprop.hh"
+#include "BLK_lattice.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_mball.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_paint.hh"
+#include "BLK_particle.h"
+#include "BLK_pointcache.h"
+#include "BLK_pointcloud.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_subdiv_modifier.hh"
+#include "BLK_volume.hh"
 
 #include "DNA_camera_types.h"
 #include "DNA_mesh_types.h"
@@ -145,7 +145,7 @@ DRWContext::DRWContext(Mode mode_,
     this->rv3d = static_cast<RegionView3D *>(this->region->regiondata);
   }
   /* Active object. Set to nullptr for render (when region is nullptr). */
-  this->obact = (this->region) ? BKE_view_layer_active_object_get(this->view_layer) : nullptr;
+  this->obact = (this->region) ? BLK_view_layer_active_object_get(this->view_layer) : nullptr;
   /* Object mode. */
   this->object_mode = (this->obact) ? this->obact->mode : OB_MODE_OBJECT;
   /* Edit object. */
@@ -155,7 +155,7 @@ DRWContext::DRWContext(Mode mode_,
     this->object_pose = this->obact;
   }
   else if (this->object_mode & OB_MODE_ALL_WEIGHT_PAINT) {
-    this->object_pose = BKE_object_pose_armature_get(this->obact);
+    this->object_pose = BLK_object_pose_armature_get(this->obact);
   }
   else {
     this->object_pose = nullptr;
@@ -166,7 +166,7 @@ DRWContext::DRWContext(Mode mode_,
   }
 
   /* View layer can be lazily synced. */
-  BKE_view_layer_synced_ensure(*DEG_get_bmain(depsgraph), this->scene, this->view_layer);
+  BLK_view_layer_synced_ensure(*DEG_get_bmain(depsgraph), this->scene, this->view_layer);
 
   /* fclem: Is this still needed ? */
   if (this->object_edit && rv3d) {
@@ -294,7 +294,7 @@ bool DRW_object_is_renderable(const Object *ob)
 
 bool DRW_object_is_in_edit_mode(const Object *ob)
 {
-  if (BKE_object_is_in_editmode(ob)) {
+  if (BLK_object_is_in_editmode(ob)) {
     if (ELEM(ob->type, OB_MESH, OB_CURVES)) {
       if ((ob->mode & OB_MODE_EDIT) == 0) {
         return false;
@@ -309,7 +309,7 @@ int DRW_object_visibility_in_active_context(const Object *ob)
 {
   const eEvaluationMode mode = DRW_context_get()->is_scene_render() ? DAG_EVAL_RENDER :
                                                                       DAG_EVAL_VIEWPORT;
-  return BKE_object_visibility(ob, mode);
+  return BLK_object_visibility(ob, mode);
 }
 
 bool DRW_object_use_hide_faces(const Object *ob)
@@ -366,15 +366,15 @@ const Mesh *DRW_object_get_editmesh_cage_for_drawing(const Object &object)
 {
   /* Same as DRW_object_get_data_for_drawing, but for the cage mesh. */
   BLI_assert(object.type == OB_MESH);
-  const Mesh *cage_mesh = BKE_object_get_editmesh_eval_cage(&object);
+  const Mesh *cage_mesh = BLK_object_get_editmesh_eval_cage(&object);
   if (cage_mesh == nullptr) {
     return nullptr;
   }
 
-  if (BKE_subsurf_modifier_has_gpu_subdiv(cage_mesh)) {
+  if (BLK_subsurf_modifier_has_gpu_subdiv(cage_mesh)) {
     return cage_mesh;
   }
-  return BKE_mesh_wrapper_ensure_subdivision(cage_mesh);
+  return BLK_mesh_wrapper_ensure_subdivision(cage_mesh);
 }
 
 /** \} */
@@ -637,7 +637,7 @@ void DupliCacheManager::extract_all(ExtractionGraph &extraction)
       /* Geometry instances shouldn't be rendered with edit mode overlays. */
       tmp_object.mode = OB_MODE_OBJECT;
       /* Do not modify the original bound-box. */
-      BKE_object_replace_data_on_shallow_copy(&tmp_object, key.ob_data);
+      BLK_object_replace_data_on_shallow_copy(&tmp_object, key.ob_data);
 
       ob = &tmp_object;
     }
@@ -722,7 +722,7 @@ namespace draw {
 
 static bool supports_handle_ranges(DupliObject *dupli, Object *parent, const DRWContext &draw_ctx)
 {
-  int ob_type = dupli->ob_data ? BKE_object_obdata_to_type(dupli->ob_data) : OB_EMPTY;
+  int ob_type = dupli->ob_data ? BLK_object_obdata_to_type(dupli->ob_data) : OB_EMPTY;
   if (!ELEM(ob_type, OB_MESH, OB_CURVES_LEGACY, OB_SURF, OB_FONT, OB_POINTCLOUD)) {
     /* TODO: Add Grease Pencil support. */
     return false;
@@ -733,7 +733,7 @@ static bool supports_handle_ranges(DupliObject *dupli, Object *parent, const DRW
     return false;
   }
 
-  if (BKE_sculptsession_use_pbvh_draw(ob, draw_ctx.rv3d)) {
+  if (BLK_sculptsession_use_pbvh_draw(ob, draw_ctx.rv3d)) {
     return false;
   }
 
@@ -751,7 +751,7 @@ static bool supports_handle_ranges(DupliObject *dupli, Object *parent, const DRW
       }
     }
     /* Smoke drawing doesn't support handle ranges. */
-    return !BKE_modifiers_findby_type(ob, eModifierType_Fluid);
+    return !BLK_modifiers_findby_type(ob, eModifierType_Fluid);
   }
 
   return true;
@@ -928,7 +928,7 @@ DrawFilter draw_filter_from_viewport_object_impl(const DRWContext &draw_ctx,
   }
 
   /* Only skips the object itself, a dupli may be visible when its instancer is not. */
-  if (!BKE_object_is_visible_in_viewport_ex(&v3d, &ob, ob_type)) {
+  if (!BLK_object_is_visible_in_viewport_ex(&v3d, &ob, ob_type)) {
     return DrawFilter::Skip;
   }
 
@@ -1008,7 +1008,7 @@ static void foreach_obref_in_scene(
       continue;
     }
 
-    const int visibility = BKE_object_visibility(ob, eval_mode);
+    const int visibility = BLK_object_visibility(ob, eval_mode);
     const bool ob_visible = visibility & (OB_VISIBLE_SELF | OB_VISIBLE_PARTICLES);
     const bool instances_visible = (visibility & OB_VISIBLE_INSTANCES) && is_object_instancer(*ob);
     /* Don't create duplis from temporary preview objects, object_duplilist_preview already takes
@@ -1153,7 +1153,7 @@ void DRW_cache_free_old_batches(Main *bmain)
 
   for (scene = bmain->scenes.first(); scene; scene = static_cast<Scene *>(scene->id.next)) {
     for (ViewLayer &view_layer : scene->view_layers) {
-      Depsgraph *depsgraph = BKE_scene_get_depsgraph(scene, &view_layer);
+      Depsgraph *depsgraph = BLK_scene_get_depsgraph(scene, &view_layer);
       if (depsgraph == nullptr) {
         continue;
       }
@@ -1271,7 +1271,7 @@ static void drw_render_border_mask(const DRWContext &ctx)
   }
 
   rctf border, unrolled_border;
-  if (!BKE_camera_view_render_border(ctx.scene,
+  if (!BLK_camera_view_render_border(ctx.scene,
                                      ctx.depsgraph,
                                      v3d,
                                      rv3d,
@@ -1579,9 +1579,9 @@ static void drw_callbacks_xr(DRWContext &draw_ctx, const int cb_type)
     }
   }
   if ((v3d->flag2 & V3D_XR_SHOW_CUSTOM_OVERLAYS) != 0) {
-    SpaceType *st = BKE_spacetype_from_id(SPACE_VIEW3D);
+    SpaceType *st = BLK_spacetype_from_id(SPACE_VIEW3D);
     if (st) {
-      ARegionType *art = BKE_regiontype_from_id(st, RGN_TYPE_XR);
+      ARegionType *art = BLK_regiontype_from_id(st, RGN_TYPE_XR);
       if (art) {
         ED_region_surface_draw_cb_draw(draw_ctx.evil_C, art, cb_type);
       }
@@ -2066,7 +2066,7 @@ static bool depsgraph_contains_visible_grease_pencil_geometry(
       if (skip_grease_pencil_objects && ob->type == OB_GREASE_PENCIL) {
         return;
       }
-      const bool is_self_visible = BKE_object_visibility(ob, DAG_EVAL_RENDER) & OB_VISIBLE_SELF;
+      const bool is_self_visible = BLK_object_visibility(ob, DAG_EVAL_RENDER) & OB_VISIBLE_SELF;
       const bool contains_grease_pencil_geometry =
           ob->runtime->contained_geometry_types &
           uint16_t(1 << size_t(GeometryComponent::Type::GreasePencil));
@@ -2550,34 +2550,34 @@ void DRW_module_init()
 {
   using namespace blinder::draw;
   /* setup callbacks */
-  BKE_curve_batch_cache_dirty_tag_cb = DRW_curve_batch_cache_dirty_tag;
-  BKE_curve_batch_cache_free_cb = DRW_curve_batch_cache_free;
+  BLK_curve_batch_cache_dirty_tag_cb = DRW_curve_batch_cache_dirty_tag;
+  BLK_curve_batch_cache_free_cb = DRW_curve_batch_cache_free;
 
-  BKE_mesh_batch_cache_dirty_tag_cb = DRW_mesh_batch_cache_dirty_tag;
-  BKE_mesh_batch_cache_free_cb = DRW_mesh_batch_cache_free;
+  BLK_mesh_batch_cache_dirty_tag_cb = DRW_mesh_batch_cache_dirty_tag;
+  BLK_mesh_batch_cache_free_cb = DRW_mesh_batch_cache_free;
 
-  BKE_lattice_batch_cache_dirty_tag_cb = DRW_lattice_batch_cache_dirty_tag;
-  BKE_lattice_batch_cache_free_cb = DRW_lattice_batch_cache_free;
+  BLK_lattice_batch_cache_dirty_tag_cb = DRW_lattice_batch_cache_dirty_tag;
+  BLK_lattice_batch_cache_free_cb = DRW_lattice_batch_cache_free;
 
-  BKE_particle_batch_cache_dirty_tag_cb = DRW_particle_batch_cache_dirty_tag;
-  BKE_particle_batch_cache_free_cb = DRW_particle_batch_cache_free;
+  BLK_particle_batch_cache_dirty_tag_cb = DRW_particle_batch_cache_dirty_tag;
+  BLK_particle_batch_cache_free_cb = DRW_particle_batch_cache_free;
 
-  BKE_curves_batch_cache_dirty_tag_cb = DRW_curves_batch_cache_dirty_tag;
-  BKE_curves_batch_cache_free_cb = DRW_curves_batch_cache_free;
+  BLK_curves_batch_cache_dirty_tag_cb = DRW_curves_batch_cache_dirty_tag;
+  BLK_curves_batch_cache_free_cb = DRW_curves_batch_cache_free;
 
-  BKE_pointcloud_batch_cache_dirty_tag_cb = DRW_pointcloud_batch_cache_dirty_tag;
-  BKE_pointcloud_batch_cache_free_cb = DRW_pointcloud_batch_cache_free;
+  BLK_pointcloud_batch_cache_dirty_tag_cb = DRW_pointcloud_batch_cache_dirty_tag;
+  BLK_pointcloud_batch_cache_free_cb = DRW_pointcloud_batch_cache_free;
 
-  BKE_gsplat_batch_cache_dirty_tag_cb = DRW_gsplat_batch_cache_dirty_tag;
-  BKE_gsplat_batch_cache_free_cb = DRW_gsplat_batch_cache_free;
+  BLK_gsplat_batch_cache_dirty_tag_cb = DRW_gsplat_batch_cache_dirty_tag;
+  BLK_gsplat_batch_cache_free_cb = DRW_gsplat_batch_cache_free;
 
-  BKE_volume_batch_cache_dirty_tag_cb = DRW_volume_batch_cache_dirty_tag;
-  BKE_volume_batch_cache_free_cb = DRW_volume_batch_cache_free;
+  BLK_volume_batch_cache_dirty_tag_cb = DRW_volume_batch_cache_dirty_tag;
+  BLK_volume_batch_cache_free_cb = DRW_volume_batch_cache_free;
 
-  BKE_grease_pencil_batch_cache_dirty_tag_cb = DRW_grease_pencil_batch_cache_dirty_tag;
-  BKE_grease_pencil_batch_cache_free_cb = DRW_grease_pencil_batch_cache_free;
+  BLK_grease_pencil_batch_cache_dirty_tag_cb = DRW_grease_pencil_batch_cache_dirty_tag;
+  BLK_grease_pencil_batch_cache_free_cb = DRW_grease_pencil_batch_cache_free;
 
-  BKE_subsurf_modifier_free_gpu_cache_cb = DRW_subdiv_cache_free;
+  BLK_subsurf_modifier_free_gpu_cache_cb = DRW_subdiv_cache_free;
 }
 
 void DRW_module_exit()

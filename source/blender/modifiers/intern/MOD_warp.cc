@@ -21,12 +21,12 @@
 #include "DNA_screen_types.h"
 #include "DNA_texture_types.h"
 
-#include "BKE_action.hh" /* BKE_pose_channel_find_name */
-#include "BKE_colortools.hh"
-#include "BKE_deform.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
-#include "BKE_texture.h"
+#include "BLK_action.hh" /* BLK_pose_channel_find_name */
+#include "BLK_colortools.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
+#include "BLK_texture.h"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -49,7 +49,7 @@ static void init_data(ModifierData *md)
   WarpModifierData *wmd = reinterpret_cast<WarpModifierData *>(md);
   INIT_DEFAULT_STRUCT_AFTER(wmd, modifier);
 
-  wmd->curfalloff = BKE_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
+  wmd->curfalloff = BLK_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -57,9 +57,9 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
   const WarpModifierData *wmd = reinterpret_cast<const WarpModifierData *>(md);
   WarpModifierData *twmd = reinterpret_cast<WarpModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
 
-  twmd->curfalloff = BKE_curvemapping_copy(wmd->curfalloff);
+  twmd->curfalloff = BLK_curvemapping_copy(wmd->curfalloff);
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)
@@ -82,7 +82,7 @@ static void matrix_from_obj_pchan(float mat[4][4],
                                   Object *ob,
                                   const char *bonename)
 {
-  bPoseChannel *pchan = BKE_pose_channel_find_name(ob->pose, bonename);
+  bPoseChannel *pchan = BLK_pose_channel_find_name(ob->pose, bonename);
   if (pchan) {
     float mat_bone_world[4][4];
     mul_m4_m4m4(mat_bone_world, ob->object_to_world().ptr(), pchan->pose_mat);
@@ -98,7 +98,7 @@ static bool depends_on_time(Scene * /*scene*/, ModifierData *md)
   WarpModifierData *wmd = reinterpret_cast<WarpModifierData *>(md);
 
   if (wmd->texture) {
-    return BKE_texture_dependsOnTime(wmd->texture);
+    return BLK_texture_dependsOnTime(wmd->texture);
   }
 
   return false;
@@ -107,7 +107,7 @@ static bool depends_on_time(Scene * /*scene*/, ModifierData *md)
 static void free_data(ModifierData *md)
 {
   WarpModifierData *wmd = reinterpret_cast<WarpModifierData *>(md);
-  BKE_curvemapping_free(wmd->curfalloff);
+  BLK_curvemapping_free(wmd->curfalloff);
 }
 
 static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_render_params*/)
@@ -200,11 +200,11 @@ static void warpModifier_do(WarpModifierData *wmd,
   }
 
   if (wmd->curfalloff == nullptr) { /* should never happen, but bad lib linking could cause it */
-    wmd->curfalloff = BKE_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
+    wmd->curfalloff = BLK_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
   }
 
   if (wmd->curfalloff) {
-    BKE_curvemapping_init(wmd->curfalloff);
+    BLK_curvemapping_init(wmd->curfalloff);
   }
 
   invert_m4_m4(obinv, ob->object_to_world().ptr());
@@ -250,8 +250,8 @@ static void warpModifier_do(WarpModifierData *wmd,
       /* skip if no vert group found */
       if (defgrp_index != -1) {
         dv = &dvert[i];
-        weight = (invert_vgroup ? (1.0f - BKE_defvert_find_weight(dv, defgrp_index)) :
-                                  BKE_defvert_find_weight(dv, defgrp_index)) *
+        weight = (invert_vgroup ? (1.0f - BLK_defvert_find_weight(dv, defgrp_index)) :
+                                  BLK_defvert_find_weight(dv, defgrp_index)) *
                  strength;
         if (weight <= 0.0f) {
           continue;
@@ -264,7 +264,7 @@ static void warpModifier_do(WarpModifierData *wmd,
           fac = 1.0f;
           break;
         case eWarp_Falloff_Curve:
-          fac = BKE_curvemapping_evaluateF(wmd->curfalloff, 0, fac);
+          fac = BLK_curvemapping_evaluateF(wmd->curfalloff, 0, fac);
           break;
         case eWarp_Falloff_Sharp:
           fac = fac * fac;
@@ -293,7 +293,7 @@ static void warpModifier_do(WarpModifierData *wmd,
 
       if (tex_co) {
         TexResult texres;
-        BKE_texture_get_value(tex_target, tex_co[i], &texres, false);
+        BLK_texture_get_value(tex_target, tex_co[i], &texres, false);
         fac *= texres.tin;
       }
 
@@ -445,7 +445,7 @@ static void blend_write(BlendWriter *writer, const ID * /*id_owner*/, const Modi
   writer->write_struct(wmd);
 
   if (wmd->curfalloff) {
-    BKE_curvemapping_blend_write(writer, wmd->curfalloff);
+    BLK_curvemapping_blend_write(writer, wmd->curfalloff);
   }
 }
 
@@ -455,7 +455,7 @@ static void blend_read(BlendDataReader *reader, ModifierData *md)
 
   BLO_read_struct(reader, CurveMapping, &wmd->curfalloff);
   if (wmd->curfalloff) {
-    BKE_curvemapping_blend_read(reader, wmd->curfalloff);
+    BLK_curvemapping_blend_read(reader, wmd->curfalloff);
   }
 }
 

@@ -6,9 +6,9 @@
  * \ingroup bke
  */
 
-#include "BKE_report.hh"
-#include "BKE_undo_system.hh"
-#include "BKE_wm_runtime.hh"
+#include "BLK_report.hh"
+#include "BLK_undo_system.hh"
+#include "BLK_wm_runtime.hh"
 
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
@@ -21,12 +21,12 @@ namespace blinder::bke {
 
 WindowManagerRuntime::WindowManagerRuntime()
 {
-  BKE_reports_init(&this->reports, RPT_STORE);
+  BLK_reports_init(&this->reports, RPT_STORE);
 }
 
 WindowManagerRuntime::~WindowManagerRuntime()
 {
-  BKE_reports_free(&this->reports);
+  BLK_reports_free(&this->reports);
 
   this->notifier_queue.free_no_destruct();
 
@@ -51,7 +51,7 @@ WindowManagerRuntime::~WindowManagerRuntime()
   WM_drag_free_list(&this->drags);
 
   if (this->undo_stack) {
-    BKE_undosys_stack_destroy(this->undo_stack);
+    BLK_undosys_stack_destroy(this->undo_stack);
   }
 
   if (this->message_bus != nullptr) {

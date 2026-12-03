@@ -6,20 +6,20 @@
  * \ingroup bke
  */
 
-#include "BKE_appdir.hh"
-#include "BKE_brush.hh"
-#include "BKE_callbacks.hh"
-#include "BKE_cpp_types.hh"
-#include "BKE_gtest_setup.hh"
-#include "BKE_icons.hh"
-#include "BKE_idtype.hh"
-#include "BKE_material.hh"
-#include "BKE_modifier.hh"
-#include "BKE_node.hh"
-#include "BKE_particle.h"
-#include "BKE_shader_fx.hh"
-#include "BKE_sound.hh"
-#include "BKE_volume.hh"
+#include "BLK_appdir.hh"
+#include "BLK_brush.hh"
+#include "BLK_callbacks.hh"
+#include "BLK_cpp_types.hh"
+#include "BLK_gtest_setup.hh"
+#include "BLK_icons.hh"
+#include "BLK_idtype.hh"
+#include "BLK_material.hh"
+#include "BLK_modifier.hh"
+#include "BLK_node.hh"
+#include "BLK_particle.h"
+#include "BLK_shader_fx.hh"
+#include "BLK_sound.hh"
+#include "BLK_volume.hh"
 
 #include "BLI_fftw.hh"
 #include "BLI_task_c.hh"
@@ -53,18 +53,18 @@ void gtest_setup()
 {
   CLG_init();
   BLI_threadapi_init();
-  BKE_cpp_types_init();
+  BLK_cpp_types_init();
   fn::multi_function::register_common_functions();
-  BKE_idtype_init();
-  BKE_modifier_init();
+  BLK_idtype_init();
+  BLK_modifier_init();
 #ifdef WITH_SEQUENCER
   seq::modifiers_init();
 #endif
-  BKE_shaderfx_init();
-  BKE_volumes_init();
+  BLK_shaderfx_init();
+  BLK_volumes_init();
   DEG_register_node_types();
-  BKE_callback_global_init();
-  BKE_appdir_init();
+  BLK_callback_global_init();
+  BLK_appdir_init();
   BLI_task_scheduler_init();
   fftw::initialize_float();
   IMB_init();
@@ -73,30 +73,30 @@ void gtest_setup()
   RE_texture_rng_init();
   RE_engines_init();
   bke::node_system_init();
-  BKE_brush_system_init();
-  BKE_particle_init_rng();
-  BKE_sound_init_once();
-  BKE_materials_init();
+  BLK_brush_system_init();
+  BLK_particle_init_rng();
+  BLK_sound_init_once();
+  BLK_materials_init();
   IMB_cache_init();
 
   /* Value should be larger than #BIFICONID_LAST_STATIC which is not available here. */
-  BKE_icons_init(4096);
+  BLK_icons_init(4096);
 }
 
 void gtest_teardown()
 {
-  BKE_icons_free();
-  BKE_materials_exit();
+  BLK_icons_free();
+  BLK_materials_exit();
   bke::node_system_exit();
   RNA_exit();
   BLI_threadapi_exit();
   RE_texture_rng_exit();
   RE_engines_exit();
   BLI_task_scheduler_exit();
-  BKE_brush_system_exit();
-  BKE_sound_exit_once();
-  BKE_callback_global_finalize();
-  BKE_appdir_exit();
+  BLK_brush_system_exit();
+  BLK_sound_exit_once();
+  BLK_callback_global_finalize();
+  BLK_appdir_exit();
   IMB_cache_destruct();
   IMB_exit();
   CLG_exit();

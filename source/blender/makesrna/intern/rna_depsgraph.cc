@@ -15,7 +15,7 @@
 
 #include "rna_internal.hh"
 
-#include "BKE_duplilist.hh"
+#include "BLK_duplilist.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -36,9 +36,9 @@
 
 #  include "RNA_access.hh"
 
-#  include "BKE_object.hh"
-#  include "BKE_report.hh"
-#  include "BKE_scene.hh"
+#  include "BLK_object.hh"
+#  include "BLK_report.hh"
+#  include "BLK_scene.hh"
 
 #  include "DEG_depsgraph_build.hh"
 #  include "DEG_depsgraph_debug.hh"
@@ -97,7 +97,7 @@ static bool rna_DepsgraphObjectInstance_show_self_get(PointerRNA *ptr)
 {
   RNA_DepsgraphIterator *di = static_cast<RNA_DepsgraphIterator *>(ptr->data);
   DEGObjectIterData *deg_iter = static_cast<DEGObjectIterData *>(di->iter.data);
-  int ob_visibility = BKE_object_visibility(static_cast<const Object *>(di->iter.current),
+  int ob_visibility = BLK_object_visibility(static_cast<const Object *>(di->iter.current),
                                             deg_iter->eval_mode);
   return (ob_visibility & OB_VISIBLE_SELF) != 0;
 }
@@ -106,7 +106,7 @@ static bool rna_DepsgraphObjectInstance_show_particles_get(PointerRNA *ptr)
 {
   RNA_DepsgraphIterator *di = static_cast<RNA_DepsgraphIterator *>(ptr->data);
   DEGObjectIterData *deg_iter = static_cast<DEGObjectIterData *>(di->iter.data);
-  int ob_visibility = BKE_object_visibility(static_cast<const Object *>(di->iter.current),
+  int ob_visibility = BLK_object_visibility(static_cast<const Object *>(di->iter.current),
                                             deg_iter->eval_mode);
   return (ob_visibility & OB_VISIBLE_PARTICLES) != 0;
 }
@@ -295,7 +295,7 @@ static void rna_Depsgraph_debug_stats(Depsgraph *depsgraph, char *result)
 static void rna_Depsgraph_update(Depsgraph *depsgraph, Main *bmain, ReportList *reports)
 {
   if (DEG_is_evaluating(depsgraph)) {
-    BKE_report(reports, RPT_ERROR, "Dependency graph update requested during evaluation");
+    BLK_report(reports, RPT_ERROR, "Dependency graph update requested during evaluation");
     return;
   }
 
@@ -304,7 +304,7 @@ static void rna_Depsgraph_update(Depsgraph *depsgraph, Main *bmain, ReportList *
   BPy_BEGIN_ALLOW_THREADS;
 #  endif
 
-  BKE_scene_graph_update_tagged(depsgraph, bmain);
+  BLK_scene_graph_update_tagged(depsgraph, bmain);
 
 #  ifdef WITH_PYTHON
   BPy_END_ALLOW_THREADS;

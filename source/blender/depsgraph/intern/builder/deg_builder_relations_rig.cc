@@ -23,9 +23,9 @@
 #include "DNA_customdata_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -59,7 +59,7 @@ void DepsgraphRelationBuilder::build_ik_pose(Object *object,
 
   bKinematicConstraint *data = static_cast<bKinematicConstraint *>(con->data);
   /* Attach owner to IK Solver to. */
-  bPoseChannel *rootchan = BKE_armature_ik_solver_find_root(pchan, data);
+  bPoseChannel *rootchan = BLK_armature_ik_solver_find_root(pchan, data);
   if (rootchan == nullptr) {
     return;
   }
@@ -212,7 +212,7 @@ void DepsgraphRelationBuilder::build_splineik_pose(Object *object,
                                                    RootPChanMap *root_map)
 {
   bSplineIKConstraint *data = static_cast<bSplineIKConstraint *>(con->data);
-  bPoseChannel *rootchan = BKE_armature_splineik_solver_find_root(pchan, data);
+  bPoseChannel *rootchan = BLK_armature_splineik_solver_find_root(pchan, data);
   OperationKey transforms_key(&object->id, NodeType::BONE, pchan->name, OperationCode::BONE_READY);
   OperationKey init_ik_key(&object->id, NodeType::EVAL_POSE, OperationCode::POSE_INIT_IK);
   OperationKey solver_key(
@@ -408,7 +408,7 @@ void DepsgraphRelationBuilder::build_rig(Object *object)
       /* Build relations for indirectly linked objects. */
       BuilderWalkUserData data;
       data.builder = this;
-      BKE_constraints_id_loop(&pchan.constraints, constraint_walk, IDWALK_NOP, &data);
+      BLK_constraints_id_loop(&pchan.constraints, constraint_walk, IDWALK_NOP, &data);
       /* Constraints stack and constraint dependencies. */
       build_constraints(&object->id, NodeType::BONE, pchan.name, &pchan.constraints, &root_map);
       /* Pose -> constraints. */
@@ -439,7 +439,7 @@ void DepsgraphRelationBuilder::build_rig(Object *object)
       /* B-Bone shape depends on final position of handle bones. */
       bPoseChannel *prev, *next;
       Bone *pchan_bone = pchan.bone_get(*object);
-      BKE_pchan_bbone_handles_get({&pchan, pchan_bone}, &prev, &next);
+      BLK_pchan_bbone_handles_get({&pchan, pchan_bone}, &prev, &next);
       if (prev) {
         OperationCode opcode = OperationCode::BONE_DONE;
         /* Inheriting parent roll requires access to prev handle's B-Bone properties. */

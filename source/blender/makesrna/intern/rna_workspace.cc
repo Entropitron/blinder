@@ -22,12 +22,12 @@
 #  include "BLI_listbase.hh"
 #  include "BLI_string.hh"
 
-#  include "BKE_global.hh"
-#  include "BKE_paint.hh"
-#  include "BKE_preferences.h"
-#  include "BKE_paint_types.hh"
-#  include "BKE_report.hh"
-#  include "BKE_workspace.hh"
+#  include "BLK_global.hh"
+#  include "BLK_paint.hh"
+#  include "BLK_preferences.h"
+#  include "BLK_paint_types.hh"
+#  include "BLK_report.hh"
+#  include "BLK_workspace.hh"
 
 #  include "DNA_screen_types.h"
 #  include "DNA_space_types.h"
@@ -59,7 +59,7 @@ void rna_workspace_screens_begin(CollectionPropertyIterator *iter, PointerRNA *p
 static PointerRNA rna_workspace_screens_item_get(CollectionPropertyIterator *iter)
 {
   WorkSpaceLayout *layout = static_cast<WorkSpaceLayout *>(rna_iterator_listbase_get(iter));
-  bScreen *screen = BKE_workspace_layout_screen_get(layout);
+  bScreen *screen = BLK_workspace_layout_screen_get(layout);
 
   return RNA_id_pointer_create(reinterpret_cast<ID *>(screen));
 }
@@ -81,7 +81,7 @@ static void rna_WorkSpace_owner_ids_remove(WorkSpace *workspace,
 {
   wmOwnerID *owner_id = static_cast<wmOwnerID *>(wstag_ptr->data);
   if (BLI_remlink_safe(&workspace->owner_ids, owner_id) == false) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "wmOwnerID '%s' not in workspace '%s'",
                 owner_id->name,
@@ -104,13 +104,13 @@ static void rna_WorkSpace_owner_ids_clear(WorkSpace *workspace)
 static int rna_WorkSpace_asset_library_get(PointerRNA *ptr)
 {
   const WorkSpace *workspace = static_cast<WorkSpace *>(ptr->data);
-  return BKE_asset_library_reference_to_enum_value(&workspace->asset_library_ref);
+  return BLK_asset_library_reference_to_enum_value(&workspace->asset_library_ref);
 }
 
 static void rna_WorkSpace_asset_library_set(PointerRNA *ptr, int value)
 {
   WorkSpace *workspace = static_cast<WorkSpace *>(ptr->data);
-  BKE_asset_library_reference_from_enum_value(value, &workspace->asset_library_ref);
+  BLK_asset_library_reference_from_enum_value(value, &workspace->asset_library_ref);
 }
 
 static bToolRef *rna_WorkSpace_tools_from_tkey(WorkSpace *workspace,
@@ -222,9 +222,9 @@ const EnumPropertyItem *rna_WorkSpaceTool_brush_type_itemf(bContext *C,
   PaintMode paint_mode = [&]() {
     if (ptr->type == RNA_WorkSpaceTool) {
       const bToolRef *tref = static_cast<bToolRef *>(ptr->data);
-      return BKE_paintmode_get_from_tool(tref);
+      return BLK_paintmode_get_from_tool(tref);
     }
-    return C ? BKE_paintmode_get_active_from_context(C) : PaintMode::Invalid;
+    return C ? BLK_paintmode_get_active_from_context(C) : PaintMode::Invalid;
   }();
 
   EnumPropertyItem *items = nullptr;
@@ -235,7 +235,7 @@ const EnumPropertyItem *rna_WorkSpaceTool_brush_type_itemf(bContext *C,
   RNA_enum_item_add(&items, &totitem, &unset_item);
 
   if (paint_mode != PaintMode::Invalid) {
-    const EnumPropertyItem *valid_items = BKE_paint_get_tool_enum_from_paintmode(paint_mode);
+    const EnumPropertyItem *valid_items = BLK_paint_get_tool_enum_from_paintmode(paint_mode);
     RNA_enum_items_add(&items, &totitem, valid_items);
   }
 

@@ -20,10 +20,10 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_deform.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -71,7 +71,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
   const MeshDeformModifierData *mmd = reinterpret_cast<const MeshDeformModifierData *>(md);
   MeshDeformModifierData *tmmd = reinterpret_cast<MeshDeformModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
 
   implicit_sharing::copy_shared_pointer(mmd->bindinfluences,
                                         mmd->bindinfluences_sharing_info,
@@ -262,7 +262,7 @@ static void meshdeform_vert_task(void *__restrict userdata,
   }
 
   if (dvert) {
-    fac = BKE_defvert_find_weight(&dvert[iter], defgrp_index);
+    fac = BLK_defvert_find_weight(&dvert[iter], defgrp_index);
 
     if (mmd->flag & MOD_MDEF_INVERT_VGROUP) {
       fac = 1.0f - fac;
@@ -331,9 +331,9 @@ static void meshdeformModifier_do(ModifierData *md,
    * We'll support this case once granular dependency graph is landed.
    */
   Object *ob_target = mmd->object;
-  cagemesh = BKE_modifier_get_evaluated_mesh_from_evaluated_object(ob_target);
+  cagemesh = BLK_modifier_get_evaluated_mesh_from_evaluated_object(ob_target);
   if (cagemesh == nullptr) {
-    BKE_modifier_set_error(ctx->object, md, "Cannot get mesh from cage object");
+    BLK_modifier_set_error(ctx->object, md, "Cannot get mesh from cage object");
     return;
   }
 
@@ -348,7 +348,7 @@ static void meshdeformModifier_do(ModifierData *md,
   if (!mmd->bindcagecos) {
     /* progress bar redraw can make this recursive. */
     if (!DEG_is_active(ctx->depsgraph)) {
-      BKE_modifier_set_error(ob, md, "Attempt to bind from inactive dependency graph");
+      BLK_modifier_set_error(ob, md, "Attempt to bind from inactive dependency graph");
       return;
     }
     if (!recursive_bind_sentinel) {
@@ -361,19 +361,19 @@ static void meshdeformModifier_do(ModifierData *md,
   }
 
   /* verify we have compatible weights */
-  cage_verts_num = BKE_mesh_wrapper_vert_len(cagemesh);
+  cage_verts_num = BLK_mesh_wrapper_vert_len(cagemesh);
 
   if (mmd->verts_num != verts_num) {
-    BKE_modifier_set_error(ob, md, "Vertices changed from %d to %d", mmd->verts_num, verts_num);
+    BLK_modifier_set_error(ob, md, "Vertices changed from %d to %d", mmd->verts_num, verts_num);
     return;
   }
   if (mmd->cage_verts_num != cage_verts_num) {
-    BKE_modifier_set_error(
+    BLK_modifier_set_error(
         ob, md, "Cage vertices changed from %d to %d", mmd->cage_verts_num, cage_verts_num);
     return;
   }
   if (mmd->bindcagecos == nullptr) {
-    BKE_modifier_set_error(ob, md, "Bind data missing");
+    BLK_modifier_set_error(ob, md, "Bind data missing");
     return;
   }
 
@@ -384,7 +384,7 @@ static void meshdeformModifier_do(ModifierData *md,
   zero_v3(dco[cage_verts_num]);
 
   /* setup deformation data */
-  BKE_mesh_wrapper_vert_coords_copy(cagemesh, dco.as_mutable_span().take_front(cage_verts_num));
+  BLK_mesh_wrapper_vert_coords_copy(cagemesh, dco.as_mutable_span().take_front(cage_verts_num));
   bindcagecos = reinterpret_cast<const float (*)[3]>(mmd->bindcagecos);
 
   for (a = 0; a < cage_verts_num; a++) {
@@ -426,7 +426,7 @@ static void deform_verts(ModifierData *md,
 
 #define MESHDEFORM_MIN_INFLUENCE 0.00001f
 
-void BKE_modifier_mdef_compact_influences(ModifierData *md)
+void BLK_modifier_mdef_compact_influences(ModifierData *md)
 {
   MeshDeformModifierData *mmd = reinterpret_cast<MeshDeformModifierData *>(md);
   float weight, totweight;

@@ -12,15 +12,15 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_main.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_main.hh"
 
 #include "WM_api.hh"
 #include "WM_toolsystem.hh"

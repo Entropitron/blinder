@@ -6,14 +6,14 @@
 #include "ANIM_evaluation.hh"
 #include "evaluation_internal.hh"
 
-#include "BKE_action.hh"
-#include "BKE_animsys.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
+#include "BLK_action.hh"
+#include "BLK_animsys.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
@@ -46,10 +46,10 @@ class AnimationEvaluationTest : public bke::BlenderGTestBase {
  public:
   void SetUp() override
   {
-    bmain = BKE_main_new();
-    action = BKE_id_new<Action>(bmain, "ACÄnimåtië");
+    bmain = BLK_main_new();
+    action = BLK_id_new<Action>(bmain, "ACÄnimåtië");
 
-    cube = BKE_object_add_only_object(bmain, OB_EMPTY, "Küüübus");
+    cube = BLK_object_add_only_object(bmain, OB_EMPTY, "Küüübus");
 
     slot = &action->slot_add();
     ASSERT_EQ(assign_action_and_slot(action, slot, cube->id), ActionSlotAssignmentResult::OK);
@@ -64,7 +64,7 @@ class AnimationEvaluationTest : public bke::BlenderGTestBase {
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 
   /** Evaluate the layer, and return result for the given property. */
@@ -181,12 +181,12 @@ TEST_F(AnimationEvaluationTest, evaluate_layer__keyframes)
 
 TEST_F(AnimationEvaluationTest, evaluate_layer__mesh_vertices)
 {
-  Mesh *mesh = BKE_mesh_add(bmain, "Mesh");
+  Mesh *mesh = BLK_mesh_add(bmain, "Mesh");
   constexpr int vertex_count = 200;
   mesh->verts_num = vertex_count;
   bke::mesh_ensure_required_data_layers(*mesh);
 
-  Action *mesh_action = BKE_id_new<Action>(bmain, "MeshAction");
+  Action *mesh_action = BLK_id_new<Action>(bmain, "MeshAction");
   Slot &mesh_slot = mesh_action->slot_add();
   ASSERT_EQ(assign_action_and_slot(mesh_action, &mesh_slot, mesh->id),
             ActionSlotAssignmentResult::OK);

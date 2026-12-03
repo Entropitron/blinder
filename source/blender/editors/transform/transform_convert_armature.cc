@@ -21,12 +21,12 @@
 #include "BLI_set.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
-#include "BKE_context.hh"
-#include "BKE_pose.hh"
-#include "BKE_report.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
+#include "BLK_context.hh"
+#include "BLK_pose.hh"
+#include "BLK_report.hh"
 
 #include "BIK_api.h"
 
@@ -77,7 +77,7 @@ static bool motionpath_need_update_pose(Scene *scene, Object *ob)
 static bConstraint *add_temporary_ik_constraint(bPoseChannel *pchan,
                                                 bKinematicConstraint *targetless_con)
 {
-  bConstraint *con = BKE_constraint_add_for_pose(
+  bConstraint *con = BLK_constraint_add_for_pose(
       nullptr, pchan, "TempConstraint", CONSTRAINT_TYPE_KINEMATIC);
 
   /* For draw, but also for detecting while pose solving. */
@@ -246,7 +246,7 @@ static short pose_grab_with_ik_children(Object &ob, Bone *bone)
     }
   }
   if (wentdeeper == 0) {
-    bPoseChannel *pchan = BKE_pose_channel_find_name(ob.pose, bone->name);
+    bPoseChannel *pchan = BLK_pose_channel_find_name(ob.pose, bone->name);
     if (pchan) {
       added += pose_grab_with_ik_add(ob, {pchan, bone});
     }
@@ -273,7 +273,7 @@ static short pose_grab_with_ik(Main *bmain, Object *ob)
   for (bPoseChannel &pchan : ob->pose->chanbase) {
     Bone *pchan_bone = pchan.bone_get(*ob);
 
-    if (BKE_pose_is_bonecoll_visible(arm, &pchan)) {
+    if (BLK_pose_is_bonecoll_visible(arm, &pchan)) {
       if ((pchan.flag & POSE_SELECTED) || (pchan_bone->flag & BONE_TRANSFORM_MIRROR)) {
         /* Rule: no IK for solitary (unconnected) bones. */
         for (bonec = pchan_bone->childbase.first(); bonec; bonec = bonec->next) {
@@ -379,8 +379,8 @@ static void pose_mirror_info_init(PoseInitData_Mirror *pid,
     unit_m4(flip_mtx);
     flip_mtx[0][0] = -1;
 
-    BKE_pchan_to_mat4(pchanbone_orig, pchan_mtx_mirror);
-    BKE_pchan_to_mat4(pchanbone, pchan_mtx);
+    BLK_pchan_to_mat4(pchanbone_orig, pchan_mtx_mirror);
+    BLK_pchan_to_mat4(pchanbone, pchan_mtx);
 
     mul_m4_m4m4(pchan_mtx_mirror, pchan_mtx_mirror, flip_mtx);
     mul_m4_m4m4(pchan_mtx_mirror, flip_mtx, pchan_mtx_mirror);
@@ -407,7 +407,7 @@ static void add_pose_transdata(
   float cmat[3][3], tmat[3][3];
 
   const bArmature *arm = id_cast<bArmature *>(ob->data);
-  BKE_pose_channel_transform_location(arm, pchan, td->center);
+  BLK_pose_channel_transform_location(arm, pchan, td->center);
   if (pchan->flag & POSE_TRANSFORM_AROUND_CUSTOM_TX) {
     copy_v3_v3(td_ext->center_no_override, pchan->pose_mat[3]);
   }
@@ -470,7 +470,7 @@ static void add_pose_transdata(
 
     /* Not using the `pchan->custom_tx` here because we need the transformation to be
      * relative to the actual bone being modified, not it's visual representation. */
-    BKE_bone_parent_transform_calc_from_pchan({pchan, bone}, &bpt);
+    BLK_bone_parent_transform_calc_from_pchan({pchan, bone}, &bpt);
     if (t->mode == TFM_TRANSLATION) {
       copy_m3_m4(pmat, bpt.loc_mat);
     }
@@ -515,7 +515,7 @@ static void add_pose_transdata(
   }
 
   /* For `axismtx` we use the bone's own transform. */
-  BKE_pose_channel_transform_orientation(arm, pchan, pmat);
+  BLK_pose_channel_transform_orientation(arm, pchan, pmat);
   mul_m3_m3m3(td->axismtx, omat, pmat);
   normalize_m3(td->axismtx);
 
@@ -611,7 +611,7 @@ static void createTransPose(bContext * /*C*/, TransInfo *t)
     bArmature *arm;
 
     /* Check validity of state. */
-    arm = BKE_armature_from_object(tc->poseobj);
+    arm = BLK_armature_from_object(tc->poseobj);
     if ((arm == nullptr) || (pose == nullptr)) {
       continue;
     }
@@ -668,7 +668,7 @@ static void createTransPose(bContext * /*C*/, TransInfo *t)
 
     if (arm->flag & ARM_RESTPOS) {
       if (ELEM(t->mode, TFM_DUMMY, TFM_BONESIZE) == 0) {
-        BKE_report(t->reports, RPT_ERROR, "Cannot change Pose when 'Rest Position' is enabled");
+        BLK_report(t->reports, RPT_ERROR, "Cannot change Pose when 'Rest Position' is enabled");
         tc->data_len = 0;
         continue;
       }
@@ -678,7 +678,7 @@ static void createTransPose(bContext * /*C*/, TransInfo *t)
       int total_mirrored = 0;
       for (bPoseChannel &pchan : ob->pose->chanbase) {
         if ((pchan.runtime.flag & POSE_RUNTIME_TRANSFORM) &&
-            BKE_pose_channel_get_mirrored(ob->pose, pchan.name))
+            BLK_pose_channel_get_mirrored(ob->pose, pchan.name))
         {
           total_mirrored++;
         }
@@ -725,7 +725,7 @@ static void createTransPose(bContext * /*C*/, TransInfo *t)
     if (mirror) {
       for (bPoseChannel &pchan : pose->chanbase) {
         if (pchan.runtime.flag & POSE_RUNTIME_TRANSFORM) {
-          bPoseChannel *pchan_mirror = BKE_pose_channel_get_mirrored(ob->pose, pchan.name);
+          bPoseChannel *pchan_mirror = BLK_pose_channel_get_mirrored(ob->pose, pchan.name);
           if (pchan_mirror) {
             Bone *bone = pchan.bone_get(*ob);
             Bone *bone_mirror = pchan_mirror->bone_get(*ob);
@@ -761,7 +761,7 @@ static void createTransPose(bContext * /*C*/, TransInfo *t)
     tc->custom.type.use_free = true;
 
     if (td != (tc->data + tc->data_len)) {
-      BKE_report(t->reports, RPT_DEBUG, "Bone selection count error");
+      BLK_report(t->reports, RPT_DEBUG, "Bone selection count error");
       BLI_assert_unreachable();
     }
   }
@@ -1217,7 +1217,7 @@ static void pose_transform_mirror_update(TransInfo *t, TransDataContainer *tc, O
       continue;
     }
     /* No layer check, correct mirror is more important. */
-    bPoseChannel *pchan = BKE_pose_channel_get_mirrored(pose, pchan_orig->name);
+    bPoseChannel *pchan = BLK_pose_channel_get_mirrored(pose, pchan_orig->name);
     if (pchan == nullptr) {
       continue;
     }
@@ -1234,7 +1234,7 @@ static void pose_transform_mirror_update(TransInfo *t, TransDataContainer *tc, O
     pchan->roll2 = pchan_orig->roll2 * -1; /* XXX? */
 
     float pchan_mtx_final[4][4];
-    BKE_pchan_to_mat4(*pchanbone_orig, pchan_mtx_final);
+    BLK_pchan_to_mat4(*pchanbone_orig, pchan_mtx_final);
     mul_m4_m4m4(pchan_mtx_final, pchan_mtx_final, flip_mtx);
     mul_m4_m4m4(pchan_mtx_final, flip_mtx, pchan_mtx_final);
     if (pid) {
@@ -1242,9 +1242,9 @@ static void pose_transform_mirror_update(TransInfo *t, TransDataContainer *tc, O
     }
     float loc[3], rot[3][3], scale[3];
     mat4_to_loc_rot_size(loc, rot, scale, pchan_mtx_final);
-    BKE_pchan_protected_location_set(pchan, loc);
-    BKE_pchan_protected_rotation_set(pchan, rot);
-    BKE_pchan_protected_scale_set(pchan, scale);
+    BLK_pchan_protected_location_set(pchan, loc);
+    BLK_pchan_protected_rotation_set(pchan, rot);
+    BLK_pchan_protected_scale_set(pchan, scale);
 
     /* Set flag to let auto key-frame know to key-frame the mirrored bone. */
     pchan_bone->flag |= BONE_TRANSFORM_MIRROR;
@@ -1614,7 +1614,7 @@ static short apply_targetless_ik(Object *ob)
         /* Ensures it gets an auto key inserted. */
         parchan->runtime.flag |= POSE_RUNTIME_TRANSFORM;
 
-        BKE_armature_mat_pose_to_bone({parchan, parchan->bone_get(*ob)}, parchan->pose_mat, mat);
+        BLK_armature_mat_pose_to_bone({parchan, parchan->bone_get(*ob)}, parchan->pose_mat, mat);
         /* Apply and decompose, doesn't work for constraints or non-uniform scale well. */
         {
           float rmat3[3][3], scale[3];
@@ -1628,7 +1628,7 @@ static short apply_targetless_ik(Object *ob)
            * the solving process leads to locked-axis values changing. However, we cannot modify
            * the values here, or else there are huge discrepancies between IK-solver (interactive)
            * and applied poses. */
-          BKE_pchan_mat3_to_rot(parchan, rmat3, false);
+          BLK_pchan_mat3_to_rot(parchan, rmat3, false);
 
           /* Scale causes problems with some constraints (so apply only if needed). */
           if (data->flag & CONSTRAINT_IK_STRETCH) {
@@ -1724,7 +1724,7 @@ static void special_aftertrans_update__pose(bContext *C, TransInfo *t)
          * we need to update the pose otherwise no updates get called during
          * transform and the auto-IK is not applied. see #26164. */
         Object *pose_ob = tc->poseobj;
-        BKE_pose_where_is(t->depsgraph, t->scene, pose_ob);
+        BLK_pose_where_is(t->depsgraph, t->scene, pose_ob);
       }
 
       /* Set POSE_RUNTIME_TRANSFORM flags for auto-key, gizmo draw might have changed them. */

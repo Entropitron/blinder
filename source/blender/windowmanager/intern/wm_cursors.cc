@@ -30,8 +30,8 @@
 #include "DNA_userdef_types.h"
 #include "DNA_workspace_types.h"
 
-#include "BKE_global.hh"
-#include "BKE_main.hh"
+#include "BLK_global.hh"
+#include "BLK_main.hh"
 
 #include "BLF_api.hh"
 

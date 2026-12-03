@@ -21,7 +21,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_idprop.hh"
+#include "BLK_idprop.hh"
 
 #include "DNA_ID.h" /* ID property definitions. */
 

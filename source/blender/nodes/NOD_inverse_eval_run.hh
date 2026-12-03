@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BKE_node_socket_value.hh"
+#include "BLK_node_socket_value.hh"
 
 #include "BLI_compute_context.hh"
 

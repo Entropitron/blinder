@@ -17,10 +17,10 @@
 
 #ifdef RNA_RUNTIME
 
-#  include "BKE_animsys.hh"
-#  include "BKE_context.hh"
-#  include "BKE_nla.hh"
-#  include "BKE_report.hh"
+#  include "BLK_animsys.hh"
+#  include "BLK_context.hh"
+#  include "BLK_nla.hh"
+#  include "BLK_report.hh"
 
 #  include "ANIM_keyingsets.hh"
 #  include "ED_keyframing.hh"
@@ -39,11 +39,11 @@ static void rna_KeyingSet_context_refresh(KeyingSet *ks, bContext *C, ReportList
 
   switch (error) {
     case ModifyKeyReturn::INVALID_CONTEXT:
-      BKE_report(reports, RPT_ERROR, "Invalid context for keying set");
+      BLK_report(reports, RPT_ERROR, "Invalid context for keying set");
       break;
 
     case ModifyKeyReturn::MISSING_TYPEINFO:
-      BKE_report(
+      BLK_report(
           reports, RPT_ERROR, "Incomplete built-in keying set, appears to be missing type info");
       break;
 
@@ -54,7 +54,7 @@ static void rna_KeyingSet_context_refresh(KeyingSet *ks, bContext *C, ReportList
 
 static float rna_AnimData_nla_tweak_strip_time_to_scene(AnimData *adt, float frame, bool invert)
 {
-  return BKE_nla_tweakedit_remap(adt, frame, invert ? NLATIME_CONVERT_UNMAP : NLATIME_CONVERT_MAP);
+  return BLK_nla_tweakedit_remap(adt, frame, invert ? NLATIME_CONVERT_UNMAP : NLATIME_CONVERT_MAP);
 }
 
 void rna_id_animdata_fix_paths_rename_all(ID *id,
@@ -64,7 +64,7 @@ void rna_id_animdata_fix_paths_rename_all(ID *id,
                                           const char *oldName,
                                           const char *newName)
 {
-  BKE_animdata_fix_paths(*id,
+  BLK_animdata_fix_paths(*id,
                          prefix,
                          RNA_path_name_to_infix(oldName),
                          RNA_path_name_to_infix(newName),

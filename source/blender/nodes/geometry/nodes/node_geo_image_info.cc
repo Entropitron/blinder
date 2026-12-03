@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_image.hh"
+#include "BLK_image.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -42,13 +42,13 @@ static void node_geo_exec(GeoNodeExecParams params)
   }
 
   ImageUser image_user;
-  BKE_imageuser_default(&image_user);
+  BLK_imageuser_default(&image_user);
   image_user.frames = std::numeric_limits<int>::max();
-  image_user.framenr = BKE_image_is_animated(image) ? frame : 0;
+  image_user.framenr = BLK_image_is_animated(image) ? frame : 0;
 
   void *lock;
-  ImBuf *ibuf = BKE_image_acquire_ibuf(image, &image_user, &lock);
-  BLI_SCOPED_DEFER([&]() { BKE_image_release_ibuf(image, ibuf, lock); });
+  ImBuf *ibuf = BLK_image_acquire_ibuf(image, &image_user, &lock);
+  BLI_SCOPED_DEFER([&]() { BLK_image_release_ibuf(image, ibuf, lock); });
   if (!ibuf) {
     params.set_default_remaining_outputs();
     return;

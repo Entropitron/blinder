@@ -10,9 +10,9 @@
 #include "BLI_string_ref.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_context.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "BLT_translation.hh"
 

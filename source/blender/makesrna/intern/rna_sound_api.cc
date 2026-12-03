@@ -9,7 +9,7 @@
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
-#include "BKE_packedFile.hh"
+#include "BLK_packedFile.hh"
 
 #include "rna_internal.hh"
 
@@ -17,32 +17,32 @@
 
 #  include "DNA_sound_types.h"
 
-#  include "BKE_library.hh"
-#  include "BKE_main.hh"
-#  include "BKE_report.hh"
-#  include "BKE_sound.hh"
+#  include "BLK_library.hh"
+#  include "BLK_main.hh"
+#  include "BLK_report.hh"
+#  include "BLK_sound.hh"
 
 namespace blinder {
 
 static void rna_Sound_pack(bSound *sound, Main *bmain, ReportList *reports)
 {
-  BKE_sound_packfile_ensure(bmain, sound, reports);
+  BLK_sound_packfile_ensure(bmain, sound, reports);
 }
 
 static void rna_Sound_unpack(bSound *sound, Main *bmain, ReportList *reports, int method)
 {
   if (!sound->packedfile) {
-    BKE_report(reports, RPT_ERROR, "Sound not packed");
+    BLK_report(reports, RPT_ERROR, "Sound not packed");
     return;
   }
 
   if (!ID_IS_EDITABLE(&sound->id)) {
-    BKE_report(reports, RPT_ERROR, "Sound is not editable");
+    BLK_report(reports, RPT_ERROR, "Sound is not editable");
     return;
   }
 
   /* reports its own error on failure */
-  BKE_packedfile_unpack_sound(bmain, reports, sound, ePF_FileStatus(method));
+  BLK_packedfile_unpack_sound(bmain, reports, sound, ePF_FileStatus(method));
 }
 
 }  // namespace blinder

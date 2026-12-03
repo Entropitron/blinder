@@ -13,9 +13,9 @@
 #include "BLI_listbase.hh"
 #include "PRF_profile.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_deform.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_deform.hh"
+#include "BLK_mesh.hh"
 
 #include "GEO_mesh_copy_selection.hh"
 #include "GEO_mesh_selection.hh"
@@ -210,7 +210,7 @@ std::optional<Mesh *> mesh_copy_selection(const Mesh &src_mesh,
 
   Mesh *dst_mesh = bke::mesh_new_no_attributes(
       vert_mask.size(), edge_mask.size(), face_mask.size(), 0);
-  BKE_mesh_copy_parameters_for_eval(dst_mesh, &src_mesh);
+  BLK_mesh_copy_parameters_for_eval(dst_mesh, &src_mesh);
   bke::MutableAttributeAccessor dst_attributes = dst_mesh->attributes_for_write();
   dst_attributes.add<int2>(".edge_verts", bke::AttrDomain::Edge, bke::AttributeInitConstruct());
   MutableSpan<int2> dst_edges = dst_mesh->edges_for_write();
@@ -346,7 +346,7 @@ std::optional<Mesh *> mesh_copy_selection_keep_verts(const Mesh &src_mesh,
 
   Mesh *dst_mesh = bke::mesh_new_no_attributes(
       src_mesh.verts_num, edge_mask.size(), face_mask.size(), 0);
-  BKE_mesh_copy_parameters_for_eval(dst_mesh, &src_mesh);
+  BLK_mesh_copy_parameters_for_eval(dst_mesh, &src_mesh);
   bke::MutableAttributeAccessor dst_attributes = dst_mesh->attributes_for_write();
 
   const OffsetIndices<int> dst_faces = offset_indices::gather_selected_offsets(
@@ -442,7 +442,7 @@ std::optional<Mesh *> mesh_copy_selection_keep_edges(const Mesh &src_mesh,
 
   Mesh *dst_mesh = bke::mesh_new_no_attributes(
       src_mesh.verts_num, src_mesh.edges_num, face_mask.size(), 0);
-  BKE_mesh_copy_parameters_for_eval(dst_mesh, &src_mesh);
+  BLK_mesh_copy_parameters_for_eval(dst_mesh, &src_mesh);
   bke::MutableAttributeAccessor dst_attributes = dst_mesh->attributes_for_write();
 
   const OffsetIndices<int> dst_faces = offset_indices::gather_selected_offsets(

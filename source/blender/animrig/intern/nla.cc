@@ -9,8 +9,8 @@
 #include "BLI_bit_vector.hh"
 #include "BLI_dynstr.hh"
 
-#include "BKE_animsys.hh"
-#include "BKE_fcurve.hh"
+#include "BLK_animsys.hh"
+#include "BLK_fcurve.hh"
 
 #include "RNA_access.hh"
 #include "RNA_types.hh"
@@ -130,7 +130,7 @@ static void get_keyframe_values_create_reports(ReportList *reports,
   char *str_failed_indices = BLI_dynstr_get_cstring(ds_failed_indices);
   BLI_dynstr_free(ds_failed_indices);
 
-  BKE_reportf(reports,
+  BLK_reportf(reports,
               RPT_WARNING,
               "Could not insert %i keyframe(s) due to zero NLA influence, base value, or value "
               "remapping failed: %s.%s for indices [%s]",
@@ -153,7 +153,7 @@ static BitVector<> nla_map_keyframe_values_and_generate_reports(
     bool *force_all)
 {
   BitVector<> successful_remaps(values.size(), false);
-  BKE_animsys_nla_remap_keyframe_values(
+  BLK_animsys_nla_remap_keyframe_values(
       nla_context, &ptr, &prop, values, index, anim_eval_context, force_all, successful_remaps);
   get_keyframe_values_create_reports(
       reports, ptr, &prop, index, values.size(), false, successful_remaps);
@@ -170,17 +170,17 @@ bool insert_keyframe_direct(ReportList *reports,
                             eInsertKeyFlags flag)
 {
   if (fcu == nullptr) {
-    BKE_report(reports, RPT_ERROR, "No F-Curve to add keyframes to");
+    BLK_report(reports, RPT_ERROR, "No F-Curve to add keyframes to");
     return false;
   }
 
-  if (!BKE_fcurve_is_keyframable(*fcu)) {
-    BKE_report(reports, RPT_ERROR, "FCurve is not keyable. Cannot insert keyframes");
+  if (!BLK_fcurve_is_keyframable(*fcu)) {
+    BLK_report(reports, RPT_ERROR, "FCurve is not keyable. Cannot insert keyframes");
     return false;
   }
 
   if (!ptr) {
-    BKE_report(
+    BLK_report(
         reports, RPT_ERROR, "No RNA pointer available to retrieve values for keyframing from");
     return false;
   }
@@ -191,7 +191,7 @@ bool insert_keyframe_direct(ReportList *reports,
     if (RNA_path_resolve_property(&ptr, fcu->rna_path_parsed(), &tmp_ptr, &prop) == false) {
       const char *idname = (ptr.owner_id) ? ptr.owner_id->name : RPT_("<No ID pointer>");
 
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Could not insert keyframe, as RNA path is invalid for the given ID (ID = %s, "
                   "path = %s)",
@@ -238,7 +238,7 @@ bool insert_keyframe_direct(ReportList *reports,
       fcu, {anim_eval_context->eval_time, current_value}, settings, flag);
 
   if (result != SingleKeyingResult::SUCCESS) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Failed to insert keys on F-Curve with path '%s[%d]', ensure that it is not "
                 "locked or sampled, and try removing F-Modifiers",

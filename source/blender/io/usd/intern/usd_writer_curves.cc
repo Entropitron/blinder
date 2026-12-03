@@ -25,13 +25,13 @@
 #include "BLI_span.hh"
 #include "BLI_virtual_array.hh"
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_attribute.hh"
-#include "BKE_curve_legacy_convert.hh"
-#include "BKE_curves.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_material.hh"
-#include "BKE_report.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curve_legacy_convert.hh"
+#include "BLK_curves.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_material.hh"
+#include "BLK_report.hh"
 
 #include "BLT_translation.hh"
 
@@ -116,7 +116,7 @@ static pxr::TfToken get_curve_width_interpolation(const pxr::VtArray<float> &wid
     return pxr::UsdGeomTokens->varying;
   }
 
-  BKE_report(reports, RPT_WARNING, "Curve width size not supported for USD interpolation");
+  BLK_report(reports, RPT_WARNING, "Curve width size not supported for USD interpolation");
   return pxr::TfToken();
 }
 
@@ -457,7 +457,7 @@ void USDCurvesWriter::write_generic_data(const bke::CurvesGeometry &curves,
   const std::optional<pxr::SdfValueTypeName> pv_type = convert_blender_type_to_usd(attr.data_type);
 
   if (!pv_interp || !pv_type) {
-    BKE_reportf(this->reports(),
+    BLK_reportf(this->reports(),
                 RPT_WARNING,
                 "Attribute '%s' (Blender domain %d, type %d) cannot be converted to USD",
                 attr.name.c_str(),
@@ -556,7 +556,7 @@ void USDCurvesWriter::do_write(HierarchyContext &context)
     case OB_CURVES_LEGACY: {
       const Curve *legacy_curve = id_cast<Curve *>(context.object->data);
       converted_curves = std::unique_ptr<Curves, std::function<void(Curves *)>>(
-          bke::curve_legacy_to_curves(*legacy_curve), [](Curves *c) { BKE_id_free(nullptr, c); });
+          bke::curve_legacy_to_curves(*legacy_curve), [](Curves *c) { BLK_id_free(nullptr, c); });
       curves_id = converted_curves.get();
       curve_type_default = CURVE_TYPE_BEZIER;
       break;
@@ -577,13 +577,13 @@ void USDCurvesWriter::do_write(HierarchyContext &context)
                                                   curve_type_counts.end(),
                                                   [](const int count) { return count > 0; });
   if (number_of_curve_types > 1) {
-    BKE_report(
+    BLK_report(
         reports(), RPT_WARNING, "Cannot export mixed curve types in the same Curves object");
     return;
   }
 
   if (array_utils::booleans_mix_calc(curves.cyclic()) == array_utils::BooleanMix::Mixed) {
-    BKE_report(reports(),
+    BLK_report(reports(),
                RPT_WARNING,
                "Cannot export mixed cyclic and non-cyclic curves in the same Curves object");
     return;
@@ -607,7 +607,7 @@ void USDCurvesWriter::do_write(HierarchyContext &context)
     RNA_enum_name_from_value(
         rna_enum_curves_type_items, int(curve_type), &current_curve_type_name);
 
-    BKE_reportf(reports(),
+    BLK_reportf(reports(),
                 RPT_WARNING,
                 "USD does not support animating curve types. The curve type changes from %s to "
                 "%s on frame %f",
@@ -706,14 +706,14 @@ void USDCurvesWriter::assign_materials(const HierarchyContext &context,
     return;
   }
 
-  const int totcol = BKE_object_material_count_eval(context.object);
+  const int totcol = BLK_object_material_count_eval(context.object);
   if (totcol == 0) {
     return;
   }
 
   bool curve_material_bound = false;
   for (int mat_num = 0; mat_num < totcol; mat_num++) {
-    Material *material = BKE_object_material_get_eval(context.object, mat_num + 1);
+    Material *material = BLK_object_material_get_eval(context.object, mat_num + 1);
     if (material == nullptr) {
       continue;
     }

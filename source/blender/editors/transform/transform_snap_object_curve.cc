@@ -10,8 +10,8 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_curve.hh"
-#include "BKE_object.hh"
+#include "BLK_curve.hh"
+#include "BLK_object.hh"
 
 #include "ED_transform_snap_object_context.hh"
 
@@ -32,11 +32,11 @@ eSnapMode snapCurve(SnapObjectContext *sctx, const Object *ob_eval, const float4
 
   SnapData nearest2d(sctx, obmat);
 
-  const bool use_obedit = BKE_object_is_in_editmode(ob_eval);
+  const bool use_obedit = BLK_object_is_in_editmode(ob_eval);
 
   if (use_obedit == false) {
     /* Test BoundBox. */
-    std::optional<Bounds<float3>> bounds = BKE_curve_minmax(cu, true);
+    std::optional<Bounds<float3>> bounds = BLK_curve_minmax(cu, true);
     if (bounds && !nearest2d.snap_boundbox(bounds->min, bounds->max)) {
       return SCE_SNAP_TO_NONE;
     }

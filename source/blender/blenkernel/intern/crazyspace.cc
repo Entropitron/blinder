@@ -19,19 +19,19 @@
 #include "BLI_span.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_crazyspace.hh"
-#include "BKE_curves.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
-#include "BKE_multires.hh"
-#include "BKE_object_types.hh"
-#include "BKE_report.hh"
+#include "BLK_crazyspace.hh"
+#include "BLK_curves.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
+#include "BLK_multires.hh"
+#include "BLK_object_types.hh"
+#include "BLK_report.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -90,11 +90,11 @@ static bool modifiers_disable_subsurf_temporary(Object *ob, const int cageIndex)
   return changed;
 }
 
-Array<float3> BKE_crazyspace_get_mapped_editverts(Depsgraph *depsgraph, Object *obedit)
+Array<float3> BLK_crazyspace_get_mapped_editverts(Depsgraph *depsgraph, Object *obedit)
 {
   Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
   Object *obedit_eval = DEG_get_evaluated(depsgraph, obedit);
-  const int cageIndex = BKE_modifiers_get_cage_index(scene_eval, obedit_eval, nullptr, true);
+  const int cageIndex = BLK_modifiers_get_cage_index(scene_eval, obedit_eval, nullptr, true);
 
   /* Disable subsurf temporal, get mapped cos, and enable it. */
   if (modifiers_disable_subsurf_temporary(obedit_eval, cageIndex)) {
@@ -107,7 +107,7 @@ Array<float3> BKE_crazyspace_get_mapped_editverts(Depsgraph *depsgraph, Object *
   const Mesh *mesh_eval_cage = bke::editbmesh_get_eval_cage(
       depsgraph, scene_eval, obedit_eval, &CD_MASK_BAREMESH);
 
-  const BMesh *bm = BKE_editmesh_bmesh_get(obedit);
+  const BMesh *bm = BLK_editmesh_bmesh_get(obedit);
   const int nverts = bm->totvert;
   Array<float3> vertexcos(nverts);
   bke::mesh_get_mapped_verts_coords(mesh_eval_cage, vertexcos);
@@ -120,7 +120,7 @@ Array<float3> BKE_crazyspace_get_mapped_editverts(Depsgraph *depsgraph, Object *
   return vertexcos;
 }
 
-void BKE_crazyspace_set_quats_editmesh(BMesh *bm,
+void BLK_crazyspace_set_quats_editmesh(BMesh *bm,
                                        const Span<float3> origcos,
                                        const Span<float3> mappedcos,
                                        float (*quats)[4],
@@ -183,7 +183,7 @@ void BKE_crazyspace_set_quats_editmesh(BMesh *bm,
   }
 }
 
-void BKE_crazyspace_set_quats_mesh(Mesh *mesh,
+void BLK_crazyspace_set_quats_mesh(Mesh *mesh,
                                    const Span<float3> origcos,
                                    const Span<float3> mappedcos,
                                    float (*quats)[4])
@@ -222,7 +222,7 @@ void BKE_crazyspace_set_quats_mesh(Mesh *mesh,
   }
 }
 
-int BKE_crazyspace_get_first_deform_matrices_editbmesh(Depsgraph *depsgraph,
+int BLK_crazyspace_get_first_deform_matrices_editbmesh(Depsgraph *depsgraph,
                                                        Scene *scene,
                                                        Object *ob,
                                                        BMEditMesh *em,
@@ -234,21 +234,21 @@ int BKE_crazyspace_get_first_deform_matrices_editbmesh(Depsgraph *depsgraph,
   Mesh *mesh = nullptr;
   int i, modifiers_left_num = 0;
   /* The evaluated mesh may not have an edit-mesh, use the original. */
-  const BMesh *bm = BKE_editmesh_bmesh_get(DEG_get_original(ob));
+  const BMesh *bm = BLK_editmesh_bmesh_get(DEG_get_original(ob));
   const int verts_num = bm->totvert;
-  int cageIndex = BKE_modifiers_get_cage_index(scene, ob, nullptr, true);
+  int cageIndex = BLK_modifiers_get_cage_index(scene, ob, nullptr, true);
   VirtualModifierData virtual_modifier_data;
   ModifierEvalContext mectx = {depsgraph, ob, ModifierApplyFlag(0)};
 
-  BKE_modifiers_clear_errors(ob);
+  BLK_modifiers_clear_errors(ob);
 
-  md = BKE_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data);
+  md = BLK_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data);
 
   /* compute the deformation matrices and coordinates for the first
    * modifiers with on cage editing that are enabled and support computing
    * deform matrices */
   for (i = 0; md && i <= cageIndex; i++, md = md->next) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
     if (!bke::editbmesh_modifier_is_enabled(scene, ob, md, mesh != nullptr)) {
       continue;
@@ -258,15 +258,15 @@ int BKE_crazyspace_get_first_deform_matrices_editbmesh(Depsgraph *depsgraph,
       if (deformmats.is_empty()) {
         const int required_mode = eModifierMode_Realtime | eModifierMode_Editmode;
         CustomData_MeshMasks cd_mask_extra = CD_MASK_BAREMESH;
-        CDMaskLink *datamasks = BKE_modifier_calc_data_masks(
+        CDMaskLink *datamasks = BLK_modifier_calc_data_masks(
             scene, md, &cd_mask_extra, required_mode);
         cd_mask_extra = datamasks->mask;
         BLI_linklist_free(reinterpret_cast<LinkNode *>(datamasks), nullptr);
 
-        mesh = BKE_mesh_wrapper_from_editmesh(
+        mesh = BLK_mesh_wrapper_from_editmesh(
             std::make_shared<BMEditMesh>(*em), &cd_mask_extra, me_input);
         deformcos.reinitialize(verts_num);
-        BKE_mesh_wrapper_vert_coords_copy(mesh, deformcos);
+        BLK_mesh_wrapper_vert_coords_copy(mesh, deformcos);
         deformmats.reinitialize(verts_num);
         deformmats.fill(float3x3::identity());
       }
@@ -279,14 +279,14 @@ int BKE_crazyspace_get_first_deform_matrices_editbmesh(Depsgraph *depsgraph,
 
   for (; md && i <= cageIndex; md = md->next, i++) {
     if (bke::editbmesh_modifier_is_enabled(scene, ob, md, mesh != nullptr) &&
-        BKE_modifier_is_correctable_deformed(md))
+        BLK_modifier_is_correctable_deformed(md))
     {
       modifiers_left_num++;
     }
   }
 
   if (mesh) {
-    BKE_id_free(nullptr, mesh);
+    BLK_id_free(nullptr, mesh);
   }
 
   return modifiers_left_num;
@@ -297,7 +297,7 @@ int BKE_crazyspace_get_first_deform_matrices_editbmesh(Depsgraph *depsgraph,
  * evaluated, but the mesh data being at undeformed state. This way it can
  * re-apply modifiers and also have proper pointers to key data blocks.
  *
- * Similar to #BKE_object_eval_reset(), but does not modify the actual evaluated object.
+ * Similar to #BLK_object_eval_reset(), but does not modify the actual evaluated object.
  */
 static void crazyspace_init_object_for_eval(Depsgraph *depsgraph,
                                             Object *object,
@@ -316,17 +316,17 @@ static bool crazyspace_modifier_supports_deform_matrices(ModifierData *md)
   if (ELEM(md->type, eModifierType_Subsurf, eModifierType_Multires)) {
     return true;
   }
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
   return (mti->type == ModifierTypeType::OnlyDeform);
 }
 
 static bool crazyspace_modifier_supports_deform(ModifierData *md)
 {
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
   return (mti->type == ModifierTypeType::OnlyDeform);
 }
 
-int BKE_sculpt_get_first_deform_matrices(Depsgraph *depsgraph,
+int BLK_sculpt_get_first_deform_matrices(Depsgraph *depsgraph,
                                          Scene *scene,
                                          Object *object,
                                          Array<float3x3, 0> &deformmats,
@@ -352,10 +352,10 @@ int BKE_sculpt_get_first_deform_matrices(Depsgraph *depsgraph,
     return modifiers_left_num;
   }
 
-  md = BKE_modifiers_get_virtual_modifierlist(&object_eval, &virtual_modifier_data);
+  md = BLK_modifiers_get_virtual_modifierlist(&object_eval, &virtual_modifier_data);
 
   for (; md; md = md->next) {
-    if (!BKE_modifier_is_enabled(scene, md, eModifierMode_Realtime)) {
+    if (!BLK_modifier_is_enabled(scene, md, eModifierMode_Realtime)) {
       continue;
     }
 
@@ -364,11 +364,11 @@ int BKE_sculpt_get_first_deform_matrices(Depsgraph *depsgraph,
     }
 
     if (crazyspace_modifier_supports_deform_matrices(md)) {
-      const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+      const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
       if (deformmats.is_empty()) {
         /* NOTE: Evaluated object is re-set to its original un-deformed state. */
         Mesh *mesh = id_cast<Mesh *>(object_eval.data);
-        mesh_eval = BKE_mesh_copy_for_eval(*mesh);
+        mesh_eval = BLK_mesh_copy_for_eval(*mesh);
         deformcos = mesh->vert_positions();
         deformmats.reinitialize(mesh->verts_num);
         deformmats.fill(float3x3::identity());
@@ -378,7 +378,7 @@ int BKE_sculpt_get_first_deform_matrices(Depsgraph *depsgraph,
         mti->deform_matrices(md, &mectx, mesh_eval, deformcos, deformmats);
       }
       else {
-        /* More complex handling will continue in BKE_crazyspace_build_sculpt.
+        /* More complex handling will continue in BLK_crazyspace_build_sculpt.
          * Exiting the loop on a non-deform modifier causes issues - #71213. */
         BLI_assert(crazyspace_modifier_supports_deform(md));
         break;
@@ -387,7 +387,7 @@ int BKE_sculpt_get_first_deform_matrices(Depsgraph *depsgraph,
   }
 
   for (; md; md = md->next) {
-    if (!BKE_modifier_is_enabled(scene, md, eModifierMode_Realtime)) {
+    if (!BLK_modifier_is_enabled(scene, md, eModifierMode_Realtime)) {
       continue;
     }
 
@@ -397,19 +397,19 @@ int BKE_sculpt_get_first_deform_matrices(Depsgraph *depsgraph,
   }
 
   if (mesh_eval != nullptr) {
-    BKE_id_free(nullptr, mesh_eval);
+    BLK_id_free(nullptr, mesh_eval);
   }
 
   return modifiers_left_num;
 }
 
-void BKE_crazyspace_build_sculpt(Depsgraph *depsgraph,
+void BLK_crazyspace_build_sculpt(Depsgraph *depsgraph,
                                  Scene *scene,
                                  Object *object,
                                  Array<float3x3, 0> &deformmats,
                                  Array<float3, 0> &deformcos)
 {
-  int totleft = BKE_sculpt_get_first_deform_matrices(
+  int totleft = BLK_sculpt_get_first_deform_matrices(
       depsgraph, scene, object, deformmats, deformcos);
 
   if (totleft) {
@@ -432,17 +432,17 @@ void BKE_crazyspace_build_sculpt(Depsgraph *depsgraph,
     Object object_eval;
     crazyspace_init_object_for_eval(depsgraph, object, &object_eval);
     BLI_SCOPED_DEFER([&]() { MEM_delete(object_eval.runtime); });
-    ModifierData *md = BKE_modifiers_get_virtual_modifierlist(&object_eval,
+    ModifierData *md = BLK_modifiers_get_virtual_modifierlist(&object_eval,
                                                               &virtual_modifier_data);
     const ModifierEvalContext mectx = {depsgraph, &object_eval, ModifierApplyFlag(0)};
 
     for (; md; md = md->next) {
-      if (!BKE_modifier_is_enabled(scene, md, eModifierMode_Realtime)) {
+      if (!BLK_modifier_is_enabled(scene, md, eModifierMode_Realtime)) {
         continue;
       }
 
       if (crazyspace_modifier_supports_deform(md)) {
-        const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+        const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
         /* skip leading modifiers which have been already
          * handled in sculpt_get_first_deform_matrices */
@@ -451,7 +451,7 @@ void BKE_crazyspace_build_sculpt(Depsgraph *depsgraph,
         }
 
         if (mesh_eval == nullptr) {
-          mesh_eval = BKE_mesh_copy_for_eval(*mesh);
+          mesh_eval = BLK_mesh_copy_for_eval(*mesh);
         }
 
         mti->deform_verts(md, &mectx, mesh_eval, deformcos);
@@ -461,7 +461,7 @@ void BKE_crazyspace_build_sculpt(Depsgraph *depsgraph,
 
     quats = MEM_new_array_uninitialized<float[4]>(size_t(mesh->verts_num), "crazy quats");
 
-    BKE_crazyspace_set_quats_mesh(mesh, origVerts, deformcos, quats);
+    BLK_crazyspace_set_quats_mesh(mesh, origVerts, deformcos, quats);
 
     for (i = 0; i < mesh->verts_num; i++) {
       float qmat[3][3], tmat[3][3];
@@ -474,7 +474,7 @@ void BKE_crazyspace_build_sculpt(Depsgraph *depsgraph,
     MEM_delete(quats);
 
     if (mesh_eval != nullptr) {
-      BKE_id_free(nullptr, mesh_eval);
+      BLK_id_free(nullptr, mesh_eval);
     }
   }
 
@@ -491,7 +491,7 @@ void BKE_crazyspace_build_sculpt(Depsgraph *depsgraph,
 /** \name Crazyspace API
  * \{ */
 
-void BKE_crazyspace_api_eval(Depsgraph *depsgraph,
+void BLK_crazyspace_api_eval(Depsgraph *depsgraph,
                              Scene *scene,
                              Object *object,
                              ReportList *reports)
@@ -503,27 +503,27 @@ void BKE_crazyspace_api_eval(Depsgraph *depsgraph,
   }
 
   if (object->type != OB_MESH) {
-    BKE_report(reports,
+    BLK_report(reports,
                RPT_ERROR,
                "Crazyspace transformation is only available for Mesh type of objects");
     return;
   }
 
-  BKE_crazyspace_build_sculpt(depsgraph,
+  BLK_crazyspace_build_sculpt(depsgraph,
                               scene,
                               object,
                               object->runtime->crazyspace_deform_imats,
                               object->runtime->crazyspace_deform_cos);
 }
 
-void BKE_crazyspace_api_displacement_to_deformed(Object *object,
+void BLK_crazyspace_api_displacement_to_deformed(Object *object,
                                                  ReportList *reports,
                                                  int vert,
                                                  const float displacement[3],
                                                  float r_displacement_deformed[3])
 {
   if (vert < 0 || vert >= object->runtime->crazyspace_deform_imats.size()) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Invalid vertex index %d (expected to be within 0 to %d range)",
                 vert,
@@ -535,14 +535,14 @@ void BKE_crazyspace_api_displacement_to_deformed(Object *object,
       r_displacement_deformed, object->runtime->crazyspace_deform_imats[vert].ptr(), displacement);
 }
 
-void BKE_crazyspace_api_displacement_to_original(Object *object,
+void BLK_crazyspace_api_displacement_to_original(Object *object,
                                                  ReportList *reports,
                                                  int vert,
                                                  const float displacement_deformed[3],
                                                  float r_displacement[3])
 {
   if (vert < 0 || vert >= object->runtime->crazyspace_deform_imats.size()) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Invalid vertex index %d (expected to be within 0 to %d range)",
                 vert,
@@ -559,7 +559,7 @@ void BKE_crazyspace_api_displacement_to_original(Object *object,
   mul_v3_m3v3(r_displacement, mat, displacement_deformed);
 }
 
-void BKE_crazyspace_api_eval_clear(Object *object)
+void BLK_crazyspace_api_eval_clear(Object *object)
 {
   object->runtime->crazyspace_deform_imats = {};
   object->runtime->crazyspace_deform_cos = {};

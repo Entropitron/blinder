@@ -14,10 +14,10 @@
 #include "BLI_array_utils.hh"
 #include "fast_float.h"
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_attribute.hh"
-#include "BKE_pointcloud.hh"
-#include "BKE_report.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_attribute.hh"
+#include "BLK_pointcloud.hh"
+#include "BLK_report.hh"
 
 #include "BLI_csv_parse.hh"
 #include "BLI_fileops.hh"
@@ -265,7 +265,7 @@ PointCloud *import_csv_as_pointcloud(const CSVImportParams &import_params)
   size_t buffer_len;
   char *buffer = BLI_file_read_text_as_mem(import_params.filepath, 0, &buffer_len);
   if (buffer == nullptr) {
-    BKE_reportf(import_params.reports,
+    BLK_reportf(import_params.reports,
                 RPT_ERROR,
                 "CSV Import: Cannot open file '%s'",
                 import_params.filepath);
@@ -273,7 +273,7 @@ PointCloud *import_csv_as_pointcloud(const CSVImportParams &import_params)
   }
   BLI_SCOPED_DEFER([&]() { MEM_delete(buffer); });
   if (buffer_len == 0) {
-    BKE_reportf(
+    BLK_reportf(
         import_params.reports, RPT_ERROR, "CSV Import: empty file '%s'", import_params.filepath);
     return nullptr;
   }
@@ -307,7 +307,7 @@ PointCloud *import_csv_as_pointcloud(const CSVImportParams &import_params)
       buffer_span, parse_options, parse_header, parse_data_chunk);
 
   if (!parsed_chunks.has_value()) {
-    BKE_reportf(import_params.reports,
+    BLK_reportf(import_params.reports,
                 RPT_ERROR,
                 "CSV import: failed to parse file '%s'",
                 import_params.filepath);
@@ -324,7 +324,7 @@ PointCloud *import_csv_as_pointcloud(const CSVImportParams &import_params)
   const OffsetIndices<int> chunk_offsets(chunk_offsets_vec);
   const int points_num = chunk_offsets_vec.last();
 
-  PointCloud *pointcloud = BKE_pointcloud_new_nomain(PointCloudType::Points, points_num);
+  PointCloud *pointcloud = BLK_pointcloud_new_nomain(PointCloudType::Points, points_num);
 
   Array<std::optional<GArray<>>> flattened_attributes;
   threading::memory_bandwidth_bound_task(points_num * 16, [&]() {

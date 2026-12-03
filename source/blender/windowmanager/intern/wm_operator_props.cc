@@ -12,8 +12,8 @@
 #include "DNA_ID_enums.h"
 #include "DNA_space_types.h"
 
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
 
 #include "BLI_math_base_c.hh"
 #include "BLI_rect.hh"
@@ -251,14 +251,14 @@ ID *WM_operator_properties_id_lookup_from_name_or_session_uid(Main *bmain,
   PropertyRNA *prop_session_uid = RNA_struct_find_property(ptr, "session_uid");
   if (prop_session_uid && RNA_property_is_set(ptr, prop_session_uid)) {
     const uint32_t session_uid = uint32_t(RNA_property_int_get(ptr, prop_session_uid));
-    return BKE_libblock_find_session_uid(bmain, type, session_uid);
+    return BLK_libblock_find_session_uid(bmain, type, session_uid);
   }
 
   PropertyRNA *prop_name = RNA_struct_find_property(ptr, "name");
   if (prop_name && RNA_property_is_set(ptr, prop_name)) {
     char name[MAX_ID_NAME - 2];
     RNA_property_string_get(ptr, prop_name, name);
-    return BKE_libblock_find_name(bmain, type, name);
+    return BLK_libblock_find_name(bmain, type, name);
   }
 
   return nullptr;

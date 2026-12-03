@@ -10,27 +10,27 @@
 
 #include <fmt/format.h>
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_attribute.hh"
-#include "BKE_blendfile_link_append.hh"
-#include "BKE_colortools.hh"
-#include "BKE_curves.hh"
-#include "BKE_deform.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_grease_pencil_legacy_convert.hh"
-#include "BKE_grease_pencil_modifiers.h"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_modifier.hh"
-#include "BKE_node.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_object.hh"
-#include "BKE_screen.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_attribute.hh"
+#include "BLK_blendfile_link_append.hh"
+#include "BLK_colortools.hh"
+#include "BLK_curves.hh"
+#include "BLK_deform.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_grease_pencil_legacy_convert.hh"
+#include "BLK_grease_pencil_modifiers.h"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_modifier.hh"
+#include "BLK_node.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_object.hh"
+#include "BLK_screen.hh"
 
 #include "BLO_read_write.hh"
 #include "BLO_readfile.hh"
@@ -197,8 +197,8 @@ class AnimDataConvertor {
       : conversion_data(conversion_data),
         id_src(id_src),
         id_dst(id_src),
-        animdata_src(BKE_animdata_from_id(&id_src)),
-        animdata_dst(BKE_animdata_from_id(&id_dst)),
+        animdata_src(BLK_animdata_from_id(&id_src)),
+        animdata_dst(BLK_animdata_from_id(&id_dst)),
         is_transfer_between_ids(false),
         skip_nla(false),
         fcurve_convertors(fcurve_convertors)
@@ -212,8 +212,8 @@ class AnimDataConvertor {
       : conversion_data(conversion_data),
         id_src(id_src),
         id_dst(id_dst),
-        animdata_src(BKE_animdata_from_id(&id_src)),
-        animdata_dst(BKE_animdata_from_id(&id_dst)),
+        animdata_src(BLK_animdata_from_id(&id_src)),
+        animdata_dst(BLK_animdata_from_id(&id_dst)),
         is_transfer_between_ids(true),
         skip_nla(true),
         fcurve_convertors(fcurve_convertors)
@@ -542,7 +542,7 @@ class AnimDataConvertor {
       return;
     }
     if (!this->animdata_dst) {
-      this->animdata_dst = BKE_animdata_ensure_id(&this->id_dst);
+      this->animdata_dst = BLK_animdata_ensure_id(&this->id_dst);
     }
 
     auto fcurves_move = [&](bAction *action_dst,
@@ -1109,7 +1109,7 @@ static void legacy_gpencil_to_grease_pencil(ConversionData &conversion_data,
   layer_passes.finish();
 
   /* Copy vertex group names and settings. */
-  BKE_defgroup_copy_list(&grease_pencil.vertex_group_names, &gpd.vertex_group_names);
+  BLK_defgroup_copy_list(&grease_pencil.vertex_group_names, &gpd.vertex_group_names);
   grease_pencil.vertex_group_active_index = gpd.vertex_group_active_index;
 
   /* Convert the onion skinning settings. */
@@ -1136,14 +1136,14 @@ static void legacy_gpencil_to_grease_pencil(ConversionData &conversion_data,
   copy_v3_v3(settings.color_before, gpd.gcolor_prev);
   copy_v3_v3(settings.color_after, gpd.gcolor_next);
 
-  BKE_id_materials_copy(&conversion_data.bmain, &gpd.id, &grease_pencil.id);
+  BLK_id_materials_copy(&conversion_data.bmain, &gpd.id, &grease_pencil.id);
 
   /* Copy animation data from legacy GP data.
    *
    * Note that currently, Actions IDs are not duplicated. They may be needed ultimately, but for
    * the time being, assuming invalid fcurves/drivers are fine here. */
-  if (AnimData *gpd_animdata = BKE_animdata_from_id(&gpd.id)) {
-    grease_pencil.adt = BKE_animdata_copy_in_lib(
+  if (AnimData *gpd_animdata = BLK_animdata_from_id(&gpd.id)) {
+    grease_pencil.adt = BLK_animdata_copy_in_lib(
         &conversion_data.bmain, gpd.id.lib, gpd_animdata, LIB_ID_COPY_DEFAULT);
 
     /* Some property was renamed between legacy GP layers and new GreasePencil ones. */
@@ -1286,16 +1286,16 @@ static void thickness_factor_to_modifier(ConversionData &conversion_data,
     return;
   }
 
-  ModifierData *md = BKE_modifier_new(eModifierType_GreasePencilThickness);
+  ModifierData *md = BLK_modifier_new(eModifierType_GreasePencilThickness);
   GreasePencilThickModifierData *tmd = reinterpret_cast<GreasePencilThickModifierData *>(md);
 
   tmd->thickness_fac = thickness_factor;
 
   STRNCPY_UTF8(md->name, DATA_("Thickness"));
-  BKE_modifier_unique_name(&dst_object.modifiers, md);
+  BLK_modifier_unique_name(&dst_object.modifiers, md);
 
   BLI_addtail(&dst_object.modifiers, md);
-  BKE_modifiers_persistent_uid_init(dst_object, *md);
+  BLK_modifiers_persistent_uid_init(dst_object, *md);
 
   if (has_thickness_factor_animation) {
     char modifier_name_esc[MAX_NAME * 2];
@@ -1326,13 +1326,13 @@ static void fcurve_convert_thickness_cb(FCurve &fcurve)
     }
   }
   fcurve.flag &= ~FCURVE_INT_VALUES;
-  BKE_fcurve_handles_recalc(fcurve);
+  BLK_fcurve_handles_recalc(fcurve);
 }
 
 static void legacy_object_thickness_modifier_thickness_anim(ConversionData &conversion_data,
                                                             Object &object)
 {
-  if (BKE_animdata_from_id(&object.id) == nullptr) {
+  if (BLK_animdata_from_id(&object.id) == nullptr) {
     return;
   }
 
@@ -1404,7 +1404,7 @@ static void layer_adjustments_to_modifiers(ConversionData &conversion_data,
 
     /* Tint adjustment. */
     if (has_tint_adjustment) {
-      ModifierData *md = BKE_modifier_new(eModifierType_GreasePencilTint);
+      ModifierData *md = BLK_modifier_new(eModifierType_GreasePencilTint);
       GreasePencilTintModifierData *tmd = reinterpret_cast<GreasePencilTintModifierData *>(md);
 
       copy_v3_v3(tmd->color, tint_color);
@@ -1414,10 +1414,10 @@ static void layer_adjustments_to_modifiers(ConversionData &conversion_data,
       char modifier_name[MAX_NAME];
       SNPRINTF_UTF8(modifier_name, "Tint %s", gpl.info);
       STRNCPY_UTF8(md->name, modifier_name);
-      BKE_modifier_unique_name(&dst_object.modifiers, md);
+      BLK_modifier_unique_name(&dst_object.modifiers, md);
 
       BLI_addtail(&dst_object.modifiers, md);
-      BKE_modifiers_persistent_uid_init(dst_object, *md);
+      BLK_modifiers_persistent_uid_init(dst_object, *md);
 
       if (has_tint_adjustment_animation) {
         char modifier_name_esc[MAX_NAME * 2];
@@ -1458,21 +1458,21 @@ static void layer_adjustments_to_modifiers(ConversionData &conversion_data,
         /* Remove the default user. The count is tracked manually when assigning to modifiers. */
         id_us_min(&new_ntree->id);
         conversion_data.offset_radius_ntree_by_library.add_new(owner_library, new_ntree);
-        BKE_ntree_update_after_single_tree_change(conversion_data.bmain, *new_ntree);
+        BLK_ntree_update_after_single_tree_change(conversion_data.bmain, *new_ntree);
         return new_ntree;
       };
       bNodeTree *offset_radius_node_tree = offset_radius_ntree_ensure(dst_object.id.lib);
 
-      auto *md = reinterpret_cast<NodesModifierData *>(BKE_modifier_new(eModifierType_Nodes));
+      auto *md = reinterpret_cast<NodesModifierData *>(BLK_modifier_new(eModifierType_Nodes));
 
       char modifier_name[MAX_NAME];
       SNPRINTF_UTF8(modifier_name, "Thickness %s", gpl.info);
       STRNCPY_UTF8(md->modifier.name, modifier_name);
-      BKE_modifier_unique_name(&dst_object.modifiers, &md->modifier);
+      BLK_modifier_unique_name(&dst_object.modifiers, &md->modifier);
       md->node_group = offset_radius_node_tree;
 
       BLI_addtail(&dst_object.modifiers, md);
-      BKE_modifiers_persistent_uid_init(dst_object, md->modifier);
+      BLK_modifiers_persistent_uid_init(dst_object, md->modifier);
 
       md->settings_legacy.properties =
           bke::idprop::create_group("Nodes Modifier Settings").release();
@@ -1508,16 +1508,16 @@ static ModifierData &legacy_object_modifier_common(ConversionData &conversion_da
                                                    const ModifierType type,
                                                    GpencilModifierData &legacy_md)
 {
-  /* TODO: Copy of most of #ed::object::modifier_add, this should be a BKE_modifiers function
+  /* TODO: Copy of most of #ed::object::modifier_add, this should be a BLK_modifiers function
    * actually. */
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(type);
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(type);
 
-  ModifierData &new_md = *BKE_modifier_new(type);
+  ModifierData &new_md = *BLK_modifier_new(type);
 
   if (mti->flags & eModifierTypeFlag_RequiresOriginalData) {
     ModifierData *md;
     for (md = object.modifiers.first();
-         md && BKE_modifier_get_info(md->type)->type == ModifierTypeType::OnlyDeform;
+         md && BLK_modifier_get_info(md->type)->type == ModifierTypeType::OnlyDeform;
          md = md->next)
     {
       ;
@@ -1529,11 +1529,11 @@ static ModifierData &legacy_object_modifier_common(ConversionData &conversion_da
   }
 
   /* Generate new persistent UID and best possible unique name. */
-  BKE_modifiers_persistent_uid_init(object, new_md);
+  BLK_modifiers_persistent_uid_init(object, new_md);
   if (legacy_md.name[0]) {
     STRNCPY_UTF8(new_md.name, legacy_md.name);
   }
-  BKE_modifier_unique_name(&object.modifiers, &new_md);
+  BLK_modifier_unique_name(&object.modifiers, &new_md);
 
   /* Handle common modifier data. */
   new_md.mode = ModifierMode(legacy_md.mode);
@@ -1544,7 +1544,7 @@ static ModifierData &legacy_object_modifier_common(ConversionData &conversion_da
   new_md.ui_expand_flag = legacy_md.ui_expand_flag;
 
   /* Convert animation data if needed. */
-  if (BKE_animdata_from_id(&object.id)) {
+  if (BLK_animdata_from_id(&object.id)) {
     AnimDataConvertor anim_convertor(conversion_data, object.id);
 
     char legacy_name_esc[MAX_NAME * 2];
@@ -1612,7 +1612,7 @@ static void legacy_object_modifier_influence(GreasePencilModifierInfluenceData &
 
   if (custom_curve) {
     if (influence.custom_curve) {
-      BKE_curvemapping_free(influence.custom_curve);
+      BLK_curvemapping_free(influence.custom_curve);
     }
     influence.custom_curve = *custom_curve;
     *custom_curve = nullptr;
@@ -2882,7 +2882,7 @@ static void legacy_object_modifiers(ConversionData &conversion_data, Object &obj
         break;
     }
 
-    BKE_grease_pencil_modifier_free_ex(gpd_md, 0);
+    BLK_grease_pencil_modifier_free_ex(gpd_md, 0);
   }
 }
 
@@ -2951,7 +2951,7 @@ static void legacy_gpencil_sanitize_annotations(Main &bmain)
     /* Legacy GP data also used by objects. Create the duplicate of legacy GPv2 data for
      * annotations, if not yet done. */
     if (!new_annotation_gpd) {
-      new_annotation_gpd = reinterpret_cast<bGPdata *>(BKE_id_copy_in_lib(&bmain,
+      new_annotation_gpd = reinterpret_cast<bGPdata *>(BLK_id_copy_in_lib(&bmain,
                                                                           legacy_gpd->id.lib,
                                                                           &legacy_gpd->id,
                                                                           std::nullopt,
@@ -3055,7 +3055,7 @@ static void legacy_gpencil_object(ConversionData &conversion_data, Object &objec
   const bool do_gpencil_data_conversion = (new_grease_pencil == nullptr);
 
   if (!new_grease_pencil) {
-    new_grease_pencil = BKE_id_new_in_lib<GreasePencil>(
+    new_grease_pencil = BLK_id_new_in_lib<GreasePencil>(
         &conversion_data.bmain, gpd->id.lib, gpd->id.name + 2);
     id_us_min(&new_grease_pencil->id);
   }
@@ -3063,7 +3063,7 @@ static void legacy_gpencil_object(ConversionData &conversion_data, Object &objec
   object.data = id_cast<ID *>(new_grease_pencil);
   object.type = OB_GREASE_PENCIL;
 
-  /* NOTE: Could also use #BKE_id_free_us, to also free the legacy GP if not used anymore? */
+  /* NOTE: Could also use #BLK_id_free_us, to also free the legacy GP if not used anymore? */
   id_us_min(&gpd->id);
   id_us_plus(&new_grease_pencil->id);
 
@@ -3081,7 +3081,7 @@ static void legacy_gpencil_object(ConversionData &conversion_data, Object &objec
   /* Thickness factor is applied after all other changes to the radii. */
   thickness_factor_to_modifier(conversion_data, *gpd, object);
 
-  BKE_object_free_derived_caches(&object);
+  BLK_object_free_derived_caches(&object);
 }
 
 void legacy_main(Main &bmain,
@@ -3117,7 +3117,7 @@ void legacy_main(Main &bmain,
     GreasePencil *new_grease_pencil = conversion_data.legacy_to_greasepencil_data.lookup_default(
         &legacy_gpd, nullptr);
     if (!new_grease_pencil) {
-      new_grease_pencil = BKE_id_new_in_lib<GreasePencil>(
+      new_grease_pencil = BLK_id_new_in_lib<GreasePencil>(
           &bmain, legacy_gpd.id.lib, legacy_gpd.id.name + 2);
       id_us_min(&new_grease_pencil->id);
       legacy_gpencil_to_grease_pencil(conversion_data, *new_grease_pencil, legacy_gpd);
@@ -3127,7 +3127,7 @@ void legacy_main(Main &bmain,
     gpd_remapper.add(&legacy_gpd.id, &new_grease_pencil->id);
   }
 
-  BKE_libblock_remap_multiple(&bmain, gpd_remapper, ID_REMAP_ALLOW_IDTYPE_MISMATCH);
+  BLK_libblock_remap_multiple(&bmain, gpd_remapper, ID_REMAP_ALLOW_IDTYPE_MISMATCH);
 
   /* !MAIN_VERSION_FILE_ATLEAST(new_bmain, 501, 24) */
   /* Convert all the material stroke/fill settings to geometry attributes. */
@@ -3135,11 +3135,11 @@ void legacy_main(Main &bmain,
       bmain, new_grease_pencils, reports);
 
   if (conversion_data.lapp_context) {
-    BKE_blendfile_link_append_context_item_foreach(
+    BLK_blendfile_link_append_context_item_foreach(
         conversion_data.lapp_context,
         [&conversion_data](BlendfileLinkAppendContext *lapp_context,
                            BlendfileLinkAppendContextItem *item) -> bool {
-          ID *item_new_id = BKE_blendfile_link_append_context_item_newid_get(lapp_context, item);
+          ID *item_new_id = BLK_blendfile_link_append_context_item_newid_get(lapp_context, item);
           if (!item_new_id || item_new_id->id_type() != ID_GD_LEGACY) {
             return true;
           }
@@ -3147,14 +3147,14 @@ void legacy_main(Main &bmain,
               conversion_data.legacy_to_greasepencil_data.lookup_ptr(
                   reinterpret_cast<bGPdata *>(item_new_id));
           if (item_grease_pencil && *item_grease_pencil) {
-            BKE_blendfile_link_append_context_item_newid_set(
+            BLK_blendfile_link_append_context_item_newid_set(
                 lapp_context, item, &(*item_grease_pencil)->id);
           }
           return true;
         },
         eBlendfileLinkAppendForeachItemFlag(
-            BKE_BLENDFILE_LINK_APPEND_FOREACH_ITEM_FLAG_DO_DIRECT |
-            BKE_BLENDFILE_LINK_APPEND_FOREACH_ITEM_FLAG_DO_INDIRECT));
+            BLK_BLENDFILE_LINK_APPEND_FOREACH_ITEM_FLAG_DO_DIRECT |
+            BLK_BLENDFILE_LINK_APPEND_FOREACH_ITEM_FLAG_DO_INDIRECT));
   }
 }
 
@@ -3177,7 +3177,7 @@ static void convert_grease_pencil_drawing_material_stroke_fill_toggle_to_attribu
       "material_index", AttrDomain::Curve, 0);
   threading::parallel_for(curves.curves_range(), 1024, [&](const IndexRange range) {
     for (const int curve_i : range) {
-      const Material *material = BKE_object_material_get(object, materials[curve_i] + 1);
+      const Material *material = BLK_object_material_get(object, materials[curve_i] + 1);
       if (!material) {
         continue;
       }

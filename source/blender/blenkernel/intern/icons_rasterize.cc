@@ -14,7 +14,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "BKE_icons.hh"
+#include "BLK_icons.hh"
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
@@ -71,7 +71,7 @@ static void tri_fill_smooth(int x, int x_end, int y, void *user_data)
   }
 }
 
-ImBuf *BKE_icon_geom_rasterize(const Icon_Geom *geom, const uint size_x, const uint size_y)
+ImBuf *BLK_icon_geom_rasterize(const Icon_Geom *geom, const uint size_x, const uint size_y)
 {
   const int coords_len = geom->coords_len;
 
@@ -128,7 +128,7 @@ ImBuf *BKE_icon_geom_rasterize(const Icon_Geom *geom, const uint size_x, const u
   return ibuf;
 }
 
-void BKE_icon_geom_invert_lightness(Icon_Geom *geom)
+void BLK_icon_geom_invert_lightness(Icon_Geom *geom)
 {
   const int length = 3 * geom->coords_len;
 

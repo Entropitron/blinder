@@ -27,17 +27,17 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_linestyle.h"
-#include "BKE_material.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_linestyle.h"
+#include "BLK_material.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_scene.hh"
 
 #include "RNA_prototypes.hh"
 
@@ -60,7 +60,7 @@ static bool shader_tree_poll(const bContext *C, bke::bNodeTreeType * /*treetype*
   /* Allow empty engine string too,
    * this is from older versions that didn't have registerable engines yet. */
   return (engine_id[0] == '\0' || STREQ(engine_id, RE_engine_id_CYCLES) ||
-          !BKE_scene_use_shading_nodes_custom(scene));
+          !BLK_scene_use_shading_nodes_custom(scene));
 }
 
 static void shader_get_from_context(const bContext *C,
@@ -73,8 +73,8 @@ static void shader_get_from_context(const bContext *C,
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
 
   if (snode->shaderfrom == SNODE_SHADER_OBJECT) {
     if (ob) {
@@ -84,7 +84,7 @@ static void shader_get_from_context(const bContext *C,
         *r_ntree = (id_cast<Light *>(ob->data))->nodetree;
       }
       else {
-        Material *ma = BKE_object_material_get(ob, ob->actcol);
+        Material *ma = BLK_object_material_get(ob, ob->actcol);
         if (ma) {
           *r_id = &ma->id;
           *r_ntree = ma->nodetree;
@@ -94,7 +94,7 @@ static void shader_get_from_context(const bContext *C,
   }
 #ifdef WITH_FREESTYLE
   else if (snode->shaderfrom == SNODE_SHADER_LINESTYLE) {
-    FreestyleLineStyle *linestyle = BKE_linestyle_active_from_view_layer(view_layer);
+    FreestyleLineStyle *linestyle = BLK_linestyle_active_from_view_layer(view_layer);
     if (linestyle) {
       *r_from = nullptr;
       *r_id = &linestyle->id;
@@ -433,12 +433,12 @@ static bool ntree_shader_implicit_closure_cast(bNodeTree *ntree)
     }
     else if ((link.fromsock->type == SOCK_SHADER) && (link.tosock->type != SOCK_SHADER)) {
       bke::node_remove_link(ntree, link);
-      BKE_ntree_update_without_main(*ntree);
+      BLK_ntree_update_without_main(*ntree);
       modified = true;
     }
   }
   if (modified) {
-    BKE_ntree_update_without_main(*ntree);
+    BLK_ntree_update_without_main(*ntree);
   }
   return true;
 }
@@ -708,7 +708,7 @@ static void ntree_shader_weight_tree_invert(bNodeTree *ntree, bNode *output_node
           }
 
           /* Manually add the link to the socket to avoid calling:
-           * `BKE_ntree_update(G.main, oop)`. */
+           * `BLK_ntree_update(G.main, oop)`. */
           fromsock->link = &bke::node_add_link(*ntree, *fromnode, *fromsock, *tonode, *tosock);
         }
       }
@@ -729,7 +729,7 @@ static void ntree_shader_weight_tree_invert(bNodeTree *ntree, bNode *output_node
                        *output_node,
                        *thickness_output);
   }
-  BKE_ntree_update_without_main(*ntree);
+  BLK_ntree_update_without_main(*ntree);
 }
 
 static bool closure_node_filter(const bNode *node)
@@ -781,7 +781,7 @@ static void ntree_shader_shader_to_rgba_branches(bNodeTree *ntree)
       continue;
     }
     ntree_shader_copy_branch(ntree, shader_to_rgba, closure_node_filter);
-    BKE_ntree_update_without_main(*ntree);
+    BLK_ntree_update_without_main(*ntree);
 
     ntree_shader_weight_tree_invert(ntree, shader_to_rgba);
   }
@@ -971,7 +971,7 @@ static void ntree_shader_pruned_unused(bNodeTree *ntree, bNode *output_node)
   }
 
   if (changed) {
-    BKE_ntree_update_without_main(*ntree);
+    BLK_ntree_update_without_main(*ntree);
   }
 }
 

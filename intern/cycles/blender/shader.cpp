@@ -23,9 +23,9 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_duplilist.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_duplilist.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
 
 #include "NOD_shader.h"
 #include "NOD_shader_nodes_inline.hh"
@@ -1584,7 +1584,7 @@ static void add_nodes(Scene *scene,
                     proxy_input_map,
                     proxy_output_map);
 
-  BKE_id_free(nullptr, &localtree->id);
+  BLK_id_free(nullptr, &localtree->id);
 }
 
 static void add_nodes(Scene *scene,
@@ -1627,7 +1627,7 @@ void BlenderSync::resolve_view_layer_attributes(Shader *shader,
         const blinder::Scene *b_scene = DEG_get_evaluated_scene(&b_depsgraph);
         float4 value;
 
-        BKE_view_layer_find_rgba_attribute(b_scene, b_layer, real_name.c_str(), &value.x);
+        BLK_view_layer_find_rgba_attribute(b_scene, b_layer, real_name.c_str(), &value.x);
 
         /* Replace all outgoing links, using appropriate output types. */
         const float val_avg = (value.x + value.y + value.z) / 3.0f;
@@ -1742,7 +1742,7 @@ void BlenderSync::sync_materials(blinder::Depsgraph &b_depsgraph,
     {
       unique_ptr<ShaderGraph> graph = make_unique<ShaderGraph>();
 
-      shader->name = BKE_id_name(b_mat.id);
+      shader->name = BLK_id_name(b_mat.id);
       shader->set_pass_id(b_mat.index);
 
       /* create nodes */
@@ -2006,7 +2006,7 @@ void BlenderSync::sync_lights(blinder::Depsgraph &b_depsgraph, bool update_all, 
 
       /* create nodes */
       if (b_light.nodetree) {
-        shader->name = BKE_id_name(b_light.id);
+        shader->name = BLK_id_name(b_light.id);
 
         add_nodes(
             scene, *b_engine, *b_data, *b_scene, b_depsgraph, graph.get(), *b_light.nodetree);

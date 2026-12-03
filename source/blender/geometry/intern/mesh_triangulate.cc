@@ -20,11 +20,11 @@
 #include "BLI_heap.hh"
 #include "BLI_memarena.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_attribute_storage.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
 
 #include "GEO_mesh_triangulate.hh"
 
@@ -607,7 +607,7 @@ std::optional<Mesh *> mesh_triangulate(const Mesh &src_mesh,
    * - Don't create attributes to facilitate implicit sharing of the positions array. */
   Mesh *mesh = bke::mesh_new_no_attributes(
       src_mesh.verts_num, src_mesh.edges_num, unique_faces_range.size(), 0);
-  BKE_mesh_copy_parameters_for_eval(mesh, &src_mesh);
+  BLK_mesh_copy_parameters_for_eval(mesh, &src_mesh);
 
   MutableSpan<int> dst_offsets = mesh->face_offsets_for_write();
   offset_indices::fill_constant_group_size(

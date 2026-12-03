@@ -16,13 +16,13 @@
 #include "DNA_key_types.h"
 #include "DNA_texture_types.h"
 
-#include "BKE_colorband.hh"
-#include "BKE_idtype.hh"
-#include "BKE_key.hh"
+#include "BLK_colorband.hh"
+#include "BLK_idtype.hh"
+#include "BLK_key.hh"
 
 namespace blinder {
 
-void BKE_colorband_init(ColorBand *coba, bool rangetype)
+void BLK_colorband_init(ColorBand *coba, bool rangetype)
 {
   int a;
 
@@ -101,7 +101,7 @@ static void colorband_init_from_table_rgba_simple(ColorBand *coba,
 /* -------------------------------------------------------------------- */
 /** \name Color Ramp Re-Sample
  *
- * Local functions for #BKE_colorband_init_from_table_rgba
+ * Local functions for #BLK_colorband_init_from_table_rgba
  * \{ */
 
 /**
@@ -279,7 +279,7 @@ static void colorband_init_from_table_rgba_resample(ColorBand *coba,
   MEM_delete(carr);
 }
 
-void BKE_colorband_init_from_table_rgba(ColorBand *coba,
+void BLK_colorband_init_from_table_rgba(ColorBand *coba,
                                         const float (*array)[4],
                                         const int array_len,
                                         bool filter_samples)
@@ -298,12 +298,12 @@ void BKE_colorband_init_from_table_rgba(ColorBand *coba,
 
 /** \} */
 
-ColorBand *BKE_colorband_add(bool rangetype)
+ColorBand *BLK_colorband_add(bool rangetype)
 {
   ColorBand *coba;
 
   coba = MEM_new<ColorBand>("colorband");
-  BKE_colorband_init(coba, rangetype);
+  BLK_colorband_init(coba, rangetype);
 
   return coba;
 }
@@ -396,7 +396,7 @@ static float colorband_hue_interp(
   return h_interp;
 }
 
-bool BKE_colorband_evaluate(const ColorBand *coba, float in, float out[4])
+bool BLK_colorband_evaluate(const ColorBand *coba, float in, float out[4])
 {
   const CBData *cbd1, *cbd2, *cbd0, *cbd3;
   float fac;
@@ -559,7 +559,7 @@ bool BKE_colorband_evaluate(const ColorBand *coba, float in, float out[4])
   return true; /* OK */
 }
 
-void BKE_colorband_evaluate_table_rgba(const ColorBand *coba, float **array, int *size)
+void BLK_colorband_evaluate_table_rgba(const ColorBand *coba, float **array, int *size)
 {
   int a;
 
@@ -567,7 +567,7 @@ void BKE_colorband_evaluate_table_rgba(const ColorBand *coba, float **array, int
   *array = MEM_new_array_zeroed<float>(4 * size_t(*size), "ColorBand");
 
   for (a = 0; a < *size; a++) {
-    BKE_colorband_evaluate(coba, float(a) / float(CM_TABLE), &(*array)[a * 4]);
+    BLK_colorband_evaluate(coba, float(a) / float(CM_TABLE), &(*array)[a * 4]);
   }
 }
 
@@ -584,7 +584,7 @@ static int vergcband(const void *a1, const void *a2)
   return 0;
 }
 
-void BKE_colorband_update_sort(ColorBand *coba)
+void BLK_colorband_update_sort(ColorBand *coba)
 {
   int a;
 
@@ -606,7 +606,7 @@ void BKE_colorband_update_sort(ColorBand *coba)
   }
 }
 
-CBData *BKE_colorband_element_add(ColorBand *coba, float position)
+CBData *BLK_colorband_element_add(ColorBand *coba, float position)
 {
   if (coba->tot == MAXCOLORBAND) {
     return nullptr;
@@ -618,7 +618,7 @@ CBData *BKE_colorband_element_add(ColorBand *coba, float position)
   xnew->pos = position;
 
   if (coba->tot != 0) {
-    BKE_colorband_evaluate(coba, position, &xnew->r);
+    BLK_colorband_evaluate(coba, position, &xnew->r);
   }
   else {
     zero_v4(&xnew->r);
@@ -627,12 +627,12 @@ CBData *BKE_colorband_element_add(ColorBand *coba, float position)
   coba->tot++;
   coba->cur = coba->tot - 1;
 
-  BKE_colorband_update_sort(coba);
+  BLK_colorband_update_sort(coba);
 
   return coba->data + coba->cur;
 }
 
-bool BKE_colorband_element_remove(ColorBand *coba, int index)
+bool BLK_colorband_element_remove(ColorBand *coba, int index)
 {
   if (coba->tot < 2) {
     return false;
@@ -652,7 +652,7 @@ bool BKE_colorband_element_remove(ColorBand *coba, int index)
   return true;
 }
 
-void BKE_colorband_foreach_working_space_color(ColorBand *coba,
+void BLK_colorband_foreach_working_space_color(ColorBand *coba,
                                                const IDTypeForeachColorFunctionCallback &fn)
 {
   for (int a = 0; a < coba->tot; a++) {

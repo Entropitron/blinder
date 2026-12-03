@@ -20,17 +20,17 @@
 
 #include "PRF_profile.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
-#include "BKE_geometry_nodes_gizmos_transforms.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_grease_pencil_fills.hh"
-#include "BKE_instances.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_pointcloud.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
+#include "BLK_geometry_nodes_gizmos_transforms.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_grease_pencil_fills.hh"
+#include "BLK_instances.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_pointcloud.hh"
+#include "BLK_type_conversions.hh"
 
 #include "NOD_geometry_nodes_bundle.hh"
 
@@ -1392,7 +1392,7 @@ static void execute_realize_pointcloud_tasks(const RealizeInstancesOptions &opti
   PRF_scope(ProfileCategory::Default);
   if (tasks.size() == 1) {
     const RealizePointCloudTask &task = tasks.first();
-    PointCloud *new_points = BKE_pointcloud_copy_for_eval(task.pointcloud_info->pointcloud);
+    PointCloud *new_points = BLK_pointcloud_copy_for_eval(task.pointcloud_info->pointcloud);
     if (!skip_transform(task.transform)) {
       math::transform_points(task.transform, new_points->positions_for_write());
       new_points->tag_positions_changed();
@@ -1412,7 +1412,7 @@ static void execute_realize_pointcloud_tasks(const RealizeInstancesOptions &opti
   /* Allocate new point cloud. */
   const RealizePointCloudTask &first_task = tasks.first();
   const PointCloud &first_pointcloud = *first_task.pointcloud_info->pointcloud;
-  PointCloud *dst_pointcloud = BKE_pointcloud_new_nomain(first_pointcloud.type, tot_points);
+  PointCloud *dst_pointcloud = BLK_pointcloud_new_nomain(first_pointcloud.type, tot_points);
   r_result.geometry.replace_pointcloud(dst_pointcloud);
   bke::MutableAttributeAccessor dst_attributes = dst_pointcloud->attributes_for_write();
 
@@ -1998,7 +1998,7 @@ static void execute_realize_mesh_tasks(const RealizeInstancesOptions &options,
   PRF_scope(ProfileCategory::Default);
   if (tasks.size() == 1) {
     const RealizeMeshTask &task = tasks.first();
-    Mesh *new_mesh = BKE_mesh_copy_for_eval(*task.mesh_info->mesh);
+    Mesh *new_mesh = BLK_mesh_copy_for_eval(*task.mesh_info->mesh);
     if (!skip_transform(task.transform)) {
       bke::mesh_transform(*new_mesh, task.transform, false);
     }
@@ -2023,7 +2023,7 @@ static void execute_realize_mesh_tasks(const RealizeInstancesOptions &options,
     return;
   }
 
-  Mesh *dst_mesh = BKE_mesh_new_nomain(verts_num, edges_num, faces_num, corners_num);
+  Mesh *dst_mesh = BLK_mesh_new_nomain(verts_num, edges_num, faces_num, corners_num);
   r_result.geometry.replace_mesh(dst_mesh);
   bke::MutableAttributeAccessor dst_attributes = dst_mesh->attributes_for_write();
 
@@ -2056,7 +2056,7 @@ static void execute_realize_mesh_tasks(const RealizeInstancesOptions &options,
   /* Copy settings from the first input geometry set with a mesh. */
   const RealizeMeshTask &first_task = tasks.first();
   const Mesh &first_mesh = *first_task.mesh_info->mesh;
-  BKE_mesh_copy_parameters_for_eval(dst_mesh, &first_mesh);
+  BLK_mesh_copy_parameters_for_eval(dst_mesh, &first_mesh);
 
   BLI_assert(dst_mesh->vertex_group_names.count() == first_mesh.vertex_group_names.count());
   copy_vertex_group_names(
@@ -2066,7 +2066,7 @@ static void execute_realize_mesh_tasks(const RealizeInstancesOptions &options,
   /* Add materials. */
   for (const int i : IndexRange(ordered_materials.size())) {
     Material *material = ordered_materials[i];
-    BKE_id_material_eval_assign(&dst_mesh->id, i + 1, material);
+    BLK_id_material_eval_assign(&dst_mesh->id, i + 1, material);
   }
 
   /* Prepare id attribute. */
@@ -2480,7 +2480,7 @@ static void execute_realize_curve_tasks(const RealizeInstancesOptions &options,
   PRF_scope(ProfileCategory::Default);
   if (tasks.size() == 1) {
     const RealizeCurveTask &task = tasks.first();
-    Curves *new_curves = BKE_curves_copy_for_eval(task.curve_info->curves);
+    Curves *new_curves = BLK_curves_copy_for_eval(task.curve_info->curves);
     if (!skip_transform(task.transform)) {
       new_curves->geometry.wrap().transform(task.transform);
     }
@@ -2706,7 +2706,7 @@ static void execute_realize_grease_pencil_task(
   for (const int layer_i : src_layers.index_range()) {
     const bke::greasepencil::Layer &src_layer = *src_layers[layer_i];
     bke::greasepencil::Layer &dst_layer = *dst_layers[layer_i];
-    BKE_grease_pencil_copy_layer_parameters(src_layer, dst_layer);
+    BLK_grease_pencil_copy_layer_parameters(src_layer, dst_layer);
 
     dst_layer.set_name(src_layer.name());
     dst_layer.set_local_transform(task.transform * src_layer.local_transform());
@@ -2767,7 +2767,7 @@ static void execute_realize_grease_pencil_tasks(
   PRF_scope(ProfileCategory::Default);
   if (tasks.size() == 1) {
     const RealizeGreasePencilTask &task = tasks.first();
-    GreasePencil *new_gp = BKE_grease_pencil_copy_for_eval(task.grease_pencil_info->grease_pencil);
+    GreasePencil *new_gp = BLK_grease_pencil_copy_for_eval(task.grease_pencil_info->grease_pencil);
     if (!skip_transform(task.transform)) {
       transform_grease_pencil_layers(new_gp->layers_for_write(), task.transform);
     }
@@ -2784,8 +2784,8 @@ static void execute_realize_grease_pencil_tasks(
   }
 
   /* Allocate new grease pencil. */
-  GreasePencil *dst_grease_pencil = BKE_grease_pencil_new_nomain();
-  BKE_grease_pencil_copy_parameters(*tasks.first().grease_pencil_info->grease_pencil,
+  GreasePencil *dst_grease_pencil = BLK_grease_pencil_new_nomain();
+  BLK_grease_pencil_copy_parameters(*tasks.first().grease_pencil_info->grease_pencil,
                                     *dst_grease_pencil);
   r_result.geometry.replace_grease_pencil(dst_grease_pencil);
 

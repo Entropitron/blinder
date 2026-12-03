@@ -26,9 +26,9 @@
 #  include "DNA_meshdata_types.h"
 #  include "DNA_scene_types.h"
 
-#  include "BKE_deform.hh"
-#  include "BKE_lattice.hh"
-#  include "BKE_main.hh"
+#  include "BLK_deform.hh"
+#  include "BLK_lattice.hh"
+#  include "BLK_main.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -44,7 +44,7 @@ static void rna_LatticePoint_co_get(PointerRNA *ptr, float *values)
   int index = bp - lt->def;
   int u, v, w;
 
-  BKE_lattice_index_to_uvw(lt, index, &u, &v, &w);
+  BLK_lattice_index_to_uvw(lt, index, &u, &v, &w);
 
   values[0] = lt->fu + u * lt->du;
   values[1] = lt->fv + v * lt->dv;
@@ -108,7 +108,7 @@ static void rna_Lattice_update_data_editlatt(Main * /*bmain*/, Scene * /*scene*/
   const Lattice *lt = id_cast<Lattice *>(ptr->owner_id);
   if (lt->editlatt) {
     Lattice *lt_em = lt->editlatt->latt;
-    BKE_lattice_params_copy(lt_em, lt);
+    BLK_lattice_params_copy(lt_em, lt);
   }
 
   DEG_id_tag_update(id, 0);
@@ -126,12 +126,12 @@ static void rna_Lattice_update_size(Main *bmain, Scene *scene, PointerRNA *ptr)
   newv = (lt->opntsv > 0) ? lt->opntsv : lt->pntsv;
   neww = (lt->opntsw > 0) ? lt->opntsw : lt->pntsw;
 
-  /* #BKE_lattice_resize needs an object, any object will have the same result */
+  /* #BLK_lattice_resize needs an object, any object will have the same result */
   for (ob = bmain->objects.first(); ob; ob = static_cast<Object *>(ob->id.next)) {
     if (ob->data == id_cast<const ID *>(lt)) {
-      BKE_lattice_resize(lt, newu, newv, neww, ob);
+      BLK_lattice_resize(lt, newu, newv, neww, ob);
       if (lt->editlatt) {
-        BKE_lattice_resize(lt->editlatt->latt, newu, newv, neww, ob);
+        BLK_lattice_resize(lt->editlatt->latt, newu, newv, neww, ob);
       }
       break;
     }
@@ -139,9 +139,9 @@ static void rna_Lattice_update_size(Main *bmain, Scene *scene, PointerRNA *ptr)
 
   /* otherwise without, means old points are not repositioned */
   if (!ob) {
-    BKE_lattice_resize(lt, newu, newv, neww, nullptr);
+    BLK_lattice_resize(lt, newu, newv, neww, nullptr);
     if (lt->editlatt) {
-      BKE_lattice_resize(lt->editlatt->latt, newu, newv, neww, nullptr);
+      BLK_lattice_resize(lt->editlatt->latt, newu, newv, neww, nullptr);
     }
   }
 

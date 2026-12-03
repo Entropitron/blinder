@@ -35,7 +35,7 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_object.hh"
+#include "BLK_object.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -150,9 +150,9 @@ View3DCameraControl *ED_view3d_cameracontrol_acquire(Depsgraph *depsgraph,
     }
 
     /* store the original camera loc and rot */
-    vctrl->obtfm = BKE_object_tfm_backup(ob_back);
+    vctrl->obtfm = BLK_object_tfm_backup(ob_back);
 
-    BKE_object_where_is_calc(depsgraph, scene, v3d->camera);
+    BLK_object_where_is_calc(depsgraph, scene, v3d->camera);
     negate_v3_v3(rv3d->ofs, v3d->camera->object_to_world().location());
 
     rv3d->dist = 0.0;
@@ -184,7 +184,7 @@ View3DCameraControl *ED_view3d_cameracontrol_acquire(Depsgraph *depsgraph,
 }
 
 /**
- * A version of #BKE_object_apply_mat4 that respects #Object.protectflag,
+ * A version of #BLK_object_apply_mat4 that respects #Object.protectflag,
  * applying the locking back to the view to avoid the view.
  * This is needed so the view doesn't get out of sync with the object,
  * causing visible jittering when in fly/walk mode for example.
@@ -204,17 +204,17 @@ static bool object_apply_mat4_with_protect(
 
   ObjectTfmProtectedChannels obtfm;
   if (use_protect) {
-    BKE_object_tfm_protected_backup(ob, &obtfm);
+    BLK_object_tfm_protected_backup(ob, &obtfm);
   }
 
-  BKE_object_apply_mat4(ob, obmat, true, use_parent);
+  BLK_object_apply_mat4(ob, obmat, true, use_parent);
 
   if (use_protect) {
     float obmat_noprotect[4][4], obmat_protect[4][4];
 
-    BKE_object_to_mat4(ob, obmat_noprotect);
-    BKE_object_tfm_protected_restore(ob, &obtfm, ob->protectflag);
-    BKE_object_to_mat4(ob, obmat_protect);
+    BLK_object_to_mat4(ob, obmat_noprotect);
+    BLK_object_tfm_protected_restore(ob, &obtfm, ob->protectflag);
+    BLK_object_to_mat4(ob, obmat_protect);
 
     if (!equals_m4m4(obmat_noprotect, obmat_protect)) {
       /* Apply the lock protection back to the view, without this the view
@@ -314,7 +314,7 @@ void ED_view3d_cameracontrol_release(View3DCameraControl *vctrl, const bool rest
       Object *ob_back = view3d_cameracontrol_object(vctrl);
 
       /* store the original camera loc and rot */
-      BKE_object_tfm_restore(ob_back, vctrl->obtfm);
+      BLK_object_tfm_restore(ob_back, vctrl->obtfm);
 
       DEG_id_tag_update(&ob_back->id, ID_RECALC_TRANSFORM);
     }
@@ -347,7 +347,7 @@ void ED_view3d_cameracontrol_release(View3DCameraControl *vctrl, const bool rest
   }
 
   if (vctrl->obtfm) {
-    BKE_object_tfm_free(vctrl->obtfm);
+    BLK_object_tfm_free(vctrl->obtfm);
   }
 
   MEM_delete(vctrl);

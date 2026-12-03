@@ -17,11 +17,11 @@
 #include "BLI_math_vector.hh"
 #include "BLI_rect.hh"
 
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_object.hh"
-#include "BKE_paint.hh"
-#include "BKE_vfont.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_object.hh"
+#include "BLK_paint.hh"
+#include "BLK_vfont.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -833,13 +833,13 @@ bool view3d_orbit_calc_center(bContext *C, float r_dyn_ofs[3])
   bool is_set = false;
 
   const Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
-  Paint *paint = BKE_paint_get_active_from_context(C);
+  Paint *paint = BLK_paint_get_active_from_context(C);
   ViewLayer *view_layer_eval = DEG_get_evaluated_view_layer(depsgraph);
   View3D *v3d = CTX_wm_view3d(C);
   /* Evaluated view layers should always be in sync with the evaluated scene and its collections.
    */
-  BLI_assert(BKE_view_layer_is_synced(*view_layer_eval));
-  Object *ob_act_eval = BKE_view_layer_active_object_get(view_layer_eval);
+  BLI_assert(BLK_view_layer_is_synced(*view_layer_eval));
+  Object *ob_act_eval = BLK_view_layer_active_object_get(view_layer_eval);
   Object *ob_act = DEG_get_original(ob_act_eval);
 
   if (v3d->runtime.flag & V3D_RUNTIME_OFS_LAST_CENTER_IS_VALID) {
@@ -848,7 +848,7 @@ bool view3d_orbit_calc_center(bContext *C, float r_dyn_ofs[3])
 
   if (ob_act && (ob_act->mode & OB_MODE_ALL_PAINT_MESH) &&
       /* with weight-paint + pose-mode, fall through to using calculateTransformCenter */
-      ((ob_act->mode & OB_MODE_WEIGHT_PAINT) && BKE_object_pose_armature_get(ob_act)) == 0)
+      ((ob_act->mode & OB_MODE_WEIGHT_PAINT) && BLK_object_pose_armature_get(ob_act)) == 0)
   {
     ofs = bke::paint::stroke_get_average(paint, ob_act_eval);
     is_set = true;
@@ -883,12 +883,12 @@ bool view3d_orbit_calc_center(bContext *C, float r_dyn_ofs[3])
     float3 select_center(0);
 
     zero_v3(select_center);
-    for (const Base &base_eval : *BKE_view_layer_object_bases_get(view_layer_eval)) {
+    for (const Base &base_eval : *BLK_view_layer_object_bases_get(view_layer_eval)) {
       if (BASE_SELECTED(v3d, &base_eval)) {
         /* Use the bounding-box if we can. */
         const Object *ob_eval = base_eval.object;
 
-        if (const std::optional<Bounds<float3>> bounds = BKE_object_boundbox_get(ob_eval)) {
+        if (const std::optional<Bounds<float3>> bounds = BLK_object_boundbox_get(ob_eval)) {
           const float3 center = math::midpoint(bounds->min, bounds->max);
           select_center += math::transform_point(ob_eval->object_to_world(), center);
         }

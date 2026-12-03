@@ -19,7 +19,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_screen.hh"
+#include "BLK_screen.hh"
 
 #include "WM_api.hh"
 

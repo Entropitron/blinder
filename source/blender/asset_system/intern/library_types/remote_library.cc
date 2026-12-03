@@ -19,12 +19,12 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_preferences.h"
-#include "BKE_report.hh"
+#include "BLK_appdir.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_preferences.h"
+#include "BLK_report.hh"
 
 #ifdef WITH_PYTHON
 #  include "BPY_extern_run.hh"
@@ -168,7 +168,7 @@ bool PreferencesRemoteAssetLibrary::is_enabled() const
     return false;
   }
 
-  return BKE_preferences_asset_library_is_available(&U, library_definition);
+  return BLK_preferences_asset_library_is_available(&U, library_definition);
 }
 
 std::optional<StringRefNull> PreferencesRemoteAssetLibrary::auth_token() const
@@ -747,7 +747,7 @@ static std::optional<std::string> remote_library_request_asset_download_file(
   BLI_assert(library.remote_url());
 
   if (dst_filepath.is_empty()) {
-    BKE_reportf(
+    BLK_reportf(
         reports,
         RPT_WARNING,
         "Asset listing does not indicate where the file should be downloaded to, for asset '%s'",
@@ -759,7 +759,7 @@ static std::optional<std::string> remote_library_request_asset_download_file(
    * actual sanitisation happens when the listing is downloaded (see `listing_downloader.py`). */
   if (BLI_path_is_abs_from_cwd(dst_filepath.c_str())) {
     /* Absolute file paths. */
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Asset '%s' references a file with an absolute path, which is not allowed",
                 asset_name.c_str());
@@ -777,7 +777,7 @@ static std::optional<std::string> remote_library_request_asset_download_file(
   if (path_native.starts_with(dot_dot_slash) ||
       path_native.find(slash_dot_dot_slash) != std::string::npos)
   {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Asset '%s' references a file with '..' in its path, which is not allowed",
                 asset_name.c_str());
@@ -815,7 +815,7 @@ static std::optional<std::string> remote_library_request_asset_download_file(
     /* This can happen when there is a malicious asset listing, for example when asset file entries
      * are constructed such that they overwrite Blender's local asset listing files. */
     /* TODO: improve the error reporting. */
-    BKE_reportf(
+    BLK_reportf(
         reports,
         RPT_ERROR,
         "Could not queue the download of asset '%s', check the system console for more info",
@@ -844,12 +844,12 @@ void remote_library_request_asset_download(const bContext &C,
 {
   /* Ensure we don't attempt to download anything when online access is disabled. */
   if ((G.f & G_FLAG_INTERNET_ALLOW) == 0) {
-    BKE_report(reports, RPT_ERROR, "Internet access is disabled");
+    BLK_report(reports, RPT_ERROR, "Internet access is disabled");
     return;
   }
 
   if (!asset.needs_download()) {
-    BKE_report(reports, RPT_ERROR, "This asset does not require downloading");
+    BLK_report(reports, RPT_ERROR, "This asset does not require downloading");
     return;
   }
 
@@ -857,7 +857,7 @@ void remote_library_request_asset_download(const bContext &C,
   const asset_system::AssetLibrary &library = asset.owner_asset_library();
   const std::optional<StringRefNull> library_url = library.remote_url();
   if (!library_url || library_url->is_empty()) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "Could not find asset library URL for asset '%s'",
                 asset.get_name().c_str());
@@ -895,7 +895,7 @@ void remote_library_request_asset_download(const bContext &C,
   }
 #else
   UNUSED_VARS(C, asset);
-  BKE_report(
+  BLK_report(
       reports, RPT_ERROR, "Downloading assets requires Python, and this Blinder is built without");
 #endif
 }
@@ -907,7 +907,7 @@ void remote_library_request_preview_download(const bContext &C,
 {
   /* Ensure we don't attempt to download anything when online access is disabled. */
   if ((G.f & G_FLAG_INTERNET_ALLOW) == 0) {
-    BKE_report(reports, RPT_ERROR, "Internet access is disabled");
+    BLK_report(reports, RPT_ERROR, "Internet access is disabled");
     return;
   }
 
@@ -923,7 +923,7 @@ void remote_library_request_preview_download(const bContext &C,
   const asset_system::AssetLibrary &library = asset.owner_asset_library();
   const std::optional<StringRef> library_url = library.remote_url();
   if (!library_url) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "Could not find asset library URL for asset '%s'",
                 asset.get_name().c_str());
@@ -961,7 +961,7 @@ void remote_library_request_preview_download(const bContext &C,
 #else
   UNUSED_VARS(C, asset, dst_filepath);
   /* TODO should we use CLOG here? Otherwise every preview will trigger a report. */
-  BKE_report(reports,
+  BLK_report(reports,
              RPT_ERROR,
              "Downloading asset previews requires Python, and this Blender is built without");
 #endif
@@ -1034,7 +1034,7 @@ std::string remote_library_cache_directory_path_from_url(const StringRef remote_
 std::string remote_library_cache_directory_path(const StringRefNull library_dirname)
 {
   char cache_path[FILE_MAXDIR];
-  BKE_appdir_folder_caches(cache_path, sizeof(cache_path));
+  BLK_appdir_folder_caches(cache_path, sizeof(cache_path));
 
   char library_cache_path[FILE_MAXDIR];
   BLI_path_join(library_cache_path,

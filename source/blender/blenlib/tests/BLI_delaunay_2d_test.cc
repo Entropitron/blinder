@@ -294,7 +294,7 @@ void graph_draw(const std::string &label,
                 const Span<int2> edges,
                 const Span<Vector<int>> faces)
 {
-  /* Would like to use BKE_tempdir_base() here, but that brings in dependence on kernel library.
+  /* Would like to use BLK_tempdir_base() here, but that brings in dependence on kernel library.
    * This is just for developer debugging anyway, and should never be called in production Blender.
    */
 #ifdef WIN32

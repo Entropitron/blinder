@@ -8,7 +8,7 @@
 
 #include <ostream>
 
-#include "BKE_bake_data_block_id.hh"
+#include "BLK_bake_data_block_id.hh"
 
 #include "BLI_hash.hh"
 

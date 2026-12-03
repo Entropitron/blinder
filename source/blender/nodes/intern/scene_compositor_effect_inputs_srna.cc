@@ -17,8 +17,8 @@
 
 #include "DNA_node_types.h"
 
-#include "BKE_compositor.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_compositor.hh"
+#include "BLK_node_runtime.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"

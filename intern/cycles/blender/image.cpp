@@ -8,7 +8,7 @@
 
 #include "IMB_imbuf_types.hh"
 
-#include "BKE_image.hh"
+#include "BLK_image.hh"
 
 #include "blender/image.h"
 #include "blender/session.h"
@@ -29,7 +29,7 @@ BlenderImageLoader::BlenderImageLoader(blinder::Image *b_image,
       b_iuser(*b_iuser),
       /* Don't free cache for preview render to avoid race condition from #93560, to be fixed
        * properly later as we are close to release. */
-      free_cache(!is_preview_render && !BKE_image_has_loaded_ibuf(b_image)),
+      free_cache(!is_preview_render && !BLK_image_has_loaded_ibuf(b_image)),
       cached_update_count(b_image->runtime->update_count)
 {
   this->b_iuser.framenr = frame;
@@ -52,7 +52,7 @@ bool BlenderImageLoader::load_metadata(ImageMetaData &metadata,
 
   {
     void *lock;
-    blinder::ImBuf *ibuf = BKE_image_acquire_ibuf(b_image, &b_iuser, &lock);
+    blinder::ImBuf *ibuf = BLK_image_acquire_ibuf(b_image, &b_iuser, &lock);
     if (ibuf) {
       is_float = ibuf->float_data() != nullptr;
       is_data = ibuf->colorspace_is_data();
@@ -66,7 +66,7 @@ bool BlenderImageLoader::load_metadata(ImageMetaData &metadata,
       metadata.height = 0;
       metadata.channels = 0;
     }
-    BKE_image_release_ibuf(b_image, ibuf, lock);
+    BLK_image_release_ibuf(b_image, ibuf, lock);
   }
 
   if (is_float) {
@@ -194,7 +194,7 @@ static void load_byte_pixels(const blinder::ImBuf *ibuf,
 bool BlenderImageLoader::load_pixels(const ImageMetaData &metadata, void *out_pixels)
 {
   void *lock;
-  blinder::ImBuf *ibuf = BKE_image_acquire_ibuf(b_image, &b_iuser, &lock);
+  blinder::ImBuf *ibuf = BLK_image_acquire_ibuf(b_image, &b_iuser, &lock);
 
   /* Image changed since we requested metadata, assume we'll get a signal to reload it later. */
   const bool mismatch = (ibuf == nullptr || ibuf->x != metadata.width ||
@@ -212,11 +212,11 @@ bool BlenderImageLoader::load_pixels(const ImageMetaData &metadata, void *out_pi
     }
   }
 
-  BKE_image_release_ibuf(b_image, ibuf, lock);
+  BLK_image_release_ibuf(b_image, ibuf, lock);
 
   /* Free image buffers to save memory during render. */
   if (free_cache) {
-    BKE_image_free_buffers_ex(b_image, true);
+    BLK_image_free_buffers_ex(b_image, true);
   }
 
   if (!mismatch) {

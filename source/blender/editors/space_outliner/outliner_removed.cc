@@ -26,11 +26,11 @@
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_node.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_node.hh"
+#include "BLK_screen.hh"
 
 #include "BLO_read_write.hh"
 
@@ -82,12 +82,12 @@ static SpaceLink *outliner_create(const ScrArea * /*area*/, const Scene * /*scen
   space_outliner->flag = SO_SYNC_SELECT | SO_MODE_COLUMN | SO_SCROLL_TO_ACTIVE;
   space_outliner->filter = SO_FILTER_NO_VIEW_LAYERS;
 
-  ARegion *region = BKE_area_region_new();
+  ARegion *region = BLK_area_region_new();
   BLI_addtail(&space_outliner->regionbase, region);
   region->regiontype = RGN_TYPE_HEADER;
   region->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
 
-  region = BKE_area_region_new();
+  region = BLK_area_region_new();
   BLI_addtail(&space_outliner->regionbase, region);
   region->regiontype = RGN_TYPE_WINDOW;
 
@@ -167,7 +167,7 @@ void ED_spacetype_outliner()
   art->draw = ED_region_header_draw;
   BLI_addhead(&st->regiontypes, art);
 
-  BKE_spacetype_register(std::move(st));
+  BLK_spacetype_register(std::move(st));
 }
 
 bool ED_outliner_collections_editor_poll(bContext * /*C*/)

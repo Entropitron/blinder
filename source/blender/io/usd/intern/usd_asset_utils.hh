@@ -17,7 +17,7 @@ namespace blinder::io::usd {
  * \param src: source path of the asset to copy
  * \param dst: destination path of the copy
  * \param name_collision_mode: behavior when `dst` already exists
- * \param reports: the storage for potential warning or error reports (generated using BKE_report
+ * \param reports: the storage for potential warning or error reports (generated using BLK_report
  *                 API).
  * \return true if the copy succeeded, false otherwise
  */
@@ -46,7 +46,7 @@ bool asset_exists(const std::string &path);
  * \param src: source path of the asset to import
  * \param import_dir: path to the destination directory
  * \param name_collision_mode: behavior when a file of the same name already exists
- * \param reports: the storage for potential warning or error reports (generated using BKE_report
+ * \param reports: the storage for potential warning or error reports (generated using BLK_report
  *                 API).
  * \return path to copied file or the original `src` path if there was an error
  */
@@ -119,7 +119,7 @@ const char *temp_textures_dir();
  * \param data: pointer to data to write
  * \param size: number of bytes to write
  * \param path: path of asset to be written
- * \param reports: the storage for potential warning or error reports (generated using BKE_report
+ * \param reports: the storage for potential warning or error reports (generated using BLK_report
  *                 API).
  * \return true if the data was written, returns
  *         false otherwise.

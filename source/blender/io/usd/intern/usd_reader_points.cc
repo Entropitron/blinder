@@ -5,9 +5,9 @@
 #include "usd_reader_points.hh"
 #include "usd_attribute_utils.hh"
 
-#include "BKE_geometry_set.hh"
-#include "BKE_object.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_object.hh"
+#include "BLK_pointcloud.hh"
 
 #include "BLI_span.hh"
 
@@ -21,8 +21,8 @@ namespace blinder::io::usd {
 
 void USDPointsReader::create_object(Main *bmain)
 {
-  PointCloud *pointcloud = BKE_pointcloud_add(bmain, name_.c_str());
-  object_ = BKE_object_add_only_object(bmain, OB_POINTCLOUD, name_.c_str());
+  PointCloud *pointcloud = BLK_pointcloud_add(bmain, name_.c_str());
+  object_ = BLK_object_add_only_object(bmain, OB_POINTCLOUD, name_.c_str());
   object_->data = id_cast<ID *>(pointcloud);
 }
 
@@ -42,7 +42,7 @@ void USDPointsReader::read_object_data(Main *bmain, pxr::UsdTimeCode time)
       geometry_set.get_component_for_write<bke::PointCloudComponent>().release();
 
   if (read_pointcloud != pointcloud) {
-    BKE_pointcloud_nomain_to_pointcloud(read_pointcloud, pointcloud);
+    BLK_pointcloud_nomain_to_pointcloud(read_pointcloud, pointcloud);
   }
 
   if (is_animated()) {
@@ -67,7 +67,7 @@ void USDPointsReader::read_geometry(bke::GeometrySet &geometry_set,
 
   if (pointcloud->totpoint != usd_positions.size()) {
     /* Size changed so we must reallocate. */
-    pointcloud = BKE_pointcloud_new_nomain(PointCloudType::Points, usd_positions.size());
+    pointcloud = BLK_pointcloud_new_nomain(PointCloudType::Points, usd_positions.size());
   }
 
   /* Update point positions and radii */

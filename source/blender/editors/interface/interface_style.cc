@@ -21,7 +21,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "BLF_api.hh"
 

@@ -15,13 +15,13 @@
 #include "DNA_node_types.h"
 #include "DNA_space_types.h"
 
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_context.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_node_tree_zones.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_context.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_node_tree_zones.hh"
 
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
@@ -215,8 +215,8 @@ static void attribute_search_exec_fn(bContext *C, void *data_v, void *item_v)
       storage.data_type = new_type;
       /* Make the output socket with the new type on the attribute input node active. */
       nodes::update_node_declaration_and_sockets(*node_tree, *node);
-      BKE_ntree_update_tag_node_property(node_tree, node);
-      BKE_main_ensure_invariants(*CTX_data_main(C), node_tree->id);
+      BLK_ntree_update_tag_node_property(node_tree, node);
+      BLK_main_ensure_invariants(*CTX_data_main(C), node_tree->id);
     }
   }
 

@@ -17,26 +17,26 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
 
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
-#include "BKE_curve.hh"
-#include "BKE_curves.h"
-#include "BKE_displist.h"
-#include "BKE_editmesh.hh"
-#include "BKE_grease_pencil.h"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_lattice.hh"
-#include "BKE_layer.hh"
-#include "BKE_mball.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_particle.h"
-#include "BKE_pointcache.h"
-#include "BKE_pointcloud.hh"
-#include "BKE_scene.hh"
-#include "BKE_volume.hh"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
+#include "BLK_curve.hh"
+#include "BLK_curves.h"
+#include "BLK_displist.h"
+#include "BLK_editmesh.hh"
+#include "BLK_grease_pencil.h"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_lattice.hh"
+#include "BLK_layer.hh"
+#include "BLK_mball.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_particle.h"
+#include "BLK_pointcache.h"
+#include "BLK_pointcloud.hh"
+#include "BLK_scene.hh"
+#include "BLK_volume.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -46,20 +46,20 @@
 
 namespace blinder {
 
-void BKE_object_eval_reset(Object *ob_eval)
+void BLK_object_eval_reset(Object *ob_eval)
 {
-  BKE_object_free_derived_caches(ob_eval);
+  BLK_object_free_derived_caches(ob_eval);
 }
 
-void BKE_object_eval_local_transform(Depsgraph *depsgraph, Object *ob)
+void BLK_object_eval_local_transform(Depsgraph *depsgraph, Object *ob)
 {
   DEG_debug_print_eval(depsgraph, __func__, ob->id.name, ob);
 
   /* calculate local matrix */
-  BKE_object_to_mat4(ob, ob->runtime->object_to_world.ptr());
+  BLK_object_to_mat4(ob, ob->runtime->object_to_world.ptr());
 }
 
-void BKE_object_eval_parent(Depsgraph *depsgraph, Object *ob)
+void BLK_object_eval_parent(Depsgraph *depsgraph, Object *ob)
 {
   /* NOTE: based on `solve_parenting()`, but with the cruft stripped out. */
 
@@ -76,7 +76,7 @@ void BKE_object_eval_parent(Depsgraph *depsgraph, Object *ob)
   copy_m4_m4(locmat, ob->object_to_world().ptr());
 
   /* get parent effect matrix */
-  BKE_object_get_parent_matrix(ob, par, totmat);
+  BLK_object_get_parent_matrix(ob, par, totmat);
 
   /* total */
   mul_m4_m4m4(tmat, totmat, ob->parentinv);
@@ -91,27 +91,27 @@ void BKE_object_eval_parent(Depsgraph *depsgraph, Object *ob)
   }
 }
 
-void BKE_object_eval_constraints(Depsgraph *depsgraph, Scene *scene, Object *ob)
+void BLK_object_eval_constraints(Depsgraph *depsgraph, Scene *scene, Object *ob)
 {
   bConstraintOb *cob;
-  float ctime = BKE_scene_ctime_get(scene);
+  float ctime = BLK_scene_ctime_get(scene);
 
   DEG_debug_print_eval(depsgraph, __func__, ob->id.name, ob);
 
   /* evaluate constraints stack */
   /* TODO: split this into:
-   * - pre (i.e. BKE_constraints_make_evalob), per-constraint (i.e.
-   * - inner body of BKE_constraints_solve),
-   * - post (i.e. BKE_constraints_clear_evalob)
+   * - pre (i.e. BLK_constraints_make_evalob), per-constraint (i.e.
+   * - inner body of BLK_constraints_solve),
+   * - post (i.e. BLK_constraints_clear_evalob)
    *
    * Not sure why, this is from Joshua - sergey
    */
-  cob = BKE_constraints_make_evalob(depsgraph, scene, ob, nullptr, CONSTRAINT_OBTYPE_OBJECT);
-  BKE_constraints_solve(depsgraph, &ob->constraints, cob, ctime);
-  BKE_constraints_clear_evalob(cob);
+  cob = BLK_constraints_make_evalob(depsgraph, scene, ob, nullptr, CONSTRAINT_OBTYPE_OBJECT);
+  BLK_constraints_solve(depsgraph, &ob->constraints, cob, ctime);
+  BLK_constraints_clear_evalob(cob);
 }
 
-void BKE_object_eval_transform_final(Depsgraph *depsgraph, Object *ob)
+void BLK_object_eval_transform_final(Depsgraph *depsgraph, Object *ob)
 {
   DEG_debug_print_eval(depsgraph, __func__, ob->id.name, ob);
   /* Make sure inverse matrix is always up to date. This way users of it
@@ -138,16 +138,16 @@ static void empty_object_apply_modifiers(Depsgraph *depsgraph,
   ModifierApplyFlag apply_flag = use_render ? MOD_APPLY_RENDER : MOD_APPLY_USECACHE;
   const ModifierEvalContext mectx = {depsgraph, object, apply_flag};
 
-  BKE_modifiers_clear_errors(object);
+  BLK_modifiers_clear_errors(object);
 
   VirtualModifierData virtual_modifier_data;
-  ModifierData *md = BKE_modifiers_get_virtual_modifierlist(object, &virtual_modifier_data);
+  ModifierData *md = BLK_modifiers_get_virtual_modifierlist(object, &virtual_modifier_data);
 
   /* Evaluate modifiers. */
   for (; md; md = md->next) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
-    if (!BKE_modifier_is_enabled(scene, md, required_mode)) {
+    if (!BLK_modifier_is_enabled(scene, md, required_mode)) {
       continue;
     }
 
@@ -159,7 +159,7 @@ static void empty_object_apply_modifiers(Depsgraph *depsgraph,
 
 static void empty_object_update(Depsgraph *depsgraph, Scene *scene, Object *object)
 {
-  BKE_object_free_derived_caches(object);
+  BLK_object_free_derived_caches(object);
 
   bke::GeometrySet geometry_set;
   /* If the empty is instancing a collection, create an input geometry set of this collection. */
@@ -176,7 +176,7 @@ static void empty_object_update(Depsgraph *depsgraph, Scene *scene, Object *obje
   object->runtime->geometry_set_eval = new bke::GeometrySet(std::move(geometry_set));
 }
 
-void BKE_object_handle_data_update(Depsgraph *depsgraph, Scene *scene, Object *ob)
+void BLK_object_handle_data_update(Depsgraph *depsgraph, Scene *scene, Object *ob)
 {
   DEG_debug_print_eval(depsgraph, __func__, ob->id.name, ob);
 
@@ -205,35 +205,35 @@ void BKE_object_handle_data_update(Depsgraph *depsgraph, Scene *scene, Object *o
       break;
     }
     case OB_ARMATURE:
-      BKE_pose_where_is(depsgraph, scene, ob);
+      BLK_pose_where_is(depsgraph, scene, ob);
       break;
 
     case OB_MBALL:
-      BKE_mball_data_update(depsgraph, scene, ob);
+      BLK_mball_data_update(depsgraph, scene, ob);
       break;
 
     case OB_CURVES_LEGACY:
     case OB_SURF:
     case OB_FONT: {
       bool for_render = (DEG_get_mode(depsgraph) == DAG_EVAL_RENDER);
-      BKE_displist_make_curveTypes(depsgraph, scene, ob, for_render);
+      BLK_displist_make_curveTypes(depsgraph, scene, ob, for_render);
       break;
     }
 
     case OB_LATTICE:
-      BKE_lattice_modifiers_calc(depsgraph, scene, ob);
+      BLK_lattice_modifiers_calc(depsgraph, scene, ob);
       break;
     case OB_CURVES:
-      BKE_curves_data_update(depsgraph, scene, ob);
+      BLK_curves_data_update(depsgraph, scene, ob);
       break;
     case OB_POINTCLOUD:
-      BKE_pointcloud_data_update(depsgraph, scene, ob);
+      BLK_pointcloud_data_update(depsgraph, scene, ob);
       break;
     case OB_VOLUME:
-      BKE_volume_data_update(depsgraph, scene, ob);
+      BLK_volume_data_update(depsgraph, scene, ob);
       break;
     case OB_GREASE_PENCIL:
-      BKE_object_eval_grease_pencil(depsgraph, scene, ob);
+      BLK_object_eval_grease_pencil(depsgraph, scene, ob);
       break;
     default:
       break;
@@ -282,11 +282,11 @@ void BKE_object_handle_data_update(Depsgraph *depsgraph, Scene *scene, Object *o
 
   if (DEG_is_active(depsgraph)) {
     Object *object_orig = DEG_get_original(ob);
-    object_orig->runtime->bounds_eval = BKE_object_evaluated_geometry_bounds(ob);
+    object_orig->runtime->bounds_eval = BLK_object_evaluated_geometry_bounds(ob);
   }
 }
 
-void BKE_object_sync_to_original(Depsgraph *depsgraph, Object *object)
+void BLK_object_sync_to_original(Depsgraph *depsgraph, Object *object)
 {
   if (!DEG_is_active(depsgraph)) {
     return;
@@ -326,113 +326,113 @@ void BKE_object_sync_to_original(Depsgraph *depsgraph, Object *object)
   }
 }
 
-void BKE_object_eval_uber_transform(Depsgraph * /*depsgraph*/, Object * /*object*/) {}
+void BLK_object_eval_uber_transform(Depsgraph * /*depsgraph*/, Object * /*object*/) {}
 
-void BKE_object_batch_cache_dirty_tag(Object *ob)
+void BLK_object_batch_cache_dirty_tag(Object *ob)
 {
   switch (ob->type) {
     case OB_MESH:
-      BKE_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(ob->data), BKE_MESH_BATCH_DIRTY_ALL);
+      BLK_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(ob->data), BLK_MESH_BATCH_DIRTY_ALL);
       break;
     case OB_LATTICE:
-      BKE_lattice_batch_cache_dirty_tag(id_cast<Lattice *>(ob->data), BKE_LATTICE_BATCH_DIRTY_ALL);
+      BLK_lattice_batch_cache_dirty_tag(id_cast<Lattice *>(ob->data), BLK_LATTICE_BATCH_DIRTY_ALL);
       break;
     case OB_CURVES_LEGACY:
     case OB_SURF:
     case OB_FONT:
-      BKE_curve_batch_cache_dirty_tag(id_cast<Curve *>(ob->data), BKE_CURVE_BATCH_DIRTY_ALL);
+      BLK_curve_batch_cache_dirty_tag(id_cast<Curve *>(ob->data), BLK_CURVE_BATCH_DIRTY_ALL);
       break;
     case OB_MBALL: {
       /* This function is currently called on original objects, so to properly
        * clear the actual displayed geometry, we have to tag the evaluated mesh. */
-      Mesh *mesh = BKE_object_get_evaluated_mesh_no_subsurf(ob);
+      Mesh *mesh = BLK_object_get_evaluated_mesh_no_subsurf(ob);
       if (mesh) {
-        BKE_mesh_batch_cache_dirty_tag(mesh, BKE_MESH_BATCH_DIRTY_ALL);
+        BLK_mesh_batch_cache_dirty_tag(mesh, BLK_MESH_BATCH_DIRTY_ALL);
       }
       break;
     }
     case OB_CURVES:
-      BKE_curves_batch_cache_dirty_tag(id_cast<Curves *>(ob->data), BKE_CURVES_BATCH_DIRTY_ALL);
+      BLK_curves_batch_cache_dirty_tag(id_cast<Curves *>(ob->data), BLK_CURVES_BATCH_DIRTY_ALL);
       break;
     case OB_POINTCLOUD:
-      BKE_pointcloud_batch_cache_dirty_tag(id_cast<PointCloud *>(ob->data),
-                                           BKE_POINTCLOUD_BATCH_DIRTY_ALL);
+      BLK_pointcloud_batch_cache_dirty_tag(id_cast<PointCloud *>(ob->data),
+                                           BLK_POINTCLOUD_BATCH_DIRTY_ALL);
       break;
     case OB_VOLUME:
-      BKE_volume_batch_cache_dirty_tag(id_cast<Volume *>(ob->data), BKE_VOLUME_BATCH_DIRTY_ALL);
+      BLK_volume_batch_cache_dirty_tag(id_cast<Volume *>(ob->data), BLK_VOLUME_BATCH_DIRTY_ALL);
       break;
     case OB_GREASE_PENCIL:
-      BKE_grease_pencil_batch_cache_dirty_tag(id_cast<GreasePencil *>(ob->data),
-                                              BKE_GREASEPENCIL_BATCH_DIRTY_ALL);
+      BLK_grease_pencil_batch_cache_dirty_tag(id_cast<GreasePencil *>(ob->data),
+                                              BLK_GREASEPENCIL_BATCH_DIRTY_ALL);
       break;
     default:
       break;
   }
 }
 
-void BKE_object_eval_uber_data(Depsgraph *depsgraph, Scene *scene, Object *ob)
+void BLK_object_eval_uber_data(Depsgraph *depsgraph, Scene *scene, Object *ob)
 {
   DEG_debug_print_eval(depsgraph, __func__, ob->id.name, ob);
   BLI_assert(ob->type != OB_ARMATURE);
-  BKE_object_handle_data_update(depsgraph, scene, ob);
-  BKE_object_batch_cache_dirty_tag(ob);
+  BLK_object_handle_data_update(depsgraph, scene, ob);
+  BLK_object_batch_cache_dirty_tag(ob);
 
   ob->runtime->last_update_geometry = DEG_get_update_count(depsgraph);
 }
 
-void BKE_object_eval_ptcache_reset(Depsgraph *depsgraph, Scene *scene, Object *object)
+void BLK_object_eval_ptcache_reset(Depsgraph *depsgraph, Scene *scene, Object *object)
 {
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
-  BKE_ptcache_object_reset(scene, object, PTCACHE_RESET_DEPSGRAPH);
+  BLK_ptcache_object_reset(scene, object, PTCACHE_RESET_DEPSGRAPH);
 }
 
-void BKE_object_eval_transform_all(Depsgraph *depsgraph, Scene *scene, Object *object)
+void BLK_object_eval_transform_all(Depsgraph *depsgraph, Scene *scene, Object *object)
 {
   /* This mimics full transform update chain from new depsgraph. */
-  BKE_object_eval_local_transform(depsgraph, object);
+  BLK_object_eval_local_transform(depsgraph, object);
   if (object->parent != nullptr) {
-    BKE_object_eval_parent(depsgraph, object);
+    BLK_object_eval_parent(depsgraph, object);
   }
   if (!object->constraints.is_empty()) {
-    BKE_object_eval_constraints(depsgraph, scene, object);
+    BLK_object_eval_constraints(depsgraph, scene, object);
   }
-  BKE_object_eval_uber_transform(depsgraph, object);
-  BKE_object_eval_transform_final(depsgraph, object);
+  BLK_object_eval_uber_transform(depsgraph, object);
+  BLK_object_eval_transform_final(depsgraph, object);
 }
 
-void BKE_object_data_select_update(Depsgraph *depsgraph, ID *object_data)
+void BLK_object_data_select_update(Depsgraph *depsgraph, ID *object_data)
 {
   DEG_debug_print_eval(depsgraph, __func__, object_data->name, object_data);
   switch (GS(object_data->name)) {
     case ID_ME:
-      BKE_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(object_data), BKE_MESH_BATCH_DIRTY_SELECT);
+      BLK_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(object_data), BLK_MESH_BATCH_DIRTY_SELECT);
       break;
     case ID_CU_LEGACY:
-      BKE_curve_batch_cache_dirty_tag(id_cast<Curve *>(object_data), BKE_CURVE_BATCH_DIRTY_SELECT);
+      BLK_curve_batch_cache_dirty_tag(id_cast<Curve *>(object_data), BLK_CURVE_BATCH_DIRTY_SELECT);
       break;
     case ID_LT:
-      BKE_lattice_batch_cache_dirty_tag(reinterpret_cast<Lattice *>(object_data),
-                                        BKE_LATTICE_BATCH_DIRTY_SELECT);
+      BLK_lattice_batch_cache_dirty_tag(reinterpret_cast<Lattice *>(object_data),
+                                        BLK_LATTICE_BATCH_DIRTY_SELECT);
       break;
     default:
       break;
   }
 }
 
-void BKE_object_select_update(Depsgraph *depsgraph, Object *object)
+void BLK_object_select_update(Depsgraph *depsgraph, Object *object)
 {
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
   if (object->type == OB_MESH && !object->runtime->is_data_eval_owned) {
     Mesh *mesh_input = id_cast<Mesh *>(object->runtime->data_orig);
     std::lock_guard lock{mesh_input->runtime->eval_mutex};
-    BKE_object_data_select_update(depsgraph, object->data);
+    BLK_object_data_select_update(depsgraph, object->data);
   }
   else {
-    BKE_object_data_select_update(depsgraph, object->data);
+    BLK_object_data_select_update(depsgraph, object->data);
   }
 }
 
-void BKE_object_eval_eval_base_flags(Depsgraph *depsgraph,
+void BLK_object_eval_eval_base_flags(Depsgraph *depsgraph,
                                      Scene *scene,
                                      const int view_layer_index,
                                      Object *object,
@@ -451,9 +451,9 @@ void BKE_object_eval_eval_base_flags(Depsgraph *depsgraph,
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
 
   /* Set base flags based on collection and object restriction. */
-  BKE_base_eval_flags(base);
+  BLK_base_eval_flags(base);
 
-  /* For render, compute base visibility again since BKE_base_eval_flags
+  /* For render, compute base visibility again since BLK_base_eval_flags
    * assumed viewport visibility. Select-ability does not matter here. */
   if (DEG_get_mode(depsgraph) == DAG_EVAL_RENDER) {
     if (base->flag & BASE_ENABLED_RENDER) {
@@ -476,7 +476,7 @@ void BKE_object_eval_eval_base_flags(Depsgraph *depsgraph,
   if (object->mode == OB_MODE_PARTICLE_EDIT) {
     for (ParticleSystem *psys = object->particlesystem.first(); psys != nullptr; psys = psys->next)
     {
-      BKE_particle_batch_cache_dirty_tag(psys, BKE_PARTICLE_BATCH_DIRTY_ALL);
+      BLK_particle_batch_cache_dirty_tag(psys, BLK_PARTICLE_BATCH_DIRTY_ALL);
     }
   }
 
@@ -489,13 +489,13 @@ void BKE_object_eval_eval_base_flags(Depsgraph *depsgraph,
   }
 }
 
-void BKE_object_eval_light_linking(Depsgraph *depsgraph, Object *object)
+void BLK_object_eval_light_linking(Depsgraph *depsgraph, Object *object)
 {
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
   deg::light_linking::eval_runtime_data(depsgraph, *object);
 }
 
-void BKE_object_eval_shading(Depsgraph *depsgraph, Object *object)
+void BLK_object_eval_shading(Depsgraph *depsgraph, Object *object)
 {
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
 

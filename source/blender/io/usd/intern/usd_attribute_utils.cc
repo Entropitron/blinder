@@ -9,7 +9,7 @@
 #include "BLI_offset_indices.hh"
 #include "BLI_sys_types.hh"
 
-#include "BKE_attribute.hh"
+#include "BLK_attribute.hh"
 
 #include <pxr/usd/sdf/valueTypeName.h>
 

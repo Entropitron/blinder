@@ -56,7 +56,7 @@ static const EnumPropertyItem effector_shape_items[] = {
 #  include "BLI_path_utils.hh"
 #  include "BLI_string.hh"
 
-#  include "BKE_lib_id.hh"
+#  include "BLK_lib_id.hh"
 
 #  include "RNA_access.hh"
 
@@ -121,10 +121,10 @@ static const EnumPropertyItem empty_vortex_shape_items[] = {
 #  include "DNA_rigidbody_types.h"
 #  include "DNA_texture_types.h"
 
-#  include "BKE_collection.hh"
-#  include "BKE_context.hh"
-#  include "BKE_modifier.hh"
-#  include "BKE_pointcache.h"
+#  include "BLK_collection.hh"
+#  include "BLK_context.hh"
+#  include "BLK_modifier.hh"
+#  include "BLK_pointcache.h"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -176,7 +176,7 @@ static std::optional<std::string> rna_PointCache_path(const PointerRNA *ptr)
 
   ModifierData *md;
   for (md = ob->modifiers.first(); md; md = md->next) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
     if (!(mti->flags & eModifierTypeFlag_UsesPointCache)) {
       continue;
@@ -247,7 +247,7 @@ static void rna_Cache_change(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *pt
 
   cache->flag |= PTCACHE_OUTDATED;
 
-  PTCacheID pid = BKE_ptcache_id_find(ob, scene, cache);
+  PTCacheID pid = BLK_ptcache_id_find(ob, scene, cache);
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
 
@@ -271,11 +271,11 @@ static void rna_Cache_toggle_disk_cache(Main * /*bmain*/, Scene * /*scene*/, Poi
 
   PointCache *cache = static_cast<PointCache *>(ptr->data);
 
-  PTCacheID pid = BKE_ptcache_id_find(ob, scene, cache);
+  PTCacheID pid = BLK_ptcache_id_find(ob, scene, cache);
 
   /* smoke can only use disk cache */
   if (pid.cache && pid.type != PTCACHE_TYPE_SMOKE_DOMAIN) {
-    BKE_ptcache_toggle_disk_cache(&pid);
+    BLK_ptcache_toggle_disk_cache(&pid);
   }
   else {
     cache->flag ^= PTCACHE_DISK_CACHE;
@@ -318,10 +318,10 @@ static void rna_Cache_idname_change(Main * /*bmain*/, Scene * /*scene*/, Pointer
   /* TODO: check for proper characters */
 
   if (cache->flag & PTCACHE_EXTERNAL) {
-    PTCacheID pid = BKE_ptcache_id_find(ob, scene, cache);
+    PTCacheID pid = BLK_ptcache_id_find(ob, scene, cache);
 
     if (pid.cache) {
-      BKE_ptcache_load_external(&pid);
+      BLK_ptcache_load_external(&pid);
     }
 
     DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
@@ -331,7 +331,7 @@ static void rna_Cache_idname_change(Main * /*bmain*/, Scene * /*scene*/, Pointer
     PTCacheID *pid = nullptr, *pid2 = nullptr;
     ListBaseT<PTCacheID> pidlist;
 
-    BKE_ptcache_ids_from_object(&pidlist, ob, scene, 0);
+    BLK_ptcache_ids_from_object(&pidlist, ob, scene, 0);
 
     for (pid = pidlist.first(); pid; pid = pid->next) {
       if (pid->cache == cache) {
@@ -354,7 +354,7 @@ static void rna_Cache_idname_change(Main * /*bmain*/, Scene * /*scene*/, Pointer
         STRNCPY(old_name, cache->prev_name);
         STRNCPY(new_name, cache->name);
 
-        BKE_ptcache_disk_cache_rename(pid2, old_name, new_name);
+        BLK_ptcache_disk_cache_rename(pid2, old_name, new_name);
       }
 
       STRNCPY(cache->prev_name, cache->name);
@@ -392,7 +392,7 @@ static void rna_Cache_active_point_cache_index_range(
   }
 
   PointCache *cache = static_cast<PointCache *>(ptr->data);
-  PTCacheID pid = BKE_ptcache_id_find(ob, scene, cache);
+  PTCacheID pid = BLK_ptcache_id_find(ob, scene, cache);
 
   if (pid.cache) {
     *max = max_ii(0, pid.ptcaches->count() - 1);
@@ -411,7 +411,7 @@ static int rna_Cache_active_point_cache_index_get(PointerRNA *ptr)
   }
 
   PointCache *cache = static_cast<PointCache *>(ptr->data);
-  PTCacheID pid = BKE_ptcache_id_find(ob, scene, cache);
+  PTCacheID pid = BLK_ptcache_id_find(ob, scene, cache);
 
   if (pid.cache) {
     num = BLI_findindex(pid.ptcaches, cache);
@@ -430,7 +430,7 @@ static void rna_Cache_active_point_cache_index_set(PointerRNA *ptr, int value)
   }
 
   PointCache *cache = static_cast<PointCache *>(ptr->data);
-  PTCacheID pid = BKE_ptcache_id_find(ob, scene, cache);
+  PTCacheID pid = BLK_ptcache_id_find(ob, scene, cache);
 
   if (pid.cache) {
     *(pid.cache_ptr) = static_cast<PointCache *>(BLI_findlink(pid.ptcaches, value));
@@ -451,7 +451,7 @@ static void rna_PointCache_frame_step_range(
   }
 
   PointCache *cache = static_cast<PointCache *>(ptr->data);
-  PTCacheID pid = BKE_ptcache_id_find(ob, scene, cache);
+  PTCacheID pid = BLK_ptcache_id_find(ob, scene, cache);
 
   if (pid.cache) {
     *max = pid.max_step;
@@ -469,10 +469,10 @@ int rna_Cache_info_length(PointerRNA *ptr)
 
   PointCache *cache = static_cast<PointCache *>(ptr->data);
 
-  PTCacheID pid = BKE_ptcache_id_find(ob, scene, cache);
+  PTCacheID pid = BLK_ptcache_id_find(ob, scene, cache);
 
   if (pid.cache != nullptr && pid.cache->flag & PTCACHE_FLAG_INFO_DIRTY) {
-    BKE_ptcache_update_info(&pid);
+    BLK_ptcache_update_info(&pid);
   }
 
   return int(strlen(cache->info));
@@ -483,7 +483,7 @@ static std::optional<std::string> rna_CollisionSettings_path(const PointerRNA * 
   /* both methods work ok, but return the shorter path */
 #  if 0
   Object *ob = (Object *)ptr->owner_id;
-  ModifierData *md = (ModifierData *)BKE_modifiers_findby_type(ob, eModifierType_Collision);
+  ModifierData *md = (ModifierData *)BLK_modifiers_findby_type(ob, eModifierType_Collision);
 
   if (md) {
     char name_esc[sizeof(md->name) * 2];
@@ -657,7 +657,7 @@ static void rna_SoftBodySettings_spring_vgroup_set(PointerRNA *ptr, const char *
 static std::optional<std::string> rna_SoftBodySettings_path(const PointerRNA *ptr)
 {
   const Object *ob = id_cast<Object *>(ptr->owner_id);
-  const ModifierData *md = BKE_modifiers_findby_type(ob, eModifierType_Softbody);
+  const ModifierData *md = BLK_modifiers_findby_type(ob, eModifierType_Softbody);
   char name_esc[sizeof(md->name) * 2];
 
   BLI_str_escape(name_esc, md->name, sizeof(name_esc));
@@ -802,7 +802,7 @@ static void rna_EffectorWeight_update(Main * /*bmain*/, Scene * /*scene*/, Point
   if (id && GS(id->name) == ID_SCE) {
     Scene *scene = id_cast<Scene *>(id);
     FOREACH_SCENE_OBJECT_BEGIN (scene, ob) {
-      BKE_ptcache_object_reset(scene, ob, PTCACHE_RESET_DEPSGRAPH);
+      BLK_ptcache_object_reset(scene, ob, PTCACHE_RESET_DEPSGRAPH);
     }
     FOREACH_SCENE_OBJECT_END;
   }
@@ -850,7 +850,7 @@ static std::optional<std::string> rna_EffectorWeight_path(const PointerRNA *ptr)
     ModifierData *md;
 
     /* check softbody modifier */
-    md = static_cast<ModifierData *>(BKE_modifiers_findby_type(ob, eModifierType_Softbody));
+    md = static_cast<ModifierData *>(BLK_modifiers_findby_type(ob, eModifierType_Softbody));
     if (md) {
       /* no pointer from modifier data to actual softbody storage, would be good to add */
       if (ob->soft->effector_weights == ew) {
@@ -861,7 +861,7 @@ static std::optional<std::string> rna_EffectorWeight_path(const PointerRNA *ptr)
     }
 
     /* check cloth modifier */
-    md = static_cast<ModifierData *>(BKE_modifiers_findby_type(ob, eModifierType_Cloth));
+    md = static_cast<ModifierData *>(BLK_modifiers_findby_type(ob, eModifierType_Cloth));
     if (md) {
       ClothModifierData *cmd = reinterpret_cast<ClothModifierData *>(md);
       if (cmd->sim_parms->effector_weights == ew) {
@@ -872,7 +872,7 @@ static std::optional<std::string> rna_EffectorWeight_path(const PointerRNA *ptr)
     }
 
     /* check fluid modifier */
-    md = static_cast<ModifierData *>(BKE_modifiers_findby_type(ob, eModifierType_Fluid));
+    md = static_cast<ModifierData *>(BLK_modifiers_findby_type(ob, eModifierType_Fluid));
     if (md) {
       FluidModifierData *fmd = reinterpret_cast<FluidModifierData *>(md);
       if (fmd->type == MOD_FLUID_TYPE_DOMAIN && fmd->domain && fmd->domain->effector_weights == ew)
@@ -884,7 +884,7 @@ static std::optional<std::string> rna_EffectorWeight_path(const PointerRNA *ptr)
     }
 
     /* check dynamic paint modifier */
-    md = static_cast<ModifierData *>(BKE_modifiers_findby_type(ob, eModifierType_DynamicPaint));
+    md = static_cast<ModifierData *>(BLK_modifiers_findby_type(ob, eModifierType_DynamicPaint));
     if (md) {
       DynamicPaintModifierData *pmd = reinterpret_cast<DynamicPaintModifierData *>(md);
 
@@ -915,7 +915,7 @@ static std::optional<std::string> rna_EffectorWeight_path(const PointerRNA *ptr)
 static void rna_CollisionSettings_dependency_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
-  ModifierData *md = BKE_modifiers_findby_type(ob, eModifierType_Collision);
+  ModifierData *md = BLK_modifiers_findby_type(ob, eModifierType_Collision);
 
   /* add the modifier if needed */
   if (ob->pd->deflect && !md) {

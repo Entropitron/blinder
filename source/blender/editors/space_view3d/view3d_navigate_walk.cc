@@ -29,12 +29,12 @@
 #include "BLI_rect.hh"
 #include "BLI_time.hh" /* Smooth-view. */
 
-#include "BKE_camera.h"
-#include "BKE_constraint.h"
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_camera.h"
+#include "BLK_constraint.h"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "BLT_translation.hh"
 
@@ -365,7 +365,7 @@ static void drawWalkPixel(const bContext * /*C*/, ARegion *region, void *arg)
   rctf viewborder;
 
   if (ED_view3d_cameracontrol_object_get(walk->v3d_camera_control)) {
-    viewborder = BKE_camera_view_border(walk->scene,
+    viewborder = BLK_camera_view_border(walk->scene,
                                         walk->depsgraph,
                                         walk->v3d,
                                         walk->rv3d,
@@ -554,25 +554,25 @@ static bool initWalkInfo(bContext *C, WalkInfo *walk, wmOperator *op, const int 
   }
 
   if (walk->rv3d->persp == RV3D_CAMOB &&
-      !BKE_id_is_editable(CTX_data_main(C), &walk->v3d->camera->id))
+      !BLK_id_is_editable(CTX_data_main(C), &walk->v3d->camera->id))
   {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_ERROR,
                "Cannot navigate a camera from an external library or non-editable override");
     return false;
   }
 
   if (ED_view3d_offset_lock_check(walk->v3d, walk->rv3d)) {
-    BKE_report(op->reports, RPT_ERROR, "Cannot navigate when the view offset is locked");
+    BLK_report(op->reports, RPT_ERROR, "Cannot navigate when the view offset is locked");
     return false;
   }
 
   if (walk->rv3d->persp == RV3D_CAMOB) {
     for (const bConstraint &con : walk->v3d->camera->constraints) {
-      if (!BKE_constraint_has_influence(&con)) {
+      if (!BLK_constraint_has_influence(&con)) {
         continue;
       }
-      BKE_report(op->reports, RPT_ERROR, "Cannot navigate an object with effective constraints");
+      BLK_report(op->reports, RPT_ERROR, "Cannot navigate an object with effective constraints");
       return false;
     }
   }

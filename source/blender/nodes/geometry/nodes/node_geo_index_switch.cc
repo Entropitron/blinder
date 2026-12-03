@@ -24,8 +24,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "BKE_node_socket_value.hh"
-#include "BKE_node_tree_reference_lifetimes.hh"
+#include "BLK_node_socket_value.hh"
+#include "BLK_node_tree_reference_lifetimes.hh"
 
 #ifdef WITH_COMPOSITOR
 #include "COM_node_operation.hh"

@@ -12,10 +12,10 @@
 #include "BLI_listbase.hh"
 #include "BLI_set.hh"
 
-#include "BKE_curves.hh"
-#include "BKE_deform.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_grease_pencil_vertex_groups.hh"
+#include "BLK_curves.hh"
+#include "BLK_deform.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_grease_pencil_vertex_groups.hh"
 
 namespace blinder::bke::greasepencil {
 
@@ -53,7 +53,7 @@ void validate_drawing_vertex_groups(GreasePencil &grease_pencil)
 
 int ensure_vertex_group(const StringRef name, ListBaseT<bDeformGroup> &vertex_group_names)
 {
-  int def_nr = BKE_defgroup_name_index(&vertex_group_names, name);
+  int def_nr = BLK_defgroup_name_index(&vertex_group_names, name);
   if (def_nr < 0) {
     bDeformGroup *defgroup = MEM_new<bDeformGroup>(__func__);
     name.copy_utf8_truncated(defgroup->name);
@@ -75,7 +75,7 @@ void assign_to_vertex_group_from_mask(bke::CurvesGeometry &curves,
 
   ListBaseT<bDeformGroup> &vertex_group_names = curves.vertex_group_names;
   /* Look for existing group, otherwise lazy-initialize if any vertex is selected. */
-  int def_nr = BKE_defgroup_name_index(&vertex_group_names, name);
+  int def_nr = BLK_defgroup_name_index(&vertex_group_names, name);
 
   /* Lazily add the vertex group if any vertex is selected. */
   if (def_nr < 0) {
@@ -88,7 +88,7 @@ void assign_to_vertex_group_from_mask(bke::CurvesGeometry &curves,
 
   const MutableSpan<MDeformVert> dverts = curves.deform_verts_for_write();
   mask.foreach_index([&](const int point_i) {
-    if (MDeformWeight *dw = BKE_defvert_ensure_index(&dverts[point_i], def_nr)) {
+    if (MDeformWeight *dw = BLK_defvert_ensure_index(&dverts[point_i], def_nr)) {
       dw->weight = weight;
     }
   });
@@ -105,7 +105,7 @@ void assign_to_vertex_group(Drawing &drawing, const StringRef name, const float 
       ".selection", bke::AttrDomain::Point, true);
 
   /* Look for existing group, otherwise lazy-initialize if any vertex is selected. */
-  int def_nr = BKE_defgroup_name_index(&vertex_group_names, name);
+  int def_nr = BLK_defgroup_name_index(&vertex_group_names, name);
 
   const MutableSpan<MDeformVert> dverts = curves.deform_verts_for_write();
   for (const int i : dverts.index_range()) {
@@ -120,7 +120,7 @@ void assign_to_vertex_group(Drawing &drawing, const StringRef name, const float 
         BLI_assert(def_nr >= 0);
       }
 
-      MDeformWeight *dw = BKE_defvert_ensure_index(&dverts[i], def_nr);
+      MDeformWeight *dw = BLK_defvert_ensure_index(&dverts[i], def_nr);
       if (dw) {
         dw->weight = weight;
       }
@@ -134,7 +134,7 @@ bool remove_from_vertex_group(Drawing &drawing, const StringRef name, const bool
   bke::CurvesGeometry &curves = drawing.strokes_for_write();
   ListBaseT<bDeformGroup> &vertex_group_names = curves.vertex_group_names;
 
-  const int def_nr = BKE_defgroup_name_index(&vertex_group_names, name);
+  const int def_nr = BLK_defgroup_name_index(&vertex_group_names, name);
   if (def_nr < 0) {
     /* No vertices assigned to the group in this drawing. */
     return false;
@@ -147,8 +147,8 @@ bool remove_from_vertex_group(Drawing &drawing, const StringRef name, const bool
   for (const int i : dverts.index_range()) {
     if (!use_selection || selection[i]) {
       MDeformVert *dv = &dverts[i];
-      MDeformWeight *dw = BKE_defvert_find_index(dv, def_nr);
-      BKE_defvert_remove_group(dv, dw);
+      MDeformWeight *dw = BLK_defvert_find_index(dv, def_nr);
+      BLK_defvert_remove_group(dv, dw);
       changed = true;
     }
   }
@@ -165,7 +165,7 @@ void clear_vertex_groups(GreasePencil &grease_pencil)
     bke::CurvesGeometry &curves = drawing.strokes_for_write();
 
     for (MDeformVert &dvert : curves.deform_verts_for_write()) {
-      BKE_defvert_clear(&dvert);
+      BLK_defvert_clear(&dvert);
     }
   }
 }

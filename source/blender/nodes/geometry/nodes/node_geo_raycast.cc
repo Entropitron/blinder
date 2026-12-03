@@ -4,10 +4,10 @@
 
 #include "DNA_mesh_types.h"
 
-#include "BKE_bvh.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_geometry_fields.hh"
-#include "BKE_mesh_sample.hh"
+#include "BLK_bvh.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_geometry_fields.hh"
+#include "BLK_mesh_sample.hh"
 
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"

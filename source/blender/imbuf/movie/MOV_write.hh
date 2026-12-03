@@ -44,7 +44,7 @@ bool MOV_write_append(MovieWriter *writer,
 void MOV_write_end(MovieWriter *writer);
 
 /**
- * \note Similar to #BKE_image_path_from_imformat()
+ * \note Similar to #BLK_image_path_from_imformat()
  */
 void MOV_filepath_from_settings(char filepath[/*FILE_MAX*/ 1024],
                                 const Scene *scene,

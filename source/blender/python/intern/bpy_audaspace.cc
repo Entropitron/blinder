@@ -11,7 +11,7 @@
 
 #ifdef WITH_AUDASPACE_PY
 
-#  include "BKE_sound.hh"
+#  include "BLK_sound.hh"
 
 #  include <python/PyAPI.h>
 #  include <python/PySound.h>
@@ -27,7 +27,7 @@ static PyObject *AUD_getSoundFromPointer(PyObject * /*self*/, PyObject *args)
                   &res))
   {
     if (res) {
-      AUD_Sound sound = BKE_sound_get_factory(PyLong_AsVoidPtr(res));
+      AUD_Sound sound = BLK_sound_get_factory(PyLong_AsVoidPtr(res));
       if (sound) {
         Sound *obj = (Sound *)Sound_empty();
         if (obj) {

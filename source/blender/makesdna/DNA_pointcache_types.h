@@ -18,7 +18,7 @@ namespace blinder {
  * Point cache file data types:
  * - Used as `(1 << flag)` so poke jahka if you reach the limit of 15.
  * - To add new data types update:
- *   - #BKE_ptcache_data_size()
+ *   - #BLK_ptcache_data_size()
  *   - #ptcache_file_pointers_init()
  */
 /** #PTCacheMem::data_types */

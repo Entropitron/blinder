@@ -15,7 +15,7 @@
 #include "BLI_span.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_screen.hh"
+#include "BLK_screen.hh"
 
 #include "DNA_screen_types.h"
 

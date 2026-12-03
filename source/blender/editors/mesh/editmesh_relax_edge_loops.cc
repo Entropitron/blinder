@@ -6,9 +6,9 @@
  * \ingroup edmesh
  */
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
@@ -41,7 +41,7 @@ static wmOperatorStatus edbm_relax_edge_loops_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   const int interpolation = RNA_enum_get(op->ptr, "interpolation");
@@ -52,7 +52,7 @@ static wmOperatorStatus edbm_relax_edge_loops_exec(bContext *C, wmOperator *op)
   bool has_faces_selected = false;
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totedgesel > 0) {
       has_edges_selected = true;
     }
@@ -86,14 +86,14 @@ static wmOperatorStatus edbm_relax_edge_loops_exec(bContext *C, wmOperator *op)
 
   if (!changed_multi) {
     if (has_faces_selected) {
-      BKE_report(
+      BLK_report(
           op->reports, RPT_WARNING, "Operator requires separate edge loops, selected faces found");
     }
     else if (!has_edges_selected) {
-      BKE_report(op->reports, RPT_WARNING, "No edges selected");
+      BLK_report(op->reports, RPT_WARNING, "No edges selected");
     }
     else {
-      BKE_report(op->reports, RPT_WARNING, "No edge loops found containing 2 or more edges");
+      BLK_report(op->reports, RPT_WARNING, "No edge loops found containing 2 or more edges");
     }
   }
 

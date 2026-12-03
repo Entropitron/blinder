@@ -7,20 +7,20 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_curves.hh"
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_object_deform.h"
-#include "BKE_pose.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_curves.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_object_deform.h"
+#include "BLK_pose.hh"
 
 #include "DNA_armature_types.h"
 #include "DNA_curves_types.h"
@@ -105,10 +105,10 @@ class ArmatureDeformTestBase {
     return float3(0, -2, 0);
   }
 
-  /* This happens usually in BKE_pose_bone_done. Update here to avoid creating a full depsgraph. */
+  /* This happens usually in BLK_pose_bone_done. Update here to avoid creating a full depsgraph. */
   static void update_pose_matrices(bke::PChanBone pchanbone)
   {
-    BKE_pchan_calc_mat(pchanbone);
+    BLK_pchan_calc_mat(pchanbone);
     if (!(pchanbone.bone->flag & BONE_NO_DEFORM)) {
       mat4_to_dquat(&pchanbone.pchan->runtime.deform_dual_quat,
                     pchanbone.bone->arm_mat,
@@ -118,8 +118,8 @@ class ArmatureDeformTestBase {
 
   Object *create_test_armature_object() const
   {
-    Object *ob = BKE_object_add_only_object(bmain, OB_ARMATURE, "Test Armature Object");
-    bArmature *arm = BKE_id_new<bArmature>(bmain, "Test Armature");
+    Object *ob = BLK_object_add_only_object(bmain, OB_ARMATURE, "Test Armature Object");
+    bArmature *arm = BLK_id_new<bArmature>(bmain, "Test Armature");
     ob->data = id_cast<ID *>(arm);
 
     Bone *bone1 = MEM_new<Bone>("Bone1");
@@ -127,7 +127,7 @@ class ArmatureDeformTestBase {
     copy_v3_v3(bone1->tail, float3(0, 0, 0));
     copy_v3_v3(bone1->head, float3(0, 0, 1));
     BLI_addtail(&arm->bonebase, bone1);
-    BKE_armature_where_is_bone(bone1, nullptr, false);
+    BLK_armature_where_is_bone(bone1, nullptr, false);
     bone1->weight = 1.0f;
     /* Bone envelope large enough to include all vertices.
      * Falloff math isn't tested here, just have to make sure vertices are included. */
@@ -139,15 +139,15 @@ class ArmatureDeformTestBase {
     copy_v3_v3(bone2->tail, float3(0, 0, 0));
     copy_v3_v3(bone2->head, float3(0, 0, 1));
     BLI_addtail(&arm->bonebase, bone2);
-    BKE_armature_where_is_bone(bone2, nullptr, false);
+    BLK_armature_where_is_bone(bone2, nullptr, false);
     bone2->weight = 1.0f;
     bone2->rad_head = 2.0f;
     bone2->rad_tail = 2.0f;
 
-    BKE_pose_ensure(bmain, ob, arm, false);
+    BLK_pose_ensure(bmain, ob, arm, false);
 
-    bPoseChannel *pchan1 = BKE_pose_channel_find_name(ob->pose, "Bone1");
-    bPoseChannel *pchan2 = BKE_pose_channel_find_name(ob->pose, "Bone2");
+    bPoseChannel *pchan1 = BLK_pose_channel_find_name(ob->pose, "Bone1");
+    bPoseChannel *pchan2 = BLK_pose_channel_find_name(ob->pose, "Bone2");
     copy_v3_v3(pchan1->loc, offset_bone1());
     copy_v3_v3(pchan2->loc, offset_bone2());
     update_pose_matrices({pchan1, bone1});
@@ -194,7 +194,7 @@ class ArmatureDeformTestBase {
 
   static Mesh *create_test_mesh()
   {
-    Mesh *mesh = BKE_mesh_new_nomain(vertex_positions().size(), 0, 0, 0);
+    Mesh *mesh = BLK_mesh_new_nomain(vertex_positions().size(), 0, 0, 0);
     mesh->vert_positions_for_write().copy_from(vertex_positions());
     MutableSpan<MDeformVert> dverts = mesh->deform_verts_for_write();
     for (const int i : dverts.index_range()) {
@@ -202,10 +202,10 @@ class ArmatureDeformTestBase {
       const float weight1 = vertex_weights_bone2()[i];
 
       if (weight0 > 0.0f) {
-        BKE_defvert_add_index_notest(&dverts[i], 0, weight0);
+        BLK_defvert_add_index_notest(&dverts[i], 0, weight0);
       }
       if (weight1 > 0.0f) {
-        BKE_defvert_add_index_notest(&dverts[i], 1, weight1);
+        BLK_defvert_add_index_notest(&dverts[i], 1, weight1);
       }
     }
     mesh->tag_positions_changed();
@@ -223,12 +223,12 @@ class ArmatureDeformTestBase {
   /* Creates a cube with all vertices in "Bone1" group and the top face in "Bone2" group. */
   Object *create_test_mesh_object() const
   {
-    Object *ob = BKE_object_add_only_object(bmain, OB_MESH, "Test Mesh Object");
-    Mesh *mesh_in_main = BKE_mesh_add(bmain, "Test Mesh");
+    Object *ob = BLK_object_add_only_object(bmain, OB_MESH, "Test Mesh Object");
+    Mesh *mesh_in_main = BLK_mesh_add(bmain, "Test Mesh");
     ob->data = id_cast<ID *>(mesh_in_main);
 
     Mesh *mesh = create_test_mesh();
-    BKE_mesh_nomain_to_mesh(mesh, mesh_in_main, ob);
+    BLK_mesh_nomain_to_mesh(mesh, mesh_in_main, ob);
     BLI_assert(!mesh_in_main->deform_verts().is_empty());
 
     return ob;
@@ -238,8 +238,8 @@ class ArmatureDeformTestBase {
    * Curves datablock does not support vertex groups at this point, these are ignored. */
   Object *create_test_curves_object() const
   {
-    Object *ob = BKE_object_add_only_object(bmain, OB_CURVES, "Test Curves Object");
-    Curves *curves_id = BKE_curves_add(bmain, "Test Curves");
+    Object *ob = BLK_object_add_only_object(bmain, OB_CURVES, "Test Curves Object");
+    Curves *curves_id = BLK_curves_add(bmain, "Test Curves");
     ob->data = id_cast<ID *>(curves_id);
     bke::CurvesGeometry &curves = curves_id->geometry.wrap();
 
@@ -253,10 +253,10 @@ class ArmatureDeformTestBase {
       const float weight1 = vertex_weights_bone2()[i];
 
       if (weight0 > 0.0f) {
-        BKE_defvert_add_index_notest(&dverts[i], 0, weight0);
+        BLK_defvert_add_index_notest(&dverts[i], 0, weight0);
       }
       if (weight1 > 0.0f) {
-        BKE_defvert_add_index_notest(&dverts[i], 1, weight1);
+        BLK_defvert_add_index_notest(&dverts[i], 1, weight1);
       }
     }
     curves.tag_topology_changed();
@@ -268,8 +268,8 @@ class ArmatureDeformTestBase {
   /* Creates grease pencil with a mix of vertices in "Bone1" and "Bone2" groups. */
   Object *create_test_grease_pencil_object() const
   {
-    Object *ob = BKE_object_add_only_object(bmain, OB_GREASE_PENCIL, "Test Grease Pencil Object");
-    GreasePencil *grease_pencil = BKE_grease_pencil_add(bmain, "Test Grease Pencil");
+    Object *ob = BLK_object_add_only_object(bmain, OB_GREASE_PENCIL, "Test Grease Pencil Object");
+    GreasePencil *grease_pencil = BLK_grease_pencil_add(bmain, "Test Grease Pencil");
     ob->data = id_cast<ID *>(grease_pencil);
 
     bke::greasepencil::Layer &layer = grease_pencil->add_layer("Test");
@@ -286,17 +286,17 @@ class ArmatureDeformTestBase {
       const float weight1 = vertex_weights_bone2()[i];
 
       if (weight0 > 0.0f) {
-        BKE_defvert_add_index_notest(&dverts[i], 0, weight0);
+        BLK_defvert_add_index_notest(&dverts[i], 0, weight0);
       }
       if (weight1 > 0.0f) {
-        BKE_defvert_add_index_notest(&dverts[i], 1, weight1);
+        BLK_defvert_add_index_notest(&dverts[i], 1, weight1);
       }
     }
     curves.tag_topology_changed();
     curves.tag_positions_changed();
 
-    BKE_object_defgroup_new(ob, "Bone1");
-    BKE_object_defgroup_new(ob, "Bone2");
+    BLK_object_defgroup_new(ob, "Bone1");
+    BLK_object_defgroup_new(ob, "Bone2");
 
     return ob;
   }
@@ -468,7 +468,7 @@ class ArmatureDeformTestBase {
 
     const int deform_flag = get_deform_flag(interpolation, weighting);
     const char *defgrp_name = get_defgrp_name(masking);
-    BKE_armature_deform_coords_with_mesh(*ob_arm,
+    BLK_armature_deform_coords_with_mesh(*ob_arm,
                                          *ob_target,
                                          vert_positions,
                                          std::nullopt,
@@ -485,10 +485,10 @@ class ArmatureDeformTestBase {
 
     if (mesh_target) {
       /* Not in bmain. */
-      BKE_id_free(nullptr, mesh_target);
+      BLK_id_free(nullptr, mesh_target);
     }
-    BKE_id_delete(bmain, ob_arm);
-    BKE_id_delete(bmain, ob_target);
+    BLK_id_delete(bmain, ob_arm);
+    BLK_id_delete(bmain, ob_target);
   }
 
   void edit_mesh_test(const InterpolationTest interpolation,
@@ -502,7 +502,7 @@ class ArmatureDeformTestBase {
 
     BMeshCreateParams create_params{};
     create_params.use_toolflags = true;
-    BMesh *bm = BKE_mesh_to_bmesh(mesh, 0, false, &create_params);
+    BMesh *bm = BLK_mesh_to_bmesh(mesh, 0, false, &create_params);
     mesh->runtime->edit_mesh = std::make_shared<BMEditMesh>();
     mesh->runtime->edit_mesh->bm = bm;
     Array<float3> bm_verts_wrapper = BM_mesh_vert_coords_alloc(bm);
@@ -516,7 +516,7 @@ class ArmatureDeformTestBase {
 
     const int deform_flag = get_deform_flag(interpolation, weighting);
     const char *defgrp_name = get_defgrp_name(masking);
-    BKE_armature_deform_coords_with_editmesh(*ob_arm,
+    BLK_armature_deform_coords_with_editmesh(*ob_arm,
                                              *ob_target,
                                              bm_verts_wrapper,
                                              std::nullopt,
@@ -531,10 +531,10 @@ class ArmatureDeformTestBase {
       EXPECT_EQ_SPAN(expected_deform_mats(weighting), deform_mats.as_span());
     }
 
-    BKE_editmesh_free_data(mesh->runtime->edit_mesh.get());
+    BLK_editmesh_free_data(mesh->runtime->edit_mesh.get());
     mesh->runtime->edit_mesh.reset();
-    BKE_id_delete(bmain, ob_arm);
-    BKE_id_delete(bmain, ob_target);
+    BLK_id_delete(bmain, ob_arm);
+    BLK_id_delete(bmain, ob_target);
   }
 
   void curves_test(const InterpolationTest interpolation,
@@ -556,7 +556,7 @@ class ArmatureDeformTestBase {
 
     const int deform_flag = get_deform_flag(interpolation, weighting);
     const char *defgrp_name = get_defgrp_name(masking);
-    BKE_armature_deform_coords_with_curves(*ob_arm,
+    BLK_armature_deform_coords_with_curves(*ob_arm,
                                            *ob_target,
                                            nullptr,
                                            curves.positions_for_write(),
@@ -573,8 +573,8 @@ class ArmatureDeformTestBase {
       EXPECT_EQ_SPAN(expected_deform_mats(weighting), deform_mats.as_span());
     }
 
-    BKE_id_delete(bmain, ob_arm);
-    BKE_id_delete(bmain, ob_target);
+    BLK_id_delete(bmain, ob_arm);
+    BLK_id_delete(bmain, ob_target);
   }
 
   void grease_pencil_test(const InterpolationTest interpolation,
@@ -601,7 +601,7 @@ class ArmatureDeformTestBase {
 
     const int deform_flag = get_deform_flag(interpolation, weighting);
     const char *defgrp_name = get_defgrp_name(masking);
-    BKE_armature_deform_coords_with_curves(*ob_arm,
+    BLK_armature_deform_coords_with_curves(*ob_arm,
                                            *ob_target,
                                            &grease_pencil->vertex_group_names,
                                            curves.positions_for_write(),
@@ -617,8 +617,8 @@ class ArmatureDeformTestBase {
       EXPECT_EQ_SPAN(expected_deform_mats(weighting), deform_mats.as_span());
     }
 
-    BKE_id_delete(bmain, ob_arm);
-    BKE_id_delete(bmain, ob_target);
+    BLK_id_delete(bmain, ob_arm);
+    BLK_id_delete(bmain, ob_target);
   }
 };
 
@@ -642,12 +642,12 @@ class ArmatureDeformParamTest : public ArmatureDeformTestBase,
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 };
 
@@ -779,12 +779,12 @@ class ArmatureDeformTest : public ArmatureDeformTestBase, public testing::Test {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 };
 

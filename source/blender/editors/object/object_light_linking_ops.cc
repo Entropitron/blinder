@@ -8,9 +8,9 @@
 
 #include "object_intern.hh"
 
-#include "BKE_context.hh"
-#include "BKE_light_linking.h"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_light_linking.h"
+#include "BLK_scene.hh"
 
 #include "ED_object.hh"
 #include "ED_screen.hh"
@@ -38,7 +38,7 @@ static wmOperatorStatus light_linking_collection_new_exec(bContext *C, wmOperato
   Main *bmain = CTX_data_main(C);
   Object *object = context_active_object(C);
 
-  BKE_light_linking_collection_new(bmain, object, link_type);
+  BLK_light_linking_collection_new(bmain, object, link_type);
 
   return OPERATOR_FINISHED;
 }
@@ -87,7 +87,7 @@ static wmOperatorStatus light_linking_select_exec(bContext *C, wmOperator * /*op
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Object *emitter = context_active_object(C);
 
-  BKE_light_linking_select_receivers_of_emitter(*bmain, scene, view_layer, emitter, link_type);
+  BLK_light_linking_select_receivers_of_emitter(*bmain, scene, view_layer, emitter, link_type);
 
   WM_event_add_notifier(C, NC_SCENE | ND_OB_SELECT, scene);
 
@@ -140,11 +140,11 @@ static wmOperatorStatus light_linking_link_exec(bContext *C, wmOperator *op)
   const eCollectionLightLinkingState link_state = eCollectionLightLinkingState(
       RNA_enum_get(op->ptr, "link_state"));
 
-  Collection *collection = BKE_light_linking_collection_get(emitter, link_type);
-  if (Scene *collection_scene = BKE_scene_find_from_collection(bmain, collection);
+  Collection *collection = BLK_light_linking_collection_get(emitter, link_type);
+  if (Scene *collection_scene = BLK_scene_find_from_collection(bmain, collection);
       collection_scene != nullptr)
   {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_ERROR,
                 "Cannot link to light linking collection '%s' that is used by scene '%s'",
                 collection->id.name + 2,
@@ -157,7 +157,7 @@ static wmOperatorStatus light_linking_link_exec(bContext *C, wmOperator *op)
       continue;
     }
 
-    BKE_light_linking_link_receiver_to_emitter(bmain, emitter, receiver, link_type, link_state);
+    BLK_light_linking_link_receiver_to_emitter(bmain, emitter, receiver, link_type, link_state);
   }
   CTX_DATA_END;
 
@@ -259,8 +259,8 @@ static wmOperatorStatus light_linking_unlink_from_collection_exec(bContext *C, w
     return OPERATOR_PASS_THROUGH;
   }
 
-  if (Scene *scene = BKE_scene_find_from_collection(bmain, collection); scene != nullptr) {
-    BKE_reportf(op->reports,
+  if (Scene *scene = BLK_scene_find_from_collection(bmain, collection); scene != nullptr) {
+    BLK_reportf(op->reports,
                 RPT_ERROR,
                 "Cannot unlink from light linking collection '%s' that is used by scene '%s'",
                 collection->id.name + 2,
@@ -268,7 +268,7 @@ static wmOperatorStatus light_linking_unlink_from_collection_exec(bContext *C, w
     return OPERATOR_CANCELLED;
   }
 
-  if (!BKE_light_linking_unlink_id_from_collection(bmain, collection, id, op->reports)) {
+  if (!BLK_light_linking_unlink_id_from_collection(bmain, collection, id, op->reports)) {
     return OPERATOR_CANCELLED;
   }
 

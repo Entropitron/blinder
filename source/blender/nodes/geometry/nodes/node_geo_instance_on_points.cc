@@ -7,9 +7,9 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_task.hh"
 
-#include "BKE_curves.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
+#include "BLK_curves.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
 
 #include "GEO_foreach_geometry.hh"
 #include "GEO_join_geometries.hh"

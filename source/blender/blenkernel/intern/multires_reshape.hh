@@ -15,7 +15,7 @@
 #include "BLI_span.hh"
 #include "BLI_virtual_array.hh"
 
-#include "BKE_multires.hh"
+#include "BLK_multires.hh"
 
 namespace blinder {
 

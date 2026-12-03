@@ -10,11 +10,11 @@
 #include "BLI_task.hh"
 #include "BLI_virtual_array.hh"
 
-#include "BKE_attribute_math.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_fields.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_fields.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
 
 #include "NOD_rna_define.hh"
 

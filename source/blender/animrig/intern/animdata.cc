@@ -8,14 +8,14 @@
 #include "ANIM_action.hh"
 #include "ANIM_animdata.hh"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_key.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_node.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_key.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_node.hh"
 
 #include "BLT_translation.hh"
 
@@ -75,7 +75,7 @@ Vector<ID *> find_related_ids(Main &bmain, ID &id)
        * Embedded IDs do exist (sometimes) with a non-zero user count, hence the assertion that the
        * user count is not greater than 1. */
       BLI_assert(ID_REAL_USERS(related_id) <= 1);
-      ID *owner_id = BKE_id_owner_get(related_id);
+      ID *owner_id = BLK_id_owner_get(related_id);
       /* Embedded IDs should always have an owner. */
       BLI_assert(owner_id != nullptr);
       related_ids.append_non_duplicates(owner_id);
@@ -160,7 +160,7 @@ Vector<ID *> find_related_ids(Main &bmain, ID &id)
           related_ids.append_non_duplicates(&node_tree->id);
         }
 
-        Key *key = BKE_key_from_id(related_id);
+        Key *key = BLK_key_from_id(related_id);
         if (key) {
           /* No check for multi user because the shape-key cannot be shared. */
           BLI_assert(ID_REAL_USERS(&key->id) == 1);
@@ -182,7 +182,7 @@ static bAction *find_related_action(Main &bmain, ID &id)
 
   for (ID *related_id : related_ids) {
     Action *action = get_action(*related_id);
-    if (action && BKE_id_is_editable(&bmain, &action->id)) {
+    if (action && BLK_id_is_editable(&bmain, &action->id)) {
       /* Returning the first action found means highest priority has the action closest in the
        * relationship graph. */
       return action;
@@ -194,7 +194,7 @@ static bAction *find_related_action(Main &bmain, ID &id)
 
 bAction *id_action_ensure(Main *bmain, ID *id)
 {
-  AnimData *adt = BKE_animdata_ensure_id(id);
+  AnimData *adt = BLK_animdata_ensure_id(id);
   if (adt == nullptr) {
     printf("ERROR: data-block type is not animatable (ID = %s)\n", (id) ? (id->name) : "<None>");
     return nullptr;
@@ -210,7 +210,7 @@ bAction *id_action_ensure(Main *bmain, ID *id)
       char actname[sizeof(id->name) - 2];
       if (id->flag & ID_FLAG_EMBEDDED_DATA) {
         /* When the ID is embedded, use the name of the owner ID for clarity. */
-        ID *owner_id = BKE_id_owner_get(id);
+        ID *owner_id = BLK_id_owner_get(id);
         /* If the ID is embedded it should have an owner. */
         BLI_assert(owner_id != nullptr);
         SNPRINTF_UTF8(actname, DATA_("%sAction"), owner_id->name + 2);
@@ -224,7 +224,7 @@ bAction *id_action_ensure(Main *bmain, ID *id)
       }
 
       /* create action */
-      action = BKE_action_add(bmain, actname);
+      action = BLK_action_add(bmain, actname);
 
       /* Decrement the default-1 user count, as assigning it will increase it again. */
       BLI_assert(action->id.us == 1);
@@ -265,7 +265,7 @@ void animdata_fcurve_delete(AnimData *adt, FCurve *fcu)
   else if (adt->action) {
     Action &action = adt->action->wrap();
     action_fcurve_remove(action, *fcu);
-    /* Return early to avoid the call to BKE_fcurve_free because the fcu has already been freed
+    /* Return early to avoid the call to BLK_fcurve_free because the fcu has already been freed
      * by action_fcurve_remove. */
     return;
   }
@@ -273,7 +273,7 @@ void animdata_fcurve_delete(AnimData *adt, FCurve *fcu)
     BLI_assert_unreachable();
   }
 
-  BKE_fcurve_free(fcu);
+  BLK_fcurve_free(fcu);
 }
 
 bool animdata_remove_empty_action(AnimData *adt)

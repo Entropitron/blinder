@@ -12,10 +12,10 @@
 #include <pxr/usd/usd/common.h>
 #include <pxr/usd/usd/stage.h>
 
-#include "BKE_appdir.hh"
-#include "BKE_idprop.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
+#include "BLK_appdir.hh"
+#include "BLK_idprop.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
@@ -65,7 +65,7 @@ static std::string get_asset_base_name(const std::string &src_path, ReportList *
   if (pxr::ArIsPackageRelativePath(src_path)) {
     std::pair<std::string, std::string> split = pxr::ArSplitPackageRelativePathInner(src_path);
     if (split.second.empty()) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_WARNING,
                   "%s: Couldn't determine package-relative file name from path %s",
                   __func__,
@@ -98,7 +98,7 @@ static std::string copy_asset_to_directory(const std::string &src_path,
   }
 
   if (!copy_asset(src_path, dest_file_path, name_collision_mode, reports)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Couldn't copy file %s to %s",
                 __func__,
@@ -118,7 +118,7 @@ static std::string copy_udim_asset_to_directory(const std::string &src_path,
   /* Get prefix and suffix from udim pattern. */
   std::pair<std::string, std::string> splitPath = split_udim_pattern(src_path);
   if (splitPath.first.empty() || splitPath.second.empty()) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "%s: Couldn't split UDIM pattern %s", __func__, src_path.c_str());
     return src_path;
   }
@@ -146,7 +146,7 @@ static std::string copy_udim_asset_to_directory(const std::string &src_path,
    * path has the former. */
   splitPath = split_udim_pattern(ret_udim_path);
   if (splitPath.first.empty() || splitPath.second.empty()) {
-    BKE_reportf(reports, RPT_ERROR, "%s: Couldn't split UDIM pattern %s", __func__, ret_udim_path);
+    BLK_reportf(reports, RPT_ERROR, "%s: Couldn't split UDIM pattern %s", __func__, ret_udim_path);
     return ret_udim_path;
   }
 
@@ -163,7 +163,7 @@ bool copy_asset(const std::string &src,
   if (name_collision_mode != TexNameCollisionMode::Overwrite) {
     if (!ar.Resolve(dst).IsEmpty()) {
       /* The asset exists, so this is a no-op. */
-      BKE_reportf(
+      BLK_reportf(
           reports, RPT_INFO, "%s: Will not overwrite existing asset %s", __func__, dst.c_str());
       return true;
     }
@@ -172,20 +172,20 @@ bool copy_asset(const std::string &src,
   pxr::ArResolvedPath src_path = ar.Resolve(src);
 
   if (src_path.IsEmpty()) {
-    BKE_reportf(reports, RPT_ERROR, "%s: Cannot resolve path %s", __func__, src.c_str());
+    BLK_reportf(reports, RPT_ERROR, "%s: Cannot resolve path %s", __func__, src.c_str());
     return false;
   }
 
   pxr::ArResolvedPath dst_path = ar.ResolveForNewAsset(dst);
 
   if (dst_path.IsEmpty()) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "%s: Cannot resolve path %s for writing", __func__, dst.c_str());
     return false;
   }
 
   if (src_path == dst_path) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: Cannot copy %s. The source and destination paths are the same",
                 __func__,
@@ -195,7 +195,7 @@ bool copy_asset(const std::string &src,
 
   std::string why_not;
   if (!ar.CanWriteAssetToPath(dst_path, &why_not)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: Cannot write to asset %s: %s",
                 __func__,
@@ -206,7 +206,7 @@ bool copy_asset(const std::string &src,
 
   std::shared_ptr<pxr::ArAsset> src_asset = ar.OpenAsset(src_path);
   if (!src_asset) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: Cannot open source asset %s",
                 __func__,
@@ -217,7 +217,7 @@ bool copy_asset(const std::string &src,
   const size_t size = src_asset->GetSize();
 
   if (size == 0) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Will not copy zero size source asset %s",
                 __func__,
@@ -228,7 +228,7 @@ bool copy_asset(const std::string &src,
   std::shared_ptr<const char> buf = src_asset->GetBuffer();
 
   if (!buf) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: Null buffer for source asset %s",
                 __func__,
@@ -239,7 +239,7 @@ bool copy_asset(const std::string &src,
   std::shared_ptr<pxr::ArWritableAsset> dst_asset = ar.OpenAssetForWrite(
       dst_path, pxr::ArResolver::WriteMode::Replace);
   if (!dst_asset) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: Cannot open destination asset %s for writing",
                 __func__,
@@ -250,7 +250,7 @@ bool copy_asset(const std::string &src,
   size_t bytes_written = dst_asset->Write(src_asset->GetBuffer().get(), src_asset->GetSize(), 0);
 
   if (bytes_written == 0) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: Error writing to destination asset %s",
                 __func__,
@@ -258,7 +258,7 @@ bool copy_asset(const std::string &src,
   }
 
   if (!dst_asset->Close()) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: Couldn't close destination asset %s",
                 __func__,
@@ -280,7 +280,7 @@ std::string import_asset(const std::string &src,
                          ReportList *reports)
 {
   if (import_dir[0] == '\0') {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: Texture import directory path empty, couldn't import %s",
                 __func__,
@@ -292,9 +292,9 @@ std::string import_asset(const std::string &src,
   STRNCPY(dest_dir_path, import_dir);
 
   if (BLI_path_is_rel(import_dir)) {
-    const char *basepath = BKE_main_blendfile_path_from_global();
+    const char *basepath = BLK_main_blendfile_path_from_global();
     if (basepath[0] == '\0') {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "%s: import directory is relative "
                   "but the blend file path is empty. "
@@ -314,7 +314,7 @@ std::string import_asset(const std::string &src,
   BLI_path_normalize(dest_dir_path);
 
   if (!BLI_dir_create_recursive(dest_dir_path)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: Couldn't create texture import directory %s",
                 __func__,
@@ -418,7 +418,7 @@ const char *temp_textures_dir()
   static char temp_dir[FILE_MAXDIR] = {'\0'};
 
   if (!inited) {
-    BLI_path_join(temp_dir, sizeof(temp_dir), BKE_tempdir_session(), "usd_textures_tmp", SEP_STR);
+    BLI_path_join(temp_dir, sizeof(temp_dir), BLK_tempdir_session(), "usd_textures_tmp", SEP_STR);
     inited = true;
   }
 
@@ -436,13 +436,13 @@ bool write_to_path(const void *data, size_t size, const std::string &path, Repor
   pxr::ArResolvedPath resolved_path = ar.ResolveForNewAsset(path);
 
   if (resolved_path.IsEmpty()) {
-    BKE_reportf(reports, RPT_ERROR, "Cannot resolve path %s for writing", path.c_str());
+    BLK_reportf(reports, RPT_ERROR, "Cannot resolve path %s for writing", path.c_str());
     return false;
   }
 
   std::string why_not;
   if (!ar.CanWriteAssetToPath(resolved_path, &why_not)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Cannot write to asset %s: %s",
                 resolved_path.GetPathString().c_str(),
@@ -453,7 +453,7 @@ bool write_to_path(const void *data, size_t size, const std::string &path, Repor
   std::shared_ptr<pxr::ArWritableAsset> dst_asset = ar.OpenAssetForWrite(
       resolved_path, pxr::ArResolver::WriteMode::Replace);
   if (!dst_asset) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Cannot open destination asset %s for writing",
                 resolved_path.GetPathString().c_str());
@@ -463,14 +463,14 @@ bool write_to_path(const void *data, size_t size, const std::string &path, Repor
   size_t bytes_written = dst_asset->Write(data, size, 0);
 
   if (bytes_written == 0) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Error writing to destination asset %s",
                 resolved_path.GetPathString().c_str());
   }
 
   if (!dst_asset->Close()) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Couldn't close destination asset %s",
                 resolved_path.GetPathString().c_str());

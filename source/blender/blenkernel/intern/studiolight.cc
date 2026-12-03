@@ -6,10 +6,10 @@
  * \ingroup bke
  */
 
-#include "BKE_studiolight.h"
+#include "BLK_studiolight.h"
 
-#include "BKE_appdir.hh"
-#include "BKE_icons.hh"
+#include "BLK_appdir.hh"
+#include "BLK_icons.hh"
 
 #include "BLI_dynstr.hh"
 #include "BLI_fileops.hh"
@@ -123,7 +123,7 @@ static void studiolight_free(StudioLight *sl)
 #define STUDIOLIGHT_DELETE_ICON(s) \
   do { \
     if (s != 0) { \
-      BKE_icon_delete(s); \
+      BLK_icon_delete(s); \
       s = 0; \
     } \
   } while (0)
@@ -168,15 +168,15 @@ static StudioLight *studiolight_create(int flag)
   sl->flag = flag;
   sl->index = ++last_studiolight_id;
   if (flag & STUDIOLIGHT_TYPE_STUDIO) {
-    sl->icon_id_irradiance = BKE_icon_ensure_studio_light(sl, STUDIOLIGHT_ICON_ID_TYPE_IRRADIANCE);
+    sl->icon_id_irradiance = BLK_icon_ensure_studio_light(sl, STUDIOLIGHT_ICON_ID_TYPE_IRRADIANCE);
   }
   else if (flag & STUDIOLIGHT_TYPE_MATCAP) {
-    sl->icon_id_matcap = BKE_icon_ensure_studio_light(sl, STUDIOLIGHT_ICON_ID_TYPE_MATCAP);
-    sl->icon_id_matcap_flipped = BKE_icon_ensure_studio_light(
+    sl->icon_id_matcap = BLK_icon_ensure_studio_light(sl, STUDIOLIGHT_ICON_ID_TYPE_MATCAP);
+    sl->icon_id_matcap_flipped = BLK_icon_ensure_studio_light(
         sl, STUDIOLIGHT_ICON_ID_TYPE_MATCAP_FLIPPED);
   }
   else {
-    sl->icon_id_radiance = BKE_icon_ensure_studio_light(sl, STUDIOLIGHT_ICON_ID_TYPE_RADIANCE);
+    sl->icon_id_radiance = BLK_icon_ensure_studio_light(sl, STUDIOLIGHT_ICON_ID_TYPE_RADIANCE);
   }
 
   return sl;
@@ -393,7 +393,7 @@ static void studiolight_load_equirect_image(StudioLight *sl)
 static void studiolight_create_equirect_radiance_gputexture(StudioLight *sl)
 {
   if (sl->flag & STUDIOLIGHT_EXTERNAL_FILE) {
-    BKE_studiolight_ensure_flag(sl, STUDIOLIGHT_EXTERNAL_IMAGE_LOADED);
+    BLK_studiolight_ensure_flag(sl, STUDIOLIGHT_EXTERNAL_IMAGE_LOADED);
     ImBuf *ibuf = sl->equirect_radiance_buffer;
 
     sl->equirect_radiance_gputexture = GPU_texture_create_2d(
@@ -440,7 +440,7 @@ static void studiolight_create_matcap_diffuse_gputexture(StudioLight *sl)
 {
   if (sl->flag & STUDIOLIGHT_EXTERNAL_FILE) {
     if (sl->flag & STUDIOLIGHT_TYPE_MATCAP) {
-      BKE_studiolight_ensure_flag(sl, STUDIOLIGHT_EXTERNAL_IMAGE_LOADED);
+      BLK_studiolight_ensure_flag(sl, STUDIOLIGHT_EXTERNAL_IMAGE_LOADED);
       studiolight_create_matcap_gputexture(&sl->matcap_diffuse);
     }
   }
@@ -450,7 +450,7 @@ static void studiolight_create_matcap_specular_gputexture(StudioLight *sl)
 {
   if (sl->flag & STUDIOLIGHT_EXTERNAL_FILE) {
     if (sl->flag & STUDIOLIGHT_TYPE_MATCAP) {
-      BKE_studiolight_ensure_flag(sl, STUDIOLIGHT_EXTERNAL_IMAGE_LOADED);
+      BLK_studiolight_ensure_flag(sl, STUDIOLIGHT_EXTERNAL_IMAGE_LOADED);
       if (sl->matcap_specular.ibuf) {
         studiolight_create_matcap_gputexture(&sl->matcap_specular);
       }
@@ -582,7 +582,7 @@ static void studiolight_add_files_from_datafolder(const int folder_id,
                                                   const char *subfolder,
                                                   int flag)
 {
-  const std::optional<std::string> folder = BKE_appdir_folder_id(folder_id, subfolder);
+  const std::optional<std::string> folder = BLK_appdir_folder_id(folder_id, subfolder);
   if (!folder) {
     return;
   }
@@ -657,7 +657,7 @@ static void sphere_normal_from_uv(float normal[3], float u, float v)
 
 static void studiolight_radiance_preview(uint *icon_buffer, StudioLight *sl)
 {
-  BKE_studiolight_ensure_flag(sl, STUDIOLIGHT_EXTERNAL_IMAGE_LOADED);
+  BLK_studiolight_ensure_flag(sl, STUDIOLIGHT_EXTERNAL_IMAGE_LOADED);
 
   ITER_PIXELS (uint, icon_buffer, 1, STUDIOLIGHT_ICON_SIZE, STUDIOLIGHT_ICON_SIZE) {
     float dy = RESCALE_COORD(y);
@@ -689,7 +689,7 @@ static void studiolight_radiance_preview(uint *icon_buffer, StudioLight *sl)
 
 static void studiolight_matcap_preview(uint *icon_buffer, StudioLight *sl, bool flipped)
 {
-  BKE_studiolight_ensure_flag(sl, STUDIOLIGHT_EXTERNAL_IMAGE_LOADED);
+  BLK_studiolight_ensure_flag(sl, STUDIOLIGHT_EXTERNAL_IMAGE_LOADED);
 
   ImBuf *diffuse_buffer = sl->matcap_diffuse.ibuf;
   ImBuf *specular_buffer = sl->matcap_specular.ibuf;
@@ -748,7 +748,7 @@ static void studiolight_irradiance_preview(uint *icon_buffer, StudioLight *sl)
   ITER_PIXELS_END;
 }
 
-void BKE_studiolight_default(SolidLight lights[4], float light_ambient[3])
+void BLK_studiolight_default(SolidLight lights[4], float light_ambient[3])
 {
   copy_v3_fl3(light_ambient, 0.0, 0.0, 0.0);
 
@@ -801,7 +801,7 @@ void BKE_studiolight_default(SolidLight lights[4], float light_ambient[3])
   lights[3].vec[2] = -0.542269f;
 }
 
-void BKE_studiolight_init()
+void BLK_studiolight_init()
 {
   /* Add default studio light */
   StudioLight *sl = studiolight_create(STUDIOLIGHT_INTERNAL | STUDIOLIGHT_TYPE_STUDIO |
@@ -834,17 +834,17 @@ void BKE_studiolight_init()
   /* sort studio lights on filename. */
   BLI_listbase_sort(&studiolights, studiolight_cmp);
 
-  BKE_studiolight_default(sl->light, sl->light_ambient);
+  BLK_studiolight_default(sl->light, sl->light_ambient);
 }
 
-void BKE_studiolight_free()
+void BLK_studiolight_free()
 {
   while (StudioLight *sl = static_cast<StudioLight *>(BLI_pophead(&studiolights))) {
     studiolight_free(sl);
   }
 }
 
-StudioLight *BKE_studiolight_find_default(int flag)
+StudioLight *BLK_studiolight_find_default(int flag)
 {
   const char *default_name = "";
 
@@ -869,7 +869,7 @@ StudioLight *BKE_studiolight_find_default(int flag)
   return nullptr;
 }
 
-StudioLight *BKE_studiolight_find(const char *name, int flag)
+StudioLight *BLK_studiolight_find(const char *name, int flag)
 {
   for (StudioLight &sl : studiolights) {
     if (STREQLEN(sl.name, name, FILE_MAXFILE)) {
@@ -878,14 +878,14 @@ StudioLight *BKE_studiolight_find(const char *name, int flag)
       }
 
       /* flags do not match, so use default */
-      return BKE_studiolight_find_default(flag);
+      return BLK_studiolight_find_default(flag);
     }
   }
   /* When not found, use the default studio light */
-  return BKE_studiolight_find_default(flag);
+  return BLK_studiolight_find_default(flag);
 }
 
-StudioLight *BKE_studiolight_findindex(int index, int flag)
+StudioLight *BLK_studiolight_findindex(int index, int flag)
 {
   for (StudioLight &sl : studiolights) {
     if (sl.index == index) {
@@ -893,15 +893,15 @@ StudioLight *BKE_studiolight_findindex(int index, int flag)
     }
   }
   /* When not found, use the default studio light */
-  return BKE_studiolight_find_default(flag);
+  return BLK_studiolight_find_default(flag);
 }
 
-ListBaseT<StudioLight> &BKE_studiolight_listbase()
+ListBaseT<StudioLight> &BLK_studiolight_listbase()
 {
   return studiolights;
 }
 
-void BKE_studiolight_preview(uint *icon_buffer, StudioLight *sl, int icon_id_type)
+void BLK_studiolight_preview(uint *icon_buffer, StudioLight *sl, int icon_id_type)
 {
   switch (icon_id_type) {
     case STUDIOLIGHT_ICON_ID_TYPE_RADIANCE:
@@ -925,7 +925,7 @@ void BKE_studiolight_preview(uint *icon_buffer, StudioLight *sl, int icon_id_typ
   studiolight_free_temp_resources(sl);
 }
 
-void BKE_studiolight_ensure_flag(StudioLight *sl, int flag)
+void BLK_studiolight_ensure_flag(StudioLight *sl, int flag)
 {
   if (sl->equirect_working_space != IMB_colormanagement_working_space_get()) {
     /* Refresh in case the working space changed. */
@@ -956,7 +956,7 @@ void BKE_studiolight_ensure_flag(StudioLight *sl, int flag)
  * Python API Functions.
  */
 
-void BKE_studiolight_remove(StudioLight *sl)
+void BLK_studiolight_remove(StudioLight *sl)
 {
   if (sl->flag & STUDIOLIGHT_USER_DEFINED) {
     BLI_remlink(&studiolights, sl);
@@ -964,13 +964,13 @@ void BKE_studiolight_remove(StudioLight *sl)
   }
 }
 
-StudioLight *BKE_studiolight_load(const char *filepath, int type)
+StudioLight *BLK_studiolight_load(const char *filepath, int type)
 {
   StudioLight *sl = studiolight_add_file(filepath, type | STUDIOLIGHT_USER_DEFINED);
   return sl;
 }
 
-StudioLight *BKE_studiolight_create(const char *filepath,
+StudioLight *BLK_studiolight_create(const char *filepath,
                                     const SolidLight light[4],
                                     const float light_ambient[3])
 {
@@ -993,7 +993,7 @@ StudioLight *BKE_studiolight_create(const char *filepath,
   return sl;
 }
 
-StudioLight *BKE_studiolight_studio_edit_get()
+StudioLight *BLK_studiolight_studio_edit_get()
 {
   static StudioLight sl = {nullptr};
   sl.flag = STUDIOLIGHT_TYPE_STUDIO | STUDIOLIGHT_SPECULAR_HIGHLIGHT_PASS;
@@ -1004,13 +1004,13 @@ StudioLight *BKE_studiolight_studio_edit_get()
   return &sl;
 }
 
-void BKE_studiolight_refresh()
+void BLK_studiolight_refresh()
 {
-  BKE_studiolight_free();
-  BKE_studiolight_init();
+  BLK_studiolight_free();
+  BLK_studiolight_init();
 }
 
-void BKE_studiolight_set_free_function(StudioLight *sl,
+void BLK_studiolight_set_free_function(StudioLight *sl,
                                        StudioLightFreeFunction *free_function,
                                        void *data)
 {
@@ -1018,7 +1018,7 @@ void BKE_studiolight_set_free_function(StudioLight *sl,
   sl->free_function_data = data;
 }
 
-void BKE_studiolight_unset_icon_id(StudioLight *sl, int icon_id)
+void BLK_studiolight_unset_icon_id(StudioLight *sl, int icon_id)
 {
   BLI_assert(sl != nullptr);
   if (sl->icon_id_radiance == icon_id) {

@@ -9,7 +9,7 @@
 
 #include "DNA_action_types.h"
 
-#include "BKE_gtest_base.hh"
+#include "BLK_gtest_base.hh"
 
 #include "BLI_listbase.hh"
 

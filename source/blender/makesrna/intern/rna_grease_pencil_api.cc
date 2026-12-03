@@ -32,14 +32,14 @@ const EnumPropertyItem rna_enum_tree_node_move_type_items[] = {
 
 #  include "BLI_listbase.hh"
 
-#  include "BKE_attribute.hh"
-#  include "BKE_context.hh"
-#  include "BKE_curves.hh"
-#  include "BKE_deform.hh"
-#  include "BKE_geometry_compare.hh"
-#  include "BKE_grease_pencil.hh"
-#  include "BKE_grease_pencil_vertex_groups.hh"
-#  include "BKE_report.hh"
+#  include "BLK_attribute.hh"
+#  include "BLK_context.hh"
+#  include "BLK_curves.hh"
+#  include "BLK_deform.hh"
+#  include "BLK_geometry_compare.hh"
+#  include "BLK_grease_pencil.hh"
+#  include "BLK_grease_pencil_vertex_groups.hh"
+#  include "BLK_report.hh"
 #  include "DNA_meshdata_types.h"
 
 #  include "DEG_depsgraph.hh"
@@ -175,7 +175,7 @@ static void rna_GreasePencilDrawing_vertex_group_assign(ID *id,
                                                         float weight)
 {
   GreasePencil &grease_pencil = *reinterpret_cast<GreasePencil *>(id);
-  const int vgroup_index = BKE_defgroup_name_index(&grease_pencil.vertex_group_names, vgroup_name);
+  const int vgroup_index = BLK_defgroup_name_index(&grease_pencil.vertex_group_names, vgroup_name);
   if (vgroup_index == -1) {
     return;
   }
@@ -183,7 +183,7 @@ static void rna_GreasePencilDrawing_vertex_group_assign(ID *id,
   const bDeformGroup *dg = static_cast<const bDeformGroup *>(
       BLI_findlink(&grease_pencil.vertex_group_names, vgroup_index));
   if (dg->flag & DG_LOCK_WEIGHT) {
-    BKE_report(reports, RPT_ERROR, "Vertex Group is locked");
+    BLK_report(reports, RPT_ERROR, "Vertex Group is locked");
     return;
   }
 
@@ -196,7 +196,7 @@ static void rna_GreasePencilDrawing_vertex_group_assign(ID *id,
 
   for (const int i : indices) {
     if (i < dverts_size) {
-      if (MDeformWeight *dw = BKE_defvert_ensure_index(&dverts[i], def_nr)) {
+      if (MDeformWeight *dw = BLK_defvert_ensure_index(&dverts[i], def_nr)) {
         dw->weight = weight;
       }
     }
@@ -213,7 +213,7 @@ static void rna_GreasePencilDrawing_vertex_group_remove(ID *id,
                                                         int indices_num)
 {
   GreasePencil &grease_pencil = *reinterpret_cast<GreasePencil *>(id);
-  const int vgroup_index = BKE_defgroup_name_index(&grease_pencil.vertex_group_names, vgroup_name);
+  const int vgroup_index = BLK_defgroup_name_index(&grease_pencil.vertex_group_names, vgroup_name);
   if (vgroup_index == -1) {
     return;
   }
@@ -221,12 +221,12 @@ static void rna_GreasePencilDrawing_vertex_group_remove(ID *id,
   const bDeformGroup *dg = static_cast<const bDeformGroup *>(
       BLI_findlink(&grease_pencil.vertex_group_names, vgroup_index));
   if (dg->flag & DG_LOCK_WEIGHT) {
-    BKE_report(reports, RPT_ERROR, "Vertex Group is locked");
+    BLK_report(reports, RPT_ERROR, "Vertex Group is locked");
     return;
   }
 
   bke::CurvesGeometry &curves = drawing_ptr->wrap().strokes_for_write();
-  const int def_nr = BKE_defgroup_name_index(&curves.vertex_group_names, vgroup_name);
+  const int def_nr = BLK_defgroup_name_index(&curves.vertex_group_names, vgroup_name);
   if (def_nr == -1) {
     return;
   }
@@ -237,8 +237,8 @@ static void rna_GreasePencilDrawing_vertex_group_remove(ID *id,
   for (const int i : indices) {
     if (i < dverts_size) {
       MDeformVert *dv = &dverts[i];
-      if (MDeformWeight *dw = BKE_defvert_find_index(dv, def_nr)) {
-        BKE_defvert_remove_group(dv, dw);
+      if (MDeformWeight *dw = BLK_defvert_find_index(dv, def_nr)) {
+        BLK_defvert_remove_group(dv, dw);
       }
     }
   }
@@ -260,31 +260,31 @@ static void rna_GreasePencilDrawing_set_vertex_weights(ID *grease_pencil_id,
   const Span<int> indices(indices_ptr, indices_num);
   const Span<float> weights(weights_ptr, weights_num);
   if (indices.size() != weights.size()) {
-    BKE_report(reports, RPT_ERROR, "Indices and weights must have the same lengths");
+    BLK_report(reports, RPT_ERROR, "Indices and weights must have the same lengths");
     return;
   }
   if (!std::is_sorted(indices.begin(), indices.end())) {
-    BKE_report(reports, RPT_ERROR, "Indices must be sorted in ascending order");
+    BLK_report(reports, RPT_ERROR, "Indices must be sorted in ascending order");
     return;
   }
   if (std::adjacent_find(indices.begin(), indices.end(), std::greater_equal<>()) != indices.end())
   {
-    BKE_report(reports, RPT_ERROR, "Indices cannot have duplicates");
+    BLK_report(reports, RPT_ERROR, "Indices cannot have duplicates");
     return;
   }
 
   const GreasePencil &grease_pencil = *reinterpret_cast<GreasePencil *>(grease_pencil_id);
-  const int vgroup_index = BKE_defgroup_name_index(&grease_pencil.vertex_group_names,
+  const int vgroup_index = BLK_defgroup_name_index(&grease_pencil.vertex_group_names,
                                                    vertex_group_name);
   if (vgroup_index == -1) {
-    BKE_reportf(reports, RPT_ERROR, "Vertex Group \"%s\" does not exist", vertex_group_name);
+    BLK_reportf(reports, RPT_ERROR, "Vertex Group \"%s\" does not exist", vertex_group_name);
     return;
   }
 
   const bDeformGroup *dg = static_cast<const bDeformGroup *>(
       BLI_findlink(&grease_pencil.vertex_group_names, vgroup_index));
   if (dg->flag & DG_LOCK_WEIGHT) {
-    BKE_reportf(reports, RPT_ERROR, "Vertex Group \"%s\" is locked", vertex_group_name);
+    BLK_reportf(reports, RPT_ERROR, "Vertex Group \"%s\" is locked", vertex_group_name);
     return;
   }
 
@@ -296,7 +296,7 @@ static void rna_GreasePencilDrawing_set_vertex_weights(ID *grease_pencil_id,
                   indices.end(),
                   [&](const int index) { return !dverts.index_range().contains(index); }))
   {
-    BKE_reportf(reports, RPT_ERROR, "Indices must be in range");
+    BLK_reportf(reports, RPT_ERROR, "Indices must be in range");
     return;
   }
 
@@ -306,7 +306,7 @@ static void rna_GreasePencilDrawing_set_vertex_weights(ID *grease_pencil_id,
       const float weight = weights[i];
       MDeformVert *dv = &dverts[dvert_index];
       /* Lets first check to see if this vert is already in the weight group and update it. */
-      if (MDeformWeight *dw = BKE_defvert_find_index(dv, def_nr)) {
+      if (MDeformWeight *dw = BLK_defvert_find_index(dv, def_nr)) {
         switch (assignmode) {
           case WEIGHT_REPLACE:
             dw->weight = weight;
@@ -331,7 +331,7 @@ static void rna_GreasePencilDrawing_set_vertex_weights(ID *grease_pencil_id,
           case WEIGHT_ADD:
             /* If we are doing an additive assignment, then we need to create the deform weight. */
             /* We checked if the vertex was added before so no need to test again, simply add. */
-            BKE_defvert_add_index_notest(dv, def_nr, std::clamp(weight, 0.0f, 1.0f));
+            BLK_defvert_add_index_notest(dv, def_nr, std::clamp(weight, 0.0f, 1.0f));
             break;
         }
       }
@@ -352,7 +352,7 @@ static GreasePencilFrame *rna_Frames_frame_new(ID *id,
   Layer &layer = layer_in->wrap();
 
   if (layer.frames().contains(frame_number)) {
-    BKE_reportf(reports, RPT_ERROR, "Frame already exists on frame number %d", frame_number);
+    BLK_reportf(reports, RPT_ERROR, "Frame already exists on frame number %d", frame_number);
     return nullptr;
   }
 
@@ -373,7 +373,7 @@ static void rna_Frames_frame_remove(ID *id,
   Layer &layer = layer_in->wrap();
 
   if (!layer.frames().contains(frame_number)) {
-    BKE_reportf(reports, RPT_ERROR, "Frame does not exist on frame number %d", frame_number);
+    BLK_reportf(reports, RPT_ERROR, "Frame does not exist on frame number %d", frame_number);
     return;
   }
 
@@ -398,11 +398,11 @@ static GreasePencilFrame *rna_Frames_frame_copy(ID *id,
   Layer &layer = layer_in->wrap();
 
   if (!layer.frames().contains(from_frame_number)) {
-    BKE_reportf(reports, RPT_ERROR, "Frame does not exist on frame number %d", from_frame_number);
+    BLK_reportf(reports, RPT_ERROR, "Frame does not exist on frame number %d", from_frame_number);
     return nullptr;
   }
   if (layer.frames().contains(to_frame_number)) {
-    BKE_reportf(reports, RPT_ERROR, "Frame already exists on frame number %d", to_frame_number);
+    BLK_reportf(reports, RPT_ERROR, "Frame already exists on frame number %d", to_frame_number);
     return nullptr;
   }
 
@@ -424,11 +424,11 @@ static GreasePencilFrame *rna_Frames_frame_move(ID *id,
   Layer &layer = layer_in->wrap();
 
   if (!layer.frames().contains(from_frame_number)) {
-    BKE_reportf(reports, RPT_ERROR, "Frame does not exist on frame number %d", from_frame_number);
+    BLK_reportf(reports, RPT_ERROR, "Frame does not exist on frame number %d", from_frame_number);
     return nullptr;
   }
   if (layer.frames().contains(to_frame_number)) {
-    BKE_reportf(reports, RPT_ERROR, "Frame already exists on frame number %d", to_frame_number);
+    BLK_reportf(reports, RPT_ERROR, "Frame already exists on frame number %d", to_frame_number);
     return nullptr;
   }
 
@@ -661,12 +661,12 @@ static GreasePencilLayerMask *rna_grease_pencil_layer_mask_add(GreasePencilLayer
                                                                GreasePencilLayer *mask_layer)
 {
   if (layer == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Layer doesn't exist");
+    BLK_report(reports, RPT_ERROR, "Layer doesn't exist");
     return nullptr;
   }
 
   if (mask_layer == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Mask layer doesn't exist");
+    BLK_report(reports, RPT_ERROR, "Mask layer doesn't exist");
     return nullptr;
   }
 
@@ -676,7 +676,7 @@ static GreasePencilLayerMask *rna_grease_pencil_layer_mask_add(GreasePencilLayer
   /* Check if this layer is already in the masks list */
   for (GreasePencilLayerMask &existing_mask : layer->masks) {
     if (existing_mask.layer_name && STREQ(existing_mask.layer_name, mask_layer_name.c_str())) {
-      BKE_reportf(reports, RPT_WARNING, "Layer '%s' is already masked", mask_layer_name.c_str());
+      BLK_reportf(reports, RPT_WARNING, "Layer '%s' is already masked", mask_layer_name.c_str());
       return &existing_mask;
     }
   }
@@ -697,19 +697,19 @@ static void rna_grease_pencil_layer_mask_remove(GreasePencilLayer *layer,
                                                 PointerRNA *mask_ptr)
 {
   if (layer == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Layer doesn't exist");
+    BLK_report(reports, RPT_ERROR, "Layer doesn't exist");
     return;
   }
 
   GreasePencilLayerMask *mask = static_cast<GreasePencilLayerMask *>(mask_ptr->data);
   if (mask == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Mask pointer doesn't exist");
+    BLK_report(reports, RPT_ERROR, "Mask pointer doesn't exist");
     return;
   }
 
   /* Verify the mask belongs to this layer. */
   if (BLI_findindex(&layer->masks, mask) == -1) {
-    BKE_reportf(reports, RPT_ERROR, "Mask not found in layer");
+    BLK_reportf(reports, RPT_ERROR, "Mask not found in layer");
     return;
   }
 

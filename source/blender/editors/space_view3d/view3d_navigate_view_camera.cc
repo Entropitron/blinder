@@ -6,8 +6,8 @@
  * \ingroup spview3d
  */
 
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -42,8 +42,8 @@ static wmOperatorStatus view_camera_exec(bContext *C, wmOperator *op)
     Scene *scene = CTX_data_scene(C);
 
     if (rv3d->persp != RV3D_CAMOB) {
-      BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-      Object *ob = BKE_view_layer_active_object_get(view_layer);
+      BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+      Object *ob = BLK_view_layer_active_object_get(view_layer);
 
       if (!rv3d->smooth_timer) {
         /* store settings of current view before allowing overwriting with camera view
@@ -70,7 +70,7 @@ static wmOperatorStatus view_camera_exec(bContext *C, wmOperator *op)
       }
 
       if (v3d->camera == nullptr) {
-        v3d->camera = BKE_view_layer_camera_find(*bmain, scene, view_layer);
+        v3d->camera = BLK_view_layer_camera_find(*bmain, scene, view_layer);
       }
 
       /* couldn't find any useful camera, bail out */

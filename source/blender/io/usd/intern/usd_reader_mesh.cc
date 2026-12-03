@@ -12,15 +12,15 @@
 #include "usd_reader_material.hh"
 #include "usd_skel_convert.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
-#include "BKE_subdiv.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
+#include "BLK_subdiv.hh"
 
 #include "BLI_array.hh"
 #include "BLI_map.hh"
@@ -156,7 +156,7 @@ static void assign_materials(Main *bmain,
     }
 
     if (assigned_mat) {
-      BKE_object_material_assign_single_obdata(bmain, ob, assigned_mat, item.value);
+      BLK_object_material_assign_single_obdata(bmain, ob, assigned_mat, item.value);
     }
     else {
       /* This shouldn't happen. */
@@ -198,9 +198,9 @@ USDMeshReadData::USDMeshReadData(const pxr::UsdGeomMesh &mesh_prim, const pxr::U
 
 void USDMeshReader::create_object(Main *bmain)
 {
-  Mesh *mesh = BKE_mesh_add(bmain, name_.c_str());
+  Mesh *mesh = BLK_mesh_add(bmain, name_.c_str());
 
-  object_ = BKE_object_add_only_object(bmain, OB_MESH, name_.c_str());
+  object_ = BLK_object_add_only_object(bmain, OB_MESH, name_.c_str());
   object_->data = id_cast<ID *>(mesh);
 }
 
@@ -216,7 +216,7 @@ void USDMeshReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
 
   is_initial_load_ = false;
   if (read_mesh != mesh) {
-    BKE_mesh_nomain_to_mesh(read_mesh, mesh, object_);
+    BLK_mesh_nomain_to_mesh(read_mesh, mesh, object_);
   }
 
   readFaceSetsSample(bmain, mesh, time);
@@ -344,7 +344,7 @@ bool USDMeshReader::read_faces(Mesh *mesh, const USDMeshReadData &usd_data) cons
           "Invalid face data detected for mesh '%s'. Automatic correction will be used, but some "
           "data will most likely be lost");
       const std::string prim_path = this->prim_path().GetAsString();
-      BKE_reportf(this->reports(), RPT_WARNING, message, prim_path.c_str());
+      BLK_reportf(this->reports(), RPT_WARNING, message, prim_path.c_str());
       CLOG_WARN(&LOG, message, prim_path.c_str());
     }
     bke::mesh_validate(*mesh, false);
@@ -383,7 +383,7 @@ void USDMeshReader::read_uv_data_primvar(Mesh *mesh,
       (varying_type == pxr::UsdGeomTokens->vertex && usd_uvs.size() != mesh->verts_num) ||
       (varying_type == pxr::UsdGeomTokens->varying && usd_uvs.size() != mesh->verts_num))
   {
-    BKE_reportf(reports(),
+    BLK_reportf(reports(),
                 RPT_WARNING,
                 "USD Import: UV attribute value '%s' count inconsistent with interpolation type",
                 primvar.GetName().GetText());
@@ -395,7 +395,7 @@ void USDMeshReader::read_uv_data_primvar(Mesh *mesh,
       primvar_name, bke::AttrDomain::Corner);
 
   if (!uv_data) {
-    BKE_reportf(reports(),
+    BLK_reportf(reports(),
                 RPT_WARNING,
                 "USD Import: couldn't add UV attribute '%s'",
                 primvar.GetBaseName().GetText());
@@ -857,8 +857,8 @@ void USDMeshReader::read_custom_data(const ImportSettings *settings,
   } /* End primvar attribute loop. */
 
   if (!active_color_name.IsEmpty()) {
-    BKE_id_attributes_default_color_set(&mesh->id, active_color_name.GetText());
-    BKE_id_attributes_active_color_set(&mesh->id, active_color_name.GetText());
+    BLK_id_attributes_default_color_set(&mesh->id, active_color_name.GetText());
+    BLK_id_attributes_active_color_set(&mesh->id, active_color_name.GetText());
   }
 
   if (!active_uv_set_name.IsEmpty()) {
@@ -995,7 +995,7 @@ Mesh *USDMeshReader::read_mesh(Mesh *existing_mesh,
 
   if (topology_changed(existing_mesh, usd_data)) {
     new_mesh = true;
-    active_mesh = BKE_mesh_new_nomain_from_template(existing_mesh,
+    active_mesh = BLK_mesh_new_nomain_from_template(existing_mesh,
                                                     usd_data.positions().size(),
                                                     0,
                                                     usd_data.face_counts().size(),
@@ -1022,7 +1022,7 @@ Mesh *USDMeshReader::read_mesh(Mesh *existing_mesh,
 
   if (import_params_.validate_meshes) {
     if (bke::mesh_validate(*active_mesh, false)) {
-      BKE_reportf(reports(), RPT_INFO, "Fixed mesh for prim: %s", mesh_prim_.GetPath().GetText());
+      BLK_reportf(reports(), RPT_INFO, "Fixed mesh for prim: %s", mesh_prim_.GetPath().GetText());
     }
   }
 
@@ -1080,7 +1080,7 @@ std::optional<XformResult> USDMeshReader::get_local_usd_xform(const pxr::UsdTime
         return XformResult(pxr::GfMatrix4f(bind_xf), true);
       }
 
-      BKE_reportf(reports(),
+      BLK_reportf(reports(),
                   RPT_WARNING,
                   "%s: Couldn't compute geom bind transform for %s",
                   __func__,

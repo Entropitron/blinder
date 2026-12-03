@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-#include "BKE_material.hh"
+#include "BLK_material.hh"
 
 #include "BLI_math_quaternion.hh"
 #include "BLI_math_vector_c.hh"

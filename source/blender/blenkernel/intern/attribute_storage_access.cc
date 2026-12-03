@@ -6,9 +6,9 @@
  * \ingroup bke
  */
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_storage.hh"
-#include "BKE_deform.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_deform.hh"
 
 #include "BLI_listbase.hh"
 
@@ -228,7 +228,7 @@ bool try_delete_vertex_group(ListBaseT<bDeformGroup> &vertex_groups,
 {
   int index;
   bDeformGroup *group;
-  if (!BKE_defgroup_listbase_name_find(&vertex_groups, name, &index, &group)) {
+  if (!BLK_defgroup_listbase_name_find(&vertex_groups, name, &index, &group)) {
     return false;
   }
   BLI_remlink(&vertex_groups, group);

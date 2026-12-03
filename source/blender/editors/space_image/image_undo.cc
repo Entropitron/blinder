@@ -52,12 +52,12 @@
 #include "IMB_imbuf_types.hh"
 #include "IMB_partial_update.hh"
 
-#include "BKE_context.hh"
-#include "BKE_image.hh"
-#include "BKE_image_gpu.hh"
-#include "BKE_paint.hh"
-#include "BKE_paint_types.hh"
-#include "BKE_undo_system.hh"
+#include "BLK_context.hh"
+#include "BLK_image.hh"
+#include "BLK_image_gpu.hh"
+#include "BLK_paint.hh"
+#include "BLK_paint_types.hh"
+#include "BLK_undo_system.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -303,7 +303,7 @@ static void ptile_restore_runtime_map(PaintTileMap *paint_tile_map)
 {
   for (PaintTile *ptile : paint_tile_map->map.values()) {
     Image *image = ptile->image;
-    ImBuf *ibuf = BKE_image_acquire_ibuf(image, &ptile->iuser, nullptr);
+    ImBuf *ibuf = BLK_image_acquire_ibuf(image, &ptile->iuser, nullptr);
 
     int2 tile_pos;
     int2 tile_copy_size;
@@ -331,7 +331,7 @@ static void ptile_restore_runtime_map(PaintTileMap *paint_tile_map)
 
     IMB_partial_update_mark_region(ibuf, calc_tile_region(*ibuf, ptile->x_tile, ptile->y_tile));
 
-    BKE_image_release_ibuf(image, ibuf, nullptr);
+    BLK_image_release_ibuf(image, ibuf, nullptr);
   }
 }
 
@@ -605,7 +605,7 @@ static void uhandle_restore_list(ListBaseT<UndoImageHandle> *undo_handles,
     /* Tiles only added to second set of tiles. */
     Image *image = uh.image_ref.ptr;
 
-    ImBuf *ibuf = BKE_image_acquire_ibuf(image, &uh.iuser, nullptr);
+    ImBuf *ibuf = BLK_image_acquire_ibuf(image, &uh.iuser, nullptr);
     if (ibuf == nullptr) [[unlikely]] {
       CLOG_ERROR(&LOG, "Unable to get buffer for image '%s'", image->id.name + 2);
       continue;
@@ -653,7 +653,7 @@ static void uhandle_restore_list(ListBaseT<UndoImageHandle> *undo_handles,
 
       DEG_id_tag_update(&image->id, 0);
     }
-    BKE_image_release_ibuf(image, ibuf, nullptr);
+    BLK_image_release_ibuf(image, ibuf, nullptr);
   }
 }
 
@@ -829,7 +829,7 @@ static bool image_undosys_step_encode(bContext *C, Main * /*bmain*/, UndoStep *u
 
     ImageUndoStep *us_reference = reinterpret_cast<ImageUndoStep *>(
         ED_undo_stack_get()->step_active);
-    while (us_reference && us_reference->step.type != BKE_UNDOSYS_TYPE_IMAGE) {
+    while (us_reference && us_reference->step.type != BLK_UNDOSYS_TYPE_IMAGE) {
       us_reference = reinterpret_cast<ImageUndoStep *>(us_reference->step.prev);
     }
 
@@ -859,7 +859,7 @@ static bool image_undosys_step_encode(bContext *C, Main * /*bmain*/, UndoStep *u
     for (UndoImageHandle &uh : us->handles) {
       for (UndoImageBuf &ubuf_pre : uh.buffers) {
 
-        ImBuf *ibuf = BKE_image_acquire_ibuf(uh.image_ref.ptr, &uh.iuser, nullptr);
+        ImBuf *ibuf = BLK_image_acquire_ibuf(uh.image_ref.ptr, &uh.iuser, nullptr);
 
         const bool has_float = ibuf->float_data();
 
@@ -930,7 +930,7 @@ static bool image_undosys_step_encode(bContext *C, Main * /*bmain*/, UndoStep *u
                 }
               });
         }
-        BKE_image_release_ibuf(uh.image_ref.ptr, ibuf, nullptr);
+        BLK_image_release_ibuf(uh.image_ref.ptr, ibuf, nullptr);
       }
     }
 
@@ -942,7 +942,7 @@ static bool image_undosys_step_encode(bContext *C, Main * /*bmain*/, UndoStep *u
   else {
     BLI_assert(C != nullptr);
     /* Happens when switching modes. */
-    PaintMode paint_mode = BKE_paintmode_get_active_from_context(C);
+    PaintMode paint_mode = BLK_paintmode_get_active_from_context(C);
     BLI_assert(ELEM(paint_mode, PaintMode::Texture2D, PaintMode::Texture3D));
     us->paint_mode = paint_mode;
   }
@@ -1103,7 +1103,7 @@ PaintTileMap *ED_image_paint_tile_map_get()
 {
   UndoStack *ustack = ED_undo_stack_get();
   UndoStep *us_prev = ustack->step_init;
-  UndoStep *us_p = BKE_undosys_stack_init_or_active_with_type(ustack, BKE_UNDOSYS_TYPE_IMAGE);
+  UndoStep *us_p = BLK_undosys_stack_init_or_active_with_type(ustack, BLK_UNDOSYS_TYPE_IMAGE);
   ImageUndoStep *us = reinterpret_cast<ImageUndoStep *>(us_p);
   /* We should always have an undo push started when accessing tiles,
    * not doing this means we won't have paint_mode correctly set. */
@@ -1126,7 +1126,7 @@ static ImageUndoStep *image_undo_push_begin(const char *name, PaintMode paint_mo
 {
   UndoStack *ustack = ED_undo_stack_get();
   bContext *C = nullptr; /* special case, we never read from this. */
-  UndoStep *us_p = BKE_undosys_step_push_init_with_type(ustack, C, name, BKE_UNDOSYS_TYPE_IMAGE);
+  UndoStep *us_p = BLK_undosys_step_push_init_with_type(ustack, C, name, BLK_UNDOSYS_TYPE_IMAGE);
   ImageUndoStep *us = reinterpret_cast<ImageUndoStep *>(us_p);
   BLI_assert(ELEM(paint_mode, PaintMode::Texture2D, PaintMode::Texture3D, PaintMode::Sculpt));
   us->paint_mode = paint_mode;
@@ -1156,25 +1156,25 @@ void ED_image_undo_push_begin_with_image_all_udims(const char *name,
 
   for (ImageTile &current_tile : image->tiles) {
     iuser->tile = current_tile.tile_number;
-    ImBuf *ibuf = BKE_image_acquire_ibuf(image, iuser, nullptr);
+    ImBuf *ibuf = BLK_image_acquire_ibuf(image, iuser, nullptr);
 
     ED_image_undo_push(image, ibuf, iuser, us);
 
     /* Release the image buffer to avoid leaking memory. */
-    BKE_image_release_ibuf(image, ibuf, nullptr);
+    BLK_image_release_ibuf(image, ibuf, nullptr);
   }
 }
 
 void ED_image_undo_push(Image *image, ImBuf *ibuf, ImageUser *iuser, ImageUndoStep *us)
 {
-  BLI_assert(BKE_image_get_tile(image, iuser->tile));
+  BLI_assert(BLK_image_get_tile(image, iuser->tile));
   UndoImageHandle *uh = uhandle_ensure(&us->handles, image, iuser);
   UndoImageBuf *ubuf_pre = uhandle_ensure_ubuf(uh, image, ibuf);
   BLI_assert(ubuf_pre->post == nullptr);
 
   ImageUndoStep *us_reference = reinterpret_cast<ImageUndoStep *>(
       ED_undo_stack_get()->step_active);
-  while (us_reference && us_reference->step.type != BKE_UNDOSYS_TYPE_IMAGE) {
+  while (us_reference && us_reference->step.type != BLK_UNDOSYS_TYPE_IMAGE) {
     us_reference = reinterpret_cast<ImageUndoStep *>(us_reference->step.prev);
   }
   UndoImageBuf *ubuf_reference = (us_reference ? ubuf_lookup_from_reference(
@@ -1196,8 +1196,8 @@ void ED_image_undo_push(Image *image, ImBuf *ibuf, ImageUser *iuser, ImageUndoSt
 void ED_image_undo_push_end()
 {
   UndoStack *ustack = ED_undo_stack_get();
-  BKE_undosys_step_push(ustack, nullptr, nullptr, UndoEncodeHints::None);
-  BKE_undosys_stack_limit_steps_and_memory_defaults(ustack);
+  BLK_undosys_step_push(ustack, nullptr, nullptr, UndoEncodeHints::None);
+  BLK_undosys_stack_limit_steps_and_memory_defaults(ustack);
   WM_file_tag_modified();
 }
 

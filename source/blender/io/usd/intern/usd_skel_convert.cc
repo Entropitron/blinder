@@ -22,14 +22,14 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_armature.hh"
-#include "BKE_deform.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_key.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object_deform.h"
-#include "BKE_report.hh"
+#include "BLK_armature.hh"
+#include "BLK_deform.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_key.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object_deform.h"
+#include "BLK_report.hh"
 
 #include "BLI_linear_allocator.hh"
 #include "BLI_listbase.hh"
@@ -72,7 +72,7 @@ void resize_fcurve(FCurve &fcu, uint bezt_count)
     return;
   }
 
-  BKE_fcurve_bezt_resize(fcu, bezt_count);
+  BLK_fcurve_bezt_resize(fcu, bezt_count);
 }
 
 /**
@@ -83,7 +83,7 @@ void resize_fcurve(FCurve &fcu, uint bezt_count)
  * \param arm_obj: Armature object to which the action will be added
  * \param skel_query: The USD skeleton query for reading the animation
  * \param joint_to_bone_map: Map a USD skeleton joint name to a bone name
- * \param reports: the storage for potential warning or error reports (generated using BKE_report
+ * \param reports: the storage for potential warning or error reports (generated using BLK_report
  *                 API).
  */
 void import_skeleton_curves(Main *bmain,
@@ -120,7 +120,7 @@ void import_skeleton_curves(Main *bmain,
 
   /* Create the action on the armature. */
   bAction *act = animrig::id_action_ensure(bmain, &arm_obj->id);
-  BKE_id_rename(*bmain, act->id, anim_query.GetPrim().GetName().GetText());
+  BLK_id_rename(*bmain, act->id, anim_query.GetPrim().GetName().GetText());
 
   animrig::Channelbag &channelbag = animrig::action_channelbag_ensure(*act, arm_obj->id);
 
@@ -170,7 +170,7 @@ void import_skeleton_curves(Main *bmain,
   BLI_assert_msg(fcurves.size() == curve_desc.size(), "USD: animation curve count mismatch");
   for (FCurve *fcu : fcurves) {
     if (fcu != nullptr) {
-      BKE_fcurve_bezt_resize(*fcu, num_samples);
+      BLK_fcurve_bezt_resize(*fcu, num_samples);
     }
   }
 
@@ -188,7 +188,7 @@ void import_skeleton_curves(Main *bmain,
   /* Get the world space joint transforms at bind time. */
   pxr::VtMatrix4dArray usd_bind_xforms;
   if (!skel_query.GetJointWorldBindTransforms(&usd_bind_xforms)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Couldn't get world bind transforms for skeleton %s",
                 __func__,
@@ -197,7 +197,7 @@ void import_skeleton_curves(Main *bmain,
   }
 
   if (usd_bind_xforms.size() != joint_order.size()) {
-    BKE_reportf(
+    BLK_reportf(
         reports,
         RPT_WARNING,
         "%s: Number of bind transforms does not match the number of joints for skeleton %s",
@@ -316,7 +316,7 @@ void import_skeleton_curves(Main *bmain,
   for (FCurve *fcu : fcurves) {
     if (fcu != nullptr) {
       resize_fcurve(*fcu, bezt_index);
-      BKE_fcurve_handles_recalc(*fcu);
+      BLK_fcurve_handles_recalc(*fcu);
     }
   }
 }
@@ -386,7 +386,7 @@ void import_blendshapes(Main *bmain,
 
   pxr::SdfPathVector targets;
   if (!skel_api.GetBlendShapeTargetsRel().GetTargets(&targets)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Couldn't get blendshape targets for prim %s",
                 __func__,
@@ -414,7 +414,7 @@ void import_blendshapes(Main *bmain,
 
   /* Sanity check. */
   if (targets.size() != usd_blendshapes.size()) {
-    BKE_reportf(
+    BLK_reportf(
         reports,
         RPT_WARNING,
         "%s: Number of blendshapes does not match number of blendshape targets for prim %s",
@@ -426,7 +426,7 @@ void import_blendshapes(Main *bmain,
   pxr::UsdStageRefPtr stage = prim.GetStage();
 
   if (!stage) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Couldn't get stage for prim %s",
                 __func__,
@@ -437,14 +437,14 @@ void import_blendshapes(Main *bmain,
   Mesh *mesh = id_cast<Mesh *>(mesh_obj->data);
 
   /* Insert key to source mesh. */
-  Key *key = BKE_key_add(bmain, id_cast<ID *>(mesh));
+  Key *key = BLK_key_add(bmain, id_cast<ID *>(mesh));
   key->type = KEY_RELATIVE;
 
   mesh->key = key;
 
   /* Insert basis key. */
-  KeyBlock *kb = BKE_keyblock_add(key, "Basis");
-  BKE_keyblock_convert_from_mesh(mesh, key, kb);
+  KeyBlock *kb = BLK_keyblock_add(key, "Basis");
+  BLK_keyblock_convert_from_mesh(mesh, key, kb);
 
   /* Keep track of the shape-keys we're adding,
    * for validation when creating curves later. */
@@ -468,7 +468,7 @@ void import_blendshapes(Main *bmain,
 
     pxr::VtVec3fArray usd_offsets;
     if (!blendshape.GetOffsetsAttr().Get(&usd_offsets)) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_WARNING,
                   "%s: Couldn't get offsets for blend shape %s",
                   __func__,
@@ -477,7 +477,7 @@ void import_blendshapes(Main *bmain,
     }
 
     if (usd_offsets.empty()) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_WARNING,
                   "%s: No offsets for blend shape %s",
                   __func__,
@@ -488,8 +488,8 @@ void import_blendshapes(Main *bmain,
     shapekey_names.add(blendshapes[i]);
 
     /* Add the key block. */
-    kb = BKE_keyblock_add(key, blendshapes[i].GetString().c_str());
-    BKE_keyblock_convert_from_mesh(mesh, key, kb);
+    kb = BLK_keyblock_add(key, blendshapes[i].GetString().c_str());
+    BLK_keyblock_convert_from_mesh(mesh, key, kb);
     if (!kb->data) {
       /* Nothing to do. This can happen if the mesh has no vertices. */
       continue;
@@ -510,7 +510,7 @@ void import_blendshapes(Main *bmain,
        * offset to the key block point. */
       for (int a = 0; a < kb->totelem; ++a, fp += 3) {
         if (a >= offsets.size()) {
-          BKE_reportf(
+          BLK_reportf(
               reports,
               RPT_WARNING,
               "%s: Number of offsets greater than number of mesh vertices for blend shape %s",
@@ -535,7 +535,7 @@ void import_blendshapes(Main *bmain,
           continue;
         }
         if (a >= offsets.size()) {
-          BKE_reportf(
+          BLK_reportf(
               reports,
               RPT_WARNING,
               "%s: Number of offsets greater than number of mesh vertices for blend shape %s",
@@ -676,7 +676,7 @@ void import_blendshapes(Main *bmain,
   auto recalc_handles = [bezt_index](FCurve *fcu) {
     if (fcu) {
       resize_fcurve(*fcu, bezt_index);
-      BKE_fcurve_handles_recalc(*fcu);
+      BLK_fcurve_handles_recalc(*fcu);
     }
   };
   std::for_each(curves.begin(), curves.end(), recalc_handles);
@@ -697,7 +697,7 @@ static void set_rest_pose(Main *bmain,
 
   pxr::VtArray<pxr::GfMatrix4d> rest_xforms;
   if (skel_query.ComputeJointLocalTransforms(&rest_xforms, pxr::UsdTimeCode::Default(), true)) {
-    BKE_pose_ensure(bmain, arm_obj, arm, false);
+    BLK_pose_ensure(bmain, arm_obj, arm, false);
 
     int64_t i = 0;
     for (const pxr::TfToken &joint : joint_order) {
@@ -707,7 +707,7 @@ static void set_rest_pose(Main *bmain,
         continue;
       }
 
-      bPoseChannel *pchan = BKE_pose_channel_find_name(arm_obj->pose, name->c_str());
+      bPoseChannel *pchan = BLK_pose_channel_find_name(arm_obj->pose, name->c_str());
 
       pxr::GfMatrix4d xf = rest_xforms.AsConst()[i];
       pxr::GfMatrix4d bind_xf = bind_xforms[i];
@@ -720,7 +720,7 @@ static void set_rest_pose(Main *bmain,
       xf = xf * bind_xf.GetInverse();
 
       pxr::GfMatrix4f mat(xf);
-      BKE_pchan_apply_mat4(pchan, (float (*)[4])mat.data(), false);
+      BLK_pchan_apply_mat4(pchan, (float (*)[4])mat.data(), false);
 
       i++;
     }
@@ -741,7 +741,7 @@ void import_skeleton(Main *bmain,
   pxr::UsdSkelSkeletonQuery skel_query = skel_cache.GetSkelQuery(skel);
 
   if (!skel_query.IsValid()) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Couldn't query skeleton %s",
                 __func__,
@@ -753,7 +753,7 @@ void import_skeleton(Main *bmain,
   const pxr::VtTokenArray joint_order = skel_query.GetJointOrder();
 
   if (joint_order.size() != skel_topology.size()) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Topology and joint order size mismatch for skeleton %s",
                 __func__,
@@ -770,7 +770,7 @@ void import_skeleton(Main *bmain,
         return is_valid && unique_joint_paths.add(val);
       });
   if (!all_valid_paths) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: USD joint order array contains invalid or duplicated paths for skeleton %s",
                 __func__,
@@ -797,7 +797,7 @@ void import_skeleton(Main *bmain,
     const std::string &bone_name = bone_path.GetName();
     EditBone *bone = ED_armature_ebone_add(arm, bone_name.c_str());
     if (!bone) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_WARNING,
                   "%s: Couldn't add bone for joint %s",
                   __func__,
@@ -812,7 +812,7 @@ void import_skeleton(Main *bmain,
   /* Sanity check: we should have created a bone for each joint. */
   const size_t num_joints = skel_topology.GetNumJoints();
   if (edit_bones.size() != num_joints) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Mismatch in bone and joint counts for skeleton %s",
                 __func__,
@@ -823,7 +823,7 @@ void import_skeleton(Main *bmain,
   /* Get the world space joint transforms at bind time. */
   pxr::VtMatrix4dArray bind_xforms;
   if (!skel_query.GetJointWorldBindTransforms(&bind_xforms)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Couldn't get world bind transforms for skeleton %s",
                 __func__,
@@ -832,7 +832,7 @@ void import_skeleton(Main *bmain,
   }
 
   if (bind_xforms.size() != num_joints) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Mismatch in bind xforms and joint counts for skeleton %s",
                 __func__,
@@ -881,7 +881,7 @@ void import_skeleton(Main *bmain,
   bool valid_skeleton = true;
   if (negative_determinant) {
     valid_skeleton = false;
-    BKE_reportf(
+    BLK_reportf(
         reports,
         RPT_WARNING,
         "USD Skeleton Import: bone matrices with negative determinants detected in prim %s. "
@@ -1068,7 +1068,7 @@ void import_mesh_skel_bindings(Object *mesh_obj, const pxr::UsdPrim &prim, Repor
 
   /* We expect the element counts to match. */
   if (joint_indices_elem_size != joint_weights_elem_size) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Joint weights and joint indices element size mismatch for prim %s",
                 __func__,
@@ -1088,7 +1088,7 @@ void import_mesh_skel_bindings(Object *mesh_obj, const pxr::UsdPrim &prim, Repor
   }
 
   if (joint_indices.size() != joint_weights.size()) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Joint weights and joint indices size mismatch for prim %s",
                 __func__,
@@ -1102,7 +1102,7 @@ void import_mesh_skel_bindings(Object *mesh_obj, const pxr::UsdPrim &prim, Repor
 
   /* Sanity check: we expect only vertex or constant interpolation. */
   if (!ELEM(interp, pxr::UsdGeomTokens->vertex, pxr::UsdGeomTokens->constant)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Unexpected joint weights interpolation type %s for prim %s",
                 __func__,
@@ -1115,7 +1115,7 @@ void import_mesh_skel_bindings(Object *mesh_obj, const pxr::UsdPrim &prim, Repor
   if (interp == pxr::UsdGeomTokens->vertex &&
       joint_weights.size() != int64_t(mesh->verts_num) * joint_weights_elem_size)
   {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Joint weights of unexpected size for vertex interpolation for prim %s",
                 __func__,
@@ -1124,7 +1124,7 @@ void import_mesh_skel_bindings(Object *mesh_obj, const pxr::UsdPrim &prim, Repor
   }
 
   if (interp == pxr::UsdGeomTokens->constant && joint_weights.size() != joint_weights_elem_size) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Joint weights of unexpected size for constant interpolation for prim %s",
                 __func__,
@@ -1149,8 +1149,8 @@ void import_mesh_skel_bindings(Object *mesh_obj, const pxr::UsdPrim &prim, Repor
     return;
   }
 
-  if (BKE_object_defgroup_data_create(mesh_obj->data) == nullptr) {
-    BKE_reportf(reports,
+  if (BLK_object_defgroup_data_create(mesh_obj->data) == nullptr) {
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "%s: Error creating deform group data for mesh %s",
                 __func__,
@@ -1159,10 +1159,10 @@ void import_mesh_skel_bindings(Object *mesh_obj, const pxr::UsdPrim &prim, Repor
   }
 
   /* Add the armature modifier, if one doesn't exist. */
-  if (!BKE_modifiers_findby_type(mesh_obj, eModifierType_Armature)) {
-    ModifierData *md = BKE_modifier_new(eModifierType_Armature);
+  if (!BLK_modifiers_findby_type(mesh_obj, eModifierType_Armature)) {
+    ModifierData *md = BLK_modifier_new(eModifierType_Armature);
     BLI_addtail(&mesh_obj->modifiers, md);
-    BKE_modifiers_persistent_uid_init(*mesh_obj, *md);
+    BLK_modifiers_persistent_uid_init(*mesh_obj, *md);
   }
 
   /* Create a deform group per joint. */
@@ -1170,8 +1170,8 @@ void import_mesh_skel_bindings(Object *mesh_obj, const pxr::UsdPrim &prim, Repor
 
   for (int idx : used_indices) {
     std::string joint_name = pxr::SdfPath(joints.AsConst()[idx]).GetName();
-    if (!BKE_object_defgroup_find_name(mesh_obj, joint_name.c_str())) {
-      bDeformGroup *def_grp = BKE_object_defgroup_add_name(mesh_obj, joint_name.c_str());
+    if (!BLK_object_defgroup_find_name(mesh_obj, joint_name.c_str())) {
+      bDeformGroup *def_grp = BLK_object_defgroup_add_name(mesh_obj, joint_name.c_str());
       joint_def_grps[idx] = def_grp;
     }
   }

@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BKE_geometry_set.hh"
+#include "BLK_geometry_set.hh"
 
 namespace blinder::geometry {
 

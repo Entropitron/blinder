@@ -6,7 +6,7 @@
  * \ingroup draw
  */
 
-#include "BKE_duplilist.hh"
+#include "BLK_duplilist.hh"
 #include "BLI_ghash.hh"
 #include "GPU_material.hh"
 
@@ -48,7 +48,7 @@ bool LayerAttribute::sync(const Scene *scene, const ViewLayer *layer, const GPUL
 {
   hash_code = attr.hash_code;
 
-  return BKE_view_layer_find_rgba_attribute(scene, layer, attr.name, &data.x);
+  return BLK_view_layer_find_rgba_attribute(scene, layer, attr.name, &data.x);
 }
 
 /** \} */

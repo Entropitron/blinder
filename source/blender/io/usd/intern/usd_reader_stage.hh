@@ -114,7 +114,7 @@ class USDStageReader {
     return settings_;
   }
 
-  /** Get the wmJobWorkerStatus-provided `reports` list pointer, to use with the BKE_report API. */
+  /** Get the wmJobWorkerStatus-provided `reports` list pointer, to use with the BLK_report API. */
   ReportList *reports() const;
 
   /** Clear all cached reader collections. */

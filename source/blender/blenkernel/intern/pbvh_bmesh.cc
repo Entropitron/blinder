@@ -17,8 +17,8 @@
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_global.hh"
-#include "BKE_paint_bvh.hh"
+#include "BLK_global.hh"
+#include "BLK_paint_bvh.hh"
 
 #include "PRF_profile.hh"
 
@@ -225,7 +225,7 @@ static void pbvh_bmesh_node_finalize(BMeshNode &n,
 
   n.bounds_orig_ = n.bounds_;
 
-  BKE_pbvh_node_fully_hidden_set(n, !has_visible);
+  BLK_pbvh_node_fully_hidden_set(n, !has_visible);
 }
 
 /** Recursively split the node if it exceeds the leaf_limit. */
@@ -2171,7 +2171,7 @@ Tree Tree::from_bmesh(BMesh &bm)
 
   threading::parallel_for(nodes.index_range(), 8, [&](const IndexRange range) {
     for (const int i : range) {
-      const Set<BMFace *, 0> &faces = BKE_pbvh_bmesh_node_faces(&nodes[i]);
+      const Set<BMFace *, 0> &faces = BLK_pbvh_bmesh_node_faces(&nodes[i]);
       if (std::all_of(faces.begin(),
                       faces.end(),
                       [&](const BMFace *face) { return BM_elem_flag_test(face, BM_ELEM_HIDDEN); }))
@@ -2280,7 +2280,7 @@ bool bmesh_update_topology(BMesh &bm,
       if (!node.orig_tris_.is_empty()) {
         /* Reallocate original triangle data. */
         pbvh_bmesh_node_drop_orig(&node);
-        BKE_pbvh_bmesh_node_save_orig(&bm, &bm_log, &node, true);
+        BLK_pbvh_bmesh_node_save_orig(&bm, &bm_log, &node, true);
       }
     }
   }
@@ -2311,7 +2311,7 @@ static void copy_original_vert(BMLog *log, BMeshNode *node, BMVert *v, int i, bo
 
 }  // namespace bke::pbvh
 
-void BKE_pbvh_bmesh_node_save_orig(BMesh *bm,
+void BLK_pbvh_bmesh_node_save_orig(BMesh *bm,
                                    BMLog *log,
                                    bke::pbvh::BMeshNode *node,
                                    bool use_original)
@@ -2362,7 +2362,7 @@ void BKE_pbvh_bmesh_node_save_orig(BMesh *bm,
   }
 }
 
-void BKE_pbvh_bmesh_after_stroke(BMesh &bm, bke::pbvh::Tree &pbvh)
+void BLK_pbvh_bmesh_after_stroke(BMesh &bm, bke::pbvh::Tree &pbvh)
 {
   const int cd_vert_node_offset = CustomData_get_offset_named(
       &bm.vdata, CD_PROP_INT32, ".sculpt_dyntopo_node_id_vertex");
@@ -2391,22 +2391,22 @@ void BKE_pbvh_bmesh_after_stroke(BMesh &bm, bke::pbvh::Tree &pbvh)
   update_mask_bmesh(bm, node_mask, pbvh);
 }
 
-void BKE_pbvh_node_mark_topology_update(bke::pbvh::Node &node)
+void BLK_pbvh_node_mark_topology_update(bke::pbvh::Node &node)
 {
   node.flag_ |= bke::pbvh::Node::UpdateTopology;
 }
 
-const Set<BMVert *, 0> &BKE_pbvh_bmesh_node_unique_verts(bke::pbvh::BMeshNode *node)
+const Set<BMVert *, 0> &BLK_pbvh_bmesh_node_unique_verts(bke::pbvh::BMeshNode *node)
 {
   return node->bm_unique_verts_;
 }
 
-const Set<BMVert *, 0> &BKE_pbvh_bmesh_node_other_verts(bke::pbvh::BMeshNode *node)
+const Set<BMVert *, 0> &BLK_pbvh_bmesh_node_other_verts(bke::pbvh::BMeshNode *node)
 {
   return node->bm_other_verts_;
 }
 
-const Set<BMFace *, 0> &BKE_pbvh_bmesh_node_faces(bke::pbvh::BMeshNode *node)
+const Set<BMFace *, 0> &BLK_pbvh_bmesh_node_faces(bke::pbvh::BMeshNode *node)
 {
   return node->bm_faces_;
 }

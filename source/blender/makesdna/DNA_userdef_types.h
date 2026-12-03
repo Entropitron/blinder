@@ -678,13 +678,13 @@ struct bUserAssetLibrary {
   char resolved_dirpath[/*FILE_MAX*/ 1024] = "";
   /**
    * Only for remote asset libraries (#ASSET_LIBRARY_USE_REMOTE_URL is set). Update using
-   * #BKE_preferences_remote_asset_library_url_set() only.
+   * #BLK_preferences_remote_asset_library_url_set() only.
    */
   char remote_url[/*FILE_MAX*/ 1024];
   /**
    * Secret access token for remote repositories (allocated).
    * Only use when #ASSET_LIBRARY_USE_AUTH_TOKEN is set. Update using
-   * #BKE_preferences_remote_asset_library_auth_token_set() only.
+   * #BLK_preferences_remote_asset_library_auth_token_set() only.
    */
   char *auth_token = nullptr;
   /**
@@ -951,7 +951,7 @@ struct bUserAssetShelfSettings {
 
 /**
  * Main user preferences data, typically accessed from #U.
- * See: #BKE_blendfile_userdef_from_defaults & #BKE_blendfile_userdef_read.
+ * See: #BLK_blendfile_userdef_from_defaults & #BLK_blendfile_userdef_read.
  *
  * \note This is either loaded from the file #BLENDER_USERPREF_FILE or from memory.
  */

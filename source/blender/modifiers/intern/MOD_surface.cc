@@ -17,9 +17,9 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_bvh.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
+#include "BLK_bvh.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -46,7 +46,7 @@ static void copy_data(const ModifierData *md_src, ModifierData *md_dst, const in
 {
   SurfaceModifierData *surmd_dst = reinterpret_cast<SurfaceModifierData *>(md_dst);
 
-  BKE_modifier_copydata_generic(md_src, md_dst, flag);
+  BLK_modifier_copydata_generic(md_src, md_dst, flag);
 
   surmd_dst->runtime = SurfaceModifierData_Runtime{};
 }
@@ -60,7 +60,7 @@ static void free_data(ModifierData *md)
     surmd->runtime.bvhtree = nullptr;
 
     if (surmd->runtime.mesh) {
-      BKE_id_free(nullptr, surmd->runtime.mesh);
+      BLK_id_free(nullptr, surmd->runtime.mesh);
       surmd->runtime.mesh = nullptr;
     }
 
@@ -86,12 +86,12 @@ static void deform_verts(ModifierData *md,
   /* Free mesh and BVH cache. */
   surmd->runtime.bvhtree = nullptr;
   if (surmd->runtime.mesh) {
-    BKE_id_free(nullptr, surmd->runtime.mesh);
+    BLK_id_free(nullptr, surmd->runtime.mesh);
     surmd->runtime.mesh = nullptr;
   }
 
   if (mesh) {
-    surmd->runtime.mesh = BKE_mesh_copy_for_eval(*mesh);
+    surmd->runtime.mesh = BLK_mesh_copy_for_eval(*mesh);
   }
 
   if (!ctx->object->pd) {

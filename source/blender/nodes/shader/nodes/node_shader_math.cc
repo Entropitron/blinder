@@ -9,7 +9,7 @@
 #include "node_shader_util.hh"
 #include "node_util.hh"
 
-#include "BKE_node.hh"
+#include "BLK_node.hh"
 
 #include "NOD_inverse_eval_params.hh"
 #include "NOD_math_functions.hh"

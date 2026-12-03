@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BKE_light_linking.h"
+#include "BLK_light_linking.h"
 
 #include <string>
 
@@ -21,10 +21,10 @@
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_collection.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_report.hh"
+#include "BLK_collection.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_report.hh"
 
 #include "BLT_translation.hh"
 
@@ -33,14 +33,14 @@
 
 namespace blinder {
 
-void BKE_light_linking_ensure(Object *object)
+void BLK_light_linking_ensure(Object *object)
 {
   if (object->light_linking == nullptr) {
     object->light_linking = MEM_new<LightLinking>(__func__);
   }
 }
 
-void BKE_light_linking_copy(Object *object_dst, const Object *object_src, const int copy_flags)
+void BLK_light_linking_copy(Object *object_dst, const Object *object_src, const int copy_flags)
 {
   BLI_assert(ELEM(object_dst->light_linking, nullptr, object_src->light_linking));
   if (object_src->light_linking) {
@@ -52,33 +52,33 @@ void BKE_light_linking_copy(Object *object_dst, const Object *object_src, const 
   }
 }
 
-void BKE_light_linking_copy_collection(Main *bmain,
+void BLK_light_linking_copy_collection(Main *bmain,
                                        Object &object_dst,
                                        const Object &object_src,
                                        const LightLinkingType link_type)
 {
-  Collection *receiver_collection = BKE_light_linking_collection_get(&object_src, link_type);
-  BKE_light_linking_collection_assign(bmain, &object_dst, receiver_collection, link_type);
+  Collection *receiver_collection = BLK_light_linking_collection_get(&object_src, link_type);
+  BLK_light_linking_collection_assign(bmain, &object_dst, receiver_collection, link_type);
 
   DEG_id_tag_update(&object_dst.id, ID_RECALC_SYNC_TO_EVAL | ID_RECALC_SHADING);
   DEG_relations_tag_update(bmain);
 }
 
-void BKE_light_linking_copy_receiver_collection(Main *bmain,
+void BLK_light_linking_copy_receiver_collection(Main *bmain,
                                                 Object &object_dst,
                                                 const Object &object_src)
 {
-  BKE_light_linking_copy_collection(bmain, object_dst, object_src, LIGHT_LINKING_RECEIVER);
+  BLK_light_linking_copy_collection(bmain, object_dst, object_src, LIGHT_LINKING_RECEIVER);
 }
 
-void BKE_light_linking_copy_blocker_collection(Main *bmain,
+void BLK_light_linking_copy_blocker_collection(Main *bmain,
                                                Object &object_dst,
                                                const Object &object_src)
 {
-  BKE_light_linking_copy_collection(bmain, object_dst, object_src, LIGHT_LINKING_BLOCKER);
+  BLK_light_linking_copy_collection(bmain, object_dst, object_src, LIGHT_LINKING_BLOCKER);
 }
 
-void BKE_light_linking_delete(Object *object, const int delete_flags)
+void BLK_light_linking_delete(Object *object, const int delete_flags)
 {
   if (object->light_linking) {
     if ((delete_flags & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0) {
@@ -89,16 +89,16 @@ void BKE_light_linking_delete(Object *object, const int delete_flags)
   }
 }
 
-void BKE_light_linking_free_if_empty(Object *object)
+void BLK_light_linking_free_if_empty(Object *object)
 {
   if (object->light_linking->receiver_collection == nullptr &&
       object->light_linking->blocker_collection == nullptr)
   {
-    BKE_light_linking_delete(object, LIB_ID_CREATE_NO_USER_REFCOUNT);
+    BLK_light_linking_delete(object, LIB_ID_CREATE_NO_USER_REFCOUNT);
   }
 }
 
-Collection *BKE_light_linking_collection_get(const Object *object,
+Collection *BLK_light_linking_collection_get(const Object *object,
                                              const LightLinkingType link_type)
 {
   if (!object->light_linking) {
@@ -135,32 +135,32 @@ static std::string get_default_collection_name(const Object *object,
   return name;
 }
 
-Collection *BKE_light_linking_collection_new(Main *bmain,
+Collection *BLK_light_linking_collection_new(Main *bmain,
                                              Object *object,
                                              const LightLinkingType link_type)
 {
   const std::string collection_name = get_default_collection_name(object, link_type);
 
-  Collection *new_collection = BKE_collection_add(bmain, nullptr, collection_name.c_str());
+  Collection *new_collection = BLK_collection_add(bmain, nullptr, collection_name.c_str());
 
-  BKE_light_linking_collection_assign(bmain, object, new_collection, link_type);
+  BLK_light_linking_collection_assign(bmain, object, new_collection, link_type);
 
   return new_collection;
 }
 
-void BKE_light_linking_collection_assign_only(Object *object,
+void BLK_light_linking_collection_assign_only(Object *object,
                                               Collection *new_collection,
                                               const LightLinkingType link_type)
 {
   /* Remove user from old collection. */
-  Collection *old_collection = BKE_light_linking_collection_get(object, link_type);
+  Collection *old_collection = BLK_light_linking_collection_get(object, link_type);
   if (old_collection) {
     id_us_min(&old_collection->id);
   }
 
   /* Allocate light linking on demand. */
   if (new_collection) {
-    BKE_light_linking_ensure(object);
+    BLK_light_linking_ensure(object);
   }
 
   if (object->light_linking) {
@@ -181,16 +181,16 @@ void BKE_light_linking_collection_assign_only(Object *object,
       id_us_plus(&new_collection->id);
     }
 
-    BKE_light_linking_free_if_empty(object);
+    BLK_light_linking_free_if_empty(object);
   }
 }
 
-void BKE_light_linking_collection_assign(Main *bmain,
+void BLK_light_linking_collection_assign(Main *bmain,
                                          Object *object,
                                          Collection *new_collection,
                                          const LightLinkingType link_type)
 {
-  BKE_light_linking_collection_assign_only(object, new_collection, link_type);
+  BLK_light_linking_collection_assign_only(object, new_collection, link_type);
 
   DEG_id_tag_update(&object->id, ID_RECALC_SYNC_TO_EVAL | ID_RECALC_SHADING);
   DEG_relations_tag_update(bmain);
@@ -228,7 +228,7 @@ static CollectionLightLinking *light_linking_collection_add_object(Main *bmain,
                                                                    Collection *collection,
                                                                    Object *object)
 {
-  BKE_collection_object_add(bmain, collection, object);
+  BLK_collection_object_add(bmain, collection, object);
 
   CollectionObject *collection_object = find_collection_object(collection, object);
 
@@ -249,7 +249,7 @@ static CollectionLightLinking *light_linking_collection_add_collection(Main *bma
                                                                        Collection *collection,
                                                                        Collection *child)
 {
-  BKE_collection_child_add(bmain, collection, child);
+  BLK_collection_child_add(bmain, collection, child);
 
   CollectionChild *collection_child = find_collection_child(collection, child);
 
@@ -276,7 +276,7 @@ static void light_linking_add_receiver_to_collection(Main *bmain,
 
     if (!allow_all_objects) {
       if (object->type == OB_EMPTY && object->instance_collection) {
-        if (!BKE_collection_contains_geometry_recursive(object->instance_collection) &&
+        if (!BLK_collection_contains_geometry_recursive(object->instance_collection) &&
             !DEG_object_has_geometry_component(object))
         {
           return;
@@ -309,7 +309,7 @@ static void light_linking_add_receiver_to_collection(Main *bmain,
   DEG_relations_tag_update(bmain);
 }
 
-void BKE_light_linking_add_receiver_to_collection(Main *bmain,
+void BLK_light_linking_add_receiver_to_collection(Main *bmain,
                                                   Collection *collection,
                                                   ID *receiver,
                                                   const eCollectionLightLinkingState link_state)
@@ -445,7 +445,7 @@ static void order_object_receiver_after(Collection *collection, Object *receiver
   BLI_insertlinkafter(&collection->gobject, after_collection_object, receiver_collection_object);
 }
 
-void BKE_light_linking_add_receiver_to_collection_before(
+void BLK_light_linking_add_receiver_to_collection_before(
     Main *bmain,
     Collection *collection,
     ID *receiver,
@@ -469,7 +469,7 @@ void BKE_light_linking_add_receiver_to_collection_before(
   }
 }
 
-void BKE_light_linking_add_receiver_to_collection_after(
+void BLK_light_linking_add_receiver_to_collection_after(
     Main *bmain,
     Collection *collection,
     ID *receiver,
@@ -493,7 +493,7 @@ void BKE_light_linking_add_receiver_to_collection_after(
   }
 }
 
-bool BKE_light_linking_unlink_id_from_collection(Main *bmain,
+bool BLK_light_linking_unlink_id_from_collection(Main *bmain,
                                                  Collection *collection,
                                                  ID *id,
                                                  ReportList *reports)
@@ -501,13 +501,13 @@ bool BKE_light_linking_unlink_id_from_collection(Main *bmain,
   const ID_Type id_type = GS(id->name);
 
   if (id_type == ID_OB) {
-    BKE_collection_object_remove(bmain, collection, reinterpret_cast<Object *>(id), false);
+    BLK_collection_object_remove(bmain, collection, reinterpret_cast<Object *>(id), false);
   }
   else if (id_type == ID_GR) {
-    BKE_collection_child_remove(bmain, collection, reinterpret_cast<Collection *>(id));
+    BLK_collection_child_remove(bmain, collection, reinterpret_cast<Collection *>(id));
   }
   else {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Cannot unlink unsupported '%s' from light linking collection '%s'",
                 id->name + 2,
@@ -525,14 +525,14 @@ bool BKE_light_linking_unlink_id_from_collection(Main *bmain,
   return true;
 }
 
-void BKE_light_linking_link_receiver_to_emitter(Main *bmain,
+void BLK_light_linking_link_receiver_to_emitter(Main *bmain,
                                                 Object *emitter,
                                                 Object *receiver,
                                                 const LightLinkingType link_type,
                                                 const eCollectionLightLinkingState link_state)
 {
   if (receiver->type == OB_EMPTY && receiver->instance_collection) {
-    if (!BKE_collection_contains_geometry_recursive(receiver->instance_collection) &&
+    if (!BLK_collection_contains_geometry_recursive(receiver->instance_collection) &&
         !DEG_object_has_geometry_component(receiver))
     {
       return;
@@ -542,32 +542,32 @@ void BKE_light_linking_link_receiver_to_emitter(Main *bmain,
     return;
   }
 
-  Collection *collection = BKE_light_linking_collection_get(emitter, link_type);
+  Collection *collection = BLK_light_linking_collection_get(emitter, link_type);
 
   if (!collection) {
-    collection = BKE_light_linking_collection_new(bmain, emitter, link_type);
+    collection = BLK_light_linking_collection_new(bmain, emitter, link_type);
   }
 
-  BKE_light_linking_add_receiver_to_collection(bmain, collection, &receiver->id, link_state);
+  BLK_light_linking_add_receiver_to_collection(bmain, collection, &receiver->id, link_state);
 }
 
-void BKE_light_linking_select_receivers_of_emitter(const Main &bmain,
+void BLK_light_linking_select_receivers_of_emitter(const Main &bmain,
                                                    Scene *scene,
                                                    ViewLayer *view_layer,
                                                    Object *emitter,
                                                    const LightLinkingType link_type)
 {
-  Collection *collection = BKE_light_linking_collection_get(emitter, link_type);
+  Collection *collection = BLK_light_linking_collection_get(emitter, link_type);
   if (!collection) {
     return;
   }
 
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
 
   /* Deselect all currently selected objects in the view layer, but keep the emitter selected.
    * This is because the operation is called from the emitter being active, and it will be
    * confusing to deselect it but keep active. */
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (base.object == emitter) {
       continue;
     }
@@ -576,7 +576,7 @@ void BKE_light_linking_select_receivers_of_emitter(const Main &bmain,
 
   /* Select objects which are reachable via the receiver collection hierarchy. */
   for (CollectionObject &cob : collection->gobject) {
-    Base *base = BKE_view_layer_base_find(view_layer, cob.ob);
+    Base *base = BLK_view_layer_base_find(view_layer, cob.ob);
     if (!base) {
       continue;
     }

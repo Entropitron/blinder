@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BKE_node.hh"
+#include "BLK_node.hh"
 
 namespace blinder {
 

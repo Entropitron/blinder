@@ -15,7 +15,7 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_tracking.hh"
+#include "BLK_tracking.hh"
 
 #include "libmv-capi.h"
 
@@ -36,8 +36,8 @@ static int point_markers_correspondences_on_both_image(
     MovieTrackingTrack *point_track = plane_track->point_tracks[i];
     MovieTrackingMarker *point_marker1, *point_marker2;
 
-    point_marker1 = BKE_tracking_marker_get_exact(point_track, frame1);
-    point_marker2 = BKE_tracking_marker_get_exact(point_track, frame2);
+    point_marker1 = BLK_tracking_marker_get_exact(point_track, frame1);
+    point_marker2 = BLK_tracking_marker_get_exact(point_track, frame2);
 
     if (point_marker1 != nullptr && point_marker2 != nullptr) {
       /* Here conversion from float to double happens. */
@@ -60,7 +60,7 @@ static void track_plane_from_existing_motion(MovieTrackingPlaneTrack *plane_trac
                                              int direction,
                                              bool retrack)
 {
-  MovieTrackingPlaneMarker *start_plane_marker = BKE_tracking_plane_marker_get(plane_track,
+  MovieTrackingPlaneMarker *start_plane_marker = BLK_tracking_plane_marker_get(plane_track,
                                                                                start_frame);
   MovieTrackingPlaneMarker *keyframe_plane_marker = nullptr;
   MovieTrackingPlaneMarker new_plane_marker;
@@ -69,7 +69,7 @@ static void track_plane_from_existing_motion(MovieTrackingPlaneTrack *plane_trac
   if (plane_track->flag & PLANE_TRACK_AUTOKEY) {
     /* Find a keyframe in given direction. */
     for (int current_frame = start_frame;; current_frame += frame_delta) {
-      MovieTrackingPlaneMarker *next_plane_marker = BKE_tracking_plane_marker_get_exact(
+      MovieTrackingPlaneMarker *next_plane_marker = BLK_tracking_plane_marker_get_exact(
           plane_track, current_frame + frame_delta);
 
       if (next_plane_marker == nullptr) {
@@ -90,7 +90,7 @@ static void track_plane_from_existing_motion(MovieTrackingPlaneTrack *plane_trac
   new_plane_marker.flag |= PLANE_MARKER_TRACKED;
 
   for (int current_frame = start_frame;; current_frame += frame_delta) {
-    MovieTrackingPlaneMarker *next_plane_marker = BKE_tracking_plane_marker_get_exact(
+    MovieTrackingPlaneMarker *next_plane_marker = BLK_tracking_plane_marker_get_exact(
         plane_track, current_frame + frame_delta);
     Vec2 *x1, *x2;
     double H_double[3][3];
@@ -148,14 +148,14 @@ static void track_plane_from_existing_motion(MovieTrackingPlaneTrack *plane_trac
       }
     }
 
-    BKE_tracking_plane_marker_insert(plane_track, &new_plane_marker);
+    BLK_tracking_plane_marker_insert(plane_track, &new_plane_marker);
 
     MEM_delete(x1);
     MEM_delete(x2);
   }
 }
 
-void BKE_tracking_track_plane_from_existing_motion(MovieTrackingPlaneTrack *plane_track,
+void BLK_tracking_track_plane_from_existing_motion(MovieTrackingPlaneTrack *plane_track,
                                                    int start_frame)
 {
   track_plane_from_existing_motion(plane_track, start_frame, 1, false);
@@ -166,7 +166,7 @@ static MovieTrackingPlaneMarker *find_plane_keyframe(MovieTrackingPlaneTrack *pl
                                                      int start_frame,
                                                      int direction)
 {
-  MovieTrackingPlaneMarker *plane_marker = BKE_tracking_plane_marker_get(plane_track, start_frame);
+  MovieTrackingPlaneMarker *plane_marker = BLK_tracking_plane_marker_get(plane_track, start_frame);
   int index = plane_marker - plane_track->markers;
   int frame_delta = direction > 0 ? 1 : -1;
 
@@ -180,7 +180,7 @@ static MovieTrackingPlaneMarker *find_plane_keyframe(MovieTrackingPlaneTrack *pl
   return nullptr;
 }
 
-void BKE_tracking_retrack_plane_from_existing_motion_at_segment(
+void BLK_tracking_retrack_plane_from_existing_motion_at_segment(
     MovieTrackingPlaneTrack *plane_track, int start_frame)
 {
   MovieTrackingPlaneMarker *prev_plane_keyframe, *next_plane_keyframe;
@@ -211,7 +211,7 @@ BLI_INLINE void float_corners_to_double(/*const*/ float corners[4][2], double do
   copy_v2db_v2fl(double_corners[3], corners[3]);
 }
 
-void BKE_tracking_homography_between_two_quads(/*const*/ float reference_corners[4][2],
+void BLK_tracking_homography_between_two_quads(/*const*/ float reference_corners[4][2],
                                                /*const*/ float corners[4][2],
                                                float H[3][3])
 {

@@ -33,10 +33,10 @@
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_global.hh"
-#  include "BKE_mask.hh"
-#  include "BKE_movieclip.hh"
-#  include "BKE_tracking.hh"
+#  include "BLK_global.hh"
+#  include "BLK_mask.hh"
+#  include "BLK_movieclip.hh"
+#  include "BLK_tracking.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -62,35 +62,35 @@ static void rna_Mask_update_parent(Main *bmain, Scene *scene, PointerRNA *ptr)
     if (GS(parent->id->name) == ID_MC) {
       MovieClip *clip = id_cast<MovieClip *>(parent->id);
       MovieTracking *tracking = &clip->tracking;
-      MovieTrackingObject *tracking_object = BKE_tracking_object_get_named(tracking,
+      MovieTrackingObject *tracking_object = BLK_tracking_object_get_named(tracking,
                                                                            parent->parent);
 
       if (tracking_object) {
-        int clip_framenr = BKE_movieclip_remap_scene_to_clip_frame(clip, scene->r.cfra);
+        int clip_framenr = BLK_movieclip_remap_scene_to_clip_frame(clip, scene->r.cfra);
 
         if (parent->type == MASK_PARENT_POINT_TRACK) {
-          MovieTrackingTrack *track = BKE_tracking_object_find_track_with_name(tracking_object,
+          MovieTrackingTrack *track = BLK_tracking_object_find_track_with_name(tracking_object,
                                                                                parent->sub_parent);
 
           if (track) {
-            MovieTrackingMarker *marker = BKE_tracking_marker_get(track, clip_framenr);
+            MovieTrackingMarker *marker = BLK_tracking_marker_get(track, clip_framenr);
             float marker_pos_ofs[2], parmask_pos[2];
             MovieClipUser user = {};
 
-            BKE_movieclip_user_set_frame(&user, scene->r.cfra);
+            BLK_movieclip_user_set_frame(&user, scene->r.cfra);
 
             add_v2_v2v2(marker_pos_ofs, marker->pos, track->offset);
 
-            BKE_mask_coord_from_movieclip(clip, &user, parmask_pos, marker_pos_ofs);
+            BLK_mask_coord_from_movieclip(clip, &user, parmask_pos, marker_pos_ofs);
 
             copy_v2_v2(parent->parent_orig, parmask_pos);
           }
         }
         else /* if (parent->type == MASK_PARENT_PLANE_TRACK) */ {
-          MovieTrackingPlaneTrack *plane_track = BKE_tracking_object_find_plane_track_with_name(
+          MovieTrackingPlaneTrack *plane_track = BLK_tracking_object_find_plane_track_with_name(
               tracking_object, parent->sub_parent);
           if (plane_track) {
-            MovieTrackingPlaneMarker *plane_marker = BKE_tracking_plane_marker_get(plane_track,
+            MovieTrackingPlaneMarker *plane_marker = BLK_tracking_plane_marker_get(plane_track,
                                                                                    clip_framenr);
 
             memcpy(parent->parent_corners_orig,
@@ -170,7 +170,7 @@ static std::optional<std::string> rna_MaskLayer_path(const PointerRNA *ptr)
 static PointerRNA rna_Mask_layer_active_get(PointerRNA *ptr)
 {
   Mask *mask = id_cast<Mask *>(ptr->owner_id);
-  MaskLayer *masklay = BKE_mask_layer_active(mask);
+  MaskLayer *masklay = BLK_mask_layer_active(mask);
 
   return RNA_pointer_create_with_parent(*ptr, RNA_MaskLayer, masklay);
 }
@@ -180,7 +180,7 @@ static void rna_Mask_layer_active_set(PointerRNA *ptr, PointerRNA value, ReportL
   Mask *mask = id_cast<Mask *>(ptr->owner_id);
   MaskLayer *masklay = static_cast<MaskLayer *>(value.data);
 
-  BKE_mask_layer_active_set(mask, masklay);
+  BLK_mask_layer_active_set(mask, masklay);
 }
 
 static void rna_MaskLayer_splines_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
@@ -200,7 +200,7 @@ static void rna_MaskLayer_name_set(PointerRNA *ptr, const char *value)
   STRNCPY(oldname, masklay->name);
   STRNCPY_UTF8(newname, value);
 
-  BKE_mask_layer_rename(*G_MAIN, mask, masklay, oldname, newname);
+  BLK_mask_layer_rename(*G_MAIN, mask, masklay, oldname, newname);
 }
 
 static PointerRNA rna_MaskLayer_active_spline_get(PointerRNA *ptr)
@@ -334,7 +334,7 @@ static void rna_MaskSplinePoint_handle_type_set(PointerRNA *ptr, int value)
 
   bezt->h1 = bezt->h2 = eBezTriple_Handle(value);
   mask_point_check_stick(point);
-  BKE_mask_calc_handle_point(spline, point);
+  BLK_mask_calc_handle_point(spline, point);
 }
 
 static int rna_MaskSplinePoint_handle_left_type_get(PointerRNA *ptr)
@@ -353,7 +353,7 @@ static void rna_MaskSplinePoint_handle_left_type_set(PointerRNA *ptr, int value)
 
   bezt->h1 = eBezTriple_Handle(value);
   mask_point_check_stick(point);
-  BKE_mask_calc_handle_point(spline, point);
+  BLK_mask_calc_handle_point(spline, point);
 }
 
 static int rna_MaskSplinePoint_handle_right_type_get(PointerRNA *ptr)
@@ -372,14 +372,14 @@ static void rna_MaskSplinePoint_handle_right_type_set(PointerRNA *ptr, int value
 
   bezt->h2 = eBezTriple_Handle(value);
   mask_point_check_stick(point);
-  BKE_mask_calc_handle_point(spline, point);
+  BLK_mask_calc_handle_point(spline, point);
 }
 
 /* ** API ** */
 
 static MaskLayer *rna_Mask_layers_new(Mask *mask, const char *name)
 {
-  MaskLayer *masklay = BKE_mask_layer_new(mask, name);
+  MaskLayer *masklay = BLK_mask_layer_new(mask, name);
 
   WM_main_add_notifier(NC_MASK | NA_EDITED, mask);
 
@@ -390,7 +390,7 @@ static void rna_Mask_layers_remove(Mask *mask, ReportList *reports, PointerRNA *
 {
   MaskLayer *masklay = static_cast<MaskLayer *>(masklay_ptr->data);
   if (BLI_findindex(&mask->masklayers, masklay) == -1) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Mask layer '%s' not found in mask '%s'",
                 masklay->name,
@@ -398,7 +398,7 @@ static void rna_Mask_layers_remove(Mask *mask, ReportList *reports, PointerRNA *
     return;
   }
 
-  BKE_mask_layer_remove(mask, masklay);
+  BLK_mask_layer_remove(mask, masklay);
   masklay_ptr->invalidate();
 
   WM_main_add_notifier(NC_MASK | NA_EDITED, mask);
@@ -406,7 +406,7 @@ static void rna_Mask_layers_remove(Mask *mask, ReportList *reports, PointerRNA *
 
 static void rna_Mask_layers_clear(Mask *mask)
 {
-  BKE_mask_layer_free_list(&mask->masklayers);
+  BLK_mask_layer_free_list(&mask->masklayers);
 
   WM_main_add_notifier(NC_MASK | NA_EDITED, mask);
 }
@@ -416,7 +416,7 @@ static void rna_MaskSplinePoint_handle_single_select_set(PointerRNA *ptr, bool v
   Mask *mask = id_cast<Mask *>(ptr->owner_id);
   MaskSplinePoint *point = static_cast<MaskSplinePoint *>(ptr->data);
 
-  BKE_mask_point_select_set_handle(point, MASK_WHICH_HANDLE_STICK, value);
+  BLK_mask_point_select_set_handle(point, MASK_WHICH_HANDLE_STICK, value);
 
   DEG_id_tag_update(&mask->id, ID_RECALC_SELECT);
   WM_main_add_notifier(NC_MASK | NA_SELECTED, mask);
@@ -426,7 +426,7 @@ static bool rna_MaskSplinePoint_handle_single_select_get(PointerRNA *ptr)
 {
   MaskSplinePoint *point = static_cast<MaskSplinePoint *>(ptr->data);
 
-  return BKE_mask_point_is_handle_selected(point, MASK_WHICH_HANDLE_STICK);
+  return BLK_mask_point_is_handle_selected(point, MASK_WHICH_HANDLE_STICK);
 }
 
 static MaskSpline *rna_MaskLayer_spline_new(ID *id, MaskLayer *mask_layer)
@@ -434,7 +434,7 @@ static MaskSpline *rna_MaskLayer_spline_new(ID *id, MaskLayer *mask_layer)
   Mask *mask = id_cast<Mask *>(id);
   MaskSpline *new_spline;
 
-  new_spline = BKE_mask_spline_add(mask_layer);
+  new_spline = BLK_mask_spline_add(mask_layer);
 
   WM_main_add_notifier(NC_MASK | NA_EDITED, mask);
 
@@ -449,8 +449,8 @@ static void rna_MaskLayer_spline_remove(ID *id,
   Mask *mask = id_cast<Mask *>(id);
   MaskSpline *spline = static_cast<MaskSpline *>(spline_ptr->data);
 
-  if (BKE_mask_spline_remove(mask_layer, spline) == false) {
-    BKE_reportf(
+  if (BLK_mask_spline_remove(mask_layer, spline) == false) {
+    BLK_reportf(
         reports, RPT_ERROR, "Mask layer '%s' does not contain spline given", mask_layer->name);
     return;
   }
@@ -518,17 +518,17 @@ static void rna_MaskSpline_points_add(ID *id, MaskSpline *spline, int count)
     layer->act_point = spline->points + active_point_index;
   }
 
-  spline_shape_index = BKE_mask_layer_shape_spline_to_index(layer, spline);
+  spline_shape_index = BLK_mask_layer_shape_spline_to_index(layer, spline);
 
   for (i = 0; i < count; i++) {
     int point_index = spline->tot_point - count + i;
     MaskSplinePoint *new_point = spline->points + point_index;
     new_point->bezt.h1 = new_point->bezt.h2 = HD_ALIGN;
-    BKE_mask_calc_handle_point_auto(spline, new_point, true);
-    BKE_mask_parent_init(&new_point->parent);
+    BLK_mask_calc_handle_point_auto(spline, new_point, true);
+    BLK_mask_parent_init(&new_point->parent);
 
     /* Not efficient, but there's no other way for now */
-    BKE_mask_layer_shape_changed_add(layer, spline_shape_index + point_index, true, true);
+    BLK_mask_layer_shape_changed_add(layer, spline_shape_index + point_index, true, true);
   }
 
   WM_main_add_notifier(NC_MASK | ND_DATA, mask);
@@ -555,12 +555,12 @@ static void rna_MaskSpline_point_remove(ID *id,
 
   if (!layer) {
     /* Shall not happen actually */
-    BKE_report(reports, RPT_ERROR, "Mask layer not found for given spline");
+    BLK_report(reports, RPT_ERROR, "Mask layer not found for given spline");
     return;
   }
 
   if (point < spline->points || point >= spline->points + spline->tot_point) {
-    BKE_report(reports, RPT_ERROR, "Point is not found in given spline");
+    BLK_report(reports, RPT_ERROR, "Point is not found in given spline");
     return;
   }
 
@@ -594,8 +594,8 @@ static void rna_MaskSpline_point_remove(ID *id,
     }
   }
 
-  BKE_mask_layer_shape_changed_remove(
-      layer, BKE_mask_layer_shape_spline_to_index(layer, spline) + point_index, 1);
+  BLK_mask_layer_shape_changed_remove(
+      layer, BLK_mask_layer_shape_spline_to_index(layer, spline) + point_index, 1);
 
   WM_main_add_notifier(NC_MASK | ND_DATA, mask);
   DEG_id_tag_update(&mask->id, 0);

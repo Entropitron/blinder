@@ -30,11 +30,11 @@
 #  include "BLI_string_utf8.hh"
 #  include "BLI_string_utils.hh"
 
-#  include "BKE_animsys.hh"
-#  include "BKE_annotations.h"
-#  include "BKE_global.hh"
-#  include "BKE_icons.hh"
-#  include "BKE_report.hh"
+#  include "BLK_animsys.hh"
+#  include "BLK_annotations.h"
+#  include "BLK_global.hh"
+#  include "BLK_icons.hh"
+#  include "BLK_report.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -67,14 +67,14 @@ static bGPDframe *rna_annotation_frame_new(bGPDlayer *layer,
 {
   bGPDframe *frame;
 
-  if (BKE_annotations_layer_frame_find(layer, frame_number)) {
-    BKE_reportf(reports, RPT_ERROR, "Frame already exists on this frame number %d", frame_number);
+  if (BLK_annotations_layer_frame_find(layer, frame_number)) {
+    BLK_reportf(reports, RPT_ERROR, "Frame already exists on this frame number %d", frame_number);
     return nullptr;
   }
 
-  frame = BKE_annotations_frame_addnew(layer, frame_number);
+  frame = BLK_annotations_frame_addnew(layer, frame_number);
   if (active) {
-    layer->actframe = BKE_annotations_layer_frame_get(layer, frame_number, GP_GETFRAME_USE_PREV);
+    layer->actframe = BLK_annotations_layer_frame_get(layer, frame_number, GP_GETFRAME_USE_PREV);
   }
   WM_main_add_notifier(NC_GPENCIL | NA_EDITED, nullptr);
 
@@ -87,11 +87,11 @@ static void rna_annotation_frame_remove(bGPDlayer *layer,
 {
   bGPDframe *frame = static_cast<bGPDframe *>(frame_ptr->data);
   if (BLI_findindex(&layer->frames, frame) == -1) {
-    BKE_report(reports, RPT_ERROR, "Frame not found in annotation layer");
+    BLK_report(reports, RPT_ERROR, "Frame not found in annotation layer");
     return;
   }
 
-  BKE_annotations_layer_frame_delete(layer, frame);
+  BLK_annotations_layer_frame_delete(layer, frame);
   frame_ptr->invalidate();
 
   WM_main_add_notifier(NC_GPENCIL | NA_EDITED, nullptr);
@@ -99,9 +99,9 @@ static void rna_annotation_frame_remove(bGPDlayer *layer,
 
 static bGPDframe *rna_annotation_frame_copy(bGPDlayer *layer, bGPDframe *src)
 {
-  bGPDframe *frame = BKE_annotations_frame_duplicate(src, true);
+  bGPDframe *frame = BLK_annotations_frame_duplicate(src, true);
 
-  while (BKE_annotations_layer_frame_find(layer, frame->framenum)) {
+  while (BLK_annotations_layer_frame_find(layer, frame->framenum)) {
     frame->framenum++;
   }
 
@@ -114,7 +114,7 @@ static bGPDframe *rna_annotation_frame_copy(bGPDlayer *layer, bGPDframe *src)
 
 static bGPDlayer *rna_annotation_layer_new(bGPdata *gpd, const char *name, bool setactive)
 {
-  bGPDlayer *gpl = BKE_annotations_layer_addnew(gpd, name, setactive != 0, false);
+  bGPDlayer *gpl = BLK_annotations_layer_addnew(gpd, name, setactive != 0, false);
 
   WM_main_add_notifier(NC_GPENCIL | ND_DATA | NA_EDITED, nullptr);
 
@@ -125,11 +125,11 @@ static void rna_annotation_layer_remove(bGPdata *gpd, ReportList *reports, Point
 {
   bGPDlayer *layer = static_cast<bGPDlayer *>(layer_ptr->data);
   if (BLI_findindex(&gpd->layers, layer) == -1) {
-    BKE_report(reports, RPT_ERROR, "Layer not found in annotation data");
+    BLK_report(reports, RPT_ERROR, "Layer not found in annotation data");
     return;
   }
 
-  BKE_annotations_layer_delete(gpd, layer);
+  BLK_annotations_layer_delete(gpd, layer);
   layer_ptr->invalidate();
 
   WM_main_add_notifier(NC_GPENCIL | ND_DATA | NA_EDITED, nullptr);
@@ -173,7 +173,7 @@ static void rna_annotation_layer_info_set(PointerRNA *ptr, const char *value)
 
   /* now fix animation paths */
   if (ptr->owner_id) {
-    BKE_animdata_fix_paths(*ptr->owner_id,
+    BLK_animdata_fix_paths(*ptr->owner_id,
                            "layers",
                            RNA_path_name_to_infix(oldname),
                            RNA_path_name_to_infix(gpl->info),
@@ -194,7 +194,7 @@ static void rna_annotation_layer_info_set(PointerRNA *ptr, const char *value)
 static int rna_annotation_active_layer_index_get(PointerRNA *ptr)
 {
   bGPdata *gpd = rna_annotations(ptr);
-  bGPDlayer *gpl = BKE_annotations_layer_active_get(gpd);
+  bGPDlayer *gpl = BLK_annotations_layer_active_get(gpd);
 
   return BLI_findindex(&gpd->layers, gpl);
 }
@@ -204,7 +204,7 @@ static void rna_annotation_active_layer_index_set(PointerRNA *ptr, int value)
   bGPdata *gpd = rna_annotations(ptr);
   bGPDlayer *gpl = static_cast<bGPDlayer *>(BLI_findlink(&gpd->layers, value));
 
-  BKE_annotations_layer_active_set(gpd, gpl);
+  BLK_annotations_layer_active_set(gpd, gpl);
 
   /* Now do standard updates... */
   DEG_id_tag_update(&gpd->id, ID_RECALC_GEOMETRY);
@@ -244,7 +244,7 @@ static const EnumPropertyItem *rna_annotation_active_layer_itemf(bContext *C,
     item_tmp.name = gpl->info;
     item_tmp.value = i;
 
-    item_tmp.icon = (gpd->flag & GP_DATA_ANNOTATIONS) ? BKE_icon_gplayer_color_ensure(gpl) :
+    item_tmp.icon = (gpd->flag & GP_DATA_ANNOTATIONS) ? BLK_icon_gplayer_color_ensure(gpl) :
                                                         ICON_GREASEPENCIL;
 
     RNA_enum_item_add(&item, &totitem, &item_tmp);
@@ -286,12 +286,12 @@ static void rna_annotation_stroke_remove(bGPDframe *frame,
   bGPDstroke *stroke = static_cast<bGPDstroke *>(stroke_ptr->data);
 
   if (BLI_findindex(&frame->strokes, stroke) == -1) {
-    BKE_reportf(reports, RPT_ERROR, "Stroke not found in frame");
+    BLK_reportf(reports, RPT_ERROR, "Stroke not found in frame");
     return;
   }
 
   BLI_remlink(&frame->strokes, stroke);
-  BKE_annotations_free_stroke(stroke);
+  BLK_annotations_free_stroke(stroke);
 
   /* Clear ptrs. */
   stroke_ptr->data = nullptr;
@@ -345,17 +345,17 @@ static void rna_annotation_stroke_point_remove(bGPDstroke *stroke,
                                                const int index)
 {
   if (stroke->totpoints <= 0) {
-    BKE_report(reports, RPT_ERROR, "Stroke has no points");
+    BLK_report(reports, RPT_ERROR, "Stroke has no points");
     return;
   }
 
   if (index < 0 || index >= stroke->totpoints) {
-    BKE_reportf(reports, RPT_ERROR, "Index %d out of range [0, %d]", index, stroke->totpoints - 1);
+    BLK_reportf(reports, RPT_ERROR, "Index %d out of range [0, %d]", index, stroke->totpoints - 1);
     return;
   }
 
   if (stroke->totpoints == 1) {
-    BKE_report(reports, RPT_ERROR, "Cannot remove last point from stroke");
+    BLK_report(reports, RPT_ERROR, "Cannot remove last point from stroke");
     return;
   }
 

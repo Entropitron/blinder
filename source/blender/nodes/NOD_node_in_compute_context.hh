@@ -11,7 +11,7 @@
 #include "BLI_compute_context.hh"
 #include "BLI_hash.hh"
 
-#include "BKE_node_runtime.hh"
+#include "BLK_node_runtime.hh"
 
 namespace blinder {
 

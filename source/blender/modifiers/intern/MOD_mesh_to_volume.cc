@@ -8,13 +8,13 @@
 
 #include <vector>
 
-#include "BKE_geometry_set.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
-#include "BKE_volume.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
+#include "BLK_volume.hh"
 
 #include "BLT_translation.hh"
 
@@ -111,11 +111,11 @@ static Volume *mesh_to_volume(ModifierData *md,
   if (object_to_convert == nullptr) {
     return input_volume;
   }
-  Mesh *mesh = BKE_modifier_get_evaluated_mesh_from_evaluated_object(object_to_convert);
+  Mesh *mesh = BLK_modifier_get_evaluated_mesh_from_evaluated_object(object_to_convert);
   if (mesh == nullptr) {
     return input_volume;
   }
-  BKE_mesh_wrapper_ensure_mdata(mesh);
+  BLK_mesh_wrapper_ensure_mdata(mesh);
   if (mesh->verts_num == 0) {
     return input_volume;
   }
@@ -147,10 +147,10 @@ static Volume *mesh_to_volume(ModifierData *md,
   /* Create a new volume. */
   Volume *volume;
   if (input_volume == nullptr) {
-    volume = BKE_id_new_nomain<Volume>("Volume");
+    volume = BLK_id_new_nomain<Volume>("Volume");
   }
   else {
-    volume = BKE_volume_new_for_eval(input_volume);
+    volume = BLK_volume_new_for_eval(input_volume);
   }
 
   /* Convert mesh to grid and add to volume. */
@@ -168,7 +168,7 @@ static Volume *mesh_to_volume(ModifierData *md,
 
 #else
   UNUSED_VARS(md);
-  BKE_modifier_set_error(ctx->object, md, "Compiled without OpenVDB");
+  BLK_modifier_set_error(ctx->object, md, "Compiled without OpenVDB");
   return input_volume;
 #endif
 }
@@ -194,7 +194,7 @@ ModifierTypeInfo modifierType_MeshToVolume = {
     /*flags*/ static_cast<ModifierTypeFlag>(0),
     /*icon*/ ICON_VOLUME_DATA, /* TODO: Use correct icon. */
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

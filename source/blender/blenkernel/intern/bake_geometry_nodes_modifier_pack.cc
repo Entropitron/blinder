@@ -6,13 +6,13 @@
  * \ingroup bke
  */
 
-#include "BKE_bake_geometry_nodes_modifier.hh"
-#include "BKE_bake_geometry_nodes_modifier_pack.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_packedFile.hh"
-#include "BKE_path_templates.hh"
-#include "BKE_report.hh"
+#include "BLK_bake_geometry_nodes_modifier.hh"
+#include "BLK_bake_geometry_nodes_modifier_pack.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_packedFile.hh"
+#include "BLK_path_templates.hh"
+#include "BLK_report.hh"
 
 #include "DNA_modifier_types.h"
 #include "DNA_object_types.h"
@@ -31,7 +31,7 @@ static Vector<NodesModifierBakeFile> pack_files_from_directory(const StringRefNu
                                                                ReportList *reports)
 {
   if (!BLI_is_dir(directory.c_str())) {
-    BKE_reportf(reports, RPT_ERROR, "%s is not a directory", directory.c_str());
+    BLK_reportf(reports, RPT_ERROR, "%s is not a directory", directory.c_str());
     return {};
   }
 
@@ -49,7 +49,7 @@ static Vector<NodesModifierBakeFile> pack_files_from_directory(const StringRefNu
     }
     NodesModifierBakeFile bake_file;
     bake_file.name = BLI_strdup_null(name.c_str());
-    bake_file.packed_file = BKE_packedfile_new(reports, dir_entry_path.c_str(), "");
+    bake_file.packed_file = BLK_packedfile_new(reports, dir_entry_path.c_str(), "");
     if (bake_file.packed_file) {
       bake_files.append(bake_file);
     }
@@ -92,13 +92,13 @@ bool unpack_bake_to_disk(const NodesModifierPackedBake &packed_bake,
     char file_path[FILE_MAX];
     BLI_path_join(file_path, sizeof(file_path), directory.c_str(), bake_file.name);
     if (!BLI_file_ensure_parent_dir_exists(file_path)) {
-      BKE_reportf(reports, RPT_ERROR, "Cannot ensure directory: %s", directory.c_str());
+      BLK_reportf(reports, RPT_ERROR, "Cannot ensure directory: %s", directory.c_str());
       return false;
     }
     fstream fs(file_path, std::ios::out | std::ios::binary);
     fs.write(static_cast<const char *>(bake_file.packed_file->data), bake_file.packed_file->size);
     if (fs.bad()) {
-      BKE_reportf(reports, RPT_ERROR, "Cannot write file: %s", file_path);
+      BLK_reportf(reports, RPT_ERROR, "Cannot write file: %s", file_path);
       return false;
     }
     return true;
@@ -174,8 +174,8 @@ UnpackGeometryNodesBakeResult unpack_geometry_nodes_bake(Main &bmain,
   if (!bake.packed) {
     return UnpackGeometryNodesBakeResult::NoPackedData;
   }
-  if (StringRef(BKE_main_blendfile_path(&bmain)).is_empty()) {
-    BKE_report(reports, RPT_ERROR, "Can only unpack bake if the current .blend file is saved");
+  if (StringRef(BLK_main_blendfile_path(&bmain)).is_empty()) {
+    BLK_report(reports, RPT_ERROR, "Can only unpack bake if the current .blend file is saved");
     return UnpackGeometryNodesBakeResult::BlendFileNotSaved;
   }
 
@@ -186,7 +186,7 @@ UnpackGeometryNodesBakeResult unpack_geometry_nodes_bake(Main &bmain,
         bmain, object, nmd, bake.id);
     bake.flag |= NODES_MODIFIER_BAKE_CUSTOM_PATH;
     MEM_SAFE_DELETE(bake.directory);
-    bake.directory = BLI_strdup(BKE_path_template_escape(directory).c_str());
+    bake.directory = BLI_strdup(BLK_path_template_escape(directory).c_str());
     const char *base_path = ID_BLEND_PATH(&bmain, &object.id);
     char absolute_dir[FILE_MAX];
     STRNCPY(absolute_dir, directory.c_str());

@@ -21,10 +21,10 @@
 #include "BLI_string.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_context.hh"
-#include "BKE_main.hh"
-#include "BKE_screen.hh"
-#include "BKE_workspace.hh"
+#include "BLK_context.hh"
+#include "BLK_main.hh"
+#include "BLK_screen.hh"
+#include "BLK_workspace.hh"
 
 #include "RNA_access.hh"
 
@@ -1257,7 +1257,7 @@ bool WM_gizmo_group_type_poll(const bContext *C, const wmGizmoGroupType *gzgt)
   /* If we're tagged, only use compatible. */
   if (gzgt->owner_id[0] != '\0') {
     const WorkSpace *workspace = CTX_wm_workspace(C);
-    if (BKE_workspace_owner_id_check(workspace, gzgt->owner_id) == false) {
+    if (BLK_workspace_owner_id_check(workspace, gzgt->owner_id) == false) {
       return false;
     }
   }

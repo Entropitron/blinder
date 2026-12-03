@@ -33,13 +33,13 @@
 
 #include "BLI_utildefines.hh"
 
-#include "BKE_animsys.hh"
-#include "BKE_context.hh"
-#include "BKE_idprop.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_unit.hh"
+#include "BLK_animsys.hh"
+#include "BLK_context.hh"
+#include "BLK_idprop.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_unit.hh"
 
 #include "GPU_matrix.hh"
 #include "GPU_state.hh"
@@ -2209,8 +2209,8 @@ void block_end_ex(const bContext *C,
       }
     }
 
-    const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(
-        depsgraph, (scene) ? BKE_scene_frame_get(scene) : 0.0f);
+    const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(
+        depsgraph, (scene) ? BLK_scene_frame_get(scene) : 0.0f);
     button_anim_flag(&but, &anim_eval_context);
     button_override_flag(bmain, &but);
     if (button_is_decorator(&but)) {
@@ -3083,12 +3083,12 @@ static double get_but_scale_unit(Button *but, double value)
   const UnitSettings *unit = but->block->unit;
   const int unit_type = button_unit_type_get(but);
 
-  /* Time unit is a bit special, not handled by #BKE_unit_value_scale() for now. */
+  /* Time unit is a bit special, not handled by #BLK_unit_value_scale() for now. */
   if (unit_type == PROP_UNIT_TIME) { /* WARNING: using evil_C :| */
     Scene *scene = CTX_data_scene(static_cast<const bContext *>(but->block->evil_C));
     return FRA2TIME(value);
   }
-  return BKE_unit_value_scale(*unit, RNA_SUBTYPE_UNIT_VALUE(unit_type), value);
+  return BLK_unit_value_scale(*unit, RNA_SUBTYPE_UNIT_VALUE(unit_type), value);
 }
 
 void button_convert_to_unit_alt_name(Button *but, char *str, size_t str_maxncpy)
@@ -3103,7 +3103,7 @@ void button_convert_to_unit_alt_name(Button *but, char *str, size_t str_maxncpy)
 
   orig_str = BLI_strdup(str);
 
-  BKE_unit_name_to_alt(
+  BLK_unit_name_to_alt(
       str, str_maxncpy, orig_str, unit->system, RNA_SUBTYPE_UNIT_VALUE(unit_type));
 
   MEM_delete(orig_str);
@@ -3141,7 +3141,7 @@ static void get_but_string_unit(Button *but,
     precision = float_precision;
   }
 
-  BKE_unit_value_as_string(str,
+  BLK_unit_value_as_string(str,
                            str_maxncpy,
                            get_but_scale_unit(but, value),
                            precision,
@@ -3158,7 +3158,7 @@ static float get_but_step_unit(Button *but, float step_default)
   /* Scaling up 'step_orig ' here is a bit arbitrary,
    * its just giving better scales from user POV */
   const double scale_step = get_but_scale_unit(but, step_orig * 10);
-  const double step = BKE_unit_closest_scalar(scale_step, but->block->unit->system, unit_type);
+  const double step = BLK_unit_closest_scalar(scale_step, but->block->unit->system, unit_type);
 
   /* -1 is an error value */
   if (step == -1.0f) {
@@ -3166,7 +3166,7 @@ static float get_but_step_unit(Button *but, float step_default)
   }
 
   const double scale_unit = get_but_scale_unit(but, 1.0);
-  const double step_unit = BKE_unit_closest_scalar(
+  const double step_unit = BLK_unit_closest_scalar(
       scale_unit, but->block->unit->system, unit_type);
   double step_final;
 
@@ -3200,7 +3200,7 @@ static std::string textbox_string_get(ButtonTextBox *textbox)
 static bool button_edit_string_include_unit_suffix(const Button *button)
 {
   const int unit_type = RNA_SUBTYPE_UNIT_VALUE(button_unit_type_get(button));
-  if (BKE_unit_is_adaptive(*button->block->unit, unit_type)) {
+  if (BLK_unit_is_adaptive(*button->block->unit, unit_type)) {
     /* Include the unit in the edit string when the unit is adaptive. */
     return true;
   }
@@ -3434,7 +3434,7 @@ static bool number_from_string_units(
   const bool ok = user_string_to_number(C, str, *unit, unit_type, r_value, nullptr, true, &error);
   if (error) {
     ReportList *reports = CTX_wm_reports(C);
-    BKE_reportf(reports, RPT_ERROR, "%s: %s", UI_NUMBER_EVAL_ERROR_PREFIX, error);
+    BLK_reportf(reports, RPT_ERROR, "%s: %s", UI_NUMBER_EVAL_ERROR_PREFIX, error);
     MEM_delete(error);
   }
   return ok;

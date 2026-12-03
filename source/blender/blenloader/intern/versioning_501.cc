@@ -26,17 +26,17 @@
 #include "BLI_string.hh"
 #include "BLI_sys_types.hh"
 
-#include "BKE_asset.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_customdata.hh"
-#include "BKE_grease_pencil_legacy_convert.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_tracking.hh"
+#include "BLK_asset.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_customdata.hh"
+#include "BLK_grease_pencil_legacy_convert.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_tracking.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_iterator.hh"
@@ -266,7 +266,7 @@ static void init_node_tool_operator_idnames(Main &bmain)
       continue;
     }
     std::string name_str = "geometry.";
-    for (char c : StringRef(BKE_id_name(group.id))) {
+    for (char c : StringRef(BLK_id_name(group.id))) {
       c = tolower(c);
       if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_') {
         name_str.push_back(c);
@@ -283,7 +283,7 @@ static void init_node_tool_operator_idnames(Main &bmain)
     if (group.id.asset_data) {
       auto property = bke::idprop::create(
           "node_tool_idname", StringRefNull(group.geometry_node_asset_traits->node_tool_idname));
-      BKE_asset_metadata_idprop_ensure(group.id.asset_data, property.release());
+      BLK_asset_metadata_idprop_ensure(group.id.asset_data, property.release());
     }
   }
 }
@@ -687,7 +687,7 @@ void do_versions_after_linking_501(FileData *fd, Main *bmain)
   }
 
   /**
-   * Always bump subversion in BKE_blender_version.h when adding versioning
+   * Always bump subversion in BLK_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
    *
    * \note Keep this message at the bottom of the function.
@@ -831,7 +831,7 @@ void blo_do_versions_501(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
         for (bNode &node : node_tree->nodes) {
           if (node.type_legacy == CMP_NODE_MOVIEDISTORTION) {
             if (node.storage) {
-              BKE_tracking_distortion_free(static_cast<MovieDistortion *>(node.storage));
+              BLK_tracking_distortion_free(static_cast<MovieDistortion *>(node.storage));
             }
             node.storage = nullptr;
           }
@@ -936,7 +936,7 @@ void blo_do_versions_501(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   }
 
   /**
-   * Always bump subversion in BKE_blender_version.h when adding versioning
+   * Always bump subversion in BLK_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
    *
    * \note Keep this message at the bottom of the function.

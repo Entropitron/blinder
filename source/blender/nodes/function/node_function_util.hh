@@ -11,8 +11,8 @@
 
 #include "DNA_node_types.h"
 
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"  // IWYU pragma: export
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"  // IWYU pragma: export
 
 #include "NOD_multi_function.hh"       // IWYU pragma: export
 #include "NOD_register.hh"             // IWYU pragma: export

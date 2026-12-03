@@ -6,7 +6,7 @@
 
 #include "BLI_math_matrix.hh"
 
-#include "BKE_instances.hh"
+#include "BLK_instances.hh"
 
 namespace blinder::nodes::node_geo_input_instance_rotation_cc {
 

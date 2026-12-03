@@ -18,7 +18,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_fcurve.hh"
+#include "BLK_fcurve.hh"
 
 #include "DNA_listBase.h"
 

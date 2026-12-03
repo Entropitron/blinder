@@ -13,10 +13,10 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_speaker.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_speaker.hh"
 
 #include "BLO_read_write.hh"
 
@@ -35,7 +35,7 @@ static void speaker_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   Speaker *speaker = id_cast<Speaker *>(id);
 
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, speaker->sound, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, speaker->sound, IDWALK_CB_USER);
 }
 
 static void speaker_blend_write(BlendWriter *writer, ID *id, const void *id_address)
@@ -44,7 +44,7 @@ static void speaker_blend_write(BlendWriter *writer, ID *id, const void *id_addr
 
   /* write LibData */
   writer->write_id_struct(id_address, spk);
-  BKE_id_blend_write(writer, &spk->id);
+  BLK_id_blend_write(writer, &spk->id);
 }
 
 IDTypeInfo IDType_ID_SPK = {
@@ -79,11 +79,11 @@ IDTypeInfo IDType_ID_SPK = {
     .lib_override_apply_post = nullptr,
 };
 
-Speaker *BKE_speaker_add(Main *bmain, const char *name)
+Speaker *BLK_speaker_add(Main *bmain, const char *name)
 {
   Speaker *spk;
 
-  spk = BKE_id_new<Speaker>(bmain, name);
+  spk = BLK_id_new<Speaker>(bmain, name);
 
   return spk;
 }

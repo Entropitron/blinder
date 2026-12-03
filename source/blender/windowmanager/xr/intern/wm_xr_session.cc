@@ -6,15 +6,15 @@
  * \ingroup wm
  */
 
-#include "BKE_callbacks.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_callbacks.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
@@ -70,7 +70,7 @@ static void wm_xr_session_create_cb()
   XrSessionSettings *settings = &xr_data->session_settings;
 
   /* Get action set data from Python. */
-  BKE_callback_exec_null(bmain, BKE_CB_EVT_XR_SESSION_START_PRE);
+  BLK_callback_exec_null(bmain, BLK_CB_EVT_XR_SESSION_START_PRE);
 
   wm_xr_session_actions_init(xr_data);
 
@@ -104,7 +104,7 @@ static void wm_xr_session_controller_data_free(wmXrSessionState *state)
 static void wm_xr_session_viewfinder_data_free(wmXrSessionState *state)
 {
   if (state->viewfinder.render_cam_data_id != nullptr) {
-    BKE_id_free(nullptr, id_cast<ID *>(state->viewfinder.render_cam_data_id));
+    BLK_id_free(nullptr, id_cast<ID *>(state->viewfinder.render_cam_data_id));
     state->viewfinder.render_cam_data_id = nullptr;
   }
 
@@ -482,7 +482,7 @@ bContext *WM_xr_session_context_ensure(wmXrData *xr, const wmWindowManager *wm)
   CTX_wm_area_set(xr->runtime->b_context, xr->runtime->offscreen_area);
 
   /* Region for XR operator execution and modal handling. */
-  ARegion *xr_region = BKE_area_find_region_type(xr->runtime->offscreen_area, RGN_TYPE_WINDOW);
+  ARegion *xr_region = BLK_area_find_region_type(xr->runtime->offscreen_area, RGN_TYPE_WINDOW);
   CTX_wm_region_set(xr->runtime->b_context, xr_region);
 
   /* Return for convenience. */
@@ -903,7 +903,7 @@ void WM_xr_session_state_viewfinder_init(wmXrSessionState *state)
 {
   /* Create a Camera data ID to override the View3D camera (for setting parameters such as DoF).
    * This ID is freed in #wm_xr_session_data_free. */
-  state->viewfinder.render_cam_data_id = BKE_id_new_nomain<Camera>("ViewfinderCamera");
+  state->viewfinder.render_cam_data_id = BLK_id_new_nomain<Camera>("ViewfinderCamera");
 
   /* Create a Camera logo texture to draw on the backside of the viewfinder. */
   ImBuf *ibuf = ui::svg_icon_bitmap(ICON_RESTRICT_RENDER_OFF, 256.0f, false);

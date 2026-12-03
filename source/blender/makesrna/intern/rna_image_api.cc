@@ -16,7 +16,7 @@
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
-#include "BKE_packedFile.hh"
+#include "BLK_packedFile.hh"
 
 #include "rna_internal.hh" /* own include */
 
@@ -26,16 +26,16 @@
 #  include "BLI_math_base_c.hh"
 #  include "BLI_string.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_image.hh"
-#  include "BKE_image_format.hh"
-#  include "BKE_image_gpu.hh"
-#  include "BKE_image_save.hh"
-#  include "BKE_library.hh"
-#  include "BKE_main.hh"
+#  include "BLK_context.hh"
+#  include "BLK_image.hh"
+#  include "BLK_image_format.hh"
+#  include "BLK_image_gpu.hh"
+#  include "BLK_image_save.hh"
+#  include "BLK_library.hh"
+#  include "BLK_main.hh"
 
-#  include "BKE_report.hh"
-#  include "BKE_scene.hh"
+#  include "BLK_report.hh"
+#  include "BLK_scene.hh"
 #  include "GPU_texture.hh"
 
 #  include "IMB_imbuf.hh"
@@ -52,10 +52,10 @@ namespace blinder {
 
 static void rna_ImagePackedFile_save(ImagePackedFile *imapf, Main *bmain, ReportList *reports)
 {
-  if (BKE_packedfile_write_to_file(
-          reports, BKE_main_blendfile_path(bmain), imapf->filepath, imapf->packedfile) != RET_OK)
+  if (BLK_packedfile_write_to_file(
+          reports, BLK_main_blendfile_path(bmain), imapf->filepath, imapf->packedfile) != RET_OK)
   {
-    BKE_reportf(reports, RPT_ERROR, "Could not save packed file to disk as '%s'", imapf->filepath);
+    BLK_reportf(reports, RPT_ERROR, "Could not save packed file to disk as '%s'", imapf->filepath);
   }
 }
 
@@ -74,23 +74,23 @@ static void rna_Image_save_render(Image *image,
 
   ImageSaveOptions opts;
 
-  if (BKE_image_save_options_init(&opts, bmain, scene, image, nullptr, false, true)) {
+  if (BLK_image_save_options_init(&opts, bmain, scene, image, nullptr, false, true)) {
     opts.save_copy = true;
     STRNCPY(opts.filepath, path);
     if (quality != 0) {
       opts.im_format.quality = clamp_i(quality, 0, 100);
     }
 
-    if (!BKE_image_save(reports, bmain, image, nullptr, &opts)) {
-      BKE_reportf(
+    if (!BLK_image_save(reports, bmain, image, nullptr, &opts)) {
+      BLK_reportf(
           reports, RPT_ERROR, "Image '%s' could not be saved to '%s'", image->id.name + 2, path);
     }
   }
   else {
-    BKE_reportf(reports, RPT_ERROR, "Image '%s' does not have any image data", image->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "Image '%s' does not have any image data", image->id.name + 2);
   }
 
-  BKE_image_save_options_free(&opts);
+  BLK_image_save_options_free(&opts);
 
   WM_event_add_notifier(C, NC_IMAGE | NA_EDITED, image);
 }
@@ -106,7 +106,7 @@ static void rna_Image_save(Image *image,
   Scene *scene = CTX_data_scene(C);
   ImageSaveOptions opts;
 
-  if (BKE_image_save_options_init(&opts, bmain, scene, image, nullptr, false, false)) {
+  if (BLK_image_save_options_init(&opts, bmain, scene, image, nullptr, false, false)) {
     if (path && path[0]) {
       STRNCPY(opts.filepath, path);
     }
@@ -114,8 +114,8 @@ static void rna_Image_save(Image *image,
       opts.im_format.quality = clamp_i(quality, 0, 100);
     }
     opts.save_copy = save_copy;
-    if (!BKE_image_save(reports, bmain, image, nullptr, &opts)) {
-      BKE_reportf(reports,
+    if (!BLK_image_save(reports, bmain, image, nullptr, &opts)) {
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Image '%s' could not be saved to '%s'",
                   image->id.name + 2,
@@ -123,10 +123,10 @@ static void rna_Image_save(Image *image,
     }
   }
   else {
-    BKE_reportf(reports, RPT_ERROR, "Image '%s' does not have any image data", image->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "Image '%s' does not have any image data", image->id.name + 2);
   }
 
-  BKE_image_save_options_free(&opts);
+  BLK_image_save_options_free(&opts);
 
   WM_event_add_notifier(C, NC_IMAGE | NA_EDITED, image);
 }
@@ -134,43 +134,43 @@ static void rna_Image_save(Image *image,
 static void rna_Image_pack(
     Image *image, Main *bmain, bContext *C, ReportList *reports, const char *data, int data_len)
 {
-  BKE_image_packfile_ensure(bmain, image, reports, data, data_len);
+  BLK_image_packfile_ensure(bmain, image, reports, data, data_len);
   WM_event_add_notifier(C, NC_IMAGE | NA_EDITED, image);
 }
 
 static void rna_Image_unpack(Image *image, Main *bmain, ReportList *reports, int method)
 {
-  if (!BKE_image_has_packedfile(image)) {
-    BKE_report(reports, RPT_ERROR, "Image not packed");
+  if (!BLK_image_has_packedfile(image)) {
+    BLK_report(reports, RPT_ERROR, "Image not packed");
     return;
   }
 
   if (!ID_IS_EDITABLE(&image->id)) {
-    BKE_report(reports, RPT_ERROR, "Image is not editable");
+    BLK_report(reports, RPT_ERROR, "Image is not editable");
     return;
   }
 
   if (ELEM(image->source, IMA_SRC_MOVIE, IMA_SRC_SEQUENCE)) {
-    BKE_report(reports, RPT_ERROR, "Unpacking movies or image sequences not supported");
+    BLK_report(reports, RPT_ERROR, "Unpacking movies or image sequences not supported");
     return;
   }
 
   /* reports its own error on failure */
-  BKE_packedfile_unpack_image(bmain, reports, image, ePF_FileStatus(method));
+  BLK_packedfile_unpack_image(bmain, reports, image, ePF_FileStatus(method));
 }
 
 static void rna_Image_reload(Image *image, Main *bmain)
 {
-  BKE_image_signal(bmain, image, nullptr, IMA_SIGNAL_RELOAD);
+  BLK_image_signal(bmain, image, nullptr, IMA_SIGNAL_RELOAD);
   WM_main_add_notifier(NC_IMAGE | NA_EDITED, image);
 }
 
 static void rna_Image_update(Image *image, ReportList *reports)
 {
-  ImBuf *ibuf = BKE_image_acquire_ibuf(image, nullptr, nullptr);
+  ImBuf *ibuf = BLK_image_acquire_ibuf(image, nullptr, nullptr);
 
   if (ibuf == nullptr) {
-    BKE_reportf(reports, RPT_ERROR, "Image '%s' does not have any image data", image->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "Image '%s' does not have any image data", image->id.name + 2);
     return;
   }
 
@@ -180,14 +180,14 @@ static void rna_Image_update(Image *image, ReportList *reports)
 
   IMB_partial_update_mark_full(ibuf);
 
-  BKE_image_release_ibuf(image, ibuf, nullptr);
+  BLK_image_release_ibuf(image, ibuf, nullptr);
 }
 
 static void rna_Image_scale(
     Image *image, ReportList *reports, int width, int height, int frame, int tile_index)
 {
   ImageUser iuser{};
-  BKE_imageuser_default(&iuser);
+  BLK_imageuser_default(&iuser);
   iuser.framenr = frame;
   if (image->source == IMA_SRC_TILED) {
     const ImageTile *tile = static_cast<ImageTile *>(BLI_findlink(&image->tiles, tile_index));
@@ -196,8 +196,8 @@ static void rna_Image_scale(
     }
   }
 
-  if (!BKE_image_scale(image, width, height, &iuser)) {
-    BKE_reportf(reports, RPT_ERROR, "Image '%s' failed to load image buffer", image->id.name + 2);
+  if (!BLK_image_scale(image, width, height, &iuser)) {
+    BLK_reportf(reports, RPT_ERROR, "Image '%s' failed to load image buffer", image->id.name + 2);
     return;
   }
   WM_main_add_notifier(NC_IMAGE | NA_EDITED, image);
@@ -207,18 +207,18 @@ static int rna_Image_gl_load(
     Image *image, ReportList *reports, int frame, int layer_index, int pass_index)
 {
   ImageUser iuser;
-  BKE_imageuser_default(&iuser);
+  BLK_imageuser_default(&iuser);
   iuser.framenr = frame;
   iuser.layer = layer_index;
   iuser.pass = pass_index;
   if (image->rr != nullptr) {
-    BKE_image_multilayer_index(image->rr, &iuser);
+    BLK_image_multilayer_index(image->rr, &iuser);
   }
 
-  gpu::Texture *tex = BKE_image_acquire_gpu_texture(image, &iuser);
+  gpu::Texture *tex = BLK_image_acquire_gpu_texture(image, &iuser);
 
   if (tex == nullptr) {
-    BKE_reportf(reports, RPT_ERROR, "Failed to load image texture '%s'", image->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "Failed to load image texture '%s'", image->id.name + 2);
     /* TODO(fclem): this error code makes no sense for vulkan. */
     return 0x0502; /* GL_INVALID_OPERATION */
   }
@@ -238,7 +238,7 @@ static int rna_Image_gl_touch(
 
 static void rna_Image_gl_free(Image *image)
 {
-  BKE_image_free_gpu_texture_caches(image);
+  BLK_image_free_gpu_texture_caches(image);
 
   /* Remove the no-collect flag, image is available for garbage collection again. */
   image->flag &= ~IMA_NOCOLLECT;
@@ -246,12 +246,12 @@ static void rna_Image_gl_free(Image *image)
 
 static void rna_Image_filepath_from_user(Image *image, ImageUser *image_user, char *filepath)
 {
-  BKE_image_user_file_path(image_user, image, filepath);
+  BLK_image_user_file_path(image_user, image, filepath);
 }
 
 static void rna_Image_buffers_free(Image *image)
 {
-  BKE_image_free_buffers_ex(image, true);
+  BLK_image_free_buffers_ex(image, true);
 }
 
 }  // namespace blinder

@@ -12,7 +12,7 @@
 #include "BLI_map.hh"
 #include "BLI_string_ref.hh"
 
-#include "BKE_fcurve.hh"
+#include "BLK_fcurve.hh"
 
 #include "RNA_define.hh"
 
@@ -313,7 +313,7 @@ static void adjust_fcurve_key_frame_values(FCurve *fcurve,
   }
 
   /* Recalculate the automatic handles of the FCurve after adjustments. */
-  BKE_fcurve_handles_recalc(*fcurve);
+  BLK_fcurve_handles_recalc(*fcurve);
 }
 
 /* Gets the compositing node tree of the given scene. The deprecated node-tree member is returned

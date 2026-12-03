@@ -20,8 +20,8 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_screen.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -150,7 +150,7 @@ static void hud_region_hide(ARegion *region)
 static bool hud_panel_operator_redo_poll(const bContext *C, PanelType * /*pt*/)
 {
   ScrArea *area = CTX_wm_area(C);
-  ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_HUD);
+  ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_HUD);
   if (region != nullptr) {
     HudRegionData *hrd = static_cast<HudRegionData *>(region->regiondata);
     if (hrd != nullptr) {
@@ -323,8 +323,8 @@ ARegionType *ED_area_type_hud(int space_type)
 
 static ARegion *hud_region_add(ScrArea *area)
 {
-  ARegion *region = BKE_area_region_new();
-  ARegion *region_win = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+  ARegion *region = BLK_area_region_new();
+  ARegion *region_win = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   if (region_win) {
     BLI_insertlinkbefore(&area->regionbase, region_win, region);
   }
@@ -364,12 +364,12 @@ void ED_area_type_hud_ensure(bContext *C, ScrArea *area)
   wmWindowManager *wm = CTX_wm_manager(C);
   ED_area_type_hud_clear(wm, area);
 
-  ARegionType *art = BKE_regiontype_from_id(area->type, RGN_TYPE_HUD);
+  ARegionType *art = BLK_regiontype_from_id(area->type, RGN_TYPE_HUD);
   if (art == nullptr) {
     return;
   }
 
-  ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_HUD);
+  ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_HUD);
 
   if (region && (region->flag & RGN_FLAG_HIDDEN_BY_USER)) {
     /* The region is intentionally hidden by the user, don't show it. */
@@ -435,7 +435,7 @@ void ED_area_type_hud_ensure(bContext *C, ScrArea *area)
   ED_region_tag_redraw(region);
 
   /* We need to update/initialize the runtime offsets. */
-  ARegion *region_win = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+  ARegion *region_win = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   if (region_win) {
     float x, y;
 

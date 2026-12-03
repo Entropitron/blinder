@@ -16,7 +16,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_editmesh.hh"
+#include "BLK_editmesh.hh"
 
 #include "DNA_image_types.h"
 

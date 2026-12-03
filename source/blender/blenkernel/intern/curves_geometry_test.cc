@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "BKE_curves.hh"
-#include "BKE_gtest_base.hh"
+#include "BLK_curves.hh"
+#include "BLK_gtest_base.hh"
 
 #include "testing/testing.h"
 

@@ -19,9 +19,9 @@
 
 #include "MOV_util.hh"
 
-#include "BKE_colortools.hh"
-#include "BKE_image_format.hh"
-#include "BKE_path_templates.hh"
+#include "BLK_colortools.hh"
+#include "BLK_image_format.hh"
+#include "BLK_path_templates.hh"
 
 #include "BLT_translation.hh"
 
@@ -31,32 +31,32 @@ namespace path_templates = bke::path_templates;
 
 /* Init/Copy/Free */
 
-void BKE_image_format_init(ImageFormatData *imf)
+void BLK_image_format_init(ImageFormatData *imf)
 {
   *imf = ImageFormatData();
 
-  BKE_color_managed_display_settings_init(&imf->display_settings);
+  BLK_color_managed_display_settings_init(&imf->display_settings);
 
-  BKE_color_managed_view_settings_init(&imf->view_settings, &imf->display_settings, "AgX");
+  BLK_color_managed_view_settings_init(&imf->view_settings, &imf->display_settings, "AgX");
 
-  BKE_color_managed_colorspace_settings_init(&imf->linear_colorspace_settings);
+  BLK_color_managed_colorspace_settings_init(&imf->linear_colorspace_settings);
 }
 
-void BKE_image_format_copy(ImageFormatData *imf_dst, const ImageFormatData *imf_src)
+void BLK_image_format_copy(ImageFormatData *imf_dst, const ImageFormatData *imf_src)
 {
   memcpy(imf_dst, imf_src, sizeof(*imf_dst));
-  BKE_color_managed_display_settings_copy(&imf_dst->display_settings, &imf_src->display_settings);
-  BKE_color_managed_view_settings_copy(&imf_dst->view_settings, &imf_src->view_settings);
-  BKE_color_managed_colorspace_settings_copy(&imf_dst->linear_colorspace_settings,
+  BLK_color_managed_display_settings_copy(&imf_dst->display_settings, &imf_src->display_settings);
+  BLK_color_managed_view_settings_copy(&imf_dst->view_settings, &imf_src->view_settings);
+  BLK_color_managed_colorspace_settings_copy(&imf_dst->linear_colorspace_settings,
                                              &imf_src->linear_colorspace_settings);
 }
 
-void BKE_image_format_free(ImageFormatData *imf)
+void BLK_image_format_free(ImageFormatData *imf)
 {
-  BKE_color_managed_view_settings_free(&imf->view_settings);
+  BLK_color_managed_view_settings_free(&imf->view_settings);
 }
 
-void BKE_image_format_update_color_space_for_type(ImageFormatData *format)
+void BLK_image_format_update_color_space_for_type(ImageFormatData *format)
 {
   /* If the color space is set to a data space, this is probably the user's intention, so leave it
    * as is. */
@@ -64,7 +64,7 @@ void BKE_image_format_update_color_space_for_type(ImageFormatData *format)
     return;
   }
 
-  const bool image_requires_linear = BKE_imtype_requires_linear_float(format->imtype);
+  const bool image_requires_linear = BLK_imtype_requires_linear_float(format->imtype);
   /* TODO: This is wrong, there are more linear colorspaces than scene linear. */
   const bool is_linear = IMB_colormanagement_space_name_is_scene_linear(
       format->linear_colorspace_settings.name);
@@ -79,17 +79,17 @@ void BKE_image_format_update_color_space_for_type(ImageFormatData *format)
   }
 }
 
-void BKE_image_format_blend_read_data(BlendDataReader *reader, ImageFormatData *imf)
+void BLK_image_format_blend_read_data(BlendDataReader *reader, ImageFormatData *imf)
 {
-  BKE_color_managed_view_settings_blend_read_data(reader, &imf->view_settings);
+  BLK_color_managed_view_settings_blend_read_data(reader, &imf->view_settings);
 }
 
-void BKE_image_format_blend_write(BlendWriter *writer, ImageFormatData *imf)
+void BLK_image_format_blend_write(BlendWriter *writer, ImageFormatData *imf)
 {
-  BKE_color_managed_view_settings_blend_write(writer, &imf->view_settings);
+  BLK_color_managed_view_settings_blend_write(writer, &imf->view_settings);
 }
 
-void BKE_image_format_media_type_set(ImageFormatData *format,
+void BLK_image_format_media_type_set(ImageFormatData *format,
                                      ID *owner_id,
                                      const MediaType media_type)
 {
@@ -97,39 +97,39 @@ void BKE_image_format_media_type_set(ImageFormatData *format,
 
   switch (media_type) {
     case MEDIA_TYPE_IMAGE:
-      if (!BKE_imtype_is_image(format->imtype)) {
-        BKE_image_format_set(format, owner_id, R_IMF_IMTYPE_PNG);
+      if (!BLK_imtype_is_image(format->imtype)) {
+        BLK_image_format_set(format, owner_id, R_IMF_IMTYPE_PNG);
       }
       break;
     case MEDIA_TYPE_MULTI_LAYER_IMAGE:
-      if (!BKE_imtype_is_multi_layer_image(format->imtype)) {
-        BKE_image_format_set(format, owner_id, R_IMF_IMTYPE_MULTILAYER);
+      if (!BLK_imtype_is_multi_layer_image(format->imtype)) {
+        BLK_image_format_set(format, owner_id, R_IMF_IMTYPE_MULTILAYER);
       }
       break;
     case MEDIA_TYPE_VIDEO:
-      if (!BKE_imtype_is_movie(format->imtype)) {
-        BKE_image_format_set(format, owner_id, R_IMF_IMTYPE_FFMPEG);
+      if (!BLK_imtype_is_movie(format->imtype)) {
+        BLK_image_format_set(format, owner_id, R_IMF_IMTYPE_FFMPEG);
       }
       break;
   }
 }
 
-void BKE_image_format_set(ImageFormatData *imf, ID *owner_id, const char imtype)
+void BLK_image_format_set(ImageFormatData *imf, ID *owner_id, const char imtype)
 {
   imf->imtype = imtype;
 
   /* Update media type in case it doesn't match the new imtype. Note that normally, one would use
-   * the BKE_image_format_media_type_set function to set the media type, but that function itself
+   * the BLK_image_format_media_type_set function to set the media type, but that function itself
    * calls this function to update the imtype, and while this wouldn't case recursion since the
    * imtype is already conforming, it is better to err on the side of caution and set the media
    * type manually. */
-  if (BKE_imtype_is_image(imf->imtype)) {
+  if (BLK_imtype_is_image(imf->imtype)) {
     imf->media_type = MEDIA_TYPE_IMAGE;
   }
-  else if (BKE_imtype_is_multi_layer_image(imf->imtype)) {
+  else if (BLK_imtype_is_multi_layer_image(imf->imtype)) {
     imf->media_type = MEDIA_TYPE_MULTI_LAYER_IMAGE;
   }
-  else if (BKE_imtype_is_movie(imf->imtype)) {
+  else if (BLK_imtype_is_movie(imf->imtype)) {
     imf->media_type = MEDIA_TYPE_VIDEO;
   }
   else {
@@ -138,7 +138,7 @@ void BKE_image_format_set(ImageFormatData *imf, ID *owner_id, const char imtype)
 
   const bool is_render = (owner_id && GS(owner_id->name) == ID_SCE);
   /* see note below on why this is */
-  const char chan_flag = BKE_imtype_valid_channels(imf->imtype) |
+  const char chan_flag = BLK_imtype_valid_channels(imf->imtype) |
                          (is_render ? IMA_CHAN_FLAG_BW : 0);
 
   /* ensure depth and color settings match */
@@ -151,9 +151,9 @@ void BKE_image_format_set(ImageFormatData *imf, ID *owner_id, const char imtype)
 
   /* ensure usable depth */
   {
-    const eImageFormatDepth depth_ok = BKE_imtype_valid_depths(imf->imtype);
+    const eImageFormatDepth depth_ok = BLK_imtype_valid_depths(imf->imtype);
     if ((imf->depth & depth_ok) == 0) {
-      imf->depth = BKE_imtype_first_valid_depth(depth_ok);
+      imf->depth = BLK_imtype_first_valid_depth(depth_ok);
     }
   }
 
@@ -175,12 +175,12 @@ void BKE_image_format_set(ImageFormatData *imf, ID *owner_id, const char imtype)
     }
   }
 
-  BKE_image_format_update_color_space_for_type(imf);
+  BLK_image_format_update_color_space_for_type(imf);
 }
 
 /* File Types */
 
-eImbFileType BKE_imtype_to_ftype(const char imtype, ImbFormatOptions *r_options)
+eImbFileType BLK_imtype_to_ftype(const char imtype, ImbFormatOptions *r_options)
 {
   *r_options = ImbFormatOptions();
 
@@ -239,7 +239,7 @@ eImbFileType BKE_imtype_to_ftype(const char imtype, ImbFormatOptions *r_options)
   return IMB_FTYPE_JPG;
 }
 
-char BKE_ftype_to_imtype(const eImbFileType ftype, const ImbFormatOptions *options)
+char BLK_ftype_to_imtype(const eImbFileType ftype, const ImbFormatOptions *options)
 {
   if (ftype == IMB_FTYPE_NONE) {
     return R_IMF_IMTYPE_TARGA;
@@ -297,22 +297,22 @@ char BKE_ftype_to_imtype(const eImbFileType ftype, const ImbFormatOptions *optio
   return R_IMF_IMTYPE_JPEG90;
 }
 
-bool BKE_imtype_is_image(const char imtype)
+bool BLK_imtype_is_image(const char imtype)
 {
-  return !BKE_imtype_is_multi_layer_image(imtype) && !BKE_imtype_is_movie(imtype);
+  return !BLK_imtype_is_multi_layer_image(imtype) && !BLK_imtype_is_movie(imtype);
 }
 
-bool BKE_imtype_is_multi_layer_image(const char imtype)
+bool BLK_imtype_is_multi_layer_image(const char imtype)
 {
   return imtype == R_IMF_IMTYPE_MULTILAYER;
 }
 
-bool BKE_imtype_is_movie(const char imtype)
+bool BLK_imtype_is_movie(const char imtype)
 {
   return imtype == R_IMF_IMTYPE_FFMPEG;
 }
 
-bool BKE_imtype_supports_compress(const char imtype)
+bool BLK_imtype_supports_compress(const char imtype)
 {
   switch (imtype) {
     case R_IMF_IMTYPE_PNG:
@@ -321,7 +321,7 @@ bool BKE_imtype_supports_compress(const char imtype)
   return false;
 }
 
-bool BKE_imtype_supports_quality(const char imtype)
+bool BLK_imtype_supports_quality(const char imtype)
 {
   switch (imtype) {
     case R_IMF_IMTYPE_JPEG90:
@@ -333,7 +333,7 @@ bool BKE_imtype_supports_quality(const char imtype)
   return false;
 }
 
-bool BKE_imtype_requires_linear_float(const char imtype)
+bool BLK_imtype_requires_linear_float(const char imtype)
 {
   switch (imtype) {
     case R_IMF_IMTYPE_CINEON:
@@ -346,7 +346,7 @@ bool BKE_imtype_requires_linear_float(const char imtype)
   return false;
 }
 
-char BKE_imtype_valid_channels(const char imtype)
+char BLK_imtype_valid_channels(const char imtype)
 {
   char chan_flag = IMA_CHAN_FLAG_RGB; /* Assume all support RGB. */
 
@@ -388,7 +388,7 @@ char BKE_imtype_valid_channels(const char imtype)
   return chan_flag;
 }
 
-eImageFormatDepth BKE_imtype_valid_depths(const char imtype)
+eImageFormatDepth BLK_imtype_valid_depths(const char imtype)
 {
   switch (imtype) {
     case R_IMF_IMTYPE_RADHDR:
@@ -416,11 +416,11 @@ eImageFormatDepth BKE_imtype_valid_depths(const char imtype)
   }
 }
 
-eImageFormatDepth BKE_imtype_valid_depths_with_video(char imtype, const ID *owner_id)
+eImageFormatDepth BLK_imtype_valid_depths_with_video(char imtype, const ID *owner_id)
 {
   UNUSED_VARS(owner_id); /* Might be unused depending on build options. */
 
-  eImageFormatDepth depths = BKE_imtype_valid_depths(imtype);
+  eImageFormatDepth depths = BLK_imtype_valid_depths(imtype);
   /* Depending on video codec selected, valid color bit depths might vary. */
   if (imtype == R_IMF_IMTYPE_FFMPEG) {
     const bool is_render_out = (owner_id && GS(owner_id->name) == ID_SCE);
@@ -432,7 +432,7 @@ eImageFormatDepth BKE_imtype_valid_depths_with_video(char imtype, const ID *owne
   return depths;
 }
 
-eImageFormatDepth BKE_imtype_first_valid_depth(eImageFormatDepth valid_depths)
+eImageFormatDepth BLK_imtype_first_valid_depth(eImageFormatDepth valid_depths)
 {
   /* set first available depth */
   const eImageFormatDepth depth_ls[] = {
@@ -451,7 +451,7 @@ eImageFormatDepth BKE_imtype_first_valid_depth(eImageFormatDepth valid_depths)
   return R_IMF_CHAN_DEPTH_8;
 }
 
-char BKE_imtype_from_arg(const char *imtype_arg)
+char BLK_imtype_from_arg(const char *imtype_arg)
 {
   if (STREQ(imtype_arg, "TGA")) {
     return R_IMF_IMTYPE_TARGA;
@@ -523,7 +523,7 @@ char BKE_imtype_from_arg(const char *imtype_arg)
 
 static int image_path_ext_from_imformat_impl(const char imtype,
                                              const ImageFormatData *im_format,
-                                             const char *r_ext[BKE_IMAGE_PATH_EXT_MAX])
+                                             const char *r_ext[BLK_IMAGE_PATH_EXT_MAX])
 {
   int ext_num = 0;
   (void)im_format; /* may be unused, depends on build options */
@@ -598,18 +598,18 @@ static int image_path_ext_from_imformat_impl(const char imtype,
     r_ext[ext_num++] = ".jpg";
     r_ext[ext_num++] = ".jpeg";
   }
-  BLI_assert(ext_num < BKE_IMAGE_PATH_EXT_MAX);
+  BLI_assert(ext_num < BLK_IMAGE_PATH_EXT_MAX);
   r_ext[ext_num] = nullptr;
   return ext_num;
 }
 
-int BKE_image_path_ext_from_imformat(const ImageFormatData *im_format,
-                                     const char *r_ext[BKE_IMAGE_PATH_EXT_MAX])
+int BLK_image_path_ext_from_imformat(const ImageFormatData *im_format,
+                                     const char *r_ext[BLK_IMAGE_PATH_EXT_MAX])
 {
   return image_path_ext_from_imformat_impl(im_format->imtype, im_format, r_ext);
 }
 
-int BKE_image_path_ext_from_imtype(const char imtype, const char *r_ext[BKE_IMAGE_PATH_EXT_MAX])
+int BLK_image_path_ext_from_imtype(const char imtype, const char *r_ext[BLK_IMAGE_PATH_EXT_MAX])
 {
   return image_path_ext_from_imformat_impl(imtype, nullptr, r_ext);
 }
@@ -619,7 +619,7 @@ static bool do_ensure_image_extension(char *filepath,
                                       const char imtype,
                                       const ImageFormatData *im_format)
 {
-  const char *ext_array[BKE_IMAGE_PATH_EXT_MAX];
+  const char *ext_array[BLK_IMAGE_PATH_EXT_MAX];
   int ext_array_num = image_path_ext_from_imformat_impl(imtype, im_format, ext_array);
   if (ext_array_num && !BLI_path_extension_check_array(filepath, ext_array)) {
     /* Removing *any* extension may remove part of the user defined name (if they include '.')
@@ -634,14 +634,14 @@ static bool do_ensure_image_extension(char *filepath,
   return false;
 }
 
-int BKE_image_path_ext_from_imformat_ensure(char *filepath,
+int BLK_image_path_ext_from_imformat_ensure(char *filepath,
                                             const size_t filepath_maxncpy,
                                             const ImageFormatData *im_format)
 {
   return do_ensure_image_extension(filepath, filepath_maxncpy, im_format->imtype, im_format);
 }
 
-int BKE_image_path_ext_from_imtype_ensure(char *filepath,
+int BLK_image_path_ext_from_imtype_ensure(char *filepath,
                                           const size_t filepath_maxncpy,
                                           const char imtype)
 {
@@ -666,7 +666,7 @@ static Vector<path_templates::Error> do_makepicstring(
   BLI_strncpy(filepath, base, FILE_MAX - 10); /* weak assumption */
 
   if (template_variables) {
-    const Vector<path_templates::Error> variable_errors = BKE_path_apply_template(
+    const Vector<path_templates::Error> variable_errors = BLK_path_apply_template(
         filepath, FILE_MAX, *template_variables);
     if (!variable_errors.is_empty()) {
       return variable_errors;
@@ -697,7 +697,7 @@ static Vector<path_templates::Error> do_makepicstring(
   return {};
 }
 
-Vector<path_templates::Error> BKE_image_path_from_imformat(
+Vector<path_templates::Error> BLK_image_path_from_imformat(
     char *filepath,
     const char *base,
     const char *relbase,
@@ -720,7 +720,7 @@ Vector<path_templates::Error> BKE_image_path_from_imformat(
                           suffix);
 }
 
-Vector<path_templates::Error> BKE_image_path_from_imtype(
+Vector<path_templates::Error> BLK_image_path_from_imtype(
     char *filepath,
     const char *base,
     const char *relbase,
@@ -745,7 +745,7 @@ Vector<path_templates::Error> BKE_image_path_from_imtype(
 
 /* ImBuf Conversion */
 
-void BKE_image_format_to_imbuf(ImBuf *ibuf, const ImageFormatData *imf)
+void BLK_image_format_to_imbuf(ImBuf *ibuf, const ImageFormatData *imf)
 {
   /* Write to ImBuf in preparation for file writing. */
   char imtype = imf->imtype;
@@ -913,7 +913,7 @@ void BKE_image_format_to_imbuf(ImBuf *ibuf, const ImageFormatData *imf)
 
 static eImageFormatDepth imtype_best_depth(const ImBuf *ibuf, const char imtype)
 {
-  const eImageFormatDepth depth_ok = BKE_imtype_valid_depths(imtype);
+  const eImageFormatDepth depth_ok = BLK_imtype_valid_depths(imtype);
 
   if (ibuf->float_data()) {
     if (depth_ok & R_IMF_CHAN_DEPTH_32) {
@@ -943,7 +943,7 @@ static eImageFormatDepth imtype_best_depth(const ImBuf *ibuf, const char imtype)
   return R_IMF_CHAN_DEPTH_8; /* fallback, should not get here */
 }
 
-void BKE_image_format_from_imbuf(ImageFormatData *im_format, const ImBuf *imbuf)
+void BLK_image_format_from_imbuf(ImageFormatData *im_format, const ImBuf *imbuf)
 {
   /* Read from ImBuf after file read. */
   eImbFileType ftype = imbuf->ftype;
@@ -952,7 +952,7 @@ void BKE_image_format_from_imbuf(ImageFormatData *im_format, const ImBuf *imbuf)
   char compress = imbuf->foptions.compress;
   bool is_depth_set = false;
 
-  BKE_image_format_init(im_format);
+  BLK_image_format_init(im_format);
   im_format->media_type = MEDIA_TYPE_IMAGE;
 
   /* file type */
@@ -1102,29 +1102,29 @@ void BKE_image_format_from_imbuf(ImageFormatData *im_format, const ImBuf *imbuf)
   im_format->color_mode = imbuf->color_mode;
 }
 
-bool BKE_image_format_is_byte(const ImageFormatData *imf)
+bool BLK_image_format_is_byte(const ImageFormatData *imf)
 {
-  return (imf->depth == R_IMF_CHAN_DEPTH_8) && (BKE_imtype_valid_depths(imf->imtype) & imf->depth);
+  return (imf->depth == R_IMF_CHAN_DEPTH_8) && (BLK_imtype_valid_depths(imf->imtype) & imf->depth);
 }
 
 /* Color Management */
 
-void BKE_image_format_color_management_copy(ImageFormatData *imf, const ImageFormatData *imf_src)
+void BLK_image_format_color_management_copy(ImageFormatData *imf, const ImageFormatData *imf_src)
 {
-  BKE_color_managed_view_settings_free(&imf->view_settings);
+  BLK_color_managed_view_settings_free(&imf->view_settings);
 
-  BKE_color_managed_display_settings_copy(&imf->display_settings, &imf_src->display_settings);
-  BKE_color_managed_view_settings_copy(&imf->view_settings, &imf_src->view_settings);
-  BKE_color_managed_colorspace_settings_copy(&imf->linear_colorspace_settings,
+  BLK_color_managed_display_settings_copy(&imf->display_settings, &imf_src->display_settings);
+  BLK_color_managed_view_settings_copy(&imf->view_settings, &imf_src->view_settings);
+  BLK_color_managed_colorspace_settings_copy(&imf->linear_colorspace_settings,
                                              &imf_src->linear_colorspace_settings);
 }
 
-void BKE_image_format_color_management_copy_from_scene(ImageFormatData *imf, const Scene *scene)
+void BLK_image_format_color_management_copy_from_scene(ImageFormatData *imf, const Scene *scene)
 {
-  BKE_color_managed_view_settings_free(&imf->view_settings);
+  BLK_color_managed_view_settings_free(&imf->view_settings);
 
-  BKE_color_managed_display_settings_copy(&imf->display_settings, &scene->display_settings);
-  BKE_color_managed_view_settings_copy(&imf->view_settings, &scene->view_settings);
+  BLK_color_managed_display_settings_copy(&imf->display_settings, &scene->display_settings);
+  BLK_color_managed_view_settings_copy(&imf->view_settings, &scene->view_settings);
   IMB_colormanagement_colorspace_settings_set(
       &imf->linear_colorspace_settings,
       IMB_colormanagement_role_colorspace_name_get(COLOR_ROLE_SCENE_LINEAR));
@@ -1132,7 +1132,7 @@ void BKE_image_format_color_management_copy_from_scene(ImageFormatData *imf, con
 
 /* Output */
 
-void BKE_image_format_init_for_write(ImageFormatData *imf,
+void BLK_image_format_init_for_write(ImageFormatData *imf,
                                      const Scene *scene_src,
                                      const ImageFormatData *imf_src,
                                      const bool allow_video)
@@ -1142,30 +1142,30 @@ void BKE_image_format_init_for_write(ImageFormatData *imf,
   /* For image saving we can not have use media type video. */
   if (!allow_video) {
     if (scene_src && imf->media_type == MEDIA_TYPE_VIDEO) {
-      BKE_image_format_media_type_set(imf, const_cast<ID *>(&scene_src->id), MEDIA_TYPE_IMAGE);
+      BLK_image_format_media_type_set(imf, const_cast<ID *>(&scene_src->id), MEDIA_TYPE_IMAGE);
     }
   }
 
   if (imf_src && imf_src->color_management == R_IMF_COLOR_MANAGEMENT_OVERRIDE) {
     /* Use settings specific to one node, image save operation, etc. */
-    BKE_color_managed_display_settings_copy(&imf->display_settings, &imf_src->display_settings);
-    BKE_color_managed_view_settings_copy(&imf->view_settings, &imf_src->view_settings);
-    BKE_color_managed_colorspace_settings_copy(&imf->linear_colorspace_settings,
+    BLK_color_managed_display_settings_copy(&imf->display_settings, &imf_src->display_settings);
+    BLK_color_managed_view_settings_copy(&imf->view_settings, &imf_src->view_settings);
+    BLK_color_managed_colorspace_settings_copy(&imf->linear_colorspace_settings,
                                                &imf_src->linear_colorspace_settings);
   }
   else if (scene_src->r.im_format.color_management == R_IMF_COLOR_MANAGEMENT_OVERRIDE) {
     /* Use scene settings specific to render output. */
-    BKE_color_managed_display_settings_copy(&imf->display_settings,
+    BLK_color_managed_display_settings_copy(&imf->display_settings,
                                             &scene_src->r.im_format.display_settings);
-    BKE_color_managed_view_settings_copy(&imf->view_settings,
+    BLK_color_managed_view_settings_copy(&imf->view_settings,
                                          &scene_src->r.im_format.view_settings);
-    BKE_color_managed_colorspace_settings_copy(&imf->linear_colorspace_settings,
+    BLK_color_managed_colorspace_settings_copy(&imf->linear_colorspace_settings,
                                                &scene_src->r.im_format.linear_colorspace_settings);
   }
   else {
     /* Use general scene settings also used for display. */
-    BKE_color_managed_display_settings_copy(&imf->display_settings, &scene_src->display_settings);
-    BKE_color_managed_view_settings_copy(&imf->view_settings, &scene_src->view_settings);
+    BLK_color_managed_display_settings_copy(&imf->display_settings, &scene_src->display_settings);
+    BLK_color_managed_view_settings_copy(&imf->view_settings, &scene_src->view_settings);
     IMB_colormanagement_colorspace_settings_set(
         &imf->linear_colorspace_settings,
         IMB_colormanagement_role_colorspace_name_get(COLOR_ROLE_SCENE_LINEAR));

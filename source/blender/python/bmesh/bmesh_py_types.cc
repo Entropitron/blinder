@@ -18,13 +18,13 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_customdata.hh"
-#include "BKE_global.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.h"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_mesh_types.hh"
-#include "BKE_object.hh"
+#include "BLK_customdata.hh"
+#include "BLK_global.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.h"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_mesh_types.hh"
+#include "BLK_object.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -1391,7 +1391,7 @@ static PyObject *bpy_bmesh_to_mesh(BPy_BMesh *self, PyObject *args)
      * anything in this case. */
   }
   else {
-    BLI_assert(BKE_id_is_in_global_main(&mesh->id));
+    BLI_assert(BLK_id_is_in_global_main(&mesh->id));
     bmain = G_MAIN; /* XXX UGLY! */
     params.calc_object_remap = true;
   }
@@ -1485,7 +1485,7 @@ static PyObject *bpy_bmesh_from_object(BPy_BMesh *self, PyObject *args, PyObject
       return nullptr;
     }
 
-    mesh_eval = BKE_mesh_new_from_object(depsgraph, ob_eval, true, false, true);
+    mesh_eval = BLK_mesh_new_from_object(depsgraph, ob_eval, true, false, true);
     need_free = true;
   }
   else {
@@ -1493,7 +1493,7 @@ static PyObject *bpy_bmesh_from_object(BPy_BMesh *self, PyObject *args, PyObject
       mesh_eval = bke::mesh_get_eval_deform(depsgraph, scene_eval, ob_eval, &data_masks);
     }
     else {
-      mesh_eval = BKE_object_get_evaluated_mesh(ob_eval);
+      mesh_eval = BLK_object_get_evaluated_mesh(ob_eval);
     }
   }
 
@@ -1512,7 +1512,7 @@ static PyObject *bpy_bmesh_from_object(BPy_BMesh *self, PyObject *args, PyObject
   BM_mesh_bm_from_me(bm, mesh_eval, &params);
 
   if (need_free) {
-    BKE_id_free(nullptr, const_cast<Mesh *>(mesh_eval));
+    BLK_id_free(nullptr, const_cast<Mesh *>(mesh_eval));
   }
 
   Py_RETURN_NONE;

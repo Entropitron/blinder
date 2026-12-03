@@ -24,18 +24,18 @@
 #include "DNA_node_types.h"
 #include "DNA_sequence_types.h"
 
-#include "BKE_anim_data.hh"
-#include "BKE_compositor.hh"
-#include "BKE_image.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_node_enum.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_reference_lifetimes.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_compositor.hh"
+#include "BLK_image.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_node_enum.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_reference_lifetimes.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "MOD_nodes.hh"
 
@@ -75,7 +75,7 @@ using namespace blinder::nodes;
 
 /**
  * These flags are used by the `changed_flag` field in #bNodeTree, #bNode and #bNodeSocket.
- * This enum is not part of the public API. It should be used through the `BKE_ntree_update_tag_*`
+ * This enum is not part of the public API. It should be used through the `BLK_ntree_update_tag_*`
  * API.
  */
 enum eNodeTreeChangedFlag {
@@ -550,7 +550,7 @@ class NodeTreeMainUpdater {
         ntree->runtime->geometry_nodes_lazy_function_graph_info_mutex.tag_dirty();
       }
 
-      ID *owner_id = BKE_id_owner_get(&ntree->id);
+      ID *owner_id = BLK_id_owner_get(&ntree->id);
       ID &owner_or_self_id = owner_id ? *owner_id : ntree->id;
       if (params_.tree_changed_fn) {
         params_.tree_changed_fn(*ntree, owner_or_self_id);
@@ -963,7 +963,7 @@ class NodeTreeMainUpdater {
   {
     node.runtime->internal_links.clear();
     node.runtime->internal_links.extend(internal_links);
-    BKE_ntree_update_tag_node_internal_link(&ntree, &node);
+    BLK_ntree_update_tag_node_internal_link(&ntree, &node);
   }
 
   void update_generic_callback(bNodeTree &ntree)
@@ -1005,7 +1005,7 @@ class NodeTreeMainUpdater {
       for (const UString idname : {"ShaderNodeTexImage"_ustr, "ShaderNodeTexEnvironment"_ustr}) {
         for (const bNode *node : ntree.nodes_by_type(idname)) {
           Image *image = reinterpret_cast<Image *>(node->id);
-          if (image != nullptr && BKE_image_is_animated(image)) {
+          if (image != nullptr && BLK_image_is_animated(image)) {
             ntree.runtime->runtime_flag |= NTREE_RUNTIME_FLAG_HAS_IMAGE_ANIMATION;
             break;
           }
@@ -1776,7 +1776,7 @@ class NodeTreeMainUpdater {
         tree, tree_output_sockets);
     tree.runtime->output_topology_hash = new_topology_hash;
 
-    if (const AnimData *adt = BKE_animdata_from_id(&tree.id)) {
+    if (const AnimData *adt = BLK_animdata_from_id(&tree.id)) {
       /* Drivers may copy values in the node tree around arbitrarily and may cause the output to
        * change even if it wouldn't without drivers. Only some special drivers like `frame/5` can
        * be used without causing updates all the time currently. In the future we could try to
@@ -2273,102 +2273,102 @@ class NodeTreeMainUpdater {
 
 }  // namespace bke
 
-void BKE_ntree_update_tag_all(bNodeTree *ntree)
+void BLK_ntree_update_tag_all(bNodeTree *ntree)
 {
   add_tree_tag(ntree, NTREE_CHANGED_ANY);
 }
 
-void BKE_ntree_update_tag_node_property(bNodeTree *ntree, bNode *node)
+void BLK_ntree_update_tag_node_property(bNodeTree *ntree, bNode *node)
 {
   add_node_tag(ntree, node, NTREE_CHANGED_NODE_PROPERTY);
 }
 
-void BKE_ntree_update_tag_node_new(bNodeTree *ntree, bNode *node)
+void BLK_ntree_update_tag_node_new(bNodeTree *ntree, bNode *node)
 {
   add_node_tag(ntree, node, NTREE_CHANGED_NODE_PROPERTY);
 }
 
-void BKE_ntree_update_tag_node_type(bNodeTree *ntree, bNode *node)
+void BLK_ntree_update_tag_node_type(bNodeTree *ntree, bNode *node)
 {
   add_node_tag(ntree, node, NTREE_CHANGED_NODE_PROPERTY);
 }
 
-void BKE_ntree_update_tag_socket_property(bNodeTree *ntree, bNodeSocket *socket)
+void BLK_ntree_update_tag_socket_property(bNodeTree *ntree, bNodeSocket *socket)
 {
   add_socket_tag(ntree, socket, NTREE_CHANGED_SOCKET_PROPERTY);
 }
 
-void BKE_ntree_update_tag_socket_new(bNodeTree *ntree, bNodeSocket *socket)
+void BLK_ntree_update_tag_socket_new(bNodeTree *ntree, bNodeSocket *socket)
 {
   add_socket_tag(ntree, socket, NTREE_CHANGED_SOCKET_PROPERTY);
 }
 
-void BKE_ntree_update_tag_socket_removed(bNodeTree *ntree)
+void BLK_ntree_update_tag_socket_removed(bNodeTree *ntree)
 {
   add_tree_tag(ntree, NTREE_CHANGED_REMOVED_SOCKET);
 }
 
-void BKE_ntree_update_tag_socket_type(bNodeTree *ntree, bNodeSocket *socket)
+void BLK_ntree_update_tag_socket_type(bNodeTree *ntree, bNodeSocket *socket)
 {
   add_socket_tag(ntree, socket, NTREE_CHANGED_SOCKET_PROPERTY);
 }
 
-void BKE_ntree_update_tag_socket_availability(bNodeTree *ntree, bNodeSocket *socket)
+void BLK_ntree_update_tag_socket_availability(bNodeTree *ntree, bNodeSocket *socket)
 {
   add_socket_tag(ntree, socket, NTREE_CHANGED_SOCKET_PROPERTY);
 }
 
-void BKE_ntree_update_tag_node_removed(bNodeTree *ntree)
+void BLK_ntree_update_tag_node_removed(bNodeTree *ntree)
 {
   add_tree_tag(ntree, NTREE_CHANGED_REMOVED_NODE);
 }
 
-void BKE_ntree_update_tag_node_mute(bNodeTree *ntree, bNode *node)
+void BLK_ntree_update_tag_node_mute(bNodeTree *ntree, bNode *node)
 {
   add_node_tag(ntree, node, NTREE_CHANGED_NODE_PROPERTY);
 }
 
-void BKE_ntree_update_tag_node_internal_link(bNodeTree *ntree, bNode *node)
+void BLK_ntree_update_tag_node_internal_link(bNodeTree *ntree, bNode *node)
 {
   add_node_tag(ntree, node, NTREE_CHANGED_INTERNAL_LINK);
 }
 
-void BKE_ntree_update_tag_link_changed(bNodeTree *ntree)
+void BLK_ntree_update_tag_link_changed(bNodeTree *ntree)
 {
   add_tree_tag(ntree, NTREE_CHANGED_LINK);
 }
 
-void BKE_ntree_update_tag_link_removed(bNodeTree *ntree)
+void BLK_ntree_update_tag_link_removed(bNodeTree *ntree)
 {
   add_tree_tag(ntree, NTREE_CHANGED_LINK);
 }
 
-void BKE_ntree_update_tag_link_added(bNodeTree *ntree, bNodeLink * /*link*/)
+void BLK_ntree_update_tag_link_added(bNodeTree *ntree, bNodeLink * /*link*/)
 {
   add_tree_tag(ntree, NTREE_CHANGED_LINK);
 }
 
-void BKE_ntree_update_tag_link_mute(bNodeTree *ntree, bNodeLink * /*link*/)
+void BLK_ntree_update_tag_link_mute(bNodeTree *ntree, bNodeLink * /*link*/)
 {
   add_tree_tag(ntree, NTREE_CHANGED_LINK);
 }
 
-void BKE_ntree_update_tag_active_output_changed(bNodeTree *ntree)
+void BLK_ntree_update_tag_active_output_changed(bNodeTree *ntree)
 {
   add_tree_tag(ntree, NTREE_CHANGED_ANY);
 }
 
-void BKE_ntree_update_tag_missing_runtime_data(bNodeTree *ntree)
+void BLK_ntree_update_tag_missing_runtime_data(bNodeTree *ntree)
 {
   add_tree_tag(ntree, NTREE_CHANGED_ALL);
 }
 
-void BKE_ntree_update_tag_parent_change(bNodeTree *ntree, bNode *node)
+void BLK_ntree_update_tag_parent_change(bNodeTree *ntree, bNode *node)
 {
   add_node_tag(ntree, node, NTREE_CHANGED_PARENT);
 }
 
-void BKE_ntree_update_tag_id_changed(Main *bmain, ID *id)
+void BLK_ntree_update_tag_id_changed(Main *bmain, ID *id)
 {
   FOREACH_NODETREE_BEGIN (bmain, ntree, ntree_id) {
     for (bNode *node : ntree->all_nodes()) {
@@ -2381,7 +2381,7 @@ void BKE_ntree_update_tag_id_changed(Main *bmain, ID *id)
   FOREACH_NODETREE_END;
 }
 
-void BKE_ntree_update_tag_image_user_changed(bNodeTree *ntree, ImageUser * /*iuser*/)
+void BLK_ntree_update_tag_image_user_changed(bNodeTree *ntree, ImageUser * /*iuser*/)
 {
   /* Would have to search for the node that uses the image user for a more detailed tag. */
   add_tree_tag(ntree, NTREE_CHANGED_ANY);
@@ -2397,7 +2397,7 @@ bool operator==(const bNestedNodePath &a, const bNestedNodePath &b)
   return a.node_id == b.node_id && a.id_in_node == b.id_in_node;
 }
 
-void BKE_ntree_update(Main &bmain,
+void BLK_ntree_update(Main &bmain,
                       const std::optional<Span<bNodeTree *>> modified_trees,
                       const NodeTreeUpdateExtraParams &params)
 {
@@ -2418,18 +2418,18 @@ void BKE_ntree_update(Main &bmain,
   bmain.is_updating_node_trees = false;
 }
 
-void BKE_ntree_update_after_single_tree_change(Main &bmain,
+void BLK_ntree_update_after_single_tree_change(Main &bmain,
                                                bNodeTree &modified_tree,
                                                const NodeTreeUpdateExtraParams &params)
 {
-  BKE_ntree_update(bmain, Span{&modified_tree}, params);
+  BLK_ntree_update(bmain, Span{&modified_tree}, params);
 }
 
-void BKE_ntree_update_without_main(bNodeTree &tree)
+void BLK_ntree_update_without_main(bNodeTree &tree)
 {
   BLI_assert(tree.id.tag & ID_TAG_NO_MAIN);
 
-  /* Protect from recursive calls, see #BKE_ntree_update. */
+  /* Protect from recursive calls, see #BLK_ntree_update. */
   if (tree.runtime->is_updating) {
     return;
   }

@@ -16,7 +16,7 @@
 
 #include "rna_internal.hh"
 
-#include "BKE_modifier.hh"
+#include "BLK_modifier.hh"
 
 #include "BLT_translation.hh"
 
@@ -34,10 +34,10 @@
 #  include "BLI_string.hh"
 #  include "BLI_threads.hh"
 
-#  include "BKE_colorband.hh"
-#  include "BKE_context.hh"
-#  include "BKE_fluid.h"
-#  include "BKE_particle.h"
+#  include "BLK_colorband.hh"
+#  include "BLK_context.hh"
+#  include "BLK_fluid.h"
+#  include "BLK_particle.h"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -76,7 +76,7 @@ static void rna_Fluid_datacache_reset(Main * /*bmain*/, Scene * /*scene*/, Point
     if (settings->cache_type == FLUID_DOMAIN_CACHE_REPLAY) {
       cache_map |= FLUID_DOMAIN_OUTDATED_GUIDE;
     }
-    BKE_fluid_cache_free(settings, ob, cache_map);
+    BLK_fluid_cache_free(settings, ob, cache_map);
   }
 #  endif
   DEG_id_tag_update(ptr->owner_id, ID_RECALC_GEOMETRY);
@@ -88,7 +88,7 @@ static void rna_Fluid_noisecache_reset(Main * /*bmain*/, Scene * /*scene*/, Poin
   if (settings->fmd && settings->fmd->domain) {
     Object *ob = (Object *)ptr->owner_id;
     int cache_map = FLUID_DOMAIN_OUTDATED_NOISE;
-    BKE_fluid_cache_free(settings, ob, cache_map);
+    BLK_fluid_cache_free(settings, ob, cache_map);
   }
 #  endif
   DEG_id_tag_update(ptr->owner_id, ID_RECALC_GEOMETRY);
@@ -100,7 +100,7 @@ static void rna_Fluid_meshcache_reset(Main * /*bmain*/, Scene * /*scene*/, Point
   if (settings->fmd && settings->fmd->domain) {
     Object *ob = (Object *)ptr->owner_id;
     int cache_map = FLUID_DOMAIN_OUTDATED_MESH;
-    BKE_fluid_cache_free(settings, ob, cache_map);
+    BLK_fluid_cache_free(settings, ob, cache_map);
   }
 #  endif
   DEG_id_tag_update(ptr->owner_id, ID_RECALC_GEOMETRY);
@@ -112,7 +112,7 @@ static void rna_Fluid_particlescache_reset(Main * /*bmain*/, Scene * /*scene*/, 
   if (settings->fmd && settings->fmd->domain) {
     Object *ob = (Object *)ptr->owner_id;
     int cache_map = FLUID_DOMAIN_OUTDATED_PARTICLES;
-    BKE_fluid_cache_free(settings, ob, cache_map);
+    BLK_fluid_cache_free(settings, ob, cache_map);
   }
 #  endif
   DEG_id_tag_update(ptr->owner_id, ID_RECALC_GEOMETRY);
@@ -126,7 +126,7 @@ static void rna_Fluid_guidingcache_reset(Main * /*bmain*/, Scene * /*scene*/, Po
     int cache_map = (FLUID_DOMAIN_OUTDATED_DATA | FLUID_DOMAIN_OUTDATED_NOISE |
                      FLUID_DOMAIN_OUTDATED_MESH | FLUID_DOMAIN_OUTDATED_PARTICLES |
                      FLUID_DOMAIN_OUTDATED_GUIDE);
-    BKE_fluid_cache_free(settings, ob, cache_map);
+    BLK_fluid_cache_free(settings, ob, cache_map);
   }
 #  endif
   DEG_id_tag_update(ptr->owner_id, ID_RECALC_GEOMETRY);
@@ -156,7 +156,7 @@ static void rna_Fluid_domain_data_reset(Main *bmain, Scene *scene, PointerRNA *p
 {
 #  ifdef WITH_FLUID
   FluidDomainSettings *settings = (FluidDomainSettings *)ptr->data;
-  BKE_fluid_modifier_reset(settings->fmd);
+  BLK_fluid_modifier_reset(settings->fmd);
 #  endif
 
   rna_Fluid_datacache_reset(bmain, scene, ptr);
@@ -167,7 +167,7 @@ static void rna_Fluid_domain_noise_reset(Main *bmain, Scene *scene, PointerRNA *
 {
 #  ifdef WITH_FLUID
   FluidDomainSettings *settings = (FluidDomainSettings *)ptr->data;
-  BKE_fluid_modifier_reset(settings->fmd);
+  BLK_fluid_modifier_reset(settings->fmd);
 #  endif
 
   rna_Fluid_noisecache_reset(bmain, scene, ptr);
@@ -178,7 +178,7 @@ static void rna_Fluid_domain_mesh_reset(Main *bmain, Scene *scene, PointerRNA *p
 {
 #  ifdef WITH_FLUID
   FluidDomainSettings *settings = (FluidDomainSettings *)ptr->data;
-  BKE_fluid_modifier_reset(settings->fmd);
+  BLK_fluid_modifier_reset(settings->fmd);
 #  endif
 
   rna_Fluid_meshcache_reset(bmain, scene, ptr);
@@ -189,7 +189,7 @@ static void rna_Fluid_domain_particles_reset(Main *bmain, Scene *scene, PointerR
 {
 #  ifdef WITH_FLUID
   FluidDomainSettings *settings = (FluidDomainSettings *)ptr->data;
-  BKE_fluid_modifier_reset(settings->fmd);
+  BLK_fluid_modifier_reset(settings->fmd);
 #  endif
 
   rna_Fluid_particlescache_reset(bmain, scene, ptr);
@@ -200,7 +200,7 @@ static void rna_Fluid_reset_dependency(Main *bmain, Scene *scene, PointerRNA *pt
 {
 #  ifdef WITH_FLUID
   FluidDomainSettings *settings = (FluidDomainSettings *)ptr->data;
-  BKE_fluid_modifier_reset(settings->fmd);
+  BLK_fluid_modifier_reset(settings->fmd);
 #  endif
 
   rna_Fluid_dependency_update(bmain, scene, ptr);
@@ -217,7 +217,7 @@ static void rna_Fluid_parts_create(Main *bmain,
   UNUSED_VARS(bmain, ptr, pset_name, parts_name, psys_name, psys_type);
 #  else
   Object *ob = (Object *)ptr->owner_id;
-  BKE_fluid_particle_system_create(
+  BLK_fluid_particle_system_create(
       bmain, ob, pset_name, parts_name, psys_name, eParticleType(psys_type));
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
@@ -231,7 +231,7 @@ static void rna_Fluid_parts_delete(Main *bmain, PointerRNA *ptr, int ptype)
   UNUSED_VARS(bmain, ptr, ptype);
 #  else
   Object *ob = (Object *)ptr->owner_id;
-  BKE_fluid_particle_system_destroy(ob, ptype);
+  BLK_fluid_particle_system_destroy(ob, ptype);
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   DEG_relations_tag_update(bmain);
@@ -255,7 +255,7 @@ static void rna_Fluid_flip_parts_update(Main *bmain, Scene *scene, PointerRNA *p
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
   FluidModifierData *fmd;
-  fmd = reinterpret_cast<FluidModifierData *>(BKE_modifiers_findby_type(ob, eModifierType_Fluid));
+  fmd = reinterpret_cast<FluidModifierData *>(BLK_modifiers_findby_type(ob, eModifierType_Fluid));
   bool exists = rna_Fluid_parts_exists(ptr, PART_FLUID_FLIP);
 
   /* Only create a particle system in liquid domain mode.
@@ -283,7 +283,7 @@ static void rna_Fluid_spray_parts_update(Main *bmain, Scene * /*scene*/, Pointer
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
   FluidModifierData *fmd;
-  fmd = reinterpret_cast<FluidModifierData *>(BKE_modifiers_findby_type(ob, eModifierType_Fluid));
+  fmd = reinterpret_cast<FluidModifierData *>(BLK_modifiers_findby_type(ob, eModifierType_Fluid));
   bool exists = rna_Fluid_parts_exists(ptr, PART_FLUID_SPRAY);
 
   if (ob->type == OB_MESH && !exists) {
@@ -301,7 +301,7 @@ static void rna_Fluid_bubble_parts_update(Main *bmain, Scene * /*scene*/, Pointe
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
   FluidModifierData *fmd;
-  fmd = reinterpret_cast<FluidModifierData *>(BKE_modifiers_findby_type(ob, eModifierType_Fluid));
+  fmd = reinterpret_cast<FluidModifierData *>(BLK_modifiers_findby_type(ob, eModifierType_Fluid));
   bool exists = rna_Fluid_parts_exists(ptr, PART_FLUID_BUBBLE);
 
   if (ob->type == OB_MESH && !exists) {
@@ -323,7 +323,7 @@ static void rna_Fluid_foam_parts_update(Main *bmain, Scene * /*scene*/, PointerR
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
   FluidModifierData *fmd;
-  fmd = reinterpret_cast<FluidModifierData *>(BKE_modifiers_findby_type(ob, eModifierType_Fluid));
+  fmd = reinterpret_cast<FluidModifierData *>(BLK_modifiers_findby_type(ob, eModifierType_Fluid));
   bool exists = rna_Fluid_parts_exists(ptr, PART_FLUID_FOAM);
 
   if (ob->type == OB_MESH && !exists) {
@@ -341,7 +341,7 @@ static void rna_Fluid_tracer_parts_update(Main *bmain, Scene * /*scene*/, Pointe
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
   FluidModifierData *fmd;
-  fmd = reinterpret_cast<FluidModifierData *>(BKE_modifiers_findby_type(ob, eModifierType_Fluid));
+  fmd = reinterpret_cast<FluidModifierData *>(BLK_modifiers_findby_type(ob, eModifierType_Fluid));
   bool exists = rna_Fluid_parts_exists(ptr, PART_FLUID_TRACER);
 
   if (ob->type == OB_MESH && !exists) {
@@ -363,7 +363,7 @@ static void rna_Fluid_combined_export_update(Main *bmain, Scene *scene, PointerR
 {
   Object *ob = id_cast<Object *>(ptr->owner_id);
   FluidModifierData *fmd;
-  fmd = reinterpret_cast<FluidModifierData *>(BKE_modifiers_findby_type(ob, eModifierType_Fluid));
+  fmd = reinterpret_cast<FluidModifierData *>(BLK_modifiers_findby_type(ob, eModifierType_Fluid));
 
   if (fmd->domain->sndparticle_combined_export == SNDPARTICLE_COMBINED_EXPORT_OFF) {
     rna_Fluid_parts_delete(bmain, ptr, PART_FLUID_SPRAYFOAM);
@@ -497,37 +497,37 @@ static void rna_Fluid_combined_export_update(Main *bmain, Scene *scene, PointerR
 static void rna_Fluid_cache_startframe_set(PointerRNA *ptr, int value)
 {
   FluidDomainSettings *settings = static_cast<FluidDomainSettings *>(ptr->data);
-  BKE_fluid_cache_startframe_set(settings, value);
+  BLK_fluid_cache_startframe_set(settings, value);
 }
 
 static void rna_Fluid_cache_endframe_set(PointerRNA *ptr, int value)
 {
   FluidDomainSettings *settings = static_cast<FluidDomainSettings *>(ptr->data);
-  BKE_fluid_cache_endframe_set(settings, value);
+  BLK_fluid_cache_endframe_set(settings, value);
 }
 
 static void rna_Fluid_cachetype_mesh_set(PointerRNA *ptr, int value)
 {
   FluidDomainSettings *settings = static_cast<FluidDomainSettings *>(ptr->data);
-  BKE_fluid_cachetype_mesh_set(settings, eFluidDomain_FileFormat(value));
+  BLK_fluid_cachetype_mesh_set(settings, eFluidDomain_FileFormat(value));
 }
 
 static void rna_Fluid_cachetype_data_set(PointerRNA *ptr, int value)
 {
   FluidDomainSettings *settings = static_cast<FluidDomainSettings *>(ptr->data);
-  BKE_fluid_cachetype_data_set(settings, eFluidDomain_FileFormat(value));
+  BLK_fluid_cachetype_data_set(settings, eFluidDomain_FileFormat(value));
 }
 
 static void rna_Fluid_cachetype_particle_set(PointerRNA *ptr, int value)
 {
   FluidDomainSettings *settings = static_cast<FluidDomainSettings *>(ptr->data);
-  BKE_fluid_cachetype_particle_set(settings, eFluidDomain_FileFormat(value));
+  BLK_fluid_cachetype_particle_set(settings, eFluidDomain_FileFormat(value));
 }
 
 static void rna_Fluid_cachetype_noise_set(PointerRNA *ptr, int value)
 {
   FluidDomainSettings *settings = static_cast<FluidDomainSettings *>(ptr->data);
-  BKE_fluid_cachetype_noise_set(settings, eFluidDomain_FileFormat(value));
+  BLK_fluid_cachetype_noise_set(settings, eFluidDomain_FileFormat(value));
 }
 
 static void rna_Fluid_cachetype_set(PointerRNA *ptr, int value)
@@ -549,7 +549,7 @@ static void rna_Fluid_guide_parent_set(PointerRNA *ptr, PointerRNA value, Report
 
   if (par != nullptr) {
     fmd_par = reinterpret_cast<FluidModifierData *>(
-        BKE_modifiers_findby_type(par, eModifierType_Fluid));
+        BLK_modifiers_findby_type(par, eModifierType_Fluid));
     if (fmd_par && fmd_par->domain) {
       fds->guide_parent = static_cast<Object *>(value.data);
       copy_v3_v3_int(fds->guide_res, fmd_par->domain->res);
@@ -861,8 +861,8 @@ static void rna_Fluid_domaintype_set(PointerRNA *ptr, int value)
 {
   FluidDomainSettings *settings = static_cast<FluidDomainSettings *>(ptr->data);
   Object *ob = id_cast<Object *>(ptr->owner_id);
-  BKE_fluid_domain_type_set(ob, settings, eFluidDomain_Type(value));
-  BKE_fluid_fields_sanitize(settings);
+  BLK_fluid_domain_type_set(ob, settings, eFluidDomain_Type(value));
+  BLK_fluid_fields_sanitize(settings);
 }
 
 static std::optional<std::string> rna_FluidDomainSettings_path(const PointerRNA *ptr)
@@ -1191,7 +1191,7 @@ static void rna_Fluid_use_color_ramp_set(PointerRNA *ptr, bool value)
   fds->use_coba = value;
 
   if (value && fds->coba == nullptr) {
-    fds->coba = BKE_colorband_add(false);
+    fds->coba = BLK_colorband_add(false);
   }
 }
 

@@ -21,11 +21,11 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_asset.hh"
-#include "BKE_blender_version.h"
-#include "BKE_global.hh"
-#include "BKE_preferences.h"
+#include "BLK_appdir.hh"
+#include "BLK_asset.hh"
+#include "BLK_blender_version.h"
+#include "BLK_global.hh"
+#include "BLK_preferences.h"
 
 #include "DNA_asset_types.h"
 
@@ -52,7 +52,7 @@ namespace bke::preferences {
 
 bool exists()
 {
-  const std::optional<std::string> cfgdir = BKE_appdir_folder_id(BLENDER_USER_CONFIG, nullptr);
+  const std::optional<std::string> cfgdir = BLK_appdir_folder_id(BLENDER_USER_CONFIG, nullptr);
   if (!cfgdir.has_value()) {
     return false;
   }
@@ -70,7 +70,7 @@ bool exists()
 /** \name Asset Libraries
  * \{ */
 
-bUserAssetLibrary *BKE_preferences_asset_library_add(UserDef *userdef,
+bUserAssetLibrary *BLK_preferences_asset_library_add(UserDef *userdef,
                                                      const char *name,
                                                      const char *dirpath)
 {
@@ -81,7 +81,7 @@ bUserAssetLibrary *BKE_preferences_asset_library_add(UserDef *userdef,
     library->import_method = ASSET_IMPORT_APPEND_REUSE;
   }
   if (name) {
-    BKE_preferences_asset_library_name_set(userdef, library, name);
+    BLK_preferences_asset_library_name_set(userdef, library, name);
   }
   if (dirpath) {
     STRNCPY(library->resolved_dirpath, AS_asset_library_resolve_path(dirpath).c_str());
@@ -91,25 +91,25 @@ bUserAssetLibrary *BKE_preferences_asset_library_add(UserDef *userdef,
   return library;
 }
 
-bUserAssetLibrary *BKE_preferences_project_asset_library_add(UserDef *userdef,
+bUserAssetLibrary *BLK_preferences_project_asset_library_add(UserDef *userdef,
                                                              const char *name,
                                                              const char *dirpath,
                                                              std::optional<UUID> uuid)
 {
-  bUserAssetLibrary *library = BKE_preferences_asset_library_add(userdef, name, dirpath);
+  bUserAssetLibrary *library = BLK_preferences_asset_library_add(userdef, name, dirpath);
   library->flag |= ASSET_LIBRARY_PROJECT_DEFINED;
   library->uuid = uuid.value_or(BLI_uuid_generate_random());
   return library;
 }
 
-void BKE_preferences_asset_library_remove(UserDef *userdef, bUserAssetLibrary *library)
+void BLK_preferences_asset_library_remove(UserDef *userdef, bUserAssetLibrary *library)
 {
   MEM_delete(library->auth_token);
   MEM_delete(library->invalid_uuid);
   BLI_freelinkN(&userdef->asset_libraries, library);
 }
 
-void BKE_preferences_asset_library_name_set(UserDef *userdef,
+void BLK_preferences_asset_library_name_set(UserDef *userdef,
                                             bUserAssetLibrary *library,
                                             const char *name)
 {
@@ -122,7 +122,7 @@ void BKE_preferences_asset_library_name_set(UserDef *userdef,
                  sizeof(library->name));
 }
 
-void BKE_preferences_asset_library_path_set(bUserAssetLibrary *library, const char *path)
+void BLK_preferences_asset_library_path_set(bUserAssetLibrary *library, const char *path)
 {
   STRNCPY(library->resolved_dirpath, AS_asset_library_resolve_path(path).c_str());
   STRNCPY(library->dirpath, path);
@@ -132,19 +132,19 @@ void BKE_preferences_asset_library_path_set(bUserAssetLibrary *library, const ch
   }
 }
 
-bUserAssetLibrary *BKE_preferences_asset_library_find_index(const UserDef *userdef, int index)
+bUserAssetLibrary *BLK_preferences_asset_library_find_index(const UserDef *userdef, int index)
 {
   return static_cast<bUserAssetLibrary *>(BLI_findlink(&userdef->asset_libraries, index));
 }
 
-bUserAssetLibrary *BKE_preferences_asset_library_find_by_name(const UserDef *userdef,
+bUserAssetLibrary *BLK_preferences_asset_library_find_by_name(const UserDef *userdef,
                                                               const char *name)
 {
   return static_cast<bUserAssetLibrary *>(
       BLI_findstring(&userdef->asset_libraries, name, offsetof(bUserAssetLibrary, name)));
 }
 
-bUserAssetLibrary *BKE_preferences_asset_library_containing_path(const UserDef *userdef,
+bUserAssetLibrary *BLK_preferences_asset_library_containing_path(const UserDef *userdef,
                                                                  const char *path)
 {
   for (bUserAssetLibrary &asset_lib_pref : userdef->asset_libraries) {
@@ -157,20 +157,20 @@ bUserAssetLibrary *BKE_preferences_asset_library_containing_path(const UserDef *
   return nullptr;
 }
 
-int BKE_preferences_asset_library_get_index(const UserDef *userdef,
+int BLK_preferences_asset_library_get_index(const UserDef *userdef,
                                             const bUserAssetLibrary *library)
 {
   return BLI_findindex(&userdef->asset_libraries, library);
 }
 
-bool BKE_preferences_asset_library_is_available(const UserDef *userdef,
+bool BLK_preferences_asset_library_is_available(const UserDef *userdef,
                                                 const bUserAssetLibrary *library)
 {
   if (library->flag & ASSET_LIBRARY_DISABLED) {
     return false;
   }
   if (library->extension_id[0]) {
-    const bUserExtensionRepo *repo = BKE_preferences_extension_asset_library_repo_get(userdef,
+    const bUserExtensionRepo *repo = BLK_preferences_extension_asset_library_repo_get(userdef,
                                                                                       library);
     /* The libraries of a removed repository are removed too, any that remain are unusable. */
     if (repo == nullptr) {
@@ -183,12 +183,12 @@ bool BKE_preferences_asset_library_is_available(const UserDef *userdef,
   return true;
 }
 
-bool BKE_preferences_asset_library_is_valid(const UserDef *userdef,
+bool BLK_preferences_asset_library_is_valid(const UserDef *userdef,
                                             const bUserAssetLibrary *library,
                                             const bool check_directory_exists)
 {
   /* Check disabled libraries. */
-  if (!BKE_preferences_asset_library_is_available(userdef, library)) {
+  if (!BLK_preferences_asset_library_is_available(userdef, library)) {
     return false;
   }
 
@@ -215,17 +215,17 @@ bool BKE_preferences_asset_library_is_valid(const UserDef *userdef,
   return true;
 }
 
-void BKE_preferences_asset_library_default_add(UserDef *userdef)
+void BLK_preferences_asset_library_default_add(UserDef *userdef)
 {
   char documents_path[FILE_MAXDIR];
 
   /* No home or documents path found, not much we can do. */
-  if (!BKE_appdir_folder_documents(documents_path) || !documents_path[0]) {
+  if (!BLK_appdir_folder_documents(documents_path) || !documents_path[0]) {
     return;
   }
 
-  bUserAssetLibrary *library = BKE_preferences_asset_library_add(
-      userdef, DATA_(BKE_PREFS_ASSET_LIBRARY_DEFAULT_NAME), nullptr);
+  bUserAssetLibrary *library = BLK_preferences_asset_library_add(
+      userdef, DATA_(BLK_PREFS_ASSET_LIBRARY_DEFAULT_NAME), nullptr);
 
   /* Add new "Default" library under '[doc_path]/Blender/Assets'. */
   BLI_path_join(
@@ -233,7 +233,7 @@ void BKE_preferences_asset_library_default_add(UserDef *userdef)
   STRNCPY(library->resolved_dirpath, AS_asset_library_resolve_path(library->dirpath).c_str());
 }
 
-void BKE_preferences_asset_library_read_data(BlendDataReader *reader, bUserAssetLibrary *library)
+void BLK_preferences_asset_library_read_data(BlendDataReader *reader, bUserAssetLibrary *library)
 {
   if (library->auth_token) {
     BLO_read_string(reader, &library->auth_token);
@@ -245,7 +245,7 @@ void BKE_preferences_asset_library_read_data(BlendDataReader *reader, bUserAsset
   STRNCPY(library->resolved_dirpath, AS_asset_library_resolve_path(library->dirpath).c_str());
 }
 
-void BKE_preferences_asset_library_write_data(BlendWriter *writer,
+void BLK_preferences_asset_library_write_data(BlendWriter *writer,
                                               const bUserAssetLibrary *library)
 {
   if (library->auth_token) {
@@ -256,7 +256,7 @@ void BKE_preferences_asset_library_write_data(BlendWriter *writer,
   }
 }
 
-bUserAssetLibrary *BKE_preferences_remote_asset_library_add(UserDef *userdef,
+bUserAssetLibrary *BLK_preferences_remote_asset_library_add(UserDef *userdef,
                                                             const char *name,
                                                             const char *remote_url,
                                                             const char *auth_token)
@@ -267,31 +267,31 @@ bUserAssetLibrary *BKE_preferences_remote_asset_library_add(UserDef *userdef,
   BLI_addtail(&userdef->asset_libraries, library);
 
   if (name) {
-    BKE_preferences_asset_library_name_set(userdef, library, name);
+    BLK_preferences_asset_library_name_set(userdef, library, name);
   }
 
-  BKE_preferences_remote_asset_library_url_set(library, remote_url);
+  BLK_preferences_remote_asset_library_url_set(library, remote_url);
 
   if (auth_token && auth_token[0]) {
     library->flag |= ASSET_LIBRARY_USE_AUTH_TOKEN;
-    BKE_preferences_remote_asset_library_auth_token_set(library, auth_token);
+    BLK_preferences_remote_asset_library_auth_token_set(library, auth_token);
   }
 
   return library;
 }
 
-bUserAssetLibrary *BKE_preferences_project_remote_asset_library_add(UserDef *userdef,
+bUserAssetLibrary *BLK_preferences_project_remote_asset_library_add(UserDef *userdef,
                                                                     const char *name,
                                                                     const char *remote_url,
                                                                     const char *auth_token)
 {
-  bUserAssetLibrary *library = BKE_preferences_remote_asset_library_add(
+  bUserAssetLibrary *library = BLK_preferences_remote_asset_library_add(
       userdef, name, remote_url, auth_token);
   library->flag |= ASSET_LIBRARY_PROJECT_DEFINED;
   return library;
 }
 
-bUserAssetLibraryOwner BKE_preferences_asset_library_owner_get(const bUserAssetLibrary *library)
+bUserAssetLibraryOwner BLK_preferences_asset_library_owner_get(const bUserAssetLibrary *library)
 {
   if (library->flag & ASSET_LIBRARY_PROJECT_DEFINED) {
     return bUserAssetLibraryOwner::Project;
@@ -302,7 +302,7 @@ bUserAssetLibraryOwner BKE_preferences_asset_library_owner_get(const bUserAssetL
   return bUserAssetLibraryOwner::User;
 }
 
-bUserExtensionRepo *BKE_preferences_extension_asset_library_repo_get(
+bUserExtensionRepo *BLK_preferences_extension_asset_library_repo_get(
     const UserDef *userdef, const bUserAssetLibrary *library)
 {
   /* The repository module is the part before the first `.`, modules never contain one. */
@@ -313,7 +313,7 @@ bUserExtensionRepo *BKE_preferences_extension_asset_library_repo_get(
     return nullptr;
   }
   *sep = '\0';
-  return BKE_preferences_extension_repo_find_by_module(userdef, module);
+  return BLK_preferences_extension_repo_find_by_module(userdef, module);
 }
 
 /**
@@ -332,7 +332,7 @@ static void url_ensure_trailing_slash(char *str, const size_t str_maxncpy)
   }
 }
 
-void BKE_preferences_remote_asset_library_url_set(bUserAssetLibrary *library,
+void BLK_preferences_remote_asset_library_url_set(bUserAssetLibrary *library,
                                                   const StringRef remote_url)
 {
   /* Always trim white-space off of URLs. */
@@ -357,7 +357,7 @@ void BKE_preferences_remote_asset_library_url_set(bUserAssetLibrary *library,
   STRNCPY(library->resolved_dirpath, AS_asset_library_resolve_path(library->dirpath).c_str());
 }
 
-void BKE_preferences_remote_asset_library_auth_token_set(bUserAssetLibrary *library,
+void BLK_preferences_remote_asset_library_auth_token_set(bUserAssetLibrary *library,
                                                          const StringRef auth_token)
 {
   const StringRef auth_token_trimmed = StringRef{auth_token}.trim();
@@ -395,7 +395,7 @@ static size_t strncpy_py_module(char *dst, const char *src, const size_t dst_max
   return i_dst;
 }
 
-bUserExtensionRepo *BKE_preferences_extension_repo_add(UserDef *userdef,
+bUserExtensionRepo *BLK_preferences_extension_repo_add(UserDef *userdef,
                                                        const char *name,
                                                        const char *module,
                                                        const char *custom_dirpath)
@@ -404,10 +404,10 @@ bUserExtensionRepo *BKE_preferences_extension_repo_add(UserDef *userdef,
   BLI_addtail(&userdef->extension_repos, repo);
 
   /* Set the unique ID-name. */
-  BKE_preferences_extension_repo_name_set(userdef, repo, name);
+  BLK_preferences_extension_repo_name_set(userdef, repo, name);
 
   /* Set the unique module-name. */
-  BKE_preferences_extension_repo_module_set(userdef, repo, module);
+  BLK_preferences_extension_repo_module_set(userdef, repo, module);
 
   /* Set the directory. */
   STRNCPY(repo->custom_dirpath, custom_dirpath);
@@ -429,7 +429,7 @@ bUserExtensionRepo *BKE_preferences_extension_repo_add(UserDef *userdef,
   return repo;
 }
 
-void BKE_preferences_extension_repo_remove(UserDef *userdef, bUserExtensionRepo *repo)
+void BLK_preferences_extension_repo_remove(UserDef *userdef, bUserExtensionRepo *repo)
 {
   if (repo->access_token) {
     MEM_delete(repo->access_token);
@@ -437,9 +437,9 @@ void BKE_preferences_extension_repo_remove(UserDef *userdef, bUserExtensionRepo 
   BLI_freelinkN(&userdef->extension_repos, repo);
 }
 
-bUserExtensionRepo *BKE_preferences_extension_repo_add_default_remote(UserDef *userdef)
+bUserExtensionRepo *BLK_preferences_extension_repo_add_default_remote(UserDef *userdef)
 {
-  bUserExtensionRepo *repo = BKE_preferences_extension_repo_add(
+  bUserExtensionRepo *repo = BLK_preferences_extension_repo_add(
       userdef, "extensions.blender.org", "blender_org", "");
   /* The trailing slash on this URL is important, without it a redirect is used. */
   STRNCPY(repo->remote_url, "https://extensions.blender.org/api/v1/extensions/");
@@ -449,29 +449,29 @@ bUserExtensionRepo *BKE_preferences_extension_repo_add_default_remote(UserDef *u
   return repo;
 }
 
-bUserExtensionRepo *BKE_preferences_extension_repo_add_default_user(UserDef *userdef)
+bUserExtensionRepo *BLK_preferences_extension_repo_add_default_user(UserDef *userdef)
 {
-  bUserExtensionRepo *repo = BKE_preferences_extension_repo_add(
+  bUserExtensionRepo *repo = BLK_preferences_extension_repo_add(
       userdef, "User Default", "user_default", "");
   return repo;
 }
 
-bUserExtensionRepo *BKE_preferences_extension_repo_add_default_system(UserDef *userdef)
+bUserExtensionRepo *BLK_preferences_extension_repo_add_default_system(UserDef *userdef)
 {
-  bUserExtensionRepo *repo = BKE_preferences_extension_repo_add(userdef, "System", "system", "");
+  bUserExtensionRepo *repo = BLK_preferences_extension_repo_add(userdef, "System", "system", "");
   repo->source = USER_EXTENSION_REPO_SOURCE_SYSTEM;
   return repo;
 }
 
-void BKE_preferences_extension_repo_add_defaults_all(UserDef *userdef)
+void BLK_preferences_extension_repo_add_defaults_all(UserDef *userdef)
 {
   BLI_assert(userdef->extension_repos.is_empty());
-  BKE_preferences_extension_repo_add_default_remote(userdef);
-  BKE_preferences_extension_repo_add_default_user(userdef);
-  BKE_preferences_extension_repo_add_default_system(userdef);
+  BLK_preferences_extension_repo_add_default_remote(userdef);
+  BLK_preferences_extension_repo_add_default_user(userdef);
+  BLK_preferences_extension_repo_add_default_system(userdef);
 }
 
-void BKE_preferences_extension_repo_name_set(UserDef *userdef,
+void BLK_preferences_extension_repo_name_set(UserDef *userdef,
                                              bUserExtensionRepo *repo,
                                              const char *name)
 {
@@ -488,7 +488,7 @@ void BKE_preferences_extension_repo_name_set(UserDef *userdef,
                  sizeof(repo->name));
 }
 
-void BKE_preferences_extension_repo_module_set(UserDef *userdef,
+void BLK_preferences_extension_repo_module_set(UserDef *userdef,
                                                bUserExtensionRepo *repo,
                                                const char *module)
 {
@@ -504,7 +504,7 @@ void BKE_preferences_extension_repo_module_set(UserDef *userdef,
                  sizeof(repo->module));
 }
 
-bool BKE_preferences_extension_repo_module_is_valid(const bUserExtensionRepo *repo)
+bool BLK_preferences_extension_repo_module_is_valid(const bUserExtensionRepo *repo)
 {
   /* NOTE: this should only ever return false in the case of corrupt file/memory
    * and can be considered an exceptional situation. */
@@ -519,12 +519,12 @@ bool BKE_preferences_extension_repo_module_is_valid(const bUserExtensionRepo *re
   return true;
 }
 
-void BKE_preferences_extension_repo_custom_dirpath_set(bUserExtensionRepo *repo, const char *path)
+void BLK_preferences_extension_repo_custom_dirpath_set(bUserExtensionRepo *repo, const char *path)
 {
   STRNCPY(repo->custom_dirpath, path);
 }
 
-size_t BKE_preferences_extension_repo_dirpath_get(const bUserExtensionRepo *repo,
+size_t BLK_preferences_extension_repo_dirpath_get(const bUserExtensionRepo *repo,
                                                   char *dirpath,
                                                   const int dirpath_maxncpy)
 {
@@ -541,11 +541,11 @@ size_t BKE_preferences_extension_repo_dirpath_get(const bUserExtensionRepo *repo
 
   switch (source) {
     case USER_EXTENSION_REPO_SOURCE_SYSTEM: {
-      path = BKE_appdir_folder_id(BLINDER_SYSTEM_EXTENSIONS, nullptr);
+      path = BLK_appdir_folder_id(BLINDER_SYSTEM_EXTENSIONS, nullptr);
       break;
     }
     default: { /* #USER_EXTENSION_REPO_SOURCE_USER. */
-      path = BKE_appdir_folder_id_user_notest(BLENDER_USER_EXTENSIONS, nullptr);
+      path = BLK_appdir_folder_id_user_notest(BLENDER_USER_EXTENSIONS, nullptr);
       break;
     }
   }
@@ -558,11 +558,11 @@ size_t BKE_preferences_extension_repo_dirpath_get(const bUserExtensionRepo *repo
   return BLI_path_join(dirpath, dirpath_maxncpy, path.value().c_str(), repo->module);
 }
 
-size_t BKE_preferences_extension_repo_user_dirpath_get(const bUserExtensionRepo *repo,
+size_t BLK_preferences_extension_repo_user_dirpath_get(const bUserExtensionRepo *repo,
                                                        char *dirpath,
                                                        const int dirpath_maxncpy)
 {
-  if (std::optional<std::string> path = BKE_appdir_folder_id_user_notest(BLENDER_USER_EXTENSIONS,
+  if (std::optional<std::string> path = BLK_appdir_folder_id_user_notest(BLENDER_USER_EXTENSIONS,
                                                                          nullptr))
   {
     return BLI_path_join(dirpath, dirpath_maxncpy, path.value().c_str(), ".user", repo->module);
@@ -570,12 +570,12 @@ size_t BKE_preferences_extension_repo_user_dirpath_get(const bUserExtensionRepo 
   return 0;
 }
 
-bUserExtensionRepo *BKE_preferences_extension_repo_find_index(const UserDef *userdef, int index)
+bUserExtensionRepo *BLK_preferences_extension_repo_find_index(const UserDef *userdef, int index)
 {
   return static_cast<bUserExtensionRepo *>(BLI_findlink(&userdef->extension_repos, index));
 }
 
-bUserExtensionRepo *BKE_preferences_extension_repo_find_by_module(const UserDef *userdef,
+bUserExtensionRepo *BLK_preferences_extension_repo_find_by_module(const UserDef *userdef,
                                                                   const char *module)
 {
   return static_cast<bUserExtensionRepo *>(
@@ -598,11 +598,11 @@ static bool url_char_is_delimiter(const char ch)
   return false;
 }
 
-bUserExtensionRepo *BKE_preferences_extension_repo_find_by_remote_url_prefix(
+bUserExtensionRepo *BLK_preferences_extension_repo_find_by_remote_url_prefix(
     const UserDef *userdef, const char *remote_url_full, const bool only_enabled)
 {
   const int path_full_len = strlen(remote_url_full);
-  const int path_full_offset = BKE_preferences_remote_scheme_end(remote_url_full);
+  const int path_full_offset = BLK_preferences_remote_scheme_end(remote_url_full);
 
   for (bUserExtensionRepo &repo : userdef->extension_repos) {
     if (only_enabled && (repo.flag & USER_EXTENSION_REPO_FLAG_DISABLED)) {
@@ -625,7 +625,7 @@ bUserExtensionRepo *BKE_preferences_extension_repo_find_by_remote_url_prefix(
     /* Allow paths beginning with both `http` & `https` to be considered equivalent.
      * This is done by skipping the "scheme" prefix both have a scheme. */
     if (path_full_offset) {
-      const int path_repo_offset = BKE_preferences_remote_scheme_end(path_repo);
+      const int path_repo_offset = BLK_preferences_remote_scheme_end(path_repo);
       if (path_repo_offset) {
         path_repo += path_repo_offset;
         path_test += path_full_offset;
@@ -656,20 +656,20 @@ bUserExtensionRepo *BKE_preferences_extension_repo_find_by_remote_url_prefix(
   return nullptr;
 }
 
-int BKE_preferences_extension_repo_get_index(const UserDef *userdef,
+int BLK_preferences_extension_repo_get_index(const UserDef *userdef,
                                              const bUserExtensionRepo *repo)
 {
   return BLI_findindex(&userdef->extension_repos, repo);
 }
 
-void BKE_preferences_extension_repo_read_data(BlendDataReader *reader, bUserExtensionRepo *repo)
+void BLK_preferences_extension_repo_read_data(BlendDataReader *reader, bUserExtensionRepo *repo)
 {
   if (repo->access_token) {
     BLO_read_string(reader, &repo->access_token);
   }
 }
 
-void BKE_preferences_extension_repo_write_data(BlendWriter *writer, const bUserExtensionRepo *repo)
+void BLK_preferences_extension_repo_write_data(BlendWriter *writer, const bUserExtensionRepo *repo)
 {
   if (repo->access_token) {
     writer->write_string(repo->access_token);
@@ -682,7 +682,7 @@ void BKE_preferences_extension_repo_write_data(BlendWriter *writer, const bUserE
 /** \name Web/remote utilities
  * \{ */
 
-int BKE_preferences_remote_scheme_end(const char *url)
+int BLK_preferences_remote_scheme_end(const char *url)
 {
   /* Technically the "://" are not part of the scheme, so subtract 3 from the return value. */
   const char *scheme_check[] = {
@@ -700,7 +700,7 @@ int BKE_preferences_remote_scheme_end(const char *url)
   return 0;
 }
 
-void BKE_preferences_remote_to_name(const char *remote_url, char name[MAX_NAME])
+void BLK_preferences_remote_to_name(const char *remote_url, char name[MAX_NAME])
 {
 #ifdef _WIN32
   const bool is_win32 = true;
@@ -709,7 +709,7 @@ void BKE_preferences_remote_to_name(const char *remote_url, char name[MAX_NAME])
 #endif
   const bool is_file = STRPREFIX(remote_url, "file://");
   name[0] = '\0';
-  if (int offset = BKE_preferences_remote_scheme_end(remote_url)) {
+  if (int offset = BLK_preferences_remote_scheme_end(remote_url)) {
     /* Skip the `://`. */
     remote_url += (offset + 3);
 
@@ -787,7 +787,7 @@ static bUserAssetShelfSettings *asset_shelf_settings_new(UserDef *userdef,
 static bUserAssetShelfSettings *asset_shelf_settings_ensure(UserDef *userdef,
                                                             const char *shelf_idname)
 {
-  if (bUserAssetShelfSettings *settings = BKE_preferences_asset_shelf_settings_get(userdef,
+  if (bUserAssetShelfSettings *settings = BLK_preferences_asset_shelf_settings_get(userdef,
                                                                                    shelf_idname))
   {
     return settings;
@@ -795,7 +795,7 @@ static bUserAssetShelfSettings *asset_shelf_settings_ensure(UserDef *userdef,
   return asset_shelf_settings_new(userdef, shelf_idname);
 }
 
-bUserAssetShelfSettings *BKE_preferences_asset_shelf_settings_get(const UserDef *userdef,
+bUserAssetShelfSettings *BLK_preferences_asset_shelf_settings_get(const UserDef *userdef,
                                                                   const char *shelf_idname)
 {
   return static_cast<bUserAssetShelfSettings *>(
@@ -804,53 +804,53 @@ bUserAssetShelfSettings *BKE_preferences_asset_shelf_settings_get(const UserDef 
                      offsetof(bUserAssetShelfSettings, shelf_idname)));
 }
 
-bool BKE_preferences_asset_shelf_settings_is_catalog_path_enabled(const UserDef *userdef,
+bool BLK_preferences_asset_shelf_settings_is_catalog_path_enabled(const UserDef *userdef,
                                                                   const char *shelf_idname,
                                                                   const char *catalog_path)
 {
-  const bUserAssetShelfSettings *settings = BKE_preferences_asset_shelf_settings_get(userdef,
+  const bUserAssetShelfSettings *settings = BLK_preferences_asset_shelf_settings_get(userdef,
                                                                                      shelf_idname);
   if (!settings) {
     return false;
   }
-  return BKE_asset_catalog_path_list_has_path(settings->enabled_catalog_paths, catalog_path);
+  return BLK_asset_catalog_path_list_has_path(settings->enabled_catalog_paths, catalog_path);
 }
 
-bool BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(UserDef *userdef,
+bool BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(UserDef *userdef,
                                                                       const char *shelf_idname,
                                                                       const char *catalog_path)
 {
-  if (BKE_preferences_asset_shelf_settings_is_catalog_path_enabled(
+  if (BLK_preferences_asset_shelf_settings_is_catalog_path_enabled(
           userdef, shelf_idname, catalog_path))
   {
     return false;
   }
 
   bUserAssetShelfSettings *settings = asset_shelf_settings_ensure(userdef, shelf_idname);
-  BKE_asset_catalog_path_list_add_path(settings->enabled_catalog_paths, catalog_path);
+  BLK_asset_catalog_path_list_add_path(settings->enabled_catalog_paths, catalog_path);
   return true;
 }
 
-bool BKE_preferences_asset_shelf_settings_disable_catalog_path(UserDef *userdef,
+bool BLK_preferences_asset_shelf_settings_disable_catalog_path(UserDef *userdef,
                                                                const char *shelf_idname,
                                                                const char *catalog_path)
 {
-  bUserAssetShelfSettings *settings = BKE_preferences_asset_shelf_settings_get(userdef,
+  bUserAssetShelfSettings *settings = BLK_preferences_asset_shelf_settings_get(userdef,
                                                                                shelf_idname);
   if (!settings) {
     return false;
   }
 
-  return BKE_asset_catalog_path_list_remove_path(settings->enabled_catalog_paths, catalog_path);
+  return BLK_asset_catalog_path_list_remove_path(settings->enabled_catalog_paths, catalog_path);
 }
 
 /** \} */
 
-const EnumPropertyItem *BKE_preferences_active_section_itemf(const UserDef *userdef, bool *r_free)
+const EnumPropertyItem *BLK_preferences_active_section_itemf(const UserDef *userdef, bool *r_free)
 {
 
   const bool use_developer_ui = (userdef->flag & USER_DEVELOPER_UI) != 0;
-  const bool is_alpha = BKE_blender_version_is_alpha();
+  const bool is_alpha = BLK_blender_version_is_alpha();
 
   if (use_developer_ui && is_alpha) {
     *r_free = false;
@@ -885,12 +885,12 @@ const EnumPropertyItem *BKE_preferences_active_section_itemf(const UserDef *user
 
 #undef U
 
-int BKE_asset_library_reference_to_enum_value(const AssetLibraryReference *library)
+int BLK_asset_library_reference_to_enum_value(const AssetLibraryReference *library)
 {
   if (library->type < ASSET_LIBRARY_CUSTOM) {
     return library->type;
   }
-  const bUserAssetLibrary *user_library = BKE_preferences_asset_library_find_index(
+  const bUserAssetLibrary *user_library = BLK_preferences_asset_library_find_index(
       &U, library->custom_library_index);
   if (user_library) {
     return ASSET_LIBRARY_CUSTOM + library->custom_library_index;
@@ -898,14 +898,14 @@ int BKE_asset_library_reference_to_enum_value(const AssetLibraryReference *libra
   return ASSET_LIBRARY_LOCAL;
 }
 
-void BKE_asset_library_reference_from_enum_value(int value, AssetLibraryReference *r_library)
+void BLK_asset_library_reference_from_enum_value(int value, AssetLibraryReference *r_library)
 {
   if (value < ASSET_LIBRARY_CUSTOM) {
     r_library->type = eAssetLibraryType(value);
     r_library->custom_library_index = -1;
     return;
   }
-  const bUserAssetLibrary *user_library = BKE_preferences_asset_library_find_index(
+  const bUserAssetLibrary *user_library = BLK_preferences_asset_library_find_index(
       &U, value - ASSET_LIBRARY_CUSTOM);
   if (!user_library || (user_library->flag & ASSET_LIBRARY_DISABLED) || !user_library->name[0]) {
     r_library->type = ASSET_LIBRARY_ALL;

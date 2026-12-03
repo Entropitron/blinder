@@ -16,11 +16,11 @@
 
 #include "BLI_string.hh"
 
-#include "BKE_global.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_volume.hh"
-#include "BKE_volume_render.hh"
+#include "BLK_global.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_volume.hh"
+#include "BLK_volume_render.hh"
 
 #include "GPU_material.hh"
 
@@ -138,17 +138,17 @@ PassType *volume_object_grids_init(PassType &ps,
                                    ListBaseWrapper<GPUMaterialAttribute> &attrs)
 {
   Volume &volume = DRW_object_get_data_for_drawing<Volume>(*ob);
-  BKE_volume_load(&volume, G.main);
+  BLK_volume_load(&volume, G.main);
 
   /* Render nothing if there is no attribute. */
-  if (BKE_volume_num_grids(&volume) == 0) {
+  if (BLK_volume_num_grids(&volume) == 0) {
     return nullptr;
   }
 
   VolumeModule &module = *drw_get().data->volume_module;
   VolumeInfosBuf &volume_infos = *module.ubo_pool.alloc();
 
-  volume_infos.density_scale = BKE_volume_density_scale(&volume, ob->object_to_world().ptr());
+  volume_infos.density_scale = BLK_volume_density_scale(&volume, ob->object_to_world().ptr());
   volume_infos.color_mul = float4(1.0f);
   volume_infos.temperature_mul = 1.0f;
   volume_infos.temperature_bias = 0.0f;
@@ -158,7 +158,7 @@ PassType *volume_object_grids_init(PassType &ps,
   /* Bind volume grid textures. */
   int grid_id = 0;
   for (const GPUMaterialAttribute *attr : attrs) {
-    const bke::VolumeGridData *volume_grid = BKE_volume_grid_find(&volume, attr->name);
+    const bke::VolumeGridData *volume_grid = BLK_volume_grid_find(&volume, attr->name);
     const DRWVolumeGrid *drw_grid = (volume_grid) ?
                                         DRW_volume_batch_cache_get_grid(&volume, volume_grid) :
                                         nullptr;
@@ -200,8 +200,8 @@ PassType *drw_volume_object_mesh_init(PassType &ps,
   volume_infos.temperature_mul = 1.0f;
   volume_infos.temperature_bias = 0.0f;
 
-  bool has_fluid_modifier = (md = BKE_modifiers_findby_type(ob, eModifierType_Fluid)) &&
-                            BKE_modifier_is_enabled(scene, md, eModifierMode_Realtime) &&
+  bool has_fluid_modifier = (md = BLK_modifiers_findby_type(ob, eModifierType_Fluid)) &&
+                            BLK_modifier_is_enabled(scene, md, eModifierMode_Realtime) &&
                             (reinterpret_cast<FluidModifierData *>(md))->domain != nullptr;
   FluidModifierData *fmd = has_fluid_modifier ? reinterpret_cast<FluidModifierData *>(md) :
                                                 nullptr;
@@ -225,7 +225,7 @@ PassType *drw_volume_object_mesh_init(PassType &ps,
     sub = &ps.sub("Volume Modifier SubPass");
 
     float3 location, scale;
-    BKE_mesh_texspace_get(&DRW_object_get_data_for_drawing<Mesh>(*ob), location, scale);
+    BLK_mesh_texspace_get(&DRW_object_get_data_for_drawing<Mesh>(*ob), location, scale);
     float3 orco_mul = math::safe_rcp(scale * 2.0);
     float3 orco_add = (location - scale) * -orco_mul;
     /* Replace OrcoTexCoFactors with a matrix multiplication. */

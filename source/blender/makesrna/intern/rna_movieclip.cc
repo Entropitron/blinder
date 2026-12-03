@@ -15,7 +15,7 @@
 
 #include "rna_internal.hh"
 
-#include "BKE_movieclip.hh"
+#include "BLK_movieclip.hh"
 
 #include "WM_types.hh"
 
@@ -31,7 +31,7 @@
 #  include "DNA_screen_types.h"
 #  include "DNA_space_types.h"
 
-#  include "BKE_scene.hh"
+#  include "BLK_scene.hh"
 
 #  ifdef WITH_SEQUENCER
 #    include "SEQ_relations.hh"
@@ -57,13 +57,13 @@ static void rna_MovieClip_size_get(PointerRNA *ptr, int *values)
 static float rna_MovieClip_fps_get(PointerRNA *ptr)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
-  return BKE_movieclip_get_fps(clip);
+  return BLK_movieclip_get_fps(clip);
 }
 
 static void rna_MovieClip_use_proxy_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
-  BKE_movieclip_clear_cache(clip);
+  BLK_movieclip_clear_cache(clip);
 #  ifdef WITH_SEQUENCER
   seq::relations_invalidate_movieclip_strips(bmain, clip);
 #  else
@@ -99,7 +99,7 @@ static void rna_MovieClipUser_proxy_render_settings_update(Main *bmain,
             MovieClip *clip = ED_space_clip_get_clip(sc);
 
             if (clip && (clip->flag & MCLIP_USE_PROXY)) {
-              BKE_movieclip_clear_cache(clip);
+              BLK_movieclip_clear_cache(clip);
 #  ifdef WITH_SEQUENCER
               seq::relations_invalidate_movieclip_strips(bmain, clip);
 #  endif

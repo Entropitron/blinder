@@ -23,18 +23,18 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_action.hh"
-#include "BKE_animsys.hh"
-#include "BKE_compositor.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_node.hh"
-#include "BKE_node_enum.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_socket_value.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_action.hh"
+#include "BLK_animsys.hh"
+#include "BLK_compositor.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_node.hh"
+#include "BLK_node_enum.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_socket_value.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "DNA_anim_types.h"
 #include "DNA_collection_types.h"
@@ -281,7 +281,7 @@ static void refresh_node_socket(bNodeTree &ntree,
         new_socket->flag, old_socket_with_same_identifier->is_user_hidden(), SOCK_HIDDEN);
   }
   new_sockets.add_new(new_socket);
-  BKE_ntree_update_tag_socket_new(&ntree, new_socket);
+  BLK_ntree_update_tag_socket_new(&ntree, new_socket);
 }
 
 static void refresh_node_panel(const PanelDeclaration &panel_decl,
@@ -493,7 +493,7 @@ static void refresh_node_sockets_animation_inout(Main &bmain,
   if (!removed_indices.is_empty()) {
     for (const int removed_i : removed_indices) {
       const std::string old_path = fmt::format("{}.{}[{}]", node_path, inout_str, removed_i);
-      if (BKE_animdata_fix_paths_remove(&ntree.id, old_path.c_str())) {
+      if (BLK_animdata_fix_paths_remove(&ntree.id, old_path.c_str())) {
         animation_changed = true;
       }
     }

@@ -18,7 +18,7 @@
 
 #include "WM_api.hh"
 
-#include "BKE_text.h"
+#include "BLK_text.h"
 
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 

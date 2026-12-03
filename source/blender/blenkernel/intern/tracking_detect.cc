@@ -12,7 +12,7 @@
 #include "DNA_movieclip_types.h"
 #include "DNA_object_types.h" /* SELECT */
 
-#include "BKE_tracking.hh"
+#include "BLK_tracking.hh"
 
 #include "IMB_imbuf_types.hh"
 
@@ -99,7 +99,7 @@ static void detect_retrieve_libmv_features(MovieTracking *tracking,
     }
 
     if (ok) {
-      MovieTrackingTrack *track = BKE_tracking_track_add(
+      MovieTrackingTrack *track = BLK_tracking_track_add(
           tracking, tracksbase, xu, yu, framenr, width, height);
       track->flag |= TRACK_SELECT;
       track->pat_flag |= TRACK_SELECT;
@@ -133,7 +133,7 @@ static void run_configured_detector(MovieTracking *tracking,
   }
 }
 
-void BKE_tracking_detect_fast(MovieTracking *tracking,
+void BLK_tracking_detect_fast(MovieTracking *tracking,
                               ListBaseT<MovieTrackingTrack> *tracksbase,
                               ImBuf *ibuf,
                               int framenr,
@@ -154,7 +154,7 @@ void BKE_tracking_detect_fast(MovieTracking *tracking,
       tracking, tracksbase, ibuf, framenr, layer, place_outside_layer, &options);
 }
 
-void BKE_tracking_detect_harris(MovieTracking *tracking,
+void BLK_tracking_detect_harris(MovieTracking *tracking,
                                 ListBaseT<MovieTrackingTrack> *tracksbase,
                                 ImBuf *ibuf,
                                 int framenr,

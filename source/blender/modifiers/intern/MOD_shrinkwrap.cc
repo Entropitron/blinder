@@ -15,9 +15,9 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
-#include "BKE_shrinkwrap.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
+#include "BLK_shrinkwrap.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -189,7 +189,7 @@ ModifierTypeInfo modifierType_Shrinkwrap = {
         eModifierTypeFlag_EnableInEditmode,
     /*icon*/ ICON_MOD_SHRINKWRAP,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,

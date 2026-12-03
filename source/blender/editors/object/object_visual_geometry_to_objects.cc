@@ -6,21 +6,21 @@
  * \ingroup edobj
  */
 
-#include "BKE_context.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.h"
-#include "BKE_mesh.hh"
-#include "BKE_multires.hh"
-#include "BKE_object.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_context.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.h"
+#include "BLK_mesh.hh"
+#include "BLK_multires.hh"
+#include "BLK_object.hh"
+#include "BLK_pointcloud.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -94,20 +94,20 @@ static void copy_materials_to_new_geometry_object(const Object &src_ob_eval,
                                                   Object &dst_ob_orig,
                                                   ID &dst_data_orig)
 {
-  const int materials_num = BKE_id_material_used_eval(src_data_eval);
+  const int materials_num = BLK_id_material_used_eval(src_data_eval);
   if (materials_num == 0) {
     return;
   }
-  *BKE_id_material_len_p(&dst_data_orig) = materials_num;
+  *BLK_id_material_len_p(&dst_data_orig) = materials_num;
   dst_ob_orig.totcol = materials_num;
 
   dst_ob_orig.matbits = MEM_new_array_zeroed<char>(materials_num, __func__);
   dst_ob_orig.mat = MEM_new_array_zeroed<Material *>(materials_num, __func__);
-  Material ***dst_materials = BKE_id_material_array_p(&dst_data_orig);
+  Material ***dst_materials = BLK_id_material_array_p(&dst_data_orig);
   *dst_materials = MEM_new_array_zeroed<Material *>(materials_num, __func__);
 
   for (int i = 0; i < materials_num; i++) {
-    const Material *material_eval = BKE_object_material_get_eval(
+    const Material *material_eval = BLK_object_material_get_eval(
         src_ob_eval, src_data_eval, i + 1);
     Material *material_orig = const_cast<Material *>(DEG_get_original(material_eval));
     if (material_orig) {
@@ -140,7 +140,7 @@ class GeometryToObjectsBuilder {
   {
     ComponentObjects component_objects = this->get_objects_for_geometry(src_ob_eval, geometry);
     const StringRefNull name = geometry.name().is_empty() ?
-                                   StringRefNull(BKE_id_name(src_ob_eval.id)) :
+                                   StringRefNull(BLK_id_name(src_ob_eval.id)) :
                                    StringRefNull(geometry.name());
     return this->collection_from_component_objects(component_objects, name);
   }
@@ -149,7 +149,7 @@ class GeometryToObjectsBuilder {
                                             const bke::GeometrySet &geometry)
   {
     const StringRefNull name = geometry.name().is_empty() ?
-                                   StringRefNull(BKE_id_name(src_ob_eval.id)) :
+                                   StringRefNull(BLK_id_name(src_ob_eval.id)) :
                                    StringRefNull(geometry.name());
     ComponentObjects objects;
     if (const Mesh *mesh = geometry.get_mesh()) {
@@ -188,9 +188,9 @@ class GeometryToObjectsBuilder {
   Collection *collection_from_component_objects(const ComponentObjects &component_objects,
                                                 const StringRefNull name)
   {
-    Collection *collection = BKE_collection_add(&bmain_, nullptr, name.c_str());
+    Collection *collection = BLK_collection_add(&bmain_, nullptr, name.c_str());
     for (Object *object : component_objects.all_objects()) {
-      BKE_collection_object_add(&bmain_, collection, object);
+      BLK_collection_object_add(&bmain_, collection, object);
     }
     return collection;
   }
@@ -200,11 +200,11 @@ class GeometryToObjectsBuilder {
                                  const StringRefNull name)
   {
     return new_object_by_generated_geometry_.lookup_or_add_cb(&src_mesh.id, [&]() {
-      Mesh *new_mesh = BKE_id_new<Mesh>(&bmain_, name.c_str());
-      Object *new_ob = BKE_object_add_only_object(&bmain_, OB_MESH, name.c_str());
+      Mesh *new_mesh = BLK_id_new<Mesh>(&bmain_, name.c_str());
+      Object *new_ob = BLK_object_add_only_object(&bmain_, OB_MESH, name.c_str());
       new_ob->data = id_cast<ID *>(new_mesh);
 
-      BKE_mesh_nomain_to_mesh(BKE_mesh_copy_for_eval(src_mesh), new_mesh, new_ob);
+      BLK_mesh_nomain_to_mesh(BLK_mesh_copy_for_eval(src_mesh), new_mesh, new_ob);
       new_mesh->attributes_for_write().remove_anonymous();
       copy_materials_to_new_geometry_object(src_ob_eval, src_mesh.id, *new_ob, new_mesh->id);
       bke::mesh_remove_invalid_attribute_strings(*new_mesh);
@@ -218,8 +218,8 @@ class GeometryToObjectsBuilder {
                                    const StringRefNull name)
   {
     return new_object_by_generated_geometry_.lookup_or_add_cb(&src_curves.id, [&]() {
-      Curves *new_curves = BKE_id_new<Curves>(&bmain_, name.c_str());
-      Object *new_ob = BKE_object_add_only_object(&bmain_, OB_CURVES, name.c_str());
+      Curves *new_curves = BLK_id_new<Curves>(&bmain_, name.c_str());
+      Object *new_ob = BLK_object_add_only_object(&bmain_, OB_CURVES, name.c_str());
       new_ob->data = id_cast<ID *>(new_curves);
 
       new_curves->geometry.wrap() = src_curves.geometry.wrap();
@@ -234,11 +234,11 @@ class GeometryToObjectsBuilder {
                                        const StringRefNull name)
   {
     return new_object_by_generated_geometry_.lookup_or_add_cb(&src_pointcloud.id, [&]() {
-      PointCloud *new_pointcloud = BKE_id_new<PointCloud>(&bmain_, name.c_str());
-      Object *new_ob = BKE_object_add_only_object(&bmain_, OB_POINTCLOUD, name.c_str());
+      PointCloud *new_pointcloud = BLK_id_new<PointCloud>(&bmain_, name.c_str());
+      Object *new_ob = BLK_object_add_only_object(&bmain_, OB_POINTCLOUD, name.c_str());
       new_ob->data = id_cast<ID *>(new_pointcloud);
 
-      BKE_pointcloud_nomain_to_pointcloud(BKE_pointcloud_copy_for_eval(&src_pointcloud),
+      BLK_pointcloud_nomain_to_pointcloud(BLK_pointcloud_copy_for_eval(&src_pointcloud),
                                           new_pointcloud);
       new_pointcloud->attributes_for_write().remove_anonymous();
       copy_materials_to_new_geometry_object(
@@ -252,13 +252,13 @@ class GeometryToObjectsBuilder {
                                           const StringRefNull name)
   {
     return new_object_by_generated_geometry_.lookup_or_add_cb(&src_grease_pencil.id, [&]() {
-      GreasePencil *new_grease_pencil = BKE_id_new<GreasePencil>(&bmain_, name.c_str());
-      Object *new_ob = BKE_object_add_only_object(&bmain_, OB_GREASE_PENCIL, name.c_str());
+      GreasePencil *new_grease_pencil = BLK_id_new<GreasePencil>(&bmain_, name.c_str());
+      Object *new_ob = BLK_object_add_only_object(&bmain_, OB_GREASE_PENCIL, name.c_str());
       new_ob->data = id_cast<ID *>(new_grease_pencil);
 
-      GreasePencil *greasepencil_to_move_from = BKE_grease_pencil_copy_for_eval(
+      GreasePencil *greasepencil_to_move_from = BLK_grease_pencil_copy_for_eval(
           &src_grease_pencil);
-      BKE_grease_pencil_nomain_to_grease_pencil(greasepencil_to_move_from, new_grease_pencil);
+      BLK_grease_pencil_nomain_to_grease_pencil(greasepencil_to_move_from, new_grease_pencil);
       new_grease_pencil->attributes_for_write().remove_anonymous();
       for (GreasePencilDrawingBase *base : new_grease_pencil->drawings()) {
         if (base->type != GP_DRAWING) {
@@ -308,8 +308,8 @@ class GeometryToObjectsBuilder {
         continue;
       }
       /* Create an empty object that then instances the collection. */
-      Object *instance_object = BKE_object_add_only_object(
-          &bmain_, OB_EMPTY, BKE_id_name(instance.collection->id));
+      Object *instance_object = BLK_object_add_only_object(
+          &bmain_, OB_EMPTY, BLK_id_name(instance.collection->id));
       instance_object->transflag = OB_DUPLICOLLECTION;
       instance_object->instance_collection = instance.collection;
       id_us_plus(&instance.collection->id);
@@ -393,15 +393,15 @@ class GeometryToObjectsBuilder {
           instance.collection = object_orig->instance_collection;
         }
         else {
-          instance.collection = BKE_collection_add(&bmain_, nullptr, BKE_id_name(object_orig->id));
+          instance.collection = BLK_collection_add(&bmain_, nullptr, BLK_id_name(object_orig->id));
           new_instance_collections_.append(instance.collection);
-          BKE_collection_object_add(&bmain_, instance.collection, object_orig);
+          BLK_collection_object_add(&bmain_, instance.collection, object_orig);
 
           /* Handle the object transform because it may not be the identity matrix. The location is
            * handled by setting the collection instance offset to it. The rotation and scale are
            * handled by offsetting the instance using the collection by the inverse amount. */
           float4x4 object_transform;
-          BKE_object_to_mat4(object_orig, object_transform.ptr());
+          BLK_object_to_mat4(object_orig, object_transform.ptr());
           instance.transform = float4x4(math::invert(float3x3(object_transform)));
           copy_v3_v3(instance.collection->instance_offset, object_transform.location());
         }
@@ -433,7 +433,7 @@ static Vector<Collection *> find_collections_containing_object(Main &bmain,
 {
   VectorSet<Collection *> collections;
   FOREACH_COLLECTION_BEGIN (&bmain, scene, Collection *, collection) {
-    if (BKE_collection_has_object(collection, &object)) {
+    if (BLK_collection_has_object(collection, &object)) {
       collections.add(collection);
     }
   }
@@ -471,16 +471,16 @@ static wmOperatorStatus visual_geometry_to_objects_exec(bContext *C, wmOperator 
         bmain, &scene, *src_ob_orig);
 
     float4x4 src_ob_local_transform;
-    BKE_object_to_mat4(src_ob_eval, src_ob_local_transform.ptr());
+    BLK_object_to_mat4(src_ob_eval, src_ob_local_transform.ptr());
 
     for (Object *object : top_level_objects) {
       /* Link the new objects into some collections. */
       for (Collection *collection_to_add_to : collections_to_add_to) {
-        BKE_collection_object_add(&bmain, collection_to_add_to, object);
+        BLK_collection_object_add(&bmain, collection_to_add_to, object);
       }
       /* Transform and parent the objects so that they align with the source object. */
       float4x4 old_transform;
-      BKE_object_to_mat4(object, old_transform.ptr());
+      BLK_object_to_mat4(object, old_transform.ptr());
       set_local_object_transform(*object, src_ob_local_transform * old_transform);
       object->parent = src_ob_orig->parent;
       copy_m4_m4(object->parentinv, src_ob_orig->parentinv);
@@ -491,34 +491,34 @@ static wmOperatorStatus visual_geometry_to_objects_exec(bContext *C, wmOperator 
   for (Collection *new_collection : new_instance_collections) {
     /* Add the new collections to the scene collection. This makes them more visible to the user,
      * compared to having collection instances which use collections that are not in the scene. */
-    BKE_collection_child_add(&bmain, scene.master_collection, new_collection);
+    BLK_collection_child_add(&bmain, scene.master_collection, new_collection);
   }
   /* Ensure that the #Base for objects and #LayerCollection for collections are created. */
-  BKE_scene_view_layers_synced_ensure(bmain, &scene);
+  BLK_scene_view_layers_synced_ensure(bmain, &scene);
 
   /* Deselect everything so that we can select the new objects. */
-  BKE_view_layer_base_deselect_all(bmain, &scene, &active_view_layer);
+  BLK_view_layer_base_deselect_all(bmain, &scene, &active_view_layer);
   /* Select the new objects. */
   for (Object *object : all_new_top_level_objects) {
-    Base *base = BKE_view_layer_base_find(&active_view_layer, object);
+    Base *base = BLK_view_layer_base_find(&active_view_layer, object);
     base->flag |= BASE_SELECTED;
   }
   /* Make one of the new objects active. */
   if (!all_new_top_level_objects.is_empty()) {
-    Base *first_base = BKE_view_layer_base_find(&active_view_layer, all_new_top_level_objects[0]);
-    BKE_view_layer_base_select_and_set_active(&active_view_layer, first_base);
+    Base *first_base = BLK_view_layer_base_find(&active_view_layer, all_new_top_level_objects[0]);
+    BLK_view_layer_base_select_and_set_active(&active_view_layer, first_base);
     base_active_refresh(&bmain, &scene, &active_view_layer);
   }
   /* Exclude the new collections. This is done because they are only instanced by other objects but
    * should not be visible by themselves. */
   for (ViewLayer &view_layer : scene.view_layers) {
     for (Collection *new_collection : new_instance_collections) {
-      LayerCollection *new_layer_collection = BKE_layer_collection_first_from_scene_collection(
+      LayerCollection *new_layer_collection = BLK_layer_collection_first_from_scene_collection(
           &view_layer, new_collection);
-      BKE_layer_collection_set_flag(new_layer_collection, LAYER_COLLECTION_EXCLUDE, true);
+      BLK_layer_collection_set_flag(new_layer_collection, LAYER_COLLECTION_EXCLUDE, true);
     }
   }
-  BKE_view_layer_need_resync_tag(&active_view_layer);
+  BLK_view_layer_need_resync_tag(&active_view_layer);
   DEG_id_tag_update(&scene.id, ID_RECALC_BASE_FLAGS);
 
   DEG_relations_tag_update(&bmain);

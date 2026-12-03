@@ -12,8 +12,8 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_string_ref.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_customdata.hh"
+#include "BLK_attribute.h"
+#include "BLK_customdata.hh"
 
 #include "bmesh.hh"
 
@@ -33,7 +33,7 @@ BMUVOffsets BM_uv_map_offsets_from_layer(const BMesh *bm, const int layer)
   BMUVOffsets offsets;
   offsets.uv = bm->ldata.layers[layer_index].offset;
   offsets.pin = CustomData_get_offset_named(
-      &bm->ldata, CD_PROP_BOOL, BKE_uv_map_pin_name_get(name, buffer));
+      &bm->ldata, CD_PROP_BOOL, BLK_uv_map_pin_name_get(name, buffer));
 
   return offsets;
 }

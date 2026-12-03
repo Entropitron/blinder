@@ -19,14 +19,14 @@
 #include "BLI_rect.hh"
 #include "BLI_set.hh"
 
-#include "BKE_annotations.h"
-#include "BKE_context.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_key.hh"
-#include "BKE_layer.hh"
-#include "BKE_mask.hh"
-#include "BKE_nla.hh"
+#include "BLK_annotations.h"
+#include "BLK_context.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_key.hh"
+#include "BLK_layer.hh"
+#include "BLK_mask.hh"
+#include "BLK_nla.hh"
 
 #include "ED_anim_api.hh"
 #include "ED_keyframes_edit.hh"
@@ -1003,14 +1003,14 @@ static void recalcData_actedit(TransInfo *t)
   ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
   int filter;
 
-  BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+  BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
 
   /* Initialize relevant anim-context `context` data from #TransInfo data. */
   /* NOTE: sync this with the code in #ANIM_animdata_get_context(). */
   ac.bmain = CTX_data_main(t->context);
   ac.scene = t->scene;
   ac.view_layer = t->view_layer;
-  ac.obact = BKE_view_layer_active_object_get(view_layer);
+  ac.obact = BLK_view_layer_active_object_get(view_layer);
   ac.area = t->area;
   ac.region = t->region;
   ac.sl = t->area ? t->area->spacedata.first_as<SpaceLink>() : nullptr;
@@ -1126,7 +1126,7 @@ static void posttrans_mask_clean(Mask *mask)
       {
         masklay_shape_next = masklay_shape->next;
         if (masklay_shape_next && masklay_shape->frame == masklay_shape_next->frame) {
-          BKE_mask_layer_shape_unlink(&masklay, masklay_shape);
+          BLK_mask_layer_shape_unlink(&masklay, masklay_shape);
         }
       }
     }
@@ -1154,13 +1154,13 @@ static void posttrans_gpd_clean(bGPdata *gpd)
     bGPDframe *gpf, *gpfn;
     bool is_double = false;
 
-    BKE_annotations_layer_frames_sort(&gpl, &is_double);
+    BLK_annotations_layer_frames_sort(&gpl, &is_double);
 
     if (is_double) {
       for (gpf = gpl.frames.first(); gpf; gpf = gpfn) {
         gpfn = gpf->next;
         if (gpfn && gpf->framenum == gpfn->framenum) {
-          BKE_annotations_layer_frame_delete(&gpl, gpf);
+          BLK_annotations_layer_frame_delete(&gpl, gpf);
         }
       }
     }
@@ -1197,7 +1197,7 @@ static void posttrans_action_clean(bAnimContext *ac, bAction *act)
   for (bAnimListElem &ale : anim_data) {
     ANIM_nla_mapping_apply_if_needed_fcurve(
         &ale, static_cast<FCurve *>(ale.key_data), false, false);
-    BKE_fcurve_merge_duplicate_keys(static_cast<FCurve *>(ale.key_data),
+    BLK_fcurve_merge_duplicate_keys(static_cast<FCurve *>(ale.key_data),
                                     SELECT,
                                     false); /* Only use handles in graph editor. */
     ANIM_nla_mapping_apply_if_needed_fcurve(
@@ -1255,7 +1255,7 @@ static void special_aftertrans_update__actedit(bContext *C, TransInfo *t)
            */
           if ((saction->flag & SACTION_NOTRANSKEYCULL) == 0 && ((canceled == 0) || (duplicate))) {
             ANIM_nla_mapping_apply_if_needed_fcurve(&ale, fcu, false, false);
-            BKE_fcurve_merge_duplicate_keys(
+            BLK_fcurve_merge_duplicate_keys(
                 fcu, SELECT, false); /* Only use handles in graph editor. */
             ANIM_nla_mapping_apply_if_needed_fcurve(&ale, fcu, true, false);
           }
@@ -1282,7 +1282,7 @@ static void special_aftertrans_update__actedit(bContext *C, TransInfo *t)
     /* Depending on the lock status, draw necessary views. */
     /* FIXME: some of this stuff is not good. */
     if (ob) {
-      if (ob->pose || BKE_key_from_object(ob)) {
+      if (ob->pose || BLK_key_from_object(ob)) {
         DEG_id_tag_update(&ob->id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY | ID_RECALC_ANIMATION);
       }
       else {

@@ -27,26 +27,26 @@
 
 #include "BLO_readfile.hh"
 
-#include "BKE_armature.hh"
-#include "BKE_blendfile.hh"
-#include "BKE_blendfile_link_append.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_key.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
-#include "BKE_rigidbody.h"
-#include "BKE_scene.hh"
+#include "BLK_armature.hh"
+#include "BLK_blendfile.hh"
+#include "BLK_blendfile_link_append.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_key.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
+#include "BLK_rigidbody.h"
+#include "BLK_scene.hh"
 
-#include "BKE_idtype.hh"
+#include "BLK_idtype.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -94,7 +94,7 @@ static wmOperatorStatus wm_link_append_invoke(bContext *C,
                                               const wmEvent * /*event*/)
 {
   if (!RNA_struct_property_is_set(op->ptr, "filepath")) {
-    const char *blendfile_path = BKE_main_blendfile_path_from_global();
+    const char *blendfile_path = BLK_main_blendfile_path_from_global();
     if (G.filepath_last_library[0] != '\0') {
       RNA_string_set(op->ptr, "filepath", G.filepath_last_library);
     }
@@ -173,21 +173,21 @@ static bool wm_link_append_item_poll(ReportList *reports,
     return false;
   }
 
-  idcode = BKE_idtype_idcode_from_name(group);
+  idcode = BLK_idtype_idcode_from_name(group);
 
-  if (!BKE_idtype_idcode_is_linkable(idcode) ||
-      (!do_append && BKE_idtype_idcode_is_only_appendable(idcode)))
+  if (!BLK_idtype_idcode_is_linkable(idcode) ||
+      (!do_append && BLK_idtype_idcode_is_only_appendable(idcode)))
   {
     if (reports) {
       if (do_append) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR_INVALID_INPUT,
                     "Cannot append data-block '%s' of type '%s'",
                     name,
                     group);
       }
       else {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR_INVALID_INPUT,
                     "Cannot link data-block '%s' of type '%s'",
                     name,
@@ -203,7 +203,7 @@ static bool wm_link_append_item_poll(ReportList *reports,
 static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
-  const char *blendfile_path = BKE_main_blendfile_path(bmain);
+  const char *blendfile_path = BLK_main_blendfile_path(bmain);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   PropertyRNA *prop;
@@ -221,7 +221,7 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
   BLI_path_join(filepath, sizeof(filepath), root, relname);
 
   /* Test if we have a valid data. */
-  const bool is_librarypath_valid = BKE_blendfile_library_path_explode(
+  const bool is_librarypath_valid = BLK_blendfile_library_path_explode(
       filepath, libname, &group, &name);
 
   {
@@ -231,18 +231,18 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
       if (BLI_path_cmp(blendfile_path, filepath) == 0 ||
           BLI_path_cmp(blendfile_path, libname) == 0)
       {
-        BKE_reportf(op->reports, RPT_ERROR, "'%s': cannot use current file as library", filepath);
+        BLK_reportf(op->reports, RPT_ERROR, "'%s': cannot use current file as library", filepath);
         return OPERATOR_CANCELLED;
       }
     }
   }
 
   if (!group) {
-    BKE_reportf(op->reports, RPT_ERROR, "'%s': nothing indicated", filepath);
+    BLK_reportf(op->reports, RPT_ERROR, "'%s': nothing indicated", filepath);
     return OPERATOR_CANCELLED;
   }
   if (!is_librarypath_valid) {
-    BKE_reportf(op->reports, RPT_ERROR, "'%s': not a library", filepath);
+    BLK_reportf(op->reports, RPT_ERROR, "'%s': not a library", filepath);
     return OPERATOR_CANCELLED;
   }
 
@@ -252,13 +252,13 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
     totfiles = RNA_property_collection_length(op->ptr, prop);
     if (totfiles == 0) {
       if (!name) {
-        BKE_reportf(op->reports, RPT_ERROR, "'%s': nothing indicated", filepath);
+        BLK_reportf(op->reports, RPT_ERROR, "'%s': nothing indicated", filepath);
         return OPERATOR_CANCELLED;
       }
     }
   }
   else if (!name) {
-    BKE_reportf(op->reports, RPT_ERROR, "'%s': nothing indicated", filepath);
+    BLK_reportf(op->reports, RPT_ERROR, "'%s': nothing indicated", filepath);
     return OPERATOR_CANCELLED;
   }
 
@@ -268,12 +268,12 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
   /* From here down, no error returns. */
 
   if (view_layer && RNA_boolean_get(op->ptr, "autoselect")) {
-    BKE_view_layer_base_deselect_all(*bmain, scene, view_layer);
+    BLK_view_layer_base_deselect_all(*bmain, scene, view_layer);
   }
 
   /* Sanity checks for flag. */
   if (scene && scene->id.lib) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_WARNING,
                 "Scene '%s' is linked, instantiation of objects is disabled",
                 scene->id.name + 2);
@@ -284,8 +284,8 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
   /* Tag everything, all untagged data can be made local
    * its also generally useful to know what is new.
    *
-   * Take extra care `BKE_main_id_flag_all(bmain, ID_TAG_PRE_EXISTING, false)` is called after! */
-  BKE_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, true);
+   * Take extra care `BLK_main_id_flag_all(bmain, ID_TAG_PRE_EXISTING, false)` is called after! */
+  BLK_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, true);
 
   /* We define our working data...
    * Note that here, each item 'uses' one library, and only one. */
@@ -293,8 +293,8 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
   BLO_library_link_params_init_with_context(
       &lapp_params, bmain, flag, 0, scene, view_layer, CTX_wm_view3d(C));
 
-  lapp_context = BKE_blendfile_link_append_context_new(&lapp_params);
-  BKE_blendfile_link_append_context_embedded_blendfile_set(
+  lapp_context = BLK_blendfile_link_append_context_new(&lapp_params);
+  BLK_blendfile_link_append_context_embedded_blendfile_set(
       lapp_context, datatoc_startup_blend, datatoc_startup_blend_size);
 
   if (totfiles != 0) {
@@ -306,14 +306,14 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
 
       BLI_path_join(filepath, sizeof(filepath), root, relname);
 
-      if (BKE_blendfile_library_path_explode(filepath, libname, &group, &name)) {
+      if (BLK_blendfile_library_path_explode(filepath, libname, &group, &name)) {
         if (!wm_link_append_item_poll(nullptr, filepath, group, name, do_append)) {
           continue;
         }
 
         if (libraries.add(libname, lib_idx)) {
           lib_idx++;
-          BKE_blendfile_link_append_context_library_add(lapp_context, libname, nullptr);
+          BLK_blendfile_link_append_context_library_add(lapp_context, libname, nullptr);
         }
       }
     }
@@ -324,7 +324,7 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
 
       BLI_path_join(filepath, sizeof(filepath), root, relname);
 
-      if (BKE_blendfile_library_path_explode(filepath, libname, &group, &name)) {
+      if (BLK_blendfile_library_path_explode(filepath, libname, &group, &name)) {
         BlendfileLinkAppendContextItem *item;
 
         if (!wm_link_append_item_poll(op->reports, filepath, group, name, do_append)) {
@@ -333,9 +333,9 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
 
         lib_idx = libraries.lookup(libname);
 
-        item = BKE_blendfile_link_append_context_item_add(
-            lapp_context, name, BKE_idtype_idcode_from_name(group), nullptr);
-        BKE_blendfile_link_append_context_item_library_index_enable(lapp_context, item, lib_idx);
+        item = BLK_blendfile_link_append_context_item_add(
+            lapp_context, name, BLK_idtype_idcode_from_name(group), nullptr);
+        BLK_blendfile_link_append_context_item_library_index_enable(lapp_context, item, lib_idx);
       }
     }
     RNA_END;
@@ -343,48 +343,48 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
   else {
     BlendfileLinkAppendContextItem *item;
 
-    BKE_blendfile_link_append_context_library_add(lapp_context, libname, nullptr);
-    item = BKE_blendfile_link_append_context_item_add(
-        lapp_context, name, BKE_idtype_idcode_from_name(group), nullptr);
-    BKE_blendfile_link_append_context_item_library_index_enable(lapp_context, item, 0);
+    BLK_blendfile_link_append_context_library_add(lapp_context, libname, nullptr);
+    item = BLK_blendfile_link_append_context_item_add(
+        lapp_context, name, BLK_idtype_idcode_from_name(group), nullptr);
+    BLK_blendfile_link_append_context_item_library_index_enable(lapp_context, item, 0);
   }
 
-  if (BKE_blendfile_link_append_context_is_empty(lapp_context)) {
+  if (BLK_blendfile_link_append_context_is_empty(lapp_context)) {
     /* Early out in case there is nothing to link. */
-    BKE_blendfile_link_append_context_free(lapp_context);
+    BLK_blendfile_link_append_context_free(lapp_context);
     /* Clear pre existing tag. */
-    BKE_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, false);
+    BLK_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, false);
     return OPERATOR_CANCELLED;
   }
 
-  BKE_blendfile_link_append_context_init_done(lapp_context);
+  BLK_blendfile_link_append_context_init_done(lapp_context);
 
   /* XXX We'd need re-entrant locking on Main for this to work... */
-  // BKE_main_lock(bmain);
+  // BLK_main_lock(bmain);
 
-  BKE_blendfile_link(lapp_context, op->reports);
+  BLK_blendfile_link(lapp_context, op->reports);
 
-  // BKE_main_unlock(bmain);
+  // BLK_main_unlock(bmain);
 
   /* Mark all library linked objects to be updated. */
-  BKE_main_lib_objects_recalc_all(bmain);
+  BLK_main_lib_objects_recalc_all(bmain);
   IMB_colormanagement_check_file_config(bmain);
 
   /* Append, rather than linking. */
   if (do_append) {
-    BKE_blendfile_append(lapp_context, op->reports);
+    BLK_blendfile_append(lapp_context, op->reports);
   }
 
   /* Instantiate loose data in the scene (e.g. add object to the active collection). */
-  BKE_blendfile_link_append_instantiate_loose(lapp_context, op->reports);
+  BLK_blendfile_link_append_instantiate_loose(lapp_context, op->reports);
 
-  BKE_blendfile_link_append_context_finalize(lapp_context);
+  BLK_blendfile_link_append_context_finalize(lapp_context);
 
-  BKE_blendfile_link_append_context_free(lapp_context);
+  BLK_blendfile_link_append_context_free(lapp_context);
 
   /* Important we unset, otherwise these object won't
    * link into other scenes from this blend file. */
-  BKE_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, false);
+  BLK_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, false);
 
   /* TODO(sergey): Use proper flag for tagging here. */
 
@@ -532,7 +532,7 @@ void WM_OT_append(wmOperatorType *ot)
 static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
-  const char *blendfile_path = BKE_main_blendfile_path(bmain);
+  const char *blendfile_path = BLK_main_blendfile_path(bmain);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   BlendfileLinkAppendContext *lapp_context;
@@ -548,7 +548,7 @@ static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
   BLI_path_join(filepath, sizeof(filepath), root, relname);
 
   /* Test if we have a valid data. */
-  const bool is_librarypath_valid = BKE_blendfile_library_path_explode(
+  const bool is_librarypath_valid = BLK_blendfile_library_path_explode(
       filepath, libname, &group, &name);
 
   {
@@ -558,51 +558,51 @@ static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
       if (BLI_path_cmp(blendfile_path, filepath) == 0 ||
           BLI_path_cmp(blendfile_path, libname) == 0)
       {
-        BKE_reportf(op->reports, RPT_ERROR, "'%s': cannot use current file as library", filepath);
+        BLK_reportf(op->reports, RPT_ERROR, "'%s': cannot use current file as library", filepath);
         return OPERATOR_CANCELLED;
       }
     }
   }
 
   if (!is_librarypath_valid) {
-    BKE_reportf(op->reports, RPT_ERROR, "'%s': not a library", filepath);
+    BLK_reportf(op->reports, RPT_ERROR, "'%s': not a library", filepath);
     return OPERATOR_CANCELLED;
   }
   if (!group || !name) {
-    BKE_reportf(op->reports, RPT_ERROR, "'%s': nothing indicated", filepath);
+    BLK_reportf(op->reports, RPT_ERROR, "'%s': nothing indicated", filepath);
     return OPERATOR_CANCELLED;
   }
 
   int flag = wm_link_append_flag(op);
   BLI_assert(flag & FILE_LINK);
 
-  const short id_type_code = BKE_idtype_idcode_from_name(group);
+  const short id_type_code = BLK_idtype_idcode_from_name(group);
 
   const int tmp_id_session_uid = RNA_int_get(op->ptr, "id_session_uid");
   const uint id_session_uid = *reinterpret_cast<const uint *>(&tmp_id_session_uid);
   /* NOTE: Creating a full ID map for a single lookup is not worth it. */
-  ID *linked_id = BKE_libblock_find_session_uid(bmain, id_session_uid);
+  ID *linked_id = BLK_libblock_find_session_uid(bmain, id_session_uid);
 
   {
-    const char *linked_id_name = BKE_id_name(*linked_id);
+    const char *linked_id_name = BLK_id_name(*linked_id);
 
     if (!linked_id || !ID_IS_LINKED(linked_id)) {
-      BKE_reportf(op->reports, RPT_ERROR, "No valid existing linked ID given to relocate");
+      BLK_reportf(op->reports, RPT_ERROR, "No valid existing linked ID given to relocate");
       return OPERATOR_CANCELLED;
     }
     if (GS(linked_id->name) != id_type_code) {
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_ERROR,
                   "Selected ID '%s' is a %s, cannot be used to relocate existing linked ID '%s' "
                   "which is a %s",
                   name,
                   group,
                   linked_id_name,
-                  BKE_idtype_idcode_to_name(GS(linked_id->name)));
+                  BLK_idtype_idcode_to_name(GS(linked_id->name)));
       return OPERATOR_CANCELLED;
     }
     if (STREQ(linked_id_name, name) && STREQ(linked_id->lib->runtime->filepath_abs, libname)) {
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_ERROR,
                   "Selected ID '%s' seems to be the same as the relocated ID '%s', use 'Reload' "
                   "operation instead",
@@ -615,7 +615,7 @@ static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
   /* From here down, no error returns. */
 
   if (view_layer && RNA_boolean_get(op->ptr, "autoselect")) {
-    BKE_view_layer_base_deselect_all(*bmain, scene, view_layer);
+    BLK_view_layer_base_deselect_all(*bmain, scene, view_layer);
   }
 
   /* Never enforce instantiation of anything when relocating. */
@@ -623,8 +623,8 @@ static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
 
   /* Tag everything, its generally useful to know what is new.
    *
-   * Take extra care `BKE_main_id_flag_all(bmain, ID_TAG_PRE_EXISTING, false)` is called after! */
-  BKE_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, true);
+   * Take extra care `BLK_main_id_flag_all(bmain, ID_TAG_PRE_EXISTING, false)` is called after! */
+  BLK_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, true);
 
   /* We define our working data...
    * Note that here, each item 'uses' one library, and only one. */
@@ -632,22 +632,22 @@ static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
   BLO_library_link_params_init_with_context(
       &lapp_params, bmain, flag, 0, scene, view_layer, CTX_wm_view3d(C));
 
-  lapp_context = BKE_blendfile_link_append_context_new(&lapp_params);
-  BKE_blendfile_link_append_context_embedded_blendfile_set(
+  lapp_context = BLK_blendfile_link_append_context_new(&lapp_params);
+  BLK_blendfile_link_append_context_embedded_blendfile_set(
       lapp_context, datatoc_startup_blend, datatoc_startup_blend_size);
 
-  BKE_blendfile_link_append_context_library_add(lapp_context, libname, nullptr);
-  BlendfileLinkAppendContextItem *item = BKE_blendfile_link_append_context_item_add(
+  BLK_blendfile_link_append_context_library_add(lapp_context, libname, nullptr);
+  BlendfileLinkAppendContextItem *item = BLK_blendfile_link_append_context_item_add(
       lapp_context, name, id_type_code, linked_id);
-  BKE_blendfile_link_append_context_item_library_index_enable(lapp_context, item, 0);
+  BLK_blendfile_link_append_context_item_library_index_enable(lapp_context, item, 0);
 
-  BKE_blendfile_link_append_context_init_done(lapp_context);
+  BLK_blendfile_link_append_context_init_done(lapp_context);
 
-  BKE_blendfile_id_relocate(*lapp_context, op->reports);
+  BLK_blendfile_id_relocate(*lapp_context, op->reports);
 
-  BKE_blendfile_link_append_context_finalize(lapp_context);
+  BLK_blendfile_link_append_context_finalize(lapp_context);
 
-  BKE_blendfile_link_append_context_free(lapp_context);
+  BLK_blendfile_link_append_context_free(lapp_context);
 
   /* TODO(sergey): Use proper flag for tagging here. */
 
@@ -729,49 +729,49 @@ static ID *wm_file_link_append_datablock_ex(Main *bmain,
                                             ReportList *reports = nullptr)
 {
   BLI_assert_msg(
-      BLI_path_cmp(BKE_main_blendfile_path(bmain), filepath) != 0,
+      BLI_path_cmp(BLK_main_blendfile_path(bmain), filepath) != 0,
       "Calling code should ensure it does not attempt to link/append from current blendfile");
 
   const bool do_pack = (flag & BLO_LIBLINK_PACK) != 0;
   const bool do_append = (flag & FILE_LINK) == 0;
   /* Tag everything so we can make local only the new datablock. */
-  BKE_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, true);
+  BLK_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, true);
 
   /* Define working data, with just the one item we want to link. */
   LibraryLink_Params lapp_params;
   BLO_library_link_params_init_with_context(&lapp_params, bmain, flag, 0, scene, view_layer, v3d);
 
-  BlendfileLinkAppendContext *lapp_context = BKE_blendfile_link_append_context_new(&lapp_params);
-  BKE_blendfile_link_append_context_embedded_blendfile_set(
+  BlendfileLinkAppendContext *lapp_context = BLK_blendfile_link_append_context_new(&lapp_params);
+  BLK_blendfile_link_append_context_embedded_blendfile_set(
       lapp_context, datatoc_startup_blend, datatoc_startup_blend_size);
 
-  BKE_blendfile_link_append_context_library_add(lapp_context, filepath, nullptr);
-  BlendfileLinkAppendContextItem *item = BKE_blendfile_link_append_context_item_add(
+  BLK_blendfile_link_append_context_library_add(lapp_context, filepath, nullptr);
+  BlendfileLinkAppendContextItem *item = BLK_blendfile_link_append_context_item_add(
       lapp_context, id_name, id_code, nullptr);
-  BKE_blendfile_link_append_context_item_library_index_enable(lapp_context, item, 0);
+  BLK_blendfile_link_append_context_item_library_index_enable(lapp_context, item, 0);
 
-  BKE_blendfile_link_append_context_init_done(lapp_context);
+  BLK_blendfile_link_append_context_init_done(lapp_context);
 
   /* Link datablock. */
-  BKE_blendfile_link(lapp_context, reports);
+  BLK_blendfile_link(lapp_context, reports);
 
   if (do_pack) {
-    BKE_blendfile_link_pack(lapp_context, reports);
+    BLK_blendfile_link_pack(lapp_context, reports);
   }
   else if (do_append) {
-    BKE_blendfile_append(lapp_context, reports);
+    BLK_blendfile_append(lapp_context, reports);
   }
 
-  BKE_blendfile_link_append_instantiate_loose(lapp_context, reports);
+  BLK_blendfile_link_append_instantiate_loose(lapp_context, reports);
 
-  BKE_blendfile_link_append_context_finalize(lapp_context);
+  BLK_blendfile_link_append_context_finalize(lapp_context);
 
   /* Get linked datablock and free working data. */
-  ID *id = BKE_blendfile_link_append_context_item_newid_get(lapp_context, item);
+  ID *id = BLK_blendfile_link_append_context_item_newid_get(lapp_context, item);
 
-  BKE_blendfile_link_append_context_free(lapp_context);
+  BLK_blendfile_link_append_context_free(lapp_context);
 
-  BKE_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, false);
+  BLK_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, false);
 
   return id;
 }
@@ -820,11 +820,11 @@ static wmOperatorStatus wm_lib_relocate_invoke(bContext *C,
   char lib_name[MAX_NAME];
 
   RNA_string_get(op->ptr, "library", lib_name);
-  lib = id_cast<Library *>(BKE_libblock_find_name(CTX_data_main(C), ID_LI, lib_name));
+  lib = id_cast<Library *>(BLK_libblock_find_name(CTX_data_main(C), ID_LI, lib_name));
 
   if (lib) {
     if (lib->runtime->parent) {
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_ERROR_INVALID_INPUT,
                   "Cannot relocate indirectly linked library '%s'",
                   lib->runtime->filepath_abs);
@@ -842,14 +842,14 @@ static wmOperatorStatus wm_lib_relocate_invoke(bContext *C,
 
 void WM_lib_reload(Library *lib, bContext *C, ReportList *reports)
 {
-  if (!BKE_blendfile_extension_check(lib->runtime->filepath_abs)) {
-    BKE_reportf(
+  if (!BLK_blendfile_extension_check(lib->runtime->filepath_abs)) {
+    BLK_reportf(
         reports, RPT_ERROR, "'%s' is not a valid library filepath", lib->runtime->filepath_abs);
     return;
   }
 
   if (!BLI_exists(lib->runtime->filepath_abs)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Trying to reload library '%s' from invalid path '%s'",
                 lib->id.name,
@@ -868,22 +868,22 @@ void WM_lib_reload(Library *lib, bContext *C, ReportList *reports)
       CTX_data_view_layer(C),
       nullptr);
 
-  BlendfileLinkAppendContext *lapp_context = BKE_blendfile_link_append_context_new(&lapp_params);
+  BlendfileLinkAppendContext *lapp_context = BLK_blendfile_link_append_context_new(&lapp_params);
 
-  BKE_blendfile_link_append_context_library_add(lapp_context, lib->runtime->filepath_abs, nullptr);
+  BLK_blendfile_link_append_context_library_add(lapp_context, lib->runtime->filepath_abs, nullptr);
 
-  BKE_blendfile_library_relocate(lapp_context, reports, lib, true);
+  BLK_blendfile_library_relocate(lapp_context, reports, lib, true);
 
-  BKE_blendfile_link_append_context_finalize(lapp_context);
+  BLK_blendfile_link_append_context_finalize(lapp_context);
 
-  BKE_blendfile_link_append_context_free(lapp_context);
+  BLK_blendfile_link_append_context_free(lapp_context);
 
-  BKE_main_lib_objects_recalc_all(bmain);
+  BLK_main_lib_objects_recalc_all(bmain);
   IMB_colormanagement_check_file_config(bmain);
 
   /* Important we unset, otherwise these object won't link into other scenes from this blend file.
    */
-  BKE_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, false);
+  BLK_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, false);
 
   /* Recreate dependency graph to include new IDs. */
   DEG_relations_tag_update(bmain);
@@ -894,11 +894,11 @@ void WM_lib_reload(Library *lib, bContext *C, ReportList *reports)
 static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, bool do_reload)
 {
   Main *bmain = CTX_data_main(C);
-  const char *blendfile_path = BKE_main_blendfile_path(bmain);
+  const char *blendfile_path = BLK_main_blendfile_path(bmain);
   char lib_name[MAX_NAME];
 
   RNA_string_get(op->ptr, "library", lib_name);
-  Library *lib = id_cast<Library *>(BKE_libblock_find_name(bmain, ID_LI, lib_name));
+  Library *lib = id_cast<Library *>(BLK_libblock_find_name(bmain, ID_LI, lib_name));
   if (lib == nullptr) {
     return OPERATOR_CANCELLED;
   }
@@ -909,7 +909,7 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
   char filepath[FILE_MAX], root[FILE_MAX], libname[FILE_MAX], relname[FILE_MAX];
 
   if (lib->runtime->parent && !do_reload) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_ERROR_INVALID_INPUT,
                 "Cannot relocate indirectly linked library '%s'",
                 lib->runtime->filepath_abs);
@@ -922,15 +922,15 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
     BLI_path_abs(root, blendfile_path);
   }
 
-  if (!BKE_blendfile_extension_check(libname)) {
-    BKE_report(op->reports, RPT_ERROR, "Not a library");
+  if (!BLK_blendfile_extension_check(libname)) {
+    BLK_report(op->reports, RPT_ERROR, "Not a library");
     return OPERATOR_CANCELLED;
   }
 
   BLI_path_join(filepath, sizeof(filepath), root, libname);
 
   if (!BLI_exists(filepath)) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_ERROR_INVALID_INPUT,
                 "Trying to reload or relocate library '%s' to invalid path '%s'",
                 lib->id.name,
@@ -940,7 +940,7 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
 
   {
     if ((blendfile_path[0] != '\0') && (BLI_path_cmp(blendfile_path, filepath) == 0)) {
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_ERROR_INVALID_INPUT,
                   "Cannot relocate library '%s' to current blend file '%s'",
                   lib->id.name,
@@ -967,8 +967,8 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
 
     do_reload = true;
 
-    lapp_context = BKE_blendfile_link_append_context_new(&lapp_params);
-    BKE_blendfile_link_append_context_library_add(lapp_context, filepath, nullptr);
+    lapp_context = BLK_blendfile_link_append_context_new(&lapp_params);
+    BLK_blendfile_link_append_context_library_add(lapp_context, filepath, nullptr);
   }
   else {
     int totfiles = 0;
@@ -982,13 +982,13 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
       totfiles = RNA_property_collection_length(op->ptr, prop);
       if (totfiles == 0) {
         if (!libname[0]) {
-          BKE_report(op->reports, RPT_ERROR, "Nothing indicated");
+          BLK_report(op->reports, RPT_ERROR, "Nothing indicated");
           return OPERATOR_CANCELLED;
         }
       }
     }
 
-    lapp_context = BKE_blendfile_link_append_context_new(&lapp_params);
+    lapp_context = BLK_blendfile_link_append_context_new(&lapp_params);
 
     if (totfiles) {
       RNA_BEGIN (op->ptr, itemptr, "files") {
@@ -997,39 +997,39 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
         BLI_path_join(filepath, sizeof(filepath), root, relname);
 
         if (BLI_path_cmp(filepath, lib->runtime->filepath_abs) == 0 ||
-            !BKE_blendfile_extension_check(relname))
+            !BLK_blendfile_extension_check(relname))
         {
           continue;
         }
 
         CLOG_DEBUG(&LOG, "\tCandidate new lib to reload data-blocks from: %s", filepath);
-        BKE_blendfile_link_append_context_library_add(lapp_context, filepath, nullptr);
+        BLK_blendfile_link_append_context_library_add(lapp_context, filepath, nullptr);
       }
       RNA_END;
     }
     else {
       CLOG_DEBUG(&LOG, "\tCandidate new lib to reload data-blocks from: %s", filepath);
-      BKE_blendfile_link_append_context_library_add(lapp_context, filepath, nullptr);
+      BLK_blendfile_link_append_context_library_add(lapp_context, filepath, nullptr);
     }
   }
 
-  BKE_blendfile_library_relocate(lapp_context, op->reports, lib, do_reload);
+  BLK_blendfile_library_relocate(lapp_context, op->reports, lib, do_reload);
 
-  BKE_blendfile_link_append_context_finalize(lapp_context);
+  BLK_blendfile_link_append_context_finalize(lapp_context);
 
-  BKE_blendfile_link_append_context_free(lapp_context);
+  BLK_blendfile_link_append_context_free(lapp_context);
 
   /* TODO: align `G.filepath_last_library` with other directory storage
    * (like last opened image, etc). */
   STRNCPY(G.filepath_last_library, root);
 
-  BKE_main_lib_objects_recalc_all(bmain);
+  BLK_main_lib_objects_recalc_all(bmain);
   IMB_colormanagement_check_file_config(bmain);
 
   /* Important we unset, otherwise these object won't link into other scenes from this blend
    * file.
    */
-  BKE_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, false);
+  BLK_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, false);
 
   /* Recreate dependency graph to include new IDs. */
   DEG_relations_tag_update(bmain);

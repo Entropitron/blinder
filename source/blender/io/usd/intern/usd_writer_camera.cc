@@ -8,7 +8,7 @@
 #include <pxr/usd/usdGeom/camera.h>
 #include <pxr/usd/usdGeom/tokens.h>
 
-#include "BKE_camera.h"
+#include "BLK_camera.h"
 #include "BLI_assert.hh"
 
 #include "DEG_depsgraph_query.hh"
@@ -36,8 +36,8 @@ static void camera_sensor_size_for_render(const Camera *camera,
   float sizex = rd->xsch * rd->xasp;
   float sizey = rd->ysch * rd->yasp;
 
-  int sensor_fit = BKE_camera_sensor_fit(camera->sensor_fit, sizex, sizey);
-  float sensor_size = BKE_camera_sensor_size(
+  int sensor_fit = BLK_camera_sensor_fit(camera->sensor_fit, sizex, sizey);
+  float sensor_size = BLK_camera_sensor_size(
       camera->sensor_fit, camera->sensor_x, camera->sensor_y);
   *r_sensor = sensor_size;
 
@@ -110,7 +110,7 @@ void USDCameraWriter::do_write(HierarchyContext &context)
 
   /* Write DoF-related attributes. */
   if (camera->dof.flag & CAM_DOF_ENABLED) {
-    const float focus_distance = BKE_camera_object_dof_distance(context.object);
+    const float focus_distance = BLK_camera_object_dof_distance(context.object);
     set_attribute(usd_camera.CreateFStopAttr(pxr::VtValue(), true),
                   camera->dof.aperture_fstop,
                   time,

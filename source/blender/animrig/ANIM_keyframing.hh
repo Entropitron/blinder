@@ -17,7 +17,7 @@
 #include "DNA_anim_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BKE_report.hh"
+#include "BLK_report.hh"
 
 #include "RNA_path.hh"
 #include "RNA_types.hh"

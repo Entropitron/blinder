@@ -22,8 +22,8 @@
 #include "DNA_mesh_types.h"
 #include "DNA_meshdata_types.h"
 
-#include "BKE_annotations.h"
-#include "BKE_annotations_geom.h"
+#include "BLK_annotations.h"
+#include "BLK_annotations_geom.h"
 
 namespace blinder {
 
@@ -223,7 +223,7 @@ static void stroke_uv_update(bGPDstroke *gps)
   }
 }
 
-void BKE_annotation_stroke_geometry_update(bGPdata * /*gpd*/, bGPDstroke *gps)
+void BLK_annotation_stroke_geometry_update(bGPdata * /*gpd*/, bGPDstroke *gps)
 {
   if (gps == nullptr) {
     return;

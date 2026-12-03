@@ -20,8 +20,8 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_scene.hh"
 
 #include "ED_view3d_offscreen.hh"
 

@@ -20,16 +20,16 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_action.hh"
-#include "BKE_animsys.hh"
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_report.hh"
+#include "BLK_action.hh"
+#include "BLK_animsys.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_report.hh"
 
 #include "ANIM_action.hh"
 
@@ -337,7 +337,7 @@ static wmOperatorStatus node_group_ungroup_exec(bContext *C, wmOperator * /*op*/
     node_group_ungroup(*C, *snode->edittree, *node);
   }
   WM_event_handling_break(*C);
-  BKE_main_ensure_invariants(*CTX_data_main(C));
+  BLK_main_ensure_invariants(*CTX_data_main(C));
   return OPERATOR_FINISHED;
 }
 
@@ -416,7 +416,7 @@ static wmOperatorStatus node_group_separate_exec(bContext *C, wmOperator *op)
   bNodeTree *ngroup = snode->edittree;
   bNodeTree *nparent = ED_node_tree_get(snode, 1);
   if (!nparent) {
-    BKE_report(op->reports, RPT_WARNING, "Not inside node group");
+    BLK_report(op->reports, RPT_WARNING, "Not inside node group");
     return OPERATOR_CANCELLED;
   }
   /* get node tree offset */
@@ -425,13 +425,13 @@ static wmOperatorStatus node_group_separate_exec(bContext *C, wmOperator *op)
   switch (type) {
     case NODE_GS_COPY:
       if (!node_group_separate_selected(*bmain, *nparent, *ngroup, offset, true)) {
-        BKE_report(op->reports, RPT_WARNING, "Cannot separate nodes");
+        BLK_report(op->reports, RPT_WARNING, "Cannot separate nodes");
         return OPERATOR_CANCELLED;
       }
       break;
     case NODE_GS_MOVE:
       if (!node_group_separate_selected(*bmain, *nparent, *ngroup, offset, false)) {
-        BKE_report(op->reports, RPT_WARNING, "Cannot separate nodes");
+        BLK_report(op->reports, RPT_WARNING, "Cannot separate nodes");
         return OPERATOR_CANCELLED;
       }
       break;
@@ -440,7 +440,7 @@ static wmOperatorStatus node_group_separate_exec(bContext *C, wmOperator *op)
   /* switch to parent tree */
   ED_node_tree_pop(region, snode);
 
-  BKE_main_ensure_invariants(*CTX_data_main(C));
+  BLK_main_ensure_invariants(*CTX_data_main(C));
 
   return OPERATOR_FINISHED;
 }
@@ -519,14 +519,14 @@ static bool node_group_make_test_selected(bNodeTree &ntree,
         !node->typeinfo->poll_instance(node, ngroup, &disabled_hint))
     {
       if (disabled_hint) {
-        BKE_reportf(&reports,
+        BLK_reportf(&reports,
                     RPT_WARNING,
                     "Cannot add node '%s' in a group:\n  %s",
                     node->name,
                     disabled_hint);
       }
       else {
-        BKE_reportf(&reports, RPT_WARNING, "Cannot add node '%s' in a group", node->name);
+        BLK_reportf(&reports, RPT_WARNING, "Cannot add node '%s' in a group", node->name);
       }
       return false;
     }
@@ -563,7 +563,7 @@ static bool node_group_make_test_selected(bNodeTree &ntree,
         const bool input_selected = nodes_to_group.contains(input_node);
         const bool output_selected = nodes_to_group.contains(output_node);
         if (input_selected && !output_selected) {
-          BKE_reportf(&reports,
+          BLK_reportf(&reports,
                       RPT_WARNING,
                       "Cannot add zone input node '%s' to a group without its paired output '%s'",
                       input_node->name,
@@ -571,7 +571,7 @@ static bool node_group_make_test_selected(bNodeTree &ntree,
           return false;
         }
         if (output_selected && !input_selected) {
-          BKE_reportf(&reports,
+          BLK_reportf(&reports,
                       RPT_WARNING,
                       "Cannot add zone output node '%s' to a group without its paired input '%s'",
                       output_node->name,
@@ -612,7 +612,7 @@ static void node_group_make_insert_selected(const bContext &C,
   connect_copied_nodes_to_interface(C, copied_nodes, io_mapping);
 
   update_nested_node_refs_after_moving_nodes_into_group(ntree, *gnode, copied_nodes);
-  BKE_main_ensure_invariants(bmain, Span<ID *>{&group.id});
+  BLK_main_ensure_invariants(bmain, Span<ID *>{&group.id});
 
   /* Connect the group node to external sockets. */
   connect_group_node_to_external_sockets(*gnode, io_mapping);
@@ -622,7 +622,7 @@ static void node_group_make_insert_selected(const bContext &C,
     bke::node_remove_node(&bmain, ntree, *node, true);
   }
 
-  BKE_main_ensure_invariants(bmain);
+  BLK_main_ensure_invariants(bmain);
 }
 
 static bNode *node_group_make_from_nodes(const bContext &C,
@@ -635,7 +635,7 @@ static bNode *node_group_make_from_nodes(const bContext &C,
 
   /* New node-tree. */
   bNodeTree *ngroup = bke::node_tree_add_tree(bmain, "NodeGroup", ntreetype);
-  BKE_id_move_to_same_lib(*bmain, ngroup->id, ntree.id);
+  BLK_id_move_to_same_lib(*bmain, ngroup->id, ntree.id);
 
   /* make group node */
   bNode *gnode = bke::node_add_node(&C, ntree, ntype);
@@ -680,11 +680,11 @@ static bNode *node_group_make_from_node_declaration(bContext &C,
       bmain, ntree, {&src_node}, *wrapper_group);
   connect_copied_nodes_to_interface(C, copied_nodes, io_mapping);
 
-  BKE_main_ensure_invariants(bmain, wrapper_group->id);
+  BLK_main_ensure_invariants(bmain, wrapper_group->id);
 
   /* Create a group node. */
   bNode *gnode = bke::node_add_node(&C, ntree, node_idname);
-  STRNCPY_UTF8(gnode->name, BKE_id_name(wrapper_group->id));
+  STRNCPY_UTF8(gnode->name, BLK_id_name(wrapper_group->id));
   bke::node_unique_name(ntree, *gnode);
 
   /* Assign the newly created wrapper group to the new group node. */
@@ -698,7 +698,7 @@ static bNode *node_group_make_from_node_declaration(bContext &C,
   }
   copy_v2_v2(gnode->location, src_node.location);
 
-  BKE_main_ensure_invariants(bmain);
+  BLK_main_ensure_invariants(bmain);
   ntree.ensure_topology_cache();
 
   connect_group_node_to_external_sockets(*gnode, io_mapping);
@@ -714,8 +714,8 @@ static bNode *node_group_make_from_node_declaration(bContext &C,
   wrapper_group->nested_node_refs_num = 0;
   update_nested_node_refs_after_moving_nodes_into_group(ntree, *gnode, copied_nodes);
 
-  BKE_ntree_update_tag_node_property(&ntree, gnode);
-  BKE_main_ensure_invariants(bmain);
+  BLK_ntree_update_tag_node_property(&ntree, gnode);
+  BLK_main_ensure_invariants(bmain);
   return gnode;
 }
 
@@ -805,7 +805,7 @@ static wmOperatorStatus node_group_insert_exec(bContext *C, wmOperator *op)
       continue;
     }
     if (bke::node_tree_contains_tree(*reinterpret_cast<bNodeTree *>(group->id), *ngroup)) {
-      BKE_reportf(
+      BLK_reportf(
           op->reports, RPT_WARNING, "Cannot insert group '%s' in '%s'", group->name, gnode->name);
       return OPERATOR_CANCELLED;
     }

@@ -198,12 +198,12 @@ static const EnumPropertyItem rna_enum_driver_target_context_property_items[] = 
 #  include "ANIM_action.hh"
 #  include "ANIM_fcurve.hh"
 
-#  include "BKE_anim_data.hh"
-#  include "BKE_fcurve.hh"
-#  include "BKE_fcurve_driver.h"
-#  include "BKE_idtype.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_report.hh"
+#  include "BLK_anim_data.hh"
+#  include "BLK_fcurve.hh"
+#  include "BLK_fcurve_driver.h"
+#  include "BLK_idtype.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_report.hh"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -244,7 +244,7 @@ static StructRNA *rna_FModifierType_refine(PointerRNA *ptr)
  */
 static FCurve *rna_FCurve_find_driver_by_variable(ID *owner_id, DriverVar *dvar)
 {
-  AnimData *adt = BKE_animdata_from_id(owner_id);
+  AnimData *adt = BLK_animdata_from_id(owner_id);
   BLI_assert(adt != nullptr);
   for (FCurve &fcu : adt->drivers) {
     ChannelDriver *driver = fcu.driver;
@@ -264,7 +264,7 @@ static FCurve *rna_FCurve_find_driver_by_variable(ID *owner_id, DriverVar *dvar)
  */
 static FCurve *rna_FCurve_find_driver_by_target(ID *owner_id, DriverTarget *dtar)
 {
-  AnimData *adt = BKE_animdata_from_id(owner_id);
+  AnimData *adt = BLK_animdata_from_id(owner_id);
   BLI_assert(adt != nullptr);
   for (FCurve &fcu : adt->drivers) {
     ChannelDriver *driver = fcu.driver;
@@ -287,7 +287,7 @@ static bool rna_ChannelDriver_is_simple_expression_get(PointerRNA *ptr)
 {
   ChannelDriver *driver = static_cast<ChannelDriver *>(ptr->data);
 
-  return BKE_driver_has_simple_expression(driver);
+  return BLK_driver_has_simple_expression(driver);
 }
 
 static void rna_ChannelDriver_update_data_impl(Main *bmain,
@@ -316,7 +316,7 @@ static void rna_ChannelDriver_update_expr(Main *bmain, Scene *scene, PointerRNA 
   ChannelDriver *driver = static_cast<ChannelDriver *>(ptr->data);
 
   /* tag driver as needing to be recompiled */
-  BKE_driver_invalidate_expression(driver, true, false);
+  BLK_driver_invalidate_expression(driver, true, false);
 
   /* update_data() clears invalid flag and schedules for updates */
   rna_ChannelDriver_update_data(bmain, scene, ptr);
@@ -348,7 +348,7 @@ static void rna_DriverVariable_update_name(Main *bmain, Scene *scene, PointerRNA
   ChannelDriver *driver = fcu->driver;
   fcu->flag &= ~FCURVE_DISABLED;
   rna_ChannelDriver_update_data_impl(bmain, scene, ptr->owner_id, driver);
-  BKE_driver_invalidate_expression(driver, false, true);
+  BLK_driver_invalidate_expression(driver, false, true);
 }
 
 static void rna_DriverVariable_update_data(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -381,13 +381,13 @@ void rna_DriverTarget_id_set(PointerRNA *ptr, PointerRNA value, struct ReportLis
     data->id = nullptr;
     return;
   }
-  if (ptr->owner_id && !BKE_id_can_use_id(*ptr->owner_id, *id)) {
+  if (ptr->owner_id && !BLK_id_can_use_id(*ptr->owner_id, *id)) {
     return;
   }
   /* Driver targets may be local data referencing unlinkable data like shape keys. These cannot be
    * directly linked.
    * FIXME: Band-aid, find a better way to handle this. */
-  if (BKE_idtype_idcode_is_linkable(GS(id->name))) {
+  if (BLK_idtype_idcode_is_linkable(GS(id->name))) {
     id_lib_extern(id);
   }
   data->id = id;
@@ -506,7 +506,7 @@ static void rna_Driver_remove_variable(ChannelDriver *driver,
 {
   DriverVar *dvar = static_cast<DriverVar *>(dvar_ptr->data);
   if (BLI_findindex(&driver->variables, dvar) == -1) {
-    BKE_report(reports, RPT_ERROR, "Variable does not exist in this driver");
+    BLK_report(reports, RPT_ERROR, "Variable does not exist in this driver");
     return;
   }
 
@@ -698,7 +698,7 @@ static void rna_FCurve_group_set(PointerRNA *ptr, PointerRNA value, ReportList *
   }
   else {
     /* the ID given is the owner of the F-Curve (for drivers) */
-    AnimData *adt = BKE_animdata_from_id(ptr->owner_id);
+    AnimData *adt = BLK_animdata_from_id(ptr->owner_id);
     act = (adt) ? adt->action : nullptr;
   }
 
@@ -736,19 +736,19 @@ static void rna_FCurve_group_set(PointerRNA *ptr, PointerRNA value, ReportList *
 /* calculate time extents of F-Curve */
 static void rna_FCurve_range(FCurve *fcu, float range[2])
 {
-  BKE_fcurve_calc_range(fcu, range, range + 1, false);
+  BLK_fcurve_calc_range(fcu, range, range + 1, false);
 }
 
 static bool rna_FCurve_is_empty_get(PointerRNA *ptr)
 {
   FCurve *fcu = static_cast<FCurve *>(ptr->data);
-  return BKE_fcurve_is_empty(fcu);
+  return BLK_fcurve_is_empty(fcu);
 }
 
 static void rna_tag_animation_update(Main *bmain, ID *id)
 {
   const int tags = ID_RECALC_ANIMATION;
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
 
   if (adt && adt->action) {
     /* Action is separate datablock, needs separate tag. */
@@ -762,8 +762,8 @@ static void rna_tag_animation_update(Main *bmain, ID *id)
 static void rna_FCurve_update_data_ex(ID *id, FCurve *fcu, Main *bmain)
 {
   sort_time_fcurve(*fcu);
-  BKE_fcurve_deduplicate_keys(fcu);
-  BKE_fcurve_handles_recalc(*fcu);
+  BLK_fcurve_deduplicate_keys(fcu);
+  BLK_fcurve_handles_recalc(*fcu);
 
   rna_tag_animation_update(bmain, id);
 }
@@ -812,7 +812,7 @@ static void rna_FCurve_modifiers_remove(FCurve *fcu, ReportList *reports, Pointe
 {
   FModifier *fcm = static_cast<FModifier *>(fcm_ptr->data);
   if (BLI_findindex(&fcu->modifiers, fcm) == -1) {
-    BKE_reportf(reports, RPT_ERROR, "F-Curve modifier '%s' not found in F-Curve", fcm->name);
+    BLK_reportf(reports, RPT_ERROR, "F-Curve modifier '%s' not found in F-Curve", fcm->name);
     return;
   }
 
@@ -895,7 +895,7 @@ static void rna_FModifier_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr
   FModifier *fcm = static_cast<FModifier *>(ptr->data);
 
   if (fcm->curve && fcm->type == FMODIFIER_TYPE_CYCLES) {
-    BKE_fcurve_handles_recalc(*fcm->curve);
+    BLK_fcurve_handles_recalc(*fcm->curve);
   }
 
   rna_tag_animation_update(bmain, id);
@@ -904,7 +904,7 @@ static void rna_FModifier_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr
 static void rna_fModifier_name_set(PointerRNA *ptr, const char *value)
 {
   FModifier *fcm = static_cast<FModifier *>(ptr->data);
-  BKE_fmodifier_name_set(fcm, value);
+  BLK_fmodifier_name_set(fcm, value);
 }
 
 static void rna_FModifier_verify_data_update(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -1122,7 +1122,7 @@ static BezTriple *rna_FKeyframe_points_insert(
     rna_tag_animation_update(bmain, id);
 
     bool replace;
-    const int index = BKE_fcurve_bezt_binarysearch_index(fcu->bezt, frame, fcu->totvert, &replace);
+    const int index = BLK_fcurve_bezt_binarysearch_index(fcu->bezt, frame, fcu->totvert, &replace);
 
     return fcu->bezt + index;
   }
@@ -1146,15 +1146,15 @@ static void rna_FKeyframe_points_remove(
   BezTriple *bezt = static_cast<BezTriple *>(bezt_ptr->data);
   int index = int(bezt - fcu->bezt);
   if (index < 0 || index >= fcu->totvert) {
-    BKE_report(reports, RPT_ERROR, "Keyframe not in F-Curve");
+    BLK_report(reports, RPT_ERROR, "Keyframe not in F-Curve");
     return;
   }
 
-  BKE_fcurve_delete_key(fcu, index);
+  BLK_fcurve_delete_key(fcu, index);
   bezt_ptr->invalidate();
 
   if (!do_fast) {
-    BKE_fcurve_handles_recalc(*fcu);
+    BLK_fcurve_handles_recalc(*fcu);
   }
 
   rna_tag_animation_update(bmain, id);
@@ -1163,7 +1163,7 @@ static void rna_FKeyframe_points_remove(
 static void rna_FKeyframe_points_clear(ID *id, FCurve *fcu, Main *bmain)
 {
   if (fcu) {
-    BKE_fcurve_delete_keys_all(*fcu);
+    BLK_fcurve_delete_keys_all(*fcu);
   }
 
   rna_tag_animation_update(bmain, id);
@@ -1177,13 +1177,13 @@ static void rna_FKeyframe_points_sort(ID *id, FCurve *fcu, Main *bmain)
 
 static void rna_FKeyframe_points_deduplicate(ID *id, FCurve *fcu, Main *bmain)
 {
-  BKE_fcurve_deduplicate_keys(fcu);
+  BLK_fcurve_deduplicate_keys(fcu);
   rna_tag_animation_update(bmain, id);
 }
 
 static void rna_FKeyframe_points_handles_recalc(ID *id, FCurve *fcu, Main *bmain)
 {
-  BKE_fcurve_handles_recalc(*fcu);
+  BLK_fcurve_handles_recalc(*fcu);
   rna_tag_animation_update(bmain, id);
 }
 
@@ -1204,9 +1204,9 @@ static FCM_EnvelopeData *rna_FModifierEnvelope_points_add(
 
   if (env->data) {
     bool exists;
-    i = BKE_fcm_envelope_find_index(env->data, frame, env->totvert, &exists);
+    i = BLK_fcm_envelope_find_index(env->data, frame, env->totvert, &exists);
     if (exists) {
-      BKE_reportf(reports, RPT_ERROR, "Already a control point at frame %.6f", frame);
+      BLK_reportf(reports, RPT_ERROR, "Already a control point at frame %.6f", frame);
       return nullptr;
     }
 
@@ -1242,7 +1242,7 @@ static void rna_FModifierEnvelope_points_remove(
 
   /* test point is in range */
   if (index < 0 || index >= env->totvert) {
-    BKE_report(reports, RPT_ERROR, "Control point not in Envelope F-Modifier");
+    BLK_report(reports, RPT_ERROR, "Control point not in Envelope F-Modifier");
     return;
   }
 

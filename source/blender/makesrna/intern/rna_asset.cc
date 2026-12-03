@@ -86,10 +86,10 @@ const EnumPropertyItem rna_enum_asset_import_method_items[] = {
 #  include "AS_asset_representation.hh"
 #  include "AS_essentials_library.hh"
 
-#  include "BKE_asset.hh"
-#  include "BKE_context.hh"
-#  include "BKE_preferences.h"
-#  include "BKE_report.hh"
+#  include "BLK_asset.hh"
+#  include "BLK_context.hh"
+#  include "BLK_preferences.h"
+#  include "BLK_report.hh"
 
 #  include "BLI_listbase.hh"
 #  include "BLI_string.hh"
@@ -162,24 +162,24 @@ static AssetTag *rna_AssetMetaData_tag_new(
 {
   const char *disabled_info = nullptr;
   if (!rna_AssetMetaData_editable_from_owner_id(id, asset_data, &disabled_info)) {
-    BKE_report(reports, RPT_WARNING, disabled_info);
+    BLK_report(reports, RPT_WARNING, disabled_info);
     return nullptr;
   }
 
   AssetTag *tag = nullptr;
 
   if (skip_if_exists) {
-    AssetTagEnsureResult result = BKE_asset_metadata_tag_ensure(asset_data, name);
+    AssetTagEnsureResult result = BLK_asset_metadata_tag_ensure(asset_data, name);
 
     if (!result.is_new) {
-      BKE_reportf(
+      BLK_reportf(
           reports, RPT_WARNING, "Tag '%s' already present for given asset", result.tag->name);
       /* Report, but still return valid item. */
     }
     tag = result.tag;
   }
   else {
-    tag = BKE_asset_metadata_tag_add(asset_data, name);
+    tag = BLK_asset_metadata_tag_add(asset_data, name);
   }
 
   return tag;
@@ -192,17 +192,17 @@ static void rna_AssetMetaData_tag_remove(ID *id,
 {
   const char *disabled_info = nullptr;
   if (!rna_AssetMetaData_editable_from_owner_id(id, asset_data, &disabled_info)) {
-    BKE_report(reports, RPT_WARNING, disabled_info);
+    BLK_report(reports, RPT_WARNING, disabled_info);
     return;
   }
 
   AssetTag *tag = static_cast<AssetTag *>(tag_ptr->data);
   if (BLI_findindex(&asset_data->tags, tag) == -1) {
-    BKE_reportf(reports, RPT_ERROR, "Tag '%s' not found in given asset", tag->name);
+    BLK_reportf(reports, RPT_ERROR, "Tag '%s' not found in given asset", tag->name);
     return;
   }
 
-  BKE_asset_metadata_tag_remove(asset_data, tag);
+  BLK_asset_metadata_tag_remove(asset_data, tag);
   tag_ptr->invalidate();
 }
 
@@ -373,7 +373,7 @@ static void rna_AssetMetaData_catalog_id_set(PointerRNA *ptr, const char *value)
   bUUID new_uuid;
 
   if (value[0] == '\0') {
-    BKE_asset_metadata_catalog_id_clear(asset_data);
+    BLK_asset_metadata_catalog_id_clear(asset_data);
     return;
   }
 
@@ -387,7 +387,7 @@ static void rna_AssetMetaData_catalog_id_set(PointerRNA *ptr, const char *value)
    * catalog simple name will be updated by some update function, as it
    * needs the asset library from the context. */
   /* TODO(Sybren): write that update function. */
-  BKE_asset_metadata_catalog_id_set(asset_data, new_uuid, "");
+  BLK_asset_metadata_catalog_id_set(asset_data, new_uuid, "");
 }
 
 void rna_AssetMetaData_catalog_id_update(bContext *C, PointerRNA *ptr)
@@ -465,7 +465,7 @@ static PointerRNA rna_AssetLibrary_user_library_get(PointerRNA *ptr)
   if (!library_ref || (library_ref->type != ASSET_LIBRARY_CUSTOM)) {
     return {};
   }
-  bUserAssetLibrary *user_library = BKE_preferences_asset_library_find_index(
+  bUserAssetLibrary *user_library = BLK_preferences_asset_library_find_index(
       &U, library_ref->custom_library_index);
   return RNA_pointer_create_discrete(nullptr, RNA_UserAssetLibrary, user_library);
 }

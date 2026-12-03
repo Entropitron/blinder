@@ -8,7 +8,7 @@
 
 #include "ANIM_rna.hh"
 
-#include "BKE_gtest_base.hh"
+#include "BLK_gtest_base.hh"
 
 #include "testing/testing.h"
 

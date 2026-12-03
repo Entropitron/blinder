@@ -22,8 +22,8 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_appdir.hh" /* own include */
-#include "BKE_blender_version.h"
+#include "BLK_appdir.hh" /* own include */
+#include "BLK_blender_version.h"
 
 #include "BLT_translation.hh"
 
@@ -92,7 +92,7 @@ static bool is_appdir_init = false;
 #  define ASSERT_IS_INIT() ((void)0)
 #endif /* NDEBUG */
 
-void BKE_appdir_init()
+void BLK_appdir_init()
 {
 #ifndef NDEBUG
   BLI_assert(is_appdir_init == false);
@@ -100,12 +100,12 @@ void BKE_appdir_init()
 #endif
 }
 
-void BKE_appdir_exit()
+void BLK_appdir_exit()
 {
   /* System paths can be created on-demand by calls to this API. So they need to be properly
    * disposed of here. Note that there may be several calls to this in `exit` process
    * (e.g. `wm_init/wm_exit` will currently both call GHOST API directly,
-   * & `BKE_appdir_init/_exit`). */
+   * & `BLK_appdir_init/_exit`). */
   GHOST_ISystemPaths::dispose();
 #ifndef NDEBUG
   BLI_assert(is_appdir_init == true);
@@ -136,14 +136,14 @@ static char *blender_version_decimal(const int version)
 /** \name Default Directories
  * \{ */
 
-const char *BKE_appdir_folder_default()
+const char *BLK_appdir_folder_default()
 {
 #ifndef WIN32
   return BLI_dir_home();
 #else  /* Windows */
   static char documentfolder[FILE_MAXDIR];
 
-  if (BKE_appdir_folder_documents(documentfolder)) {
+  if (BLK_appdir_folder_documents(documentfolder)) {
     return documentfolder;
   }
 
@@ -151,7 +151,7 @@ const char *BKE_appdir_folder_default()
 #endif /* WIN32 */
 }
 
-const char *BKE_appdir_folder_root()
+const char *BLK_appdir_folder_root()
 {
 #ifndef WIN32
   return "/";
@@ -162,16 +162,16 @@ const char *BKE_appdir_folder_root()
 #endif
 }
 
-const char *BKE_appdir_folder_default_or_root()
+const char *BLK_appdir_folder_default_or_root()
 {
-  const char *path = BKE_appdir_folder_default();
+  const char *path = BLK_appdir_folder_default();
   if (path == nullptr) {
-    path = BKE_appdir_folder_root();
+    path = BLK_appdir_folder_root();
   }
   return path;
 }
 
-bool BKE_appdir_folder_documents(char *dir)
+bool BLK_appdir_folder_documents(char *dir)
 {
   dir[0] = '\0';
 
@@ -203,7 +203,7 @@ bool BKE_appdir_folder_documents(char *dir)
   return true;
 }
 
-void BKE_appdir_folder_caches(char *path, const size_t path_maxncpy)
+void BLK_appdir_folder_caches(char *path, const size_t path_maxncpy)
 {
   path[0] = '\0';
 
@@ -211,7 +211,7 @@ void BKE_appdir_folder_caches(char *path, const size_t path_maxncpy)
   std::optional<std::string> caches_root_path = ghost_system_paths->getUserSpecialDir(
       GHOST_kUserSpecialDirCaches);
   if (!caches_root_path || caches_root_path->empty()) [[unlikely]] {
-    const char *tempdir = BKE_tempdir_session();
+    const char *tempdir = BLK_tempdir_session();
     BLI_path_join(path, path_maxncpy, tempdir, ".cache", SEP_STR);
     return;
   }
@@ -231,7 +231,7 @@ void BKE_appdir_folder_caches(char *path, const size_t path_maxncpy)
 #endif
 }
 
-bool BKE_appdir_font_folder_default(char *dir, size_t dir_maxncpy)
+bool BLK_appdir_font_folder_default(char *dir, size_t dir_maxncpy)
 {
   char test_dir[FILE_MAXDIR];
   test_dir[0] = '\0';
@@ -656,7 +656,7 @@ static bool get_path_system_libs_ex(char *targetpath,
 /** \name Path Presets API
  * \{ */
 
-bool BKE_appdir_folder_id_ex(const int folder_id,
+bool BLK_appdir_folder_id_ex(const int folder_id,
                              const char *subfolder,
                              char *path,
                              size_t path_maxncpy)
@@ -769,16 +769,16 @@ bool BKE_appdir_folder_id_ex(const int folder_id,
   return true;
 }
 
-std::optional<std::string> BKE_appdir_folder_id(const int folder_id, const char *subfolder)
+std::optional<std::string> BLK_appdir_folder_id(const int folder_id, const char *subfolder)
 {
   char path[FILE_MAX] = "";
-  if (BKE_appdir_folder_id_ex(folder_id, subfolder, path, sizeof(path))) {
+  if (BLK_appdir_folder_id_ex(folder_id, subfolder, path, sizeof(path))) {
     return path;
   }
   return std::nullopt;
 }
 
-std::optional<std::string> BKE_appdir_folder_id_user_notest(const int folder_id,
+std::optional<std::string> BLK_appdir_folder_id_user_notest(const int folder_id,
                                                             const char *subfolder)
 {
   const int version = BLENDER_VERSION;
@@ -829,7 +829,7 @@ std::optional<std::string> BKE_appdir_folder_id_user_notest(const int folder_id,
   return path;
 }
 
-std::optional<std::string> BKE_appdir_folder_id_create(const int folder_id, const char *subfolder)
+std::optional<std::string> BLK_appdir_folder_id_create(const int folder_id, const char *subfolder)
 {
   /* Only for user folders. */
   if (!ELEM(folder_id,
@@ -842,10 +842,10 @@ std::optional<std::string> BKE_appdir_folder_id_create(const int folder_id, cons
     return std::nullopt;
   }
 
-  std::optional<std::string> path = BKE_appdir_folder_id(folder_id, subfolder);
+  std::optional<std::string> path = BLK_appdir_folder_id(folder_id, subfolder);
 
   if (!path.has_value()) {
-    path = BKE_appdir_folder_id_user_notest(folder_id, subfolder);
+    path = BLK_appdir_folder_id_user_notest(folder_id, subfolder);
     if (path.has_value()) {
       BLI_dir_create_recursive(path->c_str());
     }
@@ -854,7 +854,7 @@ std::optional<std::string> BKE_appdir_folder_id_create(const int folder_id, cons
   return path;
 }
 
-std::optional<std::string> BKE_appdir_resource_path_id_with_version(const int folder_id,
+std::optional<std::string> BLK_appdir_resource_path_id_with_version(const int folder_id,
                                                                     const bool check_is_dir,
                                                                     const int version)
 {
@@ -885,10 +885,10 @@ std::optional<std::string> BKE_appdir_resource_path_id_with_version(const int fo
   return path;
 }
 
-std::optional<std::string> BKE_appdir_resource_path_id(const int folder_id,
+std::optional<std::string> BLK_appdir_resource_path_id(const int folder_id,
                                                        const bool check_is_dir)
 {
-  return BKE_appdir_resource_path_id_with_version(folder_id, check_is_dir, BLENDER_VERSION);
+  return BLK_appdir_resource_path_id_with_version(folder_id, check_is_dir, BLENDER_VERSION);
 }
 
 /** \} */
@@ -985,7 +985,7 @@ static void where_am_i(char *program_filepath,
 }
 #endif /* WITH_PYTHON_MODULE */
 
-void BKE_appdir_program_path_init(const char *argv0)
+void BLK_appdir_program_path_init(const char *argv0)
 {
 #ifdef WITH_PYTHON_MODULE
   /* NOTE(@ideasman42): Always use `argv[0]` as is, when building as a Python module.
@@ -1008,7 +1008,7 @@ void BKE_appdir_program_path_init(const char *argv0)
 #endif
 }
 
-const char *BKE_appdir_program_path()
+const char *BLK_appdir_program_path()
 {
 #ifndef WITH_PYTHON_MODULE /* Default's to empty when building as a Python module. */
   BLI_assert(g_app.program_filepath[0]);
@@ -1016,13 +1016,13 @@ const char *BKE_appdir_program_path()
   return g_app.program_filepath;
 }
 
-const char *BKE_appdir_program_dir()
+const char *BLK_appdir_program_dir()
 {
   BLI_assert(g_app.program_dirname[0]);
   return g_app.program_dirname;
 }
 
-bool BKE_appdir_program_python_search(char *program_filepath,
+bool BLK_appdir_program_python_search(char *program_filepath,
                                       const size_t program_filepath_maxncpy,
                                       const int version_major,
                                       const int version_minor)
@@ -1054,7 +1054,7 @@ bool BKE_appdir_program_python_search(char *program_filepath,
   SNPRINTF(python_version, "%s%d.%d", basename, version_major, version_minor);
 
   {
-    const std::optional<std::string> python_bin_dir = BKE_appdir_folder_id(BLINDER_SYSTEM_PYTHON,
+    const std::optional<std::string> python_bin_dir = BLK_appdir_folder_id(BLINDER_SYSTEM_PYTHON,
                                                                            "bin");
     if (python_bin_dir.has_value()) {
 
@@ -1105,7 +1105,7 @@ static Vector<std::string> appdir_app_template_directories()
 
   /** Keep in sync with `bpy.utils.app_template_paths()` */
   char temp_dir[FILE_MAX];
-  if (BKE_appdir_folder_id_ex(BLENDER_USER_SCRIPTS,
+  if (BLK_appdir_folder_id_ex(BLENDER_USER_SCRIPTS,
                               "startup" SEP_STR "bl_app_templates_user",
                               temp_dir,
                               sizeof(temp_dir)))
@@ -1118,7 +1118,7 @@ static Vector<std::string> appdir_app_template_directories()
       "startup" SEP_STR "bl_app_templates_system", "BLINDER_SYSTEM_SCRIPTS", true));
 
   /* Local or system directory. */
-  if (BKE_appdir_folder_id_ex(BLINDER_SYSTEM_SCRIPTS,
+  if (BLK_appdir_folder_id_ex(BLINDER_SYSTEM_SCRIPTS,
                               "startup" SEP_STR "bl_app_templates_system",
                               temp_dir,
                               sizeof(temp_dir)))
@@ -1129,12 +1129,12 @@ static Vector<std::string> appdir_app_template_directories()
   return directories;
 }
 
-bool BKE_appdir_app_template_any()
+bool BLK_appdir_app_template_any()
 {
   return !appdir_app_template_directories().is_empty();
 }
 
-bool BKE_appdir_app_template_id_search(const char *app_template, char *path, size_t path_maxncpy)
+bool BLK_appdir_app_template_id_search(const char *app_template, char *path, size_t path_maxncpy)
 {
   const Vector<std::string> directories = appdir_app_template_directories();
 
@@ -1148,7 +1148,7 @@ bool BKE_appdir_app_template_id_search(const char *app_template, char *path, siz
   return false;
 }
 
-bool BKE_appdir_app_template_has_userpref(const char *app_template)
+bool BLK_appdir_app_template_has_userpref(const char *app_template)
 {
   /* Test if app template provides a `userpref.blend`.
    * If not, we will share user preferences with the rest of Blender. */
@@ -1157,7 +1157,7 @@ bool BKE_appdir_app_template_has_userpref(const char *app_template)
   }
 
   char app_template_path[FILE_MAX];
-  if (!BKE_appdir_app_template_id_search(
+  if (!BLK_appdir_app_template_id_search(
           app_template, app_template_path, sizeof(app_template_path)))
   {
     return false;
@@ -1168,7 +1168,7 @@ bool BKE_appdir_app_template_has_userpref(const char *app_template)
   return BLI_exists(userpref_path);
 }
 
-void BKE_appdir_app_templates(ListBaseT<LinkData> *templates)
+void BLK_appdir_app_templates(ListBaseT<LinkData> *templates)
 {
   templates->clear_no_delete();
 
@@ -1252,7 +1252,7 @@ static bool tempdir_session_create(char *tempdir_session,
   return false;
 }
 
-void BKE_tempdir_init(const char *userdir)
+void BLK_tempdir_init(const char *userdir)
 {
   /* Sets #g_app.temp_dirname_base to `userdir` if specified and is a valid directory,
    * otherwise chooses a suitable OS-specific temporary directory.
@@ -1260,7 +1260,7 @@ void BKE_tempdir_init(const char *userdir)
    * generated sub-dir of #g_app.temp_dirname_base. */
 
   /* Clear existing temp dir, if needed. */
-  BKE_tempdir_session_purge();
+  BLK_tempdir_session_purge();
 
   g_app.temp_dirname_session_can_be_deleted = false;
 
@@ -1290,17 +1290,17 @@ void BKE_tempdir_init(const char *userdir)
   }
 }
 
-const char *BKE_tempdir_session()
+const char *BLK_tempdir_session()
 {
-  return g_app.temp_dirname_session[0] ? g_app.temp_dirname_session : BKE_tempdir_base();
+  return g_app.temp_dirname_session[0] ? g_app.temp_dirname_session : BLK_tempdir_base();
 }
 
-const char *BKE_tempdir_base()
+const char *BLK_tempdir_base()
 {
   return g_app.temp_dirname_base;
 }
 
-void BKE_tempdir_session_purge()
+void BLK_tempdir_session_purge()
 {
   if (g_app.temp_dirname_session_can_be_deleted == false) {
     /* It's possible this path references an arbitrary location

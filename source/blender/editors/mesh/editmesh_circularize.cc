@@ -6,10 +6,10 @@
  * \ingroup edmesh
  */
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_object.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_object.hh"
 #include "BLI_listbase.hh"
 #include "BLT_translation.hh"
 
@@ -58,19 +58,19 @@ static wmOperatorStatus edbm_circularize_exec(bContext *C, wmOperator *op)
   bool lock[3];
   RNA_boolean_get_array(op->ptr, "lock", lock);
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   bool changed_multi = false;
   bool has_valid_selection = false;
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totvertsel < 3) {
       continue;
     }
     has_valid_selection = true;
     bool mirror_axis[3];
-    BKE_object_get_mirror_axes(obedit, mirror_axis);
+    BLK_object_get_mirror_axes(obedit, mirror_axis);
 
     if (!EDBM_op_callf(bm,
                        op,
@@ -101,7 +101,7 @@ static wmOperatorStatus edbm_circularize_exec(bContext *C, wmOperator *op)
   }
   if (!changed_multi) {
     if (!has_valid_selection) {
-      BKE_report(op->reports, RPT_WARNING, "No edge loops found containing 2 or more edges");
+      BLK_report(op->reports, RPT_WARNING, "No edge loops found containing 2 or more edges");
     }
   }
 

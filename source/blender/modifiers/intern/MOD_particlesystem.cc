@@ -16,12 +16,12 @@
 #include "DNA_mesh_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_editmesh.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_legacy_convert.hh"
-#include "BKE_modifier.hh"
-#include "BKE_particle.h"
+#include "BLK_editmesh.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_legacy_convert.hh"
+#include "BLK_modifier.hh"
+#include "BLK_particle.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -47,17 +47,17 @@ static void free_data(ModifierData *md)
   ParticleSystemModifierData *psmd = reinterpret_cast<ParticleSystemModifierData *>(md);
 
   if (psmd->mesh_final) {
-    BKE_id_free(nullptr, psmd->mesh_final);
+    BLK_id_free(nullptr, psmd->mesh_final);
     psmd->mesh_final = nullptr;
     if (psmd->mesh_original) {
-      BKE_id_free(nullptr, psmd->mesh_original);
+      BLK_id_free(nullptr, psmd->mesh_original);
       psmd->mesh_original = nullptr;
     }
   }
   psmd->totdmvert = psmd->totdmedge = psmd->totdmface = 0;
 
   /* ed::object::modifier_remove may have freed this first before calling
-   * BKE_modifier_free (which calls this function) */
+   * BLK_modifier_free (which calls this function) */
   if (psmd->psys) {
     psmd->psys->flag |= PSYS_DELETE;
   }
@@ -70,12 +70,12 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 #endif
   ParticleSystemModifierData *tpsmd = reinterpret_cast<ParticleSystemModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
 
   /* NOTE: `psys` pointer here is just copied over from `md` to `target`. This is dangerous, as it
    * will generate invalid data in case we are copying between different objects. Extra external
    * code has to be called then to ensure proper remapping of that pointer. See e.g.
-   * `BKE_object_copy_particlesystems` or `BKE_object_copy_modifier`. */
+   * `BLK_object_copy_particlesystems` or `BLK_object_copy_modifier`. */
 
   tpsmd->mesh_final = nullptr;
   tpsmd->mesh_original = nullptr;
@@ -112,10 +112,10 @@ static void deform_verts(ModifierData *md,
   /* Clear old evaluated mesh. */
   bool had_mesh_final = (psmd->mesh_final != nullptr);
   if (psmd->mesh_final) {
-    BKE_id_free(nullptr, psmd->mesh_final);
+    BLK_id_free(nullptr, psmd->mesh_final);
     psmd->mesh_final = nullptr;
     if (psmd->mesh_original) {
-      BKE_id_free(nullptr, psmd->mesh_original);
+      BLK_id_free(nullptr, psmd->mesh_original);
       psmd->mesh_original = nullptr;
     }
   }
@@ -140,11 +140,11 @@ static void deform_verts(ModifierData *md,
   }
 
   /* make new mesh */
-  psmd->mesh_final = BKE_mesh_copy_for_eval(*mesh);
+  psmd->mesh_final = BLK_mesh_copy_for_eval(*mesh);
   psmd->mesh_final->vert_positions_for_write().copy_from(positions);
   psmd->mesh_final->tag_positions_changed();
 
-  BKE_mesh_tessface_ensure(psmd->mesh_final);
+  BLK_mesh_tessface_ensure(psmd->mesh_final);
 
   if (!psmd->mesh_final->runtime->deformed_only) {
     /* Get the original mesh from the object, this is what the particles
@@ -153,9 +153,9 @@ static void deform_verts(ModifierData *md,
     Mesh *mesh_original = nullptr;
 
     if (ctx->object->type == OB_MESH) {
-      if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(ctx->object)) {
+      if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(ctx->object)) {
         /* In edit mode get directly from the edit mesh. */
-        psmd->mesh_original = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
+        psmd->mesh_original = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
       }
       else {
         /* Otherwise get regular mesh. */
@@ -170,10 +170,10 @@ static void deform_verts(ModifierData *md,
       /* Make a persistent copy of the mesh. We don't actually need
        * all this data, just some topology for remapping. Could be
        * optimized once. */
-      psmd->mesh_original = BKE_mesh_copy_for_eval(*mesh_original);
+      psmd->mesh_original = BLK_mesh_copy_for_eval(*mesh_original);
     }
 
-    BKE_mesh_tessface_ensure(psmd->mesh_original);
+    BLK_mesh_tessface_ensure(psmd->mesh_original);
   }
 
   /* Report change in mesh structure.
@@ -200,7 +200,7 @@ static void deform_verts(ModifierData *md,
 
   if (DEG_is_active(ctx->depsgraph)) {
     Object *object_orig = DEG_get_original(ctx->object);
-    ModifierData *md_orig = BKE_modifiers_findby_name(object_orig, psmd->modifier.name);
+    ModifierData *md_orig = BLK_modifiers_findby_name(object_orig, psmd->modifier.name);
     BLI_assert(md_orig != nullptr);
     ParticleSystemModifierData *psmd_orig = reinterpret_cast<ParticleSystemModifierData *>(
         md_orig);

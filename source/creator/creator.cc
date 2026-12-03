@@ -41,22 +41,22 @@
 #include "BLI_utildefines.hh"
 
 /* Mostly initialization functions. */
-#include "BKE_appdir.hh"
-#include "BKE_blender.hh"
-#include "BKE_brush.hh"
-#include "BKE_callbacks.hh"
-#include "BKE_context.hh"
-#include "BKE_cpp_types.hh"
-#include "BKE_global.hh"
-#include "BKE_idtype.hh"
-#include "BKE_material.hh"
-#include "BKE_modifier.hh"
-#include "BKE_node.hh"
-#include "BKE_particle.h"
-#include "BKE_shader_fx.hh"
-#include "BKE_sound.hh"
-#include "BKE_vfont.hh"
-#include "BKE_volume.hh"
+#include "BLK_appdir.hh"
+#include "BLK_blender.hh"
+#include "BLK_brush.hh"
+#include "BLK_callbacks.hh"
+#include "BLK_context.hh"
+#include "BLK_cpp_types.hh"
+#include "BLK_global.hh"
+#include "BLK_idtype.hh"
+#include "BLK_material.hh"
+#include "BLK_modifier.hh"
+#include "BLK_node.hh"
+#include "BLK_particle.h"
+#include "BLK_shader_fx.hh"
+#include "BLK_sound.hh"
+#include "BLK_vfont.hh"
+#include "BLK_volume.hh"
 
 #ifndef WITH_PYTHON_MODULE
 #  include "BLI_args.hh"
@@ -278,8 +278,8 @@ static void callback_main_atexit(void *user_data)
 
     DEG_free_node_types();
 
-    BKE_blender_globals_clear();
-    BKE_appdir_exit();
+    BLK_blender_globals_clear();
+    BLK_appdir_exit();
 
     CLG_exit();
   }
@@ -367,7 +367,7 @@ int main(int argc,
 
   /* Ensure we free data on early-exit. */
   CreatorAtExitData app_init_data = {nullptr};
-  BKE_blender_atexit_register(callback_main_atexit, &app_init_data);
+  BLK_blender_atexit_register(callback_main_atexit, &app_init_data);
 
   CreatorAtExitData_EarlyExit app_init_data_early_exit = {nullptr};
   app_init_data.early_exit = &app_init_data_early_exit;
@@ -510,11 +510,11 @@ int main(int argc,
 #endif
 
   /* Initialize path to executable. */
-  BKE_appdir_program_path_init(argv[0]);
+  BLK_appdir_program_path_init(argv[0]);
 
   BLI_threadapi_init();
 
-  BKE_blender_globals_init(); /* `blender.cc` */
+  BLK_blender_globals_init(); /* `blender.cc` */
 
 #ifdef WITH_BLINDER_AGENT
   /* Deterministic, offline, headless defaults for Blinder agent builds.
@@ -526,21 +526,21 @@ int main(int argc,
   G.f |= G_FLAG_INTERNET_OVERRIDE_PREF_OFFLINE;
 #endif
 
-  BKE_cpp_types_init();
+  BLK_cpp_types_init();
   fn::multi_function::register_common_functions();
 #ifdef WITH_COMPOSITOR
   compositor::init();
 #endif
-  BKE_idtype_init();
-  BKE_modifier_init();
+  BLK_idtype_init();
+  BLK_modifier_init();
 #ifdef WITH_SEQUENCER
   seq::modifiers_init();
 #endif
-  BKE_shaderfx_init();
-  BKE_volumes_init();
+  BLK_shaderfx_init();
+  BLK_volumes_init();
   DEG_register_node_types();
 
-  BKE_callback_global_init();
+  BLK_callback_global_init();
 
 /* First test for background-mode (#Global.background). */
 #ifndef WITH_PYTHON_MODULE
@@ -560,8 +560,8 @@ int main(int argc,
 #endif
 
   /* After parsing #ARG_PASS_ENVIRONMENT such as `--env-*`,
-   * since they impact `BKE_appdir` behavior. */
-  BKE_appdir_init();
+   * since they impact `BLK_appdir` behavior. */
+  BLK_appdir_init();
 
   /* After parsing number of threads argument.
    *
@@ -604,7 +604,7 @@ int main(int argc,
    * open geometry or texture cache file handles. After logging since it's used .*/
   BLI_system_max_open_files_ensure();
 
-  /* Must be initialized after #BKE_appdir_init to account for color-management paths. */
+  /* Must be initialized after #BLK_appdir_init to account for color-management paths. */
   IMB_init();
   /* Keep after #ARG_PASS_SETTINGS since debug flags are checked. */
   MOV_init();
@@ -616,15 +616,15 @@ int main(int argc,
   RE_engines_init();
   bke::node_system_init();
 
-  BKE_brush_system_init();
-  BKE_particle_init_rng();
+  BLK_brush_system_init();
+  BLK_particle_init_rng();
   /* End second initialization. */
 
 #if defined(WITH_PYTHON_MODULE) || defined(WITH_HEADLESS) || defined(WITH_BLINDER_AGENT)
   /* Python module, headless, and agent builds always run in background mode. */
   G.background = true;
   /* Manually using `--background` also forces the audio device. */
-  BKE_sound_force_device("None");
+  BLK_sound_force_device("None");
 #else
   if (G.background) {
     main_signal_setup_background();
@@ -632,13 +632,13 @@ int main(int argc,
 #endif
 
   /* Background render uses this font too. */
-  BKE_vfont_builtin_register(datatoc_bfont_pfb, datatoc_bfont_pfb_size);
+  BLK_vfont_builtin_register(datatoc_bfont_pfb, datatoc_bfont_pfb_size);
 
   /* Initialize FFMPEG if built in, also needed for background-mode if videos are
    * rendered via FFMPEG. */
-  BKE_sound_init_once();
+  BLK_sound_init_once();
 
-  BKE_materials_init();
+  BLK_materials_init();
 
 #ifndef WITH_PYTHON_MODULE
   if (G.background == 0) {
@@ -674,7 +674,7 @@ int main(int argc,
    * - `argv` on WIN32.
    */
   callback_main_atexit(&app_init_data);
-  BKE_blender_atexit_unregister(callback_main_atexit, &app_init_data);
+  BLK_blender_atexit_unregister(callback_main_atexit, &app_init_data);
 
 /* Paranoid, avoid accidental re-use. */
 #ifndef WITH_PYTHON_MODULE

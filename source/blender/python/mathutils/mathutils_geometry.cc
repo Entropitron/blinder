@@ -18,8 +18,8 @@
 #  include "BLI_delaunay_2d.hh"
 #  include "BLI_listbase.hh"
 
-#  include "BKE_curve.hh"
-#  include "BKE_displist.h"
+#  include "BLK_curve.hh"
+#  include "BLK_displist.h"
 
 #  include "MEM_guardedalloc.h"
 #endif /* !MATH_STANDALONE */
@@ -1491,7 +1491,7 @@ static PyObject *M_Geometry_interpolate_bezier(PyObject * /*self*/, PyObject *ar
 
   coord_array = MEM_new_array_zeroed<float>(size_t(dims) * size_t(resolu), error_prefix);
   for (i = 0; i < dims; i++) {
-    BKE_curve_forward_diff_bezier(
+    BLK_curve_forward_diff_bezier(
         UNPACK4_EX(, data, [i]), coord_array + i, resolu - 1, sizeof(float) * dims);
   }
 
@@ -1542,7 +1542,7 @@ static PyObject *M_Geometry_tessellate_polygon(PyObject * /*self*/, PyObject *po
   for (i = 0; i < len_polylines; i++) {
     polyLine = PySequence_GetItem(polyLineSeq, i);
     if (!PySequence_Check(polyLine)) {
-      BKE_displist_free(&dispbase);
+      BLK_displist_free(&dispbase);
       Py_XDECREF(polyLine); /* May be null so use #Py_XDECREF. */
       PyErr_SetString(PyExc_TypeError,
                       "One or more of the polylines is not a sequence of mathutils.Vector's");
@@ -1583,13 +1583,13 @@ static PyObject *M_Geometry_tessellate_polygon(PyObject * /*self*/, PyObject *po
   }
 
   if (list_parse_error) {
-    BKE_displist_free(&dispbase); /* possible some dl was allocated */
+    BLK_displist_free(&dispbase); /* possible some dl was allocated */
     return nullptr;
   }
   if (totpoints) {
     /* now make the list to return */
     float down_vec[3] = {0, 0, -1};
-    BKE_displist_fill(&dispbase,
+    BLK_displist_fill(&dispbase,
                       &dispbase,
                       is_2d ? down_vec : nullptr,
                       false,
@@ -1602,7 +1602,7 @@ static PyObject *M_Geometry_tessellate_polygon(PyObject * /*self*/, PyObject *po
 
     tri_list = PyList_New(dl->parts);
     if (!tri_list) {
-      BKE_displist_free(&dispbase);
+      BLK_displist_free(&dispbase);
       PyErr_SetString(PyExc_RuntimeError, "failed to make a new list");
       return nullptr;
     }
@@ -1612,11 +1612,11 @@ static PyObject *M_Geometry_tessellate_polygon(PyObject * /*self*/, PyObject *po
       PyList_SET_ITEM(tri_list, index, PyC_Tuple_Pack_I32({dl_face[0], dl_face[1], dl_face[2]}));
       dl_face += 3;
     }
-    BKE_displist_free(&dispbase);
+    BLK_displist_free(&dispbase);
   }
   else {
     /* no points, do this so scripts don't barf */
-    BKE_displist_free(&dispbase); /* possible some dl was allocated */
+    BLK_displist_free(&dispbase); /* possible some dl was allocated */
     tri_list = PyList_New(0);
   }
 

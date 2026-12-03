@@ -8,9 +8,9 @@
 #include "ANIM_action.hh"
 #include "ANIM_fcurve.hh"
 
-#include "BKE_armature.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_modifier.hh"
+#include "BLK_armature.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_modifier.hh"
 
 #include "BLI_listbase_iterator.hh"
 #include "BLI_string_ref.hh"
@@ -31,7 +31,7 @@ FCurve *create_fcurve(animrig::Channelbag &channelbag,
   FCurve *fcurve = channelbag.fcurve_create_unique(nullptr, fcurve_descriptor);
   BLI_assert_msg(fcurve, "The same F-Curve is being created twice, this is unexpected.");
   if (fcurve) {
-    BKE_fcurve_bezt_resize(*fcurve, sample_count);
+    BLK_fcurve_bezt_resize(*fcurve, sample_count);
   }
   return fcurve;
 }
@@ -73,7 +73,7 @@ const ModifierData *get_enabled_modifier(const Object &obj,
 
   for (ModifierData &md : obj.modifiers) {
 
-    if (!BKE_modifier_is_enabled(scene, &md, mode)) {
+    if (!BLK_modifier_is_enabled(scene, &md, mode)) {
       continue;
     }
 
@@ -152,7 +152,7 @@ void create_pose_joints(pxr::UsdSkelAnimation &skel_anim,
 
   const bPose *pose = obj.pose;
   const bArmature &arm = *id_cast<bArmature *>(obj.data);
-  BKE_pose_ensure_bone_indices(obj);
+  BLK_pose_ensure_bone_indices(obj);
 
   for (const bPoseChannel &pchan : pose->chanbase) {
     const Bone *pchan_bone = pchan.bone_get(arm);
@@ -188,7 +188,7 @@ bool is_armature_modifier_bone_name(const Object &obj,
 
   bArmature *arm = id_cast<bArmature *>(arm_mod->object->data);
 
-  return BKE_armature_find_bone_name(arm, name.c_str());
+  return BLK_armature_find_bone_name(arm, name.c_str());
 }
 
 bool can_export_skinned_mesh(const Object &obj, const Depsgraph *depsgraph)

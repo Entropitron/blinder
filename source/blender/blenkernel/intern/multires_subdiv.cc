@@ -6,14 +6,14 @@
  * \ingroup bke
  */
 
-#include "BKE_modifier.hh"
-#include "BKE_multires.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_multires.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_mesh.hh"
 
 namespace blinder {
 
-void BKE_multires_subdiv_settings_init(bke::subdiv::Settings *settings,
+void BLK_multires_subdiv_settings_init(bke::subdiv::Settings *settings,
                                        const MultiresModifierData *mmd)
 {
   settings->is_simple = false;
@@ -26,7 +26,7 @@ void BKE_multires_subdiv_settings_init(bke::subdiv::Settings *settings,
       mmd->uv_smooth);
 }
 
-void BKE_multires_subdiv_mesh_settings_init(bke::subdiv::ToMeshSettings *mesh_settings,
+void BLK_multires_subdiv_mesh_settings_init(bke::subdiv::ToMeshSettings *mesh_settings,
                                             const Scene *scene,
                                             const Object *object,
                                             const MultiresModifierData *mmd,

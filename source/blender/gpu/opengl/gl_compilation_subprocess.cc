@@ -10,7 +10,7 @@
 
 #if BLI_SUBPROCESS_SUPPORT
 
-#  include "BKE_appdir.hh"
+#  include "BLK_appdir.hh"
 #  include "BLI_fileops.hh"
 #  include "BLI_hash.hh"
 #  include "BLI_path_utils.hh"
@@ -142,7 +142,7 @@ static bool validate_binary(void *binary)
 std::string GL_shader_cache_dir_get()
 {
   static char tmp_dir_buffer[1024];
-  BKE_appdir_folder_caches(tmp_dir_buffer, sizeof(tmp_dir_buffer));
+  BLK_appdir_folder_caches(tmp_dir_buffer, sizeof(tmp_dir_buffer));
 
   std::string cache_dir = std::string(tmp_dir_buffer) + "gl-shader-cache" + SEP_STR;
   BLI_dir_create_recursive(cache_dir.c_str());

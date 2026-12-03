@@ -40,21 +40,21 @@
 
 #include "RNA_prototypes.hh"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_anim_visualization.h"
-#include "BKE_animsys.hh"
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
-#include "BKE_curve.hh"
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_pose.hh"
-#include "BKE_scene.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_anim_visualization.h"
+#include "BLK_animsys.hh"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
+#include "BLK_curve.hh"
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_pose.hh"
+#include "BLK_scene.hh"
 
 #include "ANIM_armature.hh"
 #include "ANIM_bone_collections.hh"
@@ -113,7 +113,7 @@ static void armature_init_data(ID *id)
  * \note this function's use case is narrow in scope, intended only for use in
  * `armature_copy_data()` below.  You probably don't want to use this otherwise.
  *
- * \param lib_id_flag: Copying options (see BKE_lib_id.hh's LIB_ID_COPY_... flags for more).
+ * \param lib_id_flag: Copying options (see BLK_lib_id.hh's LIB_ID_COPY_... flags for more).
  */
 static void copy_bone_collection(bArmature *armature_dst,
                                  BoneCollection *&bcoll_dst,
@@ -133,7 +133,7 @@ static void copy_bone_collection(bArmature *armature_dst,
   /* Bone references. */
   BLI_duplicatelist(&bcoll_dst->bones, &bcoll_dst->bones);
   for (BoneCollectionMember &member : bcoll_dst->bones) {
-    member.bone = BKE_armature_find_bone_name(armature_dst, member.bone->name);
+    member.bone = BLK_armature_find_bone_name(armature_dst, member.bone->name);
   }
 }
 
@@ -141,11 +141,11 @@ static void copy_bone_collection(bArmature *armature_dst,
  * Only copy internal data of Armature ID from source
  * to already allocated/initialized destination.
  * You probably never want to use that directly,
- * use #BKE_id_copy or #BKE_id_copy_ex for typical needs.
+ * use #BLK_id_copy or #BLK_id_copy_ex for typical needs.
  *
  * WARNING! This function will not handle ID user count!
  *
- * \param flag: Copying options (see BKE_lib_id.hh's LIB_ID_COPY_... flags for more).
+ * \param flag: Copying options (see BLK_lib_id.hh's LIB_ID_COPY_... flags for more).
  */
 static void armature_copy_data(Main * /*bmain*/,
                                std::optional<Library *> /*owner_library*/,
@@ -192,7 +192,7 @@ static void armature_copy_data(Main * /*bmain*/,
     rebuild_bone_array(*armature_dst);
   }
 
-  BKE_armature_bone_hash_make(armature_dst);
+  BLK_armature_bone_hash_make(armature_dst);
 
   /* Fix custom handle references. */
   for (bone_dst = armature_dst->bonebase.first(); bone_dst; bone_dst = bone_dst->next) {
@@ -242,12 +242,12 @@ static void armature_free_data(ID *id)
   armature->collection_array = nullptr;
   armature->collection_array_num = 0;
 
-  BKE_armature_bone_hash_free(armature);
-  BKE_armature_bonelist_free(&armature->bonebase, false);
+  BLK_armature_bone_hash_free(armature);
+  BLK_armature_bonelist_free(&armature->bonebase, false);
 
   /* free editmode data */
   if (armature->edbo) {
-    BKE_armature_editbonelist_free(armature->edbo, false);
+    BLK_armature_editbonelist_free(armature->edbo, false);
     MEM_delete(armature->edbo);
     armature->edbo = nullptr;
   }
@@ -255,45 +255,45 @@ static void armature_free_data(ID *id)
 
 static void armature_foreach_id_bone(Bone *bone, LibraryForeachIDData *data)
 {
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
       data, IDP_foreach_property(bone->prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
-        BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+        BLK_lib_query_idpropertiesForeachIDLink_callback(prop, data);
       }));
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
       data,
       IDP_foreach_property(bone->system_properties, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
-        BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+        BLK_lib_query_idpropertiesForeachIDLink_callback(prop, data);
       }));
 
   for (Bone &curbone : bone->childbase) {
-    BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data, armature_foreach_id_bone(&curbone, data));
+    BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data, armature_foreach_id_bone(&curbone, data));
   }
 }
 
 static void armature_foreach_id_editbone(EditBone *edit_bone, LibraryForeachIDData *data)
 {
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
       data, IDP_foreach_property(edit_bone->prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
-        BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+        BLK_lib_query_idpropertiesForeachIDLink_callback(prop, data);
       }));
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
       data,
       IDP_foreach_property(
           edit_bone->system_properties, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
-            BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+            BLK_lib_query_idpropertiesForeachIDLink_callback(prop, data);
           }));
 }
 
 static void armature_foreach_id_bone_collection(BoneCollection *bcoll, LibraryForeachIDData *data)
 {
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
       data, IDP_foreach_property(bcoll->prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
-        BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+        BLK_lib_query_idpropertiesForeachIDLink_callback(prop, data);
       }));
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
       data,
       IDP_foreach_property(bcoll->system_properties, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
-        BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+        BLK_lib_query_idpropertiesForeachIDLink_callback(prop, data);
       }));
 }
 
@@ -301,18 +301,18 @@ static void armature_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   bArmature *arm = id_cast<bArmature *>(id);
   for (Bone &bone : arm->bonebase) {
-    BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data, armature_foreach_id_bone(&bone, data));
+    BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data, armature_foreach_id_bone(&bone, data));
   }
 
   if (arm->edbo != nullptr) {
     for (EditBone &edit_bone : *arm->edbo) {
-      BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data,
+      BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data,
                                               armature_foreach_id_editbone(&edit_bone, data));
     }
   }
 
   for (BoneCollection *bcoll : arm->collections_span()) {
-    BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data,
+    BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data,
                                             armature_foreach_id_bone_collection(bcoll, data));
   }
 }
@@ -387,7 +387,7 @@ static void armature_blend_write(BlendWriter *writer, ID *id, const void *id_add
   }
 
   writer->write_id_struct(id_address, arm);
-  BKE_id_blend_write(writer, &arm->id);
+  BLK_id_blend_write(writer, &arm->id);
 
   /* Direct data */
   for (Bone &bone : arm->bonebase) {
@@ -512,7 +512,7 @@ static void fix_empty_bone_names(bArmature &armature)
 
   Set<StringRefNull> potential_duplicates;
   Vector<Bone *> no_name_bones;
-  BKE_armature_foreach_bone(armature, [&](const int /* bone_index */, const Bone &bone) {
+  BLK_armature_foreach_bone(armature, [&](const int /* bone_index */, const Bone &bone) {
     if (bone.name[0] == '\0') {
       no_name_bones.append(const_cast<Bone *>(&bone));
     }
@@ -559,7 +559,7 @@ static void armature_blend_read_data(BlendDataReader *reader, ID *id)
   BLO_read_struct(reader, Bone, &arm->act_bone);
   arm->act_edbone = nullptr;
 
-  BKE_armature_bone_hash_make(arm);
+  BLK_armature_bone_hash_make(arm);
 
   arm->runtime = MEM_new<bke::bArmature_Runtime>(__func__);
 
@@ -617,15 +617,15 @@ IDTypeInfo IDType_ID_AR = {
 /** \name Generic Data-Level Functions
  * \{ */
 
-bArmature *BKE_armature_add(Main *bmain, const char *name)
+bArmature *BLK_armature_add(Main *bmain, const char *name)
 {
   bArmature *arm;
 
-  arm = BKE_id_new<bArmature>(bmain, name);
+  arm = BLK_id_new<bArmature>(bmain, name);
   return arm;
 }
 
-bArmature *BKE_armature_from_object(Object *ob)
+bArmature *BLK_armature_from_object(Object *ob)
 {
   if (ob->type == OB_ARMATURE) {
     return id_cast<bArmature *>(ob->data);
@@ -633,17 +633,17 @@ bArmature *BKE_armature_from_object(Object *ob)
   return nullptr;
 }
 
-int BKE_armature_bonelist_count(const ListBaseT<Bone> *lb)
+int BLK_armature_bonelist_count(const ListBaseT<Bone> *lb)
 {
   int i = 0;
   for (Bone &bone : *lb) {
-    i += 1 + BKE_armature_bonelist_count(&bone.childbase);
+    i += 1 + BLK_armature_bonelist_count(&bone.childbase);
   }
 
   return i;
 }
 
-void BKE_armature_bonelist_free(ListBaseT<Bone> *lb, const bool do_id_user)
+void BLK_armature_bonelist_free(ListBaseT<Bone> *lb, const bool do_id_user)
 {
   for (Bone &bone : *lb) {
     if (bone.prop) {
@@ -653,13 +653,13 @@ void BKE_armature_bonelist_free(ListBaseT<Bone> *lb, const bool do_id_user)
       IDP_FreeProperty_ex(bone.system_properties, do_id_user);
     }
     bone.runtime.collections.free_no_destruct();
-    BKE_armature_bonelist_free(&bone.childbase, do_id_user);
+    BLK_armature_bonelist_free(&bone.childbase, do_id_user);
   }
 
   lb->free_no_destruct();
 }
 
-void BKE_armature_editbonelist_free(ListBaseT<EditBone> *lb, const bool do_id_user)
+void BLK_armature_editbonelist_free(ListBaseT<EditBone> *lb, const bool do_id_user)
 {
   for (EditBone &edit_bone : lb->items_mutable()) {
     if (edit_bone.prop) {
@@ -715,10 +715,10 @@ static void copy_bonechildren_custom_handles(Bone *bone_dst, bArmature *arm_dst)
   Bone *bone_dst_child;
 
   if (bone_dst->bbone_prev) {
-    bone_dst->bbone_prev = BKE_armature_find_bone_name(arm_dst, bone_dst->bbone_prev->name);
+    bone_dst->bbone_prev = BLK_armature_find_bone_name(arm_dst, bone_dst->bbone_prev->name);
   }
   if (bone_dst->bbone_next) {
-    bone_dst->bbone_next = BKE_armature_find_bone_name(arm_dst, bone_dst->bbone_next->name);
+    bone_dst->bbone_next = BLK_armature_find_bone_name(arm_dst, bone_dst->bbone_next->name);
   }
 
   for (bone_dst_child = bone_dst->childbase.first(); bone_dst_child;
@@ -751,7 +751,7 @@ static void copy_bone_transform(Bone *bone_dst, const Bone *bone_src)
   bone_dst->arm_roll = bone_src->arm_roll;
 }
 
-void BKE_armature_copy_bone_transforms(bArmature *armature_dst, const bArmature *armature_src)
+void BLK_armature_copy_bone_transforms(bArmature *armature_dst, const bArmature *armature_src)
 {
   Bone *bone_dst = armature_dst->bonebase.first();
   const Bone *bone_src = armature_src->bonebase.first();
@@ -828,7 +828,7 @@ static void armature_transform_recurse(ListBaseT<Bone> *bonebase,
       bone.roll = atan2f(delta_mat3[2][0], delta_mat3[2][2]);
     }
 
-    BKE_armature_where_is_bone(&bone, bone_parent, false);
+    BLK_armature_where_is_bone(&bone, bone_parent, false);
 
     {
       float arm_mat3[3][3];
@@ -854,7 +854,7 @@ static void armature_transform_recurse(ListBaseT<Bone> *bonebase,
   }
 }
 
-void BKE_armature_transform(bArmature *arm, const float mat[4][4], const bool do_props)
+void BLK_armature_transform(bArmature *arm, const float mat[4][4], const bool do_props)
 {
   /* Store the scale of the matrix here to use on envelopes. */
   float scale = mat4_to_scale(mat);
@@ -890,7 +890,7 @@ static Bone *get_named_bone_bonechildren(ListBaseT<Bone> *lb, const char *name)
   return nullptr;
 }
 
-Bone *BKE_armature_find_bone_name(bArmature *arm, const char *name)
+Bone *BLK_armature_find_bone_name(bArmature *arm, const char *name)
 {
   if (!arm) {
     return nullptr;
@@ -914,25 +914,25 @@ static void armature_bone_from_name_insert_recursive(GHash *bone_hash, ListBaseT
 /**
  * Create a (name -> bone) map.
  *
- * \note typically #bPose.runtime->chanhash us used via #BKE_pose_channel_find_name
+ * \note typically #bPose.runtime->chanhash us used via #BLK_pose_channel_find_name
  * this is for the cases we can't use pose channels.
  */
 static GHash *armature_bone_from_name_map(bArmature *arm)
 {
-  const int bones_count = BKE_armature_bonelist_count(&arm->bonebase);
+  const int bones_count = BLK_armature_bonelist_count(&arm->bonebase);
   GHash *bone_hash = BLI_ghash_str_new_ex(__func__, bones_count);
   armature_bone_from_name_insert_recursive(bone_hash, &arm->bonebase);
   return bone_hash;
 }
 
-void BKE_armature_bone_hash_make(bArmature *arm)
+void BLK_armature_bone_hash_make(bArmature *arm)
 {
   if (!arm->bonehash) {
     arm->bonehash = armature_bone_from_name_map(arm);
   }
 }
 
-void BKE_armature_bone_hash_free(bArmature *arm)
+void BLK_armature_bone_hash_free(bArmature *arm)
 {
   if (arm->bonehash) {
     BLI_ghash_free(arm->bonehash, nullptr, nullptr);
@@ -946,13 +946,13 @@ void BKE_armature_bone_hash_free(bArmature *arm)
 /** \name Armature Bone Flags
  * \{ */
 
-bool BKE_armature_bone_flag_test_recursive(const Bone *bone, int flag)
+bool BLK_armature_bone_flag_test_recursive(const Bone *bone, int flag)
 {
   if (bone->flag & flag) {
     return true;
   }
   if (bone->parent) {
-    return BKE_armature_bone_flag_test_recursive(bone->parent, flag);
+    return BLK_armature_bone_flag_test_recursive(bone->parent, flag);
   }
   return false;
 }
@@ -1106,7 +1106,7 @@ static void equalize_cubic_bezier(const float control[4][3],
 
   /* Compute the first pass of bezier point coordinates. */
   for (int i = 0; i < 3; i++) {
-    BKE_curve_forward_diff_bezier(control[0][i],
+    BLK_curve_forward_diff_bezier(control[0][i],
                                   control[1][i],
                                   control[2][i],
                                   control[3][i],
@@ -1170,7 +1170,7 @@ static void evaluate_cubic_bezier(const float control[4][3],
   madd_v3_v3v3fl(r_pos, layer2[0], r_tangent, t);
 }
 
-void BKE_pchan_bbone_handles_get(bke::PChanBoneConst pchanbone,
+void BLK_pchan_bbone_handles_get(bke::PChanBoneConst pchanbone,
                                  bPoseChannel **r_prev,
                                  bPoseChannel **r_next)
 {
@@ -1198,7 +1198,7 @@ void BKE_pchan_bbone_handles_get(bke::PChanBoneConst pchanbone,
   }
 }
 
-void BKE_pchan_bbone_spline_params_get(bke::PChanBoneConst pchanbone,
+void BLK_pchan_bbone_spline_params_get(bke::PChanBoneConst pchanbone,
                                        const bArmature &armature,
                                        const bool rest,
                                        BBoneSplineParameters *param)
@@ -1227,7 +1227,7 @@ void BKE_pchan_bbone_spline_params_get(bke::PChanBoneConst pchanbone,
   }
 
   bPoseChannel *next, *prev;
-  BKE_pchan_bbone_handles_get(pchanbone, &prev, &next);
+  BLK_pchan_bbone_handles_get(pchanbone, &prev, &next);
   const Bone *next_bone = next ? next->bone_get(armature) : nullptr;
   const Bone *prev_bone = prev ? prev->bone_get(armature) : nullptr;
 
@@ -1301,7 +1301,7 @@ void BKE_pchan_bbone_spline_params_get(bke::PChanBoneConst pchanbone,
 
       /* Retrieve the local scale of the bone if necessary. */
       if ((bone->bbone_prev_flag & BBONE_HANDLE_SCALE_ANY) && !rest) {
-        BKE_armature_mat_pose_to_bone({prev, prev_bone}, prev->pose_mat, tmpmat);
+        BLK_armature_mat_pose_to_bone({prev, prev_bone}, prev->pose_mat, tmpmat);
         mat4_to_size(prev_scale, tmpmat);
       }
     }
@@ -1355,7 +1355,7 @@ void BKE_pchan_bbone_spline_params_get(bke::PChanBoneConst pchanbone,
 
     /* Retrieve the local scale of the bone if necessary. */
     if ((bone->bbone_next_flag & BBONE_HANDLE_SCALE_ANY) && !rest) {
-      BKE_armature_mat_pose_to_bone({next, next_bone}, next->pose_mat, tmpmat);
+      BLK_armature_mat_pose_to_bone({next, next_bone}, next->pose_mat, tmpmat);
       mat4_to_size(next_scale, tmpmat);
     }
   }
@@ -1451,7 +1451,7 @@ void BKE_pchan_bbone_spline_params_get(bke::PChanBoneConst pchanbone,
   }
 }
 
-void BKE_pchan_bbone_spline_setup(bke::PChanBone pchanbone,
+void BLK_pchan_bbone_spline_setup(bke::PChanBone pchanbone,
                                   const bArmature &armature,
                                   const bool rest,
                                   const bool for_deform,
@@ -1459,12 +1459,12 @@ void BKE_pchan_bbone_spline_setup(bke::PChanBone pchanbone,
 {
   BBoneSplineParameters param;
 
-  BKE_pchan_bbone_spline_params_get(pchanbone, armature, rest, &param);
+  BLK_pchan_bbone_spline_params_get(pchanbone, armature, rest, &param);
 
-  pchanbone.bone->segments = BKE_pchan_bbone_spline_compute(&param, for_deform, result_array);
+  pchanbone.bone->segments = BLK_pchan_bbone_spline_compute(&param, for_deform, result_array);
 }
 
-void BKE_pchan_bbone_handles_compute(const BBoneSplineParameters *param,
+void BLK_pchan_bbone_handles_compute(const BBoneSplineParameters *param,
                                      float h1[3],
                                      float *r_roll1,
                                      float h2[3],
@@ -1624,7 +1624,7 @@ static void ease_handle_axis(const float deriv1[3], const float deriv2[3], float
   }
 }
 
-int BKE_pchan_bbone_spline_compute(BBoneSplineParameters *param,
+int BLK_pchan_bbone_spline_compute(BBoneSplineParameters *param,
                                    const bool for_deform,
                                    Mat4 *result_array)
 {
@@ -1640,7 +1640,7 @@ int BKE_pchan_bbone_spline_compute(BBoneSplineParameters *param,
     length *= param->scale[1];
   }
 
-  BKE_pchan_bbone_handles_compute(param, h1, &roll1, h2, &roll2, true, true);
+  BLK_pchan_bbone_handles_compute(param, h1, &roll1, h2, &roll2, true, true);
 
   /* Make curve. */
   CLAMP_MAX(param->segments, MAX_BBONE_SUBDIV);
@@ -1746,7 +1746,7 @@ static void allocate_bbone_cache(bPoseChannel *pchan,
   bPoseChannel_Runtime *runtime = &pchan->runtime;
 
   if (runtime->bbone_segments != segments) {
-    BKE_pose_channel_free_bbone_cache(runtime);
+    BLK_pose_channel_free_bbone_cache(runtime);
 
     runtime->bbone_segments = segments;
     runtime->bbone_rest_mats = MEM_new_array_uninitialized<Mat4>(
@@ -1822,7 +1822,7 @@ static void compute_bbone_segment_boundaries(bke::PChanBone pchanbone)
   }
 }
 
-void BKE_pchan_bbone_segments_cache_compute(const bke::PChanBone pchanbone,
+void BLK_pchan_bbone_segments_cache_compute(const bke::PChanBone pchanbone,
                                             const bArmature &armature)
 {
   bPoseChannel *pchan = pchanbone.pchan;
@@ -1844,8 +1844,8 @@ void BKE_pchan_bbone_segments_cache_compute(const bke::PChanBone pchanbone,
   DualQuat *b_bone_dual_quats = runtime->bbone_dual_quats;
   int a;
 
-  BKE_pchan_bbone_spline_setup(pchanbone, armature, false, true, b_bone);
-  BKE_pchan_bbone_spline_setup(pchanbone, armature, true, true, b_bone_rest);
+  BLK_pchan_bbone_spline_setup(pchanbone, armature, false, true, b_bone);
+  BLK_pchan_bbone_spline_setup(pchanbone, armature, true, true, b_bone_rest);
 
   /* Compute segment boundaries. */
   if (runtime->bbone_segment_boundaries) {
@@ -1883,14 +1883,14 @@ void BKE_pchan_bbone_segments_cache_compute(const bke::PChanBone pchanbone,
   }
 }
 
-void BKE_pchan_bbone_segments_cache_copy(bPoseChannel *pchan, bPoseChannel *pchan_from)
+void BLK_pchan_bbone_segments_cache_copy(bPoseChannel *pchan, bPoseChannel *pchan_from)
 {
   bPoseChannel_Runtime *runtime = &pchan->runtime;
   bPoseChannel_Runtime *runtime_from = &pchan_from->runtime;
   int segments = runtime_from->bbone_segments;
 
   if (segments <= 1) {
-    BKE_pose_channel_free_bbone_cache(&pchan->runtime);
+    BLK_pose_channel_free_bbone_cache(&pchan->runtime);
   }
   else {
     const bool use_curved_mapping = runtime_from->bbone_segment_boundaries != nullptr;
@@ -1919,7 +1919,7 @@ void BKE_pchan_bbone_segments_cache_copy(bPoseChannel *pchan, bPoseChannel *pcha
   }
 }
 
-void BKE_pchan_bbone_deform_clamp_segment_index(const Bone &bone,
+void BLK_pchan_bbone_deform_clamp_segment_index(const Bone &bone,
                                                 float head_tail,
                                                 int *r_index,
                                                 float *r_blend_next)
@@ -1957,7 +1957,7 @@ static void find_bbone_segment_index_straight(const bke::PChanBoneConst pchanbon
   const float y = mat[0][1] * co[0] + mat[1][1] * co[1] + mat[2][1] * co[2] + mat[3][1];
 
   /* Calculate the indices of the 2 affecting b_bone segments. */
-  BKE_pchan_bbone_deform_clamp_segment_index(
+  BLK_pchan_bbone_deform_clamp_segment_index(
       *pchanbone.bone, y / pchanbone.bone->length, r_index, r_blend_next);
 }
 
@@ -2087,10 +2087,10 @@ static void find_bbone_segment_index_curved(const bke::PChanBoneConst pchanbone,
   }
 
   /* Calculate the indices of the 2 affecting b_bone segments. */
-  BKE_pchan_bbone_deform_clamp_segment_index(*pchanbone.bone, head_tail, r_index, r_blend_next);
+  BLK_pchan_bbone_deform_clamp_segment_index(*pchanbone.bone, head_tail, r_index, r_blend_next);
 }
 
-void BKE_pchan_bbone_deform_segment_index(const bke::PChanBoneConst pchanbone,
+void BLK_pchan_bbone_deform_segment_index(const bke::PChanBoneConst pchanbone,
                                           const float *co,
                                           int *r_index,
                                           float *r_blend_next)
@@ -2109,7 +2109,7 @@ void BKE_pchan_bbone_deform_segment_index(const bke::PChanBoneConst pchanbone,
 /** \name Bone Space to Space Conversion API
  * \{ */
 
-void BKE_armature_mat_world_to_pose(Object *ob, const float inmat[4][4], float outmat[4][4])
+void BLK_armature_mat_world_to_pose(Object *ob, const float inmat[4][4], float outmat[4][4])
 {
   float obmat[4][4];
 
@@ -2125,7 +2125,7 @@ void BKE_armature_mat_world_to_pose(Object *ob, const float inmat[4][4], float o
   mul_m4_m4m4(outmat, inmat, obmat);
 }
 
-void BKE_armature_loc_world_to_pose(Object *ob, const float inloc[3], float outloc[3])
+void BLK_armature_loc_world_to_pose(Object *ob, const float inloc[3], float outloc[3])
 {
   float xLocMat[4][4];
   float nLocMat[4][4];
@@ -2135,7 +2135,7 @@ void BKE_armature_loc_world_to_pose(Object *ob, const float inloc[3], float outl
   copy_v3_v3(xLocMat[3], inloc);
 
   /* get bone-space cursor matrix and extract location */
-  BKE_armature_mat_world_to_pose(ob, xLocMat, nLocMat);
+  BLK_armature_mat_world_to_pose(ob, xLocMat, nLocMat);
   copy_v3_v3(outloc, nLocMat[3]);
 }
 
@@ -2145,7 +2145,7 @@ void BKE_armature_loc_world_to_pose(Object *ob, const float inloc[3], float outl
 /** \name Bone Matrix Calculation API
  * \{ */
 
-void BKE_bone_offset_matrix_get(const Bone *bone, float offs_bone[4][4])
+void BLK_bone_offset_matrix_get(const Bone *bone, float offs_bone[4][4])
 {
   BLI_assert(bone->parent != nullptr);
 
@@ -2159,7 +2159,7 @@ void BKE_bone_offset_matrix_get(const Bone *bone, float offs_bone[4][4])
   offs_bone[3][1] += bone->parent->length;
 }
 
-void BKE_bone_parent_transform_calc_from_pchan(bke::PChanBoneConst pchanbone,
+void BLK_bone_parent_transform_calc_from_pchan(bke::PChanBoneConst pchanbone,
                                                BoneParentTransform *r_bpt)
 {
 
@@ -2172,9 +2172,9 @@ void BKE_bone_parent_transform_calc_from_pchan(bke::PChanBoneConst pchanbone,
   if (parchan) {
     float offs_bone[4][4];
     /* yoffs(b-1) + root(b) + bonemat(b). */
-    BKE_bone_offset_matrix_get(bone, offs_bone);
+    BLK_bone_offset_matrix_get(bone, offs_bone);
 
-    BKE_bone_parent_transform_calc_from_matrices(bone->flag,
+    BLK_bone_parent_transform_calc_from_matrices(bone->flag,
                                                  bone->inherit_scale_mode,
                                                  offs_bone,
                                                  parbone->arm_mat,
@@ -2182,12 +2182,12 @@ void BKE_bone_parent_transform_calc_from_pchan(bke::PChanBoneConst pchanbone,
                                                  r_bpt);
   }
   else {
-    BKE_bone_parent_transform_calc_from_matrices(
+    BLK_bone_parent_transform_calc_from_matrices(
         bone->flag, bone->inherit_scale_mode, bone->arm_mat, nullptr, nullptr, r_bpt);
   }
 }
 
-void BKE_bone_parent_transform_calc_from_matrices(int bone_flag,
+void BLK_bone_parent_transform_calc_from_matrices(int bone_flag,
                                                   int inherit_scale_mode,
                                                   const float offs_bone[4][4],
                                                   const float parent_arm_mat[4][4],
@@ -2332,21 +2332,21 @@ void BKE_bone_parent_transform_calc_from_matrices(int bone_flag,
   }
 }
 
-void BKE_bone_parent_transform_clear(BoneParentTransform *bpt)
+void BLK_bone_parent_transform_clear(BoneParentTransform *bpt)
 {
   unit_m4(bpt->rotscale_mat);
   unit_m4(bpt->loc_mat);
   copy_v3_fl(bpt->post_scale, 1.0f);
 }
 
-void BKE_bone_parent_transform_invert(BoneParentTransform *bpt)
+void BLK_bone_parent_transform_invert(BoneParentTransform *bpt)
 {
   invert_m4(bpt->rotscale_mat);
   invert_m4(bpt->loc_mat);
   invert_v3_safe(bpt->post_scale);
 }
 
-void BKE_bone_parent_transform_combine(const BoneParentTransform *in1,
+void BLK_bone_parent_transform_combine(const BoneParentTransform *in1,
                                        const BoneParentTransform *in2,
                                        BoneParentTransform *result)
 {
@@ -2355,7 +2355,7 @@ void BKE_bone_parent_transform_combine(const BoneParentTransform *in1,
   mul_v3_v3v3(result->post_scale, in1->post_scale, in2->post_scale);
 }
 
-void BKE_bone_parent_transform_apply(const BoneParentTransform *bpt,
+void BLK_bone_parent_transform_apply(const BoneParentTransform *bpt,
                                      const float inmat[4][4],
                                      float outmat[4][4])
 {
@@ -2368,28 +2368,28 @@ void BKE_bone_parent_transform_apply(const BoneParentTransform *bpt,
   rescale_m4(outmat, bpt->post_scale);
 }
 
-void BKE_armature_mat_pose_to_bone(const bke::PChanBoneConst pchanbone,
+void BLK_armature_mat_pose_to_bone(const bke::PChanBoneConst pchanbone,
                                    const float inmat[4][4],
                                    float outmat[4][4])
 {
   BoneParentTransform bpt;
 
-  BKE_bone_parent_transform_calc_from_pchan(pchanbone, &bpt);
-  BKE_bone_parent_transform_invert(&bpt);
-  BKE_bone_parent_transform_apply(&bpt, inmat, outmat);
+  BLK_bone_parent_transform_calc_from_pchan(pchanbone, &bpt);
+  BLK_bone_parent_transform_invert(&bpt);
+  BLK_bone_parent_transform_apply(&bpt, inmat, outmat);
 }
 
-void BKE_armature_mat_bone_to_pose(const bke::PChanBoneConst pchanbone,
+void BLK_armature_mat_bone_to_pose(const bke::PChanBoneConst pchanbone,
                                    const float inmat[4][4],
                                    float outmat[4][4])
 {
   BoneParentTransform bpt;
 
-  BKE_bone_parent_transform_calc_from_pchan(pchanbone, &bpt);
-  BKE_bone_parent_transform_apply(&bpt, inmat, outmat);
+  BLK_bone_parent_transform_calc_from_pchan(pchanbone, &bpt);
+  BLK_bone_parent_transform_apply(&bpt, inmat, outmat);
 }
 
-void BKE_armature_loc_pose_to_bone(const bke::PChanBoneConst pchanbone,
+void BLK_armature_loc_pose_to_bone(const bke::PChanBoneConst pchanbone,
                                    const float inloc[3],
                                    float outloc[3])
 {
@@ -2401,7 +2401,7 @@ void BKE_armature_loc_pose_to_bone(const bke::PChanBoneConst pchanbone,
   copy_v3_v3(xLocMat[3], inloc);
 
   /* get bone-space cursor matrix and extract location */
-  BKE_armature_mat_pose_to_bone(pchanbone, xLocMat, nLocMat);
+  BLK_armature_mat_pose_to_bone(pchanbone, xLocMat, nLocMat);
   copy_v3_v3(outloc, nLocMat[3]);
 }
 
@@ -2413,7 +2413,7 @@ void BKE_armature_loc_pose_to_bone(const bke::PChanBoneConst pchanbone,
  * High level functions for transforming bones and reading the transform values.
  * \{ */
 
-void BKE_armature_mat_pose_to_bone_ex(Depsgraph *depsgraph,
+void BLK_armature_mat_pose_to_bone_ex(Depsgraph *depsgraph,
                                       Object *ob,
                                       const bPoseChannel *pchan,
                                       const float inmat[4][4],
@@ -2423,17 +2423,17 @@ void BKE_armature_mat_pose_to_bone_ex(Depsgraph *depsgraph,
 
   /* Recalculate pose matrix with only parent transformations,
    * bone location/scale/rotation is ignored, scene and frame are not used. */
-  BKE_pose_where_is_bone(depsgraph, nullptr, ob, &work_pchan, 0.0f, false);
+  BLK_pose_where_is_bone(depsgraph, nullptr, ob, &work_pchan, 0.0f, false);
 
   /* Find the matrix, need to remove the bone transforms first so this is calculated
    * as a matrix to set rather than a difference on top of what's already there. */
   unit_m4(outmat);
-  BKE_pchan_apply_mat4(&work_pchan, outmat, false);
+  BLK_pchan_apply_mat4(&work_pchan, outmat, false);
 
-  BKE_armature_mat_pose_to_bone({&work_pchan, work_pchan.bone_get(*ob)}, inmat, outmat);
+  BLK_armature_mat_pose_to_bone({&work_pchan, work_pchan.bone_get(*ob)}, inmat, outmat);
 }
 
-void BKE_pchan_mat3_to_rot(bPoseChannel *pchan, const float mat[3][3], bool use_compat)
+void BLK_pchan_mat3_to_rot(bPoseChannel *pchan, const float mat[3][3], bool use_compat)
 {
   BLI_ASSERT_UNIT_M3(mat);
 
@@ -2455,7 +2455,7 @@ void BKE_pchan_mat3_to_rot(bPoseChannel *pchan, const float mat[3][3], bool use_
   }
 }
 
-void BKE_pchan_rot_to_mat3(const bPoseChannel *pchan, float r_mat[3][3])
+void BLK_pchan_rot_to_mat3(const bPoseChannel *pchan, float r_mat[3][3])
 {
   /* rotations may either be quats, eulers (with various rotation orders), or axis-angle */
   if (pchan->rotmode > 0) {
@@ -2479,7 +2479,7 @@ void BKE_pchan_rot_to_mat3(const bPoseChannel *pchan, float r_mat[3][3])
   }
 }
 
-float4 BKE_pchan_rot_to_quat(const bPoseChannel &pchan)
+float4 BLK_pchan_rot_to_quat(const bPoseChannel &pchan)
 {
   float4 quat;
   if (pchan.rotmode > 0) {
@@ -2489,13 +2489,13 @@ float4 BKE_pchan_rot_to_quat(const bPoseChannel &pchan)
     axis_angle_to_quat(quat, pchan.rotAxis, pchan.rotAngle);
   }
   else {
-    /* Normalized quaternion to stay consistent with `BKE_pchan_rot_to_mat3`.  */
+    /* Normalized quaternion to stay consistent with `BLK_pchan_rot_to_mat3`.  */
     normalize_qt_qt(quat, pchan.quat);
   }
   return quat;
 }
 
-void BKE_pchan_quat_to_rot(bPoseChannel &pchan, const float4 &quat)
+void BLK_pchan_quat_to_rot(bPoseChannel &pchan, const float4 &quat)
 {
   switch (pchan.rotmode) {
     case ROT_MODE_QUAT:
@@ -2510,14 +2510,14 @@ void BKE_pchan_quat_to_rot(bPoseChannel &pchan, const float4 &quat)
   }
 }
 
-void BKE_pchan_apply_mat4(bPoseChannel *pchan, const float mat[4][4], bool use_compat)
+void BLK_pchan_apply_mat4(bPoseChannel *pchan, const float mat[4][4], bool use_compat)
 {
   float rot[3][3];
   mat4_to_loc_rot_size(pchan->loc, rot, pchan->scale, mat);
-  BKE_pchan_mat3_to_rot(pchan, rot, use_compat);
+  BLK_pchan_mat3_to_rot(pchan, rot, use_compat);
 }
 
-void BKE_armature_mat_pose_to_delta(float delta_mat[4][4],
+void BLK_armature_mat_pose_to_delta(float delta_mat[4][4],
                                     float pose_mat[4][4],
                                     float arm_mat[4][4])
 {
@@ -2535,7 +2535,7 @@ void BKE_armature_mat_pose_to_delta(float delta_mat[4][4],
  * Used for Objects and Pose Channels, since both can have multiple rotation representations.
  * \{ */
 
-void BKE_rotMode_change_values(float quat[4],
+void BLK_rotMode_change_values(float quat[4],
                                float eul[3],
                                float axis[3],
                                float *angle,
@@ -2592,7 +2592,7 @@ void BKE_rotMode_change_values(float quat[4],
 /** \name Protected Transform Channel Assignment
  * \{ */
 
-void BKE_pchan_protected_location_set(bPoseChannel *pchan, const float location[3])
+void BLK_pchan_protected_location_set(bPoseChannel *pchan, const float location[3])
 {
   if ((pchan->protectflag & OB_LOCK_LOCX) == 0) {
     pchan->loc[0] = location[0];
@@ -2605,30 +2605,30 @@ void BKE_pchan_protected_location_set(bPoseChannel *pchan, const float location[
   }
 }
 
-void BKE_pchan_protected_rotation_set(bPoseChannel *pchan, const float mat[3][3])
+void BLK_pchan_protected_rotation_set(bPoseChannel *pchan, const float mat[3][3])
 {
   switch (pchan->rotmode) {
     case ROT_MODE_QUAT: {
       float quat[4];
       mat3_to_quat(quat, mat);
-      BKE_pchan_protected_rotation_quaternion_set(pchan, quat);
+      BLK_pchan_protected_rotation_quaternion_set(pchan, quat);
       break;
     }
     case ROT_MODE_AXISANGLE:
       float angle, axis[3];
       mat3_to_axis_angle(axis, &angle, mat);
-      BKE_pchan_protected_rotation_axisangle_set(pchan, axis, angle);
+      BLK_pchan_protected_rotation_axisangle_set(pchan, axis, angle);
       break;
 
     default:
       float euler[3];
       mat3_to_compatible_eulO(euler, pchan->eul, pchan->rotmode, mat);
-      BKE_pchan_protected_rotation_euler_set(pchan, euler);
+      BLK_pchan_protected_rotation_euler_set(pchan, euler);
       break;
   }
 }
 
-void BKE_pchan_protected_scale_set(bPoseChannel *pchan, const float scale[3])
+void BLK_pchan_protected_scale_set(bPoseChannel *pchan, const float scale[3])
 {
   if ((pchan->protectflag & OB_LOCK_SCALEX) == 0) {
     pchan->scale[0] = scale[0];
@@ -2641,7 +2641,7 @@ void BKE_pchan_protected_scale_set(bPoseChannel *pchan, const float scale[3])
   }
 }
 
-void BKE_pchan_protected_rotation_quaternion_set(bPoseChannel *pchan, const float quat[4])
+void BLK_pchan_protected_rotation_quaternion_set(bPoseChannel *pchan, const float quat[4])
 {
   if ((pchan->protectflag & OB_LOCK_ROTW) == 0) {
     pchan->quat[0] = quat[0];
@@ -2657,7 +2657,7 @@ void BKE_pchan_protected_rotation_quaternion_set(bPoseChannel *pchan, const floa
   }
 }
 
-void BKE_pchan_protected_rotation_euler_set(bPoseChannel *pchan, const float euler[3])
+void BLK_pchan_protected_rotation_euler_set(bPoseChannel *pchan, const float euler[3])
 {
   if ((pchan->protectflag & OB_LOCK_ROTX) == 0) {
     pchan->eul[0] = euler[0];
@@ -2670,7 +2670,7 @@ void BKE_pchan_protected_rotation_euler_set(bPoseChannel *pchan, const float eul
   }
 }
 
-void BKE_pchan_protected_rotation_axisangle_set(bPoseChannel *pchan,
+void BLK_pchan_protected_rotation_axisangle_set(bPoseChannel *pchan,
                                                 const float axis[3],
                                                 float angle)
 {
@@ -2883,7 +2883,7 @@ void vec_roll_to_mat3(const float vec[3], const float roll, float r_mat[3][3])
 /** \name Armature Bone Matrix Calculation (Recursive)
  * \{ */
 
-void BKE_armature_where_is_bone(Bone *bone, const Bone *bone_parent, const bool use_recursion)
+void BLK_armature_where_is_bone(Bone *bone, const Bone *bone_parent, const bool use_recursion)
 {
   float vec[3];
 
@@ -2902,7 +2902,7 @@ void BKE_armature_where_is_bone(Bone *bone, const Bone *bone_parent, const bool 
   if (bone_parent) {
     float offs_bone[4][4];
     /* yoffs(b-1) + root(b) + bonemat(b) */
-    BKE_bone_offset_matrix_get(bone, offs_bone);
+    BLK_bone_offset_matrix_get(bone, offs_bone);
 
     /* Compose the matrix for this bone. */
     mul_m4_m4m4(bone->arm_mat, bone_parent->arm_mat, offs_bone);
@@ -2916,16 +2916,16 @@ void BKE_armature_where_is_bone(Bone *bone, const Bone *bone_parent, const bool 
   if (use_recursion) {
     bone_parent = bone;
     for (bone = bone->childbase.first(); bone; bone = bone->next) {
-      BKE_armature_where_is_bone(bone, bone_parent, use_recursion);
+      BLK_armature_where_is_bone(bone, bone_parent, use_recursion);
     }
   }
 }
 
-void BKE_armature_where_is(bArmature *arm)
+void BLK_armature_where_is(bArmature *arm)
 {
   /* hierarchical from root to children */
   for (Bone &bone : arm->bonebase) {
-    BKE_armature_where_is_bone(&bone, nullptr, true);
+    BLK_armature_where_is_bone(&bone, nullptr, true);
   }
 }
 
@@ -2939,12 +2939,12 @@ static void rebuild_pose_from_armature(Object &pose_ob, const bArmature &armatur
 {
   bPose *pose = pose_ob.pose;
   bPoseChannel *prev_pchan = nullptr;
-  BKE_armature_foreach_bone(armature, [&](const int bone_index, const Bone &bone) {
-    bPoseChannel *pchan = BKE_pose_channel_ensure(pose, bone.name);
+  BLK_armature_foreach_bone(armature, [&](const int bone_index, const Bone &bone) {
+    bPoseChannel *pchan = BLK_pose_channel_ensure(pose, bone.name);
     pchan->runtime.bone_index = bone_index;
 
     /* Bones are visited depth-first, so the parent pchan is guaranteed to exist. */
-    pchan->parent = bone.parent ? BKE_pose_channel_find_name(pose, bone.parent->name) : nullptr;
+    pchan->parent = bone.parent ? BLK_pose_channel_find_name(pose, bone.parent->name) : nullptr;
 
     /* Prevent custom bone colors from having alpha zero.
      * Part of the fix for issue #115434. */
@@ -2968,7 +2968,7 @@ static void rebuild_pose_from_armature(Object &pose_ob, const bArmature &armatur
   });
 }
 
-void BKE_pose_clear_pointers(bPose *pose)
+void BLK_pose_clear_pointers(bPose *pose)
 {
   for (bPoseChannel &pchan : pose->chanbase) {
     pchan.runtime.bone_index = BONE_INDEX_UNKNOWN;
@@ -2979,36 +2979,36 @@ void BKE_pose_clear_pointers(bPose *pose)
 /** Find the matching pose channel using the bone name, if not nullptr. */
 static bPoseChannel *pose_channel_find_bone(bPose *pose, Bone *bone)
 {
-  return (bone != nullptr) ? BKE_pose_channel_find_name(pose, bone->name) : nullptr;
+  return (bone != nullptr) ? BLK_pose_channel_find_name(pose, bone->name) : nullptr;
 }
 
-void BKE_pchan_rebuild_bbone_handles(bPose *pose, bke::PChanBone pchanbone)
+void BLK_pchan_rebuild_bbone_handles(bPose *pose, bke::PChanBone pchanbone)
 {
   pchanbone.pchan->bbone_prev = pose_channel_find_bone(pose, pchanbone.bone->bbone_prev);
   pchanbone.pchan->bbone_next = pose_channel_find_bone(pose, pchanbone.bone->bbone_next);
 }
 
-void BKE_pose_channels_clear_with_null_bone(Object *armature_ob, const bool do_id_user)
+void BLK_pose_channels_clear_with_null_bone(Object *armature_ob, const bool do_id_user)
 {
   BLI_assert(armature_ob->pose);
   bPose *pose = armature_ob->pose;
-  BKE_pose_ensure_bone_indices(*armature_ob);
+  BLK_pose_ensure_bone_indices(*armature_ob);
   for (bPoseChannel &pchan : pose->chanbase.items_mutable()) {
     Bone *bone = pchan.bone_get(*armature_ob);
     if (bone == nullptr) {
       /* If `do_id_user` is false, we are working with copy on write data in which case we should
        * not be deleting any drivers of missing bones. See #158665.  */
       if (do_id_user) {
-        BKE_animdata_drivers_remove_for_rna_struct(armature_ob->id, *RNA_PoseBone, &pchan);
+        BLK_animdata_drivers_remove_for_rna_struct(armature_ob->id, *RNA_PoseBone, &pchan);
       }
-      BKE_pose_channel_free_ex(&pchan, do_id_user);
-      BKE_pose_channels_hash_free(pose);
+      BLK_pose_channel_free_ex(&pchan, do_id_user);
+      BLK_pose_channels_hash_free(pose);
       BLI_freelinkN(&pose->chanbase, &pchan);
     }
   }
 }
 
-void BKE_pose_rebuild(Main *bmain, Object *ob, bArmature *arm, const bool do_id_user)
+void BLK_pose_rebuild(Main *bmain, Object *ob, bArmature *arm, const bool do_id_user)
 {
   bPose *pose;
 
@@ -3024,19 +3024,19 @@ void BKE_pose_rebuild(Main *bmain, Object *ob, bArmature *arm, const bool do_id_
   pose = ob->pose;
 
   /* clear */
-  BKE_pose_clear_pointers(pose);
+  BLK_pose_clear_pointers(pose);
 
   /* First step, ensure that all pose channels are there. */
   rebuild_pose_from_armature(*ob, *arm);
 
   /* and a check for garbage */
-  BKE_pose_channels_clear_with_null_bone(ob, do_id_user);
+  BLK_pose_channels_clear_with_null_bone(ob, do_id_user);
 
-  BKE_pose_channels_hash_ensure(pose);
+  BLK_pose_channels_hash_ensure(pose);
 
   for (bPoseChannel &pchan : pose->chanbase) {
     /* Find the custom B-Bone handles. */
-    BKE_pchan_rebuild_bbone_handles(pose, {&pchan, pchan.bone_get(*arm)});
+    BLK_pchan_rebuild_bbone_handles(pose, {&pchan, pchan.bone_get(*arm)});
     /* Re-validate that we are still using a valid pchan form custom transform. */
     /* Note that we could store pointers of freed pchan in a set to speed this up, however this
      * is supposed to be a rarely used feature, so for now assuming that always building that
@@ -3046,7 +3046,7 @@ void BKE_pose_rebuild(Main *bmain, Object *ob, bArmature *arm, const bool do_id_
     }
   }
 
-  BKE_pose_update_constraint_flags(*ob); /* for IK detection for example */
+  BLK_pose_update_constraint_flags(*ob); /* for IK detection for example */
 
   pose->flag &= ~POSE_RECALC;
   pose->flag |= POSE_WAS_REBUILT;
@@ -3058,12 +3058,12 @@ void BKE_pose_rebuild(Main *bmain, Object *ob, bArmature *arm, const bool do_id_
   }
 }
 
-void BKE_pose_ensure(Main *bmain, Object *ob, bArmature *arm, const bool do_id_user)
+void BLK_pose_ensure(Main *bmain, Object *ob, bArmature *arm, const bool do_id_user)
 {
   BLI_assert(!ELEM(nullptr, arm, ob));
   if (ob->type == OB_ARMATURE && ((ob->pose == nullptr) || (ob->pose->flag & POSE_RECALC))) {
     BLI_assert(GS(arm->id.name) == ID_AR);
-    BKE_pose_rebuild(bmain, ob, arm, do_id_user);
+    BLK_pose_rebuild(bmain, ob, arm, do_id_user);
   }
 }
 
@@ -3083,8 +3083,8 @@ static void rebuild_pose_bone_indices(const Object &pose_ob)
     pchan.runtime.bone_index = BONE_INDEX_UNKNOWN;
   }
 
-  BKE_armature_foreach_bone(armature, [&pose](const int index, const Bone &bone) {
-    bPoseChannel *pchan = BKE_pose_channel_find_name(pose, bone.name);
+  BLK_armature_foreach_bone(armature, [&pose](const int index, const Bone &bone) {
+    bPoseChannel *pchan = BLK_pose_channel_find_name(pose, bone.name);
     if (!pchan) {
       return;
     }
@@ -3100,7 +3100,7 @@ static void rebuild_pose_bone_indices(const Object &pose_ob)
   pose_ob.runtime->pose_bones_generation_count = armature.runtime->bones_generation_count;
 }
 
-void BKE_pose_ensure_bone_indices(const Object &pose_ob)
+void BLK_pose_ensure_bone_indices(const Object &pose_ob)
 {
   BLI_assert(pose_ob.type == OB_ARMATURE);
   BLI_assert(GS(pose_ob.data->name) == ID_AR);
@@ -3121,7 +3121,7 @@ void BKE_pose_ensure_bone_indices(const Object &pose_ob)
 /** \name Pose Solver
  * \{ */
 
-void BKE_pchan_to_mat4(const bke::PChanBoneConst pchanbone, float r_chanmat[4][4])
+void BLK_pchan_to_mat4(const bke::PChanBoneConst pchanbone, float r_chanmat[4][4])
 {
   float smat[3][3];
   float rmat[3][3];
@@ -3134,7 +3134,7 @@ void BKE_pchan_to_mat4(const bke::PChanBoneConst pchanbone, float r_chanmat[4][4
   size_to_mat3(smat, pchan->scale);
 
   /* get rotation matrix */
-  BKE_pchan_rot_to_mat3(pchan, rmat);
+  BLK_pchan_rot_to_mat3(pchan, rmat);
 
   /* calculate matrix of bone (as 3x3 matrix, but then copy the 4x4) */
   mul_m3_m3m3(tmat, rmat, smat);
@@ -3147,15 +3147,15 @@ void BKE_pchan_to_mat4(const bke::PChanBoneConst pchanbone, float r_chanmat[4][4
   }
 }
 
-void BKE_pchan_calc_mat(const bke::PChanBone pchanbone)
+void BLK_pchan_calc_mat(const bke::PChanBone pchanbone)
 {
   /* this is just a wrapper around the copy of this function which calculates the matrix
    * and stores the result in any given channel
    */
-  BKE_pchan_to_mat4(pchanbone, pchanbone.pchan->chan_mat);
+  BLK_pchan_to_mat4(pchanbone, pchanbone.pchan->chan_mat);
 }
 
-void BKE_pose_where_is_bone_tail(const bke::PChanBone pchanbone)
+void BLK_pose_where_is_bone_tail(const bke::PChanBone pchanbone)
 {
   float vec[3];
 
@@ -3164,7 +3164,7 @@ void BKE_pose_where_is_bone_tail(const bke::PChanBone pchanbone)
   add_v3_v3v3(pchanbone.pchan->pose_tail, pchanbone.pchan->pose_head, vec);
 }
 
-void BKE_pose_where_is_bone(Depsgraph *depsgraph,
+void BLK_pose_where_is_bone(Depsgraph *depsgraph,
                             Scene *scene,
                             Object *ob,
                             bPoseChannel *pchan,
@@ -3174,7 +3174,7 @@ void BKE_pose_where_is_bone(Depsgraph *depsgraph,
   /* This gives a chan_mat with actions (F-Curve) results. */
   Bone *bone = pchan->bone_get(*ob);
   if (do_extra) {
-    BKE_pchan_calc_mat({pchan, bone});
+    BLK_pchan_calc_mat({pchan, bone});
   }
   else {
     unit_m4(pchan->chan_mat);
@@ -3182,7 +3182,7 @@ void BKE_pose_where_is_bone(Depsgraph *depsgraph,
 
   /* Construct the posemat based on PoseChannels, that we do before applying constraints. */
   /* pose_mat(b) = pose_mat(b-1) * yoffs(b-1) * d_root(b) * bone_mat(b) * chan_mat(b) */
-  BKE_armature_mat_bone_to_pose({pchan, bone}, pchan->chan_mat, pchan->pose_mat);
+  BLK_armature_mat_bone_to_pose({pchan, bone}, pchan->chan_mat, pchan->pose_mat);
 
   /* Only root-bones get the cyclic offset (unless user doesn't want that). */
   /* XXX That could be a problem for snapping and other "reverse transform" features... */
@@ -3204,17 +3204,17 @@ void BKE_pose_where_is_bone(Depsgraph *depsgraph,
       /* prepare PoseChannel for Constraint solving
        * - makes a copy of matrix, and creates temporary struct to use
        */
-      cob = BKE_constraints_make_evalob(depsgraph, scene, ob, pchan, CONSTRAINT_OBTYPE_BONE);
+      cob = BLK_constraints_make_evalob(depsgraph, scene, ob, pchan, CONSTRAINT_OBTYPE_BONE);
 
       /* Solve PoseChannel's Constraints */
 
       /* ctime doesn't alter objects. */
-      BKE_constraints_solve(depsgraph, &pchan->constraints, cob, ctime);
+      BLK_constraints_solve(depsgraph, &pchan->constraints, cob, ctime);
 
       /* cleanup after Constraint Solving
        * - applies matrix back to pchan, and frees temporary struct used
        */
-      BKE_constraints_clear_evalob(cob);
+      BLK_constraints_clear_evalob(cob);
 
       /* prevent constraints breaking a chain */
       if (bone->flag & BONE_CONNECTED) {
@@ -3226,10 +3226,10 @@ void BKE_pose_where_is_bone(Depsgraph *depsgraph,
   /* calculate head */
   copy_v3_v3(pchan->pose_head, pchan->pose_mat[3]);
   /* calculate tail */
-  BKE_pose_where_is_bone_tail({pchan, bone});
+  BLK_pose_where_is_bone_tail({pchan, bone});
 }
 
-void BKE_pose_where_is(Depsgraph *depsgraph, Scene *scene, Object *ob)
+void BLK_pose_where_is(Depsgraph *depsgraph, Scene *scene, Object *ob)
 {
   bArmature *arm;
   float imat[4][4];
@@ -3245,9 +3245,9 @@ void BKE_pose_where_is(Depsgraph *depsgraph, Scene *scene, Object *ob)
   }
   /* WARNING! passing nullptr bmain here means we won't tag depsgraph's as dirty -
    * hopefully this is OK. */
-  BKE_pose_ensure(nullptr, ob, arm, true);
+  BLK_pose_ensure(nullptr, ob, arm, true);
 
-  ctime = BKE_scene_ctime_get(scene); /* not accurate... */
+  ctime = BLK_scene_ctime_get(scene); /* not accurate... */
 
   /* In edit-mode or rest-position we read the data from the bones. */
   if (arm->edbo || (arm->flag & ARM_RESTPOS)) {
@@ -3275,7 +3275,7 @@ void BKE_pose_where_is(Depsgraph *depsgraph, Scene *scene, Object *ob)
      * - this is not integrated as an IK plugin, since it should be able
      *   to function in conjunction with standard IK
      */
-    BKE_pose_splineik_init_tree(scene, ob, ctime);
+    BLK_pose_splineik_init_tree(scene, ob, ctime);
 
     /* 3. the main loop, channels are already hierarchical sorted from root to children */
     for (bPoseChannel &pchan : ob->pose->chanbase) {
@@ -3285,11 +3285,11 @@ void BKE_pose_where_is(Depsgraph *depsgraph, Scene *scene, Object *ob)
       }
       /* 4b. if we find a Spline IK root, we handle it separated too */
       else if (pchan.flag & POSE_IKSPLINE) {
-        BKE_splineik_execute_tree(depsgraph, scene, ob, &pchan, ctime);
+        BLK_splineik_execute_tree(depsgraph, scene, ob, &pchan, ctime);
       }
       /* 5. otherwise just call the normal solver */
       else if (!(pchan.flag & POSE_DONE)) {
-        BKE_pose_where_is_bone(depsgraph, scene, ob, &pchan, ctime, true);
+        BLK_pose_where_is_bone(depsgraph, scene, ob, &pchan, ctime, true);
       }
     }
     /* 6. release the IK tree */
@@ -3312,12 +3312,12 @@ void BKE_pose_where_is(Depsgraph *depsgraph, Scene *scene, Object *ob)
 /** \name Calculate Bounding Box (Armature & Pose)
  * \{ */
 
-std::optional<Bounds<float3>> BKE_armature_min_max(const Object *ob)
+std::optional<Bounds<float3>> BLK_armature_min_max(const Object *ob)
 {
-  return BKE_pose_minmax(ob, false);
+  return BLK_pose_minmax(ob, false);
 }
 
-void BKE_pchan_minmax(const Object *ob,
+void BLK_pchan_minmax(const Object *ob,
                       const bke::PChanBoneConst pchanbone,
                       const bool use_empty_drawtype,
                       float3 &r_min,
@@ -3329,7 +3329,7 @@ void BKE_pchan_minmax(const Object *ob,
   Object *ob_custom = nullptr;
   if (!(arm->flag & ARM_NO_CUSTOM) && pchan->custom) {
     /* This should not be possible, protected against in RNA code and
-     * BKE_pose_blend_read_after_liblink(). Just for safety do another check
+     * BLK_pose_blend_read_after_liblink(). Just for safety do another check
      * here, as otherwise this code can end in an infinite loop. */
     BLI_assert(pchan->custom->type != OB_ARMATURE);
 
@@ -3344,12 +3344,12 @@ void BKE_pchan_minmax(const Object *ob,
   if (ob_custom) {
     float3 min, max;
     if (use_empty_drawtype && (ob_custom->type == OB_EMPTY) &&
-        BKE_object_minmax_empty_drawtype(ob_custom, min, max))
+        BLK_object_minmax_empty_drawtype(ob_custom, min, max))
     {
       bb_custom.emplace(Bounds<float3>{min, max});
     }
     else {
-      bb_custom = BKE_object_boundbox_get(ob_custom);
+      bb_custom = BLK_object_boundbox_get(ob_custom);
     }
   }
 
@@ -3374,7 +3374,7 @@ void BKE_pchan_minmax(const Object *ob,
   }
 }
 
-std::optional<Bounds<float3>> BKE_pose_minmax(const Object *ob, const bool use_select)
+std::optional<Bounds<float3>> BLK_pose_minmax(const Object *ob, const bool use_select)
 {
   if (!ob->pose) {
     return std::nullopt;
@@ -3403,7 +3403,7 @@ std::optional<Bounds<float3>> BKE_pose_minmax(const Object *ob, const bool use_s
       continue;
     }
 
-    BKE_pchan_minmax(ob, {&pchan, bone}, false, min, max);
+    BLK_pchan_minmax(ob, {&pchan, bone}, false, min, max);
     found_pchan = true;
   }
 
@@ -3420,7 +3420,7 @@ std::optional<Bounds<float3>> BKE_pose_minmax(const Object *ob, const bool use_s
 /** \name Graph Evaluation
  * \{ */
 
-bPoseChannel *BKE_armature_ik_solver_find_root(bPoseChannel *pchan, bKinematicConstraint *data)
+bPoseChannel *BLK_armature_ik_solver_find_root(bPoseChannel *pchan, bKinematicConstraint *data)
 {
   bPoseChannel *rootchan = pchan;
   if (!(data->flag & CONSTRAINT_IK_TIP)) {
@@ -3441,7 +3441,7 @@ bPoseChannel *BKE_armature_ik_solver_find_root(bPoseChannel *pchan, bKinematicCo
   return rootchan;
 }
 
-bPoseChannel *BKE_armature_splineik_solver_find_root(bPoseChannel *pchan,
+bPoseChannel *BLK_armature_splineik_solver_find_root(bPoseChannel *pchan,
                                                      bSplineIKConstraint *data)
 {
   bPoseChannel *rootchan = pchan;
@@ -3527,12 +3527,12 @@ static void rebuild_bone_array(bArmature &armature)
     return;
   }
 
-  const int num_bones = BKE_armature_bonelist_count(&armature.bonebase);
+  const int num_bones = BLK_armature_bonelist_count(&armature.bonebase);
 
   Array<Bone *> bones(num_bones);
 
-  BKE_armature_foreach_bone(armature, [&](const int bone_index, const Bone &bone) {
-    /* const_cast: the bone ref is const because BKE_armature_foreach_bone() is only
+  BLK_armature_foreach_bone(armature, [&](const int bone_index, const Bone &bone) {
+    /* const_cast: the bone ref is const because BLK_armature_foreach_bone() is only
      * implemented for const types. */
     bones[bone_index] = const_cast<Bone *>(&bone);
   });
@@ -3588,14 +3588,14 @@ static int visit_bone_and_descendants(const Bone &bone,
   return bone_index;
 }
 
-void BKE_armature_foreach_bone(const bArmature &armature, const ForeachBoneFn callback)
+void BLK_armature_foreach_bone(const bArmature &armature, const ForeachBoneFn callback)
 {
   int bone_index = 0;
   for (const Bone &bone : armature.bonebase) {
     bone_index = visit_bone_and_descendants(bone, bone_index, callback);
   }
 
-  BLI_assert(bone_index == BKE_armature_bonelist_count(&armature.bonebase));
+  BLI_assert(bone_index == BLK_armature_bonelist_count(&armature.bonebase));
 }
 
 }  // namespace blinder

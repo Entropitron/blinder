@@ -10,9 +10,9 @@
 
 #include "DNA_object_types.h"
 
-#include "BKE_attribute_storage.hh"
-#include "BKE_curves.hh"
-#include "BKE_deform.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_curves.hh"
+#include "BLK_deform.hh"
 
 #include "FN_multi_function_builder.hh"
 
@@ -109,7 +109,7 @@ static GAttributeReader try_get_vertex_group(const void *owner, const StringRef 
   if (curves == nullptr) {
     return {};
   }
-  const int vertex_group_index = BKE_defgroup_name_index(&curves->vertex_group_names, name);
+  const int vertex_group_index = BLK_defgroup_name_index(&curves->vertex_group_names, name);
   if (vertex_group_index < 0) {
     return {};
   }
@@ -123,7 +123,7 @@ static GAttributeWriter try_get_vertex_group_for_write(void *owner, const String
   if (curves == nullptr) {
     return {};
   }
-  const int vertex_group_index = BKE_defgroup_name_index(&curves->vertex_group_names, name);
+  const int vertex_group_index = BLK_defgroup_name_index(&curves->vertex_group_names, name);
   if (vertex_group_index < 0) {
     return {};
   }
@@ -297,7 +297,7 @@ static AttributeAccessorFunctions get_curves_accessor_functions()
   };
   fn.lookup_meta_data = [](const void *owner, StringRef name) -> std::optional<AttributeMetaData> {
     const CurvesGeometry &curves = *static_cast<const CurvesGeometry *>(owner);
-    if (BKE_defgroup_name_index(&curves.vertex_group_names, name) != -1) {
+    if (BLK_defgroup_name_index(&curves.vertex_group_names, name) != -1) {
       return AttributeMetaData{AttrDomain::Point, AttrType::Float};
     }
     const AttributeStorage &storage = curves.attribute_storage.wrap();

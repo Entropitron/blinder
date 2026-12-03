@@ -13,12 +13,12 @@
 #include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_blender_copybuffer.hh"
-#include "BKE_blendfile.hh"
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_report.hh"
+#include "BLK_appdir.hh"
+#include "BLK_blender_copybuffer.hh"
+#include "BLK_blendfile.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_report.hh"
 
 #include "BLO_readfile.hh"
 
@@ -47,7 +47,7 @@ namespace blinder {
 
 static void view3d_copybuffer_filepath_get(char filepath[FILE_MAX], size_t filepath_maxncpy)
 {
-  BLI_path_join(filepath, filepath_maxncpy, BKE_tempdir_base(), "copybuffer.blend");
+  BLI_path_join(filepath, filepath_maxncpy, BLK_tempdir_base(), "copybuffer.blend");
 }
 
 /** \} */
@@ -71,10 +71,10 @@ static wmOperatorStatus view3d_copybuffer_exec(bContext *C, wmOperator *op)
     if (ID_IS_LINKED(&ob->id)) {
       /* Direct link/append of linked IDs is not supported currently, so neither is their
        * copy/pasting. */
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_INFO,
                   "Cannot copy the linked object '%s' to the internal clipboard",
-                  BKE_id_name(ob->id));
+                  BLK_id_name(ob->id));
       continue;
     }
     if (ID_IS_PACKED(&ob->id)) {
@@ -82,10 +82,10 @@ static wmOperatorStatus view3d_copybuffer_exec(bContext *C, wmOperator *op)
        * copy/pasting. */
       /* NOTE: In practice, always shadowed currently by the more general check on linked status
        * above. */
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_INFO,
                   "Cannot copy the linked packed object '%s' to the internal clipboard",
-                  BKE_id_name(ob->id));
+                  BLK_id_name(ob->id));
       continue;
     }
     ID *ob_id_copy = copybuffer.id_add(
@@ -114,7 +114,7 @@ static wmOperatorStatus view3d_copybuffer_exec(bContext *C, wmOperator *op)
   }
 
   if (num_copied == 0) {
-    BKE_report(op->reports, RPT_INFO, "No valid selected objects to copy");
+    BLK_report(op->reports, RPT_INFO, "No valid selected objects to copy");
     return OPERATOR_CANCELLED;
   }
 
@@ -126,7 +126,7 @@ static wmOperatorStatus view3d_copybuffer_exec(bContext *C, wmOperator *op)
   view3d_copybuffer_filepath_get(filepath, sizeof(filepath));
   copybuffer.write_as_copypaste_buffer(filepath, *op->reports);
 
-  BKE_reportf(op->reports, RPT_INFO, "Copied %d selected object(s)", num_copied);
+  BLK_reportf(op->reports, RPT_INFO, "Copied %d selected object(s)", num_copied);
 
   return OPERATOR_FINISHED;
 }
@@ -163,9 +163,9 @@ static wmOperatorStatus view3d_pastebuffer_exec(bContext *C, wmOperator *op)
 
   view3d_copybuffer_filepath_get(filepath, sizeof(filepath));
 
-  const int num_pasted = BKE_copybuffer_paste(C, filepath, flag, op->reports, FILTER_ID_OB);
+  const int num_pasted = BLK_copybuffer_paste(C, filepath, flag, op->reports, FILTER_ID_OB);
   if (num_pasted == 0) {
-    BKE_report(op->reports, RPT_INFO, "No objects to paste");
+    BLK_report(op->reports, RPT_INFO, "No objects to paste");
     return OPERATOR_CANCELLED;
   }
 
@@ -173,7 +173,7 @@ static wmOperatorStatus view3d_pastebuffer_exec(bContext *C, wmOperator *op)
   WM_event_add_notifier(C, NC_SCENE | ND_OB_SELECT, nullptr);
   ED_outliner_select_sync_from_object_tag(C);
 
-  BKE_reportf(op->reports, RPT_INFO, "%d object(s) pasted", num_pasted);
+  BLK_reportf(op->reports, RPT_INFO, "%d object(s) pasted", num_pasted);
 
   return OPERATOR_FINISHED;
 }

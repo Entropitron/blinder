@@ -17,11 +17,11 @@
 
 #include "DNA_action_types.h"
 
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_nla.hh"
-#include "BKE_node.hh"
-#include "BKE_report.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_nla.hh"
+#include "BLK_node.hh"
+#include "BLK_report.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
@@ -220,7 +220,7 @@ void convert_legacy_action_assignments(Main &bmain, ReportList *reports)
       /* This means that there is no slot that can be found by name, not even the "Legacy Slot"
        * name. Keep the ID unanimated, as this means that the referenced Action has changed
        * significantly since this file was opened. */
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_WARNING,
                   "\"%s\" is using Action \"%s\", which does not have a slot with identifier "
                   "\"%s\" or \"%s\". Manually assign the right action slot to \"%s\".\n",
@@ -367,7 +367,7 @@ static bool adt_apply_all_fcurves_cb(ID *id, AnimData *adt, const IDFCurveCallba
 
 void fcurves_id_cb(ID *id, const FunctionRef<void(ID *, FCurve *)> func)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (adt != nullptr) {
     /* Use a little wrapper function to always return 'true' and thus keep the loop looping. */
     const auto wrapper = [&func](ID *id, FCurve *fcurve) {
@@ -387,7 +387,7 @@ void fcurves_main_cb(Main *bmain, const FunctionRef<void(ID *, FCurve *)> func)
   };
 
   /* Use the AnimData-based function so that we don't have to reimplement all that stuff */
-  BKE_animdata_main_cb(bmain,
+  BLK_animdata_main_cb(bmain,
                        [&](ID *id, AnimData *adt) { adt_apply_all_fcurves_cb(id, adt, wrapper); });
 }
 

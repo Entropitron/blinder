@@ -29,15 +29,15 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_task.hh"
 
-#include "BKE_armature.hh"
-#include "BKE_curve.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_key.hh"
-#include "BKE_lattice.hh"
-#include "BKE_mball.hh"
-#include "BKE_mesh_types.hh"
+#include "BLK_armature.hh"
+#include "BLK_curve.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_key.hh"
+#include "BLK_lattice.hh"
+#include "BLK_mball.hh"
+#include "BLK_mesh_types.hh"
 
 #include "bmesh.hh"
 
@@ -139,7 +139,7 @@ static void armature_coords_and_quats_apply_with_mat4(bArmature *arm,
                                                       const float4x4 &transform)
 {
   armature_coords_and_quats_apply_with_mat4_recurse(&arm->bonebase, elem_array.data(), transform);
-  BKE_armature_transform(arm, transform.ptr(), true);
+  BLK_armature_transform(arm, transform.ptr(), true);
 }
 
 static void armature_coords_and_quats_apply(bArmature *arm,
@@ -234,7 +234,7 @@ static void metaball_coords_and_quats_apply_with_mat4(MetaBall *mb,
     copy_v3_v3(&ml->expx, elem->exp);
     ml->rad = elem->rad;
   }
-  BKE_mball_transform(mb, transform.ptr(), true);
+  BLK_mball_transform(mb, transform.ptr(), true);
 }
 
 static void metaball_coords_and_quats_apply(MetaBall *mb, const Span<ElemData_MetaBall> elem_array)
@@ -320,7 +320,7 @@ static std::unique_ptr<XFormObjectData> data_xform_create_ex(ID *id, bool is_edi
       const int key_index = -1;
 
       if (is_edit_mode) {
-        const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
+        const BMesh *bm = BLK_editmesh_bmesh_get(mesh);
         /* Always operate on all keys for the moment. */
         // key_index = bm->shapenr - 1;
         auto xod = std::make_unique<XFormObjectData_Mesh>();
@@ -331,10 +331,10 @@ static std::unique_ptr<XFormObjectData> data_xform_create_ex(ID *id, bool is_edi
         BM_mesh_vert_coords_get(bm, xod->positions.as_mutable_span());
 
         if (key != nullptr) {
-          const size_t key_size = BKE_keyblock_element_calc_size_from_shape(key, key_index);
+          const size_t key_size = BLK_keyblock_element_calc_size_from_shape(key, key_index);
           if (key_size) {
             xod->key_data.reinitialize(key_size);
-            BKE_keyblock_data_get_from_shape(key, xod->key_data, key_index);
+            BLK_keyblock_data_get_from_shape(key, xod->key_data, key_index);
           }
         }
         return xod;
@@ -346,10 +346,10 @@ static std::unique_ptr<XFormObjectData> data_xform_create_ex(ID *id, bool is_edi
       xod->positions = mesh->vert_positions();
 
       if (key != nullptr) {
-        const size_t key_size = BKE_keyblock_element_calc_size_from_shape(key, key_index);
+        const size_t key_size = BLK_keyblock_element_calc_size_from_shape(key, key_index);
         if (key_size) {
           xod->key_data.reinitialize(key_size);
-          BKE_keyblock_data_get_from_shape(key, xod->key_data, key_index);
+          BLK_keyblock_data_get_from_shape(key, xod->key_data, key_index);
         }
       }
       return xod;
@@ -368,13 +368,13 @@ static std::unique_ptr<XFormObjectData> data_xform_create_ex(ID *id, bool is_edi
       auto xod = std::make_unique<XFormObjectData_Lattice>();
       xod->id = id;
       xod->is_edit_mode = is_edit_mode;
-      xod->positions = BKE_lattice_vert_coords_alloc(lt);
+      xod->positions = BLK_lattice_vert_coords_alloc(lt);
 
       if (key != nullptr) {
-        const size_t key_size = BKE_keyblock_element_calc_size_from_shape(key, key_index);
+        const size_t key_size = BLK_keyblock_element_calc_size_from_shape(key, key_index);
         if (key_size) {
           xod->key_data.reinitialize(key_size);
-          BKE_keyblock_data_get_from_shape(key, xod->key_data, key_index);
+          BLK_keyblock_data_get_from_shape(key, xod->key_data, key_index);
         }
       }
 
@@ -404,13 +404,13 @@ static std::unique_ptr<XFormObjectData> data_xform_create_ex(ID *id, bool is_edi
       auto xod = std::make_unique<XFormObjectData_Curve>();
       xod->id = id;
       xod->is_edit_mode = is_edit_mode;
-      xod->positions = BKE_curve_nurbs_vert_coords_alloc(nurbs);
+      xod->positions = BLK_curve_nurbs_vert_coords_alloc(nurbs);
 
       if (key != nullptr) {
-        const size_t key_size = BKE_keyblock_element_calc_size_from_shape(key, key_index);
+        const size_t key_size = BLK_keyblock_element_calc_size_from_shape(key, key_index);
         if (key_size) {
           xod->key_data.reinitialize(key_size);
-          BKE_keyblock_data_get_from_shape(key, xod->key_data, key_index);
+          BLK_keyblock_data_get_from_shape(key, xod->key_data, key_index);
         }
       }
 
@@ -429,7 +429,7 @@ static std::unique_ptr<XFormObjectData> data_xform_create_ex(ID *id, bool is_edi
       auto xod = std::make_unique<XFormObjectData_Armature>();
       xod->id = id;
       xod->is_edit_mode = is_edit_mode;
-      xod->elems.reinitialize(BKE_armature_bonelist_count(&arm->bonebase));
+      xod->elems.reinitialize(BLK_armature_bonelist_count(&arm->bonebase));
       armature_coords_and_quats_get(arm, xod->elems);
       return xod;
     }
@@ -445,17 +445,17 @@ static std::unique_ptr<XFormObjectData> data_xform_create_ex(ID *id, bool is_edi
     }
     case ID_GP: {
       GreasePencil *grease_pencil = id_cast<GreasePencil *>(id);
-      const int elem_array_len = BKE_grease_pencil_stroke_point_count(*grease_pencil);
+      const int elem_array_len = BLK_grease_pencil_stroke_point_count(*grease_pencil);
       auto xod = std::make_unique<XFormObjectData_GreasePencil>();
       xod->id = id;
-      if (!BKE_grease_pencil_has_curve_with_type(*grease_pencil, CURVE_TYPE_BEZIER)) {
+      if (!BLK_grease_pencil_has_curve_with_type(*grease_pencil, CURVE_TYPE_BEZIER)) {
         xod->positions.reinitialize(elem_array_len);
       }
       else {
         xod->positions.reinitialize(elem_array_len * 3);
       }
       xod->radii.reinitialize(elem_array_len);
-      BKE_grease_pencil_point_coords_get(*grease_pencil, xod->positions, xod->radii);
+      BLK_grease_pencil_point_coords_get(*grease_pencil, xod->positions, xod->radii);
       return xod;
     }
     case ID_CV: {
@@ -525,7 +525,7 @@ void data_xform_by_mat4(XFormObjectData &xod_base, const float4x4 &transform)
 
       const auto &xod = reinterpret_cast<XFormObjectData_Mesh &>(xod_base);
       if (xod.is_edit_mode) {
-        BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+        BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
         BM_mesh_vert_coords_apply_with_mat4(bm, xod.positions, transform);
         /* Always operate on all keys for the moment. */
         // key_index = bm->shapenr - 1;
@@ -536,7 +536,7 @@ void data_xform_by_mat4(XFormObjectData &xod_base, const float4x4 &transform)
       }
 
       if (key != nullptr) {
-        BKE_keyblock_data_set_with_mat4(key, key_index, xod.key_data, transform);
+        BLK_keyblock_data_set_with_mat4(key, key_index, xod.key_data, transform);
       }
 
       break;
@@ -549,14 +549,14 @@ void data_xform_by_mat4(XFormObjectData &xod_base, const float4x4 &transform)
       Key *key = lt->key;
       const int key_index = -1;
 
-      BKE_lattice_vert_coords_apply_with_mat4(lt, xod.positions, transform);
+      BLK_lattice_vert_coords_apply_with_mat4(lt, xod.positions, transform);
       if (xod.is_edit_mode) {
         /* Always operate on all keys for the moment. */
         // key_index = lt_orig->editlatt->shapenr - 1;
       }
 
       if ((key != nullptr) && !xod.key_data.is_empty()) {
-        BKE_keyblock_data_set_with_mat4(key, key_index, xod.key_data, transform);
+        BLK_keyblock_data_set_with_mat4(key, key_index, xod.key_data, transform);
       }
 
       break;
@@ -573,19 +573,19 @@ void data_xform_by_mat4(XFormObjectData &xod_base, const float4x4 &transform)
       if (xod.is_edit_mode) {
         EditNurb *editnurb = cu->editnurb;
         nurb = &editnurb->nurbs;
-        BKE_curve_nurbs_vert_coords_apply_with_mat4(
+        BLK_curve_nurbs_vert_coords_apply_with_mat4(
             &editnurb->nurbs, xod.positions, transform, CU_IS_2D(cu));
         /* Always operate on all keys for the moment. */
         // key_index = editnurb->shapenr - 1;
       }
       else {
         nurb = &cu->nurb;
-        BKE_curve_nurbs_vert_coords_apply_with_mat4(
+        BLK_curve_nurbs_vert_coords_apply_with_mat4(
             &cu->nurb, xod.positions, transform, CU_IS_2D(cu));
       }
 
       if ((key != nullptr) && !xod.key_data.is_empty()) {
-        BKE_keyblock_curve_data_set_with_mat4(
+        BLK_keyblock_curve_data_set_with_mat4(
             key, nurb, key_index, xod.key_data.data(), transform);
       }
 
@@ -613,7 +613,7 @@ void data_xform_by_mat4(XFormObjectData &xod_base, const float4x4 &transform)
     case ID_GP: {
       GreasePencil *grease_pencil = id_cast<GreasePencil *>(xod_base.id);
       const auto &xod = reinterpret_cast<XFormObjectData_GreasePencil &>(xod_base);
-      BKE_grease_pencil_point_coords_apply_with_mat4(
+      BLK_grease_pencil_point_coords_apply_with_mat4(
           *grease_pencil, xod.positions, xod.radii, transform);
       break;
     }
@@ -657,7 +657,7 @@ void data_xform_restore(XFormObjectData &xod_base)
 
       const auto &xod = reinterpret_cast<XFormObjectData_Mesh &>(xod_base);
       if (xod.is_edit_mode) {
-        BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+        BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
         BM_mesh_vert_coords_apply(bm, xod.positions);
         /* Always operate on all keys for the moment. */
         // key_index = bm->shapenr - 1;
@@ -668,7 +668,7 @@ void data_xform_restore(XFormObjectData &xod_base)
       }
 
       if ((key != nullptr) && !xod.key_data.is_empty()) {
-        BKE_keyblock_data_set(key, key_index, xod.key_data.data());
+        BLK_keyblock_data_set(key, key_index, xod.key_data.data());
       }
 
       break;
@@ -681,14 +681,14 @@ void data_xform_restore(XFormObjectData &xod_base)
       Key *key = lt->key;
       const int key_index = -1;
 
-      BKE_lattice_vert_coords_apply(lt, xod.positions);
+      BLK_lattice_vert_coords_apply(lt, xod.positions);
       if (xod.is_edit_mode) {
         /* Always operate on all keys for the moment. */
         // key_index = lt_orig->editlatt->shapenr - 1;
       }
 
       if ((key != nullptr) && !xod.key_data.is_empty()) {
-        BKE_keyblock_data_set(key, key_index, xod.key_data.data());
+        BLK_keyblock_data_set(key, key_index, xod.key_data.data());
       }
 
       break;
@@ -702,16 +702,16 @@ void data_xform_restore(XFormObjectData &xod_base)
       const auto &xod = reinterpret_cast<XFormObjectData_Curve &>(xod_base);
       if (xod.is_edit_mode) {
         EditNurb *editnurb = cu->editnurb;
-        BKE_curve_nurbs_vert_coords_apply(&editnurb->nurbs, xod.positions, CU_IS_2D(cu));
+        BLK_curve_nurbs_vert_coords_apply(&editnurb->nurbs, xod.positions, CU_IS_2D(cu));
         /* Always operate on all keys for the moment. */
         // key_index = editnurb->shapenr - 1;
       }
       else {
-        BKE_curve_nurbs_vert_coords_apply(&cu->nurb, xod.positions, CU_IS_2D(cu));
+        BLK_curve_nurbs_vert_coords_apply(&cu->nurb, xod.positions, CU_IS_2D(cu));
       }
 
       if ((key != nullptr) && !xod.key_data.is_empty()) {
-        BKE_keyblock_data_set(key, key_index, xod.key_data.data());
+        BLK_keyblock_data_set(key, key_index, xod.key_data.data());
       }
 
       break;
@@ -737,7 +737,7 @@ void data_xform_restore(XFormObjectData &xod_base)
     case ID_GP: {
       GreasePencil *grease_pencil = id_cast<GreasePencil *>(xod_base.id);
       const auto &xod = reinterpret_cast<XFormObjectData_GreasePencil &>(xod_base);
-      BKE_grease_pencil_point_coords_apply(*grease_pencil, xod.positions, xod.radii);
+      BLK_grease_pencil_point_coords_apply(*grease_pencil, xod.positions, xod.radii);
       break;
     }
     case ID_CV: {

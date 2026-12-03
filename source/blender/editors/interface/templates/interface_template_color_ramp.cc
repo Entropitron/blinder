@@ -6,9 +6,9 @@
  * \ingroup edinterface
  */
 
-#include "BKE_colorband.hh"
-#include "BKE_context.hh"
-#include "BKE_library.hh"
+#include "BLK_colorband.hh"
+#include "BLK_context.hh"
+#include "BLK_library.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_rect.hh"
@@ -190,7 +190,7 @@ static Block *colorband_tools_fn(bContext *C, ARegion *region, void *cb_v)
                                    nullptr,
                                    "");
     button_func_set(but, [coba, cb](bContext &C) {
-      BKE_colorband_init(coba, true);
+      BLK_colorband_init(coba, true);
       ED_undo_push(&C, "Reset Color Ramp");
       ED_region_tag_redraw(CTX_wm_region(&C));
       rna_update_cb(C, cb);
@@ -216,7 +216,7 @@ static void colorband_add(bContext &C, const RNAUpdateCb &cb, ColorBand &coba)
     }
   }
 
-  if (BKE_colorband_element_add(&coba, pos)) {
+  if (BLK_colorband_element_add(&coba, pos)) {
     rna_update_cb(C, cb);
     ED_undo_push(&C, "Add Color Ramp Stop");
   }
@@ -229,7 +229,7 @@ static void colorband_update_cb(bContext * /*C*/, void *bt_v, void *coba_v)
 
   /* Sneaky update here, we need to sort the color-band points to be in order,
    * however the RNA pointer then is wrong, so we update it */
-  BKE_colorband_update_sort(coba);
+  BLK_colorband_update_sort(coba);
   bt->rnapoin.data = coba->data + coba->cur;
 }
 
@@ -276,7 +276,7 @@ static void colorband_buttons_layout(Layout &layout,
                         nullptr,
                         TIP_("Delete the active position"));
   button_func_set(bt, [coba, cb](bContext &C) {
-    if (BKE_colorband_element_remove(coba, coba->cur)) {
+    if (BLK_colorband_element_remove(coba, coba->cur)) {
       rna_update_cb(C, cb);
       ED_undo_push(&C, "Delete Color Ramp Stop");
     }

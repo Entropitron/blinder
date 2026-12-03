@@ -21,13 +21,13 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_task_c.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_multires.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_ccg.hh"
-#include "BKE_subdiv_eval.hh"
+#include "BLK_attribute.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_multires.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_ccg.hh"
+#include "BLK_subdiv_eval.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -54,7 +54,7 @@ bke::subdiv::Subdiv *multires_reshape_create_subdiv(Depsgraph *depsgraph,
   }
 
   subdiv::Settings subdiv_settings;
-  BKE_multires_subdiv_settings_init(&subdiv_settings, mmd);
+  BLK_multires_subdiv_settings_init(&subdiv_settings, mmd);
   subdiv::Subdiv *subdiv = subdiv::new_from_mesh(&subdiv_settings, base_mesh);
   if (!subdiv) {
     return nullptr;
@@ -458,7 +458,7 @@ void multires_reshape_tangent_matrix_for_corner(const MultiresReshapeContext *re
    * use different coordinates within displacement grid compared to the ptex face. */
   const bool is_quad = multires_reshape_is_quad_face(reshape_context, face_index);
   const int tangent_corner = is_quad ? corner : 0;
-  BKE_multires_construct_tangent_matrix(r_tangent_matrix, dPdu, dPdv, tangent_corner);
+  BLK_multires_construct_tangent_matrix(r_tangent_matrix, dPdu, dPdv, tangent_corner);
 }
 
 ReshapeGridElement multires_reshape_grid_element_for_grid_coord(

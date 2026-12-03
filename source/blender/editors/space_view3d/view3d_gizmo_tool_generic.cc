@@ -10,8 +10,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
 
 #include "ED_gizmo_library.hh"
 #include "ED_gizmo_utils.hh"

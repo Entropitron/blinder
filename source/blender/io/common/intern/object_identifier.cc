@@ -5,7 +5,7 @@
 
 #include "BLI_assert.hh"
 
-#include "BKE_duplilist.hh"
+#include "BLK_duplilist.hh"
 
 namespace blinder::io {
 

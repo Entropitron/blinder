@@ -21,14 +21,14 @@
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_curve.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_lattice.hh"
-#include "BKE_mesh_iterators.hh"
-#include "BKE_mesh_types.hh"
-#include "BKE_object.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_curve.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_lattice.hh"
+#include "BLK_mesh_iterators.hh"
+#include "BLK_mesh_types.hh"
+#include "BLK_object.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -51,12 +51,12 @@ void ED_transverts_update_obedit(TransVertStore *tvs, Object *obedit)
   DEG_id_tag_update(obedit->data, ID_RECALC_GEOMETRY);
 
   if (obedit->type == OB_MESH) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BM_mesh_normals_update(bm);
   }
   else if (ELEM(obedit->type, OB_CURVES_LEGACY, OB_SURF)) {
     Curve *cu = id_cast<Curve *>(obedit->data);
-    ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
+    ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
     Nurb *nu = nurbs->first();
 
     /* #ED_transverts_create_from_obedit fills a single contiguous array spanning all nurbs,
@@ -120,9 +120,9 @@ void ED_transverts_update_obedit(TransVertStore *tvs, Object *obedit)
       }
 
       if (CU_IS_2D(cu)) {
-        BKE_nurb_project_2d(nu);
+        BLK_nurb_project_2d(nu);
       }
-      BKE_nurb_handles_test(nu, NURB_HANDLE_TEST_EACH, false); /* test for bezier too */
+      BLK_nurb_handles_test(nu, NURB_HANDLE_TEST_EACH, false); /* test for bezier too */
       nu = nu->next;
     }
   }
@@ -245,7 +245,7 @@ void ED_transverts_create_from_obedit(TransVertStore *tvs, const Object *obedit,
     const Object *object_orig = DEG_get_original(obedit);
     Mesh &mesh = *id_cast<Mesh *>(object_orig->data);
     BMEditMesh *em = mesh.runtime->edit_mesh.get();
-    BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(&mesh));
+    BMesh *bm = const_cast<BMesh *>(BLK_editmesh_bmesh_get(&mesh));
     BMIter iter;
     void *userdata[2] = {bm, nullptr};
     // int proptrans = 0; /*UNUSED*/
@@ -343,10 +343,10 @@ void ED_transverts_create_from_obedit(TransVertStore *tvs, const Object *obedit,
     }
 
     if (mode & TM_CALC_MAPLOC) {
-      const Mesh *editmesh_eval_cage = BKE_object_get_editmesh_eval_cage(obedit);
+      const Mesh *editmesh_eval_cage = BLK_object_get_editmesh_eval_cage(obedit);
       if (tvs->transverts && editmesh_eval_cage) {
         BM_mesh_elem_table_ensure(bm, BM_VERT);
-        BKE_mesh_foreach_mapped_vert(
+        BLK_mesh_foreach_mapped_vert(
             editmesh_eval_cage, set_mapped_co, userdata, MESH_FOREACH_NOP);
       }
     }
@@ -401,7 +401,7 @@ void ED_transverts_create_from_obedit(TransVertStore *tvs, const Object *obedit,
   else if (ELEM(obedit->type, OB_CURVES_LEGACY, OB_SURF)) {
     Curve *cu = id_cast<Curve *>(obedit->data);
     int totmalloc = 0;
-    ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
+    ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
 
     for (Nurb &nu : *nurbs) {
       if (nu.type == CU_BEZIER) {
@@ -432,7 +432,7 @@ void ED_transverts_create_from_obedit(TransVertStore *tvs, const Object *obedit,
 
               if (mode & TM_CALC_NORMALS) {
                 tv->flag |= TX_VERT_USE_NORMAL;
-                BKE_nurb_bezt_calc_plane(nu, bezt, tv->normal);
+                BLK_nurb_bezt_calc_plane(nu, bezt, tv->normal);
               }
 
               tv++;
@@ -445,7 +445,7 @@ void ED_transverts_create_from_obedit(TransVertStore *tvs, const Object *obedit,
 
               if (mode & TM_CALC_NORMALS) {
                 tv->flag |= TX_VERT_USE_NORMAL;
-                BKE_nurb_bezt_calc_plane(nu, bezt, tv->normal);
+                BLK_nurb_bezt_calc_plane(nu, bezt, tv->normal);
               }
 
               tv++;
@@ -458,7 +458,7 @@ void ED_transverts_create_from_obedit(TransVertStore *tvs, const Object *obedit,
 
               if (mode & TM_CALC_NORMALS) {
                 tv->flag |= TX_VERT_USE_NORMAL;
-                BKE_nurb_bezt_calc_plane(nu, bezt, tv->normal);
+                BLK_nurb_bezt_calc_plane(nu, bezt, tv->normal);
               }
 
               tv++;

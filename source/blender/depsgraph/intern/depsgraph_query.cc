@@ -12,10 +12,10 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_action.hh" /* XXX: BKE_pose_channel_find_name */
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
+#include "BLK_action.hh" /* XXX: BLK_pose_channel_find_name */
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
 
 #include "DNA_layer_types.h"
 #include "DNA_object_types.h"
@@ -111,7 +111,7 @@ float DEG_get_ctime(const Depsgraph *graph)
 bool DEG_id_type_updated(const Depsgraph *graph, short id_type)
 {
   const deg::Depsgraph *deg_graph = reinterpret_cast<const deg::Depsgraph *>(graph);
-  return deg_graph->id_type_updated[BKE_idtype_idcode_to_index(id_type)] != 0;
+  return deg_graph->id_type_updated[BLK_idtype_idcode_to_index(id_type)] != 0;
 }
 
 bool DEG_id_type_any_updated(const Depsgraph *graph)
@@ -158,7 +158,7 @@ bool DEG_scene_component_is_user_modified(const Depsgraph *graph,
 bool DEG_id_type_any_exists(const Depsgraph *depsgraph, short id_type)
 {
   const deg::Depsgraph *deg_graph = reinterpret_cast<const deg::Depsgraph *>(depsgraph);
-  return deg_graph->id_type_exist[BKE_idtype_idcode_to_index(id_type)] != 0;
+  return deg_graph->id_type_exist[BLK_idtype_idcode_to_index(id_type)] != 0;
 }
 
 uint32_t DEG_get_eval_flags_for_id(const Depsgraph *graph, const ID *id)
@@ -266,7 +266,7 @@ void DEG_get_evaluated_rna_pointer(const Depsgraph *depsgraph,
      * for bones */
     const Object *ob_eval = id_cast<Object *>(cow_id);
     bPoseChannel *pchan = static_cast<bPoseChannel *>(ptr->data);
-    bPoseChannel *pchan_eval = BKE_pose_channel_find_name(ob_eval->pose, pchan->name);
+    bPoseChannel *pchan_eval = BLK_pose_channel_find_name(ob_eval->pose, pchan->name);
     r_ptr_eval->owner_id = cow_id;
     r_ptr_eval->data = pchan_eval;
     r_ptr_eval->type = ptr->type;

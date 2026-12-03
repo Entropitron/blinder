@@ -13,7 +13,7 @@
 
 #include "GEO_curve_constraints.hh"
 
-#include "BKE_bvh.hh"
+#include "BLK_bvh.hh"
 
 /**
  * The code below uses a prefix naming convention to indicate the coordinate space:

@@ -29,9 +29,9 @@
 #include "DNA_screen_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_recents.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_recents.hh"
+#include "BLK_screen.hh"
 
 #include "RNA_access.hh"
 
@@ -232,7 +232,7 @@ static Panel *panel_add_instanced(ListBaseT<Panel> *panels,
                                   PanelType *panel_type,
                                   PointerRNA *custom_data)
 {
-  Panel *panel = BKE_panel_new(panel_type);
+  Panel *panel = BLK_panel_new(panel_type);
 
   panel->runtime->custom_data_ptr = custom_data;
   panel->runtime_flag |= PANEL_NEW_ADDED;
@@ -307,7 +307,7 @@ static void panel_delete(ARegion *region, ListBaseT<Panel> *panels, Panel *panel
   panel->children.free_no_destruct();
 
   BLI_remlink(panels, panel);
-  BKE_panel_free(panel);
+  BLK_panel_free(panel);
 }
 
 static void panel_exit_state_recursive(const bContext *C, Panel &panel)
@@ -698,7 +698,7 @@ Panel *panel_begin(
   const bool newpanel = (panel == nullptr);
 
   if (newpanel) {
-    panel = BKE_panel_new(pt);
+    panel = BLK_panel_new(pt);
 
     if (pt->flag & PANEL_TYPE_DEFAULT_CLOSED) {
       panel->flag |= PNL_CLOSED;
@@ -1580,7 +1580,7 @@ void panel_category_tabs_draw_all(const bContext *C,
 
   /* Check the region type supports categories to avoid an assert
    * for showing 3D view panels in the properties space. */
-  if (BKE_regiontype_uses_category_tabs(region->runtime->type)) {
+  if (BLK_regiontype_uses_category_tabs(region->runtime->type)) {
     BLI_assert(panel_category_is_visible(region));
   }
   float fstyle_points = fstyle->points;
@@ -1707,7 +1707,7 @@ void panel_category_tabs_draw_all(const bContext *C,
 
 void panel_category_show_tab(const bContext &C, ARegion *region, StringRef category)
 {
-  BLI_assert(BKE_regiontype_uses_category_tabs(region->runtime->type));
+  BLI_assert(BLK_regiontype_uses_category_tabs(region->runtime->type));
   const View2D *v2d = &region->v2d;
   const Block *block = region->runtime->block_name_map.lookup_as(panel_category_tabs_block_name);
   if (!block) {
@@ -1738,7 +1738,7 @@ static int panel_category_show_active_tab(const bContext &C, ARegion *region, co
   if (!ED_region_panel_category_gutter_isect_xy(region, mval)) {
     return WM_UI_HANDLER_CONTINUE;
   }
-  BLI_assert(BKE_regiontype_uses_category_tabs(region->runtime->type));
+  BLI_assert(BLK_regiontype_uses_category_tabs(region->runtime->type));
   panel_category_show_tab(C, region, region->runtime->category);
   return WM_UI_HANDLER_BREAK;
 }
@@ -1890,7 +1890,7 @@ static bool uiAlignPanelStep(ARegion *region, const float factor, const bool dra
 
   /* Y offset. */
   int y = 0;
-  if (BKE_region_panel_categories_search_filter_visible(region)) {
+  if (BLK_region_panel_categories_search_filter_visible(region)) {
     y = -UI_PANEL_SEARCH_BLOCK_MARGIN_HEIGHT;
   }
   for (PanelSort &ps : panel_sort) {
@@ -2426,7 +2426,7 @@ bool panel_category_is_visible(const ARegion *region)
 bool panel_category_tabs_is_visible(const ARegion *region)
 {
   return panel_category_is_visible(region) &&
-         BKE_regiontype_uses_category_tabs(region->runtime->type);
+         BLK_regiontype_uses_category_tabs(region->runtime->type);
 }
 
 PanelCategoryDyn *panel_category_find(const ARegion *region, const char *idname)
@@ -2549,7 +2549,7 @@ void panel_category_clear_all(ARegion *region)
 
 static bool panel_categories_tab_is_mouse_over(ARegion *region, const wmEvent *event)
 {
-  BLI_assert(BKE_regiontype_uses_category_tabs(region->runtime->type));
+  BLI_assert(BLK_regiontype_uses_category_tabs(region->runtime->type));
 
   const float aspect = BLI_rctf_size_y(&region->v2d.cur) /
                        (BLI_rcti_size_y(&region->v2d.mask) + 1);
@@ -2581,7 +2581,7 @@ static int handle_panel_category_cycling(const wmEvent *event,
                                          ARegion *region,
                                          const Button *active_but)
 {
-  BLI_assert(BKE_regiontype_uses_category_tabs(region->runtime->type));
+  BLI_assert(BLK_regiontype_uses_category_tabs(region->runtime->type));
 
   const bool is_mousewheel = ELEM(event->type, WHEELUPMOUSE, WHEELDOWNMOUSE);
   const bool inside_tabregion = panel_categories_tab_is_mouse_over(region, event);
@@ -2630,7 +2630,7 @@ static int handle_panel_category_cycling(const wmEvent *event,
 
 void panel_region_width_set(ARegion *region, const float aspect, int unscaled_size)
 {
-  BLI_assert(BKE_regiontype_uses_category_tabs(region->runtime->type));
+  BLI_assert(BLK_regiontype_uses_category_tabs(region->runtime->type));
   const float size_new = unscaled_size / aspect;
   if (region->alignment & RGN_ALIGN_RIGHT) {
     region->winrct.xmin = region->winrct.xmax - (size_new * UI_SCALE_FAC);
@@ -3020,7 +3020,7 @@ void region_panels_sort_for_search_filter_visibility_change(bContext *C, const A
 
 bool panel_region_visible_width_ensure(ARegion *region)
 {
-  BLI_assert(BKE_regiontype_uses_category_tabs(region->runtime->type));
+  BLI_assert(BLK_regiontype_uses_category_tabs(region->runtime->type));
   if (!region_panels_fits_only_categories(region)) {
     return false;
   }

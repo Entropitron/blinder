@@ -10,13 +10,13 @@
 
 #include "BLI_index_mask.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_mesh.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_mesh.hh"
+#include "BLK_pointcloud.hh"
 
 namespace blinder::geometry {
 
@@ -55,8 +55,8 @@ Array<Mesh *> extract_mesh_vertices(const Mesh &mesh,
 
   mask.foreach_index(
       [&](const int vert_i, const int element_i) {
-        Mesh *element = BKE_mesh_new_nomain(1, 0, 0, 0);
-        BKE_mesh_copy_parameters_for_eval(element, &mesh);
+        Mesh *element = BLK_mesh_new_nomain(1, 0, 0, 0);
+        BLK_mesh_copy_parameters_for_eval(element, &mesh);
 
         bke::MutableAttributeAccessor element_attributes = element->attributes_for_write();
 
@@ -123,8 +123,8 @@ Array<Mesh *> extract_mesh_edges(const Mesh &mesh,
 
   mask.foreach_index(
       [&](const int edge_i, const int element_i) {
-        Mesh *element = BKE_mesh_new_nomain(2, 1, 0, 0);
-        BKE_mesh_copy_parameters_for_eval(element, &mesh);
+        Mesh *element = BLK_mesh_new_nomain(2, 1, 0, 0);
+        BLK_mesh_copy_parameters_for_eval(element, &mesh);
 
         MutableSpan<int2> element_edges = element->edges_for_write();
         element_edges[0] = {0, 1};
@@ -190,8 +190,8 @@ Array<Mesh *> extract_mesh_faces(const Mesh &mesh,
         const IndexRange src_face = src_faces[face_i];
         const int verts_num = src_face.size();
 
-        Mesh *element = BKE_mesh_new_nomain(verts_num, verts_num, 1, verts_num);
-        BKE_mesh_copy_parameters_for_eval(element, &mesh);
+        Mesh *element = BLK_mesh_new_nomain(verts_num, verts_num, 1, verts_num);
+        BLK_mesh_copy_parameters_for_eval(element, &mesh);
 
         MutableSpan<int2> element_edges = element->edges_for_write();
         MutableSpan<int> element_corner_verts = element->corner_verts_for_write();
@@ -263,7 +263,7 @@ Array<PointCloud *> extract_pointcloud_points(const PointCloud &pointcloud,
 
   mask.foreach_index(
       [&](const int point_i, const int element_i) {
-        PointCloud *element = BKE_pointcloud_new_nomain(pointcloud.type, 1);
+        PointCloud *element = BLK_pointcloud_new_nomain(pointcloud.type, 1);
         element->totcol = pointcloud.totcol;
         element->mat = MEM_dupalloc(pointcloud.mat);
 
@@ -410,7 +410,7 @@ Array<GreasePencil *> extract_greasepencil_layers(const GreasePencil &grease_pen
 
   mask.foreach_index(
       [&](const int layer_i, const int element_i) {
-        GreasePencil *element = BKE_grease_pencil_new_nomain();
+        GreasePencil *element = BLK_grease_pencil_new_nomain();
         element->material_array = MEM_dupalloc(grease_pencil.material_array);
         element->material_array_num = grease_pencil.material_array_num;
 
@@ -456,7 +456,7 @@ Array<GreasePencil *> extract_greasepencil_layer_points(
       [&](const int point_i, const int element_i) {
         const int curve_i = point_to_curve_map[point_i];
 
-        GreasePencil *element = BKE_grease_pencil_new_nomain();
+        GreasePencil *element = BLK_grease_pencil_new_nomain();
         element->material_array = MEM_dupalloc(grease_pencil.material_array);
         element->material_array_num = grease_pencil.material_array_num;
 
@@ -514,7 +514,7 @@ Array<GreasePencil *> extract_greasepencil_layer_curves(
         const IndexRange src_points = src_points_by_curve[curve_i];
         const int points_num = src_points.size();
 
-        GreasePencil *element = BKE_grease_pencil_new_nomain();
+        GreasePencil *element = BLK_grease_pencil_new_nomain();
         element->material_array = MEM_dupalloc(grease_pencil.material_array);
         element->material_array_num = grease_pencil.material_array_num;
 

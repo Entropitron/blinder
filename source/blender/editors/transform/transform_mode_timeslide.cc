@@ -14,9 +14,9 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_nla.hh"
-#include "BKE_scene.hh"
-#include "BKE_unit.hh"
+#include "BLK_nla.hh"
+#include "BLK_scene.hh"
+#include "BLK_unit.hh"
 
 #include "ED_screen.hh"
 
@@ -107,7 +107,7 @@ static void applyTimeSlideValue(TransInfo *t, float sval, float cval)
          */
         if (adt) {
           /* Strip to global. */
-          ival = BKE_nla_tweakedit_remap(adt, ival, NLATIME_CONVERT_MAP);
+          ival = BLK_nla_tweakedit_remap(adt, ival, NLATIME_CONVERT_MAP);
         }
 
         /* Left half? */
@@ -122,7 +122,7 @@ static void applyTimeSlideValue(TransInfo *t, float sval, float cval)
 
         if (adt) {
           /* Global to strip. */
-          *dst = BKE_nla_tweakedit_remap(adt, *dst, NLATIME_CONVERT_UNMAP);
+          *dst = BLK_nla_tweakedit_remap(adt, *dst, NLATIME_CONVERT_UNMAP);
         }
       }
     }
@@ -193,7 +193,7 @@ static void initTimeSlide(TransInfo *t, wmOperator * /*op*/)
 
         /* Strip/action time to global (mapped) time. */
         if (adt) {
-          val = BKE_nla_tweakedit_remap(adt, val, NLATIME_CONVERT_MAP);
+          val = BLK_nla_tweakedit_remap(adt, val, NLATIME_CONVERT_MAP);
         }
 
         min = std::min(min, val);

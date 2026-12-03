@@ -20,12 +20,12 @@
 #include "DNA_screen_types.h"
 #include "DNA_texture_types.h"
 
-#include "BKE_deform.hh"
-#include "BKE_image.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_texture.h"
+#include "BLK_deform.hh"
+#include "BLK_image.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_texture.h"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -74,7 +74,7 @@ static bool depends_on_time(Scene * /*scene*/, ModifierData *md)
   DisplaceModifierData *dmd = reinterpret_cast<DisplaceModifierData *>(md);
 
   if (dmd->texture) {
-    return BKE_texture_dependsOnTime(dmd->texture);
+    return BLK_texture_dependsOnTime(dmd->texture);
   }
 
   return false;
@@ -170,15 +170,15 @@ static void displaceModifier_do_task(void *__restrict userdata,
   float local_vec[3];
 
   if (dvert) {
-    weight = invert_vgroup ? 1.0f - BKE_defvert_find_weight(dvert + iter, defgrp_index) :
-                             BKE_defvert_find_weight(dvert + iter, defgrp_index);
+    weight = invert_vgroup ? 1.0f - BLK_defvert_find_weight(dvert + iter, defgrp_index) :
+                             BLK_defvert_find_weight(dvert + iter, defgrp_index);
     if (weight == 0.0f) {
       return;
     }
   }
 
   if (data->tex_target) {
-    BKE_texture_get_value_ex(data->tex_target, tex_co[iter], &texres, data->pool, false);
+    BLK_texture_get_value_ex(data->tex_target, tex_co[iter], &texres, data->pool, false);
     delta = texres.tin - dmd->midlevel;
   }
   else {
@@ -306,8 +306,8 @@ static void displaceModifier_do(DisplaceModifierData *dmd,
     copy_m4_m4(data.local_mat, ob->object_to_world().ptr());
   }
   if (tex_target != nullptr) {
-    data.pool = BKE_image_pool_new();
-    BKE_texture_fetch_images_for_pool(tex_target, data.pool);
+    data.pool = BLK_image_pool_new();
+    BLK_texture_fetch_images_for_pool(tex_target, data.pool);
   }
   TaskParallelSettings settings;
   BLI_parallel_range_settings_defaults(&settings);
@@ -315,7 +315,7 @@ static void displaceModifier_do(DisplaceModifierData *dmd,
   BLI_task_parallel_range(0, positions.size(), &data, displaceModifier_do_task, &settings);
 
   if (data.pool != nullptr) {
-    BKE_image_pool_free(data.pool);
+    BLK_image_pool_free(data.pool);
   }
 
   if (tex_co) {
@@ -407,7 +407,7 @@ ModifierTypeInfo modifierType_Displace = {
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_DISPLACE,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,

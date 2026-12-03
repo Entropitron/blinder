@@ -27,13 +27,13 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_action.hh"
-#include "BKE_animsys.hh"
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
-#include "BKE_fcurve_driver.h"
-#include "BKE_global.hh"
-#include "BKE_object.hh"
+#include "BLK_action.hh"
+#include "BLK_animsys.hh"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
+#include "BLK_fcurve_driver.h"
+#include "BLK_global.hh"
+#include "BLK_object.hh"
 
 #include "RNA_access.hh"
 #include "RNA_path.hh"
@@ -448,7 +448,7 @@ static float dvar_eval_rotDiff(const AnimationEvalContext * /*anim_eval_context*
     BLI_assert((ob != nullptr) && (GS(ob->id.name) == ID_OB));
 
     /* Try to get pose-channel. */
-    pchan = BKE_pose_channel_find_name(ob->pose, dtar->pchan_name);
+    pchan = BLK_pose_channel_find_name(ob->pose, dtar->pchan_name);
 
     /* Check if object or bone. */
     if (pchan) {
@@ -512,7 +512,7 @@ static float dvar_eval_locDiff(const AnimationEvalContext * /*anim_eval_context*
     BLI_assert((ob != nullptr) && (GS(ob->id.name) == ID_OB));
 
     /* Try to get pose-channel. */
-    pchan = BKE_pose_channel_find_name(ob->pose, dtar->pchan_name);
+    pchan = BLK_pose_channel_find_name(ob->pose, dtar->pchan_name);
 
     /* Check if object or bone. */
     if (pchan) {
@@ -523,7 +523,7 @@ static float dvar_eval_locDiff(const AnimationEvalContext * /*anim_eval_context*
 
           /* Extract transform just like how the constraints do it! */
           copy_m4_m4(mat, pchan->pose_mat);
-          BKE_constraint_mat_convertspace(
+          BLK_constraint_mat_convertspace(
               ob, pchan, nullptr, mat, CONSTRAINT_SPACE_POSE, CONSTRAINT_SPACE_LOCAL, false);
 
           /* ... and from that, we get our transform. */
@@ -549,7 +549,7 @@ static float dvar_eval_locDiff(const AnimationEvalContext * /*anim_eval_context*
 
           /* Extract transform just like how the constraints do it! */
           copy_m4_m4(mat, ob->object_to_world().ptr());
-          BKE_constraint_mat_convertspace(
+          BLK_constraint_mat_convertspace(
               ob, nullptr, nullptr, mat, CONSTRAINT_SPACE_WORLD, CONSTRAINT_SPACE_LOCAL, false);
 
           /* ... and from that, we get our transform. */
@@ -605,7 +605,7 @@ static float dvar_eval_transChan(const AnimationEvalContext * /*anim_eval_contex
   }
 
   /* Try to get pose-channel. */
-  pchan = BKE_pose_channel_find_name(ob->pose, dtar->pchan_name);
+  pchan = BLK_pose_channel_find_name(ob->pose, dtar->pchan_name);
   if (dtar->pchan_name[0] != '\0' && !pchan) {
     driver->flag |= DRIVER_FLAG_INVALID;
     dtar->flag |= DTAR_FLAG_INVALID;
@@ -633,14 +633,14 @@ static float dvar_eval_transChan(const AnimationEvalContext * /*anim_eval_contex
       if (dtar->flag & DTAR_FLAG_LOCAL_CONSTS) {
         /* Just like how the constraints do it! */
         copy_m4_m4(mat, pchan->pose_mat);
-        BKE_constraint_mat_convertspace(
+        BLK_constraint_mat_convertspace(
             ob, pchan, nullptr, mat, CONSTRAINT_SPACE_POSE, CONSTRAINT_SPACE_LOCAL, false);
       }
       else {
         /* Specially calculate local matrix, since chan_mat is not valid
          * since it stores delta transform of pose_mat so that deforms work
          * so it cannot be used here for "transform" space. */
-        BKE_pchan_to_mat4({pchan, pchan->bone_get(*ob)}, mat);
+        BLK_pchan_to_mat4({pchan, pchan->bone_get(*ob)}, mat);
       }
     }
     else {
@@ -660,12 +660,12 @@ static float dvar_eval_transChan(const AnimationEvalContext * /*anim_eval_contex
       if (dtar->flag & DTAR_FLAG_LOCAL_CONSTS) {
         /* Just like how the constraints do it! */
         copy_m4_m4(mat, ob->object_to_world().ptr());
-        BKE_constraint_mat_convertspace(
+        BLK_constraint_mat_convertspace(
             ob, nullptr, nullptr, mat, CONSTRAINT_SPACE_WORLD, CONSTRAINT_SPACE_LOCAL, false);
       }
       else {
         /* Transforms to matrix. */
-        BKE_object_to_mat4(ob, mat);
+        BLK_object_to_mat4(ob, mat);
       }
     }
     else {
@@ -709,7 +709,7 @@ static float dvar_eval_transChan(const AnimationEvalContext * /*anim_eval_contex
       BLI_assert(channel < 4);
     }
 
-    BKE_driver_target_matrix_to_rot_channels(
+    BLK_driver_target_matrix_to_rot_channels(
         mat, rot_order, dtar->rotation_mode, channel, false, quat);
 
     if (use_eulers && dtar->rotation_mode == DTAR_ROTMODE_AUTO) {
@@ -750,7 +750,7 @@ static void quaternion_to_angles(float quat[4], int channel)
   }
 }
 
-void BKE_driver_target_matrix_to_rot_channels(
+void BLK_driver_target_matrix_to_rot_channels(
     float mat[4][4], int auto_order, int rotation_mode, int channel, bool angles, float r_buf[4])
 {
   float *const quat = r_buf;
@@ -885,7 +885,7 @@ void driver_free_variable_ex(ChannelDriver *driver, DriverVar *dvar)
   driver_free_variable(&driver->variables, dvar);
 
   /* Since driver variables are cached, the expression needs re-compiling too. */
-  BKE_driver_invalidate_expression(driver, false, true);
+  BLK_driver_invalidate_expression(driver, false, true);
 }
 
 void driver_variables_copy(ListBaseT<DriverVar> *dst_vars, const ListBaseT<DriverVar> *src_vars)
@@ -1034,7 +1034,7 @@ DriverVar *driver_add_new_variable(ChannelDriver *driver)
   driver_change_variable_type(dvar, DVAR_TYPE_SINGLE_PROP);
 
   /* Since driver variables are cached, the expression needs re-compiling too. */
-  BKE_driver_invalidate_expression(driver, false, true);
+  BLK_driver_invalidate_expression(driver, false, true);
 
   /* Return the target. */
   return dvar;
@@ -1218,7 +1218,7 @@ static bool driver_try_evaluate_simple_expr(const AnimationEvalContext *anim_eva
              anim_eval_context, driver, driver_orig->expr_simple, result, time);
 }
 
-bool BKE_driver_has_simple_expression(ChannelDriver *driver)
+bool BLK_driver_has_simple_expression(ChannelDriver *driver)
 {
   return driver_compile_simple_expr(driver) && BLI_expr_pylike_is_valid(driver->expr_simple);
 }
@@ -1244,13 +1244,13 @@ static bool python_driver_exression_depends_on_time(const char *expression)
   return false;
 }
 
-bool BKE_driver_expression_depends_on_time(ChannelDriver *driver)
+bool BLK_driver_expression_depends_on_time(ChannelDriver *driver)
 {
   if (driver->type != DRIVER_TYPE_PYTHON) {
     return false;
   }
 
-  if (BKE_driver_has_simple_expression(driver)) {
+  if (BLK_driver_has_simple_expression(driver)) {
     /* Simple expressions can be checked exactly. */
     return driver_check_simple_expr_depends_on_time(driver->expr_simple);
   }
@@ -1259,7 +1259,7 @@ bool BKE_driver_expression_depends_on_time(ChannelDriver *driver)
   return python_driver_exression_depends_on_time(driver->expression);
 }
 
-void BKE_driver_invalidate_expression(ChannelDriver *driver,
+void BLK_driver_invalidate_expression(ChannelDriver *driver,
                                       bool expr_changed,
                                       bool varname_changed)
 {

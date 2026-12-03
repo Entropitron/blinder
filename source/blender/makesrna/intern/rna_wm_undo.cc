@@ -9,7 +9,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_undo_system.hh"
+#include "BLK_undo_system.hh"
 #include "DNA_windowmanager_types.h"
 
 #include "RNA_access.hh"
@@ -72,7 +72,7 @@ static int rna_UndoStep_type_get(PointerRNA *ptr)
     return 0;
   }
   int index = 0, type_index = 0;
-  BKE_undosys_type_foreach([&](const UndoType *ut) {
+  BLK_undosys_type_foreach([&](const UndoType *ut) {
     if (ut == us->type) {
       type_index = index;
       return false;
@@ -91,7 +91,7 @@ static const EnumPropertyItem *rna_UndoStep_type_itemf(bContext * /*C*/,
   EnumPropertyItem *item = nullptr;
   int totitem = 0, index = 0;
 
-  BKE_undosys_type_foreach([&](const UndoType *ut) {
+  BLK_undosys_type_foreach([&](const UndoType *ut) {
     EnumPropertyItem tmp = {0, "", 0, "", ""};
     tmp.value = index++;
     tmp.identifier = ut->identifier;

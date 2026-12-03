@@ -38,12 +38,12 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_camera.h"
-#include "BKE_context.hh"
-#include "BKE_library.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_camera.h"
+#include "BLK_context.hh"
+#include "BLK_library.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -136,7 +136,7 @@ bool ED_view3d_has_workbench_in_texture_color(const Scene *scene,
     }
   }
   else if (v3d->shading.type == OB_RENDER) {
-    if (BKE_scene_uses_blender_workbench(scene)) {
+    if (BLK_scene_uses_blender_workbench(scene)) {
       return scene->display.shading.color_type == V3D_SHADING_TEXTURE_COLOR;
     }
   }
@@ -175,8 +175,8 @@ bool ED_view3d_clip_range_get(const Depsgraph *depsgraph,
 {
   CameraParams params;
 
-  BKE_camera_params_init(&params);
-  BKE_camera_params_from_view3d(&params, depsgraph, v3d, rv3d);
+  BLK_camera_params_init(&params);
+  BLK_camera_params_from_view3d(&params, depsgraph, v3d, rv3d);
 
   if (use_ortho_factor && params.is_ortho) {
     const float fac = 2.0f / (params.clip_end - params.clip_start);
@@ -206,9 +206,9 @@ bool ED_view3d_viewplane_get(const Depsgraph *depsgraph,
 {
   CameraParams params;
 
-  BKE_camera_params_init(&params);
-  BKE_camera_params_from_view3d(&params, depsgraph, v3d, rv3d);
-  BKE_camera_params_compute_viewplane(&params, winx, winy, 1.0f, 1.0f);
+  BLK_camera_params_init(&params);
+  BLK_camera_params_from_view3d(&params, depsgraph, v3d, rv3d);
+  BLK_camera_params_compute_viewplane(&params, winx, winy, 1.0f, 1.0f);
 
   if (r_viewplane) {
     *r_viewplane = params.viewplane;
@@ -281,14 +281,14 @@ bool ED_view3d_context_activate(bContext *C)
 
   /* area can be nullptr when called from python */
   if (area == nullptr || area->spacetype != SPACE_VIEW3D) {
-    area = BKE_screen_find_big_area(screen, SPACE_VIEW3D, 0);
+    area = BLK_screen_find_big_area(screen, SPACE_VIEW3D, 0);
   }
 
   if (area == nullptr) {
     return false;
   }
 
-  ARegion *region = BKE_area_find_region_active_win(area);
+  ARegion *region = BLK_area_find_region_active_win(area);
   if (region == nullptr) {
     return false;
   }
@@ -576,12 +576,12 @@ bool ED_view3d_persp_ensure(const Depsgraph *depsgraph, View3D *v3d, ARegion *re
 bool ED_view3d_camera_view_zoom_scale(RegionView3D *rv3d, const float scale)
 {
   const float camzoom_init = rv3d->camzoom;
-  float zoomfac = BKE_screen_view3d_zoom_to_fac(rv3d->camzoom);
+  float zoomfac = BLK_screen_view3d_zoom_to_fac(rv3d->camzoom);
   /* Clamp both before and after conversion to prevent NAN on negative values. */
 
   zoomfac = zoomfac * scale;
   CLAMP(zoomfac, RV3D_CAMZOOM_MIN_FACTOR, RV3D_CAMZOOM_MAX_FACTOR);
-  rv3d->camzoom = BKE_screen_view3d_zoom_from_fac(zoomfac);
+  rv3d->camzoom = BLK_screen_view3d_zoom_from_fac(zoomfac);
   CLAMP(rv3d->camzoom, RV3D_CAMZOOM_MIN, RV3D_CAMZOOM_MAX);
   return (rv3d->camzoom != camzoom_init);
 }
@@ -590,7 +590,7 @@ bool ED_view3d_camera_view_pan(ARegion *region, const float event_ofs[2])
 {
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
   const float camdxy_init[2] = {rv3d->camdx, rv3d->camdy};
-  const float zoomfac = BKE_screen_view3d_zoom_to_fac(rv3d->camzoom) * 2.0f;
+  const float zoomfac = BLK_screen_view3d_zoom_to_fac(rv3d->camzoom) * 2.0f;
   float2 xy = {
       event_ofs[0] / (region->winx * zoomfac),
       event_ofs[1] / (region->winy * zoomfac),
@@ -687,9 +687,9 @@ bool ED_view3d_camera_lock_sync(const Depsgraph *depsgraph, View3D *v3d, RegionV
 
       mul_m4_m4m4(parent_mat, diff_mat, root_parent_eval->object_to_world().ptr());
 
-      BKE_object_tfm_protected_backup(root_parent, &obtfm);
-      BKE_object_apply_mat4(root_parent, parent_mat, true, false);
-      BKE_object_tfm_protected_restore(root_parent, &obtfm, root_parent->protectflag);
+      BLK_object_tfm_protected_backup(root_parent, &obtfm);
+      BLK_object_apply_mat4(root_parent, parent_mat, true, false);
+      BLK_object_tfm_protected_restore(root_parent, &obtfm, root_parent->protectflag);
 
       ob_update = v3d->camera;
       while (ob_update) {
@@ -701,10 +701,10 @@ bool ED_view3d_camera_lock_sync(const Depsgraph *depsgraph, View3D *v3d, RegionV
     else {
       /* always maintain the same scale */
       const short protect_scale_all = (OB_LOCK_SCALEX | OB_LOCK_SCALEY | OB_LOCK_SCALEZ);
-      BKE_object_tfm_protected_backup(v3d->camera, &obtfm);
+      BLK_object_tfm_protected_backup(v3d->camera, &obtfm);
       ED_view3d_to_object(
           depsgraph, v3d->camera, rv3d->ofs, rv3d->viewquat, rv3d->dist, rv3d->camroll);
-      BKE_object_tfm_protected_restore(
+      BLK_object_tfm_protected_restore(
           v3d->camera, &obtfm, v3d->camera->protectflag | protect_scale_all);
 
       DEG_id_tag_update(&v3d->camera->id, ID_RECALC_TRANSFORM);
@@ -1332,14 +1332,14 @@ float ED_view3d_radius_to_dist(const View3D *v3d,
 
     if (persp == RV3D_CAMOB) {
       CameraParams params;
-      BKE_camera_params_init(&params);
+      BLK_camera_params_init(&params);
       params.clip_start = v3d->clip_start;
       params.clip_end = v3d->clip_end;
       Object *camera_eval = DEG_get_evaluated(depsgraph, v3d->camera);
-      BKE_camera_params_from_object(&params, camera_eval);
+      BLK_camera_params_from_object(&params, camera_eval);
 
       lens = params.lens;
-      sensor_size = BKE_camera_sensor_size(params.sensor_fit, params.sensor_x, params.sensor_y);
+      sensor_size = BLK_camera_sensor_size(params.sensor_fit, params.sensor_x, params.sensor_y);
 
       /* ignore 'rv3d->camzoom' because we want to fit to the cameras frame */
       zoom = CAMERA_PARAM_ZOOM_INIT_CAMOB;
@@ -1738,8 +1738,8 @@ void ED_view3d_from_object(const Object *ob,
   if (r_lens) {
     CameraParams params;
 
-    BKE_camera_params_init(&params);
-    BKE_camera_params_from_object(&params, ob);
+    BLK_camera_params_init(&params);
+    BLK_camera_params_from_object(&params, ob);
     *r_lens = params.lens;
   }
 }
@@ -1755,7 +1755,7 @@ void ED_view3d_to_object(const Depsgraph *depsgraph,
   ED_view3d_to_m4(mat, ofs, quat, dist, roll);
 
   Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
-  BKE_object_apply_mat4_ex(ob, mat, ob_eval->parent, ob_eval->parentinv, true);
+  BLK_object_apply_mat4_ex(ob, mat, ob_eval->parent, ob_eval->parentinv, true);
 }
 
 static bool view3d_camera_to_view_selected_impl(Main *bmain,
@@ -1769,7 +1769,7 @@ static bool view3d_camera_to_view_selected_impl(Main *bmain,
   float co[3]; /* the new location to apply */
   float scale; /* only for ortho cameras */
 
-  if (BKE_camera_view_frame_fit_to_scene(
+  if (BLK_camera_view_frame_fit_to_scene(
           depsgraph, scene, camera_ob_eval, co, &scale, r_clip_start, r_clip_end))
   {
     ObjectTfmProtectedChannels obtfm;
@@ -1787,9 +1787,9 @@ static bool view3d_camera_to_view_selected_impl(Main *bmain,
     copy_v3_v3(obmat_new[3], co);
 
     /* only touch location */
-    BKE_object_tfm_protected_backup(camera_ob, &obtfm);
-    BKE_object_apply_mat4(camera_ob, obmat_new, true, true);
-    BKE_object_tfm_protected_restore(camera_ob, &obtfm, OB_LOCK_SCALE | OB_LOCK_ROT4D);
+    BLK_object_tfm_protected_backup(camera_ob, &obtfm);
+    BLK_object_apply_mat4(camera_ob, obmat_new, true, true);
+    BLK_object_tfm_protected_restore(camera_ob, &obtfm, OB_LOCK_SCALE | OB_LOCK_ROT4D);
 
     /* notifiers */
     DEG_id_tag_update_ex(bmain, &camera_ob->id, ID_RECALC_TRANSFORM);

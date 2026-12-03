@@ -23,13 +23,13 @@
 
 #include "RNA_access.hh"
 
-#include "BKE_brush.hh"
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_mask.hh"
-#include "BKE_modifier.hh"
-#include "BKE_paint.hh"
-#include "BKE_screen.hh"
+#include "BLK_brush.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_mask.hh"
+#include "BLK_modifier.hh"
+#include "BLK_paint.hh"
+#include "BLK_screen.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_transform.hh"
@@ -130,8 +130,8 @@ void initTransInfo(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
   Main *bmain = CTX_data_main(C);
   Scene *sce = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, sce, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, sce, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
   const eObjectMode object_mode = obact ? obact->mode : OB_MODE_OBJECT;
   ToolSettings *ts = CTX_data_tool_settings(C);
   ARegion *region = CTX_wm_region(C);
@@ -143,7 +143,7 @@ void initTransInfo(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
   }
   else {
     t->scene = CTX_data_sequencer_scene(C);
-    t->view_layer = t->scene ? BKE_view_layer_default_render(t->scene) : nullptr;
+    t->view_layer = t->scene ? BLK_view_layer_default_render(t->scene) : nullptr;
   }
 
   PropertyRNA *prop;
@@ -285,8 +285,8 @@ void initTransInfo(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
     }
 
     if (object_mode & (OB_MODE_ALL_PAINT_MESH | OB_MODE_SCULPT_CURVES)) {
-      Paint *paint = BKE_paint_get_active_from_context(C);
-      Brush *brush = (paint) ? BKE_paint_brush(paint) : nullptr;
+      Paint *paint = BLK_paint_get_active_from_context(C);
+      Brush *brush = (paint) ? BLK_paint_brush(paint) : nullptr;
       if (brush && (brush->stroke_method == BRUSH_STROKE_CURVE)) {
         t->options |= CTX_PAINT_CURVE;
       }
@@ -310,8 +310,8 @@ void initTransInfo(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
   }
   else if (t->spacetype == SPACE_IMAGE) {
     SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
-    BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-    if (ED_space_image_show_uvedit(sima, BKE_view_layer_active_object_get(t->view_layer))) {
+    BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+    if (ED_space_image_show_uvedit(sima, BLK_view_layer_active_object_get(t->view_layer))) {
       /* UV transform. */
     }
     else if (sima->mode == SI_MODE_MASK) {
@@ -319,7 +319,7 @@ void initTransInfo(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
     }
     else if (sima->mode == SI_MODE_PAINT) {
       Paint *paint = &sce->toolsettings->imapaint.paint;
-      Brush *brush = (paint) ? BKE_paint_brush(paint) : nullptr;
+      Brush *brush = (paint) ? BLK_paint_brush(paint) : nullptr;
       if (brush && (brush->stroke_method == BRUSH_STROKE_CURVE)) {
         t->options |= CTX_PAINT_CURVE;
       }
@@ -991,11 +991,11 @@ void calculateCenterCursor2D(TransInfo *t, float r_center[2])
 
       if (t->spacetype == SPACE_IMAGE) {
         SpaceImage *sima = t->area->spacedata.first_as<SpaceImage>();
-        BKE_mask_coord_from_image(sima->image, &sima->iuser, co, cursor);
+        BLK_mask_coord_from_image(sima->image, &sima->iuser, co, cursor);
       }
       else if (t->spacetype == SPACE_CLIP) {
         SpaceClip *space_clip = t->area->spacedata.first_as<SpaceClip>();
-        BKE_mask_coord_from_movieclip(space_clip->clip, &space_clip->user, co, cursor);
+        BLK_mask_coord_from_movieclip(space_clip->clip, &space_clip->user, co, cursor);
       }
       else {
         BLI_assert_msg(0, "Shall not happen");
@@ -1126,26 +1126,26 @@ bool calculateCenterActive(TransInfo *t, bool select_only, float r_center[3])
     }
   }
   else if (t->options & CTX_POSE_BONE) {
-    BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-    Object *ob = BKE_view_layer_active_object_get(t->view_layer);
+    BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+    Object *ob = BLK_view_layer_active_object_get(t->view_layer);
     if (object::calc_active_center_for_posemode(ob, select_only, r_center)) {
       mul_m4_v3(ob->object_to_world().ptr(), r_center);
       return true;
     }
   }
   else if (t->options & CTX_PAINT_CURVE) {
-    Paint *paint = BKE_paint_get_active(*t->bmain, t->scene, t->view_layer);
-    Brush *br = BKE_paint_brush(paint);
+    Paint *paint = BLK_paint_get_active(*t->bmain, t->scene, t->view_layer);
+    Brush *br = BLK_paint_brush(paint);
     PaintCurve *pc = br->paint_curve;
     copy_v3_v3(r_center, pc->points[pc->add_index - 1].bez.vec[1]);
-    BKE_brush_tag_unsaved_changes(br);
+    BLK_brush_tag_unsaved_changes(br);
     r_center[2] = 0.0f;
     return true;
   }
   else {
     /* Object mode. */
-    BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-    Base *base = BKE_view_layer_active_base_get(t->view_layer);
+    BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+    Base *base = BLK_view_layer_active_base_get(t->view_layer);
     if (base && ((!select_only) || ((base->flag & BASE_SELECTED) != 0))) {
       copy_v3_v3(r_center, base->object->object_to_world().location());
       return true;
@@ -1430,7 +1430,7 @@ void transform_data_ext_rotate(TransData *td,
 
   mul_m3_m3m3(smat, td->smtx, mat);
 
-  /* Logic from #BKE_object_rot_to_mat3. */
+  /* Logic from #BLK_object_rot_to_mat3. */
   if (use_drot) {
     if (td_ext->rotOrder > 0) {
       eulO_to_mat3(dmat, td_ext->drot, td_ext->rotOrder);
@@ -1524,10 +1524,10 @@ Object *transform_object_deform_pose_armature_get(const TransInfo *t, Object *ob
   }
   /* Important that ob_armature can be set even when its not selected #23412.
    * Lines below just check is also visible. */
-  Object *ob_armature = BKE_modifiers_is_deformed_by_armature(ob);
+  Object *ob_armature = BLK_modifiers_is_deformed_by_armature(ob);
   if (ob_armature && ob_armature->mode & OB_MODE_POSE) {
-    BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-    Base *base_arm = BKE_view_layer_base_find(t->view_layer, ob_armature);
+    BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+    Base *base_arm = BLK_view_layer_base_find(t->view_layer, ob_armature);
     if (base_arm) {
       View3D *v3d = static_cast<View3D *>(t->view);
       if (BASE_VISIBLE(v3d, base_arm)) {

@@ -30,20 +30,20 @@
 
 #include "BLO_read_write.hh"
 
-#include "BKE_bpath.hh"
-#include "BKE_id_hash.hh"
-#include "BKE_idtype.hh"
-#include "BKE_key.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_main_namemap.hh"
-#include "BKE_node.hh"
-#include "BKE_packedFile.hh"
-#include "BKE_report.hh"
+#include "BLK_bpath.hh"
+#include "BLK_id_hash.hh"
+#include "BLK_idtype.hh"
+#include "BLK_key.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_main_namemap.hh"
+#include "BLK_node.hh"
+#include "BLK_packedFile.hh"
+#include "BLK_report.hh"
 
 namespace blinder {
 
@@ -56,7 +56,7 @@ using namespace blinder::bke::library;
 
 static void library_runtime_reset(Library *lib)
 {
-  BKE_main_namemap_destroy(&lib->runtime->name_map);
+  BLK_main_namemap_destroy(&lib->runtime->name_map);
 }
 
 static void library_init_data(ID *id)
@@ -71,7 +71,7 @@ static void library_free_data(ID *id)
   library_runtime_reset(library);
   MEM_delete(library->runtime);
   if (library->packedfile) {
-    BKE_packedfile_free(library->packedfile);
+    BLK_packedfile_free(library->packedfile);
   }
 }
 
@@ -94,7 +94,7 @@ static void library_copy_data(Main *bmain,
 
   Library *library_dst = reinterpret_cast<Library *>(id_dst);
   if (library_src->packedfile) {
-    library_dst->packedfile = BKE_packedfile_duplicate(library_src->packedfile);
+    library_dst->packedfile = BLK_packedfile_duplicate(library_src->packedfile);
   }
 
   /* Only explicitly copy a sub-set of the runtime data. */
@@ -112,8 +112,8 @@ static void library_copy_data(Main *bmain,
 static void library_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   Library *lib = id_cast<Library *>(id);
-  const LibraryForeachIDFlag foreach_flag = BKE_lib_query_foreachid_process_flags_get(data);
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(
+  const LibraryForeachIDFlag foreach_flag = BLK_lib_query_foreachid_process_flags_get(data);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(
       data,
       lib->runtime->parent,
       /* The Library::runtime->parent pointer is strictly runtime informative data currently. */
@@ -122,7 +122,7 @@ static void library_foreach_id(ID *id, LibraryForeachIDData *data)
   if (lib->flag & LIBRARY_FLAG_IS_ARCHIVE) {
     /* Archive library must have a parent, this can't be nullptr. */
     if (lib->archive_parent_library) {
-      BKE_LIB_FOREACHID_PROCESS_ID(
+      BLK_LIB_FOREACHID_PROCESS_ID(
           data, lib->archive_parent_library, IDWALK_CB_NEVER_SELF | IDWALK_CB_NEVER_NULL);
     }
 
@@ -130,7 +130,7 @@ static void library_foreach_id(ID *id, LibraryForeachIDData *data)
     BLI_assert(lib->runtime->archived_libraries.is_empty());
     if (foreach_flag & IDWALK_DO_INTERNAL_RUNTIME_POINTERS) {
       for (Library *&lib_p : lib->runtime->archived_libraries) {
-        BKE_LIB_FOREACHID_PROCESS_ID(
+        BLK_LIB_FOREACHID_PROCESS_ID(
             data, lib_p, IDWALK_CB_NEVER_SELF | IDWALK_CB_INTERNAL | IDWALK_CB_LOOPBACK);
       }
     }
@@ -138,11 +138,11 @@ static void library_foreach_id(ID *id, LibraryForeachIDData *data)
   else {
     /* Regular libraries should never have an archive parent. */
     BLI_assert(!lib->archive_parent_library);
-    BKE_LIB_FOREACHID_PROCESS_ID(data, lib->archive_parent_library, IDWALK_CB_NEVER_SELF);
+    BLK_LIB_FOREACHID_PROCESS_ID(data, lib->archive_parent_library, IDWALK_CB_NEVER_SELF);
 
     if (foreach_flag & IDWALK_DO_INTERNAL_RUNTIME_POINTERS) {
       for (Library *&lib_p : lib->runtime->archived_libraries) {
-        BKE_LIB_FOREACHID_PROCESS_ID(
+        BLK_LIB_FOREACHID_PROCESS_ID(
             data, lib_p, IDWALK_CB_NEVER_SELF | IDWALK_CB_INTERNAL | IDWALK_CB_LOOPBACK);
       }
     }
@@ -153,16 +153,16 @@ static void library_foreach_path(ID *id, BPathForeachPathData *bpath_data)
 {
   Library *lib = id_cast<Library *>(id);
 
-  /* FIXME: Find if we should respect #BKE_BPATH_FOREACH_PATH_SKIP_PACKED here, and if not, explain
+  /* FIXME: Find if we should respect #BLK_BPATH_FOREACH_PATH_SKIP_PACKED here, and if not, explain
    * why. */
   if (lib->packedfile !=
-      nullptr /* `&& (bpath_data->flag & BKE_BPATH_FOREACH_PATH_SKIP_PACKED) != 0` */)
+      nullptr /* `&& (bpath_data->flag & BLK_BPATH_FOREACH_PATH_SKIP_PACKED) != 0` */)
   {
     return;
   }
 
-  if (BKE_bpath_foreach_path_fixed_process(bpath_data, lib->filepath, sizeof(lib->filepath))) {
-    BKE_library_filepath_set(bpath_data->bmain, lib, lib->filepath);
+  if (BLK_bpath_foreach_path_fixed_process(bpath_data, lib->filepath, sizeof(lib->filepath))) {
+    BLK_library_filepath_set(bpath_data->bmain, lib, lib->filepath);
   }
 }
 
@@ -183,11 +183,11 @@ static void library_blend_write_data(BlendWriter *writer, ID *id, const void *id
   library->runtime = nullptr;
 
   writer->write_id_struct(id_address, library);
-  BKE_id_blend_write(writer, id);
+  BLK_id_blend_write(writer, id);
 
   /* Write packed file if necessary. */
   if (library->packedfile) {
-    BKE_packedfile_blend_write(writer, library->packedfile);
+    BLK_packedfile_blend_write(writer, library->packedfile);
     if (!is_undo) {
       CLOG_DEBUG(&LOG, "Write packed .blend: %s", library->filepath);
     }
@@ -246,7 +246,7 @@ IDTypeInfo IDType_ID_LI = {
     .lib_override_apply_post = nullptr,
 };
 
-void BKE_library_filepath_set(Main *bmain, Library *lib, const char *filepath)
+void BLK_library_filepath_set(Main *bmain, Library *lib, const char *filepath)
 {
   /* in some cases this is used to update the absolute path from the
    * relative */
@@ -266,7 +266,7 @@ void BKE_library_filepath_set(Main *bmain, Library *lib, const char *filepath)
      */
     /* Never make paths relative to parent lib - reading code (blenloader) always set *all*
      * `lib->filepath` relative to current main, not to their parent for indirectly linked ones. */
-    const char *blendfile_path = BKE_main_blendfile_path(bmain);
+    const char *blendfile_path = BLK_main_blendfile_path(bmain);
     BLI_path_abs(lib->runtime->filepath_abs, blendfile_path);
   }
 }
@@ -372,9 +372,9 @@ static void rebuild_hierarchy_best_parent_find(Main *bmain,
   libs_in_hierarchy.remove(lib);
 }
 
-void BKE_library_main_rebuild_hierarchy(Main *bmain)
+void BLK_library_main_rebuild_hierarchy(Main *bmain)
 {
-  BKE_main_relations_create(bmain, 0);
+  BLK_main_relations_create(bmain, 0);
 
   /* Reset all values, they may have been set to irrelevant values by other processes (like the
    * liboverride handling e.g., see #lib_override_libraries_index_define). */
@@ -486,7 +486,7 @@ void BKE_library_main_rebuild_hierarchy(Main *bmain)
     }
   }
 
-  BKE_main_relations_free(bmain);
+  BLK_main_relations_free(bmain);
 }
 
 Library *bke::library::search_filepath_abs(ListBaseT<Library> *libraries, StringRef filepath_abs)
@@ -512,7 +512,7 @@ static Library *add_archive_library(Main &bmain, Library &reference_library)
   BLI_assert((reference_library.flag & LIBRARY_FLAG_IS_ARCHIVE) == 0);
   /* Cannot copy libraries using generic ID copying functions, so create the copy manually. */
   Library *archive_library = static_cast<Library *>(
-      BKE_id_new(&bmain, ID_LI, BKE_id_name(reference_library.id)));
+      BLK_id_new(&bmain, ID_LI, BLK_id_name(reference_library.id)));
 
   /* Like in #direct_link_library. */
   id_us_ensure_real(&archive_library->id);
@@ -520,7 +520,7 @@ static Library *add_archive_library(Main &bmain, Library &reference_library)
   archive_library->archive_parent_library = &reference_library;
   constexpr uint16_t copy_flag = ~LIBRARY_FLAG_IS_ARCHIVE;
   archive_library->flag = (reference_library.flag & copy_flag) | LIBRARY_FLAG_IS_ARCHIVE;
-  BKE_library_filepath_set(&bmain, archive_library, reference_library.filepath);
+  BLK_library_filepath_set(&bmain, archive_library, reference_library.filepath);
 
   archive_library->runtime->parent = reference_library.runtime->parent;
   /* Only copy a subset of the reference library tags. E.g. an archive library should never be
@@ -551,10 +551,10 @@ Library *bke::library::ensure_archive_library(
     BLI_assert(lib_iter->archive_parent_library != nullptr);
     BLI_assert(lib_iter->archive_parent_library == &reference_library);
     /* Check if current archive library already contains an ID of same type and name. */
-    if (BKE_main_namemap_contain_name(bmain, lib_iter, id.id_type(), BKE_id_name(id))) {
+    if (BLK_main_namemap_contain_name(bmain, lib_iter, id.id_type(), BLK_id_name(id))) {
 #ifndef NDEBUG
-      ID *packed_id = BKE_libblock_find_name_and_library(
-          &bmain, id.id_type(), BKE_id_name(id), BKE_id_name(lib_iter->id));
+      ID *packed_id = BLK_libblock_find_name_and_library(
+          &bmain, id.id_type(), BLK_id_name(id), BLK_id_name(lib_iter->id));
       BLI_assert_msg(
           packed_id && packed_id->deep_hash != id_deep_hash,
           "An already packed ID with same deep hash as the one to be packed, should have already "
@@ -619,9 +619,9 @@ static void pack_linked_id(Main &bmain,
     existing_id_process(linked_id, packed_id);
 
     /* Handle 'fake-embedded' ShapeKeys IDs. */
-    Key *linked_key = BKE_key_from_id(linked_id);
+    Key *linked_key = BLK_key_from_id(linked_id);
     if (linked_key) {
-      Key *packed_key = BKE_key_from_id(packed_id);
+      Key *packed_key = BLK_key_from_id(packed_id);
       BLI_assert(packed_key);
       existing_id_process(&linked_key->id, &packed_key->id);
     }
@@ -655,7 +655,7 @@ static void pack_linked_id(Main &bmain,
           already_packed_ids.add(packed_id->deep_hash, packed_id);
         };
 
-    packed_id = BKE_id_copy_in_lib(&bmain,
+    packed_id = BLK_id_copy_in_lib(&bmain,
                                    archive_lib,
                                    linked_id,
                                    std::nullopt,
@@ -666,9 +666,9 @@ static void pack_linked_id(Main &bmain,
     copied_id_process(linked_id, packed_id);
 
     /* Handle 'fake-embedded' ShapeKeys IDs. */
-    Key *linked_key = BKE_key_from_id(linked_id);
+    Key *linked_key = BLK_key_from_id(linked_id);
     if (linked_key) {
-      Key *embedded_key = BKE_key_from_id(packed_id);
+      Key *embedded_key = BLK_key_from_id(packed_id);
       BLI_assert(embedded_key);
       copied_id_process(&linked_key->id, &embedded_key->id);
     }
@@ -733,9 +733,9 @@ static void pack_linked_ids(Main &bmain, const Set<ID *> &ids_to_pack)
     pack_linked_id(bmain, linked_id, deep_hashes, already_packed_ids, ids_to_remap, id_remapper);
   }
 
-  BKE_libblock_relink_multiple(
+  BLK_libblock_relink_multiple(
       &bmain, ids_to_remap.as_span(), ID_REMAP_TYPE_REMAP, id_remapper, 0);
-  BKE_main_ensure_invariants(bmain);
+  BLK_main_ensure_invariants(bmain);
 }
 
 Set<ID *> bke::library::pack_linked_id_hierarchy(Main &bmain, ID &root_id)
@@ -745,7 +745,7 @@ Set<ID *> bke::library::pack_linked_id_hierarchy(Main &bmain, ID &root_id)
 
   Set<ID *> ids_to_pack;
   ids_to_pack.add(&root_id);
-  BKE_library_foreach_ID_link(
+  BLK_library_foreach_ID_link(
       &bmain,
       &root_id,
       [&ids_to_pack](LibraryIDLinkCallbackData *cb_data) -> int {
@@ -796,7 +796,7 @@ static Library *add_external_archive_library(Main &bmain, Library &reference_lib
 {
   BLI_assert((reference_library.flag & LIBRARY_FLAG_IS_EXTERNAL) != 0);
   /* Cannot copy libraries using generic ID copying functions, so create the copy manually. */
-  Library *external_library = BKE_id_new<Library>(&bmain, BKE_id_name(reference_library.id));
+  Library *external_library = BLK_id_new<Library>(&bmain, BLK_id_name(reference_library.id));
 
   /* Like in #direct_link_library. */
   id_us_ensure_real(&external_library->id);
@@ -805,7 +805,7 @@ static Library *add_external_archive_library(Main &bmain, Library &reference_lib
   constexpr uint16_t copy_flag = ~(LIBRARY_FLAG_IS_ARCHIVE | LIBRARY_FLAG_IS_EXTERNAL);
   external_library->flag = (reference_library.flag & copy_flag) |
                            (LIBRARY_FLAG_IS_ARCHIVE | LIBRARY_FLAG_IS_EXTERNAL);
-  BKE_library_filepath_set(&bmain, external_library, reference_library.filepath);
+  BLK_library_filepath_set(&bmain, external_library, reference_library.filepath);
 
   external_library->runtime->parent = reference_library.runtime->parent;
   /* Only copy a subset of the reference library tags. E.g. an archive library should never be

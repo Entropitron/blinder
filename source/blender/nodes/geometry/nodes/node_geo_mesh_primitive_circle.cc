@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
 
 #include "NOD_rna_define.hh"
 
@@ -115,11 +115,11 @@ static Mesh *create_circle_mesh(const float radius,
                                 const int verts_num,
                                 const GeometryNodeMeshCircleFillType fill_type)
 {
-  Mesh *mesh = BKE_mesh_new_nomain(circle_vert_total(fill_type, verts_num),
+  Mesh *mesh = BLK_mesh_new_nomain(circle_vert_total(fill_type, verts_num),
                                    circle_edge_total(fill_type, verts_num),
                                    circle_face_total(fill_type, verts_num),
                                    circle_corner_total(fill_type, verts_num));
-  BKE_id_material_eval_ensure_default_slot(&mesh->id);
+  BLK_id_material_eval_ensure_default_slot(&mesh->id);
   MutableSpan<float3> positions = mesh->vert_positions_for_write();
   MutableSpan<int2> edges = mesh->edges_for_write();
   MutableSpan<int> face_offsets = mesh->face_offsets_for_write();

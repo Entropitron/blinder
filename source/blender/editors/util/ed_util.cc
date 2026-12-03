@@ -16,21 +16,21 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_collection.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_multires.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_packedFile.hh"
-#include "BKE_paint.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_undo_system.hh"
+#include "BLK_collection.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_multires.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_packedFile.hh"
+#include "BLK_paint.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_undo_system.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -72,10 +72,10 @@ void ED_editors_init_for_undo(Main *bmain)
   for (wmWindow &win : wm->windows) {
     Scene *scene = WM_window_get_active_scene(&win);
     ViewLayer *view_layer = WM_window_get_active_view_layer(&win);
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    Object *ob = BKE_view_layer_active_object_get(view_layer);
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    Object *ob = BLK_view_layer_active_object_get(view_layer);
     if (ob && (ob->mode & OB_MODE_TEXTURE_PAINT)) {
-      BKE_texpaint_slots_refresh_object(scene, ob);
+      BLK_texpaint_slots_refresh_object(scene, ob);
 #  ifdef WITH_SCULPT_PAINT
       ED_paint_proj_mesh_data_check(*scene, *ob, nullptr, nullptr, nullptr, nullptr);
 #  endif
@@ -136,7 +136,7 @@ void ED_editors_init(bContext *C)
     if (mode == OB_MODE_OBJECT) {
       continue;
     }
-    if (BKE_object_has_mode_data(&ob, mode)) {
+    if (BLK_object_has_mode_data(&ob, mode)) {
       /* For multi-edit mode we may already have mode data. */
       continue;
     }
@@ -153,8 +153,8 @@ void ED_editors_init(bContext *C)
       continue;
     }
     /* Object mode is enforced for non-editable data (or their obdata). */
-    if (!BKE_id_is_editable(bmain, &ob.id) ||
-        (ob_data != nullptr && !BKE_id_is_editable(bmain, ob_data)))
+    if (!BLK_id_is_editable(bmain, &ob.id) ||
+        (ob_data != nullptr && !BLK_id_is_editable(bmain, ob_data)))
     {
       continue;
     }
@@ -169,8 +169,8 @@ void ED_editors_init(bContext *C)
      * Otherwise, they (and their obdata) may not be (fully) evaluated, which is mandatory for some
      * modes like Sculpt.
      * Ref. #98225. */
-    if (!BKE_collection_has_object_recursive(scene->master_collection, &ob) ||
-        !BKE_scene_has_object(*bmain, scene, &ob) || (ob.visibility_flag & OB_HIDE_VIEWPORT) != 0)
+    if (!BLK_collection_has_object_recursive(scene->master_collection, &ob) ||
+        !BLK_scene_has_object(*bmain, scene, &ob) || (ob.visibility_flag & OB_HIDE_VIEWPORT) != 0)
     {
       continue;
     }
@@ -178,7 +178,7 @@ void ED_editors_init(bContext *C)
     if (mode == OB_MODE_EDIT) {
       object::editmode_enter_ex(bmain, scene, &ob, 0);
     }
-    else if (BKE_object_use_sculptsession(mode)) {
+    else if (BLK_object_use_sculptsession(mode)) {
       if (obact == &ob) {
         if (mode == OB_MODE_SCULPT) {
 #  ifdef WITH_SCULPT_PAINT
@@ -208,9 +208,9 @@ void ED_editors_init(bContext *C)
       else {
         /* Create data for non-active objects which need it for
          * mode-switching but don't yet support multi-editing. */
-        if (BKE_object_use_sculptsession(mode)) {
+        if (BLK_object_use_sculptsession(mode)) {
           ob.mode = mode;
-          BKE_object_sculpt_data_create(&ob);
+          BLK_object_sculpt_data_create(&ob);
         }
       }
     }
@@ -259,7 +259,7 @@ void ED_editors_exit(Main *bmain, bool do_undo_system)
     /* normally we don't check for null undo stack,
      * do here since it may run in different context. */
     if (wm->runtime->undo_stack) {
-      BKE_undosys_stack_destroy(wm->runtime->undo_stack);
+      BLK_undosys_stack_destroy(wm->runtime->undo_stack);
       wm->runtime->undo_stack = nullptr;
     }
   }
@@ -308,14 +308,14 @@ bool ED_editors_flush_edits_for_object_ex(Main *bmain, Object *ob, bool check_ne
       multires_flush_sculpt_updates(ob);
 
       /* flush dyntopo changes */
-      BKE_sculptsession_bm_to_me(ob);
+      BLK_sculptsession_bm_to_me(ob);
 
       DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
     }
   }
   else if (ob->mode & OB_MODE_EDIT) {
 
-    char *needs_flush_ptr = BKE_object_data_editmode_flush_ptr_get(ob->data);
+    char *needs_flush_ptr = BLK_object_data_editmode_flush_ptr_get(ob->data);
     if (needs_flush_ptr != nullptr) {
       if (check_needs_flush && (*needs_flush_ptr == 0)) {
         return false;
@@ -393,7 +393,7 @@ void unpack_menu(bContext *C,
   Main *bmain = CTX_data_main(C);
   char line[FILE_MAX + 100];
   wmOperatorType *ot = WM_operatortype_find(opname, true);
-  const char *blendfile_path = BKE_main_blendfile_path(bmain);
+  const char *blendfile_path = BLK_main_blendfile_path(bmain);
 
   ui::PopupMenu *pup = ui::popup_menu_begin(C, IFACE_("Unpack File"), ICON_NONE);
   ui::Layout &layout = *popup_menu_layout(pup);
@@ -409,7 +409,7 @@ void unpack_menu(bContext *C,
     BLI_path_split_file_part(abs_name, fi, sizeof(fi));
     BLI_path_join(local_name, sizeof(local_name), "//", folder, fi);
     if (!STREQ(abs_name, local_name)) {
-      switch (BKE_packedfile_compare_to_file(blendfile_path, local_name, pf)) {
+      switch (BLK_packedfile_compare_to_file(blendfile_path, local_name, pf)) {
         case PF_CMP_NOFILE:
           SNPRINTF_UTF8(line, IFACE_("Create %s"), local_name);
           props_ptr = layout.op(ot, line, ICON_NONE, wm::OpCallContext::ExecDefault, UI_ITEM_NONE);
@@ -439,7 +439,7 @@ void unpack_menu(bContext *C,
     }
   }
 
-  switch (BKE_packedfile_compare_to_file(blendfile_path, abs_name, pf)) {
+  switch (BLK_packedfile_compare_to_file(blendfile_path, abs_name, pf)) {
     case PF_CMP_NOFILE:
       SNPRINTF_UTF8(line, IFACE_("Create %s"), abs_name);
       props_ptr = layout.op(ot, line, ICON_NONE, wm::OpCallContext::ExecDefault, UI_ITEM_NONE);
@@ -470,7 +470,7 @@ void unpack_menu(bContext *C,
 
 void ED_spacedata_id_remap(ScrArea *area, SpaceLink *sl, const bke::id::IDRemapper &mappings)
 {
-  SpaceType *st = BKE_spacetype_from_id(sl->spacetype);
+  SpaceType *st = BLK_spacetype_from_id(sl->spacetype);
   if (st && st->id_remap) {
     st->id_remap(area, sl, mappings);
   }
@@ -478,7 +478,7 @@ void ED_spacedata_id_remap(ScrArea *area, SpaceLink *sl, const bke::id::IDRemapp
 
 void ED_spacedata_id_remap_single(ScrArea *area, SpaceLink *sl, ID *old_id, ID *new_id)
 {
-  SpaceType *st = BKE_spacetype_from_id(sl->spacetype);
+  SpaceType *st = BLK_spacetype_from_id(sl->spacetype);
 
   if (st && st->id_remap) {
     bke::id::IDRemapper mappings;

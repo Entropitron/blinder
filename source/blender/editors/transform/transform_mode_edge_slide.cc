@@ -13,10 +13,10 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_editmesh.hh"
-#include "BKE_editmesh_bvh.hh"
-#include "BKE_report.hh"
-#include "BKE_unit.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_editmesh_bvh.hh"
+#include "BLK_report.hh"
+#include "BLK_unit.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"
@@ -246,13 +246,13 @@ static void calcEdgeSlide_mval_range(TransInfo *t,
   if (use_occlude_geometry) {
     Scene *scene_eval = DEG_get_evaluated(t->depsgraph, t->scene);
     Object *obedit_eval = DEG_get_evaluated(t->depsgraph, tc->obedit);
-    BMEditMesh *em = BKE_editmesh_from_object(tc->obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(tc->obedit);
 
-    const Span<float3> vert_positions = BKE_editmesh_vert_coords_when_deformed(
+    const Span<float3> vert_positions = BLK_editmesh_vert_coords_when_deformed(
         t->depsgraph, scene_eval, obedit_eval, bmbvh_coord_storage);
 
-    bmbvh = BKE_bmbvh_new_from_editmesh(em,
-                                        BKE_editmesh_bmesh_get_for_write(tc->obedit),
+    bmbvh = BLK_bmbvh_new_from_editmesh(em,
+                                        BLK_editmesh_bmesh_get_for_write(tc->obedit),
                                         BMBVH_RESPECT_HIDDEN,
                                         vert_positions.is_empty() ? nullptr :
                                                                     vert_positions.data(),
@@ -325,7 +325,7 @@ static void calcEdgeSlide_mval_range(TransInfo *t,
   edge_slide_data_init_mval(&t->mouse, sld, mval_dir);
 
   if (bmbvh) {
-    BKE_bmbvh_free(bmbvh);
+    BLK_bmbvh_free(bmbvh);
   }
 }
 
@@ -878,7 +878,7 @@ static void initEdgeSlide_ex(
   bool ok = false;
 
   if ((t->flag & T_EDIT) == 0 || (t->obedit_type != OB_MESH)) {
-    BKE_report(t->reports, RPT_ERROR, "'Edge Slide' is only supported in mesh edit mode");
+    BLK_report(t->reports, RPT_ERROR, "'Edge Slide' is only supported in mesh edit mode");
     t->state = TRANS_CANCEL;
     return;
   }

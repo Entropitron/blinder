@@ -14,8 +14,8 @@
 #include "BLI_listbase.hh"        // IWYU pragma: export
 #include "BLI_math_constants.hh"  // IWYU pragma: export
 
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"  // IWYU pragma: export
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"  // IWYU pragma: export
 
 #include "DNA_node_types.h"
 

@@ -5,7 +5,7 @@
 /** \file
  * \ingroup edundo
  *
- * Wrapper between `ED_undo.hh` and `BKE_undo_system.hh` API's.
+ * Wrapper between `ED_undo.hh` and `BLK_undo_system.hh` API's.
  */
 
 #include "BLI_sys_types.hh"
@@ -20,16 +20,16 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_blender_undo.hh"
-#include "BKE_compositor.hh"
-#include "BKE_context.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_preview_image.hh"
-#include "BKE_scene.hh"
-#include "BKE_scene_runtime.hh"
-#include "BKE_undo_system.hh"
+#include "BLK_blender_undo.hh"
+#include "BLK_compositor.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_preview_image.hh"
+#include "BLK_scene.hh"
+#include "BLK_scene_runtime.hh"
+#include "BLK_undo_system.hh"
 
 #include "../depsgraph/DEG_depsgraph.hh"
 
@@ -75,7 +75,7 @@ static bool memfile_undosys_step_encode(bContext * /*C*/, Main *bmain, UndoStep 
 {
   MemFileUndoStep *us = reinterpret_cast<MemFileUndoStep *>(us_p);
 
-  /* Important we only use 'main' from the context (see: BKE_undosys_stack_init_from_main). */
+  /* Important we only use 'main' from the context (see: BLK_undosys_stack_init_from_main). */
   UndoStack *ustack = ED_undo_stack_get();
 
   if (bmain->is_memfile_undo_flush_needed) {
@@ -84,8 +84,8 @@ static bool memfile_undosys_step_encode(bContext * /*C*/, Main *bmain, UndoStep 
 
   /* can be null, use when set. */
   MemFileUndoStep *us_prev = reinterpret_cast<MemFileUndoStep *>(
-      BKE_undosys_step_find_by_type(ustack, BKE_UNDOSYS_TYPE_MEMFILE));
-  us->data = BKE_memfile_undo_encode(bmain, us_prev ? us_prev->data : nullptr);
+      BLK_undosys_step_find_by_type(ustack, BLK_UNDOSYS_TYPE_MEMFILE));
+  us->data = BLK_memfile_undo_encode(bmain, us_prev ? us_prev->data : nullptr);
   us->step.data_size = us->data->undo_size;
 
   /* Store the fact that we should not re-use old data with that undo step, and reset the Main
@@ -178,26 +178,26 @@ static void memfile_undosys_step_decode(
    * and store them for re-use. */
   GHash *depsgraphs = nullptr;
   if (use_old_bmain_data) {
-    depsgraphs = BKE_scene_undo_depsgraphs_extract(bmain);
+    depsgraphs = BLK_scene_undo_depsgraphs_extract(bmain);
   }
 
   ED_editors_exit(bmain, false);
   /* Ensure there's no preview job running. Unfinished previews will be scheduled for regeneration
-   * via #PRV_TAG_RESTART_RENDERING in BKE_previewimg_blend_read. */
+   * via #PRV_TAG_RESTART_RENDERING in BLK_previewimg_blend_read. */
   ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), bmain);
   const bool need_preview_render_restart = bmain->need_preview_render_restart;
 
   MemFileUndoStep *us = reinterpret_cast<MemFileUndoStep *>(us_p);
-  BKE_memfile_undo_decode(us->data, undo_direction, use_old_bmain_data, C);
+  BLK_memfile_undo_decode(us->data, undo_direction, use_old_bmain_data, C);
 
   for (UndoStep *us_iter = us_p->next; us_iter; us_iter = us_iter->next) {
-    if (BKE_UNDOSYS_TYPE_IS_MEMFILE_SKIP(us_iter->type)) {
+    if (BLK_UNDOSYS_TYPE_IS_MEMFILE_SKIP(us_iter->type)) {
       continue;
     }
     us_iter->is_applied = false;
   }
   for (UndoStep *us_iter = us_p; us_iter; us_iter = us_iter->prev) {
-    if (BKE_UNDOSYS_TYPE_IS_MEMFILE_SKIP(us_iter->type)) {
+    if (BLK_UNDOSYS_TYPE_IS_MEMFILE_SKIP(us_iter->type)) {
       continue;
     }
     us_iter->is_applied = true;
@@ -213,21 +213,21 @@ static void memfile_undosys_step_decode(
 
   if (use_old_bmain_data) {
     /* Restore previous depsgraphs into current bmain. */
-    BKE_scene_undo_depsgraphs_restore(bmain, depsgraphs);
+    BLK_scene_undo_depsgraphs_restore(bmain, depsgraphs);
 
     /* We need to inform depsgraph about re-used old IDs that would be using newly read
      * data-blocks, at least evaluated copies need to be updated... */
     ID *id = nullptr;
     FOREACH_MAIN_ID_BEGIN (bmain, id) {
       if (id->tag & ID_TAG_UNDO_OLD_ID_REUSED_UNCHANGED) {
-        BKE_library_foreach_ID_link(
+        BLK_library_foreach_ID_link(
             bmain, id, memfile_undosys_step_id_reused_cb, nullptr, IDWALK_READONLY);
       }
 
       if (id->id_type() == ID_SCE) {
         Scene *scene = reinterpret_cast<Scene *>(id);
         /* TODO: We should be able to restore these depsgraphs properly as part of
-         * #BKE_scene_undo_depsgraphs_restore but this is currently only done for depsgraphs in the
+         * #BLK_scene_undo_depsgraphs_restore but this is currently only done for depsgraphs in the
          * scene.depsgraph_hash map. So the safest option is to just delete the following
          * depsgraphs for now. */
         if (bke::compositor::is_enabled(*scene, bke::compositor::ExecutionMode::Preview)) {
@@ -316,14 +316,14 @@ static void memfile_undosys_step_free(UndoStep *us_p)
    * (so we don't need to merge when clearing all). */
   MemFileUndoStep *us = reinterpret_cast<MemFileUndoStep *>(us_p);
   if (us_p->next != nullptr) {
-    UndoStep *us_next_p = BKE_undosys_step_same_type_next(us_p);
+    UndoStep *us_next_p = BLK_undosys_step_same_type_next(us_p);
     if (us_next_p != nullptr) {
       MemFileUndoStep *us_next = reinterpret_cast<MemFileUndoStep *>(us_next_p);
       BLO_memfile_merge(&us->data->memfile, &us_next->data->memfile);
     }
   }
 
-  BKE_memfile_undo_free(us->data);
+  BLK_memfile_undo_free(us->data);
 }
 
 void ED_memfile_undosys_type(UndoType *ut)
@@ -350,13 +350,13 @@ bool ED_undosys_autosave_compatible(UndoStack *ustack)
     return false;
   }
 
-  return ELEM(ustack->step_active->type, BKE_UNDOSYS_TYPE_MEMFILE, BKE_UNDOSYS_TYPE_IMAGE);
+  return ELEM(ustack->step_active->type, BLK_UNDOSYS_TYPE_MEMFILE, BLK_UNDOSYS_TYPE_IMAGE);
 }
 
 void ED_undosys_stack_memfile_id_changed_tag(UndoStack *ustack, ID *id)
 {
   UndoStep *us = ustack->step_active;
-  if (id == nullptr || us == nullptr || us->type != BKE_UNDOSYS_TYPE_MEMFILE) {
+  if (id == nullptr || us == nullptr || us->type != BLK_UNDOSYS_TYPE_MEMFILE) {
     return;
   }
 

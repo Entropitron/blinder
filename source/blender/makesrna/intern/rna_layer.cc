@@ -29,15 +29,15 @@
 
 #  include "RNA_access.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_global.hh"
-#  include "BKE_idprop.hh"
-#  include "BKE_layer.hh"
-#  include "BKE_main.hh"
-#  include "BKE_mesh.hh"
-#  include "BKE_node.hh"
-#  include "BKE_node_tree_update.hh"
-#  include "BKE_scene.hh"
+#  include "BLK_context.hh"
+#  include "BLK_global.hh"
+#  include "BLK_idprop.hh"
+#  include "BLK_layer.hh"
+#  include "BLK_main.hh"
+#  include "BLK_mesh.hh"
+#  include "BLK_node.hh"
+#  include "BLK_node_tree_update.hh"
+#  include "BLK_scene.hh"
 
 #  include "NOD_composite.hh"
 
@@ -59,8 +59,8 @@ static PointerRNA rna_ViewLayer_active_layer_collection_get(PointerRNA *ptr)
   ViewLayer *view_layer = static_cast<ViewLayer *>(ptr->data);
   /* FIXME Using G_MAIN is very weak here, and may cause random issues when handling data not in
    * the G_MAIN, though in practice this is _probably_ not a very likely issue for now. */
-  BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
-  LayerCollection *lc = BKE_view_layer_active_collection_get(view_layer);
+  BLK_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+  LayerCollection *lc = BLK_view_layer_active_collection_get(view_layer);
   return RNA_pointer_create_with_parent(*ptr, RNA_LayerCollection, lc);
 }
 
@@ -73,10 +73,10 @@ static void rna_ViewLayer_active_layer_collection_set(PointerRNA *ptr,
   LayerCollection *lc = static_cast<LayerCollection *>(value.data);
   /* FIXME Using G_MAIN is very weak here, and may cause random issues when handling data not in
    * the G_MAIN, though in practice this is _probably_ not a very likely issue for now. */
-  BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
-  const int index = BKE_layer_collection_findindex(view_layer, lc);
+  BLK_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+  const int index = BLK_layer_collection_findindex(view_layer, lc);
   if (index != -1) {
-    BKE_layer_collection_activate(view_layer, lc);
+    BLK_layer_collection_activate(view_layer, lc);
   }
 }
 
@@ -86,9 +86,9 @@ static PointerRNA rna_LayerObjects_active_object_get(PointerRNA *ptr)
   ViewLayer *view_layer = static_cast<ViewLayer *>(ptr->data);
   /* FIXME Using G_MAIN is very weak here, and may cause random issues when handling data not in
    * the G_MAIN, though in practice this is _probably_ not a very likely issue for now. */
-  BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+  BLK_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
   return RNA_id_pointer_create(
-      reinterpret_cast<ID *>(BKE_view_layer_active_object_get(view_layer)));
+      reinterpret_cast<ID *>(BLK_view_layer_active_object_get(view_layer)));
 }
 
 static void rna_LayerObjects_active_object_set(PointerRNA *ptr,
@@ -101,13 +101,13 @@ static void rna_LayerObjects_active_object_set(PointerRNA *ptr,
     Object *ob = static_cast<Object *>(value.data);
     /* FIXME Using G_MAIN is very weak here, and may cause random issues when handling data not in
      * the G_MAIN, though in practice this is _probably_ not a very likely issue for now. */
-    BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
-    Base *basact_test = BKE_view_layer_base_find(view_layer, ob);
+    BLK_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+    Base *basact_test = BLK_view_layer_base_find(view_layer, ob);
     if (basact_test != nullptr) {
       view_layer->basact = basact_test;
     }
     else {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "ViewLayer '%s' does not contain object '%s'",
                   view_layer->name,
@@ -167,15 +167,15 @@ static bool rna_LayerCollection_visible_get(LayerCollection *layer_collection, b
 static void rna_ViewLayer_update_render_passes(ID *id, Main *bmain)
 {
   Scene *scene = id_cast<Scene *>(id);
-  BKE_ntree_update_tag_id_changed(bmain, &scene->id);
-  BKE_ntree_update(*bmain);
+  BLK_ntree_update_tag_id_changed(bmain, &scene->id);
+  BLK_ntree_update(*bmain);
 
   RenderEngineType *engine_type = RE_engines_find(scene->r.engine);
   if (engine_type && engine_type->update_render_passes) {
     RenderEngine *engine = RE_engine_create(engine_type);
     if (engine) {
       for (ViewLayer &view_layer : scene->view_layers) {
-        BKE_view_layer_verify_aov(engine, scene, &view_layer);
+        BLK_view_layer_verify_aov(engine, scene, &view_layer);
       }
     }
     RE_engine_free(engine);
@@ -210,7 +210,7 @@ static PointerRNA rna_ViewLayer_depsgraph_get(PointerRNA *ptr)
   if (GS(id->name) == ID_SCE) {
     Scene *scene = id_cast<Scene *>(id);
     ViewLayer *view_layer = static_cast<ViewLayer *>(ptr->data);
-    Depsgraph *depsgraph = BKE_scene_get_depsgraph(scene, view_layer);
+    Depsgraph *depsgraph = BLK_scene_get_depsgraph(scene, view_layer);
     return RNA_pointer_create_with_parent(*ptr, RNA_Depsgraph, depsgraph);
   }
   return {};
@@ -219,17 +219,17 @@ static PointerRNA rna_ViewLayer_depsgraph_get(PointerRNA *ptr)
 static void rna_ViewLayer_remove_aov(ViewLayer *view_layer, ReportList *reports, ViewLayerAOV *aov)
 {
   if (BLI_findindex(&view_layer->aovs, aov) == -1) {
-    BKE_reportf(reports, RPT_ERROR, "AOV not found in view-layer '%s'", view_layer->name);
+    BLK_reportf(reports, RPT_ERROR, "AOV not found in view-layer '%s'", view_layer->name);
     return;
   }
-  BKE_view_layer_remove_aov(view_layer, aov);
+  BLK_view_layer_remove_aov(view_layer, aov);
 }
 
 static void rna_LayerObjects_selected_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
   ViewLayer *view_layer = static_cast<ViewLayer *>(ptr->data);
   rna_iterator_listbase_begin(
-      iter, ptr, BKE_view_layer_object_bases_get(view_layer), rna_ViewLayer_objects_selected_skip);
+      iter, ptr, BLK_view_layer_object_bases_get(view_layer), rna_ViewLayer_objects_selected_skip);
 }
 
 static void rna_ViewLayer_update_tagged(ID *id_ptr,
@@ -238,10 +238,10 @@ static void rna_ViewLayer_update_tagged(ID *id_ptr,
                                         ReportList *reports)
 {
   Scene *scene = id_cast<Scene *>(id_ptr);
-  Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
+  Depsgraph *depsgraph = BLK_scene_ensure_depsgraph(bmain, scene, view_layer);
 
   if (DEG_is_evaluating(depsgraph)) {
-    BKE_report(reports, RPT_ERROR, "Dependency graph update requested during evaluation");
+    BLK_report(reports, RPT_ERROR, "Dependency graph update requested during evaluation");
     return;
   }
 
@@ -257,7 +257,7 @@ static void rna_ViewLayer_update_tagged(ID *id_ptr,
    * be updated. After re-do of such operator view layer's dependency graph will not be marked
    * as active. */
   DEG_make_active(depsgraph);
-  BKE_scene_graph_update_tagged(depsgraph, bmain);
+  BLK_scene_graph_update_tagged(depsgraph, bmain);
 
 #  ifdef WITH_PYTHON
   BPy_END_ALLOW_THREADS;
@@ -275,7 +275,7 @@ static void rna_ObjectBase_hide_viewport_update(bContext *C, PointerRNA * /*ptr*
 {
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_need_resync_tag(view_layer);
+  BLK_view_layer_need_resync_tag(view_layer);
   DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
   WM_event_add_notifier(C, NC_SCENE | ND_OB_SELECT, scene);
 }
@@ -335,13 +335,13 @@ static void rna_LayerCollection_exclude_update(Main *bmain, Scene * /*scene*/, P
 {
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
   LayerCollection *lc = static_cast<LayerCollection *>(ptr->data);
-  ViewLayer *view_layer = BKE_view_layer_find_from_collection(scene, lc);
+  ViewLayer *view_layer = BLK_view_layer_find_from_collection(scene, lc);
 
   /* Set/Unset it recursively to match the behavior of excluding via the menu or shortcuts. */
   const bool exclude = (lc->flag & LAYER_COLLECTION_EXCLUDE) != 0;
-  BKE_layer_collection_set_flag(lc, LAYER_COLLECTION_EXCLUDE, exclude);
+  BLK_layer_collection_set_flag(lc, LAYER_COLLECTION_EXCLUDE, exclude);
 
-  BKE_view_layer_need_resync_tag(view_layer);
+  BLK_view_layer_need_resync_tag(view_layer);
 
   DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
   if (!exclude) {
@@ -364,9 +364,9 @@ static void rna_LayerCollection_update(Main * /*bmain*/, Scene * /*scene*/, Poin
 {
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
   LayerCollection *lc = static_cast<LayerCollection *>(ptr->data);
-  ViewLayer *view_layer = BKE_view_layer_find_from_collection(scene, lc);
+  ViewLayer *view_layer = BLK_view_layer_find_from_collection(scene, lc);
 
-  BKE_view_layer_need_resync_tag(view_layer);
+  BLK_view_layer_need_resync_tag(view_layer);
 
   DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
 
@@ -386,7 +386,7 @@ static bool rna_LayerCollection_has_selected_objects(LayerCollection *lc,
   for (Scene &scene : bmain->scenes) {
     for (ViewLayer &scene_view_layer : scene.view_layers) {
       if (&scene_view_layer == view_layer) {
-        return BKE_layer_collection_has_selected_objects(*bmain, &scene, view_layer, lc);
+        return BLK_layer_collection_has_selected_objects(*bmain, &scene, view_layer, lc);
       }
     }
   }
@@ -397,10 +397,10 @@ void rna_LayerCollection_children_begin(CollectionPropertyIterator *iter, Pointe
 {
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
   LayerCollection *lc = static_cast<LayerCollection *>(ptr->data);
-  ViewLayer *view_layer = BKE_view_layer_find_from_collection(scene, lc);
+  ViewLayer *view_layer = BLK_view_layer_find_from_collection(scene, lc);
   /* FIXME Using G_MAIN is very weak here, and may cause random issues when handling data not in
    * the G_MAIN, though in practice this is _probably_ not a very likely issue for now. */
-  BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+  BLK_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
 
   rna_iterator_listbase_begin(iter, ptr, &lc->layer_collections, nullptr);
 }
@@ -410,10 +410,10 @@ static bool rna_LayerCollection_children_lookupint(PointerRNA *ptr, int key, Poi
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
   LayerCollection *lc = static_cast<LayerCollection *>(ptr->data);
   /* TODO: replace by using RNA ancestors. */
-  ViewLayer *view_layer = BKE_view_layer_find_from_collection(scene, lc);
+  ViewLayer *view_layer = BLK_view_layer_find_from_collection(scene, lc);
   /* FIXME Using G_MAIN is very weak here, and may cause random issues when handling data not in
    * the G_MAIN, though in practice this is _probably_ not a very likely issue for now. */
-  BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+  BLK_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
 
   LayerCollection *child = static_cast<LayerCollection *>(
       BLI_findlink(&lc->layer_collections, key));
@@ -431,10 +431,10 @@ static bool rna_LayerCollection_children_lookupstring(PointerRNA *ptr,
   Scene *scene = id_cast<Scene *>(ptr->owner_id);
   LayerCollection *lc = static_cast<LayerCollection *>(ptr->data);
   /* TODO: replace by using RNA ancestors. */
-  ViewLayer *view_layer = BKE_view_layer_find_from_collection(scene, lc);
+  ViewLayer *view_layer = BLK_view_layer_find_from_collection(scene, lc);
   /* FIXME Using G_MAIN is very weak here, and may cause random issues when handling data not in
    * the G_MAIN, though in practice this is _probably_ not a very likely issue for now. */
-  BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+  BLK_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
 
   for (LayerCollection &child : lc->layer_collections) {
     if (STREQ(child.collection->id.name + 2, key)) {

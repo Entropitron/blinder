@@ -5,14 +5,14 @@
 #include "ANIM_action.hh"
 #include "ANIM_nla.hh"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_nla.hh"
-#include "BKE_object.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_nla.hh"
+#include "BLK_object.hh"
 
 #include "DNA_anim_types.h"
 #include "DNA_object_types.h"
@@ -31,16 +31,16 @@ class NLASlottedActionTest : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
-    action = BKE_id_new<Action>(bmain, "ACÄnimåtië");
+    bmain = BLK_main_new();
+    action = BLK_id_new<Action>(bmain, "ACÄnimåtië");
     action->id.us = 0; /* Nothing references this yet. */
-    cube = BKE_object_add_only_object(bmain, OB_EMPTY, "Küüübus");
+    cube = BLK_object_add_only_object(bmain, OB_EMPTY, "Küüübus");
     cube->id.us = 0; /* Nothing references this yet. */
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 };
 
@@ -48,17 +48,17 @@ TEST_F(NLASlottedActionTest, assign_slot_to_nla_strip)
 {
   ASSERT_EQ(action->id.us, 0);
 
-  AnimData *adt = BKE_animdata_ensure_id(&cube->id);
-  NlaTrack *track = BKE_nlatrack_new_tail(&adt->nla_tracks, false);
+  AnimData *adt = BLK_animdata_ensure_id(&cube->id);
+  NlaTrack *track = BLK_nlatrack_new_tail(&adt->nla_tracks, false);
 
   /* Create a strip. This automatically assigns the Action, but for now with the old flow. */
-  NlaStrip *strip = BKE_nlastrip_new(action, cube->id);
-  BKE_nlatrack_add_strip(track, strip, false);
+  NlaStrip *strip = BLK_nlastrip_new(action, cube->id);
+  BLK_nlatrack_add_strip(track, strip, false);
 
   EXPECT_EQ(strip->action_slot_handle, Slot::unassigned);
   EXPECT_STREQ(strip->last_slot_identifier, "");
 
-  /* Unassign the Action that was automatically assigned via BKE_nlastrip_new(). */
+  /* Unassign the Action that was automatically assigned via BLK_nlastrip_new(). */
   nla::unassign_action(*strip, cube->id);
   EXPECT_EQ(strip->act, nullptr);
   EXPECT_EQ(action->id.us, 0);
@@ -107,19 +107,19 @@ TEST_F(NLASlottedActionTest, assign_slot_to_nla_strip)
 
 TEST_F(NLASlottedActionTest, assign_slot_to_multiple_strips)
 {
-  AnimData *adt = BKE_animdata_ensure_id(&cube->id);
-  NlaTrack *track = BKE_nlatrack_new_tail(&adt->nla_tracks, false);
+  AnimData *adt = BLK_animdata_ensure_id(&cube->id);
+  NlaTrack *track = BLK_nlatrack_new_tail(&adt->nla_tracks, false);
 
   /* Create two strips. This automatically assigns the Action, but for now with
    * the old flow (so no slots). */
-  NlaStrip *strip1 = BKE_nlastrip_new(action, cube->id);
+  NlaStrip *strip1 = BLK_nlastrip_new(action, cube->id);
   strip1->start = 1;
   strip1->end = 4;
-  NlaStrip *strip2 = BKE_nlastrip_new(action, cube->id);
+  NlaStrip *strip2 = BLK_nlastrip_new(action, cube->id);
   strip1->start = 47;
   strip1->end = 327;
-  ASSERT_TRUE(BKE_nlatrack_add_strip(track, strip1, false));
-  ASSERT_TRUE(BKE_nlatrack_add_strip(track, strip2, false));
+  ASSERT_TRUE(BLK_nlatrack_add_strip(track, strip1, false));
+  ASSERT_TRUE(BLK_nlatrack_add_strip(track, strip2, false));
   ASSERT_EQ(1, adt->nla_tracks.count());
   ASSERT_EQ(2, track->strips.count());
 

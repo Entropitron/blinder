@@ -10,8 +10,8 @@
 
 #include "DNA_mesh_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_geometry_set.hh"
+#include "BLK_attribute.hh"
+#include "BLK_geometry_set.hh"
 
 #include "BLI_span.hh"
 

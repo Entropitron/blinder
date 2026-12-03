@@ -11,7 +11,7 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_tracking.hh"
+#include "BLK_tracking.hh"
 
 #include "RNA_define.hh"
 #include "RNA_path.hh"
@@ -32,12 +32,12 @@
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_anim_data.hh"
-#  include "BKE_animsys.hh"
-#  include "BKE_global.hh"
-#  include "BKE_movieclip.hh"
-#  include "BKE_node_tree_update.hh"
-#  include "BKE_report.hh"
+#  include "BLK_anim_data.hh"
+#  include "BLK_animsys.hh"
+#  include "BLK_global.hh"
+#  include "BLK_movieclip.hh"
+#  include "BLK_node_tree_update.hh"
+#  include "BLK_report.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -87,14 +87,14 @@ static std::optional<std::string> rna_trackingTrack_path(const PointerRNA *ptr)
   MovieTrackingTrack *track = static_cast<MovieTrackingTrack *>(ptr->data);
   /* Escaped object name, escaped track name, rest of the path. */
   char rna_path[MAX_NAME * 4 + 64];
-  BKE_tracking_get_rna_path_for_track(&clip->tracking, track, rna_path, sizeof(rna_path));
+  BLK_tracking_get_rna_path_for_track(&clip->tracking, track, rna_path, sizeof(rna_path));
   return rna_path;
 }
 
 static void rna_trackingTracks_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
-  MovieTrackingObject *tracking_camera_object = BKE_tracking_object_get_camera(&clip->tracking);
+  MovieTrackingObject *tracking_camera_object = BLK_tracking_object_get_camera(&clip->tracking);
 
   rna_iterator_listbase_begin(iter, ptr, &tracking_camera_object->tracks, nullptr);
 }
@@ -102,7 +102,7 @@ static void rna_trackingTracks_begin(CollectionPropertyIterator *iter, PointerRN
 static void rna_trackingPlaneTracks_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
-  MovieTrackingObject *tracking_camera_object = BKE_tracking_object_get_camera(&clip->tracking);
+  MovieTrackingObject *tracking_camera_object = BLK_tracking_object_get_camera(&clip->tracking);
 
   rna_iterator_listbase_begin(iter, ptr, &tracking_camera_object->plane_tracks, nullptr);
 }
@@ -110,7 +110,7 @@ static void rna_trackingPlaneTracks_begin(CollectionPropertyIterator *iter, Poin
 static PointerRNA rna_trackingReconstruction_get(PointerRNA *ptr)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
-  MovieTrackingObject *tracking_camera_object = BKE_tracking_object_get_camera(&clip->tracking);
+  MovieTrackingObject *tracking_camera_object = BLK_tracking_object_get_camera(&clip->tracking);
 
   return RNA_pointer_create_with_parent(
       *ptr, RNA_MovieTrackingReconstruction, &tracking_camera_object->reconstruction);
@@ -135,7 +135,7 @@ static void rna_tracking_active_object_index_set(PointerRNA *ptr, int value)
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
 
   clip->tracking.objectnr = value;
-  BKE_tracking_dopesheet_tag_update(&clip->tracking);
+  BLK_tracking_dopesheet_tag_update(&clip->tracking);
 }
 
 static void rna_tracking_active_object_index_range(
@@ -150,7 +150,7 @@ static void rna_tracking_active_object_index_range(
 static PointerRNA rna_tracking_active_track_get(PointerRNA *ptr)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
-  const MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(&clip->tracking);
+  const MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
 
   return RNA_pointer_create_with_parent(
       *ptr, RNA_MovieTrackingTrack, tracking_object->active_track);
@@ -160,14 +160,14 @@ static void rna_tracking_active_track_set(PointerRNA *ptr, PointerRNA value, Rep
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
   MovieTrackingTrack *track = static_cast<MovieTrackingTrack *>(value.data);
-  MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(&clip->tracking);
+  MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
   int index = BLI_findindex(&tracking_object->tracks, track);
 
   if (index != -1) {
     tracking_object->active_track = track;
   }
   else {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Track '%s' is not found in the tracking object %s",
                 track->name,
@@ -178,7 +178,7 @@ static void rna_tracking_active_track_set(PointerRNA *ptr, PointerRNA value, Rep
 static PointerRNA rna_tracking_active_plane_track_get(PointerRNA *ptr)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
-  const MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(&clip->tracking);
+  const MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
 
   return RNA_pointer_create_with_parent(
       *ptr, RNA_MovieTrackingPlaneTrack, tracking_object->active_plane_track);
@@ -190,14 +190,14 @@ static void rna_tracking_active_plane_track_set(PointerRNA *ptr,
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
   MovieTrackingPlaneTrack *plane_track = static_cast<MovieTrackingPlaneTrack *>(value.data);
-  MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(&clip->tracking);
+  MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
   int index = BLI_findindex(&tracking_object->plane_tracks, plane_track);
 
   if (index != -1) {
     tracking_object->active_plane_track = plane_track;
   }
   else {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Plane track '%s' is not found in the tracking object %s",
                 plane_track->name,
@@ -208,7 +208,7 @@ static void rna_tracking_active_plane_track_set(PointerRNA *ptr,
 static PointerRNA rna_tracking_object_active_track_get(PointerRNA *ptr)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
-  const MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(&clip->tracking);
+  const MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
 
   return RNA_pointer_create_with_parent(
       *ptr, RNA_MovieTrackingTrack, tracking_object->active_track);
@@ -226,7 +226,7 @@ static void rna_tracking_object_active_track_set(PointerRNA *ptr,
     tracking_object->active_track = track;
   }
   else {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Track '%s' is not found in the tracking object %s",
                 track->name,
@@ -254,7 +254,7 @@ static void rna_tracking_object_active_plane_track_set(PointerRNA *ptr,
     tracking_object->active_plane_track = plane_track;
   }
   else {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Plane track '%s' is not found in the tracking object %s",
                 plane_track->name,
@@ -266,19 +266,19 @@ static void rna_trackingTrack_name_set(PointerRNA *ptr, const char *value)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
   MovieTrackingTrack *track = static_cast<MovieTrackingTrack *>(ptr->data);
-  MovieTrackingObject *tracking_object = BKE_tracking_find_object_for_track(&clip->tracking,
+  MovieTrackingObject *tracking_object = BLK_tracking_find_object_for_track(&clip->tracking,
                                                                             track);
   /* Store old name, for the animation fix later. */
   char old_name[sizeof(track->name)];
   STRNCPY_UTF8(old_name, track->name);
   /* Update the name, */
   STRNCPY_UTF8(track->name, value);
-  BKE_tracking_track_unique_name(&tracking_object->tracks, track);
+  BLK_tracking_track_unique_name(&tracking_object->tracks, track);
   /* Fix animation paths. */
   char rna_path_prefix[MAX_NAME * 2 + 64];
-  BKE_tracking_get_rna_path_prefix_for_track(
+  BLK_tracking_get_rna_path_prefix_for_track(
       &clip->tracking, track, rna_path_prefix, sizeof(rna_path_prefix));
-  BKE_animdata_fix_paths(clip->id,
+  BLK_animdata_fix_paths(clip->id,
                          rna_path_prefix,
                          RNA_path_name_to_infix(old_name),
                          RNA_path_name_to_infix(track->name),
@@ -335,8 +335,8 @@ static void rna_trackingPlaneMarker_frame_set(PointerRNA *ptr, int value)
     MovieTrackingPlaneMarker new_plane_marker = *plane_marker;
     new_plane_marker.framenr = value;
 
-    BKE_tracking_plane_marker_delete(plane_track_of_marker, plane_marker->framenr);
-    BKE_tracking_plane_marker_insert(plane_track_of_marker, &new_plane_marker);
+    BLK_tracking_plane_marker_delete(plane_track_of_marker, plane_marker->framenr);
+    BLK_tracking_plane_marker_insert(plane_track_of_marker, &new_plane_marker);
   }
 }
 
@@ -346,7 +346,7 @@ static std::optional<std::string> rna_trackingPlaneTrack_path(const PointerRNA *
   MovieTrackingPlaneTrack *plane_track = static_cast<MovieTrackingPlaneTrack *>(ptr->data);
   /* Escaped object name, escaped track name, rest of the path. */
   char rna_path[MAX_NAME * 4 + 64];
-  BKE_tracking_get_rna_path_for_plane_track(
+  BLK_tracking_get_rna_path_for_plane_track(
       &clip->tracking, plane_track, rna_path, sizeof(rna_path));
   return rna_path;
 }
@@ -355,19 +355,19 @@ static void rna_trackingPlaneTrack_name_set(PointerRNA *ptr, const char *value)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
   MovieTrackingPlaneTrack *plane_track = static_cast<MovieTrackingPlaneTrack *>(ptr->data);
-  MovieTrackingObject *tracking_object = BKE_tracking_find_object_for_plane_track(&clip->tracking,
+  MovieTrackingObject *tracking_object = BLK_tracking_find_object_for_plane_track(&clip->tracking,
                                                                                   plane_track);
   /* Store old name, for the animation fix later. */
   char old_name[sizeof(plane_track->name)];
   STRNCPY(old_name, plane_track->name);
   /* Update the name, */
   STRNCPY(plane_track->name, value);
-  BKE_tracking_plane_track_unique_name(&tracking_object->plane_tracks, plane_track);
+  BLK_tracking_plane_track_unique_name(&tracking_object->plane_tracks, plane_track);
   /* Fix animation paths. */
   char rna_path[MAX_NAME * 2 + 64];
-  BKE_tracking_get_rna_path_prefix_for_plane_track(
+  BLK_tracking_get_rna_path_prefix_for_plane_track(
       &clip->tracking, plane_track, rna_path, sizeof(rna_path));
-  BKE_animdata_fix_paths(clip->id,
+  BLK_animdata_fix_paths(clip->id,
                          rna_path,
                          RNA_path_name_to_infix(old_name),
                          RNA_path_name_to_infix(plane_track->name),
@@ -411,14 +411,14 @@ static void rna_trackingCamera_principal_point_pixels_get(PointerRNA *ptr,
                                                           float *r_principal_point_pixels)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
-  BKE_tracking_camera_principal_point_pixel_get(clip, r_principal_point_pixels);
+  BLK_tracking_camera_principal_point_pixel_get(clip, r_principal_point_pixels);
 }
 
 static void rna_trackingCamera_principal_point_pixels_set(PointerRNA *ptr,
                                                           const float *principal_point_pixels)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
-  BKE_tracking_camera_principal_point_pixel_set(clip, principal_point_pixels);
+  BLK_tracking_camera_principal_point_pixel_set(clip, principal_point_pixels);
 }
 
 static std::optional<std::string> rna_trackingStabilization_path(const PointerRNA * /*ptr*/)
@@ -451,7 +451,7 @@ static bool rna_track_2d_stabilization_rotation(CollectionPropertyIterator * /*i
 static void rna_tracking_stabTracks_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
-  MovieTrackingObject *tracking_camera_object = BKE_tracking_object_get_camera(&clip->tracking);
+  MovieTrackingObject *tracking_camera_object = BLK_tracking_object_get_camera(&clip->tracking);
   rna_iterator_listbase_begin(
       iter, ptr, &tracking_camera_object->tracks, rna_track_2d_stabilization);
 }
@@ -480,7 +480,7 @@ static void rna_tracking_stabTracks_active_index_range(
 static void rna_tracking_stabRotTracks_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
-  MovieTrackingObject *tracking_camera_object = BKE_tracking_object_get_camera(&clip->tracking);
+  MovieTrackingObject *tracking_camera_object = BLK_tracking_object_get_camera(&clip->tracking);
   rna_iterator_listbase_begin(
       iter, ptr, &tracking_camera_object->tracks, rna_track_2d_stabilization_rotation);
 }
@@ -510,8 +510,8 @@ static void rna_tracking_flushUpdate(Main *bmain, Scene * /*scene*/, PointerRNA 
 {
   MovieClip *clip = id_cast<MovieClip *>(ptr->owner_id);
 
-  BKE_ntree_update_tag_id_changed(bmain, &clip->id);
-  BKE_ntree_update(*bmain);
+  BLK_ntree_update_tag_id_changed(bmain, &clip->id);
+  BLK_ntree_update(*bmain);
 
   WM_main_add_notifier(NC_SCENE | ND_NODES, nullptr);
   WM_main_add_notifier(NC_SCENE, nullptr);
@@ -524,7 +524,7 @@ static void rna_tracking_resetIntrinsics(Main * /*bmain*/, Scene * /*scene*/, Po
   MovieTracking *tracking = &clip->tracking;
 
   if (tracking->camera.intrinsics) {
-    BKE_tracking_distortion_free(static_cast<MovieDistortion *>(tracking->camera.intrinsics));
+    BLK_tracking_distortion_free(static_cast<MovieDistortion *>(tracking->camera.intrinsics));
     tracking->camera.intrinsics = nullptr;
   }
 }
@@ -581,7 +581,7 @@ static void rna_trackingObject_name_set(PointerRNA *ptr, const char *value)
 
   STRNCPY_UTF8(tracking_object->name, value);
 
-  BKE_tracking_object_unique_name(&clip->tracking, tracking_object);
+  BLK_tracking_object_unique_name(&clip->tracking, tracking_object);
 }
 
 static void rna_trackingObject_flushUpdate(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
@@ -616,8 +616,8 @@ static void rna_trackingMarker_frame_set(PointerRNA *ptr, int value)
     MovieTrackingMarker new_marker = *marker;
     new_marker.framenr = value;
 
-    BKE_tracking_marker_delete(track_of_marker, marker->framenr);
-    BKE_tracking_marker_insert(track_of_marker, &new_marker);
+    BLK_tracking_marker_delete(track_of_marker, marker->framenr);
+    BLK_tracking_marker_insert(track_of_marker, &new_marker);
   }
 }
 
@@ -625,14 +625,14 @@ static void rna_tracking_markerPattern_update(Main * /*bmain*/, Scene * /*scene*
 {
   MovieTrackingMarker *marker = static_cast<MovieTrackingMarker *>(ptr->data);
 
-  BKE_tracking_marker_clamp_search_size(marker);
+  BLK_tracking_marker_clamp_search_size(marker);
 }
 
 static void rna_tracking_markerSearch_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
   MovieTrackingMarker *marker = static_cast<MovieTrackingMarker *>(ptr->data);
 
-  BKE_tracking_marker_clamp_search_size(marker);
+  BLK_tracking_marker_clamp_search_size(marker);
 }
 
 static void rna_tracking_markerPattern_boundbox_get(PointerRNA *ptr, float *values)
@@ -640,7 +640,7 @@ static void rna_tracking_markerPattern_boundbox_get(PointerRNA *ptr, float *valu
   MovieTrackingMarker *marker = static_cast<MovieTrackingMarker *>(ptr->data);
   float min[2], max[2];
 
-  BKE_tracking_marker_pattern_minmax(marker, min, max);
+  BLK_tracking_marker_pattern_minmax(marker, min, max);
 
   copy_v2_v2(values, min);
   copy_v2_v2(values + 2, max);
@@ -673,13 +673,13 @@ static MovieTrackingTrack *add_track_to_base(MovieClip *clip,
 
   user.framenr = 1;
 
-  BKE_movieclip_get_size(clip, &user, &width, &height);
+  BLK_movieclip_get_size(clip, &user, &width, &height);
 
-  track = BKE_tracking_track_add(tracking, tracksbase, 0, 0, frame, width, height);
+  track = BLK_tracking_track_add(tracking, tracksbase, 0, 0, frame, width, height);
 
   if (name && name[0]) {
     STRNCPY_UTF8(track->name, name);
-    BKE_tracking_track_unique_name(tracksbase, track);
+    BLK_tracking_track_unique_name(tracksbase, track);
   }
 
   return track;
@@ -691,7 +691,7 @@ static MovieTrackingTrack *rna_trackingTracks_new(ID *id,
                                                   int frame)
 {
   MovieClip *clip = id_cast<MovieClip *>(id);
-  MovieTrackingObject *tracking_camera_object = BKE_tracking_object_get_camera(&clip->tracking);
+  MovieTrackingObject *tracking_camera_object = BLK_tracking_object_get_camera(&clip->tracking);
   MovieTrackingTrack *track = add_track_to_base(
       clip, tracking, &tracking_camera_object->tracks, name, frame);
 
@@ -716,7 +716,7 @@ static MovieTrackingTrack *rna_trackingObject_tracks_new(ID *id,
 
 static MovieTrackingObject *rna_trackingObject_new(MovieTracking *tracking, const char *name)
 {
-  MovieTrackingObject *tracking_object = BKE_tracking_object_add(tracking, name);
+  MovieTrackingObject *tracking_object = BLK_tracking_object_add(tracking, name);
 
   WM_main_add_notifier(NC_MOVIECLIP | NA_EDITED, nullptr);
 
@@ -728,8 +728,8 @@ static void rna_trackingObject_remove(MovieTracking *tracking,
                                       PointerRNA *object_ptr)
 {
   MovieTrackingObject *tracking_object = static_cast<MovieTrackingObject *>(object_ptr->data);
-  if (BKE_tracking_object_delete(tracking, tracking_object) == false) {
-    BKE_reportf(reports, RPT_ERROR, "MovieTracking '%s' cannot be removed", tracking_object->name);
+  if (BLK_tracking_object_delete(tracking, tracking_object) == false) {
+    BLK_reportf(reports, RPT_ERROR, "MovieTracking '%s' cannot be removed", tracking_object->name);
     return;
   }
 
@@ -743,10 +743,10 @@ static MovieTrackingMarker *rna_trackingMarkers_find_frame(MovieTrackingTrack *t
                                                            bool exact)
 {
   if (exact) {
-    return BKE_tracking_marker_get_exact(track, framenr);
+    return BLK_tracking_marker_get_exact(track, framenr);
   }
   else {
-    return BKE_tracking_marker_get(track, framenr);
+    return BLK_tracking_marker_get(track, framenr);
   }
 }
 
@@ -767,7 +767,7 @@ static MovieTrackingMarker *rna_trackingMarkers_insert_frame(MovieTrackingTrack 
   copy_v2_v2(marker.pattern_corners[2], track->markers[0].pattern_corners[2]);
   copy_v2_v2(marker.pattern_corners[3], track->markers[0].pattern_corners[3]);
 
-  new_marker = BKE_tracking_marker_insert(track, &marker);
+  new_marker = BLK_tracking_marker_insert(track, &marker);
 
   WM_main_add_notifier(NC_MOVIECLIP | NA_EDITED, nullptr);
 
@@ -780,7 +780,7 @@ static void rna_trackingMarkers_delete_frame(MovieTrackingTrack *track, int fram
     return;
   }
 
-  BKE_tracking_marker_delete(track, framenr);
+  BLK_tracking_marker_delete(track, framenr);
 
   WM_main_add_notifier(NC_MOVIECLIP | NA_EDITED, nullptr);
 }
@@ -789,10 +789,10 @@ static MovieTrackingPlaneMarker *rna_trackingPlaneMarkers_find_frame(
     MovieTrackingPlaneTrack *plane_track, int framenr, bool exact)
 {
   if (exact) {
-    return BKE_tracking_plane_marker_get_exact(plane_track, framenr);
+    return BLK_tracking_plane_marker_get_exact(plane_track, framenr);
   }
   else {
-    return BKE_tracking_plane_marker_get(plane_track, framenr);
+    return BLK_tracking_plane_marker_get(plane_track, framenr);
   }
 }
 
@@ -809,7 +809,7 @@ static MovieTrackingPlaneMarker *rna_trackingPlaneMarkers_insert_frame(
   copy_v2_v2(plane_marker.corners[2], plane_track->markers[0].corners[2]);
   copy_v2_v2(plane_marker.corners[3], plane_track->markers[0].corners[3]);
 
-  new_plane_marker = BKE_tracking_plane_marker_insert(plane_track, &plane_marker);
+  new_plane_marker = BLK_tracking_plane_marker_insert(plane_track, &plane_marker);
 
   WM_main_add_notifier(NC_MOVIECLIP | NA_EDITED, nullptr);
 
@@ -823,7 +823,7 @@ static void rna_trackingPlaneMarkers_delete_frame(MovieTrackingPlaneTrack *plane
     return;
   }
 
-  BKE_tracking_plane_marker_delete(plane_track, framenr);
+  BLK_tracking_plane_marker_delete(plane_track, framenr);
 
   WM_main_add_notifier(NC_MOVIECLIP | NA_EDITED, nullptr);
 }
@@ -846,7 +846,7 @@ static MovieReconstructedCamera *rna_trackingCameras_find_frame(
   MovieClip *clip = id_cast<MovieClip *>(id);
   MovieTracking *tracking = &clip->tracking;
   MovieTrackingObject *tracking_object = find_object_for_reconstruction(tracking, reconstruction);
-  return BKE_tracking_camera_get_reconstructed(tracking, tracking_object, framenr);
+  return BLK_tracking_camera_get_reconstructed(tracking, tracking_object, framenr);
 }
 
 static void rna_trackingCameras_matrix_from_frame(ID *id,
@@ -859,7 +859,7 @@ static void rna_trackingCameras_matrix_from_frame(ID *id,
   MovieClip *clip = id_cast<MovieClip *>(id);
   MovieTracking *tracking = &clip->tracking;
   MovieTrackingObject *tracking_object = find_object_for_reconstruction(tracking, reconstruction);
-  BKE_tracking_camera_get_reconstructed_interpolate(tracking, tracking_object, framenr, mat);
+  BLK_tracking_camera_get_reconstructed_interpolate(tracking, tracking_object, framenr, mat);
 
   memcpy(matrix, mat, sizeof(float[4][4]));
 }

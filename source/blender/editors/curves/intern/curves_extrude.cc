@@ -6,8 +6,8 @@
  * \ingroup edcurves
  */
 
-#include "BKE_attribute.hh"
-#include "BKE_curves_utils.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves_utils.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"

@@ -59,7 +59,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "BLI_math_base_c.hh"
 #include "BLI_math_vector_types.hh"

@@ -13,9 +13,9 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_rect.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_report.hh"
 
 #include "WM_api.hh"
 
@@ -99,7 +99,7 @@ static wmOperatorStatus view3d_zoom_border_exec(bContext *C, wmOperator *op)
 
     /* no depths to use, we can't do anything! */
     if (depth_close == FLT_MAX) {
-      BKE_report(op->reports, RPT_ERROR, "Depth too large");
+      BLK_report(op->reports, RPT_ERROR, "Depth too large");
       return OPERATOR_CANCELLED;
     }
     /* convert border to 3d coordinates */

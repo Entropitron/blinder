@@ -16,12 +16,12 @@
 #include "BLI_stack_c.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_editmesh_bvh.hh"
-#include "BKE_layer.hh"
-#include "BKE_mesh_types.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_editmesh_bvh.hh"
+#include "BLK_layer.hh"
+#include "BLK_mesh_types.hh"
+#include "BLK_report.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -91,7 +91,7 @@ static int bm_face_isect_pair_swap(BMFace *f, void * /*user_data*/)
 static void edbm_intersect_select(Mesh *mesh, bool do_select)
 {
   BMEditMesh *em = mesh->runtime->edit_mesh.get();
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
   if (do_select) {
     BM_mesh_elem_hflag_disable_all(bm, BM_VERT | BM_EDGE | BM_FACE, BM_ELEM_SELECT, false);
 
@@ -151,7 +151,7 @@ static wmOperatorStatus edbm_intersect_exec(bContext *C, wmOperator *op)
   const bool exact = RNA_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT;
 #else
   if (RNA_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT) {
-    BKE_report(op->reports, RPT_WARNING, "Compiled without GMP, using \"float\" solver");
+    BLK_report(op->reports, RPT_WARNING, "Compiled without GMP, using \"float\" solver");
   }
   const bool exact = false;
 #endif
@@ -190,11 +190,11 @@ static wmOperatorStatus edbm_intersect_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   uint isect_len = 0;
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totfacesel == 0) {
       continue;
     }
@@ -233,7 +233,7 @@ static wmOperatorStatus edbm_intersect_exec(bContext *C, wmOperator *op)
   }
 
   if (isect_len == objects.size()) {
-    BKE_report(op->reports, RPT_WARNING, "No intersections found");
+    BLK_report(op->reports, RPT_WARNING, "No intersections found");
   }
   return OPERATOR_FINISHED;
 }
@@ -344,7 +344,7 @@ static wmOperatorStatus edbm_intersect_boolean_exec(bContext *C, wmOperator *op)
   const bool use_exact = RNA_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT;
 #else
   if (RNA_enum_get(op->ptr, "solver") == ISECT_SOLVER_EXACT) {
-    BKE_report(op->reports, RPT_WARNING, "Compiled without GMP, using \"float\" solver");
+    BLK_report(op->reports, RPT_WARNING, "Compiled without GMP, using \"float\" solver");
   }
   const bool use_exact = false;
 #endif
@@ -357,11 +357,11 @@ static wmOperatorStatus edbm_intersect_boolean_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   uint isect_len = 0;
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totfacesel == 0) {
       continue;
     }
@@ -393,7 +393,7 @@ static wmOperatorStatus edbm_intersect_boolean_exec(bContext *C, wmOperator *op)
   }
 
   if (isect_len == objects.size()) {
-    BKE_report(op->reports, RPT_WARNING, "No intersections found");
+    BLK_report(op->reports, RPT_WARNING, "No intersections found");
   }
   return OPERATOR_FINISHED;
 }
@@ -803,11 +803,11 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if ((bm->totedgesel == 0) || (bm->totfacesel == 0)) {
       continue;
     }
@@ -956,7 +956,7 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
       BM_mesh_elem_index_ensure(bm, BM_FACE);
 
       {
-        BMBVHTree *bmbvh = BKE_bmbvh_new(bm, em->looptris, BMBVH_RESPECT_SELECT, nullptr, false);
+        BMBVHTree *bmbvh = BLK_bmbvh_new(bm, em->looptris, BMBVH_RESPECT_SELECT, nullptr, false);
 
         BM_ITER_MESH (e, &iter, bm, BM_EDGES_OF_MESH) {
           BM_elem_index_set(e, -1); /* set_dirty */
@@ -967,14 +967,14 @@ static wmOperatorStatus edbm_face_split_by_edges_exec(bContext *C, wmOperator * 
           float e_center[3];
           mid_v3_v3v3(e_center, e->v1->co, e->v2->co);
 
-          BMFace *f = BKE_bmbvh_find_face_closest(bmbvh, e_center, FLT_MAX);
+          BMFace *f = BLK_bmbvh_find_face_closest(bmbvh, e_center, FLT_MAX);
           if (f) {
             ghash_insert_face_edge_link(face_edge_map, f, e, mem_arena);
             BM_elem_index_set(e, BM_elem_index_get(f)); /* set_dirty */
           }
         }
 
-        BKE_bmbvh_free(bmbvh);
+        BLK_bmbvh_free(bmbvh);
       }
 
       bm->elem_index_dirty |= BM_EDGE;

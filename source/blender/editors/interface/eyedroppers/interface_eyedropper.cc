@@ -12,8 +12,8 @@
 #include "BLI_math_color_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_screen.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -111,8 +111,8 @@ void eyedropper_draw_cursor_text_region(const int xy[2], const char *name)
 Button *eyedropper_get_property_button_under_mouse(bContext *C, const wmEvent *event)
 {
   bScreen *screen = CTX_wm_screen(C);
-  ScrArea *area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, event->xy);
-  const ARegion *region = BKE_area_find_region_xy(area, RGN_TYPE_ANY, event->xy);
+  ScrArea *area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, event->xy);
+  const ARegion *region = BLK_area_find_region_xy(area, RGN_TYPE_ANY, event->xy);
 
   Button *but = but_find_mouse_over(region, event);
 
@@ -131,12 +131,12 @@ void eyedropper_win_area_find(const bContext *C,
   bScreen *screen = CTX_wm_screen(C);
 
   *r_win = CTX_wm_window(C);
-  *r_area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, event_xy);
+  *r_area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, event_xy);
   if (*r_area == nullptr) {
     *r_win = WM_window_find_under_cursor(*r_win, event_xy, r_event_xy);
     if (*r_win) {
       screen = WM_window_get_active_screen(*r_win);
-      *r_area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, r_event_xy);
+      *r_area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, r_event_xy);
     }
   }
   else if (event_xy != r_event_xy) {

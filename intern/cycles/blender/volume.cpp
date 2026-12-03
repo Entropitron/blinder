@@ -15,8 +15,8 @@
 
 #include "BLI_bounds.hh"
 
-#include "BKE_volume.hh"
-#include "BKE_volume_grid.hh"
+#include "BLK_volume.hh"
+#include "BLK_volume_grid.hh"
 
 #include "DNA_cachefile_types.h"
 #include "DNA_volume_types.h"
@@ -266,12 +266,12 @@ class BlenderVolumeLoader : public VDBImageLoader {
                       const float clipping)
       : VDBImageLoader(grid_name, clipping), b_volume(b_volume)
   {
-    BKE_volume_load(&b_volume, &b_data);
+    BLK_volume_load(&b_volume, &b_data);
 
 #ifdef WITH_OPENVDB
 
-    for (const int grid_index : blinder::IndexRange(BKE_volume_num_grids(&b_volume))) {
-      const blinder::bke::VolumeGridData &b_volume_grid = *BKE_volume_grid_get(&b_volume,
+    for (const int grid_index : blinder::IndexRange(BLK_volume_num_grids(&b_volume))) {
+      const blinder::bke::VolumeGridData &b_volume_grid = *BLK_volume_grid_get(&b_volume,
                                                                                grid_index);
       if (b_volume_grid.name() == grid_name) {
         b_volume_grid.add_user();
@@ -314,7 +314,7 @@ static void sync_volume_object(blinder::Main &b_data,
                                Volume *volume)
 {
   blinder::Volume &b_volume = *blinder::id_cast<blinder::Volume *>(b_ob_info.object_data);
-  BKE_volume_load(&b_volume, &b_data);
+  BLK_volume_load(&b_volume, &b_data);
 
   blinder::VolumeRender &b_render = b_volume.render;
 
@@ -336,8 +336,8 @@ static void sync_volume_object(blinder::Main &b_data,
 
 #ifdef WITH_OPENVDB
   /* Find grid with matching name. */
-  for (const int grid_index : blinder::IndexRange(BKE_volume_num_grids(&b_volume))) {
-    const blinder::bke::VolumeGridData &b_grid = *BKE_volume_grid_get(&b_volume, grid_index);
+  for (const int grid_index : blinder::IndexRange(BLK_volume_num_grids(&b_volume))) {
+    const blinder::bke::VolumeGridData &b_grid = *BLK_volume_grid_get(&b_volume, grid_index);
     const ustring name = ustring(b_grid.name());
     AttributeStandard std = Attribute::name_volume_standard(name);
 
@@ -390,7 +390,7 @@ static void sync_volume_object(blinder::Main &b_data,
 
   /* Create a matrix to transform from object space to normalized texture space [0, 1]. */
   if (volume->need_attribute(scene, ATTR_STD_GENERATED_TRANSFORM)) {
-    std::optional<const blinder::Bounds<blinder::float3>> bounds = BKE_volume_min_max(&b_volume);
+    std::optional<const blinder::Bounds<blinder::float3>> bounds = BLK_volume_min_max(&b_volume);
 
     if (bounds.has_value()) {
       const blinder::float3 size = bounds->size();

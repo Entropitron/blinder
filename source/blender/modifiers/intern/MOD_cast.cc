@@ -16,10 +16,10 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_deform.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object_types.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object_types.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -182,8 +182,8 @@ static void sphere_do(CastModifierData *cmd,
 
     if (dvert) {
       const float weight = invert_vgroup ?
-                               1.0f - BKE_defvert_find_weight(&dvert[i], defgrp_index) :
-                               BKE_defvert_find_weight(&dvert[i], defgrp_index);
+                               1.0f - BLK_defvert_find_weight(&dvert[i], defgrp_index) :
+                               BLK_defvert_find_weight(&dvert[i], defgrp_index);
 
       if (weight == 0.0f) {
         continue;
@@ -357,8 +357,8 @@ static void cuboid_do(CastModifierData *cmd,
 
     if (dvert) {
       const float weight = invert_vgroup ?
-                               1.0f - BKE_defvert_find_weight(&dvert[i], defgrp_index) :
-                               BKE_defvert_find_weight(&dvert[i], defgrp_index);
+                               1.0f - BLK_defvert_find_weight(&dvert[i], defgrp_index) :
+                               BLK_defvert_find_weight(&dvert[i], defgrp_index);
 
       if (weight == 0.0f) {
         continue;
@@ -507,7 +507,7 @@ ModifierTypeInfo modifierType_Cast = {
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_CAST,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,

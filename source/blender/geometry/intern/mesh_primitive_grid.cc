@@ -6,8 +6,8 @@
  * \ingroup geo
  */
 
-#include "BKE_attribute.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_mesh.hh"
 
 #include "GEO_mesh_primitive_grid.hh"
 
@@ -50,7 +50,7 @@ Mesh *create_grid_mesh(const int verts_x,
   BLI_assert(verts_x > 0 && verts_y > 0);
   const int edges_x = verts_x - 1;
   const int edges_y = verts_y - 1;
-  Mesh *mesh = BKE_mesh_new_nomain(verts_x * verts_y,
+  Mesh *mesh = BLK_mesh_new_nomain(verts_x * verts_y,
                                    edges_x * verts_y + edges_y * verts_x,
                                    edges_x * edges_y,
                                    edges_x * edges_y * 4);

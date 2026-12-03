@@ -32,14 +32,14 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_sound.hh"
-#include "BKE_wm_runtime.hh"
-#include "BKE_workspace.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_sound.hh"
+#include "BLK_wm_runtime.hh"
+#include "BLK_workspace.hh"
 
 #include "RE_engine.h"
 
@@ -56,7 +56,7 @@
 namespace blinder {
 
 /* Logging. */
-CLG_LOGREF_DECLARE_GLOBAL(BKE_LOG_CONTEXT, "context");
+CLG_LOGREF_DECLARE_GLOBAL(BLK_LOG_CONTEXT, "context");
 
 static CLG_LogRef LOG = {"context"};
 
@@ -381,7 +381,7 @@ static void ctx_member_log_access(const bContext *C,
                                   const bContextDataResult &result,
                                   const eContextResult lookup_result)
 {
-  const bool use_logging = CLOG_CHECK(BKE_LOG_CONTEXT, CLG_LEVEL_TRACE) ||
+  const bool use_logging = CLOG_CHECK(BLK_LOG_CONTEXT, CLG_LEVEL_TRACE) ||
                            CTX_member_logging_get(C);
 
   if (!use_logging) {
@@ -411,12 +411,12 @@ static void ctx_member_log_access(const bContext *C,
 
   /* Use TRACE level when available, otherwise force output when Python logging is enabled. */
   const char *format = "%s: %s=%s";
-  if (CLOG_CHECK(BKE_LOG_CONTEXT, CLG_LEVEL_TRACE)) {
-    CLOG_TRACE(BKE_LOG_CONTEXT, format, location, member, value_desc);
+  if (CLOG_CHECK(BLK_LOG_CONTEXT, CLG_LEVEL_TRACE)) {
+    CLOG_TRACE(BLK_LOG_CONTEXT, format, location, member, value_desc);
   }
   else if (CTX_member_logging_get(C)) {
     /* Force output at TRACE level even if not enabled via command line. */
-    CLOG_AT_LEVEL_NOCHECK(BKE_LOG_CONTEXT, CLG_LEVEL_TRACE, format, location, member, value_desc);
+    CLOG_AT_LEVEL_NOCHECK(BLK_LOG_CONTEXT, CLG_LEVEL_TRACE, format, location, member, value_desc);
   }
 }
 
@@ -629,13 +629,13 @@ static bool ctx_data_base_collection_get(const bContext *C,
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
 
   bool ok = false;
 
   for (PointerRNA &ctx_object : ctx_object_list) {
     Object *ob = static_cast<Object *>(ctx_object.data);
-    Base *base = BKE_view_layer_base_find(view_layer, ob);
+    Base *base = BLK_view_layer_base_find(view_layer, ob);
     if (base != nullptr) {
       CTX_data_list_add(&result, &scene->id, RNA_ObjectBase, base);
       ok = true;
@@ -1194,8 +1194,8 @@ void CTX_wm_window_set(bContext *C, wmWindow *win)
   if (win) {
     C->data.scene = win->scene;
   }
-  C->wm.workspace = (win) ? BKE_workspace_active_get(win->workspace_hook) : nullptr;
-  C->wm.screen = (win) ? BKE_workspace_active_screen_get(win->workspace_hook) : nullptr;
+  C->wm.workspace = (win) ? BLK_workspace_active_get(win->workspace_hook) : nullptr;
+  C->wm.screen = (win) ? BLK_workspace_active_screen_get(win->workspace_hook) : nullptr;
   C->wm.area = nullptr;
   C->wm.region = nullptr;
 
@@ -1323,7 +1323,7 @@ Main *CTX_data_main(const bContext *C)
 void CTX_data_main_set(bContext *C, Main *bmain)
 {
   C->data.main = bmain;
-  BKE_sound_refresh_callback_bmain(bmain);
+  BLK_sound_refresh_callback_bmain(bmain);
 }
 
 Scene *CTX_data_scene(const bContext *C)
@@ -1360,13 +1360,13 @@ ViewLayer *CTX_data_view_layer(const bContext *C)
   wmWindow *win = CTX_wm_window(C);
   Scene *scene = CTX_data_scene(C);
   if (win) {
-    view_layer = BKE_view_layer_find(scene, win->view_layer_name);
+    view_layer = BLK_view_layer_find(scene, win->view_layer_name);
     if (view_layer) {
       return view_layer;
     }
   }
 
-  return BKE_view_layer_default_view(scene);
+  return BLK_view_layer_default_view(scene);
 }
 
 RenderEngineType *CTX_data_engine_type(const bContext *C)
@@ -1382,13 +1382,13 @@ LayerCollection *CTX_data_layer_collection(const bContext *C)
 
   if (ctx_data_pointer_verify(C, "layer_collection", reinterpret_cast<void **>(&layer_collection)))
   {
-    if (BKE_view_layer_has_collection(view_layer, layer_collection->collection)) {
+    if (BLK_view_layer_has_collection(view_layer, layer_collection->collection)) {
       return layer_collection;
     }
   }
 
   /* fallback */
-  return BKE_layer_collection_get_active(view_layer);
+  return BLK_layer_collection_get_active(view_layer);
 }
 
 Collection *CTX_data_collection(const bContext *C)
@@ -1649,8 +1649,8 @@ Base *CTX_data_active_base(const bContext *C)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  return BKE_view_layer_base_find(view_layer, ob);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  return BLK_view_layer_base_find(view_layer, ob);
 }
 
 Object *CTX_data_edit_object(const bContext *C)
@@ -1748,7 +1748,7 @@ Depsgraph *CTX_data_depsgraph_pointer(const bContext *C)
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
+  Depsgraph *depsgraph = BLK_scene_ensure_depsgraph(bmain, scene, view_layer);
   /* Dependency graph might have been just allocated, and hence it will not be marked.
    * This confuses redo system due to the lack of flushing changes back to the original data.
    * In the future we would need to check whether the CTX_wm_window(C)  is in editing mode (as an
@@ -1775,7 +1775,7 @@ Depsgraph *CTX_data_ensure_evaluated_depsgraph(const bContext *C, bool rna_write
   BLI_assert(CTX_member_rna_write_check(C) || DEG_is_fully_evaluated(depsgraph));
 
   Main *bmain = CTX_data_main(C);
-  BKE_scene_graph_evaluated_ensure(depsgraph, bmain);
+  BLK_scene_graph_evaluated_ensure(depsgraph, bmain);
   return depsgraph;
 }
 
@@ -1783,7 +1783,7 @@ Depsgraph *CTX_data_depsgraph_on_load(const bContext *C)
 {
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  return BKE_scene_get_depsgraph(scene, view_layer);
+  return BLK_scene_get_depsgraph(scene, view_layer);
 }
 
 void CTX_member_logging_flag_set(bContext *C, CTX_LogFlag flag)

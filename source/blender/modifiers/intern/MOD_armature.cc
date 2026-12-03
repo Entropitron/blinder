@@ -18,13 +18,13 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -52,7 +52,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 #endif
   ArmatureModifierData *tamd = reinterpret_cast<ArmatureModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
   tamd->vert_coords_prev = nullptr;
 }
 
@@ -93,9 +93,9 @@ static void update_depsgraph(ModifierData *md, const ModifierUpdateDepsgraphCont
       /* If neither vertex groups nor envelopes are used, the modifier has no bone dependencies. */
       if ((amd->deformflag & ARM_DEF_VGROUP) != 0) {
         /* Enumerate groups that match existing bones. */
-        const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ctx->object);
+        const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ctx->object);
         for (bDeformGroup &dg : *defbase) {
-          if (BKE_pose_channel_find_name(amd->object->pose, dg.name) != nullptr) {
+          if (BLK_pose_channel_find_name(amd->object->pose, dg.name) != nullptr) {
             /* Can't check BONE_NO_DEFORM because it can be animated. */
             DEG_add_bone_relation(
                 ctx->node, amd->object, dg.name, DEG_OB_COMP_BONE, "Armature Modifier");
@@ -127,7 +127,7 @@ static void deform_verts(ModifierData *md,
   /* if next modifier needs original vertices */
   MOD_previous_vcos_store(md, reinterpret_cast<float (*)[3]>(positions.data()));
 
-  BKE_armature_deform_coords_with_mesh(*amd->object,
+  BLK_armature_deform_coords_with_mesh(*amd->object,
                                        *ctx->object,
                                        positions,
                                        vert_coords_prev,
@@ -159,14 +159,14 @@ static void deform_verts_EM(ModifierData *md,
   /* if next modifier needs original vertices */
   MOD_previous_vcos_store(md, reinterpret_cast<float (*)[3]>(positions.data()));
 
-  BKE_armature_deform_coords_with_editmesh(*amd->object,
+  BLK_armature_deform_coords_with_editmesh(*amd->object,
                                            *ctx->object,
                                            positions,
                                            vert_coords_prev,
                                            std::nullopt,
                                            amd->deformflag,
                                            amd->defgrp_name,
-                                           *BKE_editmesh_bmesh_get(mesh));
+                                           *BLK_editmesh_bmesh_get(mesh));
 
   /* free cache */
   MEM_SAFE_DELETE(amd->vert_coords_prev);
@@ -179,14 +179,14 @@ static void deform_matrices_EM(ModifierData *md,
                                MutableSpan<float3x3> matrices)
 {
   ArmatureModifierData *amd = reinterpret_cast<ArmatureModifierData *>(md);
-  BKE_armature_deform_coords_with_editmesh(*amd->object,
+  BLK_armature_deform_coords_with_editmesh(*amd->object,
                                            *ctx->object,
                                            positions,
                                            std::nullopt,
                                            matrices,
                                            amd->deformflag,
                                            amd->defgrp_name,
-                                           *BKE_editmesh_bmesh_get(mesh));
+                                           *BLK_editmesh_bmesh_get(mesh));
 }
 
 static void deform_matrices(ModifierData *md,
@@ -196,7 +196,7 @@ static void deform_matrices(ModifierData *md,
                             MutableSpan<float3x3> matrices)
 {
   ArmatureModifierData *amd = reinterpret_cast<ArmatureModifierData *>(md);
-  BKE_armature_deform_coords_with_mesh(*amd->object,
+  BLK_armature_deform_coords_with_mesh(*amd->object,
                                        *ctx->object,
                                        positions,
                                        std::nullopt,

@@ -11,9 +11,9 @@
 
 #include "BLO_readfile.hh"
 
-#include "BKE_idtype.hh"
-#include "BKE_main.hh"
-#include "BKE_preview_image.hh"
+#include "BLK_idtype.hh"
+#include "BLK_main.hh"
+#include "BLK_preview_image.hh"
 
 #include "IMB_imbuf_types.hh"
 #include "IMB_thumbs.hh"
@@ -38,13 +38,13 @@ static ImBuf *imb_thumb_load_from_blend_id(const char *blen_path,
     return nullptr;
   }
 
-  int idcode = BKE_idtype_idcode_from_name(blen_group);
+  int idcode = BLK_idtype_idcode_from_name(blen_group);
   PreviewImage *preview = BLO_blendhandle_get_preview_for_id(libfiledata, idcode, blen_id);
   BLO_blendhandle_close(libfiledata);
 
   if (preview) {
-    ima = BKE_previewimg_to_imbuf(preview, ICON_SIZE_PREVIEW);
-    BKE_previewimg_free(&preview);
+    ima = BLK_previewimg_to_imbuf(preview, ICON_SIZE_PREVIEW);
+    BLK_previewimg_free(&preview);
   }
   return ima;
 }
@@ -52,7 +52,7 @@ static ImBuf *imb_thumb_load_from_blend_id(const char *blen_path,
 static ImBuf *imb_thumb_load_from_blendfile(const char *blen_path)
 {
   BlendThumbnail *data = BLO_thumbnail_from_file(blen_path);
-  ImBuf *ima = BKE_main_thumbnail_to_imbuf(nullptr, data);
+  ImBuf *ima = BLK_main_thumbnail_to_imbuf(nullptr, data);
 
   if (data) {
     MEM_delete(data);

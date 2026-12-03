@@ -18,16 +18,16 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_multires.hh"
-#include "BKE_paint.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_ccg.hh"
-#include "BKE_subdiv_deform.hh"
-#include "BKE_subdiv_mesh.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_multires.hh"
+#include "BLK_paint.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_ccg.hh"
+#include "BLK_subdiv_deform.hh"
+#include "BLK_subdiv_mesh.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -60,7 +60,7 @@ static void init_data(ModifierData *md)
 
 static void copy_data(const ModifierData *md_src, ModifierData *md_dst, const int flag)
 {
-  BKE_modifier_copydata_generic(md_src, md_dst, flag);
+  BLK_modifier_copydata_generic(md_src, md_dst, flag);
 }
 
 static void free_runtime_data(void *runtime_data_v)
@@ -118,7 +118,7 @@ static Mesh *multires_as_mesh(const MultiresModifierData *mmd,
   const Scene *scene = DEG_get_evaluated_scene(ctx->depsgraph);
   Object *object = ctx->object;
   bke::subdiv::ToMeshSettings mesh_settings;
-  BKE_multires_subdiv_mesh_settings_init(&mesh_settings,
+  BLK_multires_subdiv_mesh_settings_init(&mesh_settings,
                                          scene,
                                          object,
                                          mmd,
@@ -163,7 +163,7 @@ static Mesh *multires_as_ccg(MultiresModifierData *mmd,
     return result;
   }
   bke::subdiv::displacement_attach_from_multires(subdiv, mesh, mmd);
-  result = BKE_subdiv_to_ccg_mesh(*subdiv, ccg_settings, *mesh);
+  result = BLK_subdiv_to_ccg_mesh(*subdiv, ccg_settings, *mesh);
 
   /* NOTE: CCG becomes an owner of Subdiv descriptor, so can not share
    * this pointer. Not sure if it's needed, but might have a second look
@@ -178,12 +178,12 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 {
   Mesh *result = mesh;
 #if !defined(WITH_OPENSUBDIV)
-  BKE_modifier_set_error(ctx->object, md, "Disabled, built without OpenSubdiv");
+  BLK_modifier_set_error(ctx->object, md, "Disabled, built without OpenSubdiv");
   return result;
 #endif
   MultiresModifierData *mmd = reinterpret_cast<MultiresModifierData *>(md);
   bke::subdiv::Settings subdiv_settings;
-  BKE_multires_subdiv_settings_init(&subdiv_settings, mmd);
+  BLK_multires_subdiv_settings_init(&subdiv_settings, mmd);
   if (subdiv_settings.level == 0) {
     return result;
   }
@@ -253,14 +253,14 @@ static void deform_matrices(ModifierData *md,
 
 {
 #if !defined(WITH_OPENSUBDIV)
-  BKE_modifier_set_error(ctx->object, md, "Disabled, built without OpenSubdiv");
+  BLK_modifier_set_error(ctx->object, md, "Disabled, built without OpenSubdiv");
   return;
 #endif
 
   MultiresModifierData *mmd = reinterpret_cast<MultiresModifierData *>(md);
 
   bke::subdiv::Settings subdiv_settings;
-  BKE_multires_subdiv_settings_init(&subdiv_settings, mmd);
+  BLK_multires_subdiv_settings_init(&subdiv_settings, mmd);
   if (subdiv_settings.level == 0) {
     return;
   }

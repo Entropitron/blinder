@@ -21,8 +21,8 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_deform.hh"
-#include "BKE_mesh_mapping.hh"
+#include "BLK_deform.hh"
+#include "BLK_mesh_mapping.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -554,8 +554,8 @@ static void initSystem(
     BLI_assert(dvert != nullptr);
     dv = dvert;
     for (i = 0; i < verts_num; i++) {
-      wpaint = invert_vgroup ? 1.0f - BKE_defvert_find_weight(dv, defgrp_index) :
-                               BKE_defvert_find_weight(dv, defgrp_index);
+      wpaint = invert_vgroup ? 1.0f - BLK_defvert_find_weight(dv, defgrp_index) :
+                               BLK_defvert_find_weight(dv, defgrp_index);
       dv++;
       if (wpaint > 0.0f) {
         STACK_PUSH(index_anchors, i);
@@ -623,8 +623,8 @@ static int isSystemDifferent(LaplacianDeformModifierData *lmd,
   }
   dv = dvert;
   for (i = 0; i < verts_num; i++) {
-    wpaint = invert_vgroup ? 1.0f - BKE_defvert_find_weight(dv, defgrp_index) :
-                             BKE_defvert_find_weight(dv, defgrp_index);
+    wpaint = invert_vgroup ? 1.0f - BLK_defvert_find_weight(dv, defgrp_index) :
+                             BLK_defvert_find_weight(dv, defgrp_index);
     dv++;
     if (wpaint > 0.0f) {
       anchors_num++;
@@ -674,15 +674,15 @@ static void LaplacianDeformModifier_do(
       }
       else {
         if (sysdif == LAPDEFORM_SYSTEM_CHANGE_VERTEXES) {
-          BKE_modifier_set_error(
+          BLK_modifier_set_error(
               ob, &lmd->modifier, "Vertices changed from %d to %d", lmd->verts_num, verts_num);
         }
         else if (sysdif == LAPDEFORM_SYSTEM_CHANGE_EDGES) {
-          BKE_modifier_set_error(
+          BLK_modifier_set_error(
               ob, &lmd->modifier, "Edges changed from %d to %d", sys->edges_num, mesh->edges_num);
         }
         else if (sysdif == LAPDEFORM_SYSTEM_CHANGE_NOT_VALID_GROUP) {
-          BKE_modifier_set_error(ob,
+          BLK_modifier_set_error(ob,
                                  &lmd->modifier,
                                  "Vertex group '%s' is not valid, or maybe empty",
                                  sys->anchor_grp_name);
@@ -696,7 +696,7 @@ static void LaplacianDeformModifier_do(
   }
   else {
     if (!isValidVertexGroup(lmd, ob, mesh)) {
-      BKE_modifier_set_error(ob,
+      BLK_modifier_set_error(ob,
                              &lmd->modifier,
                              "Vertex group '%s' is not valid, or maybe empty",
                              lmd->anchor_grp_name);
@@ -720,7 +720,7 @@ static void LaplacianDeformModifier_do(
     }
   }
   if (sys && sys->is_matrix_computed && !sys->has_solution) {
-    BKE_modifier_set_error(ob, &lmd->modifier, "The system did not find a solution");
+    BLK_modifier_set_error(ob, &lmd->modifier, "The system did not find a solution");
   }
 }
 
@@ -736,7 +736,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
       md);
   LaplacianDeformModifierData *tlmd = reinterpret_cast<LaplacianDeformModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
 
   implicit_sharing::copy_shared_pointer(
       lmd->vertexco, lmd->vertexco_sharing_info, &tlmd->vertexco, &tlmd->vertexco_sharing_info);

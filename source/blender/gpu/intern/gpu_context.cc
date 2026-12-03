@@ -13,7 +13,7 @@
  * - free can be called from any thread
  */
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "BLI_assert.hh"
 #include "BLI_threads.hh"

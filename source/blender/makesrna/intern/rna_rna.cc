@@ -304,8 +304,8 @@ const EnumPropertyItem rna_enum_property_string_search_flag_items[] = {
 
 #  include "MEM_guardedalloc.h"
 
-#  include "BKE_idprop.hh"
-#  include "BKE_lib_override.hh"
+#  include "BLK_idprop.hh"
+#  include "BLK_lib_override.hh"
 
 #  include "RNA_path.hh"
 
@@ -1617,7 +1617,7 @@ static void rna_property_override_diff_propptr(Main *bmain,
 
       if (do_create && ptrdiff_ctx.rnadiff_ctx.comparison != 0) {
         bool created = false;
-        IDOverrideLibraryProperty *op = BKE_lib_override_library_property_get(
+        IDOverrideLibraryProperty *op = BLK_lib_override_library_property_get(
             liboverride, rna_path, &created);
 
         /* If not yet overridden, or if we are handling sub-items (inside a collection)... */
@@ -1636,7 +1636,7 @@ static void rna_property_override_diff_propptr(Main *bmain,
           {
             const char *subitem_refname = rna_itemname_b ? rna_itemname_b->c_str() : nullptr;
             const char *subitem_locname = rna_itemname_a ? rna_itemname_a->c_str() : nullptr;
-            opop = BKE_lib_override_library_property_operation_get(op,
+            opop = BLK_lib_override_library_property_operation_get(op,
                                                                    LIBOVERRIDE_OP_REPLACE,
                                                                    subitem_refname,
                                                                    subitem_locname,
@@ -1647,7 +1647,7 @@ static void rna_property_override_diff_propptr(Main *bmain,
                                                                    true,
                                                                    nullptr,
                                                                    &created);
-            /* Do not use BKE_lib_override_library_operations_tag here, we do not want to validate
+            /* Do not use BLK_lib_override_library_operations_tag here, we do not want to validate
              * as used all of its operations. */
             op->tag &= ~LIBOVERRIDE_PROP_OP_TAG_UNUSED;
             opop->tag &= ~LIBOVERRIDE_PROP_OP_TAG_UNUSED;
@@ -1656,14 +1656,14 @@ static void rna_property_override_diff_propptr(Main *bmain,
             }
           }
           else {
-            BKE_lib_override_library_operations_tag(op, LIBOVERRIDE_PROP_OP_TAG_UNUSED, false);
+            BLK_lib_override_library_operations_tag(op, LIBOVERRIDE_PROP_OP_TAG_UNUSED, false);
           }
 
           if (is_id && no_ownership) {
             if (opop == nullptr) {
               const char *subitem_refname = rna_itemname_b ? rna_itemname_b->c_str() : nullptr;
               const char *subitem_locname = rna_itemname_a ? rna_itemname_a->c_str() : nullptr;
-              opop = BKE_lib_override_library_property_operation_get(op,
+              opop = BLK_lib_override_library_property_operation_get(op,
                                                                      LIBOVERRIDE_OP_REPLACE,
                                                                      subitem_refname,
                                                                      subitem_locname,
@@ -1674,7 +1674,7 @@ static void rna_property_override_diff_propptr(Main *bmain,
                                                                      true,
                                                                      nullptr,
                                                                      &created);
-              /* Do not use BKE_lib_override_library_operations_tag here, we do not want to
+              /* Do not use BLK_lib_override_library_operations_tag here, we do not want to
                * validate as used all of its operations. */
               op->tag &= ~LIBOVERRIDE_PROP_OP_TAG_UNUSED;
               opop->tag &= ~LIBOVERRIDE_PROP_OP_TAG_UNUSED;
@@ -1814,8 +1814,8 @@ static void rna_property_override_diff_propptr(Main *bmain,
        * operation as unused, while clearing the property tag (see also
        * #RNA_struct_override_matches handling of #LIBOVERRIDE_PROP_OP_TAG_UNUSED). Note that a
        * property with no operations will also be cleared by
-       * #BKE_lib_override_library_id_unused_cleanup. */
-      IDOverrideLibraryProperty *op = BKE_lib_override_library_property_find(liboverride,
+       * #BLK_lib_override_library_id_unused_cleanup. */
+      IDOverrideLibraryProperty *op = BLK_lib_override_library_property_find(liboverride,
                                                                              extended_rna_path);
       if (op != nullptr) {
         op->tag &= ~LIBOVERRIDE_PROP_OP_TAG_UNUSED;
@@ -1905,10 +1905,10 @@ void rna_property_override_diff_default(Main *bmain, RNAPropertyOverrideDiffCont
 
         if (do_create && rnadiff_ctx.comparison != 0) {
           /* XXX TODO: this will have to be refined to handle array items. */
-          op = BKE_lib_override_library_property_get(liboverride, rna_path, &created);
+          op = BLK_lib_override_library_property_get(liboverride, rna_path, &created);
 
           if (op != nullptr && created) {
-            BKE_lib_override_library_property_operation_get(op,
+            BLK_lib_override_library_property_operation_get(op,
                                                             LIBOVERRIDE_OP_REPLACE,
                                                             nullptr,
                                                             nullptr,
@@ -1939,10 +1939,10 @@ void rna_property_override_diff_default(Main *bmain, RNAPropertyOverrideDiffCont
         rnadiff_ctx.comparison = (value_a < value_b) ? -1 : (value_a > value_b) ? 1 : 0;
 
         if (do_create && rnadiff_ctx.comparison != 0) {
-          op = BKE_lib_override_library_property_get(liboverride, rna_path, &created);
+          op = BLK_lib_override_library_property_get(liboverride, rna_path, &created);
 
           if (op != nullptr && created) { /* If not yet overridden... */
-            BKE_lib_override_library_property_operation_get(op,
+            BLK_lib_override_library_property_operation_get(op,
                                                             LIBOVERRIDE_OP_REPLACE,
                                                             nullptr,
                                                             nullptr,
@@ -1979,10 +1979,10 @@ void rna_property_override_diff_default(Main *bmain, RNAPropertyOverrideDiffCont
 
         if (do_create && rnadiff_ctx.comparison != 0) {
           /* XXX TODO: this will have to be refined to handle array items. */
-          op = BKE_lib_override_library_property_get(liboverride, rna_path, &created);
+          op = BLK_lib_override_library_property_get(liboverride, rna_path, &created);
 
           if (op != nullptr && created) {
-            BKE_lib_override_library_property_operation_get(op,
+            BLK_lib_override_library_property_operation_get(op,
                                                             LIBOVERRIDE_OP_REPLACE,
                                                             nullptr,
                                                             nullptr,
@@ -2015,10 +2015,10 @@ void rna_property_override_diff_default(Main *bmain, RNAPropertyOverrideDiffCont
         rnadiff_ctx.comparison = (value_a < value_b) ? -1 : (value_a > value_b) ? 1 : 0;
 
         if (do_create && rnadiff_ctx.comparison != 0) {
-          op = BKE_lib_override_library_property_get(liboverride, rna_path, &created);
+          op = BLK_lib_override_library_property_get(liboverride, rna_path, &created);
 
           if (op != nullptr && created) { /* If not yet overridden... */
-            BKE_lib_override_library_property_operation_get(op,
+            BLK_lib_override_library_property_operation_get(op,
                                                             LIBOVERRIDE_OP_REPLACE,
                                                             nullptr,
                                                             nullptr,
@@ -2055,10 +2055,10 @@ void rna_property_override_diff_default(Main *bmain, RNAPropertyOverrideDiffCont
 
         if (do_create && rnadiff_ctx.comparison != 0) {
           /* XXX TODO: this will have to be refined to handle array items. */
-          op = BKE_lib_override_library_property_get(liboverride, rna_path, &created);
+          op = BLK_lib_override_library_property_get(liboverride, rna_path, &created);
 
           if (op != nullptr && created) {
-            BKE_lib_override_library_property_operation_get(op,
+            BLK_lib_override_library_property_operation_get(op,
                                                             LIBOVERRIDE_OP_REPLACE,
                                                             nullptr,
                                                             nullptr,
@@ -2089,10 +2089,10 @@ void rna_property_override_diff_default(Main *bmain, RNAPropertyOverrideDiffCont
         rnadiff_ctx.comparison = (value_a < value_b) ? -1 : (value_a > value_b) ? 1 : 0;
 
         if (do_create && rnadiff_ctx.comparison != 0) {
-          op = BKE_lib_override_library_property_get(liboverride, rna_path, &created);
+          op = BLK_lib_override_library_property_get(liboverride, rna_path, &created);
 
           if (op != nullptr && created) { /* If not yet overridden... */
-            BKE_lib_override_library_property_operation_get(op,
+            BLK_lib_override_library_property_operation_get(op,
                                                             LIBOVERRIDE_OP_REPLACE,
                                                             nullptr,
                                                             nullptr,
@@ -2116,10 +2116,10 @@ void rna_property_override_diff_default(Main *bmain, RNAPropertyOverrideDiffCont
       rnadiff_ctx.comparison = value_a != value_b;
 
       if (do_create && rnadiff_ctx.comparison != 0) {
-        op = BKE_lib_override_library_property_get(liboverride, rna_path, &created);
+        op = BLK_lib_override_library_property_get(liboverride, rna_path, &created);
 
         if (op != nullptr && created) { /* If not yet overridden... */
-          BKE_lib_override_library_property_operation_get(op,
+          BLK_lib_override_library_property_operation_get(op,
                                                           LIBOVERRIDE_OP_REPLACE,
                                                           nullptr,
                                                           nullptr,
@@ -2154,10 +2154,10 @@ void rna_property_override_diff_default(Main *bmain, RNAPropertyOverrideDiffCont
       rnadiff_ctx.comparison = strcmp(value_a, value_b);
 
       if (do_create && rnadiff_ctx.comparison != 0) {
-        op = BKE_lib_override_library_property_get(liboverride, rna_path, &created);
+        op = BLK_lib_override_library_property_get(liboverride, rna_path, &created);
 
         if (op != nullptr && created) { /* If not yet overridden... */
-          BKE_lib_override_library_property_operation_get(op,
+          BLK_lib_override_library_property_operation_get(op,
                                                           LIBOVERRIDE_OP_REPLACE,
                                                           nullptr,
                                                           nullptr,
@@ -2255,11 +2255,11 @@ void rna_property_override_diff_default(Main *bmain, RNAPropertyOverrideDiffCont
       if (use_collection_insertion) {
         /* We need to clean up all possible existing insertion operations, and then re-generate
          * them, otherwise we'd end up with a mess of opop's every time something changes. */
-        op = BKE_lib_override_library_property_find(liboverride, rna_path);
+        op = BLK_lib_override_library_property_find(liboverride, rna_path);
         if (op != nullptr) {
           for (IDOverrideLibraryPropertyOperation &opop : op->operations.items_mutable()) {
             if (ELEM(opop.operation, LIBOVERRIDE_OP_INSERT_AFTER, LIBOVERRIDE_OP_INSERT_BEFORE)) {
-              BKE_lib_override_library_property_operation_delete(op, &opop);
+              BLK_lib_override_library_property_operation_delete(op, &opop);
             }
           }
           op = nullptr;
@@ -2335,9 +2335,9 @@ void rna_property_override_diff_default(Main *bmain, RNAPropertyOverrideDiffCont
            * an item in the linked reference data, but it can also be another local-only item added
            * by a previous INSERT operation. */
           if (is_valid_for_insertion && use_collection_insertion) {
-            op = BKE_lib_override_library_property_get(liboverride, rna_path, &created);
+            op = BLK_lib_override_library_property_get(liboverride, rna_path, &created);
 
-            BKE_lib_override_library_property_operation_get(
+            BLK_lib_override_library_property_operation_get(
                 op,
                 LIBOVERRIDE_OP_INSERT_AFTER,
                 (no_prop_name || !prev_rna_itemname_a) ? nullptr : prev_rna_itemname_a->c_str(),
@@ -2766,7 +2766,7 @@ bool rna_property_override_apply_default(Main *bmain,
           default:
             CLOG_ERROR(&LOG_COMPARE_OVERRIDE,
                        "Unsupported '%s' RNA override operation on boolean array",
-                       BKE_lib_override_operation_as_string(override_op).c_str());
+                       BLK_lib_override_operation_as_string(override_op).c_str());
             return false;
         }
 
@@ -2784,7 +2784,7 @@ bool rna_property_override_apply_default(Main *bmain,
           default:
             CLOG_ERROR(&LOG_COMPARE_OVERRIDE,
                        "Unsupported '%s' RNA override operation on boolean",
-                       BKE_lib_override_operation_as_string(override_op).c_str());
+                       BLK_lib_override_operation_as_string(override_op).c_str());
             return false;
         }
       }
@@ -2828,7 +2828,7 @@ bool rna_property_override_apply_default(Main *bmain,
           default:
             CLOG_ERROR(&LOG_COMPARE_OVERRIDE,
                        "Unsupported '%s' RNA override operation on integer array",
-                       BKE_lib_override_operation_as_string(override_op).c_str());
+                       BLK_lib_override_operation_as_string(override_op).c_str());
             return false;
         }
 
@@ -2868,7 +2868,7 @@ bool rna_property_override_apply_default(Main *bmain,
           default:
             CLOG_ERROR(&LOG_COMPARE_OVERRIDE,
                        "Unsupported '%s' RNA override operation on integer",
-                       BKE_lib_override_operation_as_string(override_op).c_str());
+                       BLK_lib_override_operation_as_string(override_op).c_str());
             return false;
         }
       }
@@ -2918,7 +2918,7 @@ bool rna_property_override_apply_default(Main *bmain,
           default:
             CLOG_ERROR(&LOG_COMPARE_OVERRIDE,
                        "Unsupported '%s' RNA override operation on float array",
-                       BKE_lib_override_operation_as_string(override_op).c_str());
+                       BLK_lib_override_operation_as_string(override_op).c_str());
             return false;
         }
 
@@ -2966,7 +2966,7 @@ bool rna_property_override_apply_default(Main *bmain,
           default:
             CLOG_ERROR(&LOG_COMPARE_OVERRIDE,
                        "Unsupported '%s' RNA override operation on float",
-                       BKE_lib_override_operation_as_string(override_op).c_str());
+                       BLK_lib_override_operation_as_string(override_op).c_str());
             return false;
         }
       }
@@ -2982,7 +2982,7 @@ bool rna_property_override_apply_default(Main *bmain,
         default:
           CLOG_ERROR(&LOG_COMPARE_OVERRIDE,
                      "Unsupported '%s' RNA override operation on enum",
-                     BKE_lib_override_operation_as_string(override_op).c_str());
+                     BLK_lib_override_operation_as_string(override_op).c_str());
           return false;
       }
       break;
@@ -2997,7 +2997,7 @@ bool rna_property_override_apply_default(Main *bmain,
         default:
           CLOG_ERROR(&LOG_COMPARE_OVERRIDE,
                      "Unsupported '%s' RNA override operation on pointer",
-                     BKE_lib_override_operation_as_string(override_op).c_str());
+                     BLK_lib_override_operation_as_string(override_op).c_str());
           return false;
       }
       break;
@@ -3013,7 +3013,7 @@ bool rna_property_override_apply_default(Main *bmain,
         default:
           CLOG_ERROR(&LOG_COMPARE_OVERRIDE,
                      "Unsupported '%s' RNA override operation on string",
-                     BKE_lib_override_operation_as_string(override_op).c_str());
+                     BLK_lib_override_operation_as_string(override_op).c_str());
           return false;
       }
 
@@ -3099,7 +3099,7 @@ bool rna_property_override_apply_default(Main *bmain,
         default:
           CLOG_ERROR(&LOG_COMPARE_OVERRIDE,
                      "Unsupported '%s' RNA override operation on collection",
-                     BKE_lib_override_operation_as_string(override_op).c_str());
+                     BLK_lib_override_operation_as_string(override_op).c_str());
           return false;
       }
       break;

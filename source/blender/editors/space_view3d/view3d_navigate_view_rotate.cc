@@ -6,7 +6,7 @@
  * \ingroup spview3d
  */
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"

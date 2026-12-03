@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BKE_instances.hh"
+#include "BLK_instances.hh"
 
 #include "attribute_storage_access.hh"
 
