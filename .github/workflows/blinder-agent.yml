@@ -9,6 +9,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      cold_build:
+        description: Build without ccache or the prebuilt install cache
+        type: boolean
+        default: false
 
 concurrency:
   group: blinder-agent-${{ github.workflow }}-${{ github.ref }}
@@ -29,6 +34,16 @@ jobs:
           lfs: false
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Record cold-build choice
+        id: cold
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.cold_build }}" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Compute prebuilt install cache key
         id: bin-key
@@ -60,6 +75,7 @@ jobs:
 
       - name: Restore prebuilt Blinder install
         id: cache-bin
+        if: steps.cold.outputs.enabled != 'true'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: install_agent
@@ -233,7 +249,7 @@ jobs:
 
       - name: Restore ccache
         id: cache-ccache
-        if: steps.cache-bin.outputs.cache-hit != 'true'
+        if: steps.cache-bin.outputs.cache-hit != 'true' && steps.cold.outputs.enabled != 'true'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ccache
@@ -245,30 +261,49 @@ jobs:
         if: steps.cache-bin.outputs.cache-hit != 'true'
         env:
           CCACHE_MAXSIZE: 4G
+          COLD_BUILD: ${{ steps.cold.outputs.enabled }}
         run: |
-          cmake -G Ninja -S . -B build_agent \
-            -C build_files/cmake/config/blinder_agent_full.cmake \
-            -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 \
-            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DWITH_INSTALL_PORTABLE=ON \
-            -DWITH_PYTHON_INSTALL=ON \
-            -DCMAKE_INSTALL_PREFIX="$PWD/install_agent" \
+          set -euo pipefail
+          echo "runner_cpus=$(nproc)"
+          awk '/MemTotal/ {printf "runner_mem_kib=%s\n", $2}' /proc/meminfo
+          cmake_args=(
+            -G Ninja -S . -B build_agent
+            -C build_files/cmake/config/blinder_agent_full.cmake
+            -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14
+            -DWITH_INSTALL_PORTABLE=ON
+            -DWITH_PYTHON_INSTALL=ON
+            -DCMAKE_INSTALL_PREFIX="$PWD/install_agent"
             -DCMAKE_BUILD_TYPE=Release
+          )
+          if [ "${COLD_BUILD}" = "true" ]; then
+            echo "cold_build=true (ccache and the prebuilt install cache are off)"
+            export CCACHE_DISABLE=1
+          else
+            cmake_args+=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+          fi
+          t0=$(date +%s)
+          cmake "${cmake_args[@]}"
+          t1=$(date +%s)
+          echo "configure_wall_seconds=$((t1 - t0))"
           ninja -C build_agent
+          t2=$(date +%s)
+          echo "build_wall_seconds=$((t2 - t1))"
           ninja -C build_agent install
-          ccache -s
+          if [ "${COLD_BUILD}" != "true" ]; then
+            ccache -s
+          fi
           test -x "$PWD/install_agent/blinder"
           test -d "$PWD/install_agent/lib"
 
       - name: Save ccache
-        if: ${{ !cancelled() && steps.cache-bin.outputs.cache-hit != 'true' && steps.cache-ccache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && steps.cache-bin.outputs.cache-hit != 'true' && steps.cache-ccache.outputs.cache-hit != 'true' && steps.cold.outputs.enabled != 'true' }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ccache
           key: blinder-ccache-linux-x64-full-${{ github.sha }}
 
       - name: Save prebuilt Blinder install
-        if: steps.cache-bin.outputs.cache-hit != 'true'
+        if: steps.cache-bin.outputs.cache-hit != 'true' && steps.cold.outputs.enabled != 'true'
         continue-on-error: true
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
