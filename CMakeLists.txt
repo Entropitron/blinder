@@ -315,11 +315,11 @@ option(WITH_DLSS "Enable NVIDIA DLSS Ray Reconstruction support" OFF)
 
 option(WITH_OPENSUBDIV "Enable OpenSubdiv for surface subdivision" ON)
 
-option(WITH_POTRACE "Enable features relying on Potrace" ON)
-option(WITH_OPENVDB "Enable features relying on OpenVDB" ON)
+option(WITH_POTRACE "Enable features relying on Potrace" OFF)
+option(WITH_OPENVDB "Enable features relying on OpenVDB" OFF)
 option(WITH_OPENVDB_BLOSC "\
 Enable blosc compression for OpenVDB (only enable if OpenVDB was built with blosc support)"
-  ON
+  OFF
 )
 option(WITH_OPENVDB_3_ABI_COMPATIBLE "\
 Assume OpenVDB library has been compiled with version 3 ABI compatibility"
@@ -327,7 +327,7 @@ Assume OpenVDB library has been compiled with version 3 ABI compatibility"
 )
 mark_as_advanced(WITH_OPENVDB_3_ABI_COMPATIBLE)
 option(WITH_NANOVDB "Enable usage of NanoVDB data structure for rendering on the GPU" ON)
-option(WITH_HARU "Enable features relying on Libharu (Grease Pencil PDF export)" ON)
+option(WITH_HARU "Enable features relying on Libharu (Grease Pencil PDF export)" OFF)
 
 # GHOST Windowing Library Options
 option(WITH_GHOST_DEBUG "Enable debugging output for the GHOST library" OFF)
@@ -393,9 +393,9 @@ option(WITH_BLINDER_AGENT
   OFF
 )
 
-option(WITH_QUADRIFLOW "Build with QuadriFlow remesher support" ON)
+option(WITH_QUADRIFLOW "Build with QuadriFlow remesher support" OFF)
 
-option(WITH_AUDASPACE "Build with Audaspace (base Blender audio library)" ON)
+option(WITH_AUDASPACE "Build with Audaspace (base Blender audio library)" OFF)
 option(WITH_SYSTEM_AUDASPACE "Build with external Audaspace library installed on the system" OFF)
 option(WITH_RUBBERBAND "\
 Build with Rubber Band for audio time-stretching and pitch-scaling (used by Audaspace)"
@@ -443,7 +443,7 @@ option(WITH_UV_SLIM "Enable the SLIM UV unwrapping solver" ON)
 
 # Image format support
 option(WITH_IMAGE_OPENJPEG "Enable OpenJpeg Support (http://www.openjpeg.org)" ON)
-option(WITH_IMAGE_CINEON "Enable CINEON and DPX Image Support" ON)
+option(WITH_IMAGE_CINEON "Enable CINEON and DPX Image Support" OFF)
 option(WITH_IMAGE_WEBP "Enable WebP Image Support" ON)
 
 # Audio/Video format support
@@ -451,7 +451,7 @@ option(WITH_CODEC_FFMPEG "Enable FFmpeg Support (http://ffmpeg.org)" ON)
 option(WITH_CODEC_SNDFILE "Enable libsndfile Support (http://www.mega-nerd.com/libsndfile)" ON)
 
 # Alembic support
-option(WITH_ALEMBIC "Enable Alembic Support" ON)
+option(WITH_ALEMBIC "Enable Alembic Support" OFF)
 
 # Universal Scene Description support
 option(WITH_USD "Enable Universal Scene Description (USD) Support" ON)
@@ -460,7 +460,7 @@ option(WITH_USD "Enable Universal Scene Description (USD) Support" ON)
 option(WITH_MATERIALX "Enable MaterialX Support" ON)
 
 # Hydra render engine
-option(WITH_HYDRA "Enable Hydra render engine" ON)
+option(WITH_HYDRA "Enable Hydra render engine" OFF)
 
 # Storm tests (via USD or Hydra)
 option(WITH_STORM_TESTS_VULKAN "\
@@ -474,12 +474,12 @@ option(WITH_FRIBIDI "Enable features relying on FriBidi" OFF)
 option(WITH_HARFBUZZ "Enable features relying on HarfBuzz" OFF)
 
 # 3D format support
-option(WITH_IO_WAVEFRONT_OBJ "Enable Wavefront-OBJ 3D file format support (*.obj)" ON)
-option(WITH_IO_PLY "Enable PLY 3D file format support (*.ply)" ON)
-option(WITH_IO_STL "Enable STL 3D file format support (*.stl)" ON)
-option(WITH_IO_FBX "Enable FBX 3D file format support (*.fbx)" ON)
-option(WITH_IO_GREASE_PENCIL "Enable Grease Pencil file format IO (*.svg, *.pdf)" ON)
-option(WITH_IO_SPZ "Enable SPZ compressed 3D gaussian splats file format support (*.spz)" ON)
+option(WITH_IO_WAVEFRONT_OBJ "Enable Wavefront-OBJ 3D file format support (*.obj)" OFF)
+option(WITH_IO_PLY "Enable PLY 3D file format support (*.ply)" OFF)
+option(WITH_IO_STL "Enable STL 3D file format support (*.stl)" OFF)
+option(WITH_IO_FBX "Enable FBX 3D file format support (*.fbx)" OFF)
+option(WITH_IO_GREASE_PENCIL "Enable Grease Pencil file format IO (*.svg, *.pdf)" OFF)
+option(WITH_IO_SPZ "Enable SPZ compressed 3D gaussian splats file format support (*.spz)" OFF)
 
 # Sound output
 option(WITH_SDL_AUDIO "Enable SDL audio support" OFF)
@@ -521,7 +521,7 @@ option(WITH_MESHOPTIMIZER "Enable meshoptimizer compression library (used by the
 option(WITH_KTX "Enable KTX texture support (used by the glTF add-on)" ON)
 
 # Camera/motion tracking
-option(WITH_LIBMV "Enable Libmv structure from motion library" ON)
+option(WITH_LIBMV "Enable Libmv structure from motion library" OFF)
 
 # Logging/unit test libraries.
 option(WITH_SYSTEM_GFLAGS "Use system-wide Gflags instead of a bundled one" OFF)
@@ -530,17 +530,17 @@ mark_as_advanced(WITH_SYSTEM_GFLAGS)
 mark_as_advanced(WITH_SYSTEM_GLOG)
 
 # Freestyle
-option(WITH_FREESTYLE "Enable Freestyle (advanced edges rendering)" ON)
+option(WITH_FREESTYLE "Enable Freestyle (advanced edges rendering)" OFF)
 
 # Jolt Physics
 option(WITH_JOLT "Enable the Jolt Physics library" ON)
 
 # Video Sequence Editor. Default ON so upstream builds keep the sequencer.
 # The Blinder agent preset turns this off; call sites are guarded with WITH_SEQUENCER.
-option(WITH_SEQUENCER "Enable the video sequence editor" ON)
+option(WITH_SEQUENCER "Enable the video sequence editor" OFF)
 
 # OpenTimelineIO
-option(WITH_OPENTIMELINEIO "Enable Video Sequencer OpenTimelineIO support" ON)
+option(WITH_OPENTIMELINEIO "Enable Video Sequencer OpenTimelineIO support" OFF)
 if(NOT WITH_SEQUENCER)
   set(WITH_OPENTIMELINEIO OFF)
 endif()
@@ -550,8 +550,8 @@ endif()
 
 # Sculpt/paint and grease pencil editors. Default ON so upstream builds are unchanged.
 # The Blinder agent presets turn these off. Data-block evaluation in blenkernel stays compiled.
-option(WITH_SCULPT_PAINT "Enable sculpt and paint editors" ON)
-option(WITH_GREASE_PENCIL_EDITOR "Enable grease pencil editors" ON)
+option(WITH_SCULPT_PAINT "Enable sculpt and paint editors" OFF)
+option(WITH_GREASE_PENCIL_EDITOR "Enable grease pencil editors" OFF)
 if(WITH_SCULPT_PAINT)
   add_definitions(-DWITH_SCULPT_PAINT)
 endif()
@@ -561,7 +561,7 @@ endif()
 
 # Interactive editors that headless modeling, nodes, and IO do not call.
 # Default ON so upstream builds are unchanged. The agent presets turn this off.
-option(WITH_UI_EDITORS "Enable interactive UI editors (graph, NLA, action, text, info, spreadsheet, and utility spaces)" ON)
+option(WITH_UI_EDITORS "Enable interactive UI editors (graph, NLA, action, text, info, spreadsheet, and utility spaces)" OFF)
 if(WITH_UI_EDITORS)
   add_definitions(-DWITH_UI_EDITORS)
 endif()
@@ -569,7 +569,7 @@ endif()
 # The compositor evaluator and the viewport engines (EEVEE, Workbench, overlay,
 # grease pencil, selection). The draw manager stays: headless Cycles uses it for
 # the GPU context. Defaults match an upstream Blender build.
-option(WITH_COMPOSITOR "Enable the compositor evaluator" ON)
+option(WITH_COMPOSITOR "Enable the compositor evaluator" OFF)
 if(WITH_COMPOSITOR)
   add_definitions(-DWITH_COMPOSITOR)
 endif()
