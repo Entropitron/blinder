@@ -24,7 +24,6 @@
 #include "util/unique_ptr.h"
 #include "util/version.h"
 
-#include "app/cycles_xml.h"
 #include "app/oiio_output_driver.h"
 
 #ifdef WITH_CYCLES_STANDALONE_GUI
@@ -98,7 +97,8 @@ static void scene_init()
 {
   options.scene = options.session->scene.get();
 
-  xml_read_file(options.scene, options.filepath.c_str());
+  /* The Cycles XML scene reader was removed with pugixml. */
+  fprintf(stderr, "Cycles XML scene loading was removed (%s)\n", options.filepath.c_str());
 
   /* Camera width/height override? */
   if (!(options.width == 0 || options.height == 0)) {

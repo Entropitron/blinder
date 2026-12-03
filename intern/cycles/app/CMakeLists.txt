@@ -59,8 +59,6 @@ endif()
 if(WITH_CYCLES_STANDALONE)
   set(SRC
     cycles_standalone.cpp
-    cycles_xml.cpp
-    cycles_xml.h
     oiio_output_driver.cpp
     oiio_output_driver.h
   )
