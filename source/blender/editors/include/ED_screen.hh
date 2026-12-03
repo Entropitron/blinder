@@ -466,7 +466,7 @@ bool ED_workspace_change(WorkSpace *workspace_new, bContext *C, wmWindowManager 
     ATTR_NONNULL();
 /**
  * Duplicate a workspace including its layouts. Does not activate the workspace, but
- * it stores the screen-layout to be activated (BKE_workspace_temp_layout_store)
+ * it stores the screen-layout to be activated (BLK_workspace_temp_layout_store)
  */
 WorkSpace *ED_workspace_duplicate(WorkSpace *workspace_old, Main *bmain, wmWindow *win);
 /**
@@ -823,7 +823,7 @@ bool ED_region_panel_category_gutter_isect_xy(const ARegion *region, const int e
  */
 bool ED_region_contains_xy(const ARegion *region, const int event_xy[2]);
 /**
- * Similar to #BKE_area_find_region_xy() but when \a event_xy intersects an overlapping region,
+ * Similar to #BLK_area_find_region_xy() but when \a event_xy intersects an overlapping region,
  * this returns the region that is visually under the cursor. E.g. when over the
  * transparent part of the region, it returns the region underneath.
  *

@@ -7,8 +7,8 @@
 
 #include "BLI_math_rotation_c.hh"
 
-#include "BKE_light.h"
-#include "BKE_object.hh"
+#include "BLK_light.h"
+#include "BLK_object.hh"
 
 #include "DNA_light_types.h"
 #include "DNA_object_types.h"
@@ -23,9 +23,9 @@ namespace blinder::io::usd {
 
 void USDLightReader::create_object(Main *bmain)
 {
-  Light *blight = BKE_light_add(bmain, name_.c_str());
+  Light *blight = BLK_light_add(bmain, name_.c_str());
 
-  object_ = BKE_object_add_only_object(bmain, OB_LAMP, name_.c_str());
+  object_ = BLK_object_add_only_object(bmain, OB_LAMP, name_.c_str());
   object_->data = id_cast<ID *>(blight);
 }
 

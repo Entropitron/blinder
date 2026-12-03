@@ -4,9 +4,9 @@
 
 #include "NOD_rna_define.hh"
 
-#include "BKE_curves.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
+#include "BLK_curves.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_pointcloud_types.h"

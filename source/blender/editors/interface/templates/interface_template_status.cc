@@ -8,14 +8,14 @@
 
 #include <fmt/format.h>
 
-#include "BKE_blender_version.h"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
-#include "BKE_workspace.hh"
+#include "BLK_blender_version.h"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
+#include "BLK_workspace.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
@@ -45,7 +45,7 @@ namespace blinder::ui {
 void uiTemplateReportsBanner(Layout *layout, bContext *C)
 {
   ReportList *reports = CTX_wm_reports(C);
-  Report *report = BKE_reports_last_displayable(reports);
+  Report *report = BLK_reports_last_displayable(reports);
   const uiStyle *style = style_get();
 
   Button *but;
@@ -313,7 +313,7 @@ void uiTemplateInputStatus(Layout *layout, bContext *C)
     }
   }
 
-  ScrArea *area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, win->runtime->eventstate->xy);
+  ScrArea *area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, win->runtime->eventstate->xy);
   if (!area) {
     /* Are we in a global area? */
     for (ScrArea &global_area : win->global_areas.areabase) {
@@ -381,7 +381,7 @@ static std::string template_status_tooltip(bContext *C, void * /*argN*/, const S
 
   if (bmain->has_forward_compatibility_issues) {
     char writer_ver_str[12];
-    BKE_blender_version_blendfile_string_from_values(
+    BLK_blender_version_blendfile_string_from_values(
         writer_ver_str, sizeof(writer_ver_str), bmain->versionfile, -1);
     tooltip_message += fmt::format(
         fmt::runtime(RPT_("File saved by newer Blinder\n({}), expect loss of data")),
@@ -509,7 +509,7 @@ void uiTemplateStatusInfo(Layout *layout, bContext *C)
     }
   }
 
-  if (!BKE_main_has_issues(bmain)) {
+  if (!BLK_main_has_issues(bmain)) {
     if (U.statusbar_flag & STATUSBAR_SHOW_VERSION) {
       if (has_status_info) {
         row.separator(-0.5f);

@@ -19,9 +19,9 @@
 #include "GPU_matrix.hh"
 #include "GPU_state.hh"
 
-#include "BKE_layer.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
+#include "BLK_layer.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -102,7 +102,7 @@ static bool snap_use_backface_culling(const TransInfo *t)
   }
   if (v3d->shading.type == OB_RENDER &&
       (t->scene->display.shading.flag & V3D_SHADING_BACKFACE_CULLING) &&
-      BKE_scene_uses_blender_workbench(t->scene))
+      BLK_scene_uses_blender_workbench(t->scene))
   {
     return true;
   }
@@ -431,7 +431,7 @@ static bool applyFaceProject(TransInfo *t,
   }
   else if (t->options & CTX_OBJECT) {
     Object *ob = static_cast<Object *>(td->extra);
-    BKE_object_eval_transform_all(t->depsgraph, t->scene, ob);
+    BLK_object_eval_transform_all(t->depsgraph, t->scene, ob);
     copy_v3_v3(iloc, ob->object_to_world().location());
   }
 
@@ -501,7 +501,7 @@ static void applyFaceNearest(TransInfo *t, TransDataContainer *tc, TransData *td
   }
   else if (t->options & CTX_OBJECT) {
     Object *ob = static_cast<Object *>(td->extra);
-    BKE_object_eval_transform_all(t->depsgraph, t->scene, ob);
+    BLK_object_eval_transform_all(t->depsgraph, t->scene, ob);
     copy_v3_v3(init_loc, ob->object_to_world().location());
   }
 
@@ -784,8 +784,8 @@ static eSnapTargetOP snap_target_select_from_spacetype_and_tool_settings(TransIn
   eSnapTargetOP target_operation = SCE_SNAP_TARGET_ALL;
 
   if (ELEM(t->spacetype, SPACE_VIEW3D, SPACE_IMAGE) && !(t->options & CTX_CAMERA)) {
-    BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-    Base *base_act = BKE_view_layer_active_base_get(t->view_layer);
+    BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+    Base *base_act = BLK_view_layer_active_base_get(t->view_layer);
     const int obedit_type = t->obedit_type;
     if (base_act && (base_act->object->mode & OB_MODE_PARTICLE_EDIT)) {
       /* Particles edit mode. */
@@ -1102,11 +1102,11 @@ static void setSnappingCallback(TransInfo *t)
   }
   else if (t->spacetype == SPACE_IMAGE) {
     SpaceImage *sima = t->area->spacedata.first_as<SpaceImage>();
-    BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-    Object *obact = BKE_view_layer_active_object_get(t->view_layer);
+    BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+    Object *obact = BLK_view_layer_active_object_get(t->view_layer);
 
     const bool is_uv_editor = sima->mode == SI_MODE_UV;
-    const bool has_edit_object = obact && BKE_object_is_in_editmode(obact);
+    const bool has_edit_object = obact && BLK_object_is_in_editmode(obact);
     if (is_uv_editor && has_edit_object) {
       t->tsnap.snap_target_fn = snap_target_uv_fn;
     }
@@ -1371,7 +1371,7 @@ static void snap_target_uv_fn(TransInfo *t, float * /*vec*/)
   bool found = false;
   if (t->tsnap.mode & SCE_SNAP_TO_VERTEX) {
     const Vector<Object *> objects =
-        BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+        BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
             *t->bmain, t->scene, t->view_layer, nullptr);
 
     float dist_sq = square_f(float(SNAP_MIN_DISTANCE));
@@ -1531,7 +1531,7 @@ static void snap_source_closest_fn(TransInfo *t)
 
           if ((t->options & CTX_OBMODE_XFORM_OBDATA) == 0) {
             Object *ob = static_cast<Object *>(td->extra);
-            bounds = BKE_object_boundbox_eval_cached_get(ob);
+            bounds = BLK_object_boundbox_eval_cached_get(ob);
           }
 
           /* Use bound-box if possible. */

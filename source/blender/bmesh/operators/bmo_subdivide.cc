@@ -19,7 +19,7 @@
 #include "BLI_stack_c.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_customdata.hh"
+#include "BLK_customdata.hh"
 
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh"

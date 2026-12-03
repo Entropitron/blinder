@@ -17,14 +17,14 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_customdata.hh"
-#include "BKE_data_transfer.h"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_remap.hh"
-#include "BKE_modifier.hh"
-#include "BKE_report.hh"
+#include "BLK_customdata.hh"
+#include "BLK_data_transfer.h"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_remap.hh"
+#include "BLK_modifier.hh"
+#include "BLK_report.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -78,7 +78,7 @@ static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_
     r_cddata_masks->vmask |= CD_MASK_MDEFORMVERT;
   }
 
-  BKE_object_data_transfer_dttypes_to_cdmask(dtmd->data_types, r_cddata_masks);
+  BLK_object_data_transfer_dttypes_to_cdmask(dtmd->data_types, r_cddata_masks);
 }
 
 static void foreach_ID_link(ModifierData *md, Object *ob, IDWalkFunc walk, void *user_data)
@@ -92,7 +92,7 @@ static void update_depsgraph(ModifierData *md, const ModifierUpdateDepsgraphCont
   DataTransferModifierData *dtmd = reinterpret_cast<DataTransferModifierData *>(md);
   if (dtmd->ob_source != nullptr) {
     CustomData_MeshMasks cddata_masks = {0};
-    BKE_object_data_transfer_dttypes_to_cdmask(dtmd->data_types, &cddata_masks);
+    BLK_object_data_transfer_dttypes_to_cdmask(dtmd->data_types, &cddata_masks);
 
     DEG_add_object_relation(
         ctx->node, dtmd->ob_source, DEG_OB_COMP_GEOMETRY, "DataTransfer Modifier");
@@ -159,13 +159,13 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   {
     /* We need to duplicate data here, otherwise setting custom normals, edges' sharpness, etc.,
      * could modify org mesh, see #43671. */
-    result = id_cast<Mesh *>(BKE_id_copy_ex(nullptr, &me_mod->id, nullptr, LIB_ID_COPY_LOCALIZE));
+    result = id_cast<Mesh *>(BLK_id_copy_ex(nullptr, &me_mod->id, nullptr, LIB_ID_COPY_LOCALIZE));
   }
 
-  BKE_reports_init(&reports, RPT_STORE);
+  BLK_reports_init(&reports, RPT_STORE);
 
   /* NOTE: no islands precision for now here. */
-  if (BKE_object_data_transfer_ex(ctx->depsgraph,
+  if (BLK_object_data_transfer_ex(ctx->depsgraph,
                                   ob_source,
                                   ctx->object,
                                   result,
@@ -191,13 +191,13 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     result->runtime->is_original_bmesh = false;
   }
 
-  if (BKE_reports_contain(&reports, RPT_ERROR)) {
-    const char *report_str = BKE_reports_string(&reports, RPT_ERROR);
-    BKE_modifier_set_error(ctx->object, md, "%s", report_str);
+  if (BLK_reports_contain(&reports, RPT_ERROR)) {
+    const char *report_str = BLK_reports_string(&reports, RPT_ERROR);
+    BLK_modifier_set_error(ctx->object, md, "%s", report_str);
     MEM_delete(report_str);
   }
 
-  BKE_reports_free(&reports);
+  BLK_reports_free(&reports);
 
   return result;
 }
@@ -462,7 +462,7 @@ ModifierTypeInfo modifierType_DataTransfer = {
         eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_DATA_TRANSFER,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

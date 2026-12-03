@@ -19,13 +19,13 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_lattice.hh"
-#include "BKE_layer.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_lattice.hh"
+#include "BLK_layer.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -64,7 +64,7 @@ bool calc_active_center_for_editmode(Object *obedit, const bool select_only, flo
 {
   switch (obedit->type) {
     case OB_MESH: {
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
       BMEditSelection ese;
 
       if (BM_select_history_active_get(bm, &ese)) {
@@ -99,7 +99,7 @@ bool calc_active_center_for_editmode(Object *obedit, const bool select_only, flo
       break;
     }
     case OB_LATTICE: {
-      BPoint *actbp = BKE_lattice_active_point_get(id_cast<Lattice *>(obedit->data));
+      BPoint *actbp = BLK_lattice_active_point_get(id_cast<Lattice *>(obedit->data));
 
       if (actbp) {
         copy_v3_v3(r_center, actbp->vec);
@@ -121,10 +121,10 @@ bool calc_active_center_for_editmode(Object *obedit, const bool select_only, flo
 
 bool calc_active_center_for_posemode(Object *ob, const bool select_only, float r_center[3])
 {
-  bPoseChannel *pchan = BKE_pose_channel_active_if_bonecoll_visible(ob);
+  bPoseChannel *pchan = BLK_pose_channel_active_if_bonecoll_visible(ob);
   if (pchan && (!select_only || (pchan->flag & POSE_SELECTED))) {
     const bArmature *arm = id_cast<bArmature *>(ob->data);
-    BKE_pose_channel_transform_location(arm, pchan, r_center);
+    BLK_pose_channel_transform_location(arm, pchan, r_center);
     return true;
   }
   return false;
@@ -193,8 +193,8 @@ void xform_skip_child_container_item_ensure_from_array(XFormObjectSkipChild_Cont
                                                        uint objects_len)
 {
   Set<Object *> objects_in_transdata(Span(objects, objects_len));
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  ListBaseT<Base> *object_bases = BKE_view_layer_object_bases_get(view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  ListBaseT<Base> *object_bases = BLK_view_layer_object_bases_get(view_layer);
   for (Base &base : *object_bases) {
     Object *ob = base.object;
     if (ob->parent != nullptr) {
@@ -271,7 +271,7 @@ void object_xform_skip_child_container_update_all(XFormObjectSkipChild_Container
                                                   Main *bmain,
                                                   Depsgraph *depsgraph)
 {
-  BKE_scene_graph_evaluated_ensure(depsgraph, bmain);
+  BLK_scene_graph_evaluated_ensure(depsgraph, bmain);
 
   for (auto item : xcs->obchild_in_obmode_map.items()) {
     Object *ob = item.key;
@@ -369,7 +369,7 @@ void data_xform_container_update_all(XFormObjectData_Container *xds,
   if (xds->obdata_in_obmode_map.is_empty()) {
     return;
   }
-  BKE_scene_graph_evaluated_ensure(depsgraph, bmain);
+  BLK_scene_graph_evaluated_ensure(depsgraph, bmain);
 
   for (const auto &item : xds->obdata_in_obmode_map.items()) {
     ID *id = item.key;
@@ -461,9 +461,9 @@ void object_xform_array_m4(Object **objects, uint objects_len, const float matri
     for (uint i = 0; i < objects_len; i++) {
       float m4[4][4];
       Object *ob = objects[i];
-      BKE_object_to_mat4(ob, m4);
+      BLK_object_to_mat4(ob, m4);
       mul_m4_m4m4(m4, matrix, m4);
-      BKE_object_apply_mat4(ob, m4, true, true);
+      BLK_object_apply_mat4(ob, m4, true, true);
       DEG_id_tag_update(&ob->id, ID_RECALC_TRANSFORM);
     }
   }

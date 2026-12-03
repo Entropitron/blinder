@@ -39,21 +39,21 @@
 
 #include "DNA_ID.h"
 
-#include "BKE_anonymous_attribute_make.hh"
-#include "BKE_compute_contexts.hh"
-#include "BKE_geometry_nodes_gizmos_transforms.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_socket_value.hh"
-#include "BKE_node_socket_value_iter.hh"
-#include "BKE_node_tree_reference_lifetimes.hh"
-#include "BKE_node_tree_zones.hh"
-#include "BKE_scene.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_anonymous_attribute_make.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_geometry_nodes_gizmos_transforms.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_socket_value.hh"
+#include "BLK_node_socket_value_iter.hh"
+#include "BLK_node_tree_reference_lifetimes.hh"
+#include "BLK_node_tree_zones.hh"
+#include "BLK_scene.hh"
+#include "BLK_type_conversions.hh"
 
 #include "ED_node.hh"
 
@@ -820,7 +820,7 @@ class LazyFunctionForImplicitSceneFrame : public LazyFunction {
       return;
     }
     const Scene *scene = DEG_get_input_scene(depsgraph);
-    const float scene_ctime = BKE_scene_ctime_get(scene);
+    const float scene_ctime = BLK_scene_ctime_get(scene);
     params.set_output(0, SocketValueVariant(T(scene_ctime)));
   }
 };
@@ -4185,10 +4185,10 @@ ensure_geometry_nodes_lazy_function_graph_impl(const bNodeTree &btree)
    * tree. */
   std::shared_ptr<bNodeTree> btree_copy{
       bke::node_tree_copy_tree_ex(btree, nullptr, false),
-      [](bNodeTree *btree) { BKE_id_free(nullptr, &btree->id); }};
+      [](bNodeTree *btree) { BLK_id_free(nullptr, &btree->id); }};
 
   auto lf_graph_info = std::make_shared<GeometryNodesLazyFunctionGraphInfo>(
-      BKE_id_name(btree_copy->id));
+      BLK_id_name(btree_copy->id));
   lf_graph_info->tree = btree_copy;
 
   if (const bNodeTree *original_tree = DEG_get_original(&btree)) {

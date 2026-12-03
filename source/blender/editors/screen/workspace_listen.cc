@@ -8,8 +8,8 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_context.hh"
-#include "BKE_viewer_path.hh"
+#include "BLK_context.hh"
+#include "BLK_viewer_path.hh"
 
 #include "ED_screen.hh"
 #include "ED_viewer_path.hh"
@@ -39,7 +39,7 @@ static void validate_viewer_paths(bContext &C, WorkSpace &workspace)
     case UpdateActiveGeometryNodesViewerResult::Updated:
       break;
     case UpdateActiveGeometryNodesViewerResult::NotActive:
-      BKE_viewer_path_clear(&workspace.viewer_path);
+      BLK_viewer_path_clear(&workspace.viewer_path);
       break;
   }
 

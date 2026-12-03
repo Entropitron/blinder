@@ -7,7 +7,7 @@
 #include "BLI_set.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_gtest_base.hh"
+#include "BLK_gtest_base.hh"
 
 #include <set>
 #include <sstream>

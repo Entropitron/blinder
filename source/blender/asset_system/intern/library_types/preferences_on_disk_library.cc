@@ -9,7 +9,7 @@
 #include "BLI_assert.hh"
 #include "BLI_listbase.hh"
 
-#include "BKE_preferences.h"
+#include "BLK_preferences.h"
 
 #include "DNA_userdef_types.h"
 
@@ -79,7 +79,7 @@ bool PreferencesOnDiskAssetLibrary::is_enabled() const
     return false;
   }
 
-  return BKE_preferences_asset_library_is_available(&U, library_definition);
+  return BLK_preferences_asset_library_is_available(&U, library_definition);
 }
 
 }  // namespace blinder::asset_system

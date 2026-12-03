@@ -17,11 +17,11 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_modifier.hh"
-#include "BKE_paint.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_modifier.hh"
+#include "BLK_paint.hh"
+#include "BLK_screen.hh"
 
 #include "BLT_translation.hh"
 
@@ -1317,8 +1317,8 @@ static bool view3d_interactive_add_poll(bContext *C)
 
   if (mode == CTX_MODE_SCULPT) {
     Object *ob = CTX_data_active_object(C);
-    return !BKE_sculpt_multires_active(CTX_data_scene(C), ob) &&
-           !BKE_object_sculpt_use_dyntopo(ob);
+    return !BLK_sculpt_multires_active(CTX_data_scene(C), ob) &&
+           !BLK_object_sculpt_use_dyntopo(ob);
   }
 
   return ELEM(mode, CTX_MODE_OBJECT, CTX_MODE_EDIT_MESH);
@@ -1440,7 +1440,7 @@ static bool WIDGETGROUP_placement_poll(const bContext *C, wmGizmoGroupType *gzgt
 {
   if (ED_gizmo_poll_or_unlink_delayed_from_tool(C, gzgt)) {
     const Scene *scene = CTX_data_scene(C);
-    if (BKE_id_is_editable(CTX_data_main(C), &scene->id)) {
+    if (BLK_id_is_editable(CTX_data_main(C), &scene->id)) {
       return true;
     }
   }

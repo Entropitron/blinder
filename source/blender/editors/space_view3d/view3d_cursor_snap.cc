@@ -17,13 +17,13 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"
@@ -727,9 +727,9 @@ static void v3d_cursor_snap_update(V3DSnapCursorState *state,
     else {
       const Main *bmain = CTX_data_main(C);
       ViewLayer *view_layer = CTX_data_view_layer(C);
-      BKE_view_layer_synced_ensure(*bmain, CTX_data_scene(C), view_layer);
-      Object *ob = BKE_view_layer_active_object_get(view_layer);
-      const int orient_index = BKE_scene_orientation_get_index(scene, SCE_ORIENT_DEFAULT);
+      BLK_view_layer_synced_ensure(*bmain, CTX_data_scene(C), view_layer);
+      Object *ob = BLK_view_layer_active_object_get(view_layer);
+      const int orient_index = BLK_scene_orientation_get_index(scene, SCE_ORIENT_DEFAULT);
       const int pivot_point = scene->toolsettings->transform_pivot_point;
       ed::transform::calc_orientation_from_type_ex(
           *bmain, scene, view_layer, v3d, rv3d, ob, nullptr, orient_index, pivot_point, omat);
@@ -849,7 +849,7 @@ static bool v3d_cursor_snap_poll_fn(bContext *C)
     }
     /* Find the visible region under the cursor.
      * TODO(Germano): Shouldn't this be the region in context? */
-    region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+    region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   }
 
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
@@ -873,10 +873,10 @@ static void v3d_cursor_snap_draw_fn(bContext *C,
                                     void * /*customdata*/)
 {
   ScrArea *area = CTX_wm_area(C);
-  ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+  ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   if (region->alignment == RGN_ALIGN_QSPLIT) {
     /* Quad-View. */
-    region = BKE_area_find_region_xy(area, RGN_TYPE_WINDOW, xy);
+    region = BLK_area_find_region_xy(area, RGN_TYPE_WINDOW, xy);
     if (region == nullptr) {
       return;
     }

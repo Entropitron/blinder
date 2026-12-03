@@ -8,7 +8,7 @@
 
 #include "IMB_imbuf.hh"
 
-#include "BKE_gtest_base.hh"
+#include "BLK_gtest_base.hh"
 
 namespace blinder::imbuf::tests {
 

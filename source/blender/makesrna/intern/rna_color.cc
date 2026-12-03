@@ -59,15 +59,15 @@ const EnumPropertyItem rna_enum_color_space_interop_id_default_items[] = {
 #  include "BLI_listbase.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_colorband.hh"
-#  include "BKE_colortools.hh"
-#  include "BKE_context.hh"
-#  include "BKE_image.hh"
-#  include "BKE_linestyle.h"
-#  include "BKE_main.hh"
-#  include "BKE_main_invariants.hh"
-#  include "BKE_node_legacy_types.hh"
-#  include "BKE_node_tree_update.hh"
+#  include "BLK_colorband.hh"
+#  include "BLK_colortools.hh"
+#  include "BLK_context.hh"
+#  include "BLK_image.hh"
+#  include "BLK_linestyle.h"
+#  include "BLK_main.hh"
+#  include "BLK_main_invariants.hh"
+#  include "BLK_node_legacy_types.hh"
+#  include "BLK_node_tree_update.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -163,7 +163,7 @@ static void rna_CurveMapping_clip_set(PointerRNA *ptr, bool value)
     cumap->flag &= ~CUMA_DO_CLIP;
   }
 
-  BKE_curvemapping_changed(cumap, false);
+  BLK_curvemapping_changed(cumap, false);
 }
 
 static void rna_CurveMapping_black_level_set(PointerRNA *ptr, const float *values)
@@ -172,7 +172,7 @@ static void rna_CurveMapping_black_level_set(PointerRNA *ptr, const float *value
   cumap->black[0] = values[0];
   cumap->black[1] = values[1];
   cumap->black[2] = values[2];
-  BKE_curvemapping_set_black_white(cumap, nullptr, nullptr);
+  BLK_curvemapping_set_black_white(cumap, nullptr, nullptr);
 }
 
 static void rna_CurveMapping_white_level_set(PointerRNA *ptr, const float *values)
@@ -181,7 +181,7 @@ static void rna_CurveMapping_white_level_set(PointerRNA *ptr, const float *value
   cumap->white[0] = values[0];
   cumap->white[1] = values[1];
   cumap->white[2] = values[2];
-  BKE_curvemapping_set_black_white(cumap, nullptr, nullptr);
+  BLK_curvemapping_set_black_white(cumap, nullptr, nullptr);
 }
 
 static void rna_CurveMapping_tone_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
@@ -271,7 +271,7 @@ static std::optional<std::string> rna_ColorRamp_path(const PointerRNA *ptr)
 
       case ID_LS: {
         /* may be nullptr */
-        return BKE_linestyle_path_to_color_ramp(id_cast<FreestyleLineStyle *>(id),
+        return BLK_linestyle_path_to_color_ramp(id_cast<FreestyleLineStyle *>(id),
                                                 static_cast<ColorBand *>(ptr->data));
       }
 
@@ -339,7 +339,7 @@ static std::optional<std::string> rna_ColorRampElement_path(const PointerRNA *pt
         ListBaseT<LinkData> listbase;
         LinkData *link;
 
-        BKE_linestyle_modifier_list_color_ramps(id_cast<FreestyleLineStyle *>(id), &listbase);
+        BLK_linestyle_modifier_list_color_ramps(id_cast<FreestyleLineStyle *>(id), &listbase);
         for (link = listbase.first(); link; link = link->next) {
           ramp_ptr = RNA_pointer_create_discrete(id, RNA_ColorRamp, link->data);
           COLRAMP_GETPATH;
@@ -395,8 +395,8 @@ static void rna_ColorRamp_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr
 
         for (node = ntree->nodes.first(); node; node = node->next) {
           if (ELEM(node->type_legacy, SH_NODE_VALTORGB, TEX_NODE_VALTORGB)) {
-            BKE_ntree_update_tag_node_property(ntree, node);
-            BKE_main_ensure_invariants(*bmain, ntree->id);
+            BLK_ntree_update_tag_node_property(ntree, node);
+            BLK_main_ensure_invariants(*bmain, ntree->id);
           }
         }
         break;
@@ -429,15 +429,15 @@ static void rna_ColorRamp_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr
 
 static void rna_ColorRamp_eval(ColorBand *coba, float position, float color[4])
 {
-  BKE_colorband_evaluate(coba, position, color);
+  BLK_colorband_evaluate(coba, position, color);
 }
 
 static CBData *rna_ColorRampElement_new(ColorBand *coba, ReportList *reports, float position)
 {
-  CBData *element = BKE_colorband_element_add(coba, position);
+  CBData *element = BLK_colorband_element_add(coba, position);
 
   if (element == nullptr) {
-    BKE_reportf(reports, RPT_ERROR, "Unable to add element to colorband (limit %d)", MAXCOLORBAND);
+    BLK_reportf(reports, RPT_ERROR, "Unable to add element to colorband (limit %d)", MAXCOLORBAND);
   }
 
   return element;
@@ -449,8 +449,8 @@ static void rna_ColorRampElement_remove(ColorBand *coba,
 {
   CBData *element = static_cast<CBData *>(element_ptr->data);
   int index = int(element - coba->data);
-  if (!BKE_colorband_element_remove(coba, index)) {
-    BKE_report(reports, RPT_ERROR, "Element not found in element collection or last element");
+  if (!BLK_colorband_element_remove(coba, index)) {
+    BLK_report(reports, RPT_ERROR, "Element not found in element collection or last element");
     return;
   }
 
@@ -460,8 +460,8 @@ static void rna_ColorRampElement_remove(ColorBand *coba,
 static void rna_CurveMap_remove_point(CurveMap *cuma, ReportList *reports, PointerRNA *point_ptr)
 {
   CurveMapPoint *point = static_cast<CurveMapPoint *>(point_ptr->data);
-  if (BKE_curvemap_remove_point(cuma, point) == false) {
-    BKE_report(reports, RPT_ERROR, "Unable to remove curve point");
+  if (BLK_curvemap_remove_point(cuma, point) == false) {
+    BLK_report(reports, RPT_ERROR, "Unable to remove curve point");
     return;
   }
 
@@ -558,8 +558,8 @@ static void rna_display_and_view_settings_node_update(Main *bmain, PointerRNA *p
     if (node_ptr) {
       bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
       bNode *node = node_ptr.data_as<bNode>();
-      BKE_ntree_update_tag_node_property(ntree, node);
-      BKE_main_ensure_invariants(*bmain, ntree->id);
+      BLK_ntree_update_tag_node_property(ntree, node);
+      BLK_main_ensure_invariants(*bmain, ntree->id);
     }
   }
 }
@@ -678,7 +678,7 @@ static void rna_ColorManagedViewSettings_use_curves_set(PointerRNA *ptr, bool va
     view_settings->flag |= COLORMANAGE_VIEW_USE_CURVES;
 
     if (view_settings->curve_mapping == nullptr) {
-      view_settings->curve_mapping = BKE_curvemapping_add(4, 0.0f, 0.0f, 1.0f, 1.0f);
+      view_settings->curve_mapping = BLK_curvemapping_add(4, 0.0f, 0.0f, 1.0f, 1.0f);
     }
   }
   else {
@@ -839,7 +839,7 @@ static void rna_ColorManagedColorspaceSettings_reload_update(Main *bmain,
     DEG_id_tag_update(&ima->id, 0);
     DEG_id_tag_update(&ima->id, ID_RECALC_SOURCE);
 
-    BKE_image_signal(bmain, ima, nullptr, IMA_SIGNAL_COLORMANAGE);
+    BLK_image_signal(bmain, ima, nullptr, IMA_SIGNAL_COLORMANAGE);
 
     WM_main_add_notifier(NC_IMAGE | ND_DISPLAY, &ima->id);
     WM_main_add_notifier(NC_IMAGE | NA_EDITED, &ima->id);
@@ -912,7 +912,7 @@ static void rna_ColorManagement_update(Main *bmain, Scene * /*scene*/, PointerRN
   }
 }
 
-/* this function only exists because #BKE_curvemap_evaluateF uses a 'const' qualifier */
+/* this function only exists because #BLK_curvemap_evaluateF uses a 'const' qualifier */
 static float rna_CurveMapping_evaluateF(CurveMapping *cumap,
                                         ReportList *reports,
                                         CurveMap *cuma,
@@ -921,19 +921,19 @@ static float rna_CurveMapping_evaluateF(CurveMapping *cumap,
   if (&cumap->cm[0] != cuma && &cumap->cm[1] != cuma && &cumap->cm[2] != cuma &&
       &cumap->cm[3] != cuma)
   {
-    BKE_report(reports, RPT_ERROR, "CurveMapping does not own CurveMap");
+    BLK_report(reports, RPT_ERROR, "CurveMapping does not own CurveMap");
     return 0.0f;
   }
 
   if (!cuma->table) {
-    BKE_curvemapping_init(cumap);
+    BLK_curvemapping_init(cumap);
   }
-  return BKE_curvemap_evaluateF(cumap, cuma, value);
+  return BLK_curvemap_evaluateF(cumap, cuma, value);
 }
 
 static void rna_CurveMap_initialize(CurveMapping *cumap)
 {
-  BKE_curvemapping_init(cumap);
+  BLK_curvemapping_init(cumap);
 }
 
 }  // namespace blinder
@@ -983,7 +983,7 @@ static void rna_def_curvemap_points_api(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_struct_sdna(srna, "CurveMap");
   RNA_def_struct_ui_text(srna, "Curve Map Point", "Collection of Curve Map Points");
 
-  func = RNA_def_function(srna, "new", "BKE_curvemap_insert");
+  func = RNA_def_function(srna, "new", "BLK_curvemap_insert");
   RNA_def_function_ui_description(func, "Add point to CurveMap");
   parm = RNA_def_float(func,
                        "position",
@@ -1126,10 +1126,10 @@ static void rna_def_curvemapping(BlenderRNA *brna)
       prop, "White Level", "For RGB curves, the color that white is mapped to");
   RNA_def_property_float_funcs(prop, nullptr, "rna_CurveMapping_white_level_set", nullptr);
 
-  func = RNA_def_function(srna, "update", "BKE_curvemapping_changed_all");
+  func = RNA_def_function(srna, "update", "BLK_curvemapping_changed_all");
   RNA_def_function_ui_description(func, "Update curve mapping after making changes");
 
-  func = RNA_def_function(srna, "reset_view", "BKE_curvemapping_reset_view");
+  func = RNA_def_function(srna, "reset_view", "BLK_curvemapping_reset_view");
   RNA_def_function_ui_description(func, "Reset the curve mapping grid to its clipping size");
 
   func = RNA_def_function(srna, "initialize", "rna_CurveMap_initialize");

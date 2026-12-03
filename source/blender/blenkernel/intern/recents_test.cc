@@ -6,10 +6,10 @@
 #include <string>
 #include <vector>
 
-#include "BKE_blender_version.h"
-#include "BKE_global.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_recents.hh"
+#include "BLK_blender_version.h"
+#include "BLK_global.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_recents.hh"
 
 #include "testing/testing.h"
 #include "gmock/gmock.h"

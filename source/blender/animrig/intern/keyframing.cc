@@ -19,14 +19,14 @@
 #include "ANIM_rna.hh"
 #include "ANIM_visualkey.hh"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_nla.hh"
-#include "BKE_report.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_nla.hh"
+#include "BLK_report.hh"
 
 #include "DNA_scene_types.h"
 
@@ -51,43 +51,43 @@ void generate_single_keying_result_report(const SingleKeyingResult result, Repor
 {
   switch (result) {
     case SingleKeyingResult::SUCCESS:
-      BKE_reportf(reports, RPT_INFO, "Successfully inserted a key.");
+      BLK_reportf(reports, RPT_INFO, "Successfully inserted a key.");
       break;
     case SingleKeyingResult::UNKNOWN_FAILURE:
-      BKE_reportf(reports, RPT_ERROR, "Keyframe insertion failed for an unknown reason.");
+      BLK_reportf(reports, RPT_ERROR, "Keyframe insertion failed for an unknown reason.");
       break;
     case SingleKeyingResult::CANNOT_CREATE_FCURVE:
-      BKE_reportf(reports, RPT_ERROR, "Failed to create the F-Curve.");
+      BLK_reportf(reports, RPT_ERROR, "Failed to create the F-Curve.");
       break;
     case SingleKeyingResult::FCURVE_NOT_KEYFRAMEABLE:
-      BKE_reportf(reports, RPT_ERROR, "The F-Curve is not keyable. It may be locked or sampled.");
+      BLK_reportf(reports, RPT_ERROR, "The F-Curve is not keyable. It may be locked or sampled.");
       break;
     case SingleKeyingResult::NO_KEY_NEEDED:
-      BKE_reportf(
+      BLK_reportf(
           reports, RPT_ERROR, "Due to the setting 'Only Insert Needed' no keyframe was inserted.");
       break;
     case SingleKeyingResult::UNABLE_TO_INSERT_TO_NLA_STACK:
-      BKE_reportf(reports, RPT_ERROR, "Due to the NLA stack setup, no key was inserted.");
+      BLK_reportf(reports, RPT_ERROR, "Due to the NLA stack setup, no key was inserted.");
       break;
     case SingleKeyingResult::ID_NOT_EDITABLE:
-      BKE_reportf(
+      BLK_reportf(
           reports, RPT_ERROR, "Inserting key has been skipped because the ID cannot be edited.");
       break;
     case SingleKeyingResult::ID_NOT_ANIMATABLE:
-      BKE_reportf(
+      BLK_reportf(
           reports, RPT_ERROR, "Inserting key has been skipped because the ID cannot be keyed.");
       break;
     case SingleKeyingResult::NO_VALID_LAYER:
-      BKE_reportf(reports, RPT_ERROR, "No valid layer. Cannot insert key.");
+      BLK_reportf(reports, RPT_ERROR, "No valid layer. Cannot insert key.");
       break;
     case SingleKeyingResult::NO_VALID_STRIP:
-      BKE_reportf(reports, RPT_ERROR, "No valid strip. Cannot insert key.");
+      BLK_reportf(reports, RPT_ERROR, "No valid strip. Cannot insert key.");
       break;
     case SingleKeyingResult::NO_VALID_SLOT:
-      BKE_reportf(reports, RPT_ERROR, "No valid slot. Cannot insert key.");
+      BLK_reportf(reports, RPT_ERROR, "No valid slot. Cannot insert key.");
       break;
     case SingleKeyingResult::CANNOT_RESOLVE_PATH:
-      BKE_reportf(reports, RPT_ERROR, "Invalid RNA path. Cannot insert key.");
+      BLK_reportf(reports, RPT_ERROR, "Invalid RNA path. Cannot insert key.");
       break;
     case SingleKeyingResult::_KEYING_RESULT_MAX:
       break;
@@ -132,7 +132,7 @@ bool CombinedKeyingResult::has_errors() const
 void CombinedKeyingResult::generate_reports(ReportList *reports, const eReportType report_level)
 {
   if (!this->has_errors() && this->get_count(SingleKeyingResult::SUCCESS) == 0) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_WARNING, "No keys have been inserted and no errors have been reported.");
     return;
   }
@@ -224,12 +224,12 @@ void CombinedKeyingResult::generate_reports(ReportList *reports, const eReportTy
   }
 
   if (errors.is_empty()) {
-    BKE_report(reports, RPT_WARNING, "Encountered unhandled error during keyframing");
+    BLK_report(reports, RPT_WARNING, "Encountered unhandled error during keyframing");
     return;
   }
 
   if (errors.size() == 1) {
-    BKE_report(reports, report_level, errors[0].c_str());
+    BLK_report(reports, report_level, errors[0].c_str());
     return;
   }
 
@@ -237,7 +237,7 @@ void CombinedKeyingResult::generate_reports(ReportList *reports, const eReportTy
   for (const std::string &error : errors) {
     error_message.append(fmt::format("\n- {}", error));
   }
-  BKE_report(reports, report_level, error_message.c_str());
+  BLK_report(reports, report_level, error_message.c_str());
 }
 
 std::optional<StringRefNull> default_channel_group_for_path(const PointerRNA *animated_struct,
@@ -351,7 +351,7 @@ static bool object_frame_has_keyframe(Object *ob, const float frame)
      * we need to correct the frame number to "look inside" the
      * remapped action
      */
-    const float ob_frame = BKE_nla_tweakedit_remap(ob->adt, frame, NLATIME_CONVERT_UNMAP);
+    const float ob_frame = BLK_nla_tweakedit_remap(ob->adt, frame, NLATIME_CONVERT_UNMAP);
 
     if (assigned_action_has_keyframe_at(*ob->adt, ob_frame)) {
       return true;
@@ -374,7 +374,7 @@ bool id_frame_has_keyframe(ID *id, float frame)
       return object_frame_has_keyframe(id_cast<Object *>(id), frame);
 
     default: {
-      AnimData *adt = BKE_animdata_from_id(id);
+      AnimData *adt = BLK_animdata_from_id(id);
 
       /* only check keyframes in active action */
       if (adt) {
@@ -417,10 +417,10 @@ static float nla_time_remap(float time,
                             NlaKeyframingContext **r_nla_context)
 {
   if (adt && adt->action == act) {
-    *r_nla_context = BKE_animsys_get_nla_keyframing_context(
+    *r_nla_context = BLK_animsys_get_nla_keyframing_context(
         nla_cache, id_ptr, adt, anim_eval_context);
 
-    const float remapped_frame = BKE_nla_tweakedit_remap(adt, time, NLATIME_CONVERT_UNMAP);
+    const float remapped_frame = BLK_nla_tweakedit_remap(adt, time, NLATIME_CONVERT_UNMAP);
     return remapped_frame;
   }
 
@@ -440,7 +440,7 @@ SingleKeyingResult insert_keyframe_direct(PointerRNA &ptr,
     return SingleKeyingResult::UNKNOWN_FAILURE;
   }
 
-  if (!BKE_fcurve_is_keyframable(fcu)) {
+  if (!BLK_fcurve_is_keyframable(fcu)) {
     return SingleKeyingResult::FCURVE_NOT_KEYFRAMEABLE;
   }
 
@@ -491,10 +491,10 @@ static void deg_tag_after_keyframe_delete(Main *bmain, ID *id, AnimData *adt)
 
 int delete_keyframe(Main *bmain, ReportList *reports, ID *id, const RNAPath &rna_path, float cfra)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
 
   if (ELEM(nullptr, id, adt)) {
-    BKE_report(reports, RPT_ERROR, "No ID block and/or AnimData to delete keyframe from");
+    BLK_report(reports, RPT_ERROR, "No ID block and/or AnimData to delete keyframe from");
     return 0;
   }
 
@@ -502,7 +502,7 @@ int delete_keyframe(Main *bmain, ReportList *reports, ID *id, const RNAPath &rna
   PropertyRNA *prop;
   PointerRNA id_ptr = RNA_id_pointer_create(id);
   if (RNA_path_resolve_property(&id_ptr, rna_path.path.c_str(), &ptr, &prop) == false) {
-    BKE_reportf(
+    BLK_reportf(
         reports,
         RPT_ERROR,
         "Could not delete keyframe, as RNA path is invalid for the given ID (ID = %s, path = %s)",
@@ -512,11 +512,11 @@ int delete_keyframe(Main *bmain, ReportList *reports, ID *id, const RNAPath &rna
   }
 
   if (!adt->action) {
-    BKE_reportf(reports, RPT_ERROR, "No action to delete keyframes from for ID = %s", id->name);
+    BLK_reportf(reports, RPT_ERROR, "No action to delete keyframes from for ID = %s", id->name);
     return 0;
   }
   bAction *act = adt->action;
-  cfra = BKE_nla_tweakedit_remap(adt, cfra, NLATIME_CONVERT_UNMAP);
+  cfra = BLK_nla_tweakedit_remap(adt, cfra, NLATIME_CONVERT_UNMAP);
   int array_index = rna_path.index.value_or(0);
   int array_index_max = array_index + 1;
 
@@ -554,7 +554,7 @@ int delete_keyframe(Main *bmain, ReportList *reports, ID *id, const RNAPath &rna
 
   if (!modified_fcurves.is_empty()) {
     for (FCurve *fcurve : modified_fcurves) {
-      if (BKE_fcurve_is_empty(fcurve)) {
+      if (BLK_fcurve_is_empty(fcurve)) {
         animdata_fcurve_delete(adt, fcurve);
       }
     }
@@ -569,10 +569,10 @@ int delete_keyframe(Main *bmain, ReportList *reports, ID *id, const RNAPath &rna
 
 int clear_keyframe(Main *bmain, ReportList *reports, ID *id, const RNAPath &rna_path)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
 
   if (ELEM(nullptr, id, adt)) {
-    BKE_report(reports, RPT_ERROR, "No ID block and/or AnimData to delete keyframe from");
+    BLK_report(reports, RPT_ERROR, "No ID block and/or AnimData to delete keyframe from");
     return 0;
   }
 
@@ -580,7 +580,7 @@ int clear_keyframe(Main *bmain, ReportList *reports, ID *id, const RNAPath &rna_
   PropertyRNA *prop;
   PointerRNA id_ptr = RNA_id_pointer_create(id);
   if (RNA_path_resolve_property(&id_ptr, rna_path.path.c_str(), &ptr, &prop) == false) {
-    BKE_reportf(
+    BLK_reportf(
         reports,
         RPT_ERROR,
         "Could not clear keyframe, as RNA path is invalid for the given ID (ID = %s, path = %s)",
@@ -590,7 +590,7 @@ int clear_keyframe(Main *bmain, ReportList *reports, ID *id, const RNAPath &rna_
   }
 
   if (!adt->action) {
-    BKE_reportf(reports, RPT_ERROR, "No action to delete keyframes from for ID = %s", id->name);
+    BLK_reportf(reports, RPT_ERROR, "No action to delete keyframes from for ID = %s", id->name);
     return 0;
   }
   bAction *act = adt->action;
@@ -740,13 +740,13 @@ CombinedKeyingResult insert_keyframes(Main *bmain,
   PointerRNA id_pointer = RNA_id_pointer_create(id);
   CombinedKeyingResult combined_result;
 
-  if (!BKE_id_is_editable(bmain, id)) {
+  if (!BLK_id_is_editable(bmain, id)) {
     combined_result.add(SingleKeyingResult::ID_NOT_EDITABLE, rna_paths.size());
     return combined_result;
   }
 
   /* Init animdata if none available yet. */
-  AnimData *adt = BKE_animdata_ensure_id(id);
+  AnimData *adt = BLK_animdata_ensure_id(id);
   if (adt == nullptr) {
     combined_result.add(SingleKeyingResult::ID_NOT_ANIMATABLE);
     return combined_result;
@@ -801,7 +801,7 @@ CombinedKeyingResult insert_keyframes(Main *bmain,
 
     /* NOTE: this function call is complex with interesting/non-obvious effects.
      * Please see its documentation for details. */
-    BKE_animsys_nla_remap_keyframe_values(nla_context,
+    BLK_animsys_nla_remap_keyframe_values(nla_context,
                                           &ptr,
                                           prop,
                                           rna_values.as_mutable_span(),
@@ -852,7 +852,7 @@ CombinedKeyingResult insert_keyframes(Main *bmain,
         /* "Only Replace" *is* on, so a key insertion would succeed only if we
          * actually replace an existing keyframe. */
         bool replace;
-        BKE_fcurve_bezt_binarysearch_index(fcu->bezt, nla_frame, fcu->totvert, &replace);
+        BLK_fcurve_bezt_binarysearch_index(fcu->bezt, nla_frame, fcu->totvert, &replace);
         if (replace) {
           at_least_one_would_succeed = true;
           break;
@@ -888,7 +888,7 @@ CombinedKeyingResult insert_keyframes(Main *bmain,
     combined_result.merge(result);
   }
 
-  BKE_animsys_free_nla_keyframing_context_cache(&nla_cache);
+  BLK_animsys_free_nla_keyframing_context_cache(&nla_cache);
 
   if (combined_result.get_count(SingleKeyingResult::SUCCESS) > 0) {
     /* NOTE: this is NOT using ID_RECALC_ANIMATION on purpose, because that would be quite annoying

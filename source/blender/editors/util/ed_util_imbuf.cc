@@ -13,10 +13,10 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_rect.hh"
 
-#include "BKE_colortools.hh"
-#include "BKE_context.hh"
-#include "BKE_image.hh"
-#include "BKE_screen.hh"
+#include "BLK_colortools.hh"
+#include "BLK_context.hh"
+#include "BLK_image.hh"
+#include "BLK_screen.hh"
 
 #include "ED_image.hh"
 #include "ED_screen.hh"
@@ -166,7 +166,7 @@ static void image_sample_apply(bContext *C, wmOperator *op, const wmEvent *event
 
   float uv[2];
   ui::view2d_region_to_view(&region->v2d, event->mval[0], event->mval[1], &uv[0], &uv[1]);
-  int tile = BKE_image_get_tile_from_pos(sima->image, uv, uv, nullptr);
+  int tile = BLK_image_get_tile_from_pos(sima->image, uv, uv, nullptr);
 
   void *lock;
   ImBuf *ibuf = ED_space_image_acquire_buffer(sima, &lock, tile, true);
@@ -243,10 +243,10 @@ static void image_sample_apply(bContext *C, wmOperator *op, const wmEvent *event
         int point = RNA_enum_get(op->ptr, "point");
 
         if (point == 1) {
-          BKE_curvemapping_set_black_white(curve_mapping, nullptr, info->linearcol);
+          BLK_curvemapping_set_black_white(curve_mapping, nullptr, info->linearcol);
         }
         else if (point == 0) {
-          BKE_curvemapping_set_black_white(curve_mapping, info->linearcol, nullptr);
+          BLK_curvemapping_set_black_white(curve_mapping, info->linearcol, nullptr);
         }
         WM_event_add_notifier(C, NC_WINDOW, nullptr);
       }

@@ -17,10 +17,10 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_anim_path.h"
-#include "BKE_curve.hh"
-#include "BKE_key.hh"
-#include "BKE_object_types.hh"
+#include "BLK_anim_path.h"
+#include "BLK_curve.hh"
+#include "BLK_key.hh"
+#include "BLK_object_types.hh"
 
 #include "CLG_log.h"
 
@@ -41,7 +41,7 @@ static int get_bevlist_seg_array_size(const BevList *bl)
   return bl->nr - 1;
 }
 
-int BKE_anim_path_get_array_size(const CurveCache *curve_cache)
+int BLK_anim_path_get_array_size(const CurveCache *curve_cache)
 {
   BLI_assert(curve_cache != nullptr);
 
@@ -52,13 +52,13 @@ int BKE_anim_path_get_array_size(const CurveCache *curve_cache)
   return get_bevlist_seg_array_size(bl);
 }
 
-float BKE_anim_path_get_length(const CurveCache *curve_cache)
+float BLK_anim_path_get_length(const CurveCache *curve_cache)
 {
-  const int seg_size = BKE_anim_path_get_array_size(curve_cache);
+  const int seg_size = BLK_anim_path_get_array_size(curve_cache);
   return curve_cache->anim_path_accum_length[seg_size - 1];
 }
 
-void BKE_anim_path_calc_data(Object *ob)
+void BLK_anim_path_calc_data(Object *ob)
 {
   if (ob == nullptr || ob->type != OB_CURVES_LEGACY) {
     return;
@@ -229,7 +229,7 @@ static bool binary_search_anim_path(const float *accum_len_arr,
   }
 }
 
-bool BKE_where_on_path(const Object *ob,
+bool BLK_where_on_path(const Object *ob,
                        float ctime,
                        float r_vec[4],
                        float r_dir[3],
@@ -307,7 +307,7 @@ bool BKE_where_on_path(const Object *ob,
 
   /* NOTE: commented out for follow constraint
    *
-   *       If it's ever be uncommented watch out for BKE_curve_deform_coords()
+   *       If it's ever be uncommented watch out for BLK_curve_deform_coords()
    *       which used to temporary set CU_FOLLOW flag for the curve and no
    *       longer does it (because of threading issues of such a thing).
    */
@@ -325,7 +325,7 @@ bool BKE_where_on_path(const Object *ob,
   }
   //}
 
-  const ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
+  const ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
   if (!nurbs) {
     nurbs = &cu->nurb;
   }

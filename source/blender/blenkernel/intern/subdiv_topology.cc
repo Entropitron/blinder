@@ -8,9 +8,9 @@
 
 #include "BLI_utildefines.hh"
 
-#include "BKE_subdiv_topology.hh"
+#include "BLK_subdiv_topology.hh"
 
-#include "BKE_subdiv.hh"
+#include "BLK_subdiv.hh"
 
 #ifdef WITH_OPENSUBDIV
 #  include "opensubdiv_topology_refiner.hh"

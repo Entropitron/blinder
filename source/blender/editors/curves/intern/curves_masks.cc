@@ -8,8 +8,8 @@
 
 #include "BLI_offset_indices.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
 
 #include "ED_curves.hh"
 

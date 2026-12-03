@@ -12,9 +12,9 @@
 
 #include <fmt/format.h>
 
-#include "BKE_camera.h"
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
+#include "BLK_camera.h"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
@@ -325,7 +325,7 @@ void wm_xr_viewfinder_render_view(wmXrData *xr_data)
 
   Camera *cam_render_data = state->viewfinder.render_cam_data_id; /* Allocated ID. */
   CameraParams cam_render_params;
-  BKE_camera_params_init(&cam_render_params);
+  BLK_camera_params_init(&cam_render_params);
 
   bContext *xr_context = WM_xr_session_context_get(xr_data);
   Scene *scene = CTX_data_scene(xr_context);
@@ -382,7 +382,7 @@ void wm_xr_viewfinder_render_view(wmXrData *xr_data)
   /* Compute obtained camera parameter from Live / Playback for render, using scene render
    * aspect ratio. */
   const RenderData *render_settings = &scene->r;
-  BKE_camera_params_compute_viewplane(&cam_render_params,
+  BLK_camera_params_compute_viewplane(&cam_render_params,
                                       render_settings->xsch,
                                       render_settings->ysch,
                                       render_settings->xasp,
@@ -392,7 +392,7 @@ void wm_xr_viewfinder_render_view(wmXrData *xr_data)
     BLI_rctf_mul(&cam_render_params.viewplane, wm_xr_viewfinder_get_pp_overscan(settings));
   }
 
-  BKE_camera_params_compute_matrix(&cam_render_params);
+  BLK_camera_params_compute_matrix(&cam_render_params);
 
   float viewfinder_winmat[4][4];
   copy_m4_m4(viewfinder_winmat, cam_render_params.winmat);

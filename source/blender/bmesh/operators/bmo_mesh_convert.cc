@@ -17,7 +17,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 namespace blinder {
 

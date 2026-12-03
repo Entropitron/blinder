@@ -6,9 +6,9 @@
  * \ingroup edinterface
  */
 
-#include "BKE_context.hh"
-#include "BKE_curveprofile.h"
-#include "BKE_library.hh"
+#include "BLK_context.hh"
+#include "BLK_curveprofile.h"
+#include "BLK_library.hh"
 
 #include "BLI_math_base_c.hh"
 #include "BLI_math_vector_types.hh"
@@ -68,8 +68,8 @@ static Block *curve_profile_presets_fn(bContext *C, ARegion *region, void *cb_v)
     const eCurveProfilePresets preset = item.second;
     button_func_set(but, [profile, cb, preset](bContext &C) {
       profile->preset = preset;
-      BKE_curveprofile_reset(profile);
-      BKE_curveprofile_update(profile, PROF_UPDATE_NONE);
+      BLK_curveprofile_reset(profile);
+      BLK_curveprofile_update(profile, PROF_UPDATE_NONE);
       ED_undo_push(&C, "Reset Curve Profile");
       ED_region_tag_redraw(CTX_wm_region(&C));
       rna_update_cb(C, cb);
@@ -103,7 +103,7 @@ static Block *curve_profile_tools_fn(bContext *C, ARegion *region, void *cb_v)
                                    nullptr,
                                    "");
     button_func_set(but, [profile](bContext &C) {
-      BKE_curveprofile_reset_view(profile);
+      BLK_curveprofile_reset_view(profile);
       ED_region_tag_redraw(CTX_wm_region(&C));
     });
   }
@@ -119,8 +119,8 @@ static Block *curve_profile_tools_fn(bContext *C, ARegion *region, void *cb_v)
                                    nullptr,
                                    "");
     button_func_set(but, [profile, cb](bContext &C) {
-      BKE_curveprofile_reset(profile);
-      BKE_curveprofile_update(profile, PROF_UPDATE_NONE);
+      BLK_curveprofile_reset(profile);
+      BLK_curveprofile_update(profile, PROF_UPDATE_NONE);
       ED_undo_push(&C, "Reset Profile");
       ED_region_tag_redraw(CTX_wm_region(&C));
       rna_update_cb(C, cb);
@@ -249,8 +249,8 @@ static void CurveProfile_buttons_layout(Layout &layout, PointerRNA *ptr, const R
                             nullptr,
                             TIP_("Reapply and update the preset, removing changes"));
       button_func_set(bt, [profile, cb](bContext &C) {
-        BKE_curveprofile_reset(profile);
-        BKE_curveprofile_update(profile, PROF_UPDATE_NONE);
+        BLK_curveprofile_reset(profile);
+        BLK_curveprofile_update(profile, PROF_UPDATE_NONE);
         rna_update_cb(C, cb);
       });
     }
@@ -313,8 +313,8 @@ static void CurveProfile_buttons_layout(Layout &layout, PointerRNA *ptr, const R
                     0.0,
                     TIP_("Reverse Path"));
   button_func_set(bt, [profile, cb](bContext &C) {
-    BKE_curveprofile_reverse(profile);
-    BKE_curveprofile_update(profile, PROF_UPDATE_NONE);
+    BLK_curveprofile_reverse(profile);
+    BLK_curveprofile_update(profile, PROF_UPDATE_NONE);
     rna_update_cb(C, cb);
   });
 
@@ -333,7 +333,7 @@ static void CurveProfile_buttons_layout(Layout &layout, PointerRNA *ptr, const R
                     TIP_("Toggle Profile Clipping"));
   button_func_set(bt, [profile, cb](bContext &C) {
     profile->flag ^= PROF_USE_CLIP;
-    BKE_curveprofile_update(profile, PROF_UPDATE_NONE);
+    BLK_curveprofile_update(profile, PROF_UPDATE_NONE);
     rna_update_cb(C, cb);
   });
 
@@ -407,7 +407,7 @@ static void CurveProfile_buttons_layout(Layout &layout, PointerRNA *ptr, const R
     row = &layout.row(true);
 
     auto curve_runtime = std::make_shared<CurveRuntimeProperties>();
-    curve_runtime->last_pt = BKE_curveprofile_active_get(profile);
+    curve_runtime->last_pt = BLK_curveprofile_active_get(profile);
 
     PointerRNA point_ptr = RNA_pointer_create_discrete(
         ptr->owner_id, RNA_CurveProfilePoint, curve_runtime->last_pt);
@@ -421,7 +421,7 @@ static void CurveProfile_buttons_layout(Layout &layout, PointerRNA *ptr, const R
               ICON_NONE);
 
     /* Position */
-    float *last_x_ptr = BKE_curveprofile_active_location_get(curve_runtime->last_pt);
+    float *last_x_ptr = BLK_curveprofile_active_location_get(curve_runtime->last_pt);
     float *last_y_ptr = last_x_ptr + 1;
     curve_runtime->last_pos.x = *last_x_ptr;
     curve_runtime->last_pos.y = *last_y_ptr;
@@ -455,7 +455,7 @@ static void CurveProfile_buttons_layout(Layout &layout, PointerRNA *ptr, const R
       slider_bounds.ymax += curve_runtime->last_pos.y - selection_bounds.ymax;
     }
 
-    /* Requires BKE_curveprofile_translate_selection to handle the handle manipulation, no
+    /* Requires BLK_curveprofile_translate_selection to handle the handle manipulation, no
      * simplified logic. */
     const char *const axis_labels[2] = {"X:", "Y:"};
     float *const axis_ptrs[2] = {last_x_ptr, last_y_ptr};
@@ -476,19 +476,19 @@ static void CurveProfile_buttons_layout(Layout &layout, PointerRNA *ptr, const R
       button_number_step_size_set(bt, 1);
       button_number_precision_set(bt, 5);
       button_func_set(bt, [profile, cb, curve_runtime, axis](bContext &C) {
-        float *last_pt_co = BKE_curveprofile_active_location_get(curve_runtime->last_pt);
+        float *last_pt_co = BLK_curveprofile_active_location_get(curve_runtime->last_pt);
         const float delta = last_pt_co[axis] - curve_runtime->last_pos[axis];
         /* Logically `-= delta`, better restore the original value. */
         last_pt_co[axis] = curve_runtime->last_pos[axis];
         float2 offset(0.0f);
         offset[axis] = delta;
-        BKE_curveprofile_translate_selection(profile, offset);
-        BKE_curveprofile_update(profile, PROF_UPDATE_REMOVE_DOUBLES | PROF_UPDATE_CLIP);
+        BLK_curveprofile_translate_selection(profile, offset);
+        BLK_curveprofile_update(profile, PROF_UPDATE_REMOVE_DOUBLES | PROF_UPDATE_CLIP);
         rna_update_cb(C, cb);
 
         /* Update the active point if the pointer changed. */
-        curve_runtime->last_pt = BKE_curveprofile_active_get(profile);
-        last_pt_co = BKE_curveprofile_active_location_get(curve_runtime->last_pt);
+        curve_runtime->last_pt = BLK_curveprofile_active_get(profile);
+        last_pt_co = BLK_curveprofile_active_location_get(curve_runtime->last_pt);
         curve_runtime->last_pos[axis] = last_pt_co[axis];
       });
       if (point_last_or_first) {
@@ -509,8 +509,8 @@ static void CurveProfile_buttons_layout(Layout &layout, PointerRNA *ptr, const R
                       0.0,
                       TIP_("Delete points"));
     button_func_set(bt, [profile, cb](bContext &C) {
-      BKE_curveprofile_remove_by_flag(profile, SELECT);
-      BKE_curveprofile_update(profile, PROF_UPDATE_NONE);
+      BLK_curveprofile_remove_by_flag(profile, SELECT);
+      BLK_curveprofile_update(profile, PROF_UPDATE_NONE);
       rna_update_cb(C, cb);
     });
     if (point_last_or_first) {

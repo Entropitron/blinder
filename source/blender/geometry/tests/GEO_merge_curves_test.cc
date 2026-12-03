@@ -2,9 +2,9 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
-#include "BKE_gtest_base.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
+#include "BLK_gtest_base.hh"
 
 #include "BLI_array_utils.hh"
 

@@ -13,7 +13,7 @@
 #include "BLI_index_mask.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "BKE_attribute.hh"
+#include "BLK_attribute.hh"
 
 struct MDeformVert;
 struct Mesh;

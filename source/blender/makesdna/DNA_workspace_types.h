@@ -5,7 +5,7 @@
 /** \file
  * \ingroup DNA
  *
- * Use API in BKE_workspace.hh to edit these.
+ * Use API in BLK_workspace.hh to edit these.
  */
 
 #pragma once

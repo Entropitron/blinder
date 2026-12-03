@@ -17,9 +17,9 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_image.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_context.hh"
+#include "BLK_image.hh"
+#include "BLK_node_runtime.hh"
 
 #include "ED_gizmo_library.hh"
 #include "ED_screen.hh"

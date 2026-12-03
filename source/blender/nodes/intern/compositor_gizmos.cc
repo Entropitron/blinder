@@ -14,10 +14,10 @@
 #include "BLI_rect.hh"
 #include "BLI_string.hh"
 
-#include "BKE_context.hh"
-#include "BKE_image.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_context.hh"
+#include "BLK_image.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
 
 #include "DNA_listBase.h"
 #include "DNA_node_types.h"
@@ -419,12 +419,12 @@ void box_mask_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   wmGizmo *gz = mask_group->border;
 
   void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  Image *ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
 
   if (ibuf == nullptr) [[unlikely]] {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
@@ -456,7 +456,7 @@ void box_mask_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   params.foreach_rna_prop_fn = gizmo_node_box_mask_foreach_rna_prop;
   WM_gizmo_target_property_def_func(gz, "matrix", &params);
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 }
 
 static void node_input_to_rect(const bNode *node,
@@ -665,12 +665,12 @@ void crop_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   wmGizmo *gz = crop_group->border;
 
   void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  Image *ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
 
   if (ibuf == nullptr) [[unlikely]] {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
@@ -699,7 +699,7 @@ void crop_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   params.foreach_rna_prop_fn = gizmo_node_crop_foreach_rna_prop;
   WM_gizmo_target_property_def_func(gz, "matrix", &params);
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 }
 
 void crop_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
@@ -851,12 +851,12 @@ void glare_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   wmGizmo *gz = glare_group->gizmo;
 
   void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  Image *ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
 
   if (ibuf == nullptr) [[unlikely]] {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
@@ -878,7 +878,7 @@ void glare_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 
   WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_MODAL, true);
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 }
 
 struct NodeCornerPinWidgetGroup {
@@ -1002,15 +1002,15 @@ void corner_pin_refresh(const bContext *C, wmGizmoGroup *gzgroup)
       gzgroup->customdata);
 
   void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  Image *ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
 
   if (ibuf == nullptr) [[unlikely]] {
     for (int i = 0; i < 4; i++) {
       wmGizmo *gz = cpin_group->gizmos[i];
       WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
     }
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
@@ -1038,7 +1038,7 @@ void corner_pin_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     }
   }
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 }
 
 static bool show_ellipse_mask_gizmo(const SpaceNode &snode)
@@ -1210,12 +1210,12 @@ void split_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   wmGizmo *gz = split_group->border;
 
   void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  Image *ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
 
   if (ibuf == nullptr) [[unlikely]] {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
@@ -1248,7 +1248,7 @@ void split_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   params.foreach_rna_prop_fn = gizmo_node_split_foreach_rna_prop;
   WM_gizmo_target_property_def_func(gz, "matrix", &params);
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 }
 
 bool split_poll_space_node(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -1391,12 +1391,12 @@ void viewer_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   const float origin[3] = {float(region->winx / 2), float(region->winy / 2), 0.0f};
 
   void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  Image *ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
 
   if (ibuf == nullptr) [[unlikely]] {
     WM_gizmo_set_flag(cage, WM_GIZMO_HIDDEN, true);
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
@@ -1424,7 +1424,7 @@ void viewer_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   params.user_data = snode;
   WM_gizmo_target_property_def_func(cage, "matrix", &params);
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 }
 
 static void gizmo_node_translate_prop_offset_get(const wmGizmo *gz,
@@ -1536,12 +1536,12 @@ void translate_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   wmGizmo *gz = translate_group->border;
 
   void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  Image *ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
 
   if (ibuf == nullptr) [[unlikely]] {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
@@ -1573,7 +1573,7 @@ void translate_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 
   WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_MODAL, true);
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 }
 
 static bool show_translate_gizmo(const SpaceNode &snode)
@@ -1842,12 +1842,12 @@ void transform_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   wmGizmo *gz = transform_group->border;
 
   void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  Image *ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
 
   if (ibuf == nullptr) [[unlikely]] {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
@@ -1883,7 +1883,7 @@ void transform_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   params.foreach_rna_prop_fn = gizmo_node_transform_foreach_rna_prop;
   WM_gizmo_target_property_def_func(gz, "matrix", &params);
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 }
 
 static bool node_scale_is_absolute(const bNode &node)
@@ -1971,12 +1971,12 @@ void scale_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   wmGizmo *gz = scale_group->border;
 
   void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  Image *ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
 
   if (ibuf == nullptr) [[unlikely]] {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
@@ -2010,7 +2010,7 @@ void scale_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   params.foreach_rna_prop_fn = gizmo_node_scale_foreach_rna_prop;
   WM_gizmo_target_property_def_func(gz, "matrix", &params);
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 }
 void scale_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
 {

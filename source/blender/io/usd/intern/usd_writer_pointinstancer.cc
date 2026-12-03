@@ -6,13 +6,13 @@
 #include "usd_attribute_utils.hh"
 #include "usd_utils.hh"
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_collection.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_instances.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_report.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_collection.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_instances.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_report.hh"
 
 #include "BLI_math_euler.hh"
 #include "BLI_math_matrix.hh"
@@ -75,7 +75,7 @@ void USDPointInstancerWriter::do_write(HierarchyContext &context)
   BLI_assert(transforms.size() >= instance_num);
 
   if (transforms.size() != instance_num) {
-    BKE_reportf(this->reports(),
+    BLK_reportf(this->reports(),
                 RPT_ERROR,
                 "Instances number '%d' does not match transforms size '%d'",
                 instance_num,
@@ -160,7 +160,7 @@ void USDPointInstancerWriter::do_write(HierarchyContext &context)
       prim.GetReferences().AddReference(pxr::SdfReference("", source_path));
       proto_wrapper_paths.push_back(proto_path);
 
-      std::string ob_name = BKE_id_name(obj->id);
+      std::string ob_name = BLK_id_name(obj->id);
       proto_index_map.add_new(ob_name, iter);
       proto_path_map.add_new(ob_name, proto_path);
 
@@ -224,7 +224,7 @@ void USDPointInstancerWriter::process_instance_reference(
   switch (reference.type()) {
     case bke::InstanceReference::Type::Object: {
       Object &object = reference.object();
-      std::string ob_name = BKE_id_name(object.id);
+      std::string ob_name = BLK_id_name(object.id);
 
       if (proto_index_map.contains(ob_name)) {
         proto_indices.push_back(proto_index_map.lookup(ob_name));
@@ -242,7 +242,7 @@ void USDPointInstancerWriter::process_instance_reference(
       Collection &collection = reference.collection();
       int object_num = 0;
       FOREACH_COLLECTION_OBJECT_RECURSIVE_BEGIN (&collection, object) {
-        std::string ob_name = BKE_id_name(object->id);
+        std::string ob_name = BLK_id_name(object->id);
 
         if (proto_index_map.contains(ob_name)) {
           object_num += 1;
@@ -550,7 +550,7 @@ void USDPointInstancerWriter::write_attribute_data(const bke::AttributeIter &att
   const std::optional<pxr::SdfValueTypeName> pv_type = convert_blender_type_to_usd(attr.data_type);
 
   if (!pv_type) {
-    BKE_reportf(this->reports(),
+    BLK_reportf(this->reports(),
                 RPT_WARNING,
                 "Attribute '%s' (Blender domain %d, type %d) cannot be converted to USD",
                 attr.name.c_str(),

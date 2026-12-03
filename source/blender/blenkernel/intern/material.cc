@@ -43,34 +43,34 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_anim_data.hh"
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_brush.hh"
-#include "BKE_colorband.hh"
-#include "BKE_curve.hh"
-#include "BKE_curves.hh"
-#include "BKE_displist.h"
-#include "BKE_editmesh.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_icons.hh"
-#include "BKE_idtype.hh"
-#include "BKE_image.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_pointcloud.hh"
-#include "BKE_preview_image.hh"
-#include "BKE_scene.hh"
-#include "BKE_vfont.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_brush.hh"
+#include "BLK_colorband.hh"
+#include "BLK_curve.hh"
+#include "BLK_curves.hh"
+#include "BLK_displist.h"
+#include "BLK_editmesh.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_icons.hh"
+#include "BLK_idtype.hh"
+#include "BLK_image.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_pointcloud.hh"
+#include "BLK_preview_image.hh"
+#include "BLK_scene.hh"
+#include "BLK_vfont.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -115,7 +115,7 @@ static void material_copy_data(Main *bmain,
       material_dst->nodetree = bke::node_tree_localize(material_src->nodetree, &material_dst->id);
     }
     else {
-      BKE_id_copy_in_lib(bmain,
+      BLK_id_copy_in_lib(bmain,
                          owner_library,
                          &material_src->nodetree->id,
                          &material_dst->id,
@@ -125,7 +125,7 @@ static void material_copy_data(Main *bmain,
   }
 
   if ((flag & LIB_ID_COPY_NO_PREVIEW) == 0) {
-    BKE_previewimg_id_copy(&material_dst->id, &material_src->id);
+    BLK_previewimg_id_copy(&material_dst->id, &material_src->id);
   }
   else {
     material_dst->preview = nullptr;
@@ -175,9 +175,9 @@ static void material_free_data(ID *id)
 
   MEM_SAFE_DELETE(material->gp_style);
 
-  BKE_previewimg_id_free(&material->id);
+  BLK_previewimg_id_free(&material->id);
 
-  BKE_icon_id_delete(id_cast<ID *>(material));
+  BLK_icon_id_delete(id_cast<ID *>(material));
 }
 
 static void material_foreach_id(ID *id, LibraryForeachIDData *data)
@@ -185,14 +185,14 @@ static void material_foreach_id(ID *id, LibraryForeachIDData *data)
   Material *material = reinterpret_cast<Material *>(id);
 
   /* Node-trees **are owned by IDs**, treat them as mere sub-data and not real ID! */
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
-      data, BKE_library_foreach_ID_embedded(data, (ID **)&material->nodetree));
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+      data, BLK_library_foreach_ID_embedded(data, (ID **)&material->nodetree));
   if (material->texpaintslot != nullptr) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, material->texpaintslot->ima, IDWALK_CB_NOP);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, material->texpaintslot->ima, IDWALK_CB_NOP);
   }
   if (material->gp_style != nullptr) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, material->gp_style->sima, IDWALK_CB_USER);
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, material->gp_style->ima, IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, material->gp_style->sima, IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, material->gp_style->ima, IDWALK_CB_USER);
   }
 }
 
@@ -209,7 +209,7 @@ static void material_foreach_working_space_color(ID *id,
     fn.single(material->gp_style->stroke_rgba);
     fn.single(material->gp_style->fill_rgba);
     if (material->gp_style->gradient) {
-      BKE_colorband_foreach_working_space_color(material->gp_style->gradient, fn);
+      BLK_colorband_foreach_working_space_color(material->gp_style->gradient, fn);
     }
   }
 }
@@ -227,7 +227,7 @@ static void material_blend_write(BlendWriter *writer, ID *id, const void *id_add
 
   /* write LibData */
   writer->write_id_struct(id_address, ma);
-  BKE_id_blend_write(writer, &ma->id);
+  BLK_id_blend_write(writer, &ma->id);
 
   /* nodetree is integral part of material, no libdata */
   if (ma->nodetree) {
@@ -237,7 +237,7 @@ static void material_blend_write(BlendWriter *writer, ID *id, const void *id_add
     bke::node_tree_blend_write(writer, temp_ntree);
   }
 
-  BKE_previewimg_blend_write(writer, ma->preview);
+  BLK_previewimg_blend_write(writer, ma->preview);
 
   /* grease pencil settings */
   if (ma->gp_style) {
@@ -256,7 +256,7 @@ static void material_blend_read_data(BlendDataReader *reader, ID *id)
   ma->texpaintslot = nullptr;
 
   BLO_read_struct(reader, PreviewImage, &ma->preview);
-  BKE_previewimg_blend_read(reader, ma->preview);
+  BLK_previewimg_blend_read(reader, ma->preview);
 
   ma->gpumaterial.clear_no_delete();
 
@@ -299,7 +299,7 @@ IDTypeInfo IDType_ID_MA = {
     .lib_override_apply_post = nullptr,
 };
 
-void BKE_gpencil_material_attr_init(Material *ma)
+void BLK_gpencil_material_attr_init(Material *ma)
 {
   if ((ma) && (ma->gp_style == nullptr)) {
     ma->gp_style = MEM_new<MaterialGPencilStyle>("Grease Pencil Material Settings");
@@ -340,36 +340,36 @@ static void nodetree_mark_previews_dirty_reccursive(bNodeTree *tree)
   }
 }
 
-void BKE_material_make_node_previews_dirty(Material *ma)
+void BLK_material_make_node_previews_dirty(Material *ma)
 {
   if (ma && ma->nodetree) {
     nodetree_mark_previews_dirty_reccursive(ma->nodetree);
   }
 }
 
-Material *BKE_material_add(Main *bmain, const char *name)
+Material *BLK_material_add(Main *bmain, const char *name)
 {
   Material *ma;
 
-  ma = BKE_id_new<Material>(bmain, name);
+  ma = BLK_id_new<Material>(bmain, name);
 
   return ma;
 }
 
-Material *BKE_gpencil_material_add(Main *bmain, const char *name)
+Material *BLK_gpencil_material_add(Main *bmain, const char *name)
 {
   Material *ma;
 
-  ma = BKE_material_add(bmain, name);
+  ma = BLK_material_add(bmain, name);
 
   /* grease pencil settings */
   if (ma != nullptr) {
-    BKE_gpencil_material_attr_init(ma);
+    BLK_gpencil_material_attr_init(ma);
   }
   return ma;
 }
 
-Material ***BKE_object_material_array_p(Object *ob)
+Material ***BLK_object_material_array_p(Object *ob)
 {
   if (ob->type == OB_MESH) {
     Mesh *mesh = id_cast<Mesh *>(ob->data);
@@ -402,7 +402,7 @@ Material ***BKE_object_material_array_p(Object *ob)
   return nullptr;
 }
 
-short *BKE_object_material_len_p(Object *ob)
+short *BLK_object_material_len_p(Object *ob)
 {
   if (ob->type == OB_MESH) {
     Mesh *mesh = id_cast<Mesh *>(ob->data);
@@ -435,7 +435,7 @@ short *BKE_object_material_len_p(Object *ob)
   return nullptr;
 }
 
-Material ***BKE_id_material_array_p(ID *id)
+Material ***BLK_id_material_array_p(ID *id)
 {
   /* ensure we don't try get materials from non-obdata */
   BLI_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
@@ -463,7 +463,7 @@ Material ***BKE_id_material_array_p(ID *id)
   return nullptr;
 }
 
-short *BKE_id_material_len_p(ID *id)
+short *BLK_id_material_len_p(ID *id)
 {
   /* ensure we don't try get materials from non-obdata */
   BLI_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
@@ -498,13 +498,13 @@ static void material_data_index_remove_id(ID *id, short index)
 
   switch (GS(id->name)) {
     case ID_ME:
-      BKE_mesh_material_index_remove(id_cast<Mesh *>(id), index);
+      BLK_mesh_material_index_remove(id_cast<Mesh *>(id), index);
       break;
     case ID_CU_LEGACY:
-      BKE_curve_material_index_remove(id_cast<Curve *>(id), index);
+      BLK_curve_material_index_remove(id_cast<Curve *>(id), index);
       break;
     case ID_GP:
-      BKE_grease_pencil_material_index_remove(reinterpret_cast<GreasePencil *>(id), index);
+      BLK_grease_pencil_material_index_remove(reinterpret_cast<GreasePencil *>(id), index);
       break;
     case ID_MB:
     case ID_CV:
@@ -517,9 +517,9 @@ static void material_data_index_remove_id(ID *id, short index)
   }
 }
 
-bool BKE_object_material_slot_used(Object *object, short actcol)
+bool BLK_object_material_slot_used(Object *object, short actcol)
 {
-  if (!BKE_object_supports_material_slots(object)) {
+  if (!BLK_object_supports_material_slots(object)) {
     return false;
   }
 
@@ -536,14 +536,14 @@ bool BKE_object_material_slot_used(Object *object, short actcol)
 
   switch (GS(ob_data->name)) {
     case ID_ME:
-      return BKE_mesh_material_index_used(id_cast<Mesh *>(ob_data), actcol - 1);
+      return BLK_mesh_material_index_used(id_cast<Mesh *>(ob_data), actcol - 1);
     case ID_CU_LEGACY:
-      return BKE_curve_material_index_used(id_cast<Curve *>(ob_data), actcol - 1);
+      return BLK_curve_material_index_used(id_cast<Curve *>(ob_data), actcol - 1);
     case ID_MB:
       /* Meta-elements don't support materials at the moment. */
       return false;
     case ID_GP:
-      return BKE_grease_pencil_material_index_used(reinterpret_cast<GreasePencil *>(ob_data),
+      return BLK_grease_pencil_material_index_used(reinterpret_cast<GreasePencil *>(ob_data),
                                                    actcol - 1);
     default:
       return false;
@@ -557,10 +557,10 @@ static void material_data_index_clear_id(ID *id)
 
   switch (GS(id->name)) {
     case ID_ME:
-      BKE_mesh_material_index_clear(id_cast<Mesh *>(id));
+      BLK_mesh_material_index_clear(id_cast<Mesh *>(id));
       break;
     case ID_CU_LEGACY:
-      BKE_curve_material_index_clear(id_cast<Curve *>(id));
+      BLK_curve_material_index_clear(id_cast<Curve *>(id));
       break;
     case ID_MB:
     case ID_CV:
@@ -573,13 +573,13 @@ static void material_data_index_clear_id(ID *id)
   }
 }
 
-void BKE_id_materials_copy(Main *bmain, ID *id_src, ID *id_dst)
+void BLK_id_materials_copy(Main *bmain, ID *id_src, ID *id_dst)
 {
-  Material ***matar_src = BKE_id_material_array_p(id_src);
-  const short *materials_len_p_src = BKE_id_material_len_p(id_src);
+  Material ***matar_src = BLK_id_material_array_p(id_src);
+  const short *materials_len_p_src = BLK_id_material_len_p(id_src);
 
-  Material ***matar_dst = BKE_id_material_array_p(id_dst);
-  short *materials_len_p_dst = BKE_id_material_len_p(id_dst);
+  Material ***matar_dst = BLK_id_material_array_p(id_dst);
+  short *materials_len_p_dst = BLK_id_material_len_p(id_dst);
 
   *materials_len_p_dst = *materials_len_p_src;
   if (*materials_len_p_src != 0) {
@@ -594,10 +594,10 @@ void BKE_id_materials_copy(Main *bmain, ID *id_src, ID *id_dst)
   }
 }
 
-void BKE_id_material_resize(Main *bmain, ID *id, short totcol, bool do_id_user)
+void BLK_id_material_resize(Main *bmain, ID *id, short totcol, bool do_id_user)
 {
-  Material ***matar = BKE_id_material_array_p(id);
-  short *totcolp = BKE_id_material_len_p(id);
+  Material ***matar = BLK_id_material_array_p(id);
+  short *totcolp = BLK_id_material_len_p(id);
 
   if (matar == nullptr) {
     return;
@@ -629,11 +629,11 @@ void BKE_id_material_resize(Main *bmain, ID *id, short totcol, bool do_id_user)
   DEG_relations_tag_update(bmain);
 }
 
-void BKE_id_material_append(Main *bmain, ID *id, Material *ma)
+void BLK_id_material_append(Main *bmain, ID *id, Material *ma)
 {
-  Material ***matar = BKE_id_material_array_p(id);
+  Material ***matar = BLK_id_material_array_p(id);
   if (matar) {
-    short *totcol = BKE_id_material_len_p(id);
+    short *totcol = BLK_id_material_len_p(id);
     Material **mat = MEM_new_array_zeroed<Material *>((*totcol) + 1, "newmatar");
     if (*totcol) {
       memcpy(mat, *matar, sizeof(void *) * (*totcol));
@@ -646,20 +646,20 @@ void BKE_id_material_append(Main *bmain, ID *id, Material *ma)
     (*matar)[(*totcol)++] = ma;
 
     id_us_plus(id_cast<ID *>(ma));
-    BKE_objects_materials_sync_length_all(bmain, id);
+    BLK_objects_materials_sync_length_all(bmain, id);
 
     DEG_id_tag_update(id, ID_RECALC_SYNC_TO_EVAL);
     DEG_relations_tag_update(bmain);
   }
 }
 
-Material *BKE_id_material_pop(Main *bmain, ID *id, int index_i)
+Material *BLK_id_material_pop(Main *bmain, ID *id, int index_i)
 {
   short index = short(index_i);
   Material *ret = nullptr;
-  Material ***matar = BKE_id_material_array_p(id);
+  Material ***matar = BLK_id_material_array_p(id);
   if (matar) {
-    short *totcol = BKE_id_material_len_p(id);
+    short *totcol = BLK_id_material_len_p(id);
     if (index >= 0 && index < (*totcol)) {
       ret = (*matar)[index];
       id_us_min(id_cast<ID *>(ret));
@@ -679,7 +679,7 @@ Material *BKE_id_material_pop(Main *bmain, ID *id, int index_i)
         (*totcol)--;
         *matar = static_cast<Material **>(
             MEM_realloc_uninitialized(*matar, sizeof(void *) * (*totcol)));
-        BKE_objects_materials_sync_length_all(bmain, id);
+        BLK_objects_materials_sync_length_all(bmain, id);
       }
 
       material_data_index_remove_id(id, index);
@@ -692,11 +692,11 @@ Material *BKE_id_material_pop(Main *bmain, ID *id, int index_i)
   return ret;
 }
 
-void BKE_id_material_clear(Main *bmain, ID *id)
+void BLK_id_material_clear(Main *bmain, ID *id)
 {
-  Material ***matar = BKE_id_material_array_p(id);
+  Material ***matar = BLK_id_material_array_p(id);
   if (matar) {
-    short *totcol = BKE_id_material_len_p(id);
+    short *totcol = BLK_id_material_len_p(id);
 
     while ((*totcol)--) {
       id_us_min(id_cast<ID *>((*matar)[*totcol]));
@@ -707,7 +707,7 @@ void BKE_id_material_clear(Main *bmain, ID *id)
       *matar = nullptr;
     }
 
-    BKE_objects_materials_sync_length_all(bmain, id);
+    BLK_objects_materials_sync_length_all(bmain, id);
     material_data_index_clear_id(id);
 
     DEG_id_tag_update(id, ID_RECALC_SYNC_TO_EVAL);
@@ -715,7 +715,7 @@ void BKE_id_material_clear(Main *bmain, ID *id)
   }
 }
 
-Material **BKE_object_material_get_p(Object *ob, short act)
+Material **BLK_object_material_get_p(Object *ob, short act)
 {
   Material ***matarar, **ma_p;
   const short *totcolp;
@@ -725,7 +725,7 @@ Material **BKE_object_material_get_p(Object *ob, short act)
   }
 
   /* if object cannot have material, (totcolp == nullptr) */
-  totcolp = BKE_object_material_len_p(ob);
+  totcolp = BLK_object_material_len_p(ob);
   if (totcolp == nullptr || *totcolp == 0) {
     return nullptr;
   }
@@ -743,7 +743,7 @@ Material **BKE_object_material_get_p(Object *ob, short act)
   }
   else {
     /* Use data material slot. */
-    matarar = BKE_object_material_array_p(ob);
+    matarar = BLK_object_material_array_p(ob);
 
     if (matarar && *matarar) {
       ma_p = &(*matarar)[slot_index];
@@ -756,9 +756,9 @@ Material **BKE_object_material_get_p(Object *ob, short act)
   return ma_p;
 }
 
-Material *BKE_object_material_get(Object *ob, short act)
+Material *BLK_object_material_get(Object *ob, short act)
 {
-  Material **ma_p = BKE_object_material_get_p(ob, act);
+  Material **ma_p = BLK_object_material_get_p(ob, act);
   /* Grease Pencil objects currently make the assumption that the returned material has Grease
    * Pencil settings. Ensure that this is the case otherwise return `nullptr`. */
   if (ob->type == OB_GREASE_PENCIL && ma_p != nullptr) {
@@ -776,7 +776,7 @@ static const ID *get_evaluated_object_data_with_materials(const Object *ob)
   /* Meshes in edit mode need special handling. */
   if (ob->type == OB_MESH && ob->mode == OB_MODE_EDIT) {
     const Mesh *mesh = id_cast<const Mesh *>(ob->data);
-    const Mesh *editmesh_eval_final = BKE_object_get_editmesh_eval_final(ob);
+    const Mesh *editmesh_eval_final = BLK_object_get_editmesh_eval_final(ob);
     if (mesh->runtime->edit_mesh && editmesh_eval_final) {
       data = &editmesh_eval_final->id;
     }
@@ -784,17 +784,17 @@ static const ID *get_evaluated_object_data_with_materials(const Object *ob)
   return data;
 }
 
-Material *BKE_object_material_get_eval(Object *ob, short act)
+Material *BLK_object_material_get_eval(Object *ob, short act)
 {
   const ID *data = get_evaluated_object_data_with_materials(ob);
-  return const_cast<Material *>(BKE_object_material_get_eval(*ob, *data, act));
+  return const_cast<Material *>(BLK_object_material_get_eval(*ob, *data, act));
 }
 
-const Material *BKE_object_material_get_eval(const Object &ob, const ID &data, const short act)
+const Material *BLK_object_material_get_eval(const Object &ob, const ID &data, const short act)
 {
   BLI_assert(DEG_is_evaluated(&ob));
 
-  const int slots_num = BKE_object_material_count_eval(ob, data);
+  const int slots_num = BLK_object_material_count_eval(ob, data);
 
   if (slots_num == 0) {
     return nullptr;
@@ -817,12 +817,12 @@ const Material *BKE_object_material_get_eval(const Object &ob, const ID &data, c
   }
 
   /* Otherwise use data from object-data. */
-  const short *data_slots_num_ptr = BKE_id_material_len_p(const_cast<ID *>(&data));
+  const short *data_slots_num_ptr = BLK_id_material_len_p(const_cast<ID *>(&data));
   if (!data_slots_num_ptr) {
     return nullptr;
   }
   const int data_slots_num = *data_slots_num_ptr;
-  Material **data_materials = *BKE_id_material_array_p(const_cast<ID *>(&data));
+  Material **data_materials = *BLK_id_material_array_p(const_cast<ID *>(&data));
   if (slot_index < data_slots_num) {
     Material *material = data_materials[slot_index];
     return material;
@@ -830,7 +830,7 @@ const Material *BKE_object_material_get_eval(const Object &ob, const ID &data, c
   return nullptr;
 }
 
-int BKE_object_material_count_eval(const Object *ob)
+int BLK_object_material_count_eval(const Object *ob)
 {
   BLI_assert(DEG_is_evaluated(ob));
   if (ob->type == OB_EMPTY) {
@@ -838,22 +838,22 @@ int BKE_object_material_count_eval(const Object *ob)
   }
   BLI_assert(ob->data != nullptr);
   const ID *id = get_evaluated_object_data_with_materials(const_cast<Object *>(ob));
-  const short *len_p = BKE_id_material_len_p(const_cast<ID *>(id));
+  const short *len_p = BLK_id_material_len_p(const_cast<ID *>(id));
   return std::max(ob->totcol, len_p ? *len_p : 0);
 }
 
-int BKE_object_material_count_eval(const Object &ob, const ID &data)
+int BLK_object_material_count_eval(const Object &ob, const ID &data)
 {
   BLI_assert(DEG_is_evaluated(&ob));
   if (ob.type == OB_EMPTY) {
     return 0;
   }
   BLI_assert(ob.data != nullptr);
-  const short *len_p = BKE_id_material_len_p(const_cast<ID *>(&data));
+  const short *len_p = BLK_id_material_len_p(const_cast<ID *>(&data));
   return std::max(ob.totcol, len_p ? *len_p : 0);
 }
 
-std::optional<int> BKE_id_material_index_max_eval(const ID &id)
+std::optional<int> BLK_id_material_index_max_eval(const ID &id)
 {
   switch (GS(id.name)) {
     case ID_ME:
@@ -880,31 +880,31 @@ std::optional<int> BKE_id_material_index_max_eval(const ID &id)
   return 0;
 }
 
-int BKE_id_material_used_eval(const ID &id)
+int BLK_id_material_used_eval(const ID &id)
 {
-  if (std::optional<int> max_index = BKE_id_material_index_max_eval(id)) {
+  if (std::optional<int> max_index = BLK_id_material_index_max_eval(id)) {
     return *max_index + 1;
   }
   return 0;
 }
 
-int BKE_id_material_used_with_fallback_eval(const ID &id)
+int BLK_id_material_used_with_fallback_eval(const ID &id)
 {
-  const int max_material_index = std::max(0, BKE_id_material_index_max_eval(id).value_or(0));
+  const int max_material_index = std::max(0, BLK_id_material_index_max_eval(id).value_or(0));
   return max_material_index + 1;
 }
 
-int BKE_object_material_used_with_fallback_eval(const Object &ob)
+int BLK_object_material_used_with_fallback_eval(const Object &ob)
 {
   const ID *data = get_evaluated_object_data_with_materials(&ob);
-  return BKE_id_material_used_with_fallback_eval(*data);
+  return BLK_id_material_used_with_fallback_eval(*data);
 }
 
-void BKE_id_material_eval_assign(ID *id, int slot, Material *material)
+void BLK_id_material_eval_assign(ID *id, int slot, Material *material)
 {
   BLI_assert(slot >= 1);
-  Material ***materials_ptr = BKE_id_material_array_p(id);
-  short *len_ptr = BKE_id_material_len_p(id);
+  Material ***materials_ptr = BLK_id_material_array_p(id);
+  short *len_ptr = BLK_id_material_len_p(id);
   if (ELEM(nullptr, materials_ptr, len_ptr)) {
     BLI_assert_unreachable();
     return;
@@ -927,23 +927,23 @@ void BKE_id_material_eval_assign(ID *id, int slot, Material *material)
   (*materials_ptr)[slot_index] = material;
 }
 
-void BKE_id_material_eval_ensure_default_slot(ID *id)
+void BLK_id_material_eval_ensure_default_slot(ID *id)
 {
-  short *len_ptr = BKE_id_material_len_p(id);
+  short *len_ptr = BLK_id_material_len_p(id);
   if (len_ptr == nullptr) {
     return;
   }
   if (*len_ptr == 0) {
-    BKE_id_material_eval_assign(id, 1, nullptr);
+    BLK_id_material_eval_assign(id, 1, nullptr);
   }
 }
 
-int BKE_object_material_index_get(Object *ob, const Material *ma)
+int BLK_object_material_index_get(Object *ob, const Material *ma)
 {
-  short *totcol = BKE_object_material_len_p(ob);
+  short *totcol = BLK_object_material_len_p(ob);
   Material *read_ma = nullptr;
   for (short i = 0; i < *totcol; i++) {
-    read_ma = BKE_object_material_get(ob, i + 1);
+    read_ma = BLK_object_material_get(ob, i + 1);
     if (ma == read_ma) {
       return i;
     }
@@ -951,55 +951,55 @@ int BKE_object_material_index_get(Object *ob, const Material *ma)
   return -1;
 }
 
-int BKE_object_material_index_get_with_hint(Object *ob, const Material *ma, const int hint_index)
+int BLK_object_material_index_get_with_hint(Object *ob, const Material *ma, const int hint_index)
 {
-  short *totcol = BKE_object_material_len_p(ob);
+  short *totcol = BLK_object_material_len_p(ob);
   if ((hint_index >= 0) && (hint_index < *totcol)) {
-    if (ma == BKE_object_material_get(ob, hint_index + 1)) {
+    if (ma == BLK_object_material_get(ob, hint_index + 1)) {
       return hint_index;
     }
   }
-  return BKE_object_material_index_get(ob, ma);
+  return BLK_object_material_index_get(ob, ma);
 }
 
-int BKE_object_material_ensure(Main *bmain, Object *ob, Material *material)
+int BLK_object_material_ensure(Main *bmain, Object *ob, Material *material)
 {
   if (!material) {
     return -1;
   }
-  int index = BKE_object_material_index_get(ob, material);
+  int index = BLK_object_material_index_get(ob, material);
   if (index < 0) {
-    BKE_object_material_slot_add(bmain, ob);
-    BKE_object_material_assign(bmain, ob, material, ob->totcol, BKE_MAT_ASSIGN_USERPREF);
+    BLK_object_material_slot_add(bmain, ob);
+    BLK_object_material_assign(bmain, ob, material, ob->totcol, BLK_MAT_ASSIGN_USERPREF);
     return ob->totcol - 1;
   }
   return index;
 }
 
-Material *BKE_gpencil_material(Object *ob, short act)
+Material *BLK_gpencil_material(Object *ob, short act)
 {
-  Material *ma = BKE_object_material_get(ob, act);
+  Material *ma = BLK_object_material_get(ob, act);
   if (ma != nullptr) {
     return ma;
   }
 
   /* XXX FIXME This is critical abuse of the 'default material' feature, these IDs should never be
    * used/returned as 'regular' data. */
-  return BKE_material_default_gpencil();
+  return BLK_material_default_gpencil();
 }
 
-MaterialGPencilStyle *BKE_gpencil_material_settings(Object *ob, short act)
+MaterialGPencilStyle *BLK_gpencil_material_settings(Object *ob, short act)
 {
-  Material *ma = BKE_object_material_get(ob, act);
+  Material *ma = BLK_object_material_get(ob, act);
   if (ma != nullptr) {
     if (ma->gp_style == nullptr) {
-      BKE_gpencil_material_attr_init(ma);
+      BLK_gpencil_material_attr_init(ma);
     }
 
     return ma->gp_style;
   }
 
-  return BKE_material_default_gpencil()->gp_style;
+  return BLK_material_default_gpencil()->gp_style;
 }
 
 /**
@@ -1007,13 +1007,13 @@ MaterialGPencilStyle *BKE_gpencil_material_settings(Object *ob, short act)
  * When materials are assigned, the active material must be in the range of `1..totcol`.
  * see #139182 for details.
  */
-void BKE_object_material_active_index_sanitize(Object *ob)
+void BLK_object_material_active_index_sanitize(Object *ob)
 {
   const int min_index = (ob->totcol) ? 1 : 0;
   ob->actcol = std::clamp(ob->actcol, min_index, ob->totcol);
 }
 
-void BKE_object_material_resize(Main *bmain, Object *ob, const short totcol, bool do_id_user)
+void BLK_object_material_resize(Main *bmain, Object *ob, const short totcol, bool do_id_user)
 {
   if (totcol == ob->totcol) {
     /* Prevent depsgraph update and relations tag when nothing changed. */
@@ -1057,11 +1057,11 @@ void BKE_object_material_resize(Main *bmain, Object *ob, const short totcol, boo
   DEG_relations_tag_update(bmain);
 }
 
-void BKE_object_materials_sync_length(Main *bmain, Object *ob, ID *id)
+void BLK_object_materials_sync_length(Main *bmain, Object *ob, ID *id)
 {
   const short *totcol;
 
-  if (id == nullptr || (totcol = BKE_id_material_len_p(id)) == nullptr) {
+  if (id == nullptr || (totcol = BLK_id_material_len_p(id)) == nullptr) {
     return;
   }
 
@@ -1070,30 +1070,30 @@ void BKE_object_materials_sync_length(Main *bmain, Object *ob, ID *id)
      * use object's material slots amount as reference.
      * This avoids losing materials in a local object when its linked obdata goes missing.
      * See #92780. */
-    BKE_id_material_resize(bmain, id, short(ob->totcol), false);
+    BLK_id_material_resize(bmain, id, short(ob->totcol), false);
   }
   else {
     /* Normal case: the use the obdata amount of materials slots to update the object's one. */
-    BKE_object_material_resize(bmain, ob, *totcol, false);
-    BKE_object_material_active_index_sanitize(ob);
+    BLK_object_material_resize(bmain, ob, *totcol, false);
+    BLK_object_material_active_index_sanitize(ob);
   }
 }
 
-void BKE_objects_materials_sync_length_all(Main *bmain, ID *id)
+void BLK_objects_materials_sync_length_all(Main *bmain, ID *id)
 {
   Object *ob;
   const short *totcol;
 
-  if (id == nullptr || (totcol = BKE_id_material_len_p(id)) == nullptr) {
+  if (id == nullptr || (totcol = BLK_id_material_len_p(id)) == nullptr) {
     return;
   }
 
-  BKE_main_lock(bmain);
+  BLK_main_lock(bmain);
   int processed_objects = 0;
   for (ob = bmain->objects.first(); ob; ob = static_cast<Object *>(ob->id.next)) {
     if (ob->data == id) {
-      BKE_object_material_resize(bmain, ob, *totcol, false);
-      BKE_object_material_active_index_sanitize(ob);
+      BLK_object_material_resize(bmain, ob, *totcol, false);
+      BLK_object_material_active_index_sanitize(ob);
       processed_objects++;
       BLI_assert(processed_objects <= id->us && processed_objects > 0);
       if (processed_objects == id->us) {
@@ -1101,10 +1101,10 @@ void BKE_objects_materials_sync_length_all(Main *bmain, ID *id)
       }
     }
   }
-  BKE_main_unlock(bmain);
+  BLK_main_unlock(bmain);
 }
 
-void BKE_id_material_assign(Main *bmain, ID *id, Material *ma, short act)
+void BLK_id_material_assign(Main *bmain, ID *id, Material *ma, short act)
 {
   Material *mao, **matar, ***matarar;
   short *totcolp;
@@ -1116,8 +1116,8 @@ void BKE_id_material_assign(Main *bmain, ID *id, Material *ma, short act)
 
   /* test arraylens */
 
-  totcolp = BKE_id_material_len_p(id);
-  matarar = BKE_id_material_array_p(id);
+  totcolp = BLK_id_material_len_p(id);
+  matarar = BLK_id_material_array_p(id);
 
   if (totcolp == nullptr || matarar == nullptr) {
     return;
@@ -1146,7 +1146,7 @@ void BKE_id_material_assign(Main *bmain, ID *id, Material *ma, short act)
     id_us_plus(&ma->id);
   }
 
-  BKE_objects_materials_sync_length_all(bmain, id);
+  BLK_objects_materials_sync_length_all(bmain, id);
   DEG_id_tag_update(id, ID_RECALC_SYNC_TO_EVAL | ID_RECALC_GEOMETRY);
   DEG_relations_tag_update(bmain);
 }
@@ -1165,8 +1165,8 @@ static void object_material_assign(
 
   /* test arraylens */
 
-  totcolp = BKE_object_material_len_p(ob);
-  matarar = BKE_object_material_array_p(ob);
+  totcolp = BLK_object_material_len_p(ob);
+  matarar = BLK_object_material_array_p(ob);
 
   if (totcolp == nullptr || matarar == nullptr) {
     return;
@@ -1194,24 +1194,24 @@ static void object_material_assign(
   }
 
   /* Determine the object/mesh linking */
-  if (assign_type == BKE_MAT_ASSIGN_EXISTING) {
+  if (assign_type == BLK_MAT_ASSIGN_EXISTING) {
     /* keep existing option (avoid confusion in scripts),
      * intentionally ignore userpref (default to obdata). */
     bit = ob->matbits[act - 1];
   }
-  else if (assign_type == BKE_MAT_ASSIGN_USERPREF && ob->actcol >= 1 && ob->actcol <= ob->totcol) {
+  else if (assign_type == BLK_MAT_ASSIGN_USERPREF && ob->actcol >= 1 && ob->actcol <= ob->totcol) {
     /* copy from previous material */
     bit = ob->matbits[ob->actcol - 1];
   }
   else {
     switch (assign_type) {
-      case BKE_MAT_ASSIGN_OBDATA:
+      case BLK_MAT_ASSIGN_OBDATA:
         bit = 0;
         break;
-      case BKE_MAT_ASSIGN_OBJECT:
+      case BLK_MAT_ASSIGN_OBJECT:
         bit = 1;
         break;
-      case BKE_MAT_ASSIGN_USERPREF:
+      case BLK_MAT_ASSIGN_USERPREF:
       default:
         bit = (U.flag & USER_MAT_ON_OB) ? 1 : 0;
         break;
@@ -1227,7 +1227,7 @@ static void object_material_assign(
       id_us_min(&mao->id);
     }
     ob->mat[act - 1] = ma;
-    BKE_object_materials_sync_length(bmain, ob, ob->data);
+    BLK_object_materials_sync_length(bmain, ob, ob->data);
   }
   else { /* in data */
     mao = (*matarar)[act - 1];
@@ -1237,7 +1237,7 @@ static void object_material_assign(
     (*matarar)[act - 1] = ma;
     /* Data may be used by several objects. */
     if (do_test_all) {
-      BKE_objects_materials_sync_length_all(bmain, ob->data);
+      BLK_objects_materials_sync_length_all(bmain, ob->data);
     }
   }
 
@@ -1249,17 +1249,17 @@ static void object_material_assign(
   DEG_relations_tag_update(bmain);
 }
 
-void BKE_object_material_assign(Main *bmain, Object *ob, Material *ma, short act, int assign_type)
+void BLK_object_material_assign(Main *bmain, Object *ob, Material *ma, short act, int assign_type)
 {
   object_material_assign(bmain, ob, ma, act, assign_type, true);
 }
 
-void BKE_object_material_assign_single_obdata(Main *bmain, Object *ob, Material *ma, short act)
+void BLK_object_material_assign_single_obdata(Main *bmain, Object *ob, Material *ma, short act)
 {
-  object_material_assign(bmain, ob, ma, act, BKE_MAT_ASSIGN_OBDATA, false);
+  object_material_assign(bmain, ob, ma, act, BLK_MAT_ASSIGN_OBDATA, false);
 }
 
-void BKE_material_attr_indices_remap(bke::MutableAttributeAccessor attributes,
+void BLK_material_attr_indices_remap(bke::MutableAttributeAccessor attributes,
                                      const uint *remap,
                                      const int remap_num)
 {
@@ -1279,10 +1279,10 @@ void BKE_material_attr_indices_remap(bke::MutableAttributeAccessor attributes,
   material_indices.finish();
 }
 
-void BKE_object_material_remap(Object *ob, const uint *remap)
+void BLK_object_material_remap(Object *ob, const uint *remap)
 {
-  Material ***matar = BKE_object_material_array_p(ob);
-  const short *totcol_p = BKE_object_material_len_p(ob);
+  Material ***matar = BLK_object_material_array_p(ob);
+  const short *totcol_p = BLK_object_material_len_p(ob);
 
   BLI_array_permute(ob->mat, ob->totcol, remap);
 
@@ -1295,19 +1295,19 @@ void BKE_object_material_remap(Object *ob, const uint *remap)
   }
 
   if (ob->type == OB_MESH) {
-    BKE_mesh_material_remap(id_cast<Mesh *>(ob->data), remap, ob->totcol);
+    BLK_mesh_material_remap(id_cast<Mesh *>(ob->data), remap, ob->totcol);
   }
   else if (ELEM(ob->type, OB_CURVES_LEGACY, OB_SURF, OB_FONT)) {
-    BKE_curve_material_remap(id_cast<Curve *>(ob->data), remap, ob->totcol);
+    BLK_curve_material_remap(id_cast<Curve *>(ob->data), remap, ob->totcol);
   }
   else if (ob->type == OB_GREASE_PENCIL) {
-    BKE_grease_pencil_material_remap(id_cast<GreasePencil *>(ob->data), remap, ob->totcol);
+    BLK_grease_pencil_material_remap(id_cast<GreasePencil *>(ob->data), remap, ob->totcol);
   }
   else if (ob->type == OB_CURVES) {
-    BKE_curves_material_remap(id_cast<Curves *>(ob->data), remap, ob->totcol);
+    BLK_curves_material_remap(id_cast<Curves *>(ob->data), remap, ob->totcol);
   }
   else if (ob->type == OB_POINTCLOUD) {
-    BKE_pointcloud_material_remap(id_cast<PointCloud *>(ob->data), remap, ob->totcol);
+    BLK_pointcloud_material_remap(id_cast<PointCloud *>(ob->data), remap, ob->totcol);
   }
   else if (ob->type == OB_VOLUME) {
     /* Material support doesn't store "indices".
@@ -1323,7 +1323,7 @@ void BKE_object_material_remap(Object *ob, const uint *remap)
   }
 }
 
-void BKE_object_material_remap_calc(Object *ob_dst, Object *ob_src, short *remap_src_to_dst)
+void BLK_object_material_remap_calc(Object *ob_dst, Object *ob_src, short *remap_src_to_dst)
 {
   if (ob_src->totcol == 0) {
     return;
@@ -1333,7 +1333,7 @@ void BKE_object_material_remap_calc(Object *ob_dst, Object *ob_src, short *remap
   mat_map.reserve(ob_src->totcol);
 
   for (int i = 0; i < ob_dst->totcol; i++) {
-    Material *ma_src = BKE_object_material_get(ob_dst, i + 1);
+    Material *ma_src = BLK_object_material_get(ob_dst, i + 1);
     mat_map.add(ma_src, i);
   }
 
@@ -1356,9 +1356,9 @@ void BKE_object_material_remap_calc(Object *ob_dst, Object *ob_src, short *remap
   }
 
   for (int i = 0; i < ob_src->totcol; i++) {
-    Material *ma_src = BKE_object_material_get(ob_src, i + 1);
+    Material *ma_src = BLK_object_material_get(ob_src, i + 1);
 
-    if ((i < ob_dst->totcol) && (ma_src == BKE_object_material_get(ob_dst, i + 1))) {
+    if ((i < ob_dst->totcol) && (ma_src == BLK_object_material_get(ob_dst, i + 1))) {
       /* when objects have exact matching materials - keep existing index */
     }
     else {
@@ -1369,16 +1369,16 @@ void BKE_object_material_remap_calc(Object *ob_dst, Object *ob_src, short *remap
   }
 }
 
-void BKE_object_material_from_eval_data(Main *bmain, Object *ob_orig, const ID *data_eval)
+void BLK_object_material_from_eval_data(Main *bmain, Object *ob_orig, const ID *data_eval)
 {
   ID *data_orig = ob_orig->data;
 
-  short *orig_totcol = BKE_id_material_len_p(data_orig);
-  Material ***orig_mat = BKE_id_material_array_p(data_orig);
+  short *orig_totcol = BLK_id_material_len_p(data_orig);
+  Material ***orig_mat = BLK_id_material_array_p(data_orig);
 
   /* Can cast away const, because the data is not changed. */
-  const short *eval_totcol = BKE_id_material_len_p(const_cast<ID *>(data_eval));
-  Material ***eval_mat = BKE_id_material_array_p(const_cast<ID *>(data_eval));
+  const short *eval_totcol = BLK_id_material_len_p(const_cast<ID *>(data_eval));
+  Material ***eval_mat = BLK_id_material_array_p(const_cast<ID *>(data_eval));
 
   if (ELEM(nullptr, orig_totcol, orig_mat, eval_totcol, eval_mat)) {
     return;
@@ -1402,15 +1402,15 @@ void BKE_object_material_from_eval_data(Main *bmain, Object *ob_orig, const ID *
       id_us_plus(&material_orig->id);
     }
   }
-  BKE_object_materials_sync_length(bmain, ob_orig, data_orig);
+  BLK_object_materials_sync_length(bmain, ob_orig, data_orig);
 }
 
-void BKE_object_material_array_assign(
+void BLK_object_material_array_assign(
     Main *bmain, Object *ob, Material ***matar, int totcol, const bool to_object_only)
 {
   int actcol_orig = ob->actcol;
 
-  while ((ob->totcol > totcol) && BKE_object_material_slot_remove(bmain, ob)) {
+  while ((ob->totcol > totcol) && BLK_object_material_slot_remove(bmain, ob)) {
     /* pass */
   }
 
@@ -1420,11 +1420,11 @@ void BKE_object_material_array_assign(
       /* If we only assign to object, and that slot uses obdata material, do nothing. */
       continue;
     }
-    BKE_object_material_assign(bmain,
+    BLK_object_material_assign(bmain,
                                ob,
                                (*matar)[i],
                                i + 1,
-                               to_object_only ? BKE_MAT_ASSIGN_OBJECT : BKE_MAT_ASSIGN_USERPREF);
+                               to_object_only ? BLK_MAT_ASSIGN_OBJECT : BLK_MAT_ASSIGN_USERPREF);
   }
 
   actcol_orig = std::min(actcol_orig, ob->totcol);
@@ -1432,7 +1432,7 @@ void BKE_object_material_array_assign(
   ob->actcol = actcol_orig;
 }
 
-short BKE_object_material_slot_find_index(Object *ob, Material *ma)
+short BLK_object_material_slot_find_index(Object *ob, Material *ma)
 {
   Material ***matarar;
   short a, *totcolp;
@@ -1441,8 +1441,8 @@ short BKE_object_material_slot_find_index(Object *ob, Material *ma)
     return 0;
   }
 
-  totcolp = BKE_object_material_len_p(ob);
-  matarar = BKE_object_material_array_p(ob);
+  totcolp = BLK_object_material_len_p(ob);
+  matarar = BLK_object_material_array_p(ob);
 
   if (totcolp == nullptr || matarar == nullptr) {
     return 0;
@@ -1459,7 +1459,7 @@ short BKE_object_material_slot_find_index(Object *ob, Material *ma)
   return 0;
 }
 
-bool BKE_object_material_slot_add(Main *bmain, Object *ob, const bool set_active)
+bool BLK_object_material_slot_add(Main *bmain, Object *ob, const bool set_active)
 {
   if (ob == nullptr) {
     return false;
@@ -1468,7 +1468,7 @@ bool BKE_object_material_slot_add(Main *bmain, Object *ob, const bool set_active
     return false;
   }
 
-  BKE_object_material_assign(bmain, ob, nullptr, ob->totcol + 1, BKE_MAT_ASSIGN_USERPREF);
+  BLK_object_material_assign(bmain, ob, nullptr, ob->totcol + 1, BLK_MAT_ASSIGN_USERPREF);
   if (set_active) {
     ob->actcol = ob->totcol;
   }
@@ -1477,7 +1477,7 @@ bool BKE_object_material_slot_add(Main *bmain, Object *ob, const bool set_active
 
 /* ****************** */
 
-bool BKE_object_material_slot_remove(Main *bmain, Object *ob)
+bool BLK_object_material_slot_remove(Main *bmain, Object *ob)
 {
   Material *mao, ***matarar;
   short *totcolp;
@@ -1496,15 +1496,15 @@ bool BKE_object_material_slot_remove(Main *bmain, Object *ob)
    * AND with all objects that share the `ob->data`.
    * After that check indices in mesh/curve/meta-ball! */
 
-  totcolp = BKE_object_material_len_p(ob);
-  matarar = BKE_object_material_array_p(ob);
+  totcolp = BLK_object_material_len_p(ob);
+  matarar = BLK_object_material_array_p(ob);
 
   if (ELEM(nullptr, matarar, *matarar)) {
     return false;
   }
 
   /* can happen on face selection in editmode */
-  BKE_object_material_active_index_sanitize(ob);
+  BLK_object_material_active_index_sanitize(ob);
 
   /* we delete the actcol */
   mao = (*matarar)[ob->actcol - 1];
@@ -1541,7 +1541,7 @@ bool BKE_object_material_slot_remove(Main *bmain, Object *ob)
         obt->matbits[a - 1] = obt->matbits[a];
       }
       obt->totcol--;
-      BKE_object_material_active_index_sanitize(obt);
+      BLK_object_material_active_index_sanitize(obt);
 
       if (obt->totcol == 0) {
         MEM_delete(obt->mat);
@@ -1556,23 +1556,23 @@ bool BKE_object_material_slot_remove(Main *bmain, Object *ob)
   if (ELEM(ob->type, OB_MESH, OB_CURVES_LEGACY, OB_SURF, OB_FONT, OB_GREASE_PENCIL)) {
     material_data_index_remove_id(ob->data, actcol - 1);
     if (ob->runtime->curve_cache) {
-      BKE_displist_free(&ob->runtime->curve_cache->disp);
+      BLK_displist_free(&ob->runtime->curve_cache->disp);
     }
   }
 
   return true;
 }
 
-int BKE_object_material_remove_unused(Main *bmain, Object *ob)
+int BLK_object_material_remove_unused(Main *bmain, Object *ob)
 {
   int actcol = ob->actcol;
   int removed = 0;
 
   for (int slot = 1; slot <= ob->totcol; slot++) {
-    while (slot <= ob->totcol && !BKE_object_material_slot_used(ob, slot)) {
+    while (slot <= ob->totcol && !BLK_object_material_slot_used(ob, slot)) {
       ob->actcol = slot;
 
-      if (!BKE_object_material_slot_remove(bmain, ob)) {
+      if (!BLK_object_material_slot_remove(bmain, ob)) {
         break;
       }
 
@@ -1585,12 +1585,12 @@ int BKE_object_material_remove_unused(Main *bmain, Object *ob)
   }
 
   ob->actcol = actcol;
-  BKE_object_material_active_index_sanitize(ob);
+  BLK_object_material_active_index_sanitize(ob);
 
   return removed;
 }
 
-int BKE_object_material_remove_all(Main *bmain, Object *ob)
+int BLK_object_material_remove_all(Main *bmain, Object *ob)
 {
   int actcol = ob->actcol;
   int removed = 0;
@@ -1599,7 +1599,7 @@ int BKE_object_material_remove_all(Main *bmain, Object *ob)
     while (slot <= ob->totcol) {
       ob->actcol = slot;
 
-      if (!BKE_object_material_slot_remove(bmain, ob)) {
+      if (!BLK_object_material_slot_remove(bmain, ob)) {
         break;
       }
 
@@ -1611,7 +1611,7 @@ int BKE_object_material_remove_all(Main *bmain, Object *ob)
     }
   }
   ob->actcol = actcol;
-  BKE_object_material_active_index_sanitize(ob);
+  BLK_object_material_active_index_sanitize(ob);
 
   return removed;
 }
@@ -1737,7 +1737,7 @@ static bool fill_texpaint_slots_cb(bNodeTree * /*nodetree*/, bNode *node, void *
       slot->attribute_name = storage->name;
       if (storage->type == SHD_ATTRIBUTE_GEOMETRY) {
         const Mesh *mesh = id_cast<const Mesh *>(fill_data->ob->data);
-        if (const BMesh *bm = BKE_editmesh_bmesh_get(mesh)) {
+        if (const BMesh *bm = BLK_editmesh_bmesh_get(mesh)) {
           const BMDataLayerLookup attr = BM_data_layer_lookup(*bm, storage->name);
           slot->valid = attr && bke::mesh::is_color_attribute({attr.domain, attr.type});
         }
@@ -1771,7 +1771,7 @@ static void fill_texpaint_slots_recursive(bNodeTree *nodetree,
   ntree_foreach_texnode_recursive(nodetree, fill_texpaint_slots_cb, &fill_data, slot_filter);
 }
 
-void BKE_texpaint_slot_refresh_cache(Scene *scene, Material *ma, const Object *ob)
+void BLK_texpaint_slot_refresh_cache(Scene *scene, Material *ma, const Object *ob)
 {
   if (!ma) {
     return;
@@ -1835,11 +1835,11 @@ void BKE_texpaint_slot_refresh_cache(Scene *scene, Material *ma, const Object *o
   MEM_SAFE_DELETE(prev_texpaintslot);
 }
 
-void BKE_texpaint_slots_refresh_object(Scene *scene, Object *ob)
+void BLK_texpaint_slots_refresh_object(Scene *scene, Object *ob)
 {
   for (int i = 1; i < ob->totcol + 1; i++) {
-    Material *ma = BKE_object_material_get(ob, i);
-    BKE_texpaint_slot_refresh_cache(scene, ma, ob);
+    Material *ma = BLK_object_material_get(ob, i);
+    BLK_texpaint_slot_refresh_cache(scene, ma, ob);
   }
 }
 
@@ -1873,7 +1873,7 @@ static bool texpaint_slot_node_find_cb(bNodeTree *nodetree, bNode *node, void *u
   return true;
 }
 
-std::pair<bNodeTree *, bNode *> BKE_texpaint_slot_material_find_node(Material *ma,
+std::pair<bNodeTree *, bNode *> BLK_texpaint_slot_material_find_node(Material *ma,
                                                                      short texpaint_slot)
 {
   if (ma->texpaintslot == nullptr) {
@@ -2146,7 +2146,7 @@ void ramp_blend(int type, float r_col[4], const float fac, const float col[4])
   }
 }
 
-void BKE_material_eval(Depsgraph *depsgraph, Material *material)
+void BLK_material_eval(Depsgraph *depsgraph, Material *material)
 {
   DEG_debug_print_eval(depsgraph, __func__, material->id.name, material);
   GPU_material_free(&material->gpumaterial);
@@ -2174,7 +2174,7 @@ static Material **default_materials[] = {&default_material_empty,
 
 static Material *material_default_create(Material **ma_p, const char *name)
 {
-  *ma_p = BKE_id_new_nomain<Material>(name);
+  *ma_p = BLK_id_new_nomain<Material>(name);
   return *ma_p;
 }
 
@@ -2182,7 +2182,7 @@ static void material_default_gpencil_init(Material **ma_p)
 {
   Material *ma = material_default_create(ma_p, "Default GPencil");
 
-  BKE_gpencil_material_attr_init(ma);
+  BLK_gpencil_material_attr_init(ma);
   add_v3_fl(&ma->gp_style->stroke_rgba[0], 0.6f);
 }
 
@@ -2209,7 +2209,7 @@ static void material_default_surface_init(Material **ma_p)
   output->location[1] = 100.0f;
 
   bke::node_set_active(*ntree, *output);
-  BKE_ntree_update_without_main(*ntree);
+  BLK_ntree_update_without_main(*ntree);
 }
 
 static void material_default_volume_init(Material **ma_p)
@@ -2247,40 +2247,40 @@ static void material_default_gsplat_init(Material **ma_p)
   output->location[1] = 100.0f;
 
   bke::node_set_active(*ntree, *output);
-  BKE_ntree_update_without_main(*ntree);
+  BLK_ntree_update_without_main(*ntree);
 }
 
-Material *BKE_material_default_empty()
+Material *BLK_material_default_empty()
 {
   return default_material_empty;
 }
 
-Material *BKE_material_default_holdout()
+Material *BLK_material_default_holdout()
 {
   return default_material_holdout;
 }
 
-Material *BKE_material_default_surface()
+Material *BLK_material_default_surface()
 {
   return default_material_surface;
 }
 
-Material *BKE_material_default_volume()
+Material *BLK_material_default_volume()
 {
   return default_material_volume;
 }
 
-Material *BKE_material_default_gpencil()
+Material *BLK_material_default_gpencil()
 {
   return default_material_gpencil;
 }
 
-Material *BKE_material_default_gsplat()
+Material *BLK_material_default_gsplat()
 {
   return default_material_gsplat;
 }
 
-void BKE_material_defaults_free_gpu()
+void BLK_material_defaults_free_gpu()
 {
   for (int i = 0; default_materials[i]; i++) {
     Material *ma = *default_materials[i];
@@ -2292,12 +2292,12 @@ void BKE_material_defaults_free_gpu()
 
 /* Module functions called on startup and exit. */
 
-void BKE_materials_init()
+void BLK_materials_init()
 {
   for (int i = 0; default_materials[i]; i++) {
     BLI_assert_msg(*default_materials[i] == nullptr,
                    "Default material pointers should always be null when initializing them, maybe "
-                   "missing a call to `BKE_materials_exit` first?");
+                   "missing a call to `BLK_materials_exit` first?");
   }
 
   material_default_create(&default_material_empty, "Default Empty");
@@ -2308,13 +2308,13 @@ void BKE_materials_init()
   material_default_gsplat_init(&default_material_gsplat);
 }
 
-void BKE_materials_exit()
+void BLK_materials_exit()
 {
   for (int i = 0; default_materials[i]; i++) {
     Material *ma = *default_materials[i];
     *default_materials[i] = nullptr;
     if (ma) {
-      BKE_id_free(nullptr, &ma->id);
+      BLK_id_free(nullptr, &ma->id);
     }
   }
 }

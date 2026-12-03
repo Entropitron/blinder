@@ -8,7 +8,7 @@
  * \brief Simple API to draw debug shapes in the viewport.
  */
 
-#include "BKE_object.hh"
+#include "BLK_object.hh"
 #include "BLI_math_bits.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_matrix_c.hh"

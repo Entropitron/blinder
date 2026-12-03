@@ -955,7 +955,7 @@ void WM_reports_from_reports_move(wmWindowManager *wm, ReportList *reports);
 /**
  * Report directly to the window manager without any context.
  *
- * \warning This function should almost always be avoided in favor of #BKE_report,
+ * \warning This function should almost always be avoided in favor of #BLK_report,
  * if this isn't possible, a code-comment must be included explaining why.
  *
  * Global reports are bad practice because the caller can't handle or suppress them.
@@ -969,7 +969,7 @@ void WM_global_report(eReportType type, const char *message);
 /**
  * Report directly to the window manager without any context.
  *
- * \warning This function should almost always be avoided in favor of #BKE_reportf,
+ * \warning This function should almost always be avoided in favor of #BLK_reportf,
  * if this isn't possible, a code-comment must be included explaining why.
  *
  * See #WM_global_report for details.
@@ -1779,7 +1779,7 @@ void WM_event_consecutive_data_free(wmWindow *win);
 /**
  * Sets the active region for this space from the context.
  *
- * \see #BKE_area_find_region_active_win
+ * \see #BLK_area_find_region_active_win
  */
 void WM_operator_region_active_win_set(bContext *C);
 
@@ -2273,7 +2273,7 @@ void WM_window_cursor_keymap_status_free(wmWindow *win);
 
 void WM_window_status_area_tag_redraw(wmWindow *win);
 /**
- * Similar to #BKE_screen_area_map_find_area_xy and related functions,
+ * Similar to #BLK_screen_area_map_find_area_xy and related functions,
  * use here since the area is stored in the window manager.
  */
 ScrArea *WM_window_status_area_find(wmWindow *win, bScreen *screen);

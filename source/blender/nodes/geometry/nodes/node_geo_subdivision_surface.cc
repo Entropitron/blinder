@@ -4,11 +4,11 @@
 
 #include "DNA_modifier_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_mesh.hh"
 
 #include "RNA_enum_types.hh"
 
@@ -131,10 +131,10 @@ static Mesh *mesh_subsurf_calc(const Mesh *mesh,
 
   Mesh *mesh_copy = nullptr;
   if (use_creases) {
-    /* Due to the "BKE_subdiv" API, the crease layers must be on the input mesh. But in this node
+    /* Due to the "BLK_subdiv" API, the crease layers must be on the input mesh. But in this node
      * they are provided as separate inputs, not as custom data layers. When needed, retrieve the
      * mesh with write access and store the new crease values there. */
-    mesh_copy = BKE_mesh_copy_for_eval(*mesh);
+    mesh_copy = BLK_mesh_copy_for_eval(*mesh);
     write_vert_creases(*mesh_copy, vert_creases);
     write_edge_creases(*mesh_copy, edge_creases);
     mesh = mesh_copy;
@@ -157,7 +157,7 @@ static Mesh *mesh_subsurf_calc(const Mesh *mesh,
   bke::subdiv::Subdiv *subdiv = bke::subdiv::new_from_mesh(&subdiv_settings, mesh);
   if (!subdiv) {
     if (mesh_copy) {
-      BKE_id_free(nullptr, mesh_copy);
+      BLK_id_free(nullptr, mesh_copy);
     }
     return nullptr;
   }
@@ -174,7 +174,7 @@ static Mesh *mesh_subsurf_calc(const Mesh *mesh,
   }
 
   if (mesh_copy) {
-    BKE_id_free(nullptr, mesh_copy);
+    BLK_id_free(nullptr, mesh_copy);
   }
 
   if (result) {

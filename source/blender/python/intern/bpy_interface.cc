@@ -49,11 +49,11 @@
 #include "DNA_scene_types.h"
 #include "DNA_text_types.h"
 
-#include "BKE_appdir.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh" /* Only for script checking. */
-#include "BKE_main.hh"
-#include "BKE_text.h"
+#include "BLK_appdir.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh" /* Only for script checking. */
+#include "BLK_main.hh"
+#include "BLK_text.h"
 
 #ifdef WITH_CYCLES
 #  include "CCL_api.h"
@@ -81,7 +81,7 @@ namespace blinder {
 CLG_LOGREF_DECLARE_GLOBAL(BPY_LOG_INTERFACE, "bpy.interface");
 CLG_LOGREF_DECLARE_GLOBAL(BPY_LOG_RNA, "bpy.rna");
 
-extern CLG_LogRef *BKE_LOG_CONTEXT;
+extern CLG_LogRef *BLK_LOG_CONTEXT;
 
 /* For internal use, when starting and ending Python scripts. */
 
@@ -518,7 +518,7 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
      *
      * `sys.executable` is overwritten after initialization to the Python binary. */
     {
-      const char *program_path = BKE_appdir_program_path();
+      const char *program_path = BLK_appdir_program_path();
       status = PyConfig_SetBytesString(&config, &config.program_name, program_path);
       pystatus_exit_on_error(status);
     }
@@ -527,7 +527,7 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
      * can launch new Python instances. */
     {
       char program_path[FILE_MAX];
-      if (BKE_appdir_program_python_search(
+      if (BLK_appdir_program_python_search(
               program_path, sizeof(program_path), PY_MAJOR_VERSION, PY_MINOR_VERSION))
       {
         status = PyConfig_SetBytesString(&config, &config.executable, program_path);
@@ -544,7 +544,7 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
 
     /* Allow to use our own included Python. `py_path_bundle` may be nullptr. */
     {
-      const std::optional<std::string> py_path_bundle = BKE_appdir_folder_id(BLINDER_SYSTEM_PYTHON,
+      const std::optional<std::string> py_path_bundle = BLK_appdir_folder_id(BLINDER_SYSTEM_PYTHON,
                                                                              nullptr);
       if (py_path_bundle.has_value()) {
 
@@ -854,7 +854,7 @@ void BPY_modules_load_user(bContext *C)
           SNPRINTF_UTF8(G.autoexec_fail, RPT_("Text '%s'"), text->id.name + 2);
 
           printf("scripts disabled for \"%s\", skipping '%s'\n",
-                 BKE_main_blendfile_path(bmain),
+                 BLK_main_blendfile_path(bmain),
                  text->id.name + 2);
         }
       }
@@ -875,7 +875,7 @@ void BPY_modules_load_user(bContext *C)
 /** Helper function for logging context member access errors with both CLI and Python support */
 static void bpy_context_log_member_error(const bContext *C, const char *message)
 {
-  const bool use_logging_info = CLOG_CHECK(BKE_LOG_CONTEXT, CLG_LEVEL_INFO);
+  const bool use_logging_info = CLOG_CHECK(BLK_LOG_CONTEXT, CLG_LEVEL_INFO);
   const bool use_logging_member = C && CTX_member_logging_get(C);
   if (!(use_logging_info || use_logging_member)) {
     return;
@@ -885,10 +885,10 @@ static void bpy_context_log_member_error(const bContext *C, const char *message)
   const char *location = python_location ? python_location->c_str() : "unknown:0";
 
   if (use_logging_info) {
-    CLOG_INFO(BKE_LOG_CONTEXT, "%s: %s", location, message);
+    CLOG_INFO(BLK_LOG_CONTEXT, "%s: %s", location, message);
   }
   else if (use_logging_member) {
-    CLOG_AT_LEVEL_NOCHECK(BKE_LOG_CONTEXT, CLG_LEVEL_INFO, "%s: %s", location, message);
+    CLOG_AT_LEVEL_NOCHECK(BLK_LOG_CONTEXT, CLG_LEVEL_INFO, "%s: %s", location, message);
   }
   else {
     BLI_assert_unreachable();
@@ -1252,7 +1252,7 @@ bool BPY_string_is_keyword(const char *str)
 /* -------------------------------------------------------------------- */
 /** \name Character Classification
  *
- * Define `text.cc` functions here (declared in `BKE_text.h`),
+ * Define `text.cc` functions here (declared in `BLK_text.h`),
  * This could be removed if Blender gets its own unicode library.
  * \{ */
 

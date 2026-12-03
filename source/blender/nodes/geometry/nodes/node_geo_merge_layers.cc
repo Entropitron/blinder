@@ -7,7 +7,7 @@
 #include "GEO_foreach_geometry.hh"
 #include "GEO_merge_layers.hh"
 
-#include "BKE_grease_pencil.hh"
+#include "BLK_grease_pencil.hh"
 
 #include "NOD_rna_define.hh"
 

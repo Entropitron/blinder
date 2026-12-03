@@ -16,9 +16,9 @@
 #include "BLI_span.hh"
 #include "BLI_virtual_array.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
 
 namespace blinder::geometry {
 

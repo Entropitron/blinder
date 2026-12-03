@@ -26,9 +26,9 @@
 #include "BLI_task_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_image.hh"
-#include "BKE_image_format.hh"
-#include "BKE_ocean.h"
+#include "BLK_image.hh"
+#include "BLK_image_format.hh"
+#include "BLK_ocean.h"
 #include "ocean_intern.h"
 
 #include "IMB_imbuf.hh"
@@ -182,14 +182,14 @@ static void exp_complex(fftw_complex res, fftw_complex cmpl)
   res[1] = sinf(cmpl[1]) * r;
 }
 
-float BKE_ocean_jminus_to_foam(float jminus, float coverage)
+float BLK_ocean_jminus_to_foam(float jminus, float coverage)
 {
   float foam = jminus * -0.005f + coverage;
   CLAMP(foam, 0.0f, 1.0f);
   return foam;
 }
 
-void BKE_ocean_eval_uv(Ocean *oc, OceanResult *ocr, float u, float v)
+void BLK_ocean_eval_uv(Ocean *oc, OceanResult *ocr, float u, float v)
 {
   int i0, i1, j0, j1;
   float frac_x, frac_z;
@@ -260,7 +260,7 @@ void BKE_ocean_eval_uv(Ocean *oc, OceanResult *ocr, float u, float v)
   BLI_rw_mutex_unlock(&oc->oceanmutex);
 }
 
-void BKE_ocean_eval_uv_catrom(Ocean *oc, OceanResult *ocr, float u, float v)
+void BLK_ocean_eval_uv_catrom(Ocean *oc, OceanResult *ocr, float u, float v)
 {
   int i0, i1, i2, i3, j0, j1, j2, j3;
   float frac_x, frac_z;
@@ -357,17 +357,17 @@ void BKE_ocean_eval_uv_catrom(Ocean *oc, OceanResult *ocr, float u, float v)
   BLI_rw_mutex_unlock(&oc->oceanmutex);
 }
 
-void BKE_ocean_eval_xz(Ocean *oc, OceanResult *ocr, float x, float z)
+void BLK_ocean_eval_xz(Ocean *oc, OceanResult *ocr, float x, float z)
 {
-  BKE_ocean_eval_uv(oc, ocr, x / oc->_Lx, z / oc->_Lz);
+  BLK_ocean_eval_uv(oc, ocr, x / oc->_Lx, z / oc->_Lz);
 }
 
-void BKE_ocean_eval_xz_catrom(Ocean *oc, OceanResult *ocr, float x, float z)
+void BLK_ocean_eval_xz_catrom(Ocean *oc, OceanResult *ocr, float x, float z)
 {
-  BKE_ocean_eval_uv_catrom(oc, ocr, x / oc->_Lx, z / oc->_Lz);
+  BLK_ocean_eval_uv_catrom(oc, ocr, x / oc->_Lx, z / oc->_Lz);
 }
 
-void BKE_ocean_eval_ij(Ocean *oc, OceanResult *ocr, int i, int j)
+void BLK_ocean_eval_ij(Ocean *oc, OceanResult *ocr, int i, int j)
 {
   BLI_rw_mutex_lock(&oc->oceanmutex, THREAD_LOCK_READ);
 
@@ -637,12 +637,12 @@ static void ocean_compute_normal_z(TaskPool *__restrict pool, void * /*taskdata*
   fftw_execute(o->_N_z_plan);
 }
 
-bool BKE_ocean_is_valid(const Ocean *o)
+bool BLK_ocean_is_valid(const Ocean *o)
 {
   return o->_k != nullptr;
 }
 
-void BKE_ocean_simulate(Ocean *o, float t, float scale, float chop_amount)
+void BLK_ocean_simulate(Ocean *o, float t, float scale, float chop_amount)
 {
   TaskPool *pool;
 
@@ -713,7 +713,7 @@ static void set_height_normalize_factor(Ocean *oc)
 
   oc->normalize_factor = 1.0;
 
-  BKE_ocean_simulate(oc, 0.0, 1.0, 0);
+  BLK_ocean_simulate(oc, 0.0, 1.0, 0);
 
   BLI_rw_mutex_lock(&oc->oceanmutex, THREAD_LOCK_READ);
 
@@ -734,7 +734,7 @@ static void set_height_normalize_factor(Ocean *oc)
   oc->normalize_factor = res;
 }
 
-Ocean *BKE_ocean_add()
+Ocean *BLK_ocean_add()
 {
   Ocean *oc = MEM_new_zeroed<Ocean>("ocean sim data");
 
@@ -743,7 +743,7 @@ Ocean *BKE_ocean_add()
   return oc;
 }
 
-bool BKE_ocean_ensure(OceanModifierData *omd, const int resolution)
+bool BLK_ocean_ensure(OceanModifierData *omd, const int resolution)
 {
   if (omd->ocean) {
     /* Check that the ocean has the same resolution than we want now. */
@@ -751,15 +751,15 @@ bool BKE_ocean_ensure(OceanModifierData *omd, const int resolution)
       return false;
     }
 
-    BKE_ocean_free(omd->ocean);
+    BLK_ocean_free(omd->ocean);
   }
 
-  omd->ocean = BKE_ocean_add();
-  BKE_ocean_init_from_modifier(omd->ocean, omd, resolution);
+  omd->ocean = BLK_ocean_add();
+  BLK_ocean_init_from_modifier(omd->ocean, omd, resolution);
   return true;
 }
 
-bool BKE_ocean_init_from_modifier(Ocean *ocean, OceanModifierData const *omd, const int resolution)
+bool BLK_ocean_init_from_modifier(Ocean *ocean, OceanModifierData const *omd, const int resolution)
 {
   short do_heightfield, do_chop, do_normals, do_jacobian, do_spray;
 
@@ -769,9 +769,9 @@ bool BKE_ocean_init_from_modifier(Ocean *ocean, OceanModifierData const *omd, co
   do_jacobian = (omd->flag & MOD_OCEAN_GENERATE_FOAM);
   do_spray = do_jacobian && (omd->flag & MOD_OCEAN_GENERATE_SPRAY);
 
-  BKE_ocean_free_data(ocean);
+  BLK_ocean_free_data(ocean);
 
-  return BKE_ocean_init(ocean,
+  return BLK_ocean_init(ocean,
                         resolution * resolution,
                         resolution * resolution,
                         omd->spatial_size,
@@ -795,7 +795,7 @@ bool BKE_ocean_init_from_modifier(Ocean *ocean, OceanModifierData const *omd, co
                         omd->seed);
 }
 
-bool BKE_ocean_init(Ocean *o,
+bool BLK_ocean_init(Ocean *o,
                     int M,
                     int N,
                     float Lx,
@@ -1034,7 +1034,7 @@ bool BKE_ocean_init(Ocean *o,
   return true;
 }
 
-void BKE_ocean_free_data(Ocean *oc)
+void BLK_ocean_free_data(Ocean *oc)
 {
   if (!oc) {
     return;
@@ -1099,13 +1099,13 @@ void BKE_ocean_free_data(Ocean *oc)
   BLI_rw_mutex_unlock(&oc->oceanmutex);
 }
 
-void BKE_ocean_free(Ocean *oc)
+void BLK_ocean_free(Ocean *oc)
 {
   if (!oc) {
     return;
   }
 
-  BKE_ocean_free_data(oc);
+  BLK_ocean_free_data(oc);
   BLI_rw_mutex_end(&oc->oceanmutex);
 
   MEM_delete(oc);
@@ -1148,7 +1148,7 @@ static void cache_filepath(
 
   BLI_path_join(cachepath, sizeof(cachepath), dirname, filename);
 
-  const Vector<bke::path_templates::Error> errors = BKE_image_path_from_imtype(
+  const Vector<bke::path_templates::Error> errors = BLK_image_path_from_imtype(
       filepath, cachepath, relbase, nullptr, frame, R_IMF_IMTYPE_OPENEXR, true, true, "");
   BLI_assert_msg(errors.is_empty(),
                  "Path parsing errors should only occur when a variable map is provided.");
@@ -1171,7 +1171,7 @@ MINLINE void value_to_rgba_unit_alpha(float r_rgba[4], const float value)
   r_rgba[3] = 1.0f;
 }
 
-void BKE_ocean_free_cache(OceanCache *och)
+void BLK_ocean_free_cache(OceanCache *och)
 {
   int i, f = 0;
 
@@ -1230,7 +1230,7 @@ void BKE_ocean_free_cache(OceanCache *och)
   MEM_delete(och);
 }
 
-void BKE_ocean_cache_eval_uv(OceanCache *och, OceanResult *ocr, int f, float u, float v)
+void BLK_ocean_cache_eval_uv(OceanCache *och, OceanResult *ocr, int f, float u, float v)
 {
   int res_x = och->resolution_x;
   int res_y = och->resolution_y;
@@ -1274,7 +1274,7 @@ void BKE_ocean_cache_eval_uv(OceanCache *och, OceanResult *ocr, int f, float u, 
   }
 }
 
-void BKE_ocean_cache_eval_ij(OceanCache *och, OceanResult *ocr, int f, int i, int j)
+void BLK_ocean_cache_eval_ij(OceanCache *och, OceanResult *ocr, int f, int i, int j)
 {
   const int res_x = och->resolution_x;
   const int res_y = och->resolution_y;
@@ -1310,7 +1310,7 @@ void BKE_ocean_cache_eval_ij(OceanCache *och, OceanResult *ocr, int f, int i, in
   }
 }
 
-OceanCache *BKE_ocean_init_cache(const char *bakepath,
+OceanCache *BLK_ocean_init_cache(const char *bakepath,
                                  const char *relbase,
                                  int start,
                                  int end,
@@ -1348,7 +1348,7 @@ OceanCache *BKE_ocean_init_cache(const char *bakepath,
   return och;
 }
 
-void BKE_ocean_simulate_cache(OceanCache *och, int frame)
+void BLK_ocean_simulate_cache(OceanCache *och, int frame)
 {
   char filepath[FILE_MAX];
 
@@ -1381,13 +1381,13 @@ void BKE_ocean_simulate_cache(OceanCache *och, int frame)
   och->ibufs_norm[f] = IMB_load_image_from_filepath(filepath, ImBufFlags::Zero);
 }
 
-void BKE_ocean_bake(Ocean *o,
+void BLK_ocean_bake(Ocean *o,
                     OceanCache *och,
                     void (*update_cb)(void *, float progress, int *cancel),
                     void *update_cb_data)
 {
   /* NOTE(@ideasman42): some of these values remain uninitialized unless certain options
-   * are enabled, take care that #BKE_ocean_eval_ij() initializes a member before use. */
+   * are enabled, take care that #BLK_ocean_eval_ij() initializes a member before use. */
   OceanResult ocr;
 
   ImageFormatData imf = {};
@@ -1430,7 +1430,7 @@ void BKE_ocean_bake(Ocean *o,
     ibuf_spray = IMB_allocImBuf(res_x, res_y, ImBufFlags::FloatData);
     ibuf_spray_inverse = IMB_allocImBuf(res_x, res_y, ImBufFlags::FloatData);
 
-    BKE_ocean_simulate(o, och->time[i], och->wave_scale, och->chop_amount);
+    BLK_ocean_simulate(o, och->time[i], och->wave_scale, och->chop_amount);
 
     /* add new foam */
     float *ibuf_disp_data = ibuf_disp->float_data_for_write();
@@ -1441,7 +1441,7 @@ void BKE_ocean_bake(Ocean *o,
     for (y = 0; y < res_y; y++) {
       for (x = 0; x < res_x; x++) {
 
-        BKE_ocean_eval_ij(o, &ocr, x, y);
+        BLK_ocean_eval_ij(o, &ocr, x, y);
 
         /* add to the image */
         rgb_to_rgba_unit_alpha(&ibuf_disp_data[4 * (res_x * y + x)], ocr.disp);
@@ -1452,7 +1452,7 @@ void BKE_ocean_bake(Ocean *o,
           float /* r, */ /* UNUSED */ pr = 0.0f, foam_result;
           float neg_disp, neg_eplus;
 
-          ocr.foam = BKE_ocean_jminus_to_foam(ocr.Jminus, och->foam_coverage);
+          ocr.foam = BLK_ocean_jminus_to_foam(ocr.Jminus, och->foam_coverage);
 
           /* accumulate previous value for this cell */
           if (i > 0) {
@@ -1504,24 +1504,24 @@ void BKE_ocean_bake(Ocean *o,
 
     /* write the images */
     cache_filepath(filepath, och->bakepath, och->relbase, f, CACHE_TYPE_DISPLACE);
-    if (false == BKE_imbuf_write(ibuf_disp, filepath, &imf)) {
+    if (false == BLK_imbuf_write(ibuf_disp, filepath, &imf)) {
       printf("Cannot save Displacement File Output to %s\n", filepath);
     }
 
     if (o->_do_jacobian) {
       cache_filepath(filepath, och->bakepath, och->relbase, f, CACHE_TYPE_FOAM);
-      if (false == BKE_imbuf_write(ibuf_foam, filepath, &imf)) {
+      if (false == BLK_imbuf_write(ibuf_foam, filepath, &imf)) {
         printf("Cannot save Foam File Output to %s\n", filepath);
       }
 
       if (o->_do_spray) {
         cache_filepath(filepath, och->bakepath, och->relbase, f, CACHE_TYPE_SPRAY);
-        if (false == BKE_imbuf_write(ibuf_spray, filepath, &imf)) {
+        if (false == BLK_imbuf_write(ibuf_spray, filepath, &imf)) {
           printf("Cannot save Spray File Output to %s\n", filepath);
         }
 
         cache_filepath(filepath, och->bakepath, och->relbase, f, CACHE_TYPE_SPRAY_INVERSE);
-        if (false == BKE_imbuf_write(ibuf_spray_inverse, filepath, &imf)) {
+        if (false == BLK_imbuf_write(ibuf_spray_inverse, filepath, &imf)) {
           printf("Cannot save Spray Inverse File Output to %s\n", filepath);
         }
       }
@@ -1529,7 +1529,7 @@ void BKE_ocean_bake(Ocean *o,
 
     if (o->_do_normals) {
       cache_filepath(filepath, och->bakepath, och->relbase, f, CACHE_TYPE_NORMAL);
-      if (false == BKE_imbuf_write(ibuf_normal, filepath, &imf)) {
+      if (false == BLK_imbuf_write(ibuf_normal, filepath, &imf)) {
         printf("Cannot save Normal File Output to %s\n", filepath);
       }
     }
@@ -1562,32 +1562,32 @@ void BKE_ocean_bake(Ocean *o,
 
 #else /* WITH_OCEANSIM */
 
-float BKE_ocean_jminus_to_foam(float /*jminus*/, float /*coverage*/)
+float BLK_ocean_jminus_to_foam(float /*jminus*/, float /*coverage*/)
 {
   return 0.0f;
 }
 
-void BKE_ocean_eval_uv(Ocean * /*oc*/, OceanResult * /*ocr*/, float /*u*/, float /*v*/) {}
+void BLK_ocean_eval_uv(Ocean * /*oc*/, OceanResult * /*ocr*/, float /*u*/, float /*v*/) {}
 
 /* use catmullrom interpolation rather than linear */
-void BKE_ocean_eval_uv_catrom(Ocean * /*oc*/, OceanResult * /*ocr*/, float /*u*/, float /*v*/) {}
+void BLK_ocean_eval_uv_catrom(Ocean * /*oc*/, OceanResult * /*ocr*/, float /*u*/, float /*v*/) {}
 
-void BKE_ocean_eval_xz(Ocean * /*oc*/, OceanResult * /*ocr*/, float /*x*/, float /*z*/) {}
+void BLK_ocean_eval_xz(Ocean * /*oc*/, OceanResult * /*ocr*/, float /*x*/, float /*z*/) {}
 
-void BKE_ocean_eval_xz_catrom(Ocean * /*oc*/, OceanResult * /*ocr*/, float /*x*/, float /*z*/) {}
+void BLK_ocean_eval_xz_catrom(Ocean * /*oc*/, OceanResult * /*ocr*/, float /*x*/, float /*z*/) {}
 
-void BKE_ocean_eval_ij(Ocean * /*oc*/, OceanResult * /*ocr*/, int /*i*/, int /*j*/) {}
+void BLK_ocean_eval_ij(Ocean * /*oc*/, OceanResult * /*ocr*/, int /*i*/, int /*j*/) {}
 
-void BKE_ocean_simulate(Ocean * /*o*/, float /*t*/, float /*scale*/, float /*chop_amount*/) {}
+void BLK_ocean_simulate(Ocean * /*o*/, float /*t*/, float /*scale*/, float /*chop_amount*/) {}
 
-Ocean *BKE_ocean_add()
+Ocean *BLK_ocean_add()
 {
   Ocean *oc = MEM_new_zeroed<Ocean>("ocean sim data");
 
   return oc;
 }
 
-bool BKE_ocean_init(Ocean * /*o*/,
+bool BLK_ocean_init(Ocean * /*o*/,
                     int /*M*/,
                     int /*N*/,
                     float /*Lx*/,
@@ -1613,9 +1613,9 @@ bool BKE_ocean_init(Ocean * /*o*/,
   return false;
 }
 
-void BKE_ocean_free_data(Ocean * /*oc*/) {}
+void BLK_ocean_free_data(Ocean * /*oc*/) {}
 
-void BKE_ocean_free(Ocean *oc)
+void BLK_ocean_free(Ocean *oc)
 {
   if (!oc) {
     return;
@@ -1625,7 +1625,7 @@ void BKE_ocean_free(Ocean *oc)
 
 /* ********* Baking/Caching ********* */
 
-void BKE_ocean_free_cache(OceanCache *och)
+void BLK_ocean_free_cache(OceanCache *och)
 {
   if (!och) {
     return;
@@ -1634,17 +1634,17 @@ void BKE_ocean_free_cache(OceanCache *och)
   MEM_delete(och);
 }
 
-void BKE_ocean_cache_eval_uv(
+void BLK_ocean_cache_eval_uv(
     OceanCache * /*och*/, OceanResult * /*ocr*/, int /*f*/, float /*u*/, float /*v*/)
 {
 }
 
-void BKE_ocean_cache_eval_ij(
+void BLK_ocean_cache_eval_ij(
     OceanCache * /*och*/, OceanResult * /*ocr*/, int /*f*/, int /*i*/, int /*j*/)
 {
 }
 
-OceanCache *BKE_ocean_init_cache(const char * /*bakepath*/,
+OceanCache *BLK_ocean_init_cache(const char * /*bakepath*/,
                                  const char * /*relbase*/,
                                  int /*start*/,
                                  int /*end*/,
@@ -1659,9 +1659,9 @@ OceanCache *BKE_ocean_init_cache(const char * /*bakepath*/,
   return och;
 }
 
-void BKE_ocean_simulate_cache(OceanCache * /*och*/, int /*frame*/) {}
+void BLK_ocean_simulate_cache(OceanCache * /*och*/, int /*frame*/) {}
 
-void BKE_ocean_bake(Ocean * /*o*/,
+void BLK_ocean_bake(Ocean * /*o*/,
                     OceanCache * /*och*/,
                     void (*update_cb)(void *, float progress, int *cancel),
                     void * /*update_cb_data*/)
@@ -1670,7 +1670,7 @@ void BKE_ocean_bake(Ocean * /*o*/,
   (void)update_cb;
 }
 
-bool BKE_ocean_init_from_modifier(Ocean * /*ocean*/,
+bool BLK_ocean_init_from_modifier(Ocean * /*ocean*/,
                                   OceanModifierData const * /*omd*/,
                                   int /*resolution*/)
 {
@@ -1679,9 +1679,9 @@ bool BKE_ocean_init_from_modifier(Ocean * /*ocean*/,
 
 #endif /* WITH_OCEANSIM */
 
-void BKE_ocean_free_modifier_cache(OceanModifierData *omd)
+void BLK_ocean_free_modifier_cache(OceanModifierData *omd)
 {
-  BKE_ocean_free_cache(omd->oceancache);
+  BLK_ocean_free_cache(omd->oceancache);
   omd->oceancache = nullptr;
   omd->cached = false;
 }

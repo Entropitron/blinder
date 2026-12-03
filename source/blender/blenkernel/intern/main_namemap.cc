@@ -6,11 +6,11 @@
  * \ingroup bke
  */
 
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_namemap.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_namemap.hh"
 
 #include "BLI_assert.hh"
 #include "BLI_bit_span_ops.hh"
@@ -185,7 +185,7 @@ struct UniqueName_Map {
 
   UniqueName_TypeMap &find_by_type(const short id_type)
   {
-    int index = BKE_idtype_idcode_to_index(id_type);
+    int index = BLK_idtype_idcode_to_index(id_type);
     return type_maps[size_t(index)];
   }
 
@@ -206,7 +206,7 @@ struct UniqueName_Map {
       if (this->is_global) {
         /* Global name-map is expected to have several IDs using the same name (from different
          * libraries). */
-        int &count = type_map.full_names.lookup_or_add_as(StringRef{BKE_id_name(*id)}, 0);
+        int &count = type_map.full_names.lookup_or_add_as(StringRef{BLK_id_name(*id)}, 0);
         count++;
         if (count > 1) {
           /* Name is already used at least once, just increase user-count. */
@@ -216,8 +216,8 @@ struct UniqueName_Map {
       else {
         /* For non-global name-maps, there should only be one usage for each name, adding the
          * full-name as key should always return `true`. */
-        if (!type_map.full_names.add(BKE_id_name(*id), 1)) {
-          /* Do not assert, this code is also used by #BKE_main_namemap_validate_and_fix, where
+        if (!type_map.full_names.add(BLK_id_name(*id), 1)) {
+          /* Do not assert, this code is also used by #BLK_main_namemap_validate_and_fix, where
            * duplicates are expected. */
 #if 0
       BLI_assert_msg(false,
@@ -230,7 +230,7 @@ struct UniqueName_Map {
 
       /* Get the name and number parts ("name.number"). */
       int number = 0;
-      const std::string name_base = BLI_string_split_name_number(BKE_id_name(*id), '.', number);
+      const std::string name_base = BLI_string_split_name_number(BLK_id_name(*id), '.', number);
 
       /* Get and update the entry for this base name. */
       std::unique_ptr<UniqueName_Value> &val = type_map.base_name_to_num_suffix.lookup_or_add_as(
@@ -336,7 +336,7 @@ struct UniqueName_Map {
   }
 };
 
-void BKE_main_namemap_destroy(UniqueName_Map **r_name_map)
+void BLK_main_namemap_destroy(UniqueName_Map **r_name_map)
 {
   if (*r_name_map == nullptr) {
     return;
@@ -355,15 +355,15 @@ void BKE_main_namemap_destroy(UniqueName_Map **r_name_map)
   MEM_SAFE_DELETE(*r_name_map);
 }
 
-void BKE_main_namemap_clear(Main &bmain)
+void BLK_main_namemap_clear(Main &bmain)
 {
   auto bmain_namemap_clear = [](Main *bmain_iter) -> void {
-    BKE_main_namemap_destroy(&bmain_iter->name_map);
-    BKE_main_namemap_destroy(&bmain_iter->name_map_global);
+    BLK_main_namemap_destroy(&bmain_iter->name_map);
+    BLK_main_namemap_destroy(&bmain_iter->name_map_global);
     for (Library *lib_iter = bmain_iter->libraries.first(); lib_iter != nullptr;
          lib_iter = static_cast<Library *>(lib_iter->id.next))
     {
-      BKE_main_namemap_destroy(&lib_iter->runtime->name_map);
+      BLK_main_namemap_destroy(&lib_iter->runtime->name_map);
     }
   };
 
@@ -417,7 +417,7 @@ static UniqueName_Map *get_namemap_for(Main &bmain,
   return bmain.name_map;
 }
 
-bool BKE_main_global_namemap_contain_name(Main &bmain, const short id_type, StringRef name)
+bool BLK_main_global_namemap_contain_name(Main &bmain, const short id_type, StringRef name)
 {
   UniqueName_Map *name_map = get_global_namemap_for(bmain, nullptr, true);
   BLI_assert(name_map != nullptr);
@@ -427,7 +427,7 @@ bool BKE_main_global_namemap_contain_name(Main &bmain, const short id_type, Stri
   return type_map.full_names.contains(name);
 }
 
-bool BKE_main_namemap_contain_name(Main &bmain, Library *lib, const short id_type, StringRef name)
+bool BLK_main_namemap_contain_name(Main &bmain, Library *lib, const short id_type, StringRef name)
 {
   UniqueName_Map *name_map = get_namemap_for(bmain, lib, nullptr, true);
   BLI_assert(name_map != nullptr);
@@ -590,7 +590,7 @@ static bool namemap_get_name(Main &bmain,
   }
 }
 
-bool BKE_main_namemap_get_unique_name(Main &bmain, ID &id, char *r_name)
+bool BLK_main_namemap_get_unique_name(Main &bmain, ID &id, char *r_name)
 {
   std::string r_name_full = r_name;
   BLI_assert(r_name_full.size() < MAX_ID_NAME - 2);
@@ -599,7 +599,7 @@ bool BKE_main_namemap_get_unique_name(Main &bmain, ID &id, char *r_name)
   BLI_strncpy(r_name, r_name_full.c_str(), MAX_ID_NAME - 2);
   return is_name_modified;
 }
-bool BKE_main_global_namemap_get_unique_name(Main &bmain, ID &id, char *r_name)
+bool BLK_main_global_namemap_get_unique_name(Main &bmain, ID &id, char *r_name)
 {
   std::string r_name_full = r_name;
   BLI_assert(r_name_full.size() < MAX_ID_NAME - 2);
@@ -609,9 +609,9 @@ bool BKE_main_global_namemap_get_unique_name(Main &bmain, ID &id, char *r_name)
   return is_name_modified;
 }
 
-void BKE_main_namemap_remove_id(Main &bmain, ID &id)
+void BLK_main_namemap_remove_id(Main &bmain, ID &id)
 {
-  StringRef name = BKE_id_name(id);
+  StringRef name = BLK_id_name(id);
   if (name.is_empty()) {
     /* Name is empty or not initialized yet, nothing to remove. */
     return;
@@ -667,7 +667,7 @@ static bool main_namemap_validate_and_fix(Main &bmain, const bool do_fix)
            * to the validated set if it can now be added to `id_names_libs`, and will prevent
            * further checking (which would fail again, since the new ID name/lib key has already
            * been added to `id_names_libs`). */
-          BKE_id_new_name_validate(bmain,
+          BLK_id_new_name_validate(bmain,
                                    *which_libbase(&bmain, GS(id_iter.name)),
                                    id_iter,
                                    nullptr,
@@ -701,7 +701,7 @@ static bool main_namemap_validate_and_fix(Main &bmain, const bool do_fix)
       UniqueName_TypeMap &type_map = name_map->find_by_type(GS(id_iter.name));
 
       /* Remove full name from the set. */
-      const std::string id_name = BKE_id_name(id_iter);
+      const std::string id_name = BLK_id_name(id_iter);
       if (!type_map.full_names.contains(id_name)) {
         is_valid = false;
         if (do_fix) {
@@ -730,8 +730,8 @@ static bool main_namemap_validate_and_fix(Main &bmain, const bool do_fix)
   do {
     if (name_map) {
       int i = 0;
-      for (short idcode = BKE_idtype_idcode_iter_step(&i); idcode != 0;
-           idcode = BKE_idtype_idcode_iter_step(&i))
+      for (short idcode = BLK_idtype_idcode_iter_step(&i); idcode != 0;
+           idcode = BLK_idtype_idcode_iter_step(&i))
       {
         UniqueName_TypeMap &type_map = name_map->find_by_type(idcode);
         for (const std::string &id_name : type_map.full_names.keys()) {
@@ -767,19 +767,19 @@ static bool main_namemap_validate_and_fix(Main &bmain, const bool do_fix)
   }
 
   /* Clear all existing name-maps. */
-  BKE_main_namemap_clear(bmain);
+  BLK_main_namemap_clear(bmain);
 
   return is_valid;
 }
 
-bool BKE_main_namemap_validate_and_fix(Main &bmain)
+bool BLK_main_namemap_validate_and_fix(Main &bmain)
 {
   const bool is_valid = main_namemap_validate_and_fix(bmain, true);
   BLI_assert(main_namemap_validate_and_fix(bmain, false));
   return is_valid;
 }
 
-bool BKE_main_namemap_validate(Main &bmain)
+bool BLK_main_namemap_validate(Main &bmain)
 {
   return main_namemap_validate_and_fix(bmain, false);
 }

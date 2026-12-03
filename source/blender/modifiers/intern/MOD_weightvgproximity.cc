@@ -26,16 +26,16 @@
 #include "DNA_screen_types.h"
 #include "DNA_texture_types.h"
 
-#include "BKE_bvh.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_colortools.hh" /* CurveMapping. */
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
-#include "BKE_texture.h" /* Texture masking. */
+#include "BLK_bvh.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_colortools.hh" /* CurveMapping. */
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
+#include "BLK_texture.h" /* Texture masking. */
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -266,14 +266,14 @@ static void init_data(ModifierData *md)
   WeightVGProximityModifierData *wmd = reinterpret_cast<WeightVGProximityModifierData *>(md);
   INIT_DEFAULT_STRUCT_AFTER(wmd, modifier);
 
-  wmd->cmap_curve = BKE_curvemapping_add(1, 0.0, 0.0, 1.0, 1.0);
-  BKE_curvemapping_init(wmd->cmap_curve);
+  wmd->cmap_curve = BLK_curvemapping_add(1, 0.0, 0.0, 1.0, 1.0);
+  BLK_curvemapping_init(wmd->cmap_curve);
 }
 
 static void free_data(ModifierData *md)
 {
   WeightVGProximityModifierData *wmd = reinterpret_cast<WeightVGProximityModifierData *>(md);
-  BKE_curvemapping_free(wmd->cmap_curve);
+  BLK_curvemapping_free(wmd->cmap_curve);
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -282,9 +282,9 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
       reinterpret_cast<const WeightVGProximityModifierData *>(md);
   WeightVGProximityModifierData *twmd = reinterpret_cast<WeightVGProximityModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
 
-  twmd->cmap_curve = BKE_curvemapping_copy(wmd->cmap_curve);
+  twmd->cmap_curve = BLK_curvemapping_copy(wmd->cmap_curve);
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)
@@ -305,7 +305,7 @@ static bool depends_on_time(Scene * /*scene*/, ModifierData *md)
   WeightVGProximityModifierData *wmd = reinterpret_cast<WeightVGProximityModifierData *>(md);
 
   if (wmd->mask_texture) {
-    return BKE_texture_dependsOnTime(wmd->mask_texture);
+    return BLK_texture_dependsOnTime(wmd->mask_texture);
   }
   return false;
 }
@@ -416,7 +416,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   }
 
   /* Get vgroup idx from its name. */
-  defgrp_index = BKE_id_defgroup_name_index(&mesh->id, wmd->defgrp_name);
+  defgrp_index = BLK_id_defgroup_name_index(&mesh->id, wmd->defgrp_name);
   if (defgrp_index == -1) {
     return mesh;
   }
@@ -438,7 +438,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   tw = MEM_new_array_uninitialized<float>(size_t(verts_num), __func__);
   tdw = MEM_new_array_uninitialized<MDeformWeight *>(size_t(verts_num), __func__);
   for (i = 0; i < verts_num; i++) {
-    MDeformWeight *_dw = BKE_defvert_find_index(&dvert[i], defgrp_index);
+    MDeformWeight *_dw = BLK_defvert_find_index(&dvert[i], defgrp_index);
     if (_dw) {
       tidx[index_num] = i;
       tw[index_num] = _dw->weight;
@@ -484,14 +484,14 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     const bool use_trgt_faces = (wmd->proximity_flags & MOD_WVG_PROXIMITY_GEOM_FACES) != 0;
 
     if (use_trgt_verts || use_trgt_edges || use_trgt_faces) {
-      Mesh *target_mesh = BKE_modifier_get_evaluated_mesh_from_evaluated_object(obr);
+      Mesh *target_mesh = BLK_modifier_get_evaluated_mesh_from_evaluated_object(obr);
 
       /* We must check that we do have a valid target_mesh! */
       if (target_mesh != nullptr) {
 
         /* TODO: edit-mode versions of the BVH lookup functions are available so it could be
          * avoided. */
-        BKE_mesh_wrapper_ensure_mdata(target_mesh);
+        BLK_mesh_wrapper_ensure_mdata(target_mesh);
 
         SpaceTransform loc2trgt;
         float *dists_v = use_trgt_verts ?
@@ -664,7 +664,7 @@ static void blend_write(BlendWriter *writer, const ID * /*id_owner*/, const Modi
   writer->write_struct(wmd);
 
   if (wmd->cmap_curve) {
-    BKE_curvemapping_blend_write(writer, wmd->cmap_curve);
+    BLK_curvemapping_blend_write(writer, wmd->cmap_curve);
   }
 }
 
@@ -674,7 +674,7 @@ static void blend_read(BlendDataReader *reader, ModifierData *md)
 
   BLO_read_struct(reader, CurveMapping, &wmd->cmap_curve);
   if (wmd->cmap_curve) {
-    BKE_curvemapping_blend_read(reader, wmd->cmap_curve);
+    BLK_curvemapping_blend_read(reader, wmd->cmap_curve);
   }
 }
 

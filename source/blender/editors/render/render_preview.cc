@@ -44,32 +44,32 @@
 #include "DNA_space_types.h"
 #include "DNA_world_types.h"
 
-#include "BKE_animsys.hh"
-#include "BKE_armature.hh"
-#include "BKE_brush.hh"
-#include "BKE_collection.hh"
-#include "BKE_colortools.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_icons.hh"
-#include "BKE_idprop.hh"
-#include "BKE_image.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_light.h"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_node.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_object.hh"
-#include "BKE_pose_backup.h"
-#include "BKE_preview_image.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_texture.h"
-#include "BKE_world.h"
+#include "BLK_animsys.hh"
+#include "BLK_armature.hh"
+#include "BLK_brush.hh"
+#include "BLK_collection.hh"
+#include "BLK_colortools.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_icons.hh"
+#include "BLK_idprop.hh"
+#include "BLK_image.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_light.h"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_node.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_object.hh"
+#include "BLK_pose_backup.h"
+#include "BLK_preview_image.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_texture.h"
+#include "BLK_world.h"
 
 #include "BLI_math_vector_c.hh"
 
@@ -225,11 +225,11 @@ static bool preview_method_is_render(const ePreviewRenderMethod pr_method)
 void ED_preview_free_dbase()
 {
   if (G.pr_main) {
-    BKE_main_free(G.pr_main);
+    BLK_main_free(G.pr_main);
   }
 
   if (G_pr_main_grease_pencil) {
-    BKE_main_free(G_pr_main_grease_pencil);
+    BLK_main_free(G_pr_main_grease_pencil);
   }
 }
 
@@ -326,8 +326,8 @@ static void switch_preview_floor_visibility(Main *pr_main,
                                             const ePreviewRenderMethod pr_method)
 {
   /* Hide floor for icon renders. */
-  BKE_view_layer_synced_ensure(*pr_main, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*pr_main, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (STREQ(base.object->id.name + 2, "Floor")) {
       base.object->visibility_flag &= ~OB_HIDE_RENDER;
       if (pr_method == PR_ICON_RENDER) {
@@ -351,7 +351,7 @@ void ED_preview_set_visibility(Main *pr_main,
 {
   switch_preview_collection_visibility(view_layer, pr_type);
   switch_preview_floor_visibility(pr_main, scene, view_layer, pr_method);
-  BKE_layer_collection_sync(*pr_main, scene, view_layer);
+  BLK_layer_collection_sync(*pr_main, scene, view_layer);
 }
 
 static World *preview_get_localized_world(ShaderPreview *sp, World *world)
@@ -363,7 +363,7 @@ static World *preview_get_localized_world(ShaderPreview *sp, World *world)
     return sp->worldcopy;
   }
 
-  ID *id_copy = BKE_id_copy_ex(nullptr,
+  ID *id_copy = BLK_id_copy_ex(nullptr,
                                &world->id,
                                nullptr,
                                LIB_ID_CREATE_LOCAL | LIB_ID_COPY_LOCALIZE |
@@ -377,7 +377,7 @@ World *ED_preview_prepare_world_simple(Main *bmain)
 {
   using namespace blinder::bke;
 
-  World *world = BKE_world_add(bmain, "SimpleWorld");
+  World *world = BLK_world_add(bmain, "SimpleWorld");
   bNodeTree *ntree = world->nodetree;
 
   bNode *background = node_add_node(nullptr, *ntree, "ShaderNodeBackground"_ustr);
@@ -391,7 +391,7 @@ World *ED_preview_prepare_world_simple(Main *bmain)
 
   world->nodetree = ntree;
 
-  BKE_ntree_update_after_single_tree_change(*bmain, *ntree);
+  BLK_ntree_update_after_single_tree_change(*bmain, *ntree);
 
   return world;
 }
@@ -429,8 +429,8 @@ static ID *duplicate_ids(ID *id, const bool allow_failure)
     case ID_TE:
     case ID_LA:
     case ID_WO: {
-      BLI_assert(BKE_previewimg_id_supports_jobs(id));
-      ID *id_copy = BKE_id_copy_ex(nullptr,
+      BLI_assert(BLK_previewimg_id_supports_jobs(id));
+      ID *id_copy = BLK_id_copy_ex(nullptr,
                                    id,
                                    nullptr,
                                    LIB_ID_CREATE_LOCAL | LIB_ID_COPY_LOCALIZE |
@@ -439,15 +439,15 @@ static ID *duplicate_ids(ID *id, const bool allow_failure)
     }
     case ID_GR: {
       /* Doesn't really duplicate the collection. Just creates a collection instance empty. */
-      BLI_assert(BKE_previewimg_id_supports_jobs(id));
-      Object *instance_empty = BKE_object_add_only_object(nullptr, OB_EMPTY, nullptr);
+      BLI_assert(BLK_previewimg_id_supports_jobs(id));
+      Object *instance_empty = BLK_object_add_only_object(nullptr, OB_EMPTY, nullptr);
       instance_empty->instance_collection = id_cast<Collection *>(id);
       instance_empty->transflag |= OB_DUPLICOLLECTION;
       return &instance_empty->id;
     }
     /* These support threading, but don't need duplicating. */
     case ID_IM:
-      BLI_assert(BKE_previewimg_id_supports_jobs(id));
+      BLI_assert(BLK_previewimg_id_supports_jobs(id));
       return nullptr;
     default:
       if (!allow_failure) {
@@ -524,7 +524,7 @@ static Scene *preview_prepare_scene(
   Scene *sce;
   Main *pr_main = sp->pr_main;
 
-  memcpy(pr_main->filepath, BKE_main_blendfile_path(bmain), sizeof(pr_main->filepath));
+  memcpy(pr_main->filepath, BLK_main_blendfile_path(bmain), sizeof(pr_main->filepath));
 
   sce = preview_get_scene(pr_main);
   if (sce) {
@@ -539,10 +539,10 @@ static Scene *preview_prepare_scene(
     STRNCPY_UTF8(sce->r.engine, scene->r.engine);
 
     sce->r.color_mgt_flag = scene->r.color_mgt_flag;
-    BKE_color_managed_display_settings_copy(&sce->display_settings, &scene->display_settings);
+    BLK_color_managed_display_settings_copy(&sce->display_settings, &scene->display_settings);
 
-    BKE_color_managed_view_settings_free(&sce->view_settings);
-    BKE_color_managed_view_settings_copy(&sce->view_settings, &scene->view_settings);
+    BLK_color_managed_view_settings_free(&sce->view_settings);
+    BLK_color_managed_view_settings_copy(&sce->view_settings, &scene->view_settings);
 
     if ((id && sp->pr_method == PR_ICON_RENDER) && id_type != ID_WO) {
       sce->r.alphamode = R_ALPHAPREMUL;
@@ -599,16 +599,16 @@ static Scene *preview_prepare_scene(
       else {
         sce->display.render_aa = SCE_DISPLAY_AA_OFF;
       }
-      BKE_view_layer_synced_ensure(*pr_main, sce, view_layer);
-      for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+      BLK_view_layer_synced_ensure(*pr_main, sce, view_layer);
+      for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
         if (base.object->id.name[2] == 'p') {
           /* copy over object color, in case material uses it */
           copy_v4_v4(base.object->color, sp->color);
 
           if (OB_TYPE_SUPPORT_MATERIAL(base.object->type)) {
-            /* don't use BKE_object_material_assign, it changed mat->id.us, which shows in the UI
+            /* don't use BLK_object_material_assign, it changed mat->id.us, which shows in the UI
              */
-            Material ***matar = BKE_object_material_array_p(base.object);
+            Material ***matar = BLK_object_material_array_p(base.object);
             int actcol = max_ii(base.object->actcol - 1, 0);
 
             if (matar && actcol < base.object->totcol) {
@@ -651,8 +651,8 @@ static Scene *preview_prepare_scene(
         ED_preview_world_simple_set_rgb(sce->world, black);
       }
 
-      BKE_view_layer_synced_ensure(*pr_main, sce, view_layer);
-      for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+      BLK_view_layer_synced_ensure(*pr_main, sce, view_layer);
+      for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
         if (base.object->id.name[2] == 'p') {
           if (base.object->type == OB_LAMP) {
             base.object->data = id_cast<ID *>(la);
@@ -840,7 +840,7 @@ static Object *object_preview_camera_create(Main *preview_main,
                                             ViewLayer *view_layer,
                                             Object *preview_object)
 {
-  Object *camera = BKE_object_add(preview_main, scene, view_layer, OB_CAMERA, "Preview Camera");
+  Object *camera = BLK_object_add(preview_main, scene, view_layer, OB_CAMERA, "Preview Camera");
 
   float rotmat[3][3];
   float dummy_scale[3];
@@ -864,7 +864,7 @@ static Object *object_preview_camera_create(Main *preview_main,
 static Scene *object_preview_scene_create(const ObjectPreviewData *preview_data,
                                           Depsgraph **r_depsgraph)
 {
-  Scene *scene = BKE_scene_add(preview_data->pr_main, "Object preview scene");
+  Scene *scene = BLK_scene_add(preview_data->pr_main, "Object preview scene");
   /* Preview need to be in the current frame to get a thumbnail similar of what
    * viewport displays. */
   scene->r.cfra = preview_data->cfra;
@@ -876,7 +876,7 @@ static Scene *object_preview_scene_create(const ObjectPreviewData *preview_data,
   BLI_assert(preview_data->object != nullptr);
   BLI_addtail(&preview_data->pr_main->objects, preview_data->object);
 
-  BKE_collection_object_add(preview_data->pr_main, scene->master_collection, preview_data->object);
+  BLK_collection_object_add(preview_data->pr_main, scene->master_collection, preview_data->object);
 
   Object *camera_object = object_preview_camera_create(
       preview_data->pr_main, scene, view_layer, preview_data->object);
@@ -886,8 +886,8 @@ static Scene *object_preview_scene_create(const ObjectPreviewData *preview_data,
   scene->r.ysch = preview_data->sizey;
   scene->r.size = 100;
 
-  BKE_view_layer_synced_ensure(*preview_data->pr_main, scene, view_layer);
-  Base *preview_base = BKE_view_layer_base_find(view_layer, preview_data->object);
+  BLK_view_layer_synced_ensure(*preview_data->pr_main, scene, view_layer);
+  Base *preview_base = BLK_view_layer_base_find(view_layer, preview_data->object);
   /* For 'view selected' below. */
   preview_base->flag |= BASE_SELECTED;
 
@@ -897,7 +897,7 @@ static Scene *object_preview_scene_create(const ObjectPreviewData *preview_data,
   ED_view3d_camera_to_view_selected_with_set_clipping(
       preview_data->pr_main, depsgraph, scene, camera_object);
 
-  BKE_scene_graph_update_tagged(depsgraph, preview_data->pr_main);
+  BLK_scene_graph_update_tagged(depsgraph, preview_data->pr_main);
 
   *r_depsgraph = depsgraph;
   return scene;
@@ -907,7 +907,7 @@ static void object_preview_render(const PreviewImage *prv_img,
                                   IconPreview *preview,
                                   const eIconSizes icon_size)
 {
-  Main *preview_main = BKE_main_new();
+  Main *preview_main = BLK_main_new();
   char err_out[256] = "unknown";
 
   BLI_assert(preview->id_copy && (preview->id_copy != preview->id));
@@ -927,7 +927,7 @@ static void object_preview_render(const PreviewImage *prv_img,
   preview->id_copy = nullptr;
 
   View3DShading shading;
-  BKE_screen_view3d_shading_init(&shading);
+  BLK_screen_view3d_shading_init(&shading);
   /* Enable shadows, makes it a bit easier to see the shape. */
   shading.flag |= V3D_SHADING_SHADOW;
 
@@ -953,7 +953,7 @@ static void object_preview_render(const PreviewImage *prv_img,
   }
 
   DEG_graph_free(depsgraph);
-  BKE_main_free(preview_main);
+  BLK_main_free(preview_main);
 }
 
 /** \} */
@@ -995,7 +995,7 @@ static PoseBackup *action_preview_render_prepare(IconPreview *preview)
   }
 
   animrig::Slot &slot = animrig::get_best_pose_slot_for_id(object->id, pose_action);
-  PoseBackup *pose_backup = BKE_pose_backup_create_all_bones({object}, &pose_action);
+  PoseBackup *pose_backup = BLK_pose_backup_create_all_bones({object}, &pose_action);
 
   /* Apply the Action as pose, so that it can be rendered. This assumes the Action represents a
    * single pose, and that thus the evaluation time doesn't matter. */
@@ -1014,8 +1014,8 @@ static void action_preview_render_cleanup(IconPreview *preview, PoseBackup *pose
   if (pose_backup == nullptr) {
     return;
   }
-  BKE_pose_backup_restore(pose_backup);
-  BKE_pose_backup_free(pose_backup);
+  BLK_pose_backup_restore(pose_backup);
+  BLK_pose_backup_free(pose_backup);
 
   DEG_id_tag_update(&preview->active_object->id, ID_RECALC_GEOMETRY);
 }
@@ -1108,10 +1108,10 @@ static void scene_preview_render(const PreviewImage *prv_img,
   Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
   Object *camera_eval = scene_eval->camera;
   if (camera_eval == nullptr) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Scene has no camera, unable to render preview of %s without it.",
-                BKE_id_name(*preview->id));
+                BLK_id_name(*preview->id));
     return;
   }
 
@@ -1133,10 +1133,10 @@ static void scene_preview_render(const PreviewImage *prv_img,
                                                       err_out);
 
   if (err_out[0] != '\0') {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Error rendering Scene %s preview: %s.",
-                BKE_id_name(*preview->id),
+                BLK_id_name(*preview->id),
                 err_out);
   }
 
@@ -1190,8 +1190,8 @@ static void shader_preview_texture(ShaderPreview *sp, Tex *tex, Scene *sce, Rend
   RE_ReleaseResult(re);
 
   /* Get texture image pool (if any) */
-  ImagePool *img_pool = BKE_image_pool_new();
-  BKE_texture_fetch_images_for_pool(tex, img_pool);
+  ImagePool *img_pool = BLK_image_pool_new();
+  BLK_texture_fetch_images_for_pool(tex, img_pool);
 
   /* Fill in image buffer. */
   float *rect_float = rv_ibuf->float_data_for_write();
@@ -1206,7 +1206,7 @@ static void shader_preview_texture(ShaderPreview *sp, Tex *tex, Scene *sce, Rend
 
       /* Evaluate texture at tex_coord. */
       TexResult texres = {0};
-      BKE_texture_get_value_ex(tex, tex_coord, &texres, img_pool, true);
+      BLK_texture_get_value_ex(tex, tex_coord, &texres, img_pool, true);
       copy_v4_fl4(rect_float,
                   texres.trgba[0],
                   texres.trgba[1],
@@ -1222,7 +1222,7 @@ static void shader_preview_texture(ShaderPreview *sp, Tex *tex, Scene *sce, Rend
     }
   }
 
-  BKE_image_pool_free(img_pool);
+  BLK_image_pool_free(img_pool);
 }
 
 static void shader_preview_render(ShaderPreview *sp, ID *id, int split, int first)
@@ -1349,8 +1349,8 @@ static void shader_preview_startjob(void *customdata, bool *stop, bool *do_updat
 
 static void preview_id_copy_free(ID *id)
 {
-  BKE_libblock_free_datablock(id, 0);
-  BKE_libblock_free_data(id, false);
+  BLK_libblock_free_datablock(id, 0);
+  BLK_libblock_free_data(id, false);
   MEM_delete(id);
 }
 
@@ -1386,7 +1386,7 @@ static void shader_preview_free(void *customdata)
     BLI_remlink(&pr_main->lights, sp->lampcopy);
   }
   if (sp->world_simple) {
-    BKE_id_free_ex(
+    BLK_id_free_ex(
         pr_main, &sp->world_simple->id, LIB_ID_FREE_NO_UI_USER | LIB_ID_FREE_NO_DEG_TAG, false);
   }
   if (sp->own_id_copy) {
@@ -1485,7 +1485,7 @@ static void icon_preview_startjob(void *customdata, bool *stop, bool *do_update)
     Image *ima = id_cast<Image *>(id);
     ImBuf *ibuf = nullptr;
     ImageUser iuser;
-    BKE_imageuser_default(&iuser);
+    BLK_imageuser_default(&iuser);
 
     if (ima == nullptr) {
       return;
@@ -1498,9 +1498,9 @@ static void icon_preview_startjob(void *customdata, bool *stop, bool *do_update)
     /* NOTE(@elubie): this needs to be changed: here image is always loaded if not
      * already there. Very expensive for large images. Need to find a way to
      * only get existing `ibuf`. */
-    ibuf = BKE_image_acquire_ibuf(ima, &iuser, nullptr);
+    ibuf = BLK_image_acquire_ibuf(ima, &iuser, nullptr);
     if (ibuf == nullptr || (ibuf->byte_data() == nullptr && ibuf->float_data() == nullptr)) {
-      BKE_image_release_ibuf(ima, ibuf, nullptr);
+      BLK_image_release_ibuf(ima, ibuf, nullptr);
       return;
     }
 
@@ -1508,7 +1508,7 @@ static void icon_preview_startjob(void *customdata, bool *stop, bool *do_update)
 
     *do_update = true;
 
-    BKE_image_release_ibuf(ima, ibuf, nullptr);
+    BLK_image_release_ibuf(ima, ibuf, nullptr);
   }
   else {
     /* re-use shader job */
@@ -1638,7 +1638,7 @@ static void icon_preview_startjob_all_sizes(void *customdata, wmJobWorkerStatus 
       continue;
     }
 
-    BLI_assert(BKE_previewimg_is_rendering(prv, i));
+    BLI_assert(BLK_previewimg_is_rendering(prv, i));
 
     bool rendered = false;
     if (ip->id != nullptr) {
@@ -1651,7 +1651,7 @@ static void icon_preview_startjob_all_sizes(void *customdata, wmJobWorkerStatus 
           rendered = true;
           break;
         case ID_GR:
-          BLI_assert(BKE_collection_contains_geometry_recursive(
+          BLI_assert(BLK_collection_contains_geometry_recursive(
               reinterpret_cast<const Collection *>(ip->id)));
           /* A collection instance empty was created, so this can just reuse the object preview
            * rendering. */
@@ -1662,7 +1662,7 @@ static void icon_preview_startjob_all_sizes(void *customdata, wmJobWorkerStatus 
           if (!action_preview_render(prv, ip, icon_size)) {
             /* Free the preview image, as it's already been overwritten in `icon_set_image()` in
              * interface_icons.cc. */
-            BKE_previewimg_id_free(ip->id);
+            BLK_previewimg_id_free(ip->id);
             /* Avoid freeing the preview again in icon_preview_endjob(). */
             ip->owner = nullptr;
           }
@@ -1702,7 +1702,7 @@ static void icon_preview_endjob(void *customdata)
          * to restart them. These remain marked as finished. */
         const bool cancel = ip->cancelled[i] && preview_kill_jobs_for_undo;
 
-        BKE_previewimg_render_end(prv_img,
+        BLK_previewimg_render_end(prv_img,
                                   eIconSizes(i),
                                   cancel ? PRV_RENDER_STATUS_CANCELLED :
                                            PRV_RENDER_STATUS_FINISHED);
@@ -1730,7 +1730,7 @@ static void icon_preview_endjob(void *customdata)
  * disk. The download itself isn't managed by this class, but it should be informed about the
  * download status using #ED_preview_online_download_requested() and
  * #ED_preview_online_download_finished(). This only works for previews where
- * #BKE_previewimg_is_online() returns true.
+ * #BLK_previewimg_is_online() returns true.
  */
 class PreviewLoadJob {
   enum class PreviewState : uint8_t {
@@ -1876,17 +1876,17 @@ void PreviewLoadJob::push_load_request(PreviewImage *preview, const eIconSizes i
 {
   BLI_assert(BLI_thread_is_main());
   BLI_assert(preview->runtime->deferred_loading_data);
-  BLI_assert_msg(!BKE_previewimg_is_rendering(preview, icon_size),
+  BLI_assert_msg(!BLK_previewimg_is_rendering(preview, icon_size),
                  "Preview was already requested and is being loaded");
-  std::optional<StringRefNull> path = BKE_previewimg_deferred_filepath_get(preview);
+  std::optional<StringRefNull> path = BLK_previewimg_deferred_filepath_get(preview);
   if (!path) {
     BLI_assert_unreachable();
     return;
   }
 
-  BKE_previewimg_render_start(preview, icon_size, true);
+  BLK_previewimg_render_start(preview, icon_size, true);
 
-  const bool is_downloading = BKE_previewimg_is_online(preview) &&
+  const bool is_downloading = BLK_previewimg_is_online(preview) &&
                               !PreviewLoadJob::known_downloaded_previews().contains_as(*path);
 
   const std::pair key = std::make_pair(*path, icon_size);
@@ -1910,7 +1910,7 @@ void PreviewLoadJob::push_load_request(PreviewImage *preview, const eIconSizes i
         /* This will free the preview if it's tagged with #PRV_TAG_DEFERRED_DELETE. That's
          * important since the global cache doesn't hold it anymore and therefore won't free it.
          * It's up to us here to end loading properly. */
-        BKE_previewimg_render_end(existing_request->preview, icon_size, PRV_RENDER_STATUS_FAILED);
+        BLK_previewimg_render_end(existing_request->preview, icon_size, PRV_RENDER_STATUS_FAILED);
         existing_request->preview = preview;
       }
       return;
@@ -2090,8 +2090,8 @@ void PreviewLoadJob::run_fn(void *customdata, wmJobWorkerStatus *worker_status)
 
     PreviewImage *preview = request->preview;
 
-    const std::optional<int> source = BKE_previewimg_deferred_thumb_source_get(preview);
-    const std::optional<StringRefNull> filepath = BKE_previewimg_deferred_filepath_get(preview);
+    const std::optional<int> source = BLK_previewimg_deferred_thumb_source_get(preview);
+    const std::optional<StringRefNull> filepath = BLK_previewimg_deferred_filepath_get(preview);
 
     if (!source || !filepath) {
       continue;
@@ -2137,7 +2137,7 @@ void PreviewLoadJob::finish_request(RequestedPreview &request)
 
   PreviewImage *preview = request.preview;
 
-  BKE_previewimg_render_end(preview,
+  BLK_previewimg_render_end(preview,
                             request.icon_size,
                             request.state == PreviewState::Failed ? PRV_RENDER_STATUS_FAILED :
                                                                     PRV_RENDER_STATUS_FINISHED);
@@ -2220,7 +2220,7 @@ bool ED_preview_id_render_is_supported(const ID *id, const char **r_disabled_hin
                 RPT_("Object type does not support automatic previews")};
       case ID_GR:
         return {
-            BKE_collection_contains_geometry_recursive(reinterpret_cast<const Collection *>(id)),
+            BLK_collection_contains_geometry_recursive(reinterpret_cast<const Collection *>(id)),
             RPT_("Collection does not contain object types that can be rendered for the automatic "
                  "preview")};
       case ID_SCE:
@@ -2243,7 +2243,7 @@ bool ED_preview_id_render_is_supported(const ID *id, const char **r_disabled_hin
       case ID_SCR:
         return {false, RPT_("Screens do not support automatic previews")};
       default:
-        BLI_assert(!BKE_previewimg_id_get_p(id));
+        BLI_assert(!BLK_previewimg_id_get_p(id));
         return {false, RPT_("Data-block type does not support automatic previews")};
     }
   }();
@@ -2260,7 +2260,7 @@ void ED_preview_icon_render(
 {
   /* Deferred loading of previews from the file system. */
   if (prv_img->runtime->deferred_loading_data) {
-    if (BKE_previewimg_is_rendering(prv_img, icon_size)) {
+    if (BLK_previewimg_is_rendering(prv_img, icon_size)) {
       /* Already in the queue, don't add it again. */
       return;
     }
@@ -2282,8 +2282,8 @@ void ED_preview_icon_render(
   if (GS(id->name) == ID_SCE) {
     Scene *icon_scene = reinterpret_cast<Scene *>(id);
     ip.scene = icon_scene;
-    ip.depsgraph = BKE_scene_ensure_depsgraph(
-        ip.bmain, ip.scene, BKE_view_layer_default_render(ip.scene));
+    ip.depsgraph = BLK_scene_ensure_depsgraph(
+        ip.bmain, ip.scene, BLK_view_layer_default_render(ip.scene));
     ip.active_object = nullptr;
   }
   else {
@@ -2294,10 +2294,10 @@ void ED_preview_icon_render(
     ip.id_copy = duplicate_ids(id, true);
     ip.active_object = CTX_data_active_object(C);
   }
-  ip.owner = BKE_previewimg_id_ensure(id);
+  ip.owner = BLK_previewimg_id_ensure(id);
   ip.id = id;
 
-  BKE_previewimg_render_start(prv_img, icon_size, false);
+  BLK_previewimg_render_start(prv_img, icon_size, false);
   ip.render_size[icon_size] = true;
 
   wmJobWorkerStatus worker_status = {};
@@ -2315,7 +2315,7 @@ void ED_preview_icon_job(
 {
   /* Deferred loading of previews from the file system. */
   if (prv_img->runtime->deferred_loading_data) {
-    if (BKE_previewimg_is_rendering(prv_img, icon_size)) {
+    if (BLK_previewimg_is_rendering(prv_img, icon_size)) {
       /* Already in the queue, don't add it again. */
       return;
     }
@@ -2358,8 +2358,8 @@ void ED_preview_icon_job(
   if (GS(id->name) == ID_SCE) {
     Scene *icon_scene = reinterpret_cast<Scene *>(id);
     ip->scene = icon_scene;
-    ip->depsgraph = BKE_scene_ensure_depsgraph(
-        ip->bmain, ip->scene, BKE_view_layer_default_render(ip->scene));
+    ip->depsgraph = BLK_scene_ensure_depsgraph(
+        ip->bmain, ip->scene, BLK_view_layer_default_render(ip->scene));
     ip->active_object = nullptr;
   }
   else {
@@ -2371,7 +2371,7 @@ void ED_preview_icon_job(
   ip->owner = prv_img;
   ip->id = id;
 
-  BKE_previewimg_render_start(prv_img, icon_size, true);
+  BLK_previewimg_render_start(prv_img, icon_size, true);
   ip->render_size[icon_size] = true;
 
   /* setup job */
@@ -2402,7 +2402,7 @@ void ED_preview_shader_job(const bContext *C,
   Scene *scene = CTX_data_scene(C);
   const ID_Type id_type = GS(id->name);
 
-  BLI_assert(BKE_previewimg_id_supports_jobs(id));
+  BLI_assert(BLK_previewimg_id_supports_jobs(id));
 
   /* Use workspace render only for buttons Window,
    * since the other previews are related to the datablock. */
@@ -2483,7 +2483,7 @@ void ED_preview_kill_jobs_for_undo(wmWindowManager *wm, Main *bmain)
 
 void ED_preview_kill_jobs_for_id(wmWindowManager *wm, const ID *id)
 {
-  const PreviewImage *preview = BKE_previewimg_id_get(id);
+  const PreviewImage *preview = BLK_previewimg_id_get(id);
   if (wm && preview) {
     WM_jobs_kill_type(wm, preview, WM_JOB_TYPE_RENDER_PREVIEW);
   }
@@ -2510,14 +2510,14 @@ void ED_preview_restart_work(const bContext *C)
 
   ID *id = nullptr;
   FOREACH_MAIN_ID_BEGIN (bmain, id) {
-    PreviewImage *preview = BKE_previewimg_id_get(id);
+    PreviewImage *preview = BLK_previewimg_id_get(id);
     if (!preview) {
       continue;
     }
 
     for (int i = 0; i < NUM_ICON_SIZES; i++) {
-      if (BKE_previewimg_render_restart(preview, i)) {
-        BKE_previewimg_clear_single(preview, eIconSizes(i));
+      if (BLK_previewimg_render_restart(preview, i)) {
+        BLK_previewimg_clear_single(preview, eIconSizes(i));
         ui::icon_render_id(C, nullptr, id, eIconSizes(i), true);
       }
     }

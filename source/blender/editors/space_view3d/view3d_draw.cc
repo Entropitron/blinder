@@ -21,24 +21,24 @@
 #include "BLI_threads.hh"
 #include "BLI_time.hh"
 
-#include "BKE_armature.hh"
-#include "BKE_camera.h"
-#include "BKE_collection.hh"
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_global.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_image.hh"
-#include "BKE_image_gpu.hh"
-#include "BKE_key.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_paint.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_unit.hh"
-#include "BKE_viewer_path.hh"
+#include "BLK_armature.hh"
+#include "BLK_camera.h"
+#include "BLK_collection.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_global.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_image.hh"
+#include "BLK_image_gpu.hh"
+#include "BLK_key.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_paint.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_unit.hh"
+#include "BLK_viewer_path.hh"
 
 #include "BLF_api.hh"
 
@@ -128,7 +128,7 @@ void ED_view3d_update_viewmat(const Depsgraph *depsgraph,
       rect_scale[0] = float(BLI_rcti_size_x(rect)) / float(region->winx);
       rect_scale[1] = float(BLI_rcti_size_y(rect)) / float(region->winy);
     }
-    /* NOTE: calls BKE_object_where_is_calc for camera... */
+    /* NOTE: calls BLK_object_where_is_calc for camera... */
     view3d_viewmatrix_set(depsgraph, scene, v3d, rv3d, rect ? rect_scale : nullptr);
   }
   /* update utility matrices */
@@ -141,7 +141,7 @@ void ED_view3d_update_viewmat(const Depsgraph *depsgraph,
   /* store window coordinates scaling/offset */
   if (!offscreen && rv3d->persp == RV3D_CAMOB && v3d->camera) {
     rctf cameraborder;
-    cameraborder = BKE_camera_view_border(
+    cameraborder = BLK_camera_view_border(
         scene, depsgraph, v3d, rv3d, region->winx, region->winy, false, false, false);
     rv3d->viewcamtexcofac[0] = float(region->winx) / BLI_rctf_size_x(&cameraborder);
     rv3d->viewcamtexcofac[1] = float(region->winy) / BLI_rctf_size_y(&cameraborder);
@@ -237,7 +237,7 @@ static bool view3d_stereo3d_active(wmWindow *win,
         return false;
       }
       if (((scene->r.views_format & SCE_VIEWS_FORMAT_MULTIVIEW) != 0) &&
-          !BKE_scene_multiview_is_stereo3d(&scene->r))
+          !BLK_scene_multiview_is_stereo3d(&scene->r))
       {
         return false;
       }
@@ -287,9 +287,9 @@ static void view3d_stereo3d_setup(
     shiftx = data_eval->shiftx;
 
     BLI_thread_lock(LOCK_VIEW3D);
-    data_eval->shiftx = BKE_camera_multiview_shift_x(&scene->r, v3d->camera, viewname);
+    data_eval->shiftx = BLK_camera_multiview_shift_x(&scene->r, v3d->camera, viewname);
 
-    BKE_camera_multiview_view_matrix(&scene->r, v3d->camera, is_left, viewmat);
+    BLK_camera_multiview_view_matrix(&scene->r, v3d->camera, is_left, viewmat);
     view3d_main_region_setup_view(depsgraph, scene, v3d, region, viewmat, nullptr, rect);
 
     data_eval->shiftx = shiftx;
@@ -298,13 +298,13 @@ static void view3d_stereo3d_setup(
   else { /* SCE_VIEWS_FORMAT_MULTIVIEW */
     float viewmat[4][4];
     Object *view_ob = v3d->camera;
-    Object *camera = BKE_camera_multiview_render(
+    Object *camera = BLK_camera_multiview_render(
         *DEG_get_bmain(depsgraph), scene, v3d->camera, viewname);
 
     BLI_thread_lock(LOCK_VIEW3D);
     v3d->camera = camera;
 
-    BKE_camera_multiview_view_matrix(&scene->r, camera, false, viewmat);
+    BLK_camera_multiview_view_matrix(&scene->r, camera, false, viewmat);
     view3d_main_region_setup_view(depsgraph, scene, v3d, region, viewmat, nullptr, rect);
 
     v3d->camera = view_ob;
@@ -400,7 +400,7 @@ static void drawviewborder(Scene *scene, Depsgraph *depsgraph, ARegion *region, 
     ca = id_cast<Camera *>(v3d->camera->data);
   }
 
-  const rctf viewborder = BKE_camera_view_border(
+  const rctf viewborder = BLK_camera_view_border(
       scene, depsgraph, v3d, rv3d, region->winx, region->winy, false, false, true);
   /* the offsets */
   x1 = viewborder.xmin;
@@ -582,7 +582,7 @@ static void drawviewborder(Scene *scene, Depsgraph *depsgraph, ARegion *region, 
        * assume and square sensor and only use sensor_x */
       float sizex = scene->r.xsch * scene->r.xasp;
       float sizey = scene->r.ysch * scene->r.yasp;
-      int sensor_fit = BKE_camera_sensor_fit(ca->sensor_fit, sizex, sizey);
+      int sensor_fit = BLK_camera_sensor_fit(ca->sensor_fit, sizex, sizey);
       float sensor_x = ca->sensor_x;
       float sensor_y = (ca->sensor_fit == CAMERA_SENSOR_FIT_AUTO) ? ca->sensor_x : ca->sensor_y;
 
@@ -680,14 +680,14 @@ float ED_scene_grid_scale(const Scene *scene, const char **r_grid_unit)
     const void *usys;
     int len;
 
-    BKE_unit_system_get(scene->unit.system, B_UNIT_LENGTH, &usys, &len);
+    BLK_unit_system_get(scene->unit.system, B_UNIT_LENGTH, &usys, &len);
 
     if (usys) {
-      int i = BKE_unit_base_get(usys);
+      int i = BLK_unit_base_get(usys);
       if (r_grid_unit) {
-        *r_grid_unit = IFACE_(BKE_unit_display_name_get(usys, i));
+        *r_grid_unit = IFACE_(BLK_unit_display_name_get(usys, i));
       }
-      return float(BKE_unit_scalar_get(usys, i)) / scene->unit.scale_length;
+      return float(BLK_unit_scalar_get(usys, i)) / scene->unit.scale_length;
     }
   }
 
@@ -709,21 +709,21 @@ static void view3d_grid_steps_ex(const Scene *scene,
 {
   const void *usys;
   int len;
-  BKE_unit_system_get(scene->unit.system, B_UNIT_LENGTH, &usys, &len);
+  BLK_unit_system_get(scene->unit.system, B_UNIT_LENGTH, &usys, &len);
   float grid_scale = v3d->grid;
   BLI_assert(STEPS_LEN >= len);
 
   if (usys) {
     if (rv3d->view == RV3D_VIEW_USER) {
       /* Skip steps */
-      len = BKE_unit_base_get(usys) + 1;
+      len = BLK_unit_base_get(usys) + 1;
     }
 
     grid_scale /= scene->unit.scale_length;
 
     int i;
     for (i = 0; i < len; i++) {
-      r_grid_steps[i] = float(BKE_unit_scalar_get(usys, len - 1 - i)) * grid_scale;
+      r_grid_steps[i] = float(BLK_unit_scalar_get(usys, len - 1 - i)) * grid_scale;
     }
     for (; i < STEPS_LEN; i++) {
       /* Fill last slots */
@@ -786,7 +786,7 @@ float ED_view3d_grid_view_scale(const Scene *scene,
     }
 
     if (r_grid_unit && usys) {
-      *r_grid_unit = IFACE_(BKE_unit_display_name_get(usys, grid_steps_len - i - 1));
+      *r_grid_unit = IFACE_(BLK_unit_display_name_get(usys, grid_steps_len - i - 1));
     }
   }
   else {
@@ -1266,17 +1266,17 @@ static void draw_selected_name(const Main &bmain,
   info_array[i++] = info_buffers.frame;
 
   if ((ob == nullptr) || (ob->mode == OB_MODE_OBJECT)) {
-    BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-    LayerCollection *layer_collection = BKE_view_layer_active_collection_get(view_layer);
+    BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+    LayerCollection *layer_collection = BLK_view_layer_active_collection_get(view_layer);
     info_array[i++] = msg_space;
-    info_array[i++] = BKE_collection_ui_name_get(layer_collection->collection);
+    info_array[i++] = BLK_collection_ui_name_get(layer_collection->collection);
     if (ob != nullptr) {
       info_array[i++] = " |";
     }
   }
 
   /* get name of marker on current frame (if available) */
-  const char *markern = BKE_scene_find_marker_name(scene, cfra);
+  const char *markern = BLK_scene_find_marker_name(scene, cfra);
 
   /* check if there is an object */
   if (ob) {
@@ -1316,7 +1316,7 @@ static void draw_selected_name(const Main &bmain,
       /* Try to display active bone and active shape-key too (if they exist). */
 
       if (ob->type == OB_MESH && ob->mode & OB_MODE_WEIGHT_PAINT) {
-        Object *armobj = BKE_object_pose_armature_get(ob);
+        Object *armobj = BLK_object_pose_armature_get(ob);
         if (armobj && armobj->mode & OB_MODE_POSE) {
           bArmature *arm = id_cast<bArmature *>(armobj->data);
           if (arm->act_bone) {
@@ -1328,7 +1328,7 @@ static void draw_selected_name(const Main &bmain,
         }
       }
 
-      Key *key = BKE_key_from_object(ob);
+      Key *key = BLK_key_from_object(ob);
       if (key) {
         KeyBlock *kb = static_cast<KeyBlock *>(BLI_findlink(&key->block, ob->shapenr - 1));
         if (kb) {
@@ -1347,7 +1347,7 @@ static void draw_selected_name(const Main &bmain,
     }
 
     if (animrig::id_frame_has_keyframe(id_cast<ID *>(ob),
-                                       /* BKE_scene_ctime_get(scene) */ float(cfra)))
+                                       /* BLK_scene_ctime_get(scene) */ float(cfra)))
     {
       ui::theme::font_theme_color_set(font_id, TH_KEYTYPE_KEYFRAME_SELECT);
     }
@@ -1563,8 +1563,8 @@ void view3d_draw_region_info(const bContext *C, ARegion *region)
       }
 
       if (U.uiflag & USER_DRAWVIEWINFO && region_ok) {
-        BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-        Object *ob = BKE_view_layer_active_object_get(view_layer);
+        BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+        Object *ob = BLK_view_layer_active_object_get(view_layer);
         draw_selected_name(*bmain, v3d, scene, view_layer, ob, xoffset, &yoffset);
         BLF_color4fv(font_id, text_color);
       }
@@ -1643,9 +1643,9 @@ static void view3d_update_viewer_path(const bContext *C)
   View3D *v3d = CTX_wm_view3d(C);
   WorkSpace *workspace = CTX_wm_workspace(C);
   /* Always use viewer path from workspace, pinning is not supported currently. */
-  if (!BKE_viewer_path_equal(&v3d->viewer_path, &workspace->viewer_path)) {
-    BKE_viewer_path_clear(&v3d->viewer_path);
-    BKE_viewer_path_copy(&v3d->viewer_path, &workspace->viewer_path);
+  if (!BLK_viewer_path_equal(&v3d->viewer_path, &workspace->viewer_path)) {
+    BLK_viewer_path_clear(&v3d->viewer_path);
+    BLK_viewer_path_copy(&v3d->viewer_path, &workspace->viewer_path);
   }
 }
 
@@ -1660,7 +1660,7 @@ void view3d_main_region_draw(const bContext *C, ARegion *region)
 
   DRW_cache_free_old_subdiv();
   DRW_cache_free_old_batches(bmain);
-  BKE_image_free_old_buffers(bmain);
+  BLK_image_free_old_buffers(bmain);
 
   /* No depth test for drawing action zones afterwards. */
   GPU_depth_test(GPU_DEPTH_NONE);
@@ -1687,15 +1687,15 @@ static void view3d_stereo3d_setup_offscreen(Depsgraph *depsgraph,
     float viewmat[4][4];
     const bool is_left = STREQ(viewname, STEREO_LEFT_NAME);
 
-    BKE_camera_multiview_view_matrix(&scene->r, v3d->camera, is_left, viewmat);
+    BLK_camera_multiview_view_matrix(&scene->r, v3d->camera, is_left, viewmat);
     view3d_main_region_setup_offscreen(depsgraph, scene, v3d, region, viewmat, winmat);
   }
   else { /* SCE_VIEWS_FORMAT_MULTIVIEW */
     float viewmat[4][4];
-    Object *camera = BKE_camera_multiview_render(
+    Object *camera = BLK_camera_multiview_render(
         *DEG_get_bmain(depsgraph), scene, v3d->camera, viewname);
 
-    BKE_camera_multiview_view_matrix(&scene->r, camera, false, viewmat);
+    BLK_camera_multiview_view_matrix(&scene->r, camera, false, viewmat);
     view3d_main_region_setup_offscreen(depsgraph, scene, v3d, region, viewmat, winmat);
   }
 }
@@ -1769,7 +1769,7 @@ void ED_view3d_draw_offscreen(Depsgraph *depsgraph,
   {
     /* Free images which can have changed on frame-change.
      * WARNING(@ideasman42): can be slow so only free animated images. */
-    BKE_image_free_anim_gpu_texture_caches(G.main);
+    BLK_image_free_anim_gpu_texture_caches(G.main);
   }
 
   GPU_matrix_push_projection();
@@ -2028,18 +2028,18 @@ ImBuf *ED_view3d_draw_offscreen_imbuf(Depsgraph *depsgraph,
   /* render 3d view */
   if (use_camera_view_bounds && rv3d->persp == RV3D_CAMOB && v3d->camera) {
     CameraParams params;
-    Object *camera = BKE_camera_multiview_render(
+    Object *camera = BLK_camera_multiview_render(
         *DEG_get_bmain(depsgraph), scene, v3d->camera, viewname);
     const Object *camera_eval = DEG_get_evaluated(depsgraph, camera);
 
-    BKE_camera_params_init(&params);
+    BLK_camera_params_init(&params);
     /* fallback for non camera objects */
     params.clip_start = v3d->clip_start;
     params.clip_end = v3d->clip_end;
-    BKE_camera_params_from_object(&params, camera_eval);
-    BKE_camera_multiview_params(&scene->r, &params, camera_eval, viewname);
-    BKE_camera_params_compute_viewplane(&params, sizex, sizey, scene->r.xasp, scene->r.yasp);
-    BKE_camera_params_compute_matrix(&params);
+    BLK_camera_params_from_object(&params, camera_eval);
+    BLK_camera_multiview_params(&scene->r, &params, camera_eval, viewname);
+    BLK_camera_params_compute_viewplane(&params, sizex, sizey, scene->r.xasp, scene->r.yasp);
+    BLK_camera_params_compute_matrix(&params);
 
     is_ortho = params.is_ortho;
     copy_m4_m4(winmat, params.winmat);
@@ -2165,7 +2165,7 @@ ImBuf *ED_view3d_draw_offscreen_imbuf_simple(Depsgraph *depsgraph,
     /* Don't use external engines for preview. Fall back to solid instead of Eevee as rendering
      * with Eevee is potentially slow due to compiling shaders and loading textures, and the
      * depsgraph may not have been updated to have all the right geometry attributes. */
-    if (!(BKE_scene_uses_blender_eevee(scene) || BKE_scene_uses_blender_workbench(scene))) {
+    if (!(BLK_scene_uses_blender_eevee(scene) || BLK_scene_uses_blender_workbench(scene))) {
       drawtype = OB_SOLID;
     }
   }
@@ -2208,13 +2208,13 @@ ImBuf *ED_view3d_draw_offscreen_imbuf_simple(Depsgraph *depsgraph,
     CameraParams params;
     const Object *view_camera_eval = DEG_get_evaluated(
         depsgraph,
-        BKE_camera_multiview_render(*DEG_get_bmain(depsgraph), scene, v3d.camera, viewname));
+        BLK_camera_multiview_render(*DEG_get_bmain(depsgraph), scene, v3d.camera, viewname));
 
-    BKE_camera_params_init(&params);
-    BKE_camera_params_from_object(&params, view_camera_eval);
-    BKE_camera_multiview_params(&scene->r, &params, view_camera_eval, viewname);
-    BKE_camera_params_compute_viewplane(&params, width, height, scene->r.xasp, scene->r.yasp);
-    BKE_camera_params_compute_matrix(&params);
+    BLK_camera_params_init(&params);
+    BLK_camera_params_from_object(&params, view_camera_eval);
+    BLK_camera_multiview_params(&scene->r, &params, view_camera_eval, viewname);
+    BLK_camera_params_compute_viewplane(&params, width, height, scene->r.xasp, scene->r.yasp);
+    BLK_camera_params_compute_matrix(&params);
 
     copy_m4_m4(rv3d.winmat, params.winmat);
     v3d.clip_start = params.clip_start;
@@ -2295,7 +2295,7 @@ static void validate_object_select_id(const Main &bmain,
   UNUSED_VARS_NDEBUG(region);
 
   if (obact_eval && (obact_eval->mode & (OB_MODE_VERTEX_PAINT | OB_MODE_WEIGHT_PAINT) ||
-                     BKE_paint_select_face_test(obact_eval)))
+                     BLK_paint_select_face_test(obact_eval)))
   {
     /* do nothing */
   }
@@ -2314,8 +2314,8 @@ static void validate_object_select_id(const Main &bmain,
   }
 
   if (obact_eval && ((obact_eval->base_flag & BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT) != 0)) {
-    BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-    Base *base = BKE_view_layer_base_find(view_layer, obact);
+    BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+    Base *base = BLK_view_layer_base_find(view_layer, obact);
     DRW_select_buffer_context_create(depsgraph, {base}, -1);
   }
 
@@ -2621,8 +2621,8 @@ void ED_view3d_datamask(const Main &bmain,
     }
   }
 
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
   if (obact) {
     switch (obact->type) {
       case OB_MESH: {
@@ -2778,7 +2778,7 @@ bool ED_view3d_calc_render_border(
   }
 
   rctf border;
-  if (!BKE_camera_view_render_border(
+  if (!BLK_camera_view_render_border(
           scene, depsgraph, v3d, rv3d, region->winx, region->winy, &border, nullptr))
   {
     return false;

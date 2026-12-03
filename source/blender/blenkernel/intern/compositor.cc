@@ -36,21 +36,21 @@
 
 #include "BLO_read_write.hh"
 
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_compositor.hh"
-#include "BKE_compute_context_cache.hh"
-#include "BKE_compute_contexts.hh"
-#include "BKE_context.hh"
-#include "BKE_cryptomatte.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_zones.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_compositor.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_context.hh"
+#include "BLK_cryptomatte.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_zones.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -261,7 +261,7 @@ void rename_effect(Scene &scene,
   }
 
   /* Fix all the animation data which may link to this. */
-  BKE_animdata_fix_paths(scene.id,
+  BLK_animdata_fix_paths(scene.id,
                          "compositor_effects",
                          RNA_path_name_to_infix(old_name.c_str()),
                          RNA_path_name_to_infix(effect.name),
@@ -348,13 +348,13 @@ void clear_effects(Scene &scene)
 void for_each_id_in_effects(const Scene &scene, LibraryForeachIDData &data)
 {
   for (SceneCompositorEffect &effect : scene.compositor_effects) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(&data, effect.node_group, IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(&data, effect.node_group, IDWALK_CB_USER);
     if (effect.system_properties) {
-      BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+      BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
           &data,
           IDP_foreach_property(
               effect.system_properties, IDP_TYPE_FILTER_ID, [&](IDProperty *property) {
-                BKE_lib_query_idpropertiesForeachIDLink_callback(property, &data);
+                BLK_lib_query_idpropertiesForeachIDLink_callback(property, &data);
               }));
     }
   }
@@ -478,9 +478,9 @@ static void add_passes_used_by_cryptomatte_node(const bNode *node,
   }
 
   cryptomatte::CryptomatteSessionPtr session = cryptomatte::CryptomatteSessionPtr(
-      BKE_cryptomatte_init_from_scene(scene, false));
+      BLK_cryptomatte_init_from_scene(scene, false));
 
-  const Vector<std::string> &layer_names = cryptomatte::BKE_cryptomatte_layer_names_get(*session);
+  const Vector<std::string> &layer_names = cryptomatte::BLK_cryptomatte_layer_names_get(*session);
   if (layer_names.is_empty()) {
     return;
   }

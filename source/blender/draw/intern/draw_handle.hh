@@ -19,7 +19,7 @@
  * the origin.
  */
 
-#include "BKE_duplilist.hh"
+#include "BLK_duplilist.hh"
 #include "draw_shader_shared.hh"
 
 /* random */
@@ -33,8 +33,8 @@
 #include "DNA_collection_types.h"
 
 /* parent_is_in_edit_paint_mode */
-#include "BKE_context.hh"
-#include "BKE_paint.hh"
+#include "BLK_context.hh"
+#include "BLK_paint.hh"
 #include "DNA_layer_types.h"
 #include "DRW_render.hh"
 
@@ -317,17 +317,17 @@ class ObjectRef {
       BLI_assert(is_range());
       if (use_dupli) {
         /* If requesting instance data, check the parent particle system and object. */
-        return BKE_object_dupli_find_rgba_attribute(
+        return BLK_object_dupli_find_rgba_attribute(
             object, (*duplis_)[instance_index], dupli_parent_, name, r_value);
       }
     }
 
     /* If requesting instance data, check the parent particle system and object. */
     if (use_dupli) {
-      return BKE_object_dupli_find_rgba_attribute(
+      return BLK_object_dupli_find_rgba_attribute(
           object, dupli_object_, dupli_parent_, name, r_value);
     }
-    return BKE_object_dupli_find_rgba_attribute(object, nullptr, nullptr, name, r_value);
+    return BLK_object_dupli_find_rgba_attribute(object, nullptr, nullptr, name, r_value);
   }
 
   bool find_rgba_attribute(const GPUUniformAttr &attr, int instance_index, float r_value[4]) const

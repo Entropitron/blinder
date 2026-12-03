@@ -12,7 +12,7 @@
 
 #include "ANIM_bone_collections.hh"
 
-#include "BKE_pose.hh"
+#include "BLK_pose.hh"
 #include "DNA_armature_types.h"
 
 namespace blinder::animrig {

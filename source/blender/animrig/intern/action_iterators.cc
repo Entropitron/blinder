@@ -12,9 +12,9 @@
 #include "BLI_assert.hh"
 #include "BLI_listbase.hh"
 
-#include "BKE_anim_data.hh"
-#include "BKE_armature.hh"
-#include "BKE_nla.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_armature.hh"
+#include "BLK_nla.hh"
 
 #include "DNA_constraint_types.h"
 #include "DNA_object_types.h"
@@ -116,7 +116,7 @@ bool foreach_action_slot_use_with_references(
                      slot_handle_t &slot_handle_ref,
                      char *last_slot_identifier)> callback)
 {
-  AnimData *adt = BKE_animdata_from_id(&animated_id);
+  AnimData *adt = BLK_animdata_from_id(&animated_id);
 
   if (adt) {
     if (adt->action) {
@@ -147,7 +147,7 @@ bool foreach_action_slot_use_with_references(
     return true;
   }
 
-  /* Cannot be `const` because of the BKE_pose_ensure() call below. */
+  /* Cannot be `const` because of the BLK_pose_ensure() call below. */
   Object &object = reinterpret_cast<Object &>(animated_id);
 
   /**
@@ -180,7 +180,7 @@ bool foreach_action_slot_use_with_references(
   /* Visit Pose Bone constraints. */
   if (object.type == OB_ARMATURE) {
     bArmature *arm = id_cast<bArmature *>(object.data);
-    BKE_pose_ensure(nullptr, &object, arm, /*do_id_user=*/DEG_is_original(&object));
+    BLK_pose_ensure(nullptr, &object, arm, /*do_id_user=*/DEG_is_original(&object));
     for (bPoseChannel &pchan : object.pose->chanbase) {
       for (bConstraint &con : pchan.constraints) {
         if (!visit_constraint(con)) {
@@ -203,7 +203,7 @@ bool foreach_action_slot_use_with_rna(ID &animated_id,
   /* This function has to copy the logic of #foreach_action_slot_use_with_references(),
    * as it needs to know where exactly those pointers came from. */
 
-  AnimData *adt = BKE_animdata_from_id(&animated_id);
+  AnimData *adt = BLK_animdata_from_id(&animated_id);
 
   if (adt) {
     if (adt->action) {
@@ -237,7 +237,7 @@ bool foreach_action_slot_use_with_rna(ID &animated_id,
     return true;
   }
 
-  /* Cannot be `const` because of the BKE_pose_ensure() call below. */
+  /* Cannot be `const` because of the BLK_pose_ensure() call below. */
   Object &object = reinterpret_cast<Object &>(animated_id);
 
   /**
@@ -272,7 +272,7 @@ bool foreach_action_slot_use_with_rna(ID &animated_id,
   /* Visit Pose Bone constraints. */
   if (object.type == OB_ARMATURE) {
     bArmature *arm = id_cast<bArmature *>(object.data);
-    BKE_pose_ensure(nullptr, &object, arm, /*do_id_user=*/DEG_is_original(&object));
+    BLK_pose_ensure(nullptr, &object, arm, /*do_id_user=*/DEG_is_original(&object));
 
     for (bPoseChannel &pchan : object.pose->chanbase) {
       for (bConstraint &con : pchan.constraints) {

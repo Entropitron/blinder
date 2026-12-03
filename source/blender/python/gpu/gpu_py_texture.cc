@@ -22,9 +22,9 @@
 #include "GPU_context.hh"
 #include "GPU_texture.hh"
 
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_image_gpu.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_image_gpu.hh"
 
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
@@ -983,8 +983,8 @@ static PyObject *pygpu_texture_from_image(PyObject * /*self*/, PyObject *arg)
   }
 
   ImageUser iuser;
-  BKE_imageuser_default(&iuser);
-  gpu::Texture *tex = BKE_image_acquire_gpu_texture(ima, &iuser);
+  BLK_imageuser_default(&iuser);
+  gpu::Texture *tex = BLK_image_acquire_gpu_texture(ima, &iuser);
 
   PyObject *result = BPyGPUTexture_CreatePyObject(tex, true);
   if (tex) {

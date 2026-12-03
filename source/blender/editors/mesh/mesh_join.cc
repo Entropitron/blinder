@@ -24,20 +24,20 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_key.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_multires.hh"
-#include "BKE_object.hh"
-#include "BKE_object_deform.h"
-#include "BKE_report.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_key.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_multires.hh"
+#include "BLK_object.hh"
+#include "BLK_object_deform.h"
+#include "BLK_report.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -64,7 +64,7 @@ static VectorSet<std::string> join_vertex_groups(const Span<const Object *> obje
     const Mesh &mesh = *id_cast<const Mesh *>(objects_to_join[i]->data);
     for (const bDeformGroup &dg : mesh.vertex_group_names) {
       if (vertex_group_names.add_as(dg.name)) {
-        BLI_addtail(&dst_mesh.vertex_group_names, BKE_defgroup_duplicate(&dg));
+        BLI_addtail(&dst_mesh.vertex_group_names, BLK_defgroup_duplicate(&dg));
       }
     }
   }
@@ -209,7 +209,7 @@ static void join_shape_keys(Main *bmain,
 
   const auto ensure_dst_key = [&]() {
     if (!active_mesh.key) {
-      active_mesh.key = BKE_key_add(bmain, &active_mesh.id);
+      active_mesh.key = BLK_key_add(bmain, &active_mesh.id);
       active_mesh.key->type = KEY_RELATIVE;
     }
   };
@@ -224,8 +224,8 @@ static void join_shape_keys(Main *bmain,
     ensure_dst_key();
     for (const KeyBlock &src_kb : src_key->block) {
       if (key_names.add_as(src_kb.name)) {
-        KeyBlock *dst_kb = BKE_keyblock_add(active_mesh.key, src_kb.name);
-        BKE_keyblock_copy_settings(dst_kb, &src_kb);
+        KeyBlock *dst_kb = BLK_keyblock_add(active_mesh.key, src_kb.name);
+        BLK_keyblock_copy_settings(dst_kb, &src_kb);
         dst_kb->data = MEM_new_array_uninitialized<float3>(dst_verts_num, __func__);
         dst_kb->totelem = dst_verts_num;
 
@@ -257,7 +257,7 @@ static void join_shape_keys(Main *bmain,
 
     for (KeyBlock &kb : dst_key->block) {
       MutableSpan<float3> key_data(static_cast<float3 *>(kb.data), kb.totelem);
-      if (const KeyBlock *src_kb = src_mesh.key ? BKE_keyblock_find_name(src_mesh.key, kb.name) :
+      if (const KeyBlock *src_kb = src_mesh.key ? BLK_keyblock_find_name(src_mesh.key, kb.name) :
                                                   nullptr)
       {
         const Span<float3> src_kb_data(static_cast<float3 *>(src_kb->data), dst_range.size());
@@ -410,7 +410,7 @@ static VectorSet<Material *> join_materials(const Span<const Object *> objects_t
       continue;
     }
     for (const int material_index : IndexRange(src_mesh.totcol)) {
-      Material *material = BKE_object_material_get(&const_cast<Object &>(src_object),
+      Material *material = BLK_object_material_get(&const_cast<Object &>(src_object),
                                                    material_index + 1);
       if (materials.size() < MAXMAT) {
         materials.add(material);
@@ -441,7 +441,7 @@ static VectorSet<Material *> join_materials(const Span<const Object *> objects_t
     if (material_indices.is_empty()) {
       Material *first_material = src_mesh.totcol == 0 ?
                                      nullptr :
-                                     BKE_object_material_get(&const_cast<Object &>(src_object), 1);
+                                     BLK_object_material_get(&const_cast<Object &>(src_object), 1);
       dst_attr.span.slice(dst_range).fill(materials.index_of(first_material));
       continue;
     }
@@ -454,7 +454,7 @@ static VectorSet<Material *> join_materials(const Span<const Object *> objects_t
 
     Array<int, 32> index_map(src_mesh.totcol);
     for (const int material_index : IndexRange(src_mesh.totcol)) {
-      Material *material = BKE_object_material_get(&const_cast<Object &>(src_object),
+      Material *material = BLK_object_material_get(&const_cast<Object &>(src_object),
                                                    material_index + 1);
       const int dst_index = materials.index_of_try(material);
       index_map[material_index] = dst_index == -1 ? 0 : dst_index;
@@ -527,13 +527,13 @@ wmOperatorStatus join_objects_exec(bContext *C, wmOperator *op)
   Object *const active_object = CTX_data_active_object(C);
 
   if (active_object->mode & OB_MODE_EDIT) {
-    BKE_report(op->reports, RPT_WARNING, "Cannot join while in edit mode");
+    BLK_report(op->reports, RPT_WARNING, "Cannot join while in edit mode");
     return OPERATOR_CANCELLED;
   }
 
   /* active_object is the object we are adding geometry to */
   if (!active_object || active_object->type != OB_MESH) {
-    BKE_report(op->reports, RPT_WARNING, "Active object is not a mesh");
+    BLK_report(op->reports, RPT_WARNING, "Active object is not a mesh");
     return OPERATOR_CANCELLED;
   }
 
@@ -551,7 +551,7 @@ wmOperatorStatus join_objects_exec(bContext *C, wmOperator *op)
     /* Make sure the active object is first, that way its data will be first in the new mesh. */
     const int active_index = objects_to_join.as_span().first_index_try(active_object);
     if (active_index == -1) {
-      BKE_report(op->reports, RPT_WARNING, "Active object is not a selected mesh");
+      BLK_report(op->reports, RPT_WARNING, "Active object is not a selected mesh");
       return OPERATOR_CANCELLED;
     }
     objects_to_join.remove(active_index);
@@ -583,7 +583,7 @@ wmOperatorStatus join_objects_exec(bContext *C, wmOperator *op)
    * NOTE: This doesn't apply recursive parenting. */
   if (objects_to_join.contains(active_object->parent)) {
     active_object->parent = nullptr;
-    BKE_object_apply_mat4_ex(active_object,
+    BLK_object_apply_mat4_ex(active_object,
                              active_object->object_to_world().ptr(),
                              active_object->parent,
                              active_object->parentinv,
@@ -595,12 +595,12 @@ wmOperatorStatus join_objects_exec(bContext *C, wmOperator *op)
   Mesh *active_mesh = id_cast<Mesh *>(active_object->data);
 
   if (ELEM(vert_ranges.total_size(), 0, active_mesh->verts_num)) {
-    BKE_report(op->reports, RPT_WARNING, "No mesh data to join");
+    BLK_report(op->reports, RPT_WARNING, "No mesh data to join");
     return OPERATOR_CANCELLED;
   }
 
   if (vert_ranges.total_size() > MESH_MAX_VERTS) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_WARNING,
                 "Joining results in %d vertices, limit is %ld",
                 vert_ranges.total_size(),
@@ -608,11 +608,11 @@ wmOperatorStatus join_objects_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  Mesh *dst_mesh = BKE_mesh_new_nomain(vert_ranges.total_size(),
+  Mesh *dst_mesh = BLK_mesh_new_nomain(vert_ranges.total_size(),
                                        edge_ranges.total_size(),
                                        face_ranges.total_size(),
                                        corner_ranges.total_size());
-  BKE_mesh_copy_parameters_for_eval(dst_mesh, active_mesh);
+  BLK_mesh_copy_parameters_for_eval(dst_mesh, active_mesh);
   dst_mesh->vertex_group_names.free_no_destruct();
   MEM_SAFE_DELETE(dst_mesh->mat);
   dst_mesh->totcol = 0;
@@ -735,7 +735,7 @@ wmOperatorStatus join_objects_exec(bContext *C, wmOperator *op)
     }
   }
 
-  BKE_mesh_nomain_to_mesh(dst_mesh, active_mesh, active_object, false);
+  BLK_mesh_nomain_to_mesh(dst_mesh, active_mesh, active_object, false);
 
   for (Object *object : objects_to_join.as_span().drop_front(1)) {
     object::base_free_and_unlink(bmain, scene, object);
@@ -777,17 +777,17 @@ wmOperatorStatus join_objects_exec(bContext *C, wmOperator *op)
   active_object->totcol = active_mesh->totcol = totcol;
 
   /* other mesh users */
-  BKE_objects_materials_sync_length_all(bmain, &active_mesh->id);
+  BLK_objects_materials_sync_length_all(bmain, &active_mesh->id);
 
   /* ensure newly inserted keys are time sorted */
   if (Key *key = active_mesh->key) {
     if (key->type != KEY_RELATIVE) {
-      BKE_key_sort(key);
+      BLK_key_sort(key);
     }
   }
 
   /* Due to dependency cycle some other object might access old derived data. */
-  BKE_object_free_derived_caches(active_object);
+  BLK_object_free_derived_caches(active_object);
 
   DEG_relations_tag_update(bmain); /* removed objects, need to rebuild dag */
 

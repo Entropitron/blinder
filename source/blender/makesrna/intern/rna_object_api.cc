@@ -50,24 +50,24 @@ static const EnumPropertyItem space_items[] = {
 #  include "BLI_math_matrix_c.hh"
 #  include "BLI_string.hh"
 
-#  include "BKE_bvhutils.hh"
-#  include "BKE_camera.h"
-#  include "BKE_constraint.h"
-#  include "BKE_context.hh"
-#  include "BKE_crazyspace.hh"
-#  include "BKE_customdata.hh"
-#  include "BKE_global.hh"
-#  include "BKE_key.hh"
-#  include "BKE_layer.hh"
-#  include "BKE_main.hh"
-#  include "BKE_mball.hh"
-#  include "BKE_mesh.hh"
-#  include "BKE_mesh_runtime.hh"
-#  include "BKE_modifier.hh"
-#  include "BKE_object.hh"
-#  include "BKE_object_types.hh"
-#  include "BKE_report.hh"
-#  include "BKE_vfont.hh"
+#  include "BLK_bvhutils.hh"
+#  include "BLK_camera.h"
+#  include "BLK_constraint.h"
+#  include "BLK_context.hh"
+#  include "BLK_crazyspace.hh"
+#  include "BLK_customdata.hh"
+#  include "BLK_global.hh"
+#  include "BLK_key.hh"
+#  include "BLK_layer.hh"
+#  include "BLK_main.hh"
+#  include "BLK_mball.hh"
+#  include "BLK_mesh.hh"
+#  include "BLK_mesh_runtime.hh"
+#  include "BLK_modifier.hh"
+#  include "BLK_object.hh"
+#  include "BLK_object_types.hh"
+#  include "BLK_report.hh"
+#  include "BLK_vfont.hh"
 
 #  include "ED_object.hh"
 #  include "ED_screen.hh"
@@ -108,8 +108,8 @@ static Base *find_view_layer_base_with_synced_ensure(
     *r_view_layer = view_layer;
   }
 
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  return BKE_view_layer_base_find(view_layer, ob);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  return BLK_view_layer_base_find(view_layer, ob);
 }
 
 static void rna_Object_select_set(
@@ -121,7 +121,7 @@ static void rna_Object_select_set(
 
   if (!base) {
     if (select) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Object '%s' cannot be selected because it is not in View Layer '%s'!",
                   ob->id.name + 2,
@@ -155,7 +155,7 @@ static void rna_Object_hide_set(
   Base *base = find_view_layer_base_with_synced_ensure(ob, C, view_layer_ptr, &scene, &view_layer);
   if (!base) {
     if (hide) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Object '%s' cannot be hidden because it is not in View Layer '%s'!",
                   ob->id.name + 2,
@@ -171,7 +171,7 @@ static void rna_Object_hide_set(
     base->flag &= ~BASE_HIDDEN;
   }
 
-  BKE_view_layer_need_resync_tag(view_layer);
+  BLK_view_layer_need_resync_tag(view_layer);
   DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
   WM_event_add_notifier(C, NC_SCENE | ND_OB_SELECT, scene);
 }
@@ -232,7 +232,7 @@ static Base *rna_Object_local_view_property_helper(bScreen *screen,
 {
   wmWindow *win = nullptr;
   if (v3d->localvd == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Viewport not in local view");
+    BLK_report(reports, RPT_ERROR, "Viewport not in local view");
     return nullptr;
   }
 
@@ -243,11 +243,11 @@ static Base *rna_Object_local_view_property_helper(bScreen *screen,
 
   /* FIXME Using G_MAIN is weak, but should work in practice given current context (code already
    * relies on 'G_MAIN data'). */
-  BKE_view_layer_synced_ensure(
+  BLK_view_layer_synced_ensure(
       *G_MAIN, win ? WM_window_get_active_scene(win) : nullptr, view_layer);
-  Base *base = BKE_view_layer_base_find(view_layer, ob);
+  Base *base = BLK_view_layer_base_find(view_layer, ob);
   if (base == nullptr) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_WARNING, "Object %s not in view layer %s", ob->id.name + 2, view_layer->name);
   }
   if (r_scene != nullptr && win != nullptr) {
@@ -259,7 +259,7 @@ static Base *rna_Object_local_view_property_helper(bScreen *screen,
 static bool rna_Object_local_view_get(Object *ob, ReportList *reports, View3D *v3d)
 {
   if (v3d->localvd == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Viewport not in local view");
+    BLK_report(reports, RPT_ERROR, "Viewport not in local view");
     return false;
   }
 
@@ -292,7 +292,7 @@ static void rna_Object_local_view_set(Object *ob,
 
 static bool rna_Object_visible_in_viewport_get(Object *ob, View3D *v3d)
 {
-  return BKE_object_is_visible_in_viewport(v3d, ob);
+  return BLK_object_is_visible_in_viewport(v3d, ob);
 }
 
 /* Convert a given matrix from a space to another (using the object and/or a bone as
@@ -316,7 +316,7 @@ static void rna_Object_mat_convert_space(Object *ob,
     if (ELEM(from, CONSTRAINT_SPACE_POSE, CONSTRAINT_SPACE_PARLOCAL)) {
       const char *identifier = nullptr;
       RNA_enum_identifier(space_items, from, &identifier);
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "'from_space' '%s' is invalid when no pose bone is given!",
                   identifier);
@@ -325,7 +325,7 @@ static void rna_Object_mat_convert_space(Object *ob,
     if (ELEM(to, CONSTRAINT_SPACE_POSE, CONSTRAINT_SPACE_PARLOCAL)) {
       const char *identifier = nullptr;
       RNA_enum_identifier(space_items, to, &identifier);
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "'to_space' '%s' is invalid when no pose bone is given!",
                   identifier);
@@ -336,7 +336,7 @@ static void rna_Object_mat_convert_space(Object *ob,
   if (from == CONSTRAINT_SPACE_CUSTOM) {
     const char *identifier = nullptr;
     RNA_enum_identifier(space_items, from, &identifier);
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "'from_space' '%s' is invalid when no custom space is given!",
                 identifier);
@@ -345,14 +345,14 @@ static void rna_Object_mat_convert_space(Object *ob,
   if (to == CONSTRAINT_SPACE_CUSTOM) {
     const char *identifier = nullptr;
     RNA_enum_identifier(space_items, to, &identifier);
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "'to_space' '%s' is invalid when no custom space is given!",
                 identifier);
     return;
   }
 
-  BKE_constraint_mat_convertspace(
+  BLK_constraint_mat_convertspace(
       ob, pchan, nullptr, reinterpret_cast<float (*)[4]>(mat_ret), from, to, false);
 }
 
@@ -368,12 +368,12 @@ static void rna_Object_calc_matrix_camera(Object *ob,
   CameraParams params;
 
   /* setup parameters */
-  BKE_camera_params_init(&params);
-  BKE_camera_params_from_object(&params, ob_eval);
+  BLK_camera_params_init(&params);
+  BLK_camera_params_from_object(&params, ob_eval);
 
   /* Compute matrix, view-plane, etc. */
-  BKE_camera_params_compute_viewplane(&params, width, height, scalex, scaley);
-  BKE_camera_params_compute_matrix(&params);
+  BLK_camera_params_compute_viewplane(&params, width, height, scalex, scaley);
+  BLK_camera_params_compute_matrix(&params);
 
   copy_m4_m4(reinterpret_cast<float (*)[4]>(mat_ret), params.winmat);
 }
@@ -385,7 +385,7 @@ static void rna_Object_camera_fit_coords(Object *ob,
                                          float co_ret[3],
                                          float *scale_ret)
 {
-  BKE_camera_view_frame_fit_to_coords(
+  BLK_camera_view_frame_fit_to_coords(
       depsgraph, reinterpret_cast<const float (*)[3]>(cos), cos_num / 3, ob, co_ret, scale_ret);
 }
 
@@ -394,7 +394,7 @@ static void rna_Object_crazyspace_eval(Object *object,
                                        Depsgraph *depsgraph,
                                        Scene *scene)
 {
-  BKE_crazyspace_api_eval(depsgraph, scene, object, reports);
+  BLK_crazyspace_api_eval(depsgraph, scene, object, reports);
 }
 
 static void rna_Object_crazyspace_displacement_to_deformed(Object *object,
@@ -403,7 +403,7 @@ static void rna_Object_crazyspace_displacement_to_deformed(Object *object,
                                                            const float displacement[3],
                                                            float r_displacement_deformed[3])
 {
-  BKE_crazyspace_api_displacement_to_deformed(
+  BLK_crazyspace_api_displacement_to_deformed(
       object, reports, vertex_index, displacement, r_displacement_deformed);
 }
 
@@ -413,13 +413,13 @@ static void rna_Object_crazyspace_displacement_to_original(Object *object,
                                                            const float displacement_deformed[3],
                                                            float r_displacement[3])
 {
-  BKE_crazyspace_api_displacement_to_original(
+  BLK_crazyspace_api_displacement_to_original(
       object, reports, vertex_index, displacement_deformed, r_displacement);
 }
 
 static void rna_Object_crazyspace_eval_clear(Object *object)
 {
-  BKE_crazyspace_api_eval_clear(object);
+  BLK_crazyspace_api_eval_clear(object);
 }
 
 /* copied from Mesh_getFromObject and adapted to RNA interface */
@@ -438,16 +438,16 @@ static Mesh *rna_Object_to_mesh(Object *object,
     case OB_MESH:
       break;
     default:
-      BKE_report(reports, RPT_ERROR, "Object does not have geometry data");
+      BLK_report(reports, RPT_ERROR, "Object does not have geometry data");
       return nullptr;
   }
 
-  return BKE_object_to_mesh(depsgraph, object, preserve_all_data_layers);
+  return BLK_object_to_mesh(depsgraph, object, preserve_all_data_layers);
 }
 
 static void rna_Object_to_mesh_clear(Object *object)
 {
-  BKE_object_to_mesh_clear(object);
+  BLK_object_to_mesh_clear(object);
 }
 
 static Curve *rna_Object_to_curve(Object *object,
@@ -456,21 +456,21 @@ static Curve *rna_Object_to_curve(Object *object,
                                   bool apply_modifiers)
 {
   if (!ELEM(object->type, OB_FONT, OB_CURVES_LEGACY)) {
-    BKE_report(reports, RPT_ERROR, "Object is not a curve or a text");
+    BLK_report(reports, RPT_ERROR, "Object is not a curve or a text");
     return nullptr;
   }
 
   if (depsgraph == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Invalid depsgraph");
+    BLK_report(reports, RPT_ERROR, "Invalid depsgraph");
     return nullptr;
   }
 
-  return BKE_object_to_curve(object, depsgraph, apply_modifiers);
+  return BLK_object_to_curve(object, depsgraph, apply_modifiers);
 }
 
 static void rna_Object_to_curve_clear(Object *object)
 {
-  BKE_object_to_curve_clear(object);
+  BLK_object_to_curve_clear(object);
 }
 
 static PointerRNA rna_Object_shape_key_add(
@@ -479,13 +479,13 @@ static PointerRNA rna_Object_shape_key_add(
   Main *bmain = CTX_data_main(C);
   KeyBlock *kb = nullptr;
 
-  if ((kb = BKE_object_shapekey_insert(bmain, ob, name, from_mix))) {
+  if ((kb = BLK_object_shapekey_insert(bmain, ob, name, from_mix))) {
     /* Set the initial blend value. */
     kb->curval = 1.0f;
     CLAMP(kb->curval, kb->slidermin, kb->slidermax);
 
     PointerRNA keyptr = RNA_pointer_create_discrete(
-        id_cast<ID *>(BKE_key_from_object(ob)), RNA_ShapeKey, kb);
+        id_cast<ID *>(BLK_key_from_object(ob)), RNA_ShapeKey, kb);
     WM_event_add_notifier(C, NC_OBJECT | ND_DRAW, ob);
 
     DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
@@ -494,7 +494,7 @@ static PointerRNA rna_Object_shape_key_add(
     return keyptr;
   }
   else {
-    BKE_reportf(reports, RPT_ERROR, "Object '%s' does not support shapes", ob->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "Object '%s' does not support shapes", ob->id.name + 2);
     return {};
   }
 }
@@ -505,15 +505,15 @@ static void rna_Object_shape_key_remove(Object *ob,
                                         PointerRNA *kb_ptr)
 {
   KeyBlock *kb = static_cast<KeyBlock *>(kb_ptr->data);
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
 
   if ((key == nullptr) || BLI_findindex(&key->block, kb) == -1) {
-    BKE_report(reports, RPT_ERROR, "ShapeKey not found");
+    BLK_report(reports, RPT_ERROR, "ShapeKey not found");
     return;
   }
 
-  if (!BKE_object_shapekey_remove(bmain, ob, kb)) {
-    BKE_report(reports, RPT_ERROR, "Could not remove ShapeKey");
+  if (!BLK_object_shapekey_remove(bmain, ob, kb)) {
+    BLK_report(reports, RPT_ERROR, "Could not remove ShapeKey");
     return;
   }
 
@@ -525,7 +525,7 @@ static void rna_Object_shape_key_remove(Object *ob,
 
 static void rna_Object_shape_key_clear(Object *ob, Main *bmain)
 {
-  BKE_object_shapekey_free(bmain, ob);
+  BLK_object_shapekey_free(bmain, ob);
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, ob);
@@ -533,7 +533,7 @@ static void rna_Object_shape_key_clear(Object *ob, Main *bmain)
 
 static CollectionVector rna_Object_shape_keys_selected(Object *ob)
 {
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
   if (key == nullptr) {
     return CollectionVector();
   }
@@ -552,19 +552,19 @@ static void rna_Mesh_assign_verts_to_group(
     Object *ob, bDeformGroup *group, int *indices, int totindex, float weight, int assignmode)
 {
   if (ob->type != OB_MESH) {
-    BKE_report(reports, RPT_ERROR, "Object should be of mesh type");
+    BLK_report(reports, RPT_ERROR, "Object should be of mesh type");
     return;
   }
 
   Mesh *mesh = (Mesh *)ob->data;
   int group_index = BLI_findlink(&ob->defbase, group);
   if (group_index == -1) {
-    BKE_report(reports, RPT_ERROR, "No vertex groups assigned to mesh");
+    BLK_report(reports, RPT_ERROR, "No vertex groups assigned to mesh");
     return;
   }
 
   if (assignmode != WEIGHT_REPLACE && assignmode != WEIGHT_ADD && assignmode != WEIGHT_SUBTRACT) {
-    BKE_report(reports, RPT_ERROR, "Bad assignment mode");
+    BLK_report(reports, RPT_ERROR, "Bad assignment mode");
     return;
   }
 
@@ -576,7 +576,7 @@ static void rna_Mesh_assign_verts_to_group(
   /* Loop list adding verts to group. */
   for (i = 0; i < totindex; i++) {
     if (i < 0 || i >= mesh->verts_num) {
-      BKE_report(reports, RPT_ERROR, "Bad vertex index in list");
+      BLK_report(reports, RPT_ERROR, "Bad vertex index in list");
       return;
     }
 
@@ -613,8 +613,8 @@ static Object *eval_object_ensure(Object *ob,
     if (depsgraph != nullptr) {
       ob = DEG_get_evaluated(depsgraph, ob);
     }
-    if (ob == nullptr || BKE_object_get_evaluated_mesh(ob) == nullptr) {
-      BKE_reportf(
+    if (ob == nullptr || BLK_object_get_evaluated_mesh(ob) == nullptr) {
+      BLK_reportf(
           reports, RPT_ERROR, "Object '%s' has no evaluated mesh data", ob_orig->id.name + 2);
       return nullptr;
     }
@@ -642,7 +642,7 @@ static void rna_Object_ray_cast(Object *ob,
     return;
   }
 
-  Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob);
+  Mesh *mesh_eval = BLK_object_get_evaluated_mesh(ob);
 
   /* Test bounding box first (efficiency) */
   const std::optional<Bounds<float3>> bounds = mesh_eval->bounds_min_max();
@@ -698,7 +698,7 @@ static void rna_Object_closest_point_on_mesh(Object *ob,
     return;
   }
 
-  Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob);
+  Mesh *mesh_eval = BLK_object_get_evaluated_mesh(ob);
 
   if (mesh_eval->faces_num != 0) {
     const bke::bvh::Tree &bvh_tree = mesh_eval->bvh_tris();
@@ -729,17 +729,17 @@ static void rna_Object_closest_point_on_mesh(Object *ob,
 
 static bool rna_Object_is_modified(Object *ob, Scene *scene, int settings)
 {
-  return BKE_object_is_modified(scene, ob) & settings;
+  return BLK_object_is_modified(scene, ob) & settings;
 }
 
 static bool rna_Object_is_deform_modified(Object *ob, Scene *scene, int settings)
 {
-  return BKE_object_is_deform_modified(scene, ob) & settings;
+  return BLK_object_is_deform_modified(scene, ob) & settings;
 }
 
 #  ifndef NDEBUG
 
-#    include "BKE_mesh_runtime.hh"
+#    include "BLK_mesh_runtime.hh"
 
 void rna_Object_me_eval_info(
     Object *ob, bContext *C, int type, PointerRNA *rnaptr_depsgraph, char *result)
@@ -764,15 +764,15 @@ void rna_Object_me_eval_info(
       }
       break;
     case 1:
-      mesh_eval = BKE_object_get_mesh_deform_eval(ob);
+      mesh_eval = BLK_object_get_mesh_deform_eval(ob);
       break;
     case 2:
-      mesh_eval = BKE_object_get_evaluated_mesh(ob);
+      mesh_eval = BLK_object_get_evaluated_mesh(ob);
       break;
   }
 
   if (mesh_eval) {
-    ret = BKE_mesh_debug_info(mesh_eval);
+    ret = BLK_mesh_debug_info(mesh_eval);
     if (ret) {
       BLI_strncpy(result, ret, MESH_DM_INFO_STR_MAX);
       MEM_delete(ret);
@@ -1105,7 +1105,7 @@ void RNA_api_object(StructRNA *srna)
   RNA_def_function_ui_description(func, "Clears curve data-block created by to_curve()");
 
   /* Armature */
-  func = RNA_def_function(srna, "find_armature", "BKE_modifiers_is_deformed_by_armature");
+  func = RNA_def_function(srna, "find_armature", "BLK_modifiers_is_deformed_by_armature");
   RNA_def_function_ui_description(
       func, "Find armature influencing this object as a parent or via a modifier");
   parm = RNA_def_pointer(
@@ -1341,7 +1341,7 @@ void RNA_api_object(StructRNA *srna)
   parm = RNA_def_boolean(func, "result", false, "", "Success");
   RNA_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "cache_release", "BKE_object_free_caches");
+  func = RNA_def_function(srna, "cache_release", "BLK_object_free_caches");
   RNA_def_function_ui_description(func,
                                   "Release memory used by caches associated with this object. "
                                   "Intended to be used by render engines only.");

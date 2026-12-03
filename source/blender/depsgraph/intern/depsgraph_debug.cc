@@ -10,7 +10,7 @@
 
 #include "DNA_scene_types.h"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"

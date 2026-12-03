@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_mesh.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_mesh.hh"
+#include "BLK_type_conversions.hh"
 
 #include "FN_field.hh"
 #include "FN_multi_function.hh"

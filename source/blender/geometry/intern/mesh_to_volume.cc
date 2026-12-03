@@ -9,9 +9,9 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_task.hh"
 
-#include "BKE_volume.hh"
-#include "BKE_volume_grid.hh"
-#include "BKE_volume_openvdb.hh"
+#include "BLK_volume.hh"
+#include "BLK_volume_grid.hh"
+#include "BLK_volume_openvdb.hh"
 
 #include "GEO_mesh_to_volume.hh"
 
@@ -86,7 +86,7 @@ float volume_compute_voxel_size(const Depsgraph *depsgraph,
                                 const float exterior_band_width,
                                 const float4x4 &transform)
 {
-  const float volume_simplify = BKE_volume_simplify_factor(depsgraph);
+  const float volume_simplify = BLK_volume_simplify_factor(depsgraph);
   if (volume_simplify == 0.0f) {
     return 0.0f;
   }
@@ -123,7 +123,7 @@ static openvdb::FloatGrid::Ptr mesh_to_density_grid_impl(
     const float interior_band_width,
     const float density)
 {
-  if (!BKE_volume_voxel_size_valid(float3(voxel_size))) {
+  if (!BLK_volume_voxel_size_valid(float3(voxel_size))) {
     return nullptr;
   }
 
@@ -176,7 +176,7 @@ bke::VolumeGrid<float> mesh_to_sdf_grid(const Span<float3> positions,
                                         const float voxel_size,
                                         const float half_band_width)
 {
-  if (!BKE_volume_voxel_size_valid(float3(voxel_size)) || half_band_width <= 0.0f) {
+  if (!BLK_volume_voxel_size_valid(float3(voxel_size)) || half_band_width <= 0.0f) {
     return {};
   }
 
@@ -223,7 +223,7 @@ bke::VolumeGridData *fog_volume_grid_add_from_mesh(Volume *volume,
                                                                 voxel_size,
                                                                 interior_band_width,
                                                                 density);
-  return mesh_grid ? BKE_volume_grid_add_vdb(*volume, name, std::move(mesh_grid)) : nullptr;
+  return mesh_grid ? BLK_volume_grid_add_vdb(*volume, name, std::move(mesh_grid)) : nullptr;
 }
 
 }  // namespace blinder::geometry

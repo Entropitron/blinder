@@ -36,7 +36,7 @@ extern "C" {
 }
 
 #  ifdef WITH_AUDASPACE
-#    include "BKE_sound_types.hh"
+#    include "BLK_sound_types.hh"
 #  endif
 
 namespace blinder {

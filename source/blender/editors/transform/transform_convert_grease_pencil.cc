@@ -8,8 +8,8 @@
 
 #include "ANIM_keyframing.hh"
 
-#include "BKE_context.hh"
-#include "BKE_curves_utils.hh"
+#include "BLK_context.hh"
+#include "BLK_curves_utils.hh"
 
 #include "BLI_index_mask_expression.hh"
 

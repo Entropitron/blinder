@@ -17,8 +17,8 @@
 
 #include "DNA_scene_types.h"
 
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
 
 #include "bmesh.hh"
 
@@ -127,7 +127,7 @@ struct MeshRenderData {
 inline const Mesh &editmesh_final_or_this(const Object &object, const Mesh &mesh)
 {
   if (mesh.runtime->edit_mesh != nullptr) {
-    if (const Mesh *editmesh_eval_final = BKE_object_get_editmesh_eval_final(&object)) {
+    if (const Mesh *editmesh_eval_final = BLK_object_get_editmesh_eval_final(&object)) {
       return *editmesh_eval_final;
     }
   }

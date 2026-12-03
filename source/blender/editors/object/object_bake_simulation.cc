@@ -26,20 +26,20 @@
 #include "DNA_modifier_types.h"
 #include "DNA_windowmanager_types.h"
 
-#include "BKE_bake_geometry_nodes_modifier.hh"
-#include "BKE_bake_geometry_nodes_modifier_pack.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_modifier.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_packedFile.hh"
-#include "BKE_path_templates.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
+#include "BLK_bake_geometry_nodes_modifier.hh"
+#include "BLK_bake_geometry_nodes_modifier_pack.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_modifier.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_packedFile.hh"
+#include "BLK_path_templates.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -86,7 +86,7 @@ static void simulate_to_frame_startjob(void *customdata, wmJobWorkerStatus *work
 
   Vector<Object *> objects_to_calc;
   for (Object *object : job.objects) {
-    if (!BKE_id_is_editable(job.bmain, &object->id)) {
+    if (!BLK_id_is_editable(job.bmain, &object->id)) {
       continue;
     }
     for (ModifierData &md : object->modifiers) {
@@ -124,7 +124,7 @@ static void simulate_to_frame_startjob(void *customdata, wmJobWorkerStatus *work
     job.scene->r.cfra = frame.frame();
     job.scene->r.subframe = frame.subframe();
 
-    BKE_scene_graph_update_for_newframe(job.depsgraph);
+    BLK_scene_graph_update_for_newframe(job.depsgraph);
 
     worker_status->progress += progress_per_frame;
     worker_status->do_update = true;
@@ -313,7 +313,7 @@ static void bake_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *wo
 
     request_bakes_in_modifier_cache(job);
 
-    BKE_scene_graph_update_for_newframe(job.depsgraph);
+    BLK_scene_graph_update_for_newframe(job.depsgraph);
 
     clear_requested_bakes_in_modifier_cache(job);
 
@@ -417,7 +417,7 @@ static void bake_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *wo
         }
         const auto *sharing_info = new ImplicitSharedValue<std::string>(std::move(memory.data));
         const void *data = sharing_info->data.data();
-        bake_file.packed_file = BKE_packedfile_new_from_memory(data, data_size, sharing_info);
+        bake_file.packed_file = BLK_packedfile_new_from_memory(data, data_size, sharing_info);
       }
     };
 
@@ -469,7 +469,7 @@ static void bake_geometry_nodes_endjob(void *customdata)
       reset_old_bake_cache(request);
       try_delete_bake(job.bmain, *request.object, *request.nmd, request.bake_id, job.op->reports);
     }
-    BKE_report(job.op->reports, RPT_ERROR, job.error_message.c_str());
+    BLK_report(job.op->reports, RPT_ERROR, job.error_message.c_str());
   }
 }
 
@@ -538,13 +538,13 @@ static void try_delete_bake(
   const char *meta_dir = bake_path->meta_dir.c_str();
   if (BLI_exists(meta_dir)) {
     if (BLI_delete(meta_dir, true, true)) {
-      BKE_reportf(reports, RPT_ERROR, "Failed to remove metadata directory %s", meta_dir);
+      BLK_reportf(reports, RPT_ERROR, "Failed to remove metadata directory %s", meta_dir);
     }
   }
   const char *blobs_dir = bake_path->blobs_dir.c_str();
   if (BLI_exists(blobs_dir)) {
     if (BLI_delete(blobs_dir, true, true)) {
-      BKE_reportf(reports, RPT_ERROR, "Failed to remove blobs directory %s", blobs_dir);
+      BLK_reportf(reports, RPT_ERROR, "Failed to remove blobs directory %s", blobs_dir);
     }
   }
   if (bake_path->bake_dir.has_value()) {
@@ -626,14 +626,14 @@ static Vector<NodeBakeRequest> collect_simulations_to_bake(Main &bmain,
 {
   Vector<NodeBakeRequest> requests;
   for (Object *object : objects) {
-    if (!BKE_id_is_editable(&bmain, &object->id)) {
+    if (!BLK_id_is_editable(&bmain, &object->id)) {
       continue;
     }
     for (ModifierData &md : object->modifiers) {
       if (md.type != eModifierType_Nodes) {
         continue;
       }
-      if (!BKE_modifier_is_enabled(&scene, &md, eModifierMode_Realtime)) {
+      if (!BLK_modifier_is_enabled(&scene, &md, eModifierMode_Realtime)) {
         continue;
       }
       NodesModifierData *nmd = reinterpret_cast<NodesModifierData *>(&md);
@@ -767,14 +767,14 @@ static void initialize_modifier_bake_directory_if_necessary(bContext *C,
 
   Main *bmain = CTX_data_main(C);
 
-  BKE_reportf(op->reports,
+  BLK_reportf(op->reports,
               RPT_INFO,
               "Bake directory of object %s, modifier %s is empty, setting default path",
               object.id.name + 2,
               nmd.modifier.name);
 
   nmd.bake_directory = BLI_strdup(
-      BKE_path_template_escape(bake::get_default_modifier_bake_directory(*bmain, object, nmd))
+      BLK_path_template_escape(bake::get_default_modifier_bake_directory(*bmain, object, nmd))
           .c_str());
 }
 
@@ -785,7 +785,7 @@ static void bake_simulation_validate_paths(bContext *C,
   Main *bmain = CTX_data_main(C);
 
   for (Object *object : objects) {
-    if (!BKE_id_is_editable(bmain, &object->id)) {
+    if (!BLK_id_is_editable(bmain, &object->id)) {
       continue;
     }
 
@@ -880,7 +880,7 @@ static wmOperatorStatus bake_simulation_invoke(bContext *C,
   for (const auto &item : path_users.items()) {
     /* Check if multiple caches are writing to the same bake directory. */
     if (item.value > 1) {
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_ERROR,
                   "Path conflict: %d caches set to path %s",
                   item.value,
@@ -971,7 +971,7 @@ static Vector<NodeBakeRequest> bake_single_node_gather_bake_request(bContext *C,
     return {};
   }
   std::string modifier_name = RNA_string_get(op->ptr, "modifier_name");
-  ModifierData *md = BKE_modifiers_findby_name(object, modifier_name.c_str());
+  ModifierData *md = BLK_modifiers_findby_name(object, modifier_name.c_str());
   if (md == nullptr) {
     return {};
   }
@@ -979,8 +979,8 @@ static Vector<NodeBakeRequest> bake_single_node_gather_bake_request(bContext *C,
   if (!nmd.node_group || ID_MISSING(nmd.node_group)) {
     return {};
   }
-  if (!BKE_modifier_is_enabled(scene, md, eModifierMode_Realtime)) {
-    BKE_report(op->reports, RPT_ERROR, "Modifier containing the node is disabled");
+  if (!BLK_modifier_is_enabled(scene, md, eModifierMode_Realtime)) {
+    BLK_report(op->reports, RPT_ERROR, "Modifier containing the node is disabled");
     return {};
   }
 
@@ -1009,7 +1009,7 @@ static Vector<NodeBakeRequest> bake_single_node_gather_bake_request(bContext *C,
   if (bake::get_node_bake_target(*object, nmd, bake_id) == NODES_MODIFIER_BAKE_TARGET_DISK) {
     request.path = bake::get_node_bake_path(*bmain, *object, nmd, bake_id);
     if (!request.path) {
-      BKE_report(op->reports,
+      BLK_report(op->reports,
                  RPT_INFO,
                  "Cannot determine bake location on disk. Falling back to packed bake.");
     }
@@ -1081,7 +1081,7 @@ static wmOperatorStatus delete_single_bake_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
   std::string modifier_name = RNA_string_get(op->ptr, "modifier_name");
-  ModifierData *md = BKE_modifiers_findby_name(object, modifier_name.c_str());
+  ModifierData *md = BLK_modifiers_findby_name(object, modifier_name.c_str());
   if (md == nullptr) {
     return OPERATOR_CANCELLED;
   }
@@ -1105,7 +1105,7 @@ static wmOperatorStatus pack_single_bake_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
   std::string modifier_name = RNA_string_get(op->ptr, "modifier_name");
-  ModifierData *md = BKE_modifiers_findby_name(object, modifier_name.c_str());
+  ModifierData *md = BLK_modifiers_findby_name(object, modifier_name.c_str());
   if (md == nullptr) {
     return OPERATOR_CANCELLED;
   }
@@ -1157,7 +1157,7 @@ static wmOperatorStatus unpack_single_bake_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
   std::string modifier_name = RNA_string_get(op->ptr, "modifier_name");
-  ModifierData *md = BKE_modifiers_findby_name(object, modifier_name.c_str());
+  ModifierData *md = BLK_modifiers_findby_name(object, modifier_name.c_str());
   if (md == nullptr) {
     return OPERATOR_CANCELLED;
   }

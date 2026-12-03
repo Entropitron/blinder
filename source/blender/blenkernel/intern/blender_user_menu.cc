@@ -17,8 +17,8 @@
 
 #include "DNA_userdef_types.h"
 
-#include "BKE_blender_user_menu.hh"
-#include "BKE_idprop.hh"
+#include "BLK_blender_user_menu.hh"
+#include "BLK_idprop.hh"
 
 namespace blinder {
 
@@ -26,7 +26,7 @@ namespace blinder {
 /** \name Menu Type
  * \{ */
 
-bUserMenu *BKE_blender_user_menu_find(ListBaseT<bUserMenu> *lb,
+bUserMenu *BLK_blender_user_menu_find(ListBaseT<bUserMenu> *lb,
                                       char space_type,
                                       const char *context)
 {
@@ -38,11 +38,11 @@ bUserMenu *BKE_blender_user_menu_find(ListBaseT<bUserMenu> *lb,
   return nullptr;
 }
 
-bUserMenu *BKE_blender_user_menu_ensure(ListBaseT<bUserMenu> *lb,
+bUserMenu *BLK_blender_user_menu_ensure(ListBaseT<bUserMenu> *lb,
                                         char space_type,
                                         const char *context)
 {
-  bUserMenu *um = BKE_blender_user_menu_find(lb, space_type, context);
+  bUserMenu *um = BLK_blender_user_menu_find(lb, space_type, context);
   if (um == nullptr) {
     um = MEM_new<bUserMenu>(__func__);
     um->space_type = space_type;
@@ -58,7 +58,7 @@ bUserMenu *BKE_blender_user_menu_ensure(ListBaseT<bUserMenu> *lb,
 /** \name Menu Item
  * \{ */
 
-bUserMenuItem *BKE_blender_user_menu_item_add(ListBaseT<bUserMenuItem> *lb, eUserMenu_Type type)
+bUserMenuItem *BLK_blender_user_menu_item_add(ListBaseT<bUserMenuItem> *lb, eUserMenu_Type type)
 {
   bUserMenuItem *umi;
 
@@ -84,7 +84,7 @@ bUserMenuItem *BKE_blender_user_menu_item_add(ListBaseT<bUserMenuItem> *lb, eUse
   return umi;
 }
 
-void BKE_blender_user_menu_item_free(bUserMenuItem *umi)
+void BLK_blender_user_menu_item_free(bUserMenuItem *umi)
 {
   if (umi->type == USER_MENU_TYPE_OPERATOR) {
     bUserMenuItem_Op *umi_op = reinterpret_cast<bUserMenuItem_Op *>(umi);
@@ -95,11 +95,11 @@ void BKE_blender_user_menu_item_free(bUserMenuItem *umi)
   MEM_delete(umi);
 }
 
-void BKE_blender_user_menu_item_free_list(ListBaseT<bUserMenuItem> *lb)
+void BLK_blender_user_menu_item_free_list(ListBaseT<bUserMenuItem> *lb)
 {
   for (bUserMenuItem *umi = lb->first(), *umi_next; umi; umi = umi_next) {
     umi_next = umi->next;
-    BKE_blender_user_menu_item_free(umi);
+    BLK_blender_user_menu_item_free(umi);
   }
   lb->clear_no_delete();
 }

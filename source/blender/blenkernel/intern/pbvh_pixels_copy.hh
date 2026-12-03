@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BKE_paint_bvh.hh"
+#include "BLK_paint_bvh.hh"
 
 #include "pbvh_uv_islands.hh"
 

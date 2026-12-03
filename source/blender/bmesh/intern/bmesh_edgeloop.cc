@@ -847,7 +847,7 @@ void BM_edgeloop_expand(
     }
   }
 
-#undef BKE_FOREACH_SUBSET_OF_RANGE
+#undef BLK_FOREACH_SUBSET_OF_RANGE
 #undef EDGE_SPLIT
 
   BLI_assert(el_store->len == el_store_len);

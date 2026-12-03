@@ -9,8 +9,8 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix.hh"
 
-#include "BKE_object.hh"
-#include "BKE_tracking.hh"
+#include "BLK_object.hh"
+#include "BLK_tracking.hh"
 
 #include "DNA_movieclip_types.h"
 
@@ -30,7 +30,7 @@ eSnapMode snapCamera(SnapObjectContext *sctx, const Object *object, const float4
 
   Scene *scene = DEG_get_evaluated_scene(sctx->runtime.depsgraph);
 
-  MovieClip *clip = BKE_object_movieclip_get(scene, object, false);
+  MovieClip *clip = BLK_object_movieclip_get(scene, object, false);
   if (clip == nullptr) {
     return retval;
   }
@@ -40,7 +40,7 @@ eSnapMode snapCamera(SnapObjectContext *sctx, const Object *object, const float4
   }
 
   float4x4 orig_camera_mat;
-  BKE_tracking_get_camera_object_matrix(object, orig_camera_mat.ptr());
+  BLK_tracking_get_camera_object_matrix(object, orig_camera_mat.ptr());
 
   SnapData nearest2d(sctx);
   nearest2d.clip_planes_enable(sctx, object);
@@ -51,7 +51,7 @@ eSnapMode snapCamera(SnapObjectContext *sctx, const Object *object, const float4
 
     if ((tracking_object.flag & TRACKING_OBJECT_CAMERA) == 0) {
       float4x4 reconstructed_camera_mat;
-      BKE_tracking_camera_get_reconstructed_interpolate(
+      BLK_tracking_camera_get_reconstructed_interpolate(
           tracking, &tracking_object, scene->r.cfra, reconstructed_camera_mat.ptr());
 
       reconstructed_camera_imat = math::invert(reconstructed_camera_mat) * obmat;

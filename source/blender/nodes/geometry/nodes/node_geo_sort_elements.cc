@@ -4,8 +4,8 @@
 
 #include <atomic>
 
-#include "BKE_attribute.hh"
-#include "BKE_instances.hh"
+#include "BLK_attribute.hh"
+#include "BLK_instances.hh"
 
 #include "BLI_index_mask.hh"
 

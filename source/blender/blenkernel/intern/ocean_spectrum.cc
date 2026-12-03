@@ -9,7 +9,7 @@
 #include "BLI_math_base.hh"
 #include "BLI_math_constants.hh"
 
-#include "BKE_ocean.h"
+#include "BLK_ocean.h"
 
 #include "ocean_intern.h"
 

@@ -8,10 +8,10 @@
 
 #include "BLI_math_vector.hh"
 
-#include "BKE_geometry_fields.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
+#include "BLK_geometry_fields.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
 
 namespace blinder {
 
@@ -37,7 +37,7 @@ GeometryComponentPtr MeshComponent::copy() const
 {
   MeshComponent *new_component = new MeshComponent();
   if (mesh_ != nullptr) {
-    new_component->mesh_ = BKE_mesh_copy_for_eval(*mesh_);
+    new_component->mesh_ = BLK_mesh_copy_for_eval(*mesh_);
     new_component->ownership_ = GeometryOwnershipType::Owned;
   }
   return GeometryComponentPtr(new_component);
@@ -48,7 +48,7 @@ void MeshComponent::clear()
   BLI_assert(this->is_mutable() || this->is_expired());
   if (mesh_ != nullptr) {
     if (ownership_ == GeometryOwnershipType::Owned) {
-      BKE_id_free(nullptr, mesh_);
+      BLK_id_free(nullptr, mesh_);
     }
     mesh_ = nullptr;
   }
@@ -84,7 +84,7 @@ Mesh *MeshComponent::get_for_write()
 {
   BLI_assert(this->is_mutable());
   if (ownership_ == GeometryOwnershipType::ReadOnly) {
-    mesh_ = BKE_mesh_copy_for_eval(*mesh_);
+    mesh_ = BLK_mesh_copy_for_eval(*mesh_);
     ownership_ = GeometryOwnershipType::Owned;
   }
   return mesh_;
@@ -105,7 +105,7 @@ void MeshComponent::ensure_owns_direct_data()
   BLI_assert(this->is_mutable());
   if (ownership_ != GeometryOwnershipType::Owned) {
     if (mesh_) {
-      mesh_ = BKE_mesh_copy_for_eval(*mesh_);
+      mesh_ = BLK_mesh_copy_for_eval(*mesh_);
     }
     ownership_ = GeometryOwnershipType::Owned;
   }

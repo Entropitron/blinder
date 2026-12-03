@@ -30,16 +30,16 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_mesh_types.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_mesh_types.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -102,8 +102,8 @@ bool ED_object_get_active_image(Object *ob,
                                 const bNode **r_node,
                                 const bNodeTree **r_ntree)
 {
-  Material *ma = DEG_is_evaluated(ob) ? BKE_object_material_get_eval(ob, mat_nr) :
-                                        BKE_object_material_get(ob, mat_nr);
+  Material *ma = DEG_is_evaluated(ob) ? BLK_object_material_get_eval(ob, mat_nr) :
+                                        BLK_object_material_get(ob, mat_nr);
   bNodeTree *ntree = ma ? ma->nodetree : nullptr;
   bNode *node = (ntree) ? bke::node_get_active_texture(*ntree) : nullptr;
 
@@ -149,12 +149,12 @@ bool ED_object_get_active_image(Object *ob,
 
 void ED_object_assign_active_image(Main *bmain, Object *ob, int mat_nr, Image *ima)
 {
-  Material *ma = BKE_object_material_get(ob, mat_nr);
+  Material *ma = BLK_object_material_get(ob, mat_nr);
   bNode *node = ma ? bke::node_get_active_texture(*ma->nodetree) : nullptr;
 
   if (node && is_image_texture_node(node)) {
     node->id = &ima->id;
-    BKE_main_ensure_invariants(*bmain, ma->nodetree->id);
+    BLK_main_ensure_invariants(*bmain, ma->nodetree->id);
   }
 }
 
@@ -218,7 +218,7 @@ void ED_uvedit_foreach_uv_multi(const Scene *scene,
                                 FunctionRef<void(float[2])> user_fn)
 {
   for (Object *obedit : objects_edit) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     ED_uvedit_foreach_uv(scene, bm, skip_invisible, skip_nonselected, user_fn);
   }
 }
@@ -305,7 +305,7 @@ bool ED_uvedit_center_from_pivot_ex(const Main &bmain,
       changed = true;
       if (r_has_select != nullptr) {
         Vector<Object *> objects =
-            BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+            BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
                 bmain, scene, view_layer, nullptr);
         *r_has_select = uvedit_select_is_any_selected_multi(scene, objects);
       }
@@ -313,7 +313,7 @@ bool ED_uvedit_center_from_pivot_ex(const Main &bmain,
     }
     default: {
       Vector<Object *> objects =
-          BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+          BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
               bmain, scene, view_layer, nullptr);
       changed = ED_uvedit_center_multi(scene, objects, r_center, mode);
       if (r_has_select != nullptr) {
@@ -342,7 +342,7 @@ static wmOperatorStatus uv_move_on_axis_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   SpaceImage *sima = CTX_wm_space_image(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
   UVMoveType type = UVMoveType(RNA_enum_get(op->ptr, "type"));
   UVMoveDirection axis = UVMoveDirection(RNA_enum_get(op->ptr, "axis"));
@@ -361,7 +361,7 @@ static wmOperatorStatus uv_move_on_axis_exec(bContext *C, wmOperator *op)
     distance_final = distance;
   }
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     bool changed = false;
     if (bm->totvertsel == 0) {
       continue;
@@ -717,7 +717,7 @@ static wmOperatorStatus uv_arrange_islands_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   SpaceImage *sima = CTX_wm_space_image(C);
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   const UVAlignInitialPosition initial_position = UVAlignInitialPosition(
@@ -733,7 +733,7 @@ static wmOperatorStatus uv_arrange_islands_exec(bContext *C, wmOperator *op)
   if (initial_position == UVAlignInitialPosition::BoundingBox) {
     INIT_MINMAX2(bounds.min, bounds.max);
     for (Object *obedit : objects) {
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
       ED_uvedit_foreach_uv(scene, bm, true, true, [&](float luv[2]) {
         minmax_v2v2_v2(bounds.min, bounds.max, luv);
       });
@@ -778,7 +778,7 @@ static wmOperatorStatus uv_arrange_islands_exec(bContext *C, wmOperator *op)
     position[int(axis)] = bounds.min[int(axis)];
   }
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totvertsel == 0) {
       continue;
     }
@@ -900,13 +900,13 @@ static void uv_weld(bContext *C)
   SpaceImage *sima = CTX_wm_space_image(C);
   float cent[2];
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   ED_uvedit_center_multi(scene, objects, cent, 0);
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     bool changed = false;
 
     if (bm->totvertsel == 0) {
@@ -933,7 +933,7 @@ static void uv_align(bContext *C, eUVWeldAlign tool, UVAlignPositionMode positio
   const bool align_auto = (tool == UV_ALIGN_AUTO);
   INIT_MINMAX2(min, max);
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   if (tool == UV_ALIGN_AUTO) {
@@ -960,7 +960,7 @@ static void uv_align(bContext *C, eUVWeldAlign tool, UVAlignPositionMode positio
   }
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     bool changed = false;
 
     if (bm->totvertsel == 0) {
@@ -1077,7 +1077,7 @@ static wmOperatorStatus uv_remove_doubles_to_selected(bContext *C, wmOperator *o
 
   const float threshold = RNA_float_get(op->ptr, "threshold");
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   bool *changed = MEM_new_array_zeroed<bool>(objects.size(), __func__);
@@ -1089,7 +1089,7 @@ static wmOperatorStatus uv_remove_doubles_to_selected(bContext *C, wmOperator *o
   /* Calculate max possible number of kdtree nodes. */
   int uv_maxlen = 0;
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totvertsel == 0) {
       continue;
     }
@@ -1106,7 +1106,7 @@ static wmOperatorStatus uv_remove_doubles_to_selected(bContext *C, wmOperator *o
 
   for (const int ob_index : objects.index_range()) {
     Object *obedit = objects[ob_index];
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     ED_uvedit_foreach_uv(scene, bm, true, true, [&](float luv[2]) {
       kdtree_insert<float2>(tree, uv_map_count, luv);
       duplicates.append(-1);
@@ -1190,13 +1190,13 @@ static wmOperatorStatus uv_remove_doubles_to_unselected(bContext *C, wmOperator 
   SpaceImage *sima = CTX_wm_space_image(C);
   const float threshold = RNA_float_get(op->ptr, "threshold");
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   /* Calculate max possible number of kdtree nodes. */
   int uv_maxlen = 0;
   for (Object *obedit : objects) {
-    const BMesh *bm = BKE_editmesh_bmesh_get(obedit);
+    const BMesh *bm = BLK_editmesh_bmesh_get(obedit);
     uv_maxlen += bm->totloop;
   }
 
@@ -1218,7 +1218,7 @@ static wmOperatorStatus uv_remove_doubles_to_unselected(bContext *C, wmOperator 
   /* For each selected uv, find duplicate non selected uv. */
   for (Object *obedit : objects) {
     bool changed = false;
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     ED_uvedit_foreach_uv(scene, bm, true, true, [&](float luv[2]) {
       KDTreeNearest<float2> nearest;
       const int i = kdtree_find_nearest<float2>(tree, luv, &nearest);
@@ -1250,14 +1250,14 @@ static wmOperatorStatus uv_remove_doubles_to_selected_shared_vertex(bContext *C,
   Scene *scene = CTX_data_scene(C);
   SpaceImage *sima = CTX_wm_space_image(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   /* Only use the squared distance, to avoid a square-root. */
   const float threshold_sq = math::square(RNA_float_get(op->ptr, "threshold"));
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
     BMVert *v;
     BMLoop *l;
@@ -1470,7 +1470,7 @@ static wmOperatorStatus uv_snap_cursor_exec(bContext *C, wmOperator *op)
       ViewLayer *view_layer = CTX_data_view_layer(C);
 
       Vector<Object *> objects =
-          BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+          BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
               *bmain, scene, view_layer, nullptr);
       changed = uv_snap_cursor_to_selection(scene, objects, sima);
       break;
@@ -1522,7 +1522,7 @@ static void UV_OT_snap_cursor(wmOperatorType *ot)
 
 static bool uv_snap_uvs_to_cursor(Scene *scene, Object *obedit, const float cursor[2])
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   bool changed = false;
 
   ED_uvedit_foreach_uv(scene, bm, true, true, [&](float luv[2]) {
@@ -1535,7 +1535,7 @@ static bool uv_snap_uvs_to_cursor(Scene *scene, Object *obedit, const float curs
 
 static bool uv_snap_uvs_offset(Scene *scene, Object *obedit, const float offset[2])
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   bool changed = false;
 
   ED_uvedit_foreach_uv(scene, bm, true, true, [&](float luv[2]) {
@@ -1548,7 +1548,7 @@ static bool uv_snap_uvs_offset(Scene *scene, Object *obedit, const float offset[
 
 static bool uv_snap_uvs_to_adjacent_unselected(Scene *scene, Object *obedit)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   BMFace *f;
   BMLoop *l, *lsub;
   BMIter iter, liter, lsubiter;
@@ -1602,7 +1602,7 @@ static bool uv_snap_uvs_to_adjacent_unselected(Scene *scene, Object *obedit)
 
 static bool uv_snap_uvs_to_pixels(SpaceImage *sima, Scene *scene, Object *obedit)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   int width = 0, height = 0;
   float w, h;
   bool changed = false;
@@ -1628,7 +1628,7 @@ static wmOperatorStatus uv_snap_selection_exec(bContext *C, wmOperator *op)
   const int target = RNA_enum_get(op->ptr, "target");
   float offset[2] = {0};
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   if (target == 2) {
@@ -1641,7 +1641,7 @@ static wmOperatorStatus uv_snap_selection_exec(bContext *C, wmOperator *op)
 
   bool changed_multi = false;
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totvertsel == 0) {
       continue;
     }
@@ -1715,12 +1715,12 @@ static wmOperatorStatus uv_pin_exec(bContext *C, wmOperator *op)
   const bool clear = RNA_boolean_get(op->ptr, "clear");
   const bool invert = RNA_boolean_get(op->ptr, "invert");
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   for (Object *obedit : objects) {
     Mesh &mesh = *id_cast<Mesh *>(obedit->data);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(&mesh);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(&mesh);
 
     bool changed = false;
 
@@ -1872,7 +1872,7 @@ static bool bm_face_is_all_uv_sel(const ToolSettings *ts,
 static bool uv_mesh_hide_select_sync(const ToolSettings *ts, Object *ob, BMEditMesh *em, bool swap)
 {
   const bool select_to_hide = !swap;
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
   bool changed = false;
 
   if (bm->uv_select_sync_valid == false || ED_uvedit_sync_uvselect_ignore(ts)) {
@@ -1997,7 +1997,7 @@ static bool uv_mesh_hide_no_sync(const Scene *scene, Object *ob, BMEditMesh *em,
 {
   const ToolSettings *ts = scene->toolsettings;
   BLI_assert(!(ts->uv_flag & UV_FLAG_SELECT_SYNC));
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
 
   BMFace *efa;
   BMLoop *l;
@@ -2242,11 +2242,11 @@ static wmOperatorStatus uv_hide_exec(bContext *C, wmOperator *op)
   const ToolSettings *ts = scene->toolsettings;
   const bool swap = RNA_boolean_get(op->ptr, "unselected");
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   for (Object *ob : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(ob);
+    BMEditMesh *em = BLK_editmesh_from_object(ob);
 
     if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
       uv_mesh_hide_select_sync(ts, ob, em, swap);
@@ -2295,12 +2295,12 @@ static wmOperatorStatus uv_reveal_exec(bContext *C, wmOperator *op)
   const bool use_face_center = (ts->uv_selectmode == UV_SELECT_FACE);
   const bool select = RNA_boolean_get(op->ptr, "select");
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   for (Object *ob : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(ob);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+    BMEditMesh *em = BLK_editmesh_from_object(ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
     BMFace *efa;
     BMLoop *l;
     BMIter iter, liter;
@@ -2511,12 +2511,12 @@ static wmOperatorStatus uv_seams_from_islands_exec(bContext *C, wmOperator *op)
   const bool mark_sharp = RNA_boolean_get(op->ptr, "mark_sharp");
   bool changed_multi = false;
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   for (Object *ob : objects) {
     Mesh *mesh = id_cast<Mesh *>(ob->data);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
     BMIter iter;
 
     if (!EDBM_uv_check(mesh)) {
@@ -2613,14 +2613,14 @@ static wmOperatorStatus uv_mark_seam_exec(bContext *C, wmOperator *op)
   const bool flag_set = !RNA_boolean_get(op->ptr, "clear");
   const bool synced_selection = (ts->uv_flag & UV_FLAG_SELECT_SYNC) != 0;
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   bool changed = false;
 
   for (Object *ob : objects) {
     Mesh *mesh = id_cast<Mesh *>(ob->data);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
 
     if (synced_selection && (bm->totedgesel == 0)) {
       continue;
@@ -2835,7 +2835,7 @@ static wmOperatorStatus uv_copy_mirrored_faces_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
   const int precision = RNA_int_get(op->ptr, "precision");
 
@@ -2846,7 +2846,7 @@ static wmOperatorStatus uv_copy_mirrored_faces_exec(bContext *C, wmOperator *op)
   int meshes_with_duplicates = 0;
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     int double_warn = 0;
 
@@ -2864,7 +2864,7 @@ static wmOperatorStatus uv_copy_mirrored_faces_exec(bContext *C, wmOperator *op)
   }
 
   if (total_duplicates) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_WARNING,
                 "%d duplicates found in %d mesh(es), mirror may be incomplete",
                 total_duplicates,

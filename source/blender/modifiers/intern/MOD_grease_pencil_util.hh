@@ -11,7 +11,7 @@
 #include "BLI_index_mask.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_modifier.hh"
+#include "BLK_modifier.hh"
 
 namespace blinder {
 

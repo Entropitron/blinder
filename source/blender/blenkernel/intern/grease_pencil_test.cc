@@ -6,13 +6,13 @@
 
 #include "BLI_string.hh"
 
-#include "BKE_curves.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_grease_pencil_fills.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
+#include "BLK_curves.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_grease_pencil_fills.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
 
 namespace blinder {
 
@@ -33,11 +33,11 @@ struct GreasePencilIDTestContext {
 
   GreasePencilIDTestContext()
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
   }
   ~GreasePencilIDTestContext()
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 };
 
@@ -45,7 +45,7 @@ TEST_F(GreasePencilTest, create_grease_pencil_id)
 {
   GreasePencilIDTestContext ctx;
 
-  GreasePencil &grease_pencil = *BKE_id_new<GreasePencil>(ctx.bmain, "GP");
+  GreasePencil &grease_pencil = *BLK_id_new<GreasePencil>(ctx.bmain, "GP");
   EXPECT_EQ(grease_pencil.drawings().size(), 0);
   EXPECT_EQ(grease_pencil.root_group().num_nodes_total(), 0);
 }
@@ -56,7 +56,7 @@ TEST_F(GreasePencilTest, create_grease_pencil_id)
 TEST_F(GreasePencilTest, add_empty_drawings)
 {
   GreasePencilIDTestContext ctx;
-  GreasePencil &grease_pencil = *BKE_id_new<GreasePencil>(ctx.bmain, "GP");
+  GreasePencil &grease_pencil = *BLK_id_new<GreasePencil>(ctx.bmain, "GP");
   grease_pencil.add_empty_drawings(3);
   EXPECT_EQ(grease_pencil.drawings().size(), 3);
 }
@@ -64,7 +64,7 @@ TEST_F(GreasePencilTest, add_empty_drawings)
 TEST_F(GreasePencilTest, remove_drawings)
 {
   GreasePencilIDTestContext ctx;
-  GreasePencil &grease_pencil = *BKE_id_new<GreasePencil>(ctx.bmain, "GP");
+  GreasePencil &grease_pencil = *BLK_id_new<GreasePencil>(ctx.bmain, "GP");
   grease_pencil.add_empty_drawings(3);
 
   GreasePencilDrawing *drawing = reinterpret_cast<GreasePencilDrawing *>(grease_pencil.drawing(1));
@@ -98,7 +98,7 @@ TEST_F(GreasePencilTest, remove_drawings)
 
 TEST_F(GreasePencilTest, remove_drawings_last_unused)
 {
-  GreasePencil *grease_pencil = BKE_id_new_nomain<GreasePencil>("Grease Pencil test");
+  GreasePencil *grease_pencil = BLK_id_new_nomain<GreasePencil>("Grease Pencil test");
 
   /* Regression test for #129900: unused drawing at the end causes crash. */
 
@@ -122,7 +122,7 @@ TEST_F(GreasePencilTest, remove_drawings_last_unused)
   EXPECT_EQ(grease_pencil->drawings().size(), 1);
   EXPECT_EQ(grease_pencil->drawings()[0], used_drawing);
 
-  BKE_id_free(nullptr, grease_pencil);
+  BLK_id_free(nullptr, grease_pencil);
 }
 
 /* --------------------------------------------------------------------------------------------- */
@@ -493,7 +493,7 @@ TEST_F(GreasePencilTest, remove_frame_fixed_duration_overwrite_end)
 
 TEST_F(GreasePencilTest, remove_drawings_no_change)
 {
-  GreasePencil *grease_pencil = BKE_id_new_nomain<GreasePencil>("Grease Pencil test");
+  GreasePencil *grease_pencil = BLK_id_new_nomain<GreasePencil>("Grease Pencil test");
 
   grease_pencil->add_empty_drawings(3);
 
@@ -529,12 +529,12 @@ TEST_F(GreasePencilTest, remove_drawings_no_change)
   EXPECT_EQ(layer_b.frames_storage.values[1].drawing_index, 1);
   EXPECT_EQ(layer_b.frames_storage.values[2].drawing_index, 2);
 
-  BKE_id_free(nullptr, grease_pencil);
+  BLK_id_free(nullptr, grease_pencil);
 }
 
 TEST_F(GreasePencilTest, remove_drawings_with_no_users)
 {
-  GreasePencil *grease_pencil = BKE_id_new_nomain<GreasePencil>("Grease Pencil test");
+  GreasePencil *grease_pencil = BLK_id_new_nomain<GreasePencil>("Grease Pencil test");
 
   /* Test drawing index correctness: Removing users from drawings should remove those drawings, and
    * all index references should get updated to match the changed drawing indices. */
@@ -578,7 +578,7 @@ TEST_F(GreasePencilTest, remove_drawings_with_no_users)
   EXPECT_EQ(layer_b.frames_storage.values[0].drawing_index, 1);
   EXPECT_EQ(layer_b.frames_storage.values[1].drawing_index, 0);
 
-  BKE_id_free(nullptr, grease_pencil);
+  BLK_id_free(nullptr, grease_pencil);
 }
 
 TEST_F(GreasePencilTest, fill_cache)

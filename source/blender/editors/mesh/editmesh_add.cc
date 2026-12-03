@@ -13,11 +13,11 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.h"
-#include "BKE_paint.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.h"
+#include "BLK_paint.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
@@ -141,7 +141,7 @@ static void make_prim_finish_sculpt(bContext *C, Object *ob, BMesh *bm)
 
   BMeshToMeshParams bm_to_mesh_params{};
   bm_to_mesh_params.calc_object_remap = false;
-  Mesh *primitive_mesh = BKE_mesh_from_bmesh_nomain(bm, &bm_to_mesh_params, object_mesh);
+  Mesh *primitive_mesh = BLK_mesh_from_bmesh_nomain(bm, &bm_to_mesh_params, object_mesh);
   BM_mesh_free(bm);
 
   init_facesets(object_mesh, primitive_mesh);
@@ -153,10 +153,10 @@ static void make_prim_finish_sculpt(bContext *C, Object *ob, BMesh *bm)
 
   Mesh *result = joined.get_component_for_write<bke::MeshComponent>().release();
 
-  BKE_id_free(CTX_data_main(C), primitive_mesh);
-  BKE_mesh_nomain_to_mesh(result, object_mesh, ob);
+  BLK_id_free(CTX_data_main(C), primitive_mesh);
+  BLK_mesh_nomain_to_mesh(result, object_mesh, ob);
 
-  BKE_sculptsession_free_pbvh(*ob);
+  BLK_sculptsession_free_pbvh(*ob);
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   WM_event_add_notifier(C, NC_GEOM | ND_DATA, object_mesh);
 }
@@ -172,7 +172,7 @@ static void make_prim_finish(bContext *C,
 #  endif
   }
   else {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     EDBM_selectmode_flush_ex(bm, SCE_SELECT_VERTEX);
     /* TODO(@ideasman42): maintain UV sync for newly created data. */
     EDBM_uvselect_clear(bm);
@@ -224,7 +224,7 @@ static bool make_prim_from_bmo_args(bContext *C,
     }
   }
   else {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (calc_uvs) {
       ED_mesh_uv_ensure(id_cast<Mesh *>(obedit->data), nullptr);
     }

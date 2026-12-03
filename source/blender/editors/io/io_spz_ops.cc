@@ -14,8 +14,8 @@
 
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_file_handler.hh"
+#  include "BLK_context.hh"
+#  include "BLK_file_handler.hh"
 
 #  include "RNA_access.hh"
 #  include "RNA_define.hh"
@@ -39,7 +39,7 @@ static wmOperatorStatus wm_spz_import_exec(bContext *C, wmOperator *op)
   const Vector<std::string> paths = ed::io::paths_from_operator_properties(op->ptr);
 
   if (paths.is_empty()) {
-    BKE_report(op->reports, RPT_ERROR, "No filepath given");
+    BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
 

@@ -14,7 +14,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_compute_context_cache_fwd.hh"
+#include "BLK_compute_context_cache_fwd.hh"
 
 #include "DNA_viewer_path_types.h"
 

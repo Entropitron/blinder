@@ -17,9 +17,9 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_deform.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -199,7 +199,7 @@ static void simple_helper(void *__restrict userdata,
                           const TaskParallelTLS *__restrict /*tls*/)
 {
   const DeformUserData *curr_deform_data = static_cast<const DeformUserData *>(userdata);
-  float weight = BKE_defvert_array_find_weight_safe(
+  float weight = BLK_defvert_array_find_weight_safe(
       curr_deform_data->dvert, iter, curr_deform_data->vgroup, curr_deform_data->invert_vgroup);
   const uint *axis_map = axis_map_table[(curr_deform_data->mode != MOD_SIMPLEDEFORM_MODE_BEND) ?
                                             curr_deform_data->deform_axis :
@@ -518,7 +518,7 @@ ModifierTypeInfo modifierType_SimpleDeform = {
         eModifierTypeFlag_EnableInEditmode,
     /*icon*/ ICON_MOD_SIMPLEDEFORM,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ deform_verts,
     /*deform_matrices*/ nullptr,

@@ -36,12 +36,12 @@
 
 #  include "UI_interface.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_global.hh"
-#  include "BKE_main.hh"
-#  include "BKE_report.hh"
-#  include "BKE_screen.hh"
-#  include "BKE_workspace.hh"
+#  include "BLK_context.hh"
+#  include "BLK_global.hh"
+#  include "BLK_main.hh"
+#  include "BLK_report.hh"
+#  include "BLK_screen.hh"
+#  include "BLK_workspace.hh"
 
 #  include "GPU_state.hh"
 
@@ -445,7 +445,7 @@ static StructRNA *rna_Gizmo_register(Main *bmain,
   }
 
   if (strlen(identifier) >= sizeof(temp_buffers.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s '%s' is too long, maximum length is %d",
                 error_prefix,
@@ -458,7 +458,7 @@ static StructRNA *rna_Gizmo_register(Main *bmain,
   {
     const wmGizmoType *gzt = WM_gizmotype_find(dummy_gt.idname, true);
     if (gzt) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_INFO,
                   "%s '%s', bl_idname '%s' has been registered before, unregistering previous",
                   error_prefix,
@@ -467,7 +467,7 @@ static StructRNA *rna_Gizmo_register(Main *bmain,
 
       StructRNA *srna = gzt->rna_ext.srna;
       if (!(srna && rna_Gizmo_unregister(bmain, srna))) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "%s '%s', bl_idname '%s' %s",
                     error_prefix,
@@ -588,14 +588,14 @@ static wmGizmo *rna_GizmoGroup_gizmo_new(wmGizmoGroup *gzgroup,
 {
   const wmGizmoType *gzt = WM_gizmotype_find(idname, true);
   if (gzt == nullptr) {
-    BKE_reportf(reports, RPT_ERROR, "GizmoType '%s' not known", idname);
+    BLK_reportf(reports, RPT_ERROR, "GizmoType '%s' not known", idname);
     return nullptr;
   }
   if ((gzgroup->type->flag & WM_GIZMOGROUPTYPE_3D) == 0) {
     /* Allow for neither callbacks to be set, while this doesn't seem like a valid use case,
      * there may be rare situations where a developer wants a gizmo to be draw-only. */
     if ((gzt->test_select == nullptr) && (gzt->draw_select != nullptr)) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "GizmoType '%s' is for a 3D gizmo-group. "
                   "The 'draw_select' callback is set where only 'test_select' will be used.",
@@ -828,7 +828,7 @@ static StructRNA *rna_GizmoGroup_register(Main *bmain,
   }
 
   if (strlen(identifier) >= sizeof(temp_buffers.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s '%s' is too long, maximum length is %d",
                 error_prefix,
@@ -844,7 +844,7 @@ static StructRNA *rna_GizmoGroup_register(Main *bmain,
 
   wmGizmoMapType *gzmap_type = WM_gizmomaptype_ensure(&wmap_params);
   if (gzmap_type == nullptr) {
-    BKE_reportf(reports, RPT_ERROR, "%s area type does not support gizmos", error_prefix);
+    BLK_reportf(reports, RPT_ERROR, "%s area type does not support gizmos", error_prefix);
     return nullptr;
   }
 
@@ -854,7 +854,7 @@ static StructRNA *rna_GizmoGroup_register(Main *bmain,
     if (gzgt) {
       StructRNA *srna = gzgt->rna_ext.srna;
       if (!(srna && rna_GizmoGroup_unregister(bmain, srna))) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "%s '%s', bl_idname '%s' %s",
                     error_prefix,

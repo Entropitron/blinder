@@ -25,19 +25,19 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_compositor.hh"
-#include "BKE_context.hh"
-#include "BKE_image.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_texture.h"
+#include "BLK_compositor.hh"
+#include "BLK_context.hh"
+#include "BLK_image.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_texture.h"
 
 #include "IMB_colormanagement.hh"
 
@@ -100,7 +100,7 @@ bNode *add_node(const bContext &C, const UString idname, const float2 &location)
   bke::node_set_selected(*node, true);
   ED_node_set_active(&bmain, &snode, &node_tree, node, nullptr);
 
-  BKE_main_ensure_invariants(bmain, node_tree.id);
+  BLK_main_ensure_invariants(bmain, node_tree.id);
   return node;
 }
 
@@ -120,7 +120,7 @@ bNode *add_static_node(const bContext &C, int type, const float2 &location)
   bke::node_set_selected(*node, true);
   ED_node_set_active(&bmain, &snode, &node_tree, node, nullptr);
 
-  BKE_main_ensure_invariants(bmain, node_tree.id);
+  BLK_main_ensure_invariants(bmain, node_tree.id);
   return node;
 }
 
@@ -143,7 +143,7 @@ static void node_templateID_assign(bContext *C, bNodeTree *node_tree)
     id_us_min(&node_tree->id);
 
     if (ptr.owner_id) {
-      BKE_id_move_to_same_lib(*bmain, node_tree->id, *ptr.owner_id);
+      BLK_id_move_to_same_lib(*bmain, node_tree->id, *ptr.owner_id);
     }
 
     PointerRNA idptr = RNA_id_pointer_create(&node_tree->id);
@@ -262,7 +262,7 @@ static wmOperatorStatus add_reroute_exec(bContext *C, wmOperator *op)
     for (bNodeLink *link : cuts.keys()) {
       link->fromnode = reroute;
       link->fromsock = reroute->outputs.first();
-      BKE_ntree_update_tag_link_changed(&ntree);
+      BLK_ntree_update_tag_link_changed(&ntree);
     }
 
     /* Place the new reroute at the average location of all connected cuts. */
@@ -282,7 +282,7 @@ static wmOperatorStatus add_reroute_exec(bContext *C, wmOperator *op)
     }
   }
 
-  BKE_main_ensure_invariants(*CTX_data_main(C), ntree.id);
+  BLK_main_ensure_invariants(*CTX_data_main(C), ntree.id);
   return OPERATOR_FINISHED;
 }
 
@@ -327,7 +327,7 @@ static bool node_group_add_poll(const bNodeTree &node_tree,
   const char *disabled_hint = nullptr;
   if (!bke::node_group_poll(&node_tree, &node_group, &disabled_hint)) {
     if (disabled_hint) {
-      BKE_reportf(&reports,
+      BLK_reportf(&reports,
                   RPT_ERROR,
                   "Cannot add node group '%s' to '%s':\n  %s",
                   node_group.id.name + 2,
@@ -335,7 +335,7 @@ static bool node_group_add_poll(const bNodeTree &node_tree,
                   disabled_hint);
     }
     else {
-      BKE_reportf(&reports,
+      BLK_reportf(&reports,
                   RPT_ERROR,
                   "Cannot add node group '%s' to '%s'",
                   node_group.id.name + 2,
@@ -367,13 +367,13 @@ static wmOperatorStatus node_add_group_exec(bContext *C, wmOperator *op)
 
   const UString node_idname = node_group_idname(C);
   if (node_idname[0] == '\0') {
-    BKE_report(op->reports, RPT_WARNING, "Could not determine type of group node");
+    BLK_report(op->reports, RPT_WARNING, "Could not determine type of group node");
     return OPERATOR_CANCELLED;
   }
 
   bNode *group_node = add_node(*C, node_idname, snode->runtime->cursor);
   if (!group_node) {
-    BKE_report(op->reports, RPT_WARNING, "Could not add node group");
+    BLK_report(op->reports, RPT_WARNING, "Could not add node group");
     return OPERATOR_CANCELLED;
   }
   if (!RNA_boolean_get(op->ptr, "show_datablock_in_node")) {
@@ -385,10 +385,10 @@ static wmOperatorStatus node_add_group_exec(bContext *C, wmOperator *op)
 
   group_node->id = &node_group->id;
   id_us_plus(group_node->id);
-  BKE_ntree_update_tag_node_property(snode->edittree, group_node);
+  BLK_ntree_update_tag_node_property(snode->edittree, group_node);
 
   bke::node_set_active(*ntree, *group_node);
-  BKE_main_ensure_invariants(*bmain);
+  BLK_main_ensure_invariants(*bmain);
   WM_event_add_notifier(C, NC_NODE | NA_ADDED, nullptr);
   DEG_relations_tag_update(bmain);
   return OPERATOR_FINISHED;
@@ -538,7 +538,7 @@ static wmOperatorStatus node_add_object_exec(bContext *C, wmOperator *op)
 
   bNode *object_node = add_static_node(*C, GEO_NODE_OBJECT_INFO, snode->runtime->cursor);
   if (!object_node) {
-    BKE_report(op->reports, RPT_WARNING, "Could not add node object");
+    BLK_report(op->reports, RPT_WARNING, "Could not add node object");
     return OPERATOR_CANCELLED;
   }
 
@@ -551,10 +551,10 @@ static wmOperatorStatus node_add_object_exec(bContext *C, wmOperator *op)
   bNodeSocketValueObject *socket_data = static_cast<bNodeSocketValueObject *>(sock->default_value);
   socket_data->value = object;
   id_us_plus(&object->id);
-  BKE_ntree_update_tag_socket_property(ntree, sock);
+  BLK_ntree_update_tag_socket_property(ntree, sock);
 
   bke::node_set_active(*ntree, *object_node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   DEG_relations_tag_update(bmain);
 
   return OPERATOR_FINISHED;
@@ -626,13 +626,13 @@ static wmOperatorStatus node_add_collection_exec(bContext *C, wmOperator *op)
 
   bNode *collection_node = add_static_node(*C, GEO_NODE_COLLECTION_INFO, snode.runtime->cursor);
   if (!collection_node) {
-    BKE_report(op->reports, RPT_WARNING, "Could not add node collection");
+    BLK_report(op->reports, RPT_WARNING, "Could not add node collection");
     return OPERATOR_CANCELLED;
   }
 
   bNodeSocket *sock = bke::node_find_socket(*collection_node, SOCK_IN, "Collection"_ustr);
   if (!sock) {
-    BKE_report(op->reports, RPT_WARNING, "Could not find node collection socket");
+    BLK_report(op->reports, RPT_WARNING, "Could not find node collection socket");
     return OPERATOR_CANCELLED;
   }
 
@@ -640,10 +640,10 @@ static wmOperatorStatus node_add_collection_exec(bContext *C, wmOperator *op)
       sock->default_value);
   socket_data->value = collection;
   id_us_plus(&collection->id);
-  BKE_ntree_update_tag_socket_property(&ntree, sock);
+  BLK_ntree_update_tag_socket_property(&ntree, sock);
 
   bke::node_set_active(ntree, *collection_node);
-  BKE_main_ensure_invariants(*bmain, ntree.id);
+  BLK_main_ensure_invariants(*bmain, ntree.id);
   DEG_relations_tag_update(bmain);
 
   return OPERATOR_FINISHED;
@@ -795,13 +795,13 @@ static wmOperatorStatus node_add_image_exec(bContext *C, wmOperator *op)
     RNA_string_set(op->ptr, "filepath", path.c_str());
     Image *image = id_cast<Image *>(WM_operator_drop_load_path(C, op, ID_IM));
     if (!image) {
-      BKE_report(op->reports, RPT_WARNING, fmt::format("Could not load {}", path).c_str());
+      BLK_report(op->reports, RPT_WARNING, fmt::format("Could not load {}", path).c_str());
       continue;
     }
     images.append(image);
     /* When adding new image file via drag-drop we need to load #ImBuf in order
      * to get proper image source. */
-    BKE_image_signal(bmain, image, nullptr, IMA_SIGNAL_RELOAD);
+    BLK_image_signal(bmain, image, nullptr, IMA_SIGNAL_RELOAD);
     WM_event_add_notifier(C, NC_IMAGE | NA_EDITED, image);
   }
 
@@ -820,7 +820,7 @@ static wmOperatorStatus node_add_image_exec(bContext *C, wmOperator *op)
   for (Image *image : images) {
     bNode *node = add_static_node(*C, type, position);
     if (!node) {
-      BKE_report(op->reports, RPT_WARNING, "Could not add an image node");
+      BLK_report(op->reports, RPT_WARNING, "Could not add an image node");
       continue;
     }
     if (type == GEO_NODE_IMAGE_TEXTURE) {
@@ -828,13 +828,13 @@ static wmOperatorStatus node_add_image_exec(bContext *C, wmOperator *op)
       bNodeSocketValueImage *socket_value = static_cast<bNodeSocketValueImage *>(
           image_socket->default_value);
       socket_value->value = image;
-      BKE_ntree_update_tag_socket_property(&node_tree, image_socket);
+      BLK_ntree_update_tag_socket_property(&node_tree, image_socket);
     }
     else {
       node->id = id_cast<ID *>(image);
       bke::node_tag_update_id(*node);
     }
-    BKE_ntree_update_tag_node_property(&node_tree, node);
+    BLK_ntree_update_tag_node_property(&node_tree, node);
     nodes.append(node);
     /* Initial offset between nodes. */
     position[1] -= 20.0f;
@@ -853,7 +853,7 @@ static wmOperatorStatus node_add_image_exec(bContext *C, wmOperator *op)
 
   ED_preview_kill_jobs(CTX_wm_manager(C), CTX_data_main(C));
 
-  BKE_main_ensure_invariants(*bmain, snode.edittree->id);
+  BLK_main_ensure_invariants(*bmain, snode.edittree->id);
   DEG_relations_tag_update(bmain);
 
   if (nodes.size() == 1) {
@@ -876,7 +876,7 @@ static wmOperatorStatus node_add_image_invoke(bContext *C, wmOperator *op, const
   SpaceNode *snode = CTX_wm_space_node(C);
 
   if (!ED_operator_node_editable(C)) {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_ERROR,
                "Could not add image. A node tree has not been created or assigned");
     return OPERATOR_CANCELLED;
@@ -955,14 +955,14 @@ static wmOperatorStatus node_add_mask_exec(bContext *C, wmOperator *op)
   bNode *node = add_static_node(*C, CMP_NODE_MASK, snode.runtime->cursor);
 
   if (!node) {
-    BKE_report(op->reports, RPT_WARNING, "Could not add a mask node");
+    BLK_report(op->reports, RPT_WARNING, "Could not add a mask node");
     return OPERATOR_CANCELLED;
   }
 
   node->id = mask;
   id_us_plus(mask);
 
-  BKE_main_ensure_invariants(*bmain, snode.edittree->id);
+  BLK_main_ensure_invariants(*bmain, snode.edittree->id);
   DEG_relations_tag_update(bmain);
 
   return OPERATOR_FINISHED;
@@ -1008,14 +1008,14 @@ static wmOperatorStatus node_add_material_exec(bContext *C, wmOperator *op)
 
   bNode *material_node = add_static_node(*C, GEO_NODE_INPUT_MATERIAL, snode->runtime->cursor);
   if (!material_node) {
-    BKE_report(op->reports, RPT_WARNING, "Could not add material");
+    BLK_report(op->reports, RPT_WARNING, "Could not add material");
     return OPERATOR_CANCELLED;
   }
 
   material_node->id = &material->id;
   id_us_plus(&material->id);
 
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   DEG_relations_tag_update(bmain);
 
   return OPERATOR_FINISHED;
@@ -1121,7 +1121,7 @@ static wmOperatorStatus node_add_import_node_exec(bContext *C, wmOperator *op)
   op->customdata = data;
   WM_event_add_modal_handler(C, op);
 
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 
   return OPERATOR_RUNNING_MODAL;
 }
@@ -1370,7 +1370,7 @@ static wmOperatorStatus node_add_color_exec(bContext *C, wmOperator *op)
   }
 
   if (!color_node) {
-    BKE_report(op->reports, RPT_WARNING, "Could not add a color node");
+    BLK_report(op->reports, RPT_WARNING, "Could not add a color node");
     return OPERATOR_CANCELLED;
   }
 
@@ -1383,7 +1383,7 @@ static wmOperatorStatus node_add_color_exec(bContext *C, wmOperator *op)
   else {
     bNodeSocket *sock = color_node->outputs.first();
     if (!sock) {
-      BKE_report(op->reports, RPT_WARNING, "Could not find node color socket");
+      BLK_report(op->reports, RPT_WARNING, "Could not find node color socket");
       return OPERATOR_CANCELLED;
     }
 
@@ -1392,7 +1392,7 @@ static wmOperatorStatus node_add_color_exec(bContext *C, wmOperator *op)
   }
 
   bke::node_set_active(*ntree, *color_node);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 
   return OPERATOR_FINISHED;
 }
@@ -1482,7 +1482,7 @@ static wmOperatorStatus new_node_tree_exec(bContext *C, wmOperator *op)
   }
 
   if (!bke::node_tree_type_find(idname)) {
-    BKE_reportf(op->reports, RPT_ERROR, "Node tree type %s undefined", idname);
+    BLK_reportf(op->reports, RPT_ERROR, "Node tree type %s undefined", idname);
     return OPERATOR_CANCELLED;
   }
 
@@ -1546,7 +1546,7 @@ static wmOperatorStatus new_compositing_node_group_exec(bContext *C, wmOperator 
   nodes::node_tree_composit_default_init(C, ntree);
 
   WM_event_add_notifier(C, NC_NODE | NA_ADDED, nullptr);
-  BKE_ntree_update_after_single_tree_change(*bmain, *ntree);
+  BLK_ntree_update_after_single_tree_change(*bmain, *ntree);
 
   return OPERATOR_FINISHED;
 }
@@ -1599,11 +1599,11 @@ static wmOperatorStatus duplicate_and_assign_node_tree(bContext *C, bNodeTree *s
   }
 
   bNodeTree *node_tree = reinterpret_cast<bNodeTree *>(
-      BKE_id_copy_ex(bmain, &source_node_tree->id, nullptr, LIB_ID_COPY_ACTIONS));
+      BLK_id_copy_ex(bmain, &source_node_tree->id, nullptr, LIB_ID_COPY_ACTIONS));
   node_templateID_assign(C, node_tree);
 
   WM_event_add_notifier(C, NC_NODE | NA_ADDED, nullptr);
-  BKE_ntree_update_after_single_tree_change(*bmain, *node_tree);
+  BLK_ntree_update_after_single_tree_change(*bmain, *node_tree);
 
   return OPERATOR_FINISHED;
 }
@@ -1699,7 +1699,7 @@ static void initialize_compositor_sequencer_node_group(const bContext *C,
                      *output_node,
                      *output_node->inputs.first());
 
-  BKE_ntree_update_after_single_tree_change(*CTX_data_main(C), ntree);
+  BLK_ntree_update_after_single_tree_change(*CTX_data_main(C), ntree);
 }
 #endif
 
@@ -1725,7 +1725,7 @@ static wmOperatorStatus new_compositor_sequencer_node_group_exec(bContext *C, wm
 
   /* We cannot use `new_node_tree_impl` here because that will call `node_templateID_assign` before
    * we're able to trigger an update on the new node tree
-   * (`BKE_ntree_update_after_single_tree_change`). This is an issue because assigning the tree to
+   * (`BLK_ntree_update_after_single_tree_change`). This is an issue because assigning the tree to
    * the ID template field will cause a property update that expects the tree update function
    * already have been called. */
   bNodeTree *ntree = bke::node_tree_add_tree(bmain, tree_name, "CompositorNodeTree");
@@ -1774,7 +1774,7 @@ static wmOperatorStatus new_compositor_sequencer_node_group_exec(bContext *C, wm
     }
   }
 
-  BKE_ntree_update_after_single_tree_change(*CTX_data_main(C), *ntree);
+  BLK_ntree_update_after_single_tree_change(*CTX_data_main(C), *ntree);
   WM_event_add_notifier(C, NC_NODE | NA_ADDED, nullptr);
 
   return OPERATOR_FINISHED;

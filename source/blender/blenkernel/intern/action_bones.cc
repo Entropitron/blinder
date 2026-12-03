@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BKE_action.hh"
+#include "BLK_action.hh"
 
 #include "BLI_string.hh"
 
@@ -18,18 +18,18 @@
 
 namespace blinder::bke {
 
-void BKE_action_find_fcurves_with_bones(bAction *action,
+void BLK_action_find_fcurves_with_bones(bAction *action,
                                         const animrig::slot_handle_t slot_handle,
                                         FoundFCurveCallback callback)
 {
   auto const_callback = [&](const FCurve *fcurve, const char *bone_name) {
     callback(const_cast<FCurve *>(fcurve), bone_name);
   };
-  BKE_action_find_fcurves_with_bones(
+  BLK_action_find_fcurves_with_bones(
       const_cast<const bAction *>(action), slot_handle, const_callback);
 }
 
-void BKE_action_find_fcurves_with_bones(const bAction *action,
+void BLK_action_find_fcurves_with_bones(const bAction *action,
                                         const animrig::slot_handle_t slot_handle,
                                         FoundFCurveCallbackConst callback)
 {

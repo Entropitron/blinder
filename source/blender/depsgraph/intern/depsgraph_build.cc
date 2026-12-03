@@ -20,10 +20,10 @@
 #include "DNA_scene_types.h"
 #include "DNA_vfont_types.h"
 
-#include "BKE_collection.hh"
-#include "BKE_global.hh"
-#include "BKE_main.hh"
-#include "BKE_scene.hh"
+#include "BLK_collection.hh"
+#include "BLK_global.hh"
+#include "BLK_main.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"

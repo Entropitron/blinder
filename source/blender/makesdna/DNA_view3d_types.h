@@ -524,7 +524,7 @@ struct RegionView3D {
    * also matches `-viewinv[3][0:3]` in orthographic mode.
    */
   float ofs[3] = {};
-  /** Viewport zoom on the camera frame, see BKE_screen_view3d_zoom_to_fac. */
+  /** Viewport zoom on the camera frame, see BLK_screen_view3d_zoom_to_fac. */
   float camzoom = 0;
   /** Camera view roll. */
   float camroll = 0.0f;
@@ -836,7 +836,7 @@ struct View3D {
 #define RV3D_CAMZOOM_MIN -30
 #define RV3D_CAMZOOM_MAX 600
 
-/** #BKE_screen_view3d_zoom_to_fac() values above */
+/** #BLK_screen_view3d_zoom_to_fac() values above */
 #define RV3D_CAMZOOM_MIN_FACTOR 0.1657359312880714853f
 #define RV3D_CAMZOOM_MAX_FACTOR 44.9852813742385702928f
 

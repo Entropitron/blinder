@@ -19,8 +19,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_customdata.hh"
+#include "BLK_attribute.h"
+#include "BLK_customdata.hh"
 
 #include "bmesh.hh"
 

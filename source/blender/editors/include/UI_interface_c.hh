@@ -1698,7 +1698,7 @@ enum {
 /* ID utilities. */
 
 int icon_from_id(const ID *id);
-/** See: #BKE_report_type_str */
+/** See: #BLK_report_type_str */
 int icon_from_report_type(int type);
 int icon_colorid_from_report_type(int type);
 int UI_text_colorid_from_report_type(int type);

@@ -25,16 +25,16 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "BKE_asset.hh"
-#include "BKE_compositor.hh"
-#include "BKE_context.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_asset.hh"
+#include "BLK_compositor.hh"
+#include "BLK_context.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -140,7 +140,7 @@ static wmOperatorStatus remove_compositor_effect_exec(bContext *C, wmOperator *o
   const std::string name = RNA_string_get(op->ptr, "name");
   SceneCompositorEffect *effect = bke::compositor::get_effect(*scene, name);
   if (!effect) {
-    BKE_reportf(op->reports, RPT_ERROR, "No effect '%s' in scene", name.c_str());
+    BLK_reportf(op->reports, RPT_ERROR, "No effect '%s' in scene", name.c_str());
     return OPERATOR_CANCELLED;
   }
 
@@ -193,7 +193,7 @@ static wmOperatorStatus duplicate_compositor_effect_exec(bContext *C, wmOperator
 {
   Scene *scene = CTX_data_scene(C);
   if (scene->compositor_effects.is_empty()) {
-    BKE_report(op->reports, RPT_ERROR, "No effect to duplicate");
+    BLK_report(op->reports, RPT_ERROR, "No effect to duplicate");
     return OPERATOR_CANCELLED;
   }
 
@@ -202,10 +202,10 @@ static wmOperatorStatus duplicate_compositor_effect_exec(bContext *C, wmOperator
                                                  bke::compositor::get_effect(*scene, name);
   if (!effect) {
     if (name.empty()) {
-      BKE_reportf(op->reports, RPT_ERROR, "No active effect in scene");
+      BLK_reportf(op->reports, RPT_ERROR, "No active effect in scene");
     }
     else {
-      BKE_reportf(op->reports, RPT_ERROR, "No effect '%s' in scene", name.c_str());
+      BLK_reportf(op->reports, RPT_ERROR, "No effect '%s' in scene", name.c_str());
     }
     return OPERATOR_CANCELLED;
   }
@@ -264,7 +264,7 @@ static wmOperatorStatus move_compositor_effect_to_index_exec(bContext *C, wmOper
   const std::string name = RNA_string_get(op->ptr, "name");
   SceneCompositorEffect *effect = bke::compositor::get_effect(*scene, name);
   if (!effect) {
-    BKE_reportf(op->reports, RPT_ERROR, "No effect '%s' in scene", name.c_str());
+    BLK_reportf(op->reports, RPT_ERROR, "No effect '%s' in scene", name.c_str());
     return OPERATOR_CANCELLED;
   }
 
@@ -273,7 +273,7 @@ static wmOperatorStatus move_compositor_effect_to_index_exec(bContext *C, wmOper
   const bool successful = BLI_listbase_move_index(
       &scene->compositor_effects, current_index, new_index);
   if (!successful) {
-    BKE_report(op->reports, RPT_ERROR, "Index is out of range");
+    BLK_report(op->reports, RPT_ERROR, "Index is out of range");
     return OPERATOR_CANCELLED;
   }
 
@@ -322,7 +322,7 @@ static wmOperatorStatus set_active_compositor_effect_exec(bContext *C, wmOperato
   const std::string name = RNA_string_get(op->ptr, "name");
   SceneCompositorEffect *effect = bke::compositor::get_effect(*scene, name);
   if (!effect) {
-    BKE_reportf(op->reports, RPT_ERROR, "No effect '%s' in scene", name.c_str());
+    BLK_reportf(op->reports, RPT_ERROR, "No effect '%s' in scene", name.c_str());
     return OPERATOR_CANCELLED;
   }
   bke::compositor::set_active_effect(*scene, *effect);
@@ -431,19 +431,19 @@ static wmOperatorStatus duplicate_compositor_effect_node_group_exec(bContext *C,
     effect = bke::compositor::get_active_effect(*scene);
   }
   if (!effect) {
-    BKE_report(op->reports, RPT_ERROR, "No active effect to duplicate");
+    BLK_report(op->reports, RPT_ERROR, "No active effect to duplicate");
     return OPERATOR_CANCELLED;
   }
 
   bNodeTree *original_node_group = effect->node_group;
   if (!original_node_group || ID_MISSING(original_node_group)) {
-    BKE_report(op->reports, RPT_ERROR, "No node group to duplicate");
+    BLK_report(op->reports, RPT_ERROR, "No node group to duplicate");
     return OPERATOR_CANCELLED;
   }
 
   Main *main = CTX_data_main(C);
   bNodeTree *node_tree = id_cast<bNodeTree *>(
-      BKE_id_copy_ex(main, &original_node_group->id, nullptr, LIB_ID_COPY_ACTIONS));
+      BLK_id_copy_ex(main, &original_node_group->id, nullptr, LIB_ID_COPY_ACTIONS));
 
   effect->flags |= SceneCompositorEffectFlags::ShowNodeGroupSelector;
 
@@ -500,12 +500,12 @@ static bNodeTree *get_node_group(const bContext &C,
 {
   bNodeTree *node_group = get_asset_or_local_node_group(C, properties_ptr, reports);
   if (!node_group || ID_MISSING(node_group)) {
-    BKE_report(reports, RPT_ERROR, "Missing node group for asset");
+    BLK_report(reports, RPT_ERROR, "Missing node group for asset");
     return nullptr;
   }
   if (node_group->type != NTREE_COMPOSIT) {
     if (reports) {
-      BKE_report(reports, RPT_ERROR, "Asset is not a compositor node group");
+      BLK_report(reports, RPT_ERROR, "Asset is not a compositor node group");
     }
     return nullptr;
   }

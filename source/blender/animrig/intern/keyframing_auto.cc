@@ -6,10 +6,10 @@
  * \ingroup animrig
  */
 
-#include "BKE_animsys.hh"
-#include "BKE_context.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_scene.hh"
+#include "BLK_animsys.hh"
+#include "BLK_context.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_scene.hh"
 
 #include "DNA_scene_types.h"
 
@@ -85,7 +85,7 @@ bool autokeyframe_cfra_can_key(const Scene *scene, ID *id)
      * For whole block, only key if there's a keyframe on that frame already
      * This is a valid assumption when we're blocking + tweaking
      */
-    const float cfra = BKE_scene_frame_get(scene);
+    const float cfra = BLK_scene_frame_get(scene);
     return id_frame_has_keyframe(id, cfra);
   }
 
@@ -113,8 +113,8 @@ void autokeyframe_object(bContext *C, const Scene *scene, Object *ob, Span<RNAPa
   ReportList *reports = CTX_wm_reports(C);
   KeyingSet *active_ks = scene_get_active_keyingset(scene);
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
-  const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(
-      depsgraph, BKE_scene_frame_get(scene));
+  const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(
+      depsgraph, BLK_scene_frame_get(scene));
 
   /* Get flags used for inserting keyframes. */
   const eInsertKeyFlags flag = get_autokey_flags(scene);
@@ -132,7 +132,7 @@ void autokeyframe_object(bContext *C, const Scene *scene, Object *ob, Span<RNAPa
     return;
   }
 
-  const float scene_frame = BKE_scene_frame_get(scene);
+  const float scene_frame = BLK_scene_frame_get(scene);
   Main *bmain = CTX_data_main(C);
 
   CombinedKeyingResult combined_result;
@@ -167,7 +167,7 @@ bool autokeyframe_object(bContext *C, Scene *scene, Object *ob, KeyingSet *ks)
    */
   Vector<PointerRNA> sources;
   relative_keyingset_add_source(sources, &ob->id);
-  apply_keyingset(C, &sources, ks, ModifyKeyMode::INSERT, BKE_scene_frame_get(scene));
+  apply_keyingset(C, &sources, ks, ModifyKeyMode::INSERT, BLK_scene_frame_get(scene));
 
   return true;
 }
@@ -185,7 +185,7 @@ bool autokeyframe_pchan(bContext *C, Scene *scene, Object *ob, bPoseChannel *pch
    */
   Vector<PointerRNA> sources;
   relative_keyingset_add_source(sources, &ob->id, RNA_PoseBone, pchan);
-  apply_keyingset(C, &sources, ks, ModifyKeyMode::INSERT, BKE_scene_frame_get(scene));
+  apply_keyingset(C, &sources, ks, ModifyKeyMode::INSERT, BLK_scene_frame_get(scene));
 
   return true;
 }
@@ -212,8 +212,8 @@ void autokeyframe_pose_channel(bContext *C,
   ReportList *reports = CTX_wm_reports(C);
   KeyingSet *active_ks = scene_get_active_keyingset(scene);
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
-  const float scene_frame = BKE_scene_frame_get(scene);
-  const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(depsgraph,
+  const float scene_frame = BLK_scene_frame_get(scene);
+  const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(depsgraph,
                                                                                     scene_frame);
 
   /* flag is initialized from UserPref keyframing settings
@@ -267,7 +267,7 @@ bool autokeyframe_property(bContext *C,
 {
 
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
-  const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(depsgraph,
+  const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(depsgraph,
                                                                                     cfra);
   bAction *action;
   bool driven;
@@ -276,7 +276,7 @@ bool autokeyframe_property(bContext *C,
   /* For entire array buttons we check the first component, it's not perfect
    * but works well enough in typical cases. */
   const int rnaindex_check = (rnaindex == -1) ? 0 : rnaindex;
-  FCurve *fcu = BKE_fcurve_find_by_rna_context_ui(
+  FCurve *fcu = BLK_fcurve_find_by_rna_context_ui(
       C, ptr, prop, rnaindex_check, nullptr, &action, &driven, &special);
 
   /* Only early out when we actually want an existing F-curve already

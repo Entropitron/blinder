@@ -12,7 +12,7 @@
 #include "BLI_set.hh"
 #include "BLI_string_ref.hh"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "GPU_capabilities.hh"
 #include "GPU_context.hh"

@@ -15,19 +15,19 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_rect.hh"
 
-#include "BKE_action.hh"
-#include "BKE_context.hh"
+#include "BLK_action.hh"
+#include "BLK_context.hh"
 #ifdef WITH_XR_OPENXR
-#  include "BKE_idprop.hh"
+#  include "BLK_idprop.hh"
 #endif
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -75,13 +75,13 @@ static wmOperatorStatus view3d_camera_to_view_exec(bContext *C, wmOperator * /*o
 
   ED_view3d_lastview_store(rv3d);
 
-  BKE_object_tfm_protected_backup(v3d->camera, &obtfm);
+  BLK_object_tfm_protected_backup(v3d->camera, &obtfm);
 
   ED_view3d_to_object(depsgraph, v3d->camera, rv3d->ofs, rv3d->viewquat, rv3d->dist, 0.0f);
   rv3d->camroll = 0.0f;
   rv3d->rflag &= ~RV3D_FLIP_X;
 
-  BKE_object_tfm_protected_restore(v3d->camera, &obtfm, v3d->camera->protectflag);
+  BLK_object_tfm_protected_restore(v3d->camera, &obtfm, v3d->camera->protectflag);
 
   DEG_id_tag_update(&v3d->camera->id, ID_RECALC_TRANSFORM);
   rv3d->persp = RV3D_CAMOB;
@@ -98,7 +98,7 @@ static bool view3d_camera_to_view_poll(bContext *C)
 
   if (ED_view3d_context_user_region(C, &v3d, &region)) {
     RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-    if (v3d && v3d->camera && BKE_id_is_editable(CTX_data_main(C), &v3d->camera->id)) {
+    if (v3d && v3d->camera && BLK_id_is_editable(CTX_data_main(C), &v3d->camera->id)) {
       if (rv3d && (RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ANY_TRANSFORM) == 0) {
         if (rv3d->persp != RV3D_CAMOB) {
           return true;
@@ -144,7 +144,7 @@ static wmOperatorStatus view3d_camera_to_view_selected_exec(bContext *C, wmOpera
   Object *camera_ob = v3d ? v3d->camera : scene->camera;
 
   if (camera_ob == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "No active camera");
+    BLK_report(op->reports, RPT_ERROR, "No active camera");
     return OPERATOR_CANCELLED;
   }
 
@@ -436,7 +436,7 @@ void view3d_viewmatrix_set(const Depsgraph *depsgraph,
 
       copy_v3_v3(vec, ob_eval->object_to_world().location());
       if (ob_eval->type == OB_ARMATURE && v3d->ob_center_bone[0]) {
-        bPoseChannel *pchan = BKE_pose_channel_find_name(ob_eval->pose, v3d->ob_center_bone);
+        bPoseChannel *pchan = BLK_pose_channel_find_name(ob_eval->pose, v3d->ob_center_bone);
         if (pchan) {
           copy_v3_v3(vec, pchan->pose_mat[3]);
           mul_m4_v3(ob_eval->object_to_world().ptr(), vec);
@@ -546,7 +546,7 @@ static std::optional<eV3DSelectObjectFilter> view3d_select_filter_from_mode_lock
     return std::nullopt;
   }
 
-  /* NOTE: don't use #BKE_object_pose_armature_get as it doesn't check for weight-paint mode
+  /* NOTE: don't use #BLK_object_pose_armature_get as it doesn't check for weight-paint mode
    * when using the deforming armature (breaking selection outside weight paint mode). */
   if (const Object *obpose = OBPOSE_FROM_OBACT(obact)) {
     if (obpose->mode == OB_MODE_POSE) {
@@ -563,7 +563,7 @@ static std::optional<eV3DSelectObjectFilter> view3d_select_filter_from_mode_lock
   }
   else if (const Object *obweight = OBWEIGHTPAINT_ALL_FROM_OBACT(obact)) {
     /* Only use Armature pose selection, when connected armature is in pose mode. */
-    if (const Object *ob_armature = BKE_modifiers_is_deformed_by_armature(
+    if (const Object *ob_armature = BLK_modifiers_is_deformed_by_armature(
             const_cast<Object *>(obweight)))
     {
       if (ob_armature->mode == OB_MODE_POSE) {
@@ -597,14 +597,14 @@ eV3DSelectObjectFilter ED_view3d_select_filter_from_mode(const Scene *scene,
 static bool drw_select_filter_object_mode_lock(Object *ob, void *user_data)
 {
   const Object *obact = static_cast<const Object *>(user_data);
-  return BKE_object_is_mode_compat(ob, obact->mode);
+  return BLK_object_is_mode_compat(ob, obact->mode);
 }
 
 /** Implement #VIEW3D_SELECT_FILTER_OBJECT_MODE_LOCK_SAME_TYPE. */
 static bool drw_select_filter_object_mode_lock_same_type(Object *ob, void *user_data)
 {
   const Object *obact = static_cast<const Object *>(user_data);
-  return (obact->type == ob->type) && BKE_object_is_mode_compat(ob, obact->mode);
+  return (obact->type == ob->type) && BLK_object_is_mode_compat(ob, obact->mode);
 }
 
 /**
@@ -633,7 +633,7 @@ int view3d_gpu_select_ex(const ViewContext *vc,
   ARegion *region = vc->region;
   rcti rect;
   int hits = 0;
-  BKE_view_layer_synced_ensure(*vc->bmain, scene, vc->view_layer);
+  BLK_view_layer_synced_ensure(*vc->bmain, scene, vc->view_layer);
   const bool use_nearest = select_mode == VIEW3D_SELECT_PICK_NEAREST;
   bool draw_surface = true;
 
@@ -659,7 +659,7 @@ int view3d_gpu_select_ex(const ViewContext *vc,
     gpu_select_mode = GPU_SELECT_ALL;
   }
 
-  /* Important to use `vc->obact`, not `BKE_view_layer_active_object_get(vc->view_layer)` below,
+  /* Important to use `vc->obact`, not `BLK_view_layer_active_object_get(vc->view_layer)` below,
    * so it will be nullptr when hidden. */
   struct {
     DRW_ObjectFilterFn fn;
@@ -701,7 +701,7 @@ int view3d_gpu_select_ex(const ViewContext *vc,
        * the number of items is nearly always 1, maybe 2..3 in rare cases. */
       LinkNode *ob_pose_list = nullptr;
       VirtualModifierData virtual_modifier_data;
-      ModifierData *md = BKE_modifiers_get_virtual_modifierlist(obact, &virtual_modifier_data);
+      ModifierData *md = BLK_modifiers_get_virtual_modifierlist(obact, &virtual_modifier_data);
       for (; md; md = md->next) {
         if (md->type == eModifierType_Armature) {
           ArmatureModifierData *amd = reinterpret_cast<ArmatureModifierData *>(md);
@@ -911,31 +911,31 @@ static bool view3d_localview_init(const Depsgraph *depsgraph,
   if (local_view_bit == 0) {
     /* TODO(dfelinto): We can kick one of the other 3D views out of local view
      * specially if it is not being used. */
-    BKE_report(reports, RPT_ERROR, "No more than 16 local views");
+    BLK_report(reports, RPT_ERROR, "No more than 16 local views");
     changed = false;
   }
   else {
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    Object *obedit = BKE_view_layer_edit_object_get(view_layer);
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    Object *obedit = BLK_view_layer_edit_object_get(view_layer);
     if (obedit) {
-      BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-      for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+      BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+      for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
         base.local_view_bits &= ~local_view_bit;
       }
       FOREACH_BASE_IN_EDIT_MODE_BEGIN (bmain, scene, view_layer, v3d, base_iter) {
         Object *ob_eval = DEG_get_evaluated(depsgraph, base_iter->object);
-        BKE_object_minmax(ob_eval ? ob_eval : base_iter->object, min, max);
+        BLK_object_minmax(ob_eval ? ob_eval : base_iter->object, min, max);
         base_iter->local_view_bits |= local_view_bit;
         changed = true;
       }
       FOREACH_BASE_IN_EDIT_MODE_END;
     }
     else {
-      BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-      for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+      BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+      for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
         if (BASE_SELECTED(v3d, &base)) {
           Object *ob_eval = DEG_get_evaluated(depsgraph, base.object);
-          BKE_object_minmax(ob_eval ? ob_eval : base.object, min, max);
+          BLK_object_minmax(ob_eval ? ob_eval : base.object, min, max);
           base.local_view_bits |= local_view_bit;
           changed = true;
         }
@@ -1044,8 +1044,8 @@ static bool view3d_localview_exit(const Depsgraph *depsgraph,
   if (v3d->localvd == nullptr) {
     return changed;
   }
-  BKE_view_layer_synced_ensure(*DEG_get_bmain(depsgraph), scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*DEG_get_bmain(depsgraph), scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (base.local_view_bits & v3d->local_view_uid) {
       base.local_view_bits &= ~v3d->local_view_uid;
     }
@@ -1132,8 +1132,8 @@ bool ED_localview_exit_if_empty(const Depsgraph *depsgraph,
 
   v3d->localvd->runtime.flag &= ~V3D_RUNTIME_LOCAL_MAYBE_EMPTY;
 
-  BKE_view_layer_synced_ensure(*DEG_get_bmain(depsgraph), scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*DEG_get_bmain(depsgraph), scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (base.local_view_bits & v3d->local_view_uid) {
       return false;
     }
@@ -1220,8 +1220,8 @@ static wmOperatorStatus localview_remove_from_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   bool changed = false;
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (BASE_SELECTED(v3d, &base)) {
       base.local_view_bits &= ~v3d->local_view_uid;
       ed::object::base_select(&base, ed::object::BA_DESELECT);
@@ -1254,7 +1254,7 @@ static wmOperatorStatus localview_remove_from_exec(bContext *C, wmOperator *op)
     return OPERATOR_FINISHED;
   }
 
-  BKE_report(op->reports, RPT_ERROR, "No object selected");
+  BLK_report(op->reports, RPT_ERROR, "No object selected");
   return OPERATOR_CANCELLED;
 }
 
@@ -1405,7 +1405,7 @@ void ED_view3d_local_collections_reset(const bContext *C, const bool reset_all)
     view3d_local_collections_reset(bmain, ~0);
     View3D v3d = {};
     v3d.local_collections_uid = ~0;
-    BKE_layer_collection_local_sync(*bmain, CTX_data_scene(C), CTX_data_view_layer(C), &v3d);
+    BLK_layer_collection_local_sync(*bmain, CTX_data_scene(C), CTX_data_view_layer(C), &v3d);
     DEG_id_tag_update(&CTX_data_scene(C)->id, ID_RECALC_BASE_FLAGS);
   }
 }
@@ -1464,7 +1464,7 @@ void ED_view3d_xr_shading_update(wmWindowManager *wm, const View3D *v3d, const S
     BLI_assert(WM_xr_session_exists(&wm->xr));
 
     if (v3d->shading.type == OB_RENDER) {
-      if (!(BKE_scene_uses_blender_workbench(scene) || BKE_scene_uses_blender_eevee(scene))) {
+      if (!(BLK_scene_uses_blender_workbench(scene) || BLK_scene_uses_blender_eevee(scene))) {
         /* Keep old shading while using Cycles or another engine, they are typically not usable in
          * VR. */
         return;

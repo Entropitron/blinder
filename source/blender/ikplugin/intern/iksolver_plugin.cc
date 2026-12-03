@@ -17,9 +17,9 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
-#include "BKE_pose.hh"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
+#include "BLK_pose.hh"
 
 #include "DNA_action_types.h"
 #include "DNA_armature_types.h"
@@ -216,7 +216,7 @@ static void initialize_posetree(Object * /*ob*/, bPoseChannel *pchan_tip)
 
     /* Per bone only one active IK constraint is supported. Inactive constraints still need to be
      * added for the depsgraph to evaluate properly. */
-    if (BKE_constraint_has_influence(constraint)) {
+    if (BLK_constraint_has_influence(constraint)) {
       break;
     }
   }
@@ -282,7 +282,7 @@ static void where_is_ik_bone(const bke::PChanBone pchanbone,
 }
 
 /**
- * Called from within the core #BKE_pose_where_is loop, all animation-systems and constraints
+ * Called from within the core #BLK_pose_where_is loop, all animation-systems and constraints
  * were executed & assigned. Now as last we do an IK pass.
  */
 static void execute_posetree(Depsgraph *depsgraph, Scene *scene, Object *ob, PoseTree *tree)
@@ -440,7 +440,7 @@ static void execute_posetree(Depsgraph *depsgraph, Scene *scene, Object *ob, Pos
     /* 1.0=ctime, we pass on object for auto-ik (owner-type here is object, even though
      * strictly speaking, it is a posechannel)
      */
-    BKE_constraint_target_matrix_get(
+    BLK_constraint_target_matrix_get(
         depsgraph, scene, target.con, 0, CONSTRAINT_OBTYPE_OBJECT, ob, rootmat, 1.0);
 
     /* and set and transform goal */
@@ -452,7 +452,7 @@ static void execute_posetree(Depsgraph *depsgraph, Scene *scene, Object *ob, Pos
 
     /* same for pole vector target */
     if (data->poletar) {
-      BKE_constraint_target_matrix_get(
+      BLK_constraint_target_matrix_get(
           depsgraph, scene, target.con, 1, CONSTRAINT_OBTYPE_OBJECT, ob, rootmat, 1.0);
 
       if (data->flag & CONSTRAINT_IK_SETANGLE) {
@@ -622,7 +622,7 @@ void iksolver_execute_tree(
     /* Test if this IK tree has any influence, so we can skip computations. */
     bool has_influence = false;
     for (PoseTarget &target : tree->targets) {
-      if (BKE_constraint_has_influence(target.con)) {
+      if (BLK_constraint_has_influence(target.con)) {
         has_influence = true;
         break;
       }
@@ -631,10 +631,10 @@ void iksolver_execute_tree(
     /* 4. walk over the tree for regular solving */
     for (a = 0; a < tree->totchannel; a++) {
       if (!(tree->pchan[a]->flag & POSE_DONE)) { /* successive trees can set the flag */
-        BKE_pose_where_is_bone(depsgraph, scene, ob, tree->pchan[a], ctime, true);
+        BLK_pose_where_is_bone(depsgraph, scene, ob, tree->pchan[a], ctime, true);
       }
       /* Tell blender that this channel was controlled by IK,
-       * it's cleared on each BKE_pose_where_is(). */
+       * it's cleared on each BLK_pose_where_is(). */
       tree->pchan[a]->flag |= POSE_CHAIN;
 
       /* Immediately done if IK solving gets skipped. */

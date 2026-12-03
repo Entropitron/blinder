@@ -11,9 +11,9 @@
 #include "DNA_mesh_types.h"
 #include "DNA_meshdata_types.h"
 
-#include "BKE_attribute.h"
-#include "BKE_editmesh.hh"
-#include "BKE_mesh_types.hh"
+#include "BLK_attribute.h"
+#include "BLK_editmesh.hh"
+#include "BLK_mesh_types.hh"
 
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
@@ -112,15 +112,15 @@ static const EnumPropertyItem rna_enum_mesh_remesh_mode_items[] = {
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_anonymous_attribute_id.hh"
-#  include "BKE_attribute.hh"
-#  include "BKE_attribute_legacy_convert.hh"
-#  include "BKE_customdata.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_main.hh"
-#  include "BKE_mesh.hh"
-#  include "BKE_mesh_runtime.hh"
-#  include "BKE_report.hh"
+#  include "BLK_anonymous_attribute_id.hh"
+#  include "BLK_attribute.hh"
+#  include "BLK_attribute_legacy_convert.hh"
+#  include "BLK_customdata.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_main.hh"
+#  include "BLK_mesh.hh"
+#  include "BLK_mesh_runtime.hh"
+#  include "BLK_report.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -149,7 +149,7 @@ static Mesh *rna_mesh(const PointerRNA *ptr)
 static bool rna_Mesh_has_custom_normals_get(PointerRNA *ptr)
 {
   Mesh *mesh = static_cast<Mesh *>(ptr->data);
-  return BKE_mesh_has_custom_loop_normals(mesh);
+  return BLK_mesh_has_custom_loop_normals(mesh);
 }
 
 /** \} */
@@ -195,14 +195,14 @@ static void rna_Mesh_update_geom_and_params(Main * /*bmain*/, Scene * /*scene*/,
 
 static void rna_Mesh_update_data_edit_weight(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
-  BKE_mesh_batch_cache_dirty_tag(rna_mesh(ptr), BKE_MESH_BATCH_DIRTY_ALL);
+  BLK_mesh_batch_cache_dirty_tag(rna_mesh(ptr), BLK_MESH_BATCH_DIRTY_ALL);
 
   rna_Mesh_update_data_legacy_deg_tag_all(bmain, scene, ptr);
 }
 
 static void rna_Mesh_update_data_edit_active_color(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
-  BKE_mesh_batch_cache_dirty_tag(rna_mesh(ptr), BKE_MESH_BATCH_DIRTY_ALL);
+  BLK_mesh_batch_cache_dirty_tag(rna_mesh(ptr), BLK_MESH_BATCH_DIRTY_ALL);
 
   rna_Mesh_update_data_legacy_deg_tag_all(bmain, scene, ptr);
 }
@@ -232,7 +232,7 @@ static void rna_Mesh_update_bone_selection_mode(Main *bmain, Scene *scene, Point
   mesh->editflag &= ~ME_EDIT_PAINT_VERT_SEL;
   mesh->editflag &= ~ME_EDIT_PAINT_FACE_SEL;
 
-  BKE_mesh_batch_cache_dirty_tag(mesh, BKE_MESH_BATCH_DIRTY_ALL);
+  BLK_mesh_batch_cache_dirty_tag(mesh, BLK_MESH_BATCH_DIRTY_ALL);
 
   rna_Mesh_update_draw(bmain, scene, ptr);
 }
@@ -244,7 +244,7 @@ static void rna_Mesh_update_vertmask(Main *bmain, Scene *scene, PointerRNA *ptr)
     mesh->editflag &= ~ME_EDIT_PAINT_FACE_SEL;
   }
 
-  BKE_mesh_batch_cache_dirty_tag(mesh, BKE_MESH_BATCH_DIRTY_ALL);
+  BLK_mesh_batch_cache_dirty_tag(mesh, BLK_MESH_BATCH_DIRTY_ALL);
 
   rna_Mesh_update_draw(bmain, scene, ptr);
 }
@@ -256,7 +256,7 @@ static void rna_Mesh_update_facemask(Main *bmain, Scene *scene, PointerRNA *ptr)
     mesh->editflag &= ~ME_EDIT_PAINT_VERT_SEL;
   }
 
-  BKE_mesh_batch_cache_dirty_tag(mesh, BKE_MESH_BATCH_DIRTY_ALL);
+  BLK_mesh_batch_cache_dirty_tag(mesh, BLK_MESH_BATCH_DIRTY_ALL);
 
   rna_Mesh_update_draw(bmain, scene, ptr);
 }
@@ -319,7 +319,7 @@ static int rna_MeshLoopTriangle_index_get(PointerRNA *ptr)
   const int3 *tri = static_cast<const int3 *>(ptr->data);
   const int index = int(tri - mesh->corner_tris().data());
   BLI_assert(index >= 0);
-  BLI_assert(index < BKE_mesh_runtime_corner_tris_len(mesh));
+  BLI_assert(index < BLK_mesh_runtime_corner_tris_len(mesh));
   return index;
 }
 
@@ -346,13 +346,13 @@ static void rna_Mesh_loop_triangles_begin(CollectionPropertyIterator *iter, Poin
 static int rna_Mesh_loop_triangles_length(PointerRNA *ptr)
 {
   const Mesh *mesh = rna_mesh(ptr);
-  return BKE_mesh_runtime_corner_tris_len(mesh);
+  return BLK_mesh_runtime_corner_tris_len(mesh);
 }
 
 bool rna_Mesh_loop_triangles_lookup_int(PointerRNA *ptr, int index, PointerRNA *r_ptr)
 {
   const Mesh *mesh = rna_mesh(ptr);
-  if (index < 0 || index >= BKE_mesh_runtime_corner_tris_len(mesh)) {
+  if (index < 0 || index >= BLK_mesh_runtime_corner_tris_len(mesh)) {
     return false;
   }
   /* Casting away const is okay because this RNA type doesn't allow changing the value. */
@@ -369,7 +369,7 @@ static void rna_Mesh_loop_triangle_polygons_begin(CollectionPropertyIterator *it
                            ptr,
                            const_cast<int *>(mesh->corner_tri_faces().data()),
                            sizeof(int),
-                           BKE_mesh_runtime_corner_tris_len(mesh),
+                           BLK_mesh_runtime_corner_tris_len(mesh),
                            false,
                            nullptr);
 }
@@ -377,7 +377,7 @@ static void rna_Mesh_loop_triangle_polygons_begin(CollectionPropertyIterator *it
 bool rna_Mesh_loop_triangle_polygons_lookup_int(PointerRNA *ptr, int index, PointerRNA *r_ptr)
 {
   const Mesh *mesh = rna_mesh(ptr);
-  if (index < 0 || index >= BKE_mesh_runtime_corner_tris_len(mesh)) {
+  if (index < 0 || index >= BLK_mesh_runtime_corner_tris_len(mesh)) {
     return false;
   }
   /* Casting away const is okay because this RNA type doesn't allow changing the value. */
@@ -636,8 +636,8 @@ static void rna_MeshPolygon_flip(ID *id, MIntProperty *poly_offset_p)
   Mesh *mesh = id_cast<Mesh *>(id);
   const int index = reinterpret_cast<int *>(poly_offset_p) - mesh->faces().data().data();
   bke::mesh_flip_faces(*mesh, IndexMask(IndexRange(index, 1)));
-  BKE_mesh_tessface_clear(mesh);
-  BKE_mesh_runtime_clear_geometry(mesh);
+  BLK_mesh_tessface_clear(mesh);
+  BLK_mesh_runtime_clear_geometry(mesh);
 }
 
 static void rna_MeshLoopTriangle_verts_get(PointerRNA *ptr, int *values)
@@ -715,7 +715,7 @@ static void rna_Mesh_texspace_size_get(PointerRNA *ptr, float values[3])
 {
   Mesh *mesh = static_cast<Mesh *>(ptr->data);
 
-  BKE_mesh_texspace_ensure(mesh);
+  BLK_mesh_texspace_ensure(mesh);
 
   copy_v3_v3(values, mesh->texspace_size);
 }
@@ -724,7 +724,7 @@ static void rna_Mesh_texspace_location_get(PointerRNA *ptr, float values[3])
 {
   Mesh *mesh = static_cast<Mesh *>(ptr->data);
 
-  BKE_mesh_texspace_ensure(mesh);
+  BLK_mesh_texspace_ensure(mesh);
 
   copy_v3_v3(values, mesh->texspace_location);
 }
@@ -757,7 +757,7 @@ static void rna_MeshVertex_undeformed_co_get(PointerRNA *ptr, float values[3])
     /* orco is normalized to 0..1, we do inverse to match the vertex position */
     float texspace_location[3], texspace_size[3];
 
-    BKE_mesh_texspace_get(
+    BLK_mesh_texspace_get(
         mesh->texcomesh ? mesh->texcomesh : mesh, texspace_location, texspace_size);
     madd_v3_v3v3v3(values, texspace_location, orco[index], texspace_size);
   }
@@ -783,7 +783,7 @@ PointerRNA rna_Mesh_uv_layers_iterator_get(CollectionPropertyIterator *iter)
 static int rna_Mesh_uv_layers_length(PointerRNA *ptr)
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  return BKE_attributes_length(owner, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_FLOAT2, false);
+  return BLK_attributes_length(owner, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_FLOAT2, false);
 }
 
 static void rna_Mesh_uv_layer_index_range(PointerRNA *ptr, int *min, int *max, int *, int *)
@@ -791,7 +791,7 @@ static void rna_Mesh_uv_layer_index_range(PointerRNA *ptr, int *min, int *max, i
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
   *min = 0;
   *max = std::max(
-      BKE_attributes_length(owner, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_FLOAT2, false) - 1, 0);
+      BLK_attributes_length(owner, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_FLOAT2, false) - 1, 0);
 }
 
 static PointerRNA rna_Mesh_uv_layer_active_get(PointerRNA *ptr)
@@ -807,13 +807,13 @@ static void rna_Mesh_uv_layer_active_set(PointerRNA *ptr, PointerRNA value, Repo
 {
   Mesh *mesh = rna_mesh(ptr);
   mesh->uv_maps_active_set(rna_Attribute_name_get(value));
-  BKE_mesh_tessface_clear(mesh);
+  BLK_mesh_tessface_clear(mesh);
 }
 
 static int rna_Mesh_uv_layer_active_index_get(PointerRNA *ptr)
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  return BKE_attribute_to_index(owner,
+  return BLK_attribute_to_index(owner,
                                 rna_mesh(ptr)->active_uv_map_name(),
                                 ATTR_DOMAIN_MASK_CORNER,
                                 CD_MASK_PROP_FLOAT2,
@@ -823,14 +823,14 @@ static int rna_Mesh_uv_layer_active_index_get(PointerRNA *ptr)
 static void rna_Mesh_uv_layer_active_index_set(PointerRNA *ptr, int value)
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  const std::optional<StringRef> name = BKE_attribute_from_index(
+  const std::optional<StringRef> name = BLK_attribute_from_index(
       owner, value, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_FLOAT2, false);
   if (!name) {
     return;
   }
   Mesh *mesh = rna_mesh(ptr);
   mesh->uv_maps_active_set(*name);
-  BKE_mesh_tessface_clear(mesh);
+  BLK_mesh_tessface_clear(mesh);
 }
 
 static PointerRNA rna_Mesh_uv_layer_default_get(PointerRNA *ptr)
@@ -846,13 +846,13 @@ static void rna_Mesh_uv_layer_default_set(PointerRNA *ptr, PointerRNA value, Rep
 {
   Mesh *mesh = rna_mesh(ptr);
   mesh->uv_maps_default_set(rna_Attribute_name_get(value));
-  BKE_mesh_tessface_clear(mesh);
+  BLK_mesh_tessface_clear(mesh);
 }
 
 static int rna_Mesh_uv_layer_default_index_get(PointerRNA *ptr)
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  return BKE_attribute_to_index(owner,
+  return BLK_attribute_to_index(owner,
                                 rna_mesh(ptr)->default_uv_map_name(),
                                 ATTR_DOMAIN_MASK_CORNER,
                                 CD_MASK_PROP_FLOAT2,
@@ -862,14 +862,14 @@ static int rna_Mesh_uv_layer_default_index_get(PointerRNA *ptr)
 static void rna_Mesh_uv_layer_default_index_set(PointerRNA *ptr, int value)
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  const std::optional<StringRef> name = BKE_attribute_from_index(
+  const std::optional<StringRef> name = BLK_attribute_from_index(
       owner, value, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_FLOAT2, false);
   if (!name) {
     return;
   }
   Mesh *mesh = rna_mesh(ptr);
   mesh->uv_maps_default_set(*name);
-  BKE_mesh_tessface_clear(mesh);
+  BLK_mesh_tessface_clear(mesh);
 }
 
 static PointerRNA rna_Mesh_uv_layer_clone_get(PointerRNA *ptr)
@@ -889,7 +889,7 @@ static void rna_Mesh_uv_layer_clone_set(PointerRNA *ptr, PointerRNA value, Repor
     return;
   }
   mesh->clone_uv_map_attribute = BLI_strdupn(name.c_str(), name.size());
-  BKE_mesh_tessface_clear(mesh);
+  BLK_mesh_tessface_clear(mesh);
 }
 
 static int rna_Mesh_uv_layer_clone_index_get(PointerRNA *ptr)
@@ -911,7 +911,7 @@ static void rna_Mesh_uv_layer_clone_index_set(PointerRNA *ptr, int value)
     return;
   }
   mesh->clone_uv_map_attribute = BLI_strdupn(names[value].c_str(), names[value].size());
-  BKE_mesh_tessface_clear(mesh);
+  BLK_mesh_tessface_clear(mesh);
 }
 
 static PointerRNA rna_Mesh_uv_layer_stencil_get(PointerRNA *ptr)
@@ -931,7 +931,7 @@ static void rna_Mesh_uv_layer_stencil_set(PointerRNA *ptr, PointerRNA value, Rep
     return;
   }
   mesh->stencil_uv_map_attribute = BLI_strdupn(name.c_str(), name.size());
-  BKE_mesh_tessface_clear(mesh);
+  BLK_mesh_tessface_clear(mesh);
 }
 
 static int rna_Mesh_uv_layer_stencil_index_get(PointerRNA *ptr)
@@ -953,7 +953,7 @@ static void rna_Mesh_uv_layer_stencil_index_set(PointerRNA *ptr, int value)
     return;
   }
   mesh->stencil_uv_map_attribute = BLI_strdupn(names[value].c_str(), names[value].size());
-  BKE_mesh_tessface_clear(mesh);
+  BLK_mesh_tessface_clear(mesh);
 }
 
 /* MeshUVLoopLayer */
@@ -1023,17 +1023,17 @@ static PointerRNA bool_layer_ensure(PointerRNA *ptr,
 /* Collection accessors for pin. */
 static void rna_MeshUVLoopLayer_pin_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
-  bool_layer_begin(iter, ptr, BKE_uv_map_pin_name_get);
+  bool_layer_begin(iter, ptr, BLK_uv_map_pin_name_get);
 }
 
 static int rna_MeshUVLoopLayer_pin_length(PointerRNA *ptr)
 {
-  return bool_layer_length(ptr, BKE_uv_map_pin_name_get);
+  return bool_layer_length(ptr, BLK_uv_map_pin_name_get);
 }
 
 static PointerRNA rna_MeshUVLoopLayer_pin_ensure(PointerRNA ptr)
 {
-  return bool_layer_ensure(&ptr, BKE_uv_map_pin_name_get);
+  return bool_layer_ensure(&ptr, BLK_uv_map_pin_name_get);
 }
 
 static bool rna_MeshUVLoopLayer_active_render_get(PointerRNA *ptr)
@@ -1081,7 +1081,7 @@ static void rna_MeshUVLoopLayer_clone_set(PointerRNA *ptr, bool value)
     return;
   }
   mesh->clone_uv_map_attribute = BLI_strdupn(name.c_str(), name.size());
-  BKE_mesh_tessface_clear(mesh);
+  BLK_mesh_tessface_clear(mesh);
 }
 
 bool rna_MeshUVLoopLayer_data_lookup_int(PointerRNA *ptr, int index, PointerRNA *r_ptr)
@@ -1122,7 +1122,7 @@ PointerRNA rna_Mesh_vertex_colors_iterator_get(CollectionPropertyIterator *iter)
 static int rna_Mesh_vertex_colors_length(PointerRNA *ptr)
 {
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  return BKE_attributes_length(owner, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_BYTE_COLOR, false);
+  return BLK_attributes_length(owner, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_BYTE_COLOR, false);
 }
 
 static void rna_Mesh_vertex_color_index_range(PointerRNA *ptr, int *min, int *max, int *, int *)
@@ -1130,7 +1130,7 @@ static void rna_Mesh_vertex_color_index_range(PointerRNA *ptr, int *min, int *ma
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
   *min = 0;
   *max = std::max(
-      BKE_attributes_length(owner, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_BYTE_COLOR, false) - 1,
+      BLK_attributes_length(owner, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_BYTE_COLOR, false) - 1,
       0);
 }
 
@@ -1152,14 +1152,14 @@ static void rna_Mesh_vertex_color_active_set(PointerRNA *ptr,
     return;
   }
   Mesh *mesh = static_cast<Mesh *>(ptr->data);
-  BKE_id_attributes_active_color_set(&mesh->id, rna_Attribute_name_get(value));
+  BLK_id_attributes_active_color_set(&mesh->id, rna_Attribute_name_get(value));
 }
 
 static int rna_Mesh_vertex_color_active_index_get(PointerRNA *ptr)
 {
   Mesh *mesh = static_cast<Mesh *>(ptr->data);
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  return BKE_attribute_to_index(owner,
+  return BLK_attribute_to_index(owner,
                                 mesh->active_color_attribute,
                                 ATTR_DOMAIN_MASK_CORNER,
                                 CD_MASK_PROP_BYTE_COLOR,
@@ -1170,13 +1170,13 @@ static void rna_Mesh_vertex_color_active_index_set(PointerRNA *ptr, int value)
 {
   Mesh *mesh = static_cast<Mesh *>(ptr->data);
   AttributeOwner owner = AttributeOwner::from_id(ptr->owner_id);
-  const std::optional<StringRef> name = BKE_attribute_from_index(
+  const std::optional<StringRef> name = BLK_attribute_from_index(
       owner, value, ATTR_DOMAIN_MASK_CORNER, CD_MASK_PROP_BYTE_COLOR, false);
   if (!name) {
     fprintf(stderr, "Invalid loop byte attribute index %d\n", value);
     return;
   }
-  BKE_id_attributes_active_color_set(&mesh->id, name);
+  BLK_id_attributes_active_color_set(&mesh->id, name);
 }
 
 static bool rna_mesh_color_active_render_get(PointerRNA *ptr)
@@ -1195,7 +1195,7 @@ static void rna_mesh_color_active_render_set(PointerRNA *ptr, bool value)
 {
   if (value) {
     Mesh *mesh = rna_mesh(ptr);
-    BKE_id_attributes_default_color_set(&mesh->id, rna_Attribute_name_get(*ptr));
+    BLK_id_attributes_default_color_set(&mesh->id, rna_Attribute_name_get(*ptr));
   }
 }
 
@@ -1203,7 +1203,7 @@ static void rna_mesh_color_active_set(PointerRNA *ptr, bool value)
 {
   if (value) {
     Mesh *mesh = rna_mesh(ptr);
-    BKE_id_attributes_active_color_set(&mesh->id, rna_Attribute_name_get(*ptr));
+    BLK_id_attributes_active_color_set(&mesh->id, rna_Attribute_name_get(*ptr));
   }
 }
 
@@ -1870,19 +1870,19 @@ static std::optional<std::string> rna_MeshColor_path(const PointerRNA *ptr)
 static int rna_Mesh_tot_vert_get(PointerRNA *ptr)
 {
   Mesh *mesh = rna_mesh(ptr);
-  const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
+  const BMesh *bm = BLK_editmesh_bmesh_get(mesh);
   return bm ? bm->totvertsel : 0;
 }
 static int rna_Mesh_tot_edge_get(PointerRNA *ptr)
 {
   Mesh *mesh = rna_mesh(ptr);
-  const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
+  const BMesh *bm = BLK_editmesh_bmesh_get(mesh);
   return bm ? bm->totedgesel : 0;
 }
 static int rna_Mesh_tot_face_get(PointerRNA *ptr)
 {
   Mesh *mesh = rna_mesh(ptr);
-  const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
+  const BMesh *bm = BLK_editmesh_bmesh_get(mesh);
   return bm ? bm->totfacesel : 0;
 }
 
@@ -1915,7 +1915,7 @@ static PointerRNA rna_Mesh_vertex_color_new(Mesh *mesh,
 static void rna_Mesh_vertex_color_remove(Mesh *mesh, ReportList *reports, PointerRNA *ptr)
 {
   AttributeOwner owner = AttributeOwner::from_id(&mesh->id);
-  BKE_attribute_remove(owner, rna_Attribute_name_get(*ptr), reports);
+  BLK_attribute_remove(owner, rna_Attribute_name_get(*ptr), reports);
 }
 
 static PointerRNA rna_Mesh_uv_layers_new(Mesh *mesh,
@@ -1946,18 +1946,18 @@ static void rna_Mesh_uv_layers_remove(Mesh *mesh, ReportList *reports, PointerRN
   if (mesh->runtime->edit_mesh) {
     BMesh &bm = *mesh->runtime->edit_mesh->bm;
     if (!CustomData_has_layer_named(&bm.ldata, CD_PROP_FLOAT2, name)) {
-      BKE_reportf(reports, RPT_ERROR, "UV map '%s' not found", name.c_str());
+      BLK_reportf(reports, RPT_ERROR, "UV map '%s' not found", name.c_str());
       return;
     }
   }
   else {
     bke::AttributeAccessor attributes = *owner.get_accessor();
     if (!attributes.contains(name)) {
-      BKE_reportf(reports, RPT_ERROR, "UV map '%s' not found", name.c_str());
+      BLK_reportf(reports, RPT_ERROR, "UV map '%s' not found", name.c_str());
       return;
     }
   }
-  BKE_attribute_remove(owner, name, reports);
+  BLK_attribute_remove(owner, name, reports);
 }
 
 static bool rna_Mesh_is_editmode_get(PointerRNA *ptr)

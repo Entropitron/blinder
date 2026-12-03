@@ -8,9 +8,9 @@
 
 #include "DNA_mesh_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_mesh_topology_state.hh"
-#include "BKE_mesh_types.hh"
+#include "BLK_attribute.hh"
+#include "BLK_mesh_topology_state.hh"
+#include "BLK_mesh_types.hh"
 
 namespace blinder::bke {
 

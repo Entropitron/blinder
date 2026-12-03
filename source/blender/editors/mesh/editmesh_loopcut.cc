@@ -16,13 +16,13 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_modifier.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
-#include "BKE_unit.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_modifier.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
+#include "BLK_unit.hh"
 
 #include "UI_interface.hh"
 
@@ -105,14 +105,14 @@ static void edgering_select(RingSelOpData *lcd)
   if (!lcd->extend) {
     for (Base *base : lcd->bases) {
       Object *ob_iter = base->object;
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob_iter);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob_iter);
       EDBM_flag_disable_all(bm, BM_ELEM_SELECT);
       DEG_id_tag_update(ob_iter->data, ID_RECALC_SELECT);
       WM_main_add_notifier(NC_GEOM | ND_SELECT, ob_iter->data);
     }
   }
 
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(lcd->ob);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(lcd->ob);
   BMEdge *eed_start = lcd->eed;
   BMWalker walker;
   BMEdge *eed;
@@ -141,11 +141,11 @@ static void ringsel_find_edge(RingSelOpData *lcd, const int previewlines)
     if (gcache->is_init == false) {
       Scene *scene_eval = DEG_get_evaluated(lcd->vc.depsgraph, lcd->vc.scene);
       Object *ob_eval = DEG_get_evaluated(lcd->vc.depsgraph, lcd->ob);
-      gcache->vert_positions = BKE_editmesh_vert_coords_when_deformed(
+      gcache->vert_positions = BLK_editmesh_vert_coords_when_deformed(
           lcd->vc.depsgraph, scene_eval, ob_eval, gcache->allocated_vert_positions);
       gcache->is_init = true;
     }
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(lcd->ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(lcd->ob);
     EDBM_preselect_edgering_update_from_edge(
         lcd->presel_edgering, bm, lcd->eed, previewlines, gcache->vert_positions);
   }
@@ -168,7 +168,7 @@ static void ringsel_finish(bContext *C, wmOperator *op)
 
   if (lcd->eed) {
     BMEditMesh *em = lcd->em;
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(lcd->ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(lcd->ob);
     BMVert *v_eed_orig[2] = {lcd->eed->v1, lcd->eed->v2};
 
     edgering_select(lcd);
@@ -386,16 +386,16 @@ static wmOperatorStatus loopcut_init(bContext *C, wmOperator *op, const wmEvent 
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   if (is_interactive) {
     for (Base *base : bases) {
       Object *ob_iter = base->object;
-      if (BKE_modifiers_is_deformed_by_lattice(ob_iter) ||
-          BKE_modifiers_is_deformed_by_armature(ob_iter))
+      if (BLK_modifiers_is_deformed_by_lattice(ob_iter) ||
+          BLK_modifiers_is_deformed_by_armature(ob_iter))
       {
-        BKE_report(
+        BLK_report(
             op->reports, RPT_WARNING, "Loop cut does not work well on deformed edit mesh display");
         break;
       }
@@ -414,7 +414,7 @@ static wmOperatorStatus loopcut_init(bContext *C, wmOperator *op, const wmEvent 
     }
     else {
       Object *ob_iter = bases[exec_data.base_index]->object;
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob_iter);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob_iter);
       if (exec_data.e_index >= bm->totedge) {
         ok = false;
       }
@@ -445,7 +445,7 @@ static wmOperatorStatus loopcut_init(bContext *C, wmOperator *op, const wmEvent 
     Object *ob_iter = lcd->bases[exec_data.base_index]->object;
     ED_view3d_viewcontext_init_object(&lcd->vc, ob_iter);
 
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob_iter);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob_iter);
 
     BMEdge *e;
     BM_mesh_elem_table_ensure(bm, BM_EDGE);
@@ -535,7 +535,7 @@ static wmOperatorStatus loopcut_finish(RingSelOpData *lcd, bContext *C, wmOperat
 
   if (lcd->eed) {
     /* set for redo */
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(lcd->ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(lcd->ob);
     BM_mesh_elem_index_ensure(bm, BM_EDGE);
     RNA_int_set(op->ptr, "object_index", lcd->base_index);
     RNA_int_set(op->ptr, "edge_index", BM_elem_index_get(lcd->eed));

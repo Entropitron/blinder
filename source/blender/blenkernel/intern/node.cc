@@ -57,29 +57,29 @@
 
 #include "IMB_imbuf.hh"
 
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_asset.hh"
-#include "BKE_bpath.hh"
-#include "BKE_colorband.hh"
-#include "BKE_colortools.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_image_format.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_node_enum.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_interface.hh"
-#include "BKE_node_tree_reference_lifetimes.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_preview_image.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_asset.hh"
+#include "BLK_bpath.hh"
+#include "BLK_colorband.hh"
+#include "BLK_colortools.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_image_format.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_node_enum.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_interface.hh"
+#include "BLK_node_tree_reference_lifetimes.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_preview_image.hh"
+#include "BLK_type_conversions.hh"
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_closure.hh"
 
@@ -259,7 +259,7 @@ static void ntree_copy_data(Main * /*bmain*/,
     ntree_dst->preview = nullptr;
   }
   else {
-    BKE_previewimg_id_copy(&ntree_dst->id, &ntree_src->id);
+    BLK_previewimg_id_copy(&ntree_dst->id, &ntree_src->id);
   }
 
   ntree_dst->description = BLI_strdup_null(ntree_src->description);
@@ -301,7 +301,7 @@ static void ntree_free_data(ID *id)
   ntree->tree_interface.free_data();
 
   if (ntree->id.tag & ID_TAG_LOCALIZED) {
-    BKE_libblock_free_data(&ntree->id, true);
+    BLK_libblock_free_data(&ntree->id, true);
   }
 
   if (ntree->geometry_node_asset_traits) {
@@ -317,69 +317,69 @@ static void ntree_free_data(ID *id)
   }
 
   MEM_SAFE_DELETE(ntree->description);
-  BKE_previewimg_id_free(&ntree->id);
+  BLK_previewimg_id_free(&ntree->id);
   MEM_delete(ntree->runtime);
 }
 
 static void library_foreach_node_socket(bNodeSocket *sock, LibraryForeachIDData *data)
 {
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
       data, IDP_foreach_property(sock->prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
-        BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+        BLK_lib_query_idpropertiesForeachIDLink_callback(prop, data);
       }));
 
   switch (sock->type) {
     case SOCK_OBJECT: {
       bNodeSocketValueObject &default_value = *sock->default_value_typed<bNodeSocketValueObject>();
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
       break;
     }
     case SOCK_IMAGE: {
       bNodeSocketValueImage &default_value = *sock->default_value_typed<bNodeSocketValueImage>();
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
       break;
     }
     case SOCK_COLLECTION: {
       bNodeSocketValueCollection &default_value =
           *sock->default_value_typed<bNodeSocketValueCollection>();
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
       break;
     }
     case SOCK_TEXTURE: {
       bNodeSocketValueTexture &default_value =
           *sock->default_value_typed<bNodeSocketValueTexture>();
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
       break;
     }
     case SOCK_MATERIAL: {
       bNodeSocketValueMaterial &default_value =
           *sock->default_value_typed<bNodeSocketValueMaterial>();
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
       break;
     }
     case SOCK_FONT: {
       bNodeSocketValueFont &default_value = *sock->default_value_typed<bNodeSocketValueFont>();
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
       break;
     }
     case SOCK_SCENE: {
       bNodeSocketValueScene &default_value = *sock->default_value_typed<bNodeSocketValueScene>();
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
       break;
     }
     case SOCK_TEXT_ID: {
       bNodeSocketValueText &default_value = *sock->default_value_typed<bNodeSocketValueText>();
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
       break;
     }
     case SOCK_MASK: {
       bNodeSocketValueMask &default_value = *sock->default_value_typed<bNodeSocketValueMask>();
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
       break;
     }
     case SOCK_SOUND: {
       bNodeSocketValueSound &default_value = *sock->default_value_typed<bNodeSocketValueSound>();
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, default_value.value, IDWALK_CB_USER);
       break;
     }
     case SOCK_FLOAT:
@@ -403,38 +403,38 @@ static void library_foreach_node_socket(bNodeSocket *sock, LibraryForeachIDData 
 
 void node_node_foreach_id(bNode *node, LibraryForeachIDData *data)
 {
-  BKE_LIB_FOREACHID_PROCESS_ID(data, node->id, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_ID(data, node->id, IDWALK_CB_USER);
 
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
       data, IDP_foreach_property(node->prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
-        BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+        BLK_lib_query_idpropertiesForeachIDLink_callback(prop, data);
       }));
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
       data,
       IDP_foreach_property(node->system_properties, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
-        BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+        BLK_lib_query_idpropertiesForeachIDLink_callback(prop, data);
       }));
   for (bNodeSocket &sock : node->inputs) {
-    BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data, library_foreach_node_socket(&sock, data));
+    BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data, library_foreach_node_socket(&sock, data));
   }
   for (bNodeSocket &sock : node->outputs) {
-    BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data, library_foreach_node_socket(&sock, data));
+    BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data, library_foreach_node_socket(&sock, data));
   }
 
   /* Note that this ID pointer is only a cache, it may be outdated. */
-  BKE_LIB_FOREACHID_PROCESS_ID(data, node->runtime->owner_tree, IDWALK_CB_LOOPBACK);
+  BLK_LIB_FOREACHID_PROCESS_ID(data, node->runtime->owner_tree, IDWALK_CB_LOOPBACK);
 }
 
 static void node_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
 
-  BKE_LIB_FOREACHID_PROCESS_ID(
+  BLK_LIB_FOREACHID_PROCESS_ID(
       data,
       ntree->owner_id,
       (IDWALK_CB_LOOPBACK | IDWALK_CB_NEVER_SELF | IDWALK_CB_READFILE_IGNORE));
 
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, ntree->gpd, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, ntree->gpd, IDWALK_CB_USER);
 
   for (bNode *node : ntree->all_nodes()) {
     node_node_foreach_id(node, data);
@@ -444,7 +444,7 @@ static void node_foreach_id(ID *id, LibraryForeachIDData *data)
 
   if (ntree->runtime->eval_dependencies) {
     for (ID *&id_ref : ntree->runtime->eval_dependencies->ids.values()) {
-      BKE_LIB_FOREACHID_PROCESS_ID(data, id_ref, IDWALK_CB_HASH_IGNORE);
+      BLK_LIB_FOREACHID_PROCESS_ID(data, id_ref, IDWALK_CB_HASH_IGNORE);
     }
   }
 }
@@ -459,13 +459,13 @@ static void node_foreach_path(ID *id, BPathForeachPathData *bpath_data)
         if (node->type_legacy == SH_NODE_SCRIPT) {
           NodeShaderScript *nss = static_cast<NodeShaderScript *>(node->storage);
           if (nss->mode == NODE_SCRIPT_EXTERNAL && nss->filepath[0]) {
-            BKE_bpath_foreach_path_fixed_process(bpath_data, nss->filepath, sizeof(nss->filepath));
+            BLK_bpath_foreach_path_fixed_process(bpath_data, nss->filepath, sizeof(nss->filepath));
           }
         }
         else if (node->type_legacy == SH_NODE_TEX_IES) {
           NodeShaderTexIES *ies = static_cast<NodeShaderTexIES *>(node->storage);
           if (ies->mode == NODE_IES_EXTERNAL && ies->filepath[0]) {
-            BKE_bpath_foreach_path_fixed_process(bpath_data, ies->filepath, sizeof(ies->filepath));
+            BLK_bpath_foreach_path_fixed_process(bpath_data, ies->filepath, sizeof(ies->filepath));
           }
         }
       }
@@ -486,7 +486,7 @@ static void node_foreach_path(ID *id, BPathForeachPathData *bpath_data)
           }
 
           /* Process the file path. */
-          BKE_bpath_foreach_path_fixed_process(
+          BLK_bpath_foreach_path_fixed_process(
               bpath_data, socket_value->value, sizeof(socket_value->value));
         }
       }
@@ -549,7 +549,7 @@ static void node_foreach_working_space_color(ID *id, const IDTypeForeachColorFun
     }
     else if (ELEM(node->type_legacy, TEX_NODE_VALTORGB, SH_NODE_VALTORGB)) {
       ColorBand *coba = static_cast<ColorBand *>(node->storage);
-      BKE_colorband_foreach_working_space_color(coba, fn);
+      BLK_colorband_foreach_working_space_color(coba, fn);
     }
   }
 
@@ -1341,7 +1341,7 @@ static void node_blend_write_storage(BlendWriter *writer, bNodeTree *ntree, bNod
            TEX_NODE_CURVE_RGB,
            TEX_NODE_CURVE_TIME))
   {
-    BKE_curvemapping_curves_blend_write(writer, static_cast<const CurveMapping *>(node->storage));
+    BLK_curvemapping_curves_blend_write(writer, static_cast<const CurveMapping *>(node->storage));
   }
   else if (node->type_legacy == SH_NODE_SCRIPT) {
     NodeShaderScript *nss = static_cast<NodeShaderScript *>(node->storage);
@@ -1360,7 +1360,7 @@ static void node_blend_write_storage(BlendWriter *writer, bNodeTree *ntree, bNod
 
 void node_tree_blend_write(BlendWriter *writer, bNodeTree *ntree)
 {
-  BKE_id_blend_write(writer, &ntree->id);
+  BLK_id_blend_write(writer, &ntree->id);
   writer->write_string(ntree->description);
 
   /* Restore IDs overridden for forward compatibility. Otherwise their user count becomes wrong. */
@@ -1433,7 +1433,7 @@ void node_tree_blend_write(BlendWriter *writer, bNodeTree *ntree)
 
   writer->write_struct_array(ntree->nested_node_refs_num, ntree->nested_node_refs);
 
-  BKE_previewimg_blend_write(writer, ntree->preview);
+  BLK_previewimg_blend_write(writer, ntree->preview);
 
   /* Freeing temporary allocations needs to happen at the very end, because if we free after the
    * data is no longer needed, future allocations might be given the same address by the OS, which
@@ -1927,7 +1927,7 @@ static void direct_link_node_socket_storage(BlendDataReader *reader,
       if (sock->storage) {
         NodeImageMultiFileSocket *sockdata = static_cast<NodeImageMultiFileSocket *>(
             sock->storage);
-        BKE_image_format_blend_read_data(reader, &sockdata->format);
+        BLK_image_format_blend_read_data(reader, &sockdata->format);
       }
       break;
     case CMP_NODE_IMAGE:
@@ -2021,7 +2021,7 @@ static void node_blend_read_data_storage(BlendDataReader *reader, bNodeTree *ntr
     case CMP_NODE_HUECORRECT:
     case TEX_NODE_CURVE_RGB:
     case TEX_NODE_CURVE_TIME: {
-      BKE_curvemapping_blend_read(reader, static_cast<CurveMapping *>(node->storage));
+      BLK_curvemapping_blend_read(reader, static_cast<CurveMapping *>(node->storage));
       break;
     }
     case SH_NODE_SCRIPT: {
@@ -2117,7 +2117,7 @@ void node_tree_blend_read_data(BlendDataReader *reader, ID *owner_id, bNodeTree 
   ntree->typeinfo = nullptr;
 
   ntree->runtime = MEM_new<bNodeTreeRuntime>(__func__);
-  BKE_ntree_update_tag_missing_runtime_data(ntree);
+  BLK_ntree_update_tag_missing_runtime_data(ntree);
 
   BLO_read_string(reader, &ntree->description);
 
@@ -2199,7 +2199,7 @@ void node_tree_blend_read_data(BlendDataReader *reader, ID *owner_id, bNodeTree 
   BLO_read_array_and_validate_size(reader, &ntree->nested_node_refs, &ntree->nested_node_refs_num);
 
   BLO_read_struct(reader, PreviewImage, &ntree->preview);
-  BKE_previewimg_blend_read(reader, ntree->preview);
+  BLK_previewimg_blend_read(reader, ntree->preview);
 
   /* type verification is in lib-link */
 }
@@ -2466,23 +2466,23 @@ void node_update_asset_metadata(bNodeTree &node_tree)
     return;
   }
 
-  BKE_asset_metadata_idprop_ensure(asset_data, idprop::create("type", node_tree.type).release());
-  BKE_asset_metadata_idprop_ensure(asset_data, node_create_asset_meta_data_properties(node_tree));
+  BLK_asset_metadata_idprop_ensure(asset_data, idprop::create("type", node_tree.type).release());
+  BLK_asset_metadata_idprop_ensure(asset_data, node_create_asset_meta_data_properties(node_tree));
   if (node_tree.geometry_node_asset_traits) {
     auto property = idprop::create("geometry_node_asset_traits_flag",
                                    node_tree.geometry_node_asset_traits->flag);
-    BKE_asset_metadata_idprop_ensure(asset_data, property.release());
+    BLK_asset_metadata_idprop_ensure(asset_data, property.release());
     if (node_tree.geometry_node_asset_traits->node_tool_idname) {
       auto property = idprop::create(
           "node_tool_idname",
           StringRefNull(node_tree.geometry_node_asset_traits->node_tool_idname));
-      BKE_asset_metadata_idprop_ensure(asset_data, property.release());
+      BLK_asset_metadata_idprop_ensure(asset_data, property.release());
     }
   }
   if (node_tree.compositor_node_asset_traits) {
     auto property = idprop::create("compositor_node_asset_traits_flag",
                                    node_tree.compositor_node_asset_traits->flag);
-    BKE_asset_metadata_idprop_ensure(asset_data, property.release());
+    BLK_asset_metadata_idprop_ensure(asset_data, property.release());
   }
 }
 
@@ -2653,7 +2653,7 @@ static void ntree_set_typeinfo(bNodeTree *ntree, bNodeTreeType *typeinfo)
 
   /* Deprecated integer type. */
   ntree->type = ntree->typeinfo->type;
-  BKE_ntree_update_tag_all(ntree);
+  BLK_ntree_update_tag_all(ntree);
 }
 
 static void node_set_typeinfo(const bContext *C,
@@ -2680,7 +2680,7 @@ static void node_set_typeinfo(const bContext *C,
   else {
     node->typeinfo = &NodeTypeUndefined;
   }
-  BKE_ntree_update_tag_node_type(ntree, node);
+  BLK_ntree_update_tag_node_type(ntree, node);
 }
 
 /* WARNING: default_value must either be null or match the typeinfo at this point.
@@ -2704,7 +2704,7 @@ static void node_socket_set_typeinfo(bNodeTree *ntree,
   else {
     sock->typeinfo = &NodeSocketTypeUndefined;
   }
-  BKE_ntree_update_tag_socket_type(ntree, sock);
+  BLK_ntree_update_tag_socket_type(ntree, sock);
 }
 
 /* Set specific typeinfo pointers in all node trees on register/unregister */
@@ -3475,7 +3475,7 @@ bNodeSocket *node_add_socket(bNodeTree &ntree,
   BLI_remlink(lb, sock); /* does nothing for new socket */
   BLI_addtail(lb, sock);
 
-  BKE_ntree_update_tag_socket_new(&ntree, sock);
+  BLK_ntree_update_tag_socket_new(&ntree, sock);
 
   return sock;
 }
@@ -4029,7 +4029,7 @@ void node_remove_socket_ex(bNodeTree &ntree, bNode &node, bNodeSocket &sock, con
     const bNodeInternalLink &link = node.runtime->internal_links[i];
     if (link.in == &sock || link.out == &sock) {
       node.runtime->internal_links.remove_and_reorder(i);
-      BKE_ntree_update_tag_node_internal_link(&ntree, &node);
+      BLK_ntree_update_tag_node_internal_link(&ntree, &node);
       break;
     }
   }
@@ -4041,7 +4041,7 @@ void node_remove_socket_ex(bNodeTree &ntree, bNode &node, bNodeSocket &sock, con
   node_socket_free(&sock, do_id_user);
   MEM_delete(&sock);
 
-  BKE_ntree_update_tag_socket_removed(&ntree);
+  BLK_ntree_update_tag_socket_removed(&ntree);
 }
 
 bNode *node_find_node_by_name(bNodeTree &ntree, const StringRefNull name)
@@ -4275,7 +4275,7 @@ bNode *node_add_node(const bContext *C,
   node->ui_order = ntree.all_nodes().size();
   idname.ref().copy_utf8_truncated(node->idname);
 
-  BKE_ntree_update_tag_node_new(&ntree, node);
+  BLK_ntree_update_tag_node_new(&ntree, node);
   node_set_typeinfo(C, &ntree, node, node_type_find(idname));
   return node;
 }
@@ -4399,7 +4399,7 @@ bNode *node_copy_with_mapping(bNodeTree *dst_tree,
   }
 
   if (dst_tree) {
-    BKE_ntree_update_tag_node_new(dst_tree, node_dst);
+    BLK_ntree_update_tag_node_new(dst_tree, node_dst);
   }
 
   /* Only call copy function when a copy is made for the main database, not
@@ -4663,7 +4663,7 @@ bNodeLink &node_add_link(
     link->tosock = &fromsock;
   }
 
-  BKE_ntree_update_tag_link_added(&ntree, link);
+  BLK_ntree_update_tag_link_added(&ntree, link);
   BLI_assert(link);
 
   if (link->tosock->is_multi_input()) {
@@ -4686,7 +4686,7 @@ void node_remove_link(bNodeTree *ntree, bNodeLink &link)
   MEM_delete(&link);
 
   if (ntree) {
-    BKE_ntree_update_tag_link_removed(ntree);
+    BLK_ntree_update_tag_link_removed(ntree);
   }
 }
 
@@ -4695,7 +4695,7 @@ void node_link_set_mute(bNodeTree &ntree, bNodeLink &link, const bool muted)
   const bool was_muted = link.is_muted();
   SET_FLAG_FROM_TEST(link.flag, muted, NODE_LINK_MUTED);
   if (muted != was_muted) {
-    BKE_ntree_update_tag_link_mute(&ntree, &link);
+    BLK_ntree_update_tag_link_mute(&ntree, &link);
   }
 }
 
@@ -4865,7 +4865,7 @@ void node_internal_relink(bNodeTree &ntree, bNode &node)
       link.flag |= NODE_LINK_MUTED;
     }
 
-    BKE_ntree_update_tag_link_changed(&ntree);
+    BLK_ntree_update_tag_link_changed(&ntree);
   }
 
   for (bNodeLink *link : duplicate_links_to_remove) {
@@ -4885,7 +4885,7 @@ void node_attach_node(bNodeTree &ntree, bNode &node, bNode &parent)
   BLI_assert(parent.is_frame());
   BLI_assert(!node_is_parent_and_child(parent, node));
   node.parent = &parent;
-  BKE_ntree_update_tag_parent_change(&ntree, &node);
+  BLK_ntree_update_tag_parent_change(&ntree, &node);
 }
 
 void node_detach_node(bNodeTree &ntree, bNode &node)
@@ -4893,7 +4893,7 @@ void node_detach_node(bNodeTree &ntree, bNode &node)
   if (node.parent) {
     BLI_assert(node.parent->is_frame());
     node.parent = nullptr;
-    BKE_ntree_update_tag_parent_change(&ntree, &node);
+    BLK_ntree_update_tag_parent_change(&ntree, &node);
   }
 }
 
@@ -4967,8 +4967,8 @@ static bNodeTree *node_tree_add_tree_do(Main *bmain,
   BLI_assert_msg(!owner_library || !owner_id,
                  "Embedded NTrees should never have a defined owner library here");
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(
-      BKE_libblock_alloc_in_lib(bmain, owner_library, ID_NT, std::string(name).c_str(), flag));
-  BKE_libblock_init_empty(&ntree->id);
+      BLK_libblock_alloc_in_lib(bmain, owner_library, ID_NT, std::string(name).c_str(), flag));
+  BLK_libblock_init_empty(&ntree->id);
   if (is_embedded) {
     BLI_assert(owner_id != nullptr);
     ntree->id.flag |= ID_FLAG_EMBEDDED_DATA;
@@ -5015,7 +5015,7 @@ bNodeTree *node_tree_copy_tree_ex(const bNodeTree &ntree, Main *bmain, const boo
   const int flag = do_id_user ? 0 : LIB_ID_CREATE_NO_USER_REFCOUNT | LIB_ID_CREATE_NO_MAIN;
 
   bNodeTree *ntree_copy = reinterpret_cast<bNodeTree *>(
-      BKE_id_copy_ex(bmain, reinterpret_cast<const ID *>(&ntree), nullptr, flag));
+      BLK_id_copy_ex(bmain, reinterpret_cast<const ID *>(&ntree), nullptr, flag));
   return ntree_copy;
 }
 bNodeTree *node_tree_copy_tree(Main *bmain, const bNodeTree &ntree)
@@ -5134,7 +5134,7 @@ void node_free_node(bNodeTree *ntree, bNode &node)
   MEM_delete(&node);
 
   if (ntree) {
-    BKE_ntree_update_tag_node_removed(ntree);
+    BLK_ntree_update_tag_node_removed(ntree);
   }
 }
 
@@ -5187,7 +5187,7 @@ void node_remove_node(
     BLI_str_escape(propname_esc, node.name, sizeof(propname_esc));
     SNPRINTF_UTF8(prefix, "nodes[\"%s\"]", propname_esc);
 
-    if (BKE_animdata_fix_paths_remove(&ntree.id, prefix)) {
+    if (BLK_animdata_fix_paths_remove(&ntree.id, prefix)) {
       if (bmain != nullptr) {
         DEG_relations_tag_update(bmain);
       }
@@ -5224,15 +5224,15 @@ static void free_localized_node_groups(bNodeTree *ntree)
 void node_tree_free_tree(bNodeTree &ntree)
 {
   ntree_free_data(&ntree.id);
-  BKE_animdata_free(&ntree.id, false);
-  BKE_libblock_free_runtime_data(&ntree.id);
+  BLK_animdata_free(&ntree.id, false);
+  BLK_libblock_free_runtime_data(&ntree.id);
 }
 
 void node_tree_free_embedded_tree(bNodeTree *ntree)
 {
   node_tree_free_tree(*ntree);
-  BKE_libblock_free_data(&ntree->id, true);
-  BKE_libblock_free_data_py(&ntree->id);
+  BLK_libblock_free_data(&ntree->id, true);
+  BLK_libblock_free_data_py(&ntree->id);
 }
 
 void node_tree_set_output(bNodeTree &ntree)
@@ -5361,7 +5361,7 @@ bNodeTree *node_tree_localize(bNodeTree *ntree, std::optional<ID *> new_owner_id
   /* Make full copy outside of Main database.
    * NOTE: previews are not copied here. */
   bNodeTree *ltree = reinterpret_cast<bNodeTree *>(
-      BKE_id_copy_in_lib(nullptr,
+      BLK_id_copy_in_lib(nullptr,
                          std::nullopt,
                          &ntree->id,
                          new_owner_id,
@@ -5507,7 +5507,7 @@ void node_set_socket_availability(bNodeTree &ntree, bNodeSocket &sock, const boo
   else {
     sock.flag |= SOCK_UNAVAIL;
   }
-  BKE_ntree_update_tag_socket_availability(&ntree, &sock);
+  BLK_ntree_update_tag_socket_availability(&ntree, &sock);
 }
 
 int node_socket_link_limit(const bNodeSocket &sock)
@@ -5697,11 +5697,11 @@ void node_tree_update_all_new(Main &main)
    * might have been set in file reading or versioning. */
   FOREACH_NODETREE_BEGIN (&main, ntree, owner_id) {
     if (owner_id->tag & ID_TAG_NEW) {
-      BKE_ntree_update_tag_all(ntree);
+      BLK_ntree_update_tag_all(ntree);
     }
   }
   FOREACH_NODETREE_END;
-  BKE_ntree_update(main);
+  BLK_ntree_update(main);
 }
 
 void node_tree_update_all_users(Main *main, ID *id)
@@ -5716,14 +5716,14 @@ void node_tree_update_all_users(Main *main, ID *id)
   FOREACH_NODETREE_BEGIN (main, ntree, owner_id) {
     for (bNode *node : ntree->all_nodes()) {
       if (node->id == id) {
-        BKE_ntree_update_tag_node_property(ntree, node);
+        BLK_ntree_update_tag_node_property(ntree, node);
         need_update = true;
       }
     }
   }
   FOREACH_NODETREE_END;
   if (need_update) {
-    BKE_ntree_update(*main);
+    BLK_ntree_update(*main);
   }
 }
 

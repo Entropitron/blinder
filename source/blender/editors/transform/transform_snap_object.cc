@@ -15,13 +15,13 @@
 
 #include "DNA_screen_types.h"
 
-#include "BKE_bvhutils.hh"
-#include "BKE_duplilist.hh"
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_layer.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_object.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_duplilist.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_layer.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_object.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -368,7 +368,7 @@ void SnapData::register_result_raycast(SnapObjectContext *sctx,
 /**
  * Mesh used for snapping.
  *
- * - When the return value is null the `BKE_editmesh_from_object(ob_eval)` should be used.
+ * - When the return value is null the `BLK_editmesh_from_object(ob_eval)` should be used.
  * - In rare cases there is no evaluated mesh available and a null result doesn't imply an
  *   edit-mesh, so callers need to account for a null edit-mesh too, see: #96536.
  */
@@ -379,15 +379,15 @@ static const ID *data_for_snap(Object *ob_eval, eSnapEditType edit_mode_type, bo
   }
 
   /* Get evaluated edit mesh when in mesh edit mode. */
-  if (ob_eval->type == OB_MESH && BKE_object_is_in_editmode(ob_eval)) {
+  if (ob_eval->type == OB_MESH && BLK_object_is_in_editmode(ob_eval)) {
     if (edit_mode_type == SNAP_GEOM_EDIT) {
       return nullptr;
     }
 
     const Mesh *editmesh_eval = (edit_mode_type == SNAP_GEOM_FINAL) ?
-                                    BKE_object_get_editmesh_eval_final(ob_eval) :
+                                    BLK_object_get_editmesh_eval_final(ob_eval) :
                                 (edit_mode_type == SNAP_GEOM_CAGE) ?
-                                    BKE_object_get_editmesh_eval_cage(ob_eval) :
+                                    BLK_object_get_editmesh_eval_cage(ob_eval) :
                                     nullptr;
 
     if (editmesh_eval) {
@@ -403,7 +403,7 @@ static const ID *data_for_snap(Object *ob_eval, eSnapEditType edit_mode_type, bo
 
   /* For curves and surfaces in edit mode, use their original data when snapping.
    * Only use the evaluated mesh when snapping to the final geometry. */
-  if (ELEM(ob_eval->type, OB_CURVES_LEGACY, OB_SURF) && BKE_object_is_in_editmode(ob_eval) &&
+  if (ELEM(ob_eval->type, OB_CURVES_LEGACY, OB_SURF) && BLK_object_is_in_editmode(ob_eval) &&
       edit_mode_type != SNAP_GEOM_FINAL)
   {
     return static_cast<const ID *>(ob_eval->data);
@@ -411,7 +411,7 @@ static const ID *data_for_snap(Object *ob_eval, eSnapEditType edit_mode_type, bo
 
   /* Get evaluated mesh including subdivision. This may come from a mesh object,
    * or another object type that has modifiers producing a mesh. */
-  if (Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob_eval)) {
+  if (Mesh *mesh_eval = BLK_object_get_evaluated_mesh(ob_eval)) {
     return &mesh_eval->id;
   }
 
@@ -426,7 +426,7 @@ static const ID *data_for_snap_dupli(ID *ob_data)
 {
   if (GS(ob_data->name) == ID_ME) {
     Mesh *mesh = id_cast<Mesh *>(ob_data);
-    return reinterpret_cast<const ID *>(BKE_mesh_wrapper_ensure_subdivision(mesh));
+    return reinterpret_cast<const ID *>(BLK_mesh_wrapper_ensure_subdivision(mesh));
   }
   return ob_data;
 }
@@ -505,11 +505,11 @@ static eSnapMode iter_snap_objects(SnapObjectContext *sctx, IterSnapObjsCallback
   Scene *scene = DEG_get_input_scene(sctx->runtime.depsgraph);
   ViewLayer *view_layer = DEG_get_input_view_layer(sctx->runtime.depsgraph);
   const eSnapTargetOP snap_target_select = sctx->runtime.params.snap_target_select;
-  BKE_view_layer_synced_ensure(*DEG_get_bmain(sctx->runtime.depsgraph), scene, view_layer);
-  Base *base_act = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(*DEG_get_bmain(sctx->runtime.depsgraph), scene, view_layer);
+  Base *base_act = BLK_view_layer_active_base_get(view_layer);
 
   DupliList duplilist;
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (!snap_object_is_snappable(sctx, snap_target_select, base_act, &base)) {
       continue;
     }
@@ -655,7 +655,7 @@ static eSnapMode raycast_obj_fn(SnapObjectContext *sctx,
   }
   else if (ELEM(ob_eval->type, OB_CURVES_LEGACY, OB_SURF) &&
            (sctx->runtime.params.edit_mode_type != SNAP_GEOM_FINAL) &&
-           BKE_object_is_in_editmode(ob_eval))
+           BLK_object_is_in_editmode(ob_eval))
   {
     /* The final Curves geometry is generated as a Mesh. Skip this Mesh if the target is not
      * #SNAP_GEOM_FINAL. This also avoids creating and destroying BVH Trees too frequently while
@@ -790,7 +790,7 @@ static eSnapMode nearest_world_object_fn(SnapObjectContext *sctx,
   }
   else if (ELEM(ob_eval->type, OB_CURVES_LEGACY, OB_SURF) &&
            (sctx->runtime.params.edit_mode_type != SNAP_GEOM_FINAL) &&
-           BKE_object_is_in_editmode(ob_eval))
+           BLK_object_is_in_editmode(ob_eval))
   {
     /* The final Curves geometry is generated as a Mesh. Skip this Mesh if the target is not
      * #SNAP_GEOM_FINAL. This also avoids creating and destroying BVH Trees too frequently while
@@ -978,7 +978,7 @@ static eSnapMode snap_obj_fn(SnapObjectContext *sctx,
   if (GS(ob_data->name) == ID_ME) {
     if (ELEM(ob_eval->type, OB_CURVES_LEGACY, OB_SURF) &&
         (sctx->runtime.params.edit_mode_type != SNAP_GEOM_FINAL) &&
-        BKE_object_is_in_editmode(ob_eval))
+        BLK_object_is_in_editmode(ob_eval))
     {
       /* The final Curves geometry is generated as a Mesh. Skip this Mesh if the target is not
        * #SNAP_GEOM_FINAL. */
@@ -999,7 +999,7 @@ static eSnapMode snap_obj_fn(SnapObjectContext *sctx,
       break;
     case OB_CURVES_LEGACY:
     case OB_SURF:
-      if (ob_eval->type == OB_CURVES_LEGACY || BKE_object_is_in_editmode(ob_eval)) {
+      if (ob_eval->type == OB_CURVES_LEGACY || BLK_object_is_in_editmode(ob_eval)) {
         retval = snapCurve(sctx, ob_eval, obmat);
       }
       break;

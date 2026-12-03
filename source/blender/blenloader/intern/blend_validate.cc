@@ -23,13 +23,13 @@
 #include "DNA_node_types.h"
 #include "DNA_windowmanager_types.h"
 
-#include "BKE_key.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_report.hh"
+#include "BLK_key.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_report.hh"
 
 #include "BLO_blend_validate.hh"
 #include "BLO_readfile.hh"
@@ -48,15 +48,15 @@ bool BLO_main_validate_libraries(Main *bmain, ReportList *reports)
   BLI_assert(split_mains[0] == bmain);
   bool is_valid = true;
 
-  BKE_main_lock(bmain);
+  BLK_main_lock(bmain);
 
-  MainListsArray lbarray = BKE_main_lists_get(*bmain);
+  MainListsArray lbarray = BLK_main_lists_get(*bmain);
   int i = lbarray.size();
   while (i--) {
     for (ID *id = lbarray[i]->first(); id != nullptr; id = static_cast<ID *>(id->next)) {
       if (ID_IS_LINKED(id)) {
         is_valid = false;
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "ID %s is in local database while being linked from library %s!",
                     id->name,
@@ -71,17 +71,17 @@ bool BLO_main_validate_libraries(Main *bmain, ReportList *reports)
     }
     Library *curlib = curmain->curlib;
     if (curlib == nullptr) {
-      BKE_report(reports, RPT_ERROR, "Library database with null library data-block pointer!");
+      BLK_report(reports, RPT_ERROR, "Library database with null library data-block pointer!");
       continue;
     }
 
-    BKE_library_filepath_set(bmain, curlib, curlib->filepath);
+    BLK_library_filepath_set(bmain, curlib, curlib->filepath);
     BlendFileReadReport bf_reports{};
     bf_reports.reports = reports;
     BlendHandle *bh = BLO_blendhandle_from_file(curlib->runtime->filepath_abs, &bf_reports);
 
     if (bh == nullptr) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Library ID %s not found at expected path %s!",
                   curlib->id.name,
@@ -89,7 +89,7 @@ bool BLO_main_validate_libraries(Main *bmain, ReportList *reports)
       continue;
     }
 
-    lbarray = BKE_main_lists_get(*curmain);
+    lbarray = BLK_main_lists_get(*curmain);
     i = lbarray.size();
     while (i--) {
       ID *id = lbarray[i]->first();
@@ -99,7 +99,7 @@ bool BLO_main_validate_libraries(Main *bmain, ReportList *reports)
 
       if (id->id_type() == ID_LI) {
         is_valid = false;
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "Library ID %s in library %s, this should not happen!",
                     id->name,
@@ -112,7 +112,7 @@ bool BLO_main_validate_libraries(Main *bmain, ReportList *reports)
       for (; id != nullptr; id = static_cast<ID *>(id->next)) {
         if (!ID_IS_LINKED(id)) {
           is_valid = false;
-          BKE_reportf(reports,
+          BLK_reportf(reports,
                       RPT_ERROR,
                       "ID %s has null lib pointer while being in library %s!",
                       id->name,
@@ -121,7 +121,7 @@ bool BLO_main_validate_libraries(Main *bmain, ReportList *reports)
         }
         if (id->lib != curlib) {
           is_valid = false;
-          BKE_reportf(reports, RPT_ERROR, "ID %s has mismatched lib pointer!", id->name);
+          BLK_reportf(reports, RPT_ERROR, "ID %s has mismatched lib pointer!", id->name);
           continue;
         }
 
@@ -135,7 +135,7 @@ bool BLO_main_validate_libraries(Main *bmain, ReportList *reports)
 
         if (name == nullptr) {
           is_valid = false;
-          BKE_reportf(reports,
+          BLK_reportf(reports,
                       RPT_ERROR,
                       "ID %s not found in library %s anymore!",
                       id->name,
@@ -153,7 +153,7 @@ bool BLO_main_validate_libraries(Main *bmain, ReportList *reports)
   blo_join_main(bmain);
   BLI_assert(!bmain->split_mains);
 
-  BKE_main_unlock(bmain);
+  BLK_main_unlock(bmain);
 
   return is_valid;
 }
@@ -164,19 +164,19 @@ bool BLO_main_validate_shapekeys(Main *bmain, ReportList *reports)
   ID *id;
   bool is_valid = true;
 
-  BKE_main_lock(bmain);
+  BLK_main_lock(bmain);
 
   FOREACH_MAIN_LISTBASE_BEGIN (bmain, lb) {
     FOREACH_MAIN_LISTBASE_ID_BEGIN (lb, id) {
-      if (!BKE_key_idtype_support(id->id_type())) {
+      if (!BLK_key_idtype_support(id->id_type())) {
         break;
       }
       if (!ID_IS_LINKED(id)) {
         /* We assume lib data is valid... */
-        Key *shapekey = BKE_key_from_id(id);
+        Key *shapekey = BLK_key_from_id(id);
         if (shapekey != nullptr && shapekey->from != id) {
           is_valid = false;
-          BKE_reportf(reports,
+          BLK_reportf(reports,
                       RPT_ERROR,
                       "ID %s uses shapekey %s, but its 'from' pointer is invalid (%p), fixing...",
                       id->name,
@@ -190,27 +190,27 @@ bool BLO_main_validate_shapekeys(Main *bmain, ReportList *reports)
   }
   FOREACH_MAIN_LISTBASE_END;
 
-  BKE_main_unlock(bmain);
+  BLK_main_unlock(bmain);
 
-  /* NOTE: #BKE_id_delete also locks `bmain`, so we need to do this loop outside of the lock here.
+  /* NOTE: #BLK_id_delete also locks `bmain`, so we need to do this loop outside of the lock here.
    */
   for (Key &shapekey : bmain->shapekeys.items_mutable()) {
     if (shapekey.from != nullptr) {
       continue;
     }
 
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "ShapeKey %s has an invalid 'from' pointer (%p), it will be deleted",
                 shapekey.id.name,
                 shapekey.from);
     is_valid = false;
 
-    BKE_id_delete(bmain,
+    BLK_id_delete(bmain,
                   &shapekey,
                   {/* NOTE: also need to remap UI data ID pointers here, since `bmain` is not the
                     * current `G_MAIN`, default UI-handling remapping callback (defined by call to
-                    * `BKE_library_callback_remap_editor_id_reference_set`) won't work on expected
+                    * `BLK_library_callback_remap_editor_id_reference_set`) won't work on expected
                     * data here. */
                    .extra_remapping_flags = ID_REMAP_FORCE_UI_POINTERS,
                    /* Do not attempt to update invariants from here, Main is not yet fully read and

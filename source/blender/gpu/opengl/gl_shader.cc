@@ -8,8 +8,8 @@
 
 #include <iomanip>
 
-#include "BKE_appdir.hh"
-#include "BKE_global.hh"
+#include "BLK_appdir.hh"
+#include "BLK_global.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"

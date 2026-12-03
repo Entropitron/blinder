@@ -24,9 +24,9 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_image.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_image.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
 
 #include "GPU_texture.hh"
 #include "GPU_vertex_format.hh"
@@ -718,7 +718,7 @@ static bool gpu_image_user_match(const GPUMaterialTexture *tex, const ImageUser 
     return false;
   }
 
-  return (tex->iuser_available) ? BKE_image_user_match(tex->iuser, *iuser) : true;
+  return (tex->iuser_available) ? BLK_image_user_match(tex->iuser, *iuser) : true;
 }
 
 static GPUMaterialTexture *gpu_node_graph_add_texture(GPUNodeGraph *graph,

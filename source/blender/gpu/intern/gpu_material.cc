@@ -10,7 +10,7 @@
 
 #include <cstring>
 
-#include "BKE_lib_id.hh"
+#include "BLK_lib_id.hh"
 #include "MEM_guardedalloc.h"
 
 #include "DNA_material_types.h"
@@ -23,11 +23,11 @@
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_dot_export.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_dot_export.hh"
 
 #include "NOD_shader.h"
 #include "NOD_shader_nodes_inline.hh"
@@ -216,7 +216,7 @@ GPUMaterialFromNodeTreeResult GPU_material_from_nodetree(
 
   /* Only free after GPU_pass_shader_get where gpu::UniformBuf read data from the local
    * tree. */
-  BKE_id_free(nullptr, &localtree->id);
+  BLK_id_free(nullptr, &localtree->id);
 
   /* Note that even if building the shader fails in some way, we want to keep
    * it to avoid trying to compile again and again, and simply do not use
@@ -304,7 +304,7 @@ void GPU_materials_free(Main *bmain)
     GPU_material_free(&wo.gpumaterial);
   }
 
-  BKE_material_defaults_free_gpu();
+  BLK_material_defaults_free_gpu();
 }
 
 const char *GPU_material_get_name(GPUMaterial *material)

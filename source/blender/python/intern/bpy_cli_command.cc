@@ -5,7 +5,7 @@
 /** \file
  * \ingroup pythonintern
  *
- * Wrap `BKE_command_cli_*` to support custom CLI commands.
+ * Wrap `BLK_command_cli_*` to support custom CLI commands.
  */
 #include <Python.h>
 
@@ -13,7 +13,7 @@
 
 #include "bpy_capi_utils.hh"
 
-#include "BKE_blender_cli_command.hh"
+#include "BLK_blender_cli_command.hh"
 
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
@@ -243,7 +243,7 @@ static PyObject *bpy_cli_command_register(PyObject * /*self*/, PyObject *args, P
       std::string(id), Py_NewRef(py_exec_fn));
   void *cmd_p = cmd_ptr.get();
 
-  BKE_blender_cli_command_register(std::move(cmd_ptr));
+  BLK_blender_cli_command_register(std::move(cmd_ptr));
 
   return PyCapsule_New(cmd_p, bpy_cli_command_capsule_name, nullptr);
 }
@@ -288,7 +288,7 @@ static PyObject *bpy_cli_command_unregister(PyObject * /*self*/, PyObject *value
   /* Don't allow removing again. */
   PyCapsule_SetName(value, bpy_cli_command_capsule_name_invalid);
 
-  BKE_blender_cli_command_unregister(static_cast<CommandHandler *>(cmd));
+  BLK_blender_cli_command_unregister(static_cast<CommandHandler *>(cmd));
 
   Py_RETURN_NONE;
 }

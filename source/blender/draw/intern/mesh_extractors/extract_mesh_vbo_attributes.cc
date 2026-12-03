@@ -8,10 +8,10 @@
 
 #include "BLI_string.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_mesh.hh"
 
 #include "attribute_convert.hh"
 #include "draw_attributes.hh"

@@ -4,7 +4,7 @@
 
 #include "testing/testing.h"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "GHOST_IContext.hh"
 #include "GHOST_ISystem.hh"

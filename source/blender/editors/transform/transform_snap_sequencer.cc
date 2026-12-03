@@ -24,7 +24,7 @@
 #include "DNA_sequence_types.h"
 #include "DNA_space_types.h"
 
-#include "BKE_scene.hh"
+#include "BLK_scene.hh"
 
 #include "ED_transform.hh"
 

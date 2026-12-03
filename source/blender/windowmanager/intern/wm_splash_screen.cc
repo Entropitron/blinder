@@ -26,11 +26,11 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_blender_project.hh"
-#include "BKE_blender_version.h"
-#include "BKE_context.hh"
-#include "BKE_preferences.h"
+#include "BLK_appdir.hh"
+#include "BLK_blender_project.hh"
+#include "BLK_blender_version.h"
+#include "BLK_context.hh"
+#include "BLK_preferences.h"
 
 #include "BLT_translation.hh"
 
@@ -191,12 +191,12 @@ static void wm_project_splash_logo_add(ImBuf *ibuf)
 
 std::string WM_project_splash_image_filepath(const Main *bmain)
 {
-  return BKE_blender_project_read_callback(
+  return BLK_blender_project_read_callback(
       bmain, [](const bke::BlenderProject *project) -> std::string {
         if (project == nullptr || project->get_splash_image_path().is_empty()) {
           return "";
         }
-        return BKE_blender_project_path_resolve(project->get_splash_image_path(), *project);
+        return BLK_blender_project_path_resolve(project->get_splash_image_path(), *project);
       });
 }
 
@@ -261,7 +261,7 @@ static ImBuf *wm_block_splash_image(const Main *bmain, int width, int *r_height)
   if (ibuf == nullptr && U.app_template[0] != '\0') {
     char splash_filepath[FILE_MAX];
     char template_directory[FILE_MAX];
-    if (BKE_appdir_app_template_id_search(
+    if (BLK_appdir_app_template_id_search(
             U.app_template, template_directory, sizeof(template_directory)))
     {
       BLI_path_join(splash_filepath, sizeof(splash_filepath), template_directory, "splash.png");
@@ -431,7 +431,7 @@ static ui::Block *wm_block_splash_create(bContext *C, ARegion *region, void * /*
     button_func_set(but, [block](bContext &C) { wm_block_splash_close(&C, block); });
 
     wm_block_splash_add_label(block,
-                              BKE_blender_version_string(),
+                              BLK_blender_version_string(),
                               splash_width - 8.0 * UI_SCALE_FAC,
                               splash_height - 13.0 * UI_SCALE_FAC);
   }
@@ -452,14 +452,14 @@ static ui::Block *wm_block_splash_create(bContext *C, ARegion *region, void * /*
 
   /* Floating project menu over the bottom right of the splash image, if a project is active or
    * there are recent projects. */
-  const std::optional<std::string> project_name = BKE_blender_project_read_callback(
+  const std::optional<std::string> project_name = BLK_blender_project_read_callback(
       CTX_data_main(C), [](const bke::BlenderProject *project) -> std::optional<std::string> {
         if (project == nullptr) {
           return std::nullopt;
         }
         return project->get_name();
       });
-  if (project_name || !BKE_blender_project_recent_get().is_empty()) {
+  if (project_name || !BLK_blender_project_recent_get().is_empty()) {
     const int project_margin = UI_UNIT_X / 2;
     const int project_width = UI_UNIT_X * 8;
     ui::Layout &project_layout = ui::block_layout(block,

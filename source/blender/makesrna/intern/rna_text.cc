@@ -25,7 +25,7 @@
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_text.h"
+#  include "BLK_text.h"
 
 #  include "ED_text.hh"
 
@@ -68,7 +68,7 @@ static void rna_Text_filepath_set(PointerRNA *ptr, const char *value)
 static bool rna_Text_modified_get(PointerRNA *ptr)
 {
   const Text *text = static_cast<const Text *>(ptr->data);
-  return BKE_text_file_modified_check(text) != 0;
+  return BLK_text_file_modified_check(text) != 0;
 }
 
 static int rna_Text_current_line_index_get(PointerRNA *ptr)

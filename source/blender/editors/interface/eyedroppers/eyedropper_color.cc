@@ -23,13 +23,13 @@
 #include "BLI_string.hh"
 #include "BLI_string_ref.hh"
 
-#include "BKE_context.hh"
-#include "BKE_cryptomatte.h"
-#include "BKE_image.hh"
-#include "BKE_layer.hh"
-#include "BKE_material.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_cryptomatte.h"
+#include "BLK_image.hh"
+#include "BLK_layer.hh"
+#include "BLK_material.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "BLT_translation.hh"
 
@@ -104,7 +104,7 @@ static bool eyedropper_init(bContext *C, wmOperator *op)
     }
     PointerRNA ctx_ptr = RNA_pointer_create_discrete(nullptr, RNA_Context, C);
     if (!RNA_path_resolve(&ctx_ptr, prop_data_path.c_str(), &eye->ptr, &eye->prop)) {
-      BKE_reportf(op->reports, RPT_ERROR, "Could not resolve path '%s'", prop_data_path.c_str());
+      BLK_reportf(op->reports, RPT_ERROR, "Could not resolve path '%s'", prop_data_path.c_str());
       MEM_delete(eye);
       return false;
     }
@@ -134,7 +134,7 @@ static bool eyedropper_init(bContext *C, wmOperator *op)
   float col[4];
   RNA_property_float_get_array_at_most(&eye->ptr, eye->prop, col, ARRAY_SIZE(col));
   if (eye->ptr.type == RNA_CompositorNodeCryptomatteV2) {
-    BKE_main_view_layers_synced_ensure(CTX_data_main(C));
+    BLK_main_view_layers_synced_ensure(CTX_data_main(C));
     eye->crypto_node = static_cast<bNode *>(eye->ptr.data);
     eye->cryptomatte_session = ntreeCompositCryptomatteSession(eye->crypto_node);
     eye->cb_win = CTX_wm_window(C);
@@ -172,7 +172,7 @@ static void eyedropper_exit(bContext *C, wmOperator *op)
   }
 
   if (eye->cryptomatte_session) {
-    BKE_cryptomatte_free(eye->cryptomatte_session);
+    BLK_cryptomatte_free(eye->cryptomatte_session);
     eye->cryptomatte_session = nullptr;
   }
 
@@ -203,7 +203,7 @@ static bool eyedropper_cryptomatte_sample_view3d_fl(bContext *C,
     id = &object->id;
   }
   else if (StringRef(type_name).endswith(RE_PASSNAME_CRYPTOMATTE_MATERIAL)) {
-    Material *material = BKE_object_material_get(object, material_slot);
+    Material *material = BLK_object_material_get(object, material_slot);
     if (!material) {
       return false;
     }
@@ -216,8 +216,8 @@ static bool eyedropper_cryptomatte_sample_view3d_fl(bContext *C,
 
   const char *name = &id->name[2];
   const int name_length = BLI_strnlen(name, MAX_NAME - 2);
-  uint32_t cryptomatte_hash = BKE_cryptomatte_hash(name, name_length);
-  r_col[0] = BKE_cryptomatte_hash_to_float(cryptomatte_hash);
+  uint32_t cryptomatte_hash = BLK_cryptomatte_hash(name, name_length);
+  r_col[0] = BLK_cryptomatte_hash_to_float(cryptomatte_hash);
   return true;
 }
 
@@ -308,10 +308,10 @@ static bool eyedropper_cryptomatte_sample_image_fl(bContext *C,
   /* Compute the effective frame number of the image if it was animated. */
   Scene *scene = CTX_data_scene(C);
   ImageUser image_user_for_frame = crypto->iuser;
-  BKE_image_user_frame_calc(image, &image_user_for_frame, scene->r.cfra);
+  BLK_image_user_frame_calc(image, &image_user_for_frame, scene->r.cfra);
 
   if (image && image->type == IMA_TYPE_MULTILAYER) {
-    ImBuf *ibuf = BKE_image_acquire_ibuf(image, &image_user_for_frame, nullptr);
+    ImBuf *ibuf = BLK_image_acquire_ibuf(image, &image_user_for_frame, nullptr);
     if (image->rr) {
       for (RenderLayer &render_layer : image->rr->layers) {
         success = eyedropper_cryptomatte_sample_renderlayer_fl(&render_layer, prefix, fpos, r_col);
@@ -320,7 +320,7 @@ static bool eyedropper_cryptomatte_sample_image_fl(bContext *C,
         }
       }
     }
-    BKE_image_release_ibuf(image, ibuf, nullptr);
+    BLK_image_release_ibuf(image, ibuf, nullptr);
   }
   return success;
 }
@@ -343,7 +343,7 @@ static bool eyedropper_cryptomatte_sample_fl(bContext *C,
   wmWindow *win = WM_window_find_under_cursor(CTX_wm_window(C), event_xy, event_xy_win);
   if (win) {
     bScreen *screen = WM_window_get_active_screen(win);
-    area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, event_xy_win);
+    area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, event_xy_win);
   }
 
   eye->cb_win_event_xy[0] = event_xy_win[0];
@@ -360,7 +360,7 @@ static bool eyedropper_cryptomatte_sample_fl(bContext *C,
     return false;
   }
 
-  ARegion *region = BKE_area_find_region_xy(area, RGN_TYPE_WINDOW, event_xy_win);
+  ARegion *region = BLK_area_find_region_xy(area, RGN_TYPE_WINDOW, event_xy_win);
 
   if (!region) {
     return false;
@@ -449,11 +449,11 @@ bool eyedropper_color_sample_fl(bContext *C,
   wmWindow *win = WM_window_find_under_cursor(CTX_wm_window(C), event_xy, event_xy_win);
   if (win) {
     bScreen *screen = WM_window_get_active_screen(win);
-    area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, event_xy_win);
+    area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, event_xy_win);
   }
 
   if (area) {
-    ARegion *region = BKE_area_find_region_xy(area, RGN_TYPE_WINDOW, event_xy_win);
+    ARegion *region = BLK_area_find_region_xy(area, RGN_TYPE_WINDOW, event_xy_win);
     if (region) {
       const int mval[2] = {
           event_xy_win[0] - region->winrct.xmin,
@@ -583,7 +583,7 @@ static void eyedropper_color_sample_text_update(bContext *C,
 
   if (eye->cryptomatte_session) {
     if (eyedropper_cryptomatte_sample_fl(C, eye, event_xy, col)) {
-      BKE_cryptomatte_find_name(
+      BLK_cryptomatte_find_name(
           eye->cryptomatte_session, col[0], eye->sample_text, sizeof(eye->sample_text));
       eye->sample_text[sizeof(eye->sample_text) - 1] = '\0';
     }

@@ -15,31 +15,31 @@
 source/blender/depsgraph/.*  @sergey
 
 ## ID Management.
-source/blender/blenkernel/BKE_lib.*                 @mont29
+source/blender/blenkernel/BLK_lib.*                 @mont29
 source/blender/blenkernel/intern/lib.*              @mont29
-source/blender/blenkernel/BKE_idtype.*              @mont29
+source/blender/blenkernel/BLK_idtype.*              @mont29
 source/blender/blenkernel/intern/idtype.*           @mont29
-source/blender/blenkernel/BKE_main.*                @mont29
+source/blender/blenkernel/BLK_main.*                @mont29
 source/blender/blenkernel/intern/main.*             @mont29
 source/blender/editors/include/ED_id_management.*   @mont29
 source/blender/editors/id_management.*              @mont29
 
 ## UI/UX related Core components.
-source/blender/blenkernel/BKE_screen.*         @mont29
+source/blender/blenkernel/BLK_screen.*         @mont29
 source/blender/blenkernel/intern/screen.*      @mont29
-source/blender/blenkernel/BKE_wm.*             @mont29
+source/blender/blenkernel/BLK_wm.*             @mont29
 source/blender/blenkernel/intern/wm.*          @mont29
-source/blender/blenkernel/BKE_workspace.*      @mont29
+source/blender/blenkernel/BLK_workspace.*      @mont29
 source/blender/blenkernel/intern/workspace.*   @mont29
 
 ## Scene/Collections/Objects.
-source/blender/blenkernel/BKE_scene.*          @mont29
+source/blender/blenkernel/BLK_scene.*          @mont29
 source/blender/blenkernel/intern/scene.*       @mont29
-source/blender/blenkernel/BKE_collection.*     @mont29
+source/blender/blenkernel/BLK_collection.*     @mont29
 source/blender/blenkernel/intern/collection.*  @mont29
-source/blender/blenkernel/BKE_layer.*          @mont29
+source/blender/blenkernel/BLK_layer.*          @mont29
 source/blender/blenkernel/intern/layer.*       @mont29
-source/blender/blenkernel/BKE_object.*         @mont29
+source/blender/blenkernel/BLK_object.*         @mont29
 source/blender/blenkernel/intern/object.*      @mont29
 
 ## Blendfile & Undo.
@@ -54,25 +54,25 @@ source/blender/blenloader/intern/versioning_dna.cc     @mont29
 source/blender/blenloader/[^/]*                        @mont29
 source/blender/blenloader/tests/.*                     @mont29
 source/blender/blenloader_core/.*                      @mont29
-source/blender/blenkernel/BKE_blendfile.*              @mont29
+source/blender/blenkernel/BLK_blendfile.*              @mont29
 source/blender/blenkernel/intern/blendfile.*           @mont29
-source/blender/blenkernel/BKE_packedfile.*             @mont29
+source/blender/blenkernel/BLK_packedfile.*             @mont29
 source/blender/blenkernel/intern/packedFile.*          @mont29
-source/blender/blenkernel/BKE_undo.*                   @mont29
+source/blender/blenkernel/BLK_undo.*                   @mont29
 source/blender/blenkernel/intern/undo.*                @mont29
 source/blender/editors/include/ED_undo.*               @mont29
 source/blender/editors/undo.*                          @mont29
 
 ## Misc core utils & components.
-# NOTE: Cannot exclude `BKE_blender_version.hh` only here, hence the weird regexes.
-source/blender/blenkernel/BKE_blender[^_].*      @mont29
-source/blender/blenkernel/BKE_blender_[^v].*     @mont29
+# NOTE: Cannot exclude `BLK_blender_version.hh` only here, hence the weird regexes.
+source/blender/blenkernel/BLK_blender[^_].*      @mont29
+source/blender/blenkernel/BLK_blender_[^v].*     @mont29
 source/blender/blenkernel/intern/blender.*       @mont29
-source/blender/blenkernel/BKE_bpath.*            @mont29
+source/blender/blenkernel/BLK_bpath.*            @mont29
 source/blender/blenkernel/intern/bpath.*         @mont29
-source/blender/blenkernel/BKE_idprop.*           @mont29
+source/blender/blenkernel/BLK_idprop.*           @mont29
 source/blender/blenkernel/intern/idprop.*        @mont29
-source/blender/blenkernel/BKE_report.*           @mont29
+source/blender/blenkernel/BLK_report.*           @mont29
 source/blender/blenkernel/intern/report.*        @mont29
 
 ## DNA.
@@ -104,7 +104,7 @@ tests/python/bl_http_downloader.py                        @dr.sybren
 # --------------------------------------------------
 # Motion tracking and Libmv.
 intern/libmv/.* @sergey
-source/blender/blenkernel/BKE_tracking.*     @sergey
+source/blender/blenkernel/BLK_tracking.*     @sergey
 source/blender/blenkernel/intern/tracking.*  @sergey
 
 # --------------------------------------------------
@@ -122,7 +122,7 @@ source/blender/imbuf/opencolorio/.*            @sergey @brecht
 # Grease Pencil.
 source/blender/editors/grease_pencil/.*                 @filedescriptor
 source/blender/editors/sculpt_paint/grease_pencil.*     @filedescriptor
-source/blender/blenkernel/BKE_grease_pencil.*           @filedescriptor
+source/blender/blenkernel/BLK_grease_pencil.*           @filedescriptor
 source/blender/blenkernel/intern/grease_pencil.*        @filedescriptor
 
 # --------------------------------------------------
@@ -307,7 +307,7 @@ source/blender/makesdna/DNA_brush_types.h           @Sean-Kim
 source/blender/makesdna/DNA_brush_enums.h           @Sean-Kim
 source/blender/makesrna/intern/rna_brush.cc         @Sean-Kim
 source/blender/makesrna/intern/rna_sculpt_paint.cc  @Sean-Kim
-source/blender/blenkernel/BKE_paint.*               @Sean-Kim
+source/blender/blenkernel/BLK_paint.*               @Sean-Kim
 source/blender/blenkernel/intern/brush.*            @Sean-Kim
 source/blender/blenkernel/intern/paint.*            @Sean-Kim
 source/blender/blenkernel/paint.*                   @Sean-Kim
@@ -366,19 +366,19 @@ scripts/addons_core/rigify/.*                               @dr.sybren
 scripts/modules/_keyingsets_utils.py                        @dr.sybren
 scripts/modules/bpy_extras/anim_utils.py                    @dr.sybren
 source/blender/animrig/.*                                   @dr.sybren
-source/blender/blenkernel/BKE_action.hh                     @dr.sybren
-source/blender/blenkernel/BKE_anim_data.hh                  @dr.sybren
-source/blender/blenkernel/BKE_anim_path.h                   @dr.sybren
-source/blender/blenkernel/BKE_anim_visualization.h          @dr.sybren
-source/blender/blenkernel/BKE_animsys.hh                    @dr.sybren
-source/blender/blenkernel/BKE_armature.hh                   @dr.sybren
-source/blender/blenkernel/BKE_constraint.h                  @dr.sybren
-source/blender/blenkernel/BKE_fcurve.hh                     @dr.sybren
-source/blender/blenkernel/BKE_fcurve_driver.h               @dr.sybren
-source/blender/blenkernel/BKE_key.hh                        @dr.sybren
-source/blender/blenkernel/BKE_nla.hh                        @dr.sybren
-source/blender/blenkernel/BKE_pose.hh                       @dr.sybren
-source/blender/blenkernel/BKE_pose_backup.h                 @dr.sybren
+source/blender/blenkernel/BLK_action.hh                     @dr.sybren
+source/blender/blenkernel/BLK_anim_data.hh                  @dr.sybren
+source/blender/blenkernel/BLK_anim_path.h                   @dr.sybren
+source/blender/blenkernel/BLK_anim_visualization.h          @dr.sybren
+source/blender/blenkernel/BLK_animsys.hh                    @dr.sybren
+source/blender/blenkernel/BLK_armature.hh                   @dr.sybren
+source/blender/blenkernel/BLK_constraint.h                  @dr.sybren
+source/blender/blenkernel/BLK_fcurve.hh                     @dr.sybren
+source/blender/blenkernel/BLK_fcurve_driver.h               @dr.sybren
+source/blender/blenkernel/BLK_key.hh                        @dr.sybren
+source/blender/blenkernel/BLK_nla.hh                        @dr.sybren
+source/blender/blenkernel/BLK_pose.hh                       @dr.sybren
+source/blender/blenkernel/BLK_pose_backup.h                 @dr.sybren
 source/blender/blenkernel/intern/action.cc                  @dr.sybren
 source/blender/blenkernel/intern/action_bones.cc            @dr.sybren
 source/blender/blenkernel/intern/action_mirror.cc           @dr.sybren

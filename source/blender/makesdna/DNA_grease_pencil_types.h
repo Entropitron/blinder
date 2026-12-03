@@ -451,7 +451,7 @@ struct GreasePencil {
   /**
    * An array of pointers to drawings. The drawing can own its data or reference it from another
    * data-block. Note that the order of this array is arbitrary. The mapping of drawings to frames
-   * is done by the layers. See the `Layer` class in `BKE_grease_pencil.hh`.
+   * is done by the layers. See the `Layer` class in `BLK_grease_pencil.hh`.
    */
   GreasePencilDrawingBase **drawing_array = nullptr;
   int drawing_array_num = 0;

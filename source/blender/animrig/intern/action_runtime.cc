@@ -8,12 +8,12 @@
  * \brief Internal C++ functions to deal with Actions, Slots, and their runtime data.
  */
 
-#include "BKE_anim_data.hh"
-#include "BKE_global.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_nla.hh"
-#include "BKE_node.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_global.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_nla.hh"
+#include "BLK_node.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_set.hh"

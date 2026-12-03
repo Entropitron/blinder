@@ -36,22 +36,22 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_attribute.hh"
-#include "BKE_curve.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_global.hh"
-#include "BKE_idtype.hh"
-#include "BKE_key.hh"
-#include "BKE_lattice.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh.hh"
-#include "BKE_scene.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curve.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_global.hh"
+#include "BLK_idtype.hh"
+#include "BLK_key.hh"
+#include "BLK_lattice.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh.hh"
+#include "BLK_scene.hh"
 
 #include "RNA_access.hh"
 #include "RNA_path.hh"
@@ -98,7 +98,7 @@ static void shapekey_free_data(ID *id)
 static void shapekey_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   Key *key = reinterpret_cast<Key *>(id);
-  BKE_LIB_FOREACHID_PROCESS_ID(data, key->from, IDWALK_CB_LOOPBACK);
+  BLK_LIB_FOREACHID_PROCESS_ID(data, key->from, IDWALK_CB_LOOPBACK);
 }
 
 static ID **shapekey_owner_pointer_get(ID *id, const bool debug_relationship_assert)
@@ -107,7 +107,7 @@ static ID **shapekey_owner_pointer_get(ID *id, const bool debug_relationship_ass
 
   if (debug_relationship_assert) {
     BLI_assert(key->from != nullptr);
-    BLI_assert(BKE_key_from_id(key->from) == key);
+    BLI_assert(BLK_key_from_id(key->from) == key);
   }
 
   return &key->from;
@@ -120,7 +120,7 @@ static void shapekey_blend_write(BlendWriter *writer, ID *id, const void *id_add
 
   /* Write LibData. */
   writer->write_id_struct(id_address, key);
-  BKE_id_blend_write(writer, &key->id);
+  BLK_id_blend_write(writer, &key->id);
 
   /* Direct data. */
   for (KeyBlock &kb : key->block) {
@@ -215,7 +215,7 @@ struct WeightsArrayCache {
   float **defgroup_weights;
 };
 
-void BKE_key_free_nolib(Key *key)
+void BLK_key_free_nolib(Key *key)
 {
   while (KeyBlock *kb = static_cast<KeyBlock *>(BLI_pophead(&key->block))) {
     if (kb->data) {
@@ -225,9 +225,9 @@ void BKE_key_free_nolib(Key *key)
   }
 }
 
-Key *BKE_key_add(Main *bmain, ID *id) /* Common function. */
+Key *BLK_key_add(Main *bmain, ID *id) /* Common function. */
 {
-  Key *key = BKE_id_new<Key>(bmain, "Key");
+  Key *key = BLK_id_new<Key>(bmain, "Key");
 
   key->type = KEY_NORMAL;
   key->from = id;
@@ -276,7 +276,7 @@ Key *BKE_key_add(Main *bmain, ID *id) /* Common function. */
   return key;
 }
 
-void BKE_key_sort(Key *key)
+void BLK_key_sort(Key *key)
 {
   KeyBlock *kb;
 
@@ -536,7 +536,7 @@ static char *key_block_get_data(Key *key, KeyBlock *actkb, KeyBlock *kb, char **
     if (GS(key->from->name) == ID_ME) {
 
       Mesh *mesh = id_cast<Mesh *>(key->from);
-      const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
+      const BMesh *bm = BLK_editmesh_bmesh_get(mesh);
 
       if (mesh->runtime->edit_mesh && bm->totvert == kb->totelem) {
         int a = 0;
@@ -805,7 +805,7 @@ static float *get_weights_array(Object *ob, const char *vgroup, WeightsArrayCach
     dvert = mesh->deform_verts().data();
     totvert = mesh->verts_num;
 
-    const BMesh *bm_test = BKE_editmesh_bmesh_get(mesh);
+    const BMesh *bm_test = BLK_editmesh_bmesh_get(mesh);
     if (bm_test && bm_test->totvert == totvert) {
       bm = bm_test;
     }
@@ -821,13 +821,13 @@ static float *get_weights_array(Object *ob, const char *vgroup, WeightsArrayCach
   }
 
   /* Find the group (weak loop-in-loop). */
-  const int defgrp_index = BKE_object_defgroup_name_index(ob, vgroup);
+  const int defgrp_index = BLK_object_defgroup_name_index(ob, vgroup);
   if (defgrp_index != -1) {
     float *weights;
 
     if (cache) {
       if (cache->defgroup_weights == nullptr) {
-        int num_defgroup = BKE_object_defgroup_count(ob);
+        int num_defgroup = BLK_object_defgroup_count(ob);
         cache->defgroup_weights = MEM_new_array_zeroed<float *>(num_defgroup,
                                                                 "cached defgroup weights");
         cache->num_defgroup_weights = num_defgroup;
@@ -847,12 +847,12 @@ static float *get_weights_array(Object *ob, const char *vgroup, WeightsArrayCach
       BMVert *eve;
       BM_ITER_MESH_INDEX (eve, &iter, const_cast<BMesh *>(bm), BM_VERTS_OF_MESH, i) {
         dvert = static_cast<const MDeformVert *>(BM_ELEM_CD_GET_VOID_P(eve, cd_dvert_offset));
-        weights[i] = BKE_defvert_find_weight(dvert, defgrp_index);
+        weights[i] = BLK_defvert_find_weight(dvert, defgrp_index);
       }
     }
     else {
       for (int i = 0; i < totvert; i++, dvert++) {
-        weights[i] = BKE_defvert_find_weight(dvert, defgrp_index);
+        weights[i] = BLK_defvert_find_weight(dvert, defgrp_index);
       }
     }
 
@@ -909,7 +909,7 @@ static void do_mesh_key(Object *ob,
                         char *out,
                         const int tot)
 {
-  KeyBlock *actkb = BKE_keyblock_from_object(ob);
+  KeyBlock *actkb = BLK_keyblock_from_object(ob);
 
   if (key->type == KEY_RELATIVE) {
     WeightsArrayCache cache = {0, nullptr};
@@ -941,7 +941,7 @@ static void do_curve_key(Object *ob,
                          char *out,
                          const int tot)
 {
-  KeyBlock *actkb = BKE_keyblock_from_object(ob);
+  KeyBlock *actkb = BLK_keyblock_from_object(ob);
 
   if (key->type == KEY_RELATIVE) {
     key_evaluate_relative_float3(
@@ -970,7 +970,7 @@ static void do_latt_key(Object *ob,
                         const int tot)
 {
   Lattice *lt = id_cast<Lattice *>(ob->data);
-  KeyBlock *actkb = BKE_keyblock_from_object(ob);
+  KeyBlock *actkb = BLK_keyblock_from_object(ob);
 
   if (key->type == KEY_RELATIVE) {
     float **per_keyblock_weights;
@@ -1006,15 +1006,15 @@ static void keyblock_data_convert_to_curve(const float *fp,
                                            ListBaseT<Nurb> *nurb,
                                            const int totpoint);
 
-float *BKE_key_evaluate_object_ex(Object *ob,
+float *BLK_key_evaluate_object_ex(Object *ob,
                                   int *r_totelem,
                                   float *arr,
                                   size_t arr_size,
                                   const std::optional<Span<bool>> keys_to_process,
                                   ID *obdata)
 {
-  Key *key = BKE_key_from_object(ob);
-  KeyBlock *actkb = BKE_keyblock_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
+  KeyBlock *actkb = BLK_keyblock_from_object(ob);
 
   if (key == nullptr || key->block.is_empty()) {
     return nullptr;
@@ -1037,7 +1037,7 @@ float *BKE_key_evaluate_object_ex(Object *ob,
   else if (ELEM(ob->type, OB_CURVES_LEGACY, OB_SURF)) {
     Curve *cu = id_cast<Curve *>(ob->data);
 
-    tot = BKE_keyblock_curve_element_count(&cu->nurb);
+    tot = BLK_keyblock_curve_element_count(&cu->nurb);
     size = tot * sizeof(float[KEYELEM_ELEM_SIZE_CURVE]);
   }
 
@@ -1049,7 +1049,7 @@ float *BKE_key_evaluate_object_ex(Object *ob,
   /* Allocate array. */
   char *out;
   if (arr == nullptr) {
-    out = MEM_new_array_zeroed<char>(size, "BKE_key_evaluate_object out");
+    out = MEM_new_array_zeroed<char>(size, "BLK_key_evaluate_object out");
   }
   else {
     if (arr_size != size) {
@@ -1118,7 +1118,7 @@ float *BKE_key_evaluate_object_ex(Object *ob,
       }
       case ID_CU_LEGACY: {
         Curve *curve = id_cast<Curve *>(obdata);
-        const int totpoint = min_ii(tot, BKE_keyblock_curve_element_count(&curve->nurb));
+        const int totpoint = min_ii(tot, BLK_keyblock_curve_element_count(&curve->nurb));
         keyblock_data_convert_to_curve(
             reinterpret_cast<const float *>(out), &curve->nurb, totpoint);
         break;
@@ -1134,12 +1134,12 @@ float *BKE_key_evaluate_object_ex(Object *ob,
   return reinterpret_cast<float *>(out);
 }
 
-float *BKE_key_evaluate_object(Object *ob, int *r_totelem)
+float *BLK_key_evaluate_object(Object *ob, int *r_totelem)
 {
-  return BKE_key_evaluate_object_ex(ob, r_totelem, nullptr, 0, std::nullopt, nullptr);
+  return BLK_key_evaluate_object_ex(ob, r_totelem, nullptr, 0, std::nullopt, nullptr);
 }
 
-int BKE_keyblock_element_count_from_shape(const Key *key, const int shape_index)
+int BLK_keyblock_element_count_from_shape(const Key *key, const int shape_index)
 {
   int result = 0;
 
@@ -1151,29 +1151,29 @@ int BKE_keyblock_element_count_from_shape(const Key *key, const int shape_index)
   return result;
 }
 
-int BKE_keyblock_element_count(const Key *key)
+int BLK_keyblock_element_count(const Key *key)
 {
-  return BKE_keyblock_element_count_from_shape(key, -1);
+  return BLK_keyblock_element_count_from_shape(key, -1);
 }
 
-size_t BKE_keyblock_element_calc_size_from_shape(const Key *key, const int shape_index)
+size_t BLK_keyblock_element_calc_size_from_shape(const Key *key, const int shape_index)
 {
-  return size_t(BKE_keyblock_element_count_from_shape(key, shape_index)) * key->elemsize;
+  return size_t(BLK_keyblock_element_count_from_shape(key, shape_index)) * key->elemsize;
 }
 
-size_t BKE_keyblock_element_calc_size(const Key *key)
+size_t BLK_keyblock_element_calc_size(const Key *key)
 {
-  return BKE_keyblock_element_calc_size_from_shape(key, -1);
+  return BLK_keyblock_element_calc_size_from_shape(key, -1);
 }
 
 /* -------------------------------------------------------------------- */
 /** \name Key-Block Data Access
  *
  * Utilities for getting/setting key data as a single array,
- * use #BKE_keyblock_element_calc_size to allocate the size of the data needed.
+ * use #BLK_keyblock_element_calc_size to allocate the size of the data needed.
  * \{ */
 
-void BKE_keyblock_data_get_from_shape(const Key *key,
+void BLK_keyblock_data_get_from_shape(const Key *key,
                                       MutableSpan<float3> arr,
                                       const int shape_index)
 {
@@ -1188,12 +1188,12 @@ void BKE_keyblock_data_get_from_shape(const Key *key,
   }
 }
 
-void BKE_keyblock_data_get(const Key *key, MutableSpan<float3> arr)
+void BLK_keyblock_data_get(const Key *key, MutableSpan<float3> arr)
 {
-  BKE_keyblock_data_get_from_shape(key, arr, -1);
+  BLK_keyblock_data_get_from_shape(key, arr, -1);
 }
 
-void BKE_keyblock_data_set_with_mat4(Key *key,
+void BLK_keyblock_data_set_with_mat4(Key *key,
                                      const int shape_index,
                                      const Span<float3> coords,
                                      const float4x4 &transform)
@@ -1219,7 +1219,7 @@ void BKE_keyblock_data_set_with_mat4(Key *key,
   }
 }
 
-void BKE_keyblock_curve_data_set_with_mat4(Key *key,
+void BLK_keyblock_curve_data_set_with_mat4(Key *key,
                                            const ListBaseT<Nurb> *nurb,
                                            const int shape_index,
                                            const void *data,
@@ -1230,13 +1230,13 @@ void BKE_keyblock_curve_data_set_with_mat4(Key *key,
   for (const auto [index, kb] : key->block.enumerate()) {
     if (ELEM(shape_index, -1, index)) {
       const int block_elem_size = kb.totelem * key->elemsize;
-      BKE_keyblock_curve_data_transform(nurb, transform.ptr(), elements, kb.data);
+      BLK_keyblock_curve_data_transform(nurb, transform.ptr(), elements, kb.data);
       elements += block_elem_size;
     }
   }
 }
 
-void BKE_keyblock_data_set(Key *key, const int shape_index, const void *data)
+void BLK_keyblock_data_set(Key *key, const int shape_index, const void *data)
 {
   const uint8_t *elements = static_cast<const uint8_t *>(data);
 
@@ -1251,7 +1251,7 @@ void BKE_keyblock_data_set(Key *key, const int shape_index, const void *data)
 
 /** \} */
 
-bool BKE_key_idtype_support(const short id_type)
+bool BLK_key_idtype_support(const short id_type)
 {
   switch (id_type) {
     case ID_ME:
@@ -1263,7 +1263,7 @@ bool BKE_key_idtype_support(const short id_type)
   }
 }
 
-Key **BKE_key_from_id_p(ID *id)
+Key **BLK_key_from_id_p(ID *id)
 {
   switch (GS(id->name)) {
     case ID_ME: {
@@ -1288,10 +1288,10 @@ Key **BKE_key_from_id_p(ID *id)
   return nullptr;
 }
 
-Key *BKE_key_from_id(ID *id)
+Key *BLK_key_from_id(ID *id)
 {
   Key **key_p;
-  key_p = BKE_key_from_id_p(id);
+  key_p = BLK_key_from_id_p(id);
   if (key_p) {
     return *key_p;
   }
@@ -1299,19 +1299,19 @@ Key *BKE_key_from_id(ID *id)
   return nullptr;
 }
 
-Key **BKE_key_from_object_p(Object *ob)
+Key **BLK_key_from_object_p(Object *ob)
 {
   if (ob == nullptr || ob->data == nullptr) {
     return nullptr;
   }
 
-  return BKE_key_from_id_p(ob->data);
+  return BLK_key_from_id_p(ob->data);
 }
 
-Key *BKE_key_from_object(Object *ob)
+Key *BLK_key_from_object(Object *ob)
 {
   Key **key_p;
-  key_p = BKE_key_from_object_p(ob);
+  key_p = BLK_key_from_object_p(ob);
   if (key_p) {
     return *key_p;
   }
@@ -1319,7 +1319,7 @@ Key *BKE_key_from_object(Object *ob)
   return nullptr;
 }
 
-KeyBlock *BKE_keyblock_add(Key *key, const char *name)
+KeyBlock *BLK_keyblock_add(Key *key, const char *name)
 {
   float curpos = -0.1;
 
@@ -1358,28 +1358,28 @@ KeyBlock *BKE_keyblock_add(Key *key, const char *name)
   kb->slidermax = 1.0f;
 
   /* \note The caller may want to set this to current time, but don't do it here since we need to
-   * sort which could cause problems in some cases, see #BKE_keyblock_add_ctime. */
+   * sort which could cause problems in some cases, see #BLK_keyblock_add_ctime. */
   kb->pos = curpos + 0.1f; /* Only used for absolute shape keys. */
 
   return kb;
 }
 
-KeyBlock *BKE_keyblock_duplicate(Key *key, KeyBlock *kb_src)
+KeyBlock *BLK_keyblock_duplicate(Key *key, KeyBlock *kb_src)
 {
   BLI_assert(BLI_findindex(&key->block, kb_src) != -1);
-  KeyBlock *kb_dst = BKE_keyblock_add(key, kb_src->name);
+  KeyBlock *kb_dst = BLK_keyblock_add(key, kb_src->name);
   kb_dst->totelem = kb_src->totelem;
   kb_dst->data = MEM_dupalloc_void(kb_src->data);
   BLI_remlink(&key->block, kb_dst);
   BLI_insertlinkafter(&key->block, kb_src, kb_dst);
-  BKE_keyblock_copy_settings(kb_dst, kb_src);
+  BLK_keyblock_copy_settings(kb_dst, kb_src);
   kb_dst->flag = kb_src->flag;
   return kb_dst;
 }
 
-KeyBlock *BKE_keyblock_add_ctime(Key *key, const char *name, const bool do_force)
+KeyBlock *BLK_keyblock_add_ctime(Key *key, const char *name, const bool do_force)
 {
-  KeyBlock *kb = BKE_keyblock_add(key, name);
+  KeyBlock *kb = BLK_keyblock_add(key, name);
   const float cpos = key->ctime / 100.0f;
 
   /* In case of absolute keys, there is no point in adding more than one key with the same pos.
@@ -1398,22 +1398,22 @@ KeyBlock *BKE_keyblock_add_ctime(Key *key, const char *name, const bool do_force
   }
   if (do_force || (key->type != KEY_RELATIVE)) {
     kb->pos = cpos;
-    BKE_key_sort(key);
+    BLK_key_sort(key);
   }
 
   return kb;
 }
 
-KeyBlock *BKE_keyblock_from_object(Object *ob)
+KeyBlock *BLK_keyblock_from_object(Object *ob)
 {
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
 
-  return BKE_keyblock_find_by_index(key, ob->shapenr - 1);
+  return BLK_keyblock_find_by_index(key, ob->shapenr - 1);
 }
 
-KeyBlock *BKE_keyblock_from_object_reference(Object *ob)
+KeyBlock *BLK_keyblock_from_object_reference(Object *ob)
 {
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
 
   if (key) {
     return key->refkey;
@@ -1422,7 +1422,7 @@ KeyBlock *BKE_keyblock_from_object_reference(Object *ob)
   return nullptr;
 }
 
-KeyBlock *BKE_keyblock_find_by_index(Key *key, int index)
+KeyBlock *BLK_keyblock_find_by_index(Key *key, int index)
 {
   if (!key) {
     return nullptr;
@@ -1431,12 +1431,12 @@ KeyBlock *BKE_keyblock_find_by_index(Key *key, int index)
   return static_cast<KeyBlock *>(BLI_findlink(&key->block, index));
 }
 
-KeyBlock *BKE_keyblock_find_name(Key *key, const char name[])
+KeyBlock *BLK_keyblock_find_name(Key *key, const char name[])
 {
   return static_cast<KeyBlock *>(BLI_findstring(&key->block, name, offsetof(KeyBlock, name)));
 }
 
-KeyBlock *BKE_keyblock_find_uid(Key *key, const int uid)
+KeyBlock *BLK_keyblock_find_uid(Key *key, const int uid)
 {
   for (KeyBlock &kb : key->block) {
     if (kb.uid == uid) {
@@ -1446,7 +1446,7 @@ KeyBlock *BKE_keyblock_find_uid(Key *key, const int uid)
   return nullptr;
 }
 
-void BKE_keyblock_copy_settings(KeyBlock *kb_dst, const KeyBlock *kb_src)
+void BLK_keyblock_copy_settings(KeyBlock *kb_dst, const KeyBlock *kb_src)
 {
   kb_dst->pos = kb_src->pos;
   kb_dst->curval = kb_src->curval;
@@ -1457,7 +1457,7 @@ void BKE_keyblock_copy_settings(KeyBlock *kb_dst, const KeyBlock *kb_src)
   kb_dst->slidermax = kb_src->slidermax;
 }
 
-std::optional<std::string> BKE_keyblock_curval_rnapath_get(const Key *key, const KeyBlock *kb)
+std::optional<std::string> BLK_keyblock_curval_rnapath_get(const Key *key, const KeyBlock *kb)
 {
   if (ELEM(nullptr, key, kb)) {
     return std::nullopt;
@@ -1472,7 +1472,7 @@ std::optional<std::string> BKE_keyblock_curval_rnapath_get(const Key *key, const
 
 /************************* Lattice ************************/
 
-void BKE_keyblock_update_from_lattice(const Lattice *lt, KeyBlock *kb)
+void BLK_keyblock_update_from_lattice(const Lattice *lt, KeyBlock *kb)
 {
 
   BLI_assert(kb->totelem == lt->pntsu * lt->pntsv * lt->pntsw);
@@ -1490,7 +1490,7 @@ void BKE_keyblock_update_from_lattice(const Lattice *lt, KeyBlock *kb)
   }
 }
 
-void BKE_keyblock_convert_from_lattice(const Lattice *lt, KeyBlock *kb)
+void BLK_keyblock_convert_from_lattice(const Lattice *lt, KeyBlock *kb)
 {
   const int tot = lt->pntsu * lt->pntsv * lt->pntsw;
   if (tot == 0) {
@@ -1502,7 +1502,7 @@ void BKE_keyblock_convert_from_lattice(const Lattice *lt, KeyBlock *kb)
   kb->data = MEM_new_array_uninitialized(size_t(tot), size_t(lt->key->elemsize), __func__);
   kb->totelem = tot;
 
-  BKE_keyblock_update_from_lattice(lt, kb);
+  BLK_keyblock_update_from_lattice(lt, kb);
 }
 
 static void keyblock_data_convert_to_lattice(const float (*fp)[3],
@@ -1514,7 +1514,7 @@ static void keyblock_data_convert_to_lattice(const float (*fp)[3],
   }
 }
 
-void BKE_keyblock_convert_to_lattice(const KeyBlock *kb, Lattice *lt)
+void BLK_keyblock_convert_to_lattice(const KeyBlock *kb, Lattice *lt)
 {
   BPoint *bp = lt->def;
   const float (*fp)[3] = static_cast<const float (*)[3]>(kb->data);
@@ -1525,7 +1525,7 @@ void BKE_keyblock_convert_to_lattice(const KeyBlock *kb, Lattice *lt)
 
 /************************* Curve ************************/
 
-int BKE_keyblock_curve_element_count(const ListBaseT<Nurb> *nurb)
+int BLK_keyblock_curve_element_count(const ListBaseT<Nurb> *nurb)
 {
   const Nurb *nu;
   int tot = 0;
@@ -1544,11 +1544,11 @@ int BKE_keyblock_curve_element_count(const ListBaseT<Nurb> *nurb)
   return tot;
 }
 
-void BKE_keyblock_update_from_curve(const Curve * /*cu*/,
+void BLK_keyblock_update_from_curve(const Curve * /*cu*/,
                                     KeyBlock *kb,
                                     const ListBaseT<Nurb> *nurb)
 {
-  BLI_assert(BKE_keyblock_curve_element_count(nurb) == kb->totelem);
+  BLI_assert(BLK_keyblock_curve_element_count(nurb) == kb->totelem);
 
   const int tot = kb->totelem;
   if (tot == 0) {
@@ -1581,7 +1581,7 @@ void BKE_keyblock_update_from_curve(const Curve * /*cu*/,
   }
 }
 
-void BKE_keyblock_curve_data_transform(const ListBaseT<Nurb> *nurb,
+void BLK_keyblock_curve_data_transform(const ListBaseT<Nurb> *nurb,
                                        const float mat[4][4],
                                        const void *src_data,
                                        void *dst_data)
@@ -1612,9 +1612,9 @@ void BKE_keyblock_curve_data_transform(const ListBaseT<Nurb> *nurb,
   }
 }
 
-void BKE_keyblock_convert_from_curve(const Curve *cu, KeyBlock *kb, const ListBaseT<Nurb> *nurb)
+void BLK_keyblock_convert_from_curve(const Curve *cu, KeyBlock *kb, const ListBaseT<Nurb> *nurb)
 {
-  const int tot = BKE_keyblock_curve_element_count(nurb);
+  const int tot = BLK_keyblock_curve_element_count(nurb);
   if (tot == 0) {
     return;
   }
@@ -1624,7 +1624,7 @@ void BKE_keyblock_convert_from_curve(const Curve *cu, KeyBlock *kb, const ListBa
   kb->data = MEM_new_array_uninitialized(size_t(tot), size_t(cu->key->elemsize), __func__);
   kb->totelem = tot;
 
-  BKE_keyblock_update_from_curve(cu, kb, nurb);
+  BLK_keyblock_update_from_curve(cu, kb, nurb);
 }
 
 static void keyblock_data_convert_to_curve(const float *fp, ListBaseT<Nurb> *nurb, int totpoint)
@@ -1655,17 +1655,17 @@ static void keyblock_data_convert_to_curve(const float *fp, ListBaseT<Nurb> *nur
   }
 }
 
-void BKE_keyblock_convert_to_curve(KeyBlock *kb, Curve * /*cu*/, ListBaseT<Nurb> *nurb)
+void BLK_keyblock_convert_to_curve(KeyBlock *kb, Curve * /*cu*/, ListBaseT<Nurb> *nurb)
 {
   const float *fp = static_cast<const float *>(kb->data);
-  const int tot = min_ii(kb->totelem, BKE_keyblock_curve_element_count(nurb));
+  const int tot = min_ii(kb->totelem, BLK_keyblock_curve_element_count(nurb));
 
   keyblock_data_convert_to_curve(fp, nurb, tot);
 }
 
 /************************* Mesh ************************/
 
-void BKE_keyblock_update_from_mesh(const Mesh *mesh, KeyBlock *kb)
+void BLK_keyblock_update_from_mesh(const Mesh *mesh, KeyBlock *kb)
 {
   BLI_assert(mesh->verts_num == kb->totelem);
 
@@ -1678,7 +1678,7 @@ void BKE_keyblock_update_from_mesh(const Mesh *mesh, KeyBlock *kb)
   memcpy(kb->data, positions.data(), sizeof(float[3]) * tot);
 }
 
-void BKE_keyblock_convert_from_mesh(const Mesh *mesh, const Key *key, KeyBlock *kb)
+void BLK_keyblock_convert_from_mesh(const Mesh *mesh, const Key *key, KeyBlock *kb)
 {
   const int len = mesh->verts_num;
 
@@ -1691,15 +1691,15 @@ void BKE_keyblock_convert_from_mesh(const Mesh *mesh, const Key *key, KeyBlock *
   kb->data = MEM_new_array_uninitialized(size_t(len), size_t(key->elemsize), __func__);
   kb->totelem = len;
 
-  BKE_keyblock_update_from_mesh(mesh, kb);
+  BLK_keyblock_update_from_mesh(mesh, kb);
 }
 
-void BKE_keyblock_convert_to_mesh(const KeyBlock *kb, MutableSpan<float3> vert_positions)
+void BLK_keyblock_convert_to_mesh(const KeyBlock *kb, MutableSpan<float3> vert_positions)
 {
   vert_positions.take_front(kb->totelem).copy_from({static_cast<float3 *>(kb->data), kb->totelem});
 }
 
-void BKE_keyblock_mesh_calc_normals(const KeyBlock *kb,
+void BLK_keyblock_mesh_calc_normals(const KeyBlock *kb,
                                     Mesh *mesh,
                                     float (*r_vert_normals)[3],
                                     float (*r_face_normals)[3],
@@ -1711,7 +1711,7 @@ void BKE_keyblock_mesh_calc_normals(const KeyBlock *kb,
   }
 
   Array<float3> positions(mesh->vert_positions());
-  BKE_keyblock_convert_to_mesh(kb, positions);
+  BLK_keyblock_convert_to_mesh(kb, positions);
   const OffsetIndices faces = mesh->faces();
   const Span<int> corner_verts = mesh->corner_verts();
   const Span<int> corner_edges = mesh->corner_edges();
@@ -1775,9 +1775,9 @@ void BKE_keyblock_mesh_calc_normals(const KeyBlock *kb,
 
 /************************* raw coords ************************/
 
-bool BKE_keyblock_move(Object *ob, int org_index, int new_index)
+bool BLK_keyblock_move(Object *ob, int org_index, int new_index)
 {
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
   KeyBlock *kb;
   const int act_index = ob->shapenr - 1;
   const int totkey = key->totkey;
@@ -1850,13 +1850,13 @@ bool BKE_keyblock_move(Object *ob, int org_index, int new_index)
     ob->shapenr--;
   }
 
-  /* First key is always refkey, matches interface and BKE_key_sort. */
+  /* First key is always refkey, matches interface and BLK_key_sort. */
   key->refkey = key->block.first();
 
   return true;
 }
 
-bool BKE_keyblock_is_basis(const Key *key, const int index)
+bool BLK_keyblock_is_basis(const Key *key, const int index)
 {
   const KeyBlock *kb;
   int i;
@@ -1872,7 +1872,7 @@ bool BKE_keyblock_is_basis(const Key *key, const int index)
   return false;
 }
 
-std::optional<Array<bool>> BKE_keyblock_get_dependent_keys(const Key *key, const int index)
+std::optional<Array<bool>> BLK_keyblock_get_dependent_keys(const Key *key, const int index)
 {
   if (key->type != KEY_RELATIVE) {
     return std::nullopt;
@@ -1913,7 +1913,7 @@ std::optional<Array<bool>> BKE_keyblock_get_dependent_keys(const Key *key, const
   return marked;
 }
 
-void BKE_keyblock_rename(Main &bmain, Key *key, KeyBlock *kb, const char *newname)
+void BLK_keyblock_rename(Main &bmain, Key *key, KeyBlock *kb, const char *newname)
 {
   char oldname[sizeof(kb->name)];
 
@@ -1931,7 +1931,7 @@ void BKE_keyblock_rename(Main &bmain, Key *key, KeyBlock *kb, const char *newnam
                  sizeof(kb->name));
 
   /* Fix all the animation data which may link to this. */
-  BKE_animdata_fix_paths(key->id,
+  BLK_animdata_fix_paths(key->id,
                          "key_blocks",
                          RNA_path_name_to_infix(oldname),
                          RNA_path_name_to_infix(kb->name),

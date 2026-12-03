@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "BKE_attribute_storage.hh"
-#include "BKE_grease_pencil.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_grease_pencil.hh"
 
 #include "DNA_grease_pencil_types.h"
 

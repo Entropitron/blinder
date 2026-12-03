@@ -17,7 +17,7 @@
 
 #include "BLI_span.hh"
 
-#include "BKE_lib_query.hh" /* For LibraryForeachIDCallbackFlag enum. */
+#include "BLK_lib_query.hh" /* For LibraryForeachIDCallbackFlag enum. */
 
 #include "intern/builder/deg_builder.h"
 #include "intern/builder/deg_builder_key.h"

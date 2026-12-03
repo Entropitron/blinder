@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_deform.hh"
-#include "BKE_gtest_base.hh"
+#include "BLK_deform.hh"
+#include "BLK_gtest_base.hh"
 
 #include "DNA_meshdata_types.h"
 
@@ -23,7 +23,7 @@ TEST_F(DeformWeightsNormalizeTest, EmptyWeights)
 
   MDeformVert vert = {weights, 0, 0};
 
-  BKE_defvert_normalize_ex(vert, {}, {}, {});
+  BLK_defvert_normalize_ex(vert, {}, {}, {});
 }
 
 TEST_F(DeformWeightsNormalizeTest, SingleWeight)
@@ -34,48 +34,48 @@ TEST_F(DeformWeightsNormalizeTest, SingleWeight)
 
   /* Excluded from normalized set: shouldn't be touched. */
   weights[0].weight = 0.5;
-  BKE_defvert_normalize_ex(vert, {false}, {false}, {false});
+  BLK_defvert_normalize_ex(vert, {false}, {false}, {false});
   EXPECT_FLOAT_EQ(0.5, weights[0].weight);
 
   /* Locked: shouldn't be touched. */
   weights[0].weight = 0.5;
-  BKE_defvert_normalize_ex(vert, {true}, {true}, {false});
+  BLK_defvert_normalize_ex(vert, {true}, {true}, {false});
   EXPECT_FLOAT_EQ(0.5, weights[0].weight);
 
   /* Unlocked: should get normalized to 1.0. */
   weights[0].weight = 0.5;
-  BKE_defvert_normalize_ex(vert, {true}, {false}, {false});
+  BLK_defvert_normalize_ex(vert, {true}, {false}, {false});
   EXPECT_FLOAT_EQ(1.0, weights[0].weight);
 
   /* Unlocked and soft-locked: should get normalized to 1.0. */
   weights[0].weight = 0.5;
-  BKE_defvert_normalize_ex(vert, {true}, {false}, {true});
+  BLK_defvert_normalize_ex(vert, {true}, {false}, {true});
   EXPECT_FLOAT_EQ(1.0, weights[0].weight);
 
   /* Locked and soft-locked: shouldn't be touched (locked takes precedent). */
   weights[0].weight = 0.5;
-  BKE_defvert_normalize_ex(vert, {true}, {true}, {true});
+  BLK_defvert_normalize_ex(vert, {true}, {true}, {true});
   EXPECT_FLOAT_EQ(0.5, weights[0].weight);
 
   /* An empty "subset" flag list should be equivalent to everything being included. */
   weights[0].weight = 0.5;
-  BKE_defvert_normalize_ex(vert, {}, {false}, {false});
+  BLK_defvert_normalize_ex(vert, {}, {false}, {false});
   EXPECT_FLOAT_EQ(1.0, weights[0].weight);
 
   /* An empty "locked" flag list should be equivalent to everything being unlocked. */
   weights[0].weight = 0.5;
-  BKE_defvert_normalize_ex(vert, {true}, {}, {false});
+  BLK_defvert_normalize_ex(vert, {true}, {}, {false});
   EXPECT_FLOAT_EQ(1.0, weights[0].weight);
 
   /* Zero weight: single-group vertices are special cased for some reason to be
    * set to 1.0. */
   weights[0].weight = 0.0;
-  BKE_defvert_normalize_ex(vert, {}, {}, {});
+  BLK_defvert_normalize_ex(vert, {}, {}, {});
   EXPECT_FLOAT_EQ(1.0, weights[0].weight);
 
   /* Zero weight locked: shouldn't be touched. */
   weights[0].weight = 0.0;
-  BKE_defvert_normalize_ex(vert, {}, {true}, {});
+  BLK_defvert_normalize_ex(vert, {}, {true}, {});
   EXPECT_FLOAT_EQ(0.0, weights[0].weight);
 }
 
@@ -89,21 +89,21 @@ TEST_F(DeformWeightsNormalizeTest, TwoWeights)
   /* Both excluded from normalized set: shouldn't be touched. */
   weights[0].weight = 0.25;
   weights[1].weight = 0.25;
-  BKE_defvert_normalize_ex(vert, {false, false}, {false, false}, {false, false});
+  BLK_defvert_normalize_ex(vert, {false, false}, {false, false}, {false, false});
   EXPECT_FLOAT_EQ(0.25, weights[0].weight);
   EXPECT_FLOAT_EQ(0.25, weights[1].weight);
 
   /* One included: included one should be set to 1.0. */
   weights[0].weight = 0.25;
   weights[1].weight = 0.25;
-  BKE_defvert_normalize_ex(vert, {false, true}, {false, false}, {false, false});
+  BLK_defvert_normalize_ex(vert, {false, true}, {false, false}, {false, false});
   EXPECT_FLOAT_EQ(0.25, weights[0].weight);
   EXPECT_FLOAT_EQ(1.0, weights[1].weight);
 
   /* Both included: should be normalized together. */
   weights[0].weight = 0.25;
   weights[1].weight = 0.25;
-  BKE_defvert_normalize_ex(vert, {true, true}, {false, false}, {false, false});
+  BLK_defvert_normalize_ex(vert, {true, true}, {false, false}, {false, false});
   EXPECT_FLOAT_EQ(0.5, weights[0].weight);
   EXPECT_FLOAT_EQ(0.5, weights[1].weight);
 
@@ -111,14 +111,14 @@ TEST_F(DeformWeightsNormalizeTest, TwoWeights)
    * set". So this should behave as a simple normalization across both groups. */
   weights[0].weight = 0.25;
   weights[1].weight = 0.25;
-  BKE_defvert_normalize_ex(vert, {}, {}, {});
+  BLK_defvert_normalize_ex(vert, {}, {}, {});
   EXPECT_FLOAT_EQ(0.5, weights[0].weight);
   EXPECT_FLOAT_EQ(0.5, weights[1].weight);
 
   /* Both included but locked: shouldn't be touched. */
   weights[0].weight = 0.25;
   weights[1].weight = 0.25;
-  BKE_defvert_normalize_ex(vert, {}, {true, true}, {false, false});
+  BLK_defvert_normalize_ex(vert, {}, {true, true}, {false, false});
   EXPECT_FLOAT_EQ(0.25, weights[0].weight);
   EXPECT_FLOAT_EQ(0.25, weights[1].weight);
 
@@ -126,7 +126,7 @@ TEST_F(DeformWeightsNormalizeTest, TwoWeights)
    * slack for normalization. */
   weights[0].weight = 0.25;
   weights[1].weight = 0.25;
-  BKE_defvert_normalize_ex(vert, {}, {true, false}, {false, false});
+  BLK_defvert_normalize_ex(vert, {}, {true, false}, {false, false});
   EXPECT_FLOAT_EQ(0.25, weights[0].weight);
   EXPECT_FLOAT_EQ(0.75, weights[1].weight);
 
@@ -134,7 +134,7 @@ TEST_F(DeformWeightsNormalizeTest, TwoWeights)
    * should pick up the slack for normalization. */
   weights[0].weight = 0.25;
   weights[1].weight = 0.25;
-  BKE_defvert_normalize_ex(vert, {}, {false, false}, {true, false});
+  BLK_defvert_normalize_ex(vert, {}, {false, false}, {true, false});
   EXPECT_FLOAT_EQ(0.25, weights[0].weight);
   EXPECT_FLOAT_EQ(0.75, weights[1].weight);
 
@@ -142,28 +142,28 @@ TEST_F(DeformWeightsNormalizeTest, TwoWeights)
    * slack for normalization. */
   weights[0].weight = 0.25;
   weights[1].weight = 0.25;
-  BKE_defvert_normalize_ex(vert, {}, {true, false}, {false, true});
+  BLK_defvert_normalize_ex(vert, {}, {true, false}, {false, true});
   EXPECT_FLOAT_EQ(0.25, weights[0].weight);
   EXPECT_FLOAT_EQ(0.75, weights[1].weight);
 
   /* Zero weight: shouldn't be touched. */
   weights[0].weight = 0.0;
   weights[1].weight = 0.0;
-  BKE_defvert_normalize_ex(vert, {}, {false, false}, {false, false});
+  BLK_defvert_normalize_ex(vert, {}, {false, false}, {false, false});
   EXPECT_FLOAT_EQ(0.0, weights[0].weight);
   EXPECT_FLOAT_EQ(0.0, weights[1].weight);
 
   /* Zero weight with one group soft-locked: soft-locked should pick up the slack. */
   weights[0].weight = 0.0;
   weights[1].weight = 0.0;
-  BKE_defvert_normalize_ex(vert, {}, {false, false}, {false, true});
+  BLK_defvert_normalize_ex(vert, {}, {false, false}, {false, true});
   EXPECT_FLOAT_EQ(0.0, weights[0].weight);
   EXPECT_FLOAT_EQ(1.0, weights[1].weight);
 
   /* Zero weight with both groups soft-locked: both should pick up the slack equally. */
   weights[0].weight = 0.0;
   weights[1].weight = 0.0;
-  BKE_defvert_normalize_ex(vert, {}, {false, false}, {true, true});
+  BLK_defvert_normalize_ex(vert, {}, {false, false}, {true, true});
   EXPECT_FLOAT_EQ(0.5, weights[0].weight);
   EXPECT_FLOAT_EQ(0.5, weights[1].weight);
 }
@@ -185,7 +185,7 @@ TEST_F(DeformWeightsNormalizeTest, FourWeights)
   weights[2].weight = 0.125;
   weights[3].weight = 0.125;
   weights[0].weight = 0.0625;
-  BKE_defvert_normalize_ex(vert, {}, {true, false, false, false}, {false, false, true, false});
+  BLK_defvert_normalize_ex(vert, {}, {true, false, false, false}, {false, false, true, false});
   EXPECT_FLOAT_EQ(0.125, weights[1].weight);
   EXPECT_FLOAT_EQ(0.75 * 2.0 / 3.0, weights[2].weight);
   EXPECT_FLOAT_EQ(0.125, weights[3].weight);
@@ -196,7 +196,7 @@ TEST_F(DeformWeightsNormalizeTest, FourWeights)
   weights[2].weight = 0.125;
   weights[3].weight = 0.125;
   weights[0].weight = 0.125;
-  BKE_defvert_normalize_ex(vert, {}, {true, false, false, false}, {false, true, true, false});
+  BLK_defvert_normalize_ex(vert, {}, {true, false, false, false}, {false, true, true, false});
   EXPECT_FLOAT_EQ(0.125, weights[1].weight);
   EXPECT_FLOAT_EQ(0.125, weights[2].weight);
   EXPECT_FLOAT_EQ(0.125, weights[3].weight);
@@ -208,7 +208,7 @@ TEST_F(DeformWeightsNormalizeTest, FourWeights)
   weights[2].weight = 0.0;
   weights[3].weight = 0.125;
   weights[0].weight = 0.0;
-  BKE_defvert_normalize_ex(vert, {}, {true, false, false, false}, {false, false, true, false});
+  BLK_defvert_normalize_ex(vert, {}, {true, false, false, false}, {false, false, true, false});
   EXPECT_FLOAT_EQ(0.125, weights[1].weight);
   EXPECT_FLOAT_EQ(0.0, weights[2].weight);
   EXPECT_FLOAT_EQ(0.875, weights[3].weight);
@@ -220,7 +220,7 @@ TEST_F(DeformWeightsNormalizeTest, FourWeights)
   weights[2].weight = 0.125;
   weights[3].weight = 0.25;
   weights[0].weight = 0.0;
-  BKE_defvert_normalize_ex(vert, {}, {true, false, false, false}, {false, true, true, false});
+  BLK_defvert_normalize_ex(vert, {}, {true, false, false, false}, {false, true, true, false});
   EXPECT_FLOAT_EQ(0.125, weights[1].weight);
   EXPECT_FLOAT_EQ(0.875 / 3.0, weights[2].weight);
   EXPECT_FLOAT_EQ(0.875 * 2.0 / 3.0, weights[3].weight);

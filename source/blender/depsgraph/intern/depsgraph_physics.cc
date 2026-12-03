@@ -13,11 +13,11 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_listbase.hh"
 
-#include "BKE_collision.h"
-#include "BKE_dynamicpaint.h"
-#include "BKE_effect.h"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
+#include "BLK_collision.h"
+#include "BLK_dynamicpaint.h"
+#include "BLK_effect.h"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
 
 #include "DNA_collection_types.h"
 #include "DNA_object_force_types.h"
@@ -121,7 +121,7 @@ void DEG_add_collision_relations(DepsNodeHandle *handle,
   ListBaseT<CollisionRelation> *relations = build_collision_relations(
       deg_graph, collection, modifier_type);
 
-  /* Expand tag objects, matching: #BKE_object_modifier_update_subframe behavior. */
+  /* Expand tag objects, matching: #BLK_object_modifier_update_subframe behavior. */
 
   /* NOTE: #eModifierType_Fluid should be included,
    * leave out for the purpose of validating the fix for dynamic paint only. */
@@ -138,7 +138,7 @@ void DEG_add_collision_relations(DepsNodeHandle *handle,
       continue;
     }
     if (filter_function &&
-        !filter_function(ob1, BKE_modifiers_findby_type(ob1, ModifierType(modifier_type))))
+        !filter_function(ob1, BLK_modifiers_findby_type(ob1, ModifierType(modifier_type))))
     {
       continue;
     }
@@ -147,18 +147,18 @@ void DEG_add_collision_relations(DepsNodeHandle *handle,
       /* Add relations for `ob1` and other objects it references,
        * using `object_component_map` to avoid redundant calls.
        *
-       * When #BKE_object_modifier_update_subframe is used by a modifier,
+       * When #BLK_object_modifier_update_subframe is used by a modifier,
        * it's important the depsgraph tags objects this modifier uses.
        *
        * Without this, access to objects is not thread-safe, see: #142137.
        *
-       * NOTE(@ideasman42): #BKE_object_modifier_update_subframe calls
-       * #BKE_animsys_evaluate_animdata, depending on the object type.
+       * NOTE(@ideasman42): #BLK_object_modifier_update_subframe calls
+       * #BLK_animsys_evaluate_animdata, depending on the object type.
        * Equivalent relations could be added here.
        * This was not done and there are no bug reports relating to this,
        * so leave as-is unless the current code is failing in a real world scenario. */
 
-      BKE_object_modifier_update_subframe_only_callback(
+      BLK_object_modifier_update_subframe_only_callback(
           ob1,
           true,
           OBJECT_MODIFIER_UPDATE_SUBFRAME_RECURSION_DEFAULT,
@@ -259,13 +259,13 @@ ListBaseT<EffectorRelation> *build_effector_relations(Depsgraph *graph, Collecti
     hash = graph->physics_relations_effector;
   }
   /* If collection is nullptr still use it as a key.
-   * In this case the BKE_effector_relations_create() will create relates for all bases in the
+   * In this case the BLK_effector_relations_create() will create relates for all bases in the
    * view layer.
    */
   ID *collection_id = object_id_safe(collection);
   return hash->lookup_or_add_cb(collection_id, [&]() {
     ::blinder::Depsgraph *depsgraph = reinterpret_cast<::blinder::Depsgraph *>(graph);
-    return BKE_effector_relations_create(depsgraph, graph->scene, graph->view_layer, collection);
+    return BLK_effector_relations_create(depsgraph, graph->scene, graph->view_layer, collection);
   });
 }
 
@@ -281,13 +281,13 @@ ListBaseT<CollisionRelation> *build_collision_relations(Depsgraph *graph,
     hash = graph->physics_relations_collision[type];
   }
   /* If collection is nullptr still use it as a key.
-   * In this case the BKE_collision_relations_create() will create relates for all bases in the
+   * In this case the BLK_collision_relations_create() will create relates for all bases in the
    * view layer.
    */
   ID *collection_id = object_id_safe(collection);
   return hash->lookup_or_add_cb(collection_id, [&]() {
     ::blinder::Depsgraph *depsgraph = reinterpret_cast<::blinder::Depsgraph *>(graph);
-    return BKE_collision_relations_create(depsgraph, collection, modifier_type);
+    return BLK_collision_relations_create(depsgraph, collection, modifier_type);
   });
 }
 
@@ -295,7 +295,7 @@ void clear_physics_relations(Depsgraph *graph)
 {
   if (graph->physics_relations_effector) {
     for (ListBaseT<EffectorRelation> *list : graph->physics_relations_effector->values()) {
-      BKE_effector_relations_free(list);
+      BLK_effector_relations_free(list);
     }
     delete graph->physics_relations_effector;
     graph->physics_relations_effector = nullptr;
@@ -305,7 +305,7 @@ void clear_physics_relations(Depsgraph *graph)
     Map<const ID *, ListBaseT<CollisionRelation> *> *hash = graph->physics_relations_collision[i];
     if (hash) {
       for (ListBaseT<CollisionRelation> *list : hash->values()) {
-        BKE_collision_relations_free(list);
+        BLK_collision_relations_free(list);
       }
       delete hash;
       graph->physics_relations_collision[i] = nullptr;

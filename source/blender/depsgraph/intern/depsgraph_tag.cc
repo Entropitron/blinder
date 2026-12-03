@@ -25,14 +25,14 @@
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_anim_data.hh"
-#include "BKE_global.hh"
-#include "BKE_idtype.hh"
-#include "BKE_image.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_node.hh"
-#include "BKE_scene.hh"
-#include "BKE_workspace.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_global.hh"
+#include "BLK_idtype.hh"
+#include "BLK_image.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_node.hh"
+#include "BLK_scene.hh"
+#include "BLK_workspace.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_debug.hh"
@@ -552,7 +552,7 @@ void graph_tag_ids_for_visible_update(Depsgraph *graph)
     if (!deg::deg_eval_copy_is_expanded(id_node->id_cow)) {
       flags |= ID_RECALC_SYNC_TO_EVAL;
       if (do_time) {
-        if (BKE_animdata_from_id(id_node->id_orig) != nullptr) {
+        if (BLK_animdata_from_id(id_node->id_orig) != nullptr) {
           flags |= ID_RECALC_ANIMATION;
         }
       }
@@ -669,7 +669,7 @@ void id_tag_update(Main *bmain, ID *id, uint flags, eUpdateSource update_source)
   }
 
   if (update_source & DEG_UPDATE_SOURCE_USER_EDIT) {
-    BKE_lib_override_id_tag_on_deg_tag_from_user(id);
+    BLK_lib_override_id_tag_on_deg_tag_from_user(id);
   }
 
   /* Accumulate all tags for an ID between two undo steps, so they can be
@@ -894,7 +894,7 @@ void DEG_graph_id_type_tag(Depsgraph *depsgraph, short id_type)
     DEG_graph_id_type_tag(depsgraph, ID_WO);
     DEG_graph_id_type_tag(depsgraph, ID_SCE);
   }
-  const int id_type_index = BKE_idtype_idcode_to_index(id_type);
+  const int id_type_index = BLK_idtype_idcode_to_index(id_type);
   deg::Depsgraph *deg_graph = reinterpret_cast<deg::Depsgraph *>(depsgraph);
   deg_graph->id_type_updated[id_type_index] = 1;
 }

@@ -8,13 +8,13 @@
 
 #include <iostream>
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_filters.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_instances.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_filters.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_instances.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
 
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
@@ -751,8 +751,8 @@ static Mesh *imesh_to_mesh(meshintersect::IMesh *im, MeshesToIMeshInfo &mim)
     out_totloop += f->size();
   }
   /* Will calculate edges later. */
-  Mesh *result = BKE_mesh_new_nomain(out_totvert, 0, out_faces_num, out_totloop);
-  BKE_mesh_copy_parameters_for_eval(result, mim.joined_mesh);
+  Mesh *result = BLK_mesh_new_nomain(out_totvert, 0, out_faces_num, out_totloop);
+  BLK_mesh_copy_parameters_for_eval(result, mim.joined_mesh);
   bke::MutableAttributeAccessor dst_attributes = result->attributes_for_write();
 
   static_assert(meshintersect::NO_INDEX == -1);
@@ -1122,7 +1122,7 @@ static Mesh *mesh_boolean_float(Span<const Mesh *> meshes,
   if (meshes.size() == 1) {
     /* The float solver doesn't do self union. Just return nullptr, which will
      * cause geometry nodes to leave the input as is. */
-    return BKE_mesh_copy_for_eval(*meshes[0]);
+    return BLK_mesh_copy_for_eval(*meshes[0]);
   }
 
   Array<std::array<BMLoop *, 3>> looptris;
@@ -1140,7 +1140,7 @@ static Mesh *mesh_boolean_float(Span<const Mesh *> meshes,
                       false,
                       boolean_mode,
                       1e-6f);
-    Mesh *result = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, meshes[0]);
+    Mesh *result = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, meshes[0]);
     BM_mesh_free(bm);
     return result;
   }
@@ -1164,12 +1164,12 @@ static Mesh *mesh_boolean_float(Span<const Mesh *> meshes,
                       false,
                       boolean_mode,
                       1e-6f);
-    Mesh *result_i_mesh = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, meshes[0]);
+    Mesh *result_i_mesh = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, meshes[0]);
     BM_mesh_free(bm);
     if (prev_result_mesh != nullptr) {
       /* Except in the first iteration, two_meshes[0] holds the intermediate
        * mesh result from the previous iteration. */
-      BKE_id_free(nullptr, prev_result_mesh);
+      BLK_id_free(nullptr, prev_result_mesh);
     }
     if (i < meshes.size() - 2) {
       two_meshes[0] = result_i_mesh;

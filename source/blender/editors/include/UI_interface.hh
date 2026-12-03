@@ -281,7 +281,7 @@ void uilist_filter_and_sort_items(uiList *ui_list,
 /**
  * Override this for all available view types.
  * \param idname: Used for restoring persistent state of this view, potentially written to files.
- * Must not be longer than #BKE_ST_MAXNAME (including 0 terminator).
+ * Must not be longer than #BLK_ST_MAXNAME (including 0 terminator).
  */
 AbstractGridView *block_add_view(Block &block,
                                  StringRef idname,

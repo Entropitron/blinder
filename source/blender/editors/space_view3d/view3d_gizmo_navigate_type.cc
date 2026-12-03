@@ -21,7 +21,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_sort_utils.hh"
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"

@@ -28,11 +28,11 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh_legacy_convert.hh"
-#include "BKE_particle.h"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh_legacy_convert.hh"
+#include "BLK_particle.h"
 
 namespace blinder {
 struct ModifierData;
@@ -143,7 +143,7 @@ static bool ObtainCacheParticleData(Hair *hair,
           float3 prev_co_object = zero_float3();
           for (int step_no = 0; step_no < ren_step; step_no++) {
             float3 co_world = prev_co_world;
-            BKE_particle_co_hair(b_psys, b_ob, pa_no, step_no, &co_world.x);
+            BLK_particle_co_hair(b_psys, b_ob, pa_no, step_no, &co_world.x);
             const float3 co_object = transform_point(&itfm, co_world);
             if (step_no > 0) {
               const float step_length = len(co_object - prev_co_object);
@@ -219,7 +219,7 @@ static bool ObtainCacheParticleUV(Hair *hair,
         for (; pa_no < totparts + totchild; pa_no++) {
           /* Add UVs */
           float2 uv = zero_float2();
-          BKE_particle_uv_on_emitter(b_psys, nullptr, psmd, b_pa, pa_no, uv_num, &uv.x);
+          BLK_particle_uv_on_emitter(b_psys, nullptr, psmd, b_pa, pa_no, uv_num, &uv.x);
           CData->curve_uv.push_back_slow(uv);
 
           if (pa_no < totparts && b_pa != b_psys_particles.end()) {
@@ -284,7 +284,7 @@ static bool ObtainCacheParticleVcol(Hair *hair,
         for (; pa_no < totparts + totchild; pa_no++) {
           /* Add vertex colors */
           float4 vcol = make_float4(0.0f, 0.0f, 0.0f, 1.0f);
-          BKE_particle_mcol_on_emitter(b_psys, nullptr, psmd, b_pa, pa_no, vcol_num, &vcol.x);
+          BLK_particle_mcol_on_emitter(b_psys, nullptr, psmd, b_pa, pa_no, vcol_num, &vcol.x);
           CData->curve_vcol.push_back_slow(vcol);
 
           if (pa_no < totparts && b_pa != b_psys_particles.end()) {
@@ -1223,7 +1223,7 @@ void BlenderSync::sync_hair_motion(BObjectInfo &b_ob_info, Hair *hair, const int
   }
 
   /* Export deformed coordinates. */
-  if (ccl::BKE_object_is_deform_modified(b_ob_info, *b_scene, preview)) {
+  if (ccl::BLK_object_is_deform_modified(b_ob_info, *b_scene, preview)) {
     if (b_ob_info.object_data->id_type() == blinder::ID_CV) {
       /* Hair object. */
       sync_hair(hair, b_ob_info, true, motion_step);

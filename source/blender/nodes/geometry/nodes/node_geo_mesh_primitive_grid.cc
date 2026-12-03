@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_material.hh"
+#include "BLK_material.hh"
 
 #include "GEO_mesh_primitive_grid.hh"
 
@@ -51,7 +51,7 @@ static void node_geo_exec(GeoNodeExecParams params)
       "UV Map"_ustr);
 
   Mesh *mesh = geometry::create_grid_mesh(verts_x, verts_y, size_x, size_y, uv_map_id);
-  BKE_id_material_eval_ensure_default_slot(reinterpret_cast<ID *>(mesh));
+  BLK_id_material_eval_ensure_default_slot(reinterpret_cast<ID *>(mesh));
 
   params.set_output("Mesh"_ustr, GeometrySet::from_mesh(mesh));
 }

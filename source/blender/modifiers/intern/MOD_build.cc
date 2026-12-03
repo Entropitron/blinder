@@ -21,11 +21,11 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_scene.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_scene.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -77,7 +77,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   array_utils::fill_index_range<int>({faceMap, faces_src.size()});
 
   Scene *scene = DEG_get_input_scene(ctx->depsgraph);
-  frac = (BKE_scene_ctime_get(scene) - bmd->start) / bmd->length;
+  frac = (BLK_scene_ctime_get(scene) - bmd->start) / bmd->length;
   CLAMP(frac, 0.0f, 1.0f);
   if (bmd->flag & MOD_BUILD_FLAG_REVERSE) {
     frac = 1.0f - frac;
@@ -175,7 +175,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   }
 
   /* now we know the number of verts, edges and faces, we can create the mesh. */
-  result = BKE_mesh_new_nomain_from_template(
+  result = BLK_mesh_new_nomain_from_template(
       mesh, vertHash.size(), edgeHash.size(), faces_dst_num, loops_dst_num);
   MutableSpan<int2> result_edges = result->edges_for_write();
   MutableSpan<int> result_face_offsets = result->face_offsets_for_write();
@@ -289,7 +289,7 @@ ModifierTypeInfo modifierType_Build = {
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_AcceptsCVs,
     /*icon*/ ICON_MOD_BUILD,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

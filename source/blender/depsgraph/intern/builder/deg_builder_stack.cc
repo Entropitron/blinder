@@ -12,7 +12,7 @@
 #include <ios>
 #include <iostream>
 
-#include "BKE_idtype.hh"
+#include "BLK_idtype.hh"
 
 #include "DNA_ID.h"
 #include "DNA_action_types.h"
@@ -35,7 +35,7 @@ namespace {
 
 void print(std::ostream &stream, const ID *id)
 {
-  const IDTypeInfo *id_type_info = BKE_idtype_get_info_from_id(id);
+  const IDTypeInfo *id_type_info = BLK_idtype_get_info_from_id(id);
   stream << std::setw(kPrintTypeWidth) << id_type_info->name << (id->name + 2) << "\n";
 }
 

@@ -9,7 +9,7 @@
 #include "node_shader_util.hh"
 #include "node_util.hh"
 
-#include "BKE_texture.h"
+#include "BLK_texture.h"
 
 #include "NOD_multi_function.hh"
 
@@ -51,8 +51,8 @@ static void sh_node_tex_checker_declare(NodeDeclarationBuilder &b)
 static void node_shader_init_tex_checker(bNodeTree * /*ntree*/, bNode *node)
 {
   NodeTexChecker *tex = MEM_new<NodeTexChecker>(__func__);
-  BKE_texture_mapping_default(&tex->base.tex_mapping, TEXMAP_TYPE_POINT);
-  BKE_texture_colormapping_default(&tex->base.color_mapping);
+  BLK_texture_mapping_default(&tex->base.tex_mapping, TEXMAP_TYPE_POINT);
+  BLK_texture_colormapping_default(&tex->base.color_mapping);
 
   node->storage = tex;
 }

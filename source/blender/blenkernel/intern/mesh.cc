@@ -41,32 +41,32 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_anim_data.hh"
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_attribute_storage.hh"
-#include "BKE_attribute_storage_blend_write.hh"
-#include "BKE_bake_data_block_id.hh"
-#include "BKE_bpath.hh"
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_editmesh_cache.hh"
-#include "BKE_global.hh"
-#include "BKE_idtype.hh"
-#include "BKE_key.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_legacy_convert.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
-#include "BKE_multires.hh"
-#include "BKE_object.hh"
-#include "BKE_paint_bvh.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_attribute_storage_blend_write.hh"
+#include "BLK_bake_data_block_id.hh"
+#include "BLK_bpath.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_editmesh_cache.hh"
+#include "BLK_global.hh"
+#include "BLK_idtype.hh"
+#include "BLK_key.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_legacy_convert.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
+#include "BLK_multires.hh"
+#include "BLK_object.hh"
+#include "BLK_paint_bvh.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -200,7 +200,7 @@ static void mesh_copy_data(Main *bmain,
 
   mesh_dst->mat = MEM_dupalloc(mesh_src->mat);
 
-  BKE_defgroup_copy_list(&mesh_dst->vertex_group_names, &mesh_src->vertex_group_names);
+  BLK_defgroup_copy_list(&mesh_dst->vertex_group_names, &mesh_src->vertex_group_names);
   mesh_dst->active_color_attribute = static_cast<char *>(
       MEM_dupalloc(mesh_src->active_color_attribute));
   mesh_dst->default_color_attribute = static_cast<char *>(
@@ -239,7 +239,7 @@ static void mesh_copy_data(Main *bmain,
   mesh_dst->mselect = MEM_dupalloc(mesh_dst->mselect);
 
   if (mesh_src->key && (flag & LIB_ID_COPY_SHAPEKEY)) {
-    BKE_id_copy_in_lib(bmain,
+    BLK_id_copy_in_lib(bmain,
                        owner_library,
                        &mesh_src->key->id,
                        &mesh_dst->id,
@@ -283,10 +283,10 @@ static void mesh_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   Mesh *mesh = reinterpret_cast<Mesh *>(id);
 
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, mesh->texcomesh, IDWALK_CB_NEVER_SELF);
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, mesh->key, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, mesh->texcomesh, IDWALK_CB_NEVER_SELF);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, mesh->key, IDWALK_CB_USER);
   for (int i = 0; i < mesh->totcol; i++) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, mesh->mat[i], IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, mesh->mat[i], IDWALK_CB_USER);
   }
 }
 
@@ -304,7 +304,7 @@ static void mesh_foreach_path(ID *id, BPathForeachPathData *bpath_data)
                       return CustomData_external_test(&data, eCustomDataType(layer.type));
                     }))
     {
-      BKE_bpath_foreach_path_fixed_process(
+      BLK_bpath_foreach_path_fixed_process(
           bpath_data, data.external->filepath, sizeof(data.external->filepath));
     }
   }
@@ -400,9 +400,9 @@ static void mesh_blend_write(BlendWriter *writer, ID *id, const void *id_address
   writer->write_id_struct(id_address, mesh, [](BlendStructWriter<Mesh> &struct_writer) {
     struct_writer.generated_ptr(offsetof(Mesh, attribute_storage.dna_attributes));
   });
-  BKE_id_blend_write(writer, &mesh->id);
+  BLK_id_blend_write(writer, &mesh->id);
 
-  BKE_defbase_blend_write(writer, &mesh->vertex_group_names);
+  BLK_defbase_blend_write(writer, &mesh->vertex_group_names);
   writer->write_string(mesh->active_color_attribute);
   writer->write_string(mesh->default_color_attribute);
   writer->write_string(mesh->active_uv_map_attribute);
@@ -471,7 +471,7 @@ static void mesh_blend_read_data(BlendDataReader *reader, ID *id)
   if (mesh->deform_verts().is_empty()) {
     /* Vertex group data was also an owning pointer in old Blender versions.
      * Don't read them again if they were read as part of #CustomData. */
-    BKE_defvert_blend_read(reader, mesh->verts_num, mesh->dvert);
+    BLK_defvert_blend_read(reader, mesh->verts_num, mesh->dvert);
   }
   BLO_read_string(reader, &mesh->active_color_attribute);
   BLO_read_string(reader, &mesh->default_color_attribute);
@@ -537,15 +537,15 @@ IDTypeInfo IDType_ID_ME = {
     .lib_override_apply_post = nullptr,
 };
 
-bool BKE_mesh_attribute_required(const StringRef name)
+bool BLK_mesh_attribute_required(const StringRef name)
 {
   return ELEM(name, "position", ".corner_vert", ".corner_edge", ".edge_verts");
 }
 
-void BKE_mesh_ensure_skin_customdata(Mesh *mesh)
+void BLK_mesh_ensure_skin_customdata(Mesh *mesh)
 {
   using namespace bke;
-  if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh)) {
+  if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh)) {
     if (!CustomData_has_layer_named(&bm->vdata, CD_PROP_FLOAT2, "skin_modifier_radius")) {
       BM_data_layer_add_named(bm, &bm->vdata, CD_PROP_FLOAT2, "skin_modifier_radius");
       const int offset = CustomData_get_offset_named(
@@ -585,9 +585,9 @@ void BKE_mesh_ensure_skin_customdata(Mesh *mesh)
   }
 }
 
-bool BKE_mesh_has_custom_loop_normals(Mesh *mesh)
+bool BLK_mesh_has_custom_loop_normals(Mesh *mesh)
 {
-  if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh)) {
+  if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh)) {
     return CustomData_has_layer_named(&bm->ldata, CD_PROP_INT16_2D, "custom_normal");
   }
 
@@ -1139,15 +1139,15 @@ static void clear_attribute_names(Mesh &mesh)
   MEM_SAFE_DELETE(mesh.clone_uv_map_attribute);
 }
 
-void BKE_mesh_clear_geometry(Mesh *mesh)
+void BLK_mesh_clear_geometry(Mesh *mesh)
 {
-  BKE_mesh_runtime_clear_cache(mesh);
+  BLK_mesh_runtime_clear_cache(mesh);
   mesh_clear_geometry(*mesh);
 }
 
-void BKE_mesh_clear_geometry_and_metadata(Mesh *mesh)
+void BLK_mesh_clear_geometry_and_metadata(Mesh *mesh)
 {
-  BKE_mesh_runtime_clear_cache(mesh);
+  BLK_mesh_runtime_clear_cache(mesh);
   mesh_clear_geometry(*mesh);
   clear_attribute_names(*mesh);
 }
@@ -1164,12 +1164,12 @@ static void mesh_tessface_clear_intern(Mesh *mesh, int free_customdata)
   mesh->totface_legacy = 0;
 }
 
-Mesh *BKE_mesh_add(Main *bmain, const char *name)
+Mesh *BLK_mesh_add(Main *bmain, const char *name)
 {
-  return BKE_id_new<Mesh>(bmain, name);
+  return BLK_id_new<Mesh>(bmain, name);
 }
 
-void BKE_mesh_face_offsets_ensure_alloc(Mesh *mesh)
+void BLK_mesh_face_offsets_ensure_alloc(Mesh *mesh)
 {
   BLI_assert(mesh->face_offset_indices == nullptr);
   BLI_assert(mesh->runtime->face_offsets_sharing_info == nullptr);
@@ -1318,7 +1318,7 @@ VectorSet<StringRefNull> Mesh::uv_map_names() const
 
 StringRefNull Mesh::active_uv_map_name() const
 {
-  if (const BMesh *bm = BKE_editmesh_bmesh_get(this)) {
+  if (const BMesh *bm = BLK_editmesh_bmesh_get(this)) {
     const char *name = CustomData_get_active_layer_name(&bm->ldata, CD_PROP_FLOAT2);
     return name ? name : "";
   }
@@ -1327,7 +1327,7 @@ StringRefNull Mesh::active_uv_map_name() const
 
 StringRefNull Mesh::default_uv_map_name() const
 {
-  if (const BMesh *bm = BKE_editmesh_bmesh_get(this)) {
+  if (const BMesh *bm = BLK_editmesh_bmesh_get(this)) {
     const char *name = CustomData_get_render_layer_name(&bm->ldata, CD_PROP_FLOAT2);
     return name ? name : "";
   }
@@ -1349,7 +1349,7 @@ void Mesh::uv_maps_active_set(const StringRef name)
   if (!name.is_empty()) {
     this->active_uv_map_attribute = BLI_strdupn(name.data(), name.size());
   }
-  if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(this)) {
+  if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(this)) {
     int index = CustomData_get_named_layer_index(&bm->ldata, CD_PROP_FLOAT2, name);
     if (index == -1) {
       index = CustomData_get_layer_index(&bm->ldata, CD_PROP_FLOAT2);
@@ -1364,7 +1364,7 @@ void Mesh::uv_maps_default_set(const StringRef name)
   if (!name.is_empty()) {
     this->default_uv_map_attribute = BLI_strdupn(name.data(), name.size());
   }
-  if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(this)) {
+  if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(this)) {
     int index = CustomData_get_named_layer_index(&bm->ldata, CD_PROP_FLOAT2, name);
     if (index == -1) {
       index = CustomData_get_layer_index(&bm->ldata, CD_PROP_FLOAT2);
@@ -1373,7 +1373,7 @@ void Mesh::uv_maps_default_set(const StringRef name)
   }
 }
 
-Mesh *BKE_mesh_new_nomain(const int verts_num,
+Mesh *BLK_mesh_new_nomain(const int verts_num,
                           const int edges_num,
                           const int faces_num,
                           const int corners_num)
@@ -1415,16 +1415,16 @@ Mesh *mesh_new_no_attributes(const int verts_num,
                              const int faces_num,
                              const int corners_num)
 {
-  Mesh *mesh = static_cast<Mesh *>(BKE_libblock_alloc(
-      nullptr, ID_ME, BKE_idtype_idcode_to_name(ID_ME), LIB_ID_CREATE_LOCALIZE));
-  BKE_libblock_init_empty(&mesh->id);
+  Mesh *mesh = static_cast<Mesh *>(BLK_libblock_alloc(
+      nullptr, ID_ME, BLK_idtype_idcode_to_name(ID_ME), LIB_ID_CREATE_LOCALIZE));
+  BLK_libblock_init_empty(&mesh->id);
 
   mesh->verts_num = verts_num;
   mesh->edges_num = edges_num;
   mesh->faces_num = faces_num;
   mesh->corners_num = corners_num;
 
-  BKE_mesh_face_offsets_ensure_alloc(mesh);
+  BLK_mesh_face_offsets_ensure_alloc(mesh);
 
   return mesh;
 }
@@ -1459,7 +1459,7 @@ static void copy_attribute_names(const Mesh &mesh_src, Mesh &mesh_dst)
   }
 }
 
-void BKE_mesh_copy_parameters(Mesh *me_dst, const Mesh *me_src)
+void BLK_mesh_copy_parameters(Mesh *me_dst, const Mesh *me_src)
 {
   /* Copy general settings. */
   me_dst->editflag = me_src->editflag;
@@ -1481,18 +1481,18 @@ void BKE_mesh_copy_parameters(Mesh *me_dst, const Mesh *me_src)
   me_dst->attributes_active_index = me_src->attributes_active_index;
 }
 
-void BKE_mesh_copy_parameters_for_eval(Mesh *me_dst, const Mesh *me_src)
+void BLK_mesh_copy_parameters_for_eval(Mesh *me_dst, const Mesh *me_src)
 {
   /* User counts aren't handled, don't copy into a mesh from #G_MAIN. */
   BLI_assert(me_dst->id.tag & (ID_TAG_NO_MAIN | ID_TAG_COPIED_ON_EVAL));
 
   STRNCPY(me_dst->id.name, me_src->id.name);
-  BKE_mesh_copy_parameters(me_dst, me_src);
+  BLK_mesh_copy_parameters(me_dst, me_src);
   copy_attribute_names(*me_src, *me_dst);
 
   /* Copy vertex group names. */
   BLI_assert(me_dst->vertex_group_names.is_empty());
-  BKE_defgroup_copy_list(&me_dst->vertex_group_names, &me_src->vertex_group_names);
+  BLK_defgroup_copy_list(&me_dst->vertex_group_names, &me_src->vertex_group_names);
 
   /* Copy materials. */
   if (me_dst->mat != nullptr) {
@@ -1504,7 +1504,7 @@ void BKE_mesh_copy_parameters_for_eval(Mesh *me_dst, const Mesh *me_src)
   me_dst->runtime->edit_mesh = me_src->runtime->edit_mesh;
 }
 
-Mesh *BKE_mesh_new_nomain_from_template_ex(const Mesh *me_src,
+Mesh *BLK_mesh_new_nomain_from_template_ex(const Mesh *me_src,
                                            const int verts_num,
                                            const int edges_num,
                                            const int tessface_num,
@@ -1516,7 +1516,7 @@ Mesh *BKE_mesh_new_nomain_from_template_ex(const Mesh *me_src,
   const bool do_tessface = (tessface_num ||
                             ((me_src->totface_legacy != 0) && (me_src->faces_num == 0)));
 
-  Mesh *me_dst = BKE_id_new_nomain<Mesh>(nullptr);
+  Mesh *me_dst = BLK_id_new_nomain<Mesh>(nullptr);
   STRNCPY(me_dst->id.name, me_src->id.name);
 
   me_dst->mselect = MEM_dupalloc(me_src->mselect);
@@ -1527,7 +1527,7 @@ Mesh *BKE_mesh_new_nomain_from_template_ex(const Mesh *me_src,
   me_dst->corners_num = corners_num;
   me_dst->totface_legacy = tessface_num;
 
-  BKE_mesh_copy_parameters_for_eval(me_dst, me_src);
+  BLK_mesh_copy_parameters_for_eval(me_dst, me_src);
 
   CustomData_init_layout_from(
       &me_src->vert_data, &me_dst->vert_data, mask.vmask, CD_SET_DEFAULT, verts_num);
@@ -1548,7 +1548,7 @@ Mesh *BKE_mesh_new_nomain_from_template_ex(const Mesh *me_src,
   /* The destination mesh should at least have valid primary CD layers,
    * even in cases where the source mesh does not. */
   bke::mesh_ensure_required_data_layers(*me_dst);
-  BKE_mesh_face_offsets_ensure_alloc(me_dst);
+  BLK_mesh_face_offsets_ensure_alloc(me_dst);
   if (do_tessface && !CustomData_get_layer(&me_dst->fdata_legacy, CD_MFACE)) {
     CustomData_add_layer(&me_dst->fdata_legacy, CD_MFACE, CD_SET_DEFAULT, me_dst->totface_legacy);
   }
@@ -1564,23 +1564,23 @@ Mesh *BKE_mesh_new_nomain_from_template_ex(const Mesh *me_src,
   return me_dst;
 }
 
-Mesh *BKE_mesh_new_nomain_from_template(const Mesh *me_src,
+Mesh *BLK_mesh_new_nomain_from_template(const Mesh *me_src,
                                         const int verts_num,
                                         const int edges_num,
                                         const int faces_num,
                                         const int corners_num)
 {
-  return BKE_mesh_new_nomain_from_template_ex(
+  return BLK_mesh_new_nomain_from_template_ex(
       me_src, verts_num, edges_num, 0, faces_num, corners_num, CD_MASK_EVERYTHING);
 }
 
-Mesh *BKE_mesh_copy_for_eval(const Mesh &source)
+Mesh *BLK_mesh_copy_for_eval(const Mesh &source)
 {
   return reinterpret_cast<Mesh *>(
-      BKE_id_copy_ex(nullptr, &source.id, nullptr, LIB_ID_COPY_LOCALIZE));
+      BLK_id_copy_ex(nullptr, &source.id, nullptr, LIB_ID_COPY_LOCALIZE));
 }
 
-BMesh *BKE_mesh_to_bmesh_ex(const Mesh *mesh,
+BMesh *BLK_mesh_to_bmesh_ex(const Mesh *mesh,
                             const BMeshCreateParams *create_params,
                             const BMeshFromMeshParams *convert_params)
 {
@@ -1592,7 +1592,7 @@ BMesh *BKE_mesh_to_bmesh_ex(const Mesh *mesh,
   return bm;
 }
 
-BMesh *BKE_mesh_to_bmesh(Mesh *mesh,
+BMesh *BLK_mesh_to_bmesh(Mesh *mesh,
                          const int active_shapekey,
                          const bool add_key_index,
                          const BMeshCreateParams *params)
@@ -1603,27 +1603,27 @@ BMesh *BKE_mesh_to_bmesh(Mesh *mesh,
   bmesh_from_mesh_params.add_key_index = add_key_index;
   bmesh_from_mesh_params.use_shapekey = true;
   bmesh_from_mesh_params.active_shapekey = active_shapekey;
-  return BKE_mesh_to_bmesh_ex(mesh, params, &bmesh_from_mesh_params);
+  return BLK_mesh_to_bmesh_ex(mesh, params, &bmesh_from_mesh_params);
 }
 
-Mesh *BKE_mesh_from_bmesh_nomain(BMesh *bm,
+Mesh *BLK_mesh_from_bmesh_nomain(BMesh *bm,
                                  const BMeshToMeshParams *params,
                                  const Mesh *me_settings)
 {
   BLI_assert(params->calc_object_remap == false);
-  Mesh *mesh = BKE_id_new_nomain<Mesh>(nullptr);
+  Mesh *mesh = BLK_id_new_nomain<Mesh>(nullptr);
   BM_mesh_bm_to_me(nullptr, bm, mesh, params);
-  BKE_mesh_copy_parameters_for_eval(mesh, me_settings);
+  BLK_mesh_copy_parameters_for_eval(mesh, me_settings);
   return mesh;
 }
 
-Mesh *BKE_mesh_from_bmesh_for_eval_nomain(BMesh *bm,
+Mesh *BLK_mesh_from_bmesh_for_eval_nomain(BMesh *bm,
                                           const CustomData_MeshMasks *cd_mask_extra,
                                           const Mesh *me_settings)
 {
-  Mesh *mesh = BKE_id_new_nomain<Mesh>(nullptr);
+  Mesh *mesh = BLK_id_new_nomain<Mesh>(nullptr);
   BM_mesh_bm_to_me_for_eval(*bm, *mesh, cd_mask_extra);
-  BKE_mesh_copy_parameters_for_eval(mesh, me_settings);
+  BLK_mesh_copy_parameters_for_eval(mesh, me_settings);
   return mesh;
 }
 
@@ -1637,20 +1637,20 @@ static void ensure_orig_index_layer(CustomData &data, const int size)
   array_utils::fill_index_range<int>({indices, size});
 }
 
-void BKE_mesh_ensure_default_orig_index_customdata(Mesh *mesh)
+void BLK_mesh_ensure_default_orig_index_customdata(Mesh *mesh)
 {
   BLI_assert(mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_MDATA);
-  BKE_mesh_ensure_default_orig_index_customdata_no_check(mesh);
+  BLK_mesh_ensure_default_orig_index_customdata_no_check(mesh);
 }
 
-void BKE_mesh_ensure_default_orig_index_customdata_no_check(Mesh *mesh)
+void BLK_mesh_ensure_default_orig_index_customdata_no_check(Mesh *mesh)
 {
   ensure_orig_index_layer(mesh->vert_data, mesh->verts_num);
   ensure_orig_index_layer(mesh->edge_data, mesh->edges_num);
   ensure_orig_index_layer(mesh->face_data, mesh->faces_num);
 }
 
-void BKE_mesh_texspace_calc(Mesh *mesh)
+void BLK_mesh_texspace_calc(Mesh *mesh)
 {
   if (mesh->texspace_flag & ME_TEXSPACE_FLAG_AUTO) {
     const Bounds<float3> bounds = mesh->bounds_min_max().value_or(
@@ -1682,18 +1682,18 @@ void BKE_mesh_texspace_calc(Mesh *mesh)
   }
 }
 
-void BKE_mesh_texspace_ensure(Mesh *mesh)
+void BLK_mesh_texspace_ensure(Mesh *mesh)
 {
   if ((mesh->texspace_flag & ME_TEXSPACE_FLAG_AUTO) &&
       !(mesh->texspace_flag & ME_TEXSPACE_FLAG_AUTO_EVALUATED))
   {
-    BKE_mesh_texspace_calc(mesh);
+    BLK_mesh_texspace_calc(mesh);
   }
 }
 
-void BKE_mesh_texspace_get(Mesh *mesh, float r_texspace_location[3], float r_texspace_size[3])
+void BLK_mesh_texspace_get(Mesh *mesh, float r_texspace_location[3], float r_texspace_size[3])
 {
-  BKE_mesh_texspace_ensure(mesh);
+  BLK_mesh_texspace_ensure(mesh);
 
   if (r_texspace_location) {
     copy_v3_v3(r_texspace_location, mesh->texspace_location);
@@ -1703,12 +1703,12 @@ void BKE_mesh_texspace_get(Mesh *mesh, float r_texspace_location[3], float r_tex
   }
 }
 
-void BKE_mesh_texspace_get_reference(Mesh *mesh,
+void BLK_mesh_texspace_get_reference(Mesh *mesh,
                                      char **r_texspace_flag,
                                      float **r_texspace_location,
                                      float **r_texspace_size)
 {
-  BKE_mesh_texspace_ensure(mesh);
+  BLK_mesh_texspace_ensure(mesh);
 
   if (r_texspace_flag != nullptr) {
     *r_texspace_flag = &mesh->texspace_flag;
@@ -1721,7 +1721,7 @@ void BKE_mesh_texspace_get_reference(Mesh *mesh,
   }
 }
 
-Array<float3> BKE_mesh_orco_verts_get(const Object *ob)
+Array<float3> BLK_mesh_orco_verts_get(const Object *ob)
 {
   const Mesh *mesh = id_cast<const Mesh *>(ob->data);
   const Mesh *tme = mesh->texcomesh ? mesh->texcomesh : mesh;
@@ -1734,11 +1734,11 @@ Array<float3> BKE_mesh_orco_verts_get(const Object *ob)
   return result;
 }
 
-void BKE_mesh_orco_verts_transform(Mesh *mesh, MutableSpan<float3> orco, const bool invert)
+void BLK_mesh_orco_verts_transform(Mesh *mesh, MutableSpan<float3> orco, const bool invert)
 {
   float texspace_location[3], texspace_size[3];
 
-  BKE_mesh_texspace_get(
+  BLK_mesh_texspace_get(
       mesh->texcomesh ? mesh->texcomesh : mesh, texspace_location, texspace_size);
 
   if (invert) {
@@ -1757,26 +1757,26 @@ void BKE_mesh_orco_verts_transform(Mesh *mesh, MutableSpan<float3> orco, const b
   }
 }
 
-void BKE_mesh_orco_verts_transform(Mesh *mesh, float (*orco)[3], int totvert, bool invert)
+void BLK_mesh_orco_verts_transform(Mesh *mesh, float (*orco)[3], int totvert, bool invert)
 {
-  BKE_mesh_orco_verts_transform(mesh, {reinterpret_cast<float3 *>(orco), totvert}, invert);
+  BLK_mesh_orco_verts_transform(mesh, {reinterpret_cast<float3 *>(orco), totvert}, invert);
 }
 
-void BKE_mesh_orco_ensure(Object *ob, Mesh *mesh)
+void BLK_mesh_orco_ensure(Object *ob, Mesh *mesh)
 {
   if (CustomData_has_layer(&mesh->vert_data, CD_ORCO)) {
     return;
   }
 
   /* Orcos are stored in normalized 0..1 range by convention. */
-  Array<float3> orcodata = BKE_mesh_orco_verts_get(ob);
-  BKE_mesh_orco_verts_transform(mesh, orcodata, false);
+  Array<float3> orcodata = BLK_mesh_orco_verts_get(ob);
+  BLK_mesh_orco_verts_transform(mesh, orcodata, false);
   float3 *data = static_cast<float3 *>(
       CustomData_add_layer(&mesh->vert_data, CD_ORCO, CD_CONSTRUCT, mesh->verts_num));
   MutableSpan(data, mesh->verts_num).copy_from(orcodata);
 }
 
-Mesh *BKE_mesh_from_object(Object *ob)
+Mesh *BLK_mesh_from_object(Object *ob)
 {
   if (ob == nullptr) {
     return nullptr;
@@ -1788,7 +1788,7 @@ Mesh *BKE_mesh_from_object(Object *ob)
   return nullptr;
 }
 
-void BKE_mesh_assign_object(Main *bmain, Object *ob, Mesh *mesh)
+void BLK_mesh_assign_object(Main *bmain, Object *ob, Mesh *mesh)
 {
   ID *old = nullptr;
 
@@ -1807,12 +1807,12 @@ void BKE_mesh_assign_object(Main *bmain, Object *ob, Mesh *mesh)
     id_us_plus(ob->data);
   }
 
-  BKE_object_materials_sync_length(bmain, ob, id_cast<ID *>(mesh));
+  BLK_object_materials_sync_length(bmain, ob, id_cast<ID *>(mesh));
 
-  BKE_modifiers_test_object(ob);
+  BLK_modifiers_test_object(ob);
 }
 
-void BKE_mesh_material_index_remove(Mesh *mesh, short index)
+void BLK_mesh_material_index_remove(Mesh *mesh, short index)
 {
   using namespace blinder::bke;
   MutableAttributeAccessor attributes = mesh->attributes_for_write();
@@ -1833,10 +1833,10 @@ void BKE_mesh_material_index_remove(Mesh *mesh, short index)
   indices_span.save();
   material_indices.finish();
 
-  BKE_mesh_tessface_clear(mesh);
+  BLK_mesh_tessface_clear(mesh);
 }
 
-bool BKE_mesh_material_index_used(Mesh *mesh, short index)
+bool BLK_mesh_material_index_used(Mesh *mesh, short index)
 {
   using namespace blinder::bke;
   const AttributeAccessor attributes = mesh->attributes();
@@ -1849,16 +1849,16 @@ bool BKE_mesh_material_index_used(Mesh *mesh, short index)
   return indices_span.contains(index);
 }
 
-void BKE_mesh_material_index_clear(Mesh *mesh)
+void BLK_mesh_material_index_clear(Mesh *mesh)
 {
   using namespace blinder::bke;
   MutableAttributeAccessor attributes = mesh->attributes_for_write();
   attributes.remove("material_index");
 
-  BKE_mesh_tessface_clear(mesh);
+  BLK_mesh_tessface_clear(mesh);
 }
 
-void BKE_mesh_material_remap(Mesh *mesh, const uint *remap, uint remap_len)
+void BLK_mesh_material_remap(Mesh *mesh, const uint *remap, uint remap_len)
 {
   using namespace blinder::bke;
   const short remap_len_short = short(remap_len);
@@ -1870,7 +1870,7 @@ void BKE_mesh_material_remap(Mesh *mesh, const uint *remap, uint remap_len)
   } \
   ((void)0)
 
-  if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh)) {
+  if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh)) {
     BMIter iter;
     BMFace *efa;
 
@@ -1941,15 +1941,15 @@ void mesh_sharp_edges_set_from_angle(Mesh &mesh, const float angle, const bool k
 
 std::optional<Bounds<float3>> Mesh::bounds_min_max() const
 {
-  const int verts_num = BKE_mesh_wrapper_vert_len(this);
+  const int verts_num = BLK_mesh_wrapper_vert_len(this);
   if (verts_num == 0) {
     return std::nullopt;
   }
   this->runtime->bounds_cache.ensure([&](Bounds<float3> &r_bounds) {
     switch (this->runtime->wrapper_type) {
       case ME_WRAPPER_TYPE_BMESH:
-        r_bounds = *BKE_editmesh_cache_calc_minmax(
-            *const_cast<BMesh *>(BKE_editmesh_bmesh_get(this)), *this->runtime->edit_data);
+        r_bounds = *BLK_editmesh_cache_calc_minmax(
+            *const_cast<BMesh *>(BLK_editmesh_bmesh_get(this)), *this->runtime->edit_data);
         break;
       case ME_WRAPPER_TYPE_MDATA:
       case ME_WRAPPER_TYPE_SUBD:
@@ -1967,14 +1967,14 @@ void Mesh::bounds_set_eager(const Bounds<float3> &bounds)
 
 static bool use_bmesh_material_indices(const Mesh &mesh)
 {
-  return mesh.runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH && BKE_editmesh_bmesh_get(&mesh);
+  return mesh.runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH && BLK_editmesh_bmesh_get(&mesh);
 }
 
 std::optional<int> Mesh::material_index_max() const
 {
   this->runtime->max_material_index.ensure([&](std::optional<int> &value) {
     if (use_bmesh_material_indices(*this)) {
-      const BMesh *bm = BKE_editmesh_bmesh_get(this);
+      const BMesh *bm = BLK_editmesh_bmesh_get(this);
       if (bm->totface == 0) {
         value = std::nullopt;
         return;
@@ -2017,7 +2017,7 @@ const VectorSet<int> &Mesh::material_indices_used() const
     /* Find used indices in parallel and then create the vector set in the end. */
     Array<bool> used_indices(max_material_index + 1, false);
     if (use_bmesh_material_indices(*this)) {
-      const BMesh *bm = BKE_editmesh_bmesh_get(this);
+      const BMesh *bm = BLK_editmesh_bmesh_get(this);
       BMFace *efa;
       BMIter iter;
       BM_ITER_MESH (efa, &iter, const_cast<BMesh *>(bm), BM_FACES_OF_MESH) {
@@ -2105,7 +2105,7 @@ void mesh_transform(Mesh &mesh, const float4x4 &transform, bool do_shape_keys)
 
 }  // namespace bke
 
-void BKE_mesh_tessface_clear(Mesh *mesh)
+void BLK_mesh_tessface_clear(Mesh *mesh)
 {
   mesh_tessface_clear_intern(mesh, true);
 }
@@ -2113,13 +2113,13 @@ void BKE_mesh_tessface_clear(Mesh *mesh)
 /* -------------------------------------------------------------------- */
 /* MSelect functions (currently used in weight paint mode) */
 
-void BKE_mesh_mselect_clear(Mesh *mesh)
+void BLK_mesh_mselect_clear(Mesh *mesh)
 {
   MEM_SAFE_DELETE(mesh->mselect);
   mesh->totselect = 0;
 }
 
-void BKE_mesh_mselect_validate(Mesh *mesh)
+void BLK_mesh_mselect_validate(Mesh *mesh)
 {
   using namespace blinder::bke;
   MSelect *mselect_src, *mselect_dst;
@@ -2187,7 +2187,7 @@ void BKE_mesh_mselect_validate(Mesh *mesh)
   mesh->mselect = mselect_dst;
 }
 
-int BKE_mesh_mselect_find(const Mesh *mesh, int index, eMSelect_Type type)
+int BLK_mesh_mselect_find(const Mesh *mesh, int index, eMSelect_Type type)
 {
   BLI_assert(ELEM(type, ME_VSEL, ME_ESEL, ME_FSEL));
 
@@ -2200,7 +2200,7 @@ int BKE_mesh_mselect_find(const Mesh *mesh, int index, eMSelect_Type type)
   return -1;
 }
 
-int BKE_mesh_mselect_active_get(const Mesh *mesh, eMSelect_Type type)
+int BLK_mesh_mselect_active_get(const Mesh *mesh, eMSelect_Type type)
 {
   BLI_assert(ELEM(type, ME_VSEL, ME_ESEL, ME_FSEL));
 
@@ -2212,9 +2212,9 @@ int BKE_mesh_mselect_active_get(const Mesh *mesh, eMSelect_Type type)
   return -1;
 }
 
-void BKE_mesh_mselect_active_set(Mesh *mesh, int index, eMSelect_Type type)
+void BLK_mesh_mselect_active_set(Mesh *mesh, int index, eMSelect_Type type)
 {
-  const int msel_index = BKE_mesh_mselect_find(mesh, index, type);
+  const int msel_index = BLK_mesh_mselect_find(mesh, index, type);
 
   if (msel_index == -1) {
     /* add to the end */
@@ -2233,10 +2233,10 @@ void BKE_mesh_mselect_active_set(Mesh *mesh, int index, eMSelect_Type type)
              (mesh->mselect[mesh->totselect - 1].type == type));
 }
 
-void BKE_mesh_count_selected_items(const Mesh *mesh, int r_count[3])
+void BLK_mesh_count_selected_items(const Mesh *mesh, int r_count[3])
 {
   r_count[0] = r_count[1] = r_count[2] = 0;
-  if (const BMesh *bm = BKE_editmesh_bmesh_get(mesh)) {
+  if (const BMesh *bm = BLK_editmesh_bmesh_get(mesh)) {
     r_count[0] = bm->totvertsel;
     r_count[1] = bm->totedgesel;
     r_count[2] = bm->totfacesel;
@@ -2246,15 +2246,15 @@ void BKE_mesh_count_selected_items(const Mesh *mesh, int r_count[3])
 
 /* **** Depsgraph evaluation **** */
 
-void BKE_mesh_eval_geometry(Depsgraph *depsgraph, Mesh *mesh)
+void BLK_mesh_eval_geometry(Depsgraph *depsgraph, Mesh *mesh)
 {
   DEG_debug_print_eval(depsgraph, __func__, mesh->id.name, mesh);
-  BKE_mesh_texspace_calc(mesh);
+  BLK_mesh_texspace_calc(mesh);
   /* We are here because something did change in the mesh. This means we can not trust the existing
    * evaluated mesh, and we don't know what parts of the mesh did change. So we simply delete the
    * evaluated mesh and let objects to re-create it with updated settings. */
   if (mesh->runtime->mesh_eval != nullptr) {
-    BKE_id_free(nullptr, mesh->runtime->mesh_eval);
+    BLK_id_free(nullptr, mesh->runtime->mesh_eval);
     mesh->runtime->mesh_eval = nullptr;
   }
   if (DEG_is_active(depsgraph)) {

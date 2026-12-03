@@ -26,10 +26,10 @@
 #include "BLI_task.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_global.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
+#include "BLK_attribute.hh"
+#include "BLK_global.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
 
 namespace blinder {
 
@@ -95,12 +95,12 @@ void NormalsCache::store_vector(Vector<float3> &&data)
 
 }  // namespace bke
 
-bool BKE_mesh_vert_normals_are_dirty(const Mesh *mesh)
+bool BLK_mesh_vert_normals_are_dirty(const Mesh *mesh)
 {
   return mesh->runtime->vert_normals_cache.is_dirty();
 }
 
-bool BKE_mesh_face_normals_are_dirty(const Mesh *mesh)
+bool BLK_mesh_face_normals_are_dirty(const Mesh *mesh)
 {
   return mesh->runtime->face_normals_cache.is_dirty();
 }
@@ -514,7 +514,7 @@ Span<float3> Mesh::corner_normals() const
   return this->runtime->corner_normals_cache.data().get_span();
 }
 
-void BKE_lnor_spacearr_init(MLoopNorSpaceArray *lnors_spacearr,
+void BLK_lnor_spacearr_init(MLoopNorSpaceArray *lnors_spacearr,
                             const int numLoops,
                             const char data_type)
 {
@@ -542,14 +542,14 @@ void BKE_lnor_spacearr_init(MLoopNorSpaceArray *lnors_spacearr,
   lnors_spacearr->data_type = data_type;
 }
 
-void BKE_lnor_spacearr_tls_init(MLoopNorSpaceArray *lnors_spacearr,
+void BLK_lnor_spacearr_tls_init(MLoopNorSpaceArray *lnors_spacearr,
                                 MLoopNorSpaceArray *lnors_spacearr_tls)
 {
   *lnors_spacearr_tls = *lnors_spacearr;
   lnors_spacearr_tls->mem = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
 }
 
-void BKE_lnor_spacearr_tls_join(MLoopNorSpaceArray *lnors_spacearr,
+void BLK_lnor_spacearr_tls_join(MLoopNorSpaceArray *lnors_spacearr,
                                 MLoopNorSpaceArray *lnors_spacearr_tls)
 {
   BLI_assert(lnors_spacearr->data_type == lnors_spacearr_tls->data_type);
@@ -558,10 +558,10 @@ void BKE_lnor_spacearr_tls_join(MLoopNorSpaceArray *lnors_spacearr,
   BLI_memarena_merge(lnors_spacearr->mem, lnors_spacearr_tls->mem);
   BLI_memarena_free(lnors_spacearr_tls->mem);
   lnors_spacearr_tls->mem = nullptr;
-  BKE_lnor_spacearr_clear(lnors_spacearr_tls);
+  BLK_lnor_spacearr_clear(lnors_spacearr_tls);
 }
 
-void BKE_lnor_spacearr_clear(MLoopNorSpaceArray *lnors_spacearr)
+void BLK_lnor_spacearr_clear(MLoopNorSpaceArray *lnors_spacearr)
 {
   lnors_spacearr->spaces_num = 0;
   lnors_spacearr->lspacearr = nullptr;
@@ -571,7 +571,7 @@ void BKE_lnor_spacearr_clear(MLoopNorSpaceArray *lnors_spacearr)
   }
 }
 
-void BKE_lnor_spacearr_free(MLoopNorSpaceArray *lnors_spacearr)
+void BLK_lnor_spacearr_free(MLoopNorSpaceArray *lnors_spacearr)
 {
   lnors_spacearr->spaces_num = 0;
   lnors_spacearr->lspacearr = nullptr;
@@ -580,7 +580,7 @@ void BKE_lnor_spacearr_free(MLoopNorSpaceArray *lnors_spacearr)
   lnors_spacearr->mem = nullptr;
 }
 
-MLoopNorSpace *BKE_lnor_space_create(MLoopNorSpaceArray *lnors_spacearr)
+MLoopNorSpace *BLK_lnor_space_create(MLoopNorSpaceArray *lnors_spacearr)
 {
   lnors_spacearr->spaces_num++;
   return static_cast<MLoopNorSpace *>(
@@ -656,7 +656,7 @@ static CornerNormalSpace corner_fan_space_define(const float3 &lnor,
 
 }  // namespace bke::mesh
 
-void BKE_lnor_space_define(MLoopNorSpace *lnor_space,
+void BLK_lnor_space_define(MLoopNorSpace *lnor_space,
                            const float lnor[3],
                            const float vec_ref[3],
                            const float vec_other[3],
@@ -671,7 +671,7 @@ void BKE_lnor_space_define(MLoopNorSpace *lnor_space,
   lnor_space->ref_beta = space.ref_beta;
 }
 
-void BKE_lnor_space_add_loop(MLoopNorSpaceArray *lnors_spacearr,
+void BLK_lnor_space_add_loop(MLoopNorSpaceArray *lnors_spacearr,
                              MLoopNorSpace *lnor_space,
                              const int corner,
                              void *bm_loop,
@@ -744,7 +744,7 @@ static float3 corner_space_custom_data_to_normal(const CornerNormalSpace &lnor_s
 
 }  // namespace bke::mesh
 
-void BKE_lnor_space_custom_data_to_normal(const MLoopNorSpace *lnor_space,
+void BLK_lnor_space_custom_data_to_normal(const MLoopNorSpace *lnor_space,
                                           const short clnor_data[2],
                                           float r_custom_lnor[3])
 {
@@ -810,7 +810,7 @@ short2 corner_space_custom_normal_to_data(const CornerNormalSpace &lnor_space,
 
 }  // namespace bke::mesh
 
-void BKE_lnor_space_custom_normal_to_data(const MLoopNorSpace *lnor_space,
+void BLK_lnor_space_custom_normal_to_data(const MLoopNorSpace *lnor_space,
                                           const float custom_lnor[3],
                                           short r_clnor_data[2])
 {

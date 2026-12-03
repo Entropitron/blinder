@@ -9,9 +9,9 @@
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
-#include "BKE_node_socket_value.hh"
+#include "BLK_node_socket_value.hh"
 
-#include "BKE_node_runtime.hh"
+#include "BLK_node_runtime.hh"
 
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_bundle_signature.hh"

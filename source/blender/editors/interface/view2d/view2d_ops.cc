@@ -18,7 +18,7 @@
 #include "BLI_time.hh" /* USER_ZOOM_CONTINUE */
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"

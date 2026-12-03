@@ -8,13 +8,13 @@
 
 #include <fmt/core.h>
 
-#include "BKE_anim_data.hh"
-#include "BKE_duplilist.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_key.hh"
-#include "BKE_object.hh"
-#include "BKE_particle.h"
+#include "BLK_anim_data.hh"
+#include "BLK_duplilist.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_key.hh"
+#include "BLK_object.hh"
+#include "BLK_particle.h"
 
 #include "BLI_assert.hh"
 #include "BLI_math_matrix.hh"
@@ -73,7 +73,7 @@ bool HierarchyContext::is_object_visible(const enum eEvaluationMode evaluation_m
     object->base_flag = duplicator->base_flag | BASE_FROM_DUPLI;
   }
 
-  const int visibility = BKE_object_visibility(object, evaluation_mode);
+  const int visibility = BLK_object_visibility(object, evaluation_mode);
 
   if (is_dupli) {
     object->base_flag = base_flag;
@@ -121,10 +121,10 @@ bool AbstractHierarchyWriter::check_is_animated(const HierarchyContext &context)
 {
   Object *object = context.object;
 
-  if (BKE_animdata_id_is_animated(object->data)) {
+  if (BLK_animdata_id_is_animated(object->data)) {
     return true;
   }
-  if (BKE_key_from_object(object) != nullptr) {
+  if (BLK_key_from_object(object) != nullptr) {
     return true;
   }
   if (check_has_deforming_physics(context)) {

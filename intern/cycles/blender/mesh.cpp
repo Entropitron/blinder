@@ -26,12 +26,12 @@
 
 #include "DNA_modifier_types.h"
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
 
 #include "GEO_mesh_split_edges.hh"
 
@@ -193,7 +193,7 @@ static void attr_create_generic(Scene *scene,
   AttributeSet &attributes = (subdivision) ? mesh->subd_attributes : mesh->attributes;
   static const ustring u_velocity("velocity");
   const ustring default_color_name{
-      std::string_view(BKE_id_attributes_default_color_name(&b_mesh.id).value_or(""))};
+      std::string_view(BLK_id_attributes_default_color_name(&b_mesh.id).value_or(""))};
 
   b_attributes.foreach_attribute([&](const blinder::bke::AttributeIter &iter) {
     const ustring name{std::string_view(iter.name)};
@@ -779,7 +779,7 @@ static void create_mesh(Scene *scene,
 
     float texspace_location[3];
     float texspace_size[3];
-    BKE_mesh_texspace_get(
+    BLK_mesh_texspace_get(
         const_cast<blinder::Mesh *>(b_mesh.texcomesh ? b_mesh.texcomesh : &b_mesh),
         texspace_location,
         texspace_size);
@@ -1118,12 +1118,12 @@ void BlenderSync::sync_mesh_motion(BObjectInfo &b_ob_info, Mesh *mesh, const int
   /* Skip objects without deforming modifiers. this is not totally reliable,
    * would need a more extensive check to see which objects are animated. */
   const blinder::Mesh *b_mesh = nullptr;
-  if (ccl::BKE_object_is_deform_modified(b_ob_info, *b_scene, preview)) {
+  if (ccl::BLK_object_is_deform_modified(b_ob_info, *b_scene, preview)) {
     /* get derived mesh */
     b_mesh = object_to_mesh(b_ob_info);
   }
 
-  const std::string ob_name = BKE_id_name(b_ob_info.real_object->id);
+  const std::string ob_name = BLK_id_name(b_ob_info.real_object->id);
 
   /* TODO(sergey): Perform preliminary check for number of vertices. */
   if (b_mesh) {

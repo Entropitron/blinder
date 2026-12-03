@@ -50,22 +50,22 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_cloth.hh"
-#include "BKE_collection.hh"
-#include "BKE_duplilist.hh"
-#include "BKE_dynamicpaint.h"
-#include "BKE_fluid.h"
-#include "BKE_global.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_particle.h"
-#include "BKE_pointcache.h"
-#include "BKE_scene.hh"
-#include "BKE_softbody.h"
+#include "BLK_appdir.hh"
+#include "BLK_cloth.hh"
+#include "BLK_collection.hh"
+#include "BLK_duplilist.hh"
+#include "BLK_dynamicpaint.h"
+#include "BLK_fluid.h"
+#include "BLK_global.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_particle.h"
+#include "BLK_pointcache.h"
+#include "BLK_scene.hh"
+#include "BLK_softbody.h"
 
 #include "BLO_read_write.hh"
 
@@ -232,7 +232,7 @@ static void ptcache_softbody_interpolate(int index,
     memcpy(keys[2].vel, old_data + 3, sizeof(float[3]));
   }
   else {
-    BKE_ptcache_make_particle_key(keys + 2, 0, data, cfra2);
+    BLK_ptcache_make_particle_key(keys + 2, 0, data, cfra2);
   }
 
   dfra = cfra2 - cfra1;
@@ -261,7 +261,7 @@ static void ptcache_softbody_error(const ID * /*owner_id*/,
 
 /* Particle functions. */
 
-void BKE_ptcache_make_particle_key(ParticleKey *key, int index, void **data, float time)
+void BLK_ptcache_make_particle_key(ParticleKey *key, int index, void **data, float time)
 {
   PTCACHE_DATA_TO(data, BPHYS_DATA_LOCATION, index, key->co);
   PTCACHE_DATA_TO(data, BPHYS_DATA_VELOCITY, index, key->vel);
@@ -348,7 +348,7 @@ static void ptcache_particle_read(
     return;
   }
 
-  BKE_ptcache_make_particle_key(&pa->state, 0, data, cfra);
+  BLK_ptcache_make_particle_key(&pa->state, 0, data, cfra);
 
   /* set frames cached before birth to birth time */
   if (cfra < pa->time) {
@@ -432,7 +432,7 @@ static void ptcache_particle_interpolate(int index,
     keys[2] = *reinterpret_cast<const ParticleKey *>(old_data);
   }
   else {
-    BKE_ptcache_make_particle_key(keys + 2, 0, data, cfra2);
+    BLK_ptcache_make_particle_key(keys + 2, 0, data, cfra2);
   }
 
   /* determine velocity from previous location */
@@ -615,7 +615,7 @@ static void ptcache_cloth_interpolate(int index,
     memcpy(keys[2].vel, old_data + 6, sizeof(float[3]));
   }
   else {
-    BKE_ptcache_make_particle_key(keys + 2, 0, data, cfra2);
+    BLK_ptcache_make_particle_key(keys + 2, 0, data, cfra2);
   }
 
   dfra = cfra2 - cfra1;
@@ -677,7 +677,7 @@ static void ptcache_cloth_error(const ID *owner_id, void *cloth_v, const char *m
   BLI_assert(GS(owner_id->name) == ID_OB);
   if (clmd->hairdata == nullptr) {
     /* If there is hair data, this modifier does not actually exist on the object. */
-    BKE_modifier_set_error(
+    BLK_modifier_set_error(
         id_cast<Object *>(const_cast<ID *>(owner_id)), &clmd->modifier, "%s", message);
   }
 }
@@ -894,7 +894,7 @@ static void ptcache_rigidbody_error(const ID * /*owner_id*/,
 
 /* Creating ID's */
 
-void BKE_ptcache_id_from_softbody(PTCacheID *pid, Object *ob, SoftBody *sb)
+void BLK_ptcache_id_from_softbody(PTCacheID *pid, Object *ob, SoftBody *sb)
 {
   memset(pid, 0, sizeof(PTCacheID));
 
@@ -930,7 +930,7 @@ void BKE_ptcache_id_from_softbody(PTCacheID *pid, Object *ob, SoftBody *sb)
   pid->max_step = 20;
   pid->file_type = PTCACHE_FILE_PTCACHE;
 }
-void BKE_ptcache_id_from_particles(PTCacheID *pid, Object *ob, ParticleSystem *psys)
+void BLK_ptcache_id_from_particles(PTCacheID *pid, Object *ob, ParticleSystem *psys)
 {
   memset(pid, 0, sizeof(PTCacheID));
 
@@ -994,7 +994,7 @@ void BKE_ptcache_id_from_particles(PTCacheID *pid, Object *ob, ParticleSystem *p
   pid->max_step = 20;
   pid->file_type = PTCACHE_FILE_PTCACHE;
 }
-void BKE_ptcache_id_from_cloth(PTCacheID *pid, Object *ob, ClothModifierData *clmd)
+void BLK_ptcache_id_from_cloth(PTCacheID *pid, Object *ob, ClothModifierData *clmd)
 {
   memset(pid, 0, sizeof(PTCacheID));
 
@@ -1031,7 +1031,7 @@ void BKE_ptcache_id_from_cloth(PTCacheID *pid, Object *ob, ClothModifierData *cl
   pid->file_type = PTCACHE_FILE_PTCACHE;
 }
 
-void BKE_ptcache_id_from_smoke(PTCacheID *pid, Object *ob, FluidModifierData *fmd)
+void BLK_ptcache_id_from_smoke(PTCacheID *pid, Object *ob, FluidModifierData *fmd)
 {
   FluidDomainSettings *fds = fmd->domain;
 
@@ -1048,7 +1048,7 @@ void BKE_ptcache_id_from_smoke(PTCacheID *pid, Object *ob, FluidModifierData *fm
   pid->ptcaches = &(fds->ptcaches[0]);
 }
 
-void BKE_ptcache_id_from_dynamicpaint(PTCacheID *pid, Object *ob, DynamicPaintSurface *surface)
+void BLK_ptcache_id_from_dynamicpaint(PTCacheID *pid, Object *ob, DynamicPaintSurface *surface)
 {
 
   memset(pid, 0, sizeof(PTCacheID));
@@ -1086,7 +1086,7 @@ void BKE_ptcache_id_from_dynamicpaint(PTCacheID *pid, Object *ob, DynamicPaintSu
   pid->file_type = PTCACHE_FILE_PTCACHE;
 }
 
-void BKE_ptcache_id_from_rigidbody(PTCacheID *pid, Object *ob, RigidBodyWorld *rbw)
+void BLK_ptcache_id_from_rigidbody(PTCacheID *pid, Object *ob, RigidBodyWorld *rbw)
 {
 
   memset(pid, 0, sizeof(PTCacheID));
@@ -1124,12 +1124,12 @@ void BKE_ptcache_id_from_rigidbody(PTCacheID *pid, Object *ob, RigidBodyWorld *r
   pid->file_type = PTCACHE_FILE_PTCACHE;
 }
 
-PTCacheID BKE_ptcache_id_find(Object *ob, Scene *scene, PointCache *cache)
+PTCacheID BLK_ptcache_id_find(Object *ob, Scene *scene, PointCache *cache)
 {
   PTCacheID result = {nullptr};
 
   ListBaseT<PTCacheID> pidlist;
-  BKE_ptcache_ids_from_object(&pidlist, ob, scene, MAX_DUPLI_RECUR);
+  BLK_ptcache_ids_from_object(&pidlist, ob, scene, MAX_DUPLI_RECUR);
 
   for (PTCacheID &pid : pidlist) {
     if (pid.cache == cache) {
@@ -1174,7 +1174,7 @@ static bool foreach_object_particle_ptcache(Object *object, PointCacheIdFn callb
     if (psys->part->type == PART_FLUID) {
       continue;
     }
-    BKE_ptcache_id_from_particles(&pid, object, psys);
+    BLK_ptcache_id_from_particles(&pid, object, psys);
     /* TODO figure out the particle modifier for this system and put it here. */
     if (!callback(pid, nullptr)) {
       return false;
@@ -1188,7 +1188,7 @@ static bool foreach_object_modifier_ptcache(Object *object, PointCacheIdFn callb
   PTCacheID pid;
   for (ModifierData *md = object->modifiers.first(); md != nullptr; md = md->next) {
     if (md->type == eModifierType_Cloth) {
-      BKE_ptcache_id_from_cloth(&pid, object, reinterpret_cast<ClothModifierData *>(md));
+      BLK_ptcache_id_from_cloth(&pid, object, reinterpret_cast<ClothModifierData *>(md));
       if (!callback(pid, md)) {
         return false;
       }
@@ -1196,7 +1196,7 @@ static bool foreach_object_modifier_ptcache(Object *object, PointCacheIdFn callb
     else if (md->type == eModifierType_Fluid) {
       FluidModifierData *fmd = reinterpret_cast<FluidModifierData *>(md);
       if (fmd->type & MOD_FLUID_TYPE_DOMAIN) {
-        BKE_ptcache_id_from_smoke(&pid, object, reinterpret_cast<FluidModifierData *>(md));
+        BLK_ptcache_id_from_smoke(&pid, object, reinterpret_cast<FluidModifierData *>(md));
         if (!callback(pid, md)) {
           return false;
         }
@@ -1207,7 +1207,7 @@ static bool foreach_object_modifier_ptcache(Object *object, PointCacheIdFn callb
       if (pmd->canvas) {
         DynamicPaintSurface *surface = pmd->canvas->surfaces.first();
         for (; surface; surface = surface->next) {
-          BKE_ptcache_id_from_dynamicpaint(&pid, object, surface);
+          BLK_ptcache_id_from_dynamicpaint(&pid, object, surface);
           if (!callback(pid, md)) {
             return false;
           }
@@ -1229,7 +1229,7 @@ static bool foreach_object_ptcache(Scene *scene,
   if (object != nullptr) {
     /* Soft body. */
     if (object->soft != nullptr) {
-      BKE_ptcache_id_from_softbody(&pid, object, object->soft);
+      BLK_ptcache_id_from_softbody(&pid, object, object->soft);
       if (!callback(pid, nullptr)) {
         return false;
       }
@@ -1260,7 +1260,7 @@ static bool foreach_object_ptcache(Scene *scene,
   if (scene != nullptr && (object == nullptr || object->rigidbody_object != nullptr) &&
       scene->rigidbody_world != nullptr)
   {
-    BKE_ptcache_id_from_rigidbody(&pid, object, scene->rigidbody_world);
+    BLK_ptcache_id_from_rigidbody(&pid, object, scene->rigidbody_world);
     if (!callback(pid, nullptr)) {
       return false;
     }
@@ -1268,7 +1268,7 @@ static bool foreach_object_ptcache(Scene *scene,
   return true;
 }
 
-void BKE_ptcache_ids_from_object(ListBaseT<PTCacheID> *lb, Object *ob, Scene *scene, int duplis)
+void BLK_ptcache_ids_from_object(ListBaseT<PTCacheID> *lb, Object *ob, Scene *scene, int duplis)
 {
   lb->first_ = lb->last_ = nullptr;
   foreach_object_ptcache(scene, ob, duplis, [&](PTCacheID &pid, ModifierData * /*md*/) -> bool {
@@ -1279,12 +1279,12 @@ void BKE_ptcache_ids_from_object(ListBaseT<PTCacheID> *lb, Object *ob, Scene *sc
   });
 }
 
-void BKE_ptcache_foreach_object_cache(Object &ob, Scene &scene, bool duplis, PointCacheIdFn fn)
+void BLK_ptcache_foreach_object_cache(Object &ob, Scene &scene, bool duplis, PointCacheIdFn fn)
 {
   foreach_object_ptcache(&scene, &ob, duplis, fn);
 }
 
-bool BKE_ptcache_object_has(Scene *scene, Object *ob, int duplis)
+bool BLK_ptcache_object_has(Scene *scene, Object *ob, int duplis)
 {
   bool has_point_cache = false;
   foreach_object_ptcache(scene, ob, duplis, [&](PTCacheID & /*pid*/, ModifierData * /*md*/) {
@@ -1335,9 +1335,9 @@ static int ptcache_frame_from_filename(const char *filename, const char *ext)
 #define MAX_PTCACHE_PATH FILE_MAX
 #define MAX_PTCACHE_FILE (FILE_MAX * 2)
 
-int BKE_ptcache_path(PTCacheID *pid, char dirname[MAX_PTCACHE_PATH])
+int BLK_ptcache_path(PTCacheID *pid, char dirname[MAX_PTCACHE_PATH])
 {
-  const char *blendfile_path = BKE_main_blendfile_path_from_global();
+  const char *blendfile_path = BLK_main_blendfile_path_from_global();
   Library *lib = (pid->owner_id) ? pid->owner_id->lib : nullptr;
   const char *blendfile_path_lib = (lib && (pid->cache->flag & PTCACHE_IGNORE_LIBPATH) == 0) ?
                                        lib->runtime->filepath_abs :
@@ -1368,7 +1368,7 @@ int BKE_ptcache_path(PTCacheID *pid, char dirname[MAX_PTCACHE_PATH])
 
   /* use the temp path. this is weak but better than not using point cache at all */
   /* temporary directory is assumed to exist and ALWAYS has a trailing slash */
-  BLI_snprintf(dirname, MAX_PTCACHE_PATH, "%s" PTCACHE_PATH, BKE_tempdir_session());
+  BLI_snprintf(dirname, MAX_PTCACHE_PATH, "%s" PTCACHE_PATH, BLK_tempdir_session());
 
   return BLI_path_slash_ensure(dirname, MAX_PTCACHE_PATH); /* new strlen() */
 }
@@ -1387,7 +1387,7 @@ static size_t ptcache_filepath_ext_append(PTCacheID *pid,
   /* PointCaches are inserted in object's list on demand, we need a valid index now. */
   if (pid->cache->index < 0) {
     BLI_assert(GS(pid->owner_id->name) == ID_OB);
-    pid->cache->index = pid->stack_index = BKE_object_insert_ptcache(
+    pid->cache->index = pid->stack_index = BLK_object_insert_ptcache(
         id_cast<Object *>(pid->owner_id));
   }
 
@@ -1439,7 +1439,7 @@ static int ptcache_filepath(PTCacheID *pid,
   newname = filepath;
 
   if ((pid->cache->flag & PTCACHE_EXTERNAL) == 0) {
-    const char *blendfile_path = BKE_main_blendfile_path_from_global();
+    const char *blendfile_path = BLK_main_blendfile_path_from_global();
     if (blendfile_path[0] == '\0') {
       return 0; /* save blend file before using disk pointcache */
     }
@@ -1447,7 +1447,7 @@ static int ptcache_filepath(PTCacheID *pid,
 
   /* start with temp dir */
   if (do_path) {
-    len = BKE_ptcache_path(pid, filepath);
+    len = BLK_ptcache_path(pid, filepath);
     newname += len;
   }
   if (pid->cache->name[0] == '\0' && (pid->cache->flag & PTCACHE_EXTERNAL) == 0) {
@@ -1490,7 +1490,7 @@ static PTCacheFile *ptcache_file_open(PTCacheID *pid, int mode, int cfra)
   }
 #endif
   if ((pid->cache->flag & PTCACHE_EXTERNAL) == 0) {
-    const char *blendfile_path = BKE_main_blendfile_path_from_global();
+    const char *blendfile_path = BLK_main_blendfile_path_from_global();
     if (blendfile_path[0] == '\0') {
       return nullptr; /* save blend file before using disk pointcache */
     }
@@ -1681,7 +1681,7 @@ static int ptcache_file_header_begin_write(PTCacheFile *pf)
 
 /* Data pointer handling. */
 
-int BKE_ptcache_data_size(int data_type)
+int BLK_ptcache_data_size(int data_type)
 {
   return ptcache_data_size[data_type];
 }
@@ -1704,7 +1704,7 @@ static void ptcache_file_pointers_init(PTCacheFile *pf)
   pf->cur[BPHYS_DATA_BOIDS] = (data_types & (1 << BPHYS_DATA_BOIDS)) ? &pf->data.boids : nullptr;
 }
 
-int BKE_ptcache_mem_index_find(PTCacheMem *pm, uint index)
+int BLK_ptcache_mem_index_find(PTCacheMem *pm, uint index)
 {
   if (pm->totpoint > 0 && pm->data[BPHYS_DATA_INDEX]) {
     uint *data = static_cast<uint *>(pm->data[BPHYS_DATA_INDEX]);
@@ -1739,7 +1739,7 @@ int BKE_ptcache_mem_index_find(PTCacheMem *pm, uint index)
   return (index < pm->totpoint ? index : -1);
 }
 
-void BKE_ptcache_mem_pointers_init(PTCacheMem *pm, void *cur[BPHYS_TOT_DATA])
+void BLK_ptcache_mem_pointers_init(PTCacheMem *pm, void *cur[BPHYS_TOT_DATA])
 {
   int data_types = pm->data_types;
   int i;
@@ -1749,7 +1749,7 @@ void BKE_ptcache_mem_pointers_init(PTCacheMem *pm, void *cur[BPHYS_TOT_DATA])
   }
 }
 
-void BKE_ptcache_mem_pointers_incr(void *cur[BPHYS_TOT_DATA])
+void BLK_ptcache_mem_pointers_incr(void *cur[BPHYS_TOT_DATA])
 {
   int i;
 
@@ -1759,10 +1759,10 @@ void BKE_ptcache_mem_pointers_incr(void *cur[BPHYS_TOT_DATA])
     }
   }
 }
-int BKE_ptcache_mem_pointers_seek(int point_index, PTCacheMem *pm, void *cur[BPHYS_TOT_DATA])
+int BLK_ptcache_mem_pointers_seek(int point_index, PTCacheMem *pm, void *cur[BPHYS_TOT_DATA])
 {
   int data_types = pm->data_types;
-  int i, index = BKE_ptcache_mem_index_find(pm, point_index);
+  int i, index = BLK_ptcache_mem_index_find(pm, point_index);
 
   if (index < 0) {
     /* Can't give proper location without reallocation, so don't give any location.
@@ -1850,7 +1850,7 @@ static void ptcache_find_frames_around(PTCacheID *pid, uint frame, int *r_fra1, 
   if (pid->cache->flag & PTCACHE_DISK_CACHE) {
     int cfra1 = frame, cfra2 = frame + 1;
 
-    while (cfra1 >= pid->cache->startframe && !BKE_ptcache_id_exist(pid, cfra1)) {
+    while (cfra1 >= pid->cache->startframe && !BLK_ptcache_id_exist(pid, cfra1)) {
       cfra1--;
     }
 
@@ -1858,7 +1858,7 @@ static void ptcache_find_frames_around(PTCacheID *pid, uint frame, int *r_fra1, 
       cfra1 = 0;
     }
 
-    while (cfra2 <= pid->cache->endframe && !BKE_ptcache_id_exist(pid, cfra2)) {
+    while (cfra2 <= pid->cache->endframe && !BLK_ptcache_id_exist(pid, cfra2)) {
       cfra2++;
     }
 
@@ -1907,7 +1907,7 @@ static void ptcache_find_frames_around(PTCacheID *pid, uint frame, int *r_fra1, 
 static bool ptcache_file_points_read(PTCacheFile *pf, PTCacheMem *pm)
 {
   void *cur[BPHYS_TOT_DATA];
-  BKE_ptcache_mem_pointers_init(pm, cur);
+  BLK_ptcache_mem_pointers_init(pm, cur);
 
   for (uint i = 0; i < pm->totpoint; i++) {
     for (int j = 0; j < BPHYS_TOT_DATA; j++) {
@@ -1915,7 +1915,7 @@ static bool ptcache_file_points_read(PTCacheFile *pf, PTCacheMem *pm)
         return false;
       }
     }
-    BKE_ptcache_mem_pointers_incr(cur);
+    BLK_ptcache_mem_pointers_incr(cur);
   }
 
   return true;
@@ -2024,7 +2024,7 @@ static int ptcache_mem_frame_to_disk(PTCacheID *pid, PTCacheMem *pm)
   bool ok = true;
   uint i;
 
-  BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_FRAME, pm->frame);
+  BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_FRAME, pm->frame);
 
   pf = ptcache_file_open(pid, PTCACHE_FILE_WRITE, pm->frame);
 
@@ -2169,7 +2169,7 @@ static int ptcache_read(PTCacheID *pid, int cfra)
                            (pid->data_types & (1 << BPHYS_DATA_INDEX));
 
     void *cur[BPHYS_TOT_DATA];
-    BKE_ptcache_mem_pointers_init(pm, cur);
+    BLK_ptcache_mem_pointers_init(pm, cur);
 
     for (i = 0; i < totpoint; i++) {
       if (use_index) {
@@ -2178,7 +2178,7 @@ static int ptcache_read(PTCacheID *pid, int cfra)
 
       pid->read_point(*index, pid->calldata, cur, float(pm->frame), nullptr);
 
-      BKE_ptcache_mem_pointers_incr(cur);
+      BLK_ptcache_mem_pointers_incr(cur);
     }
 
     if (pid->read_extra_data && pm->extradata.first()) {
@@ -2231,7 +2231,7 @@ static int ptcache_interpolate(PTCacheID *pid, float cfra, int cfra1, int cfra2)
                            (pid->data_types & (1 << BPHYS_DATA_INDEX));
 
     void *cur[BPHYS_TOT_DATA];
-    BKE_ptcache_mem_pointers_init(pm, cur);
+    BLK_ptcache_mem_pointers_init(pm, cur);
 
     for (i = 0; i < totpoint; i++) {
       if (use_index) {
@@ -2240,7 +2240,7 @@ static int ptcache_interpolate(PTCacheID *pid, float cfra, int cfra1, int cfra2)
 
       pid->interpolate_point(
           *index, pid->calldata, cur, cfra, float(cfra1), float(cfra2), nullptr);
-      BKE_ptcache_mem_pointers_incr(cur);
+      BLK_ptcache_mem_pointers_incr(cur);
     }
 
     if (pid->interpolate_extra_data && pm->extradata.first()) {
@@ -2257,7 +2257,7 @@ static int ptcache_interpolate(PTCacheID *pid, float cfra, int cfra1, int cfra2)
   return 1;
 }
 
-int BKE_ptcache_read(PTCacheID *pid, float cfra, bool no_extrapolate_old)
+int BLK_ptcache_read(PTCacheID *pid, float cfra, bool no_extrapolate_old)
 {
   int cfrai = int(floor(cfra)), cfra1 = 0, cfra2 = 0;
   int ret = 0;
@@ -2273,7 +2273,7 @@ int BKE_ptcache_read(PTCacheID *pid, float cfra, bool no_extrapolate_old)
   }
 
   /* first check if we have the actual frame cached */
-  if (cfra == float(cfrai) && BKE_ptcache_id_exist(pid, cfrai)) {
+  if (cfra == float(cfrai) && BLK_ptcache_id_exist(pid, cfrai)) {
     cfra1 = cfrai;
   }
 
@@ -2340,14 +2340,14 @@ int BKE_ptcache_read(PTCacheID *pid, float cfra, bool no_extrapolate_old)
   cfrai = int(cfra);
   /* clear invalid cache frames so that better stuff can be simulated */
   if (pid->cache->flag & PTCACHE_OUTDATED) {
-    BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_AFTER, cfrai);
+    BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_AFTER, cfrai);
   }
   else if (pid->cache->flag & PTCACHE_FRAMES_SKIPPED) {
     if (cfra <= pid->cache->last_exact) {
       pid->cache->flag &= ~PTCACHE_FRAMES_SKIPPED;
     }
 
-    BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_AFTER, std::max(cfrai, pid->cache->last_exact));
+    BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_AFTER, std::max(cfrai, pid->cache->last_exact));
   }
 
   return ret;
@@ -2357,7 +2357,7 @@ static int ptcache_write_stream(PTCacheID *pid, int cfra, int totpoint)
   PTCacheFile *pf = nullptr;
   int error = 0;
 
-  BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_FRAME, cfra);
+  BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_FRAME, cfra);
 
   pf = ptcache_file_open(pid, PTCACHE_FILE_WRITE, cfra);
 
@@ -2408,13 +2408,13 @@ static int ptcache_write(PTCacheID *pid, int cfra, int overwrite)
     return 1;
   }
   void *cur[BPHYS_TOT_DATA];
-  BKE_ptcache_mem_pointers_init(pm, cur);
+  BLK_ptcache_mem_pointers_init(pm, cur);
 
   if (overwrite) {
     if (cache->flag & PTCACHE_DISK_CACHE) {
       int fra = cfra - 1;
 
-      while (fra >= cache->startframe && !BKE_ptcache_id_exist(pid, fra)) {
+      while (fra >= cache->startframe && !BLK_ptcache_id_exist(pid, fra)) {
         fra--;
       }
 
@@ -2429,11 +2429,11 @@ static int ptcache_write(PTCacheID *pid, int cfra, int overwrite)
     for (i = 0; i < totpoint; i++) {
       int write = pid->write_point(i, pid->calldata, cur, cfra);
       if (write) {
-        BKE_ptcache_mem_pointers_incr(cur);
+        BLK_ptcache_mem_pointers_incr(cur);
 
         void *cur2[BPHYS_TOT_DATA];
         /* newly born particles have to be copied to previous cached frame */
-        if (overwrite && write == 2 && pm2 && BKE_ptcache_mem_pointers_seek(i, pm2, cur2)) {
+        if (overwrite && write == 2 && pm2 && BLK_ptcache_mem_pointers_seek(i, pm2, cur2)) {
           pid->write_point(i, pid->calldata, cur2, cfra);
         }
       }
@@ -2474,7 +2474,7 @@ static int ptcache_write_needed(PTCacheID *pid, int cfra, int *overwrite)
 
   /* always start from scratch on the first frame */
   if (cfra && cfra == cache->startframe) {
-    BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, cfra);
+    BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, cfra);
     cache->flag &= ~PTCACHE_REDO_NEEDED;
     return 1;
   }
@@ -2485,13 +2485,13 @@ static int ptcache_write_needed(PTCacheID *pid, int cfra, int *overwrite)
     }
 
     /* find last cached frame */
-    while (efra > cache->startframe && !BKE_ptcache_id_exist(pid, efra)) {
+    while (efra > cache->startframe && !BLK_ptcache_id_exist(pid, efra)) {
       efra--;
     }
 
     /* find second last cached frame */
     ofra = efra - 1;
-    while (ofra > cache->startframe && !BKE_ptcache_id_exist(pid, ofra)) {
+    while (ofra > cache->startframe && !BLK_ptcache_id_exist(pid, ofra)) {
       ofra--;
     }
   }
@@ -2513,7 +2513,7 @@ static int ptcache_write_needed(PTCacheID *pid, int cfra, int *overwrite)
   if (efra >= cache->startframe && cfra > efra) {
     if (ofra >= cache->startframe && efra - ofra < cache->step) {
       /* overwrite previous frame */
-      BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_FRAME, efra);
+      BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_FRAME, efra);
       *overwrite = 1;
     }
     return 1;
@@ -2521,7 +2521,7 @@ static int ptcache_write_needed(PTCacheID *pid, int cfra, int *overwrite)
 
   return 0;
 }
-int BKE_ptcache_write(PTCacheID *pid, uint cfra)
+int BLK_ptcache_write(PTCacheID *pid, uint cfra)
 {
   PointCache *cache = pid->cache;
   if (!pid->totpoint) {
@@ -2573,7 +2573,7 @@ int BKE_ptcache_write(PTCacheID *pid, uint cfra)
 
 /* Clears & resets. */
 
-void BKE_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
+void BLK_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
 {
   uint len; /* store the length of the string */
   uint sta, end;
@@ -2610,7 +2610,7 @@ void BKE_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
     case PTCACHE_CLEAR_BEFORE:
     case PTCACHE_CLEAR_AFTER:
       if (pid->cache->flag & PTCACHE_DISK_CACHE) {
-        BKE_ptcache_path(pid, path);
+        BLK_ptcache_path(pid, path);
 
         dir = opendir(path);
         if (dir == nullptr) {
@@ -2700,7 +2700,7 @@ void BKE_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
 
     case PTCACHE_CLEAR_FRAME:
       if (pid->cache->flag & PTCACHE_DISK_CACHE) {
-        if (BKE_ptcache_id_exist(pid, cfra)) {
+        if (BLK_ptcache_id_exist(pid, cfra)) {
           ptcache_filepath(pid, filepath, cfra, true, true); /* no path */
           BLI_delete(filepath, false, false);
         }
@@ -2725,7 +2725,7 @@ void BKE_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
   pid->cache->flag |= PTCACHE_FLAG_INFO_DIRTY;
 }
 
-bool BKE_ptcache_id_exist(PTCacheID *pid, int cfra)
+bool BLK_ptcache_id_exist(PTCacheID *pid, int cfra)
 {
   if (!pid->cache) {
     return false;
@@ -2756,7 +2756,7 @@ bool BKE_ptcache_id_exist(PTCacheID *pid, int cfra)
   }
   return false;
 }
-void BKE_ptcache_id_time(
+void BLK_ptcache_id_time(
     PTCacheID *pid, Scene *scene, float cfra, int *startframe, int *endframe, float *timescale)
 {
   // Object *ob; /* UNUSED */
@@ -2779,8 +2779,8 @@ void BKE_ptcache_id_time(
   cache = pid->cache;
 
   if (timescale) {
-    time = BKE_scene_ctime_get(scene);
-    nexttime = BKE_scene_frame_to_ctime(scene, scene->r.cfra + 1);
+    time = BLK_scene_ctime_get(scene);
+    nexttime = BLK_scene_frame_to_ctime(scene, scene->r.cfra + 1);
 
     *timescale = std::max(nexttime - time, 0.0f);
   }
@@ -2816,7 +2816,7 @@ void BKE_ptcache_id_time(
       char ext[MAX_PTCACHE_FILE];
       uint len; /* store the length of the string */
 
-      BKE_ptcache_path(pid, path);
+      BLK_ptcache_path(pid, path);
 
       len = ptcache_filepath(pid, filepath, int(cfra), false, false); /* no path */
 
@@ -2853,7 +2853,7 @@ void BKE_ptcache_id_time(
     }
   }
 }
-int BKE_ptcache_id_reset(Scene *scene, PTCacheID *pid, int mode)
+int BLK_ptcache_id_reset(Scene *scene, PTCacheID *pid, int mode)
 {
   PointCache *cache;
   int reset, clear, after;
@@ -2888,7 +2888,7 @@ int BKE_ptcache_id_reset(Scene *scene, PTCacheID *pid, int mode)
   }
 
   if (reset) {
-    BKE_ptcache_invalidate(cache);
+    BLK_ptcache_invalidate(cache);
     cache->flag &= ~PTCACHE_REDO_NEEDED;
 
     if (pid->type == PTCACHE_TYPE_CLOTH) {
@@ -2905,15 +2905,15 @@ int BKE_ptcache_id_reset(Scene *scene, PTCacheID *pid, int mode)
     }
   }
   if (clear) {
-    BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
+    BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
   }
   else if (after) {
-    BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_AFTER, scene->r.cfra);
+    BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_AFTER, scene->r.cfra);
   }
 
   return (reset || clear || after);
 }
-int BKE_ptcache_object_reset(Scene *scene, Object *ob, int mode)
+int BLK_ptcache_object_reset(Scene *scene, Object *ob, int mode)
 {
   PTCacheID pid;
   int reset, skip;
@@ -2922,8 +2922,8 @@ int BKE_ptcache_object_reset(Scene *scene, Object *ob, int mode)
   skip = 0;
 
   if (ob->soft) {
-    BKE_ptcache_id_from_softbody(&pid, ob, ob->soft);
-    reset |= BKE_ptcache_id_reset(scene, &pid, mode);
+    BLK_ptcache_id_from_softbody(&pid, ob, ob->soft);
+    reset |= BLK_ptcache_id_reset(scene, &pid, mode);
   }
 
   for (ParticleSystem &psys : ob->particlesystem) {
@@ -2934,11 +2934,11 @@ int BKE_ptcache_object_reset(Scene *scene, Object *ob, int mode)
       /* particles or cloth in that case -jahka */
     }
     else if (psys.clmd) {
-      BKE_ptcache_id_from_cloth(&pid, ob, psys.clmd);
+      BLK_ptcache_id_from_cloth(&pid, ob, psys.clmd);
       if (mode == PSYS_RESET_ALL ||
           !(psys.part->type == PART_HAIR && (pid.cache->flag & PTCACHE_BAKED)))
       {
-        reset |= BKE_ptcache_id_reset(scene, &pid, mode);
+        reset |= BLK_ptcache_id_reset(scene, &pid, mode);
       }
       else {
         skip = 1;
@@ -2946,15 +2946,15 @@ int BKE_ptcache_object_reset(Scene *scene, Object *ob, int mode)
     }
 
     if (skip == 0 && psys.part) {
-      BKE_ptcache_id_from_particles(&pid, ob, &psys);
-      reset |= BKE_ptcache_id_reset(scene, &pid, mode);
+      BLK_ptcache_id_from_particles(&pid, ob, &psys);
+      reset |= BLK_ptcache_id_reset(scene, &pid, mode);
     }
   }
 
   for (ModifierData &md : ob->modifiers) {
     if (md.type == eModifierType_Cloth) {
-      BKE_ptcache_id_from_cloth(&pid, ob, reinterpret_cast<ClothModifierData *>(&md));
-      reset |= BKE_ptcache_id_reset(scene, &pid, mode);
+      BLK_ptcache_id_from_cloth(&pid, ob, reinterpret_cast<ClothModifierData *>(&md));
+      reset |= BLK_ptcache_id_reset(scene, &pid, mode);
     }
     if (md.type == eModifierType_DynamicPaint) {
       DynamicPaintModifierData *pmd = reinterpret_cast<DynamicPaintModifierData *>(&md);
@@ -2962,8 +2962,8 @@ int BKE_ptcache_object_reset(Scene *scene, Object *ob, int mode)
         DynamicPaintSurface *surface = pmd->canvas->surfaces.first();
 
         for (; surface; surface = surface->next) {
-          BKE_ptcache_id_from_dynamicpaint(&pid, ob, surface);
-          reset |= BKE_ptcache_id_reset(scene, &pid, mode);
+          BLK_ptcache_id_from_dynamicpaint(&pid, ob, surface);
+          reset |= BLK_ptcache_id_reset(scene, &pid, mode);
         }
       }
     }
@@ -2973,8 +2973,8 @@ int BKE_ptcache_object_reset(Scene *scene, Object *ob, int mode)
       if ((fmd->type & MOD_FLUID_TYPE_DOMAIN) && fds &&
           fds->cache_type == FLUID_DOMAIN_CACHE_REPLAY)
       {
-        BKE_ptcache_id_from_smoke(&pid, ob, fmd);
-        reset |= BKE_ptcache_id_reset(scene, &pid, mode);
+        BLK_ptcache_id_from_smoke(&pid, ob, fmd);
+        reset |= BLK_ptcache_id_reset(scene, &pid, mode);
       }
     }
   }
@@ -2983,7 +2983,7 @@ int BKE_ptcache_object_reset(Scene *scene, Object *ob, int mode)
     if (ob->rigidbody_object) {
       ob->rigidbody_object->flag |= RBO_FLAG_NEEDS_RESHAPE;
     }
-    BKE_ptcache_id_from_rigidbody(&pid, ob, scene->rigidbody_world);
+    BLK_ptcache_id_from_rigidbody(&pid, ob, scene->rigidbody_world);
     /* only flag as outdated, resetting should happen on start frame */
     pid.cache->flag |= PTCACHE_OUTDATED;
   }
@@ -2997,7 +2997,7 @@ int BKE_ptcache_object_reset(Scene *scene, Object *ob, int mode)
 
 /* Point Cache handling */
 
-PointCache *BKE_ptcache_add(ListBaseT<PointCache> *ptcaches)
+PointCache *BLK_ptcache_add(ListBaseT<PointCache> *ptcaches)
 {
   PointCache *cache;
 
@@ -3012,7 +3012,7 @@ PointCache *BKE_ptcache_add(ListBaseT<PointCache> *ptcaches)
   return cache;
 }
 
-void BKE_ptcache_free_mem(ListBaseT<PTCacheMem> *mem_cache)
+void BLK_ptcache_free_mem(ListBaseT<PTCacheMem> *mem_cache)
 {
   PTCacheMem *pm = mem_cache->first();
 
@@ -3024,9 +3024,9 @@ void BKE_ptcache_free_mem(ListBaseT<PTCacheMem> *mem_cache)
     mem_cache->free_no_destruct();
   }
 }
-void BKE_ptcache_free(PointCache *cache)
+void BLK_ptcache_free(PointCache *cache)
 {
-  BKE_ptcache_free_mem(&cache->mem_cache);
+  BLK_ptcache_free_mem(&cache->mem_cache);
   if (cache->edit && cache->free_edit) {
     cache->free_edit(cache->edit);
   }
@@ -3035,10 +3035,10 @@ void BKE_ptcache_free(PointCache *cache)
   }
   MEM_delete(cache);
 }
-void BKE_ptcache_free_list(ListBaseT<PointCache> *ptcaches)
+void BLK_ptcache_free_list(ListBaseT<PointCache> *ptcaches)
 {
   while (PointCache *cache = static_cast<PointCache *>(BLI_pophead(ptcaches))) {
-    BKE_ptcache_free(cache);
+    BLK_ptcache_free(cache);
   }
 }
 
@@ -3083,7 +3083,7 @@ static PointCache *ptcache_copy(PointCache *cache, const bool copy_data)
   return ncache;
 }
 
-PointCache *BKE_ptcache_copy_list(ListBaseT<PointCache> *ptcaches_new,
+PointCache *BLK_ptcache_copy_list(ListBaseT<PointCache> *ptcaches_new,
                                   const ListBaseT<PointCache> *ptcaches_old,
                                   const int flag)
 {
@@ -3103,7 +3103,7 @@ PointCache *BKE_ptcache_copy_list(ListBaseT<PointCache> *ptcaches_new,
 
 /* Baking */
 
-void BKE_ptcache_quick_cache_all(Main *bmain, Scene *scene, ViewLayer *view_layer)
+void BLK_ptcache_quick_cache_all(Main *bmain, Scene *scene, ViewLayer *view_layer)
 {
   PTCacheBaker baker;
 
@@ -3116,7 +3116,7 @@ void BKE_ptcache_quick_cache_all(Main *bmain, Scene *scene, ViewLayer *view_laye
   baker.anim_init = false;
   baker.quick_step = scene->physics_settings.quick_cache_step;
 
-  BKE_ptcache_bake(&baker);
+  BLK_ptcache_bake(&baker);
 }
 
 static void ptcache_dt_to_str(char *str, size_t str_maxncpy, double dtime)
@@ -3139,7 +3139,7 @@ static void ptcache_dt_to_str(char *str, size_t str_maxncpy, double dtime)
   }
 }
 
-void BKE_ptcache_bake(PTCacheBaker *baker)
+void BLK_ptcache_bake(PTCacheBaker *baker)
 {
   const Main *bmain = baker->bmain;
   Scene *scene = baker->scene;
@@ -3178,13 +3178,13 @@ void BKE_ptcache_bake(PTCacheBaker *baker)
         /* get all pids from the object and search for smoke low res */
         ListBaseT<PTCacheID> pidlist2;
         BLI_assert(GS(pid->owner_id->name) == ID_OB);
-        BKE_ptcache_ids_from_object(
+        BLK_ptcache_ids_from_object(
             &pidlist2, id_cast<Object *>(pid->owner_id), scene, MAX_DUPLI_RECUR);
         for (PTCacheID &pid2 : pidlist2) {
           if (pid2.type == PTCACHE_TYPE_SMOKE_DOMAIN) {
             if (pid2.cache && !(pid2.cache->flag & PTCACHE_BAKED)) {
               if (bake || pid2.cache->flag & PTCACHE_REDO_NEEDED) {
-                BKE_ptcache_id_clear(&pid2, PTCACHE_CLEAR_ALL, 0);
+                BLK_ptcache_id_clear(&pid2, PTCACHE_CLEAR_ALL, 0);
               }
               if (bake) {
                 pid2.cache->flag |= PTCACHE_BAKING;
@@ -3197,7 +3197,7 @@ void BKE_ptcache_bake(PTCacheBaker *baker)
       }
 
       if (bake || cache->flag & PTCACHE_REDO_NEEDED) {
-        BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
+        BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
       }
 
       startframe = std::max(cache->last_exact, cache->startframe);
@@ -3216,7 +3216,7 @@ void BKE_ptcache_bake(PTCacheBaker *baker)
   else {
     for (SETLOOPER_VIEW_LAYER(*bmain, scene, view_layer, sce_iter, base)) {
       /* cache/bake everything in the scene */
-      BKE_ptcache_ids_from_object(&pidlist, base->object, scene, MAX_DUPLI_RECUR);
+      BLK_ptcache_ids_from_object(&pidlist, base->object, scene, MAX_DUPLI_RECUR);
 
       for (pid = pidlist.first(); pid; pid = pid->next) {
         cache = pid->cache;
@@ -3240,11 +3240,11 @@ void BKE_ptcache_bake(PTCacheBaker *baker)
                  (cache->flag & PTCACHE_SIMULATION_VALID) == 0) &&
                 (render || bake))
             {
-              BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
+              BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
             }
           }
           else if (((cache->flag & PTCACHE_BAKED) == 0) && (render || bake)) {
-            BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
+            BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
           }
 
           startframe = std::min(startframe, cache->startframe);
@@ -3277,7 +3277,7 @@ void BKE_ptcache_bake(PTCacheBaker *baker)
   stime = ptime = BLI_time_now_seconds();
 
   for (int fr = scene->r.cfra; fr <= endframe; fr += baker->quick_step, scene->r.cfra = fr) {
-    BKE_scene_graph_update_for_newframe(depsgraph);
+    BLK_scene_graph_update_for_newframe(depsgraph);
 
     if (baker->update_progress) {
       float progress = (float(scene->r.cfra - startframe) / float(endframe - startframe));
@@ -3343,18 +3343,18 @@ void BKE_ptcache_bake(PTCacheBaker *baker)
           Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
           ParticleSystem *psys = static_cast<ParticleSystem *>(pid->calldata);
           ParticleSystem *psys_eval = psys_eval_get(depsgraph, ob, psys);
-          BKE_ptcache_id_from_particles(&pid_eval, ob_eval, psys_eval);
-          BKE_ptcache_write(&pid_eval, 0);
+          BLK_ptcache_id_from_particles(&pid_eval, ob_eval, psys_eval);
+          BLK_ptcache_write(&pid_eval, 0);
         }
         else {
-          BKE_ptcache_write(pid, 0);
+          BLK_ptcache_write(pid, 0);
         }
       }
     }
   }
   else {
     for (SETLOOPER_VIEW_LAYER(*bmain, scene, view_layer, sce_iter, base)) {
-      BKE_ptcache_ids_from_object(&pidlist, base->object, scene, MAX_DUPLI_RECUR);
+      BLK_ptcache_ids_from_object(&pidlist, base->object, scene, MAX_DUPLI_RECUR);
 
       for (PTCacheID &pid : pidlist) {
         /* skip hair particles */
@@ -3386,11 +3386,11 @@ void BKE_ptcache_bake(PTCacheBaker *baker)
               Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
               ParticleSystem *psys = static_cast<ParticleSystem *>(pid.calldata);
               ParticleSystem *psys_eval = psys_eval_get(depsgraph, ob, psys);
-              BKE_ptcache_id_from_particles(&pid_eval, ob_eval, psys_eval);
-              BKE_ptcache_write(&pid_eval, 0);
+              BLK_ptcache_id_from_particles(&pid_eval, ob_eval, psys_eval);
+              BLK_ptcache_write(&pid_eval, 0);
             }
             else {
-              BKE_ptcache_write(&pid, 0);
+              BLK_ptcache_write(&pid, 0);
             }
           }
         }
@@ -3403,7 +3403,7 @@ void BKE_ptcache_bake(PTCacheBaker *baker)
   scene->r.cfra = cfrao;
 
   if (bake) { /* already on cfra unless baking */
-    BKE_scene_graph_update_for_newframe(depsgraph);
+    BLK_scene_graph_update_for_newframe(depsgraph);
   }
 
   /* TODO: call redraw all windows somehow */
@@ -3411,7 +3411,7 @@ void BKE_ptcache_bake(PTCacheBaker *baker)
 
 /* Helpers */
 
-void BKE_ptcache_disk_to_mem(PTCacheID *pid)
+void BLK_ptcache_disk_to_mem(PTCacheID *pid)
 {
   PointCache *cache = pid->cache;
   PTCacheMem *pm = nullptr;
@@ -3422,7 +3422,7 @@ void BKE_ptcache_disk_to_mem(PTCacheID *pid)
   cache->flag &= ~PTCACHE_BAKED;
 
   /* PTCACHE_DISK_CACHE flag was cleared already */
-  BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
+  BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
 
   /* restore possible bake flag */
   cache->flag |= baked;
@@ -3435,7 +3435,7 @@ void BKE_ptcache_disk_to_mem(PTCacheID *pid)
     }
   }
 }
-void BKE_ptcache_mem_to_disk(PTCacheID *pid)
+void BLK_ptcache_mem_to_disk(PTCacheID *pid)
 {
   PointCache *cache = pid->cache;
   PTCacheMem *pm = cache->mem_cache.first();
@@ -3445,7 +3445,7 @@ void BKE_ptcache_mem_to_disk(PTCacheID *pid)
   cache->flag &= ~PTCACHE_BAKED;
 
   /* PTCACHE_DISK_CACHE flag was set already */
-  BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
+  BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
 
   /* restore possible bake flag */
   cache->flag |= baked;
@@ -3459,14 +3459,14 @@ void BKE_ptcache_mem_to_disk(PTCacheID *pid)
 
   /* write info file */
   if (cache->flag & PTCACHE_BAKED) {
-    BKE_ptcache_write(pid, 0);
+    BLK_ptcache_write(pid, 0);
   }
 }
-void BKE_ptcache_toggle_disk_cache(PTCacheID *pid)
+void BLK_ptcache_toggle_disk_cache(PTCacheID *pid)
 {
   PointCache *cache = pid->cache;
   int last_exact = cache->last_exact;
-  const char *blendfile_path = BKE_main_blendfile_path_from_global();
+  const char *blendfile_path = BLK_main_blendfile_path_from_global();
 
   if (blendfile_path[0] == '\0') {
     cache->flag &= ~PTCACHE_DISK_CACHE;
@@ -3483,31 +3483,31 @@ void BKE_ptcache_toggle_disk_cache(PTCacheID *pid)
   }
 
   if (cache->flag & PTCACHE_DISK_CACHE) {
-    BKE_ptcache_mem_to_disk(pid);
+    BLK_ptcache_mem_to_disk(pid);
   }
   else {
-    BKE_ptcache_disk_to_mem(pid);
+    BLK_ptcache_disk_to_mem(pid);
   }
 
   cache->flag ^= PTCACHE_DISK_CACHE;
-  BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
+  BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_ALL, 0);
   cache->flag ^= PTCACHE_DISK_CACHE;
 
   cache->last_exact = last_exact;
 
-  BKE_ptcache_id_time(pid, nullptr, 0.0f, nullptr, nullptr, nullptr);
+  BLK_ptcache_id_time(pid, nullptr, 0.0f, nullptr, nullptr, nullptr);
 
   cache->flag |= PTCACHE_FLAG_INFO_DIRTY;
 
   if ((cache->flag & PTCACHE_DISK_CACHE) == 0) {
     if (cache->index) {
-      BKE_object_delete_ptcache(id_cast<Object *>(pid->owner_id), cache->index);
+      BLK_object_delete_ptcache(id_cast<Object *>(pid->owner_id), cache->index);
       cache->index = -1;
     }
   }
 }
 
-void BKE_ptcache_disk_cache_rename(PTCacheID *pid, const char *name_src, const char *name_dst)
+void BLK_ptcache_disk_cache_rename(PTCacheID *pid, const char *name_src, const char *name_dst)
 {
   char old_name[80];
   int len; /* store the length of the string */
@@ -3533,7 +3533,7 @@ void BKE_ptcache_disk_cache_rename(PTCacheID *pid, const char *name_src, const c
 
   len = ptcache_filepath(pid, old_filepath, 0, false, false); /* no path */
 
-  BKE_ptcache_path(pid, path);
+  BLK_ptcache_path(pid, path);
   dir = opendir(path);
   if (dir == nullptr) {
     STRNCPY(pid->cache->name, old_name);
@@ -3564,7 +3564,7 @@ void BKE_ptcache_disk_cache_rename(PTCacheID *pid, const char *name_src, const c
   STRNCPY(pid->cache->name, old_name);
 }
 
-void BKE_ptcache_load_external(PTCacheID *pid)
+void BLK_ptcache_load_external(PTCacheID *pid)
 {
   /* TODO: */
   PointCache *cache = pid->cache;
@@ -3584,7 +3584,7 @@ void BKE_ptcache_load_external(PTCacheID *pid)
     return;
   }
 
-  BKE_ptcache_path(pid, path);
+  BLK_ptcache_path(pid, path);
 
   len = ptcache_filepath(pid, filepath, 1, false, false); /* no path */
 
@@ -3677,7 +3677,7 @@ void BKE_ptcache_load_external(PTCacheID *pid)
   cache->flag |= PTCACHE_FLAG_INFO_DIRTY;
 }
 
-void BKE_ptcache_update_info(PTCacheID *pid)
+void BLK_ptcache_update_info(PTCacheID *pid)
 {
   PointCache *cache = pid->cache;
   int totframes = 0;
@@ -3689,7 +3689,7 @@ void BKE_ptcache_update_info(PTCacheID *pid)
     int cfra = cache->startframe;
 
     for (; cfra <= cache->endframe; cfra++) {
-      if (BKE_ptcache_id_exist(pid, cfra)) {
+      if (BLK_ptcache_id_exist(pid, cfra)) {
         totframes++;
       }
     }
@@ -3722,7 +3722,7 @@ void BKE_ptcache_update_info(PTCacheID *pid)
       int cfra = cache->startframe;
 
       for (; cfra <= cache->endframe; cfra++) {
-        if (BKE_ptcache_id_exist(pid, cfra)) {
+        if (BLK_ptcache_id_exist(pid, cfra)) {
           totframes++;
         }
       }
@@ -3773,14 +3773,14 @@ void BKE_ptcache_update_info(PTCacheID *pid)
   }
 }
 
-void BKE_ptcache_validate(PointCache *cache, int framenr)
+void BLK_ptcache_validate(PointCache *cache, int framenr)
 {
   if (cache) {
     cache->flag |= PTCACHE_SIMULATION_VALID;
     cache->simframe = framenr;
   }
 }
-void BKE_ptcache_invalidate(PointCache *cache)
+void BLK_ptcache_invalidate(PointCache *cache)
 {
   if (cache) {
     cache->flag &= ~PTCACHE_SIMULATION_VALID;
@@ -3789,7 +3789,7 @@ void BKE_ptcache_invalidate(PointCache *cache)
   }
 }
 
-void BKE_ptcache_blend_write(BlendWriter *writer, ListBaseT<PointCache> *ptcaches)
+void BLK_ptcache_blend_write(BlendWriter *writer, ListBaseT<PointCache> *ptcaches)
 {
   for (PointCache &cache : *ptcaches) {
     writer->write_struct(&cache);
@@ -3808,7 +3808,7 @@ void BKE_ptcache_blend_write(BlendWriter *writer, ListBaseT<PointCache> *ptcache
             }
             else { /* All other types of caches use (vectors of) floats. */
               /* data_size returns bytes. */
-              const uint32_t items_num = pm.totpoint * (BKE_ptcache_data_size(i) / sizeof(float));
+              const uint32_t items_num = pm.totpoint * (BLK_ptcache_data_size(i) / sizeof(float));
               writer->write_float_array(items_num, reinterpret_cast<float *>(pm.data[i]));
             }
           }
@@ -3854,7 +3854,7 @@ static void direct_link_pointcache_mem(BlendDataReader *reader, PTCacheMem *pm)
       ok &= BLO_read_array(reader,
                            reinterpret_cast<float **>(&pm->data[i]),
                            pm->totpoint,
-                           BKE_ptcache_data_size(i) / sizeof(float));
+                           BLK_ptcache_data_size(i) / sizeof(float));
     }
   }
   if (!ok) {
@@ -3898,7 +3898,7 @@ static void direct_link_pointcache(BlendDataReader *reader, PointCache *cache)
   cache->cached_frames_len = 0;
 }
 
-void BKE_ptcache_blend_read_data(BlendDataReader *reader,
+void BLK_ptcache_blend_read_data(BlendDataReader *reader,
                                  ListBaseT<PointCache> *ptcaches,
                                  PointCache **ocache,
                                  int force_disk)

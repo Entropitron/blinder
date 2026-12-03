@@ -15,7 +15,7 @@
 
 #include "DNA_node_types.h"
 
-#include "BKE_idprop.hh"
+#include "BLK_idprop.hh"
 
 #include "NOD_socket_value_inference.hh"
 

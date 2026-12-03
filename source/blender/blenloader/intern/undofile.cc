@@ -28,9 +28,9 @@
 #include "BLO_readfile.hh"
 #include "BLO_undofile.hh"
 
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_undo_system.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_undo_system.hh"
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
@@ -175,7 +175,7 @@ Main *BLO_memfile_main_get(MemFile *memfile, Main *bmain, Scene **r_scene)
   Main *bmain_undo = nullptr;
   BlendFileReadParams read_params{};
   BlendFileData *bfd = BLO_read_from_memfile(
-      bmain, BKE_main_blendfile_path(bmain), memfile, &read_params, nullptr);
+      bmain, BLK_main_blendfile_path(bmain), memfile, &read_params, nullptr);
 
   if (bfd) {
     bmain_undo = bfd->main;

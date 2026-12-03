@@ -4,7 +4,7 @@
 
 #include "node_geometry_util.hh"
 
-#include "BKE_instances.hh"
+#include "BLK_instances.hh"
 
 #include "GEO_realize_instances.hh"
 

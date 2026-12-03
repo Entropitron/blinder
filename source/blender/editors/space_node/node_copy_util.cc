@@ -10,7 +10,7 @@
 
 #include "DNA_node_types.h"
 
-#include "BKE_anim_data.hh"
+#include "BLK_anim_data.hh"
 #include "BLI_listbase.hh"
 #include "BLI_listbase_iterator.hh"
 #include "BLI_map.hh"
@@ -19,16 +19,16 @@
 #include "BLI_string.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_action.hh"
-#include "BKE_animsys.hh"
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_interface_convert.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_action.hh"
+#include "BLK_animsys.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_interface_convert.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "ANIM_action.hh"
 
@@ -647,8 +647,8 @@ static void map_panel(NodeTreeInterfaceMapping &io_mapping,
  * Otherwise the target action is cleared to ensure a new action is created. */
 static void ensure_separate_actions(Main &bmain, const bNodeTree &src, bNodeTree &dst)
 {
-  const AnimData *src_adt = BKE_animdata_from_id(&src.id);
-  AnimData *dst_adt = BKE_animdata_from_id(&dst.id);
+  const AnimData *src_adt = BLK_animdata_from_id(&src.id);
+  AnimData *dst_adt = BLK_animdata_from_id(&dst.id);
   if (!src_adt || !dst_adt) {
     /* Nothing to do:
      * If the source has no animdata nothing will be copied.
@@ -765,7 +765,7 @@ NodeSetCopy NodeSetCopy::from_nodes(Main &bmain,
   if (&src_tree != &dst_tree) {
     ensure_separate_actions(bmain, src_tree, dst_tree);
   }
-  BKE_animdata_copy_by_basepath(bmain, src_tree.id, dst_tree.id, anim_basepaths);
+  BLK_animdata_copy_by_basepath(bmain, src_tree.id, dst_tree.id, anim_basepaths);
 
   /* Move nodes in the group to the center */
   if (const std::optional<Bounds<float2>> bounds = node_location_bounds(src_nodes)) {
@@ -813,7 +813,7 @@ GroupInputOutputNodes connect_copied_nodes_to_interface(const bContext &C,
   io_nodes.input_node = bke::node_add_static_node(&C, tree, NODE_GROUP_INPUT);
 
   /* This makes sure that all nodes have the correct sockets so that we can link. */
-  BKE_main_ensure_invariants(bmain, tree.id);
+  BLK_main_ensure_invariants(bmain, tree.id);
 
   for (const auto &item : io_mapping.socket_data.items()) {
     for (const NodeAndSocket &origin : item.value.internal_sockets) {
@@ -1216,9 +1216,9 @@ InterfaceProxyNodes connect_copied_nodes_to_external_sockets(
     }
   }
 
-  BKE_animdata_copy_by_basepath(
+  BLK_animdata_copy_by_basepath(
       *CTX_data_main(&C), dst_tree.id, dst_tree.id, anim_basepaths_for_dst_tree);
-  BKE_animdata_copy_by_basepath(
+  BLK_animdata_copy_by_basepath(
       *CTX_data_main(&C), *group_node->id, dst_tree.id, anim_basepaths_for_group_tree);
 
   return interface_proxies;

@@ -16,8 +16,8 @@
 #include "BLI_utildefines_stack.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
 
 #include "bmesh.hh"
 #include "intern/bmesh_private.hh"
@@ -1139,7 +1139,7 @@ void bmesh_kernel_loop_reverse(BMesh *bm,
 
     if (cd_loop_mdisp_offset != -1) {
       MDisps *md = static_cast<MDisps *>(BM_ELEM_CD_GET_VOID_P(l_iter, cd_loop_mdisp_offset));
-      BKE_mesh_mdisp_flip(md, use_loop_mdisp_flip);
+      BLK_mesh_mdisp_flip(md, use_loop_mdisp_flip);
     }
 
     e_prev = e_iter;

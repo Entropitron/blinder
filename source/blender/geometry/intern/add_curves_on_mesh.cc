@@ -15,9 +15,9 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_task.hh"
 
-#include "BKE_attribute_math.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_sample.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_sample.hh"
 
 #include "GEO_add_curves_on_mesh.hh"
 #include "GEO_reverse_uv_sampler.hh"

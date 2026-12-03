@@ -25,9 +25,9 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_fcurve.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_fcurve.hh"
 
 #include "ANIM_action_legacy.hh"
 
@@ -237,7 +237,7 @@ static void action_flip_pchan(Object *ob_arm,
   }
 
   /* Calculate an array of frames used by any of the key-frames in `fcurve_array`. */
-  const Array<float> keyed_frames = BKE_fcurves_calc_keyed_frames(fcurve_array);
+  const Array<float> keyed_frames = BLK_fcurves_calc_keyed_frames(fcurve_array);
 
   /* Initialize the pose channel curve cache from the F-Curve. */
   for (int chan = 0; chan < FCURVE_CHANNEL_LEN; chan++) {
@@ -257,7 +257,7 @@ static void action_flip_pchan(Object *ob_arm,
   char pchan_name_flip[MAXBONENAME];
   BLI_string_flip_side_name(pchan_name_flip, pchan->name, false, sizeof(pchan_name_flip));
   if (!STREQ(pchan_name_flip, pchan->name)) {
-    pchan_flip = BKE_pose_channel_find_name(ob_arm->pose, pchan_name_flip);
+    pchan_flip = BLK_pose_channel_find_name(ob_arm->pose, pchan_name_flip);
   }
 
   const Bone *pchan_bone = pchan->bone_get(*ob_arm);
@@ -307,7 +307,7 @@ static void action_flip_pchan(Object *ob_arm,
 #undef READ_VALUE_INT
 
     float chan_mat[4][4];
-    BKE_pchan_to_mat4({&pchan_temp, pchan_bone}, chan_mat);
+    BLK_pchan_to_mat4({&pchan_temp, pchan_bone}, chan_mat);
 
     /* Move to the pose-space. */
     mul_m4_m4m4(chan_mat, pchan_bone->arm_mat, chan_mat);
@@ -338,7 +338,7 @@ static void action_flip_pchan(Object *ob_arm,
       mul_m4_m4m4(chan_mat, extra_mat, chan_mat);
     }
 
-    BKE_pchan_apply_mat4(&pchan_temp, chan_mat, false);
+    BLK_pchan_apply_mat4(&pchan_temp, chan_mat, false);
 
 /* Write the values back to the F-Curves. */
 #define WRITE_VALUE_FLT(id) \
@@ -374,7 +374,7 @@ static void action_flip_pchan(Object *ob_arm,
 
   /* Recalculate handles. */
   for (FCurve *fcurve : fcurve_array) {
-    BKE_fcurve_handles_recalc_ex(*fcurve, eBezTriple_Flag{});
+    BLK_fcurve_handles_recalc_ex(*fcurve, eBezTriple_Flag{});
   }
 
   for (int chan = 0; chan < FCURVE_CHANNEL_LEN; chan++) {
@@ -453,7 +453,7 @@ static void action_flip_pchan_rna_paths(bAction *act)
   }
 }
 
-void BKE_action_flip_with_pose(bAction *act, Span<Object *> objects)
+void BLK_action_flip_with_pose(bAction *act, Span<Object *> objects)
 {
   animrig::Action &action = act->wrap();
   if (action.slot_array_num == 0) {

@@ -13,8 +13,8 @@
 #include "DNA_modifier_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_layer.hh"
-#include "BKE_modifier.hh"
+#include "BLK_layer.hh"
+#include "BLK_modifier.hh"
 
 namespace blinder::io {
 
@@ -34,7 +34,7 @@ ModifierData *SubdivModifierDisabler::get_subdiv_modifier(Scene *scene,
 
   for (; md; md = md->prev) {
     /* Ignore disabled modifiers. */
-    if (!BKE_modifier_is_enabled(scene, md, mode)) {
+    if (!BLK_modifier_is_enabled(scene, md, mode)) {
       continue;
     }
 
@@ -84,8 +84,8 @@ void SubdivModifierDisabler::disable_modifiers()
   Scene *scene = DEG_get_input_scene(depsgraph_);
   ViewLayer *view_layer = DEG_get_input_view_layer(depsgraph_);
 
-  BKE_view_layer_synced_ensure(*DEG_get_bmain(depsgraph_), scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*DEG_get_bmain(depsgraph_), scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     Object *object = base.object;
 
     if (object->type != OB_MESH) {

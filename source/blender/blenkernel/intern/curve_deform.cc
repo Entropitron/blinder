@@ -20,13 +20,13 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_anim_path.h"
-#include "BKE_curve.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object_types.hh"
+#include "BLK_anim_path.h"
+#include "BLK_curve.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object_types.hh"
 
-#include "BKE_deform.hh"
+#include "BLK_deform.hh"
 
 namespace blinder {
 
@@ -92,7 +92,7 @@ static bool calc_curve_deform(
     }
     else {
       const CurveCache *cc = ob_curve->runtime->curve_cache;
-      float totdist = BKE_anim_path_get_length(cc);
+      float totdist = BLK_anim_path_get_length(cc);
       if (totdist > FLT_EPSILON) [[likely]] {
         fac = -(co[index] - cd->dmax[index]) / totdist;
       }
@@ -114,7 +114,7 @@ static bool calc_curve_deform(
     }
     else {
       const CurveCache *cc = ob_curve->runtime->curve_cache;
-      float totdist = BKE_anim_path_get_length(cc);
+      float totdist = BLK_anim_path_get_length(cc);
       if (totdist > FLT_EPSILON) [[likely]] {
         fac = +(co[index] - cd->dmin[index]) / totdist;
       }
@@ -124,7 +124,7 @@ static bool calc_curve_deform(
     }
   }
 
-  if (BKE_where_on_path(ob_curve, fac, loc, dir, new_quat, &radius, nullptr)) { /* returns OK */
+  if (BLK_where_on_path(ob_curve, fac, loc, dir, new_quat, &radius, nullptr)) { /* returns OK */
     float quat[4], cent[3];
 
     if (cd->no_rot_axis) { /* set by caller */
@@ -191,9 +191,9 @@ static bool calc_curve_deform(
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Curve Deform #BKE_curve_deform_coords API
+/** \name Curve Deform #BLK_curve_deform_coords API
  *
- * #BKE_curve_deform and related functions.
+ * #BLK_curve_deform and related functions.
  * \{ */
 
 static void curve_deform_coords_impl(const Object *ob_curve,
@@ -258,8 +258,8 @@ static void curve_deform_coords_impl(const Object *ob_curve,
 
 #define DEFORM_OP(dvert) \
   { \
-    const float weight = invert_vgroup ? 1.0f - BKE_defvert_find_weight(dvert, defgrp_index) : \
-                                         BKE_defvert_find_weight(dvert, defgrp_index); \
+    const float weight = invert_vgroup ? 1.0f - BLK_defvert_find_weight(dvert, defgrp_index) : \
+                                         BLK_defvert_find_weight(dvert, defgrp_index); \
     if (weight > 0.0f) { \
       float vec[3]; \
       mul_m4_v3(cd.curvespace, vert_coords[a]); \
@@ -291,8 +291,8 @@ static void curve_deform_coords_impl(const Object *ob_curve,
 
 #define DEFORM_OP_MINMAX(dvert) \
   { \
-    const float weight = invert_vgroup ? 1.0f - BKE_defvert_find_weight(dvert, defgrp_index) : \
-                                         BKE_defvert_find_weight(dvert, defgrp_index); \
+    const float weight = invert_vgroup ? 1.0f - BLK_defvert_find_weight(dvert, defgrp_index) : \
+                                         BLK_defvert_find_weight(dvert, defgrp_index); \
     if (weight > 0.0f) { \
       mul_m4_v3(cd.curvespace, vert_coords[a]); \
       minmax_v3v3_v3(cd.dmin, cd.dmax, vert_coords[a]); \
@@ -303,8 +303,8 @@ static void curve_deform_coords_impl(const Object *ob_curve,
 /* Already in 'cd.curvespace', previous for loop. */
 #define DEFORM_OP_CLAMPED(dvert) \
   { \
-    const float weight = invert_vgroup ? 1.0f - BKE_defvert_find_weight(dvert, defgrp_index) : \
-                                         BKE_defvert_find_weight(dvert, defgrp_index); \
+    const float weight = invert_vgroup ? 1.0f - BLK_defvert_find_weight(dvert, defgrp_index) : \
+                                         BLK_defvert_find_weight(dvert, defgrp_index); \
     if (weight > 0.0f) { \
       float vec[3]; \
       copy_v3_v3(vec, vert_coords[a]); \
@@ -366,7 +366,7 @@ static void curve_deform_coords_impl(const Object *ob_curve,
   }
 }
 
-void BKE_curve_deform_coords(const Object *ob_curve,
+void BLK_curve_deform_coords(const Object *ob_curve,
                              const Object *ob_target,
                              float (*vert_coords)[3],
                              const int vert_coords_len,
@@ -386,7 +386,7 @@ void BKE_curve_deform_coords(const Object *ob_curve,
                            nullptr);
 }
 
-void BKE_curve_deform_coords_with_editmesh(const Object *ob_curve,
+void BLK_curve_deform_coords_with_editmesh(const Object *ob_curve,
                                            const Object *ob_target,
                                            float (*vert_coords)[3],
                                            const int vert_coords_len,
@@ -406,7 +406,7 @@ void BKE_curve_deform_coords_with_editmesh(const Object *ob_curve,
                            &bm_target);
 }
 
-void BKE_curve_deform_co(const Object *ob_curve,
+void BLK_curve_deform_co(const Object *ob_curve,
                          const Object *ob_target,
                          const float orco[3],
                          float vec[3],

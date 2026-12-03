@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#include "BKE_bvh.hh"
+#include "BLK_bvh.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_task_c.hh"
@@ -18,12 +18,12 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_bvhutils.hh"
-#include "BKE_deform.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -245,7 +245,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
   const SurfaceDeformModifierData *smd = reinterpret_cast<const SurfaceDeformModifierData *>(md);
   SurfaceDeformModifierData *tsmd = reinterpret_cast<SurfaceDeformModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
 
   implicit_sharing::copy_shared_pointer(
       smd->verts, smd->verts_sharing_info, &tsmd->verts, &tsmd->verts_sharing_info);
@@ -956,7 +956,7 @@ static void bindVert(void *__restrict userdata,
     float weight = 0.0f;
 
     if (data->dvert && data->defgrp_index != -1) {
-      weight = BKE_defvert_find_weight(&data->dvert[index], data->defgrp_index);
+      weight = BLK_defvert_find_weight(&data->dvert[index], data->defgrp_index);
     }
 
     if (data->invert_vgroup) {
@@ -1182,28 +1182,28 @@ static bool surfacedeformBind(Object *ob,
   int adj_result;
 
   if (target->faces_num == 0) {
-    BKE_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Target has no faces");
+    BLK_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Target has no faces");
     return false;
   }
 
   SDefAdjacencyArray *vert_edges = MEM_new_array_zeroed<SDefAdjacencyArray>(target_verts_num,
                                                                             "SDefVertEdgeMap");
   if (vert_edges == nullptr) {
-    BKE_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Out of memory");
+    BLK_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Out of memory");
     return false;
   }
 
   SDefAdjacency *adj_array = MEM_new_array_uninitialized<SDefAdjacency>(2 * size_t(tedges_num),
                                                                         "SDefVertEdge");
   if (adj_array == nullptr) {
-    BKE_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Out of memory");
+    BLK_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Out of memory");
     MEM_delete(vert_edges);
     return false;
   }
 
   SDefEdgePolys *edge_polys = MEM_new_array_zeroed<SDefEdgePolys>(tedges_num, "SDefEdgeFaceMap");
   if (edge_polys == nullptr) {
-    BKE_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Out of memory");
+    BLK_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Out of memory");
     MEM_delete(vert_edges);
     MEM_delete(adj_array);
     return false;
@@ -1211,7 +1211,7 @@ static bool surfacedeformBind(Object *ob,
 
   smd_orig->verts = MEM_new_array<SDefVert>(size_t(verts_num), "SDefBindVerts");
   if (smd_orig->verts == nullptr) {
-    BKE_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Out of memory");
+    BLK_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Out of memory");
     freeAdjacencyMap(vert_edges, adj_array, edge_polys);
     return false;
   }
@@ -1223,7 +1223,7 @@ static bool surfacedeformBind(Object *ob,
   adj_result = buildAdjacencyMap(polys, edges, corner_edges, vert_edges, adj_array, edge_polys);
 
   if (adj_result == MOD_SDEF_BIND_RESULT_NONMANY_ERR) {
-    BKE_modifier_set_error(ob,
+    BLK_modifier_set_error(ob,
                            reinterpret_cast<ModifierData *>(smd_eval),
                            "Target has edges with more than two polygons");
     freeAdjacencyMap(vert_edges, adj_array, edge_polys);
@@ -1263,7 +1263,7 @@ static bool surfacedeformBind(Object *ob,
   data.sparse_bind = sparse_bind;
 
   if (data.targetCos == nullptr) {
-    BKE_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Out of memory");
+    BLK_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Out of memory");
     free_data(reinterpret_cast<ModifierData *>(smd_orig));
     return false;
   }
@@ -1289,22 +1289,22 @@ static bool surfacedeformBind(Object *ob,
   }
 
   if (data.success == MOD_SDEF_BIND_RESULT_MEM_ERR) {
-    BKE_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Out of memory");
+    BLK_modifier_set_error(ob, reinterpret_cast<ModifierData *>(smd_eval), "Out of memory");
     free_data(reinterpret_cast<ModifierData *>(smd_orig));
   }
   else if (data.success == MOD_SDEF_BIND_RESULT_NONMANY_ERR) {
-    BKE_modifier_set_error(ob,
+    BLK_modifier_set_error(ob,
                            reinterpret_cast<ModifierData *>(smd_eval),
                            "Target has edges with more than two polygons");
     free_data(reinterpret_cast<ModifierData *>(smd_orig));
   }
   else if (data.success == MOD_SDEF_BIND_RESULT_CONCAVE_ERR) {
-    BKE_modifier_set_error(
+    BLK_modifier_set_error(
         ob, reinterpret_cast<ModifierData *>(smd_eval), "Target contains concave polygons");
     free_data(reinterpret_cast<ModifierData *>(smd_orig));
   }
   else if (data.success == MOD_SDEF_BIND_RESULT_OVERLAP_ERR) {
-    BKE_modifier_set_error(
+    BLK_modifier_set_error(
         ob, reinterpret_cast<ModifierData *>(smd_eval), "Target contains overlapping vertices");
     free_data(reinterpret_cast<ModifierData *>(smd_orig));
   }
@@ -1313,13 +1313,13 @@ static bool surfacedeformBind(Object *ob,
      * to explain this with a reasonably sized message.
      * Though it shouldn't really matter all that much,
      * because this is very unlikely to occur */
-    BKE_modifier_set_error(
+    BLK_modifier_set_error(
         ob, reinterpret_cast<ModifierData *>(smd_eval), "Target contains invalid polygons");
     free_data(reinterpret_cast<ModifierData *>(smd_orig));
   }
   else if (smd_orig->bind_verts_num == 0 || !smd_orig->verts) {
     data.success = MOD_SDEF_BIND_RESULT_GENERIC_ERR;
-    BKE_modifier_set_error(
+    BLK_modifier_set_error(
         ob, reinterpret_cast<ModifierData *>(smd_eval), "No vertices were bound");
     free_data(reinterpret_cast<ModifierData *>(smd_orig));
   }
@@ -1344,7 +1344,7 @@ static void deformVert(void *__restrict userdata,
   float weight = 1.0f;
 
   if (data->dvert && data->defgrp_index != -1) {
-    weight = BKE_defvert_find_weight(&data->dvert[vertex_idx], data->defgrp_index);
+    weight = BLK_defvert_find_weight(&data->dvert[vertex_idx], data->defgrp_index);
 
     if (data->invert_vgroup) {
       weight = 1.0f - weight;
@@ -1433,41 +1433,41 @@ static void surfacedeformModifier_do(ModifierData *md,
   if (!(smd->flags & MOD_SDEF_BIND)) {
     if (smd->verts != nullptr) {
       if (!DEG_is_active(ctx->depsgraph)) {
-        BKE_modifier_set_error(ob, md, "Attempt to bind from inactive dependency graph");
+        BLK_modifier_set_error(ob, md, "Attempt to bind from inactive dependency graph");
         return;
       }
-      ModifierData *md_orig = BKE_modifier_get_original(ob, md);
+      ModifierData *md_orig = BLK_modifier_get_original(ob, md);
       free_data(md_orig);
     }
     return;
   }
 
   Object *ob_target = smd->target;
-  target = BKE_modifier_get_evaluated_mesh_from_evaluated_object(ob_target);
+  target = BLK_modifier_get_evaluated_mesh_from_evaluated_object(ob_target);
   if (!target) {
-    BKE_modifier_set_error(ob, md, "No valid target mesh");
+    BLK_modifier_set_error(ob, md, "No valid target mesh");
     return;
   }
 
-  target_verts_num = BKE_mesh_wrapper_vert_len(target);
-  target_faces_num = BKE_mesh_wrapper_face_len(target);
+  target_verts_num = BLK_mesh_wrapper_vert_len(target);
+  target_faces_num = BLK_mesh_wrapper_face_len(target);
 
   /* If not bound, execute bind. */
   if (smd->verts == nullptr) {
     if (!DEG_is_active(ctx->depsgraph)) {
-      BKE_modifier_set_error(ob, md, "Attempt to unbind from inactive dependency graph");
+      BLK_modifier_set_error(ob, md, "Attempt to unbind from inactive dependency graph");
       return;
     }
 
     SurfaceDeformModifierData *smd_orig = reinterpret_cast<SurfaceDeformModifierData *>(
-        BKE_modifier_get_original(ob, md));
+        BLK_modifier_get_original(ob, md));
     float tmp_mat[4][4];
 
     invert_m4_m4(tmp_mat, ob->object_to_world().ptr());
     mul_m4_m4m4(smd_orig->mat, tmp_mat, ob_target->object_to_world().ptr());
 
     /* Avoid converting edit-mesh data, binding is an exception. */
-    BKE_mesh_wrapper_ensure_mdata(target);
+    BLK_mesh_wrapper_ensure_mdata(target);
 
     if (!surfacedeformBind(ob,
                            smd_orig,
@@ -1487,7 +1487,7 @@ static void surfacedeformModifier_do(ModifierData *md,
 
   /* Geometry count on the deforming mesh. */
   if (smd->mesh_verts_num != verts_num) {
-    BKE_modifier_set_error(
+    BLK_modifier_set_error(
         ob, md, "Vertices changed from %u to %u", smd->mesh_verts_num, verts_num);
     return;
   }
@@ -1497,14 +1497,14 @@ static void surfacedeformModifier_do(ModifierData *md,
     /* Change in the number of polygons does not really imply change in the vertex count, but
      * this is how the modifier worked before the vertex count was known. Follow the legacy
      * logic without requirement to re-bind the mesh. */
-    BKE_modifier_set_error(
+    BLK_modifier_set_error(
         ob, md, "Target polygons changed from %u to %u", smd->target_polys_num, target_faces_num);
     return;
   }
   if (!ELEM(smd->target_verts_num, 0, target_verts_num)) {
     if (smd->target_verts_num > target_verts_num) {
       /* Number of vertices on the target did reduce. There is no usable recovery from this. */
-      BKE_modifier_set_error(ob,
+      BLK_modifier_set_error(ob,
                              md,
                              "Target vertices changed from %u to %u",
                              smd->target_verts_num,
@@ -1516,7 +1516,7 @@ static void surfacedeformModifier_do(ModifierData *md,
      * added after the original ones. This covers typical case when target was at the subdivision
      * level 0 and then subdivision was increased (i.e. for the render purposes). */
 
-    BKE_modifier_set_warning(ob,
+    BLK_modifier_set_warning(ob,
                              md,
                              "Target vertices changed from %u to %u, continuing anyway",
                              smd->target_verts_num,
@@ -1550,7 +1550,7 @@ static void surfacedeformModifier_do(ModifierData *md,
   data.strength = smd->strength;
 
   if (data.targetCos != nullptr) {
-    BKE_mesh_wrapper_vert_coords_copy_with_mat4(
+    BLK_mesh_wrapper_vert_coords_copy_with_mat4(
         target, data.targetCos, target_verts_num, smd->mat);
 
     TaskParallelSettings settings;

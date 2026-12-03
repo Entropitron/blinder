@@ -17,12 +17,12 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_object.hh"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_object.hh"
 
 #include "ED_mesh.hh"
 #include "ED_screen.hh"
@@ -44,7 +44,7 @@ void paintface_flush_flags(bContext *C,
                            const bool flush_selection,
                            const bool flush_hidden)
 {
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   const int *index_array = nullptr;
 
   BLI_assert(flush_selection || flush_hidden);
@@ -53,7 +53,7 @@ void paintface_flush_flags(bContext *C,
     return;
   }
 
-  /* NOTE: call #BKE_mesh_flush_hidden_from_verts_ex first when changing hidden flags. */
+  /* NOTE: call #BLK_mesh_flush_hidden_from_verts_ex first when changing hidden flags. */
 
   /* we could call this directly in all areas that change selection,
    * since this could become slow for realtime updates (circle-select for eg) */
@@ -135,10 +135,10 @@ void paintface_flush_flags(bContext *C,
 
   if (updated) {
     if (flush_hidden) {
-      BKE_mesh_batch_cache_dirty_tag(mesh_eval, BKE_MESH_BATCH_DIRTY_ALL);
+      BLK_mesh_batch_cache_dirty_tag(mesh_eval, BLK_MESH_BATCH_DIRTY_ALL);
     }
     else {
-      BKE_mesh_batch_cache_dirty_tag(mesh_eval, BKE_MESH_BATCH_DIRTY_SELECT_PAINT);
+      BLK_mesh_batch_cache_dirty_tag(mesh_eval, BLK_MESH_BATCH_DIRTY_SELECT_PAINT);
     }
 
     DEG_id_tag_update(ob->data, ID_RECALC_SELECT);
@@ -152,7 +152,7 @@ void paintface_flush_flags(bContext *C,
 
 void paintface_hide(bContext *C, Object *ob, const bool unselected)
 {
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   if (mesh == nullptr || mesh->faces_num == 0) {
     return;
   }
@@ -185,7 +185,7 @@ void paintface_hide(bContext *C, Object *ob, const bool unselected)
 
 void paintface_reveal(bContext *C, Object *ob, const bool select)
 {
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   if (mesh == nullptr || mesh->faces_num == 0) {
     return;
   }
@@ -307,7 +307,7 @@ static void paintface_select_linked_faces(Mesh &mesh,
 
 void paintface_select_linked(bContext *C, Object *ob, const int mval[2], const bool select)
 {
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   if (mesh == nullptr || mesh->faces_num == 0) {
     return;
   }
@@ -435,7 +435,7 @@ void paintface_select_loop(bContext *C, Object *ob, const int mval[2], const boo
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
   ED_view3d_init_mats_rv3d(ob_eval, rv3d);
 
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   const Span<int> corner_edges = mesh->corner_edges();
   const OffsetIndices faces = mesh->faces();
 
@@ -612,7 +612,7 @@ void paintface_select_less(Mesh *mesh, const bool face_step)
 
 bool paintface_deselect_all_visible(bContext *C, Object *ob, int action, bool flush_flags)
 {
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   if (mesh == nullptr) {
     return false;
   }
@@ -673,7 +673,7 @@ bool paintface_minmax(Object *ob, float r_min[3], float r_max[3])
   bool ok = false;
   float vec[3], bmat[3][3];
 
-  const Mesh *mesh = BKE_mesh_from_object(ob);
+  const Mesh *mesh = BLK_mesh_from_object(ob);
   if (!mesh) {
     return ok;
   }
@@ -716,7 +716,7 @@ bool paintface_mouse_select(bContext *C,
   bool found = false;
 
   /* Get the face under the cursor */
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
 
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
   const VArray<bool> hide_poly = *attributes.lookup_or_default<bool>(
@@ -773,8 +773,8 @@ bool paintface_mouse_select(bContext *C,
 
 void paintvert_flush_flags(Object *ob)
 {
-  Mesh *mesh = BKE_mesh_from_object(ob);
-  Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
+  Mesh *mesh_eval = BLK_object_get_evaluated_mesh(ob);
   if (mesh == nullptr) {
     return;
   }
@@ -827,7 +827,7 @@ void paintvert_flush_flags(Object *ob)
   }
   select_vert_eval.finish();
 
-  BKE_mesh_batch_cache_dirty_tag(mesh, BKE_MESH_BATCH_DIRTY_ALL);
+  BLK_mesh_batch_cache_dirty_tag(mesh, BLK_MESH_BATCH_DIRTY_ALL);
 }
 
 static void paintvert_select_linked_vertices(bContext *C,
@@ -835,7 +835,7 @@ static void paintvert_select_linked_vertices(bContext *C,
                                              const Span<int> vertex_indices,
                                              const bool select)
 {
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   if (mesh == nullptr || mesh->faces_num == 0) {
     return;
   }
@@ -894,7 +894,7 @@ void paintvert_select_linked_pick(bContext *C,
 
 void paintvert_select_linked(bContext *C, Object *ob)
 {
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   if (mesh == nullptr || mesh->faces_num == 0) {
     return;
   }
@@ -1031,7 +1031,7 @@ void paintvert_tag_select_update(bContext *C, Object *ob)
 
 bool paintvert_deselect_all_visible(Object *ob, int action, bool flush_flags)
 {
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   if (mesh == nullptr) {
     return false;
   }
@@ -1083,10 +1083,10 @@ bool paintvert_deselect_all_visible(Object *ob, int action, bool flush_flags)
       /* pass */
     }
     else if (ELEM(action, SEL_DESELECT, SEL_INVERT)) {
-      BKE_mesh_mselect_clear(mesh);
+      BLK_mesh_mselect_clear(mesh);
     }
     else {
-      BKE_mesh_mselect_validate(mesh);
+      BLK_mesh_mselect_validate(mesh);
     }
 
     if (flush_flags) {
@@ -1098,7 +1098,7 @@ bool paintvert_deselect_all_visible(Object *ob, int action, bool flush_flags)
 
 void paintvert_select_ungrouped(Object *ob, bool extend, bool flush_flags)
 {
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   if (mesh == nullptr) {
     return;
   }
@@ -1135,7 +1135,7 @@ void paintvert_select_ungrouped(Object *ob, bool extend, bool flush_flags)
 
 void paintvert_hide(bContext *C, Object *ob, const bool unselected)
 {
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   if (mesh == nullptr || mesh->verts_num == 0) {
     return;
   }
@@ -1168,7 +1168,7 @@ void paintvert_hide(bContext *C, Object *ob, const bool unselected)
 
 void paintvert_reveal(bContext *C, Object *ob, const bool select)
 {
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   if (mesh == nullptr || mesh->verts_num == 0) {
     return;
   }
@@ -1280,7 +1280,7 @@ void paintvert_select_loop(bContext *C, Object *ob, const int mval[2], const boo
     return;
   }
 
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   const Span<int2> edges = mesh->edges();
   const Span<int> corner_edges = mesh->corner_edges();
   const OffsetIndices faces = mesh->faces();

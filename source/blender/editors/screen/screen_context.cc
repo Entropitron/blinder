@@ -26,14 +26,14 @@
 #include "BLI_set.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_action.hh"
-#include "BKE_annotations.h"
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_library.hh"
-#include "BKE_object.hh"
-#include "BKE_tracking.hh"
+#include "BLK_action.hh"
+#include "BLK_annotations.h"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_library.hh"
+#include "BLK_object.hh"
+#include "BLK_tracking.hh"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -143,9 +143,9 @@ static eContextResult screen_ctx_visible_objects(const bContext *C, bContextData
   const Main *bmain = CTX_data_main(C);
   Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
 
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (BASE_VISIBLE(v3d, &base)) {
       CTX_data_id_list_add(result, &base.object->id);
     }
@@ -160,9 +160,9 @@ static eContextResult screen_ctx_selectable_objects(const bContext *C, bContextD
   const Main *bmain = CTX_data_main(C);
   Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
 
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (BASE_SELECTABLE(v3d, &base)) {
       CTX_data_id_list_add(result, &base.object->id);
     }
@@ -177,9 +177,9 @@ static eContextResult screen_ctx_selected_objects(const bContext *C, bContextDat
   const Main *bmain = CTX_data_main(C);
   Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
 
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (BASE_SELECTED(v3d, &base)) {
       CTX_data_id_list_add(result, &base.object->id);
     }
@@ -195,9 +195,9 @@ static eContextResult screen_ctx_selected_editable_objects(const bContext *C,
   const Main *bmain = CTX_data_main(C);
   Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
 
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (BASE_SELECTED_EDITABLE(v3d, &base)) {
       CTX_data_id_list_add(result, &base.object->id);
     }
@@ -212,10 +212,10 @@ static eContextResult screen_ctx_editable_objects(const bContext *C, bContextDat
   const Main *bmain = CTX_data_main(C);
   Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
 
   /* Visible + Editable, but not necessarily selected */
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (BASE_EDITABLE(v3d, &base)) {
       CTX_data_id_list_add(result, &base.object->id);
     }
@@ -230,8 +230,8 @@ static eContextResult screen_ctx_objects_in_mode(const bContext *C, bContextData
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
 
   if (obact && (obact->mode != OB_MODE_OBJECT)) {
     FOREACH_OBJECT_IN_MODE_BEGIN (bmain, scene, view_layer, v3d, obact->type, obact->mode, ob_iter)
@@ -251,8 +251,8 @@ static eContextResult screen_ctx_objects_in_mode_unique_data(const bContext *C,
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
 
   if (obact && (obact->mode != OB_MODE_OBJECT)) {
     FOREACH_OBJECT_IN_MODE_BEGIN (bmain, scene, view_layer, v3d, obact->type, obact->mode, ob_iter)
@@ -280,15 +280,15 @@ static eContextResult screen_ctx_visible_or_editable_bones_(const bContext *C,
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obedit = BKE_view_layer_edit_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obedit = BLK_view_layer_edit_object_get(view_layer);
 
   bArmature *arm = id_cast<bArmature *>((obedit && obedit->type == OB_ARMATURE) ? obedit->data :
                                                                                   nullptr);
   EditBone *flipbone = nullptr;
 
   if (arm && arm->edbo) {
-    Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+    Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
         *bmain, scene, view_layer, CTX_wm_view3d(C));
     for (Object *ob : objects) {
       arm = id_cast<bArmature *>(ob->data);
@@ -352,14 +352,14 @@ static eContextResult screen_ctx_selected_bones_(const bContext *C,
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obedit = BKE_view_layer_edit_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obedit = BLK_view_layer_edit_object_get(view_layer);
   bArmature *arm = id_cast<bArmature *>((obedit && obedit->type == OB_ARMATURE) ? obedit->data :
                                                                                   nullptr);
   EditBone *flipbone = nullptr;
 
   if (arm && arm->edbo) {
-    Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+    Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
         *bmain, scene, view_layer, CTX_wm_view3d(C));
     for (Object *ob : objects) {
       arm = id_cast<bArmature *>(ob->data);
@@ -423,9 +423,9 @@ static eContextResult screen_ctx_visible_pose_bones(const bContext *C, bContextD
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
-  Object *obpose = BKE_object_pose_armature_get(obact);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
+  Object *obpose = BLK_object_pose_armature_get(obact);
   if (obpose && obpose->pose && obpose->data) {
     if (obpose != obact) {
       FOREACH_PCHAN_VISIBLE_IN_OBJECT_BEGIN (obpose, pchan) {
@@ -456,12 +456,12 @@ static eContextResult screen_ctx_selected_pose_bones(const bContext *C, bContext
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
-  Object *obpose = BKE_object_pose_armature_get(obact);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
+  Object *obpose = BLK_object_pose_armature_get(obact);
   if (obpose && obpose->pose && obpose->data) {
     if (obpose->pose->flag & POSE_RECALC) {
       /* Can happen with undo-redo, see #150451. */
-      BKE_pose_rebuild(CTX_data_main(C), obpose, id_cast<bArmature *>(obpose->data), false);
+      BLK_pose_rebuild(CTX_data_main(C), obpose, id_cast<bArmature *>(obpose->data), false);
     }
     if (obpose != obact) {
       FOREACH_PCHAN_SELECTED_IN_OBJECT_BEGIN (obpose, pchan) {
@@ -492,9 +492,9 @@ static eContextResult screen_ctx_selected_pose_bones_from_active_object(const bC
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
-  Object *obpose = BKE_object_pose_armature_get(obact);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
+  Object *obpose = BLK_object_pose_armature_get(obact);
   if (obpose && obpose->pose && obpose->data) {
     if (obpose != obact) {
       FOREACH_PCHAN_SELECTED_IN_OBJECT_BEGIN (obpose, pchan) {
@@ -519,8 +519,8 @@ static eContextResult screen_ctx_active_bone(const bContext *C, bContextDataResu
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
   if (obact && obact->type == OB_ARMATURE) {
     bArmature *arm = id_cast<bArmature *>(obact->data);
     if (arm->edbo) {
@@ -544,11 +544,11 @@ static eContextResult screen_ctx_active_pose_bone(const bContext *C, bContextDat
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
-  Object *obpose = BKE_object_pose_armature_get(obact);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
+  Object *obpose = BLK_object_pose_armature_get(obact);
 
-  bPoseChannel *pchan = BKE_pose_channel_active_if_bonecoll_visible(obpose);
+  bPoseChannel *pchan = BLK_pose_channel_active_if_bonecoll_visible(obpose);
   if (pchan) {
     CTX_data_pointer_set(result, &obpose->id, RNA_PoseBone, pchan);
     return CTX_RESULT_OK;
@@ -561,8 +561,8 @@ static eContextResult screen_ctx_active_object(const bContext *C, bContextDataRe
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
 
   if (obact) {
     CTX_data_id_pointer_set(result, &obact->id);
@@ -599,8 +599,8 @@ static eContextResult screen_ctx_object(const bContext *C, bContextDataResult *r
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
 
   if (obact) {
     CTX_data_id_pointer_set(result, &obact->id);
@@ -614,8 +614,8 @@ static eContextResult screen_ctx_edit_object(const bContext *C, bContextDataResu
   const Main *bmain = CTX_data_main(C);
   Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obedit = BKE_view_layer_edit_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obedit = BLK_view_layer_edit_object_get(view_layer);
   /* convenience for now, 1 object per scene in editmode */
   if (obedit) {
     CTX_data_id_pointer_set(result, &obedit->id);
@@ -629,8 +629,8 @@ static eContextResult screen_ctx_sculpt_object(const bContext *C, bContextDataRe
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
 
   if (obact && (obact->mode & OB_MODE_SCULPT)) {
     CTX_data_id_pointer_set(result, &obact->id);
@@ -644,8 +644,8 @@ static eContextResult screen_ctx_vertex_paint_object(const bContext *C, bContext
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
   if (obact && (obact->mode & OB_MODE_VERTEX_PAINT)) {
     CTX_data_id_pointer_set(result, &obact->id);
   }
@@ -658,8 +658,8 @@ static eContextResult screen_ctx_weight_paint_object(const bContext *C, bContext
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
   if (obact && (obact->mode & OB_MODE_ALL_WEIGHT_PAINT)) {
     CTX_data_id_pointer_set(result, &obact->id);
   }
@@ -672,8 +672,8 @@ static eContextResult screen_ctx_image_paint_object(const bContext *C, bContextD
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
   if (obact && (obact->mode & OB_MODE_TEXTURE_PAINT)) {
     CTX_data_id_pointer_set(result, &obact->id);
   }
@@ -687,8 +687,8 @@ static eContextResult screen_ctx_particle_edit_object(const bContext *C,
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
   if (obact && (obact->mode & OB_MODE_PARTICLE_EDIT)) {
     CTX_data_id_pointer_set(result, &obact->id);
   }
@@ -701,9 +701,9 @@ static eContextResult screen_ctx_pose_object(const bContext *C, bContextDataResu
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
-  Object *obpose = BKE_object_pose_armature_get(obact);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
+  Object *obpose = BLK_object_pose_armature_get(obact);
   if (obpose) {
     CTX_data_id_pointer_set(result, &obpose->id);
   }
@@ -774,7 +774,7 @@ static eContextResult screen_ctx_selected_movieclip_tracks(const bContext *C,
     return CTX_RESULT_NO_DATA;
   }
 
-  const MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(&clip->tracking);
+  const MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
   for (MovieTrackingTrack &track : tracking_object->tracks) {
     if (!TRACK_SELECTED(&track)) {
       continue;
@@ -844,7 +844,7 @@ static eContextResult screen_ctx_active_annotation_layer(const bContext *C,
 #endif
 
   if (gpd) {
-    bGPDlayer *gpl = BKE_annotations_layer_active_get(gpd);
+    bGPDlayer *gpl = BLK_annotations_layer_active_get(gpd);
 
     if (gpl) {
       CTX_data_pointer_set(result, &gpd->id, RNA_AnnotationLayer, gpl);
@@ -859,8 +859,8 @@ static eContextResult screen_ctx_grease_pencil_data(const bContext *C, bContextD
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
   if (obact && obact->type == OB_GREASE_PENCIL) {
     GreasePencil *grease_pencil = id_cast<GreasePencil *>(obact->data);
     CTX_data_id_pointer_set(result, &grease_pencil->id);

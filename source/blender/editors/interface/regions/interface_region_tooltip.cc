@@ -40,15 +40,15 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_idtype.hh"
-#include "BKE_image.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_paint.hh"
-#include "BKE_path_templates.hh"
-#include "BKE_screen.hh"
-#include "BKE_vfont.hh"
+#include "BLK_context.hh"
+#include "BLK_idtype.hh"
+#include "BLK_image.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_paint.hh"
+#include "BLK_path_templates.hh"
+#include "BLK_screen.hh"
+#include "BLK_vfont.hh"
 
 #include "BIF_glutil.hh"
 
@@ -1190,12 +1190,12 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
 
     RNA_property_string_get(&but->rnapoin, rnaprop, filepath);
 
-    if (BKE_path_contains_template_syntax(filepath)) {
+    if (BLK_path_contains_template_syntax(filepath)) {
       const std::optional<blinder::bke::path_templates::VariableMap> variables =
-          BKE_build_template_variables_for_prop(C, &but->rnapoin, rnaprop);
+          BLK_build_template_variables_for_prop(C, &but->rnapoin, rnaprop);
       BLI_assert(variables.has_value());
 
-      const blinder::Vector<blinder::bke::path_templates::Error> errors = BKE_path_apply_template(
+      const blinder::Vector<blinder::bke::path_templates::Error> errors = BLK_path_apply_template(
           filepath, sizeof(filepath), *variables);
 
       if (errors.is_empty()) {
@@ -1278,18 +1278,18 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
         /* Template parse errors, for paths that support it. */
         if ((RNA_property_flag(rnaprop) & PROP_PATH_SUPPORTS_TEMPLATES) != 0) {
           const std::string path = RNA_property_string_get(&but->rnapoin, rnaprop);
-          if (BKE_path_contains_template_syntax(path)) {
+          if (BLK_path_contains_template_syntax(path)) {
             const std::optional<bke::path_templates::VariableMap> variables =
-                BKE_build_template_variables_for_prop(C, &but->rnapoin, rnaprop);
+                BLK_build_template_variables_for_prop(C, &but->rnapoin, rnaprop);
             BLI_assert(variables.has_value());
 
-            const Vector<bke::path_templates::Error> errors = BKE_path_validate_template(
+            const Vector<bke::path_templates::Error> errors = BLK_path_validate_template(
                 path, *variables);
 
             if (!errors.is_empty()) {
               std::string error_message("Path template error(s):");
               for (const bke::path_templates::Error &error : errors) {
-                error_message += "\n  - " + BKE_path_template_error_to_string(error, path);
+                error_message += "\n  - " + BLK_path_template_error_to_string(error, path);
               }
               tooltip_text_field_add(
                   *data, error_message, {}, TIP_STYLE_NORMAL, TIP_LC_ALERT, true);
@@ -1860,14 +1860,14 @@ static void tooltip_from_image(Image &ima, TooltipData &data)
 
   short w;
   short h;
-  ImBuf *ibuf = BKE_image_preview(&ima, 200.0f * UI_SCALE_FAC, &w, &h);
+  ImBuf *ibuf = BLK_image_preview(&ima, 200.0f * UI_SCALE_FAC, &w, &h);
 
   if (ibuf) {
     tooltip_text_field_add(
         data, fmt::format("{} \u00D7 {}", w, h), {}, TIP_STYLE_NORMAL, TIP_LC_VALUE);
   }
 
-  if (BKE_image_has_anim(&ima)) {
+  if (BLK_image_has_anim(&ima)) {
     MovieReader *anim = ima.anims.first()->anim;
     if (anim) {
       int duration = MOV_get_duration_frames(anim);
@@ -1963,7 +1963,7 @@ static void tooltip_from_clip(MovieClip &clip, TooltipData &data)
 
 static void tooltip_from_vfont(const VFont &font, TooltipData &data)
 {
-  if (BKE_vfont_is_builtin(&font)) {
+  if (BLK_vfont_is_builtin(&font)) {
     /* In memory font previews are currently not supported,
      *  don't attempt to handle as a file. */
     return;
@@ -2020,7 +2020,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_search_item_tooltip_data(I
     tooltip_text_field_add(
         *data,
         fmt::format(fmt::runtime(TIP_("Choose {} data-block to be assigned to this user")),
-                    BKE_idtype_idcode_to_name(GS(id->name))),
+                    BLK_idtype_idcode_to_name(GS(id->name))),
         {},
         TIP_STYLE_NORMAL,
         TIP_LC_NORMAL);

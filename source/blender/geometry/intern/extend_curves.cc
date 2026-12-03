@@ -12,10 +12,10 @@
 #include "BLI_math_rotation.hh"
 #include "BLI_math_vector.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_geometry_set.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_geometry_set.hh"
 
 #include "GEO_extend_curves.hh"
 

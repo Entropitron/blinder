@@ -16,11 +16,11 @@
 #include <mutex>
 #include <xxhash.h>
 
-#include "BKE_id_hash.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
+#include "BLK_id_hash.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_mmap.hh"
@@ -180,7 +180,7 @@ static void compute_deep_hash_recursive(const Main &bmain,
   XXH3_128bits_update(hash_state, &*id_shallow_hash, sizeof(XXH128_hash_t));
 
   bool success = true;
-  BKE_library_foreach_ID_link(
+  BLK_library_foreach_ID_link(
       const_cast<Main *>(&bmain),
       const_cast<ID *>(&id),
       [&](LibraryIDLinkCallbackData *cb_data) {

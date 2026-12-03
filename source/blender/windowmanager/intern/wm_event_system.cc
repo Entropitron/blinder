@@ -37,20 +37,20 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_timer.hh"
 
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_global.hh"
-#include "BKE_id_hash.hh"
-#include "BKE_idprop.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_undo_system.hh"
-#include "BKE_workspace.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_global.hh"
+#include "BLK_id_hash.hh"
+#include "BLK_idprop.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_undo_system.hh"
+#include "BLK_workspace.hh"
 
 #include "BLT_translation.hh"
 
@@ -510,14 +510,14 @@ void wm_event_do_depsgraph(bContext *C, bool is_after_open_file)
     /* Update dependency graph of sequencer scene. */
     Scene *sequencer_scene = CTX_data_sequencer_scene(C);
     if (sequencer_scene && sequencer_scene != scene) {
-      Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(
-          bmain, sequencer_scene, BKE_view_layer_default_render(sequencer_scene));
+      Depsgraph *depsgraph = BLK_scene_ensure_depsgraph(
+          bmain, sequencer_scene, BLK_view_layer_default_render(sequencer_scene));
       if (is_after_open_file) {
         DEG_graph_relations_update(depsgraph);
         DEG_tag_on_visible_update(bmain, depsgraph);
       }
       DEG_make_active(depsgraph);
-      BKE_scene_graph_update_tagged(depsgraph, bmain);
+      BLK_scene_graph_update_tagged(depsgraph, bmain);
     }
 
     /* Copied to set's in #scene_update_tagged_recursive(). */
@@ -529,12 +529,12 @@ void wm_event_do_depsgraph(bContext *C, bool is_after_open_file)
      * view layer and time across windows. This is to be granted separately,
      * and for until then we have to accept ambiguities when object is shared
      * across visible view layers and has overrides on it. */
-    Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
+    Depsgraph *depsgraph = BLK_scene_ensure_depsgraph(bmain, scene, view_layer);
     if (is_after_open_file) {
       DEG_graph_tag_on_visible_update(depsgraph, true);
     }
     DEG_make_active(depsgraph);
-    BKE_scene_graph_update_tagged(depsgraph, bmain);
+    BLK_scene_graph_update_tagged(depsgraph, bmain);
   }
 
   wm_surfaces_do_depsgraph(C);
@@ -667,7 +667,7 @@ void wm_event_do_notifiers(bContext *C)
             }
           }
           else if (note->data == ND_LAYOUTBROWSE) {
-            bScreen *ref_screen = BKE_workspace_layout_screen_get(
+            bScreen *ref_screen = BLK_workspace_layout_screen_get(
                 static_cast<WorkSpaceLayout *>(note->reference));
 
             /* Free popup handlers only #35434. */
@@ -724,7 +724,7 @@ void wm_event_do_notifiers(bContext *C)
     if (do_anim) {
 
       /* XXX: quick frame changes can cause a crash if frame-change and rendering
-       * collide (happens on slow scenes), BKE_scene_graph_update_for_newframe can be called
+       * collide (happens on slow scenes), BLK_scene_graph_update_for_newframe can be called
        * twice which can depsgraph update the same object at once. */
       if (G.is_rendering == false) {
         /* Depsgraph gets called, might send more notifiers. */
@@ -1024,7 +1024,7 @@ void WM_report_banner_show(wmWindowManager *wm, wmWindow *win)
 void WM_report_banners_cancel(Main *bmain)
 {
   wmWindowManager *wm = bmain->wm.first();
-  BKE_reports_clear(&wm->runtime->reports);
+  BLK_reports_clear(&wm->runtime->reports);
   WM_event_timer_remove(wm, nullptr, wm->runtime->reports.reporttimer);
 }
 
@@ -1048,27 +1048,27 @@ void WM_reports_from_reports_move(wmWindowManager *wm, ReportList *reports)
   }
 
   /* Add reports to the global list, otherwise they are not seen. */
-  BKE_reports_move_to_reports(&wm->runtime->reports, reports);
+  BLK_reports_move_to_reports(&wm->runtime->reports, reports);
 
   WM_report_banner_show(wm, nullptr);
 }
 
 void WM_global_report(eReportType type, const char *message)
 {
-  /* WARNING: in most cases #BKE_report should be used instead, see docstring for details. */
+  /* WARNING: in most cases #BLK_report should be used instead, see docstring for details. */
   ReportList reports;
-  BKE_reports_init(&reports, RPT_STORE | RPT_PRINT);
-  BKE_report_print_level_set(&reports, RPT_WARNING);
-  BKE_report(&reports, type, message);
+  BLK_reports_init(&reports, RPT_STORE | RPT_PRINT);
+  BLK_report_print_level_set(&reports, RPT_WARNING);
+  BLK_report(&reports, type, message);
 
   WM_reports_from_reports_move(nullptr, &reports);
 
-  BKE_reports_free(&reports);
+  BLK_reports_free(&reports);
 }
 
 void WM_global_reportf(eReportType type, const char *format, ...)
 {
-  /* WARNING: in most cases #BKE_reportf should be used instead, see docstring for details. */
+  /* WARNING: in most cases #BLK_reportf should be used instead, see docstring for details. */
 
   va_list args;
 
@@ -1139,7 +1139,7 @@ bool WM_operator_poll_or_report_error(bContext *C, wmOperatorType *ot, ReportLis
   }
   bool msg_free = false;
   const char *msg = CTX_wm_operator_poll_msg_get(C, &msg_free);
-  BKE_reportf(reports,
+  BLK_reportf(reports,
               RPT_ERROR,
               RPT_("Invalid context: \"%s\", %s"),
               CTX_RPT_(ot->translation_context, ot->name),
@@ -1235,13 +1235,13 @@ static void wm_operator_reports(bContext *C,
       /* Print out reports to console.
        * When quiet, only show warnings, suppressing info and other non-essential warnings. */
       const eReportType level = CLG_quiet_get() ? RPT_WARNING : RPT_DEBUG;
-      BKE_reports_log(op->reports, level, WM_LOG_OPERATORS);
+      BLK_reports_log(op->reports, level, WM_LOG_OPERATORS);
     }
 
     if (op->type->flag & OPTYPE_REGISTER) {
       if (G.background == 0) { /* Ends up printing these in the terminal, gets annoying. */
                                /* Report the python string representation of the operator. */
-        BKE_report(CTX_wm_reports(C), RPT_OPERATOR, pystring.c_str());
+        BLK_report(CTX_wm_reports(C), RPT_OPERATOR, pystring.c_str());
       }
     }
   }
@@ -1329,7 +1329,7 @@ static void wm_operator_finished(bContext *C,
   if (repeat == 0) {
     if (G.debug & G_DEBUG_WM) {
       std::string pystring = WM_operator_pystring(C, op, false, true);
-      BKE_report(CTX_wm_reports(C), RPT_OPERATOR, pystring.c_str());
+      BLK_report(CTX_wm_reports(C), RPT_OPERATOR, pystring.c_str());
     }
 
     if (do_register) {
@@ -1536,7 +1536,7 @@ static wmOperator *wm_operator_create(wmWindowManager *wm,
   }
   else {
     op->reports = MEM_new<ReportList>("wmOperatorReportList");
-    BKE_reports_init(op->reports, RPT_STORE | RPT_FREE);
+    BLK_reports_init(op->reports, RPT_STORE | RPT_FREE);
   }
 
   /* Recursive filling of operator macro list. */
@@ -1894,8 +1894,8 @@ static wmOperatorStatus wm_operator_call_internal(bContext *C,
 
         if (!(region && region->regiontype == type) && area) {
           ARegion *region_other = (type == RGN_TYPE_WINDOW) ?
-                                      BKE_area_find_region_active_win(area) :
-                                      BKE_area_find_region_type(area, type);
+                                      BLK_area_find_region_active_win(area) :
+                                      BLK_area_find_region_type(area, type);
           if (region_other) {
             CTX_wm_region_set(C, region_other);
           }
@@ -2280,7 +2280,7 @@ static void wm_handler_op_context_get_if_valid(bContext *C,
       *r_area = area;
 
       if (op && (op->flag & OP_IS_MODAL_CURSOR_REGION)) {
-        region = BKE_area_find_region_xy(area, handler->context.region_type, event->xy);
+        region = BLK_area_find_region_xy(area, handler->context.region_type, event->xy);
         if (region) {
           handler->context.region = region;
         }
@@ -2900,11 +2900,11 @@ static eHandlerActionFlag wm_handler_fileselect_do(bContext *C,
       ScrArea *area = ED_screen_temp_space_open(
           C, IFACE_("Blinder File View"), SPACE_FILE, display_type, true);
       if (!area) {
-        BKE_report(&wm->runtime->reports, RPT_ERROR, "Failed to open file browser!");
+        BLK_report(&wm->runtime->reports, RPT_ERROR, "Failed to open file browser!");
         return WM_HANDLER_BREAK;
       }
 
-      ARegion *region_header = BKE_area_find_region_type(area, RGN_TYPE_HEADER);
+      ARegion *region_header = BLK_area_find_region_type(area, RGN_TYPE_HEADER);
       BLI_assert(area->spacetype == SPACE_FILE);
 
       region_header->flag |= RGN_FLAG_HIDDEN;
@@ -3047,7 +3047,7 @@ static eHandlerActionFlag wm_handler_fileselect_do(bContext *C,
             CTX_wm_window_set(C, CTX_wm_manager(C)->windows.first());
           }
 
-          BKE_report_print_level_set(handler->op->reports, RPT_WARNING);
+          BLK_report_print_level_set(handler->op->reports, RPT_WARNING);
           ui::popup_menu_reports(C, handler->op->reports);
 
           WM_reports_from_reports_move(CTX_wm_manager(C), handler->op->reports);
@@ -3591,7 +3591,7 @@ static eHandlerActionFlag wm_handlers_do_intern(bContext *C,
 
                 if (wmDragAsset *asset_data = WM_drag_get_asset_data(&drag, 0)) {
                   if (asset_data->asset->is_online_only()) {
-                    BKE_reportf(CTX_wm_reports(C),
+                    BLK_reportf(CTX_wm_reports(C),
                                 RPT_ERROR,
                                 "Asset '%s' is still downloading",
                                 asset_data->asset->get_name().c_str());
@@ -6654,7 +6654,7 @@ void WM_locked_interface_set_with_flags(wmWindowManager *wm, short lock_flags)
    */
   wm->runtime->is_interface_locked = (lock_flags != 0);
 
-  BKE_spacedata_draw_locks(static_cast<ARegionDrawLockFlags>(lock_flags));
+  BLK_spacedata_draw_locks(static_cast<ARegionDrawLockFlags>(lock_flags));
 }
 
 void WM_locked_interface_set(wmWindowManager *wm, bool lock)
@@ -6924,7 +6924,7 @@ void WM_window_cursor_keymap_status_refresh(bContext *C, wmWindow *win)
   }
   /* Fall back to window. */
   if (ELEM(region->regiontype, RGN_TYPE_TOOLS, RGN_TYPE_TOOL_PROPS)) {
-    region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+    region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
   }
 
   /* Detect changes to the state. */

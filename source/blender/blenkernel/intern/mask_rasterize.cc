@@ -73,7 +73,7 @@
 #include "BLI_rect.hh"
 #include "BLI_task_c.hh"
 
-#include "BKE_mask.hh"
+#include "BLK_mask.hh"
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
@@ -343,7 +343,7 @@ static uint maskrasterize_layer_fill_open_spline_feather_quads(
 /* alloc / free functions                                                */
 /* --------------------------------------------------------------------- */
 
-MaskRasterHandle *BKE_maskrasterize_handle_new()
+MaskRasterHandle *BLK_maskrasterize_handle_new()
 {
   MaskRasterHandle *mr_handle;
 
@@ -352,7 +352,7 @@ MaskRasterHandle *BKE_maskrasterize_handle_new()
   return mr_handle;
 }
 
-void BKE_maskrasterize_handle_free(MaskRasterHandle *mr_handle)
+void BLK_maskrasterize_handle_free(MaskRasterHandle *mr_handle)
 {
   const uint layers_tot = mr_handle->layers_tot;
   MaskRasterLayer *layer = mr_handle->layers;
@@ -738,14 +738,14 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
     float (*diff_feather_points_flip)[2];
     uint tot_diff_feather_points;
 
-    const uint resol_a = uint(BKE_mask_spline_resolution(&spline, width, height) / 4);
-    const uint resol_b = BKE_mask_spline_feather_resolution(&spline, width, height) / 4;
+    const uint resol_a = uint(BLK_mask_spline_resolution(&spline, width, height) / 4);
+    const uint resol_b = BLK_mask_spline_feather_resolution(&spline, width, height) / 4;
     const uint resol = std::clamp(std::max(resol_a, resol_b), 4u, 512u);
 
-    diff_points = BKE_mask_spline_differentiate_with_resolution(&spline, resol, &tot_diff_point);
+    diff_points = BLK_mask_spline_differentiate_with_resolution(&spline, resol, &tot_diff_point);
 
     if (do_feather) {
-      diff_feather_points = BKE_mask_spline_feather_differentiated_points_with_resolution(
+      diff_feather_points = BLK_mask_spline_feather_differentiated_points_with_resolution(
           &spline, resol, false, &tot_diff_feather_points);
       BLI_assert(diff_feather_points);
     }
@@ -808,7 +808,7 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
       if (is_fill) {
         /* Apply intersections depending on fill settings. */
         if (spline.flag & MASK_SPLINE_NOINTERSECT) {
-          BKE_mask_spline_feather_collapse_inner_loops(
+          BLK_mask_spline_feather_collapse_inner_loops(
               &spline, diff_feather_points, tot_diff_feather_points);
         }
 
@@ -873,9 +873,9 @@ static void maskrasterize_layer_init_scanfill(MaskRasterHandle *mr_handle,
               add_v2_v2v2(diff_feather_points_flip[j], diff_points[j], co_diff);
             }
 
-            BKE_mask_spline_feather_collapse_inner_loops(
+            BLK_mask_spline_feather_collapse_inner_loops(
                 &spline, diff_feather_points, tot_diff_feather_points);
-            BKE_mask_spline_feather_collapse_inner_loops(
+            BLK_mask_spline_feather_collapse_inner_loops(
                 &spline, diff_feather_points_flip, tot_diff_feather_points);
           }
           else {
@@ -1269,14 +1269,14 @@ static void maskrasterize_layer_init_cdt(MaskRasterHandle *mr_handle,
     float (*diff_feather_points_flip)[2];
     uint tot_diff_feather_points;
 
-    const uint resol_a = uint(BKE_mask_spline_resolution(&spline, width, height) / 4);
-    const uint resol_b = BKE_mask_spline_feather_resolution(&spline, width, height) / 4;
+    const uint resol_a = uint(BLK_mask_spline_resolution(&spline, width, height) / 4);
+    const uint resol_b = BLK_mask_spline_feather_resolution(&spline, width, height) / 4;
     const uint resol = std::clamp(std::max(resol_a, resol_b), 4u, 512u);
 
-    diff_points = BKE_mask_spline_differentiate_with_resolution(&spline, resol, &tot_diff_point);
+    diff_points = BLK_mask_spline_differentiate_with_resolution(&spline, resol, &tot_diff_point);
 
     if (do_feather) {
-      diff_feather_points = BKE_mask_spline_feather_differentiated_points_with_resolution(
+      diff_feather_points = BLK_mask_spline_feather_differentiated_points_with_resolution(
           &spline, resol, false, &tot_diff_feather_points);
       BLI_assert(diff_feather_points);
     }
@@ -1336,7 +1336,7 @@ static void maskrasterize_layer_init_cdt(MaskRasterHandle *mr_handle,
       if (is_fill) {
         /* Apply intersections depending on fill settings. */
         if (spline.flag & MASK_SPLINE_NOINTERSECT) {
-          BKE_mask_spline_feather_collapse_inner_loops(
+          BLK_mask_spline_feather_collapse_inner_loops(
               &spline, diff_feather_points, tot_diff_feather_points);
         }
 
@@ -1378,9 +1378,9 @@ static void maskrasterize_layer_init_cdt(MaskRasterHandle *mr_handle,
               add_v2_v2v2(diff_feather_points_flip[j], diff_points[j], co_diff);
             }
 
-            BKE_mask_spline_feather_collapse_inner_loops(
+            BLK_mask_spline_feather_collapse_inner_loops(
                 &spline, diff_feather_points, tot_diff_feather_points);
-            BKE_mask_spline_feather_collapse_inner_loops(
+            BLK_mask_spline_feather_collapse_inner_loops(
                 &spline, diff_feather_points_flip, tot_diff_feather_points);
           }
           else {
@@ -1651,7 +1651,7 @@ static void maskrasterize_layer_init_cdt(MaskRasterHandle *mr_handle,
   }
 }
 
-void BKE_maskrasterize_handle_init(MaskRasterHandle *mr_handle,
+void BLK_maskrasterize_handle_init(MaskRasterHandle *mr_handle,
                                    Mask *mask,
                                    const int width,
                                    const int height,
@@ -1842,7 +1842,7 @@ static float layer_bucket_depth_from_xy(MaskRasterLayer *layer, const float xy[2
   return 1.0f;
 }
 
-float BKE_maskrasterize_handle_sample(MaskRasterHandle *mr_handle, const float xy[2])
+float BLK_maskrasterize_handle_sample(MaskRasterHandle *mr_handle, const float xy[2])
 {
   /* can't do this because some layers may invert */
   /* if (BLI_rctf_isect_pt_v(&mr_handle->bounds, xy)) */
@@ -1967,11 +1967,11 @@ static void maskrasterize_buffer_cb(void *__restrict userdata,
   for (uint x = 0; x < width; x++, i++) {
     xy[0] = (float(x) * x_inv) + x_px_ofs;
 
-    buffer[i] = BKE_maskrasterize_handle_sample(mr_handle, xy);
+    buffer[i] = BLK_maskrasterize_handle_sample(mr_handle, xy);
   }
 }
 
-void BKE_maskrasterize_buffer(MaskRasterHandle *mr_handle,
+void BLK_maskrasterize_buffer(MaskRasterHandle *mr_handle,
                               const uint width,
                               const uint height,
                               /* Cannot be const, because it is assigned to non-const variable.

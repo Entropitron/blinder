@@ -90,12 +90,12 @@ void action_groups_reconstruct(bAction *act);
 
 /**
  * This should only be used on legacy actions (i.e. not layered) in versioning code from
- * before 4.4.0. Anything after that should use `BKE_fcurves_id_cb`.
+ * before 4.4.0. Anything after that should use `BLK_fcurves_id_cb`.
  */
 void fcurves_id_cb(ID *id, const FunctionRef<void(ID *, FCurve *)> func);
 /**
  * This should only be used on legacy actions (i.e. not layered) in versioning code from
- * before 4.4.0. Anything after that should use `BKE_fcurves_main_cb`.
+ * before 4.4.0. Anything after that should use `BLK_fcurves_main_cb`.
  */
 void fcurves_main_cb(Main *bmain, const FunctionRef<void(ID *, FCurve *)> func);
 

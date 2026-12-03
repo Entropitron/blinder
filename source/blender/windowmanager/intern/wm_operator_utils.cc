@@ -13,9 +13,9 @@
 #include "BLI_array.hh"
 #include "BLI_string.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -206,7 +206,7 @@ static wmOperatorStatus op_generic_value_invoke(bContext *C, wmOperator *op, con
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   if (objects.is_empty()) {
     return OPERATOR_CANCELLED;

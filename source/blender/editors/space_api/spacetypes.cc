@@ -14,8 +14,8 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_context.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_screen.hh"
 
 #include "GPU_state.hh"
 
@@ -148,7 +148,7 @@ void ED_spacetypes_init()
   ED_gizmotypes_snap_3d();
 
   /* Register types for operators and gizmos. */
-  for (const std::unique_ptr<SpaceType> &type : BKE_spacetypes_list()) {
+  for (const std::unique_ptr<SpaceType> &type : BLK_spacetypes_list()) {
     /* Initialize gizmo types first, operator types need them. */
     if (type->gizmos) {
       type->gizmos();
@@ -190,7 +190,7 @@ void ED_spacemacros_init()
 
   /* Register dropboxes (can use macros). */
   ui::dropboxes_ui();
-  for (const std::unique_ptr<SpaceType> &type : BKE_spacetypes_list()) {
+  for (const std::unique_ptr<SpaceType> &type : BLK_spacetypes_list()) {
     if (type->dropboxes) {
       type->dropboxes();
     }
@@ -225,7 +225,7 @@ void ED_spacetypes_keymap(wmKeyConfig *keyconf)
 
   transform::keymap_transform(keyconf);
 
-  for (const std::unique_ptr<SpaceType> &type : BKE_spacetypes_list()) {
+  for (const std::unique_ptr<SpaceType> &type : BLK_spacetypes_list()) {
     if (type->keymap) {
       type->keymap(keyconf);
     }

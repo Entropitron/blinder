@@ -124,7 +124,7 @@ class USDMaterialReader {
 
   void import_usd_preview(Material *mtl, const pxr::UsdShadeMaterial &usd_material) const;
 
-  /** Get the wmJobWorkerStatus-provided `reports` list pointer, to use with the BKE_report API. */
+  /** Get the wmJobWorkerStatus-provided `reports` list pointer, to use with the BLK_report API. */
   ReportList *reports() const;
 
  protected:

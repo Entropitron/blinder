@@ -20,7 +20,7 @@
 #include "RNA_access.hh"
 #include "RNA_path.hh"
 
-#include "BKE_anim_data.hh"
+#include "BLK_anim_data.hh"
 
 #include "intern/builder/deg_builder_relations.h"
 #include "intern/depsgraph_relation.hh"
@@ -164,7 +164,7 @@ void DepsgraphRelationBuilder::build_driver_relations(IDNode *id_node)
    *   way.
    */
   ID *id_orig = id_node->id_orig;
-  AnimData *adt = BKE_animdata_from_id(id_orig);
+  AnimData *adt = BLK_animdata_from_id(id_orig);
   if (adt == nullptr) {
     return;
   }

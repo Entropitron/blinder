@@ -15,11 +15,11 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_object_types.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_object_types.hh"
+#include "BLK_report.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -45,7 +45,7 @@ static void edbm_extrude_edge_exclude_mirror(Object *obedit,
                                              BMOperator *op,
                                              BMOpSlot *slot_edges_exclude)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
   /* If a mirror modifier with clipping is on, we need to adjust some
    * of the cases above to handle edges on the line of symmetry.
@@ -218,7 +218,7 @@ static bool edbm_extrude_ex(Object *obedit,
                             const bool use_mirror,
                             const bool use_select_history)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   BMOIter siter;
   BMOperator extop;
   BMElem *ele;
@@ -290,13 +290,13 @@ static wmOperatorStatus edbm_extrude_repeat_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
     float offset_local[3], tmat[3][3];
 
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     copy_m3_m4(tmat, obedit->object_to_world().ptr());
     invert_m3(tmat);
@@ -357,7 +357,7 @@ void MESH_OT_extrude_repeat(wmOperatorType *ot)
 /** Implement generic externally called extrude function. */
 static bool edbm_extrude_mesh(Object *obedit, BMEditMesh *em, wmOperator *op)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
   const bool use_normal_flip = RNA_boolean_get(op->ptr, "use_normal_flip");
   const bool use_dissolve_ortho_edges = RNA_boolean_get(op->ptr, "use_dissolve_ortho_edges");
@@ -418,7 +418,7 @@ static bool edbm_extrude_mesh(Object *obedit, BMEditMesh *em, wmOperator *op)
     return true;
   }
 
-  BKE_report(op->reports, RPT_ERROR, "Not a valid selection for extrude");
+  BLK_report(op->reports, RPT_ERROR, "Not a valid selection for extrude");
   return false;
 }
 
@@ -428,12 +428,12 @@ static wmOperatorStatus edbm_extrude_region_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totvertsel == 0) {
       continue;
     }
@@ -486,12 +486,12 @@ static wmOperatorStatus edbm_extrude_context_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totvertsel == 0) {
       continue;
     }
@@ -539,11 +539,11 @@ static wmOperatorStatus edbm_extrude_verts_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totvertsel == 0) {
       continue;
     }
@@ -590,11 +590,11 @@ static wmOperatorStatus edbm_extrude_edges_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totedgesel == 0) {
       continue;
     }
@@ -641,11 +641,11 @@ static wmOperatorStatus edbm_extrude_faces_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totfacesel == 0) {
       continue;
     }
@@ -709,11 +709,11 @@ static wmOperatorStatus edbm_dupli_extrude_cursor_invoke(bContext *C,
   zero_v3(center);
   verts_len = 0;
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
   for (Object *obedit : objects) {
     ED_view3d_viewcontext_init_object(&vc, obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     const int local_verts_len = bm->totvertsel;
 
     if (bm->totvertsel == 0) {
@@ -744,7 +744,7 @@ static wmOperatorStatus edbm_dupli_extrude_cursor_invoke(bContext *C,
   /* Then we process the meshes. */
   for (Object *obedit : objects) {
     ED_view3d_viewcontext_init_object(&vc, obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     if (verts_len != 0) {
       if (bm->totvertsel == 0) {

@@ -21,7 +21,7 @@
 
 #include "DNA_screen_types.h"
 
-#include "BKE_screen.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_bounds.hh"
 #include "BLI_listbase.hh"

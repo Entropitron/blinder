@@ -19,9 +19,9 @@
 
 #  include "BLT_translation.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_idprop.hh"
-#  include "BKE_report.hh"
+#  include "BLK_context.hh"
+#  include "BLK_idprop.hh"
+#  include "BLK_report.hh"
 
 #  include "UI_interface.hh"
 
@@ -64,7 +64,7 @@ static void rna_gizmo_target_set_prop(wmGizmo *gz,
   const wmGizmoPropertyType *gz_prop_type = WM_gizmotype_target_property_find(gz->type,
                                                                               target_propname);
   if (gz_prop_type == nullptr) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Gizmo target property '%s.%s' not found",
                 gz->type->idname,
@@ -74,7 +74,7 @@ static void rna_gizmo_target_set_prop(wmGizmo *gz,
 
   PropertyRNA *prop = RNA_struct_find_property(ptr, propname);
   if (prop == nullptr) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Property '%s.%s' not found",
                 RNA_struct_identifier(ptr->type),
@@ -89,7 +89,7 @@ static void rna_gizmo_target_set_prop(wmGizmo *gz,
                                                     RNA_property_type(prop));
     BLI_assert((gizmo_type_index != -1) && (prop_type_index == -1));
 
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Gizmo target '%s.%s' expects '%s', '%s.%s' is '%s'",
                 gz->type->idname,
@@ -105,7 +105,7 @@ static void rna_gizmo_target_set_prop(wmGizmo *gz,
     if (index == -1) {
       const int prop_array_length = RNA_property_array_length(ptr, prop);
       if (gz_prop_type->array_length != prop_array_length) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "Gizmo target property '%s.%s' expects an array of length %d, found %d",
                     gz->type->idname,
@@ -118,7 +118,7 @@ static void rna_gizmo_target_set_prop(wmGizmo *gz,
   }
   else {
     if (gz_prop_type->array_length != 1) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Gizmo target property '%s.%s' expects an array of length %d",
                   gz->type->idname,
@@ -129,7 +129,7 @@ static void rna_gizmo_target_set_prop(wmGizmo *gz,
   }
 
   if (index >= gz_prop_type->array_length) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Gizmo target property '%s.%s', index %d must be below %d",
                 gz->type->idname,
@@ -151,7 +151,7 @@ static PointerRNA rna_gizmo_target_set_operator(wmGizmo *gz,
 
   ot = WM_operatortype_find(opname, false); /* print error next */
   if (!ot || !ot->srna) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s '%s'",
                 ot ? RPT_("Operator missing srna") : RPT_("Unknown operator"),
@@ -177,7 +177,7 @@ static bool rna_gizmo_target_is_valid(wmGizmo *gz,
 {
   wmGizmoProperty *gz_prop = WM_gizmo_target_property_find(gz, target_propname);
   if (gz_prop == nullptr) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Gizmo target property '%s.%s' not found",
                 gz->type->idname,

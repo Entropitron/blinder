@@ -10,7 +10,7 @@
 
 #include "BLI_math_base_c.hh"
 
-#include "BKE_customdata.hh"
+#include "BLK_customdata.hh"
 
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh" /* own include */

@@ -11,10 +11,10 @@
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_global.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_node_tree_zones.hh"
+#include "BLK_global.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_node_tree_zones.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -205,7 +205,7 @@ bNodeTreeExec *ntree_exec_begin(bNodeExecContext *context,
   /* Using global main here is likely totally wrong, not sure what to do about that one though...
    * We cannot even check ntree is in global main,
    * since most of the time it won't be (thanks to ntree design)!!! */
-  BKE_ntree_update_after_single_tree_change(*G.main, *ntree);
+  BLK_ntree_update_after_single_tree_change(*G.main, *ntree);
 
   ntree->ensure_topology_cache();
   Vector<bNode *> nodelist = get_node_code_gen_order(*ntree);

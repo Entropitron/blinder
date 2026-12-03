@@ -18,18 +18,18 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_key.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_deform.hh"
-#include "BKE_subdiv_eval.hh"
-#include "BKE_subdiv_foreach.hh"
-#include "BKE_subdiv_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_key.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_deform.hh"
+#include "BLK_subdiv_eval.hh"
+#include "BLK_subdiv_foreach.hh"
+#include "BLK_subdiv_mesh.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -421,7 +421,7 @@ struct VerticesForInterpolation {
   }
   ~VerticesForInterpolation()
   {
-    BKE_defvert_array_free_elems(this->dverts_storage.data(), this->dverts_storage.size());
+    BLK_defvert_array_free_elems(this->dverts_storage.data(), this->dverts_storage.size());
   }
 };
 
@@ -458,7 +458,7 @@ static void vert_interpolation_from_face(const SubdivMeshContext *ctx,
               2,
               vert_interpolation->storage_spans.as_span().cast<GMutableSpan>());
     if (!ctx->coarse_dverts.is_empty()) {
-      BKE_defvert_array_free_elems(&vert_interpolation->dverts_storage[2], 1);
+      BLK_defvert_array_free_elems(&vert_interpolation->dverts_storage[2], 1);
       vert_interpolation->dverts_storage[2] = mix_deform_verts(
           ctx->coarse_dverts, indices, weights, vert_interpolation->dvert_mix_buffer);
     }
@@ -483,8 +483,8 @@ static void vert_interpolation_from_corner(const SubdivMeshContext *ctx,
                0,
                vert_interpolation->storage_spans.as_span().cast<GMutableSpan>());
     if (!ctx->coarse_dverts.is_empty()) {
-      BKE_defvert_array_free_elems(vert_interpolation->dverts_storage.data(), 1);
-      BKE_defvert_array_copy(
+      BLK_defvert_array_free_elems(vert_interpolation->dverts_storage.data(), 1);
+      BLK_defvert_array_copy(
           vert_interpolation->dverts_storage.data(), &ctx->coarse_dverts[vert], 1);
     }
     /* Interpolate remaining ptex face corners, which hits loops
@@ -507,7 +507,7 @@ static void vert_interpolation_from_corner(const SubdivMeshContext *ctx,
               1,
               vert_interpolation->storage_spans.as_span().cast<GMutableSpan>());
     if (!ctx->coarse_dverts.is_empty()) {
-      BKE_defvert_array_free_elems(&vert_interpolation->dverts_storage[1], 1);
+      BLK_defvert_array_free_elems(&vert_interpolation->dverts_storage[1], 1);
       vert_interpolation->dverts_storage[1] = mix_deform_verts(
           ctx->coarse_dverts, first_indices, {0.5f, 0.5f}, vert_interpolation->dvert_mix_buffer);
     }
@@ -517,7 +517,7 @@ static void vert_interpolation_from_corner(const SubdivMeshContext *ctx,
               3,
               vert_interpolation->storage_spans.as_span().cast<GMutableSpan>());
     if (!ctx->coarse_dverts.is_empty()) {
-      BKE_defvert_array_free_elems(&vert_interpolation->dverts_storage[3], 1);
+      BLK_defvert_array_free_elems(&vert_interpolation->dverts_storage[3], 1);
       vert_interpolation->dverts_storage[3] = mix_deform_verts(
           ctx->coarse_dverts, last_indices, {0.5f, 0.5f}, vert_interpolation->dvert_mix_buffer);
     }
@@ -826,9 +826,9 @@ static bool subdiv_mesh_topology_info(const ForeachContext *foreach_context,
   SubdivMeshContext *subdiv_context = static_cast<SubdivMeshContext *>(foreach_context->user_data);
 
   const Mesh &coarse_mesh = *subdiv_context->coarse_mesh;
-  subdiv_context->subdiv_mesh = BKE_mesh_new_nomain(num_vertices, num_edges, num_faces, num_loops);
+  subdiv_context->subdiv_mesh = BLK_mesh_new_nomain(num_vertices, num_edges, num_faces, num_loops);
   Mesh &subdiv_mesh = *subdiv_context->subdiv_mesh;
-  BKE_mesh_copy_parameters_for_eval(subdiv_context->subdiv_mesh, &coarse_mesh);
+  BLK_mesh_copy_parameters_for_eval(subdiv_context->subdiv_mesh, &coarse_mesh);
 
   if (num_faces != 0) {
     offset_indices::fill_constant_group_size(4, 0, subdiv_mesh.face_offsets_for_write());
@@ -913,7 +913,7 @@ static void subdiv_vert_data_copy(const SubdivMeshContext *ctx,
     ctx->subdiv_vert_origindex[subdiv_vert_index] = ctx->coarse_vert_origindex[coarse_vert_index];
   }
   if (!ctx->coarse_dverts.is_empty()) {
-    BKE_defvert_array_copy(
+    BLK_defvert_array_copy(
         &ctx->subdiv_dverts[subdiv_vert_index], &ctx->coarse_dverts[coarse_vert_index], 1);
   }
 }

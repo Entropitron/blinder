@@ -27,18 +27,18 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_collection.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_particle.h"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_collection.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_particle.h"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -93,7 +93,7 @@ void base_select(Base *base, eObjectSelect_Mode mode)
         /* Never happens. */
         break;
     }
-    BKE_scene_object_base_flag_sync_from_base(base);
+    BLK_scene_object_base_flag_sync_from_base(base);
   }
 }
 
@@ -122,8 +122,8 @@ void base_activate_with_mode_exit_if_needed(bContext *C, Base *base)
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
   /* Currently we only need to be concerned with edit-mode. */
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obedit = BKE_view_layer_edit_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obedit = BLK_view_layer_edit_object_get(view_layer);
   if (obedit) {
     Object *ob = base->object;
     if (((ob->mode & OB_MODE_EDIT) == 0) || (obedit->type != ob->type)) {
@@ -221,8 +221,8 @@ Base *find_first_by_data_id(const Main &bmain, const Scene *scene, ViewLayer *vi
   BLI_assert(OB_DATA_SUPPORT_ID(GS(id->name)));
 
   /* Try active object. */
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  Base *basact = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  Base *basact = BLK_view_layer_active_base_get(view_layer);
 
   if (basact && basact->object && basact->object->data == id) {
     return basact;
@@ -232,7 +232,7 @@ Base *find_first_by_data_id(const Main &bmain, const Scene *scene, ViewLayer *vi
   Base *base_best = nullptr;
   int priority_best = 0;
 
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (base.object && base.object->data == id) {
       if (base.flag & BASE_SELECTED) {
         return &base;
@@ -256,8 +256,8 @@ bool jump_to_object(bContext *C, Object *ob, const bool /*reveal_hidden*/)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   View3D *v3d = CTX_wm_view3d(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *base = BKE_view_layer_base_find(view_layer, ob);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *base = BLK_view_layer_base_find(view_layer, ob);
 
   if (base == nullptr) {
     return false;
@@ -265,7 +265,7 @@ bool jump_to_object(bContext *C, Object *ob, const bool /*reveal_hidden*/)
 
   /* TODO: use 'reveal_hidden', as is done with bones. */
 
-  if (BKE_view_layer_active_base_get(view_layer) != base || !(base->flag & BASE_SELECTED)) {
+  if (BLK_view_layer_active_base_get(view_layer) != base || !(base->flag & BASE_SELECTED)) {
     /* Select if not selected. */
     if (!(base->flag & BASE_SELECTED)) {
       base_deselect_all(*bmain, scene, view_layer, v3d, SEL_DESELECT);
@@ -331,7 +331,7 @@ bool jump_to_bone(bContext *C, Object *ob, const char *bone_name, const bool rev
   }
   else if (ob->mode == OB_MODE_POSE && ob->pose != nullptr) {
     /* In Pose mode select and activate the target Bone/Pose-Channel. */
-    bPoseChannel *pchan = BKE_pose_channel_find_name(ob->pose, bone_name);
+    bPoseChannel *pchan = BLK_pose_channel_find_name(ob->pose, bone_name);
     if (pchan != nullptr) {
       if (reveal_hidden) {
         /* Unhide the bone. */
@@ -493,7 +493,7 @@ static bool object_select_all_by_material(bContext *C, Material *mat)
       int a;
 
       for (a = 1; a <= ob->totcol; a++) {
-        mat1 = BKE_object_material_get(ob, a);
+        mat1 = BLK_object_material_get(ob, a);
 
         if (mat1 == mat) {
           base_select(base, BA_SELECT);
@@ -627,10 +627,10 @@ static wmOperatorStatus object_select_linked_exec(bContext *C, wmOperator *op)
     base_deselect_all(*bmain, scene, view_layer, v3d, SEL_DESELECT);
   }
 
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  ob = BLK_view_layer_active_object_get(view_layer);
   if (ob == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "No active object");
+    BLK_report(op->reports, RPT_ERROR, "No active object");
     return OPERATOR_CANCELLED;
   }
 
@@ -650,7 +650,7 @@ static wmOperatorStatus object_select_linked_exec(bContext *C, wmOperator *op)
   else if (nr == OBJECT_SELECT_LINKED_MATERIAL) {
     Material *mat = nullptr;
 
-    mat = BKE_object_material_get(ob, ob->actcol);
+    mat = BLK_object_material_get(ob, ob->actcol);
     if (mat == nullptr) {
       return OPERATOR_CANCELLED;
     }
@@ -780,7 +780,7 @@ static bool select_grouped_children(bContext *C, Object *ob, const bool recursiv
   return changed;
 }
 
-/* Makes parent active and de-selected BKE_view_layer_active_object_get. */
+/* Makes parent active and de-selected BLK_view_layer_active_object_get. */
 static bool select_grouped_parent(bContext *C)
 {
   const Main *bmain = CTX_data_main(C);
@@ -791,12 +791,12 @@ static bool select_grouped_parent(bContext *C)
   bool changed = false;
 
   if (!basact || !(basact->object->parent)) {
-    /* We know BKE_view_layer_active_object_get is valid. */
+    /* We know BLK_view_layer_active_object_get is valid. */
     return false;
   }
 
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  baspar = BKE_view_layer_base_find(view_layer, basact->object->parent);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  baspar = BLK_view_layer_base_find(view_layer, basact->object->parent);
 
   /* can be nullptr if parent in other scene */
   if (baspar && BASE_SELECTABLE(v3d, baspar)) {
@@ -820,7 +820,7 @@ static bool select_grouped_collection(bContext *C, Object *ob, ReportList *repor
        collection && (collection_count < COLLECTION_MENU_MAX);
        collection = static_cast<Collection *>(collection->id.next))
   {
-    if (BKE_collection_has_object(collection, ob)) {
+    if (BLK_collection_has_object(collection, ob)) {
       ob_collections[collection_count] = collection;
       collection_count++;
     }
@@ -833,7 +833,7 @@ static bool select_grouped_collection(bContext *C, Object *ob, ReportList *repor
     collection = ob_collections[0];
     CTX_DATA_BEGIN (C, Base *, base, visible_bases) {
       if (((base->flag & BASE_SELECTED) == 0) && ((base->flag & BASE_SELECTABLE) != 0)) {
-        if (BKE_collection_has_object(collection, base->object)) {
+        if (BLK_collection_has_object(collection, base->object)) {
           base_select(base, BA_SELECT);
           changed = true;
         }
@@ -845,7 +845,7 @@ static bool select_grouped_collection(bContext *C, Object *ob, ReportList *repor
 
   /* Popup menus need a window, which isn't available in background mode. */
   if (G.background || CTX_wm_window(C) == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Active object is in multiple collections");
+    BLK_report(reports, RPT_ERROR, "Active object is in multiple collections");
     return false;
   }
 
@@ -879,8 +879,8 @@ static bool select_grouped_object_hooks(bContext *C, Object *ob)
     if (md.type == eModifierType_Hook) {
       hmd = reinterpret_cast<HookModifierData *>(&md);
       if (hmd->object) {
-        BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-        base = BKE_view_layer_base_find(view_layer, hmd->object);
+        BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+        base = BLK_view_layer_base_find(view_layer, hmd->object);
         if (base && ((base->flag & BASE_SELECTED) == 0) && BASE_SELECTABLE(v3d, base)) {
           base_select(base, BA_SELECT);
           changed = true;
@@ -975,19 +975,19 @@ static bool select_grouped_keyingset(bContext *C, Object * /*ob*/, ReportList *r
 
   /* firstly, validate KeyingSet */
   if (ks == nullptr) {
-    BKE_report(reports, RPT_ERROR, "No active Keying Set to use");
+    BLK_report(reports, RPT_ERROR, "No active Keying Set to use");
     return false;
   }
   if (animrig::validate_keyingset(C, nullptr, ks) != animrig::ModifyKeyReturn::SUCCESS) {
     if (ks->paths.first_ == nullptr) {
       if ((ks->flag & KEYINGSET_ABSOLUTE) == 0) {
-        BKE_report(reports,
+        BLK_report(reports,
                    RPT_ERROR,
                    "Use another Keying Set, as the active one depends on the currently "
                    "selected objects or cannot find any targets due to unsuitable context");
       }
       else {
-        BKE_report(reports, RPT_ERROR, "Keying Set does not contain any paths");
+        BLK_report(reports, RPT_ERROR, "Keying Set does not contain any paths");
       }
     }
     return false;
@@ -1032,10 +1032,10 @@ static wmOperatorStatus object_select_grouped_exec(bContext *C, wmOperator *op)
     changed = base_deselect_all(*bmain, scene, view_layer, v3d, SEL_DESELECT);
   }
 
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  ob = BLK_view_layer_active_object_get(view_layer);
   if (ob == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "No active object");
+    BLK_report(op->reports, RPT_ERROR, "No active object");
     return OPERATOR_CANCELLED;
   }
 
@@ -1072,7 +1072,7 @@ static wmOperatorStatus object_select_grouped_exec(bContext *C, wmOperator *op)
       break;
     case OBJECT_GRPSEL_LIGHT_TYPE:
       if (ob->type != OB_LAMP) {
-        BKE_report(op->reports, RPT_ERROR, "Active object must be a light");
+        BLK_report(op->reports, RPT_ERROR, "Active object must be a light");
         break;
       }
       changed |= select_grouped_lighttype(C, ob);
@@ -1185,7 +1185,7 @@ static wmOperatorStatus object_select_same_collection_exec(bContext *C, wmOperat
 
   RNA_string_get(op->ptr, "collection", collection_name);
 
-  collection = id_cast<Collection *>(BKE_libblock_find_name(bmain, ID_GR, collection_name));
+  collection = id_cast<Collection *>(BLK_libblock_find_name(bmain, ID_GR, collection_name));
 
   if (!collection) {
     return OPERATOR_PASS_THROUGH;
@@ -1193,7 +1193,7 @@ static wmOperatorStatus object_select_same_collection_exec(bContext *C, wmOperat
 
   CTX_DATA_BEGIN (C, Base *, base, visible_bases) {
     if (((base->flag & BASE_SELECTED) == 0) && ((base->flag & BASE_SELECTABLE) != 0)) {
-      if (BKE_collection_has_object(collection, base->object)) {
+      if (BLK_collection_has_object(collection, base->object)) {
         base_select(base, BA_SELECT);
       }
     }
@@ -1253,10 +1253,10 @@ static wmOperatorStatus object_select_mirror_exec(bContext *C, wmOperator *op)
     BLI_string_flip_side_name(name_flip, primbase->object->id.name + 2, true, sizeof(name_flip));
 
     if (!STREQ(name_flip, primbase->object->id.name + 2)) {
-      Object *ob = id_cast<Object *>(BKE_libblock_find_name(bmain, ID_OB, name_flip));
+      Object *ob = id_cast<Object *>(BLK_libblock_find_name(bmain, ID_OB, name_flip));
       if (ob) {
-        BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-        Base *secbase = BKE_view_layer_base_find(view_layer, ob);
+        BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+        Base *secbase = BLK_view_layer_base_find(view_layer, ob);
 
         if (secbase) {
           base_select(secbase, BA_SELECT);
@@ -1314,8 +1314,8 @@ static bool object_select_more_less(bContext *C, const bool select)
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     Object *ob = base.object;
     ob->flag &= ~OB_DONE;
     ob->id.tag &= ~ID_TAG_DOIT;

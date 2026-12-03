@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "testing/testing.h"
 
-#include "BKE_gtest_base.hh"
+#include "BLK_gtest_base.hh"
 
 #include "NOD_geometry_nodes_bundle.hh"
 

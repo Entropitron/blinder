@@ -80,11 +80,11 @@ const EnumPropertyItem rna_enum_window_cursor_items[] = {
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_global.hh"
-#  include "BKE_main.hh"
-#  include "BKE_report.hh"
-#  include "BKE_undo_system.hh"
+#  include "BLK_context.hh"
+#  include "BLK_global.hh"
+#  include "BLK_main.hh"
+#  include "BLK_report.hh"
+#  include "BLK_undo_system.hh"
 
 #  include "UI_interface_c.hh"
 
@@ -122,7 +122,7 @@ static void rna_keymap_restore_item_to_default(wmKeyMap *km, bContext *C, wmKeyM
 
 static void rna_Operator_report(wmOperator *op, int type, const char *msg)
 {
-  BKE_report(op->reports, eReportType(type), msg);
+  BLK_report(op->reports, eReportType(type), msg);
 }
 
 static bool rna_Operator_is_repeat(wmOperator *op, bContext *C)
@@ -145,7 +145,7 @@ static bool rna_event_modal_handler_add(bContext *C, ReportList *reports, wmOper
 {
   wmWindow *win = CTX_wm_window(C);
   if (win == nullptr) {
-    BKE_report(reports, RPT_ERROR, "No active window in context!");
+    BLK_report(reports, RPT_ERROR, "No active window in context!");
     return false;
   }
   ScrArea *area = CTX_wm_area(C);
@@ -169,11 +169,11 @@ static wmGizmoGroupType *wm_gizmogrouptype_find_for_add_remove(ReportList *repor
 {
   wmGizmoGroupType *gzgt = WM_gizmogrouptype_find(idname, true);
   if (gzgt == nullptr) {
-    BKE_reportf(reports, RPT_ERROR, "Gizmo group type '%s' not found!", idname);
+    BLK_reportf(reports, RPT_ERROR, "Gizmo group type '%s' not found!", idname);
     return nullptr;
   }
   if (gzgt->flag & WM_GIZMOGROUPTYPE_PERSISTENT) {
-    BKE_reportf(reports, RPT_ERROR, "Gizmo group '%s' has 'PERSISTENT' option set!", idname);
+    BLK_reportf(reports, RPT_ERROR, "Gizmo group '%s' has 'PERSISTENT' option set!", idname);
     return nullptr;
   }
   return gzgt;
@@ -367,7 +367,7 @@ static wmKeyMapItem *rna_KeyMap_item_new(wmKeyMap *km,
 {
   /* only on non-modal maps */
   if (km->flag & KEYMAP_MODAL) {
-    BKE_report(reports, RPT_ERROR, "Not a non-modal keymap");
+    BLK_report(reports, RPT_ERROR, "Not a non-modal keymap");
     return nullptr;
   }
 
@@ -410,7 +410,7 @@ static wmKeyMapItem *rna_KeyMap_item_new_from_item(wmKeyMap *km,
   // wmWindowManager *wm = CTX_wm_manager(C);
 
   if ((km->flag & KEYMAP_MODAL) == (kmi_src->idname[0] != '\0')) {
-    BKE_report(reports, RPT_ERROR, "Cannot mix modal/non-modal items");
+    BLK_report(reports, RPT_ERROR, "Cannot mix modal/non-modal items");
     return nullptr;
   }
 
@@ -440,7 +440,7 @@ static wmKeyMapItem *rna_KeyMap_item_new_modal(wmKeyMap *km,
 {
   /* only modal maps */
   if ((km->flag & KEYMAP_MODAL) == 0) {
-    BKE_report(reports, RPT_ERROR, "Not a modal keymap");
+    BLK_report(reports, RPT_ERROR, "Not a modal keymap");
     return nullptr;
   }
 
@@ -463,7 +463,7 @@ static wmKeyMapItem *rna_KeyMap_item_new_modal(wmKeyMap *km,
                                propvalue_str,
                                &propvalue) == 0)
     {
-      BKE_report(reports, RPT_WARNING, "Property value not in enumeration");
+      BLK_report(reports, RPT_WARNING, "Property value not in enumeration");
     }
     kmi = WM_modalkeymap_add_item(km, &params, propvalue);
   }
@@ -480,7 +480,7 @@ static void rna_KeyMap_item_remove(wmKeyMap *km, ReportList *reports, PointerRNA
   wmKeyMapItem *kmi = static_cast<wmKeyMapItem *>(kmi_ptr->data);
 
   if (BLI_findindex(&km->items, kmi) == -1) [[unlikely]] {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "KeyMapItem '%s' not found in KeyMap '%s'", kmi->idname, km->idname);
     return;
   }
@@ -538,7 +538,7 @@ static wmKeyMap *rna_KeyMaps_new(wmKeyConfig *keyconf,
      * which is not the intended use for add-on keymaps. */
     wmWindowManager *wm = G_MAIN->wm.first();
     if (keyconf == wm->runtime->addonconf) {
-      BKE_reportf(reports, RPT_ERROR, "Modal key-maps not supported for add-on key-config");
+      BLK_reportf(reports, RPT_ERROR, "Modal key-maps not supported for add-on key-config");
       return nullptr;
     }
   }
@@ -588,7 +588,7 @@ static void rna_KeyMaps_remove(wmKeyConfig *keyconfig, ReportList *reports, Poin
   wmKeyMap *keymap = static_cast<wmKeyMap *>(keymap_ptr->data);
 
   if (BLI_findindex(&keyconfig->keymaps, keymap) == -1) [[unlikely]] {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "KeyMap '%s' not found in KeyConfig '%s'",
                 keymap->idname,
@@ -614,7 +614,7 @@ static void rna_KeyConfig_remove(wmWindowManager *wm, ReportList *reports, Point
 {
   wmKeyConfig *keyconf = static_cast<wmKeyConfig *>(keyconf_ptr->data);
   if (BLI_findindex(&wm->runtime->keyconfigs, keyconf) == -1) [[unlikely]] {
-    BKE_reportf(reports, RPT_ERROR, "KeyConfig '%s' cannot be removed", keyconf->idname);
+    BLK_reportf(reports, RPT_ERROR, "KeyConfig '%s' cannot be removed", keyconf->idname);
     return;
   }
   WM_keyconfig_remove(wm, keyconf);
@@ -655,7 +655,7 @@ static void rna_KeyConfig_update(wmWindowManager *wm, bool keep_properties)
 static bool rna_popup_context_ok_or_report(bContext *C, ReportList *reports)
 {
   if (CTX_wm_window(C) == nullptr) {
-    BKE_report(reports, RPT_ERROR, "context \"window\" is None");
+    BLK_report(reports, RPT_ERROR, "context \"window\" is None");
     return false;
   }
   return true;
@@ -725,7 +725,7 @@ static void rna_PieMenuEnd(bContext *C, PointerRNA *handle)
 
 static void rna_WindowManager_print_undo_steps(wmWindowManager *wm)
 {
-  BKE_undosys_print(wm->runtime->undo_stack);
+  BLK_undosys_print(wm->runtime->undo_stack);
 }
 
 static void rna_WindowManager_tag_script_reload()
@@ -760,29 +760,29 @@ static wmEvent *rna_Window_event_add_simulate(wmWindow *win,
                                               bool hyper)
 {
   if ((G.f & G_FLAG_EVENT_SIMULATE) == 0) {
-    BKE_report(reports, RPT_ERROR, "Not running with '--enable-event-simulate' enabled");
+    BLK_report(reports, RPT_ERROR, "Not running with '--enable-event-simulate' enabled");
     return nullptr;
   }
 
   if (!ELEM(value, KM_PRESS, KM_RELEASE, KM_NOTHING)) {
-    BKE_report(reports, RPT_ERROR, "Value: only 'PRESS/RELEASE/NOTHING' are supported");
+    BLK_report(reports, RPT_ERROR, "Value: only 'PRESS/RELEASE/NOTHING' are supported");
     return nullptr;
   }
   if (ISKEYBOARD(type) || ISMOUSE_BUTTON(type)) {
     if (!ELEM(value, KM_PRESS, KM_RELEASE)) {
-      BKE_report(reports, RPT_ERROR, "Value: must be 'PRESS/RELEASE' for keyboard/buttons");
+      BLK_report(reports, RPT_ERROR, "Value: must be 'PRESS/RELEASE' for keyboard/buttons");
       return nullptr;
     }
   }
   if (ISMOUSE_MOTION(type)) {
     if (value != KM_NOTHING) {
-      BKE_report(reports, RPT_ERROR, "Value: must be 'NOTHING' for motion");
+      BLK_report(reports, RPT_ERROR, "Value: must be 'NOTHING' for motion");
       return nullptr;
     }
   }
   if (unicode != nullptr) {
     if (value != KM_PRESS) {
-      BKE_report(reports, RPT_ERROR, "Value: must be 'PRESS' when unicode is set");
+      BLK_report(reports, RPT_ERROR, "Value: must be 'PRESS' when unicode is set");
       return nullptr;
     }
   }
@@ -791,7 +791,7 @@ static wmEvent *rna_Window_event_add_simulate(wmWindow *win,
   if (unicode != nullptr) {
     int len = BLI_str_utf8_size_or_error(unicode);
     if (len == -1 || unicode[len] != '\0') {
-      BKE_report(reports, RPT_ERROR, "Only a single character supported");
+      BLK_report(reports, RPT_ERROR, "Only a single character supported");
       return nullptr;
     }
   }

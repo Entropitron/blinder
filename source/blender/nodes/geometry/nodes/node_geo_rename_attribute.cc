@@ -4,7 +4,7 @@
 
 #include "GEO_foreach_geometry.hh"
 
-#include "BKE_attribute.hh"
+#include "BLK_attribute.hh"
 
 #include "node_geometry_util.hh"
 

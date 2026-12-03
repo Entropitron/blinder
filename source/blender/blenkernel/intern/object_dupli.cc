@@ -42,21 +42,21 @@
 #include "DNA_volume_types.h"
 #include "DNA_world_types.h"
 
-#include "BKE_collection.hh"
-#include "BKE_duplilist.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_editmesh_cache.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_instances.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_particle.h"
-#include "BKE_vfont.hh"
+#include "BLK_collection.hh"
+#include "BLK_duplilist.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_editmesh_cache.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_instances.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_particle.h"
+#include "BLK_vfont.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -475,7 +475,7 @@ static const Mesh *mesh_data_from_duplicator_object(Object *ob,
                                                     Span<float3> *r_vert_normals)
 {
   /* Gather mesh info. */
-  BMEditMesh *em = BKE_editmesh_from_object(ob);
+  BMEditMesh *em = BLK_editmesh_from_object(ob);
   const Mesh *mesh_eval;
 
   *r_bm = nullptr;
@@ -491,24 +491,24 @@ static const Mesh *mesh_data_from_duplicator_object(Object *ob,
   if (em != nullptr) {
     /* Note that this will only show deformation if #eModifierMode_OnCage is enabled.
      * We could change this but it matches 2.7x behavior. */
-    mesh_eval = BKE_object_get_editmesh_eval_cage(ob);
+    mesh_eval = BLK_object_get_editmesh_eval_cage(ob);
     if ((mesh_eval == nullptr) || (mesh_eval->runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH)) {
       bke::EditMeshData *emd = mesh_eval ? mesh_eval->runtime->edit_data.get() : nullptr;
 
       /* Only assign the bmesh in the case we can't use `mesh_eval`. */
-      *r_bm = BKE_editmesh_bmesh_get_for_write(ob);
+      *r_bm = BLK_editmesh_bmesh_get_for_write(ob);
       mesh_eval = nullptr;
 
       if ((emd != nullptr) && !emd->vert_positions.is_empty()) {
         *r_vert_coords = emd->vert_positions;
         if (r_vert_normals != nullptr) {
-          *r_vert_normals = BKE_editmesh_cache_ensure_vert_normals(**r_bm, *emd);
+          *r_vert_normals = BLK_editmesh_cache_ensure_vert_normals(**r_bm, *emd);
         }
       }
     }
   }
   else {
-    mesh_eval = BKE_object_get_evaluated_mesh(ob);
+    mesh_eval = BLK_object_get_evaluated_mesh(ob);
   }
   return mesh_eval;
 }
@@ -839,7 +839,7 @@ static void make_duplis_font(const DupliContext *ctx)
 
   /* In `par` the family name is stored, use this to find the other objects. */
 
-  BKE_vfont_to_curve_ex(
+  BLK_vfont_to_curve_ex(
       par, *cu, FO_DUPLI, nullptr, &text, &text_len, &text_free, &chartransdata, nullptr);
 
   if (text == nullptr || chartransdata == nullptr) {
@@ -1451,7 +1451,7 @@ static void make_duplis_particle_system(const DupliContext *ctx, ParticleSystem 
         return;
       }
 
-      const ListBaseT<Base> dup_collection_objects = BKE_collection_object_cache_get(
+      const ListBaseT<Base> dup_collection_objects = BLK_collection_object_cache_get(
           part->instance_collection);
       if (dup_collection_objects.is_empty()) {
         return;
@@ -2058,7 +2058,7 @@ static bool find_property_rgba(const ID *id, const char *name, float r_data[4])
   return find_property_rgba(&ptr, name, r_data);
 }
 
-bool BKE_object_dupli_find_rgba_attribute(const Object *ob,
+bool BLK_object_dupli_find_rgba_attribute(const Object *ob,
                                           const DupliObject *dupli,
                                           const Object *dupli_parent,
                                           const char *name,
@@ -2099,7 +2099,7 @@ bool BKE_object_dupli_find_rgba_attribute(const Object *ob,
   return false;
 }
 
-bool BKE_view_layer_find_rgba_attribute(const Scene *scene,
+bool BLK_view_layer_find_rgba_attribute(const Scene *scene,
                                         const ViewLayer *layer,
                                         const char *name,
                                         float r_value[4])

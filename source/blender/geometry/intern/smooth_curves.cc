@@ -6,9 +6,9 @@
  * \ingroup geo
  */
 
-#include "BKE_attribute_math.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
 
 #include "BLI_array.hh"
 #include "BLI_generic_span.hh"
@@ -33,7 +33,7 @@ static void gaussian_blur_1D(const Span<T> src,
   /**
    * 1D Gaussian-like smoothing function.
    *
-   * NOTE: This is the algorithm used by #BKE_gpencil_stroke_smooth_point (legacy),
+   * NOTE: This is the algorithm used by #BLK_gpencil_stroke_smooth_point (legacy),
    *       but generalized and written in C++.
    *
    * This function uses a binomial kernel, which is the discrete version of gaussian blur.

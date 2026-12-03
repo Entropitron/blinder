@@ -23,7 +23,7 @@
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 
-#include "BKE_unit.hh"
+#include "BLK_unit.hh"
 
 namespace blinder {
 
@@ -32,7 +32,7 @@ namespace blinder {
 static PyTypeObject BPyUnitsSystemsType;
 static PyTypeObject BPyUnitsCategoriesType;
 
-/* XXX: Maybe better as `extern` of `BKE_unit.hh` ? */
+/* XXX: Maybe better as `extern` of `BLK_unit.hh` ? */
 static const char *bpyunits_usystem_items[] = {
     "NONE",
     "METRIC",
@@ -62,12 +62,12 @@ static const char *bpyunits_ucategories_items[] = {
 
 BLI_STATIC_ASSERT(
     ARRAY_SIZE(bpyunits_ucategories_items) == B_UNIT_TYPE_TOT + 1,
-    "`bpyunits_ucategories_items` should match `B_UNIT_` enum items in `BKE_units.h`")
+    "`bpyunits_ucategories_items` should match `B_UNIT_` enum items in `BLK_units.h`")
 
 /**
  * These fields are just empty placeholders, actual values get set in initializations functions.
  * This allows us to avoid many handwriting, and above all,
- * to keep all systems/categories definition stuff in `BKE_unit.hh`.
+ * to keep all systems/categories definition stuff in `BLK_unit.hh`.
  */
 static PyStructSequence_Field bpyunits_systems_fields[ARRAY_SIZE(bpyunits_usystem_items)];
 static PyStructSequence_Field bpyunits_categories_fields[ARRAY_SIZE(bpyunits_ucategories_items)];
@@ -134,7 +134,7 @@ static bool bpyunits_validate(const char *usys_str, const char *ucat_str, int *r
     return false;
   }
 
-  if (!BKE_unit_is_valid(*r_usys, *r_ucat)) {
+  if (!BLK_unit_is_valid(*r_usys, *r_ucat)) {
     PyErr_Format(PyExc_ValueError,
                  "%.200s / %.200s unit system/category combination is not valid.",
                  usys_str,
@@ -208,7 +208,7 @@ static PyObject *bpyunits_to_value(PyObject * /*self*/, PyObject *args, PyObject
   str = static_cast<char *>(PyMem_MALLOC(sizeof(*str) * str_maxncpy));
   BLI_strncpy(str, inpt, str_maxncpy);
 
-  BKE_unit_replace_string(str, int(str_maxncpy), uref, scale, usys, ucat);
+  BLK_unit_replace_string(str, int(str_maxncpy), uref, scale, usys, ucat);
 
   if (!PyC_RunString_AsNumber(nullptr, str, "<bpy_units_api>", &result)) {
     if (PyErr_Occurred()) {
@@ -316,11 +316,11 @@ static PyObject *bpyunits_to_string(PyObject * /*self*/, PyObject *args, PyObjec
     const char *str;
     PyObject *result;
 
-    BKE_unit_value_as_string_adaptive(
+    BLK_unit_value_as_string_adaptive(
         buf1, sizeof(buf1), value, precision, usys, ucat, split_unit, false, true);
 
     if (compatible_unit) {
-      BKE_unit_name_to_alt(buf2, sizeof(buf2), buf1, usys, ucat);
+      BLK_unit_name_to_alt(buf2, sizeof(buf2), buf1, usys, ucat);
       str = buf2;
     }
     else {

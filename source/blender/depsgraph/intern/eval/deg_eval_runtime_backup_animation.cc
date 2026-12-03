@@ -10,8 +10,8 @@
 
 #include "DNA_anim_types.h"
 
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
 
 #include "RNA_access.hh"
 #include "RNA_path.hh"
@@ -45,7 +45,7 @@ void AnimationBackup::init_from_id(ID *id)
   return;
 
   PointerRNA id_pointer_rna = RNA_id_pointer_create(id);
-  BKE_fcurves_id_cb(id, [&](ID *cb_id, FCurve *fcurve) {
+  BLK_fcurves_id_cb(id, [&](ID *cb_id, FCurve *fcurve) {
     const ParsedRNAPathRef rna_path = fcurve->rna_path_parsed();
     if (rna_path.is_empty()) {
       return;
@@ -56,7 +56,7 @@ void AnimationBackup::init_from_id(ID *id)
 
     /* Resolve path to the property. */
     PathResolvedRNA resolved_rna;
-    if (!BKE_animsys_rna_path_resolve(
+    if (!BLK_animsys_rna_path_resolve(
             &id_pointer_rna, rna_path, fcurve->array_index, &resolved_rna))
     {
       return;
@@ -64,7 +64,7 @@ void AnimationBackup::init_from_id(ID *id)
 
     /* Read property value. */
     float value;
-    if (!BKE_animsys_read_from_rna_path(&resolved_rna, &value)) {
+    if (!BLK_animsys_read_from_rna_path(&resolved_rna, &value)) {
       return;
     }
 
@@ -83,14 +83,14 @@ void AnimationBackup::restore_to_id(ID *id)
      * NOTE: Do it again (after storing), since the sub-data pointers might be
      * changed after copy-on-evaluation. */
     PathResolvedRNA resolved_rna;
-    if (!BKE_animsys_rna_path_resolve(
+    if (!BLK_animsys_rna_path_resolve(
             &id_pointer_rna, value_backup.rna_path, value_backup.array_index, &resolved_rna))
     {
       return;
     }
 
     /* Write property value. */
-    if (!BKE_animsys_write_to_rna_path(&resolved_rna, value_backup.value)) {
+    if (!BLK_animsys_write_to_rna_path(&resolved_rna, value_backup.value)) {
       return;
     }
   }

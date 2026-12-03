@@ -25,9 +25,9 @@
 #  include "BLI_winstuff.hh"
 #endif
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_report.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_prefetch.hh"
@@ -250,8 +250,8 @@ wmJob *WM_jobs_get(wmWindowManager *wm,
     WM_job_main_thread_lock_acquire(wm_job);
 
     wm_job->worker_status.reports = MEM_new<ReportList>(__func__);
-    BKE_reports_init(wm_job->worker_status.reports, RPT_STORE | RPT_PRINT);
-    BKE_report_print_level_set(wm_job->worker_status.reports, RPT_WARNING);
+    BLK_reports_init(wm_job->worker_status.reports, RPT_STORE | RPT_PRINT);
+    BLK_report_print_level_set(wm_job->worker_status.reports, RPT_WARNING);
 
     wm_jobs_update_qos(wm);
   }
@@ -579,7 +579,7 @@ static void wm_job_free(wmWindowManager *wm, wmJob *wm_job)
   BLI_ticket_mutex_free(wm_job->main_thread_mutex);
 
   BLI_assert(wm_job->worker_status.reports->list.is_empty());
-  BKE_reports_free(wm_job->worker_status.reports);
+  BLK_reports_free(wm_job->worker_status.reports);
   MEM_delete(wm_job->worker_status.reports);
   MEM_delete(wm_job);
 

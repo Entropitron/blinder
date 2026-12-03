@@ -8,11 +8,11 @@
 
 #include <sstream>
 
-#include "BKE_bake_geometry_nodes_modifier.hh"
-#include "BKE_collection.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_path_templates.hh"
+#include "BLK_bake_geometry_nodes_modifier.hh"
+#include "BLK_collection.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_path_templates.hh"
 
 #include "DNA_modifier_types.h"
 #include "DNA_node_types.h"
@@ -115,10 +115,10 @@ static std::optional<std::string> resolve_bake_directory(const Main &bmain,
   char absolute_bake_dir[FILE_MAX];
   directory.copy_bytes_truncated(absolute_bake_dir);
   path_templates::VariableMap variables;
-  BKE_blender_project_read_callback(&bmain, [&](const BlenderProject *project) {
-    BKE_add_template_variables_general(variables, &object.id, project);
+  BLK_blender_project_read_callback(&bmain, [&](const BlenderProject *project) {
+    BLK_add_template_variables_general(variables, &object.id, project);
   });
-  if (!BKE_path_apply_template(absolute_bake_dir, sizeof(absolute_bake_dir), variables).is_empty())
+  if (!BLK_path_apply_template(absolute_bake_dir, sizeof(absolute_bake_dir), variables).is_empty())
   {
     return std::nullopt;
   }
@@ -232,7 +232,7 @@ static std::string escape_name(const StringRef name)
 
 static std::string get_blend_file_name(const Main &bmain)
 {
-  const StringRefNull blend_file_path = BKE_main_blendfile_path(&bmain);
+  const StringRefNull blend_file_path = BLK_main_blendfile_path(&bmain);
   char blend_name[FILE_MAX];
 
   BLI_path_split_file_part(blend_file_path.c_str(), blend_name, sizeof(blend_name));

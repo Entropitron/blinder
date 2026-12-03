@@ -6,9 +6,9 @@
  * \ingroup geo
  */
 
-#include "BKE_attribute_math.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
 
 #include "BLI_math_rotation_legacy.hh"
 #include "BLI_task.hh"

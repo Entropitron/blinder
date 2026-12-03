@@ -12,7 +12,7 @@
 #include "ANIM_rna.hh"
 #include "ANIM_visualkey.hh"
 
-#include "BKE_armature.hh"
+#include "BLK_armature.hh"
 
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
@@ -224,7 +224,7 @@ Vector<float> visualkey_get_values(PointerRNA *ptr, PropertyRNA *prop)
     bPoseChannel *pchan = static_cast<bPoseChannel *>(ptr->data);
     Bone *bone = pchan->bone_get(*ob);
 
-    BKE_armature_mat_pose_to_bone({pchan, bone}, pchan->pose_mat, tmat);
+    BLK_armature_mat_pose_to_bone({pchan, bone}, pchan->pose_mat, tmat);
     rotmode = pchan->rotmode;
 
     /* Loc code is specific... */

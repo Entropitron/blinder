@@ -9,8 +9,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_screen.hh"
 
 #include "ED_gizmo_library.hh"
 #include "ED_screen.hh"

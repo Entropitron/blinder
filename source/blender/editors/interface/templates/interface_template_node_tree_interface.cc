@@ -6,10 +6,10 @@
  * \ingroup edinterface
  */
 
-#include "BKE_context.hh"
-#include "BKE_library.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node_tree_interface.hh"
+#include "BLK_context.hh"
+#include "BLK_library.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node_tree_interface.hh"
 
 #include "BLI_string.hh"
 
@@ -163,7 +163,7 @@ class NodeSocketViewItem : public BasicTreeViewItem {
 
     socket_.name_ = BLI_strdup(new_name.c_str());
     nodetree_.tree_interface.tag_item_property_changed();
-    BKE_main_ensure_invariants(*CTX_data_main(&C), nodetree_.id);
+    BLK_main_ensure_invariants(*CTX_data_main(&C), nodetree_.id);
     ED_undo_push(&const_cast<bContext &>(C), new_name.c_str());
     return true;
   }
@@ -176,7 +176,7 @@ class NodeSocketViewItem : public BasicTreeViewItem {
   {
     Main *bmain = CTX_data_main(C);
     nodetree_.tree_interface.remove_item(socket_.item);
-    BKE_main_ensure_invariants(*bmain, nodetree_.id);
+    BLK_main_ensure_invariants(*bmain, nodetree_.id);
     WM_main_add_notifier(NC_NODE | NA_EDITED, &nodetree_);
     ED_undo_grouped_push(C, "Delete Node Interface Item");
   }
@@ -286,7 +286,7 @@ class NodePanelViewItem : public BasicTreeViewItem {
   {
     Main *bmain = CTX_data_main(C);
     nodetree_.tree_interface.remove_item(panel_.item);
-    BKE_main_ensure_invariants(*bmain, nodetree_.id);
+    BLK_main_ensure_invariants(*bmain, nodetree_.id);
     WM_main_add_notifier(NC_NODE | NA_EDITED, &nodetree_);
     ED_undo_grouped_push(C, "Delete Node Interface Item");
   }
@@ -550,7 +550,7 @@ bool on_drop_interface_items(bContext *C,
   interface.active_item_set(original_active);
 
   /* General update */
-  BKE_main_ensure_invariants(*CTX_data_main(C), ntree.id);
+  BLK_main_ensure_invariants(*CTX_data_main(C), ntree.id);
   ED_undo_push(C, "Insert node group item");
   return true;
 }

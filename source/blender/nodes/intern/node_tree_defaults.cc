@@ -12,13 +12,13 @@
 #include "DNA_pointcloud_types.h"
 #include "DNA_world_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_material.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_material.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"
@@ -41,15 +41,15 @@ void node_tree_shader_default(const bContext *C, Main *bmain, ID *id)
     Material *ma_default;
 
     if (ob && ob->type == OB_VOLUME) {
-      ma_default = BKE_material_default_volume();
+      ma_default = BLK_material_default_volume();
     }
     else if (ob && ob->type == OB_POINTCLOUD && ob->data &&
              id_cast<const PointCloud *>(ob->data)->type == PointCloudType::GSplat)
     {
-      ma_default = BKE_material_default_gsplat();
+      ma_default = BLK_material_default_gsplat();
     }
     else {
-      ma_default = BKE_material_default_surface();
+      ma_default = BLK_material_default_surface();
     }
 
     if (ma->nodetree) {
@@ -64,7 +64,7 @@ void node_tree_shader_default(const bContext *C, Main *bmain, ID *id)
       bke::node_unique_name(*ma->nodetree, *node_iter);
     }
 
-    BKE_ntree_update_after_single_tree_change(*bmain, *ma->nodetree);
+    BLK_ntree_update_after_single_tree_change(*bmain, *ma->nodetree);
   }
   else if (ELEM(GS(id->name), ID_WO, ID_LA)) {
     /* Emission */
@@ -104,7 +104,7 @@ void node_tree_shader_default(const bContext *C, Main *bmain, ID *id)
     output->location[0] = 200.0f;
     output->location[1] = 100.0f;
     bke::node_set_active(*ntree, *output);
-    BKE_ntree_update_after_single_tree_change(*bmain, *ntree);
+    BLK_ntree_update_after_single_tree_change(*bmain, *ntree);
   }
   else {
     printf("node_tree_shader_default() called on wrong ID type.\n");
@@ -135,7 +135,7 @@ void node_tree_composit_default_init(const bContext *C, bNodeTree *ntree)
 
   bke::node_add_link(*ntree, *in, *in->outputs.first(), *composite, *composite->inputs.first());
 
-  BKE_ntree_update_after_single_tree_change(*CTX_data_main(C), *ntree);
+  BLK_ntree_update_after_single_tree_change(*CTX_data_main(C), *ntree);
 }
 
 }  // namespace blinder::nodes

@@ -15,8 +15,8 @@
 
 #ifdef RNA_RUNTIME
 
-#  include "BKE_context.hh"
-#  include "BKE_global.hh"
+#  include "BLK_context.hh"
+#  include "BLK_global.hh"
 #  include "BLI_math_vector_c.hh"
 #  include "DNA_scene_types.h"
 #  include "IMB_imbuf.hh"

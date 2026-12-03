@@ -29,11 +29,11 @@
 #include "DNA_modifier_types.h"
 #include "DNA_particle_types.h"
 
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_legacy_convert.hh"
-#include "BKE_particle.h"
-#include "BKE_pointcache.h"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_legacy_convert.hh"
+#include "BLK_particle.h"
+#include "BLK_pointcache.h"
 
 
 #include "GPU_batch.hh"
@@ -190,7 +190,7 @@ void DRW_particle_batch_cache_dirty_tag(ParticleSystem *psys, int mode)
     return;
   }
   switch (mode) {
-    case BKE_PARTICLE_BATCH_DIRTY_ALL:
+    case BLK_PARTICLE_BATCH_DIRTY_ALL:
       cache->is_dirty = true;
       break;
     default:
@@ -841,7 +841,7 @@ static void particle_batch_cache_ensure_pos_and_seg(PTCacheEdit *edit,
   GPU_indexbuf_init_ex(&elb, GPU_PRIM_LINE_STRIP, hair_cache->elems_len, hair_cache->point_len);
 
   if (num_uv_layers || num_col_layers) {
-    BKE_mesh_tessface_ensure(psmd->mesh_final);
+    BLK_mesh_tessface_ensure(psmd->mesh_final);
     if (num_uv_layers) {
       mtfaces = MEM_new_array_uninitialized<const MTFace *>(num_uv_layers, "Faces UV layers");
       for (int i = 0; i < num_uv_layers; i++) {
@@ -1381,7 +1381,7 @@ static gpu::VertBufPtr interpolate_face_corner_attribute_to_curve(ParticleDrawSo
   const bool is_simple = (src.psys->part->childtype == PART_CHILD_PARTICLES) ||
                          !ELEM(emit_from, PART_FROM_FACE, PART_FROM_VOLUME);
 
-  BKE_mesh_tessface_ensure(&mesh);
+  BLK_mesh_tessface_ensure(&mesh);
   Span<InputT> attr = span_from_custom_data_layer<InputT>(mesh, data_type, name);
   Span<MFace> mfaces = span_from_custom_data_layer<MFace>(mesh, CD_MFACE);
   Span<ChildParticle> children(src.psys->child, src.psys->totchild);

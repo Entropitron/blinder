@@ -25,13 +25,13 @@
 #include "DNA_layer_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BKE_appdir.hh"
-#include "BKE_image.hh"
-#include "BKE_image_format.hh"
-#include "BKE_image_save.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
+#include "BLK_appdir.hh"
+#include "BLK_image.hh"
+#include "BLK_image_format.hh"
+#include "BLK_image_save.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf.hh"
@@ -102,7 +102,7 @@ void render_result_free(RenderResult *rr)
     MEM_delete(rr->error);
   }
 
-  BKE_stamp_data_free(rr->stamp_data);
+  BLK_stamp_data_free(rr->stamp_data);
 
   MEM_delete(rr);
 }
@@ -271,7 +271,7 @@ RenderResult *render_result_new(Render *re,
   rr->rectx = rectx;
   rr->recty = recty;
 
-  BKE_scene_ppm_get(&re->r, rr->ppm);
+  BLK_scene_ppm_get(&re->r, rr->ppm);
 
   /* tilerect is relative coordinates within render disprect. do not subtract crop yet */
   rr->tilerect.xmin = partrct->xmin - re->disprect.xmin;
@@ -674,7 +674,7 @@ void render_result_views_new(RenderResult *rr, const RenderData *rd)
   /* check renderdata for amount of views */
   if (rd->scemode & R_MULTIVIEW) {
     for (SceneRenderView &srv : rd->views) {
-      if (BKE_scene_multiview_is_render_view_active(rd, &srv) == false) {
+      if (BLK_scene_multiview_is_render_view_active(rd, &srv) == false) {
         continue;
       }
       render_result_view_new(rr, srv.name);
@@ -834,7 +834,7 @@ bool render_result_exr_file_read_path(RenderResult *rr,
   const int expected_recty = (rr) ? rr->recty : rl_single->recty;
 
   if (rectx != expected_rectx || recty != expected_recty) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Reading render result: dimensions don't match, expected %dx%d",
                 expected_rectx,
@@ -873,7 +873,7 @@ bool render_result_exr_file_read_path(RenderResult *rr,
       /* Prefer with layer name included, otherwise read without layer name. */
       const ExrPassInfo *match = layer_match ? layer_match : single_layer_match;
       if (match == nullptr) {
-        BKE_reportf(nullptr,
+        BLK_reportf(nullptr,
                     RPT_WARNING,
                     "Reading render result: expected pass \"%s.%s\" not found",
                     rl.name,
@@ -882,7 +882,7 @@ bool render_result_exr_file_read_path(RenderResult *rr,
       }
 
       if (rpass.ibuf == nullptr) {
-        BKE_reportf(nullptr,
+        BLK_reportf(nullptr,
                     RPT_WARNING,
                     "Reading render result: pass \"%s.%s\" has no buffer, skipping",
                     rl.name,
@@ -893,7 +893,7 @@ bool render_result_exr_file_read_path(RenderResult *rr,
       if (match->channels != rpass.channels) {
         /* Only a non-fatal warning, IMB_exr_read_passes will accept this
          * and leave missing channels 0. */
-        BKE_reportf(nullptr,
+        BLK_reportf(nullptr,
                     RPT_WARNING,
                     "Reading render result: pass \"%s.%s\" has %d channels, expected %d",
                     rl.name,
@@ -932,14 +932,14 @@ static void render_result_exr_file_cache_path(Scene *sce,
   char path_hexdigest[33];
 
   /* If root is relative, use either current .blend file dir, or temp one if not saved. */
-  const char *blendfile_path = BKE_main_blendfile_path_from_global();
+  const char *blendfile_path = BLK_main_blendfile_path_from_global();
   if (blendfile_path[0] != '\0') {
     BLI_path_split_dir_file(blendfile_path, dirname, sizeof(dirname), filename, sizeof(filename));
     BLI_path_extension_strip(filename); /* Strip `.blend`. */
     BLI_hash_md5_buffer(blendfile_path, strlen(blendfile_path), path_digest);
   }
   else {
-    STRNCPY(dirname, BKE_tempdir_base());
+    STRNCPY(dirname, BLK_tempdir_base());
     STRNCPY(filename, "UNSAVED");
   }
   BLI_hash_md5_to_hexdigest(path_digest, path_hexdigest);
@@ -947,7 +947,7 @@ static void render_result_exr_file_cache_path(Scene *sce,
   /* Default to *non-volatile* temp dir. */
   char root_buf[FILE_MAX];
   if (*root == '\0') {
-    root = BKE_tempdir_base();
+    root = BLK_tempdir_base();
   }
   else if (BLI_path_is_rel(root)) {
     STRNCPY(root_buf, root);
@@ -976,7 +976,7 @@ void render_result_exr_file_cache_write(Render *re)
   render_result_exr_file_cache_path(re->scene, root, str);
   printf("Caching exr file, %dx%d, %s\n", rr->rectx, rr->recty, str);
 
-  BKE_image_render_write_exr(nullptr, rr, str, nullptr, true, nullptr, -1);
+  BLK_image_render_write_exr(nullptr, rr, str, nullptr, true, nullptr, -1);
 }
 
 bool render_result_exr_file_cache_read(Render *re)
@@ -1023,7 +1023,7 @@ ImBuf *RE_render_result_rect_to_ibuf(RenderResult *rr,
   ibuf->color_mode = imf->color_mode;
   RenderView *rv = RE_RenderViewGetById(rr, view_id);
 
-  /* if not exists, BKE_imbuf_write makes one */
+  /* if not exists, BLK_imbuf_write makes one */
   if (rv->ibuf) {
     ibuf->byte_buffer = rv->ibuf->byte_buffer;
     ibuf->float_buffer = rv->ibuf->float_buffer;
@@ -1042,7 +1042,7 @@ ImBuf *RE_render_result_rect_to_ibuf(RenderResult *rr,
    * note that sequence editor can generate 8bpc render buffers
    */
   if (ibuf->byte_data()) {
-    if (BKE_imtype_valid_depths(imf->imtype) &
+    if (BLK_imtype_valid_depths(imf->imtype) &
         (R_IMF_CHAN_DEPTH_12 | R_IMF_CHAN_DEPTH_16 | R_IMF_CHAN_DEPTH_32))
     {
       if (imf->depth == R_IMF_CHAN_DEPTH_8) {
@@ -1258,7 +1258,7 @@ RenderResult *RE_DuplicateRenderResult(RenderResult *rr)
 
   new_rr->ibuf = IMB_dupImBuf(rr->ibuf);
 
-  new_rr->stamp_data = BKE_stamp_data_copy(new_rr->stamp_data);
+  new_rr->stamp_data = BLK_stamp_data_copy(new_rr->stamp_data);
 
   copy_v2_v2_db(new_rr->ppm, rr->ppm);
 

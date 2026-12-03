@@ -44,8 +44,8 @@
 #include "BLI_listbase_wrapper.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_image.hh"
-#include "BKE_image_gpu.hh"
+#include "BLK_image.hh"
+#include "BLK_image_gpu.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_debug.hh"
@@ -1157,7 +1157,7 @@ inline void PassBase<T>::material_set(Manager &manager,
       ImageUser *iuser = tex->iuser_available ? &tex->iuser : nullptr;
 
       /* Try to get image textures, will return null if not loaded yet. */
-      ImageGPUTextures gputex = BKE_image_acquire_gpu_material_texture(
+      ImageGPUTextures gputex = BLK_image_acquire_gpu_material_texture(
           tex->ima, iuser, use_tile_mapping, deferred_texture_loading);
 
       GPUSamplerState sampler_state = tex->sampler_state;

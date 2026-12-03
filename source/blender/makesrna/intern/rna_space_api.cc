@@ -16,10 +16,10 @@
 
 #  include "BLI_listbase.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_global.hh"
-#  include "BKE_scene.hh"
-#  include "BKE_screen.hh"
+#  include "BLK_context.hh"
+#  include "BLK_global.hh"
+#  include "BLK_scene.hh"
+#  include "BLK_screen.hh"
 
 #  include "ED_fileselect.hh"
 #  include "ED_screen.hh"
@@ -63,7 +63,7 @@ static void rna_RegionView3D_update(ID *id, RegionView3D *rv3d, bContext *C)
       if (WM_window_get_active_screen(&win) == screen) {
         Scene *scene = WM_window_get_active_scene(&win);
         ViewLayer *view_layer = WM_window_get_active_view_layer(&win);
-        Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
+        Depsgraph *depsgraph = BLK_scene_ensure_depsgraph(bmain, scene, view_layer);
 
         ED_view3d_update_viewmat(depsgraph, scene, v3d, region, nullptr, nullptr, nullptr, false);
         break;
@@ -76,9 +76,9 @@ static void rna_SpaceTextEditor_region_location_from_cursor(
     ID *id, SpaceText *st, int line, int column, int r_pixel_pos[2])
 {
   bScreen *screen = id_cast<bScreen *>(id);
-  ScrArea *area = BKE_screen_find_area_from_space(screen, reinterpret_cast<SpaceLink *>(st));
+  ScrArea *area = BLK_screen_find_area_from_space(screen, reinterpret_cast<SpaceLink *>(st));
   if (area) {
-    ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+    ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
     const int cursor_co[2] = {line, column};
 #ifdef WITH_UI_EDITORS
     if (!ED_space_text_region_location_from_cursor(st, region, cursor_co, r_pixel_pos)) {
@@ -96,7 +96,7 @@ static void rna_FileBrowser_deselect_all(SpaceFile *sfile, ReportList *reports)
   if (sfile->files == nullptr) {
     /* Likely to happen in background mode.
      * We could look into initializing this on demand, see: #141547. */
-    BKE_report(reports, RPT_ERROR, "Uninitialized file-list");
+    BLK_report(reports, RPT_ERROR, "Uninitialized file-list");
     return;
   }
   ED_fileselect_deselect_all(sfile);

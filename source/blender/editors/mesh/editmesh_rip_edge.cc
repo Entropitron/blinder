@@ -11,9 +11,9 @@
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
 
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix.hh"
@@ -40,7 +40,7 @@ static wmOperatorStatus edbm_rip_edge_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   float3 ray_loc;
@@ -50,7 +50,7 @@ static wmOperatorStatus edbm_rip_edge_exec(bContext *C, wmOperator *op)
   normalize_v3(ray_dir);
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     BMIter viter;
     BMVert *v;

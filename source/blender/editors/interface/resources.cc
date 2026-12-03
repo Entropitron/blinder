@@ -21,8 +21,8 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_addon.h"
-#include "BKE_appdir.hh"
+#include "BLK_addon.h"
+#include "BLK_appdir.hh"
 
 #include "BLO_userdef_default.h"
 
@@ -88,7 +88,7 @@ const uchar *get_color_ptr(const bTheme *btheme, int spacetype, int colorid)
   static uchar setting = 0;
   const uchar *cp = error;
 
-  /* ensure we're not getting a color after running BKE_blender_userdef_free */
+  /* ensure we're not getting a color after running BLK_blender_userdef_free */
   BLI_assert(BLI_findindex(&U.themes, g_theme_state.theme) != -1);
   BLI_assert(colorid != TH_UNDEFINED);
 

@@ -31,21 +31,21 @@
 #include "BLI_string_utils.hh"
 #include "BLI_sys_types.hh"
 
-#include "BKE_anim_visualization.h"
-#include "BKE_animsys.hh"
-#include "BKE_attribute.hh"
-#include "BKE_colortools.hh"
-#include "BKE_curves.hh"
-#include "BKE_idprop.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh_legacy_convert.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_report.hh"
+#include "BLK_anim_visualization.h"
+#include "BLK_animsys.hh"
+#include "BLK_attribute.hh"
+#include "BLK_colortools.hh"
+#include "BLK_curves.hh"
+#include "BLK_idprop.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh_legacy_convert.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_report.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_effects.hh"
@@ -82,7 +82,7 @@ static void version_geometry_nodes_properties(FileData &fd,
                      "Modifier '%s' from Object '%s' is missing its Geometry Node Group, its "
                      "settings will be lost (reset to default).",
                      nmd.modifier.name,
-                     BKE_id_name(object.id));
+                     BLK_id_name(object.id));
     return;
   }
   if (ID_MISSING(&nmd.node_group->id)) {
@@ -104,7 +104,7 @@ static void version_geometry_nodes_properties(FileData &fd,
         "Modifier '%s' from Object '%s' is using a missing linked Geometry Node Group, its "
         "settings will be lost (reset to default) if the file is saved in this state.",
         nmd.modifier.name,
-        BKE_id_name(object.id));
+        BLK_id_name(object.id));
     return;
   }
   const bNodeTree &ntree = *nmd.node_group;
@@ -117,7 +117,7 @@ static void version_geometry_nodes_properties(FileData &fd,
 
   const std::string inputs_path_prefix = fmt::format("modifiers[\"{}\"]",
                                                      BLI_str_escape(nmd.modifier.name));
-  const DriverMap driver_map = BKE_animdata_build_driver_target_map(bmain);
+  const DriverMap driver_map = BLK_animdata_build_driver_target_map(bmain);
   for (const bNodeTreeInterfaceSocket *input : ntree.interface_inputs()) {
     const StringRefNull identifier = input->identifier;
     IDProperty *old_value_prop = IDP_GetPropertyFromGroup(old_props, identifier);
@@ -149,7 +149,7 @@ static void version_geometry_nodes_properties(FileData &fd,
 
     const std::string old_value_path = fmt::format("[\"{}\"]", identifier);
     const std::string new_value_path = fmt::format(".properties.inputs.{}.value", identifier);
-    BKE_animdata_fix_paths(object.id,
+    BLK_animdata_fix_paths(object.id,
                            inputs_path_prefix,
                            old_value_path,
                            new_value_path,
@@ -420,7 +420,7 @@ static void version_scene_strip_view_layer_name(Main &bmain)
       if (strip->type != STRIP_TYPE_SCENE || strip->scene == nullptr) {
         return true;
       }
-      strip->scene_view_layer_name = BLI_strdup(BKE_view_layer_default_render(strip->scene)->name);
+      strip->scene_view_layer_name = BLI_strdup(BLK_view_layer_default_render(strip->scene)->name);
       return true;
     });
   }
@@ -541,7 +541,7 @@ void do_versions_after_linking_502(FileData *fd, Main *bmain)
   }
 
   /**
-   * Always bump subversion in BKE_blender_version.h when adding versioning
+   * Always bump subversion in BLK_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
    *
    * \note Keep this message at the bottom of the function.
@@ -703,8 +703,8 @@ void blo_do_versions_502(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
         settings->start_normal_falloff = sculpt.automasking_start_normal_falloff;
         settings->view_normal_limit = sculpt.automasking_view_normal_limit;
         settings->view_normal_falloff = sculpt.automasking_view_normal_falloff;
-        settings->cavity_curve = BKE_curvemapping_copy(sculpt.automasking_cavity_curve);
-        settings->cavity_curve_op = BKE_curvemapping_copy(sculpt.automasking_cavity_curve_op);
+        settings->cavity_curve = BLK_curvemapping_copy(sculpt.automasking_cavity_curve);
+        settings->cavity_curve_op = BLK_curvemapping_copy(sculpt.automasking_cavity_curve_op);
 
         scene.toolsettings->sculpt->paint.mesh_automasking_settings = settings;
       }
@@ -734,7 +734,7 @@ void blo_do_versions_502(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       brush.mesh_automasking_settings->start_normal_limit = brush.automasking_start_normal_limit;
       brush.mesh_automasking_settings->view_normal_falloff = brush.automasking_view_normal_falloff;
       brush.mesh_automasking_settings->view_normal_limit = brush.automasking_view_normal_limit;
-      brush.mesh_automasking_settings->cavity_curve = BKE_curvemapping_copy(
+      brush.mesh_automasking_settings->cavity_curve = BLK_curvemapping_copy(
           brush.automasking_cavity_curve);
       brush.mesh_automasking_settings->cavity_curve_op = nullptr;
     }
@@ -928,13 +928,13 @@ void blo_do_versions_502(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 502, 43)) {
     for (ID &id : MainAllIDsIterator{*bmain}) {
       if (!ID_IS_LINKED(&id) && !ID_IS_OVERRIDE_LIBRARY(&id)) {
-        BKE_lib_override_flag_subdata_local(id);
+        BLK_lib_override_flag_subdata_local(id);
       }
     }
   }
 
   /**
-   * Always bump subversion in BKE_blender_version.h when adding versioning
+   * Always bump subversion in BLK_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
    *
    * \note Keep this message at the bottom of the function.

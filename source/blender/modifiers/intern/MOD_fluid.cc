@@ -17,9 +17,9 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_fluid.h"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
+#include "BLK_fluid.h"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
 
 #include "RNA_access.hh"
 
@@ -53,15 +53,15 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
   const FluidModifierData *fmd = reinterpret_cast<const FluidModifierData *>(md);
   FluidModifierData *tfmd = reinterpret_cast<FluidModifierData *>(target);
 
-  BKE_fluid_modifier_free(tfmd);
-  BKE_fluid_modifier_copy(fmd, tfmd, flag);
+  BLK_fluid_modifier_free(tfmd);
+  BLK_fluid_modifier_copy(fmd, tfmd, flag);
 }
 
 static void free_data(ModifierData *md)
 {
   FluidModifierData *fmd = reinterpret_cast<FluidModifierData *>(md);
 
-  BKE_fluid_modifier_free(fmd);
+  BLK_fluid_modifier_free(fmd);
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)
@@ -98,7 +98,7 @@ static void fluid_modifier_do_isolated(void *userdata)
 
   Scene *scene = DEG_get_evaluated_scene(isolation_data->depsgraph);
 
-  Mesh *result = BKE_fluid_modifier_do(isolation_data->fmd,
+  Mesh *result = BLK_fluid_modifier_do(isolation_data->fmd,
                                        isolation_data->depsgraph,
                                        scene,
                                        isolation_data->object,

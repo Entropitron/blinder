@@ -10,8 +10,8 @@
 
 #include <DRW_render.hh>
 
-#include "BKE_context.hh"
-#include "BKE_image_gpu.hh"
+#include "BLK_context.hh"
+#include "BLK_image_gpu.hh"
 
 #include "GPU_capabilities.hh"
 
@@ -81,7 +81,7 @@ class Instance : public DrawEngine {
       /* If the full image resolution can fit in a GPU texture, draw it directly.
        * Otherwise fall back to slower tiled screen space drawing. */
       const bool only_full_resolution = true;
-      gpu::Texture *texture = BKE_image_acquire_gpu_viewer_texture(
+      gpu::Texture *texture = BLK_image_acquire_gpu_viewer_texture(
           this->state.image, space_->get_image_user(), only_full_resolution);
       if (texture) {
         const bool texture_owned = true;
@@ -96,8 +96,8 @@ class Instance : public DrawEngine {
       ImageUser tile_user = space_->get_image_user() ? *space_->get_image_user() :
                                                        ImageUser{.scene = nullptr};
       tile_user.tile = image_tile.get_tile_number();
-      ImBuf *buffer = BKE_image_acquire_ibuf_gpu(this->state.image, &tile_user, nullptr);
-      BLI_SCOPED_DEFER([&]() { BKE_image_release_ibuf(this->state.image, buffer, nullptr); });
+      ImBuf *buffer = BLK_image_acquire_ibuf_gpu(this->state.image, &tile_user, nullptr);
+      BLI_SCOPED_DEFER([&]() { BLK_image_release_ibuf(this->state.image, buffer, nullptr); });
       if (!buffer) {
         continue;
       }
@@ -118,7 +118,7 @@ class Instance : public DrawEngine {
     }
 
     /* Image can fit in a GPU texture, use image space drawing. */
-    ImageGPUTextures gpu_tiles_textures = BKE_image_acquire_gpu_material_texture(
+    ImageGPUTextures gpu_tiles_textures = BLK_image_acquire_gpu_material_texture(
         this->state.image, space_->get_image_user(), true, false);
     const bool texture_owned = true;
     auto mode = std::make_unique<ImageSpaceDrawingMode>(
@@ -229,10 +229,10 @@ class Instance : public DrawEngine {
 
     ImageUser *iuser = space_->get_image_user();
     if (state.image->rr != nullptr) {
-      BKE_image_multilayer_index(state.image->rr, iuser);
+      BLK_image_multilayer_index(state.image->rr, iuser);
     }
     else {
-      BKE_image_multiview_index(state.image, iuser);
+      BLK_image_multiview_index(state.image, iuser);
     }
   }
 

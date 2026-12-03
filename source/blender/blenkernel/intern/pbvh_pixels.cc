@@ -8,11 +8,11 @@
 
 #include <fmt/format.h>
 
-#include "BKE_attribute.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_paint_bvh.hh"
-#include "BKE_paint_bvh_pixels.hh"
+#include "BLK_attribute.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_paint_bvh.hh"
+#include "BLK_paint_bvh_pixels.hh"
 
 #include "DNA_image_types.h"
 #include "DNA_object_types.h"
@@ -22,8 +22,8 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_image_wrappers.hh"
-#include "BKE_paint.hh"
+#include "BLK_image_wrappers.hh"
+#include "BLK_paint.hh"
 
 #include "IMB_partial_update.hh"
 
@@ -323,7 +323,7 @@ static void do_encode_pixels(const uv_islands::MeshData &mesh_data,
     }
 
     tile_user.tile = image_tile.get_tile_number();
-    ImBuf *image_buffer = BKE_image_acquire_ibuf(&image, &tile_user, nullptr);
+    ImBuf *image_buffer = BLK_image_acquire_ibuf(&image, &tile_user, nullptr);
     if (image_buffer == nullptr) {
       continue;
     }
@@ -358,7 +358,7 @@ static void do_encode_pixels(const uv_islands::MeshData &mesh_data,
             });
       }
     }
-    BKE_image_release_ibuf(&image, image_buffer, nullptr);
+    BLK_image_release_ibuf(&image, image_buffer, nullptr);
 
     if (build_rows.is_empty()) {
       continue;
@@ -417,7 +417,7 @@ static void apply_watertight_check(Tree &pbvh, Image &image, const ImageUser &im
   for (ImageTile &tile_data : image.tiles) {
     image::ImageTileWrapper image_tile(&tile_data);
     watertight.tile = image_tile.get_tile_number();
-    ImBuf *image_buffer = BKE_image_acquire_ibuf(&image, &watertight, nullptr);
+    ImBuf *image_buffer = BLK_image_acquire_ibuf(&image, &watertight, nullptr);
     if (image_buffer == nullptr) {
       continue;
     }
@@ -460,7 +460,7 @@ static void apply_watertight_check(Tree &pbvh, Image &image, const ImageUser &im
     });
     IMB_partial_update_mark_full(image_buffer);
     IMB_mark_dirty(image_buffer);
-    BKE_image_release_ibuf(&image, image_buffer, nullptr);
+    BLK_image_release_ibuf(&image, image_buffer, nullptr);
   }
 }
 
@@ -508,13 +508,13 @@ static bool update_pixels(const Depsgraph &depsgraph,
   for (ImageTile &tile_data : image.tiles) {
     image::ImageTileWrapper image_tile(&tile_data);
     tile_user.tile = image_tile.get_tile_number();
-    ImBuf *tile_buffer = BKE_image_acquire_ibuf(&image, &tile_user, nullptr);
+    ImBuf *tile_buffer = BLK_image_acquire_ibuf(&image, &tile_user, nullptr);
     if (tile_buffer == nullptr) {
       continue;
     }
     uv_masks.add_tile(float2(image_tile.get_tile_x_offset(), image_tile.get_tile_y_offset()),
                       ushort2(tile_buffer->x, tile_buffer->y));
-    BKE_image_release_ibuf(&image, tile_buffer, nullptr);
+    BLK_image_release_ibuf(&image, tile_buffer, nullptr);
   }
   uv_masks.add(mesh_data, tris_by_island);
   uv_masks.dilate(image.seam_margin);

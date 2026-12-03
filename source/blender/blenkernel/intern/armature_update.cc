@@ -21,13 +21,13 @@
 #include "DNA_curve_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_anim_path.h"
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
-#include "BKE_curve.hh"
-#include "BKE_object_types.hh"
-#include "BKE_scene.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_path.h"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
+#include "BLK_curve.hh"
+#include "BLK_object_types.hh"
+#include "BLK_scene.hh"
 
 #include "BIK_api.h"
 
@@ -78,7 +78,7 @@ static void splineik_init_tree_from_pchan(Scene * /*scene*/, Object *ob, bPoseCh
         continue;
       }
       /* Skip if disabled. */
-      if (!BKE_constraint_has_influence(con)) {
+      if (!BLK_constraint_has_influence(con)) {
         continue;
       }
 
@@ -236,7 +236,7 @@ static bool splineik_evaluate_init(tSplineIK_Tree *tree, tSplineIk_EvalState *st
   if ((ik_data->yScaleMode != CONSTRAINT_SPLINEIK_YS_FIT_CURVE) && (tree->totlength != 0.0f)) {
     /* Get the current length of the curve. */
     /* NOTE: This is assumed to be correct even after the curve was resized. */
-    const float spline_len = BKE_anim_path_get_length(cache);
+    const float spline_len = BLK_anim_path_get_length(cache);
 
     /* Calculate the scale factor to multiply all the path values by so that the
      * bone chain retains its current length, such that:
@@ -287,18 +287,18 @@ static int position_tail_on_spline(bSplineIKConstraint *ik_data,
 {
   /* This is using the tessellated curve data.
    * So we are working with piece-wise linear curve segments.
-   * The same method is used in #BKE_where_on_path to get curve location data. */
+   * The same method is used in #BLK_where_on_path to get curve location data. */
   const CurveCache *cache = ik_data->tar->runtime->curve_cache;
   const float *seg_accum_len = cache->anim_path_accum_length;
 
-  int max_seg_idx = BKE_anim_path_get_array_size(cache) - 1;
+  int max_seg_idx = BLK_anim_path_get_array_size(cache) - 1;
 
   /* Make an initial guess of where our intersection point will be.
    * If the curve was a straight line, then the fraction passed in r_new_curve_pos
    * would be the correct location.
    * So make it our first initial guess.
    */
-  const float spline_len = BKE_anim_path_get_length(cache);
+  const float spline_len = BLK_anim_path_get_length(cache);
   const float guessed_len = *r_new_curve_pos * spline_len;
 
   BLI_assert(prev_seg_idx >= 0);
@@ -413,7 +413,7 @@ static void splineik_evaluate_bone(
   if (pchan_bone->length < FLT_EPSILON) {
     /* Only move the bone position with zero length bones. */
     float bone_pos[4], rad;
-    BKE_where_on_path(
+    BLK_where_on_path(
         ik_data->tar, state->curve_position, bone_pos, nullptr, nullptr, &rad, nullptr);
 
     apply_curve_transform(ik_data, ob, rad, bone_pos, &rad);
@@ -459,7 +459,7 @@ static void splineik_evaluate_bone(
     /* Calculate head position. */
     if (point_start == 0.0f) {
       /* Start of the path. We have no previous tail position to copy. */
-      BKE_where_on_path(ik_data->tar, point_start, vec, nullptr, nullptr, &rad, nullptr);
+      BLK_where_on_path(ik_data->tar, point_start, vec, nullptr, nullptr, &rad, nullptr);
     }
     else {
       copy_v3_v3(vec, state->prev_tail_loc);
@@ -494,7 +494,7 @@ static void splineik_evaluate_bone(
     }
     else {
       /* Scale to fit curve end position. */
-      if (BKE_where_on_path(ik_data->tar, point_end, vec, nullptr, nullptr, &rad, nullptr)) {
+      if (BLK_where_on_path(ik_data->tar, point_end, vec, nullptr, nullptr, &rad, nullptr)) {
         state->prev_tail_radius = rad;
         copy_v3_v3(state->prev_tail_loc, vec);
         copy_v3_v3(pose_tail, vec);
@@ -736,7 +736,7 @@ static void splineik_evaluate_bone(
   mul_v3_mat3_m4v3(orig_tail, state->locrot_offset, pchan->pose_tail);
 
   /* Recalculate tail, as it's now outdated after the head gets adjusted above! */
-  BKE_pose_where_is_bone_tail({pchan, pchan_bone});
+  BLK_pose_where_is_bone_tail({pchan, pchan_bone});
 
   /* Update the offset in the accumulated parent transform. */
   sub_v3_v3v3(state->locrot_offset[3], pchan->pose_tail, orig_tail);
@@ -756,7 +756,7 @@ static void splineik_execute_tree(
     /* Firstly, calculate the bone matrix the standard way,
      * since this is needed for roll control. */
     for (int i = tree->chainlen - 1; i >= 0; i--) {
-      BKE_pose_where_is_bone(depsgraph, scene, ob, tree->chain[i], ctime, true);
+      BLK_pose_where_is_bone(depsgraph, scene, ob, tree->chain[i], ctime, true);
     }
 
     /* After that, evaluate the actual Spline IK, unless there are missing dependencies. */
@@ -781,12 +781,12 @@ static void splineik_execute_tree(
   }
 }
 
-void BKE_pose_splineik_init_tree(Scene *scene, Object *ob, float ctime)
+void BLK_pose_splineik_init_tree(Scene *scene, Object *ob, float ctime)
 {
   splineik_init_tree(scene, ob, ctime);
 }
 
-void BKE_splineik_execute_tree(
+void BLK_splineik_execute_tree(
     Depsgraph *depsgraph, Scene *scene, Object *ob, bPoseChannel *pchan_root, float ctime)
 {
   splineik_execute_tree(depsgraph, scene, ob, pchan_root, ctime);
@@ -794,7 +794,7 @@ void BKE_splineik_execute_tree(
 
 /* *************** Depsgraph evaluation callbacks ************ */
 
-void BKE_pose_pchan_index_rebuild(bPose *pose)
+void BLK_pose_pchan_index_rebuild(bPose *pose)
 {
   const int num_channels = pose->chanbase.count();
   pose->runtime->chan_array.reinitialize(num_channels);
@@ -814,7 +814,7 @@ BLI_INLINE bPoseChannel *pose_pchan_get_indexed(Object *ob, int pchan_index)
   return pose->runtime->chan_array[pchan_index];
 }
 
-void BKE_pose_eval_init(Depsgraph *depsgraph, Scene * /*scene*/, Object *object)
+void BLK_pose_eval_init(Depsgraph *depsgraph, Scene * /*scene*/, Object *object)
 {
   bPose *pose = object->pose;
   BLI_assert(pose != nullptr);
@@ -837,18 +837,18 @@ void BKE_pose_eval_init(Depsgraph *depsgraph, Scene * /*scene*/, Object *object)
     /* Free B-Bone shape data cache if it's not a B-Bone. */
     const Bone *bone = pchan->bone_get(*object);
     if (bone == nullptr || bone->segments <= 1) {
-      BKE_pose_channel_free_bbone_cache(&pchan->runtime);
+      BLK_pose_channel_free_bbone_cache(&pchan->runtime);
     }
   }
 
   BLI_assert(!pose->runtime->chan_array.is_empty() || pose->chanbase.is_empty());
 }
 
-void BKE_pose_eval_init_ik(Depsgraph *depsgraph, Scene *scene, Object *object)
+void BLK_pose_eval_init_ik(Depsgraph *depsgraph, Scene *scene, Object *object)
 {
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
   BLI_assert(object->type == OB_ARMATURE);
-  const float ctime = BKE_scene_ctime_get(scene); /* not accurate... */
+  const float ctime = BLK_scene_ctime_get(scene); /* not accurate... */
   bArmature *armature = id_cast<bArmature *>(object->data);
   if (armature->flag & ARM_RESTPOS) {
     return;
@@ -858,10 +858,10 @@ void BKE_pose_eval_init_ik(Depsgraph *depsgraph, Scene *scene, Object *object)
   /* construct the Spline IK trees
    * - this is not integrated as an IK plugin, since it should be able
    *   to function in conjunction with standard IK. */
-  BKE_pose_splineik_init_tree(scene, object, ctime);
+  BLK_pose_splineik_init_tree(scene, object, ctime);
 }
 
-void BKE_pose_eval_bone(Depsgraph *depsgraph, Scene *scene, Object *object, int pchan_index)
+void BLK_pose_eval_bone(Depsgraph *depsgraph, Scene *scene, Object *object, int pchan_index)
 {
   const bArmature *armature = id_cast<bArmature *>(object->data);
   if (armature->edbo != nullptr) {
@@ -881,7 +881,7 @@ void BKE_pose_eval_bone(Depsgraph *depsgraph, Scene *scene, Object *object, int 
   }
   else {
     /* TODO(sergey): Currently if there are constraints full transform is
-     * being evaluated in BKE_pose_constraints_evaluate. */
+     * being evaluated in BLK_pose_constraints_evaluate. */
     if (pchan->constraints.first() == nullptr) {
       if (pchan->flag & POSE_IKTREE || pchan->flag & POSE_IKSPLINE) {
         /* pass */
@@ -889,15 +889,15 @@ void BKE_pose_eval_bone(Depsgraph *depsgraph, Scene *scene, Object *object, int 
       else {
         if ((pchan->flag & POSE_DONE) == 0) {
           /* TODO(sergey): Use time source node for time. */
-          float ctime = BKE_scene_ctime_get(scene); /* not accurate... */
-          BKE_pose_where_is_bone(depsgraph, scene, object, pchan, ctime, true);
+          float ctime = BLK_scene_ctime_get(scene); /* not accurate... */
+          BLK_pose_where_is_bone(depsgraph, scene, object, pchan, ctime, true);
         }
       }
     }
   }
 }
 
-void BKE_pose_constraints_evaluate(Depsgraph *depsgraph,
+void BLK_pose_constraints_evaluate(Depsgraph *depsgraph,
                                    Scene *scene,
                                    Object *object,
                                    int pchan_index)
@@ -917,8 +917,8 @@ void BKE_pose_constraints_evaluate(Depsgraph *depsgraph,
   }
   else {
     if ((pchan->flag & POSE_DONE) == 0) {
-      float ctime = BKE_scene_ctime_get(scene); /* not accurate... */
-      BKE_pose_where_is_bone(depsgraph, scene, object, pchan, ctime, true);
+      float ctime = BLK_scene_ctime_get(scene); /* not accurate... */
+      BLK_pose_where_is_bone(depsgraph, scene, object, pchan, ctime, true);
     }
   }
 }
@@ -935,7 +935,7 @@ static void pose_channel_flush_to_orig_if_needed(Depsgraph *depsgraph,
     return;
   }
   bPoseChannel *pchan_orig = pchan->orig_pchan;
-  /* TODO(sergey): Using BKE_pose_copy_pchan_result() introduces #70901, but why? */
+  /* TODO(sergey): Using BLK_pose_copy_pchan_result() introduces #70901, but why? */
   copy_m4_m4(pchan_orig->pose_mat, pchan->pose_mat);
   copy_m4_m4(pchan_orig->chan_mat, pchan->chan_mat);
   copy_v3_v3(pchan_orig->pose_head, pchan->pose_mat[3]);
@@ -944,7 +944,7 @@ static void pose_channel_flush_to_orig_if_needed(Depsgraph *depsgraph,
   pchan_orig->constflag = pchan->constflag;
 }
 
-void BKE_pose_bone_done(Depsgraph *depsgraph, Object *object, int pchan_index)
+void BLK_pose_bone_done(Depsgraph *depsgraph, Object *object, int pchan_index)
 {
   /* Note: tests in `armature_deform_test.cc` update pose matrices locally to avoid creating a full
    * depsgraph. Keep these in sync if this function is changed! */
@@ -969,12 +969,12 @@ void BKE_pose_bone_done(Depsgraph *depsgraph, Object *object, int pchan_index)
   if (DEG_is_active(depsgraph)) {
     bPoseChannel *pchan_orig = pchan->orig_pchan;
     if (bone == nullptr || bone->segments <= 1) {
-      BKE_pose_channel_free_bbone_cache(&pchan_orig->runtime);
+      BLK_pose_channel_free_bbone_cache(&pchan_orig->runtime);
     }
   }
 }
 
-void BKE_pose_eval_bbone_segments(Depsgraph *depsgraph, Object *object, int pchan_index)
+void BLK_pose_eval_bbone_segments(Depsgraph *depsgraph, Object *object, int pchan_index)
 {
   const bArmature *armature = id_cast<bArmature *>(object->data);
   if (armature->edbo != nullptr) {
@@ -985,14 +985,14 @@ void BKE_pose_eval_bbone_segments(Depsgraph *depsgraph, Object *object, int pcha
       depsgraph, __func__, object->id.name, object, "pchan", pchan->name, pchan);
   Bone *bone = pchan->bone_get(*object);
   if (bone != nullptr && bone->segments > 1) {
-    BKE_pchan_bbone_segments_cache_compute({pchan, bone}, *armature);
+    BLK_pchan_bbone_segments_cache_compute({pchan, bone}, *armature);
     if (DEG_is_active(depsgraph)) {
-      BKE_pchan_bbone_segments_cache_copy(pchan->orig_pchan, pchan);
+      BLK_pchan_bbone_segments_cache_copy(pchan->orig_pchan, pchan);
     }
   }
 }
 
-void BKE_pose_iktree_evaluate(Depsgraph *depsgraph,
+void BLK_pose_iktree_evaluate(Depsgraph *depsgraph,
                               Scene *scene,
                               Object *object,
                               int rootchan_index)
@@ -1005,14 +1005,14 @@ void BKE_pose_iktree_evaluate(Depsgraph *depsgraph,
   DEG_debug_print_eval_subdata(
       depsgraph, __func__, object->id.name, object, "rootchan", rootchan->name, rootchan);
   BLI_assert(object->type == OB_ARMATURE);
-  const float ctime = BKE_scene_ctime_get(scene); /* not accurate... */
+  const float ctime = BLK_scene_ctime_get(scene); /* not accurate... */
   if (armature->flag & ARM_RESTPOS) {
     return;
   }
   BIK_execute_tree(depsgraph, scene, object, rootchan, ctime);
 }
 
-void BKE_pose_splineik_evaluate(Depsgraph *depsgraph,
+void BLK_pose_splineik_evaluate(Depsgraph *depsgraph,
                                 Scene *scene,
                                 Object *object,
                                 int rootchan_index)
@@ -1026,11 +1026,11 @@ void BKE_pose_splineik_evaluate(Depsgraph *depsgraph,
   DEG_debug_print_eval_subdata(
       depsgraph, __func__, object->id.name, object, "rootchan", rootchan->name, rootchan);
   BLI_assert(object->type == OB_ARMATURE);
-  const float ctime = BKE_scene_ctime_get(scene); /* not accurate... */
+  const float ctime = BLK_scene_ctime_get(scene); /* not accurate... */
   if (armature->flag & ARM_RESTPOS) {
     return;
   }
-  BKE_splineik_execute_tree(depsgraph, scene, object, rootchan, ctime);
+  BLK_splineik_execute_tree(depsgraph, scene, object, rootchan, ctime);
 }
 
 static void pose_eval_cleanup_common(Object *object)
@@ -1041,7 +1041,7 @@ static void pose_eval_cleanup_common(Object *object)
   UNUSED_VARS_NDEBUG(pose);
 }
 
-void BKE_pose_eval_done(Depsgraph *depsgraph, Object *object)
+void BLK_pose_eval_done(Depsgraph *depsgraph, Object *object)
 {
   bPose *pose = object->pose;
   BLI_assert(pose != nullptr);
@@ -1050,12 +1050,12 @@ void BKE_pose_eval_done(Depsgraph *depsgraph, Object *object)
   BLI_assert(object->type == OB_ARMATURE);
 }
 
-void BKE_pose_eval_cleanup(Depsgraph *depsgraph, Scene *scene, Object *object)
+void BLK_pose_eval_cleanup(Depsgraph *depsgraph, Scene *scene, Object *object)
 {
   bPose *pose = object->pose;
   BLI_assert(pose != nullptr);
   UNUSED_VARS_NDEBUG(pose);
-  const float ctime = BKE_scene_ctime_get(scene); /* not accurate... */
+  const float ctime = BLK_scene_ctime_get(scene); /* not accurate... */
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
   BLI_assert(object->type == OB_ARMATURE);
   /* Release the IK tree. */

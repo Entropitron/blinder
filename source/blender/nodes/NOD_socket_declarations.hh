@@ -17,7 +17,7 @@
 
 #include "RNA_types.hh"
 
-#include "BKE_node_enum.hh"
+#include "BLK_node_enum.hh"
 
 #include "BLI_color_types.hh"
 #include "BLI_implicit_sharing_ptr.hh"

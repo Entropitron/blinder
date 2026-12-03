@@ -14,8 +14,8 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_scene.hh"
 
 #include "ED_gizmo_library.hh"
 #include "ED_gizmo_utils.hh"
@@ -119,9 +119,9 @@ static void WIDGETGROUP_xform_shear_refresh(const bContext *C, wmGizmoGroup *gzg
   /* Needed to test view orientation changes. */
   copy_m3_m4(xgzgroup->prev.viewinv_m3, rv3d->viewinv);
 
-  TransformOrientationSlot *orient_slot = BKE_scene_orientation_slot_get_from_flag(
+  TransformOrientationSlot *orient_slot = BLK_scene_orientation_slot_get_from_flag(
       scene, SCE_ORIENT_ROTATE);
-  const int orient_index = BKE_scene_orientation_slot_get_index(orient_slot);
+  const int orient_index = BLK_scene_orientation_slot_get_index(orient_slot);
 
   TransformCalcParams calc_params{};
   calc_params.use_local_axis = false;
@@ -190,7 +190,7 @@ static void WIDGETGROUP_xform_shear_draw_prepare(const bContext *C, wmGizmoGroup
   {
     Scene *scene = CTX_data_scene(C);
     /* Shear is like rotate, use the rotate setting. */
-    const TransformOrientationSlot *orient_slot = BKE_scene_orientation_slot_get(
+    const TransformOrientationSlot *orient_slot = BLK_scene_orientation_slot_get(
         scene, SCE_ORIENT_ROTATE);
     switch (orient_slot->type) {
       case V3D_ORIENT_VIEW: {

@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_attribute_math.hh"
+#include "BLK_attribute_math.hh"
 
 #include "BLI_array.hh"
 #include "BLI_generic_virtual_array.hh"

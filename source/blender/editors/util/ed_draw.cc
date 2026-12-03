@@ -20,10 +20,10 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_screen.hh"
 
 #include "BLF_api.hh"
 
@@ -738,7 +738,7 @@ BLI_INLINE bool metadata_is_custom_drawable(const char *field)
   if (STREQ(field, "type")) {
     return false;
   }
-  return !BKE_stamp_is_known_field(field);
+  return !BLK_stamp_is_known_field(field);
 }
 
 struct MetadataCustomDrawContext {

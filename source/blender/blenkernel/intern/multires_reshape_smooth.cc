@@ -19,13 +19,13 @@
 #include "BLI_task.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_multires.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_eval.hh"
-#include "BKE_subdiv_foreach.hh"
-#include "BKE_subdiv_mesh.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_multires.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_eval.hh"
+#include "BLK_subdiv_foreach.hh"
+#include "BLK_subdiv_mesh.hh"
 
 #include "opensubdiv_converter_capi.hh"
 #ifdef WITH_OPENSUBDIV

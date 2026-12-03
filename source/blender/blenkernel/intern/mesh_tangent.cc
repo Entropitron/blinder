@@ -14,8 +14,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_task.hh"
 
-#include "BKE_mesh_tangent.hh"
-#include "BKE_report.hh"
+#include "BLK_mesh_tangent.hh"
+#include "BLK_report.hh"
 
 #include "mikktspace.hh"
 
@@ -95,7 +95,7 @@ void calc_uv_tangent_tris_quads(const Span<float3> vert_positions,
   /* First check we do have a tris/quads only mesh. */
   for (const int64_t i : faces.index_range()) {
     if (faces[i].size() > 4) {
-      BKE_report(
+      BLK_report(
           reports, RPT_ERROR, "Tangent space can only be computed for tris/quads, aborting");
       return;
     }

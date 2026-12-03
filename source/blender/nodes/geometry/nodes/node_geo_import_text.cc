@@ -4,7 +4,7 @@
 
 #include "DNA_ID.h"
 
-#include "BKE_main.hh"
+#include "BLK_main.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_generic_key_string.hh"

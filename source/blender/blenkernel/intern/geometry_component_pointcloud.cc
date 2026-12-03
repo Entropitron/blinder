@@ -8,9 +8,9 @@
 
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_geometry_set.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_pointcloud.hh"
 
 namespace blinder {
 
@@ -36,7 +36,7 @@ GeometryComponentPtr PointCloudComponent::copy() const
 {
   PointCloudComponent *new_component = new PointCloudComponent();
   if (pointcloud_ != nullptr) {
-    new_component->pointcloud_ = BKE_pointcloud_copy_for_eval(pointcloud_);
+    new_component->pointcloud_ = BLK_pointcloud_copy_for_eval(pointcloud_);
     new_component->ownership_ = GeometryOwnershipType::Owned;
   }
   return GeometryComponentPtr(new_component);
@@ -47,7 +47,7 @@ void PointCloudComponent::clear()
   BLI_assert(this->is_mutable() || this->is_expired());
   if (pointcloud_ != nullptr) {
     if (ownership_ == GeometryOwnershipType::Owned) {
-      BKE_id_free(nullptr, pointcloud_);
+      BLK_id_free(nullptr, pointcloud_);
     }
     pointcloud_ = nullptr;
   }
@@ -83,7 +83,7 @@ PointCloud *PointCloudComponent::get_for_write()
 {
   BLI_assert(this->is_mutable());
   if (ownership_ == GeometryOwnershipType::ReadOnly) {
-    pointcloud_ = BKE_pointcloud_copy_for_eval(pointcloud_);
+    pointcloud_ = BLK_pointcloud_copy_for_eval(pointcloud_);
     ownership_ = GeometryOwnershipType::Owned;
   }
   return pointcloud_;
@@ -104,7 +104,7 @@ void PointCloudComponent::ensure_owns_direct_data()
   BLI_assert(this->is_mutable());
   if (ownership_ != GeometryOwnershipType::Owned) {
     if (pointcloud_) {
-      pointcloud_ = BKE_pointcloud_copy_for_eval(pointcloud_);
+      pointcloud_ = BLK_pointcloud_copy_for_eval(pointcloud_);
     }
     ownership_ = GeometryOwnershipType::Owned;
   }

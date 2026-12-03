@@ -4,7 +4,7 @@
 
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_pointcloud.hh"
+#include "BLK_pointcloud.hh"
 
 #include "NOD_rna_define.hh"
 

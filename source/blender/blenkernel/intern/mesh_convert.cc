@@ -25,31 +25,31 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_curves.hh"
-#include "BKE_deform.hh"
-#include "BKE_displist.h"
-#include "BKE_editmesh.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_key.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_mball.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object_types.hh"
+#include "BLK_curves.hh"
+#include "BLK_deform.hh"
+#include "BLK_displist.h"
+#include "BLK_editmesh.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_key.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_mball.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object_types.hh"
 /* these 2 are only used by conversion functions */
-#include "BKE_curve.hh"
+#include "BLK_curve.hh"
 /* -- */
-#include "BKE_object.hh"
+#include "BLK_object.hh"
 /* -- */
-#include "BKE_pointcloud.hh"
+#include "BLK_pointcloud.hh"
 
-#include "BKE_curve_to_mesh.hh"
+#include "BLK_curve_to_mesh.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -104,10 +104,10 @@ static Mesh *mesh_nurbs_displist_to_mesh(const Curve *cu, const ListBaseT<DispLi
   }
 
   if (totvert == 0) {
-    return BKE_mesh_new_nomain(0, 0, 0, 0);
+    return BLK_mesh_new_nomain(0, 0, 0, 0);
   }
 
-  Mesh *mesh = BKE_mesh_new_nomain(totvert, totedge, faces_num, totloop);
+  Mesh *mesh = BLK_mesh_new_nomain(totvert, totedge, faces_num, totloop);
   MutableSpan<float3> positions = mesh->vert_positions_for_write();
   MutableSpan<int2> edges = mesh->edges_for_write();
   MutableSpan<int> face_offsets = mesh->face_offsets_for_write();
@@ -318,10 +318,10 @@ static void mesh_copy_texture_space_from_curve_type(const Curve *cu, Mesh *mesh)
   mesh->texspace_flag = eMesh_TexSpaceFlag(cu->texspace_flag & ~CU_TEXSPACE_FLAG_AUTO);
   copy_v3_v3(mesh->texspace_location, cu->texspace_location);
   copy_v3_v3(mesh->texspace_size, cu->texspace_size);
-  BKE_mesh_texspace_calc(mesh);
+  BLK_mesh_texspace_calc(mesh);
 }
 
-Mesh *BKE_mesh_new_nomain_from_curve_displist(const Object *ob,
+Mesh *BLK_mesh_new_nomain_from_curve_displist(const Object *ob,
                                               const ListBaseT<DispList> *dispbase)
 {
   const Curve *cu = id_cast<const Curve *>(ob->data);
@@ -334,7 +334,7 @@ Mesh *BKE_mesh_new_nomain_from_curve_displist(const Object *ob,
   return mesh;
 }
 
-Mesh *BKE_mesh_new_nomain_from_curve(const Object *ob)
+Mesh *BLK_mesh_new_nomain_from_curve(const Object *ob)
 {
   ListBaseT<DispList> disp = {nullptr, nullptr};
 
@@ -342,7 +342,7 @@ Mesh *BKE_mesh_new_nomain_from_curve(const Object *ob)
     disp = ob->runtime->curve_cache->disp;
   }
 
-  return BKE_mesh_new_nomain_from_curve_displist(ob, &disp);
+  return BLK_mesh_new_nomain_from_curve_displist(ob, &disp);
 }
 
 struct EdgeLink {
@@ -369,7 +369,7 @@ static void appendPolyLineVert(ListBaseT<VertLink> *lb, uint index)
   BLI_addtail(lb, vl);
 }
 
-void BKE_mesh_to_curve_nurblist(const Mesh *mesh,
+void BLK_mesh_to_curve_nurblist(const Mesh *mesh,
                                 ListBaseT<Nurb> *nurblist,
                                 const int edge_users_test)
 {
@@ -505,25 +505,25 @@ void BKE_mesh_to_curve_nurblist(const Mesh *mesh,
   }
 }
 
-void BKE_mesh_to_curve(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/, Object *ob)
+void BLK_mesh_to_curve(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/, Object *ob)
 {
   const Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
   if (!ob_eval) {
     return;
   }
-  Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob_eval);
+  Mesh *mesh_eval = BLK_object_get_evaluated_mesh(ob_eval);
   if (!mesh_eval) {
     return;
   }
-  BKE_mesh_wrapper_ensure_mdata(mesh_eval);
+  BLK_mesh_wrapper_ensure_mdata(mesh_eval);
 
   ListBaseT<Nurb> nurblist = {nullptr, nullptr};
 
-  BKE_mesh_to_curve_nurblist(mesh_eval, &nurblist, 0);
-  BKE_mesh_to_curve_nurblist(mesh_eval, &nurblist, 1);
+  BLK_mesh_to_curve_nurblist(mesh_eval, &nurblist, 0);
+  BLK_mesh_to_curve_nurblist(mesh_eval, &nurblist, 1);
 
   if (nurblist.first()) {
-    Curve *cu = BKE_curve_add(bmain, ob->id.name + 2, OB_CURVES_LEGACY);
+    Curve *cu = BLK_curve_add(bmain, ob->id.name + 2, OB_CURVES_LEGACY);
     cu->flag |= CU_3D;
 
     cu->nurb = nurblist;
@@ -532,11 +532,11 @@ void BKE_mesh_to_curve(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/, Obj
     ob->data = id_cast<ID *>(cu);
     ob->type = OB_CURVES_LEGACY;
 
-    BKE_object_free_derived_caches(ob);
+    BLK_object_free_derived_caches(ob);
   }
 }
 
-void BKE_mesh_to_pointcloud(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/, Object *ob)
+void BLK_mesh_to_pointcloud(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/, Object *ob)
 {
   using namespace blinder::bke;
   BLI_assert(ob->type == OB_MESH);
@@ -544,13 +544,13 @@ void BKE_mesh_to_pointcloud(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/
   if (!ob_eval) {
     return;
   }
-  Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob_eval);
+  Mesh *mesh_eval = BLK_object_get_evaluated_mesh(ob_eval);
   if (!mesh_eval) {
     return;
   }
 
-  BKE_mesh_wrapper_ensure_mdata(mesh_eval);
-  PointCloud *pointcloud = BKE_pointcloud_add(bmain, ob->id.name + 2);
+  BLK_mesh_wrapper_ensure_mdata(mesh_eval);
+  PointCloud *pointcloud = BLK_pointcloud_add(bmain, ob->id.name + 2);
   pointcloud->totpoint = mesh_eval->verts_num;
 
   const AttributeAccessor src_attributes = mesh_eval->attributes();
@@ -573,16 +573,16 @@ void BKE_mesh_to_pointcloud(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/
     }
   }
 
-  BKE_id_materials_copy(bmain, ob->data, id_cast<ID *>(pointcloud));
+  BLK_id_materials_copy(bmain, ob->data, id_cast<ID *>(pointcloud));
 
   id_us_min(&(id_cast<Mesh *>(ob->data))->id);
   ob->data = id_cast<ID *>(pointcloud);
   ob->type = OB_POINTCLOUD;
 
-  BKE_object_free_derived_caches(ob);
+  BLK_object_free_derived_caches(ob);
 }
 
-void BKE_pointcloud_to_mesh(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/, Object *ob)
+void BLK_pointcloud_to_mesh(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/, Object *ob)
 {
   using namespace blinder::bke;
   BLI_assert(ob->type == OB_POINTCLOUD);
@@ -590,7 +590,7 @@ void BKE_pointcloud_to_mesh(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/
   const Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
   const GeometrySet geometry = object_get_evaluated_geometry_set(*ob_eval);
 
-  Mesh *mesh = BKE_mesh_add(bmain, ob->id.name + 2);
+  Mesh *mesh = BLK_mesh_add(bmain, ob->id.name + 2);
   if (const PointCloud *points = geometry.get_pointcloud()) {
     mesh->verts_num = points->totpoint;
     const AttributeAccessor src_attributes = points->attributes();
@@ -615,7 +615,7 @@ void BKE_pointcloud_to_mesh(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/
     }
   }
 
-  BKE_id_materials_copy(bmain, ob->data, id_cast<ID *>(mesh));
+  BLK_id_materials_copy(bmain, ob->data, id_cast<ID *>(mesh));
 
   id_us_min(&(id_cast<PointCloud *>(ob->data))->id);
   ob->data = id_cast<ID *>(mesh);
@@ -623,7 +623,7 @@ void BKE_pointcloud_to_mesh(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/
 
   bke::mesh_ensure_active_uv_map(*mesh);
 
-  BKE_object_free_derived_caches(ob);
+  BLK_object_free_derived_caches(ob);
 }
 
 /* Create a temporary object to be used for nurbs-to-mesh conversion. */
@@ -633,15 +633,15 @@ static Object *object_for_curve_to_mesh_create(const Object *object)
 
   /* Create a temporary object which can be evaluated and modified by generic
    * curve evaluation (hence the #LIB_ID_COPY_SET_COPIED_ON_WRITE flag). */
-  Object *temp_object = id_cast<Object *>(BKE_id_copy_ex(
+  Object *temp_object = id_cast<Object *>(BLK_id_copy_ex(
       nullptr, &object->id, nullptr, LIB_ID_COPY_LOCALIZE | LIB_ID_COPY_SET_COPIED_ON_WRITE));
 
   /* Remove all modifiers, since we don't want them to be applied. */
-  BKE_object_free_modifiers(temp_object, LIB_ID_CREATE_NO_USER_REFCOUNT);
+  BLK_object_free_modifiers(temp_object, LIB_ID_CREATE_NO_USER_REFCOUNT);
 
   /* Need to create copy of curve itself as well, since it will be changed by the curve evaluation
    * process. NOTE: Copies the data, but not the shape-keys. */
-  temp_object->data = BKE_id_copy_ex(nullptr,
+  temp_object->data = BLK_id_copy_ex(nullptr,
                                      static_cast<const ID *>(object->data),
                                      nullptr,
                                      LIB_ID_COPY_LOCALIZE | LIB_ID_COPY_SET_COPIED_ON_WRITE);
@@ -649,7 +649,7 @@ static Object *object_for_curve_to_mesh_create(const Object *object)
 
   /* Make sure texture space is calculated for a copy of curve, it will be used for the final
    * result. */
-  BKE_curve_texspace_calc(temp_curve);
+  BLK_curve_texspace_calc(temp_curve);
 
   /* Temporarily set edit so we get updates from edit mode, but also because for text data-blocks
    * copying it while in edit mode gives invalid data structures. */
@@ -675,9 +675,9 @@ static void object_for_curve_to_mesh_free(Object *temp_object)
   const bool object_data_stored_in_data_eval = final_object_data ==
                                                temp_object->runtime->data_eval;
 
-  BKE_id_free(nullptr, temp_object);
+  BLK_id_free(nullptr, temp_object);
   if (!object_data_stored_in_data_eval) {
-    BKE_id_free(nullptr, final_object_data);
+    BLK_id_free(nullptr, final_object_data);
   }
 }
 
@@ -703,7 +703,7 @@ static void curve_to_mesh_eval_ensure(Object &object)
     bevel_object.runtime = &bevel_runtime;
 
     bevel_object.modifiers.clear_no_delete();
-    BKE_object_runtime_reset(&bevel_object);
+    BLK_object_runtime_reset(&bevel_object);
     curve.bevobj = &bevel_object;
   }
 
@@ -716,7 +716,7 @@ static void curve_to_mesh_eval_ensure(Object &object)
     taper_object.runtime = &taper_runtime;
 
     taper_object.modifiers.clear_no_delete();
-    BKE_object_runtime_reset(&taper_object);
+    BLK_object_runtime_reset(&taper_object);
     curve.taperobj = &taper_object;
   }
 
@@ -724,15 +724,15 @@ static void curve_to_mesh_eval_ensure(Object &object)
    * they are only used for modifier stack, which we have explicitly disabled for all objects.
    *
    * TODO(sergey): This is a very fragile logic, but proper solution requires re-writing quite a
-   * bit of internal functions (#BKE_mesh_nomain_to_mesh) and also Mesh From Curve operator.
+   * bit of internal functions (#BLK_mesh_nomain_to_mesh) and also Mesh From Curve operator.
    * Brecht says hold off with that. */
-  BKE_displist_make_curveTypes(nullptr, nullptr, &object, true);
+  BLK_displist_make_curveTypes(nullptr, nullptr, &object, true);
 
   if (bevel_object.runtime) {
-    BKE_object_runtime_free_data(&bevel_object);
+    BLK_object_runtime_free_data(&bevel_object);
   }
   if (taper_object.runtime) {
-    BKE_object_runtime_free_data(&taper_object);
+    BLK_object_runtime_free_data(&taper_object);
   }
 }
 
@@ -746,8 +746,8 @@ static const Curves *get_evaluated_curves_from_object(const Object *object)
 
 static Mesh *mesh_new_from_evaluated_curve_type_object(const Object *evaluated_object)
 {
-  if (const Mesh *mesh = BKE_object_get_evaluated_mesh(evaluated_object)) {
-    return BKE_mesh_copy_for_eval(*mesh);
+  if (const Mesh *mesh = BLK_object_get_evaluated_mesh(evaluated_object)) {
+    return BLK_mesh_copy_for_eval(*mesh);
   }
   if (const Curves *curves = get_evaluated_curves_from_object(evaluated_object)) {
     return bke::curve_to_wire_mesh(curves->geometry.wrap());
@@ -779,7 +779,7 @@ static Mesh *mesh_new_from_curve_type_object(const Object *object)
       curve->editfont = nullptr;
       curve->editnurb = nullptr;
     }
-    BKE_id_free(nullptr, temp_data);
+    BLK_id_free(nullptr, temp_data);
   }
 
   Mesh *mesh = mesh_new_from_evaluated_curve_type_object(temp_object);
@@ -797,15 +797,15 @@ static Mesh *mesh_new_from_mball_object(Object *object)
    *
    * Create empty mesh so script-authors don't run into None objects. */
   if (!DEG_is_evaluated(object)) {
-    return BKE_id_new_nomain<Mesh>((object->data)->name + 2);
+    return BLK_id_new_nomain<Mesh>((object->data)->name + 2);
   }
 
-  const Mesh *mesh_eval = BKE_object_get_evaluated_mesh(object);
+  const Mesh *mesh_eval = BLK_object_get_evaluated_mesh(object);
   if (mesh_eval == nullptr) {
-    return BKE_id_new_nomain<Mesh>((object->data)->name + 2);
+    return BLK_id_new_nomain<Mesh>((object->data)->name + 2);
   }
 
-  return BKE_mesh_copy_for_eval(*mesh_eval);
+  return BLK_mesh_copy_for_eval(*mesh_eval);
 }
 
 static Mesh *mesh_new_from_mesh(Object *object, const Mesh *mesh, const bool ensure_subdivision)
@@ -813,13 +813,13 @@ static Mesh *mesh_new_from_mesh(Object *object, const Mesh *mesh, const bool ens
   /* While we could copy this into the new mesh,
    * add the data to 'mesh' so future calls to this function don't need to re-convert the data. */
   if (mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH) {
-    BKE_mesh_wrapper_ensure_mdata(const_cast<Mesh *>(mesh));
+    BLK_mesh_wrapper_ensure_mdata(const_cast<Mesh *>(mesh));
   }
   else if (ensure_subdivision) {
-    mesh = BKE_mesh_wrapper_ensure_subdivision(const_cast<Mesh *>(mesh));
+    mesh = BLK_mesh_wrapper_ensure_subdivision(const_cast<Mesh *>(mesh));
   }
 
-  Mesh *mesh_result = id_cast<Mesh *>(BKE_id_copy_ex(
+  Mesh *mesh_result = id_cast<Mesh *>(BLK_id_copy_ex(
       nullptr, &mesh->id, nullptr, LIB_ID_CREATE_NO_MAIN | LIB_ID_CREATE_NO_USER_REFCOUNT));
   /* NOTE: Materials should already be copied. */
   /* Copy original mesh name. This is because edit meshes might not have one properly set name. */
@@ -862,13 +862,13 @@ static Mesh *mesh_new_from_mesh_object_with_layers(Depsgraph *depsgraph,
   if (ensure_subdivision) {
     /* Returns a borrowed reference which is still owned by `result`.
      * Steal the reference from `result` which can then be freed. */
-    Mesh *result_maybe_subdiv = BKE_mesh_wrapper_ensure_subdivision(result);
+    Mesh *result_maybe_subdiv = BLK_mesh_wrapper_ensure_subdivision(result);
     if (result != result_maybe_subdiv) {
       /* Expected, but assert this is the case. */
       BLI_assert(result->runtime->mesh_eval == result_maybe_subdiv);
       if (result->runtime->mesh_eval == result_maybe_subdiv) {
         result->runtime->mesh_eval = nullptr;
-        BKE_id_free(nullptr, result);
+        BLK_id_free(nullptr, result);
         result = result_maybe_subdiv;
         /* Don't inherit shape keys, they are not valid anymore.
          * See #mesh_build_data for why they are on the subdiv wrapper at all. */
@@ -899,14 +899,14 @@ static Mesh *mesh_new_from_mesh_object(Depsgraph *depsgraph,
   /* If we are in edit mode, use evaluated mesh from edit structure, matching to what
    * viewport is using for visualization. */
   if (mesh_input->runtime->edit_mesh != nullptr) {
-    if (const Mesh *editmesh_eval_final = BKE_object_get_editmesh_eval_final(object)) {
+    if (const Mesh *editmesh_eval_final = BLK_object_get_editmesh_eval_final(object)) {
       mesh_input = editmesh_eval_final;
     }
   }
   return mesh_new_from_mesh(object, mesh_input, use_subdivision);
 }
 
-Mesh *BKE_mesh_new_from_object(Depsgraph *depsgraph,
+Mesh *BLK_mesh_new_from_object(Depsgraph *depsgraph,
                                Object *object,
                                const bool preserve_all_data_layers,
                                const bool preserve_origindex,
@@ -982,17 +982,17 @@ static int foreach_libblock_make_usercounts_callback(LibraryIDLinkCallbackData *
   return IDWALK_RET_NOP;
 }
 
-Mesh *BKE_mesh_new_from_object_to_bmain(Main *bmain,
+Mesh *BLK_mesh_new_from_object_to_bmain(Main *bmain,
                                         Depsgraph *depsgraph,
                                         Object *object,
                                         bool preserve_all_data_layers)
 {
   BLI_assert(ELEM(object->type, OB_FONT, OB_CURVES_LEGACY, OB_SURF, OB_MBALL, OB_MESH));
 
-  Mesh *mesh = BKE_mesh_new_from_object(depsgraph, object, preserve_all_data_layers, false, true);
+  Mesh *mesh = BLK_mesh_new_from_object(depsgraph, object, preserve_all_data_layers, false, true);
   if (mesh == nullptr) {
     /* Unable to convert the object to a mesh, return an empty one. */
-    Mesh *mesh_in_bmain = BKE_mesh_add(bmain, (object->data)->name + 2);
+    Mesh *mesh_in_bmain = BLK_mesh_add(bmain, (object->data)->name + 2);
     id_us_min(&mesh_in_bmain->id);
     return mesh_in_bmain;
   }
@@ -1005,15 +1005,15 @@ Mesh *BKE_mesh_new_from_object_to_bmain(Main *bmain,
    *
    * Note that user-count updates have to be done *after* the mesh has been transferred to Main
    * database (since doing reference-counting on non-Main IDs is forbidden). */
-  BKE_library_foreach_ID_link(
+  BLK_library_foreach_ID_link(
       nullptr, &mesh->id, foreach_libblock_make_original_callback, nullptr, IDWALK_NOP);
 
   /* Add the mesh to 'bmain'. We do it in a bit longer way since there is no simple and clear way
    * of adding existing data-blocks to the 'bmain'. So we create new empty mesh (which guarantees
    * all the naming and order and flags) and move the temporary mesh in place there. */
-  Mesh *mesh_in_bmain = BKE_mesh_add(bmain, mesh->id.name + 2);
+  Mesh *mesh_in_bmain = BLK_mesh_add(bmain, mesh->id.name + 2);
 
-  /* NOTE: BKE_mesh_nomain_to_mesh() does not copy materials and instead preserves them in the
+  /* NOTE: BLK_mesh_nomain_to_mesh() does not copy materials and instead preserves them in the
    * destination mesh. So we "steal" materials before calling it.
    *
    * TODO(sergey): We really ought to have a function which gets an ID and accepts it into #Main.
@@ -1022,17 +1022,17 @@ Mesh *BKE_mesh_new_from_object_to_bmain(Main *bmain,
   mesh_in_bmain->totcol = mesh->totcol;
   mesh->mat = nullptr;
 
-  BKE_mesh_nomain_to_mesh(mesh, mesh_in_bmain, nullptr);
+  BLK_mesh_nomain_to_mesh(mesh, mesh_in_bmain, nullptr);
 
   /* Anonymous attributes shouldn't exist on original data. */
   mesh_in_bmain->attributes_for_write().remove_anonymous();
 
   /* User-count is required because so far mesh was in a limbo, where library management does
    * not perform any user management (i.e. copy of a mesh will not increase users of materials). */
-  BKE_library_foreach_ID_link(
+  BLK_library_foreach_ID_link(
       nullptr, &mesh_in_bmain->id, foreach_libblock_make_usercounts_callback, nullptr, IDWALK_NOP);
 
-  /* Make sure user count from BKE_mesh_add() is the one we expect here and bring it down to 0. */
+  /* Make sure user count from BLK_mesh_add() is the one we expect here and bring it down to 0. */
   BLI_assert(mesh_in_bmain->id.us == 1);
   id_us_min(&mesh_in_bmain->id);
 
@@ -1064,10 +1064,10 @@ static void copy_overlapping_hint(const Mesh &src, Mesh &dst)
 
 static KeyBlock *keyblock_ensure_from_uid(Key &key, const int uid, const StringRefNull name)
 {
-  if (KeyBlock *kb = BKE_keyblock_find_uid(&key, uid)) {
+  if (KeyBlock *kb = BLK_keyblock_find_uid(&key, uid)) {
     return kb;
   }
-  KeyBlock *kb = BKE_keyblock_add(&key, name.c_str());
+  KeyBlock *kb = BLK_keyblock_add(&key, name.c_str());
   kb->uid = uid;
   return kb;
 }
@@ -1117,7 +1117,7 @@ static void move_shapekey_layers_to_keyblocks(const Mesh &mesh,
   }
 }
 
-void BKE_mesh_nomain_to_mesh(Mesh *mesh_src, Mesh *mesh_dst, Object *ob, bool process_shape_keys)
+void BLK_mesh_nomain_to_mesh(Mesh *mesh_src, Mesh *mesh_dst, Object *ob, bool process_shape_keys)
 {
   using namespace blinder::bke;
   BLI_assert(mesh_src->id.tag & ID_TAG_NO_MAIN);
@@ -1127,7 +1127,7 @@ void BKE_mesh_nomain_to_mesh(Mesh *mesh_src, Mesh *mesh_dst, Object *ob, bool pr
 
   const bool verts_num_changed = mesh_dst->verts_num != mesh_src->verts_num;
 
-  BKE_mesh_clear_geometry_and_metadata(mesh_dst);
+  BLK_mesh_clear_geometry_and_metadata(mesh_dst);
 
   mesh_dst->verts_num = mesh_src->verts_num;
   mesh_dst->edges_num = mesh_src->edges_num;
@@ -1158,7 +1158,7 @@ void BKE_mesh_nomain_to_mesh(Mesh *mesh_src, Mesh *mesh_dst, Object *ob, bool pr
   std::swap(mesh_dst->default_uv_map_attribute, mesh_src->default_uv_map_attribute);
   std::swap(mesh_dst->vertex_group_names, mesh_src->vertex_group_names);
 
-  BKE_mesh_copy_parameters(mesh_dst, mesh_src);
+  BLK_mesh_copy_parameters(mesh_dst, mesh_src);
 
   /* For original meshes, shape key data is stored in the #Key data-block, so it
    * must be moved from the storage in #CustomData layers used for evaluation. */
@@ -1184,10 +1184,10 @@ void BKE_mesh_nomain_to_mesh(Mesh *mesh_src, Mesh *mesh_dst, Object *ob, bool pr
   copy_loose_edge_hint(*mesh_src, *mesh_dst);
   copy_overlapping_hint(*mesh_src, *mesh_dst);
 
-  BKE_id_free(nullptr, mesh_src);
+  BLK_id_free(nullptr, mesh_src);
 }
 
-void BKE_mesh_nomain_to_meshkey(Mesh *mesh_src, Mesh *mesh_dst, KeyBlock *kb)
+void BLK_mesh_nomain_to_meshkey(Mesh *mesh_src, Mesh *mesh_dst, KeyBlock *kb)
 {
   BLI_assert(mesh_src->id.tag & ID_TAG_NO_MAIN);
 

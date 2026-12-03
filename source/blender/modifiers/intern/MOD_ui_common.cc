@@ -11,10 +11,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_context.hh"
-#include "BKE_library.hh"
-#include "BKE_modifier.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_library.hh"
+#include "BLK_modifier.hh"
+#include "BLK_screen.hh"
 
 #include "DNA_object_types.h"
 #include "DNA_particle_types.h"
@@ -239,7 +239,7 @@ static void modifier_ops_extra_draw(bContext *C, ui::Layout *layout, void *md_v)
   }
 
   /* Apply as shapekey. */
-  if (BKE_modifier_is_same_topology(md) && !BKE_modifier_is_non_geometrical(md)) {
+  if (BLK_modifier_is_same_topology(md) && !BLK_modifier_is_non_geometrical(md)) {
     PointerRNA op_ptr = layout->op(
         "OBJECT_OT_modifier_apply_as_shapekey",
         CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Apply as Shape Key"),
@@ -324,7 +324,7 @@ static void modifier_panel_header(const bContext *C, Panel *panel)
 
   ui::panel_context_pointer_set(panel, "modifier", ptr);
 
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
   Scene *scene = CTX_data_scene(C);
   int index = BLI_findindex(&ob->modifiers, md);
 
@@ -347,10 +347,10 @@ static void modifier_panel_header(const bContext *C, Panel *panel)
   /* Display mode switching buttons. */
   if (ob->type == OB_MESH) {
     int last_cage_index;
-    int cage_index = BKE_modifiers_get_cage_index(scene, ob, &last_cage_index, false);
-    if (BKE_modifier_supports_cage(scene, md) && (index <= last_cage_index)) {
+    int cage_index = BLK_modifiers_get_cage_index(scene, ob, &last_cage_index, false);
+    if (BLK_modifier_supports_cage(scene, md) && (index <= last_cage_index)) {
       sub = &row.row(true);
-      if (index < cage_index || !BKE_modifier_couldbe_cage(scene, md)) {
+      if (index < cage_index || !BLK_modifier_couldbe_cage(scene, md)) {
         sub->active_set(false);
       }
       sub->prop(ptr, "show_on_cage", UI_ITEM_NONE, "", ICON_NONE);
@@ -471,7 +471,7 @@ PanelType *modifier_panel_register(ARegionType *region_type, ModifierType type, 
 {
   PanelType *panel_type = MEM_new_zeroed<PanelType>(__func__);
 
-  BKE_modifier_type_panel_id(type, panel_type->idname);
+  BLK_modifier_type_panel_id(type, panel_type->idname);
   STRNCPY_UTF8(panel_type->label, "");
   STRNCPY_UTF8(panel_type->context, "modifier");
   STRNCPY_UTF8(panel_type->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);

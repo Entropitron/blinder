@@ -21,11 +21,11 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_task_c.hh"
 
-#include "BKE_cloth.hh"
-#include "BKE_collection.hh"
-#include "BKE_modifier.hh"
+#include "BLK_cloth.hh"
+#include "BLK_collection.hh"
+#include "BLK_modifier.hh"
 
-#include "BKE_collision.h"
+#include "BLK_collision.h"
 #include "BLI_kdopbvh.hh"
 
 #include "DEG_depsgraph.hh"
@@ -1228,7 +1228,7 @@ static void add_collision_object(ListBaseT<CollisionRelation> *relations,
                                  const ModifierType modifier_type)
 {
   /* only get objects with collision modifier */
-  ModifierData *cmd = BKE_modifiers_findby_type(ob, modifier_type);
+  ModifierData *cmd = BLK_modifiers_findby_type(ob, modifier_type);
 
   if (cmd) {
     CollisionRelation *relation = MEM_new_zeroed<CollisionRelation>(__func__);
@@ -1250,13 +1250,13 @@ static void add_collision_object(ListBaseT<CollisionRelation> *relations,
   }
 }
 
-ListBaseT<CollisionRelation> *BKE_collision_relations_create(Depsgraph *depsgraph,
+ListBaseT<CollisionRelation> *BLK_collision_relations_create(Depsgraph *depsgraph,
                                                              Collection *collection,
                                                              uint modifier_type)
 {
   const Scene *scene = DEG_get_input_scene(depsgraph);
   ViewLayer *view_layer = DEG_get_input_view_layer(depsgraph);
-  Base *base = BKE_collection_or_layer_objects(
+  Base *base = BLK_collection_or_layer_objects(
       *DEG_get_bmain(depsgraph), scene, view_layer, collection);
   const bool for_render = (DEG_get_mode(depsgraph) == DAG_EVAL_RENDER);
   const int base_flag = (for_render) ? BASE_ENABLED_RENDER : BASE_ENABLED_VIEWPORT;
@@ -1272,7 +1272,7 @@ ListBaseT<CollisionRelation> *BKE_collision_relations_create(Depsgraph *depsgrap
   return relations;
 }
 
-void BKE_collision_relations_free(ListBaseT<CollisionRelation> *relations)
+void BLK_collision_relations_free(ListBaseT<CollisionRelation> *relations)
 {
   if (relations) {
     relations->free_no_destruct();
@@ -1280,7 +1280,7 @@ void BKE_collision_relations_free(ListBaseT<CollisionRelation> *relations)
   }
 }
 
-Object **BKE_collision_objects_create(Depsgraph *depsgraph,
+Object **BLK_collision_objects_create(Depsgraph *depsgraph,
                                       Object *self,
                                       Collection *collection,
                                       uint *numcollobj,
@@ -1321,14 +1321,14 @@ Object **BKE_collision_objects_create(Depsgraph *depsgraph,
   return objects;
 }
 
-void BKE_collision_objects_free(Object **objects)
+void BLK_collision_objects_free(Object **objects)
 {
   if (objects) {
     MEM_delete(objects);
   }
 }
 
-ListBaseT<ColliderCache> *BKE_collider_cache_create(Depsgraph *depsgraph,
+ListBaseT<ColliderCache> *BLK_collider_cache_create(Depsgraph *depsgraph,
                                                     Object *self,
                                                     Collection *collection)
 {
@@ -1349,7 +1349,7 @@ ListBaseT<ColliderCache> *BKE_collider_cache_create(Depsgraph *depsgraph,
     }
 
     CollisionModifierData *cmd = reinterpret_cast<CollisionModifierData *>(
-        BKE_modifiers_findby_type(ob, eModifierType_Collision));
+        BLK_modifiers_findby_type(ob, eModifierType_Collision));
     if (cmd && cmd->bvhtree) {
       if (cache == nullptr) {
         cache = MEM_new_zeroed<ListBaseT<ColliderCache>>(__func__);
@@ -1367,7 +1367,7 @@ ListBaseT<ColliderCache> *BKE_collider_cache_create(Depsgraph *depsgraph,
   return cache;
 }
 
-void BKE_collider_cache_free(ListBaseT<ColliderCache> **colliders)
+void BLK_collider_cache_free(ListBaseT<ColliderCache> **colliders)
 {
   if (*colliders) {
     BLI_freelistN(*colliders);
@@ -1448,7 +1448,7 @@ static int cloth_bvh_objcollisions_resolve(ClothModifierData *clmd,
     for (i = 0; i < numcollobj; i++) {
       Object *collob = collobjs[i];
       CollisionModifierData *collmd = reinterpret_cast<CollisionModifierData *>(
-          BKE_modifiers_findby_type(collob, eModifierType_Collision));
+          BLK_modifiers_findby_type(collob, eModifierType_Collision));
 
       if (collmd->bvhtree) {
         result += cloth_collision_response_static(
@@ -1575,7 +1575,7 @@ int cloth_bvh_collision(
     /* Enable self collision if this is a hair sim */
     const bool is_hair = (clmd->hairdata != nullptr);
 
-    collobjs = BKE_collision_objects_create(depsgraph,
+    collobjs = BLK_collision_objects_create(depsgraph,
                                             is_hair ? nullptr : ob,
                                             clmd->coll_parms->group,
                                             &numcollobj,
@@ -1588,7 +1588,7 @@ int cloth_bvh_collision(
       for (i = 0; i < numcollobj; i++) {
         Object *collob = collobjs[i];
         CollisionModifierData *collmd = reinterpret_cast<CollisionModifierData *>(
-            BKE_modifiers_findby_type(collob, eModifierType_Collision));
+            BLK_modifiers_findby_type(collob, eModifierType_Collision));
 
         if (!collmd->bvhtree) {
           continue;
@@ -1628,7 +1628,7 @@ int cloth_bvh_collision(
       for (i = 0; i < numcollobj; i++) {
         Object *collob = collobjs[i];
         CollisionModifierData *collmd = reinterpret_cast<CollisionModifierData *>(
-            BKE_modifiers_findby_type(collob, eModifierType_Collision));
+            BLK_modifiers_findby_type(collob, eModifierType_Collision));
 
         if (!collmd->bvhtree) {
           continue;
@@ -1710,7 +1710,7 @@ int cloth_bvh_collision(
 
   MEM_SAFE_DELETE(overlap_self);
 
-  BKE_collision_objects_free(collobjs);
+  BLK_collision_objects_free(collobjs);
 
   return std::min(ret, 1);
 }

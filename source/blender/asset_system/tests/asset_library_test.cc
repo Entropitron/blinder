@@ -5,9 +5,9 @@
 #include "AS_asset_catalog.hh"
 #include "AS_asset_library.hh"
 
-#include "BKE_global.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_main.hh"
+#include "BLK_global.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_main.hh"
 
 #include "asset_library_service.hh"
 
@@ -23,14 +23,14 @@ class AssetLibraryTest : public bke::BlenderGTestBase {
     /* G_MAIN is needed for variable expansion in asset library paths.
      * IE {project_root}, {blend_name}, {blend_dir} etc.
      */
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
     G_MAIN = bmain;
   }
 
   void TearDown() override
   {
     asset_system::AssetLibraryService::destroy();
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
     G_MAIN = nullptr;
   }
 };

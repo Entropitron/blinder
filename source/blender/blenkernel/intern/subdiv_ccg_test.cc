@@ -4,9 +4,9 @@
 
 #include "testing/testing.h"
 
-#include "BKE_ccg.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_subdiv_ccg.hh"
+#include "BLK_ccg.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_subdiv_ccg.hh"
 
 namespace blinder::bke::tests {
 

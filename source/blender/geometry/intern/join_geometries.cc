@@ -11,7 +11,7 @@
 #include "GEO_join_geometries.hh"
 #include "GEO_realize_instances.hh"
 
-#include "BKE_instances.hh"
+#include "BLK_instances.hh"
 
 namespace blinder::geometry {
 

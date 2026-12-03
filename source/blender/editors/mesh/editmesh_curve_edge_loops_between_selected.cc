@@ -9,9 +9,9 @@
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
 
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector.hh"
@@ -49,7 +49,7 @@ static wmOperatorStatus edbm_curve_edge_loops_between_selected_exec(bContext *C,
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   const float factor = RNA_float_get(op->ptr, "factor");
@@ -63,7 +63,7 @@ static wmOperatorStatus edbm_curve_edge_loops_between_selected_exec(bContext *C,
   bool changed_multi = false;
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
 
     if (em->bm->totvertsel == 0) {
       continue;
@@ -97,7 +97,7 @@ static wmOperatorStatus edbm_curve_edge_loops_between_selected_exec(bContext *C,
   }
 
   if (!has_verts_selected) {
-    BKE_report(op->reports, RPT_WARNING, "No vertices selected");
+    BLK_report(op->reports, RPT_WARNING, "No vertices selected");
     return OPERATOR_CANCELLED;
   }
 

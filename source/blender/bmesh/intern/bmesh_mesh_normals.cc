@@ -25,10 +25,10 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_global.hh"
-#include "BKE_mesh.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_global.hh"
+#include "BLK_mesh.hh"
 
 #include "bmesh_iterators_parallel.hh"
 #include "intern/bmesh_private.hh"
@@ -509,7 +509,7 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
     /* If needed, generate this (simple!) lnor space. */
     if (r_lnors_spacearr) {
       float vec_curr[3], vec_prev[3];
-      MLoopNorSpace *lnor_space = BKE_lnor_space_create(r_lnors_spacearr);
+      MLoopNorSpace *lnor_space = BLK_lnor_space_create(r_lnors_spacearr);
 
       {
         const BMVert *v_pivot = l_curr->v;
@@ -529,17 +529,17 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
         normalize_v3(vec_prev);
       }
 
-      BKE_lnor_space_define(lnor_space, r_lnos[l_curr_index], vec_curr, vec_prev, {});
+      BLK_lnor_space_define(lnor_space, r_lnos[l_curr_index], vec_curr, vec_prev, {});
       /* We know there is only one loop in this space,
        * no need to create a linklist in this case... */
-      BKE_lnor_space_add_loop(r_lnors_spacearr, lnor_space, l_curr_index, l_curr, true);
+      BLK_lnor_space_add_loop(r_lnors_spacearr, lnor_space, l_curr_index, l_curr, true);
 
       if (has_clnors) {
         const short (*clnor)[2] = clnors_data ?
                                       &clnors_data[l_curr_index] :
                                       static_cast<const short (*)[2]>(
                                           BM_ELEM_CD_GET_VOID_P(l_curr, cd_loop_clnors_offset));
-        BKE_lnor_space_custom_data_to_normal(lnor_space, *clnor, r_lnos[l_curr_index]);
+        BLK_lnor_space_custom_data_to_normal(lnor_space, *clnor, r_lnos[l_curr_index]);
       }
     }
     handled = 1;
@@ -579,7 +579,7 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
     const float3 &co_pivot = !vcos.is_empty() ? vcos[BM_elem_index_get(v_pivot)] :
                                                 float3(v_pivot->co);
 
-    MLoopNorSpace *lnor_space = r_lnors_spacearr ? BKE_lnor_space_create(r_lnors_spacearr) :
+    MLoopNorSpace *lnor_space = r_lnors_spacearr ? BLK_lnor_space_create(r_lnors_spacearr) :
                                                    nullptr;
 
     BLI_assert((edge_vectors == nullptr) || edge_vectors->is_empty());
@@ -663,7 +663,7 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
 
       if (r_lnors_spacearr) {
         /* Assign current lnor space to current 'vertex' loop. */
-        BKE_lnor_space_add_loop(r_lnors_spacearr, lnor_space, lfan_pivot_index, lfan_pivot, false);
+        BLK_lnor_space_add_loop(r_lnors_spacearr, lnor_space, lfan_pivot_index, lfan_pivot, false);
         if (e_next != e_org) {
           /* We store here all edges-normalized vectors processed. */
           edge_vectors->append(vec_next);
@@ -695,7 +695,7 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
           lnor_len = 1.0f;
         }
 
-        BKE_lnor_space_define(lnor_space, lnor, vec_org, vec_next, *edge_vectors);
+        BLK_lnor_space_define(lnor_space, lnor, vec_org, vec_next, *edge_vectors);
         edge_vectors->clear();
 
         if (has_clnors) {
@@ -722,7 +722,7 @@ static int bm_mesh_loops_calc_normals_for_loop(BMesh *bm,
               /* pass */
             }
           }
-          BKE_lnor_space_custom_data_to_normal(lnor_space, *clnor_ref, lnor);
+          BLK_lnor_space_custom_data_to_normal(lnor_space, *clnor_ref, lnor);
         }
       }
 
@@ -1094,7 +1094,7 @@ static void bm_mesh_loops_calc_normals__single_threaded(BMesh *bm,
     r_lnors_spacearr = &_lnors_spacearr;
   }
   if (r_lnors_spacearr) {
-    BKE_lnor_spacearr_init(r_lnors_spacearr, bm->totloop, MLNOR_SPACEARR_BMLOOP_PTR);
+    BLK_lnor_spacearr_init(r_lnors_spacearr, bm->totloop, MLNOR_SPACEARR_BMLOOP_PTR);
     edge_vectors = std::make_unique<Vector<float3, 16>>();
   }
 
@@ -1148,7 +1148,7 @@ static void bm_mesh_loops_calc_normals__single_threaded(BMesh *bm,
 
   if (r_lnors_spacearr) {
     if (r_lnors_spacearr == &_lnors_spacearr) {
-      BKE_lnor_spacearr_free(r_lnors_spacearr);
+      BLK_lnor_spacearr_free(r_lnors_spacearr);
     }
   }
 }
@@ -1183,7 +1183,7 @@ static void bm_mesh_loops_calc_normals_for_vert_init_fn(const void *__restrict u
   auto *tls_data = static_cast<BMLoopsCalcNormalsWithCoords_TLS *>(chunk);
   if (data->r_lnors_spacearr) {
     tls_data->edge_vectors = MEM_new<Vector<float3, 16>>(__func__);
-    BKE_lnor_spacearr_tls_init(data->r_lnors_spacearr, &tls_data->lnors_spacearr_buf);
+    BLK_lnor_spacearr_tls_init(data->r_lnors_spacearr, &tls_data->lnors_spacearr_buf);
     tls_data->lnors_spacearr = &tls_data->lnors_spacearr_buf;
   }
   else {
@@ -1199,7 +1199,7 @@ static void bm_mesh_loops_calc_normals_for_vert_reduce_fn(const void *__restrict
   auto *tls_data = static_cast<BMLoopsCalcNormalsWithCoords_TLS *>(chunk);
 
   if (data->r_lnors_spacearr) {
-    BKE_lnor_spacearr_tls_join(data->r_lnors_spacearr, tls_data->lnors_spacearr);
+    BLK_lnor_spacearr_tls_join(data->r_lnors_spacearr, tls_data->lnors_spacearr);
   }
 }
 
@@ -1292,7 +1292,7 @@ static void bm_mesh_loops_calc_normals__multi_threaded(BMesh *bm,
     r_lnors_spacearr = &_lnors_spacearr;
   }
   if (r_lnors_spacearr) {
-    BKE_lnor_spacearr_init(r_lnors_spacearr, bm->totloop, MLNOR_SPACEARR_BMLOOP_PTR);
+    BLK_lnor_spacearr_init(r_lnors_spacearr, bm->totloop, MLNOR_SPACEARR_BMLOOP_PTR);
   }
 
   /* We now know edges that can be smoothed (they are tagged),
@@ -1332,7 +1332,7 @@ static void bm_mesh_loops_calc_normals__multi_threaded(BMesh *bm,
 
   if (r_lnors_spacearr) {
     if (r_lnors_spacearr == &_lnors_spacearr) {
-      BKE_lnor_spacearr_free(r_lnors_spacearr);
+      BLK_lnor_spacearr_free(r_lnors_spacearr);
     }
   }
 }
@@ -1514,7 +1514,7 @@ static void bm_mesh_loops_assign_normal_data(BMesh *bm,
                                                 &r_clnors_data[lidx] :
                                                 BM_ELEM_CD_GET_VOID_P(ml, cd_loop_clnors_offset));
 
-        BKE_lnor_space_custom_normal_to_data(lnors_spacearr->lspacearr[i], nor, clnor);
+        BLK_lnor_space_custom_normal_to_data(lnors_spacearr->lspacearr[i], nor, clnor);
         BLI_BITMAP_ENABLE(done_loops, i);
       }
       else {
@@ -1541,7 +1541,7 @@ static void bm_mesh_loops_assign_normal_data(BMesh *bm,
         }
 
         mul_v3_fl(avg_nor, 1.0f / float(avg_nor_count));
-        BKE_lnor_space_custom_normal_to_data(
+        BLK_lnor_space_custom_normal_to_data(
             lnors_spacearr->lspacearr[i], avg_nor, clnor_data_tmp);
 
         while ((clnor_data = static_cast<short *>(BLI_SMALLSTACK_POP(clnors_data)))) {
@@ -1577,7 +1577,7 @@ static void bm_mesh_loops_custom_normals_set(BMesh *bm,
   BMIter liter, fiter;
   Array<float3> cur_lnors(bm->totloop);
 
-  BKE_lnor_spacearr_clear(r_lnors_spacearr);
+  BLK_lnor_spacearr_clear(r_lnors_spacearr);
 
   /* Tag smooth edges and set lnos from vnos when they might be completely smooth...
    * When using custom loop normals, disable the angle feature! */
@@ -1624,7 +1624,7 @@ static void bm_mesh_loops_custom_normals_set(BMesh *bm,
   if (do_split_fans && bm_mesh_loops_split_lnor_fans(bm, r_lnors_spacearr, custom_lnors)) {
     /* If any sharp edges were added, run bm_mesh_loops_calc_normals() again to get lnor
      * spacearr/smooth fans matching the given custom lnors. */
-    BKE_lnor_spacearr_clear(r_lnors_spacearr);
+    BLK_lnor_spacearr_clear(r_lnors_spacearr);
 
     bm_mesh_loops_calc_normals(bm,
                                vcos,
@@ -1834,7 +1834,7 @@ void BM_lnorspace_rebuild(BMesh *bm, bool preserve_clnor)
               BM_ELEM_CD_GET_VOID_P(l, cd_loop_clnors_offset));
           int l_index = BM_elem_index_get(l);
 
-          BKE_lnor_space_custom_data_to_normal(
+          BLK_lnor_space_custom_data_to_normal(
               bm->lnor_spacearr->lspacearr[l_index], *clnor, oldnors[l_index]);
         }
       }
@@ -1842,7 +1842,7 @@ void BM_lnorspace_rebuild(BMesh *bm, bool preserve_clnor)
   }
 
   if (bm->spacearr_dirty & BM_SPACEARR_DIRTY_ALL) {
-    BKE_lnor_spacearr_clear(bm->lnor_spacearr);
+    BLK_lnor_spacearr_clear(bm->lnor_spacearr);
   }
   BM_loops_calc_normal_vcos(
       bm, {}, {}, {}, true, r_lnors, bm->lnor_spacearr, nullptr, cd_loop_clnors_offset, true);
@@ -1856,7 +1856,7 @@ void BM_lnorspace_rebuild(BMesh *bm, bool preserve_clnor)
           short (*clnor)[2] = static_cast<short (*)[2]>(
               BM_ELEM_CD_GET_VOID_P(l, cd_loop_clnors_offset));
           int l_index = BM_elem_index_get(l);
-          BKE_lnor_space_custom_normal_to_data(
+          BLK_lnor_space_custom_normal_to_data(
               bm->lnor_spacearr->lspacearr[l_index], oldnors[l_index], *clnor);
         }
         BM_ELEM_API_FLAG_DISABLE(l, BM_LNORSPACE_UPDATE);
@@ -1966,7 +1966,7 @@ void BM_lnorspace_err(BMesh *bm)
   MLoopNorSpaceArray *temp = MEM_new_zeroed<MLoopNorSpaceArray>(__func__);
   temp->lspacearr = nullptr;
 
-  BKE_lnor_spacearr_init(temp, bm->totloop, MLNOR_SPACEARR_BMLOOP_PTR);
+  BLK_lnor_spacearr_init(temp, bm->totloop, MLNOR_SPACEARR_BMLOOP_PTR);
 
   int cd_loop_clnors_offset = CustomData_get_offset_named(
       &bm->ldata, CD_PROP_INT16_2D, "custom_normal");
@@ -1998,7 +1998,7 @@ void BM_lnorspace_err(BMesh *bm)
       break;
     }
   }
-  BKE_lnor_spacearr_free(temp);
+  BLK_lnor_spacearr_free(temp);
   MEM_delete(temp);
   BLI_assert(clear);
 
@@ -2233,7 +2233,7 @@ static void loop_normal_editdata_init(
   lnor_ed->loop = l;
 
   float custom_normal[3];
-  BKE_lnor_space_custom_data_to_normal(
+  BLK_lnor_space_custom_data_to_normal(
       bm->lnor_spacearr->lspacearr[l_index], clnors_data, custom_normal);
 
   lnor_ed->clnors_data = clnors_data;
@@ -2358,7 +2358,7 @@ bool BM_custom_loop_normals_to_vector_layer(BMesh *bm)
           BM_ELEM_CD_GET_VOID_P(l, cd_custom_normal_offset));
       float *normal = static_cast<float *>(BM_ELEM_CD_GET_VOID_P(l, cd_normal_offset));
 
-      BKE_lnor_space_custom_data_to_normal(
+      BLK_lnor_space_custom_data_to_normal(
           bm->lnor_spacearr->lspacearr[l_index], clnors_data, normal);
       l_index += 1;
     }

@@ -10,8 +10,8 @@
 
 #include "DNA_userdef_types.h"
 
-#include "BKE_editmesh.hh"
-#include "BKE_mesh_types.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_mesh_types.hh"
 #include "BLI_math_matrix_c.hh"
 
 #include "BLT_translation.hh"
@@ -348,8 +348,8 @@ struct Instance : public DrawEngine {
         /* NOTE: it's important to get the edit-mesh before modifiers have been applied
          * because the evaluated mesh may not have an edit-mesh, see #138715.
          * Match edit-mesh access from #mesh_render_data_create. */
-        const Mesh *orig_edit_mesh = is_editmode ? BKE_object_get_pre_modified_mesh(ob) : nullptr;
-        const BMesh *bm = orig_edit_mesh ? BKE_editmesh_bmesh_get(orig_edit_mesh) : nullptr;
+        const Mesh *orig_edit_mesh = is_editmode ? BLK_object_get_pre_modified_mesh(ob) : nullptr;
+        const BMesh *bm = orig_edit_mesh ? BLK_editmesh_bmesh_get(orig_edit_mesh) : nullptr;
 
         if (bm) {
           bool draw_facedot = check_ob_drawface_dot(select_mode, v3d, eDrawType(ob->dt));

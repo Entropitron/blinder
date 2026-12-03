@@ -23,16 +23,16 @@
 #include "DNA_scene_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_object_deform.h"
-#include "BKE_paint.hh"
-#include "BKE_paint_bvh.hh"
-#include "BKE_subdiv_modifier.hh"
+#include "BLK_attribute.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_object_deform.h"
+#include "BLK_paint.hh"
+#include "BLK_paint_bvh.hh"
+#include "BLK_subdiv_modifier.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_material.hh"
@@ -164,7 +164,7 @@ static void mesh_cd_calc_active_mask_uv_layer(const Object &object,
 
 static bool attribute_exists(const Mesh &mesh, const StringRef name)
 {
-  if (const BMesh *bm = BKE_editmesh_bmesh_get(&mesh)) {
+  if (const BMesh *bm = BLK_editmesh_bmesh_get(&mesh)) {
     return bool(BM_data_layer_lookup(*bm, name));
   }
   return mesh.attributes().contains(name);
@@ -174,7 +174,7 @@ static std::optional<bke::AttributeMetaData> lookup_meta_data(const Mesh &mesh,
                                                               const StringRef name)
 {
   if (mesh.runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH) {
-    if (const BMesh *bm = BKE_editmesh_bmesh_get(&mesh)) {
+    if (const BMesh *bm = BLK_editmesh_bmesh_get(&mesh)) {
       if (const BMDataLayerLookup attr = BM_data_layer_lookup(*bm, name)) {
         return bke::AttributeMetaData{attr.domain, attr.type};
       }
@@ -328,7 +328,7 @@ static void drw_mesh_weight_state_extract(
   if (paint_mode && ts.multipaint) {
     /* Multi-paint needs to know all selected bones, not just the active group.
      * This is actually a relatively expensive operation, but caching would be difficult. */
-    wstate->defgroup_sel = BKE_object_defgroup_selected_get(
+    wstate->defgroup_sel = BLK_object_defgroup_selected_get(
         &ob, wstate->defgroup_len, &wstate->defgroup_sel_count);
 
     if (wstate->defgroup_sel_count > 1) {
@@ -336,7 +336,7 @@ static void drw_mesh_weight_state_extract(
                        (ts.auto_normalize ? DRW_MESH_WEIGHT_STATE_AUTO_NORMALIZE : 0);
 
       if (ME_USING_MIRROR_X_VERTEX_GROUPS(&mesh)) {
-        BKE_object_defgroup_mirror_selection(&ob,
+        BLK_object_defgroup_mirror_selection(&ob,
                                              wstate->defgroup_len,
                                              wstate->defgroup_sel,
                                              wstate->defgroup_sel,
@@ -352,13 +352,13 @@ static void drw_mesh_weight_state_extract(
 
   if (paint_mode && ts.wpaint_lock_relative) {
     /* Set of locked vertex groups for the lock relative mode. */
-    wstate->defgroup_locked = BKE_object_defgroup_lock_flags_get(&ob, wstate->defgroup_len);
-    wstate->defgroup_unlocked = BKE_object_defgroup_validmap_get(&ob, wstate->defgroup_len);
+    wstate->defgroup_locked = BLK_object_defgroup_lock_flags_get(&ob, wstate->defgroup_len);
+    wstate->defgroup_unlocked = BLK_object_defgroup_validmap_get(&ob, wstate->defgroup_len);
 
     /* Check that a deform group is active, and none of selected groups are locked. */
-    if (BKE_object_defgroup_check_lock_relative(
+    if (BLK_object_defgroup_check_lock_relative(
             wstate->defgroup_locked, wstate->defgroup_unlocked, wstate->defgroup_active) &&
-        BKE_object_defgroup_check_lock_relative_multi(wstate->defgroup_len,
+        BLK_object_defgroup_check_lock_relative_multi(wstate->defgroup_len,
                                                       wstate->defgroup_locked,
                                                       wstate->defgroup_sel,
                                                       wstate->defgroup_sel_count))
@@ -366,7 +366,7 @@ static void drw_mesh_weight_state_extract(
       wstate->flags |= DRW_MESH_WEIGHT_STATE_LOCK_RELATIVE;
 
       /* Compute the set of locked and unlocked deform vertex groups. */
-      BKE_object_defgroup_split_locked_validmap(wstate->defgroup_len,
+      BLK_object_defgroup_split_locked_validmap(wstate->defgroup_len,
                                                 wstate->defgroup_locked,
                                                 wstate->defgroup_unlocked,
                                                 wstate->defgroup_locked, /* out */
@@ -405,7 +405,7 @@ static bool mesh_batch_cache_valid(Mesh &mesh)
     return false;
   }
 
-  if (cache->mat_len != BKE_id_material_used_with_fallback_eval(mesh.id)) {
+  if (cache->mat_len != BLK_id_material_used_with_fallback_eval(mesh.id)) {
     return false;
   }
 
@@ -431,7 +431,7 @@ static void mesh_batch_cache_init(Mesh &mesh)
     // cache->vert_len = mesh_render_verts_len_get(mesh);
   }
 
-  cache->mat_len = BKE_id_material_used_with_fallback_eval(mesh.id);
+  cache->mat_len = BLK_id_material_used_with_fallback_eval(mesh.id);
   cache->surface_per_mat = Array<gpu::Batch *>(cache->mat_len, nullptr);
   cache->tris_per_mat.reinitialize(cache->mat_len);
 
@@ -553,26 +553,26 @@ void DRW_mesh_batch_cache_dirty_tag(Mesh *mesh, eMeshBatchDirtyMode mode)
   }
   MeshBatchCache &cache = *mesh->runtime->batch_cache;
   switch (mode) {
-    case BKE_MESH_BATCH_DIRTY_SELECT:
+    case BLK_MESH_BATCH_DIRTY_SELECT:
       discard_buffers(cache, {VBOType::EditData, VBOType::FaceDotNormal}, {});
 
       /* Because visible UVs depends on edit mode selection, discard topology. */
       mesh_batch_cache_discard_uvedit_select(cache);
       break;
-    case BKE_MESH_BATCH_DIRTY_SELECT_PAINT:
+    case BLK_MESH_BATCH_DIRTY_SELECT_PAINT:
       discard_buffers(cache, {VBOType::PaintOverlayFlag}, {IBOType::LinesPaintMask});
       break;
-    case BKE_MESH_BATCH_DIRTY_ALL:
+    case BLK_MESH_BATCH_DIRTY_ALL:
       cache.is_dirty = true;
       break;
-    case BKE_MESH_BATCH_DIRTY_SHADING:
+    case BLK_MESH_BATCH_DIRTY_SHADING:
       mesh_batch_cache_discard_shaded_tri(cache);
       mesh_batch_cache_discard_uvedit(cache);
       break;
-    case BKE_MESH_BATCH_DIRTY_UVEDIT_ALL:
+    case BLK_MESH_BATCH_DIRTY_UVEDIT_ALL:
       mesh_batch_cache_discard_uvedit(cache);
       break;
-    case BKE_MESH_BATCH_DIRTY_UVEDIT_SELECT:
+    case BLK_MESH_BATCH_DIRTY_UVEDIT_SELECT:
       discard_buffers(cache, {VBOType::EditUVData, VBOType::FaceDotEditUVData}, {});
       break;
     default:
@@ -1108,7 +1108,7 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
 
   /* Sanity check. */
   if ((mesh.runtime->edit_mesh != nullptr) && (ob.mode & OB_MODE_EDIT)) {
-    BLI_assert(BKE_object_get_editmesh_eval_final(&ob) != nullptr);
+    BLI_assert(BLK_object_get_editmesh_eval_final(&ob) != nullptr);
   }
 
   const bool is_editmode = ob.mode == OB_MODE_EDIT;
@@ -1136,7 +1136,7 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
     /* Modifiers will only generate an orco layer if the mesh is deformed. */
     if (cache.cd_needed.orco != 0) {
       /* Orco is always extracted from final mesh. */
-      const Mesh *me_final = (mesh.runtime->edit_mesh) ? BKE_object_get_editmesh_eval_final(&ob) :
+      const Mesh *me_final = (mesh.runtime->edit_mesh) ? BLK_object_get_editmesh_eval_final(&ob) :
                                                          &mesh;
       if (CustomData_get_layer(&me_final->vert_data, CD_ORCO) == nullptr) {
         /* Skip orco calculation */
@@ -1241,7 +1241,7 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
 
   /* This is the mesh before modifier evaluation, used to test how the mesh changed during
    * evaluation to decide which data is valid to extract. */
-  const Mesh *orig_edit_mesh = is_editmode ? BKE_object_get_pre_modified_mesh(&ob) : nullptr;
+  const Mesh *orig_edit_mesh = is_editmode ? BLK_object_get_pre_modified_mesh(&ob) : nullptr;
 
   bool do_cage = false;
   const Mesh *edit_data_mesh = nullptr;
@@ -1269,7 +1269,7 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
 
   const DRWBatchFlag batches_to_create = batch_requested & ~cache.batch_ready;
 
-  const bool do_subdivision = BKE_subsurf_modifier_has_gpu_subdiv(&mesh);
+  const bool do_subdivision = BLK_subsurf_modifier_has_gpu_subdiv(&mesh);
 
   enum class BufferList : int8_t { Final, Cage, UVCage };
 
@@ -1422,7 +1422,7 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
    * another with the object info node during evaluation), don't extract edit mode data for it.
    * That data can be invalid because any original indices (#CD_ORIGINDEX) on the evaluated mesh
    * won't correspond to the correct mesh. */
-  const bool edit_mapping_valid = is_editmode && BKE_editmesh_eval_orig_map_available(
+  const bool edit_mapping_valid = is_editmode && BLK_editmesh_eval_orig_map_available(
                                                      *edit_data_mesh, orig_edit_mesh);
 
   {

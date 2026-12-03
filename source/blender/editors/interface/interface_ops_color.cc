@@ -15,8 +15,8 @@
 #include "BLI_string.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_context.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_screen.hh"
 
 #include "RNA_access.hh"
 

@@ -25,23 +25,23 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mirror.hh"
-#include "BKE_mesh_remesh_voxel.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_paint.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
-#include "BKE_shrinkwrap.hh"
-#include "BKE_unit.hh"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mirror.hh"
+#include "BLK_mesh_remesh_voxel.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_paint.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
+#include "BLK_shrinkwrap.hh"
+#include "BLK_unit.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -90,7 +90,7 @@ static bool object_remesh_poll(bContext *C)
     return false;
   }
 
-  if (BKE_object_is_in_editmode(ob)) {
+  if (BLK_object_is_in_editmode(ob)) {
     CTX_wm_operator_poll_msg_set(C, "The remesher cannot run from edit mode");
     return false;
   }
@@ -100,7 +100,7 @@ static bool object_remesh_poll(bContext *C)
     return false;
   }
 
-  if (BKE_modifiers_uses_multires(ob)) {
+  if (BLK_modifiers_uses_multires(ob)) {
     CTX_wm_operator_poll_msg_set(
         C, "The remesher cannot run with a Multires modifier in the modifier stack");
     return false;
@@ -116,7 +116,7 @@ static wmOperatorStatus voxel_remesh_exec(bContext *C, wmOperator *op)
   Mesh *mesh = id_cast<Mesh *>(ob->data);
 
   if (mesh->remesh_voxel_size <= 0.0f) {
-    BKE_report(op->reports, RPT_ERROR, "Voxel remesher cannot run with a voxel size of 0.0");
+    BLK_report(op->reports, RPT_ERROR, "Voxel remesher cannot run with a voxel size of 0.0");
     return OPERATOR_CANCELLED;
   }
 
@@ -129,11 +129,11 @@ static wmOperatorStatus voxel_remesh_exec(bContext *C, wmOperator *op)
     isovalue = mesh->remesh_voxel_size * 0.3f;
   }
 
-  Mesh *new_mesh = BKE_mesh_remesh_voxel(
+  Mesh *new_mesh = BLK_mesh_remesh_voxel(
       mesh, mesh->remesh_voxel_size, mesh->remesh_voxel_adaptivity, isovalue, op->reports);
 
   if (!new_mesh) {
-    BKE_report(op->reports, RPT_ERROR, "Voxel remesher failed to create mesh");
+    BLK_report(op->reports, RPT_ERROR, "Voxel remesher failed to create mesh");
     return OPERATOR_CANCELLED;
   }
 
@@ -145,13 +145,13 @@ static wmOperatorStatus voxel_remesh_exec(bContext *C, wmOperator *op)
   }
 
   if (mesh->flag & ME_REMESH_FIX_POLES && mesh->remesh_voxel_adaptivity <= 0.0f) {
-    Mesh *mesh_fixed_poles = BKE_mesh_remesh_voxel_fix_poles(new_mesh);
-    BKE_id_free(nullptr, new_mesh);
+    Mesh *mesh_fixed_poles = BLK_mesh_remesh_voxel_fix_poles(new_mesh);
+    BLK_id_free(nullptr, new_mesh);
     new_mesh = mesh_fixed_poles;
   }
 
   if (mesh->flag & ME_REMESH_REPROJECT_VOLUME) {
-    BKE_shrinkwrap_remesh_target_project(new_mesh, mesh, ob);
+    BLK_shrinkwrap_remesh_target_project(new_mesh, mesh, ob);
   }
 
   if (mesh->flag & ME_REMESH_REPROJECT_ATTRIBUTES) {
@@ -163,7 +163,7 @@ static wmOperatorStatus voxel_remesh_exec(bContext *C, wmOperator *op)
     bke::mesh_smooth_set(*new_mesh, !sharp_face[0]);
   }
 
-  BKE_mesh_nomain_to_mesh(new_mesh, mesh, ob);
+  BLK_mesh_nomain_to_mesh(new_mesh, mesh, ob);
   /* Spatially organize the mesh after remesh. */
   bke::mesh_apply_spatial_organization(*mesh);
 
@@ -171,9 +171,9 @@ static wmOperatorStatus voxel_remesh_exec(bContext *C, wmOperator *op)
 #  ifdef WITH_SCULPT_PAINT
     sculpt_paint::undo::geometry_end(*ob);
 #  endif
-    BKE_sculptsession_free_pbvh(*ob);
+    BLK_sculptsession_free_pbvh(*ob);
   }
-  BKE_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(ob->data), BKE_MESH_BATCH_DIRTY_ALL);
+  BLK_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(ob->data), BLK_MESH_BATCH_DIRTY_ALL);
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   WM_event_add_notifier(C, NC_GEOM | ND_DATA, ob->data);
 
@@ -332,7 +332,7 @@ static void voxel_size_edit_draw(const bContext *C, ARegion * /*region*/, void *
   Scene *scene = CTX_data_scene(C);
   const UnitSettings &unit = scene->unit;
 
-  BKE_unit_value_as_string_scaled(
+  BLK_unit_value_as_string_scaled(
       str, sizeof(str), cd->voxel_size, -3, B_UNIT_LENGTH, unit, true, true);
   strdrawlen = BLI_strlen_utf8(str);
 
@@ -792,7 +792,7 @@ static Mesh *remesh_symmetry_bisect(Mesh *mesh, eSymmetryAxes symmetry_axes)
   mmd.tolerance = QUADRIFLOW_MIRROR_BISECT_TOLERANCE;
 
   Mesh *mesh_bisect, *mesh_bisect_temp;
-  mesh_bisect = BKE_mesh_copy_for_eval(*mesh);
+  mesh_bisect = BLK_mesh_copy_for_eval(*mesh);
 
   int axis;
   float plane_co[3], plane_no[3];
@@ -807,15 +807,15 @@ static Mesh *remesh_symmetry_bisect(Mesh *mesh, eSymmetryAxes symmetry_axes)
       zero_v3(plane_no);
       plane_no[axis] = -1.0f;
       mesh_bisect_temp = mesh_bisect;
-      mesh_bisect = BKE_mesh_mirror_bisect_on_mirror_plane_for_modifier(
+      mesh_bisect = BLK_mesh_mirror_bisect_on_mirror_plane_for_modifier(
           &mmd, mesh_bisect, axis, plane_co, plane_no);
       if (mesh_bisect_temp != mesh_bisect) {
-        BKE_id_free(nullptr, mesh_bisect_temp);
+        BLK_id_free(nullptr, mesh_bisect_temp);
       }
     }
   }
 
-  BKE_id_free(nullptr, mesh);
+  BLK_id_free(nullptr, mesh);
 
   return mesh_bisect;
 }
@@ -837,10 +837,10 @@ static Mesh *remesh_symmetry_mirror(Object *ob, Mesh *mesh, eSymmetryAxes symmet
       mmd.flag = {};
       mmd.flag &= MirrorModifierFlag(int(MOD_MIR_AXIS_X) << i);
       mesh_mirror_temp = mesh_mirror;
-      mesh_mirror = BKE_mesh_mirror_apply_mirror_on_axis_for_modifier(
+      mesh_mirror = BLK_mesh_mirror_apply_mirror_on_axis_for_modifier(
           &mmd, ob, mesh_mirror, axis, true, nullptr, nullptr);
       if (mesh_mirror_temp != mesh_mirror) {
-        BKE_id_free(nullptr, mesh_mirror_temp);
+        BLK_id_free(nullptr, mesh_mirror_temp);
       }
     }
   }
@@ -872,12 +872,12 @@ static void quadriflow_start_job(void *customdata, wmJobWorkerStatus *worker_sta
 
   /* Run Quadriflow bisect operations on a copy of the mesh to keep the code readable without
    * freeing the original ID */
-  bisect_mesh = BKE_mesh_copy_for_eval(*mesh);
+  bisect_mesh = BLK_mesh_copy_for_eval(*mesh);
 
   /* Bisect the input mesh using the paint symmetry settings */
   bisect_mesh = remesh_symmetry_bisect(bisect_mesh, qj->symmetry_axes);
 
-  new_mesh = BKE_mesh_remesh_quadriflow(bisect_mesh,
+  new_mesh = BLK_mesh_remesh_quadriflow(bisect_mesh,
                                         qj->target_faces,
                                         qj->seed,
                                         qj->use_preserve_sharp,
@@ -890,7 +890,7 @@ static void quadriflow_start_job(void *customdata, wmJobWorkerStatus *worker_sta
                                         quadriflow_update_job,
                                         static_cast<void *>(qj));
 
-  BKE_id_free(nullptr, bisect_mesh);
+  BLK_id_free(nullptr, bisect_mesh);
 
   if (new_mesh == nullptr) {
     worker_status->do_update = true;
@@ -916,7 +916,7 @@ static void quadriflow_start_job(void *customdata, wmJobWorkerStatus *worker_sta
     bke::mesh_remesh_reproject_attributes(*mesh, *new_mesh);
   }
 
-  BKE_mesh_nomain_to_mesh(new_mesh, mesh, ob);
+  BLK_mesh_nomain_to_mesh(new_mesh, mesh, ob);
 
   bke::mesh_smooth_set(*id_cast<Mesh *>(ob->data), qj->smooth_normals);
 
@@ -924,9 +924,9 @@ static void quadriflow_start_job(void *customdata, wmJobWorkerStatus *worker_sta
 #  ifdef WITH_SCULPT_PAINT
     sculpt_paint::undo::geometry_end(*ob);
 #  endif
-    BKE_sculptsession_free_pbvh(*ob);
+    BLK_sculptsession_free_pbvh(*ob);
   }
-  BKE_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(ob->data), BKE_MESH_BATCH_DIRTY_ALL);
+  BLK_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(ob->data), BLK_MESH_BATCH_DIRTY_ALL);
 
   worker_status->do_update = true;
   worker_status->stop = false;
@@ -948,16 +948,16 @@ static void quadriflow_end_job(void *customdata)
       /* Spatially organize the mesh after remesh. */
       bke::mesh_apply_spatial_organization(*id_cast<Mesh *>(ob->data));
       DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
-      BKE_reportf(reports, RPT_INFO, "QuadriFlow: Remeshing completed");
+      BLK_reportf(reports, RPT_INFO, "QuadriFlow: Remeshing completed");
       break;
     case QUADRIFLOW_STATUS_FAIL:
-      BKE_reportf(reports, RPT_ERROR, "QuadriFlow: Remeshing failed");
+      BLK_reportf(reports, RPT_ERROR, "QuadriFlow: Remeshing failed");
       break;
     case QUADRIFLOW_STATUS_CANCELED:
-      BKE_report(reports, RPT_WARNING, "QuadriFlow: Remeshing canceled");
+      BLK_report(reports, RPT_WARNING, "QuadriFlow: Remeshing canceled");
       break;
     case QUADRIFLOW_STATUS_NONMANIFOLD:
-      BKE_report(reports,
+      BLK_report(reports,
                  RPT_WARNING,
                  "QuadriFlow: The mesh needs to be manifold and have face normals that point in a "
                  "consistent direction");
@@ -991,7 +991,7 @@ static wmOperatorStatus quadriflow_remesh_exec(bContext *C, wmOperator *op)
   /* Update the target face count if symmetry is enabled */
   Object *ob = CTX_data_active_object(C);
   if (ob && job->use_mesh_symmetry) {
-    Mesh *mesh = BKE_mesh_from_object(ob);
+    Mesh *mesh = BLK_mesh_from_object(ob);
     job->symmetry_axes = eSymmetryAxes(mesh->symmetry);
     for (char i = 0; i < 3; i++) {
       eSymmetryAxes symm_it = eSymmetryAxes(1 << i);
@@ -1052,7 +1052,7 @@ static bool quadriflow_check(bContext *C, wmOperator *op)
     float area = RNA_float_get(op->ptr, "mesh_area");
     if (area < 0.0f) {
       Object *ob = CTX_data_active_object(C);
-      area = BKE_mesh_calc_area(id_cast<const Mesh *>(ob->data));
+      area = BLK_mesh_calc_area(id_cast<const Mesh *>(ob->data));
       RNA_float_set(op->ptr, "mesh_area", area);
     }
     int faces_num;

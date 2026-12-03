@@ -12,10 +12,10 @@
 
 #include "DNA_customdata_types.h"
 
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_editmesh_tangent.hh"
-#include "BKE_mesh.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_editmesh_tangent.hh"
+#include "BLK_mesh.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -179,7 +179,7 @@ static void calc_face_as_quad_map(const Span<std::array<BMLoop *, 3>> looptris,
 #endif
 }
 
-Array<Array<float4>> BKE_editmesh_uv_tangents_calc(BMesh *bm,
+Array<Array<float4>> BLK_editmesh_uv_tangents_calc(BMesh *bm,
                                                    const Span<std::array<BMLoop *, 3>> looptris,
                                                    const Span<float3> face_normals,
                                                    const Span<float3> corner_normals,
@@ -232,7 +232,7 @@ Array<Array<float4>> BKE_editmesh_uv_tangents_calc(BMesh *bm,
   return result;
 }
 
-Array<float4> BKE_editmesh_orco_tangents_calc(BMesh *bm,
+Array<float4> BLK_editmesh_orco_tangents_calc(BMesh *bm,
                                               const Span<std::array<BMLoop *, 3>> looptris,
                                               const Span<float3> face_normals,
                                               const Span<float3> corner_normals,

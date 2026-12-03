@@ -7,8 +7,8 @@
 #include "DNA_grease_pencil_types.h"
 #include "DNA_mesh_types.h"
 
-#include "BKE_curves.hh"
-#include "BKE_grease_pencil.hh"
+#include "BLK_curves.hh"
+#include "BLK_grease_pencil.hh"
 
 #include "GEO_foreach_geometry.hh"
 

@@ -17,10 +17,10 @@
 
 #include "WM_api.hh"
 
-#include "BKE_context.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_context.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "BLT_translation.hh"
 
@@ -78,7 +78,7 @@ static wmOperatorStatus sockets_sync_exec(bContext *C, wmOperator *op)
   for (bNode *node : nodes_to_sync) {
     nodes::sync_node(*C, *node, op->reports);
   }
-  BKE_main_ensure_invariants(bmain, snode.edittree->id);
+  BLK_main_ensure_invariants(bmain, snode.edittree->id);
   return OPERATOR_FINISHED;
 }
 

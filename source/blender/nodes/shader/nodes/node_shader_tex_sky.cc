@@ -11,7 +11,7 @@
 #include "sky_hosek.h"
 #include "sky_nishita.h"
 
-#include "BKE_texture.h"
+#include "BLK_texture.h"
 
 #include "RNA_access.hh"
 
@@ -71,8 +71,8 @@ static void node_shader_buts_tex_sky(ui::Layout &layout, bContext * /*C*/, Point
 static void node_shader_init_tex_sky(bNodeTree * /*ntree*/, bNode *node)
 {
   NodeTexSky *tex = MEM_new<NodeTexSky>("NodeTexSky");
-  BKE_texture_mapping_default(&tex->base.tex_mapping, TEXMAP_TYPE_POINT);
-  BKE_texture_colormapping_default(&tex->base.color_mapping);
+  BLK_texture_mapping_default(&tex->base.tex_mapping, TEXMAP_TYPE_POINT);
+  BLK_texture_colormapping_default(&tex->base.color_mapping);
   tex->sun_direction[0] = 0.0f;
   tex->sun_direction[1] = 0.0f;
   tex->sun_direction[2] = 1.0f;

@@ -10,8 +10,8 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_screen.hh"
 
 #include "DNA_screen_types.h"
 
@@ -35,7 +35,7 @@ static void init_data(ShaderFxData *fx)
 
 static void copy_data(const ShaderFxData *md, ShaderFxData *target)
 {
-  BKE_shaderfx_copydata_generic(md, target);
+  BLK_shaderfx_copydata_generic(md, target);
 }
 
 static void panel_draw(const bContext * /*C*/, Panel *panel)

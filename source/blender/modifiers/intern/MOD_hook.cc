@@ -20,14 +20,14 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_colortools.hh"
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object_types.hh"
+#include "BLK_action.hh"
+#include "BLK_colortools.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object_types.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -50,7 +50,7 @@ static void init_data(ModifierData *md)
   HookModifierData *hmd = reinterpret_cast<HookModifierData *>(md);
   INIT_DEFAULT_STRUCT_AFTER(hmd, modifier);
 
-  hmd->curfalloff = BKE_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
+  hmd->curfalloff = BLK_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -58,9 +58,9 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
   const HookModifierData *hmd = reinterpret_cast<const HookModifierData *>(md);
   HookModifierData *thmd = reinterpret_cast<HookModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
 
-  thmd->curfalloff = BKE_curvemapping_copy(hmd->curfalloff);
+  thmd->curfalloff = BLK_curvemapping_copy(hmd->curfalloff);
 
   thmd->indexar = MEM_dupalloc(hmd->indexar);
 }
@@ -85,7 +85,7 @@ static void free_data(ModifierData *md)
 {
   HookModifierData *hmd = reinterpret_cast<HookModifierData *>(md);
 
-  BKE_curvemapping_free(hmd->curfalloff);
+  BLK_curvemapping_free(hmd->curfalloff);
 
   MEM_SAFE_DELETE(hmd->indexar);
 }
@@ -188,7 +188,7 @@ static float hook_falloff(const HookData_cb *hd, const float len_sq)
         break;
 #endif
       case eHook_Falloff_Curve:
-        fac = BKE_curvemapping_evaluateF(hd->curfalloff, 0, fac);
+        fac = BLK_curvemapping_evaluateF(hd->curfalloff, 0, fac);
         break;
       case eHook_Falloff_Sharp:
         fac = fac * fac;
@@ -250,8 +250,8 @@ static void hook_co_apply(HookData_cb *hd, int j, const MDeformVert *dv)
 
   if (fac) {
     if (dv != nullptr) {
-      fac *= hd->invert_vgroup ? 1.0f - BKE_defvert_find_weight(dv, hd->defgrp_index) :
-                                 BKE_defvert_find_weight(dv, hd->defgrp_index);
+      fac *= hd->invert_vgroup ? 1.0f - BLK_defvert_find_weight(dv, hd->defgrp_index) :
+                                 BLK_defvert_find_weight(dv, hd->defgrp_index);
     }
 
     if (fac) {
@@ -270,7 +270,7 @@ static void deformVerts_do(HookModifierData *hmd,
                            MutableSpan<float3> positions)
 {
   Object *ob_target = hmd->object;
-  bPoseChannel *pchan = BKE_pose_channel_find_name(ob_target->pose, hmd->subtarget);
+  bPoseChannel *pchan = BLK_pose_channel_find_name(ob_target->pose, hmd->subtarget);
   float dmat[4][4];
   int i, *index_pt;
   const MDeformVert *dvert;
@@ -279,11 +279,11 @@ static void deformVerts_do(HookModifierData *hmd,
 
   if (hmd->curfalloff == nullptr) {
     /* should never happen, but bad lib linking could cause it */
-    hmd->curfalloff = BKE_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
+    hmd->curfalloff = BLK_curvemapping_add(1, 0.0f, 0.0f, 1.0f, 1.0f);
   }
 
   if (hmd->curfalloff) {
-    BKE_curvemapping_init(hmd->curfalloff);
+    BLK_curvemapping_init(hmd->curfalloff);
   }
 
   /* Generic data needed for applying per-vertex calculations (initialize all members) */
@@ -440,7 +440,7 @@ static void deform_verts_EM(ModifierData *md,
                  ctx->object,
                  mesh,
                  mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH ?
-                     BKE_editmesh_bmesh_get(mesh) :
+                     BLK_editmesh_bmesh_get(mesh) :
                      nullptr,
                  positions);
 }
@@ -515,7 +515,7 @@ static void blend_write(BlendWriter *writer, const ID * /*id_owner*/, const Modi
   writer->write_struct(hmd);
 
   if (hmd->curfalloff) {
-    BKE_curvemapping_blend_write(writer, hmd->curfalloff);
+    BLK_curvemapping_blend_write(writer, hmd->curfalloff);
   }
 
   writer->write_int32_array(hmd->indexar_num, hmd->indexar);
@@ -527,7 +527,7 @@ static void blend_read(BlendDataReader *reader, ModifierData *md)
 
   BLO_read_struct(reader, CurveMapping, &hmd->curfalloff);
   if (hmd->curfalloff) {
-    BKE_curvemapping_blend_read(reader, hmd->curfalloff);
+    BLK_curvemapping_blend_read(reader, hmd->curfalloff);
   }
 
   BLO_read_array_and_validate_size(reader, &hmd->indexar, &hmd->indexar_num);

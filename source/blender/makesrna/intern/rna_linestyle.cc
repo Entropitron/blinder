@@ -123,9 +123,9 @@ const EnumPropertyItem rna_enum_linestyle_geometry_modifier_type_items[] = {
 #  include "BLI_string_utf8.hh"
 #  include "BLI_string_utils.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_linestyle.h"
-#  include "BKE_texture.h"
+#  include "BLK_context.hh"
+#  include "BLK_linestyle.h"
+#  include "BLK_texture.h"
 
 #  include "DEG_depsgraph.hh"
 
@@ -379,7 +379,7 @@ static void rna_LineStyle_use_nodes_update(bContext *C, PointerRNA *ptr)
   FreestyleLineStyle *linestyle = static_cast<FreestyleLineStyle *>(ptr->data);
 
   if (linestyle->use_nodes && linestyle->nodetree == nullptr) {
-    BKE_linestyle_default_shader(C, linestyle);
+    BLK_linestyle_default_shader(C, linestyle);
   }
 
   rna_LineStyle_update(CTX_data_main(C), CTX_data_scene(C), ptr);
@@ -390,11 +390,11 @@ static LineStyleModifier *rna_LineStyle_color_modifier_add(FreestyleLineStyle *l
                                                            const char *name,
                                                            int type)
 {
-  LineStyleModifier *modifier = BKE_linestyle_color_modifier_add(
+  LineStyleModifier *modifier = BLK_linestyle_color_modifier_add(
       linestyle, name, eLineStyleModifier_Type(type));
 
   if (!modifier) {
-    BKE_report(reports, RPT_ERROR, "Failed to add the color modifier");
+    BLK_report(reports, RPT_ERROR, "Failed to add the color modifier");
     return nullptr;
   }
 
@@ -410,8 +410,8 @@ static void rna_LineStyle_color_modifier_remove(FreestyleLineStyle *linestyle,
 {
   LineStyleModifier *modifier = static_cast<LineStyleModifier *>(modifier_ptr->data);
 
-  if (BKE_linestyle_color_modifier_remove(linestyle, modifier) == -1) {
-    BKE_reportf(reports, RPT_ERROR, "Color modifier '%s' could not be removed", modifier->name);
+  if (BLK_linestyle_color_modifier_remove(linestyle, modifier) == -1) {
+    BLK_reportf(reports, RPT_ERROR, "Color modifier '%s' could not be removed", modifier->name);
     return;
   }
 
@@ -426,11 +426,11 @@ static LineStyleModifier *rna_LineStyle_alpha_modifier_add(FreestyleLineStyle *l
                                                            const char *name,
                                                            int type)
 {
-  LineStyleModifier *modifier = BKE_linestyle_alpha_modifier_add(
+  LineStyleModifier *modifier = BLK_linestyle_alpha_modifier_add(
       linestyle, name, eLineStyleModifier_Type(type));
 
   if (!modifier) {
-    BKE_report(reports, RPT_ERROR, "Failed to add the alpha modifier");
+    BLK_report(reports, RPT_ERROR, "Failed to add the alpha modifier");
     return nullptr;
   }
 
@@ -446,8 +446,8 @@ static void rna_LineStyle_alpha_modifier_remove(FreestyleLineStyle *linestyle,
 {
   LineStyleModifier *modifier = static_cast<LineStyleModifier *>(modifier_ptr->data);
 
-  if (BKE_linestyle_alpha_modifier_remove(linestyle, modifier) == -1) {
-    BKE_reportf(reports, RPT_ERROR, "Alpha modifier '%s' could not be removed", modifier->name);
+  if (BLK_linestyle_alpha_modifier_remove(linestyle, modifier) == -1) {
+    BLK_reportf(reports, RPT_ERROR, "Alpha modifier '%s' could not be removed", modifier->name);
     return;
   }
 
@@ -462,11 +462,11 @@ static LineStyleModifier *rna_LineStyle_thickness_modifier_add(FreestyleLineStyl
                                                                const char *name,
                                                                int type)
 {
-  LineStyleModifier *modifier = BKE_linestyle_thickness_modifier_add(
+  LineStyleModifier *modifier = BLK_linestyle_thickness_modifier_add(
       linestyle, name, eLineStyleModifier_Type(type));
 
   if (!modifier) {
-    BKE_report(reports, RPT_ERROR, "Failed to add the thickness modifier");
+    BLK_report(reports, RPT_ERROR, "Failed to add the thickness modifier");
     return nullptr;
   }
 
@@ -482,8 +482,8 @@ static void rna_LineStyle_thickness_modifier_remove(FreestyleLineStyle *linestyl
 {
   LineStyleModifier *modifier = static_cast<LineStyleModifier *>(modifier_ptr->data);
 
-  if (BKE_linestyle_thickness_modifier_remove(linestyle, modifier) == -1) {
-    BKE_reportf(
+  if (BLK_linestyle_thickness_modifier_remove(linestyle, modifier) == -1) {
+    BLK_reportf(
         reports, RPT_ERROR, "Thickness modifier '%s' could not be removed", modifier->name);
     return;
   }
@@ -499,11 +499,11 @@ static LineStyleModifier *rna_LineStyle_geometry_modifier_add(FreestyleLineStyle
                                                               const char *name,
                                                               int type)
 {
-  LineStyleModifier *modifier = BKE_linestyle_geometry_modifier_add(
+  LineStyleModifier *modifier = BLK_linestyle_geometry_modifier_add(
       linestyle, name, eLineStyleModifier_Type(type));
 
   if (!modifier) {
-    BKE_report(reports, RPT_ERROR, "Failed to add the geometry modifier");
+    BLK_report(reports, RPT_ERROR, "Failed to add the geometry modifier");
     return nullptr;
   }
 
@@ -519,8 +519,8 @@ static void rna_LineStyle_geometry_modifier_remove(FreestyleLineStyle *linestyle
 {
   LineStyleModifier *modifier = static_cast<LineStyleModifier *>(modifier_ptr->data);
 
-  if (BKE_linestyle_geometry_modifier_remove(linestyle, modifier) == -1) {
-    BKE_reportf(reports, RPT_ERROR, "Geometry modifier '%s' could not be removed", modifier->name);
+  if (BLK_linestyle_geometry_modifier_remove(linestyle, modifier) == -1) {
+    BLK_reportf(reports, RPT_ERROR, "Geometry modifier '%s' could not be removed", modifier->name);
     return;
   }
 

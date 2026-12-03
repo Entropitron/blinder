@@ -15,7 +15,7 @@
 
 #include "PRF_profile.hh"
 
-#include "BKE_attribute_math.hh"
+#include "BLK_attribute_math.hh"
 
 namespace blinder::bke::attribute_math {
 

@@ -5,7 +5,7 @@
 
 #include "tests/blendfile_loading_base_test.h"
 
-#include "BKE_scene.hh"
+#include "BLK_scene.hh"
 #include "BLI_map.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_set.hh"
@@ -314,7 +314,7 @@ class AbstractHierarchyIteratorInvisibleTest : public AbstractHierarchyIteratorT
     depsgraph = DEG_graph_new(
         bfile->main, bfile->curscene, bfile->cur_view_layer, depsgraph_evaluation_mode);
     DEG_graph_build_for_all_objects(depsgraph);
-    BKE_scene_graph_update_tagged(depsgraph, bfile->main);
+    BLK_scene_graph_update_tagged(depsgraph, bfile->main);
   }
 };
 

@@ -12,9 +12,9 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_scene.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -247,7 +247,7 @@ static void gizmo_mesh_extrude_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     axis_type = RNA_property_enum_get(&ptr, ggd->gzgt_axis_type_prop);
   }
 
-  ggd->data.orientation_index = BKE_scene_orientation_get_index(scene, SCE_ORIENT_DEFAULT);
+  ggd->data.orientation_index = BLK_scene_orientation_get_index(scene, SCE_ORIENT_DEFAULT);
   const bool use_normal = ((ggd->data.orientation_index != V3D_ORIENT_NORMAL) ||
                            (axis_type == EXTRUDE_AXIS_NORMAL));
   const int axis_len_used = use_normal ? 4 : 3;

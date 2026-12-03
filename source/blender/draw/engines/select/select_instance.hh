@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BKE_object_types.hh"
+#include "BLK_object_types.hh"
 
 #include "DRW_gpu_wrapper.hh"
 

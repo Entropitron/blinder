@@ -25,18 +25,18 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
-#include "BKE_context.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_fcurve_driver.h"
-#include "BKE_idprop.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
+#include "BLK_context.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_fcurve_driver.h"
+#include "BLK_idprop.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -85,7 +85,7 @@ static void joined_armature_fix_links_constraints(Main *bmain,
     ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
 
     /* constraint targets */
-    if (BKE_constraint_targets_get(&con, &targets)) {
+    if (BLK_constraint_targets_get(&con, &targets)) {
       for (bConstraintTarget &ct : targets) {
         if (ct.tar == srcArm) {
           if (ct.subtarget[0] == '\0') {
@@ -100,7 +100,7 @@ static void joined_armature_fix_links_constraints(Main *bmain,
         }
       }
 
-      BKE_constraint_targets_flush(&con, &targets, false);
+      BLK_constraint_targets_flush(&con, &targets, false);
     }
 
     /* If it's an action constraint on the source object that's being joined,
@@ -109,7 +109,7 @@ static void joined_armature_fix_links_constraints(Main *bmain,
       bActionConstraint *data = static_cast<bActionConstraint *>(con.data);
 
       if (data->act) {
-        BKE_action_fix_paths_rename(&tarArm->id,
+        BLK_action_fix_paths_rename(&tarArm->id,
                                     data->act,
                                     data->action_slot_handle,
                                     "pose.bones",
@@ -127,7 +127,7 @@ static void joined_armature_fix_links_constraints(Main *bmain,
   }
 }
 
-/* Callback to pass to BKE_animdata_main_cb() for fixing driver ID's to point to the new ID. */
+/* Callback to pass to BLK_animdata_main_cb() for fixing driver ID's to point to the new ID. */
 /* FIXME: For now, we only care about drivers here.
  *        When editing rigs, it's very rare to have animation on the rigs being edited already,
  *        so it should be safe to skip these.
@@ -151,7 +151,7 @@ static void joined_armature_fix_animdata_cb(
       /* only remap if changed; this still means there will be some
        * waste if there aren't many drivers/keys */
       if (!STREQ(old_name, new_name) && strstr(rna_path.c_str(), old_name)) {
-        if (char *new_path = BKE_animsys_fix_rna_path_rename(
+        if (char *new_path = BLK_animsys_fix_rna_path_rename(
                 id, rna_path.c_str(), "pose.bones", old_name, new_name))
         {
           fcu->rna_path_set_move(new_path);
@@ -199,7 +199,7 @@ static void joined_armature_fix_animdata_cb(
               if (!STREQ(old_name, new_name)) {
                 if ((dtar->rna_path) && strstr(dtar->rna_path, old_name)) {
                   /* Fix up path */
-                  if (char *new_path = BKE_animsys_fix_rna_path_rename(
+                  if (char *new_path = BLK_animsys_fix_rna_path_rename(
                           id, dtar->rna_path, "pose.bones", old_name, new_name))
                   {
                     MEM_delete(dtar->rna_path);
@@ -356,7 +356,7 @@ wmOperatorStatus ED_armature_join_objects_exec(bContext *C, wmOperator *op)
 
   /* that way the active object is always selected */
   if (ok == false) {
-    BKE_report(op->reports, RPT_WARNING, "Active object is not a selected armature");
+    BLK_report(op->reports, RPT_WARNING, "Active object is not a selected armature");
     return OPERATOR_CANCELLED;
   }
 
@@ -375,7 +375,7 @@ wmOperatorStatus ED_armature_join_objects_exec(bContext *C, wmOperator *op)
         continue;
       }
 
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_ERROR,
                   "Cannot join objects that share armature data: %s",
                   armature->id.name + 2);
@@ -485,8 +485,8 @@ wmOperatorStatus ED_armature_join_objects_exec(bContext *C, wmOperator *op)
         /* Pose channel is moved from one storage to another, its UUID is still unique. */
         BLI_remlink(&opose->chanbase, pchan);
         BLI_addtail(&pose->chanbase, pchan);
-        BKE_pose_channels_hash_free(opose);
-        BKE_pose_channels_hash_free(pose);
+        BLK_pose_channels_hash_free(opose);
+        BLK_pose_channels_hash_free(pose);
 
         /* Remap collections. */
         for (BoneCollectionReference &bcoll_ref : curbone->bone_collections) {
@@ -504,7 +504,7 @@ wmOperatorStatus ED_armature_join_objects_exec(bContext *C, wmOperator *op)
       DEG_id_tag_update_ex(bmain, &curarm->id, ID_RECALC_GEOMETRY);
 
       /* Fix all the drivers (and animation data) */
-      BKE_fcurves_main_cb(bmain, [&](ID *id, FCurve *fcu) {
+      BLK_fcurves_main_cb(bmain, [&](ID *id, FCurve *fcu) {
         joined_armature_fix_animdata_cb(bmain, id, fcu, ob_iter, ob_active, names_map);
       });
       BLI_ghash_free(names_map, MEM_delete_void, nullptr);
@@ -516,11 +516,11 @@ wmOperatorStatus ED_armature_join_objects_exec(bContext *C, wmOperator *op)
       if (ob_iter->adt) {
         if (ob_active->adt == nullptr) {
           /* no animdata, so just use a copy of the whole thing */
-          ob_active->adt = BKE_animdata_copy(bmain, ob_iter->adt, 0);
+          ob_active->adt = BLK_animdata_copy(bmain, ob_iter->adt, 0);
         }
         else {
           /* merge in data - we'll fix the drivers manually */
-          BKE_animdata_merge_copy(
+          BLK_animdata_merge_copy(
               bmain, &ob_active->id, &ob_iter->id, ADT_MERGECOPY_KEEP_DST, false);
         }
       }
@@ -528,11 +528,11 @@ wmOperatorStatus ED_armature_join_objects_exec(bContext *C, wmOperator *op)
       if (curarm->adt) {
         if (arm->adt == nullptr) {
           /* no animdata, so just use a copy of the whole thing */
-          arm->adt = BKE_animdata_copy(bmain, curarm->adt, 0);
+          arm->adt = BLK_animdata_copy(bmain, curarm->adt, 0);
         }
         else {
           /* merge in data - we'll fix the drivers manually */
-          BKE_animdata_merge_copy(bmain, &arm->id, &curarm->id, ADT_MERGECOPY_KEEP_DST, false);
+          BLK_animdata_merge_copy(bmain, &arm->id, &curarm->id, ADT_MERGECOPY_KEEP_DST, false);
         }
       }
 
@@ -586,7 +586,7 @@ static void separated_armature_fix_links(Main *bmain, Object *origArm, Object *n
           ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
 
           /* constraint targets */
-          if (BKE_constraint_targets_get(&con, &targets)) {
+          if (BLK_constraint_targets_get(&con, &targets)) {
             for (bConstraintTarget &ct : targets) {
               /* Any targets which point to original armature
                * are redirected to the new one only if:
@@ -607,7 +607,7 @@ static void separated_armature_fix_links(Main *bmain, Object *origArm, Object *n
               }
             }
 
-            BKE_constraint_targets_flush(&con, &targets, false);
+            BLK_constraint_targets_flush(&con, &targets, false);
           }
         }
       }
@@ -619,7 +619,7 @@ static void separated_armature_fix_links(Main *bmain, Object *origArm, Object *n
         ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
 
         /* constraint targets */
-        if (BKE_constraint_targets_get(&con, &targets)) {
+        if (BLK_constraint_targets_get(&con, &targets)) {
           for (bConstraintTarget &ct : targets) {
             /* any targets which point to original armature are redirected to the new one only if:
              * - the target isn't origArm/newArm itself
@@ -639,7 +639,7 @@ static void separated_armature_fix_links(Main *bmain, Object *origArm, Object *n
             }
           }
 
-          BKE_constraint_targets_flush(&con, &targets, false);
+          BLK_constraint_targets_flush(&con, &targets, false);
         }
       }
     }
@@ -705,8 +705,8 @@ static void separate_armature_bones(Main *bmain, Object *ob, const bool is_selec
 
       /* Free any of the extra-data this pchan might have. */
       freed_bone_names.add(pchan->name);
-      BKE_pose_channel_free(pchan);
-      BKE_pose_channels_hash_free(ob->pose);
+      BLK_pose_channel_free(pchan);
+      BLK_pose_channels_hash_free(ob->pose);
 
       /* get rid of unneeded bone */
       bone_free(arm, curbone);
@@ -729,7 +729,7 @@ static void separate_armature_bones(Main *bmain, Object *ob, const bool is_selec
       }
       /* If the driver path cannot be resolved, we can assume that the bone no longer exists. */
       BLI_remlink(&ob->adt->drivers, &fcurve);
-      BKE_fcurve_free(&fcurve);
+      BLK_fcurve_free(&fcurve);
     }
   }
 
@@ -750,7 +750,7 @@ static wmOperatorStatus separate_armature_exec(bContext *C, wmOperator *op)
   /* set wait cursor in case this takes a while */
   WM_cursor_wait(true);
 
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode_unique_data(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Base *base_old : bases) {
@@ -833,7 +833,7 @@ static wmOperatorStatus separate_armature_exec(bContext *C, wmOperator *op)
   WM_cursor_wait(false);
 
   if (ok) {
-    BKE_report(op->reports, RPT_INFO, "Separated bones");
+    BLK_report(op->reports, RPT_INFO, "Separated bones");
     ED_outliner_select_sync_from_object_tag(C);
   }
 
@@ -945,7 +945,7 @@ static wmOperatorStatus armature_parent_set_exec(bContext *C, wmOperator *op)
 
   /* there must be an active bone */
   if (actbone == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "Operation requires an active bone");
+    BLK_report(op->reports, RPT_ERROR, "Operation requires an active bone");
     return OPERATOR_CANCELLED;
   }
   if (arm->flag & ARM_MIRROR_EDIT) {
@@ -1124,7 +1124,7 @@ static wmOperatorStatus armature_parent_clear_exec(bContext *C, wmOperator *op)
   }
   CTX_DATA_END;
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);

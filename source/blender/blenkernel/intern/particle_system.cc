@@ -43,24 +43,24 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_animsys.hh"
-#include "BKE_boids.h"
-#include "BKE_collision.h"
-#include "BKE_colortools.hh"
-#include "BKE_customdata.hh"
-#include "BKE_effect.h"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh_legacy_convert.hh"
-#include "BKE_particle.h"
+#include "BLK_animsys.hh"
+#include "BLK_boids.h"
+#include "BLK_collision.h"
+#include "BLK_colortools.hh"
+#include "BLK_customdata.hh"
+#include "BLK_effect.h"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh_legacy_convert.hh"
+#include "BLK_particle.h"
 
-#include "BKE_cloth.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_pointcache.h"
-#include "BKE_scene.hh"
+#include "BLK_cloth.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_pointcache.h"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -158,7 +158,7 @@ void psys_reset(ParticleSystem *psys, int mode)
   psys_free_path_cache(psys, psys->edit);
 
   /* reset point cache */
-  BKE_ptcache_invalidate(psys->pointcache);
+  BLK_ptcache_invalidate(psys->pointcache);
 
   MEM_SAFE_DELETE(psys->fluid_springs);
 
@@ -444,7 +444,7 @@ void psys_thread_context_init(ParticleThreadContext *ctx, ParticleSimulationData
   memset(ctx, 0, sizeof(ParticleThreadContext));
   ctx->sim = *sim;
   ctx->mesh = ctx->sim.psmd->mesh_final;
-  ctx->ma = BKE_object_material_get(sim->ob, sim->psys->part->omat);
+  ctx->ma = BLK_object_material_get(sim->ob, sim->psys->part->omat);
 }
 
 Vector<ParticleTask> psys_tasks_create(ParticleThreadContext *ctx, int startpart, int endpart)
@@ -533,13 +533,13 @@ void psys_thread_context_free(ParticleThreadContext *ctx)
   kdtree_free<float3>(ctx->tree);
 
   if (ctx->clumpcurve != nullptr) {
-    BKE_curvemapping_free(ctx->clumpcurve);
+    BLK_curvemapping_free(ctx->clumpcurve);
   }
   if (ctx->roughcurve != nullptr) {
-    BKE_curvemapping_free(ctx->roughcurve);
+    BLK_curvemapping_free(ctx->roughcurve);
   }
   if (ctx->twistcurve != nullptr) {
-    BKE_curvemapping_free(ctx->twistcurve);
+    BLK_curvemapping_free(ctx->twistcurve);
   }
 }
 
@@ -1046,7 +1046,7 @@ static void evaluate_emitter_anim(Depsgraph *depsgraph, Scene *scene, Object *ob
     evaluate_emitter_anim(depsgraph, scene, ob->parent, cfra);
   }
 
-  BKE_object_where_is_calc_time(depsgraph, scene, ob, cfra);
+  BLK_object_where_is_calc_time(depsgraph, scene, ob, cfra);
 }
 
 void reset_particle(ParticleSimulationData *sim, ParticleData *pa, float dtime, float cfra)
@@ -1289,16 +1289,16 @@ void psys_make_temp_pointcache(Object *ob, ParticleSystem *psys)
 
   if (cache->flag & PTCACHE_DISK_CACHE && cache->mem_cache.is_empty()) {
     PTCacheID pid;
-    BKE_ptcache_id_from_particles(&pid, ob, psys);
+    BLK_ptcache_id_from_particles(&pid, ob, psys);
     cache->flag &= ~PTCACHE_DISK_CACHE;
-    BKE_ptcache_disk_to_mem(&pid);
+    BLK_ptcache_disk_to_mem(&pid);
     cache->flag |= PTCACHE_DISK_CACHE;
   }
 }
 static void psys_clear_temp_pointcache(ParticleSystem *psys)
 {
   if (psys->pointcache->flag & PTCACHE_DISK_CACHE) {
-    BKE_ptcache_free_mem(&psys->pointcache->mem_cache);
+    BLK_ptcache_free_mem(&psys->pointcache->mem_cache);
   }
 }
 void psys_get_pointcache_start_end(Scene *scene, ParticleSystem *psys, int *sfra, int *efra)
@@ -1398,9 +1398,9 @@ void psys_update_particle_tree(ParticleSystem *psys, float cfra)
 
 static void psys_update_effectors(ParticleSimulationData *sim)
 {
-  BKE_effectors_free(sim->psys->effectors);
+  BLK_effectors_free(sim->psys->effectors);
   bool use_rotation = (sim->psys->part->flag & PART_ROT_DYN) != 0;
-  sim->psys->effectors = static_cast<ListBaseT<EffectorCache> *>(BKE_effectors_create(
+  sim->psys->effectors = static_cast<ListBaseT<EffectorCache> *>(BLK_effectors_create(
       sim->depsgraph, sim->ob, sim->psys, sim->psys->part->effector_weights, use_rotation));
   precalc_guides(sim, sim->psys->effectors);
 }
@@ -2241,7 +2241,7 @@ static void basic_force_cb(void *efdata_v, ParticleKey *state, float *force, flo
   /* add effectors */
   pd_point_from_particle(efdata->sim, efdata->pa, state, &epoint);
   if (part->type != PART_HAIR || part->effector_weights->flag & EFF_WEIGHT_DO_HAIR) {
-    BKE_effectors_apply(sim->psys->effectors,
+    BLK_effectors_apply(sim->psys->effectors,
                         sim->colliders,
                         part->effector_weights,
                         &epoint,
@@ -2786,7 +2786,7 @@ static int collision_sphere_to_verts(ParticleCollision *col,
 
   return hit != nullptr;
 }
-void BKE_psys_collision_neartest_cb(void *userdata,
+void BLK_psys_collision_neartest_cb(void *userdata,
                                     int index,
                                     const BVHTreeRay *ray,
                                     BVHTreeRayHit *hit)
@@ -2881,7 +2881,7 @@ static int collision_detect(ParticleData *pa,
                               ray_dir,
                               col->radius,
                               hit,
-                              BKE_psys_collision_neartest_cb,
+                              BLK_psys_collision_neartest_cb,
                               col,
                               raycast_flag);
     }
@@ -3338,7 +3338,7 @@ static void hair_create_input_mesh(ParticleSimulationData *sim,
 
   mesh = *r_mesh;
   if (!mesh) {
-    *r_mesh = mesh = BKE_mesh_new_nomain(totpoint, totedge, 0, 0);
+    *r_mesh = mesh = BLK_mesh_new_nomain(totpoint, totedge, 0, 0);
   }
   MutableSpan<float3> positions = mesh->vert_positions_for_write();
   int2 *edge = mesh->edges_for_write().data();
@@ -3461,7 +3461,7 @@ static void do_hair_dynamics(ParticleSimulationData *sim)
   bool realloc_roots;
 
   if (!psys->clmd) {
-    psys->clmd = reinterpret_cast<ClothModifierData *>(BKE_modifier_new(eModifierType_Cloth));
+    psys->clmd = reinterpret_cast<ClothModifierData *>(BLK_modifier_new(eModifierType_Cloth));
     psys->clmd->sim_parms->goalspring = 0.0f;
     psys->clmd->sim_parms->flags |= CLOTH_SIMSETTINGS_FLAG_RESIST_SPRING_COMPRESS;
     psys->clmd->coll_parms->flags &= ~CLOTH_COLLSETTINGS_FLAG_SELF;
@@ -3484,7 +3484,7 @@ static void do_hair_dynamics(ParticleSimulationData *sim)
   if (psys->hair_in_mesh) {
     Mesh *mesh = psys->hair_in_mesh;
     if (totpoint != mesh->verts_num || totedge != mesh->edges_num) {
-      BKE_id_free(nullptr, mesh);
+      BLK_id_free(nullptr, mesh);
       psys->hair_in_mesh = nullptr;
       realloc_roots = true;
     }
@@ -3500,7 +3500,7 @@ static void do_hair_dynamics(ParticleSimulationData *sim)
   /* Free hair_out_mesh before modifying hair_in_mesh in hair_create_input_mesh() to avoid copying
    * on write since they share some data */
   if (psys->hair_out_mesh) {
-    BKE_id_free(nullptr, psys->hair_out_mesh);
+    BLK_id_free(nullptr, psys->hair_out_mesh);
   }
 
   hair_create_input_mesh(sim, totpoint, totedge, &psys->hair_in_mesh);
@@ -3512,7 +3512,7 @@ static void do_hair_dynamics(ParticleSimulationData *sim)
   clmd_effweights = psys->clmd->sim_parms->effector_weights;
   psys->clmd->sim_parms->effector_weights = psys->part->effector_weights;
 
-  BKE_id_copy_ex(nullptr,
+  BLK_id_copy_ex(nullptr,
                  &psys->hair_in_mesh->id,
                  reinterpret_cast<ID **>(&psys->hair_out_mesh),
                  LIB_ID_COPY_LOCALIZE);
@@ -3861,7 +3861,7 @@ static void dynamics_step(ParticleSimulationData *sim, float cfra)
   psys_update_effectors(sim);
 
   if (part->type != PART_HAIR) {
-    sim->colliders = BKE_collider_cache_create(sim->depsgraph, sim->ob, part->collision_group);
+    sim->colliders = BLK_collider_cache_create(sim->depsgraph, sim->ob, part->collision_group);
   }
 
   /* initialize physics type specific stuff */
@@ -4090,7 +4090,7 @@ static void dynamics_step(ParticleSimulationData *sim, float cfra)
     }
   }
 
-  BKE_collider_cache_free(&sim->colliders);
+  BLK_collider_cache_free(&sim->colliders);
   BLI_rng_free(sim->rng);
   sim->rng = nullptr;
 }
@@ -4204,7 +4204,7 @@ static void particles_fluid_step(ParticleSimulationData *sim,
 #else
   {
     Object *ob = sim->ob;
-    FluidModifierData *fmd = (FluidModifierData *)BKE_modifiers_findby_type(ob,
+    FluidModifierData *fmd = (FluidModifierData *)BLK_modifiers_findby_type(ob,
                                                                             eModifierType_Fluid);
 
     if (fmd && fmd->domain && fmd->domain->fluid) {
@@ -4508,14 +4508,14 @@ static void system_step(ParticleSimulationData *sim, float cfra, const bool use_
     }
 
     pid = &ptcacheid;
-    BKE_ptcache_id_from_particles(pid, sim->ob, psys);
+    BLK_ptcache_id_from_particles(pid, sim->ob, psys);
 
-    BKE_ptcache_id_time(pid, sim->scene, 0.0f, &startframe, &endframe, nullptr);
+    BLK_ptcache_id_time(pid, sim->scene, 0.0f, &startframe, &endframe, nullptr);
 
     /* clear everything on start frame, or when psys needs full reset! */
     if ((cfra == startframe) || (psys->recalc & ID_RECALC_PSYS_RESET)) {
-      BKE_ptcache_id_reset(sim->scene, pid, PTCACHE_RESET_OUTDATED);
-      BKE_ptcache_validate(cache, startframe);
+      BLK_ptcache_id_reset(sim->scene, pid, PTCACHE_RESET_OUTDATED);
+      BLK_ptcache_validate(cache, startframe);
       cache->flag &= ~PTCACHE_REDO_NEEDED;
     }
 
@@ -4538,22 +4538,22 @@ static void system_step(ParticleSimulationData *sim, float cfra, const bool use_
     /* flag for possible explode modifiers after this system */
     sim->psmd->flag |= eParticleSystemFlag_Pars;
 
-    BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_AFTER, cfra);
+    BLK_ptcache_id_clear(pid, PTCACHE_CLEAR_AFTER, cfra);
   }
 
   /* 2. try to read from the cache */
   if (pid) {
-    int cache_result = BKE_ptcache_read(pid, cache_cfra, true);
+    int cache_result = BLK_ptcache_read(pid, cache_cfra, true);
 
     if (ELEM(cache_result, PTCACHE_READ_EXACT, PTCACHE_READ_INTERPOLATED)) {
       cached_step(sim, cfra, use_render_params);
       update_children(sim, use_render_params);
       psys_update_path_cache(sim, cfra, use_render_params);
 
-      BKE_ptcache_validate(cache, int(cache_cfra));
+      BLK_ptcache_validate(cache, int(cache_cfra));
 
       if (cache_result == PTCACHE_READ_INTERPOLATED && cache->flag & PTCACHE_REDO_NEEDED) {
-        BKE_ptcache_write(pid, int(cache_cfra));
+        BLK_ptcache_write(pid, int(cache_cfra));
       }
 
       return;
@@ -4570,11 +4570,11 @@ static void system_step(ParticleSimulationData *sim, float cfra, const bool use_
 
     /* if on second frame, write cache for first frame */
     if (psys->cfra == startframe && (cache->flag & PTCACHE_OUTDATED || cache->last_exact == 0)) {
-      BKE_ptcache_write(pid, startframe);
+      BLK_ptcache_write(pid, startframe);
     }
   }
   else {
-    BKE_ptcache_invalidate(cache);
+    BLK_ptcache_invalidate(cache);
   }
 
   /* 3. do dynamics */
@@ -4633,9 +4633,9 @@ static void system_step(ParticleSimulationData *sim, float cfra, const bool use_
 
   /* 4. only write cache starting from second frame */
   if (pid) {
-    BKE_ptcache_validate(cache, int(cache_cfra));
+    BLK_ptcache_validate(cache, int(cache_cfra));
     if (int(cache_cfra) != startframe) {
-      BKE_ptcache_write(pid, int(cache_cfra));
+      BLK_ptcache_write(pid, int(cache_cfra));
     }
   }
 
@@ -4650,7 +4650,7 @@ void psys_changed_type(Object *ob, ParticleSystem *psys)
   ParticleSettings *part = psys->part;
   PTCacheID pid;
 
-  BKE_ptcache_id_from_particles(&pid, ob, psys);
+  BLK_ptcache_id_from_particles(&pid, ob, psys);
 
   if (part->phystype != PART_PHYS_KEYED) {
     psys->flag &= ~PSYS_KEYED;
@@ -4672,7 +4672,7 @@ void psys_changed_type(Object *ob, ParticleSystem *psys)
     CLAMP(part->path_start, 0.0f, 100.0f);
     CLAMP(part->path_end, 0.0f, 100.0f);
 
-    BKE_ptcache_id_clear(&pid, PTCACHE_CLEAR_ALL, 0);
+    BLK_ptcache_id_clear(&pid, PTCACHE_CLEAR_ALL, 0);
   }
   else {
     free_hair(ob, psys, 1);
@@ -4713,7 +4713,7 @@ void psys_check_boid_data(ParticleSystem *psys)
   }
 }
 
-void BKE_particlesettings_fluid_default_settings(ParticleSettings *part)
+void BLK_particlesettings_fluid_default_settings(ParticleSettings *part)
 {
   SPHFluidSettings *fluid = part->fluid;
 
@@ -4738,8 +4738,8 @@ static void psys_prepare_physics(ParticleSimulationData *sim)
 
   if (ELEM(part->phystype, PART_PHYS_NO, PART_PHYS_KEYED)) {
     PTCacheID pid;
-    BKE_ptcache_id_from_particles(&pid, sim->ob, sim->psys);
-    BKE_ptcache_id_clear(&pid, PTCACHE_CLEAR_ALL, 0);
+    BLK_ptcache_id_from_particles(&pid, sim->ob, sim->psys);
+    BLK_ptcache_id_clear(&pid, PTCACHE_CLEAR_ALL, 0);
   }
   else {
     free_keyed_keys(sim->psys);
@@ -4771,15 +4771,15 @@ static int hair_needs_recalc(ParticleSystem *psys)
 static ParticleSettings *particle_settings_localize(ParticleSettings *particle_settings)
 {
   ParticleSettings *particle_settings_local = id_cast<ParticleSettings *>(
-      BKE_id_copy_ex(nullptr, (&particle_settings->id), nullptr, LIB_ID_COPY_LOCALIZE));
+      BLK_id_copy_ex(nullptr, (&particle_settings->id), nullptr, LIB_ID_COPY_LOCALIZE));
   return particle_settings_local;
 }
 
 static void particle_settings_free_local(ParticleSettings *particle_settings)
 {
-  BKE_libblock_free_datablock(&particle_settings->id, 0);
-  BKE_libblock_free_data(&particle_settings->id, false);
-  BLI_assert(!particle_settings->id.py_instance); /* Or call #BKE_libblock_free_data_py. */
+  BLK_libblock_free_datablock(&particle_settings->id, 0);
+  BLK_libblock_free_data(&particle_settings->id, false);
+  BLI_assert(!particle_settings->id.py_instance); /* Or call #BLK_libblock_free_data_py. */
   MEM_delete(particle_settings);
 }
 
@@ -4826,7 +4826,7 @@ void particle_system_update(Depsgraph *depsgraph,
   }
 
   if (part->from != PART_FROM_VERT) {
-    BKE_mesh_tessface_ensure(sim.psmd->mesh_final);
+    BLK_mesh_tessface_ensure(sim.psmd->mesh_final);
   }
 
   /* to verify if we need to restore object afterwards */
@@ -4871,9 +4871,9 @@ void particle_system_update(Depsgraph *depsgraph,
       for (i = 0; i <= part->hair_step; i++) {
         hcfra = 100.0f * float(i) / float(psys->part->hair_step);
         if ((part->flag & PART_HAIR_REGROW) == 0) {
-          const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(
+          const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(
               depsgraph, hcfra);
-          BKE_animsys_evaluate_animdata(
+          BLK_animsys_evaluate_animdata(
               &part_local->id, part_local->adt, &anim_eval_context, ADT_RECALC_ANIM, false);
         }
         system_step(&sim, hcfra, use_render_params);
@@ -4997,7 +4997,7 @@ void particle_system_update(Depsgraph *depsgraph,
    * at render-time the actual dupli-object's matrix is used so don't update! */
   invert_m4_m4(psys->imat, ob->object_to_world().ptr());
 
-  BKE_particle_batch_cache_dirty_tag(psys, BKE_PARTICLE_BATCH_DIRTY_ALL);
+  BLK_particle_batch_cache_dirty_tag(psys, BLK_PARTICLE_BATCH_DIRTY_ALL);
 }
 
 /* ID looper */
@@ -5021,10 +5021,10 @@ static void particlesystem_modifiersForeachIDLink(void *user_data,
   data->func(data->psys, id_pointer, data->userdata, cb_flag);
 }
 
-void BKE_particlesystem_id_loop(ParticleSystem *psys, ParticleSystemIDFunc func, void *userdata)
+void BLK_particlesystem_id_loop(ParticleSystem *psys, ParticleSystemIDFunc func, void *userdata)
 {
   LibraryForeachIDData *foreachid_data = static_cast<LibraryForeachIDData *>(userdata);
-  const int foreachid_data_flags = BKE_lib_query_foreachid_process_flags_get(foreachid_data);
+  const int foreachid_data_flags = BLK_lib_query_foreachid_process_flags_get(foreachid_data);
 
   func(
       psys, reinterpret_cast<ID **>(&psys->part), userdata, IDWALK_CB_USER | IDWALK_CB_NEVER_NULL);
@@ -5032,7 +5032,7 @@ void BKE_particlesystem_id_loop(ParticleSystem *psys, ParticleSystemIDFunc func,
   func(psys, reinterpret_cast<ID **>(&psys->parent), userdata, IDWALK_CB_NOP);
 
   if (psys->clmd != nullptr) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(psys->clmd->modifier.type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(psys->clmd->modifier.type);
 
     if (mti->foreach_ID_link != nullptr) {
       ParticleSystemIDLoopForModifier data{};
@@ -5049,7 +5049,7 @@ void BKE_particlesystem_id_loop(ParticleSystem *psys, ParticleSystemIDFunc func,
   }
 
   /* In case `psys->part` is nullptr (See ID_REMAP_SKIP/FORCE/FLAG_NEVER_NULL_USAGE in
-   * #BKE_library_remap), or accessing it is forbidden, always handle particles for potential boids
+   * #BLK_library_remap), or accessing it is forbidden, always handle particles for potential boids
    * data. Unfortunate, but for now there is no other proper way to do this. */
   if (!(psys->part && (foreachid_data_flags & IDWALK_NO_ORIG_POINTERS_ACCESS) == 0) ||
       psys->part->phystype == PART_PHYS_BOIDS)
@@ -5065,7 +5065,7 @@ void BKE_particlesystem_id_loop(ParticleSystem *psys, ParticleSystemIDFunc func,
   }
 }
 
-void BKE_particlesystem_reset_all(Object *object)
+void BLK_particlesystem_reset_all(Object *object)
 {
   for (ModifierData *md = object->modifiers.first(); md != nullptr; md = md->next) {
     if (md->type != eModifierType_ParticleSystem) {
@@ -5083,13 +5083,13 @@ void BKE_particlesystem_reset_all(Object *object)
 /** \name Depsgraph Evaluation
  * \{ */
 
-void BKE_particle_settings_eval_reset(Depsgraph *depsgraph, ParticleSettings *particle_settings)
+void BLK_particle_settings_eval_reset(Depsgraph *depsgraph, ParticleSettings *particle_settings)
 {
   DEG_debug_print_eval(depsgraph, __func__, particle_settings->id.name, particle_settings);
   particle_settings->id.recalc |= ID_RECALC_PSYS_RESET;
 }
 
-void BKE_particle_system_eval_init(Depsgraph *depsgraph, Object *object)
+void BLK_particle_system_eval_init(Depsgraph *depsgraph, Object *object)
 {
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
   for (ParticleSystem *psys = object->particlesystem.first(); psys != nullptr; psys = psys->next) {

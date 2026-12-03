@@ -24,14 +24,14 @@
 #include "BLI_rect.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_camera.h"
-#include "BKE_lib_id.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_camera.h"
+#include "BLK_lib_id.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -134,7 +134,7 @@ static wmOperatorStatus view_lock_to_active_exec(bContext *C, wmOperator * /*op*
       if (obact->mode & OB_MODE_POSE) {
         Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
         Object *obact_eval = DEG_get_evaluated(depsgraph, obact);
-        bPoseChannel *pcham_act = BKE_pose_channel_active_if_bonecoll_visible(obact_eval);
+        bPoseChannel *pcham_act = BLK_pose_channel_active_if_bonecoll_visible(obact_eval);
         if (pcham_act) {
           STRNCPY_UTF8(v3d->ob_center_bone, pcham_act->name);
         }
@@ -195,7 +195,7 @@ static wmOperatorStatus view3d_center_camera_exec(bContext *C, wmOperator * /*op
   rv3d->camroll = 0.0f;
   rv3d->rflag &= ~RV3D_FLIP_X;
 
-  const rctf viewborder = BKE_camera_view_border(
+  const rctf viewborder = BLK_camera_view_border(
       scene, depsgraph, v3d, rv3d, region->winx, region->winy, true, true, false);
   const float2 size = {BLI_rctf_size_x(&viewborder), BLI_rctf_size_y(&viewborder)};
 
@@ -203,7 +203,7 @@ static wmOperatorStatus view3d_center_camera_exec(bContext *C, wmOperator * /*op
   xfac = float(region->winx) / float(size[0] + 4);
   yfac = float(region->winy) / float(size[1] + 4);
 
-  rv3d->camzoom = BKE_screen_view3d_zoom_from_fac(min_ff(xfac, yfac));
+  rv3d->camzoom = BLK_screen_view3d_zoom_from_fac(min_ff(xfac, yfac));
   CLAMP(rv3d->camzoom, RV3D_CAMZOOM_MIN, RV3D_CAMZOOM_MAX);
 
   WM_event_add_notifier(C, NC_SPACE | ND_SPACE_VIEW3D, v3d);
@@ -282,7 +282,7 @@ static wmOperatorStatus render_border_exec(bContext *C, wmOperator *op)
 
   if (rv3d->persp == RV3D_CAMOB) {
     const Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
-    vb = BKE_camera_view_border(
+    vb = BLK_camera_view_border(
         scene, depsgraph, v3d, rv3d, region->winx, region->winy, false, false, true);
   }
   else {
@@ -453,12 +453,12 @@ static void view3d_set_1_to_1_viewborder(Scene *scene,
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
 
   int im_width, im_height;
-  BKE_render_resolution(&scene->r, false, &im_width, &im_height);
+  BLK_render_resolution(&scene->r, false, &im_width, &im_height);
 
-  const rctf viewborder = BKE_camera_view_border(
+  const rctf viewborder = BLK_camera_view_border(
       scene, depsgraph, v3d, rv3d, region->winx, region->winy, true, true, false);
 
-  rv3d->camzoom = BKE_screen_view3d_zoom_from_fac(float(im_width) / BLI_rctf_size_x(&viewborder));
+  rv3d->camzoom = BLK_screen_view3d_zoom_from_fac(float(im_width) / BLI_rctf_size_x(&viewborder));
   CLAMP(rv3d->camzoom, RV3D_CAMZOOM_MIN, RV3D_CAMZOOM_MAX);
 }
 
@@ -739,7 +739,7 @@ static wmOperatorStatus camera_background_image_add_exec(bContext *C, wmOperator
   ima = id_cast<Image *>(WM_operator_drop_load_path(C, op, ID_IM));
   /* may be nullptr, continue anyway */
 
-  bgpic = BKE_camera_background_image_new(cam);
+  bgpic = BLK_camera_background_image_new(cam);
   bgpic->ima = ima;
 
   cam->flag |= CAM_SHOW_BG_IMAGE;
@@ -800,7 +800,7 @@ static wmOperatorStatus camera_background_image_remove_exec(bContext *C, wmOpera
     if (ID_IS_OVERRIDE_LIBRARY(cam) &&
         (bgpic_rem->flag & CAM_BGIMG_FLAG_OVERRIDE_LIBRARY_LOCAL) == 0)
     {
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_WARNING,
                   "Cannot remove background image %d from camera '%s', as it is from the linked "
                   "reference data",
@@ -812,7 +812,7 @@ static wmOperatorStatus camera_background_image_remove_exec(bContext *C, wmOpera
     id_us_min(id_cast<ID *>(bgpic_rem->ima));
     id_us_min(id_cast<ID *>(bgpic_rem->clip));
 
-    BKE_camera_background_image_remove(cam, bgpic_rem);
+    BLK_camera_background_image_remove(cam, bgpic_rem);
 
     WM_event_add_notifier(C, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, cam);
     DEG_id_tag_update(&cam->id, ID_RECALC_SYNC_TO_EVAL);
@@ -1382,7 +1382,7 @@ static wmOperatorStatus toggle_xray_exec(bContext *C, wmOperator *op)
   Object *obact = CTX_data_active_object(C);
 
   if (obact && ((obact->mode & OB_MODE_POSE) ||
-                ((obact->mode & OB_MODE_WEIGHT_PAINT) && BKE_object_pose_armature_get(obact))))
+                ((obact->mode & OB_MODE_WEIGHT_PAINT) && BLK_object_pose_armature_get(obact))))
   {
     v3d->overlay.flag ^= V3D_OVERLAY_BONE_SELECT;
   }
@@ -1397,7 +1397,7 @@ static wmOperatorStatus toggle_xray_exec(bContext *C, wmOperator *op)
       v3d->shading.flag ^= V3D_SHADING_XRAY;
     }
     if (!xray_active) {
-      BKE_report(op->reports, RPT_INFO, "X-Ray not available in current mode");
+      BLK_report(op->reports, RPT_INFO, "X-Ray not available in current mode");
     }
   }
 

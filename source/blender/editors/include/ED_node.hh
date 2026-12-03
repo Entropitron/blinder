@@ -16,7 +16,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_compute_context_cache_fwd.hh"
+#include "BLK_compute_context_cache_fwd.hh"
 
 #include "NOD_geometry_nodes_closure_location.hh"
 #include "NOD_nested_node_id.hh"

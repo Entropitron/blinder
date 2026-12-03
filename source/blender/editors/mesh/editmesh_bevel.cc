@@ -8,7 +8,7 @@
 
 #include <fmt/format.h>
 
-#include "BKE_mesh_types.hh"
+#include "BLK_mesh_types.hh"
 #include "MEM_guardedalloc.h"
 
 #include "DNA_mesh_types.h"
@@ -20,12 +20,12 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_screen.hh"
-#include "BKE_unit.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_screen.hh"
+#include "BLK_unit.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -148,7 +148,7 @@ static void edbm_bevel_update_status_text(bContext *C, wmOperator *op)
   else {
     double offset_val = double(RNA_float_get(op->ptr, "offset"));
     const int precision = opdata->shift_value[opdata->value_mode] == -1.0f ? 4 : 7;
-    BKE_unit_value_as_string_scaled(offset_str,
+    BLK_unit_value_as_string_scaled(offset_str,
                                     NUM_STR_REP_LEN,
                                     offset_val,
                                     precision * -1,
@@ -270,12 +270,12 @@ static bool edbm_bevel_init(bContext *C, wmOperator *op, const bool is_modal)
   opdata->automerge_threshold = scene->toolsettings->doublimit;
 
   {
-    const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+    const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
         *bmain, scene, view_layer, v3d);
     for (Object *obedit : objects) {
       float scale = mat4_to_scale(obedit->object_to_world().ptr());
       opdata->max_obj_scale = max_ff(opdata->max_obj_scale, scale);
-      const BMesh *bm = BKE_editmesh_bmesh_get(obedit);
+      const BMesh *bm = BLK_editmesh_bmesh_get(obedit);
       if (bm->totvertsel > 0) {
         opdata->ob_store.append(BevelObjectStore{obedit, {}});
       }
@@ -313,7 +313,7 @@ static bool edbm_bevel_init(bContext *C, wmOperator *op, const bool is_modal)
 
     for (BevelObjectStore &ob_store : opdata->ob_store) {
       Object *obedit = ob_store.ob;
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
       ob_store.mesh_backup = EDBM_redo_state_store(bm);
     }
     if (region != nullptr) {
@@ -356,7 +356,7 @@ static bool edbm_bevel_calc(wmOperator *op)
     Object *obedit = ob_store.ob;
     Mesh *mesh = id_cast<Mesh *>(obedit->data);
     BMEditMesh *em = mesh->runtime->edit_mesh.get();
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     /* revert to original mesh */
     if (opdata->is_modal) {
@@ -445,8 +445,8 @@ static void edbm_bevel_exit(bContext *C, wmOperator *op)
   }
 
   for (BevelObjectStore &ob_store : opdata->ob_store) {
-    BMEditMesh *em = BKE_editmesh_from_object(ob_store.ob);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob_store.ob);
+    BMEditMesh *em = BLK_editmesh_from_object(ob_store.ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob_store.ob);
     /* Without this, faces surrounded by selected edges/verts will be unselected. */
     if ((em->selectmode & SCE_SELECT_FACE) == 0) {
       EDBM_selectmode_flush(bm, em->selectmode);
@@ -474,8 +474,8 @@ static void edbm_bevel_cancel(bContext *C, wmOperator *op)
   if (opdata->is_modal) {
     for (BevelObjectStore &ob_store : opdata->ob_store) {
       Object *obedit = ob_store.ob;
-      BMEditMesh *em = BKE_editmesh_from_object(obedit);
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+      BMEditMesh *em = BLK_editmesh_from_object(obedit);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
       EDBM_redo_state_restore_and_free(&ob_store.mesh_backup, em, bm, true);
 
       EDBMUpdate_Params params{};

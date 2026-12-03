@@ -18,10 +18,10 @@
 #include "BLI_span.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_report.hh"
 
 #include "BLT_translation.hh"
 
@@ -515,7 +515,7 @@ static int edbm_rip_invoke__vert(bContext *C, const wmEvent *event, Object *obed
   Array<UnorderedLoopPair> fill_uloop_pairs;
   ARegion *region = CTX_wm_region(C);
   RegionView3D *rv3d = CTX_wm_region_view3d(C);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   BMIter iter, liter;
   BMLoop *l;
   BMEdge *e_best;
@@ -876,7 +876,7 @@ static int edbm_rip_invoke__edge(bContext *C, const wmEvent *event, Object *obed
   Array<UnorderedLoopPair> fill_uloop_pairs;
   ARegion *region = CTX_wm_region(C);
   RegionView3D *rv3d = CTX_wm_region_view3d(C);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   BMIter iter, eiter;
   BMLoop *l;
   BMEdge *e_best;
@@ -1007,7 +1007,7 @@ static wmOperatorStatus edbm_rip_invoke(bContext *C, wmOperator *op, const wmEve
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   const bool do_fill = RNA_boolean_get(op->ptr, "use_fill");
 
@@ -1017,7 +1017,7 @@ static wmOperatorStatus edbm_rip_invoke(bContext *C, wmOperator *op, const wmEve
   bool error_rip_failed = true;
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BMIter iter;
     BMEdge *e;
     const bool singlesel = (bm->totvertsel == 1 && bm->totedgesel == 0 && bm->totfacesel == 0);
@@ -1094,15 +1094,15 @@ static wmOperatorStatus edbm_rip_invoke(bContext *C, wmOperator *op, const wmEve
     return OPERATOR_CANCELLED;
   }
   if (error_face_selected) {
-    BKE_report(op->reports, RPT_ERROR, "Cannot rip faces");
+    BLK_report(op->reports, RPT_ERROR, "Cannot rip faces");
     return OPERATOR_CANCELLED;
   }
   if (error_disconnected_vertices) {
-    BKE_report(op->reports, RPT_ERROR, "Cannot rip multiple disconnected vertices");
+    BLK_report(op->reports, RPT_ERROR, "Cannot rip multiple disconnected vertices");
     return OPERATOR_CANCELLED;
   }
   if (error_rip_failed) {
-    BKE_report(op->reports, RPT_ERROR, "Cannot rip non-manifold vertices or edges");
+    BLK_report(op->reports, RPT_ERROR, "Cannot rip non-manifold vertices or edges");
     return OPERATOR_CANCELLED;
   }
   /* No errors, everything went fine. */

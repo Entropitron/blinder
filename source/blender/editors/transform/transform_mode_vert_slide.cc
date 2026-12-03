@@ -11,8 +11,8 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_report.hh"
-#include "BKE_unit.hh"
+#include "BLK_report.hh"
+#include "BLK_unit.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"
@@ -642,7 +642,7 @@ static void initVertSlide_ex(
     TransInfo *t, wmOperator *op, bool use_even, bool flipped, bool use_clamp)
 {
   if ((t->flag & T_EDIT) == 0 || (t->obedit_type != OB_MESH)) {
-    BKE_report(t->reports, RPT_ERROR, "'Vertex Slide' is only supported in mesh edit mode");
+    BLK_report(t->reports, RPT_ERROR, "'Vertex Slide' is only supported in mesh edit mode");
     t->state = TRANS_CANCEL;
     return;
   }

@@ -4,15 +4,15 @@
 
 #include "usd_reader_pointinstancer.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_modifier.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_object.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_attribute.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_modifier.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_object.hh"
+#include "BLK_pointcloud.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_quaternion_types.hh"
 #include "BLI_string.hh"
@@ -41,8 +41,8 @@ static bNode *add_input_named_attrib_node(bNodeTree *ntree, const char *name, in
 
 void USDPointInstancerReader::create_object(Main *bmain)
 {
-  PointCloud *pointcloud = BKE_pointcloud_add(bmain, name_.c_str());
-  this->object_ = BKE_object_add_only_object(bmain, OB_POINTCLOUD, name_.c_str());
+  PointCloud *pointcloud = BLK_pointcloud_add(bmain, name_.c_str());
+  this->object_ = BLK_object_add_only_object(bmain, OB_POINTCLOUD, name_.c_str());
   this->object_->data = id_cast<ID *>(pointcloud);
 }
 
@@ -66,7 +66,7 @@ void USDPointInstancerReader::read_geometry(bke::GeometrySet &geometry_set,
   PointCloud *pointcloud = geometry_set.get_pointcloud_for_write();
   if (pointcloud->totpoint != usd_positions.size()) {
     /* Size changed so we must reallocate. */
-    pointcloud = BKE_pointcloud_new_nomain(PointCloudType::Points, usd_positions.size());
+    pointcloud = BLK_pointcloud_new_nomain(PointCloudType::Points, usd_positions.size());
   }
 
   MutableSpan<float3> point_positions = pointcloud->positions_for_write();
@@ -171,7 +171,7 @@ void USDPointInstancerReader::read_object_data(Main *bmain, const pxr::UsdTimeCo
       geometry_set.get_component_for_write<bke::PointCloudComponent>().release();
 
   if (read_pointcloud != pointcloud) {
-    BKE_pointcloud_nomain_to_pointcloud(read_pointcloud, pointcloud);
+    BLK_pointcloud_nomain_to_pointcloud(read_pointcloud, pointcloud);
   }
 
   if (is_animated()) {
@@ -179,9 +179,9 @@ void USDPointInstancerReader::read_object_data(Main *bmain, const pxr::UsdTimeCo
     add_cache_modifier();
   }
 
-  ModifierData *md = BKE_modifier_new(eModifierType_Nodes);
+  ModifierData *md = BLK_modifier_new(eModifierType_Nodes);
   BLI_addtail(&object_->modifiers, md);
-  BKE_modifiers_persistent_uid_init(*object_, *md);
+  BLK_modifiers_persistent_uid_init(*object_, *md);
 
   NodesModifierData &nmd = *reinterpret_cast<NodesModifierData *>(md);
   nmd.node_group = bke::node_tree_add_tree(bmain, "Instances", "GeometryNodeTree");
@@ -272,9 +272,9 @@ void USDPointInstancerReader::read_object_data(Main *bmain, const pxr::UsdTimeCo
                      *group_output,
                      *group_output->inputs.first());
 
-  BKE_ntree_update_after_single_tree_change(*bmain, *ntree);
+  BLK_ntree_update_after_single_tree_change(*bmain, *ntree);
 
-  BKE_object_modifier_set_active(object_, md);
+  BLK_object_modifier_set_active(object_, md);
 
   USDXformReader::read_object_data(bmain, time);
 }
@@ -292,7 +292,7 @@ void USDPointInstancerReader::set_collection(Main *bmain, Collection &coll)
   /* create_object() should have been called already. */
   BLI_assert(object_);
 
-  ModifierData *md = BKE_modifiers_findby_type(this->object_, eModifierType_Nodes);
+  ModifierData *md = BLK_modifiers_findby_type(this->object_, eModifierType_Nodes);
   if (!md) {
     BLI_assert_unreachable();
     return;
@@ -323,8 +323,8 @@ void USDPointInstancerReader::set_collection(Main *bmain, Collection &coll)
 
   if (socket_data->value != &coll) {
     socket_data->value = &coll;
-    BKE_ntree_update_tag_socket_property(ntree, sock);
-    BKE_ntree_update_after_single_tree_change(*bmain, *ntree);
+    BLK_ntree_update_tag_socket_property(ntree, sock);
+    BLK_ntree_update_after_single_tree_change(*bmain, *ntree);
   }
 }
 

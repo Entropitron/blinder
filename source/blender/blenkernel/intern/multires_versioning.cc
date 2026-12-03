@@ -10,8 +10,8 @@
 #include "DNA_modifier_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_eval.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_eval.hh"
 
 #include "multires_reshape.hh"
 #include "opensubdiv_converter_capi.hh"
@@ -26,7 +26,7 @@ static bke::subdiv::Subdiv *subdiv_for_simple_to_catmull_clark(Object *object,
 {
   using namespace blinder::bke;
   subdiv::Settings subdiv_settings;
-  BKE_multires_subdiv_settings_init(&subdiv_settings, mmd);
+  BLK_multires_subdiv_settings_init(&subdiv_settings, mmd);
 
   const Mesh *base_mesh = id_cast<const Mesh *>(object->data);
 

@@ -2,13 +2,13 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix.hh"
@@ -363,7 +363,7 @@ TEST_VEC_ROLL_TO_MAT3_ORTHOGONAL(OrthoP_000_100, 1, 0, 0, 0.005, 0.100)
 TEST_VEC_ROLL_TO_MAT3_ORTHOGONAL(OrthoP_005_005, 1, 0, 0.005, 0, 0.005)
 TEST_VEC_ROLL_TO_MAT3_ORTHOGONAL(OrthoP_100_100, 1, 0.005, 0.100, 0.005, 0.100)
 
-class BKE_armature_find_selected_bones_test : public testing::Test {
+class BLK_armature_find_selected_bones_test : public testing::Test {
  protected:
   bArmature arm = {};
   Bone bone1 = {}, bone2 = {}, bone3 = {};
@@ -380,7 +380,7 @@ class BKE_armature_find_selected_bones_test : public testing::Test {
   }
 };
 
-TEST_F(BKE_armature_find_selected_bones_test, some_bones_selected)
+TEST_F(BLK_armature_find_selected_bones_test, some_bones_selected)
 {
   bone1.flag = BONE_SELECTED;
   bone2.flag = eBone_Flag{};
@@ -389,7 +389,7 @@ TEST_F(BKE_armature_find_selected_bones_test, some_bones_selected)
   std::vector<Bone *> seen_bones;
   auto callback = [&](Bone *bone) { seen_bones.push_back(bone); };
 
-  SelectedBonesResult result = BKE_armature_find_selected_bones(&arm, callback);
+  SelectedBonesResult result = BLK_armature_find_selected_bones(&arm, callback);
 
   ASSERT_EQ(seen_bones.size(), 2) << "Expected 2 selected bones, got " << seen_bones.size();
   EXPECT_EQ(seen_bones[0], &bone1);
@@ -399,28 +399,28 @@ TEST_F(BKE_armature_find_selected_bones_test, some_bones_selected)
   EXPECT_FALSE(result.no_bones_selected);  /* Bones 1 and 3 were selected. */
 }
 
-TEST_F(BKE_armature_find_selected_bones_test, no_bones_selected)
+TEST_F(BLK_armature_find_selected_bones_test, no_bones_selected)
 {
   bone1.flag = bone2.flag = bone3.flag = eBone_Flag{};
 
   std::vector<Bone *> seen_bones;
   auto callback = [&](Bone *bone) { seen_bones.push_back(bone); };
 
-  SelectedBonesResult result = BKE_armature_find_selected_bones(&arm, callback);
+  SelectedBonesResult result = BLK_armature_find_selected_bones(&arm, callback);
 
   EXPECT_TRUE(seen_bones.empty()) << "Expected no selected bones, got " << seen_bones.size();
   EXPECT_FALSE(result.all_bones_selected);
   EXPECT_TRUE(result.no_bones_selected);
 }
 
-TEST_F(BKE_armature_find_selected_bones_test, all_bones_selected)
+TEST_F(BLK_armature_find_selected_bones_test, all_bones_selected)
 {
   bone1.flag = bone2.flag = bone3.flag = BONE_SELECTED;
 
   std::vector<Bone *> seen_bones;
   auto callback = [&](Bone *bone) { seen_bones.push_back(bone); };
 
-  SelectedBonesResult result = BKE_armature_find_selected_bones(&arm, callback);
+  SelectedBonesResult result = BLK_armature_find_selected_bones(&arm, callback);
 
   ASSERT_EQ(seen_bones.size(), 3) << "Expected 3 selected bones, got " << seen_bones.size();
   EXPECT_EQ(seen_bones[0], &bone1);
@@ -441,7 +441,7 @@ class BoneIndexTestBase {
 
   void create_armature()
   {
-    armature = BKE_armature_add(bmain, "Test Armature");
+    armature = BLK_armature_add(bmain, "Test Armature");
 
     bone_root = MEM_new<Bone>(__func__);
     bone_child1 = MEM_new<Bone>(__func__);
@@ -464,12 +464,12 @@ class ArmatureBoneIndexTest : public BoneIndexTestBase, public BlenderGTestBase 
  public:
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 };
 
@@ -500,7 +500,7 @@ TEST_F(ArmatureBoneIndexTest, armature_copy_data)
   EXPECT_EQ(bone_root, armature->bone_get_indexed(0)); /* Ensure the bone array is created. */
 
   /* Regular copy, should get its own generation counter. */
-  bArmature *copy = id_cast<bArmature *>(BKE_id_copy(this->bmain, &armature->id));
+  bArmature *copy = id_cast<bArmature *>(BLK_id_copy(this->bmain, &armature->id));
   ASSERT_NE(0, armature->id.session_uid);
   EXPECT_NE(armature->runtime->bones_generation_count, copy->runtime->bones_generation_count);
   EXPECT_EQ(3, copy->runtime->bones.size());
@@ -511,7 +511,7 @@ TEST_F(ArmatureBoneIndexTest, armature_copy_data)
 
   /* CoW-copy, should reuse the generation counter. */
   bArmature *cow_copy = id_cast<bArmature *>(
-      BKE_id_copy_in_lib(this->bmain,
+      BLK_id_copy_in_lib(this->bmain,
                          std::nullopt,
                          &armature->id,
                          std::nullopt,
@@ -528,21 +528,21 @@ class PoseBoneIndexTest : public BoneIndexTestBase, public BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 
   void create_object()
   {
     create_armature();
-    object = BKE_object_add_only_object(bmain, OB_ARMATURE, "PoseObject");
+    object = BLK_object_add_only_object(bmain, OB_ARMATURE, "PoseObject");
     object->data = &armature->id;
     id_us_plus(&armature->id);
-    BKE_pose_rebuild(bmain, object, armature, /*do_id_user=*/true);
+    BLK_pose_rebuild(bmain, object, armature, /*do_id_user=*/true);
   }
 };
 
@@ -550,9 +550,9 @@ TEST_F(PoseBoneIndexTest, pose_bone_get)
 {
   create_object();
 
-  bPoseChannel *pchan_root = BKE_pose_channel_find_name(object->pose, bone_root->name);
-  bPoseChannel *pchan_child1 = BKE_pose_channel_find_name(object->pose, bone_child1->name);
-  bPoseChannel *pchan_child2 = BKE_pose_channel_find_name(object->pose, bone_child2->name);
+  bPoseChannel *pchan_root = BLK_pose_channel_find_name(object->pose, bone_root->name);
+  bPoseChannel *pchan_child1 = BLK_pose_channel_find_name(object->pose, bone_child1->name);
+  bPoseChannel *pchan_child2 = BLK_pose_channel_find_name(object->pose, bone_child2->name);
   EXPECT_EQ(bone_root, pchan_root->bone_get(*object));
   EXPECT_EQ(bone_child1, pchan_child1->bone_get(*object));
   EXPECT_EQ(bone_child2, pchan_child2->bone_get(*object));
@@ -562,15 +562,15 @@ TEST_F(PoseBoneIndexTest, reassign_armature_copy)
 {
   create_object();
 
-  bPoseChannel *pchan_root = BKE_pose_channel_find_name(object->pose, bone_root->name);
-  bPoseChannel *pchan_child1 = BKE_pose_channel_find_name(object->pose, bone_child1->name);
-  bPoseChannel *pchan_child2 = BKE_pose_channel_find_name(object->pose, bone_child2->name);
+  bPoseChannel *pchan_root = BLK_pose_channel_find_name(object->pose, bone_root->name);
+  bPoseChannel *pchan_child1 = BLK_pose_channel_find_name(object->pose, bone_child1->name);
+  bPoseChannel *pchan_child2 = BLK_pose_channel_find_name(object->pose, bone_child2->name);
 
   /* Create a copy of the armature. */
-  bArmature *copy = id_cast<bArmature *>(BKE_id_copy(this->bmain, &armature->id));
-  Bone *copybone_root = BKE_armature_find_bone_name(copy, bone_root->name);
-  Bone *copybone_child1 = BKE_armature_find_bone_name(copy, bone_child1->name);
-  Bone *copybone_child2 = BKE_armature_find_bone_name(copy, bone_child2->name);
+  bArmature *copy = id_cast<bArmature *>(BLK_id_copy(this->bmain, &armature->id));
+  Bone *copybone_root = BLK_armature_find_bone_name(copy, bone_root->name);
+  Bone *copybone_child1 = BLK_armature_find_bone_name(copy, bone_child1->name);
+  Bone *copybone_child2 = BLK_armature_find_bone_name(copy, bone_child2->name);
 
   /* Check that the copy actually copied all the bones. Since this test trusts these pointers,
    * better to be safe than sorry. */
@@ -606,8 +606,8 @@ TEST_F(PoseBoneIndexTest, pose_rebuild_test)
 
   create_object(); /* Create armature + pose with 3 bones. */
 
-  bPoseChannel *pchan_root = BKE_pose_channel_find_name(object->pose, bone_root->name);
-  bPoseChannel *pchan_child1 = BKE_pose_channel_find_name(object->pose, bone_child1->name);
+  bPoseChannel *pchan_root = BLK_pose_channel_find_name(object->pose, bone_root->name);
+  bPoseChannel *pchan_child1 = BLK_pose_channel_find_name(object->pose, bone_child1->name);
 
   /* Mimic going into Armature Edit mode and deleting bone 'child2'. */
   BLI_remlink(&bone_root->childbase, bone_child2);

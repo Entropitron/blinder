@@ -59,10 +59,10 @@ const EnumPropertyItem rna_enum_region_panel_category_items[] = {
 
 #  include "RNA_access.hh"
 
-#  include "BKE_global.hh"
-#  include "BKE_main.hh"
-#  include "BKE_screen.hh"
-#  include "BKE_workspace.hh"
+#  include "BLK_global.hh"
+#  include "BLK_main.hh"
+#  include "BLK_screen.hh"
+#  include "BLK_workspace.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -218,7 +218,7 @@ static const EnumPropertyItem *rna_Area_ui_type_itemf(bContext *C,
       continue;
     }
 
-    SpaceType *st = item_from->identifier[0] ? BKE_spacetype_from_id(item_from->value) : nullptr;
+    SpaceType *st = item_from->identifier[0] ? BLK_spacetype_from_id(item_from->value) : nullptr;
     int totitem_prev = totitem;
     if (C && st && st->space_subtype_item_extend != nullptr) {
       st->space_subtype_item_extend(C, &item, &totitem);
@@ -256,9 +256,9 @@ static int rna_Area_ui_type_get(PointerRNA *ptr)
    * Logic copied from `ED_area_init()`. */
   SpaceType *type = area->type;
   if (type == nullptr || area_changing) {
-    type = BKE_spacetype_from_id(area_type);
+    type = BLK_spacetype_from_id(area_type);
     if (type == nullptr) {
-      type = BKE_spacetype_from_id(SPACE_VIEW3D);
+      type = BLK_spacetype_from_id(SPACE_VIEW3D);
     }
     BLI_assert(type != nullptr);
   }
@@ -276,7 +276,7 @@ static void rna_Area_ui_type_set(PointerRNA *ptr, int value)
   if ((space_type == SPACE_EMPTY) || (area->spacetype == SPACE_EMPTY)) {
     return;
   }
-  SpaceType *st = BKE_spacetype_from_id(space_type);
+  SpaceType *st = BLK_spacetype_from_id(space_type);
 
   rna_Area_type_set(ptr, space_type);
 
@@ -301,8 +301,8 @@ static PointerRNA rna_Region_data_get(PointerRNA *ptr)
   if (region->regiondata != nullptr) {
     if (region->regiontype == RGN_TYPE_WINDOW) {
       /* We could make this static, it won't change at run-time. */
-      SpaceType *st = BKE_spacetype_from_id(SPACE_VIEW3D);
-      if (region->runtime->type == BKE_regiontype_from_id(st, region->regiontype)) {
+      SpaceType *st = BLK_spacetype_from_id(SPACE_VIEW3D);
+      if (region->runtime->type == BLK_regiontype_from_id(st, region->regiontype)) {
         PointerRNA newptr = RNA_pointer_create_discrete(
             ptr->owner_id, RNA_RegionView3D, region->regiondata);
         return newptr;
@@ -413,7 +413,7 @@ static const char *rna_Screen_statusbar_info_get(bScreen * /*screen*/, Main *bma
 static void rna_Region_tag_refresh_ui(ARegion *region, ReportList *reports)
 {
   if (region->regiontype != RGN_TYPE_TEMPORARY) {
-    BKE_report(reports, RPT_ERROR, "Only supported for \"TEMPORARY\" type regions (pop-ups)");
+    BLK_report(reports, RPT_ERROR, "Only supported for \"TEMPORARY\" type regions (pop-ups)");
     return;
   }
   ED_region_tag_refresh_ui(region);
@@ -441,7 +441,7 @@ static int rna_Region_search_filter_editable(const PointerRNA *ptr, const char *
 {
   ARegion *region = static_cast<ARegion *>(ptr->data);
 
-  if (!BKE_region_panel_categories_search_filter_visible(region)) {
+  if (!BLK_region_panel_categories_search_filter_visible(region)) {
     *r_info = N_("Only for side-panels");
     return 0;
   }
@@ -499,7 +499,7 @@ static void rna_def_area(BlenderRNA *brna)
 
   srna = RNA_def_struct(brna, "Area", nullptr);
   RNA_def_struct_ui_text(srna, "Area", "Area in a subdivided screen, containing an editor");
-  RNA_def_struct_path_func(srna, "BKE_screen_path_to_area");
+  RNA_def_struct_path_func(srna, "BLK_screen_path_to_area");
   RNA_def_struct_sdna(srna, "ScrArea");
 
   prop = RNA_def_property(srna, "spaces", PROP_COLLECTION, PROP_NONE);

@@ -17,11 +17,11 @@
 
 #include "DNA_mesh_types.h"
 
-#include "BKE_bvh.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_mesh_sample.hh"
+#include "BLK_bvh.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_mesh_sample.hh"
 
 #ifdef WITH_EMBREE
 

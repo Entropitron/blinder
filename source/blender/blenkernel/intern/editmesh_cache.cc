@@ -12,8 +12,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_span.hh"
 
-#include "BKE_editmesh.hh"
-#include "BKE_editmesh_cache.hh" /* own include */
+#include "BLK_editmesh.hh"
+#include "BLK_editmesh_cache.hh" /* own include */
 
 namespace blinder {
 
@@ -21,7 +21,7 @@ namespace blinder {
 /** \name Ensure Data (derived from coords)
  * \{ */
 
-Span<float3> BKE_editmesh_cache_ensure_face_normals(BMesh &bm, bke::EditMeshData &emd)
+Span<float3> BLK_editmesh_cache_ensure_face_normals(BMesh &bm, bke::EditMeshData &emd)
 {
   if (emd.vert_positions.is_empty() || !emd.face_normals.is_empty()) {
     return emd.face_normals;
@@ -41,14 +41,14 @@ Span<float3> BKE_editmesh_cache_ensure_face_normals(BMesh &bm, bke::EditMeshData
   return emd.face_normals;
 }
 
-Span<float3> BKE_editmesh_cache_ensure_vert_normals(BMesh &bm, bke::EditMeshData &emd)
+Span<float3> BLK_editmesh_cache_ensure_vert_normals(BMesh &bm, bke::EditMeshData &emd)
 {
   if (emd.vert_positions.is_empty() || !emd.vert_normals.is_empty()) {
     return emd.vert_normals;
   }
 
   /* Calculate vertex normals from face normals. */
-  const Span<float3> face_normals = BKE_editmesh_cache_ensure_face_normals(bm, emd);
+  const Span<float3> face_normals = BLK_editmesh_cache_ensure_face_normals(bm, emd);
 
   emd.vert_normals.reinitialize(bm.totvert);
 
@@ -57,7 +57,7 @@ Span<float3> BKE_editmesh_cache_ensure_vert_normals(BMesh &bm, bke::EditMeshData
   return emd.vert_normals;
 }
 
-Span<float3> BKE_editmesh_cache_ensure_face_centers(BMesh &bm, bke::EditMeshData &emd)
+Span<float3> BLK_editmesh_cache_ensure_face_centers(BMesh &bm, bke::EditMeshData &emd)
 {
   if (!emd.face_centers.is_empty()) {
     return emd.face_centers;
@@ -88,7 +88,7 @@ Span<float3> BKE_editmesh_cache_ensure_face_centers(BMesh &bm, bke::EditMeshData
 /** \name Calculate Min/Max
  * \{ */
 
-std::optional<Bounds<float3>> BKE_editmesh_cache_calc_minmax(BMesh &bm,
+std::optional<Bounds<float3>> BLK_editmesh_cache_calc_minmax(BMesh &bm,
                                                              const bke::EditMeshData &emd)
 {
   if (bm.totvert == 0) {

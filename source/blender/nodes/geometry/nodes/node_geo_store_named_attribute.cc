@@ -10,11 +10,11 @@
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
 
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_mesh.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_mesh.hh"
+#include "BLK_type_conversions.hh"
 
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"

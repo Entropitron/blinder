@@ -11,9 +11,9 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_layer.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
+#include "BLK_layer.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
 
 #include "DNA_mesh_types.h"
 
@@ -41,8 +41,8 @@ static void createTransTexspace(bContext * /*C*/, TransInfo *t)
   ID *id;
   char *texspace_flag;
 
-  BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-  ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+  ob = BLK_view_layer_active_object_get(view_layer);
 
   if (ob == nullptr) { /* Shouldn't logically happen, but still. */
     return;
@@ -50,12 +50,12 @@ static void createTransTexspace(bContext * /*C*/, TransInfo *t)
 
   id = ob->data;
   if (id == nullptr || !ELEM(GS(id->name), ID_ME, ID_CU_LEGACY, ID_MB)) {
-    BKE_report(t->reports, RPT_ERROR, "Unsupported object type for texture space transform");
+    BLK_report(t->reports, RPT_ERROR, "Unsupported object type for texture space transform");
     return;
   }
 
-  if (BKE_object_obdata_is_libdata(ob)) {
-    BKE_report(t->reports, RPT_ERROR, "Cannot create transform on linked data");
+  if (BLK_object_obdata_is_libdata(ob)) {
+    BLK_report(t->reports, RPT_ERROR, "Cannot create transform on linked data");
     return;
   }
 
@@ -75,7 +75,7 @@ static void createTransTexspace(bContext * /*C*/, TransInfo *t)
   normalize_m3(td->axismtx);
   pseudoinverse_m3_m3(td->smtx, td->mtx, PSEUDOINVERSE_EPSILON);
 
-  if (BKE_object_obdata_texspace_get(ob, &texspace_flag, &td->loc, &td_ext->scale)) {
+  if (BLK_object_obdata_texspace_get(ob, &texspace_flag, &td->loc, &td_ext->scale)) {
     ob->dtx |= OB_TEXSPACE;
     *texspace_flag &= ~ME_TEXSPACE_FLAG_AUTO;
   }

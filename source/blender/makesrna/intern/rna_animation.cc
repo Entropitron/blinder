@@ -12,8 +12,8 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_lib_override.hh"
-#include "BKE_nla.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_nla.hh"
 
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
@@ -95,12 +95,12 @@ const EnumPropertyItem rna_enum_keying_flag_api_items[] = {
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_anim_data.hh"
-#  include "BKE_animsys.hh"
-#  include "BKE_context.hh"
-#  include "BKE_fcurve.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_nla.hh"
+#  include "BLK_anim_data.hh"
+#  include "BLK_animsys.hh"
+#  include "BLK_context.hh"
+#  include "BLK_fcurve.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_nla.hh"
 
 #  include "ANIM_action.hh"
 #  include "ANIM_action_legacy.hh"
@@ -166,11 +166,11 @@ void rna_generic_action_slot_handle_override_diff(Main *bmain,
 
   /* Create the override operation. */
   bool created = false;
-  IDOverrideLibraryProperty *op = BKE_lib_override_library_property_get(
+  IDOverrideLibraryProperty *op = BLK_lib_override_library_property_get(
       rnadiff_ctx.liboverride, rnadiff_ctx.rna_path, &created);
 
   if (op && created) {
-    BKE_lib_override_library_property_operation_get(
+    BLK_lib_override_library_property_operation_get(
         op, LIBOVERRIDE_OP_REPLACE, nullptr, nullptr, {}, {}, -1, -1, true, nullptr, nullptr);
     rnadiff_ctx.report_flag |= RNA_OVERRIDE_MATCH_RESULT_CREATED;
   }
@@ -197,7 +197,7 @@ static int rna_AnimData_action_editable(const PointerRNA *ptr, const char ** /*r
   if (!adt) {
     return PROP_EDITABLE;
   }
-  return BKE_animdata_action_editable(adt) ? PROP_EDITABLE : PropertyFlag(0);
+  return BLK_animdata_action_editable(adt) ? PROP_EDITABLE : PropertyFlag(0);
 }
 
 static PointerRNA rna_AnimData_action_get(PointerRNA *ptr)
@@ -218,7 +218,7 @@ static void rna_AnimData_action_set(PointerRNA *ptr, PointerRNA value, ReportLis
 
   Action *action = static_cast<Action *>(value.data);
   if (!assign_action(action, animated_id)) {
-    BKE_report(reports, RPT_ERROR, "Could not change action");
+    BLK_report(reports, RPT_ERROR, "Could not change action");
   }
 }
 
@@ -230,7 +230,7 @@ static void rna_AnimData_tmpact_set(PointerRNA *ptr, PointerRNA value, ReportLis
 
   bAction *action = static_cast<bAction *>(value.data);
   if (!animrig::assign_tmpaction(action, {*owner_id, *adt})) {
-    BKE_report(reports, RPT_WARNING, "Failed to set temporary action");
+    BLK_report(reports, RPT_WARNING, "Failed to set temporary action");
   }
 }
 
@@ -245,10 +245,10 @@ static void rna_AnimData_tweakmode_set(PointerRNA *ptr, const bool value)
    * dealt with at some point. */
 
   if (value) {
-    BKE_nla_tweakmode_enter({*animated_id, *adt});
+    BLK_nla_tweakmode_enter({*animated_id, *adt});
   }
   else {
-    BKE_nla_tweakmode_exit({*animated_id, *adt});
+    BLK_nla_tweakmode_exit({*animated_id, *adt});
   }
 }
 
@@ -274,7 +274,7 @@ bool rna_AnimData_tweakmode_override_apply(Main * /*bmain*/,
 
   /* There are many more flags & pointers to deal with when switching NLA tweak mode. This has to
    * be handled once all the NLA tracks & strips are available, though. It's done in a post-process
-   * step, see BKE_nla_liboverride_post_process(). */
+   * step, see BLK_nla_liboverride_post_process(). */
   return true;
 }
 
@@ -313,7 +313,7 @@ static void rna_AnimData_action_slot_handle_set(PointerRNA *ptr,
                                                 const animrig::slot_handle_t new_slot_handle)
 {
   ID &animated_id = *ptr->owner_id;
-  AnimData *adt = BKE_animdata_from_id(&animated_id);
+  AnimData *adt = BLK_animdata_from_id(&animated_id);
 
   rna_generic_action_slot_handle_set(
       new_slot_handle, animated_id, adt->action, adt->slot_handle, adt->last_slot_identifier);
@@ -366,13 +366,13 @@ void rna_generic_action_slot_set(PointerRNA rna_slot_to_assign,
     case ActionSlotAssignmentResult::OK:
       break;
     case ActionSlotAssignmentResult::SlotNotFromAction:
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "This slot (%s) does not belong to the assigned Action",
                   slot->identifier);
       break;
     case ActionSlotAssignmentResult::SlotNotSuitable:
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "This slot (%s) is not suitable for this data-block type (%c%c)",
                   slot->identifier,
@@ -380,7 +380,7 @@ void rna_generic_action_slot_set(PointerRNA rna_slot_to_assign,
                   animated_id.name[1]);
       break;
     case ActionSlotAssignmentResult::MissingAction:
-      BKE_report(reports, RPT_ERROR, "Cannot set slot without an assigned Action.");
+      BLK_report(reports, RPT_ERROR, "Cannot set slot without an assigned Action.");
       break;
   }
 }
@@ -388,9 +388,9 @@ void rna_generic_action_slot_set(PointerRNA rna_slot_to_assign,
 static void rna_AnimData_action_slot_set(PointerRNA *ptr, PointerRNA value, ReportList *reports)
 {
   ID *animated_id = ptr->owner_id;
-  AnimData *adt = BKE_animdata_from_id(animated_id);
+  AnimData *adt = BLK_animdata_from_id(animated_id);
   if (!adt) {
-    BKE_report(reports, RPT_ERROR, "Cannot set slot without an assigned Action.");
+    BLK_report(reports, RPT_ERROR, "Cannot set slot without an assigned Action.");
     return;
   }
 
@@ -592,7 +592,7 @@ static StructRNA *rna_KeyingSetInfo_register(Main *bmain,
   }
 
   if (strlen(identifier) >= sizeof(dummy_ksi.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s '%s' is too long, maximum length is %d",
                 error_prefix,
@@ -604,7 +604,7 @@ static StructRNA *rna_KeyingSetInfo_register(Main *bmain,
   /* check if we have registered this info before, and remove it */
   ksi = animrig::keyingset_info_find_name(dummy_ksi.idname);
   if (ksi) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_INFO,
                 "%s '%s', bl_idname '%s' has been registered before, unregistering previous",
                 error_prefix,
@@ -613,7 +613,7 @@ static StructRNA *rna_KeyingSetInfo_register(Main *bmain,
 
     StructRNA *srna = ksi->rna_ext.srna;
     if (!(srna && rna_KeyingSetInfo_unregister(bmain, srna))) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "%s '%s', bl_idname '%s' %s",
                   error_prefix,
@@ -727,7 +727,7 @@ static void rna_KeyingSet_name_set(PointerRNA *ptr, const char *value)
 
     for (ksp = ks->paths.first(); ksp; ksp = ksp->next) {
       if ((ksp->groupmode == KSP_GROUP_KSNAME) && (ksp->id)) {
-        AnimData *adt = BKE_animdata_from_id(ksp->id);
+        AnimData *adt = BLK_animdata_from_id(ksp->id);
 
         /* TODO: NLA strips? */
         /* lazy check - should really find the F-Curve for the affected path and check its
@@ -826,12 +826,12 @@ static KS_Path *rna_KeyingSet_paths_add(KeyingSet *keyingset,
 
   /* if data is valid, call the API function for this */
   if (keyingset) {
-    ksp = BKE_keyingset_add_path(
+    ksp = BLK_keyingset_add_path(
         keyingset, id, group_name, rna_path, index, flag, eKSP_Grouping(group_method));
     keyingset->active_path = keyingset->paths.count();
   }
   else {
-    BKE_report(reports, RPT_ERROR, "Keying set path could not be added");
+    BLK_report(reports, RPT_ERROR, "Keying set path could not be added");
   }
 
   /* return added path */
@@ -846,12 +846,12 @@ static void rna_KeyingSet_paths_remove(KeyingSet *keyingset,
 
   /* if data is valid, call the API function for this */
   if ((keyingset && ksp) == false) {
-    BKE_report(reports, RPT_ERROR, "Keying set path could not be removed");
+    BLK_report(reports, RPT_ERROR, "Keying set path could not be removed");
     return;
   }
 
   /* remove the active path from the KeyingSet */
-  BKE_keyingset_free_path(keyingset, ksp);
+  BLK_keyingset_free_path(keyingset, ksp);
   ksp_ptr->invalidate();
 
   /* the active path number will most likely have changed */
@@ -869,14 +869,14 @@ static void rna_KeyingSet_paths_clear(KeyingSet *keyingset, ReportList *reports)
     /* free each path as we go to avoid looping twice */
     for (ksp = keyingset->paths.first(); ksp; ksp = kspn) {
       kspn = ksp->next;
-      BKE_keyingset_free_path(keyingset, ksp);
+      BLK_keyingset_free_path(keyingset, ksp);
     }
 
     /* reset the active path, since there aren't any left */
     keyingset->active_path = 0;
   }
   else {
-    BKE_report(reports, RPT_ERROR, "Keying set paths could not be removed");
+    BLK_report(reports, RPT_ERROR, "Keying set paths could not be removed");
   }
 }
 
@@ -886,13 +886,13 @@ static NlaTrack *rna_NlaTrack_new(ID *id, AnimData *adt, Main *bmain, bContext *
   NlaTrack *new_track;
 
   if (track == nullptr) {
-    new_track = BKE_nlatrack_new_tail(&adt->nla_tracks, ID_IS_OVERRIDE_LIBRARY(id));
+    new_track = BLK_nlatrack_new_tail(&adt->nla_tracks, ID_IS_OVERRIDE_LIBRARY(id));
   }
   else {
-    new_track = BKE_nlatrack_new_after(&adt->nla_tracks, track, ID_IS_OVERRIDE_LIBRARY(id));
+    new_track = BLK_nlatrack_new_after(&adt->nla_tracks, track, ID_IS_OVERRIDE_LIBRARY(id));
   }
 
-  BKE_nlatrack_set_active(&adt->nla_tracks, new_track);
+  BLK_nlatrack_set_active(&adt->nla_tracks, new_track);
 
   WM_event_add_notifier(C, NC_ANIMATION | ND_NLA | NA_ADDED, nullptr);
 
@@ -908,11 +908,11 @@ static void rna_NlaTrack_remove(
   NlaTrack *track = static_cast<NlaTrack *>(track_ptr->data);
 
   if (BLI_findindex(&adt->nla_tracks, track) == -1) {
-    BKE_reportf(reports, RPT_ERROR, "NlaTrack '%s' cannot be removed", track->name);
+    BLK_reportf(reports, RPT_ERROR, "NlaTrack '%s' cannot be removed", track->name);
     return;
   }
 
-  BKE_nlatrack_remove_and_free(&adt->nla_tracks, track, true);
+  BLK_nlatrack_remove_and_free(&adt->nla_tracks, track, true);
   track_ptr->invalidate();
 
   WM_event_add_notifier(C, NC_ANIMATION | ND_NLA | NA_REMOVED, nullptr);
@@ -924,7 +924,7 @@ static void rna_NlaTrack_remove(
 static PointerRNA rna_NlaTrack_active_get(PointerRNA *ptr)
 {
   AnimData *adt = static_cast<AnimData *>(ptr->data);
-  NlaTrack *track = BKE_nlatrack_find_active(&adt->nla_tracks);
+  NlaTrack *track = BLK_nlatrack_find_active(&adt->nla_tracks);
   return RNA_pointer_create_with_parent(*ptr, RNA_NlaTrack, track);
 }
 
@@ -932,19 +932,19 @@ static void rna_NlaTrack_active_set(PointerRNA *ptr, PointerRNA value, ReportLis
 {
   AnimData *adt = static_cast<AnimData *>(ptr->data);
   NlaTrack *track = static_cast<NlaTrack *>(value.data);
-  BKE_nlatrack_set_active(&adt->nla_tracks, track);
+  BLK_nlatrack_set_active(&adt->nla_tracks, track);
 }
 
 static FCurve *rna_Driver_from_existing(AnimData *adt, bContext *C, FCurve *src_driver)
 {
   /* verify that we've got a driver to duplicate */
   if (ELEM(nullptr, src_driver, src_driver->driver)) {
-    BKE_report(CTX_wm_reports(C), RPT_ERROR, "No valid driver data to create copy of");
+    BLK_report(CTX_wm_reports(C), RPT_ERROR, "No valid driver data to create copy of");
     return nullptr;
   }
   else {
     /* just make a copy of the existing one and add to self */
-    FCurve *new_fcu = BKE_fcurve_copy(src_driver);
+    FCurve *new_fcu = BLK_fcurve_copy(src_driver);
 
     /* XXX: if we impose any ordering on these someday, this will be problematic */
     BLI_addtail(&adt->drivers, new_fcu);
@@ -956,12 +956,12 @@ static FCurve *rna_Driver_new(
     ID *id, AnimData *adt, Main *bmain, ReportList *reports, const char *rna_path, int array_index)
 {
   if (rna_path[0] == '\0') {
-    BKE_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
+    BLK_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
     return nullptr;
   }
 
-  if (BKE_fcurve_find(&adt->drivers, rna_path, array_index)) {
-    BKE_reportf(reports, RPT_ERROR, "Driver '%s[%d]' already exists", rna_path, array_index);
+  if (BLK_fcurve_find(&adt->drivers, rna_path, array_index)) {
+    BLK_reportf(reports, RPT_ERROR, "Driver '%s[%d]' already exists", rna_path, array_index);
     return nullptr;
   }
 
@@ -976,10 +976,10 @@ static FCurve *rna_Driver_new(
 static void rna_Driver_remove(AnimData *adt, Main *bmain, ReportList *reports, FCurve *fcu)
 {
   if (!BLI_remlink_safe(&adt->drivers, fcu)) {
-    BKE_report(reports, RPT_ERROR, "Driver not found in this animation data");
+    BLK_report(reports, RPT_ERROR, "Driver not found in this animation data");
     return;
   }
-  BKE_fcurve_free(fcu);
+  BLK_fcurve_free(fcu);
   DEG_relations_tag_update(bmain);
 }
 
@@ -989,12 +989,12 @@ static FCurve *rna_Driver_find(AnimData *adt,
                                int index)
 {
   if (data_path[0] == '\0') {
-    BKE_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
+    BLK_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
     return nullptr;
   }
 
   /* Returns nullptr if not found. */
-  return BKE_fcurve_find(&adt->drivers, data_path, index);
+  return BLK_fcurve_find(&adt->drivers, data_path, index);
 }
 
 std::optional<std::string> rna_AnimData_path(const PointerRNA * /*ptr*/)
@@ -1027,13 +1027,13 @@ bool rna_AnimaData_override_apply(Main *bmain, RNAPropertyOverrideApplyContext &
 
   if (adt_dst == nullptr && adt_src != nullptr) {
     /* Copy anim data from reference into final local ID. */
-    BKE_animdata_copy_id(nullptr, ptr_dst->owner_id, ptr_src->owner_id, 0);
+    BLK_animdata_copy_id(nullptr, ptr_dst->owner_id, ptr_src->owner_id, 0);
     RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
     return true;
   }
   else if (adt_dst != nullptr && adt_src == nullptr) {
     /* Override has cleared/removed anim data from its reference. */
-    BKE_animdata_free(ptr_dst->owner_id, true);
+    BLK_animdata_free(ptr_dst->owner_id, true);
     RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
     return true;
   }
@@ -1118,7 +1118,7 @@ bool rna_NLA_tracks_override_apply(Main *bmain, RNAPropertyOverrideApplyContext 
     return false;
   }
 
-  NlaTrack *nla_track_dst = BKE_nlatrack_copy(bmain, nla_track_src, true, 0);
+  NlaTrack *nla_track_dst = BLK_nlatrack_copy(bmain, nla_track_src, true, 0);
 
   /* This handles nullptr anchor as expected by adding at head of list. */
   BLI_insertlinkafter(&anim_data_dst->nla_tracks, nla_track_anchor, nla_track_dst);

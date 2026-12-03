@@ -10,9 +10,9 @@
 #include "BLI_math_quaternion.hh"
 #include "BLI_virtual_array.hh"
 
-#include "BKE_attribute_math.hh"
-#include "BKE_deform.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_deform.hh"
+#include "BLK_mesh.hh"
 
 #include "DNA_meshdata_types.h"
 #include "DNA_object_types.h"
@@ -730,7 +730,7 @@ static GAttributeReader try_get_vertex_group(const void *owner, const StringRef 
   if (mesh == nullptr) {
     return {};
   }
-  const int vertex_group_index = BKE_defgroup_name_index(&mesh->vertex_group_names, name);
+  const int vertex_group_index = BLK_defgroup_name_index(&mesh->vertex_group_names, name);
   if (vertex_group_index < 0) {
     return {};
   }
@@ -744,7 +744,7 @@ static GAttributeWriter try_get_vertex_group_for_write(void *owner, const String
   if (mesh == nullptr) {
     return {};
   }
-  const int vertex_group_index = BKE_defgroup_name_index(&mesh->vertex_group_names, name);
+  const int vertex_group_index = BLK_defgroup_name_index(&mesh->vertex_group_names, name);
   if (vertex_group_index < 0) {
     return {};
   }
@@ -849,7 +849,7 @@ static AttributeAccessorFunctions get_mesh_accessor_functions()
   };
   fn.lookup_meta_data = [](const void *owner, StringRef name) -> std::optional<AttributeMetaData> {
     const Mesh &mesh = *static_cast<const Mesh *>(owner);
-    if (BKE_defgroup_name_index(&mesh.vertex_group_names, name) != -1) {
+    if (BLK_defgroup_name_index(&mesh.vertex_group_names, name) != -1) {
       return AttributeMetaData{AttrDomain::Point, AttrType::Float};
     }
     const AttributeStorage &storage = mesh.attribute_storage.wrap();

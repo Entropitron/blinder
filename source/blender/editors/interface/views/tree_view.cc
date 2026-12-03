@@ -6,7 +6,7 @@
  * \ingroup edinterface
  */
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
 #include "BLT_translation.hh"
 

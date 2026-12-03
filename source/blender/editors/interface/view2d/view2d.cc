@@ -23,9 +23,9 @@
 #include "BLI_rect.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_screen.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"
@@ -1859,7 +1859,7 @@ View2D *view2d_fromcontext_rwin(const bContext *C)
     return nullptr;
   }
   if (region->regiontype != RGN_TYPE_WINDOW) {
-    ARegion *region_win = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+    ARegion *region_win = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
     return region_win ? &(region_win->v2d) : nullptr;
   }
   return &(region->v2d);

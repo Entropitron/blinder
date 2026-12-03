@@ -16,11 +16,11 @@
 #include "BLI_bitmap.hh"
 #include "BLI_string.hh"
 
-#include "BKE_bpath.hh"
-#include "BKE_global.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
+#include "BLK_bpath.hh"
+#include "BLK_global.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
 
 #include "DNA_ID.h"
 /* Those following are only to support hack of not listing some internal
@@ -289,7 +289,7 @@ static PyObject *bpy_user_map(PyObject *self, PyObject *args, PyObject *kwds)
       }
 
       data_cb.id_curr = id;
-      BKE_library_foreach_ID_link(
+      BLK_library_foreach_ID_link(
           nullptr, id, foreach_libblock_id_user_map_callback, &data_cb, IDWALK_NOP);
 
       if (data_cb.py_id_curr) {
@@ -361,7 +361,7 @@ static void foreach_id_file_path_map(BPathForeachPathData &bpath_data)
     Py_DECREF(path);
   }
 
-  BKE_bpath_foreach_path_id(&bpath_data, id);
+  BLK_bpath_foreach_path_id(&bpath_data, id);
 }
 
 PyDoc_STRVAR(
@@ -438,7 +438,7 @@ static PyObject *bpy_file_path_map(PyObject *self, PyObject *args, PyObject *kwd
   bpath_data.bmain = bmain;
   bpath_data.callback_function = foreach_id_file_path_map_callback;
   /* TODO: needs to be controllable from caller (add more options to the API). */
-  bpath_data.flag = BKE_BPATH_FOREACH_PATH_SKIP_PACKED | BKE_BPATH_TRAVERSE_SKIP_WEAK_REFERENCES;
+  bpath_data.flag = BLK_BPATH_FOREACH_PATH_SKIP_PACKED | BLK_BPATH_TRAVERSE_SKIP_WEAK_REFERENCES;
   bpath_data.user_data = &filepathmap_data;
 
   filepathmap_data.include_libraries = (include_libraries == Py_True);
@@ -534,31 +534,31 @@ struct IDFilePathForeachData {
 };
 
 /**
- * Wraps #eBPathForeachFlag from BKE_path.hh.
+ * Wraps #eBPathForeachFlag from BLK_path.hh.
  *
  * This is exposed publicly (as in, not inline in a function) for the purpose of
  * being included in documentation.
  */
 const EnumPropertyItem rna_enum_file_path_foreach_flag_items[] = {
-    /* BKE_BPATH_FOREACH_PATH_ABSOLUTE is not included here, as its only use is to initialize a
+    /* BLK_BPATH_FOREACH_PATH_ABSOLUTE is not included here, as its only use is to initialize a
      * field in BPathForeachPathData that is not used by the callback. */
-    {BKE_BPATH_FOREACH_PATH_SKIP_LINKED,
+    {BLK_BPATH_FOREACH_PATH_SKIP_LINKED,
      "SKIP_LINKED",
      0,
      "Skip Linked",
      "Skip paths of linked IDs"},
-    {BKE_BPATH_FOREACH_PATH_SKIP_PACKED,
+    {BLK_BPATH_FOREACH_PATH_SKIP_PACKED,
      "SKIP_PACKED",
      0,
      "Skip Packed",
      "Skip paths when their matching data is packed"},
-    {BKE_BPATH_TRAVERSE_SKIP_WEAK_REFERENCES,
+    {BLK_BPATH_TRAVERSE_SKIP_WEAK_REFERENCES,
      "SKIP_WEAK_REFERENCES",
      0,
      "Skip Weak References",
      "Skip weak reference paths. Those paths are typically 'nice to have' extra information, but "
      "are not used as actual source of data by the current .blend file"},
-    {BKE_BPATH_FOREACH_PATH_SKIP_MULTIFILE,
+    {BLK_BPATH_FOREACH_PATH_SKIP_MULTIFILE,
      "SKIP_MULTIFILE",
      0,
      "Skip Multi-file",
@@ -566,29 +566,29 @@ const EnumPropertyItem rna_enum_file_path_foreach_flag_items[] = {
      "point-caches. In this case only the first file path is processed. This is needed for "
      "directory manipulation callbacks which might otherwise modify the same directory multiple "
      "times"},
-    {BKE_BPATH_FOREACH_PATH_RELOAD_EDITED,
+    {BLK_BPATH_FOREACH_PATH_RELOAD_EDITED,
      "RELOAD_EDITED",
      0,
      "Reload Edited",
      "Reload data when the path is edited"},
-    {BKE_BPATH_FOREACH_PATH_RESOLVE_TOKEN,
+    {BLK_BPATH_FOREACH_PATH_RESOLVE_TOKEN,
      "RESOLVE_TOKEN",
      0,
      "Resolve Tokens",
      "Resolve tokens within a virtual filepath to a single, concrete, filepath. Currently only "
      "used for UDIM tiles"},
-    {BKE_BPATH_FOREACH_PATH_EXPAND_TOKENS,
+    {BLK_BPATH_FOREACH_PATH_EXPAND_TOKENS,
      "EXPAND_TOKENS",
      0,
      "Expand Tokens",
      "Expand template tokens in virtual file paths and invoke the callback once for each "
      "concrete file. Currently only used for UDIM tiles"},
-    {BKE_BPATH_FOREACH_PATH_EXPAND_SEQUENCES,
+    {BLK_BPATH_FOREACH_PATH_EXPAND_SEQUENCES,
      "EXPAND_SEQUENCES",
      0,
      "Expand Sequences",
      "Expand image and volume sequences, invoking the callback once per file on disk"},
-    {BKE_BPATH_FOREACH_PATH_EXPAND_CACHES,
+    {BLK_BPATH_FOREACH_PATH_EXPAND_CACHES,
      "EXPAND_CACHES",
      0,
      "Expand Caches",
@@ -908,7 +908,7 @@ static PyObject *bpy_file_path_foreach(PyObject *self, PyObject *args, PyObject 
   }
 
   /* Parse the flags, start with sensible defaults. */
-  bpath_data.flag = BKE_BPATH_FOREACH_PATH_SKIP_PACKED | BKE_BPATH_TRAVERSE_SKIP_WEAK_REFERENCES;
+  bpath_data.flag = BLK_BPATH_FOREACH_PATH_SKIP_PACKED | BLK_BPATH_TRAVERSE_SKIP_WEAK_REFERENCES;
   if (py_flags) {
     if (pyrna_enum_bitfield_from_set(rna_enum_file_path_foreach_flag_items,
                                      py_flags,
@@ -947,7 +947,7 @@ static PyObject *bpy_file_path_foreach(PyObject *self, PyObject *args, PyObject 
         return nullptr;
       }
 
-      BKE_bpath_foreach_path_id(&bpath_data, id);
+      BLK_bpath_foreach_path_id(&bpath_data, id);
       if (filepathforeach_data.seen_error) {
         /* Whatever triggered this error should have already set up the Python
          * interpreter for producing an exception. */
@@ -967,7 +967,7 @@ static PyObject *bpy_file_path_foreach(PyObject *self, PyObject *args, PyObject 
           break;
         }
 
-        BKE_bpath_foreach_path_id(&bpath_data, id);
+        BLK_bpath_foreach_path_id(&bpath_data, id);
         if (filepathforeach_data.seen_error) {
           /* Whatever triggered this error should have already set up the Python
            * interpreter for producing an exception. */
@@ -1041,7 +1041,7 @@ static PyObject *bpy_batch_remove(PyObject *self, PyObject *args, PyObject *kwds
   }
   Py_DECREF(ids_fast);
 
-  BKE_id_multi_delete(bmain, ids_to_delete);
+  BLK_id_multi_delete(bmain, ids_to_delete);
   /* Force full redraw, mandatory to avoid crashes when running this from UI... */
   WM_main_add_notifier(NC_WINDOW, nullptr);
 
@@ -1100,13 +1100,13 @@ static PyObject *bpy_orphans_purge(PyObject *self, PyObject *args, PyObject *kwd
   }
 
   /* Tag all IDs to delete. */
-  BKE_lib_query_unused_ids_tag(bmain, ID_TAG_DOIT, unused_ids_data);
+  BLK_lib_query_unused_ids_tag(bmain, ID_TAG_DOIT, unused_ids_data);
 
   if (unused_ids_data.num_total[INDEX_ID_NULL] == 0) {
     return PyLong_FromSize_t(0);
   }
 
-  const size_t num_datablocks_deleted = BKE_id_multi_tagged_delete(bmain);
+  const size_t num_datablocks_deleted = BLK_id_multi_tagged_delete(bmain);
   /* Force full redraw, mandatory to avoid crashes when running this from UI... */
   WM_main_add_notifier(NC_WINDOW, nullptr);
 

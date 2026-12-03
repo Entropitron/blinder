@@ -49,34 +49,34 @@
 #include "DNA_scene_types.h"
 #include "DNA_tracking_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_anim_path.h"
-#include "BKE_animsys.hh"
-#include "BKE_armature.hh"
-#include "BKE_bvh.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_cachefile.hh"
-#include "BKE_camera.h"
-#include "BKE_constraint.h"
-#include "BKE_curve.hh"
-#include "BKE_deform.hh"
-#include "BKE_displist.h"
-#include "BKE_editmesh.hh"
-#include "BKE_fcurve_driver.h"
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_library.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_movieclip.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_pose.hh"
-#include "BKE_scene.hh"
-#include "BKE_shrinkwrap.hh"
-#include "BKE_tracking.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_path.h"
+#include "BLK_animsys.hh"
+#include "BLK_armature.hh"
+#include "BLK_bvh.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_cachefile.hh"
+#include "BLK_camera.h"
+#include "BLK_constraint.h"
+#include "BLK_curve.hh"
+#include "BLK_deform.hh"
+#include "BLK_displist.h"
+#include "BLK_editmesh.hh"
+#include "BLK_fcurve_driver.h"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_library.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_pose.hh"
+#include "BLK_scene.hh"
+#include "BLK_shrinkwrap.hh"
+#include "BLK_tracking.hh"
 
 #include "BIK_api.h"
 
@@ -127,14 +127,14 @@ static bConstraint *constraint_find_original_for_update(bConstraintOb *cob, bCon
 
 /* -------------- Naming -------------- */
 
-void BKE_constraint_unique_name(bConstraint *con, ListBaseT<bConstraint> *list)
+void BLK_constraint_unique_name(bConstraint *con, ListBaseT<bConstraint> *list)
 {
   BLI_uniquename(list, con, DATA_("Const"), '.', offsetof(bConstraint, name), sizeof(con->name));
 }
 
 /* ----------------- Evaluation Loop Preparation --------------- */
 
-bConstraintOb *BKE_constraints_make_evalob(
+bConstraintOb *BLK_constraints_make_evalob(
     Depsgraph *depsgraph, Scene *scene, Object *ob, void *subdata, short datatype)
 {
   bConstraintOb *cob;
@@ -212,7 +212,7 @@ bConstraintOb *BKE_constraints_make_evalob(
   return cob;
 }
 
-void BKE_constraints_clear_evalob(bConstraintOb *cob)
+void BLK_constraints_clear_evalob(bConstraintOb *cob)
 {
   float delta[4][4], imat[4][4];
 
@@ -261,7 +261,7 @@ void BKE_constraints_clear_evalob(bConstraintOb *cob)
 
 /* -------------- Space-Conversion API -------------- */
 
-void BKE_constraint_mat_convertspace(Object *ob,
+void BLK_constraint_mat_convertspace(Object *ob,
                                      bPoseChannel *pchan,
                                      bConstraintOb *cob,
                                      float mat[4][4],
@@ -307,7 +307,7 @@ void BKE_constraint_mat_convertspace(Object *ob,
                    CONSTRAINT_SPACE_OWNLOCAL))
           {
             /* Call self with slightly different values. */
-            BKE_constraint_mat_convertspace(
+            BLK_constraint_mat_convertspace(
                 ob, pchan, cob, mat, CONSTRAINT_SPACE_POSE, to, keep_scale);
           }
         }
@@ -318,18 +318,18 @@ void BKE_constraint_mat_convertspace(Object *ob,
         /* pose to local */
         if (to == CONSTRAINT_SPACE_LOCAL) {
           if (pchan_bone) {
-            BKE_armature_mat_pose_to_bone({pchan, pchan_bone}, mat, mat);
+            BLK_armature_mat_pose_to_bone({pchan, pchan_bone}, mat, mat);
           }
         }
         /* pose to owner local */
         else if (to == CONSTRAINT_SPACE_OWNLOCAL) {
           /* pose to local */
           if (pchan_bone) {
-            BKE_armature_mat_pose_to_bone({pchan, pchan_bone}, mat, mat);
+            BLK_armature_mat_pose_to_bone({pchan, pchan_bone}, mat, mat);
           }
 
           /* local to owner local (recursive) */
-          BKE_constraint_mat_convertspace(
+          BLK_constraint_mat_convertspace(
               ob, pchan, cob, mat, CONSTRAINT_SPACE_LOCAL, to, keep_scale);
         }
         /* pose to local with parent */
@@ -345,7 +345,7 @@ void BKE_constraint_mat_convertspace(Object *ob,
           /* Use world-space as stepping stone for other spaces. */
           if (to != CONSTRAINT_SPACE_WORLD) {
             /* Call self with slightly different values. */
-            BKE_constraint_mat_convertspace(
+            BLK_constraint_mat_convertspace(
                 ob, pchan, cob, mat, CONSTRAINT_SPACE_WORLD, to, keep_scale);
           }
         }
@@ -375,14 +375,14 @@ void BKE_constraint_mat_convertspace(Object *ob,
           if (pchan_bone) {
             /* We need the:
              *  `posespace_matrix = local_matrix + (parent_posespace_matrix + restpos)`. */
-            BKE_armature_mat_bone_to_pose({pchan, pchan_bone}, mat, mat);
+            BLK_armature_mat_bone_to_pose({pchan, pchan_bone}, mat, mat);
           }
 
           /* use pose-space as stepping stone for other spaces */
           if (ELEM(to, CONSTRAINT_SPACE_WORLD, CONSTRAINT_SPACE_PARLOCAL, CONSTRAINT_SPACE_CUSTOM))
           {
             /* call self with slightly different values */
-            BKE_constraint_mat_convertspace(
+            BLK_constraint_mat_convertspace(
                 ob, pchan, cob, mat, CONSTRAINT_SPACE_POSE, to, keep_scale);
           }
         }
@@ -407,7 +407,7 @@ void BKE_constraint_mat_convertspace(Object *ob,
 
         if (to != CONSTRAINT_SPACE_LOCAL) {
           /* call self with slightly different values */
-          BKE_constraint_mat_convertspace(
+          BLK_constraint_mat_convertspace(
               ob, pchan, cob, mat, CONSTRAINT_SPACE_LOCAL, to, keep_scale);
         }
         break;
@@ -427,7 +427,7 @@ void BKE_constraint_mat_convertspace(Object *ob,
                  CONSTRAINT_SPACE_CUSTOM))
         {
           /* call self with slightly different values */
-          BKE_constraint_mat_convertspace(
+          BLK_constraint_mat_convertspace(
               ob, pchan, cob, mat, CONSTRAINT_SPACE_POSE, to, keep_scale);
         }
         break;
@@ -441,7 +441,7 @@ void BKE_constraint_mat_convertspace(Object *ob,
         /* Use world-space as stepping stone for other spaces. */
         if (to != CONSTRAINT_SPACE_WORLD) {
           /* Call self with slightly different values. */
-          BKE_constraint_mat_convertspace(
+          BLK_constraint_mat_convertspace(
               ob, pchan, cob, mat, CONSTRAINT_SPACE_WORLD, to, keep_scale);
         }
         break;
@@ -470,7 +470,7 @@ void BKE_constraint_mat_convertspace(Object *ob,
            *     local space either... Meh :|
            *     --mont29
            */
-          BKE_object_to_mat4(ob, diff_mat);
+          BLK_object_to_mat4(ob, diff_mat);
           if (!keep_scale) {
             normalize_m4(diff_mat);
           }
@@ -499,7 +499,7 @@ void BKE_constraint_mat_convertspace(Object *ob,
          * transform-property-rotated axes. So add back this rotation component.
          */
         /* XXX See comment above for world->local case... */
-        BKE_object_to_mat4(ob, diff_mat);
+        BLK_object_to_mat4(ob, diff_mat);
         if (!keep_scale) {
           normalize_m4(diff_mat);
         }
@@ -522,7 +522,7 @@ void BKE_constraint_mat_convertspace(Object *ob,
       /* Use world-space as stepping stone for other spaces. */
       if (to != CONSTRAINT_SPACE_WORLD) {
         /* Call self with slightly different values. */
-        BKE_constraint_mat_convertspace(
+        BLK_constraint_mat_convertspace(
             ob, pchan, cob, mat, CONSTRAINT_SPACE_WORLD, to, keep_scale);
       }
     }
@@ -537,10 +537,10 @@ static void contarget_get_mesh_mat(Object *ob, const char *substring, float mat[
   /* when not in EditMode, use the 'final' evaluated mesh, depsgraph
    * ensures we build with CD_MDEFORMVERT layer
    */
-  const Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob);
+  const Mesh *mesh_eval = BLK_object_get_evaluated_mesh(ob);
   float plane[3];
   float imat[3][3], tmat[3][3];
-  const int defgroup = BKE_object_defgroup_name_index(ob, substring);
+  const int defgroup = BLK_object_defgroup_name_index(ob, substring);
 
   /* initialize target matrix using target matrix */
   copy_m4_m4(mat, ob->object_to_world().ptr());
@@ -553,7 +553,7 @@ static void contarget_get_mesh_mat(Object *ob, const char *substring, float mat[
   float vec[3] = {0.0f, 0.0f, 0.0f};
   float normal[3] = {0.0f, 0.0f, 0.0f};
   float weightsum = 0.0f;
-  if (const BMesh *bm = BKE_editmesh_bmesh_get(ob)) {
+  if (const BMesh *bm = BLK_editmesh_bmesh_get(ob)) {
     if (CustomData_has_layer(&bm->vdata, CD_MDEFORMVERT)) {
       BMVert *v;
       BMIter iter;
@@ -561,7 +561,7 @@ static void contarget_get_mesh_mat(Object *ob, const char *substring, float mat[
       BM_ITER_MESH (v, &iter, const_cast<BMesh *>(bm), BM_VERTS_OF_MESH) {
         MDeformVert *dv = static_cast<MDeformVert *>(
             CustomData_bmesh_get(&bm->vdata, v->head.data, CD_MDEFORMVERT));
-        MDeformWeight *dw = BKE_defvert_find_index(dv, defgroup);
+        MDeformWeight *dw = BLK_defvert_find_index(dv, defgroup);
 
         if (dw && dw->weight > 0.0f) {
           madd_v3_v3fl(vec, v->co, dw->weight);
@@ -580,7 +580,7 @@ static void contarget_get_mesh_mat(Object *ob, const char *substring, float mat[
       /* get the average of all verts with that are in the vertex-group */
       for (const int i : positions.index_range()) {
         const MDeformVert *dv = &dverts[i];
-        const MDeformWeight *dw = BKE_defvert_find_index(dv, defgroup);
+        const MDeformWeight *dw = BLK_defvert_find_index(dv, defgroup);
 
         if (dw && dw->weight > 0.0f) {
           madd_v3_v3fl(vec, positions[i], dw->weight);
@@ -636,7 +636,7 @@ static void contarget_get_lattice_mat(Object *ob, const char *substring, float m
   Lattice *lt = id_cast<Lattice *>(ob->data);
 
   DispList *dl = ob->runtime->curve_cache ?
-                     BKE_displist_find(&ob->runtime->curve_cache->disp, DL_VERTS) :
+                     BLK_displist_find(&ob->runtime->curve_cache->disp, DL_VERTS) :
                      nullptr;
   const float *co = dl ? dl->verts : nullptr;
   BPoint *bp = lt->def;
@@ -646,7 +646,7 @@ static void contarget_get_lattice_mat(Object *ob, const char *substring, float m
   float vec[3] = {0.0f, 0.0f, 0.0f}, tvec[3];
   int grouped = 0;
   int i, n;
-  const int defgroup = BKE_object_defgroup_name_index(ob, substring);
+  const int defgroup = BLK_object_defgroup_name_index(ob, substring);
 
   /* initialize target matrix using target matrix */
   copy_m4_m4(mat, ob->object_to_world().ptr());
@@ -664,7 +664,7 @@ static void contarget_get_lattice_mat(Object *ob, const char *substring, float m
    */
   for (i = 0; i < tot_verts; i++, dv++) {
     for (n = 0; n < dv->totweight; n++) {
-      MDeformWeight *dw = BKE_defvert_find_index(dv, defgroup);
+      MDeformWeight *dw = BLK_defvert_find_index(dv, defgroup);
       if (dw && dw->weight > 0.0f) {
         /* copy coordinates of point to temporary vector, then add to find average */
         memcpy(tvec, co ? co : bp->vec, sizeof(float[3]));
@@ -708,7 +708,7 @@ static void constraint_target_to_mat4(Object *ob,
   /* Case OBJECT */
   if (substring[0] == '\0') {
     copy_m4_m4(mat, ob->object_to_world().ptr());
-    BKE_constraint_mat_convertspace(ob, nullptr, cob, mat, from, to, false);
+    BLK_constraint_mat_convertspace(ob, nullptr, cob, mat, from, to, false);
   }
   /* Case VERTEXGROUP */
   /* Current method just takes the average location of all the points in the
@@ -721,17 +721,17 @@ static void constraint_target_to_mat4(Object *ob,
    */
   else if (ob->type == OB_MESH) {
     contarget_get_mesh_mat(ob, substring, mat);
-    BKE_constraint_mat_convertspace(ob, nullptr, cob, mat, from, to, false);
+    BLK_constraint_mat_convertspace(ob, nullptr, cob, mat, from, to, false);
   }
   else if (ob->type == OB_LATTICE) {
     contarget_get_lattice_mat(ob, substring, mat);
-    BKE_constraint_mat_convertspace(ob, nullptr, cob, mat, from, to, false);
+    BLK_constraint_mat_convertspace(ob, nullptr, cob, mat, from, to, false);
   }
   /* Case BONE */
   else {
     bPoseChannel *pchan;
 
-    pchan = BKE_pose_channel_find_name(ob->pose, substring);
+    pchan = BLK_pose_channel_find_name(ob->pose, substring);
     if (pchan) {
       /* Multiply the PoseSpace accumulation/final matrix for this
        * PoseChannel by the Armature Object's Matrix to get a world-space matrix.
@@ -752,7 +752,7 @@ static void constraint_target_to_mat4(Object *ob,
         int index;
 
         /* figure out which segment(s) the headtail value falls in */
-        BKE_pchan_bbone_deform_clamp_segment_index(*bone, headtail, &index, &fac);
+        BLK_pchan_bbone_deform_clamp_segment_index(*bone, headtail, &index, &fac);
 
         /* apply full transformation of the segment if requested */
         if (full_bbone) {
@@ -788,7 +788,7 @@ static void constraint_target_to_mat4(Object *ob,
     }
 
     /* convert matrix space as required */
-    BKE_constraint_mat_convertspace(ob, pchan, cob, mat, from, to, false);
+    BLK_constraint_mat_convertspace(ob, pchan, cob, mat, from, to, false);
   }
 }
 
@@ -901,7 +901,7 @@ static bool default_get_tarmat_full_bbone(Depsgraph * /*depsgraph*/,
 \
     if (ct->tar) { \
       if ((ct->tar->type == OB_ARMATURE) && (ct->subtarget[0])) { \
-        bPoseChannel *pchan = BKE_pose_channel_find_name(ct->tar->pose, ct->subtarget); \
+        bPoseChannel *pchan = BLK_pose_channel_find_name(ct->tar->pose, ct->subtarget); \
         ct->type = CONSTRAINT_OBTYPE_BONE; \
         ct->rotOrder = (pchan) ? (pchan->rotmode) : int(EULER_ORDER_DEFAULT); \
       } \
@@ -1575,7 +1575,7 @@ static bool followpath_get_tarmat(Depsgraph * /*depsgraph*/,
     }
   }
 
-  if (!BKE_where_on_path(ct->tar,
+  if (!BLK_where_on_path(ct->tar,
                          curvetime,
                          vec,
                          nullptr,
@@ -2559,7 +2559,7 @@ static bool armdef_get_tarmat(Depsgraph * /*depsgraph*/,
     return false;
   }
 
-  bPoseChannel *pchan = BKE_pose_channel_find_name(ct->tar->pose, ct->subtarget);
+  bPoseChannel *pchan = BLK_pose_channel_find_name(ct->tar->pose, ct->subtarget);
   if (pchan == nullptr) {
     unit_m4(ct->matrix);
     return false;
@@ -2636,7 +2636,7 @@ static void armdef_accumulate_bone(const bConstraintTarget *ct,
     /* Blend the matrix. */
     int index;
     float blend;
-    BKE_pchan_bbone_deform_segment_index(pchanbone, co, &index, &blend);
+    BLK_pchan_bbone_deform_segment_index(pchanbone, co, &index, &blend);
 
     if (r_sum_dq != nullptr) {
       /* Compute the object space rest matrix of the segment. */
@@ -2719,7 +2719,7 @@ static void armdef_evaluate(bConstraint *con,
       return;
     }
 
-    bPoseChannel *pchan = BKE_pose_channel_find_name(ct.tar->pose, ct.subtarget);
+    bPoseChannel *pchan = BLK_pose_channel_find_name(ct.tar->pose, ct.subtarget);
     if (pchan == nullptr) {
       return;
     }
@@ -2893,7 +2893,7 @@ static bool actcon_get_tarmat(Depsgraph *depsgraph,
 
   CLAMP(s, 0, 1);
   t = (s * (data->end - data->start)) + data->start;
-  const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(depsgraph, t);
+  const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(depsgraph, t);
 
   if (G.debug & G_DEBUG) {
     printf("do Action Constraint %s - Ob %s Pchan %s\n",
@@ -2915,7 +2915,7 @@ static bool actcon_get_tarmat(Depsgraph *depsgraph,
                        data->action_slot_handle,
                        nullptr,
                        &anim_eval_context);
-    BKE_object_to_mat4(&workob, ct->matrix);
+    BLK_object_to_mat4(&workob, ct->matrix);
   }
   else if (cob->type == CONSTRAINT_OBTYPE_BONE) {
     Object workob;
@@ -2928,7 +2928,7 @@ static bool actcon_get_tarmat(Depsgraph *depsgraph,
      * including rotation order, otherwise this fails. */
     pchan = cob->pchan;
 
-    tchan = BKE_pose_channel_ensure(&pose, pchan->name);
+    tchan = BLK_pose_channel_ensure(&pose, pchan->name);
     tchan->rotmode = pchan->rotmode;
 
     /* evaluate action using workob (it will only set the PoseChannel in question) */
@@ -2944,11 +2944,11 @@ static bool actcon_get_tarmat(Depsgraph *depsgraph,
      * The Armature bone that it represents is from cob->ob's armature. At the time of writing, it
      * is only used to get its BONE_CONNECTED flag. */
     Bone *pchan_bone = pchan->bone_get(*cob->ob);
-    BKE_pchan_calc_mat({tchan, pchan_bone});
+    BLK_pchan_calc_mat({tchan, pchan_bone});
     copy_m4_m4(ct->matrix, tchan->chan_mat);
 
     /* Clean up */
-    BKE_pose_free_data(&pose);
+    BLK_pose_free_data(&pose);
   }
   else {
     /* behavior undefined... */
@@ -3900,7 +3900,7 @@ static void clampto_evaluate(bConstraint *con,
 
     unit_m4(targetMatrix);
     INIT_MINMAX(curveMin, curveMax);
-    if (const std::optional<Bounds<float3>> bounds = BKE_object_boundbox_get(ct->tar)) {
+    if (const std::optional<Bounds<float3>> bounds = BLK_object_boundbox_get(ct->tar)) {
       copy_v3_v3(curveMin, bounds->min);
       copy_v3_v3(curveMax, bounds->max);
     }
@@ -3991,7 +3991,7 @@ static void clampto_evaluate(bConstraint *con,
       }
 
       /* 3. position on curve */
-      if (BKE_where_on_path(ct->tar, curvetime, vec, nullptr, nullptr, nullptr, nullptr)) {
+      if (BLK_where_on_path(ct->tar, curvetime, vec, nullptr, nullptr, nullptr, nullptr)) {
         unit_m4(totmat);
         copy_v3_v3(totmat[3], vec);
 
@@ -4102,7 +4102,7 @@ static void transform_evaluate(bConstraint *con,
         from_max = data->from_max_scale;
         break;
       case TRANS_ROTATION:
-        BKE_driver_target_matrix_to_rot_channels(
+        BLK_driver_target_matrix_to_rot_channels(
             ct->matrix, cob->rotOrder, data->from_rotation_mode, -1, true, dbuf);
         from_min = data->from_min_rot;
         from_max = data->from_max_rot;
@@ -4294,14 +4294,14 @@ static bool shrinkwrap_get_tarmat(Depsgraph * /*depsgraph*/,
   float track_no[3] = {0.0f, 0.0f, 0.0f};
 
   SpaceTransform transform;
-  Mesh *target_eval = BKE_object_get_evaluated_mesh(ct->tar);
+  Mesh *target_eval = BLK_object_get_evaluated_mesh(ct->tar);
 
   copy_m4_m4(ct->matrix, cob->matrix);
 
   bool do_track_normal = (scon->flag & CON_SHRINKWRAP_TRACK_NORMAL) != 0;
   ShrinkwrapTreeData tree;
 
-  if (!BKE_shrinkwrap_init_tree(
+  if (!BLK_shrinkwrap_init_tree(
           &tree, target_eval, scon->shrinkType, scon->shrinkMode, do_track_normal))
   {
     return false;
@@ -4320,7 +4320,7 @@ static bool shrinkwrap_get_tarmat(Depsgraph * /*depsgraph*/,
 
       BLI_space_transform_apply(&transform, co);
 
-      BKE_shrinkwrap_find_nearest_surface(&tree, &nearest, co, scon->shrinkType);
+      BLK_shrinkwrap_find_nearest_surface(&tree, &nearest, co, scon->shrinkType);
 
       if (nearest.index < 0) {
         fail = true;
@@ -4330,12 +4330,12 @@ static bool shrinkwrap_get_tarmat(Depsgraph * /*depsgraph*/,
       if (scon->shrinkType != MOD_SHRINKWRAP_NEAREST_VERTEX) {
         if (do_track_normal) {
           track_normal = true;
-          BKE_shrinkwrap_compute_smooth_normal(
+          BLK_shrinkwrap_compute_smooth_normal(
               &tree, nullptr, nearest.index, nearest.co, nearest.no, track_no);
           BLI_space_transform_invert_normal(&transform, track_no);
         }
 
-        BKE_shrinkwrap_snap_point_to_surface(&tree,
+        BLK_shrinkwrap_snap_point_to_surface(&tree,
                                              nullptr,
                                              scon->shrinkMode,
                                              nearest.index,
@@ -4385,7 +4385,7 @@ static bool shrinkwrap_get_tarmat(Depsgraph * /*depsgraph*/,
        * object case, because SpaceTransform also takes it into account when handling normals.
        * See #42447. */
       unit_m4(mat);
-      BKE_constraint_mat_convertspace(
+      BLK_constraint_mat_convertspace(
           cob->ob, cob->pchan, cob, mat, CONSTRAINT_SPACE_LOCAL, scon->projAxisSpace, true);
       invert_m4(mat);
       mul_mat3_m4_v3(mat, no);
@@ -4397,7 +4397,7 @@ static bool shrinkwrap_get_tarmat(Depsgraph * /*depsgraph*/,
 
       char cull_mode = scon->flag & CON_SHRINKWRAP_PROJECT_CULL_MASK;
 
-      BKE_shrinkwrap_project_normal(cull_mode, co, no, &transform, &tree, &hit);
+      BLK_shrinkwrap_project_normal(cull_mode, co, no, &transform, &tree, &hit);
 
       if (scon->flag & CON_SHRINKWRAP_PROJECT_OPPOSITE) {
         float inv_no[3];
@@ -4407,7 +4407,7 @@ static bool shrinkwrap_get_tarmat(Depsgraph * /*depsgraph*/,
           cull_mode ^= CON_SHRINKWRAP_PROJECT_CULL_MASK;
         }
 
-        BKE_shrinkwrap_project_normal(cull_mode, co, inv_no, &transform, &tree, &hit);
+        BLK_shrinkwrap_project_normal(cull_mode, co, inv_no, &transform, &tree, &hit);
       }
 
       if (hit.index < 0) {
@@ -4417,17 +4417,17 @@ static bool shrinkwrap_get_tarmat(Depsgraph * /*depsgraph*/,
 
       if (do_track_normal) {
         track_normal = true;
-        BKE_shrinkwrap_compute_smooth_normal(
+        BLK_shrinkwrap_compute_smooth_normal(
             &tree, &transform, hit.index, hit.co, hit.no, track_no);
       }
 
-      BKE_shrinkwrap_snap_point_to_surface(
+      BLK_shrinkwrap_snap_point_to_surface(
           &tree, &transform, scon->shrinkMode, hit.index, hit.co, hit.no, scon->dist, co, co);
       break;
     }
   }
 
-  BKE_shrinkwrap_free_tree(&tree);
+  BLK_shrinkwrap_free_tree(&tree);
 
   if (fail) {
     /* Don't move the point */
@@ -4906,9 +4906,9 @@ static MovieTrackingObject *followtrack_tracking_object_get(bConstraint *con, bC
   bFollowTrackConstraint *data = static_cast<bFollowTrackConstraint *>(con->data);
 
   if (data->object[0]) {
-    return BKE_tracking_object_get_named(tracking, data->object);
+    return BLK_tracking_object_get_named(tracking, data->object);
   }
-  return BKE_tracking_object_get_camera(tracking);
+  return BLK_tracking_object_get_camera(tracking);
 }
 
 static Object *followtrack_camera_object_get(bConstraint *con, bConstraintOb *cob)
@@ -4967,13 +4967,13 @@ static bool followtrack_context_init(FollowTrackContext *context,
     return false;
   }
 
-  context->track = BKE_tracking_object_find_track_with_name(context->tracking_object, data->track);
+  context->track = BLK_tracking_object_find_track_with_name(context->tracking_object, data->track);
   if (context->track == nullptr) {
     return false;
   }
 
   context->depsgraph_time = DEG_get_ctime(context->depsgraph);
-  context->clip_frame = BKE_movieclip_remap_scene_to_clip_frame(context->clip,
+  context->clip_frame = BLK_movieclip_remap_scene_to_clip_frame(context->clip,
                                                                 context->depsgraph_time);
 
   return true;
@@ -4997,7 +4997,7 @@ static void followtrack_evaluate_using_3d_position_object(FollowTrackContext *co
 
   /* Calculate inverted matrix of the solved camera at the current time. */
   float reconstructed_camera_mat[4][4];
-  BKE_tracking_camera_get_reconstructed_interpolate(
+  BLK_tracking_camera_get_reconstructed_interpolate(
       tracking, tracking_object, context->clip_frame, reconstructed_camera_mat);
   float reconstructed_camera_mat_inv[4][4];
   invert_m4_m4(reconstructed_camera_mat_inv, reconstructed_camera_mat);
@@ -5017,7 +5017,7 @@ static void followtrack_evaluate_using_3d_position_camera(FollowTrackContext *co
   copy_m4_m4(obmat, cob->matrix);
 
   float reconstructed_camera_mat[4][4];
-  BKE_tracking_get_camera_object_matrix(camera_object, reconstructed_camera_mat);
+  BLK_tracking_get_camera_object_matrix(camera_object, reconstructed_camera_mat);
 
   mul_m4_m4m4(cob->matrix, obmat, reconstructed_camera_mat);
   translate_m4(cob->matrix, track->bundle_pos[0], track->bundle_pos[1], track->bundle_pos[2]);
@@ -5052,7 +5052,7 @@ static void followtrack_undistort_if_needed(FollowTrackContext *context,
   marker_position[0] *= clip_width;
   marker_position[1] *= clip_height;
 
-  BKE_tracking_undistort_v2(
+  BLK_tracking_undistort_v2(
       context->tracking, clip_width, clip_height, marker_position, marker_position);
 
   /* Normalize pixel coordinates back. */
@@ -5111,7 +5111,7 @@ static float followtrack_distance_from_viewplane_get(FollowTrackContext *context
   Object *camera_object = context->camera_object;
 
   float camera_matrix[4][4];
-  BKE_object_where_is_calc_mat4(camera_object, camera_matrix);
+  BLK_object_where_is_calc_mat4(camera_object, camera_matrix);
 
   const float z_axis[3] = {0.0f, 0.0f, 1.0f};
 
@@ -5139,7 +5139,7 @@ static void followtrack_project_to_depth_object_if_needed(FollowTrackContext *co
   }
 
   Object *depth_object = context->depth_object;
-  const Mesh *depth_mesh = BKE_object_get_evaluated_mesh(depth_object);
+  const Mesh *depth_mesh = BLK_object_get_evaluated_mesh(depth_object);
   if (depth_mesh == nullptr) {
     return;
   }
@@ -5158,7 +5158,7 @@ static void followtrack_project_to_depth_object_if_needed(FollowTrackContext *co
 
   /* In edit-mode, we _could_ create a BVH tree from the edit mesh, for now, just convert mesh data
    * since this isn't typically used in edit-mode. */
-  BKE_mesh_wrapper_ensure_mdata(const_cast<Mesh *>(depth_mesh));
+  BLK_mesh_wrapper_ensure_mdata(const_cast<Mesh *>(depth_mesh));
 
   if (depth_mesh->faces_num == 0) {
     return;
@@ -5188,19 +5188,19 @@ static void followtrack_evaluate_using_2d_position(FollowTrackContext *context, 
 
   int clip_width, clip_height;
   MovieClipUser user = {};
-  BKE_movieclip_user_set_frame(&user, clip_frame);
-  BKE_movieclip_get_size(clip, &user, &clip_width, &clip_height);
+  BLK_movieclip_user_set_frame(&user, clip_frame);
+  BLK_movieclip_get_size(clip, &user, &clip_width, &clip_height);
 
   float marker_position[2];
-  BKE_tracking_marker_get_subframe_position(track, clip_frame, marker_position);
+  BLK_tracking_marker_get_subframe_position(track, clip_frame, marker_position);
 
   followtrack_undistort_if_needed(context, clip_width, clip_height, marker_position);
   followtrack_fit_frame(context, clip_width, clip_height, marker_position);
 
   float rmat[4][4];
   CameraParams params;
-  BKE_camera_params_init(&params);
-  BKE_camera_params_from_object(&params, camera_object);
+  BLK_camera_params_init(&params);
+  BLK_camera_params_from_object(&params, camera_object);
 
   if (params.is_ortho) {
     float vec[3];
@@ -5319,11 +5319,11 @@ static void camerasolver_evaluate(bConstraint *con,
   if (clip) {
     float mat[4][4], obmat[4][4];
     MovieTracking *tracking = &clip->tracking;
-    MovieTrackingObject *tracking_object = BKE_tracking_object_get_camera(tracking);
+    MovieTrackingObject *tracking_object = BLK_tracking_object_get_camera(tracking);
     const float ctime = DEG_get_ctime(depsgraph);
-    const float framenr = BKE_movieclip_remap_scene_to_clip_frame(clip, ctime);
+    const float framenr = BLK_movieclip_remap_scene_to_clip_frame(clip, ctime);
 
-    BKE_tracking_camera_get_reconstructed_interpolate(tracking, tracking_object, framenr, mat);
+    BLK_tracking_camera_get_reconstructed_interpolate(tracking, tracking_object, framenr, mat);
 
     copy_m4_m4(obmat, cob->matrix);
 
@@ -5383,16 +5383,16 @@ static void objectsolver_evaluate(bConstraint *con,
   }
 
   MovieTracking *tracking = &clip->tracking;
-  MovieTrackingObject *tracking_object = BKE_tracking_object_get_named(tracking, data->object);
+  MovieTrackingObject *tracking_object = BLK_tracking_object_get_named(tracking, data->object);
   if (!tracking_object) {
     return;
   }
 
   float mat[4][4], obmat[4][4], imat[4][4], parmat[4][4];
   float ctime = DEG_get_ctime(depsgraph);
-  float framenr = BKE_movieclip_remap_scene_to_clip_frame(clip, ctime);
+  float framenr = BLK_movieclip_remap_scene_to_clip_frame(clip, ctime);
 
-  BKE_tracking_camera_get_reconstructed_interpolate(tracking, tracking_object, framenr, mat);
+  BLK_tracking_camera_get_reconstructed_interpolate(tracking, tracking_object, framenr, mat);
 
   invert_m4_m4(imat, mat);
   mul_m4_m4m4(parmat, camob->object_to_world().ptr(), imat);
@@ -5457,12 +5457,12 @@ static void transformcache_evaluate(bConstraint *con,
   }
 
   const float frame = DEG_get_ctime(cob->depsgraph);
-  const double time = BKE_cachefile_time_offset(
+  const double time = BLK_cachefile_time_offset(
       cache_file, double(frame), scene->frames_per_second());
 
   if (!data->reader || !STREQ(data->reader_object_path, data->object_path)) {
     STRNCPY(data->reader_object_path, data->object_path);
-    BKE_cachefile_reader_open(cache_file, &data->reader, cob->ob, data->object_path);
+    BLK_cachefile_reader_open(cache_file, &data->reader, cob->ob, data->object_path);
   }
 
   switch (cache_file->type) {
@@ -5505,7 +5505,7 @@ static void transformcache_free(bConstraint *con)
   bTransformCacheConstraint *data = static_cast<bTransformCacheConstraint *>(con->data);
 
   if (data->reader) {
-    BKE_cachefile_reader_free(data->cache_file, &data->reader);
+    BLK_cachefile_reader_free(data->cache_file, &data->reader);
     data->reader_object_path[0] = '\0';
   }
 }
@@ -5864,7 +5864,7 @@ static void constraints_init_typeinfo()
   constraintsTypeInfo[31] = &CTI_ATTRIBUTE;       /* Attribute Transform Constraint */
 }
 
-const bConstraintTypeInfo *BKE_constraint_typeinfo_from_type(int type)
+const bConstraintTypeInfo *BLK_constraint_typeinfo_from_type(int type)
 {
   /* initialize the type-info list? */
   if (CTI_INIT) {
@@ -5883,11 +5883,11 @@ const bConstraintTypeInfo *BKE_constraint_typeinfo_from_type(int type)
   return nullptr;
 }
 
-const bConstraintTypeInfo *BKE_constraint_typeinfo_get(bConstraint *con)
+const bConstraintTypeInfo *BLK_constraint_typeinfo_get(bConstraint *con)
 {
   /* only return typeinfo for valid constraints */
   if (con) {
-    return BKE_constraint_typeinfo_from_type(con->type);
+    return BLK_constraint_typeinfo_from_type(con->type);
   }
 
   return nullptr;
@@ -5901,7 +5901,7 @@ const bConstraintTypeInfo *BKE_constraint_typeinfo_get(bConstraint *con)
 /* ---------- Data Management ------- */
 
 /**
- * Helper function for #BKE_constraint_free_data() - unlinks references.
+ * Helper function for #BLK_constraint_free_data() - unlinks references.
  */
 static void con_unlink_refs_cb(bConstraint * /*con*/,
                                ID **idpoin,
@@ -5917,7 +5917,7 @@ static void con_unlink_refs_cb(bConstraint * /*con*/,
  * Helper function to invoke the id_looper callback, including custom space.
  *
  * \param flag: is unused right now, but it's kept as a reminder that new code may need to check
- * flags as well. See enum #LibraryForeachIDFlag in `BKE_lib_query.hh`.
+ * flags as well. See enum #LibraryForeachIDFlag in `BLK_lib_query.hh`.
  */
 static void con_invoke_id_looper(const bConstraintTypeInfo *cti,
                                  bConstraint *con,
@@ -5932,10 +5932,10 @@ static void con_invoke_id_looper(const bConstraintTypeInfo *cti,
   func(con, reinterpret_cast<ID **>(&con->space_object), false, userdata);
 }
 
-void BKE_constraint_free_data_ex(bConstraint *con, bool do_id_user)
+void BLK_constraint_free_data_ex(bConstraint *con, bool do_id_user)
 {
   if (con->data) {
-    const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_get(con);
+    const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_get(con);
 
     if (cti) {
       /* perform any special freeing constraint may have */
@@ -5954,31 +5954,31 @@ void BKE_constraint_free_data_ex(bConstraint *con, bool do_id_user)
   }
 }
 
-void BKE_constraint_free_data(bConstraint *con)
+void BLK_constraint_free_data(bConstraint *con)
 {
-  BKE_constraint_free_data_ex(con, true);
+  BLK_constraint_free_data_ex(con, true);
 }
 
-void BKE_constraints_free_ex(ListBaseT<bConstraint> *list, bool do_id_user)
+void BLK_constraints_free_ex(ListBaseT<bConstraint> *list, bool do_id_user)
 {
   /* Free constraint data and also any extra data */
   for (bConstraint &con : *list) {
-    BKE_constraint_free_data_ex(&con, do_id_user);
+    BLK_constraint_free_data_ex(&con, do_id_user);
   }
 
   /* Free the whole list */
   list->free_no_destruct();
 }
 
-void BKE_constraints_free(ListBaseT<bConstraint> *list)
+void BLK_constraints_free(ListBaseT<bConstraint> *list)
 {
-  BKE_constraints_free_ex(list, true);
+  BLK_constraints_free_ex(list, true);
 }
 
 static bool constraint_remove(ListBaseT<bConstraint> *list, bConstraint *con)
 {
   if (con) {
-    BKE_constraint_free_data(con);
+    BLK_constraint_free_data(con);
     BLI_freelinkN(list, con);
     return true;
   }
@@ -5986,9 +5986,9 @@ static bool constraint_remove(ListBaseT<bConstraint> *list, bConstraint *con)
   return false;
 }
 
-bool BKE_constraint_remove_ex(ListBaseT<bConstraint> *list, Object *ob, bConstraint *con)
+bool BLK_constraint_remove_ex(ListBaseT<bConstraint> *list, Object *ob, bConstraint *con)
 {
-  BKE_animdata_drivers_remove_for_rna_struct(ob->id, *RNA_Constraint, con);
+  BLK_animdata_drivers_remove_for_rna_struct(ob->id, *RNA_Constraint, con);
 
   const short type = con->type;
   if (constraint_remove(list, con)) {
@@ -6002,7 +6002,7 @@ bool BKE_constraint_remove_ex(ListBaseT<bConstraint> *list, Object *ob, bConstra
   return false;
 }
 
-bool BKE_constraint_apply_for_object(Depsgraph *depsgraph,
+bool BLK_constraint_apply_for_object(Depsgraph *depsgraph,
                                      Scene *scene,
                                      Object *ob,
                                      bConstraint *con)
@@ -6011,68 +6011,68 @@ bool BKE_constraint_apply_for_object(Depsgraph *depsgraph,
     return false;
   }
 
-  const float ctime = BKE_scene_frame_get(scene);
+  const float ctime = BLK_scene_frame_get(scene);
 
   /* Do this all in the evaluated domain (e.g. shrinkwrap needs to access evaluated constraint
    * target mesh). */
   Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
   Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
-  bConstraint *con_eval = BKE_constraints_find_name(&ob_eval->constraints, con->name);
+  bConstraint *con_eval = BLK_constraints_find_name(&ob_eval->constraints, con->name);
 
-  bConstraint *new_con = BKE_constraint_duplicate_ex(con_eval, 0, ID_IS_EDITABLE(ob));
+  bConstraint *new_con = BLK_constraint_duplicate_ex(con_eval, 0, ID_IS_EDITABLE(ob));
   ListBaseT<bConstraint> single_con = {new_con, new_con};
 
-  bConstraintOb *cob = BKE_constraints_make_evalob(
+  bConstraintOb *cob = BLK_constraints_make_evalob(
       depsgraph, scene_eval, ob_eval, nullptr, CONSTRAINT_OBTYPE_OBJECT);
   /* Undo the effect of the current constraint stack evaluation. */
   mul_m4_m4m4(cob->matrix, ob_eval->constinv, cob->matrix);
 
   /* Evaluate single constraint. */
-  BKE_constraints_solve(depsgraph, &single_con, cob, ctime);
+  BLK_constraints_solve(depsgraph, &single_con, cob, ctime);
   /* Copy transforms back. This will leave the object in a bad state
    * as ob->constinv will be wrong until next evaluation. */
-  BKE_constraints_clear_evalob(cob);
+  BLK_constraints_clear_evalob(cob);
 
   /* Free the copied constraint. */
-  BKE_constraint_free_data(new_con);
+  BLK_constraint_free_data(new_con);
   BLI_freelinkN(&single_con, new_con);
 
   /* Apply transform from matrix. */
-  BKE_object_apply_mat4(ob, ob_eval->object_to_world().ptr(), true, true);
+  BLK_object_apply_mat4(ob, ob_eval->object_to_world().ptr(), true, true);
 
   return true;
 }
 
-bool BKE_constraint_apply_and_remove_for_object(Depsgraph *depsgraph,
+bool BLK_constraint_apply_and_remove_for_object(Depsgraph *depsgraph,
                                                 Scene *scene,
                                                 ListBaseT<bConstraint> *constraints,
                                                 Object *ob,
                                                 bConstraint *con)
 {
-  if (!BKE_constraint_apply_for_object(depsgraph, scene, ob, con)) {
+  if (!BLK_constraint_apply_for_object(depsgraph, scene, ob, con)) {
     return false;
   }
 
-  return BKE_constraint_remove_ex(constraints, ob, con);
+  return BLK_constraint_remove_ex(constraints, ob, con);
 }
 
-bool BKE_constraint_apply_for_pose(
+bool BLK_constraint_apply_for_pose(
     Depsgraph *depsgraph, Scene *scene, Object *ob, bPoseChannel *pchan, bConstraint *con)
 {
   if (!con) {
     return false;
   }
 
-  const float ctime = BKE_scene_frame_get(scene);
+  const float ctime = BLK_scene_frame_get(scene);
 
   /* Do this all in the evaluated domain (e.g. shrinkwrap needs to access evaluated constraint
    * target mesh). */
   Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
   Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
-  bPoseChannel *pchan_eval = BKE_pose_channel_find_name(ob_eval->pose, pchan->name);
-  bConstraint *con_eval = BKE_constraints_find_name(&pchan_eval->constraints, con->name);
+  bPoseChannel *pchan_eval = BLK_pose_channel_find_name(ob_eval->pose, pchan->name);
+  bConstraint *con_eval = BLK_constraints_find_name(&pchan_eval->constraints, con->name);
 
-  bConstraint *new_con = BKE_constraint_duplicate_ex(con_eval, 0, ID_IS_EDITABLE(ob));
+  bConstraint *new_con = BLK_constraint_duplicate_ex(con_eval, 0, ID_IS_EDITABLE(ob));
   ListBaseT<bConstraint> single_con;
   single_con.first_ = new_con;
   single_con.last_ = new_con;
@@ -6080,16 +6080,16 @@ bool BKE_constraint_apply_for_pose(
   float vec[3];
   copy_v3_v3(vec, pchan_eval->pose_mat[3]);
 
-  bConstraintOb *cob = BKE_constraints_make_evalob(
+  bConstraintOb *cob = BLK_constraints_make_evalob(
       depsgraph, scene_eval, ob_eval, pchan_eval, CONSTRAINT_OBTYPE_BONE);
   /* Undo the effects of currently applied constraints. */
   mul_m4_m4m4(cob->matrix, pchan_eval->constinv, cob->matrix);
   /* Evaluate single constraint. */
-  BKE_constraints_solve(depsgraph, &single_con, cob, ctime);
-  BKE_constraints_clear_evalob(cob);
+  BLK_constraints_solve(depsgraph, &single_con, cob, ctime);
+  BLK_constraints_clear_evalob(cob);
 
   /* Free the copied constraint. */
-  BKE_constraint_free_data(new_con);
+  BLK_constraint_free_data(new_con);
   BLI_freelinkN(&single_con, new_con);
 
   /* Prevent constraints breaking a chain. */
@@ -6100,27 +6100,27 @@ bool BKE_constraint_apply_for_pose(
 
   /* Apply transform from matrix. */
   float mat[4][4];
-  BKE_armature_mat_pose_to_bone({pchan, pchan_bone}, pchan_eval->pose_mat, mat);
-  BKE_pchan_apply_mat4(pchan, mat, true);
+  BLK_armature_mat_pose_to_bone({pchan, pchan_bone}, pchan_eval->pose_mat, mat);
+  BLK_pchan_apply_mat4(pchan, mat, true);
 
   return true;
 }
 
-bool BKE_constraint_apply_and_remove_for_pose(Depsgraph *depsgraph,
+bool BLK_constraint_apply_and_remove_for_pose(Depsgraph *depsgraph,
                                               Scene *scene,
                                               ListBaseT<bConstraint> *constraints,
                                               Object *ob,
                                               bConstraint *con,
                                               bPoseChannel *pchan)
 {
-  if (!BKE_constraint_apply_for_pose(depsgraph, scene, ob, pchan, con)) {
+  if (!BLK_constraint_apply_for_pose(depsgraph, scene, ob, pchan, con)) {
     return false;
   }
 
-  return BKE_constraint_remove_ex(constraints, ob, con);
+  return BLK_constraint_remove_ex(constraints, ob, con);
 }
 
-void BKE_constraint_panel_expand(bConstraint *con)
+void BLK_constraint_panel_expand(bConstraint *con)
 {
   con->ui_expand_flag |= UI_PANEL_DATA_EXPAND_ROOT;
 }
@@ -6131,7 +6131,7 @@ void BKE_constraint_panel_expand(bConstraint *con)
 static bConstraint *add_new_constraint_internal(const char *name, eBConstraint_Types type)
 {
   bConstraint *con = MEM_new<bConstraint>("Constraint");
-  const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_from_type(type);
+  const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_from_type(type);
   const char *newName;
 
   /* Set up a generic constraint data-block. */
@@ -6185,10 +6185,10 @@ static void add_new_constraint_to_list(Object *ob, bPoseChannel *pchan, bConstra
      * (otherwise unique-naming code will fail, since it assumes element exists in list)
      */
     BLI_addtail(list, con);
-    BKE_constraint_unique_name(con, list);
+    BLK_constraint_unique_name(con, list);
 
     /* make this constraint the active one */
-    BKE_constraints_active_set(list, con);
+    BLK_constraints_active_set(list, con);
   }
 }
 
@@ -6234,7 +6234,7 @@ static bConstraint *add_new_constraint(Object *ob,
   return con;
 }
 
-bool BKE_constraint_target_uses_bbone(bConstraint *con, bConstraintTarget *ct)
+bool BLK_constraint_target_uses_bbone(bConstraint *con, bConstraintTarget *ct)
 {
   if (ct->flag & CONSTRAINT_TAR_CUSTOM_SPACE) {
     return false;
@@ -6245,7 +6245,7 @@ bool BKE_constraint_target_uses_bbone(bConstraint *con, bConstraintTarget *ct)
 
 /* ......... */
 
-bConstraint *BKE_constraint_add_for_pose(Object *ob,
+bConstraint *BLK_constraint_add_for_pose(Object *ob,
                                          bPoseChannel *pchan,
                                          const char *name,
                                          eBConstraint_Types type)
@@ -6257,20 +6257,20 @@ bConstraint *BKE_constraint_add_for_pose(Object *ob,
   return add_new_constraint(ob, pchan, name, type);
 }
 
-bConstraint *BKE_constraint_add_for_object(Object *ob, const char *name, eBConstraint_Types type)
+bConstraint *BLK_constraint_add_for_object(Object *ob, const char *name, eBConstraint_Types type)
 {
   return add_new_constraint(ob, nullptr, name, type);
 }
 
 /* ......... */
 
-void BKE_constraints_id_loop(ListBaseT<bConstraint> *conlist,
+void BLK_constraints_id_loop(ListBaseT<bConstraint> *conlist,
                              ConstraintIDFunc func,
                              const int flag,
                              void *userdata)
 {
   for (bConstraint &con : *conlist) {
-    const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_get(&con);
+    const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_get(&con);
 
     if (cti) {
       con_invoke_id_looper(cti, &con, func, flag, userdata);
@@ -6280,7 +6280,7 @@ void BKE_constraints_id_loop(ListBaseT<bConstraint> *conlist,
 
 /* ......... */
 
-/* helper for BKE_constraints_copy(), to be used for making sure that ID's are valid */
+/* helper for BLK_constraints_copy(), to be used for making sure that ID's are valid */
 static void con_extern_cb(bConstraint * /*con*/,
                           ID **idpoin,
                           bool /*is_reference*/,
@@ -6292,7 +6292,7 @@ static void con_extern_cb(bConstraint * /*con*/,
 }
 
 /**
- * Helper for #BKE_constraints_copy(),
+ * Helper for #BLK_constraints_copy(),
  * to be used for making sure that user-counts of copied ID's are fixed up.
  */
 static void con_fix_copied_refs_cb(bConstraint * /*con*/,
@@ -6312,7 +6312,7 @@ static void constraint_copy_data_ex(bConstraint *dst,
                                     const int flag,
                                     const bool do_extern)
 {
-  const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_get(src);
+  const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_get(src);
 
   /* make a new copy of the constraint's data */
   dst->data = MEM_dupalloc_void(dst->data);
@@ -6337,7 +6337,7 @@ static void constraint_copy_data_ex(bConstraint *dst,
   }
 }
 
-bConstraint *BKE_constraint_duplicate_ex(bConstraint *src, const int flag, const bool do_extern)
+bConstraint *BLK_constraint_duplicate_ex(bConstraint *src, const int flag, const bool do_extern)
 {
   bConstraint *dst = MEM_dupalloc(src);
   constraint_copy_data_ex(dst, src, flag, do_extern);
@@ -6345,25 +6345,25 @@ bConstraint *BKE_constraint_duplicate_ex(bConstraint *src, const int flag, const
   return dst;
 }
 
-bConstraint *BKE_constraint_copy_for_pose(Object *ob, bPoseChannel *pchan, bConstraint *src)
+bConstraint *BLK_constraint_copy_for_pose(Object *ob, bPoseChannel *pchan, bConstraint *src)
 {
   if (pchan == nullptr) {
     return nullptr;
   }
 
-  bConstraint *new_con = BKE_constraint_duplicate_ex(src, 0, ID_IS_EDITABLE(ob));
+  bConstraint *new_con = BLK_constraint_duplicate_ex(src, 0, ID_IS_EDITABLE(ob));
   add_new_constraint_to_list(ob, pchan, new_con);
   return new_con;
 }
 
-bConstraint *BKE_constraint_copy_for_object(Object *ob, bConstraint *src)
+bConstraint *BLK_constraint_copy_for_object(Object *ob, bConstraint *src)
 {
-  bConstraint *new_con = BKE_constraint_duplicate_ex(src, 0, ID_IS_EDITABLE(ob));
+  bConstraint *new_con = BLK_constraint_duplicate_ex(src, 0, ID_IS_EDITABLE(ob));
   add_new_constraint_to_list(ob, nullptr, new_con);
   return new_con;
 }
 
-void BKE_constraints_copy_ex(ListBaseT<bConstraint> *dst,
+void BLK_constraints_copy_ex(ListBaseT<bConstraint> *dst,
                              const ListBaseT<bConstraint> *src,
                              const int flag,
                              bool do_extern)
@@ -6383,21 +6383,21 @@ void BKE_constraints_copy_ex(ListBaseT<bConstraint> *dst,
   }
 }
 
-void BKE_constraints_copy(ListBaseT<bConstraint> *dst,
+void BLK_constraints_copy(ListBaseT<bConstraint> *dst,
                           const ListBaseT<bConstraint> *src,
                           bool do_extern)
 {
-  BKE_constraints_copy_ex(dst, src, 0, do_extern);
+  BLK_constraints_copy_ex(dst, src, 0, do_extern);
 }
 
 /* ......... */
 
-bConstraint *BKE_constraints_find_name(ListBaseT<bConstraint> *list, const char *name)
+bConstraint *BLK_constraints_find_name(ListBaseT<bConstraint> *list, const char *name)
 {
   return static_cast<bConstraint *>(BLI_findstring(list, name, offsetof(bConstraint, name)));
 }
 
-bConstraint *BKE_constraints_active_get(ListBaseT<bConstraint> *list)
+bConstraint *BLK_constraints_active_get(ListBaseT<bConstraint> *list)
 {
 
   /* search for the first constraint with the 'active' flag set */
@@ -6413,7 +6413,7 @@ bConstraint *BKE_constraints_active_get(ListBaseT<bConstraint> *list)
   return nullptr;
 }
 
-void BKE_constraints_active_set(ListBaseT<bConstraint> *list, bConstraint *con)
+void BLK_constraints_active_set(ListBaseT<bConstraint> *list, bConstraint *con)
 {
 
   if (list) {
@@ -6428,7 +6428,7 @@ void BKE_constraints_active_set(ListBaseT<bConstraint> *list, bConstraint *con)
   }
 }
 
-bool BKE_constraint_has_influence(const bConstraint *con)
+bool BLK_constraint_has_influence(const bConstraint *con)
 {
   if (con->flag & CONSTRAINT_OFF) {
     return false;
@@ -6468,7 +6468,7 @@ static bConstraint *constraint_list_find_from_target(ListBaseT<bConstraint> *con
   return nullptr;
 }
 
-bConstraint *BKE_constraint_find_from_target(Object *ob,
+bConstraint *BLK_constraint_find_from_target(Object *ob,
                                              bConstraintTarget *tgt,
                                              bPoseChannel **r_pchan)
 {
@@ -6565,7 +6565,7 @@ static bConstraint *constraint_find_original_for_update(bConstraintOb *cob, bCon
   return orig_con;
 }
 
-bool BKE_constraint_is_nonlocal_in_liboverride(const Object *ob, const bConstraint *con)
+bool BLK_constraint_is_nonlocal_in_liboverride(const Object *ob, const bConstraint *con)
 {
   return (ID_IS_OVERRIDE_LIBRARY(ob) &&
           (con == nullptr || (con->flag & CONSTRAINT_OVERRIDE_LIBRARY_LOCAL) == 0));
@@ -6573,11 +6573,11 @@ bool BKE_constraint_is_nonlocal_in_liboverride(const Object *ob, const bConstrai
 
 /* -------- Target-Matrix Stuff ------- */
 
-int BKE_constraint_targets_get(bConstraint *con, ListBaseT<bConstraintTarget> *r_targets)
+int BLK_constraint_targets_get(bConstraint *con, ListBaseT<bConstraintTarget> *r_targets)
 {
   r_targets->clear_no_delete();
 
-  const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_get(con);
+  const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_get(con);
 
   if (!cti) {
     return 0;
@@ -6602,11 +6602,11 @@ int BKE_constraint_targets_get(bConstraint *con, ListBaseT<bConstraintTarget> *r
   return count;
 }
 
-void BKE_constraint_targets_flush(bConstraint *con,
+void BLK_constraint_targets_flush(bConstraint *con,
                                   ListBaseT<bConstraintTarget> *targets,
                                   bool no_copy)
 {
-  const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_get(con);
+  const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_get(con);
 
   if (!cti) {
     return;
@@ -6632,7 +6632,7 @@ void BKE_constraint_targets_flush(bConstraint *con,
   }
 }
 
-void BKE_constraint_target_matrix_get(Depsgraph *depsgraph,
+void BLK_constraint_target_matrix_get(Depsgraph *depsgraph,
                                       Scene *scene,
                                       bConstraint *con,
                                       int index,
@@ -6641,7 +6641,7 @@ void BKE_constraint_target_matrix_get(Depsgraph *depsgraph,
                                       float mat[4][4],
                                       float ctime)
 {
-  const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_get(con);
+  const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_get(con);
   ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
   bConstraintOb *cob;
   bConstraintTarget *ct;
@@ -6673,7 +6673,7 @@ void BKE_constraint_target_matrix_get(Depsgraph *depsgraph,
     }
 
     /* Initialize the custom space for use in calculating the matrices. */
-    BKE_constraint_custom_object_space_init(cob, con);
+    BLK_constraint_custom_object_space_init(cob, con);
 
     /* get targets - we only need the first one though (and there should only be one) */
     cti->get_constraint_targets(con, &targets);
@@ -6700,13 +6700,13 @@ void BKE_constraint_target_matrix_get(Depsgraph *depsgraph,
   }
 }
 
-void BKE_constraint_targets_for_solving_get(Depsgraph *depsgraph,
+void BLK_constraint_targets_for_solving_get(Depsgraph *depsgraph,
                                             bConstraint *con,
                                             bConstraintOb *cob,
                                             ListBaseT<bConstraintTarget> *targets,
                                             float ctime)
 {
-  const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_get(con);
+  const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_get(con);
 
   if (cti && cti->get_constraint_targets) {
     /* get targets
@@ -6736,7 +6736,7 @@ void BKE_constraint_targets_for_solving_get(Depsgraph *depsgraph,
   }
 }
 
-void BKE_constraint_custom_object_space_init(bConstraintOb *cob, bConstraint *con)
+void BLK_constraint_custom_object_space_init(bConstraintOb *cob, bConstraint *con)
 {
   if (con && con->space_object && is_custom_space_needed(con)) {
     /* Basically default_get_tarmat but without the unused parameters. */
@@ -6757,7 +6757,7 @@ void BKE_constraint_custom_object_space_init(bConstraintOb *cob, bConstraint *co
 
 /* ---------- Evaluation ----------- */
 
-void BKE_constraints_solve(Depsgraph *depsgraph,
+void BLK_constraints_solve(Depsgraph *depsgraph,
                            ListBaseT<bConstraint> *conlist,
                            bConstraintOb *cob,
                            float ctime)
@@ -6772,14 +6772,14 @@ void BKE_constraints_solve(Depsgraph *depsgraph,
 
   /* loop over available constraints, solving and blending them */
   for (bConstraint &con : *conlist) {
-    const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_get(&con);
+    const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_get(&con);
     ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
 
     /* these we can skip completely (invalid constraints...) */
     if (cti == nullptr) {
       continue;
     }
-    if (!BKE_constraint_has_influence(&con)) {
+    if (!BLK_constraint_has_influence(&con)) {
       continue;
     }
     /* these constraints can't be evaluated anyway */
@@ -6793,17 +6793,17 @@ void BKE_constraints_solve(Depsgraph *depsgraph,
     enf = con.enforce;
 
     /* Initialize the custom space for use in calculating the matrices. */
-    BKE_constraint_custom_object_space_init(cob, &con);
+    BLK_constraint_custom_object_space_init(cob, &con);
 
     /* make copy of world-space matrix pre-constraint for use with blending later */
     copy_m4_m4(oldmat, cob->matrix);
 
     /* move owner matrix into right space */
-    BKE_constraint_mat_convertspace(
+    BLK_constraint_mat_convertspace(
         cob->ob, cob->pchan, cob, cob->matrix, CONSTRAINT_SPACE_WORLD, con.ownspace, false);
 
     /* prepare targets for constraint solving */
-    BKE_constraint_targets_for_solving_get(depsgraph, &con, cob, &targets, ctime);
+    BLK_constraint_targets_for_solving_get(depsgraph, &con, cob, &targets, ctime);
 
     /* Solve the constraint and put result in cob->matrix */
     cti->evaluate_constraint(&con, cob, &targets);
@@ -6818,7 +6818,7 @@ void BKE_constraints_solve(Depsgraph *depsgraph,
 
     /* move owner back into world-space for next constraint/other business */
     if ((con.flag & CONSTRAINT_SPACEONCE) == 0) {
-      BKE_constraint_mat_convertspace(
+      BLK_constraint_mat_convertspace(
           cob->ob, cob->pchan, cob, cob->matrix, con.ownspace, CONSTRAINT_SPACE_WORLD, false);
     }
 
@@ -6837,10 +6837,10 @@ void BKE_constraints_solve(Depsgraph *depsgraph,
   }
 }
 
-void BKE_constraint_blend_write(BlendWriter *writer, ListBaseT<bConstraint> *conlist)
+void BLK_constraint_blend_write(BlendWriter *writer, ListBaseT<bConstraint> *conlist)
 {
   for (bConstraint &con : *conlist) {
-    const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_get(&con);
+    const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_get(&con);
 
     /* Write the specific data */
     if (cti && con.data) {
@@ -6883,13 +6883,13 @@ void BKE_constraint_blend_write(BlendWriter *writer, ListBaseT<bConstraint> *con
   }
 }
 
-void BKE_constraint_blend_read_data(BlendDataReader *reader,
+void BLK_constraint_blend_read_data(BlendDataReader *reader,
                                     ID *id_owner,
                                     ListBaseT<bConstraint> *lb)
 {
   BLO_read_struct_list(reader, bConstraint, lb);
   for (bConstraint &con : *lb) {
-    const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_get(&con);
+    const bConstraintTypeInfo *cti = BLK_constraint_typeinfo_get(&con);
     if (cti) {
       con.data = BLO_read_struct_by_name_array(reader, cti->struct_name, 1, con.data);
     }

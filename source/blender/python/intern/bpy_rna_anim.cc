@@ -24,14 +24,14 @@
 
 #include "ANIM_keyframing.hh"
 
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_context.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_global.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_report.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_context.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_global.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_report.hh"
 
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
@@ -390,7 +390,7 @@ PyObject *pyrna_struct_keyframe_insert(BPy_StructRNA *self, PyObject *args, PyOb
   ReportList reports;
   bool result = false;
 
-  BKE_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
+  BLK_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
 
   /* This assumes that keyframes are only added on original data & using the active depsgraph. If
    * it turns out to be necessary for some reason to insert keyframes on evaluated objects, we can
@@ -400,7 +400,7 @@ PyObject *pyrna_struct_keyframe_insert(BPy_StructRNA *self, PyObject *args, PyOb
    */
   bContext *C = BPY_context_get();
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
-  const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(depsgraph,
+  const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(depsgraph,
                                                                                     cfra);
 
   if (self->ptr->type == RNA_NlaStrip) {
@@ -421,7 +421,7 @@ PyObject *pyrna_struct_keyframe_insert(BPy_StructRNA *self, PyObject *args, PyOb
 
     if (prop) {
       NlaStrip *strip = static_cast<NlaStrip *>(ptr.data);
-      FCurve *fcu = BKE_fcurve_find(&strip->fcurves, RNA_property_identifier(prop), index);
+      FCurve *fcu = BLK_fcurve_find(&strip->fcurves, RNA_property_identifier(prop), index);
       if (fcu) {
         SingleKeyingResult key_result = insert_keyframe_direct(ptr,
                                                                *prop,
@@ -436,11 +436,11 @@ PyObject *pyrna_struct_keyframe_insert(BPy_StructRNA *self, PyObject *args, PyOb
       }
     }
     else {
-      BKE_reportf(&reports, RPT_ERROR, "Could not resolve path (%s)", path_full);
+      BLK_reportf(&reports, RPT_ERROR, "Could not resolve path (%s)", path_full);
     }
   }
   else {
-    BLI_assert(BKE_id_is_in_global_main(self->ptr->owner_id));
+    BLI_assert(BLK_id_is_in_global_main(self->ptr->owner_id));
 
     const std::optional<StringRefNull> channel_group = group_name ? std::optional(group_name) :
                                                                     std::nullopt;
@@ -470,12 +470,12 @@ PyObject *pyrna_struct_keyframe_insert(BPy_StructRNA *self, PyObject *args, PyOb
   MEM_delete(path_full);
 
   if (BPy_reports_to_error(&reports, PyExc_RuntimeError, false) == -1) {
-    BKE_reports_free(&reports);
+    BLK_reports_free(&reports);
     return nullptr;
   }
-  BKE_report_print_level_set(&reports, CLG_quiet_get() ? RPT_WARNING : RPT_DEBUG);
+  BLK_report_print_level_set(&reports, CLG_quiet_get() ? RPT_WARNING : RPT_DEBUG);
   BPy_reports_write_stdout(&reports, nullptr);
-  BKE_reports_free(&reports);
+  BLK_reports_free(&reports);
 
   if (result) {
     WM_event_add_notifier(C, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
@@ -539,7 +539,7 @@ PyObject *pyrna_struct_keyframe_delete(BPy_StructRNA *self, PyObject *args, PyOb
   ReportList reports;
   bool result = false;
 
-  BKE_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
+  BLK_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
 
   if (self->ptr->type == RNA_NlaStrip) {
     /* Handle special properties for NLA Strips, whose F-Curves are stored on the
@@ -560,18 +560,18 @@ PyObject *pyrna_struct_keyframe_delete(BPy_StructRNA *self, PyObject *args, PyOb
     if (prop) {
       ID *id = ptr.owner_id;
       NlaStrip *strip = static_cast<NlaStrip *>(ptr.data);
-      FCurve *fcu = BKE_fcurve_find(&strip->fcurves, RNA_property_identifier(prop), index);
+      FCurve *fcu = BLK_fcurve_find(&strip->fcurves, RNA_property_identifier(prop), index);
 
       /* NOTE: This should be true, or else we wouldn't be able to get here. */
       BLI_assert(fcu != nullptr);
 
-      if (BKE_fcurve_is_protected(*fcu)) {
-        BKE_reportf(
+      if (BLK_fcurve_is_protected(*fcu)) {
+        BLK_reportf(
             &reports,
             RPT_WARNING,
             "Not deleting keyframe for locked F-Curve for NLA Strip influence on %s - %s '%s'",
             strip->name,
-            BKE_idtype_idcode_to_name(GS(id->name)),
+            BLK_idtype_idcode_to_name(GS(id->name)),
             id->name + 2);
       }
       else {
@@ -583,17 +583,17 @@ PyObject *pyrna_struct_keyframe_delete(BPy_StructRNA *self, PyObject *args, PyOb
         int i;
 
         /* try to find index of beztriple to get rid of */
-        i = BKE_fcurve_bezt_binarysearch_index(fcu->bezt, cfra, fcu->totvert, &found);
+        i = BLK_fcurve_bezt_binarysearch_index(fcu->bezt, cfra, fcu->totvert, &found);
         if (found) {
           /* delete the key at the index (will sanity check + do recalc afterwards) */
-          BKE_fcurve_delete_key(fcu, i);
-          BKE_fcurve_handles_recalc(*fcu);
+          BLK_fcurve_delete_key(fcu, i);
+          BLK_fcurve_handles_recalc(*fcu);
           result = true;
         }
       }
     }
     else {
-      BKE_reportf(&reports, RPT_ERROR, "Could not resolve path (%s)", path_full);
+      BLK_reportf(&reports, RPT_ERROR, "Could not resolve path (%s)", path_full);
     }
   }
   else {
@@ -654,7 +654,7 @@ PyObject *pyrna_struct_driver_add(BPy_StructRNA *self, PyObject *args)
   ReportList reports;
   int result;
 
-  BKE_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
+  BLK_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
 
   result = ANIM_add_driver(&reports, self->ptr->owner_id, path_full, index, 0, DRIVER_TYPE_PYTHON);
 
@@ -668,7 +668,7 @@ PyObject *pyrna_struct_driver_add(BPy_StructRNA *self, PyObject *args)
   }
   else {
     ID *id = self->ptr->owner_id;
-    AnimData *adt = BKE_animdata_from_id(id);
+    AnimData *adt = BLK_animdata_from_id(id);
     FCurve *fcu;
 
     PointerRNA tptr;
@@ -676,13 +676,13 @@ PyObject *pyrna_struct_driver_add(BPy_StructRNA *self, PyObject *args)
     if (index == -1) { /* all, use a list */
       int i = 0;
       ret = PyList_New(0);
-      while ((fcu = BKE_fcurve_find(&adt->drivers, path_full, i++))) {
+      while ((fcu = BLK_fcurve_find(&adt->drivers, path_full, i++))) {
         tptr = RNA_pointer_create_discrete(id, RNA_FCurve, fcu);
         PyList_APPEND(ret, pyrna_struct_CreatePyObject(&tptr));
       }
     }
     else {
-      fcu = BKE_fcurve_find(&adt->drivers, path_full, index);
+      fcu = BLK_fcurve_find(&adt->drivers, path_full, index);
       tptr = RNA_pointer_create_discrete(id, RNA_FCurve, fcu);
       ret = pyrna_struct_CreatePyObject(&tptr);
     }
@@ -737,7 +737,7 @@ PyObject *pyrna_struct_driver_remove(BPy_StructRNA *self, PyObject *args)
   short result;
   ReportList reports;
 
-  BKE_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
+  BLK_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
 
   result = ANIM_remove_driver(self->ptr->owner_id, path_full, index);
 

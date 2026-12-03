@@ -29,11 +29,11 @@
 #  include "BLI_path_utils.hh"
 #  include "BLI_string.hh"
 
-#  include "BKE_camera.h"
-#  include "BKE_lib_id.hh"
-#  include "BKE_main.hh"
-#  include "BKE_object.hh"
-#  include "BKE_report.hh"
+#  include "BLK_camera.h"
+#  include "BLK_lib_id.hh"
+#  include "BLK_main.hh"
+#  include "BLK_object.hh"
+#  include "BLK_report.hh"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -49,14 +49,14 @@ namespace blinder {
 static float rna_Camera_angle_get(PointerRNA *ptr)
 {
   const Camera *cam = id_cast<const Camera *>(ptr->owner_id);
-  float sensor = BKE_camera_sensor_size(cam->sensor_fit, cam->sensor_x, cam->sensor_y);
+  float sensor = BLK_camera_sensor_size(cam->sensor_fit, cam->sensor_x, cam->sensor_y);
   return focallength_to_fov(cam->lens, sensor);
 }
 
 static void rna_Camera_angle_set(PointerRNA *ptr, float value)
 {
   Camera *cam = id_cast<Camera *>(ptr->owner_id);
-  float sensor = BKE_camera_sensor_size(cam->sensor_fit, cam->sensor_x, cam->sensor_y);
+  float sensor = BLK_camera_sensor_size(cam->sensor_fit, cam->sensor_x, cam->sensor_y);
   cam->lens = fov_to_focallength(value, sensor);
 }
 
@@ -173,7 +173,7 @@ static void rna_Camera_custom_bytecode_set(PointerRNA *ptr, const char *value)
 
 static CameraBGImage *rna_Camera_background_images_new(Camera *cam)
 {
-  CameraBGImage *bgpic = BKE_camera_background_image_new(cam);
+  CameraBGImage *bgpic = BLK_camera_background_image_new(cam);
 
   WM_main_add_notifier(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, cam);
 
@@ -186,10 +186,10 @@ static void rna_Camera_background_images_remove(Camera *cam,
 {
   CameraBGImage *bgpic = static_cast<CameraBGImage *>(bgpic_ptr->data);
   if (BLI_findindex(&cam->bg_images, bgpic) == -1) {
-    BKE_report(reports, RPT_ERROR, "Background image cannot be removed");
+    BLK_report(reports, RPT_ERROR, "Background image cannot be removed");
   }
 
-  BKE_camera_background_image_remove(cam, bgpic);
+  BLK_camera_background_image_remove(cam, bgpic);
   bgpic_ptr->invalidate();
 
   WM_main_add_notifier(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, cam);
@@ -197,7 +197,7 @@ static void rna_Camera_background_images_remove(Camera *cam,
 
 static void rna_Camera_background_images_clear(Camera *cam)
 {
-  BKE_camera_background_image_clear(cam);
+  BLK_camera_background_image_clear(cam);
 
   WM_main_add_notifier(NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, cam);
 }
@@ -264,7 +264,7 @@ static bool rna_Camera_background_images_override_apply(
     return false;
   }
 
-  CameraBGImage *bgpic_dst = BKE_camera_background_image_copy(bgpic_src, 0);
+  CameraBGImage *bgpic_dst = BLK_camera_background_image_copy(bgpic_src, 0);
 
   /* This handles nullptr anchor as expected by adding at head of list. */
   BLI_insertlinkafter(&cam_dst->bg_images, bgpic_anchor, bgpic_dst);

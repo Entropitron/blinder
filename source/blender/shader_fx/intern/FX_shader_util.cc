@@ -6,7 +6,7 @@
  * \ingroup shader_fx
  */
 
-#include "BKE_shader_fx.hh"
+#include "BLK_shader_fx.hh"
 
 #include "FX_shader_types.hh"
 

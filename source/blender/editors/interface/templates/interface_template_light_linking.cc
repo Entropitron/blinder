@@ -19,10 +19,10 @@
 #include "DNA_collection_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_collection.hh"
-#include "BKE_context.hh"
-#include "BKE_light_linking.h"
-#include "BKE_scene.hh"
+#include "BLK_collection.hh"
+#include "BLK_context.hh"
+#include "BLK_light_linking.h"
+#include "BLK_scene.hh"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -95,14 +95,14 @@ class CollectionInsertDropTarget : public CollectionDropTarget {
       switch (id_type) {
         case ID_OB: {
           const Object *drag_object = id_cast<const Object *>(id);
-          if (!BKE_collection_has_object(&get_collection(), drag_object)) {
+          if (!BLK_collection_has_object(&get_collection(), drag_object)) {
             have_ids_outside_collection = true;
           }
           break;
         }
         case ID_GR: {
           const Collection *drag_collection = id_cast<const Collection *>(id);
-          if (!BKE_collection_has_collection(&get_collection(), drag_collection)) {
+          if (!BLK_collection_has_collection(&get_collection(), drag_collection)) {
             have_ids_outside_collection = true;
           }
           break;
@@ -117,7 +117,7 @@ class CollectionInsertDropTarget : public CollectionDropTarget {
     }
 
     if (have_ids_outside_collection) {
-      if (BKE_scene_find_from_collection(&bmain_, &get_collection()) != nullptr) {
+      if (BLK_scene_find_from_collection(&bmain_, &get_collection()) != nullptr) {
         *r_disabled_hint = "Can not modify collection that is used by a scene";
         return false;
       }
@@ -160,7 +160,7 @@ class InsertCollectionDropTarget : public DropTargetInterface {
     Scene *scene = CTX_data_scene(C);
 
     for (wmDragID &drag_id : drag.drag_data.ids) {
-      BKE_light_linking_add_receiver_to_collection(bmain,
+      BLK_light_linking_add_receiver_to_collection(bmain,
                                                    &collection_target_.get_collection(),
                                                    drag_id.id,
                                                    COLLECTION_LIGHT_LINKING_STATE_INCLUDE);
@@ -225,18 +225,18 @@ class ReorderCollectionDropTarget : public TreeViewItemDropTarget {
         continue;
       }
 
-      BKE_light_linking_unlink_id_from_collection(bmain, &collection, drag_id.id, nullptr);
+      BLK_light_linking_unlink_id_from_collection(bmain, &collection, drag_id.id, nullptr);
 
       switch (drag.drop_location) {
         case DropLocation::Into:
-          BKE_light_linking_add_receiver_to_collection(bmain, &collection, drag_id.id, link_state);
+          BLK_light_linking_add_receiver_to_collection(bmain, &collection, drag_id.id, link_state);
           break;
         case DropLocation::Before:
-          BKE_light_linking_add_receiver_to_collection_before(
+          BLK_light_linking_add_receiver_to_collection_before(
               bmain, &collection, drag_id.id, &drop_id_, link_state);
           break;
         case DropLocation::After:
-          BKE_light_linking_add_receiver_to_collection_after(
+          BLK_light_linking_add_receiver_to_collection_after(
               bmain, &collection, drag_id.id, &drop_id_, link_state);
           break;
       }

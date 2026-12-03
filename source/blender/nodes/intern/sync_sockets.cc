@@ -16,15 +16,15 @@
 
 #include "WM_api.hh"
 
-#include "BKE_compute_context_cache.hh"
-#include "BKE_context.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_report.hh"
-#include "BKE_workspace.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_context.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_report.hh"
+#include "BLK_workspace.hh"
 
 #include "ED_node.hh"
 #include "ED_screen.hh"
@@ -274,10 +274,10 @@ void sync_sockets_separate_bundle(SpaceNode &snode,
     case NodeSyncState::Synced:
       return;
     case NodeSyncState::NoSyncSource:
-      BKE_report(reports, RPT_INFO, "No bundle signature found");
+      BLK_report(reports, RPT_INFO, "No bundle signature found");
       return;
     case NodeSyncState::ConflictingSyncSources:
-      BKE_report(reports, RPT_INFO, "Found conflicting bundle signatures");
+      BLK_report(reports, RPT_INFO, "Found conflicting bundle signatures");
       return;
     case NodeSyncState::CanBeSynced:
       break;
@@ -301,7 +301,7 @@ void sync_sockets_separate_bundle(SpaceNode &snode,
       new_item.identifier = *old_identifier;
     }
   }
-  BKE_ntree_update_tag_node_property(snode.edittree, &separate_bundle_node);
+  BLK_ntree_update_tag_node_property(snode.edittree, &separate_bundle_node);
 }
 
 void sync_sockets_combine_bundle(SpaceNode &snode,
@@ -315,10 +315,10 @@ void sync_sockets_combine_bundle(SpaceNode &snode,
     case NodeSyncState::Synced:
       return;
     case NodeSyncState::NoSyncSource:
-      BKE_report(reports, RPT_INFO, "No bundle signature found");
+      BLK_report(reports, RPT_INFO, "No bundle signature found");
       return;
     case NodeSyncState::ConflictingSyncSources:
-      BKE_report(reports, RPT_INFO, "Found conflicting bundle signatures");
+      BLK_report(reports, RPT_INFO, "Found conflicting bundle signatures");
       return;
     case NodeSyncState::CanBeSynced:
       break;
@@ -343,7 +343,7 @@ void sync_sockets_combine_bundle(SpaceNode &snode,
     }
   }
 
-  BKE_ntree_update_tag_node_property(snode.edittree, &combine_bundle_node);
+  BLK_ntree_update_tag_node_property(snode.edittree, &combine_bundle_node);
 }
 
 void sync_sockets_evaluate_closure(SpaceNode &snode,
@@ -357,10 +357,10 @@ void sync_sockets_evaluate_closure(SpaceNode &snode,
     case NodeSyncState::Synced:
       return;
     case NodeSyncState::NoSyncSource:
-      BKE_report(reports, RPT_INFO, "No closure signature found");
+      BLK_report(reports, RPT_INFO, "No closure signature found");
       return;
     case NodeSyncState::ConflictingSyncSources:
-      BKE_report(reports, RPT_INFO, "Found conflicting closure signatures");
+      BLK_report(reports, RPT_INFO, "Found conflicting closure signatures");
       return;
     case NodeSyncState::CanBeSynced:
       break;
@@ -402,7 +402,7 @@ void sync_sockets_evaluate_closure(SpaceNode &snode,
       new_item.identifier = *old_identifier;
     }
   }
-  BKE_ntree_update_tag_node_property(snode.edittree, &evaluate_closure_node);
+  BLK_ntree_update_tag_node_property(snode.edittree, &evaluate_closure_node);
 }
 
 void sync_sockets_closure(SpaceNode &snode,
@@ -417,10 +417,10 @@ void sync_sockets_closure(SpaceNode &snode,
     case NodeSyncState::Synced:
       return;
     case NodeSyncState::NoSyncSource:
-      BKE_report(reports, RPT_INFO, "No closure signature found");
+      BLK_report(reports, RPT_INFO, "No closure signature found");
       return;
     case NodeSyncState::ConflictingSyncSources:
-      BKE_report(reports, RPT_INFO, "Found conflicting closure signatures");
+      BLK_report(reports, RPT_INFO, "Found conflicting closure signatures");
       return;
     case NodeSyncState::CanBeSynced:
       break;
@@ -461,8 +461,8 @@ void sync_sockets_closure(SpaceNode &snode,
       new_item.identifier = *old_identifier;
     }
   }
-  BKE_ntree_update_tag_node_property(snode.edittree, &closure_input_node);
-  BKE_ntree_update_tag_node_property(snode.edittree, &closure_output_node);
+  BLK_ntree_update_tag_node_property(snode.edittree, &closure_input_node);
+  BLK_ntree_update_tag_node_property(snode.edittree, &closure_output_node);
 
   nodes::update_node_declaration_and_sockets(*snode.edittree, closure_input_node);
   nodes::update_node_declaration_and_sockets(*snode.edittree, closure_output_node);
@@ -508,10 +508,10 @@ void sync_sockets_closure_to_list(SpaceNode &snode,
     case NodeSyncState::Synced:
       return;
     case NodeSyncState::NoSyncSource:
-      BKE_report(reports, RPT_INFO, "No closure signature found");
+      BLK_report(reports, RPT_INFO, "No closure signature found");
       return;
     case NodeSyncState::ConflictingSyncSources:
-      BKE_report(reports, RPT_WARNING, "Found conflicting closure signatures");
+      BLK_report(reports, RPT_WARNING, "Found conflicting closure signatures");
       return;
     case NodeSyncState::CanBeSynced:
       break;
@@ -537,7 +537,7 @@ void sync_sockets_closure_to_list(SpaceNode &snode,
     }
   }
 
-  BKE_ntree_update_tag_node_property(snode.edittree, &closure_to_list_node);
+  BLK_ntree_update_tag_node_property(snode.edittree, &closure_to_list_node);
   update_node_declaration_and_sockets(*snode.edittree, closure_to_list_node);
 }
 
@@ -800,7 +800,7 @@ void node_can_sync_cache_clear(Main &bmain)
 {
   if (wmWindowManager *wm = bmain.wm.first()) {
     for (wmWindow &window : wm->windows) {
-      bScreen *screen = BKE_workspace_active_screen_get(window.workspace_hook);
+      bScreen *screen = BLK_workspace_active_screen_get(window.workspace_hook);
       for (ScrArea &area : screen->areabase) {
         SpaceLink *sl = area.spacedata.first_as<SpaceLink>();
         if (sl->spacetype == SPACE_NODE) {

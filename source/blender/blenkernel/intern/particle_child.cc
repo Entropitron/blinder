@@ -14,8 +14,8 @@
 #include "DNA_material_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_colortools.hh"
-#include "BKE_particle.h"
+#include "BLK_colortools.hh"
+#include "BLK_particle.h"
 
 #include "particle_private.h"
 
@@ -570,7 +570,7 @@ static float do_clump_level(float result[3],
 
   if (clumpcurve) {
     clump = pa_clump *
-            (1.0f - clamp_f(BKE_curvemapping_evaluateF(clumpcurve, 0, time), 0.0f, 1.0f));
+            (1.0f - clamp_f(BLK_curvemapping_evaluateF(clumpcurve, 0, time), 0.0f, 1.0f));
 
     interp_v3_v3v3(result, co, par_co, clump);
   }
@@ -690,7 +690,7 @@ static void do_rough_curve(const float loc[3],
     return;
   }
 
-  fac *= clamp_f(BKE_curvemapping_evaluateF(roughcurve, 0, time), 0.0f, 1.0f);
+  fac *= clamp_f(BLK_curvemapping_evaluateF(roughcurve, 0, time), 0.0f, 1.0f);
 
   copy_v3_v3(rco, loc);
   mul_v3_fl(rco, time);
@@ -728,7 +728,7 @@ static void twist_get_axis(const ParticleChildModifierContext *modifier_ctx,
   }
 }
 
-static float BKE_curvemapping_integrate_clamped(const CurveMapping *curve,
+static float BLK_curvemapping_integrate_clamped(const CurveMapping *curve,
                                                 float start,
                                                 float end,
                                                 float step)
@@ -736,7 +736,7 @@ static float BKE_curvemapping_integrate_clamped(const CurveMapping *curve,
   float integral = 0.0f;
   float x = start;
   while (x < end) {
-    float y = BKE_curvemapping_evaluateF(curve, 0, x);
+    float y = BLK_curvemapping_evaluateF(curve, 0, x);
     y = clamp_f(y, 0.0f, 1.0f);
     /* TODO(sergey): Clamp last step to end. */
     integral += y * step;
@@ -783,7 +783,7 @@ static void do_twist(const ParticleChildModifierContext *modifier_ctx,
   }
   if (twist_curve != nullptr) {
     const int num_segments = twist_num_segments(modifier_ctx);
-    angle *= BKE_curvemapping_integrate_clamped(twist_curve, 0.0f, time, 1.0f / num_segments);
+    angle *= BLK_curvemapping_integrate_clamped(twist_curve, 0.0f, time, 1.0f / num_segments);
   }
   else {
     angle *= time;

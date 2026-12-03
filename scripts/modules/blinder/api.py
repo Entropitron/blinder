@@ -81,7 +81,7 @@ def batch(*, flush_on_exit: bool = True) -> Iterator[None]:
     """Defer per-`bpy.ops` depsgraph evaluation across a block and sync once on exit.
 
     Safe to nest. View-layer base/collection lists remain synchronized for every operator,
-    while expensive `BKE_scene_graph_update_tagged` rebuilds are collapsed into a single
+    while expensive `BLK_scene_graph_update_tagged` rebuilds are collapsed into a single
     update when leaving the outermost `with blinder.batch():` block.
     """
     global _batch_depth, _batch_prev_deferred

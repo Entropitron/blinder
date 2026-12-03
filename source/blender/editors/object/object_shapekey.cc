@@ -28,13 +28,13 @@
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_curve.hh"
-#include "BKE_key.hh"
-#include "BKE_lattice.hh"
-#include "BKE_library.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_curve.hh"
+#include "BLK_key.hh"
+#include "BLK_lattice.hh"
+#include "BLK_library.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -68,7 +68,7 @@ bool shape_key_report_if_locked(const Object *obedit, ReportList *reports)
     case OB_CURVES_LEGACY: {
       const Curve *cu = id_cast<Curve *>(obedit->data);
       key_block = (cu->editnurb && cu->key) ?
-                      BKE_keyblock_find_by_index(cu->key, cu->editnurb->shapenr - 1) :
+                      BLK_keyblock_find_by_index(cu->key, cu->editnurb->shapenr - 1) :
                       nullptr;
       break;
     }
@@ -82,7 +82,7 @@ bool shape_key_report_if_locked(const Object *obedit, ReportList *reports)
 
   if (key_block && (key_block->flag & KEYBLOCK_LOCKED_SHAPE) != 0) {
     if (reports) {
-      BKE_reportf(reports, RPT_ERROR, "The active shape key of %s is locked", obedit->id.name + 2);
+      BLK_reportf(reports, RPT_ERROR, "The active shape key of %s is locked", obedit->id.name + 2);
     }
     return true;
   }
@@ -92,11 +92,11 @@ bool shape_key_report_if_locked(const Object *obedit, ReportList *reports)
 
 bool shape_key_report_if_active_locked(Object *ob, ReportList *reports)
 {
-  const KeyBlock *kb = BKE_keyblock_from_object(ob);
+  const KeyBlock *kb = BLK_keyblock_from_object(ob);
 
   if (kb && (kb->flag & KEYBLOCK_LOCKED_SHAPE) != 0) {
     if (reports) {
-      BKE_reportf(reports, RPT_ERROR, "The active shape key of %s is locked", ob->id.name + 2);
+      BLK_reportf(reports, RPT_ERROR, "The active shape key of %s is locked", ob->id.name + 2);
     }
     return true;
   }
@@ -106,7 +106,7 @@ bool shape_key_report_if_active_locked(Object *ob, ReportList *reports)
 
 static bool object_is_any_shape_key_locked(Object *ob)
 {
-  const Key *key = BKE_key_from_object(ob);
+  const Key *key = BLK_key_from_object(ob);
 
   if (key) {
     for (const KeyBlock &kb : key->block) {
@@ -123,7 +123,7 @@ bool shape_key_report_if_any_locked(Object *ob, ReportList *reports)
 {
   if (object_is_any_shape_key_locked(ob)) {
     if (reports) {
-      BKE_reportf(reports, RPT_ERROR, "The object %s has locked shape keys", ob->id.name + 2);
+      BLK_reportf(reports, RPT_ERROR, "The object %s has locked shape keys", ob->id.name + 2);
     }
     return true;
   }
@@ -146,12 +146,12 @@ bool shape_key_is_selected(const Object &object, const KeyBlock &kb, const int k
 static void object_shape_key_add(bContext *C, Object *ob, const bool from_mix)
 {
   Main *bmain = CTX_data_main(C);
-  KeyBlock *kb = BKE_object_shapekey_insert(bmain, ob, nullptr, from_mix);
+  KeyBlock *kb = BLK_object_shapekey_insert(bmain, ob, nullptr, from_mix);
   if (kb) {
     /* Shapekeys created via this operator should get default value 1.0. */
     kb->curval = 1.0f;
 
-    Key *key = BKE_key_from_object(ob);
+    Key *key = BLK_key_from_object(ob);
     /* for absolute shape keys, new keys may not be added last */
     ob->shapenr = BLI_findindex(&key->block, kb) + 1;
 
@@ -237,14 +237,14 @@ void shape_key_mirror(
           int u_inv = (lt->pntsu - 1) - u;
           float tvec[3];
           if (u == u_inv) {
-            i1 = BKE_lattice_index_from_uvw(lt, u, v, w);
+            i1 = BLK_lattice_index_from_uvw(lt, u, v, w);
             fp1 = (static_cast<float *>(kb->data)) + i1 * 3;
             fp1[0] = -fp1[0];
             totmirr++;
           }
           else {
-            i1 = BKE_lattice_index_from_uvw(lt, u, v, w);
-            i2 = BKE_lattice_index_from_uvw(lt, u_inv, v, w);
+            i1 = BLK_lattice_index_from_uvw(lt, u, v, w);
+            i2 = BLK_lattice_index_from_uvw(lt, u_inv, v, w);
 
             fp1 = (static_cast<float *>(kb->data)) + i1 * 3;
             fp2 = (static_cast<float *>(kb->data)) + i2 * 3;
@@ -272,7 +272,7 @@ static bool object_shape_key_mirror(
 
   *r_totmirr = *r_totfail = 0;
 
-  key = BKE_key_from_object(ob);
+  key = BLK_key_from_object(ob);
   if (key == nullptr) {
     return false;
   }
@@ -311,7 +311,7 @@ static bool shape_key_exists_poll(bContext *C)
 
   return (shape_key_poll(C) &&
           /* check a keyblock exists */
-          (BKE_keyblock_from_object(ob) != nullptr));
+          (BLK_keyblock_from_object(ob) != nullptr));
 }
 
 static bool shape_key_mode_poll(bContext *C)
@@ -327,14 +327,14 @@ static bool shape_key_mode_exists_poll(bContext *C)
 
   return (shape_key_mode_poll(C) &&
           /* check a keyblock exists */
-          (BKE_keyblock_from_object(ob) != nullptr));
+          (BLK_keyblock_from_object(ob) != nullptr));
 }
 
 static bool shape_key_move_poll(bContext *C)
 {
   /* Same as shape_key_mode_exists_poll above, but ensure we have at least two shapes! */
   Object *ob = context_object(C);
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
 
   return (shape_key_mode_poll(C) && key != nullptr && key->totkey > 1);
 }
@@ -402,7 +402,7 @@ void OBJECT_OT_shape_key_add(wmOperatorType *ot)
 static wmOperatorStatus shape_key_copy_exec(bContext *C, wmOperator * /*op*/)
 {
   Object *ob = context_object(C);
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
 
   /* List selected shape keys. */
   blinder::Vector<KeyBlock *> to_duplicate;
@@ -423,7 +423,7 @@ static wmOperatorStatus shape_key_copy_exec(bContext *C, wmOperator * /*op*/)
 
   KeyBlock *kb_new = nullptr;
   for (KeyBlock *kb_src : to_duplicate) {
-    kb_new = BKE_keyblock_duplicate(key, kb_src);
+    kb_new = BLK_keyblock_duplicate(key, kb_src);
     kb_new->flag |= KEYBLOCK_SEL;
   }
 
@@ -467,16 +467,16 @@ static wmOperatorStatus shape_key_remove_exec(bContext *C, wmOperator *op)
     }
 
     if (RNA_boolean_get(op->ptr, "apply_mix")) {
-      float *arr = BKE_key_evaluate_object_ex(ob, nullptr, nullptr, 0, std::nullopt, ob->data);
+      float *arr = BLK_key_evaluate_object_ex(ob, nullptr, nullptr, 0, std::nullopt, ob->data);
       MEM_delete(arr);
     }
-    changed = BKE_object_shapekey_free(bmain, ob);
+    changed = BLK_object_shapekey_free(bmain, ob);
   }
   else {
     int num_selected_but_locked = 0;
     /* This could be moved into a function of its own at some point. Right now it's only used here,
      * though, since its inner structure is tailored for allowing shapekey deletion. */
-    Key &key = *BKE_key_from_object(ob);
+    Key &key = *BLK_key_from_object(ob);
     for (KeyBlock &kb : key.block.items_mutable()) {
       /* Always try to find the keyblock again, as the previous one may have been deleted. For
        * the same reason, ob->shapenr has to be re-evaluated on every loop iteration. */
@@ -489,9 +489,9 @@ static wmOperatorStatus shape_key_remove_exec(bContext *C, wmOperator *op)
         continue;
       }
 
-      changed |= BKE_object_shapekey_remove(bmain, ob, &kb);
+      changed |= BLK_object_shapekey_remove(bmain, ob, &kb);
 
-      /* When `BKE_object_shapekey_remove()` deletes the active shapekey, the active shapekeyindex
+      /* When `BLK_object_shapekey_remove()` deletes the active shapekey, the active shapekeyindex
        * is updated as well. It usually decrements, which means that even when the same index is
        * re-visited, we don't see the active one any more. However, when the basis key (index=0) is
        * deleted AND there are keys remaining, the active index remains set to 0, and so every
@@ -502,7 +502,7 @@ static wmOperatorStatus shape_key_remove_exec(bContext *C, wmOperator *op)
     }
 
     if (num_selected_but_locked) {
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   changed ? RPT_WARNING : RPT_ERROR,
                   "Could not delete %d locked shape key(s)",
                   num_selected_but_locked);
@@ -513,7 +513,7 @@ static wmOperatorStatus shape_key_remove_exec(bContext *C, wmOperator *op)
    * extra careful here, because the deletion of the last shapekey can delete the entire Key ID,
    * making our `key` reference (from the code above) invalid. */
   if (ob->shapenr == 0) {
-    Key *key = BKE_key_from_object(ob);
+    Key *key = BLK_key_from_object(ob);
     if (key && key->totkey > 0) {
       ob->shapenr = 1;
     }
@@ -594,7 +594,7 @@ void OBJECT_OT_shape_key_remove(wmOperatorType *ot)
 static wmOperatorStatus shape_key_clear_exec(bContext *C, wmOperator * /*op*/)
 {
   Object *ob = context_object(C);
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
 
   if (!key || key->block.is_empty()) {
     return OPERATOR_CANCELLED;
@@ -630,7 +630,7 @@ void OBJECT_OT_shape_key_clear(wmOperatorType *ot)
 static wmOperatorStatus shape_key_retime_exec(bContext *C, wmOperator * /*op*/)
 {
   Object *ob = context_object(C);
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
   float cfra = 0.0f;
 
   if (!key || key->block.is_empty()) {
@@ -743,7 +743,7 @@ static wmOperatorStatus shape_key_move_exec(bContext *C, wmOperator *op)
 {
   Object *ob = context_object(C);
 
-  const Key &key = *BKE_key_from_object(ob);
+  const Key &key = *BLK_key_from_object(ob);
   const KeyBlockMove type = KeyBlockMove(RNA_enum_get(op->ptr, "type"));
   const int totkey = key.totkey;
   int new_index = 0;
@@ -774,7 +774,7 @@ static wmOperatorStatus shape_key_move_exec(bContext *C, wmOperator *op)
       if (new_index < 0) {
         continue;
       }
-      changed |= BKE_keyblock_move(ob, index, new_index);
+      changed |= BLK_keyblock_move(ob, index, new_index);
     }
   }
   else { /* Moving downwards. */
@@ -798,7 +798,7 @@ static wmOperatorStatus shape_key_move_exec(bContext *C, wmOperator *op)
           break;
       }
       bottom_index--;
-      changed |= BKE_keyblock_move(ob, index, new_index);
+      changed |= BLK_keyblock_move(ob, index, new_index);
     }
   }
 
@@ -851,7 +851,7 @@ static wmOperatorStatus shape_key_lock_exec(bContext *C, wmOperator *op)
 {
   Object *ob = context_object(C);
   const int action = RNA_enum_get(op->ptr, "action");
-  const Key *keys = BKE_key_from_object(ob);
+  const Key *keys = BLK_key_from_object(ob);
 
   if (!keys || keys->block.is_empty()) {
     return OPERATOR_CANCELLED;
@@ -942,13 +942,13 @@ static bool shape_key_make_basis_poll(bContext *C)
 static wmOperatorStatus shape_key_make_basis_exec(bContext *C, wmOperator * /*op*/)
 {
   Object *ob = context_object(C);
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
   KeyBlock *old_basis_key = key->block.first();
 
   /* Make the new basis by moving the active key to index 0. */
   const int from_index = -1; /* Interpreted as "the active key". */
   const int to_index = 0;    /* Offset by 1 compared to ob->shapenr. */
-  const bool changed = BKE_keyblock_move(ob, from_index, to_index);
+  const bool changed = BLK_keyblock_move(ob, from_index, to_index);
 
   if (!changed) {
     /* The poll function should have prevented this operator from being called
@@ -970,17 +970,17 @@ static wmOperatorStatus shape_key_make_basis_exec(bContext *C, wmOperator * /*op
   switch (ob->type) {
     case OB_MESH: {
       Mesh *mesh = id_cast<Mesh *>(ob->data);
-      BKE_keyblock_convert_to_mesh(new_basis_key, mesh->vert_positions_for_write());
+      BLK_keyblock_convert_to_mesh(new_basis_key, mesh->vert_positions_for_write());
       break;
     }
     case OB_CURVES_LEGACY:
     case OB_SURF:
-      BKE_keyblock_convert_to_curve(new_basis_key,
+      BLK_keyblock_convert_to_curve(new_basis_key,
                                     id_cast<Curve *>(ob->data),
-                                    BKE_curve_nurbs_get(id_cast<Curve *>(ob->data)));
+                                    BLK_curve_nurbs_get(id_cast<Curve *>(ob->data)));
       break;
     case OB_LATTICE:
-      BKE_keyblock_convert_to_lattice(new_basis_key, id_cast<Lattice *>(ob->data));
+      BLK_keyblock_convert_to_lattice(new_basis_key, id_cast<Lattice *>(ob->data));
       break;
     default:
       break;
@@ -1043,7 +1043,7 @@ static wmOperatorStatus shape_key_apply_to_basis_exec(bContext *C, wmOperator *o
 {
   Main *bmain = CTX_data_main(C);
   Object *ob = context_object(C);
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
   KeyBlock *basis_key = key->block.first();
   MutableSpan<float3> basis_data(static_cast<float3 *>(basis_key->data), basis_key->totelem);
   Mesh &mesh = id_cast<Mesh &>(*ob->data);
@@ -1064,7 +1064,7 @@ static wmOperatorStatus shape_key_apply_to_basis_exec(bContext *C, wmOperator *o
   }
 
   if (locked_count != 0) {
-    BKE_reportf(op->reports, RPT_INFO, "Skipped %d locked shape keys", locked_count);
+    BLK_reportf(op->reports, RPT_INFO, "Skipped %d locked shape keys", locked_count);
   }
 
   if (!keys_to_process.as_span().contains(true)) {
@@ -1072,7 +1072,7 @@ static wmOperatorStatus shape_key_apply_to_basis_exec(bContext *C, wmOperator *o
   }
 
   int totelem_dummy;
-  BKE_key_evaluate_object_ex(ob,
+  BLK_key_evaluate_object_ex(ob,
                              &totelem_dummy,
                              positions.cast<float>().data(),
                              sizeof(float3) * positions.size(),
@@ -1093,10 +1093,10 @@ static wmOperatorStatus shape_key_apply_to_basis_exec(bContext *C, wmOperator *o
     }
   }
   for (KeyBlock *kb : processed_keys) {
-    BKE_object_shapekey_remove(bmain, ob, kb);
+    BLK_object_shapekey_remove(bmain, ob, kb);
   }
 
-  if (const std::optional<Array<bool>> dependent = BKE_keyblock_get_dependent_keys(key, 0)) {
+  if (const std::optional<Array<bool>> dependent = BLK_keyblock_get_dependent_keys(key, 0)) {
     for (const auto [i, kb] : key->block.enumerate()) {
       if (&kb == basis_key) {
         continue;

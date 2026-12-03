@@ -62,72 +62,72 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_anim_path.h"
-#include "BKE_anim_visualization.h"
-#include "BKE_animsys.hh"
-#include "BKE_annotations.h"
-#include "BKE_armature.hh"
-#include "BKE_asset.hh"
-#include "BKE_bpath.hh"
-#include "BKE_camera.h"
-#include "BKE_collection.hh"
-#include "BKE_constraint.h"
-#include "BKE_crazyspace.hh"
-#include "BKE_curve.hh"
-#include "BKE_curves.hh"
-#include "BKE_deform.hh"
-#include "BKE_displist.h"
-#include "BKE_duplilist.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_editmesh_cache.hh"
-#include "BKE_effect.h"
-#include "BKE_fcurve.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_global.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_grease_pencil_modifiers.h"
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_image.hh"
-#include "BKE_key.hh"
-#include "BKE_lattice.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_library.hh"
-#include "BKE_light.h"
-#include "BKE_light_linking.h"
-#include "BKE_lightprobe.h"
-#include "BKE_linestyle.h"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_mball.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
-#include "BKE_multires.hh"
-#include "BKE_node.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_paint.hh"
-#include "BKE_particle.h"
-#include "BKE_pointcache.h"
-#include "BKE_pointcloud.hh"
-#include "BKE_pose_backup.h"
-#include "BKE_preview_image.hh"
-#include "BKE_report.hh"
-#include "BKE_rigidbody.h"
-#include "BKE_scene.hh"
-#include "BKE_shader_fx.hh"
-#include "BKE_softbody.h"
-#include "BKE_speaker.hh"
-#include "BKE_subdiv_ccg.hh"
-#include "BKE_vfont.hh"
-#include "BKE_volume.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_anim_path.h"
+#include "BLK_anim_visualization.h"
+#include "BLK_animsys.hh"
+#include "BLK_annotations.h"
+#include "BLK_armature.hh"
+#include "BLK_asset.hh"
+#include "BLK_bpath.hh"
+#include "BLK_camera.h"
+#include "BLK_collection.hh"
+#include "BLK_constraint.h"
+#include "BLK_crazyspace.hh"
+#include "BLK_curve.hh"
+#include "BLK_curves.hh"
+#include "BLK_deform.hh"
+#include "BLK_displist.h"
+#include "BLK_duplilist.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_editmesh_cache.hh"
+#include "BLK_effect.h"
+#include "BLK_fcurve.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_global.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_grease_pencil_modifiers.h"
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_image.hh"
+#include "BLK_key.hh"
+#include "BLK_lattice.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_library.hh"
+#include "BLK_light.h"
+#include "BLK_light_linking.h"
+#include "BLK_lightprobe.h"
+#include "BLK_linestyle.h"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_mball.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
+#include "BLK_multires.hh"
+#include "BLK_node.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_paint.hh"
+#include "BLK_particle.h"
+#include "BLK_pointcache.h"
+#include "BLK_pointcloud.hh"
+#include "BLK_pose_backup.h"
+#include "BLK_preview_image.hh"
+#include "BLK_report.hh"
+#include "BLK_rigidbody.h"
+#include "BLK_scene.hh"
+#include "BLK_shader_fx.hh"
+#include "BLK_softbody.h"
+#include "BLK_speaker.hh"
+#include "BLK_subdiv_ccg.hh"
+#include "BLK_vfont.hh"
+#include "BLK_volume.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -198,7 +198,7 @@ static void object_copy_data(Main *bmain,
   const Object *ob_src = id_cast<const Object *>(id_src);
 
   ob_dst->runtime = MEM_new<bke::ObjectRuntime>(__func__, *ob_src->runtime);
-  BKE_object_runtime_reset_on_copy(ob_dst, flag);
+  BLK_object_runtime_reset_on_copy(ob_dst, flag);
 
   /* We never handle user-count here for own data. */
   const int flag_subdata = flag | LIB_ID_CREATE_NO_USER_REFCOUNT;
@@ -222,9 +222,9 @@ static void object_copy_data(Main *bmain,
 
   ob_dst->shader_fx.clear_no_delete();
   for (ShaderFxData &fx : ob_src->shader_fx) {
-    ShaderFxData *nfx = BKE_shaderfx_new(fx.type);
+    ShaderFxData *nfx = BLK_shaderfx_new(fx.type);
     STRNCPY(nfx->name, fx.name);
-    BKE_shaderfx_copydata_ex(&fx, nfx, flag_subdata);
+    BLK_shaderfx_copydata_ex(&fx, nfx, flag_subdata);
     BLI_addtail(&ob_dst->shader_fx, nfx);
   }
 
@@ -233,11 +233,11 @@ static void object_copy_data(Main *bmain,
     /* backwards compat... non-armatures can get poses in older files? */
     if (ob_src->type == OB_ARMATURE) {
       const bool do_pose_id_user = (flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0;
-      BKE_pose_rebuild(bmain, ob_dst, id_cast<bArmature *>(ob_dst->data), do_pose_id_user);
+      BLK_pose_rebuild(bmain, ob_dst, id_cast<bArmature *>(ob_dst->data), do_pose_id_user);
     }
   }
 
-  BKE_constraints_copy_ex(&ob_dst->constraints, &ob_src->constraints, flag_subdata, true);
+  BLK_constraints_copy_ex(&ob_dst->constraints, &ob_src->constraints, flag_subdata, true);
 
   ob_dst->mode = OB_MODE_OBJECT;
   ob_dst->runtime->sculpt_session = nullptr;
@@ -245,13 +245,13 @@ static void object_copy_data(Main *bmain,
   if (ob_src->pd) {
     ob_dst->pd = MEM_dupalloc(ob_src->pd);
   }
-  BKE_rigidbody_object_copy(bmain, ob_dst, ob_src, flag_subdata);
+  BLK_rigidbody_object_copy(bmain, ob_dst, ob_src, flag_subdata);
 
   ob_dst->modifiers.clear_no_delete();
   ob_dst->greasepencil_modifiers.clear_no_delete();
   /* NOTE: Also takes care of soft-body and particle systems copying. */
-  BKE_object_modifier_stack_copy(ob_dst, ob_src, true, flag_subdata);
-  BLI_assert(BKE_modifiers_persistent_uids_are_valid(*ob_dst));
+  BLK_object_modifier_stack_copy(ob_dst, ob_src, true, flag_subdata);
+  BLI_assert(BLK_modifiers_persistent_uids_are_valid(*ob_dst));
 
   ob_dst->pc_ids.clear_no_delete();
 
@@ -259,7 +259,7 @@ static void object_copy_data(Main *bmain,
   ob_dst->mpath = bke::motionpath::copy(ob_src->mpath);
 
   if ((flag & LIB_ID_COPY_NO_PREVIEW) == 0) {
-    BKE_previewimg_id_copy(&ob_dst->id, &ob_src->id);
+    BLK_previewimg_id_copy(&ob_dst->id, &ob_src->id);
   }
   else {
     ob_dst->preview = nullptr;
@@ -268,7 +268,7 @@ static void object_copy_data(Main *bmain,
   if (ob_src->lightgroup) {
     ob_dst->lightgroup = MEM_dupalloc(ob_src->lightgroup);
   }
-  BKE_light_linking_copy(ob_dst, ob_src, flag_subdata);
+  BLK_light_linking_copy(ob_dst, ob_src, flag_subdata);
 
   if ((flag & LIB_ID_COPY_SET_COPIED_ON_WRITE) != 0) {
     if (ob_src->lightprobe_cache) {
@@ -281,7 +281,7 @@ static void object_copy_data(Main *bmain,
   else {
     if (ob_src->lightprobe_cache) {
       /* Duplicate the original object data. */
-      ob_dst->lightprobe_cache = BKE_lightprobe_cache_copy(ob_src->lightprobe_cache);
+      ob_dst->lightprobe_cache = BLK_lightprobe_cache_copy(ob_src->lightprobe_cache);
       ob_dst->lightprobe_cache->shared = false;
     }
   }
@@ -291,16 +291,16 @@ static void object_free_data(ID *id)
 {
   Object *ob = id_cast<Object *>(id);
 
-  /* BKE_<id>_free shall never touch to ID->us. Never ever. */
-  BKE_object_free_modifiers(ob, LIB_ID_CREATE_NO_USER_REFCOUNT);
-  BKE_object_free_shaderfx(ob, LIB_ID_CREATE_NO_USER_REFCOUNT);
+  /* BLK_<id>_free shall never touch to ID->us. Never ever. */
+  BLK_object_free_modifiers(ob, LIB_ID_CREATE_NO_USER_REFCOUNT);
+  BLK_object_free_shaderfx(ob, LIB_ID_CREATE_NO_USER_REFCOUNT);
 
   MEM_SAFE_DELETE(ob->mat);
   MEM_SAFE_DELETE(ob->matbits);
   MEM_SAFE_DELETE(ob->iuser);
 
   if (ob->pose) {
-    BKE_pose_free_ex(ob->pose, false);
+    BLK_pose_free_ex(ob->pose, false);
     ob->pose = nullptr;
   }
   if (ob->mpath) {
@@ -308,21 +308,21 @@ static void object_free_data(ID *id)
     ob->mpath = nullptr;
   }
 
-  BKE_constraints_free_ex(&ob->constraints, false);
+  BLK_constraints_free_ex(&ob->constraints, false);
 
-  BKE_partdeflect_free(ob->pd);
-  BKE_rigidbody_free_object(ob, nullptr);
-  BKE_rigidbody_free_constraint(ob);
+  BLK_partdeflect_free(ob->pd);
+  BLK_rigidbody_free_object(ob, nullptr);
+  BLK_rigidbody_free_constraint(ob);
 
   sbFree(ob);
 
-  BKE_sculptsession_free(ob);
+  BLK_sculptsession_free(ob);
 
   ob->pc_ids.free_no_destruct();
 
   /* Free runtime curves data. */
   if (ob->runtime->curve_cache) {
-    BKE_curve_bevelList_free(&ob->runtime->curve_cache->bev);
+    BLK_curve_bevelList_free(&ob->runtime->curve_cache->bev);
     if (ob->runtime->curve_cache->anim_path_accum_length) {
       MEM_delete(ob->runtime->curve_cache->anim_path_accum_length);
     }
@@ -330,12 +330,12 @@ static void object_free_data(ID *id)
     ob->runtime->curve_cache = nullptr;
   }
 
-  BKE_previewimg_id_free(&ob->id);
+  BLK_previewimg_id_free(&ob->id);
 
   MEM_SAFE_DELETE(ob->lightgroup);
-  BKE_light_linking_delete(ob, LIB_ID_CREATE_NO_USER_REFCOUNT);
+  BLK_light_linking_delete(ob, LIB_ID_CREATE_NO_USER_REFCOUNT);
 
-  BKE_lightprobe_cache_free(ob);
+  BLK_lightprobe_cache_free(ob);
 
   MEM_delete(ob->runtime);
 }
@@ -346,8 +346,8 @@ static void library_foreach_modifiersForeachIDLink(void *user_data,
                                                    const LibraryForeachIDCallbackFlag cb_flag)
 {
   LibraryForeachIDData *data = static_cast<LibraryForeachIDData *>(user_data);
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
-      data, BKE_lib_query_foreachid_process(data, id_pointer, cb_flag));
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+      data, BLK_lib_query_foreachid_process(data, id_pointer, cb_flag));
 }
 
 static void library_foreach_gpencil_modifiersForeachIDLink(
@@ -357,8 +357,8 @@ static void library_foreach_gpencil_modifiersForeachIDLink(
     const LibraryForeachIDCallbackFlag cb_flag)
 {
   LibraryForeachIDData *data = static_cast<LibraryForeachIDData *>(user_data);
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
-      data, BKE_lib_query_foreachid_process(data, id_pointer, cb_flag));
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+      data, BLK_lib_query_foreachid_process(data, id_pointer, cb_flag));
 }
 
 static void library_foreach_shaderfxForeachIDLink(void *user_data,
@@ -367,8 +367,8 @@ static void library_foreach_shaderfxForeachIDLink(void *user_data,
                                                   const LibraryForeachIDCallbackFlag cb_flag)
 {
   LibraryForeachIDData *data = static_cast<LibraryForeachIDData *>(user_data);
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
-      data, BKE_lib_query_foreachid_process(data, id_pointer, cb_flag));
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+      data, BLK_lib_query_foreachid_process(data, id_pointer, cb_flag));
 }
 
 static void library_foreach_constraintObjectLooper(bConstraint * /*con*/,
@@ -378,8 +378,8 @@ static void library_foreach_constraintObjectLooper(bConstraint * /*con*/,
 {
   LibraryForeachIDData *data = static_cast<LibraryForeachIDData *>(user_data);
   const LibraryForeachIDCallbackFlag cb_flag = is_reference ? IDWALK_CB_USER : IDWALK_CB_NOP;
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
-      data, BKE_lib_query_foreachid_process(data, id_pointer, cb_flag));
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+      data, BLK_lib_query_foreachid_process(data, id_pointer, cb_flag));
 }
 
 static void library_foreach_particlesystemsObjectLooper(ParticleSystem * /*psys*/,
@@ -388,106 +388,106 @@ static void library_foreach_particlesystemsObjectLooper(ParticleSystem * /*psys*
                                                         const LibraryForeachIDCallbackFlag cb_flag)
 {
   LibraryForeachIDData *data = static_cast<LibraryForeachIDData *>(user_data);
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
-      data, BKE_lib_query_foreachid_process(data, id_pointer, cb_flag));
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+      data, BLK_lib_query_foreachid_process(data, id_pointer, cb_flag));
 }
 
 static void object_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   Object *object = reinterpret_cast<Object *>(id);
-  const int flag = BKE_lib_query_foreachid_process_flags_get(data);
+  const int flag = BLK_lib_query_foreachid_process_flags_get(data);
 
   /* object data special case */
   if (object->type == OB_EMPTY) {
     /* empty can have nullptr or Image */
-    BKE_LIB_FOREACHID_PROCESS_ID(data, object->data, IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_ID(data, object->data, IDWALK_CB_USER);
   }
   else {
     /* when set, this can't be nullptr */
     if (object->data) {
-      BKE_LIB_FOREACHID_PROCESS_ID(data, object->data, IDWALK_CB_USER | IDWALK_CB_NEVER_NULL);
+      BLK_LIB_FOREACHID_PROCESS_ID(data, object->data, IDWALK_CB_USER | IDWALK_CB_NEVER_NULL);
     }
   }
 
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(
       data, object->parent, IDWALK_CB_NEVER_SELF | IDWALK_CB_OVERRIDE_LIBRARY_HIERARCHY_DEFAULT);
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, object->track, IDWALK_CB_NEVER_SELF);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, object->track, IDWALK_CB_NEVER_SELF);
 
   for (int i = 0; i < object->totcol; i++) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, object->mat[i], IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, object->mat[i], IDWALK_CB_USER);
   }
 
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, object->instance_collection, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, object->instance_collection, IDWALK_CB_USER);
 
   if (object->pd) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, object->pd->tex, IDWALK_CB_USER);
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, object->pd->f_source, IDWALK_CB_NOP);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, object->pd->tex, IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, object->pd->f_source, IDWALK_CB_NOP);
   }
 
   if (object->pose) {
     for (bPoseChannel &pchan : object->pose->chanbase) {
-      BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+      BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
           data, IDP_foreach_property(pchan.prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
-            BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+            BLK_lib_query_idpropertiesForeachIDLink_callback(prop, data);
           }));
-      BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+      BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
           data,
           IDP_foreach_property(pchan.system_properties, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
-            BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+            BLK_lib_query_idpropertiesForeachIDLink_callback(prop, data);
           }));
 
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, pchan.custom, IDWALK_CB_USER);
-      BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, pchan.custom, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
           data,
-          BKE_constraints_id_loop(
+          BLK_constraints_id_loop(
               &pchan.constraints, library_foreach_constraintObjectLooper, flag, data));
     }
   }
 
   if (object->rigidbody_constraint) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(
         data, object->rigidbody_constraint->ob1, IDWALK_CB_NEVER_SELF);
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(
         data, object->rigidbody_constraint->ob2, IDWALK_CB_NEVER_SELF);
   }
 
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
-      data, BKE_modifiers_foreach_ID_link(object, library_foreach_modifiersForeachIDLink, data));
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+      data, BLK_modifiers_foreach_ID_link(object, library_foreach_modifiersForeachIDLink, data));
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
       data,
-      BKE_grease_pencil_modifiers_foreach_ID_link(
+      BLK_grease_pencil_modifiers_foreach_ID_link(
           object, library_foreach_gpencil_modifiersForeachIDLink, data));
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
       data,
-      BKE_constraints_id_loop(
+      BLK_constraints_id_loop(
           &object->constraints, library_foreach_constraintObjectLooper, flag, data));
-  BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
-      data, BKE_shaderfx_foreach_ID_link(object, library_foreach_shaderfxForeachIDLink, data));
+  BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+      data, BLK_shaderfx_foreach_ID_link(object, library_foreach_shaderfxForeachIDLink, data));
 
   for (ParticleSystem &psys : object->particlesystem) {
-    BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+    BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
         data,
-        BKE_particlesystem_id_loop(&psys, library_foreach_particlesystemsObjectLooper, data));
+        BLK_particlesystem_id_loop(&psys, library_foreach_particlesystemsObjectLooper, data));
   }
 
   if (object->soft) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, object->soft->collision_group, IDWALK_CB_NOP);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, object->soft->collision_group, IDWALK_CB_NOP);
 
     if (object->soft->effector_weights) {
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(
           data, object->soft->effector_weights->group, IDWALK_CB_USER);
     }
   }
 
   if (object->light_linking) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(
         data, object->light_linking->receiver_collection, IDWALK_CB_USER);
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(
         data, object->light_linking->blocker_collection, IDWALK_CB_USER);
   }
 
   if (flag & IDWALK_DO_DEPRECATED_POINTERS) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, object->poselib, IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, object->poselib, IDWALK_CB_USER);
     /* Note: This is technically _not_ needed currently, because readcode (see
      * #object_blend_read_data) directly converts and removes these deprecated ObHook data.
      * However, for sake of consistency, better have this ID pointer handled here nonetheless. */
@@ -495,19 +495,19 @@ static void object_foreach_id(ID *id, LibraryForeachIDData *data)
       /* No `ObHook` data should ever exist currently at a point where 'foreach_id' code is
        * executed. */
       BLI_assert_unreachable();
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, hook.parent, IDWALK_CB_NOP);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, hook.parent, IDWALK_CB_NOP);
     }
 
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, object->gpd, IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, object->gpd, IDWALK_CB_USER);
 
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, object->proxy, IDWALK_CB_NOP);
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, object->proxy_group, IDWALK_CB_NOP);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, object->proxy, IDWALK_CB_NOP);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, object->proxy_group, IDWALK_CB_NOP);
     /* Note that `proxy_from` is purposefully skipped here, as this should be considered as pure
      * runtime data. */
 
-    PartEff *paf = BKE_object_do_version_give_parteff_245(object);
+    PartEff *paf = BLK_object_do_version_give_parteff_245(object);
     if (paf && paf->group) {
-      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, paf->group, IDWALK_CB_USER);
+      BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, paf->group, IDWALK_CB_USER);
     }
   }
 }
@@ -517,7 +517,7 @@ static void object_foreach_path_pointcache(ListBaseT<PointCache> *ptcache_list,
 {
   for (PointCache *cache = ptcache_list->first(); cache != nullptr; cache = cache->next) {
     if (cache->flag & PTCACHE_DISK_CACHE) {
-      BKE_bpath_foreach_path_fixed_process(bpath_data, cache->path, sizeof(cache->path));
+      BLK_bpath_foreach_path_fixed_process(bpath_data, cache->path, sizeof(cache->path));
     }
   }
 }
@@ -529,8 +529,8 @@ static void object_foreach_path_particles(Object *ob, BPathForeachPathData *bpat
    * object_foreach_path_pointcache() here. */
 
   const Library *lib = ob->id.lib;
-  const char *blendfile_path = lib ? BKE_main_blendfile_path_from_library(*lib) :
-                                     BKE_main_blendfile_path(bpath_data->bmain);
+  const char *blendfile_path = lib ? BLK_main_blendfile_path_from_library(*lib) :
+                                     BLK_main_blendfile_path(bpath_data->bmain);
 
   for (ParticleSystem &psys : ob->particlesystem) {
     bool all_caches_external = true;
@@ -545,7 +545,7 @@ static void object_foreach_path_particles(Object *ob, BPathForeachPathData *bpat
     for (PointCache &cache : psys.ptcaches) {
       /* When the 'External' checkbox is checked, the regular pointcache path is used. */
       if (cache.flag & PTCACHE_EXTERNAL) {
-        BKE_bpath_foreach_path_fixed_process(bpath_data, cache.path, sizeof(cache.path));
+        BLK_bpath_foreach_path_fixed_process(bpath_data, cache.path, sizeof(cache.path));
       }
       else {
         all_caches_external = false;
@@ -559,13 +559,13 @@ static void object_foreach_path_particles(Object *ob, BPathForeachPathData *bpat
     }
 
     PTCacheID pid;
-    BKE_ptcache_id_from_particles(&pid, ob, &psys);
+    BLK_ptcache_id_from_particles(&pid, ob, &psys);
 
     /* Just report the directory that contains the pointcache files. */
     char ptcache_path[FILE_MAX];
-    BKE_ptcache_path(&pid, ptcache_path);
+    BLK_ptcache_path(&pid, ptcache_path);
 
-    /* The path can be modified by BKE_bpath_foreach_path_fixed_process(), for example when using
+    /* The path can be modified by BLK_bpath_foreach_path_fixed_process(), for example when using
      * "Save As..." to write the blend file to another directory. In that case blendfile-relative
      * paths are updated, so that they still point to the same physical location on disk. This
      * rewriting is not supported here, as the particle system cache is always in the same
@@ -574,7 +574,7 @@ static void object_foreach_path_particles(Object *ob, BPathForeachPathData *bpat
      * And because it's always in the same directory, it makes sense to convert the path to a
      * blendfile-relative path. */
     BLI_path_rel(ptcache_path, blendfile_path);
-    BKE_bpath_foreach_path_fixed_process(bpath_data, ptcache_path, sizeof(ptcache_path));
+    BLK_bpath_foreach_path_fixed_process(bpath_data, ptcache_path, sizeof(ptcache_path));
   }
 }
 
@@ -588,7 +588,7 @@ static void object_foreach_path(ID *id, BPathForeachPathData *bpath_data)
       case eModifierType_Fluidsim: {
         FluidsimModifierData *fluidmd = reinterpret_cast<FluidsimModifierData *>(&md);
         if (fluidmd->fss) {
-          BKE_bpath_foreach_path_fixed_process(
+          BLK_bpath_foreach_path_fixed_process(
               bpath_data, fluidmd->fss->surfdataPath, sizeof(fluidmd->fss->surfdataPath));
         }
         break;
@@ -596,7 +596,7 @@ static void object_foreach_path(ID *id, BPathForeachPathData *bpath_data)
       case eModifierType_Fluid: {
         FluidModifierData *fmd = reinterpret_cast<FluidModifierData *>(&md);
         if (fmd->type & MOD_FLUID_TYPE_DOMAIN && fmd->domain) {
-          BKE_bpath_foreach_path_fixed_process(
+          BLK_bpath_foreach_path_fixed_process(
               bpath_data, fmd->domain->cache_directory, sizeof(fmd->domain->cache_directory));
         }
         break;
@@ -608,28 +608,28 @@ static void object_foreach_path(ID *id, BPathForeachPathData *bpath_data)
       }
       case eModifierType_Ocean: {
         OceanModifierData *omd = reinterpret_cast<OceanModifierData *>(&md);
-        BKE_bpath_foreach_path_fixed_process(bpath_data, omd->cachepath, sizeof(omd->cachepath));
+        BLK_bpath_foreach_path_fixed_process(bpath_data, omd->cachepath, sizeof(omd->cachepath));
         break;
       }
       case eModifierType_MeshCache: {
         MeshCacheModifierData *mcmd = reinterpret_cast<MeshCacheModifierData *>(&md);
-        BKE_bpath_foreach_path_fixed_process(bpath_data, mcmd->filepath, sizeof(mcmd->filepath));
+        BLK_bpath_foreach_path_fixed_process(bpath_data, mcmd->filepath, sizeof(mcmd->filepath));
         break;
       }
       case eModifierType_Nodes: {
         auto &nmd = reinterpret_cast<NodesModifierData &>(md);
         for (NodesModifierBake &bake : MutableSpan(nmd.bakes, nmd.bakes_num)) {
-          if (bake.packed && (bpath_data->flag & BKE_BPATH_FOREACH_PATH_SKIP_PACKED) != 0) {
+          if (bake.packed && (bpath_data->flag & BLK_BPATH_FOREACH_PATH_SKIP_PACKED) != 0) {
             continue;
           }
           if (bake.flag & NODES_MODIFIER_BAKE_CUSTOM_PATH) {
             if (bake.directory && bake.directory[0]) {
-              BKE_bpath_foreach_path_allocated_process(bpath_data, &bake.directory);
+              BLK_bpath_foreach_path_allocated_process(bpath_data, &bake.directory);
             }
           }
           else {
             if (nmd.bake_directory && nmd.bake_directory[0]) {
-              BKE_bpath_foreach_path_allocated_process(bpath_data, &nmd.bake_directory);
+              BLK_bpath_foreach_path_allocated_process(bpath_data, &nmd.bake_directory);
             }
           }
         }
@@ -661,7 +661,7 @@ static void object_foreach_cache(ID *id,
       id, &key, reinterpret_cast<void **>(&ob->runtime->sculpt_session), 0, user_data);
 
   for (ModifierData &md : ob->modifiers) {
-    if (const ModifierTypeInfo *info = BKE_modifier_get_info(md.type)) {
+    if (const ModifierTypeInfo *info = BLK_modifier_get_info(md.type)) {
       if (info->foreach_cache) {
         info->foreach_cache(ob, &md, [&](const IDCacheKey &cache_key, void **cache_p, uint flags) {
           function_callback(id, &cache_key, cache_p, flags, user_data);
@@ -679,14 +679,14 @@ static void object_foreach_working_space_color(ID *id,
   fn.single(ob->color);
 
   for (ShaderFxData &fx : ob->shader_fx) {
-    const ShaderFxTypeInfo *fxi = BKE_shaderfx_get_info(ShaderFxType(fx.type));
+    const ShaderFxTypeInfo *fxi = BLK_shaderfx_get_info(ShaderFxType(fx.type));
     if (fxi && fxi->foreach_working_space_color) {
       fxi->foreach_working_space_color(&fx, fn);
     }
   }
 
   for (ModifierData &md : ob->modifiers) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(md.type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(md.type);
     if (mti && mti->foreach_working_space_color) {
       mti->foreach_working_space_color(&md, fn);
     }
@@ -808,7 +808,7 @@ static void object_blend_write(BlendWriter *writer, ID *id, const void *id_addre
 
   /* write LibData */
   writer->write_id_struct(id_address, ob);
-  BKE_id_blend_write(writer, &ob->id);
+  BLK_id_blend_write(writer, &ob->id);
 
   if (!is_undo) {
     forward_compat::create_legacy_geometry_nodes_properties(*ob);
@@ -820,9 +820,9 @@ static void object_blend_write(BlendWriter *writer, ID *id, const void *id_addre
 
   if (ob->pose) {
     BLI_assert(ob->type == OB_ARMATURE);
-    BKE_pose_blend_write(writer, ob->pose);
+    BLK_pose_blend_write(writer, ob->pose);
   }
-  BKE_constraint_blend_write(writer, &ob->constraints);
+  BLK_constraint_blend_write(writer, &ob->constraints);
   bke::motionpath::blend_write(writer, ob->mpath);
 
   writer->write_struct(ob->pd);
@@ -832,7 +832,7 @@ static void object_blend_write(BlendWriter *writer, ID *id, const void *id_addre
     ob->soft->ptcaches = ob->soft->shared->ptcaches;
     writer->write_struct(ob->soft);
     writer->write_struct(ob->soft->shared);
-    BKE_ptcache_blend_write(writer, &(ob->soft->shared->ptcaches));
+    BLK_ptcache_blend_write(writer, &(ob->soft->shared->ptcaches));
     writer->write_struct(ob->soft->effector_weights);
   }
 
@@ -848,13 +848,13 @@ static void object_blend_write(BlendWriter *writer, ID *id, const void *id_addre
     writer->write_struct(ob->iuser);
   }
 
-  BKE_particle_system_blend_write(writer, &ob->particlesystem);
-  BKE_modifier_blend_write(writer, &ob->id, &ob->modifiers);
-  BKE_shaderfx_blend_write(writer, &ob->shader_fx);
+  BLK_particle_system_blend_write(writer, &ob->particlesystem);
+  BLK_modifier_blend_write(writer, &ob->id, &ob->modifiers);
+  BLK_shaderfx_blend_write(writer, &ob->shader_fx);
 
   writer->write_struct_list(&ob->pc_ids);
 
-  BKE_previewimg_blend_write(writer, ob->preview);
+  BLK_previewimg_blend_write(writer, ob->preview);
 
   if (ob->lightgroup) {
     writer->write_struct(ob->lightgroup);
@@ -867,7 +867,7 @@ static void object_blend_write(BlendWriter *writer, ID *id, const void *id_addre
 
   if (ob->lightprobe_cache) {
     writer->write_struct(ob->lightprobe_cache);
-    BKE_lightprobe_cache_blend_write(writer, ob->lightprobe_cache);
+    BLK_lightprobe_cache_blend_write(writer, ob->lightprobe_cache);
   }
 
   if (!is_undo) {
@@ -901,7 +901,7 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
   }
 
   BLO_read_struct(reader, bPose, &ob->pose);
-  BKE_pose_blend_read_data(reader, &ob->id, ob->pose);
+  BLK_pose_blend_read_data(reader, &ob->id, ob->pose);
 
   BLO_read_struct(reader, bMotionPath, &ob->mpath);
   if (ob->mpath) {
@@ -917,9 +917,9 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
   (void)BLO_read_array(reader, &ob->matbits, ob->totcol);
 
   /* do it here, below old data gets converted */
-  BKE_modifier_blend_read_data(reader, &ob->modifiers, ob);
-  BKE_grease_pencil_modifier_blend_read_data(reader, &ob->greasepencil_modifiers, ob);
-  BKE_shaderfx_blend_read_data(reader, &ob->shader_fx, ob);
+  BLK_modifier_blend_read_data(reader, &ob->modifiers, ob);
+  BLK_grease_pencil_modifier_blend_read_data(reader, &ob->greasepencil_modifiers, ob);
+  BLK_shaderfx_blend_read_data(reader, &ob->shader_fx, ob);
 
   BLO_read_struct_list(reader, PartEff, &ob->effect);
   paf = ob->effect.first_as<PartEff>();
@@ -931,7 +931,7 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
       WaveEff *wav = reinterpret_cast<WaveEff *>(paf);
       PartEff *next = paf->next;
       WaveModifierData *wmd = reinterpret_cast<WaveModifierData *>(
-          BKE_modifier_new(eModifierType_Wave));
+          BLK_modifier_new(eModifierType_Wave));
 
       wmd->damp = wav->damp;
       wmd->flag = WaveModifierFlag(wav->flag);
@@ -945,7 +945,7 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
       wmd->width = wav->width;
 
       BLI_addtail(&ob->modifiers, wmd);
-      BKE_modifiers_persistent_uid_init(*ob, wmd->modifier);
+      BLK_modifiers_persistent_uid_init(*ob, wmd->modifier);
 
       BLI_remlink(&ob->effect, paf);
       MEM_delete(paf);
@@ -957,7 +957,7 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
       BuildEff *baf = reinterpret_cast<BuildEff *>(paf);
       PartEff *next = paf->next;
       BuildModifierData *bmd = reinterpret_cast<BuildModifierData *>(
-          BKE_modifier_new(eModifierType_Build));
+          BLK_modifier_new(eModifierType_Build));
 
       bmd->start = baf->sfra;
       bmd->length = baf->len;
@@ -965,7 +965,7 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
       bmd->seed = 1;
 
       BLI_addtail(&ob->modifiers, bmd);
-      BKE_modifiers_persistent_uid_init(*ob, bmd->modifier);
+      BLK_modifiers_persistent_uid_init(*ob, bmd->modifier);
 
       BLI_remlink(&ob->effect, paf);
       MEM_delete(paf);
@@ -977,7 +977,7 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
   }
 
   BLO_read_struct(reader, PartDeflect, &ob->pd);
-  BKE_particle_partdeflect_blend_read_data(reader, ob->pd);
+  BLK_particle_partdeflect_blend_read_data(reader, ob->pd);
   BLO_read_struct(reader, SoftBody, &ob->soft);
   if (ob->soft) {
     SoftBody *sb = ob->soft;
@@ -996,7 +996,7 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
 
     BLO_read_struct(reader, EffectorWeights, &sb->effector_weights);
     if (!sb->effector_weights) {
-      sb->effector_weights = BKE_effector_add_weights(nullptr);
+      sb->effector_weights = BLK_effector_add_weights(nullptr);
     }
 
     BLO_read_struct(reader, SoftBody_Shared, &sb->shared);
@@ -1005,11 +1005,11 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
        * We should only do this when `sb->shared == nullptr`, because those pointers
        * are always set (for compatibility with older Blenders). We mustn't link
        * the same point-cache twice. */
-      BKE_ptcache_blend_read_data(reader, &sb->ptcaches, &sb->pointcache, false);
+      BLK_ptcache_blend_read_data(reader, &sb->ptcaches, &sb->pointcache, false);
     }
     else {
       /* link caches */
-      BKE_ptcache_blend_read_data(reader, &sb->shared->ptcaches, &sb->shared->pointcache, false);
+      BLK_ptcache_blend_read_data(reader, &sb->shared->ptcaches, &sb->shared->pointcache, false);
     }
   }
   BLO_read_struct(reader, FluidsimSettings, &ob->fluidsimSettings); /* NT */
@@ -1026,15 +1026,15 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
   }
 
   BLO_read_struct_list(reader, ParticleSystem, &ob->particlesystem);
-  BKE_particle_system_blend_read_data(reader, &ob->particlesystem);
+  BLK_particle_system_blend_read_data(reader, &ob->particlesystem);
 
-  BKE_constraint_blend_read_data(reader, &ob->id, &ob->constraints);
+  BLK_constraint_blend_read_data(reader, &ob->id, &ob->constraints);
 
   BLO_read_struct_list(reader, ObHook, &ob->hooks);
   while (ob->hooks.first()) {
     ObHook *hook = ob->hooks.first();
     HookModifierData *hmd = reinterpret_cast<HookModifierData *>(
-        BKE_modifier_new(eModifierType_Hook));
+        BLK_modifier_new(eModifierType_Hook));
 
     BLO_read_array_and_validate_size(reader, &hook->indexar, &hook->totindex);
 
@@ -1053,15 +1053,15 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
     BLI_addhead(&ob->modifiers, hmd);
     BLI_remlink(&ob->hooks, hook);
 
-    BKE_modifier_unique_name(&ob->modifiers, reinterpret_cast<ModifierData *>(hmd));
-    BKE_modifiers_persistent_uid_init(*ob, hmd->modifier);
+    BLK_modifier_unique_name(&ob->modifiers, reinterpret_cast<ModifierData *>(hmd));
+    BLK_modifiers_persistent_uid_init(*ob, hmd->modifier);
 
     MEM_delete(hook);
   }
 
   BLO_read_struct(reader, ImageUser, &ob->iuser);
   if (ob->type == OB_EMPTY && ob->empty_drawtype == OB_EMPTY_IMAGE && !ob->iuser) {
-    BKE_object_empty_draw_type_set(ob, ob->empty_drawtype);
+    BLK_object_empty_draw_type_set(ob, ob->empty_drawtype);
   }
 
   BLO_read_struct_list(reader, LinkData, &ob->pc_ids);
@@ -1070,17 +1070,17 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
   CLAMP(ob->rotmode, ROT_MODE_MIN, ROT_MODE_MAX);
 
   BLO_read_struct(reader, PreviewImage, &ob->preview);
-  BKE_previewimg_blend_read(reader, ob->preview);
+  BLK_previewimg_blend_read(reader, ob->preview);
 
   BLO_read_struct(reader, LightgroupMembership, &ob->lightgroup);
   BLO_read_struct(reader, LightLinking, &ob->light_linking);
 
   BLO_read_struct(reader, LightProbeObjectCache, &ob->lightprobe_cache);
   if (ob->lightprobe_cache) {
-    BKE_lightprobe_cache_blend_read(reader, ob->lightprobe_cache);
+    BLK_lightprobe_cache_blend_read(reader, ob->lightprobe_cache);
   }
 
-  BKE_object_material_active_index_sanitize(ob);
+  BLK_object_material_active_index_sanitize(ob);
 }
 
 static void object_blend_read_after_liblink(BlendLibReader *reader, ID *id)
@@ -1100,9 +1100,9 @@ static void object_blend_read_after_liblink(BlendLibReader *reader, ID *id)
     if (ob->pose) {
       /* This code is now executed after _all_ ID pointers have been lib-linked,so it's safe to do
        * a proper cleanup. Further more, since user count of IDs is not done in read-code anymore,
-       * `BKE_pose_free_ex(ob->pose, false)` can be called (instead of
-       * `BKE_pose_free_ex(ob->pose)`), avoiding any access to other IDs altogether. */
-      BKE_pose_free_ex(ob->pose, false);
+       * `BLK_pose_free_ex(ob->pose, false)` can be called (instead of
+       * `BLK_pose_free_ex(ob->pose)`), avoiding any access to other IDs altogether. */
+      BLK_pose_free_ex(ob->pose, false);
       ob->pose = nullptr;
       ob->mode &= ~OB_MODE_POSE;
     }
@@ -1130,38 +1130,38 @@ static void object_blend_read_after_liblink(BlendLibReader *reader, ID *id)
     BLI_assert(GS(ob->data->name) == ID_CU_LEGACY);
     /* Don't recalculate any internal curve data is this is low level logic
      * intended to avoid errors when switching between font/curve types. */
-    BKE_curve_type_test(ob, false);
+    BLK_curve_type_test(ob, false);
   }
 
   /* When the object is local and the data is library its possible
    * the material list size gets out of sync. #22663. */
   if (ob->data && ob->id.lib != ob->data->lib) {
-    BKE_object_materials_sync_length(bmain, ob, ob->data);
+    BLK_object_materials_sync_length(bmain, ob, ob->data);
   }
 
   /* Performs quite extensive rebuilding & validation of object-level Pose data from the Armature
    * obdata. */
-  BKE_pose_blend_read_after_liblink(reader, ob, ob->pose);
+  BLK_pose_blend_read_after_liblink(reader, ob, ob->pose);
 
-  BKE_particle_system_blend_read_after_liblink(reader, ob, &ob->id, &ob->particlesystem);
+  BLK_particle_system_blend_read_after_liblink(reader, ob, &ob->id, &ob->particlesystem);
 
   /* When loading undo steps, for objects in modes that use `sculpt_session`, recreate the mode
    * runtime data. For regular non-undo reading, this is currently handled by mode switching after
    * the initial file read. */
-  if (BLO_read_lib_is_undo(reader) && BKE_object_use_sculptsession(ob->mode)) {
+  if (BLO_read_lib_is_undo(reader) && BLK_object_use_sculptsession(ob->mode)) {
     /* The runtime may have been created in a non-matching mode and should be deleted here. */
     if (ob->runtime->sculpt_session != nullptr &&
         ob->runtime->sculpt_session->mode_type != ob->mode)
     {
-      BKE_sculptsession_free(ob);
+      BLK_sculptsession_free(ob);
     }
     if (ob->runtime->sculpt_session == nullptr) {
-      BKE_object_sculpt_data_create(ob);
+      BLK_object_sculpt_data_create(ob);
     }
   }
 }
 
-PartEff *BKE_object_do_version_give_parteff_245(Object *ob)
+PartEff *BLK_object_do_version_give_parteff_245(Object *ob)
 {
   PartEff *paf;
 
@@ -1183,8 +1183,8 @@ static void object_lib_override_apply_post(ID *id_dst, ID *id_src)
   Object *object_src = id_cast<Object *>(id_src);
 
   ListBaseT<PTCacheID> pidlist_dst, pidlist_src;
-  BKE_ptcache_ids_from_object(&pidlist_dst, object_dst, nullptr, 0);
-  BKE_ptcache_ids_from_object(&pidlist_src, object_src, nullptr, 0);
+  BLK_ptcache_ids_from_object(&pidlist_dst, object_dst, nullptr, 0);
+  BLK_ptcache_ids_from_object(&pidlist_src, object_src, nullptr, 0);
 
   /* Problem with point caches is that several status flags (like OUTDATED or BAKED) are read-only
    * at RNA level, and therefore not overridable per-se.
@@ -1244,7 +1244,7 @@ static IDProperty *object_asset_dimensions_property(Object *ob)
 {
   using namespace blinder::bke;
   float3 dimensions;
-  BKE_object_dimensions_get(ob, dimensions);
+  BLK_object_dimensions_get(ob, dimensions);
   if (is_zero_v3(dimensions)) {
     return nullptr;
   }
@@ -1258,7 +1258,7 @@ static void object_asset_metadata_ensure(void *asset_ptr, AssetMetaData *asset_d
 
   /* Update dimensions hint for the asset. */
   if (IDProperty *dimensions_prop = object_asset_dimensions_property(ob)) {
-    BKE_asset_metadata_idprop_ensure(asset_data, dimensions_prop);
+    BLK_asset_metadata_idprop_ensure(asset_data, dimensions_prop);
   }
 }
 
@@ -1301,7 +1301,7 @@ IDTypeInfo IDType_ID_OB = {
     .lib_override_apply_post = object_lib_override_apply_post,
 };
 
-void BKE_object_workob_clear(Object *workob)
+void BLK_object_workob_clear(Object *workob)
 {
   *workob = dna::shallow_zero_initialize();
 
@@ -1310,65 +1310,65 @@ void BKE_object_workob_clear(Object *workob)
   workob->rotmode = ROT_MODE_EUL;
 }
 
-void BKE_object_free_particlesystems(Object *ob)
+void BLK_object_free_particlesystems(Object *ob)
 {
   while (ParticleSystem *psys = static_cast<ParticleSystem *>(BLI_pophead(&ob->particlesystem))) {
     psys_free(ob, psys);
   }
 }
 
-void BKE_object_free_softbody(Object *ob)
+void BLK_object_free_softbody(Object *ob)
 {
   sbFree(ob);
 }
 
-void BKE_object_free_curve_cache(Object *ob)
+void BLK_object_free_curve_cache(Object *ob)
 {
   if (ob->runtime->curve_cache) {
-    BKE_displist_free(&ob->runtime->curve_cache->disp);
-    BKE_curve_bevelList_free(&ob->runtime->curve_cache->bev);
+    BLK_displist_free(&ob->runtime->curve_cache->disp);
+    BLK_curve_bevelList_free(&ob->runtime->curve_cache->bev);
     if (ob->runtime->curve_cache->anim_path_accum_length) {
       MEM_delete(ob->runtime->curve_cache->anim_path_accum_length);
     }
-    BKE_nurbList_free(&ob->runtime->curve_cache->deformed_nurbs);
+    BLK_nurbList_free(&ob->runtime->curve_cache->deformed_nurbs);
     MEM_delete(ob->runtime->curve_cache);
     ob->runtime->curve_cache = nullptr;
   }
 }
 
-void BKE_object_free_modifiers(Object *ob, const int flag)
+void BLK_object_free_modifiers(Object *ob, const int flag)
 {
   while (ModifierData *md = static_cast<ModifierData *>(BLI_pophead(&ob->modifiers))) {
-    BKE_modifier_free_ex(md, flag);
+    BLK_modifier_free_ex(md, flag);
   }
 
   while (GpencilModifierData *gp_md = static_cast<GpencilModifierData *>(
              BLI_pophead(&ob->greasepencil_modifiers)))
   {
-    BKE_grease_pencil_modifier_free_ex(gp_md, flag);
+    BLK_grease_pencil_modifier_free_ex(gp_md, flag);
   }
   /* Particle modifiers were freed, so free the particle-systems as well. */
-  BKE_object_free_particlesystems(ob);
+  BLK_object_free_particlesystems(ob);
 
   /* Same for soft-body */
-  BKE_object_free_softbody(ob);
+  BLK_object_free_softbody(ob);
 
   /* modifiers may have stored data in the DM cache */
-  BKE_object_free_derived_caches(ob);
+  BLK_object_free_derived_caches(ob);
 }
 
-void BKE_object_free_shaderfx(Object *ob, const int flag)
+void BLK_object_free_shaderfx(Object *ob, const int flag)
 {
   while (ShaderFxData *fx = static_cast<ShaderFxData *>(BLI_pophead(&ob->shader_fx))) {
-    BKE_shaderfx_free_ex(fx, flag);
+    BLK_shaderfx_free_ex(fx, flag);
   }
 }
 
-void BKE_object_modifier_hook_reset(Object *ob, HookModifierData *hmd)
+void BLK_object_modifier_hook_reset(Object *ob, HookModifierData *hmd)
 {
   /* reset functionality */
   if (hmd->object) {
-    bPoseChannel *pchan = BKE_pose_channel_find_name(hmd->object->pose, hmd->subtarget);
+    bPoseChannel *pchan = BLK_pose_channel_find_name(hmd->object->pose, hmd->subtarget);
 
     if (hmd->subtarget[0] && pchan) {
       float imat[4][4], mat[4][4];
@@ -1389,13 +1389,13 @@ void BKE_object_modifier_hook_reset(Object *ob, HookModifierData *hmd)
   }
 }
 
-void BKE_object_modifier_gpencil_hook_reset(Object *ob, HookGpencilModifierData *hmd)
+void BLK_object_modifier_gpencil_hook_reset(Object *ob, HookGpencilModifierData *hmd)
 {
   if (hmd->object == nullptr) {
     return;
   }
   /* reset functionality */
-  bPoseChannel *pchan = BKE_pose_channel_find_name(hmd->object->pose, hmd->subtarget);
+  bPoseChannel *pchan = BLK_pose_channel_find_name(hmd->object->pose, hmd->subtarget);
 
   if (hmd->subtarget[0] && pchan) {
     float imat[4][4], mat[4][4];
@@ -1414,7 +1414,7 @@ void BKE_object_modifier_gpencil_hook_reset(Object *ob, HookGpencilModifierData 
   }
 }
 
-void BKE_object_modifier_set_active(Object *ob, ModifierData *md)
+void BLK_object_modifier_set_active(Object *ob, ModifierData *md)
 {
   for (ModifierData &md_iter : ob->modifiers) {
     md_iter.flag &= ~eModifierFlag_Active;
@@ -1426,7 +1426,7 @@ void BKE_object_modifier_set_active(Object *ob, ModifierData *md)
   }
 }
 
-ModifierData *BKE_object_active_modifier(const Object *ob)
+ModifierData *BLK_object_active_modifier(const Object *ob)
 {
   /* In debug mode, check for only one active modifier. */
 #ifndef NDEBUG
@@ -1448,7 +1448,7 @@ ModifierData *BKE_object_active_modifier(const Object *ob)
   return nullptr;
 }
 
-bool BKE_object_supports_modifiers(const Object *ob)
+bool BLK_object_supports_modifiers(const Object *ob)
 {
   return ELEM(ob->type,
               OB_MESH,
@@ -1463,9 +1463,9 @@ bool BKE_object_supports_modifiers(const Object *ob)
               OB_EMPTY);
 }
 
-bool BKE_object_support_modifier_type_check(const Object *ob, int modifier_type)
+bool BLK_object_support_modifier_type_check(const Object *ob, int modifier_type)
 {
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(ModifierType(modifier_type));
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(ModifierType(modifier_type));
 
   /* Surface and lattice objects don't output geometry sets. */
   if (mti->modify_geometry_set != nullptr && ELEM(ob->type, OB_SURF, OB_LATTICE)) {
@@ -1541,22 +1541,22 @@ static ParticleSystem *object_copy_modifier_particle_system_ensure(Main *bmain,
   return psys_dst;
 }
 
-ModifierData *BKE_object_copy_modifier(Main *bmain,
+ModifierData *BLK_object_copy_modifier(Main *bmain,
                                        const Scene *scene,
                                        Object *ob_dst,
                                        const Object *ob_src,
                                        const ModifierData *md_src)
 {
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(md_src->type);
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(md_src->type);
   if (!object_modifier_type_copy_check(md_src->type)) {
     /* We never allow copying those modifiers here. */
     return nullptr;
   }
-  if (!BKE_object_support_modifier_type_check(ob_dst, md_src->type)) {
+  if (!BLK_object_support_modifier_type_check(ob_dst, md_src->type)) {
     return nullptr;
   }
   if (mti->flags & eModifierTypeFlag_Single) {
-    if (BKE_modifiers_findby_type(ob_dst, md_src->type) != nullptr) {
+    if (BLK_modifiers_findby_type(ob_dst, md_src->type) != nullptr) {
       return nullptr;
     }
   }
@@ -1566,11 +1566,11 @@ ModifierData *BKE_object_copy_modifier(Main *bmain,
 
   switch (md_src->type) {
     case eModifierType_Softbody:
-      BKE_object_copy_softbody(ob_dst, ob_src, 0);
+      BLK_object_copy_softbody(ob_dst, ob_src, 0);
       break;
     case eModifierType_Skin:
       /* ensure skin-node customdata exists */
-      BKE_mesh_ensure_skin_customdata(id_cast<Mesh *>(ob_dst->data));
+      BLK_mesh_ensure_skin_customdata(id_cast<Mesh *>(ob_dst->data));
       break;
     case eModifierType_Fluid: {
       const FluidModifierData *fmd = reinterpret_cast<const FluidModifierData *>(md_src);
@@ -1604,7 +1604,7 @@ ModifierData *BKE_object_copy_modifier(Main *bmain,
         (reinterpret_cast<const ParticleSystemModifierData *>(md_src))->psys);
   }
   else {
-    md_dst = BKE_modifier_new(md_src->type);
+    md_dst = BLK_modifier_new(md_src->type);
 
     STRNCPY_UTF8(md_dst->name, md_src->name);
 
@@ -1615,7 +1615,7 @@ ModifierData *BKE_object_copy_modifier(Main *bmain,
                                       reinterpret_cast<MultiresModifierData *>(md_dst));
     }
 
-    BKE_modifier_copydata(md_src, md_dst);
+    BLK_modifier_copydata(md_src, md_dst);
 
     switch (md_dst->type) {
       case eModifierType_Fluid:
@@ -1638,15 +1638,15 @@ ModifierData *BKE_object_copy_modifier(Main *bmain,
         break;
     }
 
-    BKE_modifiers_add_at_end_if_possible(ob_dst, md_dst);
-    BKE_modifier_unique_name(&ob_dst->modifiers, md_dst);
-    BKE_modifiers_persistent_uid_init(*ob_dst, *md_dst);
+    BLK_modifiers_add_at_end_if_possible(ob_dst, md_dst);
+    BLK_modifier_unique_name(&ob_dst->modifiers, md_dst);
+    BLK_modifiers_persistent_uid_init(*ob_dst, *md_dst);
   }
 
   return md_dst;
 }
 
-bool BKE_object_modifier_stack_copy(Object *ob_dst,
+bool BLK_object_modifier_stack_copy(Object *ob_dst,
                                     const Object *ob_src,
                                     const bool do_copy_all,
                                     const int flag_subdata)
@@ -1662,30 +1662,30 @@ bool BKE_object_modifier_stack_copy(Object *ob_dst,
     if (!do_copy_all && !object_modifier_type_copy_check(md_src.type)) {
       continue;
     }
-    if (!BKE_object_support_modifier_type_check(ob_dst, md_src.type)) {
+    if (!BLK_object_support_modifier_type_check(ob_dst, md_src.type)) {
       continue;
     }
 
-    ModifierData *md_dst = BKE_modifier_copy_ex(&md_src, flag_subdata);
+    ModifierData *md_dst = BLK_modifier_copy_ex(&md_src, flag_subdata);
     BLI_addtail(&ob_dst->modifiers, md_dst);
   }
 
   /* This could be copied from anywhere, since no other modifier actually use this data. But for
    * consistency do it together with particle systems. */
-  BKE_object_copy_softbody(ob_dst, ob_src, flag_subdata);
+  BLK_object_copy_softbody(ob_dst, ob_src, flag_subdata);
 
   /* It is mandatory that this happens after copying modifiers, as it will update their `psys`
    * pointers accordingly. */
-  BKE_object_copy_particlesystems(ob_dst, ob_src, flag_subdata);
+  BLK_object_copy_particlesystems(ob_dst, ob_src, flag_subdata);
 
   return true;
 }
 
-void BKE_object_link_modifiers(Object *ob_dst, const Object *ob_src)
+void BLK_object_link_modifiers(Object *ob_dst, const Object *ob_src)
 {
-  BKE_object_free_modifiers(ob_dst, 0);
+  BLK_object_free_modifiers(ob_dst, 0);
 
-  BKE_object_modifier_stack_copy(ob_dst, ob_src, false, 0);
+  BLK_object_modifier_stack_copy(ob_dst, ob_src, false, 0);
 }
 
 /**
@@ -1785,7 +1785,7 @@ static void object_update_from_subsurf_ccg(Object *object)
   subdiv_ccg->dirty.hidden = false;
 }
 
-void BKE_object_eval_assign_data(Object *object_eval, ID *data_eval, bool is_owned)
+void BLK_object_eval_assign_data(Object *object_eval, ID *data_eval, bool is_owned)
 {
   BLI_assert(object_eval->id.tag & ID_TAG_COPIED_ON_EVAL);
   BLI_assert(object_eval->runtime->data_eval == nullptr);
@@ -1809,7 +1809,7 @@ void BKE_object_eval_assign_data(Object *object_eval, ID *data_eval, bool is_own
   object_eval->runtime->geometry_set_eval = nullptr;
 }
 
-void BKE_object_free_derived_caches(Object *ob)
+void BLK_object_free_derived_caches(Object *ob)
 {
   ob->runtime->bounds_eval.reset();
 
@@ -1819,11 +1819,11 @@ void BKE_object_free_derived_caches(Object *ob)
     if (ob->runtime->is_data_eval_owned) {
       ID *data_eval = ob->runtime->data_eval;
       if (data_eval->id_type() == ID_ME) {
-        BKE_id_free(nullptr, id_cast<Mesh *>(data_eval));
+        BLK_id_free(nullptr, id_cast<Mesh *>(data_eval));
       }
       else {
-        BKE_libblock_free_data(data_eval, false);
-        BKE_libblock_free_datablock(data_eval, 0);
+        BLK_libblock_free_data(data_eval, false);
+        BLK_libblock_free_datablock(data_eval, 0);
         MEM_delete(data_eval);
       }
     }
@@ -1836,12 +1836,12 @@ void BKE_object_free_derived_caches(Object *ob)
     ob->data = ob->runtime->data_orig;
   }
 
-  BKE_object_to_mesh_clear(ob);
-  BKE_pose_backup_clear(ob);
-  BKE_object_to_curve_clear(ob);
-  BKE_object_free_curve_cache(ob);
+  BLK_object_to_mesh_clear(ob);
+  BLK_pose_backup_clear(ob);
+  BLK_object_to_curve_clear(ob);
+  BLK_object_free_curve_cache(ob);
 
-  BKE_crazyspace_api_eval_clear(ob);
+  BLK_crazyspace_api_eval_clear(ob);
 
   if (ob->runtime->geometry_set_eval != nullptr) {
     delete ob->runtime->geometry_set_eval;
@@ -1850,7 +1850,7 @@ void BKE_object_free_derived_caches(Object *ob)
   }
 }
 
-void BKE_object_free_caches(Object *object)
+void BLK_object_free_caches(Object *object)
 {
   short update_flag = 0;
 
@@ -1867,10 +1867,10 @@ void BKE_object_free_caches(Object *object)
     if (md.type == eModifierType_ParticleSystem) {
       ParticleSystemModifierData *psmd = reinterpret_cast<ParticleSystemModifierData *>(&md);
       if (psmd->mesh_final) {
-        BKE_id_free(nullptr, psmd->mesh_final);
+        BLK_id_free(nullptr, psmd->mesh_final);
         psmd->mesh_final = nullptr;
         if (psmd->mesh_original) {
-          BKE_id_free(nullptr, psmd->mesh_original);
+          BLK_id_free(nullptr, psmd->mesh_original);
           psmd->mesh_original = nullptr;
         }
         psmd->flag |= eParticleSystemFlag_file_loaded;
@@ -1884,7 +1884,7 @@ void BKE_object_free_caches(Object *object)
    * object. In this case we can not free anything.
    */
   if ((object->base_flag & BASE_FROM_DUPLI) == 0) {
-    BKE_object_free_derived_caches(object);
+    BLK_object_free_derived_caches(object);
     update_flag |= ID_RECALC_GEOMETRY;
   }
 
@@ -1897,7 +1897,7 @@ void BKE_object_free_caches(Object *object)
   }
 }
 
-bool BKE_object_is_in_editmode(const Object *ob)
+bool BLK_object_is_in_editmode(const Object *ob)
 {
   if (ob->data == nullptr) {
     return false;
@@ -1926,12 +1926,12 @@ bool BKE_object_is_in_editmode(const Object *ob)
   }
 }
 
-bool BKE_object_is_in_editmode_vgroup(const Object *ob)
+bool BLK_object_is_in_editmode_vgroup(const Object *ob)
 {
-  return (OB_TYPE_SUPPORT_VGROUP(ob->type) && BKE_object_is_in_editmode(ob));
+  return (OB_TYPE_SUPPORT_VGROUP(ob->type) && BLK_object_is_in_editmode(ob));
 }
 
-bool BKE_object_data_is_in_editmode(const Object *ob, const ID *id)
+bool BLK_object_data_is_in_editmode(const Object *ob, const ID *id)
 {
   const short type = id->id_type();
   BLI_assert(OB_DATA_SUPPORT_EDITMODE(type));
@@ -1951,7 +1951,7 @@ bool BKE_object_data_is_in_editmode(const Object *ob, const ID *id)
     case ID_PT:
     case ID_GP:
       if (ob) {
-        return BKE_object_is_in_editmode(ob);
+        return BLK_object_is_in_editmode(ob);
       }
       return false;
     default:
@@ -1960,7 +1960,7 @@ bool BKE_object_data_is_in_editmode(const Object *ob, const ID *id)
   }
 }
 
-char *BKE_object_data_editmode_flush_ptr_get(ID *id)
+char *BLK_object_data_editmode_flush_ptr_get(ID *id)
 {
   const short type = id->id_type();
   switch (type) {
@@ -2011,7 +2011,7 @@ char *BKE_object_data_editmode_flush_ptr_get(ID *id)
   return nullptr;
 }
 
-bool BKE_object_is_in_wpaint_select_vert(const Object *ob)
+bool BLK_object_is_in_wpaint_select_vert(const Object *ob)
 {
   if (ob->type == OB_MESH) {
     Mesh *mesh = id_cast<Mesh *>(ob->data);
@@ -2022,10 +2022,10 @@ bool BKE_object_is_in_wpaint_select_vert(const Object *ob)
   return false;
 }
 
-bool BKE_object_has_mode_data(const Object *ob, eObjectMode object_mode)
+bool BLK_object_has_mode_data(const Object *ob, eObjectMode object_mode)
 {
   if (object_mode & OB_MODE_EDIT) {
-    if (BKE_object_is_in_editmode(ob)) {
+    if (BLK_object_is_in_editmode(ob)) {
       return true;
     }
   }
@@ -2057,12 +2057,12 @@ bool BKE_object_has_mode_data(const Object *ob, eObjectMode object_mode)
   return false;
 }
 
-bool BKE_object_is_mode_compat(const Object *ob, eObjectMode object_mode)
+bool BLK_object_is_mode_compat(const Object *ob, eObjectMode object_mode)
 {
   return ((ob->mode == object_mode) || (ob->mode & object_mode) != 0);
 }
 
-int BKE_object_visibility(const Object *ob, const int dag_eval_mode)
+int BLK_object_visibility(const Object *ob, const int dag_eval_mode)
 {
   if ((ob->base_flag & BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT) == 0) {
     return 0;
@@ -2100,7 +2100,7 @@ int BKE_object_visibility(const Object *ob, const int dag_eval_mode)
   return visibility;
 }
 
-bool BKE_object_exists_check(Main *bmain, const Object *obtest)
+bool BLK_object_exists_check(Main *bmain, const Object *obtest)
 {
   if (obtest == nullptr) {
     return false;
@@ -2184,7 +2184,7 @@ static void object_init(Object *ob, const ObjectType ob_type)
   }
 }
 
-void *BKE_object_obdata_add_from_type(Main *bmain, ObjectType type, const char *name)
+void *BLK_object_obdata_add_from_type(Main *bmain, ObjectType type, const char *name)
 {
   if (name == nullptr) {
     name = get_obdata_defname(type);
@@ -2192,35 +2192,35 @@ void *BKE_object_obdata_add_from_type(Main *bmain, ObjectType type, const char *
 
   switch (type) {
     case OB_MESH:
-      return BKE_mesh_add(bmain, name);
+      return BLK_mesh_add(bmain, name);
     case OB_CURVES_LEGACY:
-      return BKE_curve_add(bmain, name, OB_CURVES_LEGACY);
+      return BLK_curve_add(bmain, name, OB_CURVES_LEGACY);
     case OB_SURF:
-      return BKE_curve_add(bmain, name, OB_SURF);
+      return BLK_curve_add(bmain, name, OB_SURF);
     case OB_FONT:
-      return BKE_curve_add(bmain, name, OB_FONT);
+      return BLK_curve_add(bmain, name, OB_FONT);
     case OB_MBALL:
-      return BKE_mball_add(bmain, name);
+      return BLK_mball_add(bmain, name);
     case OB_CAMERA:
-      return BKE_camera_add(bmain, name);
+      return BLK_camera_add(bmain, name);
     case OB_LAMP:
-      return BKE_light_add(bmain, name);
+      return BLK_light_add(bmain, name);
     case OB_LATTICE:
-      return BKE_lattice_add(bmain, name);
+      return BLK_lattice_add(bmain, name);
     case OB_ARMATURE:
-      return BKE_armature_add(bmain, name);
+      return BLK_armature_add(bmain, name);
     case OB_SPEAKER:
-      return BKE_speaker_add(bmain, name);
+      return BLK_speaker_add(bmain, name);
     case OB_LIGHTPROBE:
-      return BKE_lightprobe_add(bmain, name);
+      return BLK_lightprobe_add(bmain, name);
     case OB_CURVES:
-      return BKE_curves_add(bmain, name);
+      return BLK_curves_add(bmain, name);
     case OB_POINTCLOUD:
-      return BKE_pointcloud_add(bmain, name);
+      return BLK_pointcloud_add(bmain, name);
     case OB_VOLUME:
-      return BKE_volume_add(bmain, name);
+      return BLK_volume_add(bmain, name);
     case OB_GREASE_PENCIL:
-      return BKE_grease_pencil_add(bmain, name);
+      return BLK_grease_pencil_add(bmain, name);
     case OB_EMPTY:
       return nullptr;
     default:
@@ -2229,7 +2229,7 @@ void *BKE_object_obdata_add_from_type(Main *bmain, ObjectType type, const char *
   }
 }
 
-int BKE_object_obdata_to_type(const ID *id)
+int BLK_object_obdata_to_type(const ID *id)
 {
   /* Keep in sync with #OB_DATA_SUPPORT_ID macro. */
   switch (id->id_type()) {
@@ -2264,15 +2264,15 @@ int BKE_object_obdata_to_type(const ID *id)
   }
 }
 
-Object *BKE_object_add_only_object(Main *bmain, ObjectType type, const char *name)
+Object *BLK_object_add_only_object(Main *bmain, ObjectType type, const char *name)
 {
   if (!name) {
     name = get_obdata_defname(type);
   }
 
-  /* We cannot use #BKE_id_new here as we need some custom initialization code. */
+  /* We cannot use #BLK_id_new here as we need some custom initialization code. */
   Object *ob = static_cast<Object *>(
-      BKE_libblock_alloc(bmain, ID_OB, name, bmain ? 0 : LIB_ID_CREATE_NO_MAIN));
+      BLK_libblock_alloc(bmain, ID_OB, name, bmain ? 0 : LIB_ID_CREATE_NO_MAIN));
 
   /* We increase object user count when linking to Collections. */
   id_us_min(&ob->id);
@@ -2286,35 +2286,35 @@ Object *BKE_object_add_only_object(Main *bmain, ObjectType type, const char *nam
 static Object *object_add_common(
     Main *bmain, const Scene *scene, ViewLayer *view_layer, ObjectType type, const char *name)
 {
-  Object *ob = BKE_object_add_only_object(bmain, type, name);
-  ob->data = static_cast<ID *>(BKE_object_obdata_add_from_type(bmain, type, name));
-  BKE_view_layer_base_deselect_all(*bmain, scene, view_layer);
+  Object *ob = BLK_object_add_only_object(bmain, type, name);
+  ob->data = static_cast<ID *>(BLK_object_obdata_add_from_type(bmain, type, name));
+  BLK_view_layer_base_deselect_all(*bmain, scene, view_layer);
 
   DEG_id_tag_update_ex(
       bmain, &ob->id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY | ID_RECALC_ANIMATION);
   return ob;
 }
 
-Object *BKE_object_add(
+Object *BLK_object_add(
     Main *bmain, Scene *scene, ViewLayer *view_layer, ObjectType type, const char *name)
 {
   Object *ob = object_add_common(bmain, scene, view_layer, type, name);
 
-  LayerCollection *layer_collection = BKE_layer_collection_get_active(view_layer);
-  BKE_collection_viewlayer_object_add(bmain, view_layer, layer_collection->collection, ob);
+  LayerCollection *layer_collection = BLK_layer_collection_get_active(view_layer);
+  BLK_collection_viewlayer_object_add(bmain, view_layer, layer_collection->collection, ob);
 
-  /* NOTE: There is no way to be sure that #BKE_collection_viewlayer_object_add will actually
+  /* NOTE: There is no way to be sure that #BLK_collection_viewlayer_object_add will actually
    * manage to find a valid collection in given `view_layer` to add the new object to. */
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *base = BKE_view_layer_base_find(view_layer, ob);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *base = BLK_view_layer_base_find(view_layer, ob);
   if (base != nullptr) {
-    BKE_view_layer_base_select_and_set_active(view_layer, base);
+    BLK_view_layer_base_select_and_set_active(view_layer, base);
   }
 
   return ob;
 }
 
-Object *BKE_object_add_from(Main *bmain,
+Object *BLK_object_add_from(Main *bmain,
                             Scene *scene,
                             ViewLayer *view_layer,
                             ObjectType type,
@@ -2322,16 +2322,16 @@ Object *BKE_object_add_from(Main *bmain,
                             Object *ob_src)
 {
   Object *ob = object_add_common(bmain, scene, view_layer, type, name);
-  BKE_collection_object_add_from(bmain, scene, ob_src, ob);
+  BLK_collection_object_add_from(bmain, scene, ob_src, ob);
 
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *base = BKE_view_layer_base_find(view_layer, ob);
-  BKE_view_layer_base_select_and_set_active(view_layer, base);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *base = BLK_view_layer_base_find(view_layer, ob);
+  BLK_view_layer_base_select_and_set_active(view_layer, base);
 
   return ob;
 }
 
-Object *BKE_object_add_for_data(Main *bmain,
+Object *BLK_object_add_for_data(Main *bmain,
                                 const Scene *scene,
                                 ViewLayer *view_layer,
                                 ObjectType type,
@@ -2340,27 +2340,27 @@ Object *BKE_object_add_for_data(Main *bmain,
                                 bool do_id_user)
 {
   /* same as object_add_common, except we don't create new ob->data */
-  Object *ob = BKE_object_add_only_object(bmain, type, name);
+  Object *ob = BLK_object_add_only_object(bmain, type, name);
   ob->data = data;
   if (do_id_user) {
     id_us_plus(data);
   }
 
-  BKE_view_layer_base_deselect_all(*bmain, scene, view_layer);
+  BLK_view_layer_base_deselect_all(*bmain, scene, view_layer);
   DEG_id_tag_update_ex(
       bmain, &ob->id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY | ID_RECALC_ANIMATION);
 
-  LayerCollection *layer_collection = BKE_layer_collection_get_active(view_layer);
-  BKE_collection_object_add(bmain, layer_collection->collection, ob);
+  LayerCollection *layer_collection = BLK_layer_collection_get_active(view_layer);
+  BLK_collection_object_add(bmain, layer_collection->collection, ob);
 
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *base = BKE_view_layer_base_find(view_layer, ob);
-  BKE_view_layer_base_select_and_set_active(view_layer, base);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *base = BLK_view_layer_base_find(view_layer, ob);
+  BLK_view_layer_base_select_and_set_active(view_layer, base);
 
   return ob;
 }
 
-void BKE_object_copy_softbody(Object *ob_dst, const Object *ob_src, const int flag)
+void BLK_object_copy_softbody(Object *ob_dst, const Object *ob_src, const int flag)
 {
   SoftBody *sb = ob_src->soft;
 
@@ -2373,15 +2373,15 @@ void BKE_object_copy_softbody(Object *ob_dst, const Object *ob_src, const int fl
   ob_dst->soft = sbCopy(sb, flag);
 }
 
-ParticleSystem *BKE_object_copy_particlesystem(ParticleSystem *psys, const int flag)
+ParticleSystem *BLK_object_copy_particlesystem(ParticleSystem *psys, const int flag)
 {
   ParticleSystem *psysn = MEM_dupalloc(psys);
 
   psys_copy_particles(psysn, psys);
 
   if (psys->clmd) {
-    psysn->clmd = reinterpret_cast<ClothModifierData *>(BKE_modifier_new(eModifierType_Cloth));
-    BKE_modifier_copydata_ex(reinterpret_cast<ModifierData *>(psys->clmd),
+    psysn->clmd = reinterpret_cast<ClothModifierData *>(BLK_modifier_new(eModifierType_Cloth));
+    BLK_modifier_copydata_ex(reinterpret_cast<ModifierData *>(psys->clmd),
                              reinterpret_cast<ModifierData *>(psysn->clmd),
                              flag);
     psys->hair_in_mesh = psys->hair_out_mesh = nullptr;
@@ -2409,7 +2409,7 @@ ParticleSystem *BKE_object_copy_particlesystem(ParticleSystem *psys, const int f
     BLI_assert(psysn->pointcache != nullptr);
   }
   else {
-    psysn->pointcache = BKE_ptcache_copy_list(&psysn->ptcaches, &psys->ptcaches, flag);
+    psysn->pointcache = BLK_ptcache_copy_list(&psysn->ptcaches, &psys->ptcaches, flag);
   }
 
   /* XXX(@ideasman42): from reading existing code this seems correct but intended usage of
@@ -2425,7 +2425,7 @@ ParticleSystem *BKE_object_copy_particlesystem(ParticleSystem *psys, const int f
   return psysn;
 }
 
-void BKE_object_copy_particlesystems(Object *ob_dst, const Object *ob_src, const int flag)
+void BLK_object_copy_particlesystems(Object *ob_dst, const Object *ob_src, const int flag)
 {
   if (ob_dst->type != OB_MESH) {
     /* currently only mesh objects can have soft body */
@@ -2434,7 +2434,7 @@ void BKE_object_copy_particlesystems(Object *ob_dst, const Object *ob_src, const
 
   ob_dst->particlesystem.clear_no_delete();
   for (ParticleSystem &psys : ob_src->particlesystem) {
-    ParticleSystem *npsys = BKE_object_copy_particlesystem(&psys, flag);
+    ParticleSystem *npsys = BLK_object_copy_particlesystem(&psys, flag);
 
     BLI_addtail(&ob_dst->particlesystem, npsys);
 
@@ -2472,32 +2472,32 @@ void BKE_object_copy_particlesystems(Object *ob_dst, const Object *ob_src, const
 static void copy_object_pose(Object *obn, const Object *ob, const int flag)
 {
   /* NOTE: need to clear `obn->pose` pointer first,
-   * so that #BKE_pose_copy_data works (otherwise there's a crash) */
+   * so that #BLK_pose_copy_data works (otherwise there's a crash) */
   obn->pose = nullptr;
-  BKE_pose_copy_data_ex(&obn->pose, ob->pose, flag, true); /* true = copy constraints */
+  BLK_pose_copy_data_ex(&obn->pose, ob->pose, flag, true); /* true = copy constraints */
 
   for (bPoseChannel &chan : obn->pose->chanbase) {
 
     /* XXX Remapping object pointing onto itself should be handled by generic
-     *     BKE_library_remap stuff, but...
+     *     BLK_library_remap stuff, but...
      *     the flush_constraint_targets callback am not sure about, so will delay that for now. */
     for (bConstraint &con : chan.constraints) {
       ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
 
-      if (BKE_constraint_targets_get(&con, &targets)) {
+      if (BLK_constraint_targets_get(&con, &targets)) {
         for (bConstraintTarget &ct : targets) {
           if (ct.tar == ob) {
             ct.tar = obn;
           }
         }
 
-        BKE_constraint_targets_flush(&con, &targets, false);
+        BLK_constraint_targets_flush(&con, &targets, false);
       }
     }
   }
 }
 
-bool BKE_object_pose_context_check(const Object *ob)
+bool BLK_object_pose_context_check(const Object *ob)
 {
   if ((ob) && (ob->type == OB_ARMATURE) && (ob->pose) && (ob->mode & OB_MODE_POSE)) {
     return true;
@@ -2506,27 +2506,27 @@ bool BKE_object_pose_context_check(const Object *ob)
   return false;
 }
 
-Object *BKE_object_pose_armature_get(Object *ob)
+Object *BLK_object_pose_armature_get(Object *ob)
 {
   if (ob == nullptr) {
     return nullptr;
   }
 
-  if (BKE_object_pose_context_check(ob)) {
+  if (BLK_object_pose_context_check(ob)) {
     return ob;
   }
 
-  ob = BKE_modifiers_is_deformed_by_armature(ob);
+  ob = BLK_modifiers_is_deformed_by_armature(ob);
 
   /* Only use selected check when non-active. */
-  if (BKE_object_pose_context_check(ob)) {
+  if (BLK_object_pose_context_check(ob)) {
     return ob;
   }
 
   return nullptr;
 }
 
-Object *BKE_object_pose_armature_get_with_wpaint_check(Object *ob)
+Object *BLK_object_pose_armature_get_with_wpaint_check(Object *ob)
 {
   /* When not in weight paint mode. */
   if (ob) {
@@ -2547,16 +2547,16 @@ Object *BKE_object_pose_armature_get_with_wpaint_check(Object *ob)
         break;
     }
   }
-  return BKE_object_pose_armature_get(ob);
+  return BLK_object_pose_armature_get(ob);
 }
 
-Object *BKE_object_pose_armature_get_visible(
+Object *BLK_object_pose_armature_get_visible(
     const Main &bmain, Object *ob, const Scene *scene, ViewLayer *view_layer, View3D *v3d)
 {
-  Object *ob_armature = BKE_object_pose_armature_get(ob);
+  Object *ob_armature = BLK_object_pose_armature_get(ob);
   if (ob_armature) {
-    BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-    Base *base = BKE_view_layer_base_find(view_layer, ob_armature);
+    BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+    Base *base = BLK_view_layer_base_find(view_layer, ob_armature);
     if (base) {
       if (BASE_VISIBLE(v3d, base)) {
         return ob_armature;
@@ -2566,18 +2566,18 @@ Object *BKE_object_pose_armature_get_visible(
   return nullptr;
 }
 
-Vector<Object *> BKE_object_pose_array_get_ex(
+Vector<Object *> BLK_object_pose_array_get_ex(
     const Main &bmain, const Scene *scene, ViewLayer *view_layer, View3D *v3d, bool unique)
 {
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  Object *ob_active = BKE_view_layer_active_object_get(view_layer);
-  Object *ob_pose = BKE_object_pose_armature_get(ob_active);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  Object *ob_active = BLK_view_layer_active_object_get(view_layer);
+  Object *ob_pose = BLK_object_pose_armature_get(ob_active);
   if (ob_pose == ob_active) {
     ObjectsInModeParams ob_params{};
     ob_params.object_mode = OB_MODE_POSE;
     ob_params.no_dup_data = unique;
 
-    return BKE_view_layer_array_from_objects_in_mode_params(
+    return BLK_view_layer_array_from_objects_in_mode_params(
         bmain, scene, view_layer, v3d, &ob_params);
   }
   if (ob_pose != nullptr) {
@@ -2586,27 +2586,27 @@ Vector<Object *> BKE_object_pose_array_get_ex(
 
   return {};
 }
-Vector<Object *> BKE_object_pose_array_get_unique(const Main &bmain,
+Vector<Object *> BLK_object_pose_array_get_unique(const Main &bmain,
                                                   const Scene *scene,
                                                   ViewLayer *view_layer,
                                                   View3D *v3d)
 {
-  return BKE_object_pose_array_get_ex(bmain, scene, view_layer, v3d, true);
+  return BLK_object_pose_array_get_ex(bmain, scene, view_layer, v3d, true);
 }
-Vector<Object *> BKE_object_pose_array_get(const Main &bmain,
+Vector<Object *> BLK_object_pose_array_get(const Main &bmain,
                                            const Scene *scene,
                                            ViewLayer *view_layer,
                                            View3D *v3d)
 {
-  return BKE_object_pose_array_get_ex(bmain, scene, view_layer, v3d, false);
+  return BLK_object_pose_array_get_ex(bmain, scene, view_layer, v3d, false);
 }
 
-Vector<Base *> BKE_object_pose_base_array_get_ex(
+Vector<Base *> BLK_object_pose_base_array_get_ex(
     const Main &bmain, const Scene *scene, ViewLayer *view_layer, View3D *v3d, bool unique)
 {
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  Base *base_active = BKE_view_layer_active_base_get(view_layer);
-  Object *ob_pose = base_active ? BKE_object_pose_armature_get(base_active->object) : nullptr;
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  Base *base_active = BLK_view_layer_active_base_get(view_layer);
+  Object *ob_pose = base_active ? BLK_object_pose_armature_get(base_active->object) : nullptr;
   Base *base_pose = nullptr;
 
   if (base_active) {
@@ -2614,7 +2614,7 @@ Vector<Base *> BKE_object_pose_base_array_get_ex(
       base_pose = base_active;
     }
     else {
-      base_pose = BKE_view_layer_base_find(view_layer, ob_pose);
+      base_pose = BLK_view_layer_base_find(view_layer, ob_pose);
     }
   }
 
@@ -2623,7 +2623,7 @@ Vector<Base *> BKE_object_pose_base_array_get_ex(
     ob_params.object_mode = OB_MODE_POSE;
     ob_params.no_dup_data = unique;
 
-    return BKE_view_layer_array_from_bases_in_mode_params(
+    return BLK_view_layer_array_from_bases_in_mode_params(
         bmain, scene, view_layer, v3d, &ob_params);
   }
   if (base_pose != nullptr) {
@@ -2632,22 +2632,22 @@ Vector<Base *> BKE_object_pose_base_array_get_ex(
 
   return {};
 }
-Vector<Base *> BKE_object_pose_base_array_get_unique(const Main &bmain,
+Vector<Base *> BLK_object_pose_base_array_get_unique(const Main &bmain,
                                                      const Scene *scene,
                                                      ViewLayer *view_layer,
                                                      View3D *v3d)
 {
-  return BKE_object_pose_base_array_get_ex(bmain, scene, view_layer, v3d, true);
+  return BLK_object_pose_base_array_get_ex(bmain, scene, view_layer, v3d, true);
 }
-Vector<Base *> BKE_object_pose_base_array_get(const Main &bmain,
+Vector<Base *> BLK_object_pose_base_array_get(const Main &bmain,
                                               const Scene *scene,
                                               ViewLayer *view_layer,
                                               View3D *v3d)
 {
-  return BKE_object_pose_base_array_get_ex(bmain, scene, view_layer, v3d, false);
+  return BLK_object_pose_base_array_get_ex(bmain, scene, view_layer, v3d, false);
 }
 
-void BKE_object_transform_copy(Object *ob_tar, const Object *ob_src)
+void BLK_object_transform_copy(Object *ob_tar, const Object *ob_src)
 {
   copy_v3_v3(ob_tar->loc, ob_src->loc);
   copy_v3_v3(ob_tar->rot, ob_src->rot);
@@ -2658,7 +2658,7 @@ void BKE_object_transform_copy(Object *ob_tar, const Object *ob_src)
   copy_v3_v3(ob_tar->scale, ob_src->scale);
 }
 
-Object *BKE_object_duplicate(Main *bmain,
+Object *BLK_object_duplicate(Main *bmain,
                              Object *ob,
                              eDupli_ID_Flags dupflag,
                              /*eLibIDDuplicateFlags*/ uint duplicate_options)
@@ -2668,7 +2668,7 @@ Object *BKE_object_duplicate(Main *bmain,
   int copy_flags = LIB_ID_COPY_DEFAULT;
 
   if (!is_subprocess) {
-    BKE_main_id_newptr_and_tag_clear(bmain);
+    BLK_main_id_newptr_and_tag_clear(bmain);
   }
   else {
     /* In case copying object is a sub-process of collection (or scene) copying, do not try to
@@ -2686,7 +2686,7 @@ Object *BKE_object_duplicate(Main *bmain,
 
   Material ***matarar;
 
-  Object *obn = id_cast<Object *>(BKE_id_copy_for_duplicate(bmain, &ob->id, dupflag, copy_flags));
+  Object *obn = id_cast<Object *>(BLK_id_copy_for_duplicate(bmain, &ob->id, dupflag, copy_flags));
 
   /* 0 == full linked. */
   if (dupflag == 0) {
@@ -2695,12 +2695,12 @@ Object *BKE_object_duplicate(Main *bmain,
 
   if (dupflag & USER_DUP_MAT) {
     for (int i = 0; i < obn->totcol; i++) {
-      BKE_id_copy_for_duplicate(bmain, id_cast<ID *>(obn->mat[i]), dupflag, copy_flags);
+      BLK_id_copy_for_duplicate(bmain, id_cast<ID *>(obn->mat[i]), dupflag, copy_flags);
     }
   }
   if (dupflag & USER_DUP_PSYS) {
     for (ParticleSystem &psys : obn->particlesystem) {
-      BKE_id_copy_for_duplicate(bmain, id_cast<ID *>(psys.part), dupflag, copy_flags);
+      BLK_id_copy_for_duplicate(bmain, id_cast<ID *>(psys.part), dupflag, copy_flags);
     }
   }
 
@@ -2711,77 +2711,77 @@ Object *BKE_object_duplicate(Main *bmain,
   switch (obn->type) {
     case OB_MESH:
       if (dupflag & USER_DUP_MESH) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_CURVES_LEGACY:
       if (dupflag & USER_DUP_CURVE) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_SURF:
       if (dupflag & USER_DUP_SURF) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_FONT:
       if (dupflag & USER_DUP_FONT) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_MBALL:
       if (dupflag & USER_DUP_MBALL) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_LAMP:
       if (dupflag & USER_DUP_LAMP) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_ARMATURE:
       if (dupflag & USER_DUP_ARM) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_LATTICE:
       if (dupflag & USER_DUP_LATTICE) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_CAMERA:
       if (dupflag & USER_DUP_CAMERA) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_LIGHTPROBE:
       if (dupflag & USER_DUP_LIGHTPROBE) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_SPEAKER:
       if (dupflag & USER_DUP_SPEAKER) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_GREASE_PENCIL:
       if (dupflag & USER_DUP_GPENCIL) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_CURVES:
       if (dupflag & USER_DUP_CURVES) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_POINTCLOUD:
       if (dupflag & USER_DUP_POINTCLOUD) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     case OB_VOLUME:
       if (dupflag & USER_DUP_VOLUME) {
-        id_new = BKE_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
+        id_new = BLK_id_copy_for_duplicate(bmain, id_old, dupflag, copy_flags);
       }
       break;
     default:
@@ -2791,10 +2791,10 @@ Object *BKE_object_duplicate(Main *bmain,
   /* If obdata has been copied, we may also have to duplicate the materials assigned to it. */
   if (need_to_duplicate_obdata && !ELEM(id_new, nullptr, id_old)) {
     if (dupflag & USER_DUP_MAT) {
-      matarar = BKE_object_material_array_p(obn);
+      matarar = BLK_object_material_array_p(obn);
       if (matarar) {
         for (int i = 0; i < obn->totcol; i++) {
-          BKE_id_copy_for_duplicate(bmain, id_cast<ID *>((*matarar)[i]), dupflag, copy_flags);
+          BLK_id_copy_for_duplicate(bmain, id_cast<ID *>((*matarar)[i]), dupflag, copy_flags);
         }
       }
     }
@@ -2808,11 +2808,11 @@ Object *BKE_object_duplicate(Main *bmain,
      * using the original obdata ID, leading to them being falsely detected as being in Edit mode,
      * and therefore not remapping their obdata to the newly duplicated one.
      * See #139715. */
-    BKE_libblock_relink_to_newid(
+    BLK_libblock_relink_to_newid(
         bmain, &obn->id, ID_REMAP_FORCE_OBDATA_IN_EDITMODE | ID_REMAP_SKIP_USER_CLEAR);
 
 #ifndef NDEBUG
-    /* Call to `BKE_libblock_relink_to_newid` above is supposed to have cleared all those flags. */
+    /* Call to `BLK_libblock_relink_to_newid` above is supposed to have cleared all those flags. */
     ID *id_iter;
     FOREACH_MAIN_ID_BEGIN (bmain, id_iter) {
       BLI_assert((id_iter->tag & ID_TAG_NEW) == 0);
@@ -2821,15 +2821,15 @@ Object *BKE_object_duplicate(Main *bmain,
 #endif
 
     /* Cleanup. */
-    BKE_main_id_newptr_and_tag_clear(bmain);
+    BLK_main_id_newptr_and_tag_clear(bmain);
   }
 
   if (obn->type == OB_ARMATURE) {
     DEG_id_tag_update(&obn->id, ID_RECALC_GEOMETRY);
     if (obn->pose) {
-      BKE_pose_tag_recalc(bmain, obn->pose);
+      BLK_pose_tag_recalc(bmain, obn->pose);
     }
-    //    BKE_pose_rebuild(bmain, obn, obn->data, true);
+    //    BLK_pose_rebuild(bmain, obn, obn->data, true);
   }
 
   if (obn->data != nullptr) {
@@ -2839,19 +2839,19 @@ Object *BKE_object_duplicate(Main *bmain,
   return obn;
 }
 
-bool BKE_object_is_libdata(const Object *ob)
+bool BLK_object_is_libdata(const Object *ob)
 {
   return (ob && ID_IS_LINKED(ob));
 }
 
-bool BKE_object_obdata_is_libdata(const Object *ob)
+bool BLK_object_obdata_is_libdata(const Object *ob)
 {
   /* Linked objects with local obdata are forbidden! */
   BLI_assert(!ob || !ob->data || (ID_IS_LINKED(ob) ? ID_IS_LINKED(ob->data) : true));
   return (ob && ob->data && ID_IS_LINKED(ob->data));
 }
 
-void BKE_object_obdata_size_init(Object *ob, const float size)
+void BLK_object_obdata_size_init(Object *ob, const float size)
 {
   /* apply radius as a scale to types that support it */
   switch (ob->type) {
@@ -2886,7 +2886,7 @@ void BKE_object_obdata_size_init(Object *ob, const float size)
       unit_m4(mat);
       scale_m4_fl(mat, size);
 
-      BKE_lattice_transform(lt, static_cast<float (*)[4]>(mat), false);
+      BLK_lattice_transform(lt, static_cast<float (*)[4]>(mat), false);
       break;
     }
     default:
@@ -2898,14 +2898,14 @@ void BKE_object_obdata_size_init(Object *ob, const float size)
 /** \name Object Matrix Get/Set API
  * \{ */
 
-void BKE_object_scale_to_mat3(const Object *ob, float mat[3][3])
+void BLK_object_scale_to_mat3(const Object *ob, float mat[3][3])
 {
   float3 vec;
   mul_v3_v3v3(vec, ob->scale, ob->dscale);
   size_to_mat3(mat, vec);
 }
 
-void BKE_object_rot_to_mat3(const Object *ob, float mat[3][3], bool use_drot)
+void BLK_object_rot_to_mat3(const Object *ob, float mat[3][3], bool use_drot)
 {
   float rmat[3][3], dmat[3][3];
 
@@ -2945,7 +2945,7 @@ void BKE_object_rot_to_mat3(const Object *ob, float mat[3][3], bool use_drot)
   }
 }
 
-void BKE_object_mat3_to_rot(Object *ob, float mat[3][3], bool use_compat)
+void BLK_object_mat3_to_rot(Object *ob, float mat[3][3], bool use_compat)
 {
   BLI_ASSERT_UNIT_M3(mat);
 
@@ -2993,7 +2993,7 @@ void BKE_object_mat3_to_rot(Object *ob, float mat[3][3], bool use_compat)
   }
 }
 
-float4 BKE_object_rot_to_quat(const Object &ob)
+float4 BLK_object_rot_to_quat(const Object &ob)
 {
   float4 quat;
   if (ob.rotmode > 0) {
@@ -3003,13 +3003,13 @@ float4 BKE_object_rot_to_quat(const Object &ob)
     axis_angle_to_quat(quat, ob.rotAxis, ob.rotAngle);
   }
   else {
-    /* Normalized quaternion to stay consistent with `BKE_pchan_rot_to_mat3`.  */
+    /* Normalized quaternion to stay consistent with `BLK_pchan_rot_to_mat3`.  */
     normalize_qt_qt(quat, ob.quat);
   }
   return quat;
 }
 
-void BKE_object_quat_to_rot(Object &ob, const float4 &quat)
+void BLK_object_quat_to_rot(Object &ob, const float4 &quat)
 {
   switch (ob.rotmode) {
     case ROT_MODE_QUAT:
@@ -3024,7 +3024,7 @@ void BKE_object_quat_to_rot(Object &ob, const float4 &quat)
   }
 }
 
-void BKE_object_tfm_protected_backup(const Object *ob, ObjectTfmProtectedChannels *obtfm)
+void BLK_object_tfm_protected_backup(const Object *ob, ObjectTfmProtectedChannels *obtfm)
 {
 
 #define TFMCPY(_v) (obtfm->_v = ob->_v)
@@ -3049,7 +3049,7 @@ void BKE_object_tfm_protected_backup(const Object *ob, ObjectTfmProtectedChannel
 #undef TFMCPY4D
 }
 
-void BKE_object_tfm_protected_restore(Object *ob,
+void BLK_object_tfm_protected_restore(Object *ob,
                                       const ObjectTfmProtectedChannels *obtfm,
                                       const short protectflag)
 {
@@ -3087,7 +3087,7 @@ void BKE_object_tfm_protected_restore(Object *ob,
   }
 }
 
-void BKE_object_tfm_copy(Object *object_dst, const Object *object_src)
+void BLK_object_tfm_copy(Object *object_dst, const Object *object_src)
 {
 #define TFMCPY(_v) (object_dst->_v = object_src->_v)
 #define TFMCPY3D(_v) copy_v3_v3(object_dst->_v, object_src->_v)
@@ -3111,36 +3111,36 @@ void BKE_object_tfm_copy(Object *object_dst, const Object *object_src)
 #undef TFMCPY4D
 }
 
-void BKE_object_to_mat3(const Object *ob, float r_mat[3][3]) /* no parent */
+void BLK_object_to_mat3(const Object *ob, float r_mat[3][3]) /* no parent */
 {
   float smat[3][3];
   float rmat[3][3];
 
   /* Scale. */
-  BKE_object_scale_to_mat3(ob, smat);
+  BLK_object_scale_to_mat3(ob, smat);
 
   /* Rotation. */
-  BKE_object_rot_to_mat3(ob, rmat, true);
+  BLK_object_rot_to_mat3(ob, rmat, true);
   mul_m3_m3m3(r_mat, rmat, smat);
 }
 
-void BKE_object_to_mat4(const Object *ob, float r_mat[4][4])
+void BLK_object_to_mat4(const Object *ob, float r_mat[4][4])
 {
   float tmat[3][3];
 
-  BKE_object_to_mat3(ob, tmat);
+  BLK_object_to_mat3(ob, tmat);
 
   copy_m4_m3(r_mat, tmat);
 
   add_v3_v3v3(r_mat[3], ob->loc, ob->dloc);
 }
 
-void BKE_object_matrix_local_get(Object *ob, float r_mat[4][4])
+void BLK_object_matrix_local_get(Object *ob, float r_mat[4][4])
 {
   if (ob->parent) {
     float par_imat[4][4];
 
-    BKE_object_get_parent_matrix(ob, ob->parent, par_imat);
+    BLK_object_get_parent_matrix(ob, ob->parent, par_imat);
     invert_m4(par_imat);
     mul_m4_m4m4(r_mat, par_imat, ob->object_to_world().ptr());
   }
@@ -3149,7 +3149,7 @@ void BKE_object_matrix_local_get(Object *ob, float r_mat[4][4])
   }
 }
 
-float4x4 BKE_object_delta_matrix_get(const Object &obj)
+float4x4 BLK_object_delta_matrix_get(const Object &obj)
 {
   float delta_matrix[4][4];
   float scale_mat[3][3];
@@ -3220,7 +3220,7 @@ static bool ob_parcurve(const Object *ob, Object *par, float r_mat[4][4])
   unit_m4(r_mat);
 
   /* vec: 4 items! */
-  if (BKE_where_on_path(
+  if (BLK_where_on_path(
           par, ctime, vec, nullptr, (cu->flag & CU_FOLLOW) ? quat : nullptr, &radius, nullptr))
   {
     if (cu->flag & CU_FOLLOW) {
@@ -3251,7 +3251,7 @@ static void ob_parbone(const Object *ob, const Object *par, float r_mat[4][4])
   }
 
   /* Make sure the bone is still valid */
-  const bPoseChannel *pchan = BKE_pose_channel_find_name(par->pose, ob->parsubstr);
+  const bPoseChannel *pchan = BLK_pose_channel_find_name(par->pose, ob->parsubstr);
   const Bone *pchan_bone = pchan ? pchan->bone_get(*par) : nullptr;
   if (!pchan || !pchan_bone) {
     CLOG_WARN(
@@ -3279,9 +3279,9 @@ static void give_parvert(const Object *par, int nr, float vec[3], const bool use
   zero_v3(vec);
 
   if (par->type == OB_MESH) {
-    const BMesh *bm = BKE_editmesh_bmesh_get(par);
-    const Mesh *mesh_eval = (bm) ? BKE_object_get_editmesh_eval_final(par) :
-                                   BKE_object_get_evaluated_mesh(par);
+    const BMesh *bm = BLK_editmesh_bmesh_get(par);
+    const Mesh *mesh_eval = (bm) ? BLK_object_get_editmesh_eval_final(par) :
+                                   BLK_object_get_evaluated_mesh(par);
 
     if (mesh_eval) {
       const Span<float3> positions = mesh_eval->vert_positions();
@@ -3363,15 +3363,15 @@ static void give_parvert(const Object *par, int nr, float vec[3], const bool use
     }
     else {
       Curve *cu = id_cast<Curve *>(par->data);
-      nurb = BKE_curve_nurbs_get(cu);
+      nurb = BLK_curve_nurbs_get(cu);
     }
 
-    BKE_nurbList_index_get_co(nurb, nr, vec);
+    BLK_nurbList_index_get_co(nurb, nr, vec);
   }
   else if (par->type == OB_LATTICE) {
     Lattice *latt = id_cast<Lattice *>(par->data);
     DispList *dl = par->runtime->curve_cache ?
-                       BKE_displist_find(&par->runtime->curve_cache->disp, DL_VERTS) :
+                       BLK_displist_find(&par->runtime->curve_cache->disp, DL_VERTS) :
                        nullptr;
     float (*co)[3] = dl ? reinterpret_cast<float (*)[3]>(dl->verts) : nullptr;
     int tot;
@@ -3418,7 +3418,7 @@ static void ob_parvert3(const Object *ob, const Object *par, float r_mat[4][4])
   }
 }
 
-void BKE_object_get_parent_matrix(const Object *ob, Object *par, float r_parentmat[4][4])
+void BLK_object_get_parent_matrix(const Object *ob, Object *par, float r_parentmat[4][4])
 {
   float tmat[4][4];
   float vec[3];
@@ -3485,9 +3485,9 @@ static void solve_parenting(const Object *ob,
   float tmat[4][4];
   float locmat[4][4];
 
-  BKE_object_to_mat4(ob, locmat);
+  BLK_object_to_mat4(ob, locmat);
 
-  BKE_object_get_parent_matrix(ob, par, totmat);
+  BLK_object_get_parent_matrix(ob, par, totmat);
 
   /* total */
   mul_m4_m4m4(tmat, totmat, ob->parentinv);
@@ -3523,20 +3523,20 @@ static void object_where_is_calc_ex(Depsgraph *depsgraph,
     solve_parenting(ob, par, true, ob->runtime->object_to_world.ptr(), r_originmat);
   }
   else {
-    BKE_object_to_mat4(ob, ob->runtime->object_to_world.ptr());
+    BLK_object_to_mat4(ob, ob->runtime->object_to_world.ptr());
   }
 
   /* try to fall back to the scene rigid body world if none given */
   rbw = rbw ? rbw : scene->rigidbody_world;
   /* read values pushed into RBO from sim/cache... */
-  BKE_rigidbody_sync_transforms(rbw, ob, ctime);
+  BLK_rigidbody_sync_transforms(rbw, ob, ctime);
 
   /* solve constraints */
   if (ob->constraints.first() && !(ob->transflag & OB_NO_CONSTRAINTS)) {
     bConstraintOb *cob;
-    cob = BKE_constraints_make_evalob(depsgraph, scene, ob, nullptr, CONSTRAINT_OBTYPE_OBJECT);
-    BKE_constraints_solve(depsgraph, &ob->constraints, cob, ctime);
-    BKE_constraints_clear_evalob(cob);
+    cob = BLK_constraints_make_evalob(depsgraph, scene, ob, nullptr, CONSTRAINT_OBTYPE_OBJECT);
+    BLK_constraints_solve(depsgraph, &ob->constraints, cob, ctime);
+    BLK_constraints_clear_evalob(cob);
   }
 
   /* set negative scale flag in object */
@@ -3548,45 +3548,45 @@ static void object_where_is_calc_ex(Depsgraph *depsgraph,
   }
 }
 
-void BKE_object_where_is_calc_time(Depsgraph *depsgraph, Scene *scene, Object *ob, float ctime)
+void BLK_object_where_is_calc_time(Depsgraph *depsgraph, Scene *scene, Object *ob, float ctime)
 {
   /* Execute drivers and animation. */
   const bool flush_to_original = DEG_is_active(depsgraph);
-  const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(depsgraph,
+  const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(depsgraph,
                                                                                     ctime);
-  BKE_animsys_evaluate_animdata(
+  BLK_animsys_evaluate_animdata(
       &ob->id, ob->adt, &anim_eval_context, ADT_RECALC_ALL, flush_to_original);
   object_where_is_calc_ex(depsgraph, scene, ob, ctime, nullptr, nullptr);
 }
 
-void BKE_object_where_is_calc_mat4(const Object *ob, float r_obmat[4][4])
+void BLK_object_where_is_calc_mat4(const Object *ob, float r_obmat[4][4])
 {
   if (ob->parent) {
     Object *par = ob->parent;
     solve_parenting(ob, par, false, r_obmat, nullptr);
   }
   else {
-    BKE_object_to_mat4(ob, r_obmat);
+    BLK_object_to_mat4(ob, r_obmat);
   }
 }
 
-void BKE_object_where_is_calc_ex(
+void BLK_object_where_is_calc_ex(
     Depsgraph *depsgraph, Scene *scene, RigidBodyWorld *rbw, Object *ob, float r_originmat[3][3])
 {
   float ctime = DEG_get_ctime(depsgraph);
   object_where_is_calc_ex(depsgraph, scene, ob, ctime, rbw, r_originmat);
 }
-void BKE_object_where_is_calc(Depsgraph *depsgraph, Scene *scene, Object *ob)
+void BLK_object_where_is_calc(Depsgraph *depsgraph, Scene *scene, Object *ob)
 {
   float ctime = DEG_get_ctime(depsgraph);
   object_where_is_calc_ex(depsgraph, scene, ob, ctime, nullptr, nullptr);
 }
 
-float4x4 BKE_object_calc_parent(Depsgraph *depsgraph, Scene *scene, Object *ob)
+float4x4 BLK_object_calc_parent(Depsgraph *depsgraph, Scene *scene, Object *ob)
 {
   bke::ObjectRuntime workob_runtime;
   Object workob;
-  BKE_object_workob_clear(&workob);
+  BLK_object_workob_clear(&workob);
   workob.runtime = &workob_runtime;
 
   unit_m4(workob.runtime->object_to_world.ptr());
@@ -3614,25 +3614,25 @@ float4x4 BKE_object_calc_parent(Depsgraph *depsgraph, Scene *scene, Object *ob)
 
   STRNCPY_UTF8(workob.parsubstr, ob->parsubstr);
 
-  BKE_object_where_is_calc(depsgraph, scene, &workob);
+  BLK_object_where_is_calc(depsgraph, scene, &workob);
 
   return workob.object_to_world();
 }
 
-void BKE_object_apply_mat4_ex(Object *ob,
+void BLK_object_apply_mat4_ex(Object *ob,
                               const float mat[4][4],
                               Object *parent,
                               const float parentinv[4][4],
                               const bool use_compat)
 {
-  /* see BKE_pchan_apply_mat4() for the equivalent 'pchan' function */
+  /* see BLK_pchan_apply_mat4() for the equivalent 'pchan' function */
 
   float rot[3][3];
 
   if (parent != nullptr) {
     float rmat[4][4], diff_mat[4][4], imat[4][4], parent_mat[4][4];
 
-    BKE_object_get_parent_matrix(ob, parent, parent_mat);
+    BLK_object_get_parent_matrix(ob, parent, parent_mat);
 
     mul_m4_m4m4(diff_mat, parent_mat, parentinv);
     invert_m4_m4(imat, diff_mat);
@@ -3645,7 +3645,7 @@ void BKE_object_apply_mat4_ex(Object *ob,
     mat4_to_loc_rot_size(ob->loc, rot, ob->scale, mat);
   }
 
-  BKE_object_mat3_to_rot(ob, rot, use_compat);
+  BLK_object_mat3_to_rot(ob, rot, use_compat);
 
   sub_v3_v3(ob->loc, ob->dloc);
 
@@ -3659,18 +3659,18 @@ void BKE_object_apply_mat4_ex(Object *ob,
     ob->scale[2] /= ob->dscale[2];
   }
 
-  /* BKE_object_mat3_to_rot handles delta rotations */
+  /* BLK_object_mat3_to_rot handles delta rotations */
 }
 
-void BKE_object_apply_mat4(Object *ob,
+void BLK_object_apply_mat4(Object *ob,
                            const float mat[4][4],
                            const bool use_compat,
                            const bool use_parent)
 {
-  BKE_object_apply_mat4_ex(ob, mat, use_parent ? ob->parent : nullptr, ob->parentinv, use_compat);
+  BLK_object_apply_mat4_ex(ob, mat, use_parent ? ob->parent : nullptr, ob->parentinv, use_compat);
 }
 
-void BKE_object_apply_parent_inverse(Object *ob)
+void BLK_object_apply_parent_inverse(Object *ob)
 {
   /*
    * Use parent's world transform as the child's origin.
@@ -3694,7 +3694,7 @@ void BKE_object_apply_parent_inverse(Object *ob)
    *    parenting ops: Parent (Keep Transform), Clear [Parent] and Keep Transform.
    */
   float par_locrot[4][4], par_imat[4][4];
-  BKE_object_get_parent_matrix(ob, ob->parent, par_locrot);
+  BLK_object_get_parent_matrix(ob, ob->parent, par_locrot);
   invert_m4_m4(par_imat, par_locrot);
 
   orthogonalize_m4_stable(par_locrot, 0, true);
@@ -3716,7 +3716,7 @@ void BKE_object_apply_parent_inverse(Object *ob)
   mul_m4_m4_post(ob_local, ob->object_to_world().ptr());
 
   /* Send use_compat=False so the rotation is predictable. */
-  BKE_object_apply_mat4(ob, ob_local, false, false);
+  BLK_object_apply_mat4(ob, ob_local, false, false);
 }
 
 /** \} */
@@ -3725,7 +3725,7 @@ void BKE_object_apply_parent_inverse(Object *ob)
 /** \name Object Bounding Box API
  * \{ */
 
-std::optional<Bounds<float3>> BKE_object_boundbox_get(const Object *ob)
+std::optional<Bounds<float3>> BLK_object_boundbox_get(const Object *ob)
 {
   switch (ob->type) {
     case OB_MESH:
@@ -3733,19 +3733,19 @@ std::optional<Bounds<float3>> BKE_object_boundbox_get(const Object *ob)
     case OB_CURVES_LEGACY:
     case OB_SURF:
     case OB_FONT:
-      return BKE_curve_minmax(id_cast<const Curve *>(ob->data), true);
+      return BLK_curve_minmax(id_cast<const Curve *>(ob->data), true);
     case OB_MBALL:
-      return BKE_object_evaluated_geometry_bounds(ob);
+      return BLK_object_evaluated_geometry_bounds(ob);
     case OB_LATTICE:
-      return BKE_lattice_minmax(id_cast<const Lattice *>(ob->data));
+      return BLK_lattice_minmax(id_cast<const Lattice *>(ob->data));
     case OB_ARMATURE:
-      return BKE_armature_min_max(ob);
+      return BLK_armature_min_max(ob);
     case OB_CURVES:
       return id_cast<const Curves *>(ob->data)->geometry.wrap().bounds_min_max();
     case OB_POINTCLOUD:
       return id_cast<const PointCloud *>(ob->data)->bounds_min_max();
     case OB_VOLUME:
-      return BKE_volume_min_max(id_cast<const Volume *>(ob->data));
+      return BLK_volume_min_max(id_cast<const Volume *>(ob->data));
     case OB_GREASE_PENCIL:
       return id_cast<const GreasePencil *>(ob->data)->bounds_min_max_eval();
     case OB_LIGHTPROBE:
@@ -3757,15 +3757,15 @@ std::optional<Bounds<float3>> BKE_object_boundbox_get(const Object *ob)
   return std::nullopt;
 }
 
-std::optional<Bounds<float3>> BKE_object_boundbox_eval_cached_get(const Object *ob)
+std::optional<Bounds<float3>> BLK_object_boundbox_eval_cached_get(const Object *ob)
 {
   if (ob->runtime->bounds_eval) {
     return ob->runtime->bounds_eval;
   }
-  return BKE_object_boundbox_get(ob);
+  return BLK_object_boundbox_get(ob);
 }
 
-std::optional<Bounds<float3>> BKE_object_evaluated_geometry_bounds(const Object *ob)
+std::optional<Bounds<float3>> BLK_object_evaluated_geometry_bounds(const Object *ob)
 {
   if (const bke::GeometrySet *geometry = ob->runtime->geometry_set_eval) {
     const bool use_radius = ob->type != OB_CURVES_LEGACY;
@@ -3775,7 +3775,7 @@ std::optional<Bounds<float3>> BKE_object_evaluated_geometry_bounds(const Object 
   if (const CurveCache *curve_cache = ob->runtime->curve_cache) {
     float3 min(std::numeric_limits<float>::max());
     float3 max(std::numeric_limits<float>::lowest());
-    BKE_displist_minmax(&curve_cache->disp, min, max);
+    BLK_displist_minmax(&curve_cache->disp, min, max);
     return Bounds<float3>{min, max};
   }
   return std::nullopt;
@@ -3798,23 +3798,23 @@ static float3 boundbox_to_dimensions(const Object *ob, const std::optional<Bound
   return scale * (bounds->max - bounds->min);
 }
 
-void BKE_object_dimensions_get(const Object *ob, float r_vec[3])
+void BLK_object_dimensions_get(const Object *ob, float r_vec[3])
 {
-  copy_v3_v3(r_vec, boundbox_to_dimensions(ob, BKE_object_boundbox_get(ob)));
+  copy_v3_v3(r_vec, boundbox_to_dimensions(ob, BLK_object_boundbox_get(ob)));
 }
 
-void BKE_object_dimensions_eval_cached_get(const Object *ob, float r_vec[3])
+void BLK_object_dimensions_eval_cached_get(const Object *ob, float r_vec[3])
 {
-  copy_v3_v3(r_vec, boundbox_to_dimensions(ob, BKE_object_boundbox_eval_cached_get(ob)));
+  copy_v3_v3(r_vec, boundbox_to_dimensions(ob, BLK_object_boundbox_eval_cached_get(ob)));
 }
 
-void BKE_object_dimensions_set_ex(Object *ob,
+void BLK_object_dimensions_set_ex(Object *ob,
                                   const float value[3],
                                   int axis_mask,
                                   const float ob_scale_orig[3],
                                   const float ob_obmat_orig[4][4])
 {
-  if (const std::optional<Bounds<float3>> bounds = BKE_object_boundbox_eval_cached_get(ob)) {
+  if (const std::optional<Bounds<float3>> bounds = BLK_object_boundbox_eval_cached_get(ob)) {
     float3 len = bounds->max - bounds->min;
 
     for (int i = 0; i < 3; i++) {
@@ -3836,15 +3836,15 @@ void BKE_object_dimensions_set_ex(Object *ob,
   }
 }
 
-void BKE_object_dimensions_set(Object *ob, const float value[3], int axis_mask)
+void BLK_object_dimensions_set(Object *ob, const float value[3], int axis_mask)
 {
-  BKE_object_dimensions_set_ex(ob, value, axis_mask, nullptr, nullptr);
+  BLK_object_dimensions_set_ex(ob, value, axis_mask, nullptr, nullptr);
 }
 
-void BKE_object_minmax(Object *ob, float3 &r_min, float3 &r_max)
+void BLK_object_minmax(Object *ob, float3 &r_min, float3 &r_max)
 {
   const float4x4 &object_to_world = ob->object_to_world();
-  if (const std::optional<Bounds<float3>> bounds = BKE_object_boundbox_get(ob)) {
+  if (const std::optional<Bounds<float3>> bounds = BLK_object_boundbox_get(ob)) {
     math::min_max(math::transform_point(object_to_world, bounds->min), r_min, r_max);
     math::min_max(math::transform_point(object_to_world, bounds->max), r_min, r_max);
     return;
@@ -3859,7 +3859,7 @@ void BKE_object_minmax(Object *ob, float3 &r_min, float3 &r_max)
   math::min_max(object_to_world.location() - size, r_min, r_max);
 }
 
-void BKE_object_empty_draw_type_set(Object *ob, const int value)
+void BLK_object_empty_draw_type_set(Object *ob, const int value)
 {
   ob->empty_drawtype = eObject_EmptyDrawType(value);
 
@@ -3876,7 +3876,7 @@ void BKE_object_empty_draw_type_set(Object *ob, const int value)
   }
 }
 
-bool BKE_object_empty_image_frame_is_visible_in_view3d(const Object *ob, const RegionView3D *rv3d)
+bool BLK_object_empty_image_frame_is_visible_in_view3d(const Object *ob, const RegionView3D *rv3d)
 {
   const char visibility_flag = ob->empty_image_visibility_flag;
   if (rv3d->is_persp) {
@@ -3886,10 +3886,10 @@ bool BKE_object_empty_image_frame_is_visible_in_view3d(const Object *ob, const R
   return (visibility_flag & OB_EMPTY_IMAGE_HIDE_ORTHOGRAPHIC) == 0;
 }
 
-bool BKE_object_empty_image_data_is_visible_in_view3d(const Object *ob, const RegionView3D *rv3d)
+bool BLK_object_empty_image_data_is_visible_in_view3d(const Object *ob, const RegionView3D *rv3d)
 {
   /* Caller is expected to check this. */
-  BLI_assert(BKE_object_empty_image_frame_is_visible_in_view3d(ob, rv3d));
+  BLI_assert(BLK_object_empty_image_frame_is_visible_in_view3d(ob, rv3d));
 
   const char visibility_flag = ob->empty_image_visibility_flag;
 
@@ -3933,7 +3933,7 @@ bool BKE_object_empty_image_data_is_visible_in_view3d(const Object *ob, const Re
   return true;
 }
 
-bool BKE_object_minmax_empty_drawtype(const Object *ob, float r_min[3], float r_max[3])
+bool BLK_object_minmax_empty_drawtype(const Object *ob, float r_min[3], float r_max[3])
 {
   BLI_assert(ob->type == OB_EMPTY);
   float3 min(0), max(0);
@@ -3998,7 +3998,7 @@ bool BKE_object_minmax_empty_drawtype(const Object *ob, float r_min[3], float r_
   return ok;
 }
 
-bool BKE_object_minmax_dupli(
+bool BLK_object_minmax_dupli(
     Depsgraph *depsgraph, Object *ob, float3 &r_min, float3 &r_max, const bool use_hidden)
 {
   bool ok = false;
@@ -4019,8 +4019,8 @@ bool BKE_object_minmax_dupli(
 
       /* Do not modify the original bounding-box. */
       temp_ob.runtime->bounds_eval.reset();
-      BKE_object_replace_data_on_shallow_copy(&temp_ob, dob.ob_data);
-      if (const std::optional<Bounds<float3>> bounds = BKE_object_boundbox_get(&temp_ob)) {
+      BLK_object_replace_data_on_shallow_copy(&temp_ob, dob.ob_data);
+      if (const std::optional<Bounds<float3>> bounds = BLK_object_boundbox_get(&temp_ob)) {
         const Bounds tranformed_bounds = bounds::transform_bounds(float4x4(dob.mat), *bounds);
         r_min = math::min(tranformed_bounds.min, r_min);
         r_max = math::max(tranformed_bounds.max, r_max);
@@ -4032,17 +4032,17 @@ bool BKE_object_minmax_dupli(
   return ok;
 }
 
-void BKE_object_foreach_display_point(Object *ob,
+void BLK_object_foreach_display_point(Object *ob,
                                       const float obmat[4][4],
                                       void (*func_cb)(const float[3], void *),
                                       void *user_data)
 {
   /* TODO: volume object support. */
-  const Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob);
+  const Mesh *mesh_eval = BLK_object_get_evaluated_mesh(ob);
   float3 co;
 
   if (mesh_eval != nullptr) {
-    const Span<float3> positions = BKE_mesh_wrapper_vert_coords(mesh_eval);
+    const Span<float3> positions = BLK_mesh_wrapper_vert_coords(mesh_eval);
     for (const int i : positions.index_range()) {
       mul_v3_m4v3(co, obmat, positions[i]);
       func_cb(co, user_data);
@@ -4102,7 +4102,7 @@ void BKE_object_foreach_display_point(Object *ob,
   }
 }
 
-void BKE_scene_foreach_display_point(Depsgraph *depsgraph,
+void BLK_scene_foreach_display_point(Depsgraph *depsgraph,
                                      void (*func_cb)(const float[3], void *),
                                      void *user_data)
 {
@@ -4112,7 +4112,7 @@ void BKE_scene_foreach_display_point(Depsgraph *depsgraph,
                             DEG_ITER_OBJECT_FLAG_DUPLI;
   DEG_OBJECT_ITER_BEGIN (&deg_iter_settings, ob) {
     if ((ob->base_flag & BASE_SELECTED) != 0) {
-      BKE_object_foreach_display_point(ob, ob->object_to_world().ptr(), func_cb, user_data);
+      BLK_object_foreach_display_point(ob, ob->object_to_world().ptr(), func_cb, user_data);
     }
   }
   DEG_OBJECT_ITER_END;
@@ -4140,7 +4140,7 @@ struct ObTfmBack {
   float imat[4][4];
 };
 
-void *BKE_object_tfm_backup(Object *ob)
+void *BLK_object_tfm_backup(Object *ob)
 {
   ObTfmBack *obtfm = MEM_new_uninitialized<ObTfmBack>("ObTfmBack");
   copy_v3_v3(obtfm->loc, ob->loc);
@@ -4163,7 +4163,7 @@ void *BKE_object_tfm_backup(Object *ob)
   return static_cast<void *>(obtfm);
 }
 
-void BKE_object_tfm_restore(Object *ob, void *obtfm_pt)
+void BLK_object_tfm_restore(Object *ob, void *obtfm_pt)
 {
   ObTfmBack *obtfm = static_cast<ObTfmBack *>(obtfm_pt);
   copy_v3_v3(ob->loc, obtfm->loc);
@@ -4184,7 +4184,7 @@ void BKE_object_tfm_restore(Object *ob, void *obtfm_pt)
   copy_m4_m4(ob->runtime->world_to_object.ptr(), obtfm->imat);
 }
 
-void BKE_object_tfm_free(void *obtfm_pt)
+void BLK_object_tfm_free(void *obtfm_pt)
 {
   ObTfmBack *obtfm = static_cast<ObTfmBack *>(obtfm_pt);
   MEM_delete(obtfm);
@@ -4196,7 +4196,7 @@ void BKE_object_tfm_free(void *obtfm_pt)
 /** \name Protected Transform Channel Assignment
  * \{ */
 
-void BKE_object_protected_location_set(Object *ob, const float location[3])
+void BLK_object_protected_location_set(Object *ob, const float location[3])
 {
   if ((ob->protectflag & OB_LOCK_LOCX) == 0) {
     ob->loc[0] = location[0];
@@ -4209,7 +4209,7 @@ void BKE_object_protected_location_set(Object *ob, const float location[3])
   }
 }
 
-void BKE_object_protected_scale_set(Object *ob, const float scale[3])
+void BLK_object_protected_scale_set(Object *ob, const float scale[3])
 {
   if ((ob->protectflag & OB_LOCK_SCALEX) == 0) {
     ob->scale[0] = scale[0];
@@ -4222,7 +4222,7 @@ void BKE_object_protected_scale_set(Object *ob, const float scale[3])
   }
 }
 
-void BKE_object_protected_rotation_quaternion_set(Object *ob, const float quat[4])
+void BLK_object_protected_rotation_quaternion_set(Object *ob, const float quat[4])
 {
   if ((ob->protectflag & OB_LOCK_ROTW) == 0) {
     ob->quat[0] = quat[0];
@@ -4238,7 +4238,7 @@ void BKE_object_protected_rotation_quaternion_set(Object *ob, const float quat[4
   }
 }
 
-void BKE_object_protected_rotation_euler_set(Object *ob, const float euler[3])
+void BLK_object_protected_rotation_euler_set(Object *ob, const float euler[3])
 {
   if ((ob->protectflag & OB_LOCK_ROTX) == 0) {
     ob->rot[0] = euler[0];
@@ -4251,7 +4251,7 @@ void BKE_object_protected_rotation_euler_set(Object *ob, const float euler[3])
   }
 }
 
-void BKE_object_protected_rotation_axisangle_set(Object *ob,
+void BLK_object_protected_rotation_axisangle_set(Object *ob,
                                                  const float axis[3],
                                                  const float angle)
 {
@@ -4275,7 +4275,7 @@ void BKE_object_protected_rotation_axisangle_set(Object *ob,
 /** \name Object Evaluation/Update API
  * \{ */
 
-void BKE_object_handle_update_ex(Depsgraph *depsgraph,
+void BLK_object_handle_update_ex(Depsgraph *depsgraph,
                                  Scene *scene,
                                  Object *ob,
                                  RigidBodyWorld *rbw)
@@ -4290,44 +4290,44 @@ void BKE_object_handle_update_ex(Depsgraph *depsgraph,
   }
   /* Speed optimization for animation lookups. */
   if (ob->pose != nullptr) {
-    BKE_pose_channels_hash_ensure(ob->pose);
+    BLK_pose_channels_hash_ensure(ob->pose);
     if (ob->pose->flag & POSE_CONSTRAINTS_NEED_UPDATE_FLAGS) {
-      BKE_pose_update_constraint_flags(*ob);
+      BLK_pose_update_constraint_flags(*ob);
     }
   }
   if (recalc_data) {
     if (ob->type == OB_ARMATURE) {
       /* this happens for reading old files and to match library armatures
-       * with poses we do it ahead of BKE_object_where_is_calc to ensure animation
+       * with poses we do it ahead of BLK_object_where_is_calc to ensure animation
        * is evaluated on the rebuilt pose, otherwise we get incorrect poses
        * on file load */
       if (ob->pose == nullptr || (ob->pose->flag & POSE_RECALC)) {
         /* No need to pass `bmain` here, we assume we do not need to rebuild DEG from here. */
-        BKE_pose_rebuild(nullptr, ob, id_cast<bArmature *>(ob->data), true);
+        BLK_pose_rebuild(nullptr, ob, id_cast<bArmature *>(ob->data), true);
       }
     }
   }
   /* XXX new animsys warning: depsgraph tag ID_RECALC_GEOMETRY should not skip drivers,
-   * which is only in BKE_object_where_is_calc now */
+   * which is only in BLK_object_where_is_calc now */
   /* XXX: should this case be ID_RECALC_TRANSFORM instead? */
   if (recalc_object || recalc_data) {
     if (G.debug & G_DEBUG_DEPSGRAPH_EVAL) {
       printf("recalcob %s\n", ob->id.name + 2);
     }
-    BKE_object_where_is_calc_ex(depsgraph, scene, rbw, ob, nullptr);
+    BLK_object_where_is_calc_ex(depsgraph, scene, rbw, ob, nullptr);
   }
 
   if (recalc_data) {
-    BKE_object_handle_data_update(depsgraph, scene, ob);
+    BLK_object_handle_data_update(depsgraph, scene, ob);
   }
 }
 
-void BKE_object_handle_update(Depsgraph *depsgraph, Scene *scene, Object *ob)
+void BLK_object_handle_update(Depsgraph *depsgraph, Scene *scene, Object *ob)
 {
-  BKE_object_handle_update_ex(depsgraph, scene, ob, nullptr);
+  BLK_object_handle_update_ex(depsgraph, scene, ob, nullptr);
 }
 
-bool BKE_object_use_sculptsession(eObjectMode mode)
+bool BLK_object_use_sculptsession(eObjectMode mode)
 {
   eObjectMode allowed_modes = OB_MODE_ALL_SCULPT;
   if (USER_EXPERIMENTAL_TEST(&U, use_3d_texture_paint)) {
@@ -4336,14 +4336,14 @@ bool BKE_object_use_sculptsession(eObjectMode mode)
   return mode & allowed_modes;
 }
 
-void BKE_object_sculpt_data_create(Object *ob)
+void BLK_object_sculpt_data_create(Object *ob)
 {
-  BLI_assert((ob->runtime->sculpt_session == nullptr) && BKE_object_use_sculptsession(ob->mode));
+  BLI_assert((ob->runtime->sculpt_session == nullptr) && BLK_object_use_sculptsession(ob->mode));
   ob->runtime->sculpt_session = MEM_new<SculptSession>(__func__);
   ob->runtime->sculpt_session->mode_type = ob->mode;
 }
 
-bool BKE_object_obdata_texspace_get(Object *ob,
+bool BLK_object_obdata_texspace_get(Object *ob,
                                     char **r_texspace_flag,
                                     float **r_texspace_location,
                                     float **r_texspace_size)
@@ -4354,13 +4354,13 @@ bool BKE_object_obdata_texspace_get(Object *ob,
 
   switch (ob->data->id_type()) {
     case ID_ME: {
-      BKE_mesh_texspace_get_reference(
+      BLK_mesh_texspace_get_reference(
           id_cast<Mesh *>(ob->data), r_texspace_flag, r_texspace_location, r_texspace_size);
       break;
     }
     case ID_CU_LEGACY: {
       Curve *cu = id_cast<Curve *>(ob->data);
-      BKE_curve_texspace_ensure(cu);
+      BLK_curve_texspace_ensure(cu);
       if (r_texspace_flag) {
         *r_texspace_flag = &cu->texspace_flag;
       }
@@ -4391,7 +4391,7 @@ bool BKE_object_obdata_texspace_get(Object *ob,
   return true;
 }
 
-Mesh *BKE_object_get_evaluated_mesh_no_subsurf_unchecked(const Object *object)
+Mesh *BLK_object_get_evaluated_mesh_no_subsurf_unchecked(const Object *object)
 {
   /* First attempt to retrieve the evaluated mesh from the evaluated geometry set. Most
    * object types either store it there or add a reference to it if it's owned elsewhere. */
@@ -4418,32 +4418,32 @@ Mesh *BKE_object_get_evaluated_mesh_no_subsurf_unchecked(const Object *object)
   return nullptr;
 }
 
-Mesh *BKE_object_get_evaluated_mesh_no_subsurf(const Object *object)
+Mesh *BLK_object_get_evaluated_mesh_no_subsurf(const Object *object)
 {
   if (!DEG_object_geometry_is_evaluated(*object)) {
     return nullptr;
   }
-  return BKE_object_get_evaluated_mesh_no_subsurf_unchecked(object);
+  return BLK_object_get_evaluated_mesh_no_subsurf_unchecked(object);
 }
 
-Mesh *BKE_object_get_evaluated_mesh_unchecked(const Object *object_eval)
+Mesh *BLK_object_get_evaluated_mesh_unchecked(const Object *object_eval)
 {
-  Mesh *mesh = BKE_object_get_evaluated_mesh_no_subsurf_unchecked(object_eval);
+  Mesh *mesh = BLK_object_get_evaluated_mesh_no_subsurf_unchecked(object_eval);
   if (!mesh) {
     return nullptr;
   }
-  return BKE_mesh_wrapper_ensure_subdivision(mesh);
+  return BLK_mesh_wrapper_ensure_subdivision(mesh);
 }
 
-Mesh *BKE_object_get_evaluated_mesh(const Object *object_eval)
+Mesh *BLK_object_get_evaluated_mesh(const Object *object_eval)
 {
   if (!DEG_object_geometry_is_evaluated(*object_eval)) {
     return nullptr;
   }
-  return BKE_object_get_evaluated_mesh_unchecked(object_eval);
+  return BLK_object_get_evaluated_mesh_unchecked(object_eval);
 }
 
-const Mesh *BKE_object_get_pre_modified_mesh(const Object *object)
+const Mesh *BLK_object_get_pre_modified_mesh(const Object *object)
 {
   BLI_assert(object->type == OB_MESH);
   if (const ID *data_orig = object->runtime->data_orig) {
@@ -4460,7 +4460,7 @@ const Mesh *BKE_object_get_pre_modified_mesh(const Object *object)
   return id_cast<const Mesh *>(object->data);
 }
 
-Mesh *BKE_object_get_original_mesh(const Object *object)
+Mesh *BLK_object_get_original_mesh(const Object *object)
 {
   Mesh *result = nullptr;
   if (object->id.orig_id == nullptr) {
@@ -4476,7 +4476,7 @@ Mesh *BKE_object_get_original_mesh(const Object *object)
   return result;
 }
 
-const Mesh *BKE_object_get_editmesh_eval_final(const Object *object)
+const Mesh *BLK_object_get_editmesh_eval_final(const Object *object)
 {
   BLI_assert(!DEG_is_original(object));
   BLI_assert(object->type == OB_MESH);
@@ -4491,7 +4491,7 @@ const Mesh *BKE_object_get_editmesh_eval_final(const Object *object)
   return reinterpret_cast<const Mesh *>(object->runtime->data_eval);
 }
 
-const Mesh *BKE_object_get_editmesh_eval_cage(const Object *object)
+const Mesh *BLK_object_get_editmesh_eval_cage(const Object *object)
 {
   using namespace blinder::bke;
   BLI_assert(!DEG_is_original(&object->id));
@@ -4518,7 +4518,7 @@ const Mesh *BKE_object_get_editmesh_eval_cage(const Object *object)
   return mesh_component->get();
 }
 
-const Mesh *BKE_object_get_mesh_deform_eval(const Object *object)
+const Mesh *BLK_object_get_mesh_deform_eval(const Object *object)
 {
   using namespace blinder::bke;
   BLI_assert(!DEG_is_original(&object->id));
@@ -4544,7 +4544,7 @@ const Mesh *BKE_object_get_mesh_deform_eval(const Object *object)
   return mesh_component->get();
 }
 
-Lattice *BKE_object_get_lattice(const Object *object)
+Lattice *BLK_object_get_lattice(const Object *object)
 {
   ID *data = object->data;
   if (data == nullptr || data->id_type() != ID_LT) {
@@ -4559,7 +4559,7 @@ Lattice *BKE_object_get_lattice(const Object *object)
   return lt;
 }
 
-Lattice *BKE_object_get_evaluated_lattice(const Object *object)
+Lattice *BLK_object_get_evaluated_lattice(const Object *object)
 {
   ID *data_eval = object->runtime->data_eval;
 
@@ -4591,7 +4591,7 @@ static int pc_cmp(const void *a, const void *b)
   return 0;
 }
 
-int BKE_object_insert_ptcache(Object *ob)
+int BLK_object_insert_ptcache(Object *ob)
 {
   /* TODO: Review the usages of this function, currently with copy-on-eval it will be called for
    * orig object and then again for evaluated copies of it, think this is bad since there is no
@@ -4639,7 +4639,7 @@ static int pc_findindex(ListBaseT<LinkData> *listbase, int index)
   return -1;
 }
 
-void BKE_object_delete_ptcache(Object *ob, int index)
+void BLK_object_delete_ptcache(Object *ob, int index)
 {
   int list_index = pc_findindex(&ob->pc_ids, index);
   LinkData *link = static_cast<LinkData *>(BLI_findlink(&ob->pc_ids, list_index));
@@ -4661,23 +4661,23 @@ static KeyBlock *insert_meshkey(Main *bmain, Object *ob, const char *name, const
   int newkey = 0;
 
   if (key == nullptr) {
-    key = mesh->key = BKE_key_add(bmain, id_cast<ID *>(mesh));
+    key = mesh->key = BLK_key_add(bmain, id_cast<ID *>(mesh));
     key->type = KEY_RELATIVE;
     newkey = 1;
   }
 
   if (newkey || from_mix == false) {
     /* create from mesh */
-    kb = BKE_keyblock_add_ctime(key, name, false);
-    BKE_keyblock_convert_from_mesh(mesh, key, kb);
+    kb = BLK_keyblock_add_ctime(key, name, false);
+    BLK_keyblock_convert_from_mesh(mesh, key, kb);
   }
   else {
     /* copy from current values */
     int totelem;
-    float *data = BKE_key_evaluate_object(ob, &totelem);
+    float *data = BLK_key_evaluate_object(ob, &totelem);
 
     /* create new block with prepared data */
-    kb = BKE_keyblock_add_ctime(key, name, false);
+    kb = BLK_keyblock_add_ctime(key, name, false);
     kb->data = data;
     kb->totelem = totelem;
   }
@@ -4693,29 +4693,29 @@ static KeyBlock *insert_lattkey(Main *bmain, Object *ob, const char *name, const
   int newkey = 0;
 
   if (key == nullptr) {
-    key = lt->key = BKE_key_add(bmain, id_cast<ID *>(lt));
+    key = lt->key = BLK_key_add(bmain, id_cast<ID *>(lt));
     key->type = KEY_RELATIVE;
     newkey = 1;
   }
 
   if (newkey || from_mix == false) {
-    kb = BKE_keyblock_add_ctime(key, name, false);
+    kb = BLK_keyblock_add_ctime(key, name, false);
     if (!newkey) {
       KeyBlock *basekb = key->block.first();
       kb->data = MEM_dupalloc_void(basekb->data);
       kb->totelem = basekb->totelem;
     }
     else {
-      BKE_keyblock_convert_from_lattice(lt, kb);
+      BLK_keyblock_convert_from_lattice(lt, kb);
     }
   }
   else {
     /* copy from current values */
     int totelem;
-    float *data = BKE_key_evaluate_object(ob, &totelem);
+    float *data = BLK_key_evaluate_object(ob, &totelem);
 
     /* create new block with prepared data */
-    kb = BKE_keyblock_add_ctime(key, name, false);
+    kb = BLK_keyblock_add_ctime(key, name, false);
     kb->totelem = totelem;
     kb->data = data;
   }
@@ -4728,34 +4728,34 @@ static KeyBlock *insert_curvekey(Main *bmain, Object *ob, const char *name, cons
   Curve *cu = id_cast<Curve *>(ob->data);
   Key *key = cu->key;
   KeyBlock *kb;
-  ListBaseT<Nurb> *lb = BKE_curve_nurbs_get(cu);
+  ListBaseT<Nurb> *lb = BLK_curve_nurbs_get(cu);
   int newkey = 0;
 
   if (key == nullptr) {
-    key = cu->key = BKE_key_add(bmain, id_cast<ID *>(cu));
+    key = cu->key = BLK_key_add(bmain, id_cast<ID *>(cu));
     key->type = KEY_RELATIVE;
     newkey = 1;
   }
 
   if (newkey || from_mix == false) {
     /* create from curve */
-    kb = BKE_keyblock_add_ctime(key, name, false);
+    kb = BLK_keyblock_add_ctime(key, name, false);
     if (!newkey) {
       KeyBlock *basekb = key->block.first();
       kb->data = MEM_dupalloc_void(basekb->data);
       kb->totelem = basekb->totelem;
     }
     else {
-      BKE_keyblock_convert_from_curve(cu, kb, lb);
+      BLK_keyblock_convert_from_curve(cu, kb, lb);
     }
   }
   else {
     /* copy from current values */
     int totelem;
-    float *data = BKE_key_evaluate_object(ob, &totelem);
+    float *data = BLK_key_evaluate_object(ob, &totelem);
 
     /* create new block with prepared data */
-    kb = BKE_keyblock_add_ctime(key, name, false);
+    kb = BLK_keyblock_add_ctime(key, name, false);
     kb->totelem = totelem;
     kb->data = data;
   }
@@ -4769,7 +4769,7 @@ static KeyBlock *insert_curvekey(Main *bmain, Object *ob, const char *name, cons
 /** \name Object Shape Key API
  * \{ */
 
-KeyBlock *BKE_object_shapekey_insert(Main *bmain,
+KeyBlock *BLK_object_shapekey_insert(Main *bmain,
                                      Object *ob,
                                      const char *name,
                                      const bool from_mix)
@@ -4801,11 +4801,11 @@ KeyBlock *BKE_object_shapekey_insert(Main *bmain,
   return key;
 }
 
-bool BKE_object_shapekey_free(Main *bmain, Object *ob)
+bool BLK_object_shapekey_free(Main *bmain, Object *ob)
 {
   Key **key_p, *key;
 
-  key_p = BKE_key_from_object_p(ob);
+  key_p = BLK_key_from_object_p(ob);
   if (ELEM(nullptr, key_p, *key_p)) {
     return false;
   }
@@ -4813,21 +4813,21 @@ bool BKE_object_shapekey_free(Main *bmain, Object *ob)
   key = *key_p;
   *key_p = nullptr;
 
-  BKE_id_free_us(bmain, key);
+  BLK_id_free_us(bmain, key);
 
   return true;
 }
 
-bool BKE_object_shapekey_remove(Main *bmain, Object *ob, KeyBlock *kb)
+bool BLK_object_shapekey_remove(Main *bmain, Object *ob, KeyBlock *kb)
 {
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
   short kb_index;
 
   if (key == nullptr) {
     return false;
   }
 
-  BKE_animdata_drivers_remove_for_rna_struct(key->id, *RNA_ShapeKey, kb);
+  BLK_animdata_drivers_remove_for_rna_struct(key->id, *RNA_ShapeKey, kb);
 
   kb_index = BLI_findindex(&key->block, kb);
   BLI_assert(kb_index != -1);
@@ -4853,17 +4853,17 @@ bool BKE_object_shapekey_remove(Main *bmain, Object *ob, KeyBlock *kb)
       switch (ob->type) {
         case OB_MESH: {
           Mesh *mesh = id_cast<Mesh *>(ob->data);
-          BKE_keyblock_convert_to_mesh(key->refkey, mesh->vert_positions_for_write());
+          BLK_keyblock_convert_to_mesh(key->refkey, mesh->vert_positions_for_write());
           break;
         }
         case OB_CURVES_LEGACY:
         case OB_SURF:
-          BKE_keyblock_convert_to_curve(key->refkey,
+          BLK_keyblock_convert_to_curve(key->refkey,
                                         id_cast<Curve *>(ob->data),
-                                        BKE_curve_nurbs_get(id_cast<Curve *>(ob->data)));
+                                        BLK_curve_nurbs_get(id_cast<Curve *>(ob->data)));
           break;
         case OB_LATTICE:
-          BKE_keyblock_convert_to_lattice(key->refkey, id_cast<Lattice *>(ob->data));
+          BLK_keyblock_convert_to_lattice(key->refkey, id_cast<Lattice *>(ob->data));
           break;
         default:
           break;
@@ -4885,7 +4885,7 @@ bool BKE_object_shapekey_remove(Main *bmain, Object *ob, KeyBlock *kb)
   }
 
   if (key->totkey == 0) {
-    BKE_object_shapekey_free(bmain, ob);
+    BLK_object_shapekey_free(bmain, ob);
   }
 
   return true;
@@ -4897,7 +4897,7 @@ bool BKE_object_shapekey_remove(Main *bmain, Object *ob, KeyBlock *kb)
 /** \name Object Query API
  * \{ */
 
-bool BKE_object_parent_loop_check(const Object *par, const Object *ob)
+bool BLK_object_parent_loop_check(const Object *par, const Object *ob)
 {
   /* test if 'ob' is a parent somewhere in par's parents */
   if (par == nullptr) {
@@ -4906,22 +4906,22 @@ bool BKE_object_parent_loop_check(const Object *par, const Object *ob)
   if (ob == par) {
     return true;
   }
-  return BKE_object_parent_loop_check(par->parent, ob);
+  return BLK_object_parent_loop_check(par->parent, ob);
 }
 
-bool BKE_object_flag_test_recursive(const Object *ob, short flag)
+bool BLK_object_flag_test_recursive(const Object *ob, short flag)
 {
   if (ob->flag & flag) {
     return true;
   }
   if (ob->parent) {
-    return BKE_object_flag_test_recursive(ob->parent, flag);
+    return BLK_object_flag_test_recursive(ob->parent, flag);
   }
 
   return false;
 }
 
-bool BKE_object_is_child_recursive(const Object *ob_parent, const Object *ob_child)
+bool BLK_object_is_child_recursive(const Object *ob_parent, const Object *ob_child)
 {
   for (ob_child = ob_child->parent; ob_child; ob_child = ob_child->parent) {
     if (ob_child == ob_parent) {
@@ -4931,7 +4931,7 @@ bool BKE_object_is_child_recursive(const Object *ob_parent, const Object *ob_chi
   return false;
 }
 
-int BKE_object_is_modified(Scene *scene, Object *ob)
+int BLK_object_is_modified(Scene *scene, Object *ob)
 {
   /* Always test on original object since evaluated object may no longer
    * have shape keys or modifiers that were used to evaluate it. */
@@ -4939,25 +4939,25 @@ int BKE_object_is_modified(Scene *scene, Object *ob)
 
   int flag = 0;
 
-  if (BKE_key_from_object(ob)) {
+  if (BLK_key_from_object(ob)) {
     flag |= eModifierMode_Render | eModifierMode_Realtime;
   }
   else {
     ModifierData *md;
     VirtualModifierData virtual_modifier_data;
     /* cloth */
-    for (md = BKE_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data);
+    for (md = BLK_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data);
          md && (flag != (eModifierMode_Render | eModifierMode_Realtime));
          md = md->next)
     {
       if ((flag & eModifierMode_Render) == 0 &&
-          BKE_modifier_is_enabled(scene, md, eModifierMode_Render))
+          BLK_modifier_is_enabled(scene, md, eModifierMode_Render))
       {
         flag |= eModifierMode_Render;
       }
 
       if ((flag & eModifierMode_Realtime) == 0 &&
-          BKE_modifier_is_enabled(scene, md, eModifierMode_Realtime))
+          BLK_modifier_is_enabled(scene, md, eModifierMode_Realtime))
       {
         flag |= eModifierMode_Realtime;
       }
@@ -4967,29 +4967,29 @@ int BKE_object_is_modified(Scene *scene, Object *ob)
   return flag;
 }
 
-bool BKE_object_moves_in_time(const Object *object, bool recurse_parent)
+bool BLK_object_moves_in_time(const Object *object, bool recurse_parent)
 {
   /* If object has any sort of animation data assume it is moving. */
-  if (BKE_animdata_id_is_animated(&object->id)) {
+  if (BLK_animdata_id_is_animated(&object->id)) {
     return true;
   }
   if (!object->constraints.is_empty()) {
     return true;
   }
   if (recurse_parent && object->parent != nullptr) {
-    return BKE_object_moves_in_time(object->parent, true);
+    return BLK_object_moves_in_time(object->parent, true);
   }
   return false;
 }
 
 static bool object_moves_in_time(const Object *object)
 {
-  return BKE_object_moves_in_time(object, true);
+  return BLK_object_moves_in_time(object, true);
 }
 
 static bool object_deforms_in_time(Object *object)
 {
-  if (BKE_key_from_object(object) != nullptr) {
+  if (BLK_key_from_object(object) != nullptr) {
     return true;
   }
   if (!object->modifiers.is_empty()) {
@@ -5031,7 +5031,7 @@ static bool constructive_modifier_is_deform_modified(Object *ob, ModifierData *m
   if (md->type == eModifierType_Nodes) {
     /* Not ideal for performance to always assume this is animated,
      * but hard to detect in general. The better long term solution is likely
-     * to replace BKE_object_is_deform_modified by a test if the object was
+     * to replace BLK_object_is_deform_modified by a test if the object was
      * modified by the depsgraph when changing frames. */
     return true;
   }
@@ -5062,7 +5062,7 @@ static bool modifiers_has_animation_check(const Object *ob)
   return false;
 }
 
-int BKE_object_is_deform_modified(Scene *scene, Object *ob)
+int BLK_object_is_deform_modified(Scene *scene, Object *ob)
 {
   /* Always test on original object since evaluated object may no longer
    * have shape keys or modifiers that were used to evaluate it. */
@@ -5073,7 +5073,7 @@ int BKE_object_is_deform_modified(Scene *scene, Object *ob)
   int flag = 0;
   const bool is_modifier_animated = modifiers_has_animation_check(ob);
 
-  if (BKE_key_from_object(ob)) {
+  if (BLK_key_from_object(ob)) {
     flag |= eModifierMode_Realtime | eModifierMode_Render;
   }
 
@@ -5085,11 +5085,11 @@ int BKE_object_is_deform_modified(Scene *scene, Object *ob)
   }
 
   /* cloth */
-  for (md = BKE_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data);
+  for (md = BLK_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data);
        md && (flag != (eModifierMode_Render | eModifierMode_Realtime));
        md = md->next)
   {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
     bool can_deform = mti->type == ModifierTypeType::OnlyDeform || is_modifier_animated;
 
     if (!can_deform) {
@@ -5098,13 +5098,13 @@ int BKE_object_is_deform_modified(Scene *scene, Object *ob)
 
     if (can_deform) {
       if (!(flag & eModifierMode_Render) &&
-          BKE_modifier_is_enabled(scene, md, eModifierMode_Render))
+          BLK_modifier_is_enabled(scene, md, eModifierMode_Render))
       {
         flag |= eModifierMode_Render;
       }
 
       if (!(flag & eModifierMode_Realtime) &&
-          BKE_modifier_is_enabled(scene, md, eModifierMode_Realtime))
+          BLK_modifier_is_enabled(scene, md, eModifierMode_Realtime))
       {
         flag |= eModifierMode_Realtime;
       }
@@ -5114,7 +5114,7 @@ int BKE_object_is_deform_modified(Scene *scene, Object *ob)
   return flag;
 }
 
-void BKE_object_get_mirror_axes(const Object *ob, bool r_axis[3])
+void BLK_object_get_mirror_axes(const Object *ob, bool r_axis[3])
 {
   r_axis[0] = r_axis[1] = r_axis[2] = false;
 
@@ -5142,18 +5142,18 @@ void BKE_object_get_mirror_axes(const Object *ob, bool r_axis[3])
   }
 }
 
-int BKE_object_scenes_users_get(Main *bmain, Object *ob)
+int BLK_object_scenes_users_get(Main *bmain, Object *ob)
 {
   int num_scenes = 0;
   for (Scene &scene : bmain->scenes) {
-    if (BKE_collection_has_object_recursive(scene.master_collection, ob)) {
+    if (BLK_collection_has_object_recursive(scene.master_collection, ob)) {
       num_scenes++;
     }
   }
   return num_scenes;
 }
 
-MovieClip *BKE_object_movieclip_get(Scene *scene, const Object *ob, bool use_default)
+MovieClip *BLK_object_movieclip_get(Scene *scene, const Object *ob, bool use_default)
 {
   MovieClip *clip = use_default ? scene->clip : nullptr;
   bConstraint *con = ob->constraints.first(), *scon = nullptr;
@@ -5181,7 +5181,7 @@ MovieClip *BKE_object_movieclip_get(Scene *scene, const Object *ob, bool use_def
   return clip;
 }
 
-bool BKE_object_supports_material_slots(Object *ob)
+bool BLK_object_supports_material_slots(Object *ob)
 {
   return ELEM(ob->type,
               OB_MESH,
@@ -5201,12 +5201,12 @@ bool BKE_object_supports_material_slots(Object *ob)
 /** \name Object Runtime
  * \{ */
 
-void BKE_object_runtime_reset(Object *object)
+void BLK_object_runtime_reset(Object *object)
 {
   *object->runtime = {};
 }
 
-void BKE_object_runtime_reset_on_copy(Object *object, const int /*flag*/)
+void BLK_object_runtime_reset_on_copy(Object *object, const int /*flag*/)
 {
   bke::ObjectRuntime *runtime = object->runtime;
   runtime->data_eval = nullptr;
@@ -5222,12 +5222,12 @@ void BKE_object_runtime_reset_on_copy(Object *object, const int /*flag*/)
   runtime->crazyspace_deform_cos = {};
 }
 
-void BKE_object_runtime_free_data(Object *object)
+void BLK_object_runtime_free_data(Object *object)
 {
-  BKE_object_free_derived_caches(object);
-  BKE_sculptsession_free(object);
+  BLK_object_free_derived_caches(object);
+  BLK_sculptsession_free(object);
 
-  BKE_object_runtime_reset(object);
+  BLK_object_runtime_reset(object);
 }
 
 /** \} */
@@ -5268,7 +5268,7 @@ static void obrel_list_add(LinkNode **links, Object *ob)
   ob->id.tag |= ID_TAG_DOIT;
 }
 
-LinkNode *BKE_object_relational_superset(const Main &bmain,
+LinkNode *BLK_object_relational_superset(const Main &bmain,
                                          const Scene *scene,
                                          ViewLayer *view_layer,
                                          eObjectSet objectSet,
@@ -5277,13 +5277,13 @@ LinkNode *BKE_object_relational_superset(const Main &bmain,
   LinkNode *links = nullptr;
 
   /* Remove markers from all objects */
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     base.object->id.tag &= ~ID_TAG_DOIT;
   }
 
   /* iterate over all selected and visible objects */
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (objectSet == OB_SET_ALL) {
       /* As we get all anyway, just add it. */
       Object *ob = base.object;
@@ -5320,13 +5320,13 @@ LinkNode *BKE_object_relational_superset(const Main &bmain,
 
         /* child relationship */
         if (includeFilter & (OB_REL_CHILDREN | OB_REL_CHILDREN_RECURSIVE)) {
-          for (Base &local_base : *BKE_view_layer_object_bases_get(view_layer)) {
+          for (Base &local_base : *BLK_view_layer_object_bases_get(view_layer)) {
             if (BASE_EDITABLE(((View3D *)nullptr), &local_base)) {
 
               Object *child = local_base.object;
               if (obrel_list_test(child)) {
                 if ((includeFilter & OB_REL_CHILDREN_RECURSIVE &&
-                     BKE_object_is_child_recursive(ob, child)) ||
+                     BLK_object_is_child_recursive(ob, child)) ||
                     (includeFilter & OB_REL_CHILDREN && child->parent && child->parent == ob))
                 {
                   obrel_list_add(&links, child);
@@ -5350,22 +5350,22 @@ LinkNode *BKE_object_relational_superset(const Main &bmain,
   return links;
 }
 
-LinkNode *BKE_object_groups(Main *bmain, Scene *scene, Object *ob)
+LinkNode *BLK_object_groups(Main *bmain, Scene *scene, Object *ob)
 {
   LinkNode *collection_linknode = nullptr;
   Collection *collection = nullptr;
-  while ((collection = BKE_collection_object_find(bmain, scene, collection, ob))) {
+  while ((collection = BLK_collection_object_find(bmain, scene, collection, ob))) {
     BLI_linklist_prepend(&collection_linknode, collection);
   }
 
   return collection_linknode;
 }
 
-void BKE_object_groups_clear(Main *bmain, Scene *scene, Object *ob)
+void BLK_object_groups_clear(Main *bmain, Scene *scene, Object *ob)
 {
   Collection *collection = nullptr;
-  while ((collection = BKE_collection_object_find(bmain, scene, collection, ob))) {
-    BKE_collection_object_remove(bmain, collection, ob, false);
+  while ((collection = BLK_collection_object_find(bmain, scene, collection, ob))) {
+    BLK_collection_object_remove(bmain, collection, ob, false);
     DEG_id_tag_update(&collection->id, ID_RECALC_SYNC_TO_EVAL);
   }
 }
@@ -5376,7 +5376,7 @@ void BKE_object_groups_clear(Main *bmain, Scene *scene, Object *ob)
 /** \name Object KD-Tree
  * \{ */
 
-KDTree<float3> *BKE_object_as_kdtree(Object *ob, int *r_tot)
+KDTree<float3> *BLK_object_as_kdtree(Object *ob, int *r_tot)
 {
   KDTree<float3> *tree = nullptr;
   uint tot = 0;
@@ -5386,9 +5386,9 @@ KDTree<float3> *BKE_object_as_kdtree(Object *ob, int *r_tot)
       Mesh *mesh = id_cast<Mesh *>(ob->data);
       uint i;
 
-      const Mesh *mesh_eval = BKE_object_get_mesh_deform_eval(ob) ?
-                                  BKE_object_get_mesh_deform_eval(ob) :
-                                  BKE_object_get_evaluated_mesh(ob);
+      const Mesh *mesh_eval = BLK_object_get_mesh_deform_eval(ob) ?
+                                  BLK_object_get_mesh_deform_eval(ob) :
+                                  BLK_object_get_evaluated_mesh(ob);
       const int *index;
 
       if (mesh_eval && (index = static_cast<const int *>(
@@ -5434,7 +5434,7 @@ KDTree<float3> *BKE_object_as_kdtree(Object *ob, int *r_tot)
 
       Nurb *nu;
 
-      tot = BKE_nurbList_verts_count_without_handles(&cu->nurb);
+      tot = BLK_nurbList_verts_count_without_handles(&cu->nurb);
       tree = kdtree_new<float3>(tot);
       i = 0;
 
@@ -5509,7 +5509,7 @@ KDTree<float3> *BKE_object_as_kdtree(Object *ob, int *r_tot)
 static void object_cacheIgnoreClear(Object *ob, const bool state)
 {
   ListBaseT<PTCacheID> pidlist;
-  BKE_ptcache_ids_from_object(&pidlist, ob, nullptr, 0);
+  BLK_ptcache_ids_from_object(&pidlist, ob, nullptr, 0);
 
   for (PTCacheID &pid : pidlist) {
     if (pid.cache) {
@@ -5534,8 +5534,8 @@ struct ObjectModifierUpdateContext {
 
 /**
  * Utility used to implement
- * - #BKE_object_modifier_update_subframe
- * - #BKE_object_modifier_update_subframe_only_callback
+ * - #BLK_object_modifier_update_subframe
+ * - #BLK_object_modifier_update_subframe_only_callback
  *
  * The actual updating may be done by a callback: `ctx.update_or_tag_fn`,
  * called by this function for each object.
@@ -5549,15 +5549,15 @@ static bool object_modifier_recurse_for_update_subframe(const ObjectModifierUpda
    * since this is used for setting up depsgraph relationships.
    *
    * Although the #ObjectModifierUpdateContext::update_or_tag_fn callback may change the object
-   * as this is needed to implement #BKE_object_modifier_update_subframe. */
+   * as this is needed to implement #BLK_object_modifier_update_subframe. */
 
   /* NOTE(@ideasman42): `parent_recursion_limit` is used to prevent this function attempting to
    * scan object hierarchies infinitely, needed since constraint targets are also included.
    * A more elegant alternative may be to track which objects have been handled.
-   * Since #BKE_object_modifier_update_subframe is documented not to be used
+   * Since #BLK_object_modifier_update_subframe is documented not to be used
    * for new code (if possible), leave as-is. */
 
-  ModifierData *md = BKE_modifiers_findby_type(ob, ctx.modifier_type);
+  ModifierData *md = BLK_modifiers_findby_type(ob, ctx.modifier_type);
 
   if (ctx.modifier_type == eModifierType_DynamicPaint) {
     DynamicPaintModifierData *pmd = reinterpret_cast<DynamicPaintModifierData *>(md);
@@ -5592,14 +5592,14 @@ static bool object_modifier_recurse_for_update_subframe(const ObjectModifierUpda
     for (bConstraint &con : ob->constraints) {
       ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
 
-      if (BKE_constraint_targets_get(&con, &targets)) {
+      if (BLK_constraint_targets_get(&con, &targets)) {
         for (bConstraintTarget &ct : targets) {
           if (ct.tar) {
             object_modifier_recurse_for_update_subframe(ctx, ct.tar, false, recursion);
           }
         }
         /* free temp targets */
-        BKE_constraint_targets_flush(&con, &targets, false);
+        BLK_constraint_targets_flush(&con, &targets, false);
       }
     }
   }
@@ -5609,7 +5609,7 @@ static bool object_modifier_recurse_for_update_subframe(const ObjectModifierUpda
   return false;
 }
 
-void BKE_object_modifier_update_subframe_only_callback(
+void BLK_object_modifier_update_subframe_only_callback(
     Object *ob,
     const bool update_mesh,
     const int parent_recursion_limit,
@@ -5623,7 +5623,7 @@ void BKE_object_modifier_update_subframe_only_callback(
   object_modifier_recurse_for_update_subframe(ctx, ob, update_mesh, parent_recursion_limit);
 }
 
-void BKE_object_modifier_update_subframe(Depsgraph *depsgraph,
+void BLK_object_modifier_update_subframe(Depsgraph *depsgraph,
                                          Scene *scene,
                                          Object *ob,
                                          const bool update_mesh,
@@ -5640,42 +5640,42 @@ void BKE_object_modifier_update_subframe(Depsgraph *depsgraph,
 
     /* was originally ID_RECALC_ALL - TODO: which flags are really needed??? */
     /* TODO(sergey): What about animation? */
-    const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(depsgraph,
+    const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(depsgraph,
                                                                                       frame);
 
     ob->id.recalc |= ID_RECALC_ALL;
     if (update_mesh) {
-      BKE_animsys_evaluate_animdata(
+      BLK_animsys_evaluate_animdata(
           &ob->id, ob->adt, &anim_eval_context, ADT_RECALC_ANIM, flush_to_original);
       /* Ignore cache clear during sub-frame updates to not mess up cache validity. */
       object_cacheIgnoreClear(ob, true);
-      BKE_object_handle_update(depsgraph, scene, ob);
+      BLK_object_handle_update(depsgraph, scene, ob);
       object_cacheIgnoreClear(ob, false);
     }
     else {
-      BKE_object_where_is_calc_time(depsgraph, scene, ob, frame);
+      BLK_object_where_is_calc_time(depsgraph, scene, ob, frame);
     }
 
     /* for curve following objects, parented curve has to be updated too */
     if (ob->type == OB_CURVES_LEGACY) {
       Curve *cu = id_cast<Curve *>(ob->data);
-      BKE_animsys_evaluate_animdata(
+      BLK_animsys_evaluate_animdata(
           &cu->id, cu->adt, &anim_eval_context, ADT_RECALC_ANIM, flush_to_original);
     }
     /* and armatures... */
     if (ob->type == OB_ARMATURE) {
       bArmature *arm = id_cast<bArmature *>(ob->data);
-      BKE_animsys_evaluate_animdata(
+      BLK_animsys_evaluate_animdata(
           &arm->id, arm->adt, &anim_eval_context, ADT_RECALC_ANIM, flush_to_original);
-      BKE_pose_where_is(depsgraph, scene, ob);
+      BLK_pose_where_is(depsgraph, scene, ob);
     }
   };
 
-  BKE_object_modifier_update_subframe_only_callback(
+  BLK_object_modifier_update_subframe_only_callback(
       ob, update_mesh, parent_recursion_limit, modifier_type, update_or_tag_fn);
 }
 
-void BKE_object_update_select_id(Main *bmain)
+void BLK_object_update_select_id(Main *bmain)
 {
   Object *ob = bmain->objects.first();
   int select_id = 1;
@@ -5691,48 +5691,48 @@ void BKE_object_update_select_id(Main *bmain)
 /** \name Object Conversion
  * \{ */
 
-Mesh *BKE_object_to_mesh(Depsgraph *depsgraph, Object *object, bool preserve_all_data_layers)
+Mesh *BLK_object_to_mesh(Depsgraph *depsgraph, Object *object, bool preserve_all_data_layers)
 {
-  BKE_object_to_mesh_clear(object);
+  BLK_object_to_mesh_clear(object);
 
-  Mesh *mesh = BKE_mesh_new_from_object(depsgraph, object, preserve_all_data_layers, false, true);
+  Mesh *mesh = BLK_mesh_new_from_object(depsgraph, object, preserve_all_data_layers, false, true);
   object->runtime->object_as_temp_mesh = mesh;
   return mesh;
 }
 
-void BKE_object_to_mesh_clear(Object *object)
+void BLK_object_to_mesh_clear(Object *object)
 {
   if (object->runtime->object_as_temp_mesh == nullptr) {
     return;
   }
-  BKE_id_free(nullptr, object->runtime->object_as_temp_mesh);
+  BLK_id_free(nullptr, object->runtime->object_as_temp_mesh);
   object->runtime->object_as_temp_mesh = nullptr;
 }
 
-Curve *BKE_object_to_curve(Object *object, Depsgraph *depsgraph, bool apply_modifiers)
+Curve *BLK_object_to_curve(Object *object, Depsgraph *depsgraph, bool apply_modifiers)
 {
-  BKE_object_to_curve_clear(object);
+  BLK_object_to_curve_clear(object);
 
-  Curve *curve = BKE_curve_new_from_object(object, depsgraph, apply_modifiers);
+  Curve *curve = BLK_curve_new_from_object(object, depsgraph, apply_modifiers);
   object->runtime->object_as_temp_curve = curve;
   return curve;
 }
 
-void BKE_object_to_curve_clear(Object *object)
+void BLK_object_to_curve_clear(Object *object)
 {
   if (object->runtime->object_as_temp_curve == nullptr) {
     return;
   }
-  BKE_id_free(nullptr, object->runtime->object_as_temp_curve);
+  BLK_id_free(nullptr, object->runtime->object_as_temp_curve);
   object->runtime->object_as_temp_curve = nullptr;
 }
 
-void BKE_object_check_uids_unique_and_report(const Object *object)
+void BLK_object_check_uids_unique_and_report(const Object *object)
 {
-  BKE_pose_check_uids_unique_and_report(object->pose);
+  BLK_pose_check_uids_unique_and_report(object->pose);
 }
 
-SubsurfModifierData *BKE_object_get_last_subsurf_modifier(const Object *ob)
+SubsurfModifierData *BLK_object_get_last_subsurf_modifier(const Object *ob)
 {
   ModifierData *md = ob->modifiers.last();
 
@@ -5747,9 +5747,9 @@ SubsurfModifierData *BKE_object_get_last_subsurf_modifier(const Object *ob)
   return reinterpret_cast<SubsurfModifierData *>(md);
 }
 
-void BKE_object_replace_data_on_shallow_copy(Object *ob, ID *new_data)
+void BLK_object_replace_data_on_shallow_copy(Object *ob, ID *new_data)
 {
-  ob->type = ObjectType(BKE_object_obdata_to_type(new_data));
+  ob->type = ObjectType(BLK_object_obdata_to_type(new_data));
   ob->data = new_data;
   ob->runtime->geometry_set_eval = nullptr;
   ob->runtime->contained_geometry_types = 0;

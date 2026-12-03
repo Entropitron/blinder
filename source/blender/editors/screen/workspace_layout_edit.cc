@@ -14,11 +14,11 @@
 #include "DNA_screen_types.h"
 #include "DNA_workspace_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_screen.hh"
-#include "BKE_workspace.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_screen.hh"
+#include "BLK_workspace.hh"
 
 #include "WM_api.hh"
 
@@ -39,7 +39,7 @@ WorkSpaceLayout *ED_workspace_layout_add(Main *bmain,
   WM_window_screen_rect_calc(win, &screen_rect);
   screen = screen_add(bmain, name, &screen_rect);
 
-  return BKE_workspace_layout_add(bmain, *workspace, *screen, name);
+  return BLK_workspace_layout_add(bmain, *workspace, *screen, name);
 }
 
 WorkSpaceLayout *ED_workspace_layout_duplicate(Main *bmain,
@@ -47,7 +47,7 @@ WorkSpaceLayout *ED_workspace_layout_duplicate(Main *bmain,
                                                const WorkSpaceLayout *layout_old,
                                                wmWindow * /*win*/)
 {
-  return BKE_workspace_layout_add_from_layout(bmain, *workspace, *layout_old, LIB_ID_COPY_DEFAULT);
+  return BLK_workspace_layout_add_from_layout(bmain, *workspace, *layout_old, LIB_ID_COPY_DEFAULT);
 }
 
 static bool workspace_layout_delete_doit(WorkSpace *workspace,
@@ -57,12 +57,12 @@ static bool workspace_layout_delete_doit(WorkSpace *workspace,
 {
   Main *bmain = CTX_data_main(C);
   wmWindow *win = CTX_wm_window(C);
-  bScreen *screen_new = BKE_workspace_layout_screen_get(layout_new);
+  bScreen *screen_new = BLK_workspace_layout_screen_get(layout_new);
 
   ED_screen_change(C, screen_new);
 
-  if (BKE_workspace_active_layout_get(win->workspace_hook) != layout_old) {
-    BKE_workspace_layout_remove(bmain, workspace, layout_old);
+  if (BLK_workspace_active_layout_get(win->workspace_hook) != layout_old) {
+    BLK_workspace_layout_remove(bmain, workspace, layout_old);
     return true;
   }
 
@@ -71,12 +71,12 @@ static bool workspace_layout_delete_doit(WorkSpace *workspace,
 
 bool workspace_layout_set_poll(const WorkSpaceLayout *layout)
 {
-  const bScreen *screen = BKE_workspace_layout_screen_get(layout);
+  const bScreen *screen = BLK_workspace_layout_screen_get(layout);
 
-  return ((BKE_screen_is_used(screen) == false) &&
+  return ((BLK_screen_is_used(screen) == false) &&
           /* in typical usage temp screens should have a nonzero winid
            * (all temp screens should be used, or closed & freed). */
-          (screen->temp == false) && (BKE_screen_is_fullscreen_area(screen) == false) &&
+          (screen->temp == false) && (BLK_screen_is_fullscreen_area(screen) == false) &&
           (screen->id.name[2] != '.' || !(U.uiflag & USER_HIDE_DOT)));
 }
 
@@ -99,13 +99,13 @@ static WorkSpaceLayout *workspace_layout_delete_find_new(const WorkSpaceLayout *
 
 bool ED_workspace_layout_delete(WorkSpace *workspace, WorkSpaceLayout *layout_old, bContext *C)
 {
-  const bScreen *screen_old = BKE_workspace_layout_screen_get(layout_old);
+  const bScreen *screen_old = BLK_workspace_layout_screen_get(layout_old);
   WorkSpaceLayout *layout_new;
 
   BLI_assert(BLI_findindex(&workspace->layouts, layout_old) != -1);
 
   /* Don't allow deleting temp full-screens for now. */
-  if (BKE_screen_is_fullscreen_area(screen_old)) {
+  if (BLK_screen_is_fullscreen_area(screen_old)) {
     return false;
   }
 
@@ -144,7 +144,7 @@ static bScreen *screen_fullscreen_find_associated_normal_screen(const Main *bmai
 
 static bool screen_is_used_by_other_window(const wmWindow *win, const bScreen *screen)
 {
-  return BKE_screen_is_used(screen) && (screen->winid != win->winid);
+  return BLK_screen_is_used(screen) && (screen->winid != win->winid);
 }
 
 WorkSpaceLayout *ED_workspace_screen_change_ensure_unused_layout(
@@ -155,16 +155,16 @@ WorkSpaceLayout *ED_workspace_screen_change_ensure_unused_layout(
     wmWindow *win)
 {
   WorkSpaceLayout *layout_temp = layout_new;
-  bScreen *screen_temp = BKE_workspace_layout_screen_get(layout_new);
+  bScreen *screen_temp = BLK_workspace_layout_screen_get(layout_new);
 
   screen_temp = screen_fullscreen_find_associated_normal_screen(bmain, screen_temp);
-  layout_temp = BKE_workspace_layout_find(workspace, screen_temp);
+  layout_temp = BLK_workspace_layout_find(workspace, screen_temp);
 
   if (screen_is_used_by_other_window(win, screen_temp)) {
     /* Screen is already used, try to find a free one. */
-    layout_temp = BKE_workspace_layout_iter_circular(
+    layout_temp = BLK_workspace_layout_iter_circular(
         workspace, layout_new, workspace_change_find_new_layout_cb, nullptr, false);
-    screen_temp = layout_temp ? BKE_workspace_layout_screen_get(layout_temp) : nullptr;
+    screen_temp = layout_temp ? BLK_workspace_layout_screen_get(layout_temp) : nullptr;
 
     if (!layout_temp || screen_is_used_by_other_window(win, screen_temp)) {
       /* Fallback solution: duplicate layout. */
@@ -184,8 +184,8 @@ static bool workspace_layout_cycle_iter_cb(const WorkSpaceLayout *layout, void *
 bool ED_workspace_layout_cycle(WorkSpace *workspace, const short direction, bContext *C)
 {
   wmWindow *win = CTX_wm_window(C);
-  WorkSpaceLayout *old_layout = BKE_workspace_active_layout_get(win->workspace_hook);
-  const bScreen *old_screen = BKE_workspace_layout_screen_get(old_layout);
+  WorkSpaceLayout *old_layout = BLK_workspace_active_layout_get(win->workspace_hook);
+  const bScreen *old_screen = BLK_workspace_layout_screen_get(old_layout);
   ScrArea *area = CTX_wm_area(C);
 
   if (old_screen->temp || (area && area->full && area->full->temp)) {
@@ -193,7 +193,7 @@ bool ED_workspace_layout_cycle(WorkSpace *workspace, const short direction, bCon
   }
 
   BLI_assert(ELEM(direction, 1, -1));
-  WorkSpaceLayout *new_layout = BKE_workspace_layout_iter_circular(workspace,
+  WorkSpaceLayout *new_layout = BLK_workspace_layout_iter_circular(workspace,
                                                                    old_layout,
                                                                    workspace_layout_cycle_iter_cb,
                                                                    nullptr,
@@ -201,7 +201,7 @@ bool ED_workspace_layout_cycle(WorkSpace *workspace, const short direction, bCon
                                                                                        false);
 
   if (new_layout && (old_layout != new_layout)) {
-    bScreen *new_screen = BKE_workspace_layout_screen_get(new_layout);
+    bScreen *new_screen = BLK_workspace_layout_screen_get(new_layout);
 
     if (area && area->full) {
       /* return to previous state before switching screens */

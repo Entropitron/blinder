@@ -6,7 +6,7 @@
 
 #include "BLI_string_ref.hh"
 
-#include "BKE_idprop.hh"
+#include "BLK_idprop.hh"
 
 #include <pxr/usd/usd/attribute.h>
 #include <pxr/usd/usdUI/accessibilityAPI.h>

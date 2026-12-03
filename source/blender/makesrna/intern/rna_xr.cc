@@ -25,8 +25,8 @@
 #  include "BLI_math_vector_c.hh"
 #  include "BLI_string.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_main.hh"
+#  include "BLK_context.hh"
+#  include "BLK_main.hh"
 
 #  include "WM_api.hh"
 
@@ -121,7 +121,7 @@ static void rna_XrActionMapBinding_remove(XrActionMapItem *ami,
 #  ifdef WITH_XR_OPENXR
   XrActionMapBinding *amb = static_cast<XrActionMapBinding *>(amb_ptr->data);
   if (WM_xr_actionmap_binding_remove(ami, amb) == false) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "ActionMapBinding '%s' cannot be removed from '%s'",
                 amb->name,
@@ -308,7 +308,7 @@ static void rna_XrActionMapItem_remove(XrActionMap *am, ReportList *reports, Poi
 #  ifdef WITH_XR_OPENXR
   XrActionMapItem *ami = static_cast<XrActionMapItem *>(ami_ptr->data);
   if (WM_xr_actionmap_item_remove(am, ami) == false) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "ActionMapItem '%s' cannot be removed from '%s'", ami->name, am->name);
     return;
   }
@@ -599,7 +599,7 @@ static void rna_XrActionMap_remove(ReportList *reports, PointerRNA *ptr, Pointer
   wmXrData *xr = rna_XrSession_wm_xr_data_get(ptr);
   XrActionMap *actionmap = static_cast<XrActionMap *>(actionmap_ptr->data);
   if (WM_xr_actionmap_remove(xr->runtime, actionmap) == false) {
-    BKE_reportf(reports, RPT_ERROR, "ActionMap '%s' cannot be removed", actionmap->name);
+    BLK_reportf(reports, RPT_ERROR, "ActionMap '%s' cannot be removed", actionmap->name);
     return;
   }
   actionmap_ptr->invalidate();

@@ -235,7 +235,7 @@ class BlenderSync {
 
   /* util */
   void find_shader(const blinder::ID *id, array<Node *> &used_shaders, Shader *default_shader);
-  bool BKE_object_is_modified(blinder::Object &b_ob);
+  bool BLK_object_is_modified(blinder::Object &b_ob);
   bool object_is_geometry(BObjectInfo &b_ob_info);
   bool object_can_have_geometry(blinder::Object &b_ob);
   bool object_is_light(blinder::Object &b_ob);

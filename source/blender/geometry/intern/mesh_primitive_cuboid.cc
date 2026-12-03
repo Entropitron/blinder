@@ -6,8 +6,8 @@
  * \ingroup geo
  */
 
-#include "BKE_attribute.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_mesh.hh"
 
 #include "GEO_mesh_primitive_cuboid.hh"
 
@@ -377,7 +377,7 @@ Mesh *create_cuboid_mesh(const float3 &size,
 {
   const CuboidConfig config(size, verts_x, verts_y, verts_z);
 
-  Mesh *mesh = BKE_mesh_new_nomain(config.vertex_count, 0, config.face_count, config.loop_count);
+  Mesh *mesh = BLK_mesh_new_nomain(config.vertex_count, 0, config.face_count, config.loop_count);
   MutableSpan<float3> positions = mesh->vert_positions_for_write();
   MutableSpan<int> corner_verts = mesh->corner_verts_for_write();
   bke::mesh_smooth_set(*mesh, false);

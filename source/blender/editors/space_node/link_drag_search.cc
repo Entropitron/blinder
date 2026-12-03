@@ -14,14 +14,14 @@
 
 #include "DNA_space_types.h"
 
-#include "BKE_asset.hh"
-#include "BKE_context.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_screen.hh"
+#include "BLK_asset.hh"
+#include "BLK_context.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_screen.hh"
 
 #include "UI_string_search.hh"
 
@@ -106,7 +106,7 @@ static void add_group_input_node_fn(nodes::LinkSearchOpParams &params)
   bNode &group_input = params.add_node("NodeGroupInput"_ustr);
 
   /* This is necessary to create the new sockets in the other input nodes. */
-  BKE_main_ensure_invariants(*CTX_data_main(&params.C), params.node_tree.id);
+  BLK_main_ensure_invariants(*CTX_data_main(&params.C), params.node_tree.id);
 
   /* Hide the new input in all other group input nodes, to avoid making them taller. */
   for (bNode *node : params.node_tree.all_nodes()) {
@@ -328,7 +328,7 @@ static void link_drag_search_exec_fn(bContext *C, void *arg1, void *arg2)
 
   /* Ideally it would be possible to tag the node tree in some way so it updates only after the
    * translate operation is finished, but normally moving nodes around doesn't cause updates. */
-  BKE_main_ensure_invariants(bmain, node_tree.id);
+  BLK_main_ensure_invariants(bmain, node_tree.id);
 
   /* Start translation operator with the new node. */
   wmOperatorType *ot = WM_operatortype_find("NODE_OT_translate_attach_remove_on_cancel", true);
@@ -446,7 +446,7 @@ static wmOperatorStatus link_drag_operation_test_exec(bContext *C, wmOperator *o
 
   const int link_op_index = RNA_int_get(op->ptr, "link_operation_index");
   if (!search_link_ops.index_range().contains(link_op_index)) {
-    BKE_report(op->reports, RPT_ERROR_INVALID_INPUT, "Link operation index out of range");
+    BLK_report(op->reports, RPT_ERROR_INVALID_INPUT, "Link operation index out of range");
     return OPERATOR_CANCELLED;
   }
 
@@ -456,7 +456,7 @@ static wmOperatorStatus link_drag_operation_test_exec(bContext *C, wmOperator *o
   link_op.fn(params);
   // const std::string msg = fmt::format(
   //     "Link operation \"{}\" added {} nodes", link_op.name, added_nodes.size());
-  // BKE_report(op->reports, RPT_INFO, msg.c_str());
+  // BLK_report(op->reports, RPT_INFO, msg.c_str());
 
   /* Select only added nodes. */
   for (bNode &node : ntree.nodes) {

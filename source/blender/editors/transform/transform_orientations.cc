@@ -31,14 +31,14 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_curve.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_curve.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
 
 #include "BLT_translation.hh"
 
@@ -159,7 +159,7 @@ static TransformOrientation *createBoneSpace(bContext *C,
   getTransformOrientation(C, normal, plane);
 
   if (createSpaceNormalTangent(mat, normal, plane) == 0) {
-    BKE_reports_prepend(reports, "Cannot use zero-length bone");
+    BLK_reports_prepend(reports, "Cannot use zero-length bone");
     return nullptr;
   }
 
@@ -181,7 +181,7 @@ static TransformOrientation *createCurveSpace(bContext *C,
   getTransformOrientation(C, normal, plane);
 
   if (createSpaceNormalTangent(mat, normal, plane) == 0) {
-    BKE_reports_prepend(reports, "Cannot use zero-length curve");
+    BLK_reports_prepend(reports, "Cannot use zero-length curve");
     return nullptr;
   }
 
@@ -206,7 +206,7 @@ static TransformOrientation *createMeshSpace(bContext *C,
   switch (type) {
     case ORIENTATION_VERT:
       if (createSpaceNormal(mat, normal) == 0) {
-        BKE_reports_prepend(reports, "Cannot use vertex with zero-length normal");
+        BLK_reports_prepend(reports, "Cannot use vertex with zero-length normal");
         return nullptr;
       }
 
@@ -216,7 +216,7 @@ static TransformOrientation *createMeshSpace(bContext *C,
       break;
     case ORIENTATION_EDGE:
       if (createSpaceNormalTangent(mat, normal, plane) == 0) {
-        BKE_reports_prepend(reports, "Cannot use zero-length edge");
+        BLK_reports_prepend(reports, "Cannot use zero-length edge");
         return nullptr;
       }
 
@@ -226,7 +226,7 @@ static TransformOrientation *createMeshSpace(bContext *C,
       break;
     case ORIENTATION_FACE:
       if (createSpaceNormalTangent(mat, normal, plane) == 0) {
-        BKE_reports_prepend(reports, "Cannot use zero-area face");
+        BLK_reports_prepend(reports, "Cannot use zero-area face");
         return nullptr;
       }
 
@@ -540,19 +540,19 @@ TransformOrientation *addMatrixSpace(bContext *C,
 
 void BIF_removeTransformOrientation(bContext *C, TransformOrientation *target)
 {
-  BKE_scene_transform_orientation_remove(CTX_data_scene(C), target);
+  BLK_scene_transform_orientation_remove(CTX_data_scene(C), target);
 }
 
 void BIF_removeTransformOrientationIndex(bContext *C, int index)
 {
-  TransformOrientation *target = BKE_scene_transform_orientation_find(CTX_data_scene(C), index);
+  TransformOrientation *target = BLK_scene_transform_orientation_find(CTX_data_scene(C), index);
   BIF_removeTransformOrientation(C, target);
 }
 
 void BIF_selectTransformOrientation(bContext *C, TransformOrientation *target)
 {
   Scene *scene = CTX_data_scene(C);
-  int index = BKE_scene_transform_orientation_get_index(scene, target);
+  int index = BLK_scene_transform_orientation_get_index(scene, target);
 
   BLI_assert(index != -1);
 
@@ -626,9 +626,9 @@ void calc_orientation_from_type(const bContext *C, float r_mat[3][3])
   Object *obedit = CTX_data_edit_object(C);
   View3D *v3d = CTX_wm_view3d(C);
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
-  const short orient_index = BKE_scene_orientation_get_index(scene, SCE_ORIENT_DEFAULT);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
+  const short orient_index = BLK_scene_orientation_get_index(scene, SCE_ORIENT_DEFAULT);
   const int pivot_point = scene->toolsettings->transform_pivot_point;
 
   calc_orientation_from_type_ex(
@@ -637,7 +637,7 @@ void calc_orientation_from_type(const bContext *C, float r_mat[3][3])
 
 static void handle_armature_parent_orientation(Object *ob, float r_mat[3][3])
 {
-  bPoseChannel *active_pchan = BKE_pose_channel_active(ob, false);
+  bPoseChannel *active_pchan = BLK_pose_channel_active(ob, false);
 
   /* Check if target bone is a child. */
   if (active_pchan && active_pchan->parent) {
@@ -682,7 +682,7 @@ short calc_orientation_from_type_ex(const Main &bmain,
 
       if (ob) {
         if (ob->mode & OB_MODE_POSE) {
-          const bPoseChannel *pchan = BKE_pose_channel_active_if_bonecoll_visible(ob);
+          const bPoseChannel *pchan = BLK_pose_channel_active_if_bonecoll_visible(ob);
 
           if (pchan && gimbal_axis_pose(ob, pchan, r_mat)) {
             break;
@@ -762,7 +762,7 @@ short calc_orientation_from_type_ex(const Main &bmain,
     default: {
       BLI_assert(orientation_index >= V3D_ORIENT_CUSTOM);
       int orientation_index_custom = orientation_index - V3D_ORIENT_CUSTOM;
-      TransformOrientation *custom_orientation = BKE_scene_transform_orientation_find(
+      TransformOrientation *custom_orientation = BLK_scene_transform_orientation_find(
           scene, orientation_index_custom);
       applyTransformOrientation(custom_orientation, r_mat, nullptr);
       break;
@@ -854,7 +854,7 @@ const char *transform_orientations_spacename_get(TransInfo *t, const short orien
     case V3D_ORIENT_CUSTOM:
     default:
       BLI_assert(orient_type >= V3D_ORIENT_CUSTOM);
-      TransformOrientation *ts = BKE_scene_transform_orientation_find(
+      TransformOrientation *ts = BLK_scene_transform_orientation_find(
           t->scene, orient_type - V3D_ORIENT_CUSTOM);
       return ts->name;
   }
@@ -981,7 +981,7 @@ int getTransformOrientation_ex(const Main &bmain,
     ob = obedit;
 
     if (ob->type == OB_MESH) {
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
       BMEditSelection ese;
 
       /* Use last selected with active. */
@@ -1234,19 +1234,19 @@ int getTransformOrientation_ex(const Main &bmain,
       Curve *cu = id_cast<Curve *>(obedit->data);
       Nurb *nu = nullptr;
       int a;
-      ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
+      ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
 
       void *vert_act = nullptr;
-      if (activeOnly && BKE_curve_nurb_vert_active_get(cu, &nu, &vert_act)) {
+      if (activeOnly && BLK_curve_nurb_vert_active_get(cu, &nu, &vert_act)) {
         if (nu->type == CU_BEZIER) {
           BezTriple *bezt = static_cast<BezTriple *>(vert_act);
-          BKE_nurb_bezt_calc_normal(nu, bezt, r_normal);
-          BKE_nurb_bezt_calc_plane(nu, bezt, r_plane);
+          BLK_nurb_bezt_calc_normal(nu, bezt, r_normal);
+          BLK_nurb_bezt_calc_plane(nu, bezt, r_plane);
         }
         else {
           BPoint *bp = static_cast<BPoint *>(vert_act);
-          BKE_nurb_bpoint_calc_normal(nu, bp, r_normal);
-          BKE_nurb_bpoint_calc_plane(nu, bp, r_plane);
+          BLK_nurb_bpoint_calc_normal(nu, bp, r_normal);
+          BLK_nurb_bpoint_calc_plane(nu, bp, r_plane);
         }
       }
       else {
@@ -1285,7 +1285,7 @@ int getTransformOrientation_ex(const Main &bmain,
                 if ((around == V3D_AROUND_LOCAL_ORIGINS) ||
                     ELEM(flag, SEL_F2, SEL_F1 | SEL_F3, SEL_F1 | SEL_F2 | SEL_F3))
                 {
-                  BKE_nurb_bezt_calc_normal(nu, bezt, tvec);
+                  BLK_nurb_bezt_calc_normal(nu, bezt, tvec);
                   add_v3_v3(r_normal, tvec);
                 }
                 else {
@@ -1302,7 +1302,7 @@ int getTransformOrientation_ex(const Main &bmain,
                   }
                 }
 
-                BKE_nurb_bezt_calc_plane(nu, bezt, tvec);
+                BLK_nurb_bezt_calc_plane(nu, bezt, tvec);
                 add_v3_v3(r_plane, tvec);
               }
 
@@ -1320,14 +1320,14 @@ int getTransformOrientation_ex(const Main &bmain,
               if (bp->f1 & SELECT) {
                 float tvec[3];
 
-                BPoint *bp_prev = BKE_nurb_bpoint_get_prev(nu, bp);
-                BPoint *bp_next = BKE_nurb_bpoint_get_next(nu, bp);
+                BPoint *bp_prev = BLK_nurb_bpoint_get_prev(nu, bp);
+                BPoint *bp_next = BLK_nurb_bpoint_get_next(nu, bp);
 
                 const bool is_prev_sel = bp_prev && (bp_prev->f1 & SELECT);
                 const bool is_next_sel = bp_next && (bp_next->f1 & SELECT);
                 if (is_prev_sel == false && is_next_sel == false) {
                   /* Isolated, add based on surrounding. */
-                  BKE_nurb_bpoint_calc_normal(nu, bp, tvec);
+                  BLK_nurb_bpoint_calc_normal(nu, bp, tvec);
                   add_v3_v3(r_normal, tvec);
                 }
                 else if (is_next_sel) {
@@ -1337,7 +1337,7 @@ int getTransformOrientation_ex(const Main &bmain,
                   add_v3_v3(r_normal, tvec);
                 }
 
-                BKE_nurb_bpoint_calc_plane(nu, bp, tvec);
+                BLK_nurb_bpoint_calc_plane(nu, bp, tvec);
                 add_v3_v3(r_plane, tvec);
               }
               bp++;
@@ -1457,9 +1457,9 @@ int getTransformOrientation_ex(const Main &bmain,
     float imat[3][3], mat[3][3];
     bool ok = false;
 
-    if (activeOnly && (pchan = BKE_pose_channel_active_if_bonecoll_visible(ob))) {
+    if (activeOnly && (pchan = BLK_pose_channel_active_if_bonecoll_visible(ob))) {
       float pose_mat[3][3];
-      BKE_pose_channel_transform_orientation(arm, pchan, pose_mat);
+      BLK_pose_channel_transform_orientation(arm, pchan, pose_mat);
 
       add_v3_v3(r_normal, pose_mat[2]);
       add_v3_v3(r_plane, pose_mat[1]);
@@ -1472,7 +1472,7 @@ int getTransformOrientation_ex(const Main &bmain,
         for (bPoseChannel &pchan : ob->pose->chanbase) {
           if (pchan.runtime.flag & POSE_RUNTIME_TRANSFORM) {
             float pose_mat[3][3];
-            BKE_pose_channel_transform_orientation(arm, &pchan, pose_mat);
+            BLK_pose_channel_transform_orientation(arm, &pchan, pose_mat);
 
             add_v3_v3(r_normal, pose_mat[2]);
             add_v3_v3(r_plane, pose_mat[1]);
@@ -1504,8 +1504,8 @@ int getTransformOrientation_ex(const Main &bmain,
         ok = true;
       }
       else {
-        BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-        Base *base = BKE_view_layer_base_find(view_layer, ob);
+        BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+        Base *base = BLK_view_layer_base_find(view_layer, ob);
         if (base == nullptr) [[unlikely]] {
           /* This is very unlikely, if it happens allow the value to be set since the caller
            * may have taken the object from outside this view-layer. */

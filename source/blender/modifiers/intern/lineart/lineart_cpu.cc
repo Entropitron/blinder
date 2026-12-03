@@ -22,21 +22,21 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_camera.h"
-#include "BKE_collection.hh"
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_global.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_grease_pencil_fills.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
+#include "BLK_attribute.hh"
+#include "BLK_camera.h"
+#include "BLK_collection.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_global.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_grease_pencil_fills.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -1680,8 +1680,8 @@ static void lineart_identify_corner_tri_feature_edges(void *__restrict userdata,
     int mat2 = material_indices.is_empty() ? 0 : material_indices[tri_faces[f2]];
 
     if (mat1 != mat2) {
-      Material *m1 = BKE_object_material_get_eval(ob_eval, mat1 + 1);
-      Material *m2 = BKE_object_material_get_eval(ob_eval, mat2 + 1);
+      Material *m1 = BLK_object_material_get_eval(ob_eval, mat1 + 1);
+      Material *m2 = BLK_object_material_get_eval(ob_eval, mat2 + 1);
       if (m1 && m2 &&
           ((m1->lineart.mat_occlusion == 0 && m2->lineart.mat_occlusion != 0) ||
            (m2->lineart.mat_occlusion == 0 && m1->lineart.mat_occlusion != 0)))
@@ -1847,7 +1847,7 @@ static void lineart_load_tri_task(void *__restrict userdata,
   tri->v[2] = &vert_arr[v3];
 
   /* Material mask bits and occlusion effectiveness assignment. */
-  Material *mat = BKE_object_material_get(
+  Material *mat = BLK_object_material_get(
       ob_info->original_ob_eval, material_indices.is_empty() ? 1 : material_indices[face_i] + 1);
   tri->material_mask_bits |= ((mat && (mat->lineart.flags & LRT_MATERIAL_MASK_ENABLED)) ?
                                   mat->lineart.material_mask_bits :
@@ -2291,7 +2291,7 @@ static void lineart_geometry_object_load(LineartObjectInfo *ob_info,
   MEM_delete(edge_feat_data.edge_nabr);
 
   if (ob_info->free_use_mesh) {
-    BKE_id_free(nullptr, mesh);
+    BLK_id_free(nullptr, mesh);
   }
 }
 
@@ -2314,7 +2314,7 @@ static uchar lineart_intersection_mask_check(Collection *c, Object *ob)
 
   /* We already did "depth-priority search" above, so if no child collection is overriding the
    * value, we use the parent's value. */
-  if (BKE_collection_has_object_recursive_instanced(c, id_cast<Object *>(ob->id.orig_id))) {
+  if (BLK_collection_has_object_recursive_instanced(c, id_cast<Object *>(ob->id.orig_id))) {
     if (c->lineart_flags & COLLECTION_LRT_USE_INTERSECTION_MASK) {
       return c->lineart_intersection_mask;
     }
@@ -2338,7 +2338,7 @@ static uchar lineart_intersection_priority_check(Collection *c, Object *ob)
 
   /* We already did "depth-priority search" above, so if no child collection is overriding the
    * value, we use the parent's value. */
-  if (BKE_collection_has_object_recursive_instanced(c, id_cast<Object *>(ob->id.orig_id))) {
+  if (BLK_collection_has_object_recursive_instanced(c, id_cast<Object *>(ob->id.orig_id))) {
     if (c->lineart_flags & COLLECTION_LRT_USE_INTERSECTION_PRIORITY) {
       return c->lineart_intersection_priority;
     }
@@ -2364,7 +2364,7 @@ static int lineart_usage_check(Collection *c, Object *ob, bool is_render)
   }
 
   if (c->gobject.first_) {
-    if (BKE_collection_has_object(c, id_cast<Object *>(ob->id.orig_id))) {
+    if (BLK_collection_has_object(c, id_cast<Object *>(ob->id.orig_id))) {
       if ((is_render && (c->flag & COLLECTION_HIDE_RENDER)) ||
           ((!is_render) && (c->flag & COLLECTION_HIDE_VIEWPORT)))
       {
@@ -2496,7 +2496,7 @@ static void lineart_object_load_single_instance(LineartData *ld,
     return;
   }
   if (ob->type == OB_MESH) {
-    use_mesh = BKE_object_get_evaluated_mesh(ob);
+    use_mesh = BLK_object_get_evaluated_mesh(ob);
     if ((!use_mesh) || use_mesh->runtime->edit_mesh) {
       /* If the object is being edited, then the mesh is not evaluated fully into the final
        * result, do not load them. This could be caused by incorrect evaluation order due to
@@ -2505,7 +2505,7 @@ static void lineart_object_load_single_instance(LineartData *ld,
     }
   }
   else {
-    use_mesh = BKE_mesh_new_from_object(depsgraph, ob, true, true, true);
+    use_mesh = BLK_mesh_new_from_object(depsgraph, ob, true, true, true);
   }
 
   /* In case we still can not get any mesh geometry data from the object, same as above. */
@@ -2549,8 +2549,8 @@ void lineart_main_load_geometries(Depsgraph *depsgraph,
 
   if (!do_shadow_casting) {
     Camera *cam = id_cast<Camera *>(camera->data);
-    float sensor = BKE_camera_sensor_size(cam->sensor_fit, cam->sensor_x, cam->sensor_y);
-    int fit = BKE_camera_sensor_fit(cam->sensor_fit, ld->w, ld->h);
+    float sensor = BLK_camera_sensor_size(cam->sensor_fit, cam->sensor_x, cam->sensor_y);
+    int fit = BLK_camera_sensor_fit(cam->sensor_fit, ld->w, ld->h);
     double asp = (double(ld->w) / double(ld->h));
     if (ELEM(cam->type, CAM_PERSP, CAM_PANO, CAM_CUSTOM)) {
       if (fit == CAMERA_SENSOR_FIT_VERT && asp > 1) {
@@ -2636,7 +2636,7 @@ void lineart_main_load_geometries(Depsgraph *depsgraph,
       continue;
     }
 
-    if (BKE_object_visibility(eval_ob, eval_mode) & OB_VISIBLE_SELF) {
+    if (BLK_object_visibility(eval_ob, eval_mode) & OB_VISIBLE_SELF) {
       lineart_object_load_single_instance(ld,
                                           depsgraph,
                                           scene,
@@ -3645,7 +3645,7 @@ static LineartData *lineart_create_render_buffer_v3(Scene *scene,
   }
 
   double asp = double(ld->w) / double(ld->h);
-  int fit = BKE_camera_sensor_fit(c->sensor_fit, ld->w, ld->h);
+  int fit = BLK_camera_sensor_fit(c->sensor_fit, ld->w, ld->h);
   ld->conf.shift_x = fit == CAMERA_SENSOR_FIT_HOR ? c->shiftx : c->shiftx / asp;
   ld->conf.shift_y = fit == CAMERA_SENSOR_FIT_VERT ? c->shifty : c->shifty * asp;
 
@@ -3743,7 +3743,7 @@ static LineartData *lineart_create_render_buffer_v3(Scene *scene,
   BLI_spin_init(&ld->lock_cuts);
   BLI_spin_init(&ld->render_data_pool.lock_mem);
 
-  ld->thread_count = BKE_render_num_threads(&scene->r);
+  ld->thread_count = BLK_render_num_threads(&scene->r);
 
   return ld;
 }
@@ -5053,7 +5053,7 @@ bool MOD_lineart_compute_feature_lines_v3(Depsgraph *depsgraph,
       use_render_camera_override = true;
     }
     if (!lineart_camera) {
-      BKE_scene_camera_switch_update(scene);
+      BLK_scene_camera_switch_update(scene);
       if (!scene->camera) {
         return false;
       }
@@ -5317,7 +5317,7 @@ void MOD_lineart_gpencil_generate_v3(const LineartCache *cache,
       continue;
     }
     if (orig_col && ec.object_ref) {
-      if (BKE_collection_has_object_recursive_instanced(orig_col, ec.object_ref)) {
+      if (BLK_collection_has_object_recursive_instanced(orig_col, ec.object_ref)) {
         if (modifier_flags & LINEART_GPENCIL_INVERT_COLLECTION) {
           continue;
         }
@@ -5381,7 +5381,7 @@ void MOD_lineart_gpencil_generate_v3(const LineartCache *cache,
         if (!ec.silhouette_backdrop) {
           is_silhouette = true;
         }
-        else if (!BKE_collection_has_object_recursive_instanced(orig_col, ec.silhouette_backdrop))
+        else if (!BLK_collection_has_object_recursive_instanced(orig_col, ec.silhouette_backdrop))
         {
           is_silhouette = true;
         }
@@ -5427,7 +5427,7 @@ void MOD_lineart_gpencil_generate_v3(const LineartCache *cache,
   bke::CurvesGeometry new_curves(total_point_count, stroke_count);
   new_curves.fill_curve_types(CURVE_TYPE_POLY);
 
-  BKE_defgroup_copy_list(&new_curves.vertex_group_names,
+  BLK_defgroup_copy_list(&new_curves.vertex_group_names,
                          &drawing.strokes_for_write().vertex_group_names);
 
   MutableAttributeAccessor attributes = new_curves.attributes_for_write();
@@ -5478,7 +5478,7 @@ void MOD_lineart_gpencil_generate_v3(const LineartCache *cache,
     if (source_vgname) {
       Object *eval_ob = DEG_get_evaluated(depsgraph, cwi.chain->object_ref);
       if (eval_ob && eval_ob->type == OB_MESH) {
-        src_mesh = BKE_object_get_evaluated_mesh(eval_ob);
+        src_mesh = BLK_object_get_evaluated_mesh(eval_ob);
         src_dvert = src_mesh->deform_verts();
       }
     }
@@ -5506,9 +5506,9 @@ void MOD_lineart_gpencil_generate_v3(const LineartCache *cache,
         {
           continue;
         }
-        const MDeformWeight *mdw_from = BKE_defvert_find_index(&src_dvert[source_index],
+        const MDeformWeight *mdw_from = BLK_defvert_find_index(&src_dvert[source_index],
                                                                from_group);
-        MDeformWeight *mdw_to = BKE_defvert_ensure_index(&dv[target_index],
+        MDeformWeight *mdw_to = BLK_defvert_ensure_index(&dv[target_index],
                                                          src_to_dst_defgroup[from_group]);
         const float source_weight = mdw_from ? mdw_from->weight : 0.0f;
         mdw_to->weight = invert_input ? (1 - source_weight) : source_weight;
@@ -5524,12 +5524,12 @@ void MOD_lineart_gpencil_generate_v3(const LineartCache *cache,
         if (from_group < 0 || UNLIKELY(source_index >= src_dvert.size())) {
           continue;
         }
-        const MDeformWeight *mdw_from = BKE_defvert_find_index(&src_dvert[source_index],
+        const MDeformWeight *mdw_from = BLK_defvert_find_index(&src_dvert[source_index],
                                                                from_group);
         const float source_weight = mdw_from ? mdw_from->weight : 0.0f;
         highest_weight = std::max(highest_weight, source_weight);
       }
-      MDeformWeight *mdw_to = BKE_defvert_ensure_index(&dv[target_index], target_defgroup);
+      MDeformWeight *mdw_to = BLK_defvert_ensure_index(&dv[target_index], target_defgroup);
       mdw_to->weight = invert_input ? (1 - highest_weight) : highest_weight;
     };
 

@@ -8,13 +8,13 @@
 
 #include <cmath>
 
-#include "BKE_subdiv_ccg.hh"
+#include "BLK_subdiv_ccg.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_meshdata_types.h"
 
-#include "BKE_customdata.hh"
-#include "BKE_subdiv.hh"
+#include "BLK_customdata.hh"
+#include "BLK_subdiv.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -153,7 +153,7 @@ static void mask_init_functions(SubdivCCGMaskEvaluator *mask_evaluator)
   mask_evaluator->free = free_mask_data;
 }
 
-bool BKE_subdiv_ccg_mask_init_from_paint(SubdivCCGMaskEvaluator *mask_evaluator, const Mesh *mesh)
+bool BLK_subdiv_ccg_mask_init_from_paint(SubdivCCGMaskEvaluator *mask_evaluator, const Mesh *mesh)
 {
   if (!CustomData_get_layer(&mesh->corner_data, CD_GRID_PAINT_MASK)) {
     return false;

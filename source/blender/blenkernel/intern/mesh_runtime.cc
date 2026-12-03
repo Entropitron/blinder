@@ -9,16 +9,16 @@
 #include "BLI_array_utils.hh"
 #include "BLI_math_geom_c.hh"
 
-#include "BKE_bake_data_block_id.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_customdata.hh"
-#include "BKE_editmesh_cache.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_shrinkwrap.hh"
-#include "BKE_subdiv_ccg.hh"
+#include "BLK_bake_data_block_id.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh_cache.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_shrinkwrap.hh"
+#include "BLK_subdiv_ccg.hh"
 
 namespace blinder {
 
@@ -31,7 +31,7 @@ namespace bke {
 static void free_mesh_eval(MeshRuntime &mesh_runtime)
 {
   if (mesh_runtime.mesh_eval != nullptr) {
-    BKE_id_free(nullptr, mesh_runtime.mesh_eval);
+    BLK_id_free(nullptr, mesh_runtime.mesh_eval);
     mesh_runtime.mesh_eval = nullptr;
   }
 }
@@ -39,7 +39,7 @@ static void free_mesh_eval(MeshRuntime &mesh_runtime)
 static void free_batch_cache(MeshRuntime &mesh_runtime)
 {
   if (mesh_runtime.batch_cache) {
-    BKE_mesh_batch_cache_free(mesh_runtime.batch_cache);
+    BLK_mesh_batch_cache_free(mesh_runtime.batch_cache);
     mesh_runtime.batch_cache = nullptr;
   }
 }
@@ -270,7 +270,7 @@ Span<int3> Mesh::corner_tris() const
 
     r_data.reinitialize(poly_to_tri_count(faces.size(), corner_verts.size()));
 
-    if (BKE_mesh_face_normals_are_dirty(this)) {
+    if (BLK_mesh_face_normals_are_dirty(this)) {
       bke::mesh::corner_tris_calc(positions, faces, corner_verts, r_data);
     }
     else {
@@ -292,29 +292,29 @@ Span<int> Mesh::corner_tri_faces() const
   return this->runtime->corner_tri_faces_cache.data();
 }
 
-int BKE_mesh_runtime_corner_tris_len(const Mesh *mesh)
+int BLK_mesh_runtime_corner_tris_len(const Mesh *mesh)
 {
   /* Allow returning the size without calculating the cache. */
   return poly_to_tri_count(mesh->faces_num, mesh->corners_num);
 }
 
-void BKE_mesh_runtime_ensure_edit_data(Mesh *mesh)
+void BLK_mesh_runtime_ensure_edit_data(Mesh *mesh)
 {
   if (!mesh->runtime->edit_data) {
     mesh->runtime->edit_data = std::make_unique<bke::EditMeshData>();
   }
 }
 
-void BKE_mesh_runtime_clear_cache(Mesh *mesh)
+void BLK_mesh_runtime_clear_cache(Mesh *mesh)
 {
   using namespace blinder::bke;
   free_mesh_eval(*mesh->runtime);
   free_batch_cache(*mesh->runtime);
   mesh->runtime->edit_data.reset();
-  BKE_mesh_runtime_clear_geometry(mesh);
+  BLK_mesh_runtime_clear_geometry(mesh);
 }
 
-void BKE_mesh_runtime_clear_geometry(Mesh *mesh)
+void BLK_mesh_runtime_clear_geometry(Mesh *mesh)
 {
   /* Tagging shared caches dirty will free the allocated data if there is only one user. */
   free_bvh_caches(*mesh->runtime);
@@ -432,7 +432,7 @@ void Mesh::tag_positions_changed_uniformly()
 
 void Mesh::tag_topology_changed()
 {
-  BKE_mesh_runtime_clear_geometry(this);
+  BLK_mesh_runtime_clear_geometry(this);
 }
 
 void Mesh::tag_visibility_changed()
@@ -455,25 +455,25 @@ void Mesh::tag_material_index_changed()
 
 /* Draw Engine */
 
-void (*BKE_mesh_batch_cache_dirty_tag_cb)(Mesh *mesh, eMeshBatchDirtyMode mode) = nullptr;
-void (*BKE_mesh_batch_cache_free_cb)(draw::MeshBatchCache *batch_cache) = nullptr;
+void (*BLK_mesh_batch_cache_dirty_tag_cb)(Mesh *mesh, eMeshBatchDirtyMode mode) = nullptr;
+void (*BLK_mesh_batch_cache_free_cb)(draw::MeshBatchCache *batch_cache) = nullptr;
 
-void BKE_mesh_batch_cache_dirty_tag(Mesh *mesh, eMeshBatchDirtyMode mode)
+void BLK_mesh_batch_cache_dirty_tag(Mesh *mesh, eMeshBatchDirtyMode mode)
 {
   if (mesh->runtime->batch_cache) {
-    BKE_mesh_batch_cache_dirty_tag_cb(mesh, mode);
+    BLK_mesh_batch_cache_dirty_tag_cb(mesh, mode);
   }
 
   /* Also tag batch cache for subdivided mesh, if it exists this will be
    * the mesh that is actually being drawn. */
   Mesh *mesh_eval = mesh->runtime->mesh_eval;
   if (mesh_eval && mesh_eval->runtime->batch_cache) {
-    BKE_mesh_batch_cache_dirty_tag_cb(mesh_eval, mode);
+    BLK_mesh_batch_cache_dirty_tag_cb(mesh_eval, mode);
   }
 }
-void BKE_mesh_batch_cache_free(draw::MeshBatchCache *batch_cache)
+void BLK_mesh_batch_cache_free(draw::MeshBatchCache *batch_cache)
 {
-  BKE_mesh_batch_cache_free_cb(batch_cache);
+  BLK_mesh_batch_cache_free_cb(batch_cache);
 }
 
 /** \} */

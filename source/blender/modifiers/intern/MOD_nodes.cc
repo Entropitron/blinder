@@ -35,26 +35,26 @@
 #include "DNA_view3d_types.h"
 #include "DNA_windowmanager_types.h"
 
-#include "BKE_bake_data_block_map.hh"
-#include "BKE_bake_geometry_nodes_modifier.hh"
-#include "BKE_compute_context_cache.hh"
-#include "BKE_compute_contexts.hh"
-#include "BKE_customdata.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_object.hh"
-#include "BKE_packedFile.hh"
-#include "BKE_pointcloud.hh"
-#include "BKE_screen.hh"
-#include "BKE_workspace.hh"
+#include "BLK_bake_data_block_map.hh"
+#include "BLK_bake_geometry_nodes_modifier.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_customdata.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_object.hh"
+#include "BLK_packedFile.hh"
+#include "BLK_pointcloud.hh"
+#include "BLK_screen.hh"
+#include "BLK_workspace.hh"
 
 #include "BLO_read_write.hh"
 
@@ -769,7 +769,7 @@ static void find_side_effect_nodes_for_active_gizmos(
 {
   Object *object_orig = DEG_get_original(ctx.object);
   const NodesModifierData &nmd_orig = *reinterpret_cast<const NodesModifierData *>(
-      BKE_modifier_get_original(ctx.object, const_cast<ModifierData *>(&nmd.modifier)));
+      BLK_modifier_get_original(ctx.object, const_cast<ModifierData *>(&nmd.modifier)));
   bke::ComputeContextCache compute_context_cache;
   nodes::gizmos::foreach_active_gizmo_in_modifier(
       *object_orig,
@@ -803,8 +803,8 @@ static void find_side_effect_nodes(const NodesModifierData &nmd,
     return;
   }
   for (const wmWindow &window : wm->windows) {
-    const bScreen *screen = BKE_workspace_active_screen_get(window.workspace_hook);
-    const WorkSpace *workspace = BKE_workspace_active_get(window.workspace_hook);
+    const bScreen *screen = BLK_workspace_active_screen_get(window.workspace_hook);
+    const WorkSpace *workspace = BLK_workspace_active_get(window.workspace_hook);
     find_side_effect_nodes_for_viewer_path(workspace->viewer_path, nmd, ctx, r_side_effect_nodes);
     for (const ScrArea &area : screen->areabase) {
       const SpaceLink *sl = area.spacedata.first_as<SpaceLink>();
@@ -839,7 +839,7 @@ static void find_verbose_log_contexts(const NodesModifierData &nmd,
   }
   bke::ComputeContextCache compute_context_cache;
   for (const wmWindow &window : wm->windows) {
-    const bScreen *screen = BKE_workspace_active_screen_get(window.workspace_hook);
+    const bScreen *screen = BLK_workspace_active_screen_get(window.workspace_hook);
     for (const ScrArea &area : screen->areabase) {
       const SpaceLink *sl = area.spacedata.first_as<SpaceLink>();
       if (sl == nullptr) [[unlikely]] {
@@ -1696,7 +1696,7 @@ static void add_data_block_items_writeback(const ModifierEvalContext &ctx,
                 }
                 else {
                   needs_reevaluation = true;
-                  id_orig = BKE_libblock_find_name_and_library(
+                  id_orig = BLK_libblock_find_name_and_library(
                       bmain, short(key.type), key.id_name.c_str(), key.lib_name.c_str());
                 }
                 if (id_orig) {
@@ -1731,7 +1731,7 @@ static void modifyGeometry(ModifierData *md,
     return;
   }
   NodesModifierData *nmd_orig = reinterpret_cast<NodesModifierData *>(
-      BKE_modifier_get_original(ctx->object, &nmd->modifier));
+      BLK_modifier_get_original(ctx->object, &nmd->modifier));
   if (ID_MISSING(nmd_orig->node_group)) {
     return;
   }
@@ -1741,21 +1741,21 @@ static void modifyGeometry(ModifierData *md,
   tree.ensure_topology_cache();
   const bNode *output_node = tree.group_output_node();
   if (output_node == nullptr) {
-    BKE_modifier_set_error(ctx->object, md, "Node group must have a group output node");
+    BLK_modifier_set_error(ctx->object, md, "Node group must have a group output node");
     geometry_set.clear();
     return;
   }
 
   Span<const bNodeSocket *> group_outputs = output_node->input_sockets().drop_back(1);
   if (group_outputs.is_empty()) {
-    BKE_modifier_set_error(ctx->object, md, "Node group must have an output socket");
+    BLK_modifier_set_error(ctx->object, md, "Node group must have an output socket");
     geometry_set.clear();
     return;
   }
 
   const bNodeSocket *first_output_socket = group_outputs[0];
   if (!STREQ(first_output_socket->idname, "NodeSocketGeometry")) {
-    BKE_modifier_set_error(ctx->object, md, "Node group's first output must be a geometry");
+    BLK_modifier_set_error(ctx->object, md, "Node group's first output must be a geometry");
     geometry_set.clear();
     return;
   }
@@ -1763,7 +1763,7 @@ static void modifyGeometry(ModifierData *md,
   const nodes::GeometryNodesLazyFunctionGraphInfo *lf_graph_info =
       nodes::ensure_geometry_nodes_lazy_function_graph(tree).get();
   if (lf_graph_info == nullptr) {
-    BKE_modifier_set_error(ctx->object, md, "Cannot evaluate node group");
+    BLK_modifier_set_error(ctx->object, md, "Cannot evaluate node group");
     geometry_set.clear();
     return;
   }
@@ -1854,7 +1854,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   }
   Mesh *new_mesh = mesh_component.release();
   if (new_mesh == nullptr) {
-    return BKE_mesh_new_nomain(0, 0, 0, 0);
+    return BLK_mesh_new_nomain(0, 0, 0, 0);
   }
   return new_mesh;
 }
@@ -1966,7 +1966,7 @@ static void blend_write(BlendWriter *writer, const ID * /*id_owner*/, const Modi
       const auto write_bake_file = [&](const NodesModifierBakeFile &bake_file) {
         writer->write_string(bake_file.name);
         if (bake_file.packed_file) {
-          BKE_packedfile_blend_write(writer, bake_file.packed_file);
+          BLK_packedfile_blend_write(writer, bake_file.packed_file);
         }
       };
       for (const NodesModifierBakeFile &meta_file :
@@ -2026,7 +2026,7 @@ static void blend_read(BlendDataReader *reader, ModifierData *md)
       const auto read_bake_file = [&](NodesModifierBakeFile &bake_file) {
         BLO_read_string(reader, &bake_file.name);
         if (bake_file.packed_file) {
-          BKE_packedfile_blend_read(reader, &bake_file.packed_file, "");
+          BLK_packedfile_blend_read(reader, &bake_file.packed_file, "");
         }
       };
       for (NodesModifierBakeFile &meta_file :
@@ -2051,7 +2051,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
   const NodesModifierData *nmd = reinterpret_cast<const NodesModifierData *>(md);
   NodesModifierData *tnmd = reinterpret_cast<NodesModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
 
   if (nmd->bakes) {
     tnmd->bakes = MEM_dupalloc(nmd->bakes);
@@ -2109,7 +2109,7 @@ void nodes_modifier_packed_bake_copy(NodesModifierBake &bake_dst,
     for (NodesModifierBakeFile &bake_file : MutableSpan{*bake_files, bake_files_num}) {
       bake_file.name = BLI_strdup_null(bake_file.name);
       if (bake_file.packed_file) {
-        bake_file.packed_file = BKE_packedfile_duplicate(bake_file.packed_file);
+        bake_file.packed_file = BLK_packedfile_duplicate(bake_file.packed_file);
       }
     }
   };
@@ -2123,7 +2123,7 @@ void nodes_modifier_packed_bake_free(NodesModifierPackedBake *packed_bake)
     for (NodesModifierBakeFile &file : MutableSpan{files, files_num}) {
       MEM_SAFE_DELETE(file.name);
       if (file.packed_file) {
-        BKE_packedfile_free(file.packed_file);
+        BLK_packedfile_free(file.packed_file);
       }
     }
     MEM_SAFE_DELETE(files);

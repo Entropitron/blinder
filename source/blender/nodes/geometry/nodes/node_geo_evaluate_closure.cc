@@ -18,11 +18,11 @@
 #include "NOD_socket_search_link.hh"
 #include "NOD_sync_sockets.hh"
 
-#include "BKE_compute_context_cache.hh"
-#include "BKE_compute_contexts.hh"
-#include "BKE_idprop.hh"
-#include "BKE_node_tree_reference_lifetimes.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_idprop.hh"
+#include "BLK_node_tree_reference_lifetimes.hh"
+#include "BLK_type_conversions.hh"
 
 #include "BLO_read_write.hh"
 

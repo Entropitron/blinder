@@ -15,8 +15,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
 
-#include "BKE_context.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_context.hh"
+#include "BLK_node_runtime.hh"
 
 #include "IMB_colormanagement.hh"
 

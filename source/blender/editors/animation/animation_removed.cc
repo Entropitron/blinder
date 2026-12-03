@@ -18,14 +18,14 @@
 #include "DNA_scene_types.h"
 #include "DNA_sequence_types.h"
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
 #include "BLI_span.hh"
 #include "BLI_vector.hh"
 
 #include "DEG_depsgraph.hh"
 
-#include "BKE_main.hh"
+#include "BLK_main.hh"
 
 #include "DNA_layer_types.h"
 #include "DNA_windowmanager_types.h"

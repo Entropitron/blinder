@@ -21,12 +21,12 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_memarena.hh"
 
-#include "BKE_context.hh"
-#include "BKE_crazyspace.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_crazyspace.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_scene.hh"
 
 #include "ED_mesh.hh"
 #include "ED_object.hh"
@@ -375,7 +375,7 @@ static void mesh_customdatacorrect_init_container_merge_group(TransDataContainer
 static TransCustomDataLayer *mesh_customdatacorrect_create_impl(TransDataContainer *tc,
                                                                 const bool use_merge_group)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
 
   if (bm->shapenr > 1) {
     /* Don't do this at all for non-basis shape keys, too easy to
@@ -1338,20 +1338,20 @@ void transform_convert_mesh_crazyspace_detect(TransInfo *t,
 {
   float (*quats)[4] = nullptr;
   const int prop_mode = (t->flag & T_PROP_EDIT) ? (t->flag & T_PROP_EDIT_ALL) : 0;
-  if (BKE_modifiers_get_cage_index(t->scene, tc->obedit, nullptr, true) != -1) {
+  if (BLK_modifiers_get_cage_index(t->scene, tc->obedit, nullptr, true) != -1) {
     Array<float3, 0> defcos;
     int totleft = -1;
-    if (BKE_modifiers_is_correctable_deformed(t->scene, tc->obedit)) {
-      BKE_scene_graph_evaluated_ensure(t->depsgraph, CTX_data_main(t->context));
+    if (BLK_modifiers_is_correctable_deformed(t->scene, tc->obedit)) {
+      BLK_scene_graph_evaluated_ensure(t->depsgraph, CTX_data_main(t->context));
 
       /* Use evaluated state because we need b-bone cache. */
       Scene *scene_eval = DEG_get_evaluated(t->depsgraph, t->scene);
       Object *obedit_eval = DEG_get_evaluated(t->depsgraph, tc->obedit);
       /* We always want the edit-mesh (evaluation may clear it). */
-      BMEditMesh *em = BKE_editmesh_from_object(tc->obedit);
+      BMEditMesh *em = BLK_editmesh_from_object(tc->obedit);
       /* Check if we can use deform matrices for modifier from the
        * start up to stack, they are more accurate than quats. */
-      totleft = BKE_crazyspace_get_first_deform_matrices_editbmesh(
+      totleft = BLK_crazyspace_get_first_deform_matrices_editbmesh(
           t->depsgraph, scene_eval, obedit_eval, em, r_crazyspace_data->defmats, defcos);
     }
 
@@ -1365,11 +1365,11 @@ void transform_convert_mesh_crazyspace_detect(TransInfo *t,
     if (totleft > 0)
 #endif
     {
-      const Array<float3> mappedcos = BKE_crazyspace_get_mapped_editverts(t->depsgraph,
+      const Array<float3> mappedcos = BLK_crazyspace_get_mapped_editverts(t->depsgraph,
                                                                           tc->obedit);
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
       quats = MEM_new_array_uninitialized<float[4]>(bm->totvert, "crazy quats");
-      BKE_crazyspace_set_quats_editmesh(bm, defcos, mappedcos, quats, !prop_mode);
+      BLK_crazyspace_set_quats_editmesh(bm, defcos, mappedcos, quats, !prop_mode);
     }
   }
   r_crazyspace_data->quats = quats;
@@ -1491,9 +1491,9 @@ static void createTransEditVerts(bContext * /*C*/, TransInfo *t)
 {
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
     TransDataExtension *tx = nullptr;
-    BMEditMesh *em = BKE_editmesh_from_object(tc->obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(tc->obedit);
     Mesh *mesh = id_cast<Mesh *>(tc->obedit->data);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
     BMVert *eve;
     BMIter iter;
     float mtx[3][3], smtx[3][3];
@@ -1718,7 +1718,7 @@ static void createTransEditVerts(bContext * /*C*/, TransInfo *t)
     const bool looptri_is_dirty = em->looptris.size() !=
                                   poly_to_tri_count(bm->totface, bm->totloop);
     if (looptri_is_dirty) {
-      BKE_editmesh_looptris_calc(em, bm);
+      BLK_editmesh_looptris_calc(em, bm);
     }
   }
 }
@@ -1775,7 +1775,7 @@ static BMPartialUpdate *mesh_partial_ensure(TransInfo *t,
     pupdate->cache = nullptr;
   }
 
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
 
   BM_mesh_elem_index_ensure(bm, BM_VERT);
 
@@ -1977,8 +1977,8 @@ static void mesh_partial_update(TransInfo *t,
                                 TransDataContainer *tc,
                                 const PartialTypeState *partial_state)
 {
-  BMEditMesh *em = BKE_editmesh_from_object(tc->obedit);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+  BMEditMesh *em = BLK_editmesh_from_object(tc->obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
 
   TransCustomDataMesh *tcmd = mesh_customdata_ensure(tc);
 
@@ -2001,14 +2001,14 @@ static void mesh_partial_update(TransInfo *t,
      * While proportional editing can cause all geometry to need updating with a partial
      * selection. It's impractical to calculate this ahead of time. Further, the down side of
      * using partial updates when their not needed is negligible. */
-    BKE_editmesh_looptris_and_normals_calc(em, bm);
+    BLK_editmesh_looptris_and_normals_calc(em, bm);
   }
   else {
     if (partial_for_looptris != PARTIAL_NONE) {
       BMPartialUpdate *bmpinfo = mesh_partial_ensure(t, tc, partial_for_looptris);
       BMeshCalcTessellation_Params params{};
       params.face_normals = true;
-      BKE_editmesh_looptris_calc_with_partial_ex(em, bm, bmpinfo, &params);
+      BLK_editmesh_looptris_calc_with_partial_ex(em, bm, bmpinfo, &params);
     }
 
     if (partial_for_normals != PARTIAL_NONE) {
@@ -2143,8 +2143,8 @@ static void special_aftertrans_update__mesh(bContext * /*C*/, TransInfo *t)
 
   if (use_automerge) {
     FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-      BMEditMesh *em = BKE_editmesh_from_object(tc->obedit);
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+      BMEditMesh *em = BLK_editmesh_from_object(tc->obedit);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
       char hflag;
       bool has_face_sel = (bm->totfacesel != 0);
 
@@ -2319,7 +2319,7 @@ static float3 isect_face_dst(const BMLoop *l)
 Array<TransDataEdgeSlideVert> transform_mesh_edge_slide_data_create(const TransDataContainer *tc,
                                                                     int *r_group_len)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(tc->obedit);
   int td_selected_len = 0;
 
   /* Ensure valid selection. */

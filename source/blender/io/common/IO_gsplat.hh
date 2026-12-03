@@ -11,7 +11,7 @@
 #include "BLI_span.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_attribute.hh"
+#include "BLK_attribute.hh"
 
 namespace blinder {
 

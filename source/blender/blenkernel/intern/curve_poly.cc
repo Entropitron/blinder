@@ -9,7 +9,7 @@
 #include "BLI_math_rotation_legacy.hh"
 #include "BLI_math_vector.hh"
 
-#include "BKE_curves.hh"
+#include "BLK_curves.hh"
 
 namespace blinder::bke::curves::poly {
 

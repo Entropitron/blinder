@@ -11,8 +11,8 @@
 #include "NOD_socket_declarations.hh"
 #include "NOD_socket_declarations_geometry.hh"
 
-#include "BKE_lib_id.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_node_runtime.hh"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"

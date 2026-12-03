@@ -6,8 +6,8 @@
  * \ingroup edinterface
  */
 
-#include "BKE_library.hh"
-#include "BKE_screen.hh"
+#include "BLK_library.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_math_color_c.hh"
 #include "BLI_string_ref.hh"

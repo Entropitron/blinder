@@ -23,7 +23,7 @@ class SpaceNodeAccessor : public AbstractSpaceAccessor {
 
   blinder::Image *get_image(Main *bmain) override
   {
-    return BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+    return BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
   }
 
   ImageUser *get_image_user() override
@@ -33,12 +33,12 @@ class SpaceNodeAccessor : public AbstractSpaceAccessor {
 
   ImBuf *acquire_image_buffer(blinder::Image *image, void **lock) override
   {
-    return BKE_image_acquire_ibuf_gpu(image, nullptr, lock);
+    return BLK_image_acquire_ibuf_gpu(image, nullptr, lock);
   }
 
   void release_buffer(blinder::Image *image, ImBuf *ibuf, void *lock) override
   {
-    BKE_image_release_ibuf(image, ibuf, lock);
+    BLK_image_release_ibuf(image, ibuf, lock);
   }
 
   void get_shader_parameters(ShaderParameters &r_shader_parameters, ImBuf *ibuf) override

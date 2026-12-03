@@ -27,16 +27,16 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_action.hh"
-#include "BKE_animsys.hh"
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
-#include "BKE_context.hh"
-#include "BKE_deform.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_modifier.hh"
+#include "BLK_action.hh"
+#include "BLK_animsys.hh"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
+#include "BLK_context.hh"
+#include "BLK_deform.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_modifier.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -102,7 +102,7 @@ static void ed_armature_bone_unique_name(bArmature *arm, char *name)
 {
   BLI_uniquename_cb(
       [&](const StringRefNull check_name) {
-        return BKE_armature_find_bone_name(arm, check_name.c_str()) != nullptr;
+        return BLK_armature_find_bone_name(arm, check_name.c_str()) != nullptr;
       },
       DATA_(animrig::bone_default_name),
       '.',
@@ -132,7 +132,7 @@ static void constraint_bone_name_fix(Object *rename_ob,
     ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
 
     /* constraint targets */
-    if (BKE_constraint_targets_get(&curcon, &targets)) {
+    if (BLK_constraint_targets_get(&curcon, &targets)) {
       for (bConstraintTarget &ct : targets) {
         if (ct.tar != rename_ob) {
           continue;
@@ -142,7 +142,7 @@ static void constraint_bone_name_fix(Object *rename_ob,
         }
       }
 
-      BKE_constraint_targets_flush(&curcon, &targets, false);
+      BLK_constraint_targets_flush(&curcon, &targets, false);
     }
 
     /* Actions from action constraints.
@@ -153,7 +153,7 @@ static void constraint_bone_name_fix(Object *rename_ob,
      * animate the constraint target. */
     if (curcon.type == CONSTRAINT_TYPE_ACTION && constraint_ob == rename_ob) {
       bActionConstraint *actcon = static_cast<bActionConstraint *>(curcon.data);
-      BKE_action_fix_paths_rename(&rename_ob->id,
+      BLK_action_fix_paths_rename(&rename_ob->id,
                                   actcon->act,
                                   actcon->action_slot_handle,
                                   "pose.bones",
@@ -194,7 +194,7 @@ void ED_armature_bone_rename(Main *bmain,
     }
   }
   else {
-    Bone *bone = BKE_armature_find_bone_name(arm, oldname);
+    Bone *bone = BLK_armature_find_bone_name(arm, oldname);
 
     if (bone) {
       ed_armature_bone_unique_name(arm, newname);
@@ -217,7 +217,7 @@ void ED_armature_bone_rename(Main *bmain,
 
   /* force evaluation copy to update database */
   DEG_id_tag_update(&arm->id, ID_RECALC_SYNC_TO_EVAL);
-  const DriverMap driver_map = BKE_animdata_build_driver_target_map(*bmain);
+  const DriverMap driver_map = BLK_animdata_build_driver_target_map(*bmain);
   std::string old_name_esc = RNA_path_name_to_infix(oldname);
   std::string new_name_esc = RNA_path_name_to_infix(newname);
 
@@ -229,7 +229,7 @@ void ED_armature_bone_rename(Main *bmain,
     if (id_cast<const ID *>(arm) == ob->data) {
       /* Rename the pose channel, if it exists */
       if (ob->pose) {
-        bPoseChannel *pchan = BKE_pose_channel_find_name(ob->pose, oldname);
+        bPoseChannel *pchan = BLK_pose_channel_find_name(ob->pose, oldname);
         if (pchan) {
           Map<StringRef, bPoseChannel *> &chanhash = ob->pose->runtime->chanhash;
           const bool has_hash = !chanhash.is_empty();
@@ -243,11 +243,11 @@ void ED_armature_bone_rename(Main *bmain,
             chanhash.add_new(pchan->name, pchan);
           }
 
-          BKE_animdata_fix_paths(
+          BLK_animdata_fix_paths(
               ob->id, "pose.bones", old_name_esc, new_name_esc, /*verify_paths=*/true, driver_map);
         }
 
-        BLI_assert(BKE_pose_channels_is_valid(ob->pose));
+        BLI_assert(BLK_pose_channels_is_valid(ob->pose));
       }
 
       Object *cob;
@@ -274,8 +274,8 @@ void ED_armature_bone_rename(Main *bmain,
       }
     }
 
-    if (BKE_modifiers_uses_armature(ob, arm) && BKE_object_supports_vertex_groups(ob)) {
-      if (BKE_object_defgroup_find_name(ob, newname)) {
+    if (BLK_modifiers_uses_armature(ob, arm) && BLK_object_supports_vertex_groups(ob)) {
+      if (BLK_object_defgroup_find_name(ob, newname)) {
         WM_global_reportf(eReportType::RPT_WARNING,
                           "New bone name collides with an existing vertex "
                           "group name, vertex group "
@@ -286,12 +286,12 @@ void ED_armature_bone_rename(Main *bmain,
          * deformation could change, so we tag this object for depsgraph update. */
         DEG_id_tag_update(ob->data, ID_RECALC_GEOMETRY);
       }
-      else if (bDeformGroup *dg = BKE_object_defgroup_find_name(ob, oldname)) {
+      else if (bDeformGroup *dg = BLK_object_defgroup_find_name(ob, oldname)) {
         STRNCPY_UTF8(dg->name, newname);
 
         if (ob->type == OB_GREASE_PENCIL) {
           /* Update vgroup names stored in CurvesGeometry */
-          BKE_grease_pencil_vgroup_name_update(ob, oldname, dg->name);
+          BLK_grease_pencil_vgroup_name_update(ob, oldname, dg->name);
         }
 
         DEG_id_tag_update(ob->data, ID_RECALC_GEOMETRY);
@@ -366,7 +366,7 @@ void ED_armature_bone_rename(Main *bmain,
    * since other ID-blocks may have drivers referring to this bone #29822.
    * This also works for edit bones since those have an rna path of "edit_bones" which is also
    * caught by the rename function. */
-  BKE_animdata_fix_paths(
+  BLK_animdata_fix_paths(
       arm->id, "bones", old_name_esc, new_name_esc, /*verify_paths=*/true, driver_map);
 
   /* correct view locking */
@@ -457,7 +457,7 @@ static wmOperatorStatus armature_flip_names_exec(bContext *C, wmOperator *op)
 
   const bool do_strip_numbers = RNA_boolean_get(op->ptr, "do_strip_numbers");
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -541,7 +541,7 @@ static wmOperatorStatus armature_autoside_names_exec(bContext *C, wmOperator *op
   const short axis = RNA_enum_get(op->ptr, "type");
   bool changed_multi = false;
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);

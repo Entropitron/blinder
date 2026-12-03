@@ -10,7 +10,7 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_armature.hh"
+#include "BLK_armature.hh"
 
 #include "ED_armature.hh"
 #include "ED_transform_snap_object_context.hh"

@@ -10,7 +10,7 @@
 
 #include "BLI_math_matrix_types.hh"
 
-#include "BKE_image_wrappers.hh"
+#include "BLK_image_wrappers.hh"
 
 #include "image_batches.hh"
 #include "image_buffer_cache.hh"

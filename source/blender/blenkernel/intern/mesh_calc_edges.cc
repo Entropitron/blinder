@@ -14,12 +14,12 @@
 #include "BLI_threads.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_filter.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_filter.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
 
 namespace blinder::bke {
 

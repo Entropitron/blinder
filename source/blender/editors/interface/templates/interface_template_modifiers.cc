@@ -8,9 +8,9 @@
  * Template for building the panel layout for the active object's modifiers.
  */
 
-#include "BKE_context.hh"
-#include "BKE_modifier.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_modifier.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_listbase.hh"
 
@@ -27,7 +27,7 @@ namespace blinder::ui {
 static void modifier_panel_id(void *md_link, char *r_name)
 {
   ModifierData *md = static_cast<ModifierData *>(md_link);
-  BKE_modifier_type_panel_id(md->type, r_name);
+  BLK_modifier_type_panel_id(md->type, r_name);
 }
 
 void template_modifiers(Layout * /*layout*/, bContext *C)
@@ -42,7 +42,7 @@ void template_modifiers(Layout * /*layout*/, bContext *C)
   if (!panels_match) {
     panels_free_instanced(C, region);
     for (ModifierData &md : *modifiers) {
-      const ModifierTypeInfo *mti = BKE_modifier_get_info(md.type);
+      const ModifierTypeInfo *mti = BLK_modifier_get_info(md.type);
       if (mti->panel_register == nullptr) {
         continue;
       }
@@ -61,7 +61,7 @@ void template_modifiers(Layout * /*layout*/, bContext *C)
     /* Assuming there's only one group of instanced panels, update the custom data pointers. */
     Panel *panel = region->panels.first();
     for (ModifierData &md : *modifiers) {
-      const ModifierTypeInfo *mti = BKE_modifier_get_info(md.type);
+      const ModifierTypeInfo *mti = BLK_modifier_get_info(md.type);
       if (mti->panel_register == nullptr) {
         continue;
       }

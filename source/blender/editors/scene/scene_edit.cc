@@ -14,14 +14,14 @@
 
 #include "DNA_sequence_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -55,7 +55,7 @@ static Scene *scene_add(Main *bmain, Scene *scene_old, eSceneCopyMethod method)
 {
   Scene *scene_new = nullptr;
   if (method == SCE_COPY_NEW) {
-    scene_new = BKE_scene_add(bmain, DATA_("Scene"));
+    scene_new = BLK_scene_add(bmain, DATA_("Scene"));
   }
   else { /* different kinds of copying */
     /* We are going to deep-copy collections, objects and various object data, we need to have
@@ -65,7 +65,7 @@ static Scene *scene_add(Main *bmain, Scene *scene_old, eSceneCopyMethod method)
       ED_editors_flush_edits(bmain);
     }
 
-    scene_new = BKE_scene_duplicate(bmain,
+    scene_new = BLK_scene_duplicate(bmain,
                                     scene_old,
                                     method,
                                     static_cast<eDupli_ID_Flags>(U.dupflag | USER_DUP_OBJECT),
@@ -98,12 +98,12 @@ Scene *ED_scene_add(Main *bmain, bContext *C, wmWindow *win, eSceneCopyMethod me
 bool ED_scene_replace_active_for_deletion(bContext &C, Main &bmain, Scene &scene, Scene *scene_new)
 {
   BLI_assert(!scene_new || &scene != scene_new);
-  if (!BKE_scene_can_be_removed(&bmain, &scene)) {
+  if (!BLK_scene_can_be_removed(&bmain, &scene)) {
     return false;
   }
 
   if (!scene_new) {
-    scene_new = BKE_scene_find_replacement(bmain, scene);
+    scene_new = BLK_scene_find_replacement(bmain, scene);
   }
   if (!scene_new) {
     return false;
@@ -172,7 +172,7 @@ bool ED_scene_replace_active_for_deletion(bContext &C, Main &bmain, Scene &scene
 bool ED_scene_delete(bContext *C, Main *bmain, Scene *scene)
 {
   if (ED_scene_replace_active_for_deletion(*C, *bmain, *scene)) {
-    BKE_id_delete(bmain, scene);
+    BLK_id_delete(bmain, scene);
     return true;
   }
 
@@ -181,14 +181,14 @@ bool ED_scene_delete(bContext *C, Main *bmain, Scene *scene)
 
 void ED_scene_change_update(Main *bmain, Scene *scene, ViewLayer *layer)
 {
-  Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, layer);
+  Depsgraph *depsgraph = BLK_scene_ensure_depsgraph(bmain, scene, layer);
   /* When switching to a scene for the first time after loading a file, the dependency graph above
    * will not be active. This can cause issues (e.g. #151159) because there might be code running
    * immediately after that expects this dependency graph to be active and then silently fail.
    * Similar to #CTX_data_depsgraph_pointer. */
   DEG_make_active(depsgraph);
 
-  BKE_scene_set_background(bmain, scene);
+  BLK_scene_set_background(bmain, scene);
   DEG_graph_relations_update(depsgraph);
   DEG_tag_on_visible_update(bmain, false);
 
@@ -231,7 +231,7 @@ bool ED_scene_view_layer_delete(Main *bmain, Scene *scene, ViewLayer *layer, Rep
 {
   if (view_layer_remove_poll(scene, layer) == false) {
     if (reports) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "View layer '%s' could not be removed from scene '%s'",
                   layer->name,
@@ -264,19 +264,19 @@ bool ED_scene_view_layer_delete(Main *bmain, Scene *scene, ViewLayer *layer, Rep
   /* Remove from windows. */
   for (wmWindow &win : wm->windows) {
     if (win.scene == scene && STREQ(win.view_layer_name, layer->name)) {
-      ViewLayer *first_layer = BKE_view_layer_default_view(scene);
+      ViewLayer *first_layer = BLK_view_layer_default_view(scene);
       STRNCPY_UTF8(win.view_layer_name, first_layer->name);
     }
   }
 
-  BKE_scene_free_view_layer_depsgraph(scene, layer);
+  BLK_scene_free_view_layer_depsgraph(scene, layer);
 
   /* Update any sequencer scene strips referencing this view layer by name. */
 #ifdef WITH_SEQUENCER
   seq::relations_update_view_layer_scene_strips(bmain, scene, layer->name, nullptr);
 #endif
 
-  BKE_view_layer_free(layer);
+  BLK_view_layer_free(layer);
 
   DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
   DEG_relations_tag_update(bmain);
@@ -483,7 +483,7 @@ static wmOperatorStatus new_sequencer_scene_exec(bContext *C, wmOperator *op)
    * FIXME: This logic is meant to address a temporary paper-cut and may be removed later in 5.1+
    * when properties for scenes and sequencer scenes can be more properly separated. */
   WM_window_set_active_scene(bmain, C, win, new_scene);
-  BKE_reportf(
+  BLK_reportf(
       op->reports, RPT_WARNING, TIP_("Active scene changed to '%s'"), new_scene->id.name + 2);
 
   WM_event_add_notifier(C, NC_WINDOW, nullptr);
@@ -533,7 +533,7 @@ static bool scene_delete_poll(bContext *C)
 {
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
-  return BKE_scene_can_be_removed(bmain, scene);
+  return BLK_scene_can_be_removed(bmain, scene);
 }
 
 static wmOperatorStatus scene_delete_exec(bContext *C, wmOperator * /*op*/)

@@ -17,7 +17,7 @@
 
 #include "DNA_outliner_types.h"
 
-#include "BKE_outliner_treehash.hh"
+#include "BLK_outliner_treehash.hh"
 
 namespace blinder::bke::outliner::treehash {
 

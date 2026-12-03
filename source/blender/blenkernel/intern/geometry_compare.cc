@@ -15,13 +15,13 @@
 #include "BLI_ordered_edge.hh"
 #include "BLI_span.hh"
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_attribute.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_attribute.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
 
-#include "BKE_geometry_compare.hh"
+#include "BLK_geometry_compare.hh"
 
 #include "CLG_log.h"
 

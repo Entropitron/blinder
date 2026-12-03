@@ -26,10 +26,10 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_context.hh"
-#include "BKE_movieclip.hh"
-#include "BKE_preferences.h"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_preferences.h"
+#include "BLK_screen.hh"
 
 #include "BLO_read_write.hh"
 
@@ -90,7 +90,7 @@ static Vector<AnyAssetLibraryDefinition> userpref_asset_libraries()
     {
       continue;
     }
-    if (BKE_preferences_extension_asset_library_repo_get(&U, &user_library)) {
+    if (BLK_preferences_extension_asset_library_repo_get(&U, &user_library)) {
       extension_libraries.append(&user_library);
       continue;
     }
@@ -100,7 +100,7 @@ static Vector<AnyAssetLibraryDefinition> userpref_asset_libraries()
   for (bUserExtensionRepo &repo : U.extension_repos) {
     bool has_repo_row = false;
     for (bUserAssetLibrary *user_library : extension_libraries) {
-      if (BKE_preferences_extension_asset_library_repo_get(&U, user_library) != &repo) {
+      if (BLK_preferences_extension_asset_library_repo_get(&U, user_library) != &repo) {
         continue;
       }
       if (!has_repo_row) {
@@ -119,7 +119,7 @@ static int userpref_asset_libraries_count()
     int count = U.asset_libraries.count() + fixed_library_items;
     for (bUserExtensionRepo &repo : U.extension_repos) {
       for (bUserAssetLibrary &user_library : U.asset_libraries) {
-        if (BKE_preferences_extension_asset_library_repo_get(&U, &user_library) == &repo) {
+        if (BLK_preferences_extension_asset_library_repo_get(&U, &user_library) == &repo) {
           count++;
           break;
         }
@@ -182,27 +182,27 @@ bUserAssetLibrary *ED_userpref_asset_library_new(const bContext *C,
         STRNCPY(final_name, "Local Asset Library");
       }
       if (is_project_defined) {
-        new_library = BKE_preferences_project_asset_library_add(
+        new_library = BLK_preferences_project_asset_library_add(
             &U, final_name, final_dirpath, uuid);
       }
       else {
-        new_library = BKE_preferences_asset_library_add(&U, final_name, final_dirpath);
+        new_library = BLK_preferences_asset_library_add(&U, final_name, final_dirpath);
       }
       break;
     }
     case bUserAssetLibraryAddType::Remote: {
       if (!final_name[0]) {
-        BKE_preferences_remote_to_name(dirpath, final_name);
+        BLK_preferences_remote_to_name(dirpath, final_name);
       }
       if (!final_name[0]) {
         STRNCPY(final_name, "Remote Asset Library");
       }
       if (is_project_defined) {
-        new_library = BKE_preferences_project_remote_asset_library_add(
+        new_library = BLK_preferences_project_remote_asset_library_add(
             &U, final_name, dirpath, auth_token.value_or(nullptr));
       }
       else {
-        new_library = BKE_preferences_remote_asset_library_add(
+        new_library = BLK_preferences_remote_asset_library_add(
             &U, final_name, dirpath, auth_token.value_or(nullptr));
       }
       break;
@@ -237,7 +237,7 @@ void ED_userpref_asset_library_remove(bContext *C, bUserAssetLibrary *asset_libr
   const bool use_remote_libraries = USER_EXPERIMENTAL_TEST(&U, use_remote_asset_libraries);
   const bool is_remote_library = asset_library->flag & ASSET_LIBRARY_USE_REMOTE_URL;
   if (!(is_remote_library && !use_remote_libraries)) {
-    BKE_preferences_asset_library_remove(&U, asset_library);
+    BLK_preferences_asset_library_remove(&U, asset_library);
   }
   const int count_remaining = userpref_asset_libraries_count();
   CLAMP(U.active_asset_library, 0, count_remaining - 1);
@@ -327,7 +327,7 @@ MovieClip *ED_space_clip_get_clip(const SpaceClip *sc)
 void ED_space_clip_get_size(const SpaceClip *sc, int *r_width, int *r_height)
 {
   if (sc && sc->clip) {
-    BKE_movieclip_get_size(sc->clip, &sc->user, r_width, r_height);
+    BLK_movieclip_get_size(sc->clip, &sc->user, r_width, r_height);
   }
   else {
     *r_width = 1;
@@ -362,7 +362,7 @@ void ED_space_clip_get_zoom(const SpaceClip *sc,
 void ED_space_clip_get_aspect(const SpaceClip *sc, float *r_aspx, float *r_aspy)
 {
   if (sc && sc->clip) {
-    BKE_movieclip_get_aspect(sc->clip, r_aspx, r_aspy);
+    BLK_movieclip_get_aspect(sc->clip, r_aspx, r_aspy);
   }
   else {
     *r_aspx = *r_aspy = 1.0f;
@@ -379,7 +379,7 @@ int ED_space_clip_get_clip_frame_number(const SpaceClip *sc)
   if (sc == nullptr || sc->clip == nullptr) {
     return 0;
   }
-  return int(BKE_movieclip_remap_scene_to_clip_frame(sc->clip, sc->user.framenr));
+  return int(BLK_movieclip_remap_scene_to_clip_frame(sc->clip, sc->user.framenr));
 }
 
 ImBuf *ED_space_clip_get_buffer(const SpaceClip * /*sc*/)
@@ -521,7 +521,7 @@ struct SpaceUserPref_Runtime {
 
 static void add_region(ListBaseT<ARegion> *regions, eRegion_Type region_type, eRegion_Alignment alignment)
 {
-  ARegion *region = BKE_area_region_new();
+  ARegion *region = BLK_area_region_new();
   BLI_addtail(regions, region);
   region->regiontype = region_type;
   region->alignment = alignment;
@@ -603,7 +603,7 @@ void ED_spacetype_buttons()
   add_region_type(st.get(), RGN_TYPE_WINDOW);
   add_region_type(st.get(), RGN_TYPE_HEADER);
   add_region_type(st.get(), RGN_TYPE_NAV_BAR);
-  BKE_spacetype_register(std::move(st));
+  BLK_spacetype_register(std::move(st));
 }
 
 static SpaceLink *userpref_create(const ScrArea * /*area*/, const Scene * /*scene*/)
@@ -661,7 +661,7 @@ void ED_spacetype_userpref()
   add_region_type(st.get(), RGN_TYPE_HEADER);
   add_region_type(st.get(), RGN_TYPE_UI);
   add_region_type(st.get(), RGN_TYPE_EXECUTE);
-  BKE_spacetype_register(std::move(st));
+  BLK_spacetype_register(std::move(st));
 }
 
 static SpaceLink *clip_create(const ScrArea * /*area*/, const Scene * /*scene*/)
@@ -726,7 +726,7 @@ void ED_spacetype_clip()
   add_region_type(st.get(), RGN_TYPE_TOOLS);
   add_region_type(st.get(), RGN_TYPE_HEADER);
   add_region_type(st.get(), RGN_TYPE_CHANNELS);
-  BKE_spacetype_register(std::move(st));
+  BLK_spacetype_register(std::move(st));
 }
 
 void uiTemplateTextureUser(ui::Layout * /*layout*/, bContext * /*C*/) {}

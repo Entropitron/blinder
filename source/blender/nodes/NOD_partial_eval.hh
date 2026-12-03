@@ -13,7 +13,7 @@
 #include "BLI_function_ref.hh"
 #include "BLI_set.hh"
 
-#include "BKE_compute_context_cache.hh"
+#include "BLK_compute_context_cache.hh"
 
 #include "DNA_node_types.h"
 

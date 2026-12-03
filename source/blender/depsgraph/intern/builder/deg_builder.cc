@@ -18,9 +18,9 @@
 
 #include "BLI_string.hh"
 
-#include "BKE_action.hh"
-#include "BKE_collection.hh"
-#include "BKE_lib_id.hh"
+#include "BLK_action.hh"
+#include "BLK_collection.hh"
+#include "BLK_lib_id.hh"
 
 #include "RNA_prototypes.hh"
 
@@ -146,7 +146,7 @@ bool DepsgraphBuilder::check_pchan_has_bbone_segments(const Object *object,
 
 bool DepsgraphBuilder::check_pchan_has_bbone_segments(const Object *object, const char *bone_name)
 {
-  const bPoseChannel *pchan = BKE_pose_channel_find_name(object->pose, bone_name);
+  const bPoseChannel *pchan = BLK_pose_channel_find_name(object->pose, bone_name);
   return check_pchan_has_bbone_segments(object, pchan);
 }
 
@@ -216,7 +216,7 @@ void deg_graph_build_finalize(Main *bmain, Depsgraph *graph)
       if (id_type == ID_GR) {
         /* Collection content might have changed (children collection might have been added or
          * removed from the graph based on their inclusion and visibility flags). */
-        BKE_collection_object_cache_free(
+        BLK_collection_object_cache_free(
             nullptr, reinterpret_cast<Collection *>(id_node->id_cow), LIB_ID_CREATE_NO_DEG_TAG);
       }
       else if (id_type == ID_SCE) {

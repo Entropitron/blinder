@@ -16,9 +16,9 @@
 
 #ifdef RNA_RUNTIME
 
-#  include "BKE_curves.hh"
-#  include "BKE_geometry_compare.hh"
-#  include "BKE_report.hh"
+#  include "BLK_curves.hh"
+#  include "BLK_geometry_compare.hh"
+#  include "BLK_report.hh"
 
 #  include "BLI_index_mask.hh"
 #  include "BLI_set.hh"
@@ -41,7 +41,7 @@ bool rna_CurvesGeometry_add_curves(bke::CurvesGeometry &curves,
                                    const int sizes_num)
 {
   if (std::any_of(sizes_ptr, sizes_ptr + sizes_num, [](const int size) { return size < 1; })) {
-    BKE_report(reports, RPT_ERROR, "Curve sizes must be greater than zero");
+    BLK_report(reports, RPT_ERROR, "Curve sizes must be greater than zero");
     return false;
   }
 
@@ -64,16 +64,16 @@ static std::optional<IndexMask> rna_indices_to_mask(const IndexRange universe,
                   indices.end(),
                   [&](const int index) { return !universe.contains(index); }))
   {
-    BKE_report(&reports, RPT_ERROR, "Indices must be in range");
+    BLK_report(&reports, RPT_ERROR, "Indices must be in range");
     return std::nullopt;
   }
   if (!std::is_sorted(indices.begin(), indices.end())) {
-    BKE_report(&reports, RPT_ERROR, "Indices must be sorted in ascending order");
+    BLK_report(&reports, RPT_ERROR, "Indices must be sorted in ascending order");
     return std::nullopt;
   }
   if (std::adjacent_find(indices.begin(), indices.end(), std::greater_equal<>()) != indices.end())
   {
-    BKE_report(&reports, RPT_ERROR, "Indices cannot have duplicates");
+    BLK_report(&reports, RPT_ERROR, "Indices cannot have duplicates");
     return std::nullopt;
   }
   return IndexMask::from_indices(indices, memory);
@@ -103,7 +103,7 @@ bool rna_CurvesGeometry_resize_curves(bke::CurvesGeometry &curves,
 {
   const Span<int> new_sizes(sizes_ptr, sizes_num);
   if (std::any_of(new_sizes.begin(), new_sizes.end(), [](const int size) { return size < 1; })) {
-    BKE_report(reports, RPT_ERROR, "Sizes must be greater than zero");
+    BLK_report(reports, RPT_ERROR, "Sizes must be greater than zero");
     return false;
   }
   IndexMaskMemory memory;
@@ -113,7 +113,7 @@ bool rna_CurvesGeometry_resize_curves(bke::CurvesGeometry &curves,
     return false;
   }
   if (curves_to_resize->size() != sizes_num) {
-    BKE_report(reports, RPT_ERROR, "Length of sizes must be the same as the selection size");
+    BLK_report(reports, RPT_ERROR, "Length of sizes must be the same as the selection size");
     return false;
   }
   ed::curves::resize_curves(curves, *curves_to_resize, {sizes_ptr, sizes_num});
@@ -127,7 +127,7 @@ bool rna_CurvesGeometry_reorder_curves(bke::CurvesGeometry &curves,
 {
   const Span<int> new_to_old_indices_map(reorder_indices_ptr, reorder_indices_num);
   if (curves.curves_num() != reorder_indices_num) {
-    BKE_report(
+    BLK_report(
         reports, RPT_ERROR, "Length of reorder indices must be the same as the number of curves");
     return false;
   }
@@ -135,11 +135,11 @@ bool rna_CurvesGeometry_reorder_curves(bke::CurvesGeometry &curves,
                   new_to_old_indices_map.end(),
                   [&](const int index) { return !curves.curves_range().contains(index); }))
   {
-    BKE_report(reports, RPT_ERROR, "Reorder indices must be valid");
+    BLK_report(reports, RPT_ERROR, "Reorder indices must be valid");
     return false;
   }
   if (Set(new_to_old_indices_map).size() != reorder_indices_num) {
-    BKE_report(reports, RPT_ERROR, "Reorder indices must not have duplicates");
+    BLK_report(reports, RPT_ERROR, "Reorder indices must not have duplicates");
     return false;
   }
   ed::curves::reorder_curves(curves, new_to_old_indices_map);

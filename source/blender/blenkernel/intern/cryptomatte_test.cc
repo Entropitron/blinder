@@ -4,10 +4,10 @@
 
 #include "testing/testing.h"
 
-#include "BKE_cryptomatte.h"
-#include "BKE_cryptomatte.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_image.hh"
+#include "BLK_cryptomatte.h"
+#include "BLK_cryptomatte.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_image.hh"
 
 #include "RE_pipeline.h"
 
@@ -20,21 +20,21 @@ class CryptomatteTest : public BlenderGTestBase {};
 TEST_F(CryptomatteTest, meta_data_key)
 {
   ASSERT_EQ("cryptomatte/c7dbf5e/key",
-            BKE_cryptomatte_meta_data_key("ViewLayer.CryptoMaterial", "key"));
+            BLK_cryptomatte_meta_data_key("ViewLayer.CryptoMaterial", "key"));
   ASSERT_EQ("cryptomatte/b990b65/𝓴𝓮𝔂",
-            BKE_cryptomatte_meta_data_key("𝖚𝖓𝖎𝖈𝖔𝖉𝖊.CryptoMaterial", "𝓴𝓮𝔂"));
+            BLK_cryptomatte_meta_data_key("𝖚𝖓𝖎𝖈𝖔𝖉𝖊.CryptoMaterial", "𝓴𝓮𝔂"));
 }
 
 TEST_F(CryptomatteTest, extract_layer_name)
 {
   ASSERT_EQ("ViewLayer.CryptoMaterial",
-            BKE_cryptomatte_extract_layer_name("ViewLayer.CryptoMaterial00"));
-  ASSERT_EQ("𝖚𝖓𝖎𝖈𝖔𝖉𝖊", BKE_cryptomatte_extract_layer_name("𝖚𝖓𝖎𝖈𝖔𝖉𝖊13"));
+            BLK_cryptomatte_extract_layer_name("ViewLayer.CryptoMaterial00"));
+  ASSERT_EQ("𝖚𝖓𝖎𝖈𝖔𝖉𝖊", BLK_cryptomatte_extract_layer_name("𝖚𝖓𝖎𝖈𝖔𝖉𝖊13"));
   ASSERT_EQ("NoTrailingSampleNumber",
-            BKE_cryptomatte_extract_layer_name("NoTrailingSampleNumber"));
-  ASSERT_EQ("W1thM1dd13Numb3rs", BKE_cryptomatte_extract_layer_name("W1thM1dd13Numb3rs09"));
-  ASSERT_EQ("", BKE_cryptomatte_extract_layer_name("0123"));
-  ASSERT_EQ("", BKE_cryptomatte_extract_layer_name(""));
+            BLK_cryptomatte_extract_layer_name("NoTrailingSampleNumber"));
+  ASSERT_EQ("W1thM1dd13Numb3rs", BLK_cryptomatte_extract_layer_name("W1thM1dd13Numb3rs09"));
+  ASSERT_EQ("", BLK_cryptomatte_extract_layer_name("0123"));
+  ASSERT_EQ("", BLK_cryptomatte_extract_layer_name(""));
 }
 
 TEST_F(CryptomatteTest, layer)
@@ -137,22 +137,22 @@ TEST_F(CryptomatteTest, session_from_stamp_data)
 {
   /* Create CryptomatteSession from stamp data. */
   RenderResult *render_result = MEM_new<RenderResult>(__func__);
-  BKE_render_result_stamp_data(render_result, "cryptomatte/qwerty/name", "layer1");
-  BKE_render_result_stamp_data(
+  BLK_render_result_stamp_data(render_result, "cryptomatte/qwerty/name", "layer1");
+  BLK_render_result_stamp_data(
       render_result, "cryptomatte/qwerty/manifest", R"({"Object":"12345678"})");
-  BKE_render_result_stamp_data(render_result, "cryptomatte/uiop/name", "layer2");
-  BKE_render_result_stamp_data(
+  BLK_render_result_stamp_data(render_result, "cryptomatte/uiop/name", "layer2");
+  BLK_render_result_stamp_data(
       render_result, "cryptomatte/uiop/manifest", R"({"Object2":"87654321"})");
-  CryptomatteSessionPtr session(BKE_cryptomatte_init_from_render_result(render_result));
+  CryptomatteSessionPtr session(BLK_cryptomatte_init_from_render_result(render_result));
   EXPECT_NE(session.get(), nullptr);
   RE_FreeRenderResult(render_result);
 
   /* Create StampData from CryptomatteSession. */
   RenderResult *render_result2 = MEM_new<RenderResult>(__func__);
-  BKE_cryptomatte_store_metadata(session.get(), render_result2);
+  BLK_cryptomatte_store_metadata(session.get(), render_result2);
 
   /* Validate StampData. */
-  BKE_stamp_info_callback(
+  BLK_stamp_info_callback(
       nullptr, render_result2->stamp_data, validate_cryptomatte_session_from_stamp_data, false);
 
   RE_FreeRenderResult(render_result2);

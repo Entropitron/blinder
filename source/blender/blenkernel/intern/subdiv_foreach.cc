@@ -9,10 +9,10 @@
 #include "BLI_bitmap.hh"
 #include "BLI_task_c.hh"
 
-#include "BKE_customdata.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_foreach.hh"
-#include "BKE_subdiv_mesh.hh"
+#include "BLK_customdata.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_foreach.hh"
+#include "BLK_subdiv_mesh.hh"
 
 #include "DNA_mesh_types.h"
 #include "MEM_guardedalloc.h"

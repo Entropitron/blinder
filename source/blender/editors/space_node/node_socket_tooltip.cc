@@ -9,12 +9,12 @@
 #include <fmt/format.h>
 #include <sstream>
 
-#include "BKE_context.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_node_enum.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_context.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_node_enum.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_type_conversions.hh"
 
 #include "BLI_math_angle_types.hh"
 #include "BLI_math_base.hh"
@@ -375,7 +375,7 @@ class SocketTooltipBuilder {
   {
     std::string value_str;
     if (object) {
-      value_str = BKE_id_name(id_cast<const ID &>(*object));
+      value_str = BLK_id_name(id_cast<const ID &>(*object));
       if (this->is_implicit_default_input(NODE_DEFAULT_INPUT_SELF_OBJECT)) {
         value_str += TIP_(" (Self Object)");
       }
@@ -395,13 +395,13 @@ class SocketTooltipBuilder {
     const T *data = *value.get<T *>();
     std::string value_str;
     if (data) {
-      value_str = BKE_id_name(id_cast<const ID &>(*data));
+      value_str = BLK_id_name(id_cast<const ID &>(*data));
     }
     else {
       value_str = TIP_("None");
     }
     const ID_Type id_type = T::id_type;
-    const char *id_type_name = BKE_idtype_idcode_to_name(id_type);
+    const char *id_type_name = BLK_idtype_idcode_to_name(id_type);
 
     this->build_tooltip_value_and_type_oneline(value_str, TIP_(id_type_name));
     return true;

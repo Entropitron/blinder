@@ -2,9 +2,9 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_blender_project.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_main.hh"
+#include "BLK_blender_project.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_main.hh"
 
 #include "BLI_path_utils.hh"
 
@@ -18,63 +18,63 @@ class BlenderProjectTest : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 };
 
 TEST_F(BlenderProjectTest, blender_project_init_clear_test)
 {
-  EXPECT_EQ(true, BKE_blender_project_init("My Project", "/path/to/my/project"));
+  EXPECT_EQ(true, BLK_blender_project_init("My Project", "/path/to/my/project"));
 
-  BKE_blender_project_read_callback(bmain, [](const BlenderProject *project) {
+  BLK_blender_project_read_callback(bmain, [](const BlenderProject *project) {
     ASSERT_NE(project, nullptr);
     EXPECT_EQ(project->get_name(), "My Project");
     EXPECT_EQ(project->get_root_path(), "/path/to/my/project");
   });
 
-  BKE_blender_project_clear();
+  BLK_blender_project_clear();
 
-  BKE_blender_project_read_callback(
+  BLK_blender_project_read_callback(
       bmain, [](const BlenderProject *project) { ASSERT_EQ(project, nullptr); });
 }
 
 TEST_F(BlenderProjectTest, blender_project_replace_test)
 {
-  EXPECT_EQ(true, BKE_blender_project_init("My Project", "/path/to/my/project"));
+  EXPECT_EQ(true, BLK_blender_project_init("My Project", "/path/to/my/project"));
 
-  BKE_blender_project_read_callback(bmain, [](const BlenderProject *project) {
+  BLK_blender_project_read_callback(bmain, [](const BlenderProject *project) {
     ASSERT_NE(project, nullptr);
     EXPECT_EQ(project->get_name(), "My Project");
     EXPECT_EQ(project->get_root_path(), "/path/to/my/project");
   });
 
   /* Invalid: empty root. Should leave existing project in place. */
-  EXPECT_EQ(false, BKE_blender_project_init("My Project", ""));
+  EXPECT_EQ(false, BLK_blender_project_init("My Project", ""));
 
-  BKE_blender_project_read_callback(bmain, [](const BlenderProject *project) {
+  BLK_blender_project_read_callback(bmain, [](const BlenderProject *project) {
     ASSERT_NE(project, nullptr);
     EXPECT_EQ(project->get_name(), "My Project");
     EXPECT_EQ(project->get_root_path(), "/path/to/my/project");
   });
 
   /* Invalid: empty name. Should leave existing project in place. */
-  EXPECT_EQ(false, BKE_blender_project_init("", "/path/to/my/project"));
+  EXPECT_EQ(false, BLK_blender_project_init("", "/path/to/my/project"));
 
-  BKE_blender_project_read_callback(bmain, [](const BlenderProject *project) {
+  BLK_blender_project_read_callback(bmain, [](const BlenderProject *project) {
     ASSERT_NE(project, nullptr);
     EXPECT_EQ(project->get_name(), "My Project");
     EXPECT_EQ(project->get_root_path(), "/path/to/my/project");
   });
 
   /* Valid. Should clear and replace the existing project. */
-  EXPECT_EQ(true, BKE_blender_project_init("My Next Project", "/path/to/way/cooler/project"));
+  EXPECT_EQ(true, BLK_blender_project_init("My Next Project", "/path/to/way/cooler/project"));
 
-  BKE_blender_project_read_callback(bmain, [](const BlenderProject *project) {
+  BLK_blender_project_read_callback(bmain, [](const BlenderProject *project) {
     ASSERT_NE(project, nullptr);
     EXPECT_EQ(project->get_name(), "My Next Project");
     EXPECT_EQ(project->get_root_path(), "/path/to/way/cooler/project");
@@ -84,9 +84,9 @@ TEST_F(BlenderProjectTest, blender_project_replace_test)
 /* Test get/set for the project's name and root path. */
 TEST_F(BlenderProjectTest, blender_project_name_and_path_test)
 {
-  BKE_blender_project_init("My Project", "/path/to/my/project");
+  BLK_blender_project_init("My Project", "/path/to/my/project");
 
-  BKE_blender_project_write_callback(bmain, [](BlenderProject *project) {
+  BLK_blender_project_write_callback(bmain, [](BlenderProject *project) {
     ASSERT_NE(project, nullptr);
     EXPECT_EQ(project->get_name(), "My Project");
     EXPECT_EQ(project->get_root_path(), "/path/to/my/project");
@@ -110,41 +110,41 @@ TEST_F(BlenderProjectTest, blender_project_path_make_relative_test)
 
   /* Trailing separator on the root path should make no difference. */
   for (const char *root_suffix : {"", SEP_STR}) {
-    BKE_blender_project_init("My Project", root + root_suffix);
+    BLK_blender_project_init("My Project", root + root_suffix);
 
-    BKE_blender_project_read_callback(bmain, [&](const BlenderProject *project) {
+    BLK_blender_project_read_callback(bmain, [&](const BlenderProject *project) {
       ASSERT_NE(project, nullptr);
 
-      EXPECT_EQ(BKE_blender_project_path_make_relative(root, false, *project), "{project_root}");
-      EXPECT_EQ(BKE_blender_project_path_make_relative(root + SEP_STR, false, *project),
+      EXPECT_EQ(BLK_blender_project_path_make_relative(root, false, *project), "{project_root}");
+      EXPECT_EQ(BLK_blender_project_path_make_relative(root + SEP_STR, false, *project),
                 "{project_root}");
 
-      EXPECT_EQ(BKE_blender_project_path_make_relative(root + SEP_STR "assets", false, *project),
+      EXPECT_EQ(BLK_blender_project_path_make_relative(root + SEP_STR "assets", false, *project),
                 "{project_root}/assets");
-      EXPECT_EQ(BKE_blender_project_path_make_relative(
+      EXPECT_EQ(BLK_blender_project_path_make_relative(
                     root + SEP_STR "as{s}ets" SEP_STR, false, *project),
                 "{project_root}/as{{s}}ets/");
 
       /* Unchanged: different project, blend relative, regular relative, already templated. */
-      EXPECT_EQ(BKE_blender_project_path_make_relative(root + "_final_final", false, *project),
+      EXPECT_EQ(BLK_blender_project_path_make_relative(root + "_final_final", false, *project),
                 root + "_final_final");
-      EXPECT_EQ(BKE_blender_project_path_make_relative("//as{s}ets", false, *project),
+      EXPECT_EQ(BLK_blender_project_path_make_relative("//as{s}ets", false, *project),
                 "//as{{s}}ets");
-      EXPECT_EQ(BKE_blender_project_path_make_relative("as{s}ets", true, *project), "as{s}ets");
-      EXPECT_EQ(BKE_blender_project_path_make_relative("{project_root}/assets", true, *project),
+      EXPECT_EQ(BLK_blender_project_path_make_relative("as{s}ets", true, *project), "as{s}ets");
+      EXPECT_EQ(BLK_blender_project_path_make_relative("{project_root}/assets", true, *project),
                 "{project_root}/assets");
     });
   }
 
-  BKE_blender_project_clear();
+  BLK_blender_project_clear();
 }
 
 /* Check the basics of creating new variables. */
 TEST_F(BlenderProjectTest, blender_project_variable_new_test)
 {
-  BKE_blender_project_init("My Project", "/path/to/my/project");
+  BLK_blender_project_init("My Project", "/path/to/my/project");
 
-  BKE_blender_project_write_callback(bmain, [](BlenderProject *project) {
+  BLK_blender_project_write_callback(bmain, [](BlenderProject *project) {
     ASSERT_NE(project, nullptr);
 
     ProjectVariable *var_str = project->new_variable("MyStringVar", ProjectVariableType::STRING);
@@ -177,9 +177,9 @@ TEST_F(BlenderProjectTest, blender_project_variable_new_test)
  * - Invalid names should be modified to become valid. */
 TEST_F(BlenderProjectTest, blender_project_variable_new_names_test)
 {
-  BKE_blender_project_init("My Project", "/path/to/my/project");
+  BLK_blender_project_init("My Project", "/path/to/my/project");
 
-  BKE_blender_project_write_callback(bmain, [](BlenderProject *project) {
+  BLK_blender_project_write_callback(bmain, [](BlenderProject *project) {
     ASSERT_NE(project, nullptr);
 
     ProjectVariable *var0 = project->new_variable("MyVar", ProjectVariableType::STRING);
@@ -220,9 +220,9 @@ TEST_F(BlenderProjectTest, blender_project_variable_new_names_test)
  * - Invalid names should be modified to become valid. */
 TEST_F(BlenderProjectTest, blender_project_variable_rename_test)
 {
-  BKE_blender_project_init("My Project", "/path/to/my/project");
+  BLK_blender_project_init("My Project", "/path/to/my/project");
 
-  BKE_blender_project_write_callback(bmain, [](BlenderProject *project) {
+  BLK_blender_project_write_callback(bmain, [](BlenderProject *project) {
     ASSERT_NE(project, nullptr);
 
     ProjectVariable *var0 = project->new_variable("MyVar0", ProjectVariableType::STRING);
@@ -271,9 +271,9 @@ TEST_F(BlenderProjectTest, blender_project_variable_rename_test)
 /* Test sub-type get/set on project variables. */
 TEST_F(BlenderProjectTest, blender_project_variable_subtype_test)
 {
-  BKE_blender_project_init("My Project", "/path/to/my/project");
+  BLK_blender_project_init("My Project", "/path/to/my/project");
 
-  BKE_blender_project_write_callback(bmain, [](BlenderProject *project) {
+  BLK_blender_project_write_callback(bmain, [](BlenderProject *project) {
     ASSERT_NE(project, nullptr);
 
     ProjectVariable *var = project->new_variable("MyVar", ProjectVariableType::STRING);
@@ -289,9 +289,9 @@ TEST_F(BlenderProjectTest, blender_project_variable_subtype_test)
 /* Test value get/set on project variables. */
 TEST_F(BlenderProjectTest, blender_project_variable_value_test)
 {
-  BKE_blender_project_init("My Project", "/path/to/my/project");
+  BLK_blender_project_init("My Project", "/path/to/my/project");
 
-  BKE_blender_project_write_callback(bmain, [](BlenderProject *project) {
+  BLK_blender_project_write_callback(bmain, [](BlenderProject *project) {
     ASSERT_NE(project, nullptr);
 
     ProjectVariable *var_str = project->new_variable("MyStringVar", ProjectVariableType::STRING);
@@ -325,9 +325,9 @@ TEST_F(BlenderProjectTest, blender_project_variable_value_test)
 /* Test description get/set on project variables. */
 TEST_F(BlenderProjectTest, blender_project_variable_description_test)
 {
-  BKE_blender_project_init("My Project", "/path/to/my/project");
+  BLK_blender_project_init("My Project", "/path/to/my/project");
 
-  BKE_blender_project_write_callback(bmain, [](BlenderProject *project) {
+  BLK_blender_project_write_callback(bmain, [](BlenderProject *project) {
     ASSERT_NE(project, nullptr);
 
     ProjectVariable *var = project->new_variable("MyVar", ProjectVariableType::STRING);
@@ -345,9 +345,9 @@ TEST_F(BlenderProjectTest, blender_project_variable_description_test)
 /* Test moving project variables. */
 TEST_F(BlenderProjectTest, blender_project_variable_move_test)
 {
-  BKE_blender_project_init("My Project", "/path/to/my/project");
+  BLK_blender_project_init("My Project", "/path/to/my/project");
 
-  BKE_blender_project_write_callback(bmain, [](BlenderProject *project) {
+  BLK_blender_project_write_callback(bmain, [](BlenderProject *project) {
     ASSERT_NE(project, nullptr);
 
     ProjectVariable *var_a = project->new_variable("MyVarA", ProjectVariableType::STRING);
@@ -393,9 +393,9 @@ TEST_F(BlenderProjectTest, blender_project_variable_move_test)
 /* Test removing project variables. */
 TEST_F(BlenderProjectTest, blender_project_variable_remove_test)
 {
-  BKE_blender_project_init("My Project", "/path/to/my/project");
+  BLK_blender_project_init("My Project", "/path/to/my/project");
 
-  BKE_blender_project_write_callback(bmain, [](BlenderProject *project) {
+  BLK_blender_project_write_callback(bmain, [](BlenderProject *project) {
     ASSERT_NE(project, nullptr);
 
     ProjectVariable *var_a = project->new_variable("MyVarA", ProjectVariableType::STRING);

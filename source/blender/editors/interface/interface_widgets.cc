@@ -28,8 +28,8 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_path_templates.hh"
+#include "BLK_context.hh"
+#include "BLK_path_templates.hh"
 
 #include "RNA_access.hh"
 
@@ -1538,7 +1538,7 @@ static size_t text_shorten_next_template_var(char *str, size_t byte_position)
     return -1;
   }
 
-  const StringRef short_expression{BKE_TEMPLATE_EXPRESSION_ABBREVIATION};
+  const StringRef short_expression{BLK_TEMPLATE_EXPRESSION_ABBREVIATION};
 
   /* Since we don't have control over the length of `str`, for now we just don't
    * substitute if it would grow the length of the string. This is a bit hacky,
@@ -1579,7 +1579,7 @@ static size_t avoid_non_split_patterns(StringRef str,
   /* String patterns to avoid splitting when clipping text: they are either left
    * as-is or removed completely, never partially removed. */
   const StringRef no_split_strings[] = {
-      BKE_TEMPLATE_EXPRESSION_ABBREVIATION,
+      BLK_TEMPLATE_EXPRESSION_ABBREVIATION,
   };
 
   for (const StringRef unit : no_split_strings) {

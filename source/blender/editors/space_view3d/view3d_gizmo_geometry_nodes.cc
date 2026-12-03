@@ -12,17 +12,17 @@
 #include "DNA_modifier_types.h"
 #include "DNA_node_types.h"
 
-#include "BKE_compute_context_cache.hh"
-#include "BKE_context.hh"
-#include "BKE_geometry_nodes_gizmos_transforms.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_instances.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_modifier.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_object.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_context.hh"
+#include "BLK_geometry_nodes_gizmos_transforms.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_instances.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_modifier.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_object.hh"
 
 #include "BLI_math_base_safe.hh"
 #include "BLI_math_matrix.hh"
@@ -1080,7 +1080,7 @@ static void WIDGETGROUP_geometry_nodes_refresh(const bContext *C, wmGizmoGroup *
                                                   modify_value);
 
                 Main *main = CTX_data_main(C);
-                BKE_main_ensure_invariants(*main);
+                BLK_main_ensure_invariants(*main);
                 WM_main_add_notifier(NC_GEOM | ND_DATA, nullptr);
               };
         }

@@ -6,7 +6,7 @@
  * \ingroup nodes
  */
 
-#include "BKE_node_runtime.hh"
+#include "BLK_node_runtime.hh"
 
 #include "NOD_geometry_nodes_bundle_signature.hh"
 #include "NOD_geometry_nodes_closure.hh"

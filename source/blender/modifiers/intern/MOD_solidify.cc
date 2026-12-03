@@ -15,8 +15,8 @@
 #include "DNA_mesh_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_screen.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -247,7 +247,7 @@ ModifierTypeInfo modifierType_Solidify = {
         eModifierTypeFlag_EnableInEditmode,
     /*icon*/ ICON_MOD_SOLIDIFY,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

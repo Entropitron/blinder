@@ -8,14 +8,14 @@
 #include "DNA_material_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_node.hh"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_node.hh"
+#include "BLK_scene.hh"
 
 #include "ED_node_c.hh"
 
@@ -56,7 +56,7 @@ class TestData {
   TestData()
   {
     if (bmain == nullptr) {
-      bmain = BKE_main_new();
+      bmain = BLK_main_new();
       G.main = bmain;
     }
 
@@ -69,7 +69,7 @@ class TestData {
   ~TestData()
   {
     if (bmain != nullptr) {
-      BKE_main_free(bmain);
+      BLK_main_free(bmain);
       bmain = nullptr;
       G.main = nullptr;
     }
@@ -96,7 +96,7 @@ TEST_F(NodeTest, tree_iterator_1_mat)
 {
   TestData context;
 
-  Material *material = BKE_material_add(context.bmain, "Material");
+  Material *material = BLK_material_add(context.bmain, "Material");
   nodes::node_tree_shader_default(context.C, context.bmain, &material->id);
 
   IteratorResult iter_result = this->get_node_trees(context.bmain);
@@ -111,10 +111,10 @@ TEST_F(NodeTest, tree_iterator_scene_no_tree)
 {
   TestData context;
 
-  Material *material = BKE_material_add(context.bmain, "Material");
+  Material *material = BLK_material_add(context.bmain, "Material");
   nodes::node_tree_shader_default(context.C, context.bmain, &material->id);
 
-  BKE_scene_add(context.bmain, "Scene");
+  BLK_scene_add(context.bmain, "Scene");
 
   IteratorResult iter_result = this->get_node_trees(context.bmain);
 
@@ -129,10 +129,10 @@ TEST_F(NodeTest, tree_iterator_1mat_1scene)
   TestData context;
   const char SCENE_NAME[MAX_ID_NAME] = "Scene for testing";
 
-  Material *material = BKE_material_add(context.bmain, "Material");
+  Material *material = BLK_material_add(context.bmain, "Material");
   nodes::node_tree_shader_default(context.C, context.bmain, &material->id);
 
-  Scene *scene = BKE_scene_add(context.bmain, SCENE_NAME);
+  Scene *scene = BLK_scene_add(context.bmain, SCENE_NAME);
   /* Embedded compositing trees are deprecated, but still relevant for versioning/backward
    * compatibility. */
   scene->nodetree = bke::node_tree_add_tree_embedded(
@@ -164,17 +164,17 @@ TEST_F(NodeTest, tree_iterator_1mat_3scenes)
   /* Name is hard-coded in #nodes::node_tree_shader_default(). */
   const char MATERIAL_NTREE_NAME[MAX_NAME] = "Shader Nodetree";
 
-  Material *material = BKE_material_add(context.bmain, "Material");
+  Material *material = BLK_material_add(context.bmain, "Material");
   nodes::node_tree_shader_default(context.C, context.bmain, &material->id);
 
-  BKE_scene_add(context.bmain, SCENE_NAME_1);
+  BLK_scene_add(context.bmain, SCENE_NAME_1);
   /* Note: no node tree for scene 1. */
 
-  Scene *scene2 = BKE_scene_add(context.bmain, SCENE_NAME_2);
+  Scene *scene2 = BLK_scene_add(context.bmain, SCENE_NAME_2);
   scene2->nodetree = bke::node_tree_add_tree_embedded(
       context.bmain, &scene2->id, NTREE_NAME, "CompositorNodeTree");
 
-  BKE_scene_add(context.bmain, SCENE_NAME_3);
+  BLK_scene_add(context.bmain, SCENE_NAME_3);
   /* Also no node tree for scene 3. */
 
   IteratorResult iter_result = this->get_node_trees(context.bmain);
@@ -205,10 +205,10 @@ TEST_F(NodeTest, tree_iterator_1mat_1scene_2compositing_trees)
   const char NTREE_NAME_2[MAX_ID_NAME - 2] = "Test Composisiting Node Tree 2";
   const char MATERIAL_NTREE_NAME[MAX_NAME] = "Shader Nodetree";
 
-  Material *material = BKE_material_add(context.bmain, "Material");
+  Material *material = BLK_material_add(context.bmain, "Material");
   nodes::node_tree_shader_default(context.C, context.bmain, &material->id);
 
-  BKE_scene_add(context.bmain, SCENE_NAME_1);
+  BLK_scene_add(context.bmain, SCENE_NAME_1);
 
   bke::node_tree_add_tree(context.bmain, NTREE_NAME_1, "CompositorNodeTree");
   bke::node_tree_add_tree(context.bmain, NTREE_NAME_2, "CompositorNodeTree");

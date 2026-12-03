@@ -13,8 +13,8 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_brush.hh"
-#include "BKE_paint.hh"
+#include "BLK_brush.hh"
+#include "BLK_paint.hh"
 
 #include "transform.hh"
 #include "transform_convert.hh"
@@ -112,8 +112,8 @@ static void PaintCurvePointToTransData(PaintCurvePoint *pcp,
 
 static void createTransPaintCurveVerts(bContext *C, TransInfo *t)
 {
-  Paint *paint = BKE_paint_get_active_from_context(C);
-  Brush *br = (paint) ? BKE_paint_brush(paint) : nullptr;
+  Paint *paint = BLK_paint_get_active_from_context(C);
+  Brush *br = (paint) ? BLK_paint_brush(paint) : nullptr;
   PaintCurve *pc;
   PaintCurvePoint *pcp;
   TransData *td = nullptr;
@@ -204,9 +204,9 @@ static void flushTransPaintCurve(TransInfo *t)
   }
 
   if (t->context) {
-    Paint *paint = BKE_paint_get_active_from_context(t->context);
-    Brush *br = (paint) ? BKE_paint_brush(paint) : nullptr;
-    BKE_brush_tag_unsaved_changes(br);
+    Paint *paint = BLK_paint_get_active_from_context(t->context);
+    Brush *br = (paint) ? BLK_paint_brush(paint) : nullptr;
+    BLK_brush_tag_unsaved_changes(br);
   }
 }
 

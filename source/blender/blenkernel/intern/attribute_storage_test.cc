@@ -4,9 +4,9 @@
 
 #include "testing/testing.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_storage.hh"
-#include "BKE_gtest_base.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_gtest_base.hh"
 
 namespace blinder::bke::tests {
 

@@ -66,15 +66,15 @@ constexpr int COLOR_SETS_MAX_THEMED_INDEX = 20;
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_action.hh"
-#  include "BKE_context.hh"
-#  include "BKE_global.hh"
-#  include "BKE_idprop.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_main.hh"
-#  include "BKE_report.hh"
+#  include "BLK_action.hh"
+#  include "BLK_context.hh"
+#  include "BLK_global.hh"
+#  include "BLK_idprop.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_main.hh"
+#  include "BLK_report.hh"
 
-#  include "BKE_armature.hh"
+#  include "BLK_armature.hh"
 #  include "ED_armature.hh"
 
 #  include "ANIM_bone_collections.hh"
@@ -159,7 +159,7 @@ static void rna_Armature_act_edit_bone_set(PointerRNA *ptr,
 static EditBone *rna_Armature_edit_bone_new(bArmature *arm, ReportList *reports, const char *name)
 {
   if (arm->edbo == nullptr) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Armature '%s' not in edit mode, cannot add an editbone",
                 arm->id.name + 2);
@@ -174,7 +174,7 @@ static void rna_Armature_edit_bone_remove(bArmature *arm,
 {
   EditBone *ebone = static_cast<EditBone *>(ebone_ptr->data);
   if (arm->edbo == nullptr) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Armature '%s' not in edit mode, cannot remove an editbone",
                 arm->id.name + 2);
@@ -182,7 +182,7 @@ static void rna_Armature_edit_bone_remove(bArmature *arm,
   }
 
   if (BLI_findindex(arm->edbo, ebone) == -1) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Armature '%s' does not contain bone '%s'",
                 arm->id.name + 2,
@@ -307,7 +307,7 @@ static void rna_BoneCollection_parent_set(PointerRNA *ptr,
     if (to_parent_index == from_bcoll_index ||
         armature_bonecoll_is_descendant_of(armature, from_bcoll_index, to_parent_index))
     {
-      BKE_report(reports, RPT_ERROR, "Cannot make a bone collection a descendant of itself");
+      BLK_report(reports, RPT_ERROR, "Cannot make a bone collection a descendant of itself");
       return;
     }
   }
@@ -356,7 +356,7 @@ static BoneCollection *rna_BoneCollections_new(bArmature *armature,
 
   const int32_t parent_index = animrig::armature_bonecoll_find_index(armature, parent);
   if (parent_index < 0) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Bone collection '%s' not found in Armature '%s'",
                 parent->name,
@@ -381,7 +381,7 @@ static void rna_BoneCollections_move(bArmature *arm, ReportList *reports, int fr
   if (from < 0 || from >= count || to < 0 || to >= count ||
       (from != to && !ANIM_armature_bonecoll_move_to_index(arm, from, to)))
   {
-    BKE_reportf(reports, RPT_ERROR, "Cannot move collection from index '%d' to '%d'", from, to);
+    BLK_reportf(reports, RPT_ERROR, "Cannot move collection from index '%d' to '%d'", from, to);
   }
 
   WM_main_add_notifier(NC_OBJECT | ND_BONE_COLLECTION, &arm->id);
@@ -485,7 +485,7 @@ static void rna_BoneCollection_bones_begin(CollectionPropertyIterator *iter, Poi
   bArmature *arm = id_cast<bArmature *>(ptr->owner_id);
   if (arm->edbo) {
     iter->valid = false;
-    BKE_reportf(nullptr, RPT_WARNING, "`Collection.bones` is not available in armature edit mode");
+    BLK_reportf(nullptr, RPT_WARNING, "`Collection.bones` is not available in armature edit mode");
     return;
   }
 
@@ -679,7 +679,7 @@ static std::optional<std::string> rna_BoneColor_path(const PointerRNA *ptr)
 void rna_BoneColor_palette_index_set(PointerRNA *ptr, const int new_palette_index)
 {
   if (new_palette_index < -1 || new_palette_index > COLOR_SETS_MAX_THEMED_INDEX) {
-    BKE_reportf(nullptr, RPT_ERROR, "Invalid color palette index: %d", new_palette_index);
+    BLK_reportf(nullptr, RPT_ERROR, "Invalid color palette index: %d", new_palette_index);
     return;
   }
 
@@ -820,7 +820,7 @@ static void rna_EditBone_name_set(PointerRNA *ptr, const char *value)
   STRNCPY_UTF8(newname, value);
   STRNCPY(oldname, ebone->name);
 
-  BLI_assert(BKE_id_is_in_global_main(&arm->id));
+  BLI_assert(BLK_id_is_in_global_main(&arm->id));
   ED_armature_bone_rename(G_MAIN, arm, oldname, newname);
 }
 
@@ -834,7 +834,7 @@ static void rna_Bone_name_set(PointerRNA *ptr, const char *value)
   STRNCPY_UTF8(newname, value);
   STRNCPY(oldname, bone->name);
 
-  BLI_assert(BKE_id_is_in_global_main(&arm->id));
+  BLI_assert(BLK_id_is_in_global_main(&arm->id));
   ED_armature_bone_rename(G_MAIN, arm, oldname, newname);
 }
 
@@ -951,10 +951,10 @@ static void rna_Bone_bbone_handle_update(Main *bmain, Scene *scene, PointerRNA *
   /* Update all users of this armature after changing B-Bone handles. */
   for (Object *obt = bmain->objects.first(); obt; obt = static_cast<Object *>(obt->id.next)) {
     if (obt->data == id_cast<ID *>(arm) && obt->pose) {
-      bPoseChannel *pchan = BKE_pose_channel_find_name(obt->pose, bone->name);
+      bPoseChannel *pchan = BLK_pose_channel_find_name(obt->pose, bone->name);
 
       if (pchan && pchan->bone_get(*obt) == bone) {
-        BKE_pchan_rebuild_bbone_handles(obt->pose, {pchan, bone});
+        BLK_pchan_rebuild_bbone_handles(obt->pose, {pchan, bone});
         DEG_id_tag_update(&obt->id, ID_RECALC_SYNC_TO_EVAL);
       }
     }
@@ -1086,7 +1086,7 @@ static void rna_Armature_bones_next(CollectionPropertyIterator *iter)
 static bool rna_Armature_bones_lookup_string(PointerRNA *ptr, const char *key, PointerRNA *r_ptr)
 {
   bArmature *arm = static_cast<bArmature *>(ptr->data);
-  Bone *bone = BKE_armature_find_bone_name(arm, key);
+  Bone *bone = BLK_armature_find_bone_name(arm, key);
   if (bone) {
     rna_pointer_create_with_ancestors(*ptr, RNA_Bone, bone, *r_ptr);
     return true;

@@ -12,7 +12,7 @@
 
 #  include <openvdb_fwd.hh>
 
-#  include "BKE_volume_grid_fwd.hh"
+#  include "BLK_volume_grid_fwd.hh"
 
 namespace blinder::geometry {
 

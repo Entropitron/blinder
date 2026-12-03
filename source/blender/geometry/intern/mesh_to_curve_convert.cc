@@ -6,15 +6,15 @@
  * \ingroup geo
  */
 
-#include "BKE_deform.hh"
+#include "BLK_deform.hh"
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
 #include "BLI_set.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_curves.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_curves.hh"
+#include "BLK_mesh.hh"
 
 #include "GEO_mesh_to_curve.hh"
 #include "GEO_randomize.hh"
@@ -269,7 +269,7 @@ static bke::CurvesGeometry create_curves_for_faces(const Mesh &mesh,
     curves.resize(curves.offsets().last(), curves.curves_num());
   }
 
-  BKE_defgroup_copy_list(&curves.vertex_group_names, &mesh.vertex_group_names);
+  BLK_defgroup_copy_list(&curves.vertex_group_names, &mesh.vertex_group_names);
   bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
   attributes.add<bool>("cyclic", bke::AttrDomain::Curve, bke::AttributeInitValue(true));
   curves.fill_curve_types(CURVE_TYPE_POLY);

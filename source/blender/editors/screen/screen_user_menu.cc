@@ -16,10 +16,10 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_blender_user_menu.hh"
-#include "BKE_context.hh"
-#include "BKE_idprop.hh"
-#include "BKE_screen.hh"
+#include "BLK_blender_user_menu.hh"
+#include "BLK_context.hh"
+#include "BLK_idprop.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
@@ -70,12 +70,12 @@ bUserMenu **ED_screen_user_menus_find(const bContext *C, uint *r_len)
   const char *context = screen_menu_context_string(C, sl);
   uint array_len = 3;
   bUserMenu **um_array = MEM_new_array_zeroed<bUserMenu *>(array_len, __func__);
-  um_array[0] = BKE_blender_user_menu_find(&U.user_menus, sl->spacetype, context);
+  um_array[0] = BLK_blender_user_menu_find(&U.user_menus, sl->spacetype, context);
   um_array[1] = (sl->spacetype != SPACE_TOPBAR) ?
-                    BKE_blender_user_menu_find(&U.user_menus, SPACE_TOPBAR, context_mode) :
+                    BLK_blender_user_menu_find(&U.user_menus, SPACE_TOPBAR, context_mode) :
                     nullptr;
   um_array[2] = (sl->spacetype == SPACE_VIEW3D) ?
-                    BKE_blender_user_menu_find(&U.user_menus, SPACE_PROPERTIES, context_mode) :
+                    BLK_blender_user_menu_find(&U.user_menus, SPACE_PROPERTIES, context_mode) :
                     nullptr;
 
   *r_len = array_len;
@@ -86,7 +86,7 @@ bUserMenu *ED_screen_user_menu_ensure(bContext *C)
 {
   SpaceLink *sl = CTX_wm_space_data(C);
   const char *context = screen_menu_context_string(C, sl);
-  return BKE_blender_user_menu_ensure(&U.user_menus, sl->spacetype, context);
+  return BLK_blender_user_menu_ensure(&U.user_menus, sl->spacetype, context);
 }
 
 /** \} */
@@ -159,7 +159,7 @@ void ED_screen_user_menu_item_add_operator(ListBaseT<bUserMenuItem> *lb,
                                            wm::OpCallContext opcontext)
 {
   bUserMenuItem_Op *umi_op = reinterpret_cast<bUserMenuItem_Op *>(
-      BKE_blender_user_menu_item_add(lb, USER_MENU_TYPE_OPERATOR));
+      BLK_blender_user_menu_item_add(lb, USER_MENU_TYPE_OPERATOR));
   umi_op->opcontext = int8_t(opcontext);
   if (!STREQ(ui_name, ot->name)) {
     STRNCPY_UTF8(umi_op->item.ui_name, ui_name);
@@ -174,7 +174,7 @@ void ED_screen_user_menu_item_add_menu(ListBaseT<bUserMenuItem> *lb,
                                        const MenuType *mt)
 {
   bUserMenuItem_Menu *umi_mt = reinterpret_cast<bUserMenuItem_Menu *>(
-      BKE_blender_user_menu_item_add(lb, USER_MENU_TYPE_MENU));
+      BLK_blender_user_menu_item_add(lb, USER_MENU_TYPE_MENU));
   if (!STREQ(ui_name, mt->label)) {
     STRNCPY_UTF8(umi_mt->item.ui_name, ui_name);
   }
@@ -188,7 +188,7 @@ void ED_screen_user_menu_item_add_prop(ListBaseT<bUserMenuItem> *lb,
                                        int prop_index)
 {
   bUserMenuItem_Prop *umi_pr = reinterpret_cast<bUserMenuItem_Prop *>(
-      BKE_blender_user_menu_item_add(lb, USER_MENU_TYPE_PROP));
+      BLK_blender_user_menu_item_add(lb, USER_MENU_TYPE_PROP));
   STRNCPY_UTF8(umi_pr->item.ui_name, ui_name);
   STRNCPY_UTF8(umi_pr->context_data_path, context_data_path);
   STRNCPY_UTF8(umi_pr->prop_id, prop_id);
@@ -198,7 +198,7 @@ void ED_screen_user_menu_item_add_prop(ListBaseT<bUserMenuItem> *lb,
 void ED_screen_user_menu_item_remove(ListBaseT<bUserMenuItem> *lb, bUserMenuItem *umi)
 {
   BLI_remlink(lb, umi);
-  BKE_blender_user_menu_item_free(umi);
+  BLK_blender_user_menu_item_free(umi);
 }
 
 /** \} */

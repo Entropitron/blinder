@@ -22,43 +22,43 @@
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_action.hh"
-#  include "BKE_annotations.h"
-#  include "BKE_armature.hh"
-#  include "BKE_brush.hh"
-#  include "BKE_camera.h"
-#  include "BKE_collection.hh"
-#  include "BKE_curve.hh"
-#  include "BKE_curves.h"
-#  include "BKE_grease_pencil.hh"
-#  include "BKE_idtype.hh"
-#  include "BKE_image.hh"
-#  include "BKE_lattice.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_lib_remap.hh"
-#  include "BKE_library.hh"
-#  include "BKE_light.h"
-#  include "BKE_lightprobe.h"
-#  include "BKE_linestyle.h"
-#  include "BKE_main_invariants.hh"
-#  include "BKE_mask.hh"
-#  include "BKE_material.hh"
-#  include "BKE_mball.hh"
-#  include "BKE_mesh.hh"
-#  include "BKE_movieclip.hh"
-#  include "BKE_node.hh"
-#  include "BKE_object.hh"
-#  include "BKE_paint.hh"
-#  include "BKE_particle.h"
-#  include "BKE_pointcloud.hh"
-#  include "BKE_scene.hh"
-#  include "BKE_sound.hh"
-#  include "BKE_speaker.hh"
-#  include "BKE_text.h"
-#  include "BKE_texture.h"
-#  include "BKE_vfont.hh"
-#  include "BKE_volume.hh"
-#  include "BKE_world.h"
+#  include "BLK_action.hh"
+#  include "BLK_annotations.h"
+#  include "BLK_armature.hh"
+#  include "BLK_brush.hh"
+#  include "BLK_camera.h"
+#  include "BLK_collection.hh"
+#  include "BLK_curve.hh"
+#  include "BLK_curves.h"
+#  include "BLK_grease_pencil.hh"
+#  include "BLK_idtype.hh"
+#  include "BLK_image.hh"
+#  include "BLK_lattice.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_lib_remap.hh"
+#  include "BLK_library.hh"
+#  include "BLK_light.h"
+#  include "BLK_lightprobe.h"
+#  include "BLK_linestyle.h"
+#  include "BLK_main_invariants.hh"
+#  include "BLK_mask.hh"
+#  include "BLK_material.hh"
+#  include "BLK_mball.hh"
+#  include "BLK_mesh.hh"
+#  include "BLK_movieclip.hh"
+#  include "BLK_node.hh"
+#  include "BLK_object.hh"
+#  include "BLK_paint.hh"
+#  include "BLK_particle.h"
+#  include "BLK_pointcloud.hh"
+#  include "BLK_scene.hh"
+#  include "BLK_sound.hh"
+#  include "BLK_speaker.hh"
+#  include "BLK_text.h"
+#  include "BLK_texture.h"
+#  include "BLK_vfont.hh"
+#  include "BLK_volume.hh"
+#  include "BLK_world.h"
 
 #  include "DEG_depsgraph_build.hh"
 #  include "DEG_depsgraph_query.hh"
@@ -121,10 +121,10 @@ static void rna_Main_ID_remove(Main *bmain,
 {
   ID *id = static_cast<ID *>(id_ptr->data);
   if (id->tag & ID_TAG_NO_MAIN) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s '%s' is outside of main database and cannot be removed from it",
-                BKE_idtype_idcode_to_name(GS(id->name)),
+                BLK_idtype_idcode_to_name(GS(id->name)),
                 id->name + 2);
     return;
   }
@@ -144,7 +144,7 @@ static void rna_Main_ID_remove(Main *bmain,
   if (light_probe && light_probe->type == LIGHTPROBE_TYPE_VOLUME) {
     wmWindowManager *wm = bmain->wm.first();
     if (wm && WM_jobs_has_running(wm, nullptr, WM_JOB_TYPE_LIGHT_BAKE)) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Cannot remove volume light probes while light probe baking is running");
       return;
@@ -152,7 +152,7 @@ static void rna_Main_ID_remove(Main *bmain,
   }
 
   if (do_unlink) {
-    BKE_id_delete(bmain, id);
+    BLK_id_delete(bmain, id);
     id_ptr->invalidate();
     /* Force full redraw, mandatory to avoid crashes when running this from UI... */
     WM_main_add_notifier(NC_WINDOW, nullptr);
@@ -163,15 +163,15 @@ static void rna_Main_ID_remove(Main *bmain,
     const int flag = (do_id_user ? 0 : LIB_ID_FREE_NO_USER_REFCOUNT) |
                      (do_ui_user ? 0 : LIB_ID_FREE_NO_UI_USER);
     /* Still using ID flags here, this is in-between commit anyway... */
-    BKE_id_free_ex(bmain, id, flag, true);
+    BLK_id_free_ex(bmain, id, flag, true);
     id_ptr->invalidate();
   }
   else {
-    BKE_reportf(
+    BLK_reportf(
         reports,
         RPT_ERROR,
         "%s '%s' must have zero users to be removed, found %d (try with do_unlink=True parameter)",
-        BKE_idtype_idcode_to_name(GS(id->name)),
+        BLK_idtype_idcode_to_name(GS(id->name)),
         id->name + 2,
         ID_REAL_USERS(id));
   }
@@ -182,7 +182,7 @@ static ID *rna_Main_pack_linked_ids_hierarchy(struct BlendData *blenddata,
                                               ID *root_id)
 {
   if (!ID_IS_LINKED(root_id)) {
-    BKE_reportf(reports, RPT_ERROR, "Only linked IDs can be packed");
+    BLK_reportf(reports, RPT_ERROR, "Only linked IDs can be packed");
     return nullptr;
   }
   if (ID_IS_PACKED(root_id)) {
@@ -194,7 +194,7 @@ static ID *rna_Main_pack_linked_ids_hierarchy(struct BlendData *blenddata,
   bke::library::pack_linked_id_hierarchy(*bmain, *root_id);
 
   ID *packed_root_id = root_id->newid;
-  BKE_main_id_newptr_and_tag_clear(bmain);
+  BLK_main_id_newptr_and_tag_clear(bmain);
 
   return packed_root_id;
 }
@@ -204,7 +204,7 @@ static Camera *rna_Main_cameras_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Camera *camera = BKE_camera_add(bmain, safe_name);
+  Camera *camera = BLK_camera_add(bmain, safe_name);
   id_us_min(&camera->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -217,7 +217,7 @@ static Scene *rna_Main_scenes_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Scene *scene = BKE_scene_add(bmain, safe_name);
+  Scene *scene = BLK_scene_add(bmain, safe_name);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
 
@@ -226,12 +226,12 @@ static Scene *rna_Main_scenes_new(Main *bmain, const char *name)
 static void rna_Main_scenes_remove(
     Main *bmain, bContext *C, ReportList *reports, PointerRNA *scene_ptr, bool do_unlink)
 {
-  /* don't call BKE_id_free(...) directly */
+  /* don't call BLK_id_free(...) directly */
   Scene *scene = static_cast<Scene *>(scene_ptr->data);
 
-  if (BKE_scene_can_be_removed(bmain, scene)) {
+  if (BLK_scene_can_be_removed(bmain, scene)) {
     if (do_unlink) {
-      Scene *scene_new = BKE_scene_find_replacement(*bmain, *scene);
+      Scene *scene_new = BLK_scene_find_replacement(*bmain, *scene);
       if (scene_new && ED_scene_replace_active_for_deletion(*C, *bmain, *scene, scene_new)) {
         rna_Main_ID_remove(bmain, reports, scene_ptr, do_unlink, true, true);
         return;
@@ -243,7 +243,7 @@ static void rna_Main_scenes_remove(
     }
   }
 
-  BKE_reportf(reports,
+  BLK_reportf(reports,
               RPT_ERROR,
               "Scene '%s' is the last local one, cannot be removed",
               scene->id.name + 2);
@@ -252,7 +252,7 @@ static void rna_Main_scenes_remove(
 static Object *rna_Main_objects_new(Main *bmain, ReportList *reports, const char *name, ID *data)
 {
   if (data != nullptr && (data->tag & ID_TAG_NO_MAIN)) {
-    BKE_report(reports,
+    BLK_report(reports,
                RPT_ERROR,
                "Cannot create object in main database with an evaluated data data-block");
     return nullptr;
@@ -265,24 +265,24 @@ static Object *rna_Main_objects_new(Main *bmain, ReportList *reports, const char
   int type = OB_EMPTY;
 
   if (data) {
-    type = BKE_object_obdata_to_type(data);
+    type = BLK_object_obdata_to_type(data);
     if (type == -1) {
       const char *idname;
       if (RNA_enum_id_from_value(rna_enum_id_type_items, GS(data->name), &idname) == 0) {
         idname = "UNKNOWN";
       }
 
-      BKE_reportf(reports, RPT_ERROR, "ID type '%s' is not valid for an object", idname);
+      BLK_reportf(reports, RPT_ERROR, "ID type '%s' is not valid for an object", idname);
       return nullptr;
     }
 
     id_us_plus(data);
   }
 
-  ob = BKE_object_add_only_object(bmain, ObjectType(type), safe_name);
+  ob = BLK_object_add_only_object(bmain, ObjectType(type), safe_name);
 
   ob->data = data;
-  BKE_object_materials_sync_length(bmain, ob, ob->data);
+  BLK_object_materials_sync_length(bmain, ob, ob->data);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
 
@@ -294,7 +294,7 @@ static Material *rna_Main_materials_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Material *material = BKE_material_add(bmain, safe_name);
+  Material *material = BLK_material_add(bmain, safe_name);
   id_us_min(&material->id);
 
   nodes::node_tree_shader_default(nullptr, bmain, &material->id);
@@ -308,7 +308,7 @@ static void rna_Main_materials_gpencil_data(Main * /*bmain*/, PointerRNA *id_ptr
 {
   ID *id = static_cast<ID *>(id_ptr->data);
   Material *ma = id_cast<Material *>(id);
-  BKE_gpencil_material_attr_init(ma);
+  BLK_gpencil_material_attr_init(ma);
 }
 
 static void rna_Main_materials_gpencil_remove(Main * /*bmain*/, PointerRNA *id_ptr)
@@ -335,7 +335,7 @@ static bNodeTree *rna_Main_nodetree_new(Main *bmain, const char *name, int type)
   bke::bNodeTreeType *typeinfo = rna_node_tree_type_from_enum(type);
   if (typeinfo) {
     bNodeTree *ntree = bke::node_tree_add_tree(bmain, safe_name, typeinfo->idname.ref());
-    BKE_main_ensure_invariants(*bmain);
+    BLK_main_ensure_invariants(*bmain);
 
     id_us_min(&ntree->id);
     return ntree;
@@ -350,7 +350,7 @@ static Mesh *rna_Main_meshes_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Mesh *mesh = BKE_mesh_add(bmain, safe_name);
+  Mesh *mesh = BLK_mesh_add(bmain, safe_name);
   id_us_min(&mesh->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -373,11 +373,11 @@ static Mesh *rna_Main_meshes_new_from_object(Main *bmain,
     case OB_MESH:
       break;
     default:
-      BKE_report(reports, RPT_ERROR, "Object does not have geometry data");
+      BLK_report(reports, RPT_ERROR, "Object does not have geometry data");
       return nullptr;
   }
 
-  Mesh *mesh = BKE_mesh_new_from_object_to_bmain(
+  Mesh *mesh = BLK_mesh_new_from_object_to_bmain(
       bmain, depsgraph, object, preserve_all_data_layers);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -390,7 +390,7 @@ static Light *rna_Main_lights_new(Main *bmain, const char *name, int type)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Light *lamp = BKE_light_add(bmain, safe_name);
+  Light *lamp = BLK_light_add(bmain, safe_name);
   lamp->type = eLightType(type);
   id_us_min(&lamp->id);
 
@@ -413,7 +413,7 @@ static Image *rna_Main_images_new(Main *bmain,
   rna_idname_validate(name, safe_name);
 
   float color[4] = {0.0, 0.0, 0.0, 1.0};
-  Image *image = BKE_image_add_generated(bmain,
+  Image *image = BLK_image_add_generated(bmain,
                                          width,
                                          height,
                                          safe_name,
@@ -439,14 +439,14 @@ static Image *rna_Main_images_load(Main *bmain,
 
   errno = 0;
   if (check_existing) {
-    ima = BKE_image_load_exists(bmain, filepath);
+    ima = BLK_image_load_exists(bmain, filepath);
   }
   else {
-    ima = BKE_image_load(bmain, filepath);
+    ima = BLK_image_load(bmain, filepath);
   }
 
   if (!ima) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Cannot read '%s': %s",
                 filepath,
@@ -465,7 +465,7 @@ static Lattice *rna_Main_lattices_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Lattice *lt = BKE_lattice_add(bmain, safe_name);
+  Lattice *lt = BLK_lattice_add(bmain, safe_name);
   id_us_min(&lt->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -478,7 +478,7 @@ static Curve *rna_Main_curves_new(Main *bmain, const char *name, int type)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Curve *cu = BKE_curve_add(bmain, safe_name, ObjectType(type));
+  Curve *cu = BLK_curve_add(bmain, safe_name, ObjectType(type));
   id_us_min(&cu->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -491,7 +491,7 @@ static MetaBall *rna_Main_metaballs_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  MetaBall *mb = BKE_mball_add(bmain, safe_name);
+  MetaBall *mb = BLK_mball_add(bmain, safe_name);
   id_us_min(&mb->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -508,14 +508,14 @@ static VFont *rna_Main_fonts_load(Main *bmain,
   errno = 0;
 
   if (check_existing) {
-    font = BKE_vfont_load_exists(bmain, filepath);
+    font = BLK_vfont_load_exists(bmain, filepath);
   }
   else {
-    font = BKE_vfont_load(bmain, filepath);
+    font = BLK_vfont_load(bmain, filepath);
   }
 
   if (!font) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Cannot read '%s': %s",
                 filepath,
@@ -532,8 +532,8 @@ static Tex *rna_Main_textures_new(Main *bmain, const char *name, int type)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Tex *tex = BKE_texture_add(bmain, safe_name);
-  BKE_texture_type_set(tex, eTex_Type(type));
+  Tex *tex = BLK_texture_add(bmain, safe_name);
+  BLK_texture_type_set(tex, eTex_Type(type));
   id_us_min(&tex->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -546,7 +546,7 @@ static Brush *rna_Main_brushes_new(Main *bmain, const char *name, int mode)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Brush *brush = BKE_brush_add(bmain, safe_name, eObjectMode(mode));
+  Brush *brush = BLK_brush_add(bmain, safe_name, eObjectMode(mode));
   id_us_min(&brush->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -558,7 +558,7 @@ static void rna_Main_brush_gpencil_data(Main * /*bmain*/, PointerRNA *id_ptr)
 {
   ID *id = static_cast<ID *>(id_ptr->data);
   Brush *brush = reinterpret_cast<Brush *>(id);
-  BKE_brush_init_gpencil_settings(brush);
+  BLK_brush_init_gpencil_settings(brush);
 }
 
 static World *rna_Main_worlds_new(Main *bmain, const char *name)
@@ -566,7 +566,7 @@ static World *rna_Main_worlds_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  World *world = BKE_world_add(bmain, safe_name);
+  World *world = BLK_world_add(bmain, safe_name);
   id_us_min(&world->id);
 
   nodes::node_tree_shader_default(nullptr, bmain, &world->id);
@@ -581,7 +581,7 @@ static Collection *rna_Main_collections_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Collection *collection = BKE_collection_add(bmain, nullptr, safe_name);
+  Collection *collection = BLK_collection_add(bmain, nullptr, safe_name);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
 
@@ -593,7 +593,7 @@ static Speaker *rna_Main_speakers_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Speaker *speaker = BKE_speaker_add(bmain, safe_name);
+  Speaker *speaker = BLK_speaker_add(bmain, safe_name);
   id_us_min(&speaker->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -606,10 +606,10 @@ static bSound *rna_Main_sounds_load(Main *bmain, const char *name, bool check_ex
   bSound *sound;
 
   if (check_existing) {
-    sound = BKE_sound_new_file_exists(bmain, name);
+    sound = BLK_sound_new_file_exists(bmain, name);
   }
   else {
-    sound = BKE_sound_new_file(bmain, name);
+    sound = BLK_sound_new_file(bmain, name);
   }
 
   id_us_min(&sound->id);
@@ -624,7 +624,7 @@ static Text *rna_Main_texts_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Text *text = BKE_text_add(bmain, safe_name);
+  Text *text = BLK_text_add(bmain, safe_name);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
 
@@ -639,10 +639,10 @@ static Text *rna_Main_texts_load(Main *bmain,
   Text *txt;
 
   errno = 0;
-  txt = BKE_text_load_ex(bmain, filepath, BKE_main_blendfile_path(bmain), is_internal);
+  txt = BLK_text_load_ex(bmain, filepath, BLK_main_blendfile_path(bmain), is_internal);
 
   if (!txt) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Cannot read '%s': %s",
                 filepath,
@@ -659,7 +659,7 @@ static bArmature *rna_Main_armatures_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  bArmature *arm = BKE_armature_add(bmain, safe_name);
+  bArmature *arm = BLK_armature_add(bmain, safe_name);
   id_us_min(&arm->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -672,7 +672,7 @@ static bAction *rna_Main_actions_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  bAction *act = BKE_action_add(bmain, safe_name);
+  bAction *act = BLK_action_add(bmain, safe_name);
   id_fake_user_clear(&act->id);
   id_us_min(&act->id);
 
@@ -686,7 +686,7 @@ static ParticleSettings *rna_Main_particles_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  ParticleSettings *part = BKE_particlesettings_add(bmain, safe_name);
+  ParticleSettings *part = BLK_particlesettings_add(bmain, safe_name);
   id_us_min(&part->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -699,7 +699,7 @@ static Palette *rna_Main_palettes_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Palette *palette = BKE_palette_add(bmain, safe_name);
+  Palette *palette = BLK_palette_add(bmain, safe_name);
   id_us_min(&palette->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -717,17 +717,17 @@ static MovieClip *rna_Main_movieclip_load(Main *bmain,
   errno = 0;
 
   if (check_existing) {
-    clip = BKE_movieclip_file_add_exists(bmain, filepath);
+    clip = BLK_movieclip_file_add_exists(bmain, filepath);
   }
   else {
-    clip = BKE_movieclip_file_add(bmain, filepath);
+    clip = BLK_movieclip_file_add(bmain, filepath);
   }
 
   if (clip != nullptr) {
     DEG_relations_tag_update(bmain);
   }
   else {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Cannot read '%s': %s",
                 filepath,
@@ -746,7 +746,7 @@ static Mask *rna_Main_mask_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Mask *mask = BKE_mask_new(bmain, safe_name);
+  Mask *mask = BLK_mask_new(bmain, safe_name);
   id_us_min(&mask->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -759,7 +759,7 @@ static FreestyleLineStyle *rna_Main_linestyles_new(Main *bmain, const char *name
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  FreestyleLineStyle *linestyle = BKE_linestyle_new(bmain, safe_name);
+  FreestyleLineStyle *linestyle = BLK_linestyle_new(bmain, safe_name);
   id_us_min(&linestyle->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -772,9 +772,9 @@ static LightProbe *rna_Main_lightprobe_new(Main *bmain, const char *name, int ty
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  LightProbe *probe = BKE_lightprobe_add(bmain, safe_name);
+  LightProbe *probe = BLK_lightprobe_add(bmain, safe_name);
 
-  BKE_lightprobe_type_set(probe, eLightProbeType(type));
+  BLK_lightprobe_type_set(probe, eLightProbeType(type));
 
   id_us_min(&probe->id);
 
@@ -788,7 +788,7 @@ static bGPdata *rna_Main_annotations_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  bGPdata *gpd = BKE_annotations_data_addnew(bmain, safe_name);
+  bGPdata *gpd = BLK_annotations_data_addnew(bmain, safe_name);
   id_us_min(&gpd->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -801,7 +801,7 @@ static GreasePencil *rna_Main_grease_pencils_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  GreasePencil *grease_pencil = BKE_grease_pencil_add(bmain, safe_name);
+  GreasePencil *grease_pencil = BLK_grease_pencil_add(bmain, safe_name);
   id_us_min(&grease_pencil->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -814,7 +814,7 @@ static Curves *rna_Main_hair_curves_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Curves *curves = BKE_curves_add(bmain, safe_name);
+  Curves *curves = BLK_curves_add(bmain, safe_name);
   id_us_min(&curves->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -827,7 +827,7 @@ static PointCloud *rna_Main_pointclouds_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  PointCloud *pointcloud = BKE_pointcloud_add(bmain, safe_name);
+  PointCloud *pointcloud = BLK_pointcloud_add(bmain, safe_name);
   id_us_min(&pointcloud->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -840,7 +840,7 @@ static Volume *rna_Main_volumes_new(Main *bmain, const char *name)
   char safe_name[MAX_ID_NAME - 2];
   rna_idname_validate(name, safe_name);
 
-  Volume *volume = BKE_volume_add(bmain, safe_name);
+  Volume *volume = BLK_volume_add(bmain, safe_name);
   id_us_min(&volume->id);
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -852,7 +852,7 @@ static Volume *rna_Main_volumes_new(Main *bmain, const char *name)
 #  define RNA_MAIN_ID_TAG_FUNCS_DEF(_func_name, _listbase_name, _id_type) \
     static void rna_Main_##_func_name##_tag(Main *bmain, bool value) \
     { \
-      BKE_main_id_tag_listbase(&bmain->_listbase_name.cast<ID>(), ID_TAG_DOIT, value); \
+      BLK_main_id_tag_listbase(&bmain->_listbase_name.cast<ID>(), ID_TAG_DOIT, value); \
     }
 
 RNA_MAIN_ID_TAG_FUNCS_DEF(cameras, cameras, ID_CA)

@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_context.hh"

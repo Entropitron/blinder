@@ -34,36 +34,36 @@
 #include "BLO_undofile.hh"
 #include "BLO_writefile.hh"
 
-#include "BKE_blender.hh"
-#include "BKE_blender_project.hh"
-#include "BKE_blendfile.hh"
-#include "BKE_callbacks.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_icons.hh"
-#include "BKE_image.hh"
-#include "BKE_image_gpu.hh"
-#include "BKE_keyconfig.h"
-#include "BKE_lib_remap.hh"
-#include "BKE_main.hh"
-#include "BKE_mball_tessellate.hh"
-#include "BKE_preferences.h"
-#include "BKE_preview_image.hh"
-#include "BKE_recents.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_sound.hh"
-#include "BKE_vfont.hh"
+#include "BLK_blender.hh"
+#include "BLK_blender_project.hh"
+#include "BLK_blendfile.hh"
+#include "BLK_callbacks.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_icons.hh"
+#include "BLK_image.hh"
+#include "BLK_image_gpu.hh"
+#include "BLK_keyconfig.h"
+#include "BLK_lib_remap.hh"
+#include "BLK_main.hh"
+#include "BLK_mball_tessellate.hh"
+#include "BLK_preferences.h"
+#include "BLK_preview_image.hh"
+#include "BLK_recents.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_sound.hh"
+#include "BLK_vfont.hh"
 
-#include "BKE_addon.h"
-#include "BKE_appdir.hh"
-#include "BKE_blender_cli_command.hh"
-#include "BKE_mask.hh"     /* Free mask clipboard. */
-#include "BKE_material.hh" /* #BKE_material_copybuf_clear. */
-#include "BKE_studiolight.h"
-#include "BKE_subdiv.hh"
-#include "BKE_tracking.hh" /* Free tracking clipboard. */
+#include "BLK_addon.h"
+#include "BLK_appdir.hh"
+#include "BLK_blender_cli_command.hh"
+#include "BLK_mask.hh"     /* Free mask clipboard. */
+#include "BLK_material.hh" /* #BLK_material_copybuf_clear. */
+#include "BLK_studiolight.h"
+#include "BLK_subdiv.hh"
+#include "BLK_tracking.hh" /* Free tracking clipboard. */
 
 #include "RE_engine.h"
 #include "RE_pipeline.h" /* `RE_` free stuff. */
@@ -203,12 +203,12 @@ static void sound_jack_sync_callback(Main *bmain, int mode, double time)
       continue;
     }
     ViewLayer *view_layer = WM_window_get_active_view_layer(&window);
-    Depsgraph *depsgraph = BKE_scene_get_depsgraph(scene, view_layer);
+    Depsgraph *depsgraph = BLK_scene_get_depsgraph(scene, view_layer);
     if (depsgraph == nullptr) {
       continue;
     }
     Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
-    BKE_sound_jack_scene_update(scene_eval, mode, time);
+    BLK_sound_jack_scene_update(scene_eval, mode, time);
   }
 }
 
@@ -218,11 +218,11 @@ void WM_init(bContext *C, int argc, const char **argv)
   if (!G.background) {
     wm_ghost_init(C); /* NOTE: it assigns C to ghost! */
     wm_init_cursor_data();
-    BKE_sound_jack_sync_callback_set(sound_jack_sync_callback);
+    BLK_sound_jack_sync_callback_set(sound_jack_sync_callback);
   }
 
-  BKE_addon_pref_type_init();
-  BKE_keyconfig_pref_type_init();
+  BLK_addon_pref_type_init();
+  BLK_keyconfig_pref_type_init();
 
   wm_operatortypes_register();
 
@@ -234,11 +234,11 @@ void WM_init(bContext *C, int argc, const char **argv)
 
   ED_undosys_type_init();
 
-  BKE_library_callback_free_notifier_reference_set(WM_main_remove_notifier_reference);
-  BKE_region_callback_free_gizmomap_set(wm_gizmomap_remove);
-  BKE_region_callback_refresh_tag_gizmomap_set(WM_gizmomap_tag_refresh);
-  BKE_library_callback_remap_editor_id_reference_set(WM_main_remap_editor_id_reference);
-  BKE_spacedata_callback_id_remap_set(ED_spacedata_id_remap_single);
+  BLK_library_callback_free_notifier_reference_set(WM_main_remove_notifier_reference);
+  BLK_region_callback_free_gizmomap_set(wm_gizmomap_remove);
+  BLK_region_callback_refresh_tag_gizmomap_set(WM_gizmomap_tag_refresh);
+  BLK_library_callback_remap_editor_id_reference_set(WM_main_remap_editor_id_reference);
+  BLK_spacedata_callback_id_remap_set(ED_spacedata_id_remap_single);
   DEG_editors_set_update_cb(ED_render_id_flush_update, ED_render_scene_update);
 
   ED_spacetypes_init();
@@ -259,14 +259,14 @@ void WM_init(bContext *C, int argc, const char **argv)
   /* Init icons & previews before reading .blend files for preview icons, which can
    * get triggered by the depsgraph. This is also done in background mode
    * for scripts that do background processing with preview icons. */
-  BKE_icons_init(BIFICONID_LAST_STATIC);
-  BKE_preview_images_init();
+  BLK_icons_init(BIFICONID_LAST_STATIC);
+  BLK_preview_images_init();
 
   WM_msgbus_types_init();
 
   /* Studio-lights needs to be init before we read the home-file,
    * otherwise the versioning cannot find the default studio-light. */
-  BKE_studiolight_init();
+  BLK_studiolight_init();
 
   BLI_assert((G.fileflags & G_FILE_NO_UI) == 0);
 
@@ -376,7 +376,7 @@ void WM_init(bContext *C, int argc, const char **argv)
     ui::string_search::read_recent_searches_file();
   }
 
-  STRNCPY(G.filepath_last_library, BKE_main_blendfile_path_from_global());
+  STRNCPY(G.filepath_last_library, BLK_main_blendfile_path_from_global());
 
   CTX_py_init_set(C, true);
 
@@ -404,7 +404,7 @@ static bool wm_init_splash_show_on_startup_check()
 
   bool use_splash = false;
 
-  const char *blendfile_path = BKE_main_blendfile_path_from_global();
+  const char *blendfile_path = BLK_main_blendfile_path_from_global();
   if (blendfile_path[0] == '\0') {
     /* Common case, no file is loaded, show the splash. */
     use_splash = true;
@@ -438,14 +438,14 @@ bool wm_init_last_project_on_startup(Main *bmain)
     return false;
   }
 
-  return BKE_blender_project_init_from_root_path(bmain, root_path);
+  return BLK_blender_project_init_from_root_path(bmain, root_path);
 }
 
 static void wm_exit_project_data_store(Main *bmain)
 {
-  BKE_blender_project_config_autosave(bmain);
+  BLK_blender_project_config_autosave(bmain);
 
-  const std::string root_path = BKE_blender_project_read_callback(
+  const std::string root_path = BLK_blender_project_read_callback(
       bmain, [](const bke::BlenderProject *project) {
         return project ? std::string(project->get_root_path()) : std::string();
       });
@@ -535,7 +535,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
 
   if (C) {
     /* Run `exit_pre` Python handlers. */
-    BKE_callback_exec_boolean(CTX_data_main(C), do_user_exit_actions, BKE_CB_EVT_EXIT_PRE);
+    BLK_callback_exec_boolean(CTX_data_main(C), do_user_exit_actions, BLK_CB_EVT_EXIT_PRE);
   }
 
   /* First wrap up running stuff, we assume only the active WM is running. */
@@ -550,7 +550,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
       char filepath[FILE_MAX];
       const int fileflags = G.fileflags | G_FILE_COMPRESS | G_FILE_RECOVER_WRITE;
 
-      BLI_path_join(filepath, sizeof(filepath), BKE_tempdir_base(), BLENDER_QUIT_FILE);
+      BLI_path_join(filepath, sizeof(filepath), BLK_tempdir_base(), BLENDER_QUIT_FILE);
 
       ED_editors_flush_edits(bmain);
       ED_image_internal_autosave_flush(bmain);
@@ -577,7 +577,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
     if (do_user_exit_actions) {
       if ((U.pref_flag & USER_PREF_FLAG_SAVE) && ((G.f & G_FLAG_USERPREF_NO_SAVE_ON_EXIT) == 0)) {
         if (U.runtime.is_dirty) {
-          BKE_blendfile_userdef_write_all(nullptr);
+          BLK_blendfile_userdef_write_all(nullptr);
         }
       }
       /* Free the callback data used on file-open
@@ -615,17 +615,17 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
    * This most run:
    * - After add-ons are disabled because they may unregister commands.
    * - Before Python exits so Python objects can be de-referenced.
-   * - Before #BKE_blender_atexit runs they free the `argv` on WIN32.
+   * - Before #BLK_blender_atexit runs they free the `argv` on WIN32.
    */
-  BKE_blender_cli_command_free_all();
+  BLK_blender_cli_command_free_all();
 
   BLI_timer_free();
 
   WM_paneltype_clear();
 
-  BKE_addon_pref_type_free();
-  BKE_keyconfig_pref_type_free();
-  BKE_materials_exit();
+  BLK_addon_pref_type_free();
+  BLK_keyconfig_pref_type_free();
+  BLK_materials_exit();
 
   wm_operatortype_free();
   wm_surfaces_free();
@@ -640,7 +640,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
 
   free_openrecent();
 
-  BKE_mball_cubeTable_free();
+  BLK_mball_cubeTable_free();
 
   /* Clear the cache which may (indirectly) contain e.g. GPU resources which need to be freed
    * before the GPU backend is destroyed. */
@@ -650,11 +650,11 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
   RE_FreeAllRender();
   RE_engines_exit();
 
-  ED_preview_free_dbase(); /* Frees a Main dbase, before #BKE_blender_free! */
+  ED_preview_free_dbase(); /* Frees a Main dbase, before #BLK_blender_free! */
 
-  BKE_tracking_clipboard_free();
-  BKE_mask_clipboard_free();
-  BKE_vfont_clipboard_free();
+  BLK_tracking_clipboard_free();
+  BLK_mask_clipboard_free();
+  BLK_vfont_clipboard_free();
 #ifdef WITH_GREASE_PENCIL_EDITOR
   ed::greasepencil::clipboard_free();
 #else
@@ -666,9 +666,9 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
   bke::subdiv::exit();
 
   /* Frees the entire library (#G_MAIN) and space-types. */
-  BKE_blender_free();
+  BLK_blender_free();
 
-  /* Important this runs after #BKE_blender_free because the window manager may be allocated
+  /* Important this runs after #BLK_blender_free because the window manager may be allocated
    * when `C` is null, holding references to undo steps which will fail to free if their types
    * have been freed first. */
   ED_undosys_type_free();
@@ -713,10 +713,10 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
   /* Option not to exit Python so this function can be called from 'atexit'. */
   if ((C == nullptr) || CTX_py_init_get(C)) {
     /* NOTE: (old note)
-     * before BKE_blender_free so Python's garbage-collection happens while library still exists.
+     * before BLK_blender_free so Python's garbage-collection happens while library still exists.
      * Needed at least for a rare crash that can happen in python-drivers.
      *
-     * Update for Blender 2.5, move after #BKE_blender_free because Blender now holds references
+     * Update for Blender 2.5, move after #BLK_blender_free because Blender now holds references
      * to #PyObject's so #Py_DECREF'ing them after Python ends causes bad problems every time
      * the python-driver bug can be fixed if it happens again we can deal with it then. */
     BPY_python_end(do_python_exit);
@@ -733,7 +733,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
     DRW_gpu_context_enable_ex(false);
     ui::exit();
     GPU_shader_cache_dir_clear_old();
-    BKE_image_free_gpu_fallback();
+    BLK_image_free_gpu_fallback();
     GPU_exit();
     DRW_gpu_context_disable_ex(false);
     DRW_gpu_context_destroy();
@@ -742,7 +742,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
     ui::exit();
   }
 
-  BKE_blender_userdef_data_free(&U, false);
+  BLK_blender_userdef_data_free(&U, false);
 
   RNA_exit(); /* Should be after #BPY_python_end so struct python slots are cleared. */
 
@@ -757,15 +757,15 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
 
   /* No need to call this early, rather do it late so that other
    * pieces of Blender using sound may exit cleanly, see also #50676. */
-  BKE_sound_exit_once();
+  BLK_sound_exit_once();
 
-  BKE_appdir_exit();
+  BLK_appdir_exit();
 
-  BKE_blender_atexit();
+  BLK_blender_atexit();
 
   wm_autosave_delete();
 
-  BKE_tempdir_session_purge();
+  BLK_tempdir_session_purge();
 
   /* Logging cannot be called after exiting (#CLOG_INFO, #CLOG_WARN etc will crash).
    * So postpone exiting until other sub-systems that may use logging have shut down. */

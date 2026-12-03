@@ -13,16 +13,16 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_object.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_eval.hh"
-#include "BKE_subdiv_foreach.hh"
-#include "BKE_subdiv_mesh.hh"
-#include "BKE_subdiv_modifier.hh"
+#include "BLK_attribute.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_object.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_eval.hh"
+#include "BLK_subdiv_foreach.hh"
+#include "BLK_subdiv_mesh.hh"
+#include "BLK_subdiv_modifier.hh"
 
 #include "BLI_linklist.hh"
 #include "BLI_mutex.hh"
@@ -1617,15 +1617,15 @@ static bool draw_subdiv_create_requested_buffers(Object &ob,
   const Mesh *mesh_eval = &mesh;
   BMesh *bm = nullptr;
   if (mesh.runtime->edit_mesh) {
-    mesh_eval = BKE_object_get_editmesh_eval_final(&ob);
-    bm = BKE_editmesh_bmesh_get_for_write(&mesh);
+    mesh_eval = BLK_object_get_editmesh_eval_final(&ob);
+    bm = BLK_editmesh_bmesh_get_for_write(&mesh);
   }
 
 #ifdef WITH_OPENSUBDIV
   draw_subdiv_invalidate_evaluator_for_orco(runtime_data->subdiv_gpu, mesh_eval);
 #endif
 
-  bke::subdiv::Subdiv *subdiv = BKE_subsurf_modifier_subdiv_descriptor_ensure(
+  bke::subdiv::Subdiv *subdiv = BLK_subsurf_modifier_subdiv_descriptor_ensure(
       runtime_data, mesh_eval, true);
   if (!subdiv) {
     return false;

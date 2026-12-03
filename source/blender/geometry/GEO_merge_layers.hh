@@ -9,7 +9,7 @@
 #include "BLI_offset_indices.hh"
 #include "BLI_virtual_array.hh"
 
-#include "BKE_attribute_filter.hh"
+#include "BLK_attribute_filter.hh"
 
 namespace blinder {
 

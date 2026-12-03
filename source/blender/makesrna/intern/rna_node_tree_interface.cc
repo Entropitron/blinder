@@ -105,13 +105,13 @@ static const EnumPropertyItem node_default_input_items[] = {
 
 #  include "BLI_string_ref.hh"
 
-#  include "BKE_attribute.hh"
-#  include "BKE_main_invariants.hh"
-#  include "BKE_node.hh"
-#  include "BKE_node_enum.hh"
-#  include "BKE_node_runtime.hh"
-#  include "BKE_node_tree_interface.hh"
-#  include "BKE_node_tree_update.hh"
+#  include "BLK_attribute.hh"
+#  include "BLK_main_invariants.hh"
+#  include "BLK_node.hh"
+#  include "BLK_node_enum.hh"
+#  include "BLK_node_runtime.hh"
+#  include "BLK_node_tree_interface.hh"
+#  include "BLK_node_tree_update.hh"
 
 #  include "BLI_set.hh"
 
@@ -144,7 +144,7 @@ static void rna_NodeTreeInterfaceItem_update(Main *bmain, Scene * /*scene*/, Poi
     return;
   }
   ntree->tree_interface.tag_item_property_changed();
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 }
 
 static void rna_NodeTreeInterfaceItem_subtype_update(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -738,13 +738,13 @@ static bNodeTreeInterfaceSocket *rna_NodeTreeInterfaceItems_new_socket(
     bNodeTreeInterfacePanel *parent)
 {
   if (parent != nullptr && !interface->find_item(parent->item)) {
-    BKE_report(reports, RPT_ERROR_INVALID_INPUT, "Parent is not part of the interface");
+    BLK_report(reports, RPT_ERROR_INVALID_INPUT, "Parent is not part of the interface");
     return nullptr;
   }
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
   bke::bNodeSocketType *typeinfo = rna_node_socket_type_from_enum(socket_type_enum);
   if (typeinfo == nullptr) {
-    BKE_report(reports, RPT_ERROR_INVALID_INPUT, "Unknown socket type");
+    BLK_report(reports, RPT_ERROR_INVALID_INPUT, "Unknown socket type");
     return nullptr;
   }
 
@@ -752,7 +752,7 @@ static bNodeTreeInterfaceSocket *rna_NodeTreeInterfaceItems_new_socket(
   if (!is_socket_type_supported(ntree->typeinfo, typeinfo)) {
     typeinfo = find_supported_socket_type(ntree->typeinfo);
     if (typeinfo == nullptr) {
-      BKE_report(reports, RPT_ERROR, "Could not find supported socket type");
+      BLK_report(reports, RPT_ERROR, "Could not find supported socket type");
       return nullptr;
     }
   }
@@ -762,10 +762,10 @@ static bNodeTreeInterfaceSocket *rna_NodeTreeInterfaceItems_new_socket(
       name, description, socket_type, flag, parent);
 
   if (socket == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Unable to create socket");
+    BLK_report(reports, RPT_ERROR, "Unable to create socket");
   }
   else {
-    BKE_main_ensure_invariants(*bmain, ntree->id);
+    BLK_main_ensure_invariants(*bmain, ntree->id);
     WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
   }
 
@@ -787,11 +787,11 @@ static bNodeTreeInterfacePanel *rna_NodeTreeInterfaceItems_new_panel(ID *id,
       name ? name : "", description ? description : "", flag, nullptr);
 
   if (panel == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Unable to create panel");
+    BLK_report(reports, RPT_ERROR, "Unable to create panel");
   }
   else {
     bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-    BKE_main_ensure_invariants(*bmain, ntree->id);
+    BLK_main_ensure_invariants(*bmain, ntree->id);
     WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
   }
 
@@ -808,7 +808,7 @@ static bNodeTreeInterfaceItem *rna_NodeTreeInterfaceItems_copy_to_parent(
 {
   if (parent != nullptr) {
     if (!interface->find_item(parent->item)) {
-      BKE_report(reports, RPT_ERROR_INVALID_INPUT, "Parent is not part of the interface");
+      BLK_report(reports, RPT_ERROR_INVALID_INPUT, "Parent is not part of the interface");
       return nullptr;
     }
   }
@@ -822,7 +822,7 @@ static bNodeTreeInterfaceItem *rna_NodeTreeInterfaceItems_copy_to_parent(
     if (ntreetype->valid_socket_type &&
         !ntreetype->valid_socket_type(ntreetype, socket->socket_typeinfo()))
     {
-      BKE_report(reports,
+      BLK_report(reports,
                  RPT_ERROR_INVALID_INPUT,
                  "Item to be copied to this interface is of an unsupported socket type");
       return nullptr;
@@ -842,11 +842,11 @@ static bNodeTreeInterfaceItem *rna_NodeTreeInterfaceItems_copy_to_parent(
   }
 
   if (item_copy == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Unable to copy item");
+    BLK_report(reports, RPT_ERROR, "Unable to copy item");
   }
   else {
     bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-    BKE_main_ensure_invariants(*bmain, ntree->id);
+    BLK_main_ensure_invariants(*bmain, ntree->id);
     WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
   }
 
@@ -860,7 +860,7 @@ static bNodeTreeInterfaceItem *rna_NodeTreeInterfaceItems_copy(ID *id,
                                                                bNodeTreeInterfaceItem *item)
 {
   if (item == &interface->root_panel.item) {
-    BKE_report(reports, RPT_ERROR_INVALID_INPUT, "Root panel can not be copied.");
+    BLK_report(reports, RPT_ERROR_INVALID_INPUT, "Root panel can not be copied.");
     return nullptr;
   }
 
@@ -877,14 +877,14 @@ static void rna_NodeTreeInterfaceItems_remove(ID *id,
                                               bool move_content_to_parent)
 {
   if (item == &interface->root_panel.item) {
-    BKE_report(reports, RPT_ERROR_INVALID_INPUT, "Root panel can not be removed.");
+    BLK_report(reports, RPT_ERROR_INVALID_INPUT, "Root panel can not be removed.");
     return;
   }
 
   interface->remove_item(*item, move_content_to_parent);
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -893,7 +893,7 @@ static void rna_NodeTreeInterfaceItems_clear(ID *id, bNodeTreeInterface *interfa
   interface->clear_items();
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -905,14 +905,14 @@ static void rna_NodeTreeInterfaceItems_move(ID *id,
                                             int to_position)
 {
   if (item == &interface->root_panel.item) {
-    BKE_report(reports, RPT_ERROR_INVALID_INPUT, "Root panel can not be moved.");
+    BLK_report(reports, RPT_ERROR_INVALID_INPUT, "Root panel can not be moved.");
     return;
   }
 
   interface->move_item(*item, to_position);
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 
@@ -925,14 +925,14 @@ static void rna_NodeTreeInterfaceItems_move_to_parent(ID *id,
                                                       int to_position)
 {
   if (item == &interface->root_panel.item) {
-    BKE_report(reports, RPT_ERROR_INVALID_INPUT, "Root panel can not be moved.");
+    BLK_report(reports, RPT_ERROR_INVALID_INPUT, "Root panel can not be moved.");
     return;
   }
 
   interface->move_item_to_parent(*item, parent, to_position);
 
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 

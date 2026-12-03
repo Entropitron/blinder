@@ -6,10 +6,10 @@
  * \ingroup edinterface
  */
 
-#include "BKE_context.hh"
-#include "BKE_idtype.hh"
-#include "BKE_linestyle.h"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_idtype.hh"
+#include "BLK_linestyle.h"
+#include "BLK_scene.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_utf8.hh"
@@ -80,7 +80,7 @@ void template_preview(Layout *layout,
 
   if (!preview_id || (preview_id[0] == '\0')) {
     /* If no identifier given, generate one from ID type. */
-    SNPRINTF_UTF8(_preview_id, "uiPreview_%s", BKE_idtype_idcode_to_name(GS(id->name)));
+    SNPRINTF_UTF8(_preview_id, "uiPreview_%s", BLK_idtype_idcode_to_name(GS(id->name)));
     preview_id = _preview_id;
   }
 
@@ -152,7 +152,7 @@ void template_preview(Layout *layout,
 
       /* EEVEE preview file has baked lighting so use_preview_world has no effect,
        * just hide the option until this feature is supported. */
-      if (!BKE_scene_uses_blender_eevee(CTX_data_scene(C))) {
+      if (!BLK_scene_uses_blender_eevee(CTX_data_scene(C))) {
         col->separator();
         col->prop(&material_ptr, "use_preview_world", UI_ITEM_NONE, "", ICON_WORLD);
       }

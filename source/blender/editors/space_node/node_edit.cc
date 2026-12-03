@@ -17,22 +17,22 @@
 #include "DNA_text_types.h"
 #include "DNA_world_types.h"
 
-#include "BKE_callbacks.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_material.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_scene_runtime.hh"
-#include "BKE_screen.hh"
+#include "BLK_callbacks.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_material.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_scene_runtime.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_vector.hh"
@@ -204,7 +204,7 @@ void snode_set_context(const bContext &C)
       (snode->treepath.last() == nullptr && ntree))
   {
     ScrArea *area = CTX_wm_area(&C);
-    ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+    ARegion *region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
     ED_node_tree_start(region, snode, ntree, id, from);
   }
 }
@@ -237,7 +237,7 @@ void ED_node_set_active(
     node->flag |= NODE_DO_OUTPUT;
     if (!was_output) {
       do_update = true;
-      BKE_ntree_update_tag_active_output_changed(ntree);
+      BLK_ntree_update_tag_active_output_changed(ntree);
     }
   }
 
@@ -256,10 +256,10 @@ void ED_node_set_active(
       }
 
       node->flag |= NODE_DO_OUTPUT;
-      BKE_ntree_update_tag_active_output_changed(ntree);
+      BLK_ntree_update_tag_active_output_changed(ntree);
     }
 
-    BKE_main_ensure_invariants(*bmain, ntree->id);
+    BLK_main_ensure_invariants(*bmain, ntree->id);
 
     if (node->flag & NODE_ACTIVE_TEXTURE) {
       /* If active texture changed, free GLSL materials. */
@@ -300,7 +300,7 @@ void ED_node_set_active(
       if (r_active_texture_changed) {
         *r_active_texture_changed = true;
       }
-      BKE_main_ensure_invariants(*bmain, ntree->id);
+      BLK_main_ensure_invariants(*bmain, ntree->id);
       WM_main_add_notifier(NC_IMAGE, nullptr);
     }
 
@@ -317,12 +317,12 @@ void ED_node_set_active(
 
       node->flag |= NODE_DO_OUTPUT;
       if (was_output == 0) {
-        BKE_ntree_update_tag_active_output_changed(ntree);
-        BKE_main_ensure_invariants(*bmain, ntree->id);
+        BLK_ntree_update_tag_active_output_changed(ntree);
+        BLK_main_ensure_invariants(*bmain, ntree->id);
       }
     }
     else if (do_update) {
-      BKE_main_ensure_invariants(*bmain, ntree->id);
+      BLK_main_ensure_invariants(*bmain, ntree->id);
     }
   }
   else if (ntree->type == NTREE_GEOMETRY) {
@@ -973,7 +973,7 @@ static wmOperatorStatus node_duplicate_exec(bContext *C, wmOperator *op)
 
     if (node->id && dupli_node_tree && !ID_IS_LINKED(node->id)) {
       ID *new_group = duplicated_node_groups.lookup_or_add_cb(node->id, [&]() {
-        ID *new_group = BKE_id_copy(bmain, node->id);
+        ID *new_group = BLK_id_copy(bmain, node->id);
         /* Remove user added by copying. */
         id_us_min(new_group);
         return new_group;
@@ -1064,7 +1064,7 @@ static wmOperatorStatus node_duplicate_exec(bContext *C, wmOperator *op)
   }
 
   tree_draw_order_update(*snode->edittree);
-  BKE_main_ensure_invariants(*bmain, snode->edittree->id);
+  BLK_main_ensure_invariants(*bmain, snode->edittree->id);
   return OPERATOR_FINISHED;
 }
 
@@ -1127,7 +1127,7 @@ static wmOperatorStatus node_read_viewlayers_exec(bContext *C, wmOperator * /*op
     }
   }
 
-  BKE_main_ensure_invariants(*bmain, edit_tree.id);
+  BLK_main_ensure_invariants(*bmain, edit_tree.id);
 
   return OPERATOR_FINISHED;
 }
@@ -1260,7 +1260,7 @@ static void node_flag_toggle_exec(SpaceNode *snode,
       }
 
       if (tag_update) {
-        BKE_ntree_update_tag_node_property(snode->edittree, node);
+        BLK_ntree_update_tag_node_property(snode->edittree, node);
       }
     }
   }
@@ -1312,7 +1312,7 @@ static wmOperatorStatus node_preview_toggle_exec(bContext *C, wmOperator * /*op*
   WM_event_add_notifier(C, NC_NODE | NA_EDITED, &snode->edittree->id);
   WM_event_add_notifier(C, NC_NODE | ND_DISPLAY, &snode->edittree->id);
 
-  BKE_main_ensure_invariants(*CTX_data_main(C), snode->edittree->id);
+  BLK_main_ensure_invariants(*CTX_data_main(C), snode->edittree->id);
 
   return OPERATOR_FINISHED;
 }
@@ -1383,8 +1383,8 @@ static wmOperatorStatus node_activate_viewer_exec(bContext *C, wmOperator * /*op
     return OPERATOR_CANCELLED;
   }
 
-  BKE_ntree_update_tag_active_output_changed(snode->edittree);
-  BKE_main_ensure_invariants(*bmain, snode->edittree->id);
+  BLK_ntree_update_tag_active_output_changed(snode->edittree);
+  BLK_main_ensure_invariants(*bmain, snode->edittree->id);
   return OPERATOR_FINISHED;
 }
 
@@ -1418,7 +1418,7 @@ static wmOperatorStatus test_inline_shader_nodes_exec(bContext *C, wmOperator * 
   bke::node_set_selected(*group_node, true);
   bke::node_set_active(ntree, *group_node);
 
-  BKE_main_ensure_invariants(bmain);
+  BLK_main_ensure_invariants(bmain);
 
   return OPERATOR_FINISHED;
 }
@@ -1448,13 +1448,13 @@ static wmOperatorStatus node_deactivate_viewer_exec(bContext *C, wmOperator * /*
     }
     if (node == active_viewer) {
       node->flag &= ~NODE_DO_OUTPUT;
-      BKE_ntree_update_tag_node_property(snode.edittree, node);
+      BLK_ntree_update_tag_node_property(snode.edittree, node);
       /* At most, only one viewer is active so break early. */
       break;
     }
   }
 
-  BKE_main_ensure_invariants(*CTX_data_main(C), snode.edittree->id);
+  BLK_main_ensure_invariants(*CTX_data_main(C), snode.edittree->id);
 
   return OPERATOR_FINISHED;
 }
@@ -1580,7 +1580,7 @@ static wmOperatorStatus node_socket_toggle_exec(bContext *C, wmOperator * /*op*/
     }
   }
 
-  BKE_main_ensure_invariants(*CTX_data_main(C), snode->edittree->id);
+  BLK_main_ensure_invariants(*CTX_data_main(C), snode->edittree->id);
 
   WM_event_add_notifier(C, NC_NODE | ND_DISPLAY, nullptr);
   /* Hack to force update of the button state after drawing, see #112462. */
@@ -1620,11 +1620,11 @@ static wmOperatorStatus node_mute_exec(bContext *C, wmOperator * /*op*/)
   for (bNode *node : snode->edittree->all_nodes()) {
     if (node->is_selected() && !node->typeinfo->no_muting) {
       node->flag ^= NODE_MUTED;
-      BKE_ntree_update_tag_node_mute(snode->edittree, node);
+      BLK_ntree_update_tag_node_mute(snode->edittree, node);
     }
   }
 
-  BKE_main_ensure_invariants(*bmain, snode->edittree->id);
+  BLK_main_ensure_invariants(*bmain, snode->edittree->id);
 
   return OPERATOR_FINISHED;
 }
@@ -1747,7 +1747,7 @@ static wmOperatorStatus node_delete_exec(bContext *C, wmOperator * /*op*/)
   WM_event_handling_break(*C);
 
   ED_node_set_active_viewer_key(snode);
-  BKE_main_ensure_invariants(*bmain, snode->edittree->id);
+  BLK_main_ensure_invariants(*bmain, snode->edittree->id);
   WM_event_add_notifier(C, NC_WINDOW | NA_REMOVED, nullptr);
 
   return OPERATOR_FINISHED;
@@ -1797,7 +1797,7 @@ static wmOperatorStatus node_delete_reconnect_exec(bContext *C, wmOperator * /*o
 
   WM_event_handling_break(*C);
 
-  BKE_main_ensure_invariants(*bmain, snode->edittree->id);
+  BLK_main_ensure_invariants(*bmain, snode->edittree->id);
 
   return OPERATOR_FINISHED;
 }
@@ -1973,8 +1973,8 @@ static wmOperatorStatus viewer_border_exec(bContext *C, wmOperator *op)
 
   ED_preview_kill_jobs(CTX_wm_manager(C), bmain);
 
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  Image *ima = BLK_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
 
   if (ibuf) {
     ARegion *region = CTX_wm_region(C);
@@ -2009,7 +2009,7 @@ static wmOperatorStatus viewer_border_exec(bContext *C, wmOperator *op)
         btree->flag |= NTREE_VIEWER_BORDER;
       }
 
-      BKE_main_ensure_invariants(*bmain, btree->id);
+      BLK_main_ensure_invariants(*bmain, btree->id);
       WM_event_add_notifier(C, NC_NODE | ND_DISPLAY, nullptr);
     }
     else {
@@ -2017,7 +2017,7 @@ static wmOperatorStatus viewer_border_exec(bContext *C, wmOperator *op)
     }
   }
 
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 
   return OPERATOR_FINISHED;
 }
@@ -2049,7 +2049,7 @@ static wmOperatorStatus clear_viewer_border_exec(bContext *C, wmOperator * /*op*
   bNodeTree *btree = snode->nodetree;
 
   btree->flag &= ~NTREE_VIEWER_BORDER;
-  BKE_main_ensure_invariants(*CTX_data_main(C), btree->id);
+  BLK_main_ensure_invariants(*CTX_data_main(C), btree->id);
   WM_event_add_notifier(C, NC_NODE | ND_DISPLAY, nullptr);
 
   return OPERATOR_FINISHED;
@@ -2098,8 +2098,8 @@ static wmOperatorStatus node_cryptomatte_add_socket_exec(bContext *C, wmOperator
 
   ntreeCompositCryptomatteAddSocket(node);
 
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*CTX_data_main(C), ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*CTX_data_main(C), ntree->id);
 
   return OPERATOR_FINISHED;
 }
@@ -2149,8 +2149,8 @@ static wmOperatorStatus node_cryptomatte_remove_socket_exec(bContext *C, wmOpera
     return OPERATOR_CANCELLED;
   }
 
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*CTX_data_main(C), ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*CTX_data_main(C), ntree->id);
 
   return OPERATOR_FINISHED;
 }

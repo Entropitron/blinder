@@ -531,12 +531,12 @@ struct ID {
   /**
    * Allocated runtime data, never written on disk or in undo steps.
    *
-   * _Always_ valid for code handling IDs managed by the `BKE_lib_id` API.
+   * _Always_ valid for code handling IDs managed by the `BLK_lib_id` API.
    *
    * Internal low-level implementation of ID creation/copying/deletion, and code handling IDs
    * themselves in non-standard ways (mainly the CoW IDs in depsgraph, and some temporary IDs in
-   * readfile) may have to manage this pointer themselves (see also #BKE_libblock_runtime_ensure
-   * and #BKE_libblock_free_runtime_data).
+   * readfile) may have to manage this pointer themselves (see also #BLK_libblock_runtime_ensure
+   * and #BLK_libblock_free_runtime_data).
    */
   bke::id::ID_Runtime *runtime = nullptr;
 
@@ -636,7 +636,7 @@ enum ePreviewImage_Tag : short {
 ENUM_OPERATORS(ePreviewImage_Tag)
 
 /**
- * This type allows shallow copies. Use #BKE_previewimg_free() to release contained resources.
+ * This type allows shallow copies. Use #BLK_previewimg_free() to release contained resources.
  * Don't call this for shallow copies (or the original instance will have dangling pointers).
  */
 struct PreviewImage {
@@ -686,11 +686,11 @@ struct PreviewImage {
 #define ID_CHECK_UNDO(id) (!ELEM(GS((id)->name), ID_SCR, ID_WM, ID_WS, ID_BR))
 
 #define ID_BLEND_PATH(_bmain, _id) \
-  ((_id)->lib ? BKE_main_blendfile_path_from_library(*(_id)->lib) : \
-                BKE_main_blendfile_path((_bmain)))
+  ((_id)->lib ? BLK_main_blendfile_path_from_library(*(_id)->lib) : \
+                BLK_main_blendfile_path((_bmain)))
 #define ID_BLEND_PATH_FROM_GLOBAL(_id) \
-  ((_id)->lib ? BKE_main_blendfile_path_from_library(*(_id)->lib) : \
-                BKE_main_blendfile_path_from_global())
+  ((_id)->lib ? BLK_main_blendfile_path_from_library(*(_id)->lib) : \
+                BLK_main_blendfile_path_from_global())
 
 #define ID_MISSING(_id) ((id_cast<const ID *>(_id)->tag & ID_TAG_MISSING) != 0)
 
@@ -711,11 +711,11 @@ struct PreviewImage {
     ID_TYPE_SUPPORTS_ASSET_EDITABLE(id_cast<const ID *>(_id)->id_type())))
 
 /* Note that these are fairly high-level checks, should be used at user interaction level, not in
- * BKE_library_override typically (especially due to the check on ID_TAG_EXTERN). */
+ * BLK_library_override typically (especially due to the check on ID_TAG_EXTERN). */
 #define ID_IS_OVERRIDABLE_LIBRARY_HIERARCHY(_id) \
   (ID_IS_LINKED(_id) && !ID_MISSING(_id) && \
    (id_cast<const ID *>(_id)->flag & ID_FLAG_EMBEDDED_DATA) == 0 && \
-   (BKE_idtype_get_info_from_id(id_cast<const ID *>(_id))->flags & IDTYPE_FLAGS_NO_LIBLINKING) == \
+   (BLK_idtype_get_info_from_id(id_cast<const ID *>(_id))->flags & IDTYPE_FLAGS_NO_LIBLINKING) == \
        0 && \
    !ELEM((id_cast<const ID *>(_id))->id_type(), ID_SCE))
 #define ID_IS_OVERRIDABLE_LIBRARY(_id) \
@@ -747,7 +747,7 @@ struct PreviewImage {
   (!ELEM(_id_type, ID_LI, ID_SCR, ID_VF, ID_BR, ID_WM, ID_PAL, ID_PC, ID_WS, ID_IM))
 
 /* Check whether data-block type requires copy-on-evaluation from #ID_RECALC_PARAMETERS.
- * Keep in sync with #BKE_id_eval_properties_copy. */
+ * Keep in sync with #BLK_id_eval_properties_copy. */
 #define ID_TYPE_SUPPORTS_PARAMS_WITHOUT_COW(id_type) ELEM(id_type, ID_ME)
 
 /* This used to be ELEM(id_type, ID_IP), currently there is no deprecated ID
@@ -1010,7 +1010,7 @@ enum eID_Tag : int {
    */
   ID_TAG_NO_USER_REFCOUNT = 1 << 25,
   /**
-   * ID was not allocated by standard system (BKE_libblock_alloc), do not free its memory
+   * ID was not allocated by standard system (BLK_libblock_alloc), do not free its memory
    * (usual type-specific freeing is called though).
    *
    * RESET_NEVER
@@ -1250,7 +1250,7 @@ enum IDRecalcFlag {
 
 /**
  * This enum defines the index assigned to each type of IDs in the array returned by
- * #BKE_main_lists_get, and by extension, controls the default order in which each ID type is
+ * #BLK_main_lists_get, and by extension, controls the default order in which each ID type is
  * processed during standard 'foreach' looping over all IDs of a #Main data-base.
  *
  * About Order:
@@ -1264,7 +1264,7 @@ enum IDRecalcFlag {
  *   #Material <- #Mesh <- #Object <- #Collection <- #Scene
  *
  * Default order of processing of IDs in 'foreach' macros (#FOREACH_MAIN_ID_BEGIN and the like),
- * built on top of #BKE_main_lists_get, is actually reversed compared to the order defined here,
+ * built on top of #BLK_main_lists_get, is actually reversed compared to the order defined here,
  * since processing usually needs to happen on users before it happens on used IDs (when freeing
  * e.g.).
  *
@@ -1276,7 +1276,7 @@ enum IDRecalcFlag {
  * relationships in a non-recursive pattern: in typical cases, a vast majority of those
  * relationships can be processed fine in the first pass, and only few additional passes are
  * required to address all remaining relationship cases.
- * See e.g. how #BKE_library_unused_linked_data_set_tag is doing this.
+ * See e.g. how #BLK_library_unused_linked_data_set_tag is doing this.
  */
 enum eID_Index {
   /* Special case: Library, should never ever depend on any other type. */

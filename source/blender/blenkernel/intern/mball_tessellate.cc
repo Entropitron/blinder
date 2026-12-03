@@ -30,11 +30,11 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_global.hh"
-#include "BKE_mball_tessellate.hh" /* own include */
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
+#include "BLK_global.hh"
+#include "BLK_mball_tessellate.hh" /* own include */
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -829,7 +829,7 @@ static void makecubetable()
   }
 }
 
-void BKE_mball_cubeTable_free()
+void BLK_mball_cubeTable_free()
 {
   for (int i = 0; i < 256; i++) {
     INTLISTS *lists = cubetable[i];
@@ -1188,7 +1188,7 @@ static void init_meta(Depsgraph *depsgraph, PROCESS *process, Scene *scene, Obje
   const eEvaluationMode deg_eval_mode = DEG_get_mode(depsgraph);
   const short parenting_dupli_transflag = (OB_DUPLIFACES | OB_DUPLIVERTS);
 
-  /* Copy object matrices to cope with duplicators from #BKE_scene_base_iter_next. */
+  /* Copy object matrices to cope with duplicators from #BLK_scene_base_iter_next. */
   float obinv[4][4], obmat[4][4];
   copy_m4_m4(obmat, ob->object_to_world().ptr());
   invert_m4_m4(obinv, ob->object_to_world().ptr());
@@ -1196,8 +1196,8 @@ static void init_meta(Depsgraph *depsgraph, PROCESS *process, Scene *scene, Obje
   BLI_string_split_name_number(ob->id.name + 2, '.', obname, &obnr);
 
   /* make main array */
-  BKE_scene_base_iter_next(depsgraph, &iter, &sce_iter, 0, nullptr, nullptr);
-  while (BKE_scene_base_iter_next(depsgraph, &iter, &sce_iter, 1, &base, &bob)) {
+  BLK_scene_base_iter_next(depsgraph, &iter, &sce_iter, 0, nullptr, nullptr);
+  while (BLK_scene_base_iter_next(depsgraph, &iter, &sce_iter, 1, &base, &bob)) {
     if (bob->type != OB_MBALL) {
       continue;
     }
@@ -1206,7 +1206,7 @@ static void init_meta(Depsgraph *depsgraph, PROCESS *process, Scene *scene, Obje
      * the instancer is visible too. */
     if ((base->flag_legacy & OB_FROMDUPLI) == 0 && ob->parent != nullptr &&
         (ob->parent->transflag & parenting_dupli_transflag) != 0 &&
-        (BKE_object_visibility(ob->parent, deg_eval_mode) & OB_VISIBLE_SELF) == 0)
+        (BLK_object_visibility(ob->parent, deg_eval_mode) & OB_VISIBLE_SELF) == 0)
     {
       continue;
     }
@@ -1363,7 +1363,7 @@ static void init_meta(Depsgraph *depsgraph, PROCESS *process, Scene *scene, Obje
   }
 }
 
-Mesh *BKE_mball_polygonize(Depsgraph *depsgraph, Scene *scene, Object *ob)
+Mesh *BLK_mball_polygonize(Depsgraph *depsgraph, Scene *scene, Object *ob)
 {
   PROCESS process{};
   const bool is_render = DEG_get_mode(depsgraph) == DAG_EVAL_RENDER;
@@ -1448,7 +1448,7 @@ Mesh *BKE_mball_polygonize(Depsgraph *depsgraph, Scene *scene, Object *ob)
     corners_num += count;
   }
 
-  Mesh *mesh = BKE_mesh_new_nomain(int(process.co.size()), 0, int(process.curindex), corners_num);
+  Mesh *mesh = BLK_mesh_new_nomain(int(process.co.size()), 0, int(process.curindex), corners_num);
   mesh->vert_positions_for_write().copy_from(process.co);
   MutableSpan<int> face_offsets = mesh->face_offsets_for_write();
   MutableSpan<int> corner_verts = mesh->corner_verts_for_write();

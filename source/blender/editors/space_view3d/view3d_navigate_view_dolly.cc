@@ -6,8 +6,8 @@
  * \ingroup spview3d
  */
 
-#include "BKE_context.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_report.hh"
 
 #include "BLI_math_vector_c.hh"
 
@@ -61,7 +61,7 @@ static bool viewdolly_offset_lock_check(bContext *C, wmOperator *op)
   View3D *v3d = CTX_wm_view3d(C);
   RegionView3D *rv3d = CTX_wm_region_view3d(C);
   if (ED_view3d_offset_lock_check(v3d, rv3d)) {
-    BKE_report(op->reports, RPT_WARNING, "Cannot dolly when the view offset is locked");
+    BLK_report(op->reports, RPT_WARNING, "Cannot dolly when the view offset is locked");
     return true;
   }
   return false;

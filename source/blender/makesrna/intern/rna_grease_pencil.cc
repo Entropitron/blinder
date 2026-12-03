@@ -6,7 +6,7 @@
  * \ingroup RNA
  */
 
-#include "BKE_attribute.h"
+#include "BLK_attribute.h"
 
 #include "BLT_translation.hh"
 
@@ -44,10 +44,10 @@ const EnumPropertyItem rna_enum_stroke_depth_order_items[] = {
 
 #  include <fmt/format.h>
 
-#  include "BKE_attribute.hh"
-#  include "BKE_curves.hh"
-#  include "BKE_global.hh"
-#  include "BKE_grease_pencil.hh"
+#  include "BLK_attribute.hh"
+#  include "BLK_curves.hh"
+#  include "BLK_global.hh"
+#  include "BLK_grease_pencil.hh"
 
 #  include "BLI_listbase.hh"
 #  include "BLI_math_matrix.hh"

@@ -16,9 +16,9 @@
 
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_report.hh"
 
 #include "BLT_translation.hh"
 
@@ -283,7 +283,7 @@ wmOperatorStatus wm_stereo3d_set_exec(bContext *C, wmOperator *op)
       /* Pass. */
     }
     else {
-      BKE_report(
+      BLK_report(
           op->reports,
           RPT_ERROR,
           "Failed to create a window without quad-buffer support, you may experience flickering");
@@ -295,24 +295,24 @@ wmOperatorStatus wm_stereo3d_set_exec(bContext *C, wmOperator *op)
 
     /* #ED_workspace_layout_duplicate() can't handle other cases yet #44688 */
     if (screen->state != SCREENNORMAL) {
-      BKE_report(
+      BLK_report(
           op->reports, RPT_ERROR, "Failed to switch to Time Sequential mode when in fullscreen");
       ok = false;
     }
     /* Page-flip requires a new window to be created with the proper OS flags. */
     else if ((win_dst = wm_window_copy_test(C, win_src, false, false))) {
       if (GPU_stereo_quadbuffer_support()) {
-        BKE_report(op->reports, RPT_INFO, "Quad-buffer window successfully created");
+        BLK_report(op->reports, RPT_INFO, "Quad-buffer window successfully created");
       }
       else {
         wm_window_close(C, wm, win_dst);
         win_dst = nullptr;
-        BKE_report(op->reports, RPT_ERROR, "Quad-buffer not supported by the system");
+        BLK_report(op->reports, RPT_ERROR, "Quad-buffer not supported by the system");
         ok = false;
       }
     }
     else {
-      BKE_report(op->reports,
+      BLK_report(op->reports,
                  RPT_ERROR,
                  "Failed to create a window compatible with the time sequential display method");
       ok = false;
@@ -321,7 +321,7 @@ wmOperatorStatus wm_stereo3d_set_exec(bContext *C, wmOperator *op)
 
   if (wm_stereo3d_is_fullscreen_required(eStereoDisplayMode(s3dd->stereo3d_format.display_mode))) {
     if (!is_fullscreen) {
-      BKE_report(op->reports, RPT_INFO, "Stereo 3D Mode requires the window to be fullscreen");
+      BLK_report(op->reports, RPT_INFO, "Stereo 3D Mode requires the window to be fullscreen");
     }
   }
 

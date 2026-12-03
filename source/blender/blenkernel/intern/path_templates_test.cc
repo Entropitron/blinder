@@ -4,8 +4,8 @@
 
 #include <fmt/format.h>
 
-#include "BKE_gtest_base.hh"
-#include "BKE_path_templates.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_path_templates.hh"
 
 #include "testing/testing.h"
 
@@ -431,7 +431,7 @@ TEST_F(PathTemplatesTest, validate_and_apply_template)
     STRNCPY(path, test_case.path_in);
 
     /* Do validation first, which shouldn't modify the path. */
-    const Vector<Error> validation_errors = BKE_path_validate_template(path, variables);
+    const Vector<Error> validation_errors = BLK_path_validate_template(path, variables);
     EXPECT_EQ(validation_errors, test_case.expected_errors)
         << "  Template errors: " << errors_to_string(validation_errors) << std::endl
         << "  Expected errors: " << errors_to_string(test_case.expected_errors) << std::endl
@@ -440,7 +440,7 @@ TEST_F(PathTemplatesTest, validate_and_apply_template)
         << "  Note: test_case.path_in = " << test_case.path_in << std::endl;
 
     /* Then do application, which should modify the path. */
-    const Vector<Error> application_errors = BKE_path_apply_template(path, FILE_MAX, variables);
+    const Vector<Error> application_errors = BLK_path_apply_template(path, FILE_MAX, variables);
     EXPECT_EQ(application_errors, test_case.expected_errors)
         << "  Template errors: " << errors_to_string(application_errors) << std::endl
         << "  Expected errors: " << errors_to_string(test_case.expected_errors) << std::endl
@@ -452,11 +452,11 @@ TEST_F(PathTemplatesTest, validate_and_apply_template)
 
 TEST_F(PathTemplatesTest, escape_template)
 {
-  EXPECT_EQ(BKE_path_template_escape(""), "");
-  EXPECT_EQ(BKE_path_template_escape("{"), "{{");
-  EXPECT_EQ(BKE_path_template_escape("}"), "}}");
-  EXPECT_EQ(BKE_path_template_escape("/studio/pröj/日本語.ocio"), "/studio/pröj/日本語.ocio");
-  EXPECT_EQ(BKE_path_template_escape("/studio/{pröj}/日本語.ocio"),
+  EXPECT_EQ(BLK_path_template_escape(""), "");
+  EXPECT_EQ(BLK_path_template_escape("{"), "{{");
+  EXPECT_EQ(BLK_path_template_escape("}"), "}}");
+  EXPECT_EQ(BLK_path_template_escape("/studio/pröj/日本語.ocio"), "/studio/pröj/日本語.ocio");
+  EXPECT_EQ(BLK_path_template_escape("/studio/{pröj}/日本語.ocio"),
             "/studio/{{pröj}}/日本語.ocio");
 }
 
@@ -555,7 +555,7 @@ TEST_F(PathTemplatesTest, apply_template_alloc)
     char *buffer = MEM_new_array_uninitialized<char>(in_size, __func__);
     BLI_strncpy(buffer, test_case.path_in, in_size);
 
-    const Vector<Error> application_errors = BKE_path_apply_template_alloc(
+    const Vector<Error> application_errors = BLK_path_apply_template_alloc(
         &buffer, max_output_alloc_size, variables);
     EXPECT_EQ(application_errors, test_case.expected_errors)
         << "  Template errors: " << errors_to_string(application_errors) << std::endl

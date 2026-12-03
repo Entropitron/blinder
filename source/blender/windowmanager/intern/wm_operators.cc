@@ -51,27 +51,27 @@
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_anim_data.hh"
-#include "BKE_brush.hh"
-#include "BKE_colortools.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_image.hh"
-#include "BKE_image_format.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_paint.hh"
-#include "BKE_preview_image.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh" /* #BKE_ST_MAXNAME. */
-#include "BKE_wm_runtime.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_brush.hh"
+#include "BLK_colortools.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_image.hh"
+#include "BLK_image_format.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_paint.hh"
+#include "BLK_preview_image.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh" /* #BLK_ST_MAXNAME. */
+#include "BLK_wm_runtime.hh"
 
-#include "BKE_idtype.hh"
+#include "BLK_idtype.hh"
 
 #include "BLF_api.hh"
 
@@ -216,7 +216,7 @@ static bool operator_idname_ok_or_report_impl(ReportList *reports,
     else if (*ch == '.') {
       if (ch == idname || (*(ch + 1) == '\0')) {
         std::string error_prefix = error_prefix_fn();
-        BKE_reportf(
+        BLK_reportf(
             reports, RPT_ERROR, "%sInvalid character at position %d", error_prefix.c_str(), i);
         return false;
       }
@@ -224,7 +224,7 @@ static bool operator_idname_ok_or_report_impl(ReportList *reports,
     }
     else {
       std::string error_prefix = error_prefix_fn();
-      BKE_reportf(
+      BLK_reportf(
           reports, RPT_ERROR, "%sInvalid character at position %d", error_prefix.c_str(), i);
       return false;
     }
@@ -232,7 +232,7 @@ static bool operator_idname_ok_or_report_impl(ReportList *reports,
 
   if (i > OP_MAX_PY_IDNAME) {
     std::string error_prefix = error_prefix_fn();
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%sIdentifier too long, maximum length is %d",
                 error_prefix.c_str(),
@@ -242,7 +242,7 @@ static bool operator_idname_ok_or_report_impl(ReportList *reports,
 
   if (dot != 1) {
     std::string error_prefix = error_prefix_fn();
-    BKE_reportf(reports, RPT_ERROR, "%sMust contain 1 '.' character", error_prefix.c_str());
+    BLK_reportf(reports, RPT_ERROR, "%sMust contain 1 '.' character", error_prefix.c_str());
     return false;
   }
   return true;
@@ -560,7 +560,7 @@ static const char *wm_context_member_from_ptr(const bContext *C,
       }
       case ID_MA: {
 #  define ID_CAST_OBMATACT(id_pt) \
-    BKE_object_material_get(((Object *)id_pt), ((Object *)id_pt)->actcol)
+    BLK_object_material_get(((Object *)id_pt), ((Object *)id_pt)->actcol)
         CTX_TEST_PTR_ID_CAST(
             C, "object", "object.active_material", ID_CAST_OBMATACT, ptr->owner_id);
         break;
@@ -1275,7 +1275,7 @@ bool WM_operator_filesel_ensure_ext_imtype(wmOperator *op, const ImageFormatData
   /* Don't nullptr check prop, this can only run on ops with a 'filepath'. */
   PropertyRNA *prop = RNA_struct_find_property(op->ptr, "filepath");
   RNA_property_string_get(op->ptr, prop, filepath);
-  if (BKE_image_path_ext_from_imformat_ensure(filepath, sizeof(filepath), im_format)) {
+  if (BLK_image_path_ext_from_imformat_ensure(filepath, sizeof(filepath), im_format)) {
     RNA_property_string_set(op->ptr, prop, filepath);
     /* NOTE: we could check for and update 'filename' here,
      * but so far nothing needs this. */
@@ -1346,17 +1346,17 @@ ID *WM_operator_drop_load_path(bContext *C, wmOperator *op, const short idcode)
     errno = 0;
 
     if (idcode == ID_IM) {
-      id = reinterpret_cast<ID *>(BKE_image_load_exists(bmain, filepath, true, &exists));
+      id = reinterpret_cast<ID *>(BLK_image_load_exists(bmain, filepath, true, &exists));
     }
     else {
       BLI_assert_unreachable();
     }
 
     if (!id) {
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_ERROR,
                   "Cannot read %s '%s': %s",
-                  BKE_idtype_idcode_to_name(idcode),
+                  BLK_idtype_idcode_to_name(idcode),
                   filepath,
                   errno ? strerror(errno) : RPT_("unsupported format"));
       return nullptr;
@@ -1365,7 +1365,7 @@ ID *WM_operator_drop_load_path(bContext *C, wmOperator *op, const short idcode)
     if (is_relative_path) {
       if (exists == false) {
         if (idcode == ID_IM) {
-          BLI_path_rel((id_cast<Image *>(id))->filepath, BKE_main_blendfile_path(bmain));
+          BLI_path_rel((id_cast<Image *>(id))->filepath, BLK_main_blendfile_path(bmain));
         }
         else {
           BLI_assert_unreachable();
@@ -1389,12 +1389,12 @@ ID *WM_operator_drop_load_path(bContext *C, wmOperator *op, const short idcode)
     if (RNA_struct_property_is_set(op->ptr, "name")) {
       char name[MAX_ID_NAME - 2];
       RNA_string_get(op->ptr, "name", name);
-      BKE_reportf(
-          op->reports, RPT_ERROR, "%s '%s' not found", BKE_idtype_idcode_to_name(idcode), name);
+      BLK_reportf(
+          op->reports, RPT_ERROR, "%s '%s' not found", BLK_idtype_idcode_to_name(idcode), name);
       return nullptr;
     }
 
-    BKE_reportf(op->reports, RPT_ERROR, "%s not found", BKE_idtype_idcode_to_name(idcode));
+    BLK_reportf(op->reports, RPT_ERROR, "%s not found", BLK_idtype_idcode_to_name(idcode));
     return nullptr;
   }
 
@@ -1827,7 +1827,7 @@ static wmOperatorStatus wm_operator_props_popup_ex(
     std::optional<std::string> message = std::nullopt)
 {
   if ((op->type->flag & OPTYPE_REGISTER) == 0) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_ERROR,
                 "Operator '%s' does not have register enabled, incorrect invoke function",
                 op->type->idname);
@@ -1836,7 +1836,7 @@ static wmOperatorStatus wm_operator_props_popup_ex(
 
   if (do_redo) {
     if ((op->type->flag & OPTYPE_UNDO) == 0) {
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_ERROR,
                   "Operator '%s' does not have undo enabled, incorrect invoke function",
                   op->type->idname);
@@ -1926,14 +1926,14 @@ wmOperatorStatus WM_operator_redo_popup(bContext *C, wmOperator *op)
 {
   /* `CTX_wm_reports(C)` because operator is on stack, not active in event system. */
   if ((op->type->flag & OPTYPE_REGISTER) == 0) {
-    BKE_reportf(CTX_wm_reports(C),
+    BLK_reportf(CTX_wm_reports(C),
                 RPT_ERROR,
                 "Operator redo '%s' does not have register enabled, incorrect invoke function",
                 op->type->idname);
     return OPERATOR_CANCELLED;
   }
   if (op->type->poll && op->type->poll(C) == 0) {
-    BKE_reportf(
+    BLK_reportf(
         CTX_wm_reports(C), RPT_ERROR, "Operator redo '%s': wrong context", op->type->idname);
     return OPERATOR_CANCELLED;
   }
@@ -2039,7 +2039,7 @@ static wmOperatorStatus wm_operator_defaults_exec(bContext *C, wmOperator *op)
   PointerRNA ptr = CTX_data_pointer_get_type(C, "active_operator", RNA_Operator);
 
   if (!ptr) {
-    BKE_report(op->reports, RPT_ERROR, "No operator in context");
+    BLK_report(op->reports, RPT_ERROR, "No operator in context");
     return OPERATOR_CANCELLED;
   }
 
@@ -2241,7 +2241,7 @@ static void WM_OT_search_single_menu(wmOperatorType *ot)
 
 static wmOperatorStatus wm_call_menu_exec(bContext *C, wmOperator *op)
 {
-  char idname[BKE_ST_MAXNAME];
+  char idname[BLK_ST_MAXNAME];
   RNA_string_get(op->ptr, "name", idname);
 
   return ui::popup_menu_invoke(C, idname, op->reports);
@@ -2249,7 +2249,7 @@ static wmOperatorStatus wm_call_menu_exec(bContext *C, wmOperator *op)
 
 static std::string wm_call_menu_get_name(wmOperatorType *ot, PointerRNA *ptr)
 {
-  char idname[BKE_ST_MAXNAME];
+  char idname[BLK_ST_MAXNAME];
   RNA_string_get(ptr, "name", idname);
   MenuType *mt = WM_menutype_find(idname, true);
   return (mt) ? CTX_IFACE_(mt->translation_context, mt->label) :
@@ -2260,7 +2260,7 @@ static std::string wm_call_menu_get_description(bContext * /*C*/,
                                                 wmOperatorType * /*ot*/,
                                                 PointerRNA *ptr)
 {
-  char idname[BKE_ST_MAXNAME];
+  char idname[BLK_ST_MAXNAME];
   RNA_string_get(ptr, "name", idname);
   MenuType *mt = WM_menutype_find(idname, true);
   if (!mt) {
@@ -2287,7 +2287,7 @@ static void WM_OT_call_menu(wmOperatorType *ot)
 
   PropertyRNA *prop;
 
-  prop = RNA_def_string(ot->srna, "name", nullptr, BKE_ST_MAXNAME, "Name", "Name of the menu");
+  prop = RNA_def_string(ot->srna, "name", nullptr, BLK_ST_MAXNAME, "Name", "Name of the menu");
   RNA_def_property_string_search_func_runtime(
       prop,
       WM_menutype_idname_visit_for_search,
@@ -2297,7 +2297,7 @@ static void WM_OT_call_menu(wmOperatorType *ot)
 
 static wmOperatorStatus wm_call_pie_menu_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  char idname[BKE_ST_MAXNAME];
+  char idname[BLK_ST_MAXNAME];
   RNA_string_get(op->ptr, "name", idname);
 
   return ui::pie_menu_invoke(C, idname, event);
@@ -2305,7 +2305,7 @@ static wmOperatorStatus wm_call_pie_menu_invoke(bContext *C, wmOperator *op, con
 
 static wmOperatorStatus wm_call_pie_menu_exec(bContext *C, wmOperator *op)
 {
-  char idname[BKE_ST_MAXNAME];
+  char idname[BLK_ST_MAXNAME];
   RNA_string_get(op->ptr, "name", idname);
 
   return ui::pie_menu_invoke(C, idname, CTX_wm_window(C)->runtime->eventstate);
@@ -2326,7 +2326,7 @@ static void WM_OT_call_menu_pie(wmOperatorType *ot)
 
   PropertyRNA *prop;
 
-  prop = RNA_def_string(ot->srna, "name", nullptr, BKE_ST_MAXNAME, "Name", "Name of the pie menu");
+  prop = RNA_def_string(ot->srna, "name", nullptr, BLK_ST_MAXNAME, "Name", "Name of the pie menu");
   RNA_def_property_string_search_func_runtime(
       prop,
       WM_menutype_idname_visit_for_search,
@@ -2336,7 +2336,7 @@ static void WM_OT_call_menu_pie(wmOperatorType *ot)
 
 static wmOperatorStatus wm_call_panel_exec(bContext *C, wmOperator *op)
 {
-  char idname[BKE_ST_MAXNAME];
+  char idname[BLK_ST_MAXNAME];
   RNA_string_get(op->ptr, "name", idname);
   const bool keep_open = RNA_boolean_get(op->ptr, "keep_open");
   const bool use_numselect = RNA_boolean_get(op->ptr, "auto_keymap");
@@ -2346,7 +2346,7 @@ static wmOperatorStatus wm_call_panel_exec(bContext *C, wmOperator *op)
 
 static std::string wm_call_panel_get_name(wmOperatorType *ot, PointerRNA *ptr)
 {
-  char idname[BKE_ST_MAXNAME];
+  char idname[BLK_ST_MAXNAME];
   RNA_string_get(ptr, "name", idname);
   PanelType *pt = WM_paneltype_find(idname, true);
   return (pt) ? CTX_IFACE_(pt->translation_context, pt->label) :
@@ -2367,7 +2367,7 @@ static void WM_OT_call_panel(wmOperatorType *ot)
 
   PropertyRNA *prop;
 
-  prop = RNA_def_string(ot->srna, "name", nullptr, BKE_ST_MAXNAME, "Name", "Name of the menu");
+  prop = RNA_def_string(ot->srna, "name", nullptr, BLK_ST_MAXNAME, "Name", "Name of the menu");
   RNA_def_property_string_search_func_runtime(
       prop,
       WM_paneltype_idname_visit_for_search,
@@ -2760,7 +2760,7 @@ static void radial_control_set_tex(RadialControl *rc)
 
   switch (RNA_type_to_ID_code(rc->image_id_ptr.type)) {
     case ID_BR:
-      if ((ibuf = BKE_brush_gen_radial_control_imbuf(static_cast<Brush *>(rc->image_id_ptr.data),
+      if ((ibuf = BLK_brush_gen_radial_control_imbuf(static_cast<Brush *>(rc->image_id_ptr.data),
                                                      rc->use_secondary_tex,
                                                      !ELEM(rc->subtype,
                                                            PROP_NONE,
@@ -2869,12 +2869,12 @@ static void radial_control_paint_curve(uint pos, Brush *br, float radius, int li
   GPU_line_width(2.0f);
   immUniformColor4f(0.8f, 0.8f, 0.8f, 0.85f);
   float step = (radius * 2.0f) / float(line_segments);
-  BKE_curvemapping_init(br->curve_distance_falloff);
+  BLK_curvemapping_init(br->curve_distance_falloff);
   immBegin(GPU_PRIM_LINES, line_segments * 2);
   for (int i = 0; i < line_segments; i++) {
-    float h1 = BKE_brush_curve_strength_clamped(br, fabsf((i * step) - radius), radius);
+    float h1 = BLK_brush_curve_strength_clamped(br, fabsf((i * step) - radius), radius);
     immVertex2f(pos, -radius + (i * step), h1 * radius);
-    float h2 = BKE_brush_curve_strength_clamped(br, fabsf(((i + 1) * step) - radius), radius);
+    float h2 = BLK_brush_curve_strength_clamped(br, fabsf(((i + 1) * step) - radius), radius);
     immVertex2f(pos, -radius + ((i + 1) * step), h2 * radius);
   }
   immEnd();
@@ -3009,8 +3009,8 @@ static void radial_control_paint_cursor(bContext *C,
   {
     const Brush *br = static_cast<const Brush *>(rc->image_id_ptr.data);
     if (br) {
-      const PaintMode paint_mode = BKE_paintmode_get_active_from_context(C);
-      draw_rounded_box = BKE_brush_has_cube_tip(br, paint_mode);
+      const PaintMode paint_mode = BLK_paintmode_get_active_from_context(C);
+      draw_rounded_box = BLK_brush_has_cube_tip(br, paint_mode);
       roundness = br->tip_roundness;
       tip_scale_x = br->tip_scale_x;
     }
@@ -3100,7 +3100,7 @@ static int radial_control_get_path(PointerRNA *ctx_ptr,
 
   /* Check flags. */
   if ((flags & RC_PROP_REQUIRE_BOOL) && (flags & RC_PROP_REQUIRE_FLOAT)) {
-    BKE_report(op->reports, RPT_ERROR, "Property cannot be both boolean and float");
+    BLK_report(op->reports, RPT_ERROR, "Property cannot be both boolean and float");
     return 0;
   }
 
@@ -3122,7 +3122,7 @@ static int radial_control_get_path(PointerRNA *ctx_ptr,
     if (flags & RC_PROP_ALLOW_MISSING) {
       return 1;
     }
-    BKE_reportf(op->reports, RPT_ERROR, "Could not resolve path '%s'", name);
+    BLK_reportf(op->reports, RPT_ERROR, "Could not resolve path '%s'", name);
     return 0;
   }
 
@@ -3133,7 +3133,7 @@ static int radial_control_get_path(PointerRNA *ctx_ptr,
     if (((flags & RC_PROP_REQUIRE_BOOL) && (prop_type != PROP_BOOLEAN)) ||
         ((flags & RC_PROP_REQUIRE_FLOAT) && (prop_type != PROP_FLOAT)))
     {
-      BKE_reportf(op->reports, RPT_ERROR, "Property from path '%s' is not a float", name);
+      BLK_reportf(op->reports, RPT_ERROR, "Property from path '%s' is not a float", name);
       return 0;
     }
   }
@@ -3141,7 +3141,7 @@ static int radial_control_get_path(PointerRNA *ctx_ptr,
   /* Check property's array length. */
   int len;
   if (*r_prop && (len = RNA_property_array_length(r_ptr, *r_prop)) != req_length) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_ERROR,
                 "Property from path '%s' has length %d instead of %d",
                 name,
@@ -3257,7 +3257,7 @@ static int radial_control_get_properties(bContext *C, wmOperator *op)
   if (rc->image_id_ptr) {
     /* Extra check, pointer must be to an ID. */
     if (!RNA_struct_is_ID(rc->image_id_ptr.type)) {
-      BKE_report(op->reports, RPT_ERROR, "Pointer from path image_id is not an ID");
+      BLK_report(op->reports, RPT_ERROR, "Pointer from path image_id is not an ID");
       return 0;
     }
   }
@@ -3317,7 +3317,7 @@ static wmOperatorStatus radial_control_invoke(bContext *C, wmOperator *op, const
       break;
     }
     default:
-      BKE_report(op->reports, RPT_ERROR, "Property must be an integer or a float");
+      BLK_report(op->reports, RPT_ERROR, "Property must be an integer or a float");
       MEM_delete(rc);
       return OPERATOR_CANCELLED;
   }
@@ -3341,7 +3341,7 @@ static wmOperatorStatus radial_control_invoke(bContext *C, wmOperator *op, const
             PROP_PIXEL,
             PROP_PIXEL_DIAMETER))
   {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_ERROR,
                "Property must be a none, distance, factor, percentage, angle, or pixel");
     MEM_delete(rc);
@@ -3864,7 +3864,7 @@ static void redraw_timer_step(bContext *C,
   }
   else if (type == eRTAnimationStep) {
     scene->r.cfra += (cfra == scene->r.cfra) ? 1 : -1;
-    BKE_scene_graph_update_for_newframe(depsgraph);
+    BLK_scene_graph_update_for_newframe(depsgraph);
   }
   else if (type == eRTAnimationPlay) {
     /* Play anim, return on same frame as started with. */
@@ -3882,7 +3882,7 @@ static void redraw_timer_step(bContext *C,
         scene->r.cfra = scene->r.sfra;
       }
 
-      BKE_scene_graph_update_for_newframe(depsgraph);
+      BLK_scene_graph_update_for_newframe(depsgraph);
       redraw_timer_window_swap(C);
     }
   }
@@ -3958,7 +3958,7 @@ static wmOperatorStatus redraw_timer_exec(bContext *C, wmOperator *op)
 
   WM_cursor_wait(false);
 
-  BKE_reportf(op->reports,
+  BLK_reportf(op->reports,
               RPT_WARNING,
               "%d \u00D7 %s: %.4f ms, average: %.8f ms",
               iter_steps,
@@ -4073,9 +4073,9 @@ static wmOperatorStatus previews_ensure_exec(bContext *C, wmOperator * /*op*/)
   PreviewsIDEnsureData preview_id_data;
 
   /* We use ID_TAG_DOIT to check whether we have already handled a given ID or not. */
-  BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
+  BLK_main_id_tag_all(bmain, ID_TAG_DOIT, false);
   for (int i = 0; lb[i]; i++) {
-    BKE_main_id_tag_listbase(lb[i], ID_TAG_DOIT, true);
+    BLK_main_id_tag_listbase(lb[i], ID_TAG_DOIT, true);
   }
 
   preview_id_data.C = C;
@@ -4083,7 +4083,7 @@ static wmOperatorStatus previews_ensure_exec(bContext *C, wmOperator * /*op*/)
     preview_id_data.scene = &scene;
     ID *id = id_cast<ID *>(&scene);
 
-    BKE_library_foreach_ID_link(
+    BLK_library_foreach_ID_link(
         nullptr, id, previews_id_ensure_callback, &preview_id_data, IDWALK_RECURSE);
   }
 
@@ -4217,19 +4217,19 @@ static wmOperatorStatus previews_clear_exec(bContext *C, wmOperator *op)
     printf("%s: %d, %d, %d -> %d\n",
            id->name,
            GS(id->name),
-           BKE_idtype_idcode_to_idfilter(GS(id->name)),
+           BLK_idtype_idcode_to_idfilter(GS(id->name)),
            id_filters,
-           BKE_idtype_idcode_to_idfilter(GS(id->name)) & id_filters);
+           BLK_idtype_idcode_to_idfilter(GS(id->name)) & id_filters);
 #endif
 
-    if (!(BKE_idtype_idcode_to_idfilter(GS(id->name)) & id_filters)) {
+    if (!(BLK_idtype_idcode_to_idfilter(GS(id->name)) & id_filters)) {
       continue;
     }
 
     for (; id; id = static_cast<ID *>(id->next)) {
-      PreviewImage *prv_img = BKE_previewimg_id_ensure(id);
+      PreviewImage *prv_img = BLK_previewimg_id_ensure(id);
 
-      BKE_previewimg_clear(prv_img);
+      BLK_previewimg_clear(prv_img);
     }
   }
 

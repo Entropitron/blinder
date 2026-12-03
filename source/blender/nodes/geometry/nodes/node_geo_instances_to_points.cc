@@ -6,8 +6,8 @@
 
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_instances.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_instances.hh"
+#include "BLK_pointcloud.hh"
 
 #include "node_geometry_util.hh"
 
@@ -54,7 +54,7 @@ static void convert_instances_to_points(GeometrySet &geometry_set,
   const VArray<float3> positions = evaluator.get_evaluated<float3>(0);
   const VArray<float> radii = evaluator.get_evaluated<float>(1);
 
-  PointCloud *pointcloud = BKE_pointcloud_new_nomain(PointCloudType::Points, selection.size());
+  PointCloud *pointcloud = BLK_pointcloud_new_nomain(PointCloudType::Points, selection.size());
   geometry_set.replace_pointcloud(pointcloud);
   array_utils::gather(positions, selection, pointcloud->positions_for_write());
 

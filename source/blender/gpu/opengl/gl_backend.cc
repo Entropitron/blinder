@@ -11,7 +11,7 @@
 #include <cstdlib>
 #include <string>
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 #if defined(WIN32)
 #  include "BLI_winstuff.hh"
 #endif

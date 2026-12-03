@@ -33,19 +33,19 @@
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
-#include "BKE_colortools.hh"
-#include "BKE_compute_context_cache.hh"
-#include "BKE_compute_contexts.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_colortools.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -167,7 +167,7 @@ NestedTreePreviews *get_nested_previews(const bContext &C, SpaceNode &snode)
 static Material *duplicate_material(const Material &mat)
 {
   Material *ma_copy = reinterpret_cast<Material *>(
-      BKE_id_copy_ex(nullptr,
+      BLK_id_copy_ex(nullptr,
                      &mat.id,
                      nullptr,
                      LIB_ID_CREATE_LOCAL | LIB_ID_COPY_LOCALIZE | LIB_ID_COPY_NO_ANIMDATA));
@@ -180,7 +180,7 @@ static Scene *preview_prepare_scene(ShaderNodesPreviewJob &job_data, Main *pr_ma
   const Scene *scene_orig = job_data.scene;
   Scene *scene_preview;
 
-  memcpy(pr_main->filepath, BKE_main_blendfile_path(bmain), sizeof(pr_main->filepath));
+  memcpy(pr_main->filepath, BLK_main_blendfile_path(bmain), sizeof(pr_main->filepath));
 
   if (pr_main == nullptr) {
     return nullptr;
@@ -202,11 +202,11 @@ static Scene *preview_prepare_scene(ShaderNodesPreviewJob &job_data, Main *pr_ma
   STRNCPY_UTF8(scene_preview->r.engine, scene_orig->r.engine);
 
   scene_preview->r.color_mgt_flag = scene_orig->r.color_mgt_flag;
-  BKE_color_managed_display_settings_copy(&scene_preview->display_settings,
+  BLK_color_managed_display_settings_copy(&scene_preview->display_settings,
                                           &scene_orig->display_settings);
 
-  BKE_color_managed_view_settings_free(&scene_preview->view_settings);
-  BKE_color_managed_view_settings_copy(&scene_preview->view_settings, &scene_orig->view_settings);
+  BLK_color_managed_view_settings_free(&scene_preview->view_settings);
+  BLK_color_managed_view_settings_copy(&scene_preview->view_settings, &scene_orig->view_settings);
 
   scene_preview->r.alphamode = R_ADDSKY;
 
@@ -224,12 +224,12 @@ static Scene *preview_prepare_scene(ShaderNodesPreviewJob &job_data, Main *pr_ma
   ED_preview_set_visibility(
       pr_main, scene_preview, view_layer, job_data.preview_type, PR_BUTS_RENDER);
 
-  BKE_view_layer_synced_ensure(*pr_main, scene_preview, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*pr_main, scene_preview, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     if (base.object->id.name[2] == 'p') {
       if (OB_TYPE_SUPPORT_MATERIAL(base.object->type)) {
-        /* Don't use BKE_object_material_assign, it changed mat->id.us, which shows in the UI. */
-        Material ***matar = BKE_object_material_array_p(base.object);
+        /* Don't use BLK_object_material_assign, it changed mat->id.us, which shows in the UI. */
+        Material ***matar = BLK_object_material_array_p(base.object);
         int actcol = max_ii(base.object->actcol - 1, 0);
 
         if (matar && actcol < base.object->totcol) {
@@ -384,20 +384,20 @@ static void connect_nested_node_to_node(const Span<bNodeTreePath *> treepath,
 
     nested_nt->tree_interface.add_socket(
         route_name, "", nested_socket_iter->idname, NODE_INTERFACE_SOCKET_OUTPUT, nullptr);
-    BKE_ntree_update_after_single_tree_change(*G.pr_main, *nested_nt);
+    BLK_ntree_update_after_single_tree_change(*G.pr_main, *nested_nt);
     bNodeSocket *out_socket = bke::node_find_enabled_input_socket(*output_node, route_name);
 
     bke::node_add_link(
         *nested_nt, *nested_node_iter, *nested_socket_iter, *output_node, *out_socket);
-    BKE_ntree_update_after_single_tree_change(*G.pr_main, *nested_nt);
+    BLK_ntree_update_after_single_tree_change(*G.pr_main, *nested_nt);
 
     /* Change the `nested_node` pointer to the nested node-group instance node. The tree path
      * contains the name of the instance node but not its ID. */
     nested_node_iter = bke::node_find_node_by_name(*path_prev->nodetree, path->node_name);
 
     /* Update the sockets of the node because we added a new interface. */
-    BKE_ntree_update_tag_node_property(path_prev->nodetree, nested_node_iter);
-    BKE_ntree_update_after_single_tree_change(*G.pr_main, *path_prev->nodetree);
+    BLK_ntree_update_tag_node_property(path_prev->nodetree, nested_node_iter);
+    BLK_ntree_update_after_single_tree_change(*G.pr_main, *path_prev->nodetree);
 
     /* Now use the newly created socket of the node-group as previewing socket of the node-group
      * instance node. */
@@ -442,7 +442,7 @@ static void connect_node_to_surface_output(const Span<bNodeTreePath *> treepath,
                               output_node,
                               *out_surface_socket,
                               nodesocket.first->name);
-  BKE_ntree_update_after_single_tree_change(*G.pr_main, *main_nt);
+  BLK_ntree_update_after_single_tree_change(*G.pr_main, *main_nt);
 }
 
 /* Connect the nodes to some aov nodes located in the first nodetree from `treepath`. Last element
@@ -499,7 +499,7 @@ static void connect_nodes_to_aovs(const Span<bNodeTreePath *> treepath,
     connect_nested_node_to_node(
         treepath, *node_preview, *socket_preview, *aov_node, *aov_socket, nodesocket.first->name);
   }
-  BKE_ntree_update_after_single_tree_change(*G.pr_main, *main_nt);
+  BLK_ntree_update_after_single_tree_change(*G.pr_main, *main_nt);
 }
 
 /* Called by renderer, checks job stops. */
@@ -605,12 +605,12 @@ static void preview_render(ShaderNodesPreviewJob &job_data)
   /* Create the AOV passes for the viewlayer. */
   ViewLayer *AOV_layer = scene->view_layers.first();
   for (const NodeSocketPair &nodesocket_iter : job_data.shader_nodes) {
-    ViewLayer *vl = BKE_view_layer_add(
+    ViewLayer *vl = BLK_view_layer_add(
         job_data.bmain, scene, nodesocket_iter.first->name, AOV_layer, VIEWLAYER_ADD_COPY);
     STRNCPY_UTF8(vl->name, nodesocket_iter.first->name);
   }
   for (const NodeSocketPair &nodesocket_iter : job_data.AOV_nodes) {
-    ViewLayerAOV *aov = BKE_view_layer_add_aov(AOV_layer);
+    ViewLayerAOV *aov = BLK_view_layer_add_aov(AOV_layer);
     STRNCPY_UTF8(aov->name, nodesocket_iter.first->name);
   }
   scene->r.xsch = job_data.tree_previews->preview_size;
@@ -647,7 +647,7 @@ static void preview_render(ShaderNodesPreviewJob &job_data)
     ViewLayer *vl_rem = vl;
     vl = vl->next;
     BLI_remlink(&scene->view_layers, vl_rem);
-    BKE_view_layer_free(vl_rem);
+    BLK_view_layer_free(vl_rem);
   }
 }
 
@@ -756,11 +756,11 @@ static void shader_preview_free(void *customdata)
   job_data->tree_previews->cached_preview_type = job_data->preview_type;
   if (job_data->mat_copy != nullptr) {
     BLI_remlink(&G.pr_main->materials, job_data->mat_copy);
-    BKE_id_free(G.pr_main, &job_data->mat_copy->id);
+    BLK_id_free(G.pr_main, &job_data->mat_copy->id);
     job_data->mat_copy = nullptr;
   }
   if (job_data->world_simple != nullptr) {
-    BKE_id_free(G.pr_main, &job_data->world_simple->id);
+    BLK_id_free(G.pr_main, &job_data->world_simple->id);
   }
   MEM_delete(job_data);
 }

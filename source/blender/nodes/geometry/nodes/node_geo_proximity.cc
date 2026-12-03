@@ -5,10 +5,10 @@
 #include "BLI_math_vector.hh"
 #include "BLI_task.hh"
 
-#include "BKE_bvh.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_mesh.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_bvh.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_mesh.hh"
+#include "BLK_pointcloud.hh"
 
 #include "DNA_pointcloud_types.h"
 

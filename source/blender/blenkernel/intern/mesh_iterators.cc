@@ -8,11 +8,11 @@
  * Functions for iterating mesh features.
  */
 
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_editmesh_cache.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_iterators.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_editmesh_cache.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_iterators.hh"
 
 #include "BLI_bitmap.hh"
 #include "BLI_math_vector_c.hh"
@@ -31,14 +31,14 @@ namespace blinder {
  * modifiers applied on the cage. In the code terms it means that the check for the edit mode code
  * path needs to consist of both edit mesh and edit data checks. */
 
-void BKE_mesh_foreach_mapped_vert(
+void BLK_mesh_foreach_mapped_vert(
     const Mesh *mesh,
     void (*func)(void *user_data, int index, const float co[3], const float no[3]),
     void *user_data,
     MeshForeachFlag flag)
 {
   if (mesh->runtime->edit_mesh != nullptr && mesh->runtime->edit_data != nullptr) {
-    const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
+    const BMesh *bm = BLK_editmesh_bmesh_get(mesh);
     BMIter iter;
     BMVert *eve;
     int i;
@@ -46,7 +46,7 @@ void BKE_mesh_foreach_mapped_vert(
       const Span<float3> positions = mesh->runtime->edit_data->vert_positions;
       Span<float3> vert_normals;
       if (flag & MESH_FOREACH_USE_NORMAL) {
-        vert_normals = BKE_editmesh_cache_ensure_vert_normals(*const_cast<BMesh *>(bm),
+        vert_normals = BLK_editmesh_cache_ensure_vert_normals(*const_cast<BMesh *>(bm),
                                                               *mesh->runtime->edit_data);
       }
       BM_ITER_MESH_INDEX (eve, &iter, const_cast<BMesh *>(bm), BM_VERTS_OF_MESH, i) {
@@ -89,14 +89,14 @@ void BKE_mesh_foreach_mapped_vert(
   }
 }
 
-void BKE_mesh_foreach_mapped_edge(
+void BLK_mesh_foreach_mapped_edge(
     const Mesh *mesh,
     const int tot_edges,
     void (*func)(void *user_data, int index, const float v0co[3], const float v1co[3]),
     void *user_data)
 {
   if (mesh->runtime->edit_mesh != nullptr && mesh->runtime->edit_data) {
-    BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh));
+    BMesh *bm = const_cast<BMesh *>(BLK_editmesh_bmesh_get(mesh));
     BMIter iter;
     BMEdge *eed;
     int i;
@@ -140,7 +140,7 @@ void BKE_mesh_foreach_mapped_edge(
   }
 }
 
-void BKE_mesh_foreach_mapped_loop(const Mesh *mesh,
+void BLK_mesh_foreach_mapped_loop(const Mesh *mesh,
                                   void (*func)(void *user_data,
                                                int vertex_index,
                                                int face_index,
@@ -154,7 +154,7 @@ void BKE_mesh_foreach_mapped_loop(const Mesh *mesh,
    * we want to always access `dm->loopData`, `EditDerivedBMesh` would
    * return loop data from BMesh itself. */
   if (mesh->runtime->edit_mesh != nullptr && mesh->runtime->edit_data) {
-    BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh));
+    BMesh *bm = const_cast<BMesh *>(BLK_editmesh_bmesh_get(mesh));
     BMIter iter;
     BMFace *efa;
 
@@ -225,24 +225,24 @@ void BKE_mesh_foreach_mapped_loop(const Mesh *mesh,
   }
 }
 
-void BKE_mesh_foreach_mapped_face_center(
+void BLK_mesh_foreach_mapped_face_center(
     const Mesh *mesh,
     void (*func)(void *user_data, int index, const float cent[3], const float no[3]),
     void *user_data,
     MeshForeachFlag flag)
 {
   if (mesh->runtime->edit_mesh != nullptr && mesh->runtime->edit_data != nullptr) {
-    BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh));
+    BMesh *bm = const_cast<BMesh *>(BLK_editmesh_bmesh_get(mesh));
     BMFace *efa;
     BMIter iter;
     int i;
 
-    const Span<float3> face_centers = BKE_editmesh_cache_ensure_face_centers(
+    const Span<float3> face_centers = BLK_editmesh_cache_ensure_face_centers(
         *bm, *mesh->runtime->edit_data);
 
     Span<float3> face_normals;
     if (flag & MESH_FOREACH_USE_NORMAL) {
-      face_normals = BKE_editmesh_cache_ensure_face_normals(*bm, *mesh->runtime->edit_data);
+      face_normals = BLK_editmesh_cache_ensure_face_normals(*bm, *mesh->runtime->edit_data);
     }
 
     if (!face_normals.is_empty()) {
@@ -298,7 +298,7 @@ void BKE_mesh_foreach_mapped_face_center(
   }
 }
 
-void BKE_mesh_foreach_mapped_subdiv_face_center(
+void BLK_mesh_foreach_mapped_subdiv_face_center(
     const Mesh *mesh,
     void (*func)(void *user_data, int index, const float cent[3], const float no[3]),
     void *user_data,
@@ -368,7 +368,7 @@ static void get_vertexcos__mapFunc(void *user_data,
   }
 }
 
-void BKE_mesh_foreach_mapped_vert_coords_get(const Mesh *mesh_eval,
+void BLK_mesh_foreach_mapped_vert_coords_get(const Mesh *mesh_eval,
                                              float (*r_cos)[3],
                                              const int totcos)
 {
@@ -376,7 +376,7 @@ void BKE_mesh_foreach_mapped_vert_coords_get(const Mesh *mesh_eval,
   memset(r_cos, 0, sizeof(*r_cos) * totcos);
   user_data.vertexcos = r_cos;
   user_data.vertex_visit = BLI_BITMAP_NEW(totcos, __func__);
-  BKE_mesh_foreach_mapped_vert(mesh_eval, get_vertexcos__mapFunc, &user_data, MESH_FOREACH_NOP);
+  BLK_mesh_foreach_mapped_vert(mesh_eval, get_vertexcos__mapFunc, &user_data, MESH_FOREACH_NOP);
   MEM_delete(user_data.vertex_visit);
 }
 

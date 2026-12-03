@@ -20,17 +20,17 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_constraint.h"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_modifier.hh"
-#include "BKE_nla.hh"
-#include "BKE_object_types.hh"
-#include "BKE_scene.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_constraint.h"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_modifier.hh"
+#include "BLK_nla.hh"
+#include "BLK_object_types.hh"
+#include "BLK_scene.hh"
 
 #include "ED_screen.hh"
 #include "ED_screen_types.hh"
@@ -318,7 +318,7 @@ static bool pchan_autoik_adjust(bPoseChannel *pchan, short chainlen)
     if (con.type != CONSTRAINT_TYPE_KINEMATIC) {
       continue;
     }
-    if (!BKE_constraint_has_influence(&con)) {
+    if (!BLK_constraint_has_influence(&con)) {
       continue;
     }
 
@@ -550,7 +550,7 @@ bool constraints_list_needinv(TransInfo *t, ListBaseT<bConstraint> *list)
   if (list) {
     for (bConstraint &con : *list) {
       /* Only consider constraint if it is enabled, and has influence on result. */
-      if (!BKE_constraint_has_influence(&con)) {
+      if (!BLK_constraint_has_influence(&con)) {
         continue;
       }
 
@@ -847,7 +847,7 @@ static void init_TransDataContainers(TransInfo *t, Object *obact, Span<Object *>
       params.object_mode = object_mode;
       /* Pose transform operates on `ob->pose` so don't skip duplicate object-data. */
       params.no_dup_data = (object_mode & OB_MODE_POSE) == 0;
-      local_objects = BKE_view_layer_array_from_objects_in_mode_params(
+      local_objects = BLK_view_layer_array_from_objects_in_mode_params(
           *t->bmain,
           t->scene,
           t->view_layer,
@@ -903,8 +903,8 @@ static void init_TransDataContainers(TransInfo *t, Object *obact, Span<Object *>
 static TransConvertTypeInfo *convert_type_get(const TransInfo *t, Object **r_obj_armature)
 {
   ViewLayer *view_layer = t->view_layer;
-  BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
 
   /* If tests must match recalc_data for correct updates. */
   if (t->options & CTX_CURSOR) {
@@ -1064,8 +1064,8 @@ void create_trans_data(bContext *C, TransInfo *t)
     init_TransDataContainers(t, ob_armature, {ob_armature});
   }
   else {
-    BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-    Object *ob = BKE_view_layer_active_object_get(t->view_layer);
+    BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+    Object *ob = BLK_view_layer_active_object_get(t->view_layer);
     init_TransDataContainers(t, ob, {});
   }
 
@@ -1073,7 +1073,7 @@ void create_trans_data(bContext *C, TransInfo *t)
     t->options |= CTX_OBJECT;
 
     /* Needed for correct Object.obmat after duplication, see: #62135. */
-    BKE_scene_graph_evaluated_ensure(t->depsgraph, CTX_data_main(t->context));
+    BLK_scene_graph_evaluated_ensure(t->depsgraph, CTX_data_main(t->context));
 
     if ((t->settings->transform_flag & SCE_XFORM_DATA_ORIGIN) != 0) {
       t->options |= CTX_OBMODE_XFORM_OBDATA;
@@ -1231,19 +1231,19 @@ void animrecord_check_state(TransInfo *t, ID *id)
     /* If playback has just looped around,
      * we need to add a new NLA track+strip to allow a clean pass to occur. */
     if ((sad) && (sad->flag & ANIMPLAY_FLAG_JUMPED)) {
-      AnimData *adt = BKE_animdata_from_id(id);
+      AnimData *adt = BLK_animdata_from_id(id);
       const bool is_first = (adt) && (adt->nla_tracks.first_ == nullptr);
 
       /* Perform push-down manually with some differences
-       * NOTE: #BKE_nla_action_pushdown() sync warning. */
+       * NOTE: #BLK_nla_action_pushdown() sync warning. */
       if ((adt->action) && !(adt->flag & ADT_NLA_EDIT_ON)) {
         /* Only push down if action is more than 1-2 frames long. */
         const float2 frame_range = adt->action->wrap().get_frame_range_of_keys(true);
         if (frame_range[1] > frame_range[0] + 2.0f) {
-          /* TODO: call #BKE_nla_action_pushdown() instead? */
+          /* TODO: call #BLK_nla_action_pushdown() instead? */
 
           /* Add a new NLA strip to the track, which references the active action + slot. */
-          NlaStrip *strip = BKE_nlastack_add_strip({*id, *adt}, ID_IS_OVERRIDE_LIBRARY(id));
+          NlaStrip *strip = BLK_nlastack_add_strip({*id, *adt}, ID_IS_OVERRIDE_LIBRARY(id));
           BLI_assert(strip);
           animrig::nla::assign_action_slot_handle(*strip, adt->slot_handle, *id);
 
@@ -1276,7 +1276,7 @@ void animrecord_check_state(TransInfo *t, ID *id)
                * is a bit hacky/hard to discover, and may cause backwards compatibility issues,
                * so it's better to just do it this way. */
               strip->flag |= NLASTRIP_FLAG_USR_INFLUENCE;
-              BKE_nlastrip_validate_fcurves(strip);
+              BLK_nlastrip_validate_fcurves(strip);
             }
           }
 

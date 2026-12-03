@@ -137,7 +137,7 @@ static const EnumPropertyItem rigidbody_mesh_source_items[] = {
 #    include "RBI_api.h"
 #  endif
 
-#  include "BKE_rigidbody.h"
+#  include "BLK_rigidbody.h"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -152,7 +152,7 @@ static void rna_RigidBodyWorld_reset(Main * /*bmain*/, Scene * /*scene*/, Pointe
 {
   RigidBodyWorld *rbw = static_cast<RigidBodyWorld *>(ptr->data);
 
-  BKE_rigidbody_cache_reset(rbw);
+  BLK_rigidbody_cache_reset(rbw);
 }
 
 static std::optional<std::string> rna_RigidBodyWorld_path(const PointerRNA * /*ptr*/)
@@ -167,7 +167,7 @@ static void rna_RigidBodyWorld_num_solver_iterations_set(PointerRNA *ptr, int va
   rbw->num_solver_iterations = value;
 
 #  ifdef WITH_BULLET
-  rbDynamicsWorld *physics_world = BKE_rigidbody_world_physics(rbw);
+  rbDynamicsWorld *physics_world = BLK_rigidbody_world_physics(rbw);
   if (physics_world) {
     RB_dworld_set_solver_iterations(physics_world, value);
   }
@@ -181,7 +181,7 @@ static void rna_RigidBodyWorld_split_impulse_set(PointerRNA *ptr, bool value)
   SET_FLAG_FROM_TEST(rbw->flag, value, RBW_FLAG_USE_SPLIT_IMPULSE);
 
 #  ifdef WITH_BULLET
-  rbDynamicsWorld *physics_world = BKE_rigidbody_world_physics(rbw);
+  rbDynamicsWorld *physics_world = BLK_rigidbody_world_physics(rbw);
   if (physics_world) {
     RB_dworld_set_split_impulse(physics_world, value);
   }
@@ -193,7 +193,7 @@ static void rna_RigidBodyWorld_objects_collection_update(Main *bmain,
                                                          PointerRNA *ptr)
 {
   RigidBodyWorld *rbw = static_cast<RigidBodyWorld *>(ptr->data);
-  BKE_rigidbody_objects_collection_validate(bmain, scene, rbw);
+  BLK_rigidbody_objects_collection_validate(bmain, scene, rbw);
   rna_RigidBodyWorld_reset(bmain, scene, ptr);
 }
 
@@ -202,7 +202,7 @@ static void rna_RigidBodyWorld_constraints_collection_update(Main *bmain,
                                                              PointerRNA *ptr)
 {
   RigidBodyWorld *rbw = static_cast<RigidBodyWorld *>(ptr->data);
-  BKE_rigidbody_constraints_collection_validate(scene, rbw);
+  BLK_rigidbody_constraints_collection_validate(scene, rbw);
   rna_RigidBodyWorld_reset(bmain, scene, ptr);
 }
 
@@ -212,7 +212,7 @@ static void rna_RigidBodyOb_reset(Main * /*bmain*/, Scene *scene, PointerRNA * /
 {
   if (scene != nullptr) {
     RigidBodyWorld *rbw = scene->rigidbody_world;
-    BKE_rigidbody_cache_reset(rbw);
+    BLK_rigidbody_cache_reset(rbw);
   }
 }
 
@@ -230,7 +230,7 @@ static void rna_RigidBodyOb_shape_reset(Main * /*bmain*/, Scene *scene, PointerR
 {
   if (scene != nullptr) {
     RigidBodyWorld *rbw = scene->rigidbody_world;
-    BKE_rigidbody_cache_reset(rbw);
+    BLK_rigidbody_cache_reset(rbw);
   }
 
   RigidBodyOb *rbo = static_cast<RigidBodyOb *>(ptr->data);
@@ -835,7 +835,7 @@ static void rna_RigidBodyWorld_convex_sweep_test(RigidBodyWorld *rbw,
 {
 #  ifdef WITH_BULLET
   RigidBodyOb *rob = object->rigidbody_object;
-  rbDynamicsWorld *physics_world = BKE_rigidbody_world_physics(rbw);
+  rbDynamicsWorld *physics_world = BLK_rigidbody_world_physics(rbw);
 
   if (physics_world != nullptr && rob->shared->physics_object != nullptr) {
     RB_world_convex_sweep_test(physics_world,
@@ -847,7 +847,7 @@ static void rna_RigidBodyWorld_convex_sweep_test(RigidBodyWorld *rbw,
                                r_normal,
                                r_hit);
     if (*r_hit == -2) {
-      BKE_report(reports,
+      BLK_report(reports,
                  RPT_ERROR,
                  "A non convex collision shape was passed to the function, use only convex "
                  "collision shapes");
@@ -855,7 +855,7 @@ static void rna_RigidBodyWorld_convex_sweep_test(RigidBodyWorld *rbw,
   }
   else {
     *r_hit = -1;
-    BKE_report(reports,
+    BLK_report(reports,
                RPT_ERROR,
                "Rigidbody world was not properly initialized, need to step the simulation first");
   }

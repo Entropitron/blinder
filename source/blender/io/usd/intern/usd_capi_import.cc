@@ -10,16 +10,16 @@
 #include "usd_reader_prim.hh"
 #include "usd_reader_stage.hh"
 
-#include "BKE_cachefile.hh"
-#include "BKE_collection.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
+#include "BLK_cachefile.hh"
+#include "BLK_collection.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"
@@ -136,7 +136,7 @@ static void import_startjob(void *customdata, wmJobWorkerStatus *worker_status)
   }
   G.is_break = false;
 
-  BLI_path_abs(data->filepath, BKE_main_blendfile_path_from_global());
+  BLI_path_abs(data->filepath, BLK_main_blendfile_path_from_global());
 
   pxr::UsdStagePopulationMask pop_mask;
   for (const std::string &mask_token : pxr::TfStringTokenize(data->params.prim_path_mask, ",;")) {
@@ -151,7 +151,7 @@ static void import_startjob(void *customdata, wmJobWorkerStatus *worker_status)
                                   pxr::UsdStage::OpenMasked(data->filepath, pop_mask);
 
   if (!stage) {
-    BKE_reportf(worker_status->reports,
+    BLK_reportf(worker_status->reports,
                 RPT_ERROR,
                 "USD Import: unable to open stage to read %s",
                 data->filepath);
@@ -177,7 +177,7 @@ static void import_startjob(void *customdata, wmJobWorkerStatus *worker_status)
   auto get_cache_file = [data, scene_scale]() {
     if (!data->cache_file) {
       data->cache_file = static_cast<CacheFile *>(
-          BKE_cachefile_add(data->bmain, BLI_path_basename(data->filepath)));
+          BLK_cachefile_add(data->bmain, BLI_path_basename(data->filepath)));
 
       /* Decrement the ID ref-count because it is going to be incremented for each
        * modifier and constraint that it will be attached to, so since currently
@@ -188,7 +188,7 @@ static void import_startjob(void *customdata, wmJobWorkerStatus *worker_status)
       data->cache_file->scale = scene_scale;
       STRNCPY(data->cache_file->filepath, data->filepath);
       if (data->params.relative_path && !BLI_path_is_rel(data->cache_file->filepath)) {
-        BLI_path_rel(data->cache_file->filepath, BKE_main_blendfile_path_from_global());
+        BLI_path_rel(data->cache_file->filepath, BLK_main_blendfile_path_from_global());
       }
     }
     return data->cache_file;
@@ -302,7 +302,7 @@ static void import_endjob(void *customdata)
       /* It's possible that cancellation occurred between the creation of
        * the reader and the creation of the Blender object. */
       if (Object *ob = reader->object()) {
-        BKE_id_free_us(data->bmain, ob);
+        BLK_id_free_us(data->bmain, ob);
       }
     }
   }
@@ -324,22 +324,22 @@ static void import_endjob(void *customdata)
         char display_name[MAX_ID_NAME - 2];
         BLI_path_to_display_name(
             display_name, sizeof(display_name), BLI_path_basename(data->filepath));
-        Collection *import_collection = BKE_collection_add(
+        Collection *import_collection = BLK_collection_add(
             data->bmain, data->scene->master_collection, display_name);
 
         DEG_id_tag_update(&import_collection->id, ID_RECALC_SYNC_TO_EVAL);
         DEG_relations_tag_update(data->bmain);
 
-        BKE_view_layer_synced_ensure(*data->bmain, data->scene, view_layer);
-        view_layer->active_collection = BKE_layer_collection_first_from_scene_collection(
+        BLK_view_layer_synced_ensure(*data->bmain, data->scene, view_layer);
+        view_layer->active_collection = BLK_layer_collection_first_from_scene_collection(
             view_layer, import_collection);
       }
 
-      BKE_view_layer_base_deselect_all(*data->bmain, data->scene, view_layer);
+      BLK_view_layer_base_deselect_all(*data->bmain, data->scene, view_layer);
 
-      LayerCollection *lc = BKE_layer_collection_get_active_editable(view_layer);
+      LayerCollection *lc = BLK_layer_collection_get_active_editable(view_layer);
       if (!ID_IS_EDITABLE(lc->collection)) {
-        BKE_report(
+        BLK_report(
             data->params.worker_status->reports,
             RPT_WARNING,
             "Could not find an editable collection in current scene, imported data will not "
@@ -362,13 +362,13 @@ static void import_endjob(void *customdata)
       if (!ob) {
         continue;
       }
-      BKE_collection_object_add(data->bmain, collection_dst, ob);
+      BLK_collection_object_add(data->bmain, collection_dst, ob);
     }
 
     /* Sync and do the view layer operations. */
     if (data->scene) {
       ViewLayer *view_layer = CTX_data_view_layer(data->C);
-      BKE_view_layer_synced_ensure(*data->bmain, data->scene, view_layer);
+      BLK_view_layer_synced_ensure(*data->bmain, data->scene, view_layer);
 
       bool has_instantiated_object = false;
       bool has_uninstantiated_object = false;
@@ -377,7 +377,7 @@ static void import_endjob(void *customdata)
         if (!ob) {
           continue;
         }
-        Base *base = BKE_view_layer_base_find(view_layer, ob);
+        Base *base = BLK_view_layer_base_find(view_layer, ob);
         if (!base) {
           /* Object not instantiated in current viewlayer. */
           has_uninstantiated_object = true;
@@ -385,7 +385,7 @@ static void import_endjob(void *customdata)
         }
         has_instantiated_object = true;
         /* TODO: is setting active needed? */
-        BKE_view_layer_base_select_and_set_active(view_layer, base);
+        BLK_view_layer_base_select_and_set_active(view_layer, base);
 
         DEG_id_tag_update(&collection_dst->id, ID_RECALC_SYNC_TO_EVAL);
         DEG_id_tag_update_ex(data->bmain,
@@ -427,7 +427,7 @@ static void import_endjob(void *customdata)
       data->import_ok = !data->was_canceled;
       break;
     case USD_ARCHIVE_FAIL:
-      BKE_report(data->params.worker_status->reports,
+      BLK_report(data->params.worker_status->reports,
                  RPT_ERROR,
                  "Could not open USD archive for reading, see console for detail");
       break;
@@ -647,7 +647,7 @@ void USD_get_transform(CacheReader *reader, float4x4 &r_mat_world, float time, f
   /* Convert from the local matrix we obtain from USD to world coordinates
    * for Blender. This conversion is done here rather than by Blender due to
    * work around the non-standard interpretation of CONSTRAINT_SPACE_LOCAL in
-   * BKE_constraint_mat_convertspace(). */
+   * BLK_constraint_mat_convertspace(). */
   Object *object = usd_reader->object();
   if (object->parent == nullptr) {
     /* No parent, so local space is the same as world space. */
@@ -656,7 +656,7 @@ void USD_get_transform(CacheReader *reader, float4x4 &r_mat_world, float time, f
   }
 
   float4x4 mat_parent;
-  BKE_object_get_parent_matrix(object, object->parent, mat_parent.ptr());
+  BLK_object_get_parent_matrix(object, object->parent, mat_parent.ptr());
 
   float4x4 mat_local;
   usd_reader->read_matrix(mat_local, time, scale, &is_constant);

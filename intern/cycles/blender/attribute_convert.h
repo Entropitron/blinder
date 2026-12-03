@@ -10,7 +10,7 @@
 #include "util/param.h"
 #include "util/types.h"
 
-#include "BKE_attribute.hh"
+#include "BLK_attribute.hh"
 
 #include "BLI_color_types.hh"
 #include "BLI_math_quaternion_types.hh"

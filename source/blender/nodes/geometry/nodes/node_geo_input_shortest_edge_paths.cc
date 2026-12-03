@@ -8,8 +8,8 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_task.hh"
 
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
 
 #include "FN_field.hh"
 

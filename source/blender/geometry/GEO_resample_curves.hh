@@ -10,7 +10,7 @@
 
 #include "FN_field.hh"
 
-#include "BKE_curves.hh"
+#include "BLK_curves.hh"
 
 namespace blinder::geometry {
 

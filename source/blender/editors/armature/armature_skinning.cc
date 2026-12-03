@@ -18,16 +18,16 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string_utils.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_attribute.hh"
-#include "BKE_deform.hh"
-#include "BKE_mesh_iterators.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_object_deform.h"
-#include "BKE_report.hh"
-#include "BKE_subdiv_mesh.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_attribute.hh"
+#include "BLK_deform.hh"
+#include "BLK_mesh_iterators.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_object_deform.h"
+#include "BLK_report.hh"
+#include "BLK_subdiv_mesh.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -78,7 +78,7 @@ static int bone_skinnable_cb(Object * /*ob*/, Bone *bone, void *datap)
     bool is_weight_paint;
   } *data = static_cast<Arg *>(datap);
 
-  bPoseChannel *pose_bone = BKE_pose_channel_find_name(data->armob->pose, bone->name);
+  bPoseChannel *pose_bone = BLK_pose_channel_find_name(data->armob->pose, bone->name);
   if (!pose_bone) {
     return 0;
   }
@@ -113,8 +113,8 @@ static int vgroup_add_unique_bone_cb(Object *ob, Bone *bone, void * /*ptr*/)
    * If such a vertex group already exist the routine exits.
    */
   if (!(bone->flag & BONE_NO_DEFORM)) {
-    if (!BKE_object_defgroup_find_name(ob, bone->name)) {
-      BKE_object_defgroup_add_name(ob, bone->name);
+    if (!BLK_object_defgroup_find_name(ob, bone->name)) {
+      BLK_object_defgroup_add_name(ob, bone->name);
       return 1;
     }
   }
@@ -160,7 +160,7 @@ static int dgroup_skinnable_cb(Object *ob, Bone *bone, void *datap)
   }
 
   bArmature *arm = id_cast<bArmature *>(data->armob->data);
-  const bPoseChannel *pose_bone = BKE_pose_channel_find_name(data->armob->pose, bone->name);
+  const bPoseChannel *pose_bone = BLK_pose_channel_find_name(data->armob->pose, bone->name);
   if (!pose_bone) {
     return 0;
   }
@@ -179,8 +179,8 @@ static int dgroup_skinnable_cb(Object *ob, Bone *bone, void *datap)
   if (!data->is_weight_paint ||
       (ANIM_bone_in_visible_collection(arm, bone) && (pose_bone->flag & POSE_SELECTED)))
   {
-    if (!(defgroup = BKE_object_defgroup_find_name(ob, bone->name))) {
-      defgroup = BKE_object_defgroup_add_name(ob, bone->name);
+    if (!(defgroup = BLK_object_defgroup_find_name(ob, bone->name))) {
+      defgroup = BLK_object_defgroup_add_name(ob, bone->name);
     }
     else if (defgroup->flag & DG_LOCK_WEIGHT) {
       /* In case vgroup already exists and is locked, do not modify it here. See #43814. */
@@ -312,9 +312,9 @@ static void add_verts_to_dgroups(
   looper_data.is_weight_paint = wpmode;
 
   if (!par->pose) {
-    BKE_pose_rebuild(nullptr, par, arm, false);
+    BLK_pose_rebuild(nullptr, par, arm, false);
   }
-  BKE_pose_channels_hash_ensure(par->pose);
+  BLK_pose_channels_hash_ensure(par->pose);
   /* count the number of skinnable bones */
   numbones = bone_looper(ob, arm->bonebase.first(), &looper_data, bone_skinnable_cb);
 
@@ -322,7 +322,7 @@ static void add_verts_to_dgroups(
     return;
   }
 
-  if (BKE_object_defgroup_data_create(ob->data) == nullptr) {
+  if (BLK_object_defgroup_data_create(ob->data) == nullptr) {
     return;
   }
 
@@ -357,10 +357,10 @@ static void add_verts_to_dgroups(
         segments = 1;
         bbone = nullptr;
 
-        if ((par->pose) && (pchan = BKE_pose_channel_find_name(par->pose, bone->name))) {
+        if ((par->pose) && (pchan = BLK_pose_channel_find_name(par->pose, bone->name))) {
           if (bone->segments > 1) {
             segments = bone->segments;
-            BKE_pchan_bbone_spline_setup({pchan, bone}, *arm, true, false, bbone_array);
+            BLK_pchan_bbone_spline_setup({pchan, bone}, *arm, true, false, bbone_array);
             bbone = bbone_array;
           }
         }
@@ -390,7 +390,7 @@ static void add_verts_to_dgroups(
     /* set selected */
     if (wpmode) {
       if (ANIM_bone_in_visible_collection(arm, bone)) {
-        if ((pchan = BKE_pose_channel_find_name(par->pose, bone->name))) {
+        if ((pchan = BLK_pose_channel_find_name(par->pose, bone->name))) {
           selected[j] = pchan->flag & POSE_SELECTED;
         }
       }
@@ -404,7 +404,7 @@ static void add_verts_to_dgroups(
       char name_flip[MAXBONENAME];
 
       BLI_string_flip_side_name(name_flip, dgroup->name, false, sizeof(name_flip));
-      dgroupflip[j] = BKE_object_defgroup_find_name(ob, name_flip);
+      dgroupflip[j] = BLK_object_defgroup_find_name(ob, name_flip);
     }
   }
 
@@ -412,7 +412,7 @@ static void add_verts_to_dgroups(
   mesh = id_cast<Mesh *>(ob->data);
   verts.reinitialize(mesh->verts_num);
 
-  if (BKE_modifiers_findby_type(ob, eModifierType_Subsurf)) {
+  if (BLK_modifiers_findby_type(ob, eModifierType_Subsurf)) {
     /* Is subdivision-surface on? Lets use the verts on the limit surface then.
      * = same amount of vertices as mesh, but vertices moved to the
      * subdivision-surfaced position, like for 'optimal'. */
@@ -444,7 +444,7 @@ static void add_verts_to_dgroups(
                         selected,
                         &error);
     if (error) {
-      BKE_report(reports, RPT_WARNING, error);
+      BLK_report(reports, RPT_WARNING, error);
     }
   }
   else {
@@ -487,7 +487,7 @@ void ED_object_vgroup_calc_from_armature(ReportList *reports,
   bArmature *arm = id_cast<bArmature *>(par->data);
 
   if (mode == ARM_GROUPS_NAME) {
-    const int defbase_tot = BKE_object_defgroup_count(ob);
+    const int defbase_tot = BLK_object_defgroup_count(ob);
     int defbase_add;
     /* Traverse the bone list, trying to create empty vertex
      * groups corresponding to the bone.

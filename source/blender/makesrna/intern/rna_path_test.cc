@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_gtest_base.hh"
+#include "BLK_gtest_base.hh"
 
 #include "RNA_path.hh"
 

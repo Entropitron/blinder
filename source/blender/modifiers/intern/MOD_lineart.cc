@@ -16,14 +16,14 @@
 #include "DNA_lineart_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_anim_data.hh"
-#include "BKE_collection.hh"
-#include "BKE_deform.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_material.hh"
-#include "BKE_modifier.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_collection.hh"
+#include "BLK_deform.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_material.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -86,7 +86,7 @@ static void init_data(ModifierData *md)
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
 {
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
 
   const GreasePencilLineartModifierData *source_lmd =
       reinterpret_cast<const GreasePencilLineartModifierData *>(md);
@@ -831,7 +831,7 @@ static void generate_strokes(ModifierData &md,
   }();
 
   if (drawing) {
-    BKE_defgroup_copy_list(&drawing->wrap().geometry.vertex_group_names,
+    BLK_defgroup_copy_list(&drawing->wrap().geometry.vertex_group_names,
                            &grease_pencil.vertex_group_names);
 
     MOD_lineart_gpencil_generate_v3(
@@ -844,7 +844,7 @@ static void generate_strokes(ModifierData &md,
         lmd.source_collection,
         lmd.level_start,
         lmd.use_multiple_levels ? lmd.level_end : lmd.level_start,
-        lmd.target_material ? BKE_object_material_index_get(ctx.object, lmd.target_material) : 0,
+        lmd.target_material ? BLK_object_material_index_get(ctx.object, lmd.target_material) : 0,
         lmd.edge_types,
         lmd.mask_switches,
         lmd.material_mask_bits,

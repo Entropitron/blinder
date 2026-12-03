@@ -33,12 +33,12 @@
 #  include <stdio.h>
 #endif
 
-#include "BKE_armature.hh"
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
+#include "BLK_armature.hh"
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
 
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
@@ -204,7 +204,7 @@ bool RNA_property_overridden(PointerRNA *ptr, PropertyRNA *prop)
     return false;
   }
 
-  return (BKE_lib_override_library_property_find(id->override_library, rna_path->c_str()) !=
+  return (BLK_lib_override_library_property_find(id->override_library, rna_path->c_str()) !=
           nullptr);
 }
 
@@ -576,7 +576,7 @@ static bool rna_property_override_operation_apply(Main *bmain,
 
   const short override_op = opop->operation;
 
-  if (!BKE_lib_override_library_property_operation_operands_validate(
+  if (!BLK_lib_override_library_property_operation_operands_validate(
           opop, ptr_dst, ptr_src, ptr_storage, prop_dst, prop_src, prop_storage))
   {
     return false;
@@ -717,7 +717,7 @@ bool RNA_struct_override_matches(Main *bmain,
      * ensure this is valid, but in some situations (like hidden collections etc.) this won't
      * be the case, so we need to take care of this ourselves.
      *
-     * NOTE: Typically callers of this function (from BKE_lib_override area) will already have
+     * NOTE: Typically callers of this function (from BLK_lib_override area) will already have
      * ensured this. However, studio is still reporting sporadic, unreproducible crashes due to
      * invalid pose data, so think there are still some cases where some armatures are somehow
      * missing updates (possibly due to dependencies?). Since calling this function on same ID
@@ -728,8 +728,8 @@ bool RNA_struct_override_matches(Main *bmain,
       Object *ob_reference = id_cast<Object *>(ptr_local->owner_id->override_library->reference);
       BLI_assert(ob_local->data != nullptr);
       BLI_assert(ob_reference->data != nullptr);
-      BKE_pose_ensure(bmain, ob_local, id_cast<bArmature *>(ob_local->data), true);
-      BKE_pose_ensure(bmain, ob_reference, id_cast<bArmature *>(ob_reference->data), true);
+      BLK_pose_ensure(bmain, ob_local, id_cast<bArmature *>(ob_local->data), true);
+      BLK_pose_ensure(bmain, ob_reference, id_cast<bArmature *>(ob_reference->data), true);
     }
   }
 
@@ -873,10 +873,10 @@ bool RNA_struct_override_matches(Main *bmain,
     CLOG_DEBUG(&LOG, "Override Checking %s", rna_path->c_str());
 
     if (ignore_overridden) {
-      IDOverrideLibraryProperty *op = BKE_lib_override_library_property_find(liboverride,
+      IDOverrideLibraryProperty *op = BLK_lib_override_library_property_find(liboverride,
                                                                              rna_path->c_str());
       if (op != nullptr) {
-        BKE_lib_override_library_operations_tag(op, LIBOVERRIDE_PROP_OP_TAG_UNUSED, false);
+        BLK_lib_override_library_operations_tag(op, LIBOVERRIDE_PROP_OP_TAG_UNUSED, false);
         continue;
       }
     }
@@ -913,21 +913,21 @@ bool RNA_struct_override_matches(Main *bmain,
 
     if (diff != 0) {
       /* XXX TODO: refine this for per-item overriding of arrays... */
-      IDOverrideLibraryProperty *op = BKE_lib_override_library_property_find(liboverride,
+      IDOverrideLibraryProperty *op = BLK_lib_override_library_property_find(liboverride,
                                                                              rna_path->c_str());
       IDOverrideLibraryPropertyOperation *opop = static_cast<IDOverrideLibraryPropertyOperation *>(
           op ? op->operations.first_ : nullptr);
 
       if (op != nullptr) {
         /* Only set all operations from this property as used (via
-         * #BKE_lib_override_library_operations_tag) if the property itself is still tagged as
+         * #BLK_lib_override_library_operations_tag) if the property itself is still tagged as
          * unused.
          *
          * In case the property itself is already tagged as used, in means lower-level diffing code
          * took care of this property (e.g. as is needed collections of items, since then some
          * operations may be valid, while others may need to be purged). */
         if (op->tag & LIBOVERRIDE_PROP_OP_TAG_UNUSED) {
-          BKE_lib_override_library_operations_tag(op, LIBOVERRIDE_PROP_OP_TAG_UNUSED, false);
+          BLK_lib_override_library_operations_tag(op, LIBOVERRIDE_PROP_OP_TAG_UNUSED, false);
         }
       }
 
@@ -974,12 +974,12 @@ bool RNA_struct_override_matches(Main *bmain,
             else {
               if (op == nullptr) {
                 /* An override property is needed, create a temp one if necessary. */
-                op = BKE_lib_override_library_property_get(
+                op = BLK_lib_override_library_property_get(
                     liboverride, rna_path->c_str(), nullptr);
-                BKE_lib_override_library_operations_tag(op, LIBOVERRIDE_PROP_OP_TAG_UNUSED, true);
+                BLK_lib_override_library_operations_tag(op, LIBOVERRIDE_PROP_OP_TAG_UNUSED, true);
               }
               IDOverrideLibraryPropertyOperation *opop_restore =
-                  BKE_lib_override_library_property_operation_get(op,
+                  BLK_lib_override_library_property_operation_get(op,
                                                                   LIBOVERRIDE_OP_REPLACE,
                                                                   nullptr,
                                                                   nullptr,
@@ -990,12 +990,12 @@ bool RNA_struct_override_matches(Main *bmain,
                                                                   false,
                                                                   nullptr,
                                                                   nullptr);
-              /* Do not use `BKE_lib_override_library_operations_tag` here, as the property may be
+              /* Do not use `BLK_lib_override_library_operations_tag` here, as the property may be
                * a valid one that has other operations that needs to remain (e.g. from a template,
                * a NOOP operation to enforce no change on that property, etc.). */
               op->tag |= LIBOVERRIDE_PROP_TAG_NEEDS_RETORE;
               opop_restore->tag |= LIBOVERRIDE_PROP_TAG_NEEDS_RETORE;
-              BKE_lib_override_library_tag_set(
+              BLK_lib_override_library_tag_set(
                   *liboverride, IDOverrideLibraryTag::TAG_NEEDS_RESTORE, true);
 
               CLOG_DEBUG(
@@ -1504,7 +1504,7 @@ static void rna_property_override_check_resync(Main *bmain,
         * non-matching case.
         *
         * NOTE: Here we are testing if `id_owner` is referencing itself, in that case the new
-        * override copy generated by `BKE_lib_override_library_update` will already have its
+        * override copy generated by `BLK_lib_override_library_update` will already have its
         * self-references updated to itself, instead of still pointing to its linked source. */
        (id_dst->lib == id_src->lib && id_dst != id_owner_dst)))
   {
@@ -1760,7 +1760,7 @@ void RNA_struct_override_apply(Main *bmain,
   if (RNA_struct_is_a(id_ptr_dst->type, RNA_ID)) {
     ID *id_dst = static_cast<ID *>(id_ptr_dst->data);
     ID *id_src = static_cast<ID *>(id_ptr_src->data);
-    const IDTypeInfo *id_type = BKE_idtype_get_info_from_id(id_dst);
+    const IDTypeInfo *id_type = BLK_idtype_get_info_from_id(id_dst);
     if (id_type->lib_override_apply_post != nullptr) {
       id_type->lib_override_apply_post(id_dst, id_src);
     }
@@ -1780,7 +1780,7 @@ IDOverrideLibraryProperty *RNA_property_override_property_find(Main *bmain,
 
   *r_owner_id = rna_property_override_property_real_id_owner(bmain, ptr, prop, &rna_path);
   if (rna_path) {
-    IDOverrideLibraryProperty *op = BKE_lib_override_library_property_find(
+    IDOverrideLibraryProperty *op = BLK_lib_override_library_property_find(
         (*r_owner_id)->override_library, rna_path->c_str());
     return op;
   }
@@ -1800,7 +1800,7 @@ IDOverrideLibraryProperty *RNA_property_override_property_get(Main *bmain,
 
   ID *id = rna_property_override_property_real_id_owner(bmain, ptr, prop, &rna_path);
   if (rna_path) {
-    IDOverrideLibraryProperty *op = BKE_lib_override_library_property_get(
+    IDOverrideLibraryProperty *op = BLK_lib_override_library_property_get(
         id->override_library, rna_path->c_str(), r_created);
     return op;
   }
@@ -1822,7 +1822,7 @@ IDOverrideLibraryPropertyOperation *RNA_property_override_property_operation_fin
     return nullptr;
   }
 
-  return BKE_lib_override_library_property_operation_find(
+  return BLK_lib_override_library_property_operation_find(
       op, nullptr, nullptr, {}, {}, index, index, strict, r_strict);
 }
 
@@ -1846,7 +1846,7 @@ IDOverrideLibraryPropertyOperation *RNA_property_override_property_operation_get
     return nullptr;
   }
 
-  return BKE_lib_override_library_property_operation_get(
+  return BLK_lib_override_library_property_operation_get(
       op, operation, nullptr, nullptr, {}, {}, index, index, strict, r_strict, r_created);
 }
 

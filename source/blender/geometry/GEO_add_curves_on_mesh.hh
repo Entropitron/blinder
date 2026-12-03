@@ -11,7 +11,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
-#include "BKE_curves.hh"
+#include "BLK_curves.hh"
 
 #include "GEO_reverse_uv_sampler.hh"
 

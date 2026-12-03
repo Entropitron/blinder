@@ -7,7 +7,7 @@
 
 #include "usd_reader_nurbs.hh"
 
-#include "BKE_curves.hh"
+#include "BLK_curves.hh"
 
 #include "BLI_offset_indices.hh"
 #include "BLI_span.hh"

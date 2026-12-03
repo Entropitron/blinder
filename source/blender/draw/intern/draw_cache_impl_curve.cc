@@ -21,11 +21,11 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_curve.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_object_types.hh"
-#include "BKE_vfont.hh"
+#include "BLK_curve.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_object_types.hh"
+#include "BLK_vfont.hh"
 
 #include "GPU_attribute_convert.hh"
 #include "GPU_batch.hh"
@@ -401,10 +401,10 @@ void DRW_curve_batch_cache_dirty_tag(Curve *cu, int mode)
     return;
   }
   switch (mode) {
-    case BKE_CURVE_BATCH_DIRTY_ALL:
+    case BLK_CURVE_BATCH_DIRTY_ALL:
       cache->is_dirty = true;
       break;
-    case BKE_CURVE_BATCH_DIRTY_SELECT:
+    case BLK_CURVE_BATCH_DIRTY_SELECT:
       GPU_VERTBUF_DISCARD_SAFE(cache->edit.data);
 
       GPU_BATCH_DISCARD_SAFE(cache->batch.edit_edges);

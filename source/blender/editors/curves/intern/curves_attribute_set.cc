@@ -8,11 +8,11 @@
 
 #include "BLI_generic_pointer.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_context.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_context.hh"
+#include "BLK_type_conversions.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -95,7 +95,7 @@ static wmOperatorStatus set_attribute_exec(bContext *C, wmOperator *op)
   Curves &active_curves_id = *id_cast<Curves *>(active_object->data);
 
   AttributeOwner active_owner = AttributeOwner::from_id(&active_curves_id.id);
-  const StringRef name = *BKE_attributes_active_name_get(active_owner);
+  const StringRef name = *BLK_attributes_active_name_get(active_owner);
   const bke::AttributeMetaData active_meta_data =
       *active_curves_id.geometry.wrap().attributes().lookup_meta_data(name);
   const bke::AttrType active_type = active_meta_data.data_type;
@@ -159,7 +159,7 @@ static wmOperatorStatus set_attribute_invoke(bContext *C, wmOperator *op, const 
   Curves &active_curves_id = *id_cast<Curves *>(active_object->data);
 
   AttributeOwner owner = AttributeOwner::from_id(&active_curves_id.id);
-  const StringRef name = *BKE_attributes_active_name_get(owner);
+  const StringRef name = *BLK_attributes_active_name_get(owner);
   const bke::CurvesGeometry &curves = active_curves_id.geometry.wrap();
   const bke::AttributeAccessor attributes = curves.attributes();
   const bke::GAttributeReader attribute = attributes.lookup(name);
@@ -203,7 +203,7 @@ static void set_attribute_ui(bContext *C, wmOperator *op)
   Curves &curves_id = *id_cast<Curves *>(object->data);
 
   AttributeOwner owner = AttributeOwner::from_id(&curves_id.id);
-  const StringRef name = *BKE_attributes_active_name_get(owner);
+  const StringRef name = *BLK_attributes_active_name_get(owner);
   const bke::CurvesGeometry &curves = curves_id.geometry.wrap();
   const bke::AttributeMetaData meta_data = *curves.attributes().lookup_meta_data(name);
   const StringRefNull prop_name = geometry::rna_property_name_for_type(meta_data.data_type);

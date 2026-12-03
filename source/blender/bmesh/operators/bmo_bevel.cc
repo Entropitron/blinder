@@ -12,7 +12,7 @@
 #include "bmesh.hh"
 #include "bmesh_tools.hh"
 
-#include "BKE_customdata.hh"
+#include "BLK_customdata.hh"
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 

@@ -7,7 +7,7 @@
  */
 
 #include "GPU_shader_builtin.hh"
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 #include "BLI_utildefines.hh"
 
 #include "GPU_capabilities.hh"

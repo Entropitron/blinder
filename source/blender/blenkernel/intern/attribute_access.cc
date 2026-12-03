@@ -8,13 +8,13 @@
 
 #include <utility>
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_type_conversions.hh"
 
 #include "DNA_ID.h"
 #include "DNA_grease_pencil_types.h"

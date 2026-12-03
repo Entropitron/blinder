@@ -41,15 +41,15 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_fcurve.hh"
-#include "BKE_nla.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_nla.hh"
 
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_unit.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_unit.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -87,7 +87,7 @@ static bool pose_slide_poll(bContext *C)
   }
 
   if (!(obact->mode & OB_MODE_EDIT)) {
-    Object *obpose = BKE_object_pose_armature_get(obact);
+    Object *obpose = BLK_object_pose_armature_get(obact);
     if (obpose != nullptr) {
       if ((obact == obpose) || (obact->mode & OB_MODE_ALL_WEIGHT_PAINT)) {
         return true;
@@ -266,10 +266,10 @@ static int pose_slide_init(bContext *C, wmOperator *op, ePoseSlide_Modes mode)
     i++;
     BLI_assert(GS(id->name) == ID_OB);
     range_data->object = id_cast<Object *>(id);
-    AnimData *adt = BKE_animdata_from_id(id);
+    AnimData *adt = BLK_animdata_from_id(id);
     /* Apply NLA mapping corrections so the frame look-ups work. */
-    range_data->prev_frame = BKE_nla_tweakedit_remap(adt, pso->prev_frame, NLATIME_CONVERT_UNMAP);
-    range_data->next_frame = BKE_nla_tweakedit_remap(adt, pso->next_frame, NLATIME_CONVERT_UNMAP);
+    range_data->prev_frame = BLK_nla_tweakedit_remap(adt, pso->prev_frame, NLATIME_CONVERT_UNMAP);
+    range_data->next_frame = BLK_nla_tweakedit_remap(adt, pso->next_frame, NLATIME_CONVERT_UNMAP);
   }
 
   /* Do basic initialize of RB-BST used for finding keyframes, but leave the filling of it up
@@ -641,9 +641,9 @@ static void pose_slide_apply(bContext *C, tPoseSlideOp *pso)
     for (ObjectFrameRange &object_range : pso->ob_data_array) {
       AnimData *adt = object_range.object->adt;
       /* Apply NLA mapping corrections so the frame look-ups work. */
-      object_range.prev_frame = BKE_nla_tweakedit_remap(
+      object_range.prev_frame = BLK_nla_tweakedit_remap(
           adt, pso->prev_frame, NLATIME_CONVERT_UNMAP);
-      object_range.next_frame = BKE_nla_tweakedit_remap(
+      object_range.next_frame = BLK_nla_tweakedit_remap(
           adt, pso->next_frame, NLATIME_CONVERT_UNMAP);
     }
   }
@@ -823,7 +823,7 @@ static wmOperatorStatus pose_slide_invoke_common(bContext *C, wmOperator *op, co
   for (SlideSubject &slide_subject : pso->slide_subjects) {
     /* Do this for each F-Curve. */
     for (FCurve *fcu : slide_subject.fcurves) {
-      AnimData *adt = BKE_animdata_from_id(slide_subject.transformable->owner_id());
+      AnimData *adt = BLK_animdata_from_id(slide_subject.transformable->owner_id());
       fcurve_to_keylist(adt, fcu, pso->keylist, 0, {-FLT_MAX, FLT_MAX}, adt != nullptr);
     }
   }
@@ -831,7 +831,7 @@ static wmOperatorStatus pose_slide_invoke_common(bContext *C, wmOperator *op, co
   /* Cancel if no keyframes found. */
   ED_keylist_prepare_for_direct_access(pso->keylist);
   if (ED_keylist_is_empty(pso->keylist)) {
-    BKE_report(op->reports, RPT_ERROR, "No keyframes to slide between");
+    BLK_report(op->reports, RPT_ERROR, "No keyframes to slide between");
     pose_slide_exit(C, op);
     return OPERATOR_CANCELLED;
   }
@@ -867,8 +867,8 @@ static wmOperatorStatus pose_slide_invoke_common(bContext *C, wmOperator *op, co
   /* Apply NLA mapping corrections so the frame look-ups work. */
   for (ObjectFrameRange &object_range : pso->ob_data_array) {
     AnimData *adt = object_range.object->adt;
-    object_range.prev_frame = BKE_nla_tweakedit_remap(adt, pso->prev_frame, NLATIME_CONVERT_UNMAP);
-    object_range.next_frame = BKE_nla_tweakedit_remap(adt, pso->next_frame, NLATIME_CONVERT_UNMAP);
+    object_range.prev_frame = BLK_nla_tweakedit_remap(adt, pso->prev_frame, NLATIME_CONVERT_UNMAP);
+    object_range.next_frame = BLK_nla_tweakedit_remap(adt, pso->next_frame, NLATIME_CONVERT_UNMAP);
   }
 
   /* Initial apply for operator. */
@@ -1558,7 +1558,7 @@ static float find_next_key(const ListBaseT<SlideSubject> *slide_subjects, const 
         continue;
       }
       bool replace;
-      int current_frame_index = BKE_fcurve_bezt_binarysearch_index(
+      int current_frame_index = BLK_fcurve_bezt_binarysearch_index(
           fcu->bezt, start_frame, fcu->totvert, &replace);
       if (replace) {
         current_frame_index += 1;
@@ -1659,12 +1659,12 @@ static wmOperatorStatus pose_propagate_exec(bContext *C, wmOperator *op)
     /* There is a change the reason the list is empty is
      * that there is no valid object to propagate poses for.
      * This is very unlikely though, so we focus on the most likely issue. */
-    BKE_report(op->reports, RPT_ERROR, "No keyframed poses to propagate to");
+    BLK_report(op->reports, RPT_ERROR, "No keyframed poses to propagate to");
     return OPERATOR_CANCELLED;
   }
 
   const float end_frame = RNA_float_get(op->ptr, "end_frame");
-  const float current_frame = BKE_scene_frame_get(scene);
+  const float current_frame = BLK_scene_frame_get(scene);
 
   ListBaseT<FrameLink> target_frames = {nullptr, nullptr};
 

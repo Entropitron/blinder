@@ -23,21 +23,21 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_task_c.hh"
 
-#include "BKE_ccg.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.h"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_mesh_types.hh"
-#include "BKE_modifier.hh"
-#include "BKE_multires.hh"
-#include "BKE_paint.hh"
-#include "BKE_paint_bvh.hh"
-#include "BKE_scene.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_ccg.hh"
+#include "BLK_ccg.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.h"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_mesh_types.hh"
+#include "BLK_modifier.hh"
+#include "BLK_multires.hh"
+#include "BLK_paint.hh"
+#include "BLK_paint_bvh.hh"
+#include "BLK_scene.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_ccg.hh"
 
-#include "BKE_object.hh"
+#include "BLK_object.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -56,7 +56,7 @@ static const int multires_side_tot[] = {
 
 void multires_customdata_delete(Mesh *mesh)
 {
-  if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh)) {
+  if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh)) {
     /* CustomData_external_remove is used here only to mark layer
      * as non-external for further freeing, so zero element count
      * looks safer than `bm->totface`. */
@@ -100,7 +100,7 @@ static BLI_bitmap *multires_mdisps_downsample_hidden(const BLI_bitmap *old_hidde
   return new_hidden;
 }
 
-Mesh *BKE_multires_create_mesh(Depsgraph *depsgraph, Object *object, MultiresModifierData *mmd)
+Mesh *BLK_multires_create_mesh(Depsgraph *depsgraph, Object *object, MultiresModifierData *mmd)
 {
   Object *object_eval = DEG_get_evaluated(depsgraph, object);
   Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
@@ -111,18 +111,18 @@ Mesh *BKE_multires_create_mesh(Depsgraph *depsgraph, Object *object, MultiresMod
   modifier_ctx.object = object_eval;
   modifier_ctx.flag = MOD_APPLY_USECACHE | MOD_APPLY_IGNORE_SIMPLIFY;
 
-  Mesh *input_i = BKE_mesh_copy_for_eval(*deformed_mesh);
+  Mesh *input_i = BLK_mesh_copy_for_eval(*deformed_mesh);
 
-  const ModifierTypeInfo *mti = BKE_modifier_get_info(mmd->modifier.type);
+  const ModifierTypeInfo *mti = BLK_modifier_get_info(mmd->modifier.type);
   Mesh *result = mti->modify_mesh(&mmd->modifier, &modifier_ctx, input_i);
 
   if (result != input_i) {
-    BKE_id_free(nullptr, input_i);
+    BLK_id_free(nullptr, input_i);
   }
   return result;
 }
 
-Array<float3> BKE_multires_create_deformed_base_mesh_vert_coords(Depsgraph *depsgraph,
+Array<float3> BLK_multires_create_deformed_base_mesh_vert_coords(Depsgraph *depsgraph,
                                                                  Object *object,
                                                                  MultiresModifierData *mmd)
 {
@@ -144,7 +144,7 @@ Array<float3> BKE_multires_create_deformed_base_mesh_vert_coords(Depsgraph *deps
   const int required_mode = use_render ? eModifierMode_Render : eModifierMode_Realtime;
 
   VirtualModifierData virtual_modifier_data;
-  ModifierData *first_md = BKE_modifiers_get_virtual_modifierlist(&object_for_eval,
+  ModifierData *first_md = BLK_modifiers_get_virtual_modifierlist(&object_for_eval,
                                                                   &virtual_modifier_data);
 
   Mesh *base_mesh = id_cast<Mesh *>(object->data);
@@ -152,17 +152,17 @@ Array<float3> BKE_multires_create_deformed_base_mesh_vert_coords(Depsgraph *deps
   Array<float3> deformed_verts(base_mesh->vert_positions());
 
   for (ModifierData *md = first_md; md != nullptr; md = md->next) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
     if (md == &mmd->modifier) {
       break;
     }
-    if (!BKE_modifier_is_enabled(scene_eval, md, required_mode)) {
+    if (!BLK_modifier_is_enabled(scene_eval, md, required_mode)) {
       continue;
     }
     if (mti->type != ModifierTypeType::OnlyDeform) {
       break;
     }
-    BKE_modifier_deform_verts(md, &mesh_eval_context, base_mesh, deformed_verts);
+    BLK_modifier_deform_verts(md, &mesh_eval_context, base_mesh, deformed_verts);
   }
 
   return deformed_verts;
@@ -173,7 +173,7 @@ MultiresModifierData *find_multires_modifier_before(Scene *scene, ModifierData *
 
   for (ModifierData *md = lastmd; md; md = md->prev) {
     if (md->type == eModifierType_Multires) {
-      if (BKE_modifier_is_enabled(scene, md, eModifierMode_Realtime)) {
+      if (BLK_modifier_is_enabled(scene, md, eModifierMode_Realtime)) {
         return reinterpret_cast<MultiresModifierData *>(md);
       }
     }
@@ -193,7 +193,7 @@ MultiresModifierData *get_multires_modifier(Scene *scene, Object *ob, const bool
         firstmmd = reinterpret_cast<MultiresModifierData *>(&md);
       }
 
-      if (BKE_modifier_is_enabled(scene, &md, eModifierMode_Realtime)) {
+      if (BLK_modifier_is_enabled(scene, &md, eModifierMode_Realtime)) {
         mmd = reinterpret_cast<MultiresModifierData *>(&md);
         break;
       }
@@ -307,12 +307,12 @@ void multires_flush_sculpt_updates(Object *object)
   MultiresModifierData *mmd = nullptr;
   VirtualModifierData virtual_modifier_data;
 
-  for (ModifierData *md = BKE_modifiers_get_virtual_modifierlist(object, &virtual_modifier_data);
+  for (ModifierData *md = BLK_modifiers_get_virtual_modifierlist(object, &virtual_modifier_data);
        md;
        md = md->next)
   {
     if (md->type == eModifierType_Multires) {
-      if (BKE_modifier_is_enabled(nullptr, md, eModifierMode_Realtime)) {
+      if (BLK_modifier_is_enabled(nullptr, md, eModifierMode_Realtime)) {
         mmd = reinterpret_cast<MultiresModifierData *>(md);
       }
     }
@@ -337,12 +337,12 @@ void multires_force_sculpt_rebuild(Object *object)
     return;
   }
 
-  BKE_sculptsession_free_pbvh(*object);
+  BLK_sculptsession_free_pbvh(*object);
 }
 
 void multires_force_external_reload(Object *object)
 {
-  Mesh *mesh = BKE_mesh_from_object(object);
+  Mesh *mesh = BLK_mesh_from_object(object);
 
   CustomData_external_reload(&mesh->corner_data, &mesh->id, CD_MASK_MDISPS, mesh->corners_num);
   multires_force_sculpt_rebuild(object);
@@ -391,7 +391,7 @@ void multiresModifier_set_levels_from_disps(MultiresModifierData *mmd, Object *o
   Mesh *mesh = id_cast<Mesh *>(ob->data);
   const MDisps *mdisp;
 
-  if (const BMesh *bm = BKE_editmesh_bmesh_get(mesh)) {
+  if (const BMesh *bm = BLK_editmesh_bmesh_get(mesh)) {
     mdisp = static_cast<const MDisps *>(CustomData_get_layer(&bm->ldata, CD_MDISPS));
   }
   else {
@@ -455,7 +455,7 @@ static void multires_grid_paint_mask_downsample(GridPaintMask *gpm, const int le
 
     for (int y = 0; y < gridsize; y++) {
       for (int x = 0; x < gridsize; x++) {
-        data[y * gridsize + x] = BKE_paint_grid_paint_mask(gpm, level, x, y);
+        data[y * gridsize + x] = BLK_paint_grid_paint_mask(gpm, level, x, y);
       }
     }
 
@@ -530,7 +530,7 @@ void multiresModifier_del_levels(MultiresModifierData *mmd,
                                  Object *ob,
                                  const int direction)
 {
-  Mesh *mesh = BKE_mesh_from_object(ob);
+  Mesh *mesh = BLK_mesh_from_object(ob);
   const int lvl = multires_get_level(scene, ob, mmd, false, true);
   const int levels = mmd->totlvl - lvl;
 
@@ -563,7 +563,7 @@ void multires_stitch_grids(Object *ob)
   }
   BLI_assert(bke::object::pbvh_get(*ob) &&
              bke::object::pbvh_get(*ob)->type() == bke::pbvh::Type::Grids);
-  BKE_subdiv_ccg_average_stitch_faces(*subdiv_ccg, IndexMask(subdiv_ccg->faces.size()));
+  BLK_subdiv_ccg_average_stitch_faces(*subdiv_ccg, IndexMask(subdiv_ccg->faces.size()));
 }
 
 void old_mdisps_bilinear(float out[3], float (*disps)[3], const int st, float u, float v)
@@ -711,7 +711,7 @@ void multiresModifier_scale_disp(Depsgraph *depsgraph, Scene *scene, Object *ob)
   float smat[3][3];
 
   /* object's scale matrix */
-  BKE_object_scale_to_mat3(ob, smat);
+  BLK_object_scale_to_mat3(ob, smat);
 
   multires_apply_smat(depsgraph, scene, ob, smat);
 }
@@ -722,9 +722,9 @@ void multiresModifier_prepare_join(Depsgraph *depsgraph, Scene *scene, Object *o
   multires_sync_levels(scene, to_ob, ob);
 
   /* construct scale matrix for displacement */
-  BKE_object_scale_to_mat3(to_ob, tmat);
+  BLK_object_scale_to_mat3(to_ob, tmat);
   invert_m3(tmat);
-  BKE_object_scale_to_mat3(ob, smat);
+  BLK_object_scale_to_mat3(ob, smat);
   mul_m3_m3m3(mat, smat, tmat);
 
   multires_apply_smat(depsgraph, scene, ob, mat);

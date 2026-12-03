@@ -26,24 +26,24 @@
 
 #include "WM_api.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute_math.hh"
-#include "BKE_bvh.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_context.hh"
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_legacy_convert.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_mesh_sample.hh"
-#include "BKE_object.hh"
-#include "BKE_paint.hh"
-#include "BKE_particle.h"
-#include "BKE_report.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute_math.hh"
+#include "BLK_bvh.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_context.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_legacy_convert.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_mesh_sample.hh"
+#include "BLK_object.hh"
+#include "BLK_paint.hh"
+#include "BLK_particle.h"
+#include "BLK_report.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_meshdata_types.h"
@@ -92,7 +92,7 @@ bool object_has_editable_curves(const Main &bmain, const Object &object)
   if (!ELEM(object.mode, OB_MODE_SCULPT_CURVES, OB_MODE_EDIT)) {
     return false;
   }
-  if (!BKE_id_is_editable(&bmain, static_cast<const ID *>(object.data))) {
+  if (!BLK_id_is_editable(&bmain, static_cast<const ID *>(object.data))) {
     return false;
   }
   return true;
@@ -324,7 +324,7 @@ static void try_convert_single_object(Object &curves_ob,
   MutableSpan<ParticleData> particles{MEM_new_array<ParticleData>(hair_num, __func__), hair_num};
 
   /* The old hair system still uses #MFace, so make sure those are available on the mesh. */
-  BKE_mesh_tessface_calc(&surface_me);
+  BLK_mesh_tessface_calc(&surface_me);
 
   /* Prepare utility data structure to map hair roots to #MFace's. */
   const Span<int> mface_to_poly_map{
@@ -421,7 +421,7 @@ static wmOperatorStatus curves_convert_to_particle_system_exec(bContext *C, wmOp
   CTX_DATA_END;
 
   if (could_not_convert_some_curves) {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_INFO,
                "Some curves could not be converted because they were not attached to the surface");
   }
@@ -550,9 +550,9 @@ static wmOperatorStatus curves_convert_from_particle_system_exec(bContext *C, wm
     psys_eval = psmd->psys;
   }
 
-  Object *ob_new = BKE_object_add(&bmain, &scene, &view_layer, OB_CURVES, psys_eval->name);
+  Object *ob_new = BLK_object_add(&bmain, &scene, &view_layer, OB_CURVES, psys_eval->name);
   Curves *curves_id = id_cast<Curves *>(ob_new->data);
-  BKE_object_apply_mat4(ob_new, ob_from_orig->object_to_world().ptr(), true, false);
+  BLK_object_apply_mat4(ob_new, ob_from_orig->object_to_world().ptr(), true, false);
   curves_id->geometry.wrap() = particles_to_curves(*ob_from_eval, *psys_eval);
 
   DEG_relations_tag_update(&bmain);
@@ -724,12 +724,12 @@ static wmOperatorStatus snap_curves_to_surface_exec(bContext *C, wmOperator *op)
   CTX_DATA_END;
 
   if (found_missing_uvs) {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_ERROR,
                "Curves do not have attachment information that can be used for deformation");
   }
   if (found_invalid_uvs) {
-    BKE_report(op->reports, RPT_INFO, "Could not snap some curves to the surface");
+    BLK_report(op->reports, RPT_INFO, "Could not snap some curves to the surface");
   }
 
   /* Refresh the entire window to also clear eventual modifier and nodes editor warnings. */
@@ -802,7 +802,7 @@ static wmOperatorStatus curves_set_selection_domain_exec(bContext *C, wmOperator
      *
      * This would be unnecessary if the active attribute were stored as a string on the ID. */
     AttributeOwner owner = AttributeOwner::from_id(&curves_id->id);
-    const std::string active_attribute = BKE_attributes_active_name_get(owner).value_or("");
+    const std::string active_attribute = BLK_attributes_active_name_get(owner).value_or("");
     for (const StringRef selection_name : get_curves_selection_attribute_names(curves)) {
       if (const GVArray src = *attributes.lookup(selection_name, domain)) {
         auto *dst = new ImplicitSharedValue<GArray<>>(src.type(), src.size(), NoInitialization());
@@ -817,7 +817,7 @@ static wmOperatorStatus curves_set_selection_domain_exec(bContext *C, wmOperator
       }
     }
     if (!active_attribute.empty()) {
-      BKE_attributes_active_set(owner, active_attribute);
+      BLK_attributes_active_set(owner, active_attribute);
     }
 
     /* Use #ID_RECALC_GEOMETRY instead of #ID_RECALC_SELECT because it is handled as a generic

@@ -11,13 +11,13 @@
 #include "DNA_mesh_types.h"
 #include "DNA_meshdata_types.h"
 
-#include "BKE_attribute_math.hh"
-#include "BKE_attribute_storage.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_mesh_runtime.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_mesh_runtime.hh"
 
 #include "GEO_foreach_geometry.hh"
 #include "GEO_mesh_selection.hh"
@@ -468,7 +468,7 @@ static void extrude_mesh_vertices(Mesh &mesh,
   const bool no_loose_vert_hint = mesh.runtime->loose_verts_cache.is_cached() &&
                                   mesh.runtime->loose_verts_cache.data().mask.is_empty();
   const bool no_overlapping_hint = mesh.no_overlapping_topology();
-  BKE_mesh_runtime_clear_cache(&mesh);
+  BLK_mesh_runtime_clear_cache(&mesh);
   if (no_loose_vert_hint) {
     mesh.tag_loose_verts_none();
   }
@@ -548,7 +548,7 @@ static void tag_mesh_added_faces(Mesh &mesh)
   const bool no_loose_edge_hint = mesh.runtime->loose_edges_cache.is_cached() &&
                                   mesh.runtime->loose_edges_cache.data().mask.is_empty();
   const bool no_overlapping_hint = mesh.no_overlapping_topology();
-  BKE_mesh_runtime_clear_cache(&mesh);
+  BLK_mesh_runtime_clear_cache(&mesh);
   if (no_loose_vert_hint) {
     mesh.tag_loose_verts_none();
   }

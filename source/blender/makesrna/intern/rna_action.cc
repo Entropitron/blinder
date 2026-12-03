@@ -14,10 +14,10 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_action.hh"
-#include "BKE_blender.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_report.hh"
+#include "BLK_action.hh"
+#include "BLK_blender.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_report.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -95,10 +95,10 @@ const EnumPropertyItem default_ActionSlot_target_id_type_items[] = {
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_animsys.hh"
-#  include "BKE_fcurve.hh"
-#  include "BKE_main.hh"
-#  include "BKE_report.hh"
+#  include "BLK_animsys.hh"
+#  include "BLK_fcurve.hh"
+#  include "BLK_main.hh"
+#  include "BLK_report.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -201,7 +201,7 @@ static ActionSlot *rna_Action_slots_new(
   animrig::Action &action = dna_action->wrap();
 
   if (name[0] == 0) {
-    BKE_reportf(reports, RPT_ERROR, "Invalid slot name '%s': name must not be empty.", name);
+    BLK_reportf(reports, RPT_ERROR, "Invalid slot name '%s': name must not be empty.", name);
     return nullptr;
   }
 
@@ -220,7 +220,7 @@ void rna_Action_slots_remove(bAction *dna_action,
   animrig::Action &action = dna_action->wrap();
   animrig::Slot &slot = rna_data_slot(slot_ptr);
   if (!action.slot_remove(slot)) {
-    BKE_report(reports, RPT_ERROR, "This slot does not belong to this Action");
+    BLK_report(reports, RPT_ERROR, "This slot does not belong to this Action");
     return;
   }
 
@@ -251,7 +251,7 @@ static ActionLayer *rna_Action_layers_new(bAction *dna_action,
   if (action.layers().size() >= 1) {
     /* Not allowed to have more than one layer, for now. This limitation is in
      * place until working with multiple animated IDs is fleshed out better. */
-    BKE_report(reports, RPT_ERROR, "An Action may not have more than one layer");
+    BLK_report(reports, RPT_ERROR, "An Action may not have more than one layer");
     return nullptr;
   }
 
@@ -269,7 +269,7 @@ void rna_Action_layers_remove(bAction *dna_action,
   animrig::Action &action = dna_action->wrap();
   animrig::Layer &layer = rna_data_layer(layer_ptr);
   if (!action.layer_remove(layer)) {
-    BKE_report(reports, RPT_ERROR, "This layer does not belong to this Action");
+    BLK_report(reports, RPT_ERROR, "This layer does not belong to this Action");
     return;
   }
 
@@ -435,7 +435,7 @@ ActionStrip *rna_ActionStrips_new(
   if (layer.strips().size() >= 1) {
     /* Not allowed to have more than one strip, for now. This limitation is in
      * place until working with layers is fleshed out better. */
-    BKE_report(reports, RPT_ERROR, "A layer may not have more than one strip");
+    BLK_report(reports, RPT_ERROR, "A layer may not have more than one strip");
     return nullptr;
   }
 
@@ -453,7 +453,7 @@ void rna_ActionStrips_remove(
   animrig::Layer &layer = dna_layer->wrap();
   animrig::Strip &strip = rna_data_strip(strip_ptr);
   if (!layer.strip_remove(action, strip)) {
-    BKE_report(reports, RPT_ERROR, "This strip does not belong to this layer");
+    BLK_report(reports, RPT_ERROR, "This strip does not belong to this layer");
     return;
   }
 
@@ -533,7 +533,7 @@ static ActionChannelbag *rna_Channelbags_new(ID *dna_action_id,
   animrig::Slot &slot = dna_slot->wrap();
 
   if (strip_data.channelbag_for_slot(slot) != nullptr) {
-    BKE_report(reports, RPT_ERROR, "A channelbag for this slot already exists");
+    BLK_report(reports, RPT_ERROR, "A channelbag for this slot already exists");
     return nullptr;
   }
 
@@ -557,7 +557,7 @@ static void rna_Channelbags_remove(ID *dna_action_id,
   animrig::Channelbag &channelbag = rna_data_channelbag(channelbag_ptr);
 
   if (!strip_data.channelbag_remove(channelbag)) {
-    BKE_report(reports, RPT_ERROR, "This channelbag does not belong to this strip");
+    BLK_report(reports, RPT_ERROR, "This channelbag does not belong to this strip");
     return;
   }
 
@@ -577,7 +577,7 @@ static bool rna_ActionStrip_key_insert(ID *dna_action_id,
                                        const float time)
 {
   if (dna_slot == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Slot cannot be None");
+    BLK_report(reports, RPT_ERROR, "Slot cannot be None");
     return false;
   }
 
@@ -682,7 +682,7 @@ static FCurve *rna_Channelbag_fcurve_new(ActionChannelbag *dna_channelbag,
 {
   BLI_assert(data_path != nullptr);
   if (data_path[0] == '\0') {
-    BKE_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
+    BLK_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
     return nullptr;
   }
 
@@ -694,7 +694,7 @@ static FCurve *rna_Channelbag_fcurve_new(ActionChannelbag *dna_channelbag,
   animrig::Channelbag &self = dna_channelbag->wrap();
   FCurve *fcurve = self.fcurve_create_unique(bmain, descr);
   if (!fcurve) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "F-Curve '%s[%d]' already exists in this channelbag",
                 data_path,
@@ -717,14 +717,14 @@ static FCurve *rna_Channelbag_fcurve_new_from_fcurve(ID *dna_action_id,
   }
 
   if (self.fcurve_find({data_path, source->array_index})) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "F-Curve '%s[%d]' already exists in this channelbag",
                 data_path,
                 source->array_index);
     return nullptr;
   }
-  FCurve *copy = BKE_fcurve_copy(source);
+  FCurve *copy = BLK_fcurve_copy(source);
   copy->rna_path_set(data_path);
   self.fcurve_append(*copy);
 
@@ -742,7 +742,7 @@ static FCurve *rna_Channelbag_fcurve_ensure(ActionChannelbag *dna_channelbag,
 {
   BLI_assert(data_path != nullptr);
   if (data_path[0] == '\0') {
-    BKE_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
+    BLK_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
     return nullptr;
   }
 
@@ -762,7 +762,7 @@ static FCurve *rna_Channelbag_fcurve_find(ActionChannelbag *dna_channelbag,
                                           const int index)
 {
   if (data_path[0] == '\0') {
-    BKE_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
+    BLK_report(reports, RPT_ERROR, "F-Curve data path empty, invalid argument");
     return nullptr;
   }
 
@@ -780,7 +780,7 @@ static void rna_Channelbag_fcurve_remove(ID *dna_action_id,
   FCurve *fcurve = static_cast<FCurve *>(fcurve_ptr->data);
 
   if (!self.fcurve_remove(*fcurve)) {
-    BKE_reportf(reports, RPT_ERROR, "F-Curve not found");
+    BLK_reportf(reports, RPT_ERROR, "F-Curve not found");
     return;
   }
 
@@ -826,7 +826,7 @@ static void rna_Channelbag_group_remove(ActionChannelbag *dna_channelbag,
   bActionGroup *agrp = static_cast<bActionGroup *>(agrp_ptr->data);
 
   if (!self.channel_group_remove(*agrp)) {
-    BKE_report(reports,
+    BLK_report(reports,
                RPT_ERROR,
                "Could not remove the F-Curve Group from the collection because it does not exist "
                "in the collection");
@@ -844,7 +844,7 @@ static ActionChannelbag *rna_ActionStrip_channelbag(ID *dna_action_id,
                                                     const bool ensure)
 {
   if (!dna_slot) {
-    BKE_report(reports, RPT_ERROR, "Cannot return channelbag when slot is None");
+    BLK_report(reports, RPT_ERROR, "Cannot return channelbag when slot is None");
     return nullptr;
   }
 
@@ -1035,7 +1035,7 @@ static void rna_Action_pose_markers_remove(bAction *act,
 {
   TimeMarker *marker = static_cast<TimeMarker *>(marker_ptr->data);
   if (!BLI_remlink_safe(&act->markers, marker)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Timeline marker '%s' not found in action '%s'",
                 marker->name,
@@ -1043,7 +1043,7 @@ static void rna_Action_pose_markers_remove(bAction *act,
     return;
   }
 
-  BKE_free_time_marker(*marker, true);
+  BLK_free_time_marker(*marker, true);
   marker_ptr->invalidate();
 }
 
@@ -1177,7 +1177,7 @@ static FCurve *rna_Action_fcurve_ensure_for_datablock(bAction *_self,
   /* Precondition checks. */
   {
     if (animrig::get_action(*datablock) != _self) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR_INVALID_INPUT,
                   "Assign action \"%s\" to \"%s\" before calling this function",
                   _self->id.name + 2,
@@ -1187,7 +1187,7 @@ static FCurve *rna_Action_fcurve_ensure_for_datablock(bAction *_self,
 
     BLI_assert(data_path != nullptr);
     if (data_path[0] == '\0') {
-      BKE_report(reports, RPT_ERROR_INVALID_INPUT, "F-Curve data path empty, invalid argument");
+      BLK_report(reports, RPT_ERROR_INVALID_INPUT, "F-Curve data path empty, invalid argument");
       return nullptr;
     }
   }
@@ -1357,7 +1357,7 @@ static const EnumPropertyItem *rna_ActionSlot_target_id_type_itemf(bContext * /*
   auto rna_free_enum_items = [](void *items) {
     MEM_delete(static_cast<EnumPropertyItem *>(items));
   };
-  BKE_blender_atexit_register(rna_free_enum_items, items);
+  BLK_blender_atexit_register(rna_free_enum_items, items);
 
   return items;
 }

@@ -9,8 +9,8 @@
 #include "BLI_array_utils.hh"
 #include "BLI_task.hh"
 
-#include "BKE_curves_utils.hh"
-#include "BKE_deform.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_deform.hh"
 
 #include "GEO_fit_curves.hh"
 
@@ -41,7 +41,7 @@ bke::CurvesGeometry fit_poly_to_bezier_curves(const bke::CurvesGeometry &src_cur
   const VArray<bool> src_cyclic = src_curves.cyclic();
 
   bke::CurvesGeometry dst_curves = bke::curves::copy_only_curve_domain(src_curves);
-  BKE_defgroup_copy_list(&dst_curves.vertex_group_names, &src_curves.vertex_group_names);
+  BLK_defgroup_copy_list(&dst_curves.vertex_group_names, &src_curves.vertex_group_names);
 
   IndexMaskMemory memory;
   const IndexMask unselected_curves = curve_selection.complement(src_curves.curves_range(),

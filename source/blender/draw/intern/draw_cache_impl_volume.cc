@@ -20,10 +20,10 @@
 #include "DNA_scene_types.h"
 #include "DNA_volume_types.h"
 
-#include "BKE_global.hh"
-#include "BKE_volume.hh"
-#include "BKE_volume_grid_fwd.hh"
-#include "BKE_volume_render.hh"
+#include "BLK_global.hh"
+#include "BLK_volume.hh"
+#include "BLK_volume_grid_fwd.hh"
+#include "BLK_volume_render.hh"
 
 #include "GPU_attribute_convert.hh"
 #include "GPU_batch.hh"
@@ -102,7 +102,7 @@ void DRW_volume_batch_cache_dirty_tag(Volume *volume, int mode)
     return;
   }
   switch (mode) {
-    case BKE_VOLUME_BATCH_DIRTY_ALL:
+    case BLK_VOLUME_BATCH_DIRTY_ALL:
       cache->is_dirty = true;
       break;
     default:
@@ -222,7 +222,7 @@ gpu::Batch *DRW_volume_batch_cache_get_wireframes_face(Volume *volume)
   VolumeBatchCache *cache = volume_batch_cache_get(volume);
 
   if (cache->face_wire.batch == nullptr) {
-    const bke::VolumeGridData *volume_grid = BKE_volume_grid_active_get_for_read(volume);
+    const bke::VolumeGridData *volume_grid = BLK_volume_grid_active_get_for_read(volume);
     if (volume_grid == nullptr) {
       return nullptr;
     }
@@ -232,7 +232,7 @@ gpu::Batch *DRW_volume_batch_cache_get_wireframes_face(Volume *volume)
     VolumeWireframeUserData userdata;
     userdata.volume = volume;
     userdata.scene = draw_ctx->scene;
-    BKE_volume_grid_wireframe(volume, volume_grid, drw_volume_wireframe_cb, &userdata);
+    BLK_volume_grid_wireframe(volume, volume_grid, drw_volume_wireframe_cb, &userdata);
   }
 
   return cache->face_wire.batch;
@@ -272,11 +272,11 @@ gpu::Batch *DRW_volume_batch_cache_get_selection_surface(Volume *volume)
 {
   VolumeBatchCache *cache = volume_batch_cache_get(volume);
   if (cache->selection_surface == nullptr) {
-    const bke::VolumeGridData *volume_grid = BKE_volume_grid_active_get_for_read(volume);
+    const bke::VolumeGridData *volume_grid = BLK_volume_grid_active_get_for_read(volume);
     if (volume_grid == nullptr) {
       return nullptr;
     }
-    BKE_volume_grid_selection_surface(
+    BLK_volume_grid_selection_surface(
         volume, volume_grid, drw_volume_selection_surface_cb, volume);
   }
   return cache->selection_surface;
@@ -302,7 +302,7 @@ static DRWVolumeGrid *volume_grid_cache_get(const Volume *volume,
 
   /* TODO: can we load this earlier, avoid accessing the global and take
    * advantage of dependency graph multi-threading? */
-  BKE_volume_load(volume, G.main);
+  BLK_volume_load(volume, G.main);
 
   /* Test if we support textures with the number of channels. */
   size_t channels = bke::volume_grid::get_channels_num(bke::volume_grid::get_type(*grid));
@@ -311,7 +311,7 @@ static DRWVolumeGrid *volume_grid_cache_get(const Volume *volume,
   }
 
   DenseFloatVolumeGrid dense_grid;
-  if (BKE_volume_grid_dense_floats(volume, grid, &dense_grid)) {
+  if (BLK_volume_grid_dense_floats(volume, grid, &dense_grid)) {
     cache_grid->texture_to_object = float4x4(dense_grid.texture_to_object);
     cache_grid->object_to_texture = math::invert(cache_grid->texture_to_object);
 
@@ -329,7 +329,7 @@ static DRWVolumeGrid *volume_grid_cache_get(const Volume *volume,
     if (cache_grid->texture != nullptr) {
       GPU_texture_swizzle_set(cache_grid->texture, (channels == 3) ? "rgb1" : "rrr1");
       GPU_texture_extend_mode(cache_grid->texture, GPU_SAMPLER_EXTEND_MODE_CLAMP_TO_BORDER);
-      BKE_volume_dense_float_grid_clear(&dense_grid);
+      BLK_volume_dense_float_grid_clear(&dense_grid);
     }
     else {
       MEM_delete(dense_grid.voxels);

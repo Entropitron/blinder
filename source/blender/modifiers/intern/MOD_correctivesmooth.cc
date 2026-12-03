@@ -24,9 +24,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_mesh_wrapper.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_mesh_wrapper.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -67,7 +67,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
       reinterpret_cast<const CorrectiveSmoothModifierData *>(md);
   CorrectiveSmoothModifierData *tcsmd = reinterpret_cast<CorrectiveSmoothModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
 
   implicit_sharing::copy_shared_pointer(csmd->bind_coords,
                                         csmd->bind_coords_sharing_info,
@@ -112,7 +112,7 @@ static void mesh_get_weights(const MDeformVert *dvert,
   uint i;
 
   for (i = 0; i < verts_num; i++, dvert++) {
-    const float w = BKE_defvert_find_weight(dvert, defgrp_index);
+    const float w = BLK_defvert_find_weight(dvert, defgrp_index);
 
     if (use_invert_vgroup == false) {
       smooth_weights[i] = w;
@@ -586,7 +586,7 @@ static void correctivesmooth_modifier_do(ModifierData *md,
 
       /* Copy bound data to the original modifier. */
       CorrectiveSmoothModifierData *csmd_orig = reinterpret_cast<CorrectiveSmoothModifierData *>(
-          BKE_modifier_get_original(ob, &csmd->modifier));
+          BLK_modifier_get_original(ob, &csmd->modifier));
       implicit_sharing::copy_shared_pointer(csmd->bind_coords,
                                             csmd->bind_coords_sharing_info,
                                             &csmd_orig->bind_coords,
@@ -595,7 +595,7 @@ static void correctivesmooth_modifier_do(ModifierData *md,
       csmd_orig->bind_coords_num = csmd->bind_coords_num;
     }
     else {
-      BKE_modifier_set_error(ob, md, "Attempt to bind from inactive dependency graph");
+      BLK_modifier_set_error(ob, md, "Attempt to bind from inactive dependency graph");
     }
   }
 
@@ -607,14 +607,14 @@ static void correctivesmooth_modifier_do(ModifierData *md,
   if ((csmd->rest_source == MOD_CORRECTIVESMOOTH_RESTSOURCE_BIND) &&
       (csmd->bind_coords == nullptr))
   {
-    BKE_modifier_set_error(ob, md, "Bind data required");
+    BLK_modifier_set_error(ob, md, "Bind data required");
     goto error;
   }
 
   /* If the number of verts has changed, the bind is invalid, so we do nothing */
   if (csmd->rest_source == MOD_CORRECTIVESMOOTH_RESTSOURCE_BIND) {
     if (csmd->bind_coords_num != vertexCos.size()) {
-      BKE_modifier_set_error(ob,
+      BLK_modifier_set_error(ob,
                              md,
                              "Bind vertex count mismatch: %u to %u",
                              csmd->bind_coords_num,
@@ -625,16 +625,16 @@ static void correctivesmooth_modifier_do(ModifierData *md,
   else {
     /* MOD_CORRECTIVESMOOTH_RESTSOURCE_ORCO */
     if (ob->type != OB_MESH) {
-      BKE_modifier_set_error(ob, md, "Object is not a mesh");
+      BLK_modifier_set_error(ob, md, "Object is not a mesh");
       goto error;
     }
     else {
       const Mesh *orig_mesh = id_cast<const Mesh *>(ob->data);
-      const BMesh *orig_bm = BKE_editmesh_bmesh_get(orig_mesh);
+      const BMesh *orig_bm = BLK_editmesh_bmesh_get(orig_mesh);
       const int orig_verts_num = orig_bm ? orig_bm->totvert : orig_mesh->verts_num;
 
       if (orig_verts_num != vertexCos.size()) {
-        BKE_modifier_set_error(ob,
+        BLK_modifier_set_error(ob,
                                md,
                                "Original vertex count mismatch: %u to %u",
                                uint(orig_verts_num),
@@ -660,8 +660,8 @@ static void correctivesmooth_modifier_do(ModifierData *md,
     }
     else {
       if (em) {
-        const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
-        rest_coords_alloc = BKE_editmesh_vert_coords_alloc_orco(bm);
+        const BMesh *bm = BLK_editmesh_bmesh_get(mesh);
+        rest_coords_alloc = BLK_editmesh_vert_coords_alloc_orco(bm);
         rest_coords = rest_coords_alloc;
       }
       else {

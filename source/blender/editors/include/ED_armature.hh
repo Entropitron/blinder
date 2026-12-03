@@ -86,7 +86,7 @@ float ED_armature_ebone_roll_to_vector(const EditBone *bone,
 void ED_armature_origin_set(
     Main *bmain, Object *ob, const float cursor[3], int centermode, int around);
 /**
- * See #BKE_armature_transform for object-mode transform.
+ * See #BLK_armature_transform for object-mode transform.
  */
 void ED_armature_edit_transform(bArmature *arm, const float mat[4][4], bool do_props);
 void ED_armature_transform(bArmature *arm, const float mat[4][4], bool do_props);
@@ -234,7 +234,7 @@ void ED_armature_ebone_from_mat4(EditBone *ebone, const float mat[4][4]);
  */
 EditBone *ED_armature_ebone_find_name(const ListBaseT<EditBone> *edbo, const char *name);
 /**
- * \see #BKE_pose_channel_get_mirrored (pose-mode, matching function)
+ * \see #BLK_pose_channel_get_mirrored (pose-mode, matching function)
  */
 EditBone *ED_armature_ebone_get_mirrored(const ListBaseT<EditBone> *edbo, EditBone *ebo);
 void ED_armature_ebone_transform_mirror_update(bArmature *arm, EditBone *ebo, bool check_select);

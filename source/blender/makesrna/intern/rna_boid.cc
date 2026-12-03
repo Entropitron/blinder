@@ -104,8 +104,8 @@ static const EnumPropertyItem boidruleset_type_items[] = {
 #  include "BLI_math_base_c.hh"
 #  include "BLI_string.hh"
 
-#  include "BKE_context.hh"
-#  include "BKE_particle.h"
+#  include "BLK_context.hh"
+#  include "BLK_particle.h"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"

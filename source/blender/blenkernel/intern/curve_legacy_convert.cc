@@ -13,11 +13,11 @@
 #include "DNA_curve_types.h"
 #include "DNA_curves_types.h"
 
-#include "BKE_curve.hh"
-#include "BKE_curve_legacy_convert.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_geometry_set.hh"
+#include "BLK_curve.hh"
+#include "BLK_curve_legacy_convert.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_geometry_set.hh"
 
 namespace blinder::bke {
 
@@ -243,7 +243,7 @@ Curves *curve_legacy_to_curves(const Curve &curve_legacy, const ListBaseT<Nurb> 
 
 Curves *curve_legacy_to_curves(const Curve &curve_legacy)
 {
-  return curve_legacy_to_curves(curve_legacy, *BKE_curve_nurbs_get_for_read(&curve_legacy));
+  return curve_legacy_to_curves(curve_legacy, *BLK_curve_nurbs_get_for_read(&curve_legacy));
 }
 
 }  // namespace blinder::bke

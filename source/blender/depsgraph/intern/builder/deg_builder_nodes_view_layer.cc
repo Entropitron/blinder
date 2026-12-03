@@ -21,9 +21,9 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -87,8 +87,8 @@ void DepsgraphNodeBuilder::build_view_layer(Scene *scene,
    * but object is expected to be an original one. Hence we go into some
    * tricks here iterating over the view layer. */
   int base_index = 0;
-  BKE_view_layer_synced_ensure(*bmain_, scene, view_layer);
-  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+  BLK_view_layer_synced_ensure(*bmain_, scene, view_layer);
+  for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
     /* object itself */
     if (!need_pull_base_into_graph(&base)) {
       continue;
@@ -155,14 +155,14 @@ void DepsgraphNodeBuilder::build_view_layer(Scene *scene,
       NodeType::LAYER_COLLECTIONS,
       OperationCode::VIEW_LAYER_EVAL,
       [view_layer_index = view_layer_index_, scene_cow](blinder::Depsgraph *depsgraph) {
-        BKE_layer_eval_view_layer_indexed(depsgraph, scene_cow, view_layer_index);
+        BLK_layer_eval_view_layer_indexed(depsgraph, scene_cow, view_layer_index);
       });
   /* Parameters evaluation for scene relations mainly. */
   build_scene_compositor(scene);
   build_scene_parameters(scene);
   /* Build all set scenes. */
   if (scene->set != nullptr) {
-    ViewLayer *set_view_layer = BKE_view_layer_default_render(scene->set);
+    ViewLayer *set_view_layer = BLK_view_layer_default_render(scene->set);
     build_view_layer(scene->set, set_view_layer, DEG_ID_LINKED_VIA_SET);
   }
 }

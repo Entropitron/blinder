@@ -4,7 +4,7 @@
 
 #include "testing/testing.h"
 
-#include "BKE_gtest_base.hh"
+#include "BLK_gtest_base.hh"
 
 extern "C" {
 #include "ffmpeg_compat.h"

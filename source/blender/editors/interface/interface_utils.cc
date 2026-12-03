@@ -25,10 +25,10 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_screen.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -424,7 +424,7 @@ static bool add_collection_search_item(CollItemSearch &cis,
   if (!has_id_icon && cis.is_id && !requires_exact_data_name) {
     cis.iconid = icon_from_library(static_cast<const ID *>(cis.data));
     char name_buf[UI_MAX_DRAW_STR];
-    BKE_id_full_name_ui_prefix_get(
+    BLK_id_full_name_ui_prefix_get(
         name_buf, static_cast<const ID *>(cis.data), false, UI_SEP_CHAR, &name_prefix_offset);
     cis.name = name_buf;
   }
@@ -495,7 +495,7 @@ void rna_collection_search_update_fn(
           name = RNA_struct_name_get_alloc(&itemptr, name_buf, sizeof(name_buf), nullptr);
         }
         else {
-          BKE_id_full_name_ui_prefix_get(name_buf, id, true, UI_SEP_CHAR, &name_prefix_offset);
+          BLK_id_full_name_ui_prefix_get(name_buf, id, true, UI_SEP_CHAR, &name_prefix_offset);
           BLI_STATIC_ASSERT(sizeof(name_buf) >= MAX_ID_FULL_NAME_UI,
                             "Name string buffer should be big enough to hold full UI ID name");
           name = name_buf;

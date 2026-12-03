@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_geometry_set_instances.hh"
-#include "BKE_instances.hh"
+#include "BLK_geometry_set_instances.hh"
+#include "BLK_instances.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"

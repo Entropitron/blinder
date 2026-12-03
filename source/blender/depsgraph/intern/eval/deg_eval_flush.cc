@@ -17,10 +17,10 @@
 #include "BLI_task_c.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_global.hh"
-#include "BKE_key.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
+#include "BLK_global.hh"
+#include "BLK_key.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
 
 #include "DRW_engine.hh"
 
@@ -262,7 +262,7 @@ void invalidate_tagged_evaluated_geometry(ID *id)
   switch (id_type) {
     case ID_OB: {
       Object *object = (Object *)id;
-      BKE_object_free_derived_caches(object);
+      BLK_object_free_derived_caches(object);
       break;
     }
     default:

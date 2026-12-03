@@ -29,27 +29,27 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_callbacks.hh"
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_image_format.hh"
-#include "BKE_image_gpu.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_callbacks.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_image_format.hh"
+#include "BLK_image_gpu.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -244,9 +244,9 @@ static bool write_internal_bake_pixels(Image *image,
   const size_t pixels_num = size_t(width) * size_t(height);
 
   ImageUser iuser;
-  BKE_imageuser_default(&iuser);
+  BLK_imageuser_default(&iuser);
   iuser.tile = image_tile_number;
-  ibuf = BKE_image_acquire_ibuf(image, &iuser, &lock);
+  ibuf = BLK_image_acquire_ibuf(image, &iuser, &lock);
 
   if (!ibuf) {
     return false;
@@ -324,7 +324,7 @@ static bool write_internal_bake_pixels(Image *image,
   IMB_partial_update_mark_full(ibuf);
   IMB_mark_dirty(ibuf);
 
-  BKE_image_release_ibuf(image, ibuf, nullptr);
+  BLK_image_release_ibuf(image, ibuf, nullptr);
 
   if (mask_buffer) {
     MEM_delete(mask_buffer);
@@ -413,7 +413,7 @@ static bool write_external_bake_pixels(const char *filepath,
     }
   }
 
-  if ((ok = BKE_imbuf_write(ibuf, filepath, im_format))) {
+  if ((ok = BLK_imbuf_write(ibuf, filepath, im_format))) {
 #ifndef WIN32
     chmod(filepath, S_IRUSR | S_IWUSR);
 #endif
@@ -446,34 +446,34 @@ static bool bake_object_check(const Main &bmain,
                               const eBakeTarget target,
                               ReportList *reports)
 {
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  Base *base = BKE_view_layer_base_find(view_layer, ob);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  Base *base = BLK_view_layer_base_find(view_layer, ob);
 
   if (base == nullptr) {
-    BKE_reportf(reports, RPT_ERROR, "Object \"%s\" is not in view layer", ob->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "Object \"%s\" is not in view layer", ob->id.name + 2);
     return false;
   }
 
   if (!(base->flag & BASE_ENABLED_RENDER)) {
-    BKE_reportf(reports, RPT_ERROR, "Object \"%s\" is not enabled for rendering", ob->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "Object \"%s\" is not enabled for rendering", ob->id.name + 2);
     return false;
   }
 
   if (ob->type != OB_MESH) {
-    BKE_reportf(reports, RPT_ERROR, "Object \"%s\" is not a mesh", ob->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "Object \"%s\" is not a mesh", ob->id.name + 2);
     return false;
   }
 
   Mesh *mesh = id_cast<Mesh *>(ob->data);
 
   if (mesh->faces_num == 0) {
-    BKE_reportf(reports, RPT_ERROR, "No faces found in the object \"%s\"", ob->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "No faces found in the object \"%s\"", ob->id.name + 2);
     return false;
   }
 
   if (target == R_BAKE_TARGET_VERTEX_COLORS) {
-    if (!BKE_id_attributes_color_find(&mesh->id, mesh->active_color_attribute)) {
-      BKE_reportf(reports,
+    if (!BLK_id_attributes_color_find(&mesh->id, mesh->active_color_attribute)) {
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Mesh does not have an active color attribute \"%s\"",
                   mesh->id.name + 2);
@@ -482,7 +482,7 @@ static bool bake_object_check(const Main &bmain,
   }
   else if (target == R_BAKE_TARGET_IMAGE_TEXTURES) {
     if (!mesh->uv_map_names().contains(mesh->active_uv_map_name())) {
-      BKE_reportf(
+      BLK_reportf(
           reports, RPT_ERROR, "No active UV layer found in the object \"%s\"", ob->id.name + 2);
       return false;
     }
@@ -506,7 +506,7 @@ static bool bake_object_check(const Main &bmain,
             /* we don't return false since this may be a false positive
              * this can't be RPT_ERROR though, otherwise it prevents
              * multiple highpoly objects to be baked at once */
-            BKE_reportf(reports,
+            BLK_reportf(reports,
                         RPT_INFO,
                         "Circular dependency for image \"%s\" from object \"%s\"",
                         image->id.name + 2,
@@ -516,31 +516,31 @@ static bool bake_object_check(const Main &bmain,
 
         for (ImageTile &tile : image->tiles) {
           ImageUser iuser;
-          BKE_imageuser_default(&iuser);
+          BLK_imageuser_default(&iuser);
           iuser.tile = tile.tile_number;
 
           void *lock;
-          ImBuf *ibuf = BKE_image_acquire_ibuf(image, &iuser, &lock);
+          ImBuf *ibuf = BLK_image_acquire_ibuf(image, &iuser, &lock);
 
           if (ibuf) {
-            BKE_image_release_ibuf(image, ibuf, lock);
+            BLK_image_release_ibuf(image, ibuf, lock);
           }
           else {
-            BKE_reportf(reports,
+            BLK_reportf(reports,
                         RPT_ERROR,
                         "Uninitialized image \"%s\" from object \"%s\"",
                         image->id.name + 2,
                         ob->id.name + 2);
 
-            BKE_image_release_ibuf(image, ibuf, lock);
+            BLK_image_release_ibuf(image, ibuf, lock);
             return false;
           }
         }
       }
       else {
-        Material *mat = BKE_object_material_get(ob, mat_nr);
+        Material *mat = BLK_object_material_get(ob, mat_nr);
         if (mat != nullptr) {
-          BKE_reportf(reports,
+          BLK_reportf(reports,
                       RPT_INFO,
                       "No active and selected image texture node found in material \"%s\" (%d) "
                       "for object \"%s\"",
@@ -549,7 +549,7 @@ static bool bake_object_check(const Main &bmain,
                       ob->id.name + 2);
         }
         else {
-          BKE_reportf(reports,
+          BLK_reportf(reports,
                       RPT_INFO,
                       "No active image found in material slot (%d) for object \"%s\"",
                       i,
@@ -586,14 +586,14 @@ static bool bake_pass_filter_check(eScenePassType pass_type,
           return true;
         }
 
-        BKE_report(reports,
+        BLK_report(reports,
                    RPT_ERROR,
                    "Combined bake pass requires Emission, or a light pass with "
                    "Direct or Indirect contributions enabled");
 
         return false;
       }
-      BKE_report(reports,
+      BLK_report(reports,
                  RPT_ERROR,
                  "Combined bake pass requires Emission, or a light pass with "
                  "Direct or Indirect contributions enabled");
@@ -609,7 +609,7 @@ static bool bake_pass_filter_check(eScenePassType pass_type,
         return true;
       }
       else {
-        BKE_report(reports,
+        BLK_report(reports,
                    RPT_ERROR,
                    "Bake pass requires Direct, Indirect, or Color contributions to be enabled");
         return false;
@@ -632,7 +632,7 @@ static bool bake_objects_check(Main *bmain,
                                const eBakeTarget target)
 {
   /* error handling and tag (in case multiple materials share the same image) */
-  BKE_main_id_tag_idcode(bmain, ID_IM, ID_TAG_DOIT, false);
+  BLK_main_id_tag_idcode(bmain, ID_IM, ID_TAG_DOIT, false);
 
   if (is_selected_to_active) {
     int tot_objects = 0;
@@ -648,7 +648,7 @@ static bool bake_objects_check(Main *bmain,
       }
 
       if (ELEM(ob_iter->type, OB_MESH, OB_FONT, OB_CURVES_LEGACY, OB_SURF, OB_MBALL) == false) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "Object \"%s\" is not a mesh or cannot be converted to a mesh (Curve, Text, "
                     "Surface or Metaball)",
@@ -659,13 +659,13 @@ static bool bake_objects_check(Main *bmain,
     }
 
     if (tot_objects == 0) {
-      BKE_report(reports, RPT_ERROR, "No valid selected objects");
+      BLK_report(reports, RPT_ERROR, "No valid selected objects");
       return false;
     }
   }
   else {
     if (selected_objects.is_empty()) {
-      BKE_report(reports, RPT_ERROR, "No valid selected objects");
+      BLK_report(reports, RPT_ERROR, "No valid selected objects");
       return false;
     }
 
@@ -695,7 +695,7 @@ static Mesh *bake_mesh_new_from_object(Depsgraph *depsgraph,
                                        Object *object,
                                        const bool preserve_origindex)
 {
-  Mesh *mesh = BKE_mesh_new_from_object(depsgraph, object, false, preserve_origindex, true);
+  Mesh *mesh = BLK_mesh_new_from_object(depsgraph, object, false, preserve_origindex, true);
 
   if (mesh->normals_domain() == bke::MeshNormalDomain::Corner) {
     ED_mesh_split_faces(mesh);
@@ -715,12 +715,12 @@ static bool bake_targets_init_image_textures(const BakeAPIRender *bkr,
 
   if (materials_num == 0) {
     if (bkr->save_mode == R_BAKE_SAVE_INTERNAL) {
-      BKE_report(
+      BLK_report(
           reports, RPT_ERROR, "No active image found, add a material or bake to an external file");
       return false;
     }
     if (bkr->is_split_materials) {
-      BKE_report(
+      BLK_report(
           reports,
           RPT_ERROR,
           "No active image found, add a material or bake without the Split Materials option");
@@ -733,7 +733,7 @@ static bool bake_targets_init_image_textures(const BakeAPIRender *bkr,
   targets->material_to_image = MEM_new_array_zeroed<Image *>(targets->materials_num, __func__);
 
   /* Error handling and tag (in case multiple materials share the same image). */
-  BKE_main_id_tag_idcode(bkr->main, ID_IM, ID_TAG_DOIT, false);
+  BLK_main_id_tag_idcode(bkr->main, ID_IM, ID_TAG_DOIT, false);
 
   targets->images = nullptr;
 
@@ -782,26 +782,26 @@ static bool bake_targets_init_internal(const BakeAPIRender *bkr,
     BakeImage *bk_image = &targets->images[i];
 
     ImageUser iuser;
-    BKE_imageuser_default(&iuser);
+    BLK_imageuser_default(&iuser);
     iuser.tile = bk_image->tile_number;
 
     void *lock;
-    ImBuf *ibuf = BKE_image_acquire_ibuf(bk_image->image, &iuser, &lock);
+    ImBuf *ibuf = BLK_image_acquire_ibuf(bk_image->image, &iuser, &lock);
 
     if (ibuf) {
       bk_image->width = ibuf->x;
       bk_image->height = ibuf->y;
       bk_image->offset = targets->pixels_num;
-      BKE_image_get_tile_uv(bk_image->image, bk_image->tile_number, bk_image->uv_offset);
+      BLK_image_get_tile_uv(bk_image->image, bk_image->tile_number, bk_image->uv_offset);
 
       targets->pixels_num += size_t(ibuf->x) * size_t(ibuf->y);
     }
     else {
-      BKE_image_release_ibuf(bk_image->image, ibuf, lock);
-      BKE_reportf(reports, RPT_ERROR, "Uninitialized image %s", bk_image->image->id.name + 2);
+      BLK_image_release_ibuf(bk_image->image, ibuf, lock);
+      BLK_reportf(reports, RPT_ERROR, "Uninitialized image %s", bk_image->image->id.name + 2);
       return false;
     }
-    BKE_image_release_ibuf(bk_image->image, ibuf, lock);
+    BLK_image_release_ibuf(bk_image->image, ibuf, lock);
   }
 
   return true;
@@ -840,14 +840,14 @@ static bool bake_targets_output_internal(const BakeAPIRender *bkr,
     bake_update_image(bkr->area, bk_image->image);
 
     if (!ok) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "Problem saving the bake map internally for object \"%s\"",
                   ob->id.name + 2);
       all_ok = false;
     }
     else {
-      BKE_report(
+      BLK_report(
           reports, RPT_INFO, "Baking map saved to internal image, save it externally or pack it");
     }
   }
@@ -907,10 +907,10 @@ static bool bake_targets_output_external(const BakeAPIRender *bkr,
     BakeData *bake = &bkr->scene->r.bake;
     char filepath[FILE_MAX];
 
-    const Vector<bke::path_templates::Error> errors = BKE_image_path_from_imtype(
+    const Vector<bke::path_templates::Error> errors = BLK_image_path_from_imtype(
         filepath,
         bkr->filepath,
-        BKE_main_blendfile_path(bkr->main),
+        BLK_main_blendfile_path(bkr->main),
         nullptr,
         0,
         bake->im_format.imtype,
@@ -964,11 +964,11 @@ static bool bake_targets_output_external(const BakeAPIRender *bkr,
                                                bk_image->uv_offset);
 
     if (!ok) {
-      BKE_reportf(reports, RPT_ERROR, "Problem saving baked map in \"%s\"", filepath);
+      BLK_reportf(reports, RPT_ERROR, "Problem saving baked map in \"%s\"", filepath);
       all_ok = false;
     }
     else {
-      BKE_reportf(reports, RPT_INFO, "Baking map written to \"%s\"", filepath);
+      BLK_reportf(reports, RPT_INFO, "Baking map written to \"%s\"", filepath);
     }
 
     if (!bkr->is_split_materials) {
@@ -987,13 +987,13 @@ static bool bake_targets_init_vertex_colors(Main *bmain,
                                             ReportList *reports)
 {
   if (ob->type != OB_MESH) {
-    BKE_report(reports, RPT_ERROR, "Color attribute baking is only supported for mesh objects");
+    BLK_report(reports, RPT_ERROR, "Color attribute baking is only supported for mesh objects");
     return false;
   }
 
   Mesh *mesh = id_cast<Mesh *>(ob->data);
-  if (!BKE_id_attributes_color_find(&mesh->id, mesh->active_color_attribute)) {
-    BKE_report(reports, RPT_ERROR, "No active color attribute to bake to");
+  if (!BLK_id_attributes_color_find(&mesh->id, mesh->active_color_attribute)) {
+    BLK_report(reports, RPT_ERROR, "No active color attribute to bake to");
     return false;
   }
 
@@ -1176,7 +1176,7 @@ static bool bake_targets_output_vertex_colors(BakeTargets *targets, Object *ob)
   Mesh *mesh = id_cast<Mesh *>(ob->data);
   const StringRef attr_name = mesh->active_color_attribute;
   const bke::AttrDomain domain = [&]() {
-    if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh)) {
+    if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh)) {
       return BM_data_layer_lookup(*bm, attr_name).domain;
     }
     bke::AttributeAccessor attributes = mesh->attributes();
@@ -1210,7 +1210,7 @@ static bool bake_targets_output_vertex_colors(BakeTargets *targets, Object *ob)
       }
     }
 
-    if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh)) {
+    if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh)) {
       const BMDataLayerLookup attr = BM_data_layer_lookup(*bm, attr_name);
       BMVert *v;
       BMIter viter;
@@ -1245,7 +1245,7 @@ static bool bake_targets_output_vertex_colors(BakeTargets *targets, Object *ob)
     MEM_SAFE_DELETE(num_loops_for_vertex);
   }
   else if (domain == bke::AttrDomain::Corner) {
-    if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh)) {
+    if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh)) {
       const BMDataLayerLookup attr = BM_data_layer_lookup(*bm, attr_name);
       BMFace *f;
       BMIter fiter;
@@ -1429,7 +1429,7 @@ static bool bake(const BakeAPIRender *bkr,
   RE_bake_engine_set_engine_parameters(re, bmain, scene);
 
   if (!RE_bake_has_engine(re)) {
-    BKE_report(reports, RPT_ERROR, "Current render engine does not support baking");
+    BLK_report(reports, RPT_ERROR, "Current render engine does not support baking");
     goto cleanup;
   }
 
@@ -1437,7 +1437,7 @@ static bool bake(const BakeAPIRender *bkr,
     Mesh *mesh = id_cast<Mesh *>(ob_low->data);
     const bke::AttributeAccessor attributes = mesh->attributes();
     if (!bke::mesh::is_uv_map(attributes.lookup_meta_data(bkr->uv_layer))) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "No UV layer named \"%s\" found in the object \"%s\"",
                   bkr->uv_layer.c_str(),
@@ -1464,7 +1464,7 @@ static bool bake(const BakeAPIRender *bkr,
           BLI_findstring(&bmain->objects, bkr->custom_cage, offsetof(ID, name) + 2));
 
       if (ob_cage == nullptr || ob_cage->type != OB_MESH) {
-        BKE_report(reports, RPT_ERROR, "No valid cage object");
+        BLK_report(reports, RPT_ERROR, "No valid cage object");
         goto cleanup;
       }
       else {
@@ -1483,7 +1483,7 @@ static bool bake(const BakeAPIRender *bkr,
       !bkr->is_selected_to_active)
   {
     mmd_low = reinterpret_cast<MultiresModifierData *>(
-        BKE_modifiers_findby_type(ob_low, eModifierType_Multires));
+        BLK_modifiers_findby_type(ob_low, eModifierType_Multires));
     if (mmd_low) {
       mmd_flags_low = mmd_low->flags;
       mmd_low->uv_smooth = SUBSURF_UV_SMOOTH_NONE;
@@ -1491,7 +1491,7 @@ static bool bake(const BakeAPIRender *bkr,
   }
 
   /* Make sure depsgraph is up to date. */
-  BKE_scene_graph_update_tagged(depsgraph, bmain);
+  BLK_scene_graph_update_tagged(depsgraph, bmain);
   ob_low_eval = DEG_get_evaluated(depsgraph, ob_low);
 
   /* get the mesh as it arrives in the renderer */
@@ -1499,7 +1499,7 @@ static bool bake(const BakeAPIRender *bkr,
 
   /* Ensure cage object was evaluated by the depsgraph. */
   if (ob_cage && (ob_cage_eval == nullptr || (ob_cage_eval->id.orig_id != &ob_cage->id))) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Cage object \"%s\" not found in evaluated scene, it may be hidden",
                 ob_cage->id.name + 2);
@@ -1517,7 +1517,7 @@ static bool bake(const BakeAPIRender *bkr,
                                                            "bake pixels low poly");
   if ((bkr->is_selected_to_active && (ob_cage == nullptr) && bkr->is_cage) == false) {
     if (check_valid_uv_map && me_low_eval->uv_map_names().is_empty()) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "No UV map found in the evaluated object \"%s\"",
                   ob_low->id.name + 2);
@@ -1535,7 +1535,7 @@ static bool bake(const BakeAPIRender *bkr,
       if ((me_low_eval->faces_num != me_cage_eval->faces_num) ||
           (me_low_eval->corners_num != me_cage_eval->corners_num))
       {
-        BKE_report(reports,
+        BLK_report(reports,
                    RPT_ERROR,
                    "Invalid cage object, the cage mesh must have the same number "
                    "of faces as the active object");
@@ -1557,7 +1557,7 @@ static bool bake(const BakeAPIRender *bkr,
 
         if (md->type == eModifierType_EdgeSplit) {
           BLI_remlink(&ob_low_eval->modifiers, md);
-          BKE_modifier_free(md);
+          BLK_modifier_free(md);
           is_changed = true;
         }
         md = md_next;
@@ -1570,14 +1570,14 @@ static bool bake(const BakeAPIRender *bkr,
          * single modification to this object all the possible dependencies for evaluation are
          * already up to date. This means we can do a cheap single object update
          * (as an opposite of full depsgraph update). */
-        BKE_object_eval_reset(ob_low_eval);
-        BKE_object_handle_data_update(depsgraph, scene, ob_low_eval);
+        BLK_object_eval_reset(ob_low_eval);
+        BLK_object_handle_data_update(depsgraph, scene, ob_low_eval);
       }
 
-      me_cage_eval = BKE_mesh_new_from_object(
+      me_cage_eval = BLK_mesh_new_from_object(
           nullptr, ob_low_eval, false, preserve_origindex, true);
       if (check_valid_uv_map && me_cage_eval->uv_map_names().is_empty()) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "No UV map found in the evaluated object \"%s\"",
                     ob_low->id.name + 2);
@@ -1598,7 +1598,7 @@ static bool bake(const BakeAPIRender *bkr,
 
       Object *ob_eval = DEG_get_evaluated(depsgraph, ob_iter);
       if (ob_eval->id.orig_id != &ob_iter->id) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "Object \"%s\" not found in evaluated scene, it may be hidden",
                     ob_iter->id.name + 2);
@@ -1608,7 +1608,7 @@ static bool bake(const BakeAPIRender *bkr,
       ob_eval->visibility_flag &= ~OB_HIDE_RENDER;
       ob_eval->base_flag |= (BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT | BASE_ENABLED_RENDER);
 
-      Mesh *mesh_eval = BKE_mesh_new_from_object(nullptr, ob_eval, false, false, true);
+      Mesh *mesh_eval = BLK_mesh_new_from_object(nullptr, ob_eval, false, false, true);
 
       /* Initialize `highpoly` data. */
       highpoly[i].ob = ob_iter;
@@ -1632,7 +1632,7 @@ static bool bake(const BakeAPIRender *bkr,
        * a bake which seems to succeed with invalid results.
        * If visibility could be forced/overridden - it would help avoid the problem. */
       if (mesh_eval == nullptr) [[unlikely]] {
-        BKE_reportf(
+        BLK_reportf(
             reports,
             RPT_ERROR,
             "Failed to access mesh from object \"%s\", ensure it's visible while rendering",
@@ -1669,7 +1669,7 @@ static bool bake(const BakeAPIRender *bkr,
             (ob_cage ? ob_cage->object_to_world().ptr() : ob_low_eval->object_to_world().ptr()),
             me_cage_eval))
     {
-      BKE_report(reports, RPT_ERROR, "Error handling selected objects");
+      BLK_report(reports, RPT_ERROR, "Error handling selected objects");
       goto cleanup;
     }
 
@@ -1685,7 +1685,7 @@ static bool bake(const BakeAPIRender *bkr,
                           bkr->pass_filter,
                           targets.result);
       if (!ok) {
-        BKE_reportf(
+        BLK_reportf(
             reports, RPT_ERROR, "Error baking from object \"%s\"", highpoly[i].ob->id.name + 2);
         goto cleanup;
       }
@@ -1707,7 +1707,7 @@ static bool bake(const BakeAPIRender *bkr,
                           targets.result);
     }
     else {
-      BKE_report(reports, RPT_ERROR, "Current render engine does not support baking");
+      BLK_report(reports, RPT_ERROR, "Current render engine does not support baking");
       goto cleanup;
     }
   }
@@ -1755,21 +1755,21 @@ static bool bake(const BakeAPIRender *bkr,
           ModifierData *md = nullptr;
           ModifierMode mode;
 
-          BKE_object_eval_reset(ob_low_eval);
-          md = BKE_modifiers_findby_type(ob_low_eval, eModifierType_Multires);
+          BLK_object_eval_reset(ob_low_eval);
+          md = BLK_modifiers_findby_type(ob_low_eval, eModifierType_Multires);
 
           if (md) {
             mode = md->mode;
             md->mode &= ~eModifierMode_Render;
 
             /* Evaluate modifiers again. */
-            me_nores = BKE_mesh_new_from_object(nullptr, ob_low_eval, false, false, true);
+            me_nores = BLK_mesh_new_from_object(nullptr, ob_low_eval, false, false, true);
             if (check_valid_uv_map && me_nores->uv_map_names().is_empty()) {
-              BKE_reportf(reports,
+              BLK_reportf(reports,
                           RPT_ERROR,
                           "No UV map found in the evaluated object \"%s\"",
                           ob_low->id.name + 2);
-              BKE_id_free(nullptr, &me_nores->id);
+              BLK_id_free(nullptr, &me_nores->id);
               ok = false;
               goto cleanup;
             }
@@ -1785,7 +1785,7 @@ static bool bake(const BakeAPIRender *bkr,
                                           ob_low_eval->object_to_world().ptr());
 
           if (md) {
-            BKE_id_free(nullptr, &me_nores->id);
+            BLK_id_free(nullptr, &me_nores->id);
             md->mode = mode;
           }
         }
@@ -1797,7 +1797,7 @@ static bool bake(const BakeAPIRender *bkr,
   }
 
   if (!ok) {
-    BKE_reportf(reports, RPT_ERROR, "Problem baking object \"%s\"", ob_low->id.name + 2);
+    BLK_reportf(reports, RPT_ERROR, "Problem baking object \"%s\"", ob_low->id.name + 2);
   }
   else if (bake_has_been_canceled(bkr)) {
     ok = false;
@@ -1815,7 +1815,7 @@ cleanup:
   if (highpoly) {
     for (int i = 0; i < highpoly_num; i++) {
       if (highpoly[i].mesh != nullptr) {
-        BKE_id_free(nullptr, &highpoly[i].mesh->id);
+        BLK_id_free(nullptr, &highpoly[i].mesh->id);
       }
     }
     MEM_delete(highpoly);
@@ -1836,11 +1836,11 @@ cleanup:
   bake_targets_free(&targets);
 
   if (me_low_eval != nullptr) {
-    BKE_id_free(nullptr, &me_low_eval->id);
+    BLK_id_free(nullptr, &me_low_eval->id);
   }
 
   if (me_cage_eval != nullptr) {
-    BKE_id_free(nullptr, &me_cage_eval->id);
+    BLK_id_free(nullptr, &me_cage_eval->id);
   }
 
   DEG_graph_free(depsgraph);
@@ -1858,7 +1858,7 @@ static void bake_init_api_data(wmOperator *op, bContext *C, BakeAPIRender *bkr)
   bkr->main = CTX_data_main(C);
   bkr->view_layer = CTX_data_view_layer(C);
   bkr->scene = CTX_data_scene(C);
-  bkr->area = screen ? BKE_screen_find_big_area(screen, SPACE_IMAGE, 10) : nullptr;
+  bkr->area = screen ? BLK_screen_find_big_area(screen, SPACE_IMAGE, 10) : nullptr;
   bkr->stop = nullptr;
 
   bkr->pass_type = eScenePassType(RNA_enum_get(op->ptr, "type"));
@@ -2041,12 +2041,12 @@ static void bake_startjob(void *bkv, wmJobWorkerStatus *worker_status)
 static void bake_job_complete(void *bkv)
 {
   BakeAPIRender *bkr = static_cast<BakeAPIRender *>(bkv);
-  BKE_callback_exec_id(bkr->main, &bkr->ob->id, BKE_CB_EVT_OBJECT_BAKE_COMPLETE);
+  BLK_callback_exec_id(bkr->main, &bkr->ob->id, BLK_CB_EVT_OBJECT_BAKE_COMPLETE);
 }
 static void bake_job_canceled(void *bkv)
 {
   BakeAPIRender *bkr = static_cast<BakeAPIRender *>(bkv);
-  BKE_callback_exec_id(bkr->main, &bkr->ob->id, BKE_CB_EVT_OBJECT_BAKE_CANCEL);
+  BLK_callback_exec_id(bkr->main, &bkr->ob->id, BLK_CB_EVT_OBJECT_BAKE_CANCEL);
 }
 
 static void bake_freejob(void *bkv)
@@ -2184,7 +2184,7 @@ static wmOperatorStatus bake_invoke(bContext *C, wmOperator *op, const wmEvent *
 
   /* init bake render */
   bake_init_api_data(op, C, bkr);
-  BKE_callback_exec_id(CTX_data_main(C), &bkr->ob->id, BKE_CB_EVT_OBJECT_BAKE_PRE);
+  BLK_callback_exec_id(CTX_data_main(C), &bkr->ob->id, BLK_CB_EVT_OBJECT_BAKE_PRE);
   re = bkr->render;
 
   /* setup new render */

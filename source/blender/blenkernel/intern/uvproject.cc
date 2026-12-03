@@ -17,7 +17,7 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_uvproject.h"
+#include "BLK_uvproject.h"
 
 namespace blinder {
 
@@ -31,7 +31,7 @@ struct ProjCameraInfo {
   bool do_persp, do_pano, do_rotmat;
 };
 
-void BKE_uvproject_from_camera(float target[2], const float source[3], const ProjCameraInfo *uci)
+void BLK_uvproject_from_camera(float target[2], const float source[3], const ProjCameraInfo *uci)
 {
   float pv4[4];
 
@@ -83,7 +83,7 @@ void BKE_uvproject_from_camera(float target[2], const float source[3], const Pro
   target[1] += uci->shifty;
 }
 
-void BKE_uvproject_from_view(float target[2],
+void BLK_uvproject_from_view(float target[2],
                              const float source[3],
                              const float persmat[4][4],
                              const float rotmat[4][4],
@@ -124,7 +124,7 @@ void BKE_uvproject_from_view(float target[2],
   target[1] = (y + target[1]) / winy;
 }
 
-ProjCameraInfo *BKE_uvproject_camera_info(const Object *ob,
+ProjCameraInfo *BLK_uvproject_camera_info(const Object *ob,
                                           const float rotmat[4][4],
                                           float winx,
                                           float winy)
@@ -176,12 +176,12 @@ ProjCameraInfo *BKE_uvproject_camera_info(const Object *ob,
   return nullptr;
 }
 
-void BKE_uvproject_camera_info_free(ProjCameraInfo *uci)
+void BLK_uvproject_camera_info_free(ProjCameraInfo *uci)
 {
   MEM_delete(uci);
 }
 
-void BKE_uvproject_from_view_ortho(float target[2],
+void BLK_uvproject_from_view_ortho(float target[2],
                                    const float source[3],
                                    const float rotmat[4][4])
 {
@@ -194,7 +194,7 @@ void BKE_uvproject_from_view_ortho(float target[2],
   target[1] = pv[2];
 }
 
-void BKE_uvproject_camera_info_scale(ProjCameraInfo *uci, float scale_x, float scale_y)
+void BLK_uvproject_camera_info_scale(ProjCameraInfo *uci, float scale_x, float scale_y)
 {
   uci->xasp *= scale_x;
   uci->yasp *= scale_y;

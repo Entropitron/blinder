@@ -20,7 +20,7 @@
 #include "BLI_polyfill_2d.hh"
 #include "BLI_task.hh"
 
-#include "BKE_mesh.hh"
+#include "BLK_mesh.hh"
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 

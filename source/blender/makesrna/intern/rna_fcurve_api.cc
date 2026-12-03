@@ -22,8 +22,8 @@
 
 #  include <cstddef>
 
-#  include "BKE_fcurve.hh"
-#  include "BKE_report.hh"
+#  include "BLK_fcurve.hh"
+#  include "BLK_report.hh"
 
 #  include "WM_api.hh"
 
@@ -36,13 +36,13 @@ static void rna_FCurve_convert_to_samples(FCurve *fcu, ReportList *reports, int 
    * nor python slices, etc. Let have public py API be consistent here at least. */
   end--;
   if (start > end) {
-    BKE_reportf(reports, RPT_ERROR, "Invalid frame range (%d - %d)", start, end + 1);
+    BLK_reportf(reports, RPT_ERROR, "Invalid frame range (%d - %d)", start, end + 1);
   }
   else if (fcu->fpt) {
-    BKE_report(reports, RPT_WARNING, "F-Curve already has sample points");
+    BLK_report(reports, RPT_WARNING, "F-Curve already has sample points");
   }
   else if (!fcu->bezt) {
-    BKE_report(reports, RPT_WARNING, "F-Curve has no keyframes");
+    BLK_report(reports, RPT_WARNING, "F-Curve has no keyframes");
   }
   else {
     fcurve_store_samples(fcu, nullptr, start, end, fcurve_samplingcb_evalcurve);
@@ -53,13 +53,13 @@ static void rna_FCurve_convert_to_samples(FCurve *fcu, ReportList *reports, int 
 static void rna_FCurve_convert_to_keyframes(FCurve *fcu, ReportList *reports, int start, int end)
 {
   if (start >= end) {
-    BKE_reportf(reports, RPT_ERROR, "Invalid frame range (%d - %d)", start, end);
+    BLK_reportf(reports, RPT_ERROR, "Invalid frame range (%d - %d)", start, end);
   }
   else if (fcu->bezt) {
-    BKE_report(reports, RPT_WARNING, "F-Curve already has keyframes");
+    BLK_report(reports, RPT_WARNING, "F-Curve already has keyframes");
   }
   else if (!fcu->fpt) {
-    BKE_report(reports, RPT_WARNING, "F-Curve has no sample points");
+    BLK_report(reports, RPT_WARNING, "F-Curve has no sample points");
   }
   else {
     fcurve_samples_to_keyframes(fcu, start, end);
@@ -76,7 +76,7 @@ static void rna_FCurve_bake(FCurve *fcu,
 {
   using namespace animrig;
   if (start_frame >= end_frame) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Invalid frame range (%d - %d). Start Frame is larger than End Frame",
                 start_frame,

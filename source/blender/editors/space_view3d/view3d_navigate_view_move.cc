@@ -6,7 +6,7 @@
  * \ingroup spview3d
  */
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
 #include "WM_api.hh"
 

@@ -25,7 +25,7 @@
 #include "BLI_pool.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_customdata.hh"
+#include "BLK_customdata.hh"
 
 #include "bmesh.hh"
 #include "bmesh_log.hh"
@@ -516,7 +516,7 @@ void BM_log_free(BMLog *log)
 BMLogEntry *BM_log_entry_add(BMLog *log)
 {
   /* WARNING: Deleting any entries after the current one is now handled by the
-   * UndoSystem: BKE_UNDOSYS_TYPE_SCULPT freeing here causes unnecessary complications. */
+   * UndoSystem: BLK_UNDOSYS_TYPE_SCULPT freeing here causes unnecessary complications. */
 
   /* Create and append the new entry */
   BMLogEntry *entry = bm_log_entry_create();

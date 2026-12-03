@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_vfont.hh"
+#include "BLK_vfont.hh"
 
 #include "DNA_vfont_types.h"
 
@@ -33,7 +33,7 @@ static void node_declare(NodeDeclarationBuilder &b)
 
 static void node_init(bNodeTree * /*ntree*/, bNode *node)
 {
-  node->id = id_cast<ID *>(BKE_vfont_builtin_ensure());
+  node->id = id_cast<ID *>(BLK_vfont_builtin_ensure());
 }
 
 static void node_geo_exec(GeoNodeExecParams params)

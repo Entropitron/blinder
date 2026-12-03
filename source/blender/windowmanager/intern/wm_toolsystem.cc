@@ -35,16 +35,16 @@
 #include "DNA_windowmanager_types.h"
 #include "DNA_workspace_types.h"
 
-#include "BKE_asset_edit.hh"
-#include "BKE_brush.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_paint.hh"
-#include "BKE_workspace.hh"
+#include "BLK_asset_edit.hh"
+#include "BLK_brush.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_paint.hh"
+#include "BLK_workspace.hh"
 
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
@@ -215,7 +215,7 @@ void WM_toolsystem_unlink(bContext *C, WorkSpace *workspace, const bToolKey *tke
 
 static const char *brush_type_identifier_get(const int brush_type, const PaintMode paint_mode)
 {
-  const EnumPropertyItem *type_enum = BKE_paint_get_tool_enum_from_paintmode(paint_mode);
+  const EnumPropertyItem *type_enum = BLK_paint_get_tool_enum_from_paintmode(paint_mode);
   const int item_idx = RNA_enum_from_value(type_enum, brush_type);
   if (item_idx == -1) {
     return "";
@@ -236,7 +236,7 @@ static bool brush_type_matches_active_tool(bContext *C, const int brush_type)
     return false;
   }
 
-  BLI_assert(BKE_paintmode_get_active_from_context(C) == BKE_paintmode_get_from_tool(active_tool));
+  BLI_assert(BLK_paintmode_get_active_from_context(C) == BLK_paintmode_get_from_tool(active_tool));
   return active_tool->runtime->brush_type == brush_type;
 }
 
@@ -301,16 +301,16 @@ static void toolsystem_brush_type_binding_update(Paint *paint,
 bool WM_toolsystem_activate_brush_and_tool(bContext *C, Paint *paint, Brush *brush)
 {
   const bToolRef *active_tool = toolsystem_active_tool_from_context_or_view3d(C);
-  const PaintMode paint_mode = BKE_paintmode_get_active_from_context(C);
+  const PaintMode paint_mode = BLK_paintmode_get_active_from_context(C);
 
-  if (!BKE_paint_can_use_brush(paint, brush)) {
+  if (!BLK_paint_can_use_brush(paint, brush)) {
     /* Avoid switching tool when brush isn't valid for this mode anyway. */
     return false;
   }
 
   /* If necessary, find a compatible tool to switch to. */
   {
-    std::optional<int> brush_type = BKE_paint_get_brush_type_from_paintmode(brush, paint_mode);
+    std::optional<int> brush_type = BLK_paint_get_brush_type_from_paintmode(brush, paint_mode);
     if (!brush_type) {
       BLI_assert_unreachable();
       WM_toolsystem_ref_set_by_id(C, "builtin.brush");
@@ -324,7 +324,7 @@ bool WM_toolsystem_activate_brush_and_tool(bContext *C, Paint *paint, Brush *bru
 
   /* Do after switching tool, since switching tool will attempt to restore the last used brush of
    * that tool (in #toolsystem_brush_activate_from_toolref_for_object_paint()). */
-  if (!BKE_paint_brush_set(paint, brush)) {
+  if (!BLK_paint_brush_set(paint, brush)) {
     return false;
   }
 
@@ -373,7 +373,7 @@ static void toolsystem_brush_activate_from_toolref_for_object_particle(const Mai
 std::optional<AssetWeakReference> WM_toolsystem_last_brush_asset_from_brush_type(
     Scene *scene, const int brush_type, const PaintMode paint_mode)
 {
-  Paint *paint = BKE_paint_get_active_from_paintmode(scene, paint_mode);
+  Paint *paint = BLK_paint_get_active_from_paintmode(scene, paint_mode);
   if (!paint) {
     return {};
   }
@@ -385,13 +385,13 @@ std::optional<AssetWeakReference> WM_toolsystem_last_brush_asset_from_brush_type
     if (brush_ref && brush_ref->brush_asset_reference) {
       return *brush_ref->brush_asset_reference;
     }
-    return BKE_paint_brush_type_default_reference(paint->runtime->asset_category, brush_type);
+    return BLK_paint_brush_type_default_reference(paint->runtime->asset_category, brush_type);
   }
 
   if (paint->tool_brush_bindings.main_brush_asset_reference) {
     return *paint->tool_brush_bindings.main_brush_asset_reference;
   }
-  return BKE_paint_brush_type_default_reference(paint->runtime->asset_category, std::nullopt);
+  return BLK_paint_brush_type_default_reference(paint->runtime->asset_category, std::nullopt);
 }
 
 static void toolsystem_brush_activate_from_toolref_for_object_paint(Main *bmain,
@@ -400,7 +400,7 @@ static void toolsystem_brush_activate_from_toolref_for_object_paint(Main *bmain,
 {
   bToolRef_Runtime *tref_rt = tref->runtime;
 
-  const PaintMode paint_mode = BKE_paintmode_get_from_tool(tref);
+  const PaintMode paint_mode = BLK_paintmode_get_from_tool(tref);
   BLI_assert(paint_mode != PaintMode::Invalid);
 
   wmWindowManager *wm = bmain->wm.first();
@@ -409,15 +409,15 @@ static void toolsystem_brush_activate_from_toolref_for_object_paint(Main *bmain,
       continue;
     }
     Scene *scene = WM_window_get_active_scene(&win);
-    BKE_paint_ensure_from_paintmode(scene, paint_mode);
-    Paint *paint = BKE_paint_get_active_from_paintmode(scene, paint_mode);
+    BLK_paint_ensure_from_paintmode(scene, paint_mode);
+    Paint *paint = BLK_paint_get_active_from_paintmode(scene, paint_mode);
 
     /* Attempt to re-activate a brush remembered for this brush type, as stored in a brush
      * binding. */
     if (std::optional<AssetWeakReference> brush_asset_reference =
             WM_toolsystem_last_brush_asset_from_brush_type(scene, tref_rt->brush_type, paint_mode))
     {
-      BKE_paint_brush_set(bmain, paint, *brush_asset_reference);
+      BLK_paint_brush_set(bmain, paint, *brush_asset_reference);
       if (tref_rt->brush_type == -1) {
         /* Update the bindings so the main brush reference matches the currently active brush. */
         toolsystem_main_brush_binding_update_from_active(paint);
@@ -486,7 +486,7 @@ static void toolsystem_brush_clear_paint_reference(Main *bmain,
                                                    WorkSpace *workspace,
                                                    bToolRef *tref)
 {
-  const PaintMode paint_mode = BKE_paintmode_get_from_tool(tref);
+  const PaintMode paint_mode = BLK_paintmode_get_from_tool(tref);
 
   wmWindowManager *wm = bmain->wm.first();
   for (wmWindow &win : wm->windows) {
@@ -494,8 +494,8 @@ static void toolsystem_brush_clear_paint_reference(Main *bmain,
       continue;
     }
     Scene *scene = WM_window_get_active_scene(&win);
-    if (Paint *paint = BKE_paint_get_active_from_paintmode(scene, paint_mode)) {
-      BKE_paint_previous_asset_reference_clear(paint);
+    if (Paint *paint = BLK_paint_get_active_from_paintmode(scene, paint_mode)) {
+      BLK_paint_previous_asset_reference_clear(paint);
     }
   }
 }
@@ -694,8 +694,8 @@ void WM_toolsystem_ref_sync_from_context(Main *bmain, WorkSpace *workspace, bToo
     Scene *scene = WM_window_get_active_scene(&win);
     ToolSettings *ts = scene->toolsettings;
     ViewLayer *view_layer = WM_window_get_active_view_layer(&win);
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    const Object *ob = BKE_view_layer_active_object_get(view_layer);
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    const Object *ob = BLK_view_layer_active_object_get(view_layer);
     if (ob == nullptr) {
       /* Pass. */
     }
@@ -753,8 +753,8 @@ int WM_toolsystem_mode_from_spacetype(
   switch (space_type) {
     case SPACE_VIEW3D: {
       /* 'area' may be nullptr in this case. */
-      BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-      Object *obact = BKE_view_layer_active_object_get(view_layer);
+      BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+      Object *obact = BLK_view_layer_active_object_get(view_layer);
       if (obact != nullptr) {
         Object *obedit = OBEDIT_FROM_OBACT(obact);
         mode = CTX_data_mode_enum_ex(obedit, obact, obact->mode);
@@ -858,7 +858,7 @@ void WM_toolsystem_refresh_active(bContext *C)
     CTX_wm_region_set(C, context_prev.region);
   }
 
-  BKE_workspace_id_tag_all_visible(bmain, ID_TAG_DOIT);
+  BLK_workspace_id_tag_all_visible(bmain, ID_TAG_DOIT);
 
   for (WorkSpace &workspace : bmain->workspaces) {
     if (workspace.id.tag & ID_TAG_DOIT) {

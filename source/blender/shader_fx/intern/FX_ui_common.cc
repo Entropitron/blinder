@@ -11,10 +11,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_context.hh"
-#include "BKE_library.hh"
-#include "BKE_screen.hh"
-#include "BKE_shader_fx.hh"
+#include "BLK_context.hh"
+#include "BLK_library.hh"
+#include "BLK_screen.hh"
+#include "BLK_shader_fx.hh"
 
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
@@ -161,7 +161,7 @@ static void shaderfx_panel_header(const bContext * /*C*/, Panel *panel)
   Object *ob = id_cast<Object *>(ptr->owner_id);
   ShaderFxData *fx = static_cast<ShaderFxData *>(ptr->data);
 
-  const ShaderFxTypeInfo *fxti = BKE_shaderfx_get_info(ShaderFxType(fx->type));
+  const ShaderFxTypeInfo *fxti = BLK_shaderfx_get_info(ShaderFxType(fx->type));
 
   block_lock_set(layout.block(), (ob && !ID_IS_EDITABLE(ob)), ERROR_LIBDATA_MESSAGE);
 
@@ -215,7 +215,7 @@ PanelType *shaderfx_panel_register(ARegionType *region_type, ShaderFxType type, 
 {
   PanelType *panel_type = MEM_new_zeroed<PanelType>(__func__);
 
-  BKE_shaderfxType_panel_id(type, panel_type->idname);
+  BLK_shaderfxType_panel_id(type, panel_type->idname);
   STRNCPY_UTF8(panel_type->label, "");
   STRNCPY_UTF8(panel_type->context, "shaderfx");
   STRNCPY_UTF8(panel_type->translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);

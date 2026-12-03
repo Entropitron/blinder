@@ -10,11 +10,11 @@
  * representation of the OpenXR runtime connection within the application.
  */
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
 
 #include "DNA_scene_types.h"
 #include "DNA_windowmanager_types.h"
@@ -47,7 +47,7 @@ static void wm_xr_error_handler(const GHOST_XrError *error)
   wmWindowManager *wm = handler_data->wm;
   wmWindow *xr_root_win = wm->xr.runtime ? CTX_wm_window(wm->xr.runtime->b_context) : nullptr;
 
-  BKE_reports_clear(&wm->runtime->reports);
+  BLK_reports_clear(&wm->runtime->reports);
   WM_global_report(RPT_ERROR, error->user_message);
   /* Internally rely on the first WM window as a fallback when `xr_root_win` is nullptr. */
   WM_report_banner_show(wm, xr_root_win);

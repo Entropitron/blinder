@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BKE_subdiv_deform.hh"
+#include "BLK_subdiv_deform.hh"
 
 #include <cstring>
 
@@ -14,10 +14,10 @@
 
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_eval.hh"
-#include "BKE_subdiv_foreach.hh"
-#include "BKE_subdiv_mesh.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_eval.hh"
+#include "BLK_subdiv_foreach.hh"
+#include "BLK_subdiv_mesh.hh"
 
 #include "MEM_guardedalloc.h"
 

@@ -24,18 +24,18 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_anim_path.h"
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_curve.hh"
-#include "BKE_customdata.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object_deform.h"
-#include "BKE_object_types.hh"
+#include "BLK_anim_path.h"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_curve.hh"
+#include "BLK_customdata.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object_deform.h"
+#include "BLK_object_types.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -316,7 +316,7 @@ static void mesh_merge_transform(Mesh *result,
   /* remap the vertex groups if necessary */
   if (!result->deform_verts().is_empty()) {
     MDeformVert *dvert = result->deform_verts_for_write().data();
-    BKE_object_defgroup_index_map_apply(&dvert[cap_verts_index], cap_nverts, remap, remap_len);
+    BLK_object_defgroup_index_map_apply(&dvert[cap_verts_index], cap_nverts, remap, remap_len);
   }
 
   /* adjust cap edge vertex indices */
@@ -396,7 +396,7 @@ static Mesh *arrayModifier_doArray(ArrayModifierData *amd,
   int tot_doubles;
 
   const bool use_merge = (amd->flags & MOD_ARR_MERGE) != 0;
-  const bool use_recalc_normals = BKE_mesh_vert_normals_are_dirty(mesh) || use_merge;
+  const bool use_recalc_normals = BLK_mesh_vert_normals_are_dirty(mesh) || use_merge;
   const bool use_offset_ob = ((amd->offset_type & MOD_ARR_OFF_OBJ) && amd->offset_ob != nullptr);
 
   int start_cap_nverts = 0, start_cap_nedges = 0, start_cap_nfaces = 0, start_cap_nloops = 0;
@@ -422,13 +422,13 @@ static Mesh *arrayModifier_doArray(ArrayModifierData *amd,
   Object *start_cap_ob = amd->start_cap;
   if (start_cap_ob && start_cap_ob != ctx->object) {
     if (start_cap_ob->type == OB_MESH && ctx->object->type == OB_MESH) {
-      vgroup_start_cap_remap = BKE_object_defgroup_index_map_create(
+      vgroup_start_cap_remap = BLK_object_defgroup_index_map_create(
           start_cap_ob, ctx->object, &vgroup_start_cap_remap_len);
     }
 
-    start_cap_mesh = BKE_modifier_get_evaluated_mesh_from_evaluated_object(start_cap_ob);
+    start_cap_mesh = BLK_modifier_get_evaluated_mesh_from_evaluated_object(start_cap_ob);
     if (start_cap_mesh) {
-      BKE_mesh_wrapper_ensure_mdata(start_cap_mesh);
+      BLK_mesh_wrapper_ensure_mdata(start_cap_mesh);
       start_cap_nverts = start_cap_mesh->verts_num;
       start_cap_nedges = start_cap_mesh->edges_num;
       start_cap_nloops = start_cap_mesh->corners_num;
@@ -438,13 +438,13 @@ static Mesh *arrayModifier_doArray(ArrayModifierData *amd,
   Object *end_cap_ob = amd->end_cap;
   if (end_cap_ob && end_cap_ob != ctx->object) {
     if (end_cap_ob->type == OB_MESH && ctx->object->type == OB_MESH) {
-      vgroup_end_cap_remap = BKE_object_defgroup_index_map_create(
+      vgroup_end_cap_remap = BLK_object_defgroup_index_map_create(
           end_cap_ob, ctx->object, &vgroup_end_cap_remap_len);
     }
 
-    end_cap_mesh = BKE_modifier_get_evaluated_mesh_from_evaluated_object(end_cap_ob);
+    end_cap_mesh = BLK_modifier_get_evaluated_mesh_from_evaluated_object(end_cap_ob);
     if (end_cap_mesh) {
-      BKE_mesh_wrapper_ensure_mdata(end_cap_mesh);
+      BLK_mesh_wrapper_ensure_mdata(end_cap_mesh);
       end_cap_nverts = end_cap_mesh->verts_num;
       end_cap_nedges = end_cap_mesh->edges_num;
       end_cap_nloops = end_cap_mesh->corners_num;
@@ -492,7 +492,7 @@ static Mesh *arrayModifier_doArray(ArrayModifierData *amd,
     CurveCache *curve_cache = curve_ob->runtime->curve_cache;
     if (curve_cache != nullptr && curve_cache->anim_path_accum_length != nullptr) {
       float scale_fac = mat4_to_scale(curve_ob->object_to_world().ptr());
-      length = scale_fac * BKE_anim_path_get_length(curve_cache);
+      length = scale_fac * BLK_anim_path_get_length(curve_cache);
     }
   }
 
@@ -528,7 +528,7 @@ static Mesh *arrayModifier_doArray(ArrayModifierData *amd,
     }
 
     if (offset_is_too_small) {
-      BKE_modifier_set_error(
+      BLK_modifier_set_error(
           ctx->object,
           &amd->modifier,
           "The offset is too small, we cannot generate the amount of geometry it would require");
@@ -541,7 +541,7 @@ static Mesh *arrayModifier_doArray(ArrayModifierData *amd,
             size_t(end_cap_nverts)) > max_verts_num)
   {
     count = 1;
-    BKE_modifier_set_error(ctx->object,
+    BLK_modifier_set_error(ctx->object,
                            &amd->modifier,
                            "The amount of copies is too high, we cannot generate the amount of "
                            "geometry it would require");
@@ -556,7 +556,7 @@ static Mesh *arrayModifier_doArray(ArrayModifierData *amd,
   result_nfaces = chunk_nfaces * count + start_cap_nfaces + end_cap_nfaces;
 
   /* Initialize a result dm */
-  result = BKE_mesh_new_nomain_from_template(
+  result = BLK_mesh_new_nomain_from_template(
       mesh, result_nverts, result_nedges, result_nfaces, result_nloops);
   MutableSpan<float3> result_positions = result->vert_positions_for_write();
   MutableSpan<int2> result_edges = result->edges_for_write();
@@ -855,7 +855,7 @@ static Mesh *arrayModifier_doArray(ArrayModifierData *amd,
       Mesh *tmp = result;
       result = geometry::mesh_merge_verts(
           *tmp, Span<int>{full_doubles_map, result->verts_num}, tot_doubles, false);
-      BKE_id_free(nullptr, tmp);
+      BLK_id_free(nullptr, tmp);
     }
     MEM_delete(full_doubles_map);
   }
@@ -1081,7 +1081,7 @@ ModifierTypeInfo modifierType_Array = {
         eModifierTypeFlag_AcceptsCVs,
     /*icon*/ ICON_MOD_ARRAY,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

@@ -15,13 +15,13 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-#include "BKE_blendfile.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_report.hh"
+#include "BLK_blendfile.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_report.hh"
 
 #include "BLO_writefile.hh"
 
@@ -123,8 +123,8 @@ static PyObject *bpy_lib_write(BPy_PropertyRNA *self, PyObject *args, PyObject *
   Main *bmain_src = static_cast<Main *>(self->ptr->data); /* Typically #G_MAIN */
 
   /* Ensure invariants before writing, or writing process may fail. See e.g. #165588. */
-  BKE_main_view_layers_synced_ensure(bmain_src);
-  BKE_main_ensure_invariants(*bmain_src);
+  BLK_main_view_layers_synced_ensure(bmain_src);
+  BLK_main_ensure_invariants(*bmain_src);
 
   int write_flags = 0;
 
@@ -135,7 +135,7 @@ static PyObject *bpy_lib_write(BPy_PropertyRNA *self, PyObject *args, PyObject *
   STRNCPY(filepath_abs, filepath_data.value);
   Py_XDECREF(filepath_data.value_coerce);
 
-  const bool was_relative = BLI_path_abs(filepath_abs, BKE_main_blendfile_path_from_global());
+  const bool was_relative = BLI_path_abs(filepath_abs, BLK_main_blendfile_path_from_global());
   if (!was_relative) {
     /* If this was a blendfile-relative path, it's been made absolute now. However, BLI_path_abs()
      * doesn't turn normal relative paths into absolute ones, so that still has to happen. */
@@ -172,13 +172,13 @@ static PyObject *bpy_lib_write(BPy_PropertyRNA *self, PyObject *args, PyObject *
   /* write blend */
   ReportList reports;
 
-  BKE_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
+  BLK_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
   bool success = partial_write_ctx.write(
       filepath_abs, write_flags, path_remap.value_found, reports);
 
   PyObject *py_return_value;
   if (success) {
-    BKE_reports_print(&reports, RPT_ERROR_ALL);
+    BLK_reports_print(&reports, RPT_ERROR_ALL);
     py_return_value = Py_None;
     Py_INCREF(py_return_value);
   }
@@ -189,7 +189,7 @@ static PyObject *bpy_lib_write(BPy_PropertyRNA *self, PyObject *args, PyObject *
     py_return_value = nullptr;
   }
 
-  BKE_reports_free(&reports);
+  BLK_reports_free(&reports);
 
   return py_return_value;
 }

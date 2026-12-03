@@ -13,11 +13,11 @@
 #include "BLI_array_utils.hh"
 #include "BLI_task.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_subdiv.hh"
+#include "BLK_attribute.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_subdiv.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -132,12 +132,12 @@ static void precalc_uv_layer(const OpenSubdiv_Converter *converter, const int la
     storage->loop_uv_indices = MEM_new_array_uninitialized<int>(size_t(mesh->corners_num),
                                                                 "loop uv vertex index");
   }
-  UvVertMap *uv_vert_map = BKE_mesh_uv_vert_map_create(
+  UvVertMap *uv_vert_map = BLK_mesh_uv_vert_map_create(
       storage->faces, storage->corner_verts, uv_map, num_vert, float2(STD_UV_CONNECT_LIMIT), true);
   /* NOTE: First UV vertex is supposed to be always marked as separate. */
   storage->num_uv_coordinates = -1;
   for (int vertex_index = 0; vertex_index < num_vert; vertex_index++) {
-    const UvMapVert *uv_vert = BKE_mesh_uv_vert_map_get_vert(uv_vert_map, vertex_index);
+    const UvMapVert *uv_vert = BLK_mesh_uv_vert_map_get_vert(uv_vert_map, vertex_index);
     while (uv_vert != nullptr) {
       if (uv_vert->separate) {
         storage->num_uv_coordinates++;
@@ -152,7 +152,7 @@ static void precalc_uv_layer(const OpenSubdiv_Converter *converter, const int la
    * vertices is 1 more.
    */
   storage->num_uv_coordinates += 1;
-  BKE_mesh_uv_vert_map_free(uv_vert_map);
+  BLK_mesh_uv_vert_map_free(uv_vert_map);
 }
 
 static void finish_uv_layer(const OpenSubdiv_Converter * /*converter*/) {}

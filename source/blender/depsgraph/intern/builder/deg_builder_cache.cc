@@ -10,7 +10,7 @@
 
 #include "DNA_anim_types.h"
 
-#include "BKE_anim_data.hh"
+#include "BLK_anim_data.hh"
 
 #include "RNA_access.hh"
 #include "RNA_path.hh"
@@ -65,7 +65,7 @@ AnimatedPropertyStorage::AnimatedPropertyStorage() : is_fully_initialized(false)
 void AnimatedPropertyStorage::initializeFromID(DepsgraphBuilderCache *builder_cache, const ID *id)
 {
   PointerRNA own_pointer_rna = RNA_id_pointer_create(const_cast<ID *>(id));
-  BKE_fcurves_id_cb(const_cast<ID *>(id), [&](ID * /*id*/, FCurve *fcurve) {
+  BLK_fcurves_id_cb(const_cast<ID *>(id), [&](ID * /*id*/, FCurve *fcurve) {
     const StringRefNull rna_path = fcurve->rna_path();
     if (rna_path.is_empty()) {
       return;

@@ -13,7 +13,7 @@
 #include "BLI_string.hh"
 #include "BLI_time.hh"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 namespace blinder::deg {
 

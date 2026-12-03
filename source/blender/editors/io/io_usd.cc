@@ -10,9 +10,9 @@
 #  include "DNA_modifier_types.h"
 #  include "DNA_space_types.h"
 
-#  include "BKE_context.hh"
-#  include "BKE_file_handler.hh"
-#  include "BKE_report.hh"
+#  include "BLK_context.hh"
+#  include "BLK_file_handler.hh"
+#  include "BLK_report.hh"
 
 #  include "BLI_path_utils.hh"
 #  include "BLI_string_utf8.hh"
@@ -276,7 +276,7 @@ static wmOperatorStatus wm_usd_export_invoke(bContext *C,
 static wmOperatorStatus wm_usd_export_exec(bContext *C, wmOperator *op)
 {
   if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false)) {
-    BKE_report(op->reports, RPT_ERROR, "No filepath given");
+    BLK_report(op->reports, RPT_ERROR, "No filepath given");
     free_operator_customdata(op);
     return OPERATOR_CANCELLED;
   }
@@ -889,7 +889,7 @@ static wmOperatorStatus wm_usd_import_invoke(bContext *C, wmOperator *op, const 
 static wmOperatorStatus wm_usd_import_exec(bContext *C, wmOperator *op)
 {
   if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false)) {
-    BKE_report(op->reports, RPT_ERROR, "No filepath given");
+    BLK_report(op->reports, RPT_ERROR, "No filepath given");
     free_operator_customdata(op);
     return OPERATOR_CANCELLED;
   }

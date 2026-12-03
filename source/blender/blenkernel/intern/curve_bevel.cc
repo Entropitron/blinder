@@ -20,9 +20,9 @@
 #include "DNA_curveprofile_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_curve.hh"
-#include "BKE_displist.h"
-#include "BKE_object_types.hh"
+#include "BLK_curve.hh"
+#include "BLK_displist.h"
+#include "BLK_object_types.hh"
 
 namespace blinder {
 
@@ -275,11 +275,11 @@ static void curve_bevel_make_from_object(const Curve *cu, ListBaseT<DispList> *d
       dl = dl->next;
     }
 
-    BKE_displist_free(&bevdisp);
+    BLK_displist_free(&bevdisp);
   }
 }
 
-ListBaseT<DispList> BKE_curve_bevel_make(const Curve *curve)
+ListBaseT<DispList> BLK_curve_bevel_make(const Curve *curve)
 {
   ListBaseT<DispList> bevel_shape = {nullptr, nullptr};
 

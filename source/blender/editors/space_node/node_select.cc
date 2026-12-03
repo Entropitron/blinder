@@ -30,18 +30,18 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_screen.hh"
-#include "BKE_viewer_path.hh"
-#include "BKE_workspace.hh"
+#include "BLK_context.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_screen.hh"
+#include "BLK_viewer_path.hh"
+#include "BLK_workspace.hh"
 
 #include "ED_node.hh" /* own include */
 #include "ED_screen.hh"
@@ -88,7 +88,7 @@ static bool has_workbench_in_texture_color(const wmWindowManager *wm,
     if (win.scene != scene) {
       continue;
     }
-    const bScreen *screen = BKE_workspace_active_screen_get(win.workspace_hook);
+    const bScreen *screen = BLK_workspace_active_screen_get(win.workspace_hook);
     for (ScrArea &area : screen->areabase) {
       if (area.spacetype == SPACE_VIEW3D) {
         const View3D *v3d = area.spacedata.first_as<View3D>();
@@ -743,7 +743,7 @@ static bool node_mouse_select(bContext *C,
         DEG_id_tag_update_for_side_effect_request(
             depsgraph, &parsed_path->object->id, ID_RECALC_GEOMETRY);
       }
-      BKE_viewer_path_clear(&workspace->viewer_path);
+      BLK_viewer_path_clear(&workspace->viewer_path);
       WM_event_add_notifier(C, NC_VIEWER_PATH, nullptr);
     }
   }
@@ -773,7 +773,7 @@ static bool node_mouse_select(bContext *C,
   WM_event_add_notifier(C, NC_NODE | NA_SELECTED, nullptr);
   WM_event_add_notifier(C, NC_NODE | ND_NODE_GIZMO, nullptr);
 
-  BKE_main_ensure_invariants(bmain, node_tree.id);
+  BLK_main_ensure_invariants(bmain, node_tree.id);
 
   return true;
 }
@@ -1435,13 +1435,13 @@ static std::string node_find_create_warning(const bNode &node, const nodes::Node
 
 static std::string node_find_create_data_block_value(const bNode &node, const ID &id)
 {
-  const IDTypeInfo *type = BKE_idtype_get_info_from_id(&id);
+  const IDTypeInfo *type = BLK_idtype_get_info_from_id(&id);
   BLI_assert(type);
   StringRef type_name = TIP_(type->name);
   if (GS(id.name) == ID_NT) {
     type_name = TIP_("Node Group");
   }
-  return fmt::format("{}: \"{}\" ({})", type_name, BKE_id_name(id), node.name);
+  return fmt::format("{}: \"{}\" ({})", type_name, BLK_id_name(id), node.name);
 }
 
 /* Generic search invoke. */
@@ -1503,7 +1503,7 @@ static void node_find_update_fn(const bContext *C,
       /* Avoid showing referenced node group data-blocks twice. */
       const bool skip_data_block =
           node->is_group() &&
-          StringRef(bke::node_label(ntree, *node)).find(BKE_id_name(*node->id)) !=
+          StringRef(bke::node_label(ntree, *node)).find(BLK_id_name(*node->id)) !=
               StringRef::not_found;
       if (!skip_data_block) {
         add_data_block_item(*node, node->id);

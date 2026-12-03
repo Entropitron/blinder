@@ -282,12 +282,12 @@ static const EnumPropertyItem euler_order_items[] = {
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_action.hh"
-#  include "BKE_animsys.hh"
-#  include "BKE_constraint.h"
-#  include "BKE_context.hh"
-#  include "BKE_global.hh"
-#  include "BKE_lib_id.hh"
+#  include "BLK_action.hh"
+#  include "BLK_animsys.hh"
+#  include "BLK_constraint.h"
+#  include "BLK_context.hh"
+#  include "BLK_global.hh"
+#  include "BLK_lib_id.hh"
 
 #  ifdef WITH_ALEMBIC
 #    include "ABC_alembic.h"
@@ -437,12 +437,12 @@ static void rna_Constraint_name_set(PointerRNA *ptr, const char *value)
 
     /* if we have the list, check for unique name, otherwise give up */
     if (list) {
-      BKE_constraint_unique_name(con, list);
+      BLK_constraint_unique_name(con, list);
     }
   }
 
   /* fix all the animation data which may link to this */
-  BKE_animdata_fix_paths(*ptr->owner_id,
+  BLK_animdata_fix_paths(*ptr->owner_id,
                          "constraints",
                          RNA_path_name_to_infix(oldname),
                          RNA_path_name_to_infix(con->name),
@@ -487,7 +487,7 @@ static bConstraint *rna_constraint_from_target(const PointerRNA *ptr)
   Object *ob = id_cast<Object *>(ptr->owner_id);
   bConstraintTarget *tgt = static_cast<bConstraintTarget *>(ptr->data);
 
-  return BKE_constraint_find_from_target(ob, tgt, nullptr);
+  return BLK_constraint_find_from_target(ob, tgt, nullptr);
 }
 
 static std::optional<std::string> rna_ConstraintTarget_path(const PointerRNA *ptr)
@@ -613,14 +613,14 @@ static const EnumPropertyItem *rna_Constraint_target_space_itemf(bContext * /*C*
   ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
   bConstraintTarget *ct;
 
-  if (BKE_constraint_targets_get(con, &targets)) {
+  if (BLK_constraint_targets_get(con, &targets)) {
     for (ct = targets.first(); ct; ct = ct->next) {
       if (ct->tar && ct->tar->type == OB_ARMATURE && !(ct->flag & CONSTRAINT_TAR_CUSTOM_SPACE)) {
         break;
       }
     }
 
-    BKE_constraint_targets_flush(con, &targets, 1);
+    BLK_constraint_targets_flush(con, &targets, 1);
 
     if (ct) {
       return target_space_pchan_items;
@@ -649,7 +649,7 @@ static void rna_ArmatureConstraint_target_remove(
   bConstraintTarget *tgt = static_cast<bConstraintTarget *>(target_ptr->data);
 
   if (BLI_findindex(&acon->targets, tgt) == -1) {
-    BKE_report(reports, RPT_ERROR, "Target is not in the constraint target list");
+    BLK_report(reports, RPT_ERROR, "Target is not in the constraint target list");
     return;
   }
 
@@ -724,7 +724,7 @@ static void rna_ActionConstraint_action_set(PointerRNA *ptr, PointerRNA value, R
   const bool ok = generic_assign_action(
       animated_id, action, acon->act, acon->action_slot_handle, acon->last_slot_identifier);
   if (!ok) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Could not assign action %s to Action Constraint %s",
                 action->id.name + 2,

@@ -11,7 +11,7 @@
 #include "BLI_map.hh"
 #include "BLI_ordered_edge.hh"
 
-#include "BKE_editmesh.hh"
+#include "BLK_editmesh.hh"
 
 #include "GPU_index_buffer.hh"
 

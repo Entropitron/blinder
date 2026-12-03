@@ -11,10 +11,10 @@
 
 #include "DNA_mesh_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_mesh_types.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_mesh_types.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -34,12 +34,12 @@ static wmOperatorStatus set_sharpness_by_angle_exec(bContext *C, wmOperator *op)
   const float angle_limit_cos = std::cos(RNA_float_get(op->ptr, "angle"));
   const bool extend = RNA_boolean_get(op->ptr, "extend");
   const Main *bmain = CTX_data_main(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, CTX_data_scene(C), CTX_data_view_layer(C), CTX_wm_view3d(C));
 
   for (Object *object : objects) {
     Mesh &mesh = *id_cast<Mesh *>(object->data);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(&mesh);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(&mesh);
 
     bool changed = false;
     BMIter iter;
@@ -63,7 +63,7 @@ static wmOperatorStatus set_sharpness_by_angle_exec(bContext *C, wmOperator *op)
     }
 
     if (changed) {
-      BKE_editmesh_lnorspace_update(bm);
+      BLK_editmesh_lnorspace_update(bm);
       DEG_id_tag_update(&mesh.id, ID_RECALC_GEOMETRY);
       WM_event_add_notifier(C, NC_GEOM | ND_DATA, &mesh.id);
     }

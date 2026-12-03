@@ -27,8 +27,8 @@
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
 
-#include "BKE_node_tree_reference_lifetimes.hh"
-#include "BKE_screen.hh"
+#include "BLK_node_tree_reference_lifetimes.hh"
+#include "BLK_screen.hh"
 
 #include "WM_api.hh"
 

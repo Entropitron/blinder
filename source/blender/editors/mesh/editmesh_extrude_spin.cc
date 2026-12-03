@@ -13,10 +13,10 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_report.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -55,15 +55,15 @@ static wmOperatorStatus edbm_spin_exec(bContext *C, wmOperator *op)
                                (steps >= 3) && fabsf(fabsf(angle) - float(M_PI * 2)) <= 1e-6f);
 
   if (is_zero_v3(axis)) {
-    BKE_report(op->reports, RPT_ERROR, "Invalid/unset axis");
+    BLK_report(op->reports, RPT_ERROR, "Invalid/unset axis");
     return OPERATOR_CANCELLED;
   }
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BMOperator spinop;
 
     /* Keep the values in world-space since we're passing the `obmat`. */

@@ -8,7 +8,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "BKE_node_runtime.hh"
+#include "BLK_node_runtime.hh"
 
 namespace blinder::nodes::node_fn_input_menu_cc {
 

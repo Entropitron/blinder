@@ -4,12 +4,12 @@
 #include "ANIM_action.hh"
 #include "ANIM_action_legacy.hh"
 
-#include "BKE_fcurve.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
 
 #include "DNA_anim_types.h"
 
@@ -24,22 +24,22 @@ class ActionLegacyTest : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 
   bAction *create_empty_action()
   {
-    return BKE_id_new<bAction>(bmain, "ACAction");
+    return BLK_id_new<bAction>(bmain, "ACAction");
   }
 
   FCurve *fcurve_add_legacy(bAction *action, const StringRefNull rna_path, const int array_index)
   {
-    FCurve *fcurve = BKE_fcurve_create();
+    FCurve *fcurve = BLK_fcurve_create();
     fcurve->rna_path_set(rna_path);
     fcurve->array_index = array_index;
     BLI_addtail(&action->curves, fcurve);

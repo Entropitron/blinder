@@ -14,8 +14,8 @@
 
 #ifdef RNA_RUNTIME
 
-#  include "BKE_geometry_compare.hh"
-#  include "BKE_lattice.hh"
+#  include "BLK_geometry_compare.hh"
+#  include "BLK_lattice.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -35,14 +35,14 @@ static const char *rna_Lattice_unit_test_compare(Lattice *lt, Lattice *lt2, floa
 
 static void rna_Lattice_transform(Lattice *lt, const float mat[16], bool shape_keys)
 {
-  BKE_lattice_transform(lt, reinterpret_cast<const float (*)[4]>(mat), shape_keys);
+  BLK_lattice_transform(lt, reinterpret_cast<const float (*)[4]>(mat), shape_keys);
 
   DEG_id_tag_update(&lt->id, 0);
 }
 
 static void rna_Lattice_update_gpu_tag(Lattice *lt)
 {
-  BKE_lattice_batch_cache_dirty_tag(lt, BKE_LATTICE_BATCH_DIRTY_ALL);
+  BLK_lattice_batch_cache_dirty_tag(lt, BLK_LATTICE_BATCH_DIRTY_ALL);
 }
 
 }  // namespace blinder

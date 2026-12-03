@@ -18,8 +18,8 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-#include "BKE_autoexec.hh" /* own include */
-#include "BKE_global.hh"
+#include "BLK_autoexec.hh" /* own include */
+#include "BLK_global.hh"
 
 namespace blinder {
 
@@ -56,7 +56,7 @@ static const char *autoexec_dirpath_resolve(const char *path,
   return dirpath;
 }
 
-bool BKE_autoexec_match_unchecked(const char *path,
+bool BLK_autoexec_match_unchecked(const char *path,
                                   const bool canonicalize,
                                   const bool strip_filename)
 {
@@ -92,15 +92,15 @@ bool BKE_autoexec_match_unchecked(const char *path,
   return false;
 }
 
-bool BKE_autoexec_match(const char *path, const bool canonicalize, const bool strip_filename)
+bool BLK_autoexec_match(const char *path, const bool canonicalize, const bool strip_filename)
 {
   /* Auto-execution must be enabled by the preference or trusted for this session. */
   BLI_assert((U.flag & USER_SCRIPT_AUTOEXEC_DISABLE) == 0 || (G.f & G_FLAG_SCRIPT_AUTOEXEC));
 
-  return BKE_autoexec_match_unchecked(path, canonicalize, strip_filename);
+  return BLK_autoexec_match_unchecked(path, canonicalize, strip_filename);
 }
 
-bool BKE_autoexec_default_trust_source(const char *path, const AutoExec_Params &params)
+bool BLK_autoexec_default_trust_source(const char *path, const AutoExec_Params &params)
 {
   if (!params.skip_overrides) {
     if (G.autoexec_override.has_value()) {
@@ -113,7 +113,7 @@ bool BKE_autoexec_default_trust_source(const char *path, const AutoExec_Params &
     }
   }
 
-  return !BKE_autoexec_match_unchecked(path, params.canonicalize, params.strip_filename);
+  return !BLK_autoexec_match_unchecked(path, params.canonicalize, params.strip_filename);
 }
 
 }  // namespace blinder

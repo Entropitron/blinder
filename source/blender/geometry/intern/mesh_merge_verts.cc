@@ -9,7 +9,7 @@
 // #define USE_WELD_DEBUG
 // #define USE_WELD_DEBUG_TIME
 
-#include "BKE_attribute_math.hh"
+#include "BLK_attribute_math.hh"
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
 #include "BLI_index_mask.hh"
@@ -21,11 +21,11 @@
 #include "BLI_task.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_filters.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_filters.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_mesh.hh"
 #include "DNA_meshdata_types.h"
 
 #include "DNA_object_types.h"
@@ -976,8 +976,8 @@ static Mesh *create_merged_mesh(const Mesh &mesh,
   const int dst_faces_num = src_faces.size() - weld_mesh.removed_faces_num +
                             weld_mesh.new_faces_num;
 
-  Mesh *result = BKE_mesh_new_nomain(dst_verts_num, dst_edges_num, dst_faces_num, dst_corners_num);
-  BKE_mesh_copy_parameters_for_eval(result, &mesh);
+  Mesh *result = BLK_mesh_new_nomain(dst_verts_num, dst_edges_num, dst_faces_num, dst_corners_num);
+  BLK_mesh_copy_parameters_for_eval(result, &mesh);
   MutableSpan<int2> dst_edges = result->edges_for_write();
   MutableSpan<int> dst_face_offsets = result->face_offsets_for_write();
   MutableSpan<int> dst_corner_verts = result->corner_verts_for_write();

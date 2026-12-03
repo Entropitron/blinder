@@ -15,9 +15,9 @@
 #include "DNA_space_types.h"
 #include "DNA_view3d_types.h"
 
-#include "BKE_colortools.hh"
-#include "BKE_image.hh"
-#include "BKE_scene.hh"
+#include "BLK_colortools.hh"
+#include "BLK_image.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -48,7 +48,7 @@ static eDRWColorManagementType drw_color_management_type_for_v3d(const Scene &sc
                                                                  const View3D &v3d)
 {
 
-  const bool use_workbench = BKE_scene_uses_blender_workbench(&scene);
+  const bool use_workbench = BLK_scene_uses_blender_workbench(&scene);
   const bool use_scene_lights = V3D_USES_SCENE_LIGHTS(&v3d);
   const bool use_scene_world = V3D_USES_SCENE_WORLD(&v3d);
 
@@ -81,7 +81,7 @@ static eDRWColorManagementType drw_color_management_type_for_space_node(Main &bm
                                                                         const SpaceNode &snode)
 {
   if ((snode.flag & SNODE_BACKDRAW) && ED_node_is_compositor(&snode)) {
-    const blinder::Image *image = BKE_image_ensure_viewer(
+    const blinder::Image *image = BLK_image_ensure_viewer(
         &bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
     if ((image->flag & IMA_VIEW_AS_RENDER) == 0) {
       return eDRWColorManagementType::ViewTransform;
@@ -130,13 +130,13 @@ static void viewport_settings_apply(GPUViewport &viewport,
     case eDRWColorManagementType::ViewTransform: {
       /* For workbench use only default view transform in configuration,
        * using no scene settings. */
-      BKE_color_managed_view_settings_init(&view_settings, display_settings, nullptr);
+      BLK_color_managed_view_settings_init(&view_settings, display_settings, nullptr);
       break;
     }
     case eDRWColorManagementType::ViewTransformAndLook: {
       /* Use only view transform + look and nothing else for lookdev without
        * scene lighting, as exposure depends on scene light intensity. */
-      BKE_color_managed_view_settings_init(&view_settings, display_settings, nullptr);
+      BLK_color_managed_view_settings_init(&view_settings, display_settings, nullptr);
       STRNCPY_UTF8(view_settings.view_transform, scene.view_settings.view_transform);
       STRNCPY_UTF8(view_settings.look, scene.view_settings.look);
       break;

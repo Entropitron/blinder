@@ -38,11 +38,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
 
 #include "DNA_scene_types.h"
 
@@ -95,38 +95,38 @@ static void bpy_op_view_layer_update(bContext *C)
   const bool defer_eval = g_defer_view_layer_update.load(std::memory_order_acquire);
 
   if (view_layer == nullptr && scene != nullptr) {
-    view_layer = BKE_view_layer_default_view(scene);
+    view_layer = BLK_view_layer_default_view(scene);
   }
 
   if (defer_eval) {
     /* In `blinder.batch()` mode, keep base/collection lists synced without rebuilding depsgraphs. */
     if (view_layer != nullptr && scene != nullptr) {
-      BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+      BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
     }
     else {
-      BKE_main_view_layers_synced_ensure(bmain);
+      BLK_main_view_layers_synced_ensure(bmain);
     }
     return;
   }
 
-  BKE_main_view_layers_synced_ensure(bmain);
+  BLK_main_view_layers_synced_ensure(bmain);
 
   if (view_layer != nullptr && scene != nullptr) {
     /* Update only the active/default view layer of the active scene. */
-    Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
+    Depsgraph *depsgraph = BLK_scene_ensure_depsgraph(bmain, scene, view_layer);
     if (depsgraph && !DEG_is_evaluating(depsgraph)) {
       DEG_make_active(depsgraph);
-      BKE_scene_graph_update_tagged(depsgraph, bmain);
+      BLK_scene_graph_update_tagged(depsgraph, bmain);
     }
   }
   else {
     /* No active scene/view layer: fall back to updating all view layers in all scenes. */
     for (Scene &scene_iter : bmain->scenes) {
       for (ViewLayer &vl : scene_iter.view_layers) {
-        Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, &scene_iter, &vl);
+        Depsgraph *depsgraph = BLK_scene_ensure_depsgraph(bmain, &scene_iter, &vl);
         if (depsgraph && !DEG_is_evaluating(depsgraph)) {
           DEG_make_active(depsgraph);
-          BKE_scene_graph_update_tagged(depsgraph, bmain);
+          BLK_scene_graph_update_tagged(depsgraph, bmain);
         }
       }
     }
@@ -363,7 +363,7 @@ static std::optional<wmOperatorStatus> bpy_op_fn_call_impl(const char *opname,
       reports = MEM_new<ReportList>("wmOperatorReportList");
 
       /* Own so these don't move into global reports. */
-      BKE_reports_init(reports, RPT_STORE | RPT_OP_HOLD | RPT_PRINT_HANDLED_BY_OWNER);
+      BLK_reports_init(reports, RPT_STORE | RPT_OP_HOLD | RPT_PRINT_HANDLED_BY_OWNER);
 
 #ifdef BPY_RELEASE_GIL
       /* release GIL, since a thread could be started from an operator
@@ -388,17 +388,17 @@ static std::optional<wmOperatorStatus> bpy_op_fn_call_impl(const char *opname,
       if (!reports->list.is_empty()) {
         /* Restore the print level as this is owned by the operator now. */
         eReportType level = eReportType(reports->printlevel);
-        BKE_report_print_level_set(reports, CLG_quiet_get() ? RPT_WARNING : RPT_DEBUG);
+        BLK_report_print_level_set(reports, CLG_quiet_get() ? RPT_WARNING : RPT_DEBUG);
         BPy_reports_write_stdout(reports, nullptr);
-        BKE_report_print_level_set(reports, level);
+        BLK_report_print_level_set(reports, level);
       }
 
       /* Capture operator reports before clearing when Blinder worker capture is enabled. */
       BPY_report_capture_record(reports, opname);
 
-      BKE_reports_clear(reports);
+      BLK_reports_clear(reports);
       if ((reports->flag & RPT_FREE) == 0) {
-        BKE_reports_free(reports);
+        BLK_reports_free(reports);
         MEM_delete(reports);
       }
       else {

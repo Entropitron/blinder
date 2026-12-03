@@ -14,13 +14,13 @@
 #include "DNA_space_types.h"
 #include "DNA_windowmanager_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_main.hh"
-#include "BKE_multires.hh"
-#include "BKE_paint.hh"
-#include "BKE_report.hh"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_main.hh"
+#include "BLK_multires.hh"
+#include "BLK_paint.hh"
+#include "BLK_report.hh"
 
 #include "BLI_path_utils.hh"
 #include "BLI_string_utf8.hh"
@@ -138,7 +138,7 @@ static wmOperatorStatus multires_subdivide_exec(bContext *C, wmOperator *op)
   if (mesh->attributes().contains(".sculpt_mask") &&
       !CustomData_has_layer(&mesh->corner_data, CD_GRID_PAINT_MASK))
   {
-    BKE_sculpt_mask_layers_ensure(
+    BLK_sculpt_mask_layers_ensure(
         CTX_data_ensure_evaluated_depsgraph(C), CTX_data_main(C), object, mmd);
   }
 
@@ -199,7 +199,7 @@ static wmOperatorStatus multires_reshape_exec(bContext *C, wmOperator *op)
   }
 
   if (mmd->lvl == 0) {
-    BKE_report(op->reports, RPT_ERROR, "Reshape can work only with higher levels of subdivisions");
+    BLK_report(op->reports, RPT_ERROR, "Reshape can work only with higher levels of subdivisions");
     return OPERATOR_CANCELLED;
   }
 
@@ -212,12 +212,12 @@ static wmOperatorStatus multires_reshape_exec(bContext *C, wmOperator *op)
   CTX_DATA_END;
 
   if (!secondob) {
-    BKE_report(op->reports, RPT_ERROR, "Second selected mesh object required to copy shape from");
+    BLK_report(op->reports, RPT_ERROR, "Second selected mesh object required to copy shape from");
     return OPERATOR_CANCELLED;
   }
 
   if (!multiresModifier_reshapeFromObject(depsgraph, mmd, ob, secondob)) {
-    BKE_report(op->reports, RPT_ERROR, "Objects do not have the same number of vertices");
+    BLK_report(op->reports, RPT_ERROR, "Objects do not have the same number of vertices");
     return OPERATOR_CANCELLED;
   }
 
@@ -277,7 +277,7 @@ static wmOperatorStatus multires_external_save_exec(bContext *C, wmOperator *op)
   RNA_string_get(op->ptr, "filepath", filepath);
 
   if (relative) {
-    BLI_path_rel(filepath, BKE_main_blendfile_path(bmain));
+    BLI_path_rel(filepath, BLK_main_blendfile_path(bmain));
   }
 
   CustomData_external_add(&mesh->corner_data, &mesh->id, CD_MDISPS, mesh->corners_num, filepath);
@@ -473,7 +473,7 @@ static wmOperatorStatus multires_unsubdivide_exec(bContext *C, wmOperator *op)
   MultiresUnsubdivideInfo info = {};
   int new_levels = multiresModifier_rebuild_subdiv(depsgraph, object, mmd, 1, true, info);
   if (new_levels == 0) {
-    BKE_report(op->reports, RPT_ERROR, "No valid subdivisions found to rebuild a lower level");
+    BLK_report(op->reports, RPT_ERROR, "No valid subdivisions found to rebuild a lower level");
     return OPERATOR_CANCELLED;
   }
   multiresModifier_unsubdivide_report_if_needed(info, op->reports);
@@ -529,12 +529,12 @@ static wmOperatorStatus multires_rebuild_subdiv_exec(bContext *C, wmOperator *op
   MultiresUnsubdivideInfo info = {};
   int new_levels = multiresModifier_rebuild_subdiv(depsgraph, object, mmd, INT_MAX, false, info);
   if (new_levels == 0) {
-    BKE_report(op->reports, RPT_ERROR, "No valid subdivisions found to rebuild lower levels");
+    BLK_report(op->reports, RPT_ERROR, "No valid subdivisions found to rebuild lower levels");
     return OPERATOR_CANCELLED;
   }
   multiresModifier_unsubdivide_report_if_needed(info, op->reports);
 
-  BKE_reportf(op->reports, RPT_INFO, "%d new levels rebuilt", new_levels);
+  BLK_reportf(op->reports, RPT_INFO, "%d new levels rebuilt", new_levels);
 
   DEG_id_tag_update(&object->id, ID_RECALC_GEOMETRY);
   WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, object);

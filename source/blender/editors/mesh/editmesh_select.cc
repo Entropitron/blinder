@@ -24,17 +24,17 @@
 #include "BLI_utildefines_stack.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -79,7 +79,7 @@ static bool edbm_vert_or_edge_select_mode_poll(bContext *C)
 {
   Object *obedit = CTX_data_edit_object(C);
   if (obedit && obedit->type == OB_MESH) {
-    const BMEditMesh *em = BKE_editmesh_from_object(obedit);
+    const BMEditMesh *em = BLK_editmesh_from_object(obedit);
     if (em) {
       if (em->selectmode & (SCE_SELECT_VERTEX | SCE_SELECT_EDGE)) {
         return true;
@@ -141,7 +141,7 @@ static inline bool is_count_a_match(const eElemCountType type,
 void EDBM_select_mirrored(
     BMEditMesh *em, Mesh *mesh, const int axis, const bool extend, int *r_totmirr, int *r_totfail)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
   BMIter iter;
   int totmirr = 0;
   int totfail = 0;
@@ -241,7 +241,7 @@ void EDBM_select_mirrored(
 
 static bool UNUSED_FUNCTION(EDBM_select_mirrored_extend_all)(Object *obedit, BMEditMesh *em)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   int selectmode = em->selectmode;
   bool changed = false;
 
@@ -350,7 +350,7 @@ static BMElem *edbm_select_id_bm_elem_get(const Span<Base *> bases,
 
   if (success) {
     Object *obedit = bases[r_base_index]->object;
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     switch (elem_type) {
       case SCE_SELECT_FACE:
@@ -497,7 +497,7 @@ BMVert *EDBM_vert_find_nearest_ex(ViewContext *vc,
   for (; base_index < bases.size(); base_index++) {
     Base *base_iter = bases[base_index];
     ED_view3d_viewcontext_init_object(vc, base_iter->object);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(base_iter->object);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(base_iter->object);
     if (use_cycle && prev_select.bm == bm &&
         prev_select.elem == BM_vert_at_index_find_or_table(bm, prev_select.index))
     {
@@ -539,8 +539,8 @@ BMVert *EDBM_vert_find_nearest_ex(ViewContext *vc,
 
 BMVert *EDBM_vert_find_nearest(ViewContext *vc, float *dist_px_manhattan_p)
 {
-  BKE_view_layer_synced_ensure(*vc->bmain, vc->scene, vc->view_layer);
-  Base *base = BKE_view_layer_base_find(vc->view_layer, vc->obact);
+  BLK_view_layer_synced_ensure(*vc->bmain, vc->scene, vc->view_layer);
+  Base *base = BLK_view_layer_base_find(vc->view_layer, vc->obact);
   return EDBM_vert_find_nearest_ex(vc, dist_px_manhattan_p, false, false, {base}, nullptr);
 }
 
@@ -752,7 +752,7 @@ BMEdge *EDBM_edge_find_nearest_ex(ViewContext *vc,
   for (; base_index < bases.size(); base_index++) {
     Base *base_iter = bases[base_index];
     ED_view3d_viewcontext_init_object(vc, base_iter->object);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(base_iter->object);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(base_iter->object);
     if (use_cycle && prev_select.bm == bm &&
         prev_select.elem == BM_edge_at_index_find_or_table(bm, prev_select.index))
     {
@@ -799,8 +799,8 @@ BMEdge *EDBM_edge_find_nearest_ex(ViewContext *vc,
 
 BMEdge *EDBM_edge_find_nearest(ViewContext *vc, float *dist_px_manhattan_p)
 {
-  BKE_view_layer_synced_ensure(*vc->bmain, vc->scene, vc->view_layer);
-  Base *base = BKE_view_layer_base_find(vc->view_layer, vc->obact);
+  BLK_view_layer_synced_ensure(*vc->bmain, vc->scene, vc->view_layer);
+  Base *base = BLK_view_layer_base_find(vc->view_layer, vc->obact);
   return EDBM_edge_find_nearest_ex(
       vc, dist_px_manhattan_p, nullptr, false, false, nullptr, {base}, nullptr);
 }
@@ -973,7 +973,7 @@ BMFace *EDBM_face_find_nearest_ex(ViewContext *vc,
   for (; base_index < bases.size(); base_index++) {
     Base *base_iter = bases[base_index];
     ED_view3d_viewcontext_init_object(vc, base_iter->object);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(base_iter->object);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(base_iter->object);
     if (use_cycle && prev_select.bm == bm &&
         prev_select.elem == BM_face_at_index_find_or_table(bm, prev_select.index))
     {
@@ -1019,8 +1019,8 @@ BMFace *EDBM_face_find_nearest_ex(ViewContext *vc,
 
 BMFace *EDBM_face_find_nearest(ViewContext *vc, float *dist_px_manhattan_p)
 {
-  BKE_view_layer_synced_ensure(*vc->bmain, vc->scene, vc->view_layer);
-  Base *base = BKE_view_layer_base_find(vc->view_layer, vc->obact);
+  BLK_view_layer_synced_ensure(*vc->bmain, vc->scene, vc->view_layer);
+  Base *base = BLK_view_layer_base_find(vc->view_layer, vc->obact);
   return EDBM_face_find_nearest_ex(
       vc, dist_px_manhattan_p, nullptr, false, false, false, nullptr, {base}, nullptr);
 }
@@ -1238,7 +1238,7 @@ bool EDBM_unified_findnearest_from_raycast(ViewContext *vc,
       Base *base_iter = bases[base_index];
       Object *obedit = base_iter->object;
 
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
       float imat3[3][3];
 
       ED_view3d_viewcontext_init_object(vc, obedit);
@@ -1248,9 +1248,9 @@ bool EDBM_unified_findnearest_from_raycast(ViewContext *vc,
       Span<float3> vert_positions;
       {
         const Object *obedit_eval = DEG_get_evaluated(vc->depsgraph, obedit);
-        const Mesh *mesh_eval = BKE_object_get_editmesh_eval_cage(obedit_eval);
-        if (BKE_mesh_wrapper_vert_len(mesh_eval) == bm->totvert) {
-          vert_positions = BKE_mesh_wrapper_vert_coords(mesh_eval);
+        const Mesh *mesh_eval = BLK_object_get_editmesh_eval_cage(obedit_eval);
+        if (BLK_mesh_wrapper_vert_len(mesh_eval) == bm->totvert) {
+          vert_positions = BLK_mesh_wrapper_vert_coords(mesh_eval);
         }
       }
 
@@ -1452,7 +1452,7 @@ bool EDBM_unified_findnearest_from_raycast(ViewContext *vc,
 static wmOperatorStatus edbm_select_similar_region_exec(bContext *C, wmOperator *op)
 {
   Object *obedit = CTX_data_edit_object(C);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   bool changed = false;
 
   /* Group variables. */
@@ -1461,7 +1461,7 @@ static wmOperatorStatus edbm_select_similar_region_exec(bContext *C, wmOperator 
   int i;
 
   if (bm->totfacesel < 2) {
-    BKE_report(op->reports, RPT_ERROR, "No face regions selected");
+    BLK_report(op->reports, RPT_ERROR, "No face regions selected");
     return OPERATOR_CANCELLED;
   }
 
@@ -1511,7 +1511,7 @@ static wmOperatorStatus edbm_select_similar_region_exec(bContext *C, wmOperator 
     WM_event_add_notifier(C, NC_GEOM | ND_SELECT, obedit->data);
   }
   else {
-    BKE_report(op->reports, RPT_WARNING, "No matching face regions found");
+    BLK_report(op->reports, RPT_WARNING, "No matching face regions found");
   }
 
   return OPERATOR_FINISHED;
@@ -1732,12 +1732,12 @@ static wmOperatorStatus edbm_edge_loop_multiselect_exec(bContext *C, wmOperator 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     if (bm->totedgesel == 0) {
       continue;
@@ -1805,12 +1805,12 @@ static wmOperatorStatus edbm_edge_ring_multiselect_exec(bContext *C, wmOperator 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totedgesel == 0) {
       continue;
     }
@@ -1863,7 +1863,7 @@ static wmOperatorStatus edbm_boundary_loop_multiselect_exec(bContext *C, wmOpera
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   bool has_selected_boundary_multi = false;
@@ -1872,7 +1872,7 @@ static wmOperatorStatus edbm_boundary_loop_multiselect_exec(bContext *C, wmOpera
 
   for (const int ob_index : objects.index_range()) {
     Object *obedit = objects[ob_index];
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     if (bm->totedgesel > 0) {
       BMEdge *eed;
@@ -1896,7 +1896,7 @@ static wmOperatorStatus edbm_boundary_loop_multiselect_exec(bContext *C, wmOpera
   }
 
   if (!has_selected_boundary_multi) {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_ERROR,
                "At least one boundary edge is needed to make a boundary loop selection");
     return OPERATOR_CANCELLED;
@@ -1908,8 +1908,8 @@ static wmOperatorStatus edbm_boundary_loop_multiselect_exec(bContext *C, wmOpera
 
   for (const int ob_index : objects.index_range()) {
     Object *obedit = objects[ob_index];
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     bool changed = false;
     bool changed_boundary = false;
@@ -1945,7 +1945,7 @@ static wmOperatorStatus edbm_boundary_loop_multiselect_exec(bContext *C, wmOpera
   /* If there are any boundary edges selected,
    * always return finished so the user can modify the delimiter property in the "redo" panel. */
   if (!changed_multi) {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_INFO,
                "The selection has not changed. The full delimited loop was already selected");
   }
@@ -2155,7 +2155,7 @@ static void edbm_select_loop_or_ring_by_edge(BMEditMesh *em,
                                              bool ring,
                                              BMWDelimitFlag delimit)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   if (em->selectmode & SCE_SELECT_FACE) {
     mouse_mesh_loop_face(bm, eed, select, select_clear, delimit);
   }
@@ -2201,7 +2201,7 @@ static bool edbm_select_loop_or_ring_pick(bContext *C,
   const short selectmode = em_original->selectmode;
   em_original->selectmode = SCE_SELECT_EDGE;
 
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode(
       *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
 
   BMVert *eve = nullptr;
@@ -2264,15 +2264,15 @@ static wmOperatorStatus edbm_select_loop_or_ring_exec_impl(bContext *C,
   const uint object_index = uint(RNA_int_get(op->ptr, "object_index"));
   const uint edge_index = uint(RNA_int_get(op->ptr, "edge_index"));
 
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode(
       *bmain, scene, view_layer, nullptr);
   if (object_index >= bases.size()) {
     return OPERATOR_CANCELLED;
   }
 
   Object *obedit = bases[object_index]->object;
-  BMEditMesh *em = BKE_editmesh_from_object(obedit);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMEditMesh *em = BLK_editmesh_from_object(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
   if (edge_index >= uint(bm->totedge)) {
     return OPERATOR_CANCELLED;
@@ -2321,7 +2321,7 @@ static wmOperatorStatus edbm_select_loop_or_ring_exec_impl(bContext *C,
       if (obedit_iter == obedit) {
         continue;
       }
-      BMesh *bm_iter = BKE_editmesh_bmesh_get_for_write(obedit_iter);
+      BMesh *bm_iter = BLK_editmesh_bmesh_get_for_write(obedit_iter);
       if (bm_iter->totvertsel == 0) {
         continue;
       }
@@ -2385,8 +2385,8 @@ static wmOperatorStatus edbm_select_loop_or_ring_invoke_impl(bContext *C,
     }
 
     BLI_assert(eed != nullptr && obedit != nullptr);
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     /* Store indices for redo. */
     BM_mesh_elem_index_ensure(bm, BM_EDGE);
@@ -2394,7 +2394,7 @@ static wmOperatorStatus edbm_select_loop_or_ring_invoke_impl(bContext *C,
     const Main *bmain = CTX_data_main(C);
     const Scene *scene = CTX_data_scene(C);
     ViewLayer *view_layer = CTX_data_view_layer(C);
-    Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode(
+    Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode(
         *bmain, scene, view_layer, nullptr);
     int object_index = -1;
     for (const int i : bases.index_range()) {
@@ -2488,7 +2488,7 @@ static wmOperatorStatus edbm_select_loop_or_ring_invoke_impl(bContext *C,
 static wmOperatorStatus edbm_select_loop_exec(bContext *C, wmOperator *op)
 {
   Object *obedit = CTX_data_edit_object(C);
-  BMEditMesh *em = BKE_editmesh_from_object(obedit);
+  BMEditMesh *em = BLK_editmesh_from_object(obedit);
   const char *delimit_prop = (em->selectmode & SCE_SELECT_FACE) ? "delimit_face_loop" :
                                                                   "delimit_edge_loop";
   return edbm_select_loop_or_ring_exec_impl(
@@ -2503,7 +2503,7 @@ static wmOperatorStatus edbm_select_loop_invoke(bContext *C, wmOperator *op, con
 static wmOperatorStatus edbm_select_ring_exec(bContext *C, wmOperator *op)
 {
   Object *obedit = CTX_data_edit_object(C);
-  BMEditMesh *em = BKE_editmesh_from_object(obedit);
+  BMEditMesh *em = BLK_editmesh_from_object(obedit);
   const char *delimit_prop = (em->selectmode & SCE_SELECT_FACE) ? "delimit_face_loop" :
                                                                   "delimit_edge_ring";
   return edbm_select_loop_or_ring_exec_impl(
@@ -2520,7 +2520,7 @@ static bool edbm_select_loop_poll_property(const bContext *C,
                                            const PropertyRNA *prop)
 {
   Object *obedit = CTX_data_edit_object(C);
-  BMEditMesh *em = BKE_editmesh_from_object(obedit);
+  BMEditMesh *em = BLK_editmesh_from_object(obedit);
   const char *prop_id = RNA_property_identifier(prop);
 
   if (em->selectmode & SCE_SELECT_FACE) {
@@ -2541,7 +2541,7 @@ static bool edbm_select_ring_poll_property(const bContext *C,
                                            const PropertyRNA *prop)
 {
   Object *obedit = CTX_data_edit_object(C);
-  BMEditMesh *em = BKE_editmesh_from_object(obedit);
+  BMEditMesh *em = BLK_editmesh_from_object(obedit);
   const char *prop_id = RNA_property_identifier(prop);
 
   if (em->selectmode & SCE_SELECT_FACE) {
@@ -2640,13 +2640,13 @@ static wmOperatorStatus edbm_select_all_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   int action = RNA_enum_get(op->ptr, "action");
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   if (action == SEL_TOGGLE) {
     action = SEL_SELECT;
     for (Object *obedit : objects) {
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
       if (bm->totvertsel || bm->totedgesel || bm->totfacesel) {
         action = SEL_DESELECT;
         break;
@@ -2655,8 +2655,8 @@ static wmOperatorStatus edbm_select_all_exec(bContext *C, wmOperator *op)
   }
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     switch (action) {
       case SEL_SELECT:
         EDBM_flag_enable_all(bm, BM_ELEM_SELECT);
@@ -2705,11 +2705,11 @@ static wmOperatorStatus edbm_faces_select_interior_exec(bContext *C, wmOperator 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (!EDBM_select_interior_faces(bm)) {
       continue;
     }
@@ -2757,7 +2757,7 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
   vc.mval[0] = mval[0];
   vc.mval[1] = mval[1];
 
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode(
       *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
 
   bool changed = false;
@@ -2773,7 +2773,7 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
       /* Deselect everything. */
       for (Base *base_iter : bases) {
         Object *ob_iter = base_iter->object;
-        BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob_iter);
+        BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob_iter);
         EDBM_flag_disable_all(bm, BM_ELEM_SELECT);
         DEG_id_tag_update(ob_iter->data, ID_RECALC_SELECT);
         WM_event_add_notifier(C, NC_GEOM | ND_SELECT, ob_iter->data);
@@ -2787,7 +2787,7 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
     ED_view3d_viewcontext_init_object(&vc, basact->object);
     Object *obedit = vc.obedit;
     BMEditMesh *em = vc.em;
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     const int cd_loop_uv_offset = CustomData_get_offset(&bm->ldata, CD_PROP_FLOAT2);
     const BMUVSelectPickParams uv_pick_params = {
@@ -2970,8 +2970,8 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
 
     /* Changing active object is handy since it allows us to
      * switch UV layers, vgroups for eg. */
-    BKE_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
-    if (BKE_view_layer_active_base_get(vc.view_layer) != basact) {
+    BLK_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
+    if (BLK_view_layer_active_base_get(vc.view_layer) != basact) {
       ed::object::base_activate(C, basact);
     }
 
@@ -3224,7 +3224,7 @@ bool EDBM_selectmode_toggle_multi(bContext *C,
     BMEditMesh *em = nullptr;
 
     if (obedit && obedit->type == OB_MESH) {
-      em = BKE_editmesh_from_object(obedit);
+      em = BLK_editmesh_from_object(obedit);
     }
 
     if (em == nullptr) {
@@ -3276,12 +3276,12 @@ bool EDBM_selectmode_toggle_multi(bContext *C,
   }
   BLI_assert(selectmode_new != 0);
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   if (only_update) {
     for (Object *ob_iter : objects) {
-      BMEditMesh *em_iter = BKE_editmesh_from_object(ob_iter);
+      BMEditMesh *em_iter = BLK_editmesh_from_object(ob_iter);
       em_iter->selectmode = selectmode_new;
     }
 
@@ -3314,7 +3314,7 @@ bool EDBM_selectmode_toggle_multi(bContext *C,
     if (use_expand) {
       const short selectmode_max = highest_order_bit_s(selectmode_old);
       for (Object *ob_iter : objects) {
-        BMesh *bm_iter = BKE_editmesh_bmesh_get_for_write(ob_iter);
+        BMesh *bm_iter = BLK_editmesh_bmesh_get_for_write(ob_iter);
         EDBM_selectmode_convert(bm_iter, selectmode_max, selectmode_toggle);
         /* NOTE: This could be supported, but converting UV's too is reasonably complicated.
          * This can be considered a low priority TODO. */
@@ -3351,8 +3351,8 @@ bool EDBM_selectmode_toggle_multi(bContext *C,
   if (ret == true) {
     BLI_assert(selectmode_new != 0);
     for (Object *ob_iter : objects) {
-      BMEditMesh *em_iter = BKE_editmesh_from_object(ob_iter);
-      BMesh *bm_iter = BKE_editmesh_bmesh_get_for_write(ob_iter);
+      BMEditMesh *em_iter = BLK_editmesh_from_object(ob_iter);
+      BMesh *bm_iter = BLK_editmesh_bmesh_get_for_write(ob_iter);
 
       if (use_uv_select_ensure) {
         if (BM_mesh_select_is_mixed(bm_iter)) {
@@ -3388,8 +3388,8 @@ bool EDBM_selectmode_set_multi_ex(Scene *scene, Span<Object *> objects, const sh
   }
 
   for (Object *ob_iter : objects) {
-    BMEditMesh *em_iter = BKE_editmesh_from_object(ob_iter);
-    BMesh *bm_iter = BKE_editmesh_bmesh_get_for_write(ob_iter);
+    BMEditMesh *em_iter = BLK_editmesh_from_object(ob_iter);
+    BMesh *bm_iter = BLK_editmesh_bmesh_get_for_write(ob_iter);
     if (em_iter->selectmode == selectmode) {
       continue;
     }
@@ -3413,15 +3413,15 @@ bool EDBM_selectmode_set_multi(bContext *C, const short selectmode)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *obact = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *obact = BLK_view_layer_active_object_get(view_layer);
   if (!(obact && (obact->type == OB_MESH) && (obact->mode & OB_MODE_EDIT) &&
-        (BKE_editmesh_from_object(obact) != nullptr)))
+        (BLK_editmesh_from_object(obact) != nullptr)))
   {
     return false;
   }
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   return EDBM_selectmode_set_multi_ex(scene, objects, selectmode);
@@ -3446,10 +3446,10 @@ static bool edbm_selectmode_sync_multi_ex(Span<Object *> objects)
   }
 
   bool changed = false;
-  BMEditMesh *em_active = BKE_editmesh_from_object(objects[0]);
+  BMEditMesh *em_active = BLK_editmesh_from_object(objects[0]);
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (em_active->selectmode == em->selectmode) {
       continue;
     }
@@ -3592,7 +3592,7 @@ bool EDBM_mesh_deselect_all_multi_ex(const Span<Base *> bases)
   bool changed_multi = false;
   for (Base *base_iter : bases) {
     Object *ob_iter = base_iter->object;
-    BMesh *bm_iter = BKE_editmesh_bmesh_get_for_write(ob_iter);
+    BMesh *bm_iter = BLK_editmesh_bmesh_get_for_write(ob_iter);
 
     if (bm_iter->totvertsel == 0) {
       continue;
@@ -3609,7 +3609,7 @@ bool EDBM_mesh_deselect_all_multi(bContext *C)
 {
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode_unique_data(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode_unique_data(
       *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
   return EDBM_mesh_deselect_all_multi_ex(bases);
 }
@@ -3622,8 +3622,8 @@ bool EDBM_selectmode_disable_multi_ex(Scene *scene,
   bool changed_multi = false;
   for (Base *base_iter : bases) {
     Object *ob_iter = base_iter->object;
-    BMEditMesh *em_iter = BKE_editmesh_from_object(ob_iter);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob_iter);
+    BMEditMesh *em_iter = BLK_editmesh_from_object(ob_iter);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob_iter);
     if (EDBM_selectmode_disable(scene, em_iter, bm, selectmode_disable, selectmode_fallback)) {
       changed_multi = true;
     }
@@ -3638,7 +3638,7 @@ bool EDBM_selectmode_disable_multi(bContext *C,
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   Scene *scene = CTX_data_scene(C);
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode_unique_data(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode_unique_data(
       *vc.bmain, vc.scene, vc.view_layer, nullptr);
   return EDBM_selectmode_disable_multi_ex(scene, bases, selectmode_disable, selectmode_fallback);
 }
@@ -4117,12 +4117,12 @@ static wmOperatorStatus edbm_select_linked_exec(bContext *C, wmOperator *op)
   const int delimit_init = RNA_enum_get(op->ptr, "delimit");
 #endif
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BMIter iter;
     BMWalker walker;
 
@@ -4491,7 +4491,7 @@ static wmOperatorStatus edbm_select_linked_pick_invoke(bContext *C,
   /* Setup view context for argument to callbacks. */
   ViewContext vc = em_setup_viewcontext(C);
 
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode(
       *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
 
   {
@@ -4499,7 +4499,7 @@ static wmOperatorStatus edbm_select_linked_pick_invoke(bContext *C,
     for (Base *base : bases) {
       Object *ob_iter = base->object;
       ED_view3d_viewcontext_init_object(&vc, ob_iter);
-      const BMesh *bm = BKE_editmesh_bmesh_get(ob_iter);
+      const BMesh *bm = BLK_editmesh_bmesh_get(ob_iter);
       if (bm->totedge) {
         has_edges = true;
       }
@@ -4526,7 +4526,7 @@ static wmOperatorStatus edbm_select_linked_pick_invoke(bContext *C,
 
   ED_view3d_viewcontext_init_object(&vc, basact->object);
   BMEditMesh *em = vc.em;
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(basact->object);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(basact->object);
   /* It's possible other objects are not in the same mode
    * (although it shouldn't occur in typical workflows).
    * The modes must match, otherwise an element may be found & `ele` set to null, see: #166007 */
@@ -4582,8 +4582,8 @@ static wmOperatorStatus edbm_select_linked_pick_exec(bContext *C, wmOperator *op
     return OPERATOR_CANCELLED;
   }
 
-  BMEditMesh *em = BKE_editmesh_from_object(obedit);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMEditMesh *em = BLK_editmesh_from_object(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   const bool sel = !RNA_boolean_get(op->ptr, "deselect");
 
 #ifdef USE_LINKED_SELECT_DEFAULT_HACK
@@ -4650,12 +4650,12 @@ static wmOperatorStatus edbm_select_by_pole_count_exec(bContext *C, wmOperator *
   const bool exclude_nonmanifold = RNA_boolean_get(op->ptr, "exclude_nonmanifold");
   const int pole_count = RNA_int_get(op->ptr, "pole_count");
   const eElemCountType type = eElemCountType(RNA_enum_get(op->ptr, "type"));
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     bool changed = false;
 
     BMIter iter;
@@ -4781,12 +4781,12 @@ static wmOperatorStatus edbm_select_face_by_sides_exec(bContext *C, wmOperator *
   const bool extend = RNA_boolean_get(op->ptr, "extend");
   const int numverts = RNA_int_get(op->ptr, "number");
   const eElemCountType type = eElemCountType(RNA_enum_get(op->ptr, "type"));
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     bool changed = false;
 
     BMFace *efa;
@@ -4859,12 +4859,12 @@ static wmOperatorStatus edbm_select_loose_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const bool extend = RNA_boolean_get(op->ptr, "extend");
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BMIter iter;
 
     bool changed = false;
@@ -4966,16 +4966,16 @@ static wmOperatorStatus edbm_select_mirror_exec(bContext *C, wmOperator *op)
   const int axis_flag = RNA_enum_get(op->ptr, "axis");
   const bool extend = RNA_boolean_get(op->ptr, "extend");
   Object *obedit_active = CTX_data_edit_object(C);
-  BMesh *bm_active = BKE_editmesh_bmesh_get_for_write(obedit_active);
+  BMesh *bm_active = BLK_editmesh_bmesh_get_for_write(obedit_active);
   const int select_mode = bm_active->selectmode;
   int tot_mirr = 0, tot_fail = 0;
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totvertsel == 0) {
       continue;
     }
@@ -5040,11 +5040,11 @@ static wmOperatorStatus edbm_select_more_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const bool use_face_step = RNA_boolean_get(op->ptr, "use_face_step");
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if ((bm->totvertsel == 0) && (bm->totedgesel == 0) && (bm->totfacesel == 0)) {
       continue;
     }
@@ -5088,11 +5088,11 @@ static wmOperatorStatus edbm_select_less_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const bool use_face_step = RNA_boolean_get(op->ptr, "use_face_step");
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if ((bm->totvertsel == 0) && (bm->totedgesel == 0) && (bm->totfacesel == 0)) {
       continue;
     }
@@ -5617,12 +5617,12 @@ static wmOperatorStatus edbm_select_nth_exec(bContext *C, wmOperator *op)
   WM_operator_properties_checker_interval_from_op(op, &op_params);
   bool found_active_elt = false;
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if ((bm->totvertsel == 0) && (bm->totedgesel == 0) && (bm->totfacesel == 0)) {
       continue;
     }
@@ -5640,7 +5640,7 @@ static wmOperatorStatus edbm_select_nth_exec(bContext *C, wmOperator *op)
   }
 
   if (!found_active_elt) {
-    BKE_report(op->reports, RPT_ERROR, "Mesh object(s) have no active vertex/edge/face");
+    BLK_report(op->reports, RPT_ERROR, "Mesh object(s) have no active vertex/edge/face");
     return OPERATOR_CANCELLED;
   }
 
@@ -5670,7 +5670,7 @@ ViewContext em_setup_viewcontext(bContext *C)
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
 
   if (vc.obedit) {
-    vc.em = BKE_editmesh_from_object(vc.obedit);
+    vc.em = BLK_editmesh_from_object(vc.obedit);
   }
   return vc;
 }
@@ -5691,12 +5691,12 @@ static wmOperatorStatus edbm_select_sharp_edges_exec(bContext *C, wmOperator *op
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BMIter iter;
     BMEdge *e;
 
@@ -5773,12 +5773,12 @@ static wmOperatorStatus edbm_select_linked_flat_faces_exec(bContext *C, wmOperat
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   const float angle_limit_cos = cosf(RNA_float_get(op->ptr, "sharpness"));
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totfacesel == 0) {
       continue;
     }
@@ -5880,14 +5880,14 @@ static wmOperatorStatus edbm_select_non_manifold_exec(bContext *C, wmOperator *o
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   edbm_selectmode_sync_multi_ex(objects);
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BMVert *v;
     BMEdge *e;
     BMIter iter;
@@ -5990,12 +5990,12 @@ static wmOperatorStatus edbm_select_random_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (const int ob_index : objects.index_range()) {
     Object *obedit = objects[ob_index];
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BMIter iter;
     int seed_iter = seed;
 
@@ -6098,11 +6098,11 @@ static bool edbm_select_ungrouped_poll(bContext *C)
 {
   if (ED_operator_editmesh(C)) {
     Object *obedit = CTX_data_edit_object(C);
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    const BMesh *bm = BKE_editmesh_bmesh_get(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    const BMesh *bm = BLK_editmesh_bmesh_get(obedit);
     const int cd_dvert_offset = CustomData_get_offset(&bm->vdata, CD_MDEFORMVERT);
 
-    const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(obedit);
+    const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(obedit);
     if ((em->selectmode & SCE_SELECT_VERTEX) == 0) {
       CTX_wm_operator_poll_msg_set(C, "Must be in vertex selection mode");
     }
@@ -6123,12 +6123,12 @@ static wmOperatorStatus edbm_select_ungrouped_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     const int cd_dvert_offset = CustomData_get_offset(&bm->vdata, CD_MDEFORMVERT);
 
     if (cd_dvert_offset == -1) {
@@ -6204,14 +6204,14 @@ static wmOperatorStatus edbm_select_axis_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Object *obedit = CTX_data_edit_object(C);
-  BMesh *bm_act = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm_act = BLK_editmesh_bmesh_get_for_write(obedit);
   BMVert *v_act = BM_mesh_active_vert_get(bm_act);
   const int orientation = RNA_enum_get(op->ptr, "orientation");
   const int axis = RNA_enum_get(op->ptr, "axis");
   const int sign = RNA_enum_get(op->ptr, "sign");
 
   if (v_act == nullptr) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_WARNING, "This operator requires an active vertex (last selected)");
     return OPERATOR_CANCELLED;
   }
@@ -6248,11 +6248,11 @@ static wmOperatorStatus edbm_select_axis_exec(bContext *C, wmOperator *op)
     value -= limit;
   }
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit_iter : objects) {
-    BMEditMesh *em_iter = BKE_editmesh_from_object(obedit_iter);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit_iter);
+    BMEditMesh *em_iter = BLK_editmesh_from_object(obedit_iter);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit_iter);
 
     if (bm->totvert == bm->totvertsel) {
       continue;
@@ -6350,11 +6350,11 @@ static wmOperatorStatus edbm_region_to_loop_exec(bContext *C, wmOperator * /*op*
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   bool changed = false;
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totfacesel == 0) {
       continue;
     }
@@ -6579,11 +6579,11 @@ static wmOperatorStatus edbm_loop_to_region_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totedgesel == 0) {
       continue;
     }
@@ -6653,12 +6653,12 @@ static bool edbm_select_by_attribute_poll(bContext *C)
   Object *obedit = CTX_data_edit_object(C);
   const Mesh *mesh = id_cast<const Mesh *>(obedit->data);
   AttributeOwner owner = AttributeOwner::from_id(&const_cast<ID &>(mesh->id));
-  const std::optional<StringRef> name = BKE_attributes_active_name_get(owner);
+  const std::optional<StringRef> name = BLK_attributes_active_name_get(owner);
   if (!name) {
     CTX_wm_operator_poll_msg_set(C, "There must be an active attribute");
     return false;
   }
-  const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
+  const BMesh *bm = BLK_editmesh_bmesh_get(mesh);
   const BMDataLayerLookup attr = BM_data_layer_lookup(*bm, *name);
   if (attr.type != bke::AttrType::Bool) {
     CTX_wm_operator_poll_msg_set(C, "The active attribute must have a boolean type");
@@ -6691,14 +6691,14 @@ static wmOperatorStatus edbm_select_by_attribute_exec(bContext *C, wmOperator * 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
     Mesh *mesh = id_cast<Mesh *>(obedit->data);
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     AttributeOwner owner = AttributeOwner::from_id(&mesh->id);
-    const std::optional<StringRef> name = BKE_attributes_active_name_get(owner);
+    const std::optional<StringRef> name = BLK_attributes_active_name_get(owner);
     if (!name) {
       continue;
     }

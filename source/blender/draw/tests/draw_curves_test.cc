@@ -4,7 +4,7 @@
 
 #include "DNA_curves_types.h"
 
-#include "BKE_curves.hh"
+#include "BLK_curves.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_shader.hh"

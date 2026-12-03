@@ -16,7 +16,7 @@
 
 #  include "DNA_meta_types.h"
 
-#  include "BKE_mball.hh"
+#  include "BLK_mball.hh"
 
 #  include "DEG_depsgraph.hh"
 
@@ -24,7 +24,7 @@ namespace blinder {
 
 static void rna_Meta_transform(MetaBall *mb, const float mat[16])
 {
-  BKE_mball_transform(mb, reinterpret_cast<const float (*)[4]>(mat), true);
+  BLK_mball_transform(mb, reinterpret_cast<const float (*)[4]>(mat), true);
 
   DEG_id_tag_update(&mb->id, 0);
 }

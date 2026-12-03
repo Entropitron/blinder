@@ -14,8 +14,8 @@
 #include "GPU_platform.hh"
 #include "GPU_state.hh"
 
-#include "BKE_global.hh"
-#include "BKE_screen.hh"
+#include "BLK_global.hh"
+#include "BLK_screen.hh"
 
 #include "BLF_api.hh"
 
@@ -131,7 +131,7 @@ void ED_screen_draw_edges(wmWindow *win)
   if (region) {
     /* Find active area from active region. */
     const int pos[2] = {BLI_rcti_cent_x(&region->winrct), BLI_rcti_cent_y(&region->winrct)};
-    active_area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, pos);
+    active_area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, pos);
   }
 
   if (!active_area) {
@@ -146,7 +146,7 @@ void ED_screen_draw_edges(wmWindow *win)
   }
 
   if (G.moving & G_TRANSFORM_WM) {
-    active_area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, win->runtime->eventstate->xy);
+    active_area = BLK_screen_find_area_xy(screen, SPACE_TYPE_ANY, win->runtime->eventstate->xy);
     /* We don't want an active area when resizing, otherwise outline for active area flickers, see:
      * #136314. */
     if (active_area && !win->runtime->drawcalls.is_empty()) {

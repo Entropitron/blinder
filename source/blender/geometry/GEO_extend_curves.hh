@@ -10,7 +10,7 @@
 
 #include "DNA_node_types.h"
 
-#include "BKE_curves.hh"
+#include "BLK_curves.hh"
 
 namespace blinder::geometry {
 

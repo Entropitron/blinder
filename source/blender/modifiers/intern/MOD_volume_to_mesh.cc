@@ -6,12 +6,12 @@
  * \ingroup modifiers
  */
 
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_volume.hh"
-#include "BKE_volume_grid.hh"
-#include "BKE_volume_to_mesh.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_volume.hh"
+#include "BLK_volume_grid.hh"
+#include "BLK_volume_to_mesh.hh"
 
 #include "BLT_translation.hh"
 
@@ -114,8 +114,8 @@ static void panel_register(ARegionType *region_type)
 
 static Mesh *create_empty_mesh(const Mesh *input_mesh)
 {
-  Mesh *new_mesh = BKE_mesh_new_nomain(0, 0, 0, 0);
-  BKE_mesh_copy_parameters_for_eval(new_mesh, input_mesh);
+  Mesh *new_mesh = BLK_mesh_new_nomain(0, 0, 0, 0);
+  BLK_mesh_copy_parameters_for_eval(new_mesh, input_mesh);
   return new_mesh;
 }
 
@@ -142,10 +142,10 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 
   const Volume *volume = id_cast<Volume *>(vmmd->object->data);
 
-  BKE_volume_load(volume, DEG_get_bmain(ctx->depsgraph));
-  const bke::VolumeGridData *volume_grid = BKE_volume_grid_find(volume, vmmd->grid_name);
+  BLK_volume_load(volume, DEG_get_bmain(ctx->depsgraph));
+  const bke::VolumeGridData *volume_grid = BLK_volume_grid_find(volume, vmmd->grid_name);
   if (volume_grid == nullptr) {
-    BKE_modifier_set_error(ctx->object, md, "Cannot find '%s' grid", vmmd->grid_name);
+    BLK_modifier_set_error(ctx->object, md, "Cannot find '%s' grid", vmmd->grid_name);
     return create_empty_mesh(input_mesh);
   }
 
@@ -174,16 +174,16 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   Mesh *mesh = bke::volume_to_mesh(
       *transformed_grid, resolution, vmmd->threshold, vmmd->adaptivity);
   if (mesh == nullptr) {
-    BKE_modifier_set_error(ctx->object, md, "Could not generate mesh from grid");
+    BLK_modifier_set_error(ctx->object, md, "Could not generate mesh from grid");
     return create_empty_mesh(input_mesh);
   }
 
-  BKE_mesh_copy_parameters_for_eval(mesh, input_mesh);
+  BLK_mesh_copy_parameters_for_eval(mesh, input_mesh);
   bke::mesh_smooth_set(*mesh, vmmd->flag & VOLUME_TO_MESH_USE_SMOOTH_SHADE);
   return mesh;
 #else
   UNUSED_VARS(md);
-  BKE_modifier_set_error(ctx->object, md, "Compiled without OpenVDB");
+  BLK_modifier_set_error(ctx->object, md, "Compiled without OpenVDB");
   return create_empty_mesh(input_mesh);
 #endif
 }
@@ -198,7 +198,7 @@ ModifierTypeInfo modifierType_VolumeToMesh = {
     /*flags*/ eModifierTypeFlag_AcceptsMesh,
     /*icon*/ ICON_VOLUME_DATA, /* TODO: Use correct icon. */
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

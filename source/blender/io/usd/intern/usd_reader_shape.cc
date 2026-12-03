@@ -2,12 +2,12 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_attribute.h"
-#include "BKE_geometry_set.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
+#include "BLK_attribute.h"
+#include "BLK_geometry_set.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
 
 #include "DNA_modifier_types.h"
 #include "DNA_object_types.h"
@@ -42,8 +42,8 @@ USDShapeReader::USDShapeReader(const pxr::UsdPrim &prim,
 
 void USDShapeReader::create_object(Main *bmain)
 {
-  Mesh *mesh = BKE_mesh_add(bmain, name_.c_str());
-  object_ = BKE_object_add_only_object(bmain, OB_MESH, name_.c_str());
+  Mesh *mesh = BLK_mesh_add(bmain, name_.c_str());
+  object_ = BLK_object_add_only_object(bmain, OB_MESH, name_.c_str());
   object_->data = id_cast<ID *>(mesh);
 }
 
@@ -55,7 +55,7 @@ void USDShapeReader::read_object_data(Main *bmain, pxr::UsdTimeCode time)
   Mesh *read_mesh = this->read_mesh(mesh, params, nullptr);
 
   if (read_mesh != mesh) {
-    BKE_mesh_nomain_to_mesh(read_mesh, mesh, object_);
+    BLK_mesh_nomain_to_mesh(read_mesh, mesh, object_);
     if (is_time_varying()) {
       USDGeomReader::add_cache_modifier();
     }
@@ -121,7 +121,7 @@ bool USDShapeReader::read_mesh_values(pxr::UsdTimeCode time,
     return true;
   }
 
-  BKE_reportf(reports(),
+  BLK_reportf(reports(),
               RPT_ERROR,
               "Unhandled Gprim type: %s (%s)",
               prim_.GetTypeName().GetText(),
@@ -209,8 +209,8 @@ void USDShapeReader::apply_primvars_to_mesh(Mesh *mesh, const pxr::UsdTimeCode t
   }
 
   if (!active_color_name.IsEmpty()) {
-    BKE_id_attributes_default_color_set(&mesh->id, active_color_name.GetText());
-    BKE_id_attributes_active_color_set(&mesh->id, active_color_name.GetText());
+    BLK_id_attributes_default_color_set(&mesh->id, active_color_name.GetText());
+    BLK_id_attributes_active_color_set(&mesh->id, active_color_name.GetText());
   }
 }
 
@@ -231,7 +231,7 @@ Mesh *USDShapeReader::mesh_from_prim(Mesh *existing_mesh,
 
   Mesh *active_mesh = nullptr;
   if (!position_counts_match || !poly_counts_match) {
-    active_mesh = BKE_mesh_new_nomain_from_template(
+    active_mesh = BLK_mesh_new_nomain_from_template(
         existing_mesh, positions.size(), 0, face_counts.size(), face_indices.size());
   }
   else {
@@ -326,7 +326,7 @@ bool USDShapeReader::is_time_varying()
             geom.GetAxisAttr().ValueMightBeTimeVarying());
   }
 
-  BKE_reportf(reports(),
+  BLK_reportf(reports(),
               RPT_ERROR,
               "Unhandled Gprim type: %s (%s)",
               prim_.GetTypeName().GetText(),

@@ -27,7 +27,7 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_blender_version.h" /* For #BLENDER_VERSION deprecation warnings. */
+#include "BLK_blender_version.h" /* For #BLENDER_VERSION deprecation warnings. */
 
 #include "BLT_translation.hh"
 

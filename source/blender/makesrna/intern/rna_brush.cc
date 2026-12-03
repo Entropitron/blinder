@@ -391,16 +391,16 @@ static EnumPropertyItem rna_enum_gpencil_brush_modes_items[] = {
 
 #  include "RNA_access.hh"
 
-#  include "BKE_brush.hh"
-#  include "BKE_colorband.hh"
-#  include "BKE_context.hh"
-#  include "BKE_grease_pencil.hh"
-#  include "BKE_icons.hh"
-#  include "BKE_layer.hh"
-#  include "BKE_material.hh"
-#  include "BKE_paint.hh"
-#  include "BKE_paint_types.hh"
-#  include "BKE_preview_image.hh"
+#  include "BLK_brush.hh"
+#  include "BLK_colorband.hh"
+#  include "BLK_context.hh"
+#  include "BLK_grease_pencil.hh"
+#  include "BLK_icons.hh"
+#  include "BLK_layer.hh"
+#  include "BLK_material.hh"
+#  include "BLK_paint.hh"
+#  include "BLK_paint_types.hh"
+#  include "BLK_preview_image.hh"
 
 #  include "WM_api.hh"
 
@@ -716,7 +716,7 @@ static PointerRNA rna_Brush_capabilities_get(PointerRNA *ptr)
 static void rna_Brush_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
   Brush *br = static_cast<Brush *>(ptr->data);
-  BKE_brush_tag_unsaved_changes(br);
+  BLK_brush_tag_unsaved_changes(br);
   WM_main_add_notifier(NC_BRUSH | NA_EDITED, br);
   // WM_main_add_notifier(NC_SPACE | ND_SPACE_VIEW3D, nullptr);
 }
@@ -725,13 +725,13 @@ static void rna_Brush_color_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   Brush *br = static_cast<Brush *>(ptr->data);
   rna_Brush_update(bmain, scene, ptr);
-  BKE_brush_color_sync_legacy(br);
+  BLK_brush_color_sync_legacy(br);
 }
 
 static void rna_Brush_material_update(bContext * /*C*/, PointerRNA *ptr)
 {
   Brush *br = static_cast<Brush *>(ptr->data);
-  BKE_brush_tag_unsaved_changes(br);
+  BLK_brush_tag_unsaved_changes(br);
   /* number of material users changed */
   WM_main_add_notifier(NC_SPACE | ND_SPACE_PROPERTIES, nullptr);
 }
@@ -783,7 +783,7 @@ static void rna_Brush_set_size(PointerRNA *ptr, int value)
   Brush *brush = static_cast<Brush *>(ptr->data);
 
   /* scale unprojected size so it stays consistent with brush size */
-  BKE_brush_scale_unprojected_size(&brush->unprojected_size, value, brush->size);
+  BLK_brush_scale_unprojected_size(&brush->unprojected_size, value, brush->size);
   brush->size = value;
 }
 
@@ -799,7 +799,7 @@ static void rna_Brush_use_gradient_set(PointerRNA *ptr, int value)
   }
 
   if ((br->flag & BRUSH_USE_GRADIENT) && br->gradient == nullptr) {
-    br->gradient = BKE_colorband_add(true);
+    br->gradient = BLK_colorband_add(true);
   }
 }
 
@@ -808,7 +808,7 @@ static void rna_Brush_set_unprojected_size(PointerRNA *ptr, float value)
   Brush *brush = static_cast<Brush *>(ptr->data);
 
   /* scale brush size so it stays consistent with unprojected_size */
-  BKE_brush_scale_size(&brush->size, value, brush->unprojected_size);
+  BLK_brush_scale_size(&brush->size, value, brush->unprojected_size);
   brush->unprojected_size = value;
 }
 
@@ -821,7 +821,7 @@ static const EnumPropertyItem *rna_Brush_direction_itemf(bContext *C,
     return rna_enum_dummy_DEFAULT_items;
   }
 
-  PaintMode mode = BKE_paintmode_get_active_from_context(C);
+  PaintMode mode = BLK_paintmode_get_active_from_context(C);
 
   /* sculpt mode */
   static const EnumPropertyItem prop_smooth_direction_items[] = {
@@ -991,7 +991,7 @@ static const EnumPropertyItem *rna_Brush_stroke_itemf(bContext *C,
                                                       PropertyRNA * /*prop*/,
                                                       bool * /*r_free*/)
 {
-  PaintMode mode = (C) ? BKE_paintmode_get_active_from_context(C) : PaintMode::Invalid;
+  PaintMode mode = (C) ? BLK_paintmode_get_active_from_context(C) : PaintMode::Invalid;
 
   static const EnumPropertyItem brush_stroke_method_items[] = {
       {BRUSH_STROKE_DOTS, "DOTS", 0, "Dots", "Apply paint on each mouse move step"},
@@ -1045,7 +1045,7 @@ static void rna_BrushGpencilSettings_update(Main * /*bmain*/, Scene * /*scene*/,
   else {
     br->flag2 &= ~BRUSH_JITTER_COLOR;
   }
-  BKE_brush_tag_unsaved_changes(br);
+  BLK_brush_tag_unsaved_changes(br);
 }
 
 static void rna_BrushGpencilSettings_use_material_pin_update(bContext *C, PointerRNA *ptr)
@@ -1053,16 +1053,16 @@ static void rna_BrushGpencilSettings_use_material_pin_update(bContext *C, Pointe
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   Brush *brush = reinterpret_cast<Brush *>(ptr->owner_id);
 
   if (brush->gpencil_settings->flag & GP_BRUSH_MATERIAL_PINNED) {
-    Material *material = BKE_object_material_get(ob, ob->actcol);
-    BKE_grease_pencil_brush_material_set(brush, material);
+    Material *material = BLK_object_material_get(ob, ob->actcol);
+    BLK_grease_pencil_brush_material_set(brush, material);
   }
   else {
-    BKE_grease_pencil_brush_material_set(brush, nullptr);
+    BLK_grease_pencil_brush_material_set(brush, nullptr);
   }
 
   rna_BrushGpencilSettings_update(CTX_data_main(C), CTX_data_scene(C), ptr);
@@ -1115,7 +1115,7 @@ static void rna_BrushCurvesSculptSettings_update(Main * /*bmain*/,
                                                  PointerRNA *ptr)
 {
   Brush *br = reinterpret_cast<Brush *>(ptr->owner_id);
-  BKE_brush_tag_unsaved_changes(br);
+  BLK_brush_tag_unsaved_changes(br);
 }
 
 static const EnumPropertyItem *rna_BrushTextureSlot_map_mode_itemf(bContext *C,
@@ -1139,7 +1139,7 @@ static const EnumPropertyItem *rna_BrushTextureSlot_map_mode_itemf(bContext *C,
 #  define rna_enum_brush_texture_slot_map_sculpt_mode_items \
     rna_enum_brush_texture_slot_map_all_mode_items;
 
-  const PaintMode mode = BKE_paintmode_get_active_from_context(C);
+  const PaintMode mode = BLK_paintmode_get_active_from_context(C);
   if (mode == PaintMode::Sculpt) {
     return rna_enum_brush_texture_slot_map_sculpt_mode_items;
   }
@@ -2669,7 +2669,7 @@ static void rna_def_brush(BlenderRNA *brna)
   /**
    * Begin per-mode brush type properties.
    *
-   * keep in sync with #BKE_paint_get_tool_prop_id_from_paintmode
+   * keep in sync with #BLK_paint_get_tool_prop_id_from_paintmode
    */
   prop = RNA_def_property(srna, "sculpt_brush_type", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "sculpt_brush_type");

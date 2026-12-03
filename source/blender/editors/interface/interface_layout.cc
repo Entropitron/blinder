@@ -29,12 +29,12 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_path_templates.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_path_templates.hh"
+#include "BLK_screen.hh"
 
 #include "IMB_imbuf_types.hh"
 
@@ -1295,13 +1295,13 @@ static Button *item_with_label(Layout *layout,
     if (ELEM(subtype, PROP_FILEPATH, PROP_DIRPATH, PROP_FILENAME, PROP_NONE)) {
       if ((RNA_property_flag(prop) & PROP_PATH_SUPPORTS_TEMPLATES) != 0) {
         const std::string path = RNA_property_string_get(ptr, prop);
-        if (BKE_path_contains_template_syntax(path)) {
+        if (BLK_path_contains_template_syntax(path)) {
           const std::optional<bke::path_templates::VariableMap> variables =
-              BKE_build_template_variables_for_prop(
+              BLK_build_template_variables_for_prop(
                   static_cast<const bContext *>(block->evil_C), ptr, prop);
           BLI_assert(variables.has_value());
 
-          if (!BKE_path_validate_template(path, *variables).is_empty()) {
+          if (!BLK_path_validate_template(path, *variables).is_empty()) {
             button_flag_enable(but, BUT_REDALERT);
           }
         }
@@ -3235,12 +3235,12 @@ void Layout::popover(const bContext *C,
 void Layout::popover_group(
     bContext *C, int space_id, int region_id, const char *context, const char *category)
 {
-  SpaceType *st = BKE_spacetype_from_id(space_id);
+  SpaceType *st = BLK_spacetype_from_id(space_id);
   if (st == nullptr) {
     RNA_warning_bare("UILayout.popover(): space type not found %d", space_id);
     return;
   }
-  ARegionType *art = BKE_regiontype_from_id(st, region_id);
+  ARegionType *art = BLK_regiontype_from_id(st, region_id);
   if (art == nullptr) {
     RNA_warning_bare("UILayout.popover(): region type not found %d", region_id);
     return;
@@ -5268,7 +5268,7 @@ PanelLayout Layout::panel(const bContext *C, const StringRef idname, const bool 
   Panel *root_panel = this->root_panel();
   BLI_assert(root_panel != nullptr);
 
-  LayoutPanelState *state = BKE_panel_layout_panel_state_ensure(
+  LayoutPanelState *state = BLK_panel_layout_panel_state_ensure(
       root_panel, idname, default_closed);
   PointerRNA state_ptr = RNA_pointer_create_discrete(nullptr, RNA_LayoutPanelState, state);
 
@@ -6404,7 +6404,7 @@ static bool layout_has_panel_label(const Layout *layout, const PanelType *pt)
 static void paneltype_draw_impl(bContext *C, PanelType *pt, Layout *layout, bool show_header)
 {
   Block *block = layout->block();
-  Panel *panel = BKE_panel_new(pt);
+  Panel *panel = BLK_panel_new(pt);
   panel->flag = PNL_POPOVER;
 
   if (pt->listener) {
@@ -6457,7 +6457,7 @@ static void paneltype_draw_impl(bContext *C, PanelType *pt, Layout *layout, bool
   }
   BLI_assert(panel->runtime->custom_data_ptr == nullptr);
 
-  BKE_panel_free(panel);
+  BLK_panel_free(panel);
   if (!body) {
     return;
   }

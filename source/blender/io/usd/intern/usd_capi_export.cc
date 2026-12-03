@@ -36,15 +36,15 @@
 #include "DNA_collection_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_appdir.hh"
-#include "BKE_blender_version.h"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_image_save.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
+#include "BLK_appdir.hh"
+#include "BLK_blender_version.h"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_image_save.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_math_matrix.hh"
@@ -263,28 +263,28 @@ static void process_usdz_textures(const ExportJobData *data, const char *path)
     /* We can skip checking extensions as this folder is only created
      * when we're doing a USDZ export. */
     if (!BLI_is_dir(entries[index].path)) {
-      Image *im = BKE_image_load(data->bmain, entries[index].path);
+      Image *im = BLK_image_load(data->bmain, entries[index].path);
       if (!im) {
         CLOG_WARN(&LOG, "Unable to open file for downscaling: %s", entries[index].path);
         continue;
       }
 
       int width, height;
-      BKE_image_get_size(im, nullptr, &width, &height);
+      BLK_image_get_size(im, nullptr, &width, &height);
       const int longest = width >= height ? width : height;
       const float scale = 1.0 / (float(longest) / float(image_size));
 
       if (longest > image_size) {
         const int width_adjusted = float(width) * scale;
         const int height_adjusted = float(height) * scale;
-        BKE_image_scale(im, width_adjusted, height_adjusted, nullptr);
+        BLK_image_scale(im, width_adjusted, height_adjusted, nullptr);
 
         ImageSaveOptions opts;
 
-        if (BKE_image_save_options_init(
+        if (BLK_image_save_options_init(
                 &opts, data->bmain, data->scene, im, nullptr, false, false))
         {
-          bool result = BKE_image_save(nullptr, data->bmain, im, nullptr, &opts);
+          bool result = BLK_image_save(nullptr, data->bmain, im, nullptr, &opts);
           if (!result) {
             CLOG_ERROR(&LOG,
                        "Unable to resave '%s' (new size: %dx%d)",
@@ -301,12 +301,12 @@ static void process_usdz_textures(const ExportJobData *data, const char *path)
           }
         }
 
-        BKE_image_save_options_free(&opts);
+        BLK_image_save_options_free(&opts);
       }
 
       /* Make sure to free the image so it doesn't stick
        * around in the library of the open file. */
-      BKE_id_free(data->bmain, static_cast<void *>(im));
+      BLK_id_free(data->bmain, static_cast<void *>(im));
     }
   }
 
@@ -354,7 +354,7 @@ static bool perform_usdz_conversion(const ExportJobData *data)
   if (BLI_exists(data->usdz_filepath)) {
     result = BLI_delete(data->usdz_filepath, false, false);
     if (result != 0) {
-      BKE_reportf(data->params.worker_status->reports,
+      BLK_reportf(data->params.worker_status->reports,
                   RPT_ERROR,
                   "USD Export: Unable to delete existing usdz file %s",
                   data->usdz_filepath);
@@ -363,7 +363,7 @@ static bool perform_usdz_conversion(const ExportJobData *data)
   }
   result = BLI_path_move(usdz_temp_full_path, data->usdz_filepath);
   if (result != 0) {
-    BKE_reportf(data->params.worker_status->reports,
+    BLK_reportf(data->params.worker_status->reports,
                 RPT_ERROR,
                 "USD Export: Couldn't move new usdz file from temporary location %s to %s",
                 usdz_temp_full_path,
@@ -377,7 +377,7 @@ static bool perform_usdz_conversion(const ExportJobData *data)
 std::string image_cache_file_path()
 {
   char dir_path[FILE_MAX];
-  BLI_path_join(dir_path, sizeof(dir_path), BKE_tempdir_session(), "usd", "image_cache");
+  BLI_path_join(dir_path, sizeof(dir_path), BLK_tempdir_session(), "usd", "image_cache");
   return dir_path;
 }
 
@@ -524,7 +524,7 @@ pxr::UsdStageRefPtr export_to_stage(const USDExportParams &params,
    * without the subdiv modifier applied. */
   if (ELEM(params.export_subdiv, SubdivExportMode::Match, SubdivExportMode::Ignore)) {
     mod_disabler.disable_modifiers();
-    BKE_scene_graph_update_tagged(depsgraph, bmain);
+    BLK_scene_graph_update_tagged(depsgraph, bmain);
   }
 
   /* This whole `export_to_stage` function is assumed to cover about 80% of the whole export
@@ -534,7 +534,7 @@ pxr::UsdStageRefPtr export_to_stage(const USDExportParams &params,
 
   usd_stage->SetMetadata(pxr::UsdGeomTokens->metersPerUnit, double(scene->unit.scale_length));
   usd_stage->GetRootLayer()->SetDocumentation(std::string("Blender v") +
-                                              BKE_blender_version_string());
+                                              BLK_blender_version_string());
 
   /* Set up the stage for animated data. */
   if (params.export_animation) {
@@ -585,7 +585,7 @@ pxr::UsdStageRefPtr export_to_stage(const USDExportParams &params,
       /* Update the scene for the next frame to render. */
       scene->r.cfra = int(frame);
       scene->r.subframe = frame - scene->r.cfra;
-      BKE_scene_graph_update_for_newframe(depsgraph);
+      BLK_scene_graph_update_for_newframe(depsgraph);
 
       iter.set_export_frame(frame);
       iter.iterate_and_write();
@@ -647,7 +647,7 @@ pxr::UsdStageRefPtr export_to_stage(const USDExportParams &params,
   /* Finish up by going back to the keyframe that was current before we started. */
   if (scene->r.cfra != orig_frame) {
     scene->r.cfra = orig_frame;
-    BKE_scene_graph_update_for_newframe(depsgraph);
+    BLK_scene_graph_update_for_newframe(depsgraph);
   }
 
   worker_status->progress = 0.9f;
@@ -678,7 +678,7 @@ static void export_startjob(void *customdata, wmJobWorkerStatus *worker_status)
    * original data concurrently done from the main thread at this point. All necessary (deferred)
    * changes are expected to have been triggered and processed during depsgraph building in
    * #USD_export. */
-  BKE_scene_graph_update_tagged(data->depsgraph, data->bmain);
+  BLK_scene_graph_update_tagged(data->depsgraph, data->bmain);
 
   worker_status->progress = 0.1f;
   worker_status->do_update = true;
@@ -690,7 +690,7 @@ static void export_startjob(void *customdata, wmJobWorkerStatus *worker_status)
     /* This happens when the USD JSON files cannot be found. When that happens,
      * the USD library doesn't know it has the functionality to write USDA and
      * USDC files, and creating a new UsdStage fails. */
-    BKE_reportf(worker_status->reports,
+    BLK_reportf(worker_status->reports,
                 RPT_ERROR,
                 "USD Export: unable to find suitable USD plugin to write %s",
                 data->unarchived_filepath);
@@ -738,7 +738,7 @@ static void export_endjob_usdz_cleanup(const ExportJobData *data)
   BLI_path_split_dir_part(data->unarchived_filepath, dir, FILE_MAX);
 
   char usdc_temp_dir[FILE_MAX];
-  BLI_path_join(usdc_temp_dir, FILE_MAX, BKE_tempdir_session(), "USDZ", SEP_STR);
+  BLI_path_join(usdc_temp_dir, FILE_MAX, BLK_tempdir_session(), "USDZ", SEP_STR);
 
   BLI_assert_msg(BLI_strcasecmp(dir, usdc_temp_dir) == 0,
                  "USD Export: Attempting to delete directory that doesn't match the expected "
@@ -792,7 +792,7 @@ static void create_temp_path_for_usdz_export(const char *filepath, io::usd::Expo
   }
 
   char usdc_temp_filepath[FILE_MAX];
-  BLI_path_join(usdc_temp_filepath, FILE_MAX, BKE_tempdir_session(), "USDZ", usdc_file);
+  BLI_path_join(usdc_temp_filepath, FILE_MAX, BLK_tempdir_session(), "USDZ", usdc_file);
 
   STRNCPY(job->unarchived_filepath, usdc_temp_filepath);
   STRNCPY(job->usdz_filepath, filepath);
@@ -841,9 +841,9 @@ bool USD_export(const bContext *C,
    * doing deferred update of the view-layers, see #112534 for details). */
   if (job->params.collection[0]) {
     Collection *collection = reinterpret_cast<Collection *>(
-        BKE_libblock_find_name(job->bmain, ID_GR, job->params.collection));
+        BLK_libblock_find_name(job->bmain, ID_GR, job->params.collection));
     if (!collection) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "USD Export: Unable to find collection '%s'",
                   job->params.collection);

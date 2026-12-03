@@ -7,9 +7,9 @@
 
 #include "usd_reader_xform.hh"
 
-#include "BKE_constraint.h"
-#include "BKE_lib_id.hh"
-#include "BKE_object.hh"
+#include "BLK_constraint.h"
+#include "BLK_lib_id.hh"
+#include "BLK_object.hh"
 
 #include "BLI_math_matrix.hh"
 #include "BLI_math_matrix_types.hh"
@@ -28,7 +28,7 @@ namespace blinder::io::usd {
 
 void USDXformReader::create_object(Main *bmain)
 {
-  object_ = BKE_object_add_only_object(bmain, OB_EMPTY, name_.c_str());
+  object_ = BLK_object_add_only_object(bmain, OB_EMPTY, name_.c_str());
   object_->empty_drawsize = 0.1f;
   object_->data = nullptr;
 }
@@ -41,7 +41,7 @@ void USDXformReader::read_object_data(Main * /*bmain*/, const pxr::UsdTimeCode t
   read_matrix(transform_from_usd, time, settings_->scene_scale, &is_constant);
 
   if (!is_constant && settings_->get_cache_file) {
-    bConstraint *con = BKE_constraint_add_for_object(
+    bConstraint *con = BLK_constraint_add_for_object(
         object_, nullptr, CONSTRAINT_TYPE_TRANSFORM_CACHE);
     bTransformCacheConstraint *data = static_cast<bTransformCacheConstraint *>(con->data);
 
@@ -53,7 +53,7 @@ void USDXformReader::read_object_data(Main * /*bmain*/, const pxr::UsdTimeCode t
     id_us_plus(&data->cache_file->id);
   }
 
-  BKE_object_apply_mat4(object_, transform_from_usd.ptr(), true, false);
+  BLK_object_apply_mat4(object_, transform_from_usd.ptr(), true, false);
 
   /* Make sure to collect custom attributes */
   set_props(use_parent_xform(), time);

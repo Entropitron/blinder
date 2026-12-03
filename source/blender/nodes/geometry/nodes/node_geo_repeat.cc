@@ -17,7 +17,7 @@
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
-#include "BKE_screen.hh"
+#include "BLK_screen.hh"
 
 #include "WM_api.hh"
 

@@ -8,7 +8,7 @@
  * \brief Contains procedural GPU hair drawing methods.
  */
 
-#include "BKE_customdata.hh"
+#include "BLK_customdata.hh"
 
 #include "DNA_modifier_types.h"
 #include "DNA_particle_types.h"

@@ -57,15 +57,15 @@
 
 #include "DNA_windowmanager_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh" /* evil G.* */
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh" /* evil G.* */
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
 
 /* Only for types. */
-#include "BKE_node.hh"
+#include "BLK_node.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -482,7 +482,7 @@ static bool rna_id_write_error(PointerRNA *ptr, PyObject *key)
     const short idcode = id->id_type();
     /* May need more ID types added here. */
     if (!ELEM(idcode, ID_WM, ID_SCR, ID_WS)) {
-      const char *idtype = BKE_idtype_idcode_to_name(idcode);
+      const char *idtype = BLK_idtype_idcode_to_name(idcode);
       const char *pyname;
       if (key && PyUnicode_Check(key)) {
         pyname = PyUnicode_AsUTF8(key);
@@ -1123,7 +1123,7 @@ static PyObject *pyrna_struct_repr(BPy_StructRNA *self)
 
   if (RNA_struct_is_ID(self->ptr->type) && (id->flag & ID_FLAG_EMBEDDED_DATA) == 0) {
     ret = PyUnicode_FromFormat(
-        "bpy.data.%s[%R]", BKE_idtype_idcode_to_name_plural(id->id_type()), tmp_str);
+        "bpy.data.%s[%R]", BLK_idtype_idcode_to_name_plural(id->id_type()), tmp_str);
   }
   else {
     ID *real_id = nullptr;
@@ -1139,14 +1139,14 @@ static PyObject *pyrna_struct_repr(BPy_StructRNA *self)
         Py_DECREF(tmp_str);
         tmp_str = PyUnicode_FromString(real_id->name + 2);
         ret = PyUnicode_FromFormat("bpy.data.%s[%R].%s",
-                                   BKE_idtype_idcode_to_name_plural(real_id->id_type()),
+                                   BLK_idtype_idcode_to_name_plural(real_id->id_type()),
                                    tmp_str,
                                    path->c_str());
       }
       else {
         /* Can't find the path, print something useful as a fallback. */
         ret = PyUnicode_FromFormat("bpy.data.%s[%R]...%s",
-                                   BKE_idtype_idcode_to_name_plural(id->id_type()),
+                                   BLK_idtype_idcode_to_name_plural(id->id_type()),
                                    tmp_str,
                                    RNA_struct_identifier(self->ptr->type));
       }
@@ -1154,7 +1154,7 @@ static PyObject *pyrna_struct_repr(BPy_StructRNA *self)
     else {
       /* Can't find the path, print something useful as a fallback. */
       ret = PyUnicode_FromFormat("bpy.data.%s[%R]...%s",
-                                 BKE_idtype_idcode_to_name_plural(id->id_type()),
+                                 BLK_idtype_idcode_to_name_plural(id->id_type()),
                                  tmp_str,
                                  RNA_struct_identifier(self->ptr->type));
     }
@@ -1265,7 +1265,7 @@ static PyObject *pyrna_prop_repr_ex(BPy_PropertyRNA *self, const int index_dim, 
     }
     const char *data_delim = ((*path)[0] == '[') ? "" : ".";
     ret = PyUnicode_FromFormat("bpy.data.%s[%R]%s%s",
-                               BKE_idtype_idcode_to_name_plural(real_id->id_type()),
+                               BLK_idtype_idcode_to_name_plural(real_id->id_type()),
                                tmp_str,
                                data_delim,
                                path->c_str());
@@ -1273,7 +1273,7 @@ static PyObject *pyrna_prop_repr_ex(BPy_PropertyRNA *self, const int index_dim, 
   else {
     /* Can't find the path, print something useful as a fallback. */
     ret = PyUnicode_FromFormat("bpy.data.%s[%R]...%s",
-                               BKE_idtype_idcode_to_name_plural(id->id_type()),
+                               BLK_idtype_idcode_to_name_plural(id->id_type()),
                                tmp_str,
                                RNA_property_identifier(self->prop));
   }
@@ -2161,7 +2161,7 @@ static int pyrna_py_to_prop(PointerRNA *ptr,
           /* Data == nullptr, assign to RNA. */
           if ((param == nullptr) || RNA_struct_is_a(param->ptr->type, ptr_type)) {
             ReportList reports;
-            BKE_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
+            BLK_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
             RNA_property_pointer_set(
                 ptr, prop, (param == nullptr) ? PointerRNA() : *param->ptr, &reports);
             const int err = BPy_reports_to_error(&reports, PyExc_RuntimeError, true);
@@ -7366,7 +7366,7 @@ static PyObject *pyrna_func_vectorcall(PyObject *callable,
 
     /* No need to print any reports. We will turn errors into Python exceptions, and
      * Python API calls should be silent and not print info or warning messages. */
-    BKE_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
+    BLK_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
     RNA_function_call(C, &reports, self_ptr, self_func, &parms);
 
     err = BPy_reports_to_error(&reports, PyExc_RuntimeError, true);
@@ -9061,7 +9061,7 @@ void BPY_rna_exit()
   /* This can help track down which kinds of data were not released.
    * If they were in fact freed by Blender, printing their names
    * will crash giving a useful error with address sanitizer. The likely cause
-   * for this list not being empty is a missing call to: #BKE_libblock_free_data_py. */
+   * for this list not being empty is a missing call to: #BLK_libblock_free_data_py. */
   const int id_weakref_pool_len = BLI_ghash_len(id_weakref_pool);
   if (id_weakref_pool_len != 0) {
     printf("Found %d unreleased ID's\n", id_weakref_pool_len);
@@ -10661,7 +10661,7 @@ static PyObject *pyrna_register_class(PyObject * /*self*/, PyObject *py_class)
   C = BPY_context_get();
 
   /* Call the register callback with reports & identifier. */
-  BKE_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
+  BLK_reports_init(&reports, RPT_STORE | RPT_PRINT_HANDLED_BY_OWNER);
 
   identifier = (reinterpret_cast<PyTypeObject *>(py_class))->tp_name;
 
@@ -10676,15 +10676,15 @@ static PyObject *pyrna_register_class(PyObject * /*self*/, PyObject *py_class)
   if (!reports.list.is_empty()) {
     const bool has_error = (BPy_reports_to_error(&reports, PyExc_RuntimeError, false) == -1);
     if (!has_error) {
-      BKE_report_print_level_set(&reports, CLG_quiet_get() ? RPT_WARNING : RPT_DEBUG);
+      BLK_report_print_level_set(&reports, CLG_quiet_get() ? RPT_WARNING : RPT_DEBUG);
       BPy_reports_write_stdout(&reports, error_prefix);
     }
     if (has_error) {
-      BKE_reports_free(&reports);
+      BLK_reports_free(&reports);
       return nullptr;
     }
   }
-  BKE_reports_free(&reports);
+  BLK_reports_free(&reports);
 
   /* Python errors validating are not converted into reports so the check above will fail.
    * the cause for returning nullptr will be printed as an error */

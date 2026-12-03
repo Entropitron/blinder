@@ -19,9 +19,9 @@
 
 #  include "BLI_math_vector_c.hh"
 
-#  include "BKE_camera.h"
-#  include "BKE_context.hh"
-#  include "BKE_object.hh"
+#  include "BLK_camera.h"
+#  include "BLK_context.hh"
+#  include "BLK_object.hh"
 
 namespace blinder {
 
@@ -34,7 +34,7 @@ static void rna_camera_view_frame(Camera *camera,
 {
   float vec[4][3];
 
-  BKE_camera_view_frame(scene, camera, vec);
+  BLK_camera_view_frame(scene, camera, vec);
 
   copy_v3_v3(r_vec1, vec[0]);
   copy_v3_v3(r_vec2, vec[1]);

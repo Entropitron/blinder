@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BKE_particle.h"
+#include "BLK_particle.h"
 
 namespace blinder {
 

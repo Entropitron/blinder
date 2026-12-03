@@ -19,11 +19,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_animsys.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_override.hh"
+#include "BLK_animsys.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_override.hh"
 
 #include "RNA_path.hh"
 
@@ -276,7 +276,7 @@ static BoneCollection *copy_and_update_ownership(const bArmature *armature_dst,
   BLI_duplicatelist(&bcoll->bones, &bcoll->bones);
   BLI_assert_msg(armature_dst->bonehash, "Expected armature bone hash to be there");
   for (BoneCollectionMember &member : bcoll->bones) {
-    member.bone = BKE_armature_find_bone_name(const_cast<bArmature *>(armature_dst),
+    member.bone = BLK_armature_find_bone_name(const_cast<bArmature *>(armature_dst),
                                               member.bone->name);
   }
 
@@ -468,7 +468,7 @@ bool ANIM_armature_bonecoll_is_editable(const bArmature *armature, const BoneCol
     return false;
   }
 
-  if (is_override && BKE_lib_override_library_is_system_defined(nullptr, &armature->id)) {
+  if (is_override && BLK_lib_override_library_is_system_defined(nullptr, &armature->id)) {
     /* A system override is still not editable. */
     return false;
   }
@@ -615,14 +615,14 @@ void ANIM_armature_bonecoll_name_set(Main &bmain,
 
   /* Bone collections can be reached via .collections (4.0+) and .collections_all (4.1+).
    * Animation data from 4.0 should have been versioned to only use `.collections_all`. */
-  const DriverMap driver_map = BKE_animdata_build_driver_target_map(bmain);
-  BKE_animdata_fix_paths(armature->id,
+  const DriverMap driver_map = BLK_animdata_build_driver_target_map(bmain);
+  BLK_animdata_fix_paths(armature->id,
                          "collections",
                          RNA_path_name_to_infix(old_name),
                          RNA_path_name_to_infix(bcoll->name),
                          /*verify_paths=*/true,
                          driver_map);
-  BKE_animdata_fix_paths(armature->id,
+  BLK_animdata_fix_paths(armature->id,
                          "collections_all",
                          RNA_path_name_to_infix(old_name),
                          RNA_path_name_to_infix(bcoll->name),

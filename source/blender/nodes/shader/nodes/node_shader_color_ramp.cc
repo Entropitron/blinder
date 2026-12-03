@@ -8,7 +8,7 @@
 
 #include "DNA_texture_types.h"
 
-#include "BKE_colorband.hh"
+#include "BLK_colorband.hh"
 
 #include "BLI_color_types.hh"
 
@@ -38,7 +38,7 @@ static void sh_node_valtorgb_declare(NodeDeclarationBuilder &b)
 
 static void node_shader_init_valtorgb(bNodeTree * /*ntree*/, bNode *node)
 {
-  node->storage = BKE_colorband_add(true);
+  node->storage = BLK_colorband_add(true);
 }
 
 static int gpu_shader_valtorgb(GPUMaterial *mat,
@@ -95,7 +95,7 @@ static int gpu_shader_valtorgb(GPUMaterial *mat,
     }
   }
 
-  BKE_colorband_evaluate_table_rgba(coba, &array, &size);
+  BLK_colorband_evaluate_table_rgba(coba, &array, &size);
   GPUNodeLink *tex = GPU_color_band(mat, size, array, &layer);
 
   if (coba->ipotype == COLBAND_INTERP_CONSTANT) {
@@ -135,7 +135,7 @@ class ColorBandFunction : public mf::MultiFunction {
 
     mask.foreach_index([&](const int64_t i) {
       ColorGeometry4f color;
-      BKE_colorband_evaluate(&color_band_, values[i], color);
+      BLK_colorband_evaluate(&color_band_, values[i], color);
       colors[i] = color;
       alphas[i] = color.a;
     });

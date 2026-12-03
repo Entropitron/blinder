@@ -14,10 +14,10 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_object_types.hh"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_object_types.hh"
+#include "BLK_scene.hh"
 
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_c.hh"
@@ -310,7 +310,7 @@ static void MESH_GGT_add_bounds(wmGizmoGroupType *gzgt)
 static wmOperatorStatus add_primitive_cube_gizmo_exec(bContext *C, wmOperator *op)
 {
   Object *obedit = CTX_data_edit_object(C);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   float matrix[4][4];
 
   /* Get the matrix that defines the cube bounds (as set by the gizmo cage). */

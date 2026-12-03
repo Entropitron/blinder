@@ -24,19 +24,19 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_anim_data.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
-#include "BKE_geometry_fields.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_material.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
+#include "BLK_geometry_fields.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_material.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
 
 #include "BLT_translation.hh"
 
@@ -80,11 +80,11 @@ static void curves_copy_data(Main * /*bmain*/,
 static void curves_free_data(ID *id)
 {
   Curves *curves = id_cast<Curves *>(id);
-  BKE_animdata_free(&curves->id, false);
+  BLK_animdata_free(&curves->id, false);
 
   curves->geometry.wrap().~CurvesGeometry();
 
-  BKE_curves_batch_cache_free(curves);
+  BLK_curves_batch_cache_free(curves);
 
   MEM_SAFE_DELETE(curves->mat);
   MEM_SAFE_DELETE(curves->surface_uv_map);
@@ -94,9 +94,9 @@ static void curves_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   Curves *curves = id_cast<Curves *>(id);
   for (int i = 0; i < curves->totcol; i++) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, curves->mat[i], IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, curves->mat[i], IDWALK_CB_USER);
   }
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, curves->surface, IDWALK_CB_NOP);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, curves->surface, IDWALK_CB_NOP);
 }
 
 static void curves_foreach_working_space_color(ID *id,
@@ -121,7 +121,7 @@ static void curves_blend_write(BlendWriter *writer, ID *id, const void *id_addre
   writer->write_id_struct(id_address, curves, [](BlendStructWriter<Curves> &struct_writer) {
     struct_writer.generated_ptr(offsetof(Curves, geometry.attribute_storage.dna_attributes));
   });
-  BKE_id_blend_write(writer, &curves->id);
+  BLK_id_blend_write(writer, &curves->id);
 
   /* Direct data */
   curves->geometry.wrap().blend_write(*writer, curves->id, write_data);
@@ -176,28 +176,28 @@ IDTypeInfo IDType_ID_CV = {
     .lib_override_apply_post = nullptr,
 };
 
-Curves *BKE_curves_add(Main *bmain, const char *name)
+Curves *BLK_curves_add(Main *bmain, const char *name)
 {
-  Curves *curves = BKE_id_new<Curves>(bmain, name);
+  Curves *curves = BLK_id_new<Curves>(bmain, name);
 
   return curves;
 }
 
-bool BKE_curves_attribute_required(const Curves * /*curves*/, const StringRef name)
+bool BLK_curves_attribute_required(const Curves * /*curves*/, const StringRef name)
 {
   return name == ATTR_POSITION;
 }
 
-void BKE_curves_material_remap(Curves *curves_id, const uint *remap, const int remap_num)
+void BLK_curves_material_remap(Curves *curves_id, const uint *remap, const int remap_num)
 {
-  BKE_material_attr_indices_remap(
+  BLK_material_attr_indices_remap(
       curves_id->geometry.wrap().attributes_for_write(), remap, remap_num);
 }
 
-Curves *BKE_curves_copy_for_eval(const Curves *curves_src)
+Curves *BLK_curves_copy_for_eval(const Curves *curves_src)
 {
   return reinterpret_cast<Curves *>(
-      BKE_id_copy_ex(nullptr, &curves_src->id, nullptr, LIB_ID_COPY_LOCALIZE));
+      BLK_id_copy_ex(nullptr, &curves_src->id, nullptr, LIB_ID_COPY_LOCALIZE));
 }
 
 static void curves_evaluate_modifiers(Depsgraph *depsgraph,
@@ -208,24 +208,24 @@ static void curves_evaluate_modifiers(Depsgraph *depsgraph,
   /* Modifier evaluation modes. */
   const bool use_render = (DEG_get_mode(depsgraph) == DAG_EVAL_RENDER);
   int required_mode = use_render ? eModifierMode_Render : eModifierMode_Realtime;
-  if (BKE_object_is_in_editmode(object)) {
+  if (BLK_object_is_in_editmode(object)) {
     required_mode = ModifierMode(required_mode | eModifierMode_Editmode);
   }
   ModifierApplyFlag apply_flag = use_render ? MOD_APPLY_RENDER : MOD_APPLY_USECACHE;
   const ModifierEvalContext mectx = {depsgraph, object, apply_flag};
 
-  BKE_modifiers_clear_errors(object);
+  BLK_modifiers_clear_errors(object);
 
   /* Get effective list of modifiers to execute. Some effects like shape keys
    * are added as virtual modifiers before the user created modifiers. */
   VirtualModifierData virtual_modifier_data;
-  ModifierData *md = BKE_modifiers_get_virtual_modifierlist(object, &virtual_modifier_data);
+  ModifierData *md = BLK_modifiers_get_virtual_modifierlist(object, &virtual_modifier_data);
 
   /* Evaluate modifiers. */
   for (; md; md = md->next) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(md->type);
 
-    if (!BKE_modifier_is_enabled(scene, md, required_mode)) {
+    if (!BLK_modifier_is_enabled(scene, md, required_mode)) {
       continue;
     }
 
@@ -237,11 +237,11 @@ static void curves_evaluate_modifiers(Depsgraph *depsgraph,
   }
 }
 
-void BKE_curves_data_update(Depsgraph *depsgraph, Scene *scene, Object *object)
+void BLK_curves_data_update(Depsgraph *depsgraph, Scene *scene, Object *object)
 {
   using namespace blinder::bke;
   /* Free any evaluated data and restore original data. */
-  BKE_object_free_derived_caches(object);
+  BLK_object_free_derived_caches(object);
 
   /* Evaluate modifiers. */
   Curves *curves = id_cast<Curves *>(object->data);
@@ -261,30 +261,30 @@ void BKE_curves_data_update(Depsgraph *depsgraph, Scene *scene, Object *object)
   Curves *curves_eval = const_cast<Curves *>(geometry_set.get_curves());
   if (curves_eval == nullptr) {
     curves_eval = curves_new_nomain(0, 0);
-    BKE_object_eval_assign_data(object, &curves_eval->id, true);
+    BLK_object_eval_assign_data(object, &curves_eval->id, true);
   }
   else {
-    BKE_object_eval_assign_data(object, &curves_eval->id, false);
+    BLK_object_eval_assign_data(object, &curves_eval->id, false);
   }
   object->runtime->geometry_set_eval = new GeometrySet(std::move(geometry_set));
 }
 
 /* Draw Cache */
 
-void (*BKE_curves_batch_cache_dirty_tag_cb)(Curves *curves, int mode) = nullptr;
-void (*BKE_curves_batch_cache_free_cb)(Curves *curves) = nullptr;
+void (*BLK_curves_batch_cache_dirty_tag_cb)(Curves *curves, int mode) = nullptr;
+void (*BLK_curves_batch_cache_free_cb)(Curves *curves) = nullptr;
 
-void BKE_curves_batch_cache_dirty_tag(Curves *curves, int mode)
+void BLK_curves_batch_cache_dirty_tag(Curves *curves, int mode)
 {
   if (curves->batch_cache) {
-    BKE_curves_batch_cache_dirty_tag_cb(curves, mode);
+    BLK_curves_batch_cache_dirty_tag_cb(curves, mode);
   }
 }
 
-void BKE_curves_batch_cache_free(Curves *curves)
+void BLK_curves_batch_cache_free(Curves *curves)
 {
   if (curves->batch_cache) {
-    BKE_curves_batch_cache_free_cb(curves);
+    BLK_curves_batch_cache_free_cb(curves);
   }
 }
 
@@ -294,7 +294,7 @@ Curves *curves_new_nomain(const int points_num, const int curves_num)
 {
   BLI_assert(points_num >= 0);
   BLI_assert(curves_num >= 0);
-  Curves *curves_id = BKE_id_new_nomain<Curves>(nullptr);
+  Curves *curves_id = BLK_id_new_nomain<Curves>(nullptr);
   CurvesGeometry &curves = curves_id->geometry.wrap();
   curves.resize(points_num, curves_num);
   return curves_id;
@@ -311,7 +311,7 @@ Curves *curves_new_nomain_single(const int points_num, const CurveType type)
 
 Curves *curves_new_nomain(CurvesGeometry curves)
 {
-  Curves *curves_id = BKE_id_new_nomain<Curves>(nullptr);
+  Curves *curves_id = BLK_id_new_nomain<Curves>(nullptr);
   curves_id->geometry.wrap() = std::move(curves);
   return curves_id;
 }

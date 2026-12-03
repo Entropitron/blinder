@@ -16,8 +16,8 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_deform.hh"
-#include "BKE_mesh.hh"
+#include "BLK_deform.hh"
+#include "BLK_mesh.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -54,7 +54,7 @@ static Mesh *WireframeModifier_do(WireframeModifierData *wmd, Object *ob, Mesh *
   Mesh *result;
   BMesh *bm;
 
-  const int defgrp_index = BKE_id_defgroup_name_index(&mesh->id, wmd->defgrp_name);
+  const int defgrp_index = BLK_id_defgroup_name_index(&mesh->id, wmd->defgrp_name);
 
   BMeshCreateParams create_params{};
   BMeshFromMeshParams convert_params{};
@@ -67,7 +67,7 @@ static Mesh *WireframeModifier_do(WireframeModifierData *wmd, Object *ob, Mesh *
   convert_params.cd_mask_extra.emask = CD_MASK_ORIGINDEX;
   convert_params.cd_mask_extra.pmask = CD_MASK_ORIGINDEX;
 
-  bm = BKE_mesh_to_bmesh_ex(mesh, &create_params, &convert_params);
+  bm = BLK_mesh_to_bmesh_ex(mesh, &create_params, &convert_params);
 
   BM_mesh_wireframe(bm,
                     wmd->offset,
@@ -85,7 +85,7 @@ static Mesh *WireframeModifier_do(WireframeModifierData *wmd, Object *ob, Mesh *
                     std::max(ob->totcol - 1, 0),
                     false);
 
-  result = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
+  result = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
   BM_mesh_free(bm);
 
   return result;
@@ -163,7 +163,7 @@ ModifierTypeInfo modifierType_Wireframe = {
     /*flags*/ eModifierTypeFlag_AcceptsMesh | eModifierTypeFlag_SupportsEditmode,
     /*icon*/ ICON_MOD_WIREFRAME,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

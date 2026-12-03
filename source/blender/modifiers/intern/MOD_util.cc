@@ -17,14 +17,14 @@
 #include "DNA_object_types.h"
 #include "DNA_texture_types.h"
 
-#include "BKE_action.hh" /* BKE_pose_channel_find_name */
-#include "BKE_attribute.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_image.hh"
-#include "BKE_lattice.hh"
+#include "BLK_action.hh" /* BLK_pose_channel_find_name */
+#include "BLK_attribute.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_image.hh"
+#include "BLK_lattice.hh"
 
-#include "BKE_modifier.hh"
+#include "BLK_modifier.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -43,8 +43,8 @@ void MOD_init_texture(MappingInfoModifierData *dmd, const ModifierEvalContext *c
     return;
   }
 
-  if (tex->ima && BKE_image_is_animated(tex->ima)) {
-    BKE_image_user_frame_calc(tex->ima, &tex->iuser, DEG_get_ctime(ctx->depsgraph));
+  if (tex->ima && BLK_image_is_animated(tex->ima)) {
+    BLK_image_user_frame_calc(tex->ima, &tex->iuser, DEG_get_ctime(ctx->depsgraph));
   }
 }
 
@@ -66,7 +66,7 @@ void MOD_get_texture_coords(MappingInfoModifierData *dmd,
     if (dmd->map_object != nullptr) {
       Object *map_object = dmd->map_object;
       if (dmd->map_bone[0] != '\0') {
-        bPoseChannel *pchan = BKE_pose_channel_find_name(map_object->pose, dmd->map_bone);
+        bPoseChannel *pchan = BLK_pose_channel_find_name(map_object->pose, dmd->map_bone);
         if (pchan) {
           float mat_bone_world[4][4];
           mul_m4_m4m4(mat_bone_world, map_object->object_to_world().ptr(), pchan->pose_mat);
@@ -162,7 +162,7 @@ void MOD_get_vgroup(const Object *ob,
                     int *defgrp_index)
 {
   if (mesh) {
-    *defgrp_index = BKE_id_defgroup_name_index(&mesh->id, name);
+    *defgrp_index = BLK_id_defgroup_name_index(&mesh->id, name);
     if (*defgrp_index != -1) {
       *dvert = mesh->deform_verts().data();
     }
@@ -171,9 +171,9 @@ void MOD_get_vgroup(const Object *ob,
     }
   }
   else if (OB_TYPE_SUPPORT_VGROUP(ob->type)) {
-    *defgrp_index = BKE_object_defgroup_name_index(ob, name);
+    *defgrp_index = BLK_object_defgroup_name_index(ob, name);
     if (*defgrp_index != -1 && ob->type == OB_LATTICE) {
-      *dvert = BKE_lattice_deform_verts_get(ob);
+      *dvert = BLK_lattice_deform_verts_get(ob);
     }
     else {
       *dvert = nullptr;

@@ -5,10 +5,10 @@
 #include "DNA_ID.h"
 #include "DNA_object_types.h"
 
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -28,16 +28,16 @@ const Mesh *mesh_coerce_for_export_setup(MeshCoerceForExport &coerce,
     if (GS(data_orig->name) != ID_ME) {
       is_original_mesh_type = false;
       if (!apply_modifiers) {
-        coerce.owned = BKE_mesh_new_from_object(
+        coerce.owned = BLK_mesh_new_from_object(
             depsgraph, DEG_get_original(obj_eval), true, true, true);
       }
     }
   }
   if (apply_modifiers) {
-    coerce.mesh = BKE_object_get_evaluated_mesh(obj_eval);
+    coerce.mesh = BLK_object_get_evaluated_mesh(obj_eval);
   }
   else {
-    coerce.mesh = is_original_mesh_type ? BKE_object_get_pre_modified_mesh(obj_eval) :
+    coerce.mesh = is_original_mesh_type ? BLK_object_get_pre_modified_mesh(obj_eval) :
                                           coerce.owned;
   }
 
@@ -47,7 +47,7 @@ const Mesh *mesh_coerce_for_export_setup(MeshCoerceForExport &coerce,
 MeshCoerceForExport::~MeshCoerceForExport()
 {
   if (owned) {
-    BKE_id_free(nullptr, owned);
+    BLK_id_free(nullptr, owned);
     owned = nullptr;
   }
 }

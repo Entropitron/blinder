@@ -21,11 +21,11 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
-#include "BKE_shader_fx.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
+#include "BLK_shader_fx.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -55,22 +55,22 @@ ShaderFxData *shaderfx_add(
     ReportList *reports, Main *bmain, Scene * /*scene*/, Object *ob, const char *name, int type)
 {
   ShaderFxData *new_fx = nullptr;
-  const ShaderFxTypeInfo *fxi = BKE_shaderfx_get_info(ShaderFxType(type));
+  const ShaderFxTypeInfo *fxi = BLK_shaderfx_get_info(ShaderFxType(type));
 
   if (!ELEM(ob->type, OB_GREASE_PENCIL)) {
-    BKE_reportf(reports, RPT_WARNING, "Effect cannot be added to object '%s'", ob->id.name + 2);
+    BLK_reportf(reports, RPT_WARNING, "Effect cannot be added to object '%s'", ob->id.name + 2);
     return nullptr;
   }
 
   if (fxi->flags & eShaderFxTypeFlag_Single) {
-    if (BKE_shaderfx_findby_type(ob, ShaderFxType(type))) {
-      BKE_report(reports, RPT_WARNING, "Only one Effect of this type is allowed");
+    if (BLK_shaderfx_findby_type(ob, ShaderFxType(type))) {
+      BLK_report(reports, RPT_WARNING, "Only one Effect of this type is allowed");
       return nullptr;
     }
   }
 
   /* get new effect data to add */
-  new_fx = BKE_shaderfx_new(ShaderFxType(type));
+  new_fx = BLK_shaderfx_new(ShaderFxType(type));
 
   BLI_addtail(&ob->shader_fx, new_fx);
 
@@ -79,7 +79,7 @@ ShaderFxData *shaderfx_add(
   }
 
   /* make sure effect data has unique name */
-  BKE_shaderfx_unique_name(&ob->shader_fx, new_fx);
+  BLK_shaderfx_unique_name(&ob->shader_fx, new_fx);
 
   BLI_assert(ob->type == OB_GREASE_PENCIL);
   GreasePencil *grease_pencil = id_cast<GreasePencil *>(ob->data);
@@ -121,8 +121,8 @@ static bool object_shaderfx_remove(Main *bmain,
   DEG_relations_tag_update(bmain);
 
   BLI_remlink(&ob->shader_fx, fx);
-  BKE_shaderfx_free(fx);
-  BKE_object_free_derived_caches(ob);
+  BLK_shaderfx_free(fx);
+  BLK_object_free_derived_caches(ob);
 
   return true;
 }
@@ -135,7 +135,7 @@ bool shaderfx_remove(ReportList *reports, Main *bmain, Object *ob, ShaderFxData 
   ok = object_shaderfx_remove(bmain, ob, fx, &sort_depsgraph);
 
   if (!ok) {
-    BKE_reportf(reports, RPT_ERROR, "Effect '%s' not in object '%s'", fx->name, ob->id.name);
+    BLK_reportf(reports, RPT_ERROR, "Effect '%s' not in object '%s'", fx->name, ob->id.name);
     return false;
   }
 
@@ -193,7 +193,7 @@ bool shaderfx_move_to_index(ReportList *reports, Object *ob, ShaderFxData *fx, c
   BLI_assert(fx != nullptr);
   BLI_assert(index >= 0);
   if (index >= ob->shader_fx.count()) {
-    BKE_report(reports, RPT_WARNING, "Cannot move effect beyond the end of the stack");
+    BLK_report(reports, RPT_WARNING, "Cannot move effect beyond the end of the stack");
     return false;
   }
 
@@ -225,7 +225,7 @@ bool shaderfx_move_to_index(ReportList *reports, Object *ob, ShaderFxData *fx, c
 void shaderfx_link(Object *dst, Object *src)
 {
   dst->shader_fx.free_no_destruct();
-  BKE_shaderfx_copy(&dst->shader_fx, &src->shader_fx);
+  BLK_shaderfx_copy(&dst->shader_fx, &src->shader_fx);
 
   DEG_id_tag_update(&dst->id, ID_RECALC_GEOMETRY);
   WM_main_add_notifier(NC_OBJECT | ND_SHADERFX, dst);
@@ -233,9 +233,9 @@ void shaderfx_link(Object *dst, Object *src)
 
 void shaderfx_copy(Object *dst, ShaderFxData *fx)
 {
-  ShaderFxData *nfx = BKE_shaderfx_new(fx->type);
+  ShaderFxData *nfx = BLK_shaderfx_new(fx->type);
   STRNCPY_UTF8(nfx->name, fx->name);
-  BKE_shaderfx_copydata(fx, nfx);
+  BLK_shaderfx_copydata(fx, nfx);
   BLI_addtail(&dst->shader_fx, nfx);
 
   DEG_id_tag_update(&dst->id, ID_RECALC_GEOMETRY);
@@ -272,11 +272,11 @@ static bool edit_shaderfx_poll_generic(bContext *C,
     CTX_wm_operator_poll_msg_set(C, "Object type is not supported");
     return false;
   }
-  if (ptr.owner_id != nullptr && !BKE_id_is_editable(CTX_data_main(C), ptr.owner_id)) {
+  if (ptr.owner_id != nullptr && !BLK_id_is_editable(CTX_data_main(C), ptr.owner_id)) {
     CTX_wm_operator_poll_msg_set(C, "Cannot edit library or override data");
     return false;
   }
-  if (!is_liboverride_allowed && BKE_shaderfx_is_nonlocal_in_liboverride(ob, fx)) {
+  if (!is_liboverride_allowed && BLK_shaderfx_is_nonlocal_in_liboverride(ob, fx)) {
     CTX_wm_operator_poll_msg_set(
         C, "Cannot edit shaderfxs coming from linked data in a library override");
     return false;
@@ -330,7 +330,7 @@ static const EnumPropertyItem *shaderfx_add_itemf(bContext *C,
   for (a = 0; rna_enum_object_shaderfx_type_items[a].identifier; a++) {
     fx_item = &rna_enum_object_shaderfx_type_items[a];
     if (fx_item->identifier[0]) {
-      mti = BKE_shaderfx_get_info(ShaderFxType(fx_item->value));
+      mti = BLK_shaderfx_get_info(ShaderFxType(fx_item->value));
 
       if (mti->flags & eShaderFxTypeFlag_NoUserAdd) {
         continue;
@@ -460,7 +460,7 @@ static ShaderFxData *edit_shaderfx_property_get(wmOperator *op, Object *ob, int 
   ShaderFxData *fx;
   RNA_string_get(op->ptr, "shaderfx", shaderfx_name);
 
-  fx = BKE_shaderfx_findby_name(ob, shaderfx_name);
+  fx = BLK_shaderfx_findby_name(ob, shaderfx_name);
 
   if (fx && type != 0 && fx->type != type) {
     fx = nullptr;
@@ -493,7 +493,7 @@ static wmOperatorStatus shaderfx_remove_exec(bContext *C, wmOperator *op)
   }
 
   if (RNA_boolean_get(op->ptr, "report")) {
-    BKE_reportf(op->reports, RPT_INFO, "Removed effect: %s", name);
+    BLK_reportf(op->reports, RPT_INFO, "Removed effect: %s", name);
   }
 
   WM_event_add_notifier(C, NC_OBJECT | ND_SHADERFX, ob);
@@ -680,16 +680,16 @@ static wmOperatorStatus shaderfx_copy_exec(bContext *C, wmOperator *op)
   if (!fx) {
     return OPERATOR_CANCELLED;
   }
-  ShaderFxData *nfx = BKE_shaderfx_new(fx->type);
+  ShaderFxData *nfx = BLK_shaderfx_new(fx->type);
   if (!nfx) {
     return OPERATOR_CANCELLED;
   }
 
   STRNCPY_UTF8(nfx->name, fx->name);
   /* Make sure effect data has unique name. */
-  BKE_shaderfx_unique_name(&ob->shader_fx, nfx);
+  BLK_shaderfx_unique_name(&ob->shader_fx, nfx);
 
-  BKE_shaderfx_copydata(fx, nfx);
+  BLK_shaderfx_copydata(fx, nfx);
   BLI_insertlinkafter(&ob->shader_fx, fx, nfx);
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);

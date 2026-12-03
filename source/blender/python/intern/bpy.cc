@@ -20,10 +20,10 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_blender_version.h"
-#include "BKE_bpath.hh"
-#include "BKE_global.hh" /* XXX, G_MAIN only */
+#include "BLK_appdir.hh"
+#include "BLK_blender_version.h"
+#include "BLK_bpath.hh"
+#include "BLK_global.hh" /* XXX, G_MAIN only */
 
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
@@ -83,11 +83,11 @@ static PyObject *bpy_script_paths(PyObject * /*self*/)
   PyObject *ret = PyTuple_New(2);
   PyObject *item;
 
-  std::optional<std::string> path = BKE_appdir_folder_id(BLINDER_SYSTEM_SCRIPTS, nullptr);
+  std::optional<std::string> path = BLK_appdir_folder_id(BLINDER_SYSTEM_SCRIPTS, nullptr);
   item = PyC_UnicodeFromStdStr(path.value_or(""));
   BLI_assert(item != nullptr);
   PyTuple_SET_ITEM(ret, 0, item);
-  path = BKE_appdir_folder_id(BLENDER_USER_SCRIPTS, nullptr);
+  path = BLK_appdir_folder_id(BLENDER_USER_SCRIPTS, nullptr);
   item = PyC_UnicodeFromStdStr(path.value_or(""));
   BLI_assert(item != nullptr);
   PyTuple_SET_ITEM(ret, 1, item);
@@ -153,13 +153,13 @@ static PyObject *bpy_blend_paths(PyObject * /*self*/, PyObject *args, PyObject *
   }
 
   if (absolute) {
-    flag |= BKE_BPATH_FOREACH_PATH_ABSOLUTE;
+    flag |= BLK_BPATH_FOREACH_PATH_ABSOLUTE;
   }
   if (!packed) {
-    flag |= BKE_BPATH_FOREACH_PATH_SKIP_PACKED;
+    flag |= BLK_BPATH_FOREACH_PATH_SKIP_PACKED;
   }
   if (local) {
-    flag |= BKE_BPATH_FOREACH_PATH_SKIP_LINKED;
+    flag |= BLK_BPATH_FOREACH_PATH_SKIP_LINKED;
   }
 
   list = PyList_New(0);
@@ -169,7 +169,7 @@ static PyObject *bpy_blend_paths(PyObject * /*self*/, PyObject *args, PyObject *
   path_data.callback_function = bpy_blend_foreach_path_cb;
   path_data.flag = flag;
   path_data.user_data = list;
-  BKE_bpath_foreach_path_main(&path_data);
+  BLK_bpath_foreach_path_main(&path_data);
 
   return list;
 }
@@ -255,9 +255,9 @@ static PyObject *bpy_user_resource(PyObject * /*self*/, PyObject *args, PyObject
     return nullptr;
   }
 
-  /* same logic as BKE_appdir_folder_id_create(),
+  /* same logic as BLK_appdir_folder_id_create(),
    * but best leave it up to the script author to create */
-  const std::optional<std::string> path = BKE_appdir_folder_id_user_notest(type.value_found,
+  const std::optional<std::string> path = BLK_appdir_folder_id_user_notest(type.value_found,
                                                                            subdir_data.value);
   Py_XDECREF(subdir_data.value_coerce);
 
@@ -308,7 +308,7 @@ static PyObject *bpy_system_resource(PyObject * /*self*/, PyObject *args, PyObje
     return nullptr;
   }
 
-  std::optional<std::string> path = BKE_appdir_folder_id(type.value_found, subdir_data.value);
+  std::optional<std::string> path = BLK_appdir_folder_id(type.value_found, subdir_data.value);
   Py_XDECREF(subdir_data.value_coerce);
 
   return PyC_UnicodeFromStdStr(path.value_or(""));
@@ -378,7 +378,7 @@ static PyObject *bpy_resource_path(PyObject * /*self*/, PyObject *args, PyObject
   const int version = major.value_or(BLENDER_VERSION / 100) * 100 +
                       minor.value_or(BLENDER_VERSION % 100);
 
-  const std::optional<std::string> path = BKE_appdir_resource_path_id_with_version(
+  const std::optional<std::string> path = BLK_appdir_resource_path_id_with_version(
       type.value_found, false, version);
 
   return PyC_UnicodeFromStdStr(path.value_or(""));
@@ -773,7 +773,7 @@ void BPy_init_modules(bContext *C)
   PyObject *mod;
 
   /* Needs to be first since this dir is needed for future modules */
-  const std::optional<std::string> modpath = BKE_appdir_folder_id(BLINDER_SYSTEM_SCRIPTS,
+  const std::optional<std::string> modpath = BLK_appdir_folder_id(BLINDER_SYSTEM_SCRIPTS,
                                                                   "modules");
   if (modpath.has_value()) {
     // printf("bpy: found module path '%s'.\n", modpath);

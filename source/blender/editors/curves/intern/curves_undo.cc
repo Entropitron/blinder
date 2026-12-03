@@ -8,11 +8,11 @@
 
 #include "BLI_task.hh"
 
-#include "BKE_context.hh"
-#include "BKE_curves.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_undo_system.hh"
+#include "BLK_context.hh"
+#include "BLK_curves.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_undo_system.hh"
 
 #include "CLG_log.h"
 
@@ -91,7 +91,7 @@ static void step_decode(
                                          us->objects.size(),
                                          sizeof(decltype(us->objects)::value_type));
 
-  BLI_assert(BKE_object_is_in_editmode(us->objects.first().obedit_ref.ptr));
+  BLI_assert(BLK_object_is_in_editmode(us->objects.first().obedit_ref.ptr));
 
   for (const StepObject &object : us->objects) {
     Curves &curves_id = *id_cast<Curves *>(object.obedit_ref.ptr->data);

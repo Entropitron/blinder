@@ -27,15 +27,15 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "BKE_bvhutils.hh"
-#include "BKE_cloth.hh"
-#include "BKE_customdata.hh"
-#include "BKE_effect.h"
-#include "BKE_global.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
-#include "BKE_pointcache.h"
+#include "BLK_bvhutils.hh"
+#include "BLK_cloth.hh"
+#include "BLK_customdata.hh"
+#include "BLK_effect.h"
+#include "BLK_global.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
+#include "BLK_pointcache.h"
 
 #include "SIM_mass_spring.h"
 
@@ -209,14 +209,14 @@ void cloth_clear_cache(Object *ob, ClothModifierData *clmd, float framenr)
 {
   PTCacheID pid;
 
-  BKE_ptcache_id_from_cloth(&pid, ob, clmd);
+  BLK_ptcache_id_from_cloth(&pid, ob, clmd);
 
   /* don't do anything as long as we're in editmode! */
   if (pid.cache->edit && ob->mode & OB_MODE_PARTICLE_EDIT) {
     return;
   }
 
-  BKE_ptcache_id_clear(&pid, PTCACHE_CLEAR_AFTER, framenr);
+  BLK_ptcache_id_clear(&pid, PTCACHE_CLEAR_AFTER, framenr);
 }
 
 static bool do_init_cloth(Object *ob, ClothModifierData *clmd, const Mesh *result, int framenr)
@@ -228,14 +228,14 @@ static bool do_init_cloth(Object *ob, ClothModifierData *clmd, const Mesh *resul
   /* initialize simulation data if it didn't exist already */
   if (clmd->clothObject == nullptr) {
     if (!cloth_from_object(ob, clmd, result, framenr, 1)) {
-      BKE_ptcache_invalidate(cache);
-      BKE_modifier_set_error(ob, &(clmd->modifier), "Cannot initialize cloth");
+      BLK_ptcache_invalidate(cache);
+      BLK_modifier_set_error(ob, &(clmd->modifier), "Cannot initialize cloth");
       return false;
     }
 
     if (clmd->clothObject == nullptr) {
-      BKE_ptcache_invalidate(cache);
-      BKE_modifier_set_error(ob, &(clmd->modifier), "Null cloth object");
+      BLK_ptcache_invalidate(cache);
+      BLK_modifier_set_error(ob, &(clmd->modifier), "Null cloth object");
       return false;
     }
 
@@ -287,7 +287,7 @@ static int do_step_cloth(
     }
   }
 
-  effectors = BKE_effectors_create(
+  effectors = BLK_effectors_create(
       depsgraph, ob, nullptr, clmd->sim_parms->effector_weights, false);
 
   if (clmd->sim_parms->flags & CLOTH_SIMSETTINGS_FLAG_DYNAMIC_BASEMESH) {
@@ -312,7 +312,7 @@ static int do_step_cloth(
 
   // TIMEIT_END(cloth_step)
 
-  BKE_effectors_free(effectors);
+  BLK_effectors_free(effectors);
 
   // printf ( "%f\n", ( float ) tval() );
 
@@ -340,8 +340,8 @@ void clothModifier_do(ClothModifierData *clmd,
   framenr = DEG_get_ctime(depsgraph);
   cache = clmd->point_cache;
 
-  BKE_ptcache_id_from_cloth(&pid, ob, clmd);
-  BKE_ptcache_id_time(&pid, scene, framenr, &startframe, &endframe, &timescale);
+  BLK_ptcache_id_from_cloth(&pid, ob, clmd);
+  BLK_ptcache_id_time(&pid, scene, framenr, &startframe, &endframe, &timescale);
   clmd->sim_parms->timescale = timescale * clmd->sim_parms->time_scale;
 
   if (clmd->sim_parms->reset ||
@@ -349,15 +349,15 @@ void clothModifier_do(ClothModifierData *clmd,
   {
     clmd->sim_parms->reset = 0;
     cache->flag |= PTCACHE_OUTDATED;
-    BKE_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
-    BKE_ptcache_validate(cache, 0);
+    BLK_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
+    BLK_ptcache_validate(cache, 0);
     cache->last_exact = 0;
     cache->flag &= ~PTCACHE_REDO_NEEDED;
   }
 
   /* simulation is only active during a specific period */
   if (framenr < startframe) {
-    BKE_ptcache_invalidate(cache);
+    BLK_ptcache_invalidate(cache);
     return;
   }
   framenr = std::min(framenr, endframe);
@@ -368,9 +368,9 @@ void clothModifier_do(ClothModifierData *clmd,
   }
 
   if (framenr == startframe) {
-    BKE_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
+    BLK_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
     do_init_cloth(ob, clmd, mesh, framenr);
-    BKE_ptcache_validate(cache, framenr);
+    BLK_ptcache_validate(cache, framenr);
     cache->flag &= ~PTCACHE_REDO_NEEDED;
     clmd->clothObject->last_frame = framenr;
     return;
@@ -384,7 +384,7 @@ void clothModifier_do(ClothModifierData *clmd,
   bool can_simulate = (framenr == clmd->clothObject->last_frame + 1) &&
                       !(cache->flag & PTCACHE_BAKED);
 
-  cache_result = BKE_ptcache_read(&pid, float(framenr) + scene->r.subframe, can_simulate);
+  cache_result = BLK_ptcache_read(&pid, float(framenr) + scene->r.subframe, can_simulate);
 
   if (cache_result == PTCACHE_READ_EXACT || cache_result == PTCACHE_READ_INTERPOLATED ||
       (!can_simulate && cache_result == PTCACHE_READ_OLD))
@@ -392,10 +392,10 @@ void clothModifier_do(ClothModifierData *clmd,
     SIM_cloth_solver_set_positions(clmd);
     cloth_to_object(ob, clmd, vertexCos);
 
-    BKE_ptcache_validate(cache, framenr);
+    BLK_ptcache_validate(cache, framenr);
 
     if (cache_result == PTCACHE_READ_INTERPOLATED && cache->flag & PTCACHE_REDO_NEEDED) {
-      BKE_ptcache_write(&pid, framenr);
+      BLK_ptcache_write(&pid, framenr);
     }
 
     clmd->clothObject->last_frame = framenr;
@@ -410,26 +410,26 @@ void clothModifier_do(ClothModifierData *clmd,
       /*ob->id.lib ||*/ (cache->flag & PTCACHE_BAKED))
   {
     /* if baked and nothing in cache, do nothing */
-    BKE_ptcache_invalidate(cache);
+    BLK_ptcache_invalidate(cache);
     return;
   }
 
   /* if on second frame, write cache for first frame */
   if (cache->simframe == startframe && (cache->flag & PTCACHE_OUTDATED || cache->last_exact == 0))
   {
-    BKE_ptcache_write(&pid, startframe);
+    BLK_ptcache_write(&pid, startframe);
   }
 
   clmd->sim_parms->timescale *= framenr - cache->simframe;
 
   /* do simulation */
-  BKE_ptcache_validate(cache, framenr);
+  BLK_ptcache_validate(cache, framenr);
 
   if (!do_step_cloth(depsgraph, ob, clmd, mesh, framenr)) {
-    BKE_ptcache_invalidate(cache);
+    BLK_ptcache_invalidate(cache);
   }
   else {
-    BKE_ptcache_write(&pid, framenr);
+    BLK_ptcache_write(&pid, framenr);
   }
 
   cloth_to_object(ob, clmd, vertexCos);
@@ -740,7 +740,7 @@ static bool cloth_from_object(
     clmd->clothObject->old_solver_type = 255;
   }
   else {
-    BKE_modifier_set_error(ob, &(clmd->modifier), "Out of memory on allocating cloth object");
+    BLK_modifier_set_error(ob, &(clmd->modifier), "Out of memory on allocating cloth object");
     return false;
   }
 
@@ -812,7 +812,7 @@ static bool cloth_from_object(
 
   if (!cloth_build_springs(clmd, mesh)) {
     cloth_free_modifier(clmd);
-    BKE_modifier_set_error(ob, &(clmd->modifier), "Cannot build springs");
+    BLK_modifier_set_error(ob, &(clmd->modifier), "Cannot build springs");
     return false;
   }
 
@@ -848,7 +848,7 @@ static void cloth_from_mesh(ClothModifierData *clmd, const Object *ob, const Mes
                                                                __func__);
   if (clmd->clothObject->verts == nullptr) {
     cloth_free_modifier(clmd);
-    BKE_modifier_set_error(ob, &(clmd->modifier), "Out of memory on allocating vertices");
+    BLK_modifier_set_error(ob, &(clmd->modifier), "Out of memory on allocating vertices");
     return;
   }
 
@@ -864,7 +864,7 @@ static void cloth_from_mesh(ClothModifierData *clmd, const Object *ob, const Mes
                                                                    __func__);
   if (clmd->clothObject->vert_tris == nullptr) {
     cloth_free_modifier(clmd);
-    BKE_modifier_set_error(ob, &(clmd->modifier), "Out of memory on allocating triangles");
+    BLK_modifier_set_error(ob, &(clmd->modifier), "Out of memory on allocating triangles");
     return;
   }
   bke::mesh::vert_tris_from_corner_tris(
@@ -1174,7 +1174,7 @@ static void cloth_update_verts(Object *ob, ClothModifierData *clmd, const Mesh *
 /* Write rest vert locations to a copy of the mesh. */
 static Mesh *cloth_make_rest_mesh(ClothModifierData *clmd, const Mesh *mesh)
 {
-  Mesh *new_mesh = BKE_mesh_copy_for_eval(*mesh);
+  Mesh *new_mesh = BLK_mesh_copy_for_eval(*mesh);
   ClothVertex *verts = clmd->clothObject->verts;
   MutableSpan<float3> positions = new_mesh->vert_positions_for_write();
 
@@ -1576,7 +1576,7 @@ static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
         else {
           cloth_free_errorsprings(cloth, edgelist, spring_ref);
           if (tmp_mesh) {
-            BKE_id_free(nullptr, &tmp_mesh->id);
+            BLK_id_free(nullptr, &tmp_mesh->id);
           }
           BLI_rng_free(rng);
           return false;
@@ -1585,7 +1585,7 @@ static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
     }
     existing_vert_pairs.clear();
     if (tmp_mesh) {
-      BKE_id_free(nullptr, &tmp_mesh->id);
+      BLK_id_free(nullptr, &tmp_mesh->id);
     }
     BLI_rng_free(rng);
   }

@@ -19,8 +19,8 @@
 #include "DNA_mesh_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -63,7 +63,7 @@ Mesh *doEdgeSplit(const Mesh *mesh, EdgeSplitModifierData *emd)
   convert_params.cd_mask_extra.emask = CD_MASK_ORIGINDEX;
   convert_params.cd_mask_extra.pmask = CD_MASK_ORIGINDEX;
 
-  bm = BKE_mesh_to_bmesh_ex(mesh, &create_params, &convert_params);
+  bm = BLK_mesh_to_bmesh_ex(mesh, &create_params, &convert_params);
 
   if (do_split_angle) {
     BM_ITER_MESH (e, &iter, bm, BM_EDGES_OF_MESH) {
@@ -100,7 +100,7 @@ Mesh *doEdgeSplit(const Mesh *mesh, EdgeSplitModifierData *emd)
   /* Uncomment for troubleshooting. */
   // BM_mesh_is_valid(bm);
 
-  result = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
+  result = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
   BM_mesh_free(bm);
 
   geometry::debug_randomize_mesh_order(result);
@@ -164,7 +164,7 @@ ModifierTypeInfo modifierType_EdgeSplit = {
         eModifierTypeFlag_EnableInEditmode,
     /*icon*/ ICON_MOD_EDGESPLIT,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

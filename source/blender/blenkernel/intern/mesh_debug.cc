@@ -19,15 +19,15 @@
 
 #  include "DNA_mesh_types.h"
 
-#  include "BKE_customdata.hh"
+#  include "BLK_customdata.hh"
 
-#  include "BKE_mesh.hh"
+#  include "BLK_mesh.hh"
 
 #  include "BLI_dynstr.hh"
 
 namespace blinder {
 
-char *BKE_mesh_debug_info(const Mesh *mesh)
+char *BLK_mesh_debug_info(const Mesh *mesh)
 {
   DynStr *dynstr = BLI_dynstr_new();
   char *ret;
@@ -72,9 +72,9 @@ char *BKE_mesh_debug_info(const Mesh *mesh)
   return ret;
 }
 
-void BKE_mesh_debug_print(const Mesh *mesh)
+void BLK_mesh_debug_print(const Mesh *mesh)
 {
-  char *str = BKE_mesh_debug_info(mesh);
+  char *str = BLK_mesh_debug_info(mesh);
   puts(str);
   fflush(stdout);
   MEM_delete(str);

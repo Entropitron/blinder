@@ -15,11 +15,11 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_attribute_storage.hh"
-#include "BKE_customdata.hh"
-#include "BKE_geometry_set.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_attribute_storage.hh"
+#include "BLK_customdata.hh"
+#include "BLK_geometry_set.hh"
 
 #include "DNA_mesh_types.h"
 

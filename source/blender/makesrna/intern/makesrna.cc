@@ -1195,7 +1195,7 @@ static char *rna_def_property_set_func(
           /* Check if pointers between datablocks are allowed. */
           fprintf(f,
                   "    if (value && ptr->has_owner_id() && value.has_owner_id() && "
-                  "!BKE_id_can_use_id(*ptr->owner_id, *value.owner_id)) {\n");
+                  "!BLK_id_can_use_id(*ptr->owner_id, *value.owner_id)) {\n");
           fprintf(f, "      return;\n");
           fprintf(f, "    }\n");
         }
@@ -4206,10 +4206,10 @@ static void rna_generate(BlenderRNA *brna, FILE *f, const char *filename, const 
   fprintf(f, "#include \"BLI_string_utf8.hh\"\n\n");
   fprintf(f, "#include \"BLI_utildefines.hh\"\n\n");
 
-  fprintf(f, "#include \"BKE_context.hh\"\n");
-  fprintf(f, "#include \"BKE_lib_id.hh\"\n");
-  fprintf(f, "#include \"BKE_main.hh\"\n");
-  fprintf(f, "#include \"BKE_report.hh\"\n");
+  fprintf(f, "#include \"BLK_context.hh\"\n");
+  fprintf(f, "#include \"BLK_lib_id.hh\"\n");
+  fprintf(f, "#include \"BLK_main.hh\"\n");
+  fprintf(f, "#include \"BLK_report.hh\"\n");
 
   fprintf(f, "#include \"RNA_define.hh\"\n");
   fprintf(f, "#include \"RNA_types.hh\"\n");

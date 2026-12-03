@@ -15,13 +15,13 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_annotations.h"
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_unit.hh"
+#include "BLK_annotations.h"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_unit.hh"
 
 #include "DNA_gpencil_legacy_types.h"
 #include "DNA_object_types.h"
@@ -201,7 +201,7 @@ static void ruler_item_as_string(
           numstr, numstr_maxncpy, "%.*f" BLI_STR_UTF8_DEGREE_SIGN, prec, RAD2DEGF(ruler_angle));
     }
     else {
-      BKE_unit_value_as_string(
+      BLK_unit_value_as_string(
           numstr, numstr_maxncpy, double(ruler_angle), prec, B_UNIT_ROTATION, unit, false, true);
     }
   }
@@ -212,7 +212,7 @@ static void ruler_item_as_string(
       BLI_snprintf_utf8(numstr, numstr_maxncpy, "%.*f", prec, ruler_len);
     }
     else {
-      BKE_unit_value_as_string_scaled(
+      BLK_unit_value_as_string_scaled(
           numstr, numstr_maxncpy, ruler_len, prec, B_UNIT_LENGTH, unit, false, true);
     }
   }
@@ -425,11 +425,11 @@ static bool view3d_ruler_item_mousemove(const bContext *C,
         Scene *scene = DEG_get_input_scene(depsgraph);
         ViewLayer *view_layer = DEG_get_input_view_layer(depsgraph);
         RegionView3D *rv3d = static_cast<RegionView3D *>(ruler_info->region->regiondata);
-        BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-        Object *ob = BKE_view_layer_active_object_get(view_layer);
+        BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+        Object *ob = BLK_view_layer_active_object_get(view_layer);
         Object *obedit = OBEDIT_FROM_OBACT(ob);
 
-        short orient_index = BKE_scene_orientation_get_index(scene, SCE_ORIENT_DEFAULT);
+        short orient_index = BLK_scene_orientation_get_index(scene, SCE_ORIENT_DEFAULT);
 
         if (ruler_info->constrain_mode == CONSTRAIN_MODE_2) {
           orient_index = (orient_index == V3D_ORIENT_GLOBAL) ? V3D_ORIENT_LOCAL :
@@ -517,7 +517,7 @@ static void view3d_ruler_gpencil_ensure(bContext *C)
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   if (scene->gpd == nullptr) {
-    scene->gpd = BKE_annotations_data_addnew(bmain, "Annotations");
+    scene->gpd = BLK_annotations_data_addnew(bmain, "Annotations");
     DEG_id_tag_update_ex(bmain, &scene->id, ID_RECALC_SYNC_TO_EVAL);
     DEG_relations_tag_update(bmain);
   }
@@ -541,14 +541,14 @@ static bool view3d_ruler_to_gpencil(bContext *C, wmGizmoGroup *gzgroup)
 
   gpl = view3d_ruler_layer_get(gpd);
   if (gpl == nullptr) {
-    gpl = BKE_annotations_layer_addnew(gpd, ruler_name, false, false);
+    gpl = BLK_annotations_layer_addnew(gpd, ruler_name, false, false);
     copy_v4_v4(gpl->color, U.gpencil_new_layer_col);
     gpl->thickness = 1;
     gpl->flag |= GP_LAYER_HIDE | GP_LAYER_IS_RULER;
   }
 
-  gpf = BKE_annotations_layer_frame_get(gpl, scene->r.cfra, GP_GETFRAME_ADD_NEW);
-  BKE_annotations_free_strokes(gpf);
+  gpf = BLK_annotations_layer_frame_get(gpl, scene->r.cfra, GP_GETFRAME_ADD_NEW);
+  BLK_annotations_free_strokes(gpf);
 
   for (ruler_item = gzgroup_ruler_item_first_get(gzgroup); ruler_item;
        ruler_item = reinterpret_cast<RulerItem *>(ruler_item->gz.next))
@@ -602,7 +602,7 @@ static bool view3d_ruler_from_gpencil(const bContext *C, wmGizmoGroup *gzgroup)
     gpl = view3d_ruler_layer_get(scene->gpd);
     if (gpl) {
       bGPDframe *gpf;
-      gpf = BKE_annotations_layer_frame_get(gpl, scene->r.cfra, GP_GETFRAME_USE_PREV);
+      gpf = BLK_annotations_layer_frame_get(gpl, scene->r.cfra, GP_GETFRAME_USE_PREV);
       if (gpf) {
         for (bGPDstroke &gps : gpf->strokes) {
           bGPDspoint *pt = gps.points;
@@ -653,7 +653,7 @@ void ED_view3d_gizmo_ruler_remove_by_gpencil_layer(bContext *C, bGPDlayer *gpl)
         continue;
       }
 
-      ARegion *region = BKE_area_find_region_type(&area, RGN_TYPE_WINDOW);
+      ARegion *region = BLK_area_find_region_type(&area, RGN_TYPE_WINDOW);
       if (!region) {
         continue;
       }
@@ -1371,7 +1371,7 @@ static wmOperatorStatus view3d_ruler_add_invoke(bContext *C, wmOperator *op, con
   View3D *v3d = CTX_wm_view3d(C);
 
   if (v3d->gizmo_flag & (V3D_GIZMO_HIDE | V3D_GIZMO_HIDE_TOOL)) {
-    BKE_report(op->reports, RPT_WARNING, "Gizmos hidden in this view");
+    BLK_report(op->reports, RPT_WARNING, "Gizmos hidden in this view");
     return OPERATOR_CANCELLED;
   }
 
@@ -1449,7 +1449,7 @@ static wmOperatorStatus view3d_ruler_remove_invoke(bContext *C,
   View3D *v3d = CTX_wm_view3d(C);
 
   if (v3d->gizmo_flag & (V3D_GIZMO_HIDE | V3D_GIZMO_HIDE_TOOL)) {
-    BKE_report(op->reports, RPT_WARNING, "Gizmos hidden in this view");
+    BLK_report(op->reports, RPT_WARNING, "Gizmos hidden in this view");
     return OPERATOR_PASS_THROUGH;
   }
 

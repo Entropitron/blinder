@@ -20,8 +20,8 @@
 
 #include "WM_types.hh"
 
-#include "BKE_paint.hh"
-#include "BKE_screen.hh"
+#include "BLK_paint.hh"
+#include "BLK_screen.hh"
 
 #include "DRW_engine.hh"
 #include "DRW_render.hh"

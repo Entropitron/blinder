@@ -19,9 +19,9 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_colortools.hh"
-#include "BKE_node.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_colortools.hh"
+#include "BLK_node.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
@@ -39,7 +39,7 @@ namespace blinder {
 
 void node_free_curves(bNode *node)
 {
-  BKE_curvemapping_free(static_cast<CurveMapping *>(node->storage));
+  BLK_curvemapping_free(static_cast<CurveMapping *>(node->storage));
 }
 
 void node_free_standard_storage(bNode *node)
@@ -51,7 +51,7 @@ void node_free_standard_storage(bNode *node)
 
 void node_copy_curves(bNodeTree * /*dest_ntree*/, bNode *dest_node, const bNode *src_node)
 {
-  dest_node->storage = BKE_curvemapping_copy(static_cast<CurveMapping *>(src_node->storage));
+  dest_node->storage = BLK_curvemapping_copy(static_cast<CurveMapping *>(src_node->storage));
 }
 
 void node_copy_standard_storage(bNodeTree * /*dest_ntree*/,
@@ -63,7 +63,7 @@ void node_copy_standard_storage(bNodeTree * /*dest_ntree*/,
 
 void *node_initexec_curves(bNodeExecContext * /*context*/, bNode *node, bNodeInstanceKey /*key*/)
 {
-  BKE_curvemapping_init(static_cast<CurveMapping *>(node->storage));
+  BLK_curvemapping_init(static_cast<CurveMapping *>(node->storage));
   return nullptr; /* unused return */
 }
 

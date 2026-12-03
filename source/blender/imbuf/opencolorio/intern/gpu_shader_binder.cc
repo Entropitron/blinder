@@ -13,7 +13,7 @@
 #include "BLI_string_utils.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_colortools.hh"
+#include "BLK_colortools.hh"
 
 #include "GPU_context.hh"
 #include "GPU_immediate.hh"
@@ -84,9 +84,9 @@ void GPUCurveMappping::rasterize(CurveMapping &curve_mapping)
     MEM_delete(lut);
   }
 
-  BKE_curvemapping_init(&curve_mapping);
-  BKE_curvemapping_premultiply(&curve_mapping, false);
-  BKE_curvemapping_table_RGBA(&curve_mapping, &lut, &lut_size);
+  BLK_curvemapping_init(&curve_mapping);
+  BLK_curvemapping_premultiply(&curve_mapping, false);
+  BLK_curvemapping_table_RGBA(&curve_mapping, &lut, &lut_size);
 }
 
 bool GPUCurveMappping::initialize_common(const bool use_curve_mapping)

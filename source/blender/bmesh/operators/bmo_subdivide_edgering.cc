@@ -30,7 +30,7 @@
 #include "BLI_utildefines_stack.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_curve.hh"
+#include "BLK_curve.hh"
 
 #include "bmesh.hh"
 
@@ -602,7 +602,7 @@ static void bm_edgering_pair_interpolate(BMesh *bm,
     coord_array_main = MEM_new_array_uninitialized<float[3]>(resolu, __func__);
 
     for (i = 0; i < dims; i++) {
-      BKE_curve_forward_diff_bezier(el_store_a_co[i],
+      BLK_curve_forward_diff_bezier(el_store_a_co[i],
                                     handle_a[i],
                                     handle_b[i],
                                     el_store_b_co[i],
@@ -779,7 +779,7 @@ static void bm_edgering_pair_interpolate(BMesh *bm,
         add_v3_v3(handle_b, co_b);
 
         for (i = 0; i < dims; i++) {
-          BKE_curve_forward_diff_bezier(co_a[i],
+          BLK_curve_forward_diff_bezier(co_a[i],
                                         handle_a[i],
                                         handle_b[i],
                                         co_b[i],

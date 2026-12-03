@@ -10,7 +10,7 @@
 
 #include "DNA_camera_types.h"
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
 #include "ED_object.hh"
 

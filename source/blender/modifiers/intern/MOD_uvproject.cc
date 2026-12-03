@@ -20,13 +20,13 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_camera.h"
-#include "BKE_customdata.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
-#include "BKE_uvproject.h"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_camera.h"
+#include "BLK_customdata.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
+#include "BLK_uvproject.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -101,7 +101,7 @@ static bke::SpanAttributeWriter<float2> get_uv_attribute(Mesh &mesh, const Strin
     return attribute;
   }
   AttributeOwner owner = AttributeOwner::from_id(&mesh.id);
-  const std::string name = BKE_attribute_calc_unique_name(owner, md_name);
+  const std::string name = BLK_attribute_calc_unique_name(owner, md_name);
   return attributes.lookup_or_add_for_write_span<float2>(name, bke::AttrDomain::Corner);
 }
 
@@ -145,8 +145,8 @@ static Mesh *uvprojectModifier_do(UVProjectModifierData *umd,
     if (projectors[i].ob->type == OB_CAMERA) {
       const Camera *cam = id_cast<const Camera *>(projectors[i].ob->data);
       if (cam->type == CAM_PANO) {
-        projectors[i].uci = BKE_uvproject_camera_info(projectors[i].ob, nullptr, aspx, aspy);
-        BKE_uvproject_camera_info_scale(
+        projectors[i].uci = BLK_uvproject_camera_info(projectors[i].ob, nullptr, aspx, aspy);
+        BLK_uvproject_camera_info_scale(
             static_cast<ProjCameraInfo *>(projectors[i].uci), scax, scay);
         free_uci = true;
       }
@@ -154,11 +154,11 @@ static Mesh *uvprojectModifier_do(UVProjectModifierData *umd,
         CameraParams params;
 
         /* setup parameters */
-        BKE_camera_params_init(&params);
-        BKE_camera_params_from_object(&params, projectors[i].ob);
+        BLK_camera_params_init(&params);
+        BLK_camera_params_from_object(&params, projectors[i].ob);
 
         /* Compute matrix, view-plane, etc. */
-        BKE_camera_params_compute_viewplane(&params, 1, 1, aspx, aspy);
+        BLK_camera_params_compute_viewplane(&params, 1, 1, aspx, aspy);
 
         /* scale the view-plane */
         params.viewplane.xmin *= scax;
@@ -166,7 +166,7 @@ static Mesh *uvprojectModifier_do(UVProjectModifierData *umd,
         params.viewplane.ymin *= scay;
         params.viewplane.ymax *= scay;
 
-        BKE_camera_params_compute_matrix(&params);
+        BLK_camera_params_compute_matrix(&params);
         mul_m4_m4m4(tmpmat, params.winmat, projectors[i].projmat);
       }
     }
@@ -212,7 +212,7 @@ static Mesh *uvprojectModifier_do(UVProjectModifierData *umd,
       if (projectors[0].uci) {
         for (const int corner : face) {
           const int vert = corner_verts[corner];
-          BKE_uvproject_from_camera(
+          BLK_uvproject_from_camera(
               mloop_uv[corner], coords[vert], static_cast<ProjCameraInfo *>(projectors[0].uci));
         }
       }
@@ -250,7 +250,7 @@ static Mesh *uvprojectModifier_do(UVProjectModifierData *umd,
       if (best_projector->uci) {
         for (const int corner : face) {
           const int vert = corner_verts[corner];
-          BKE_uvproject_from_camera(
+          BLK_uvproject_from_camera(
               mloop_uv[corner], coords[vert], static_cast<ProjCameraInfo *>(best_projector->uci));
         }
       }
@@ -348,7 +348,7 @@ ModifierTypeInfo modifierType_UVProject = {
         eModifierTypeFlag_SupportsEditmode | eModifierTypeFlag_EnableInEditmode,
     /*icon*/ ICON_MOD_UVPROJECT,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

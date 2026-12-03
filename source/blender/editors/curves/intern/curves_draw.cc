@@ -15,12 +15,12 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_curves.hh"
-#include "BKE_object_types.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_curves.hh"
+#include "BLK_object_types.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -595,7 +595,7 @@ static bool curve_draw_init(bContext *C, wmOperator *op, bool is_invoke)
     cdd->vc = ED_view3d_viewcontext_init(C, depsgraph);
     if (ELEM(nullptr, cdd->vc.region, cdd->vc.rv3d, cdd->vc.v3d, cdd->vc.win, cdd->vc.scene)) {
       MEM_delete(cdd);
-      BKE_report(op->reports, RPT_ERROR, "Unable to access 3D viewport");
+      BLK_report(op->reports, RPT_ERROR, "Unable to access 3D viewport");
       return false;
     }
   }
@@ -610,7 +610,7 @@ static bool curve_draw_init(bContext *C, wmOperator *op, bool is_invoke)
      * it's simplest to disallow early on (see: #94085). */
     if (RNA_collection_is_empty(op->ptr, "stroke")) {
       MEM_delete(cdd);
-      BKE_report(op->reports, RPT_ERROR, "The \"stroke\" cannot be empty");
+      BLK_report(op->reports, RPT_ERROR, "The \"stroke\" cannot be empty");
       return false;
     }
   }
@@ -1115,7 +1115,7 @@ static wmOperatorStatus curves_draw_invoke(bContext *C, wmOperator *op, const wm
           cdd->project.use_depth = true;
         }
         else {
-          BKE_report(op->reports, RPT_WARNING, "Unable to access depth buffer, using view plane");
+          BLK_report(op->reports, RPT_WARNING, "Unable to access depth buffer, using view plane");
           cdd->project.use_depth = false;
         }
       }

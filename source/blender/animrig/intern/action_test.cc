@@ -4,14 +4,14 @@
 
 #include "ANIM_action.hh"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
 
 #include "DNA_anim_types.h"
 #include "DNA_object_types.h"
@@ -33,12 +33,12 @@ class ActionTest : public bke::BlenderGTestBase {};
 
 TEST_F(ActionTest, low_level_initialisation)
 {
-  bAction *action = BKE_id_new_nomain<bAction>("NewAction");
+  bAction *action = BLK_id_new_nomain<bAction>("NewAction");
 
   EXPECT_NE(action->last_slot_handle, 0)
       << "bAction::last_slot_handle should not be initialised to 0";
 
-  BKE_id_free(nullptr, action);
+  BLK_id_free(nullptr, action);
 }
 
 class ActionLayersTest : public bke::BlenderGTestBase {
@@ -51,16 +51,16 @@ class ActionLayersTest : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
-    action = BKE_id_new<Action>(bmain, "ACÄnimåtië");
-    cube = BKE_object_add_only_object(bmain, OB_EMPTY, "Küüübus");
-    suzanne = BKE_object_add_only_object(bmain, OB_EMPTY, "OBSuzanne");
-    bob = BKE_object_add_only_object(bmain, OB_EMPTY, "OBBob");
+    bmain = BLK_main_new();
+    action = BLK_id_new<Action>(bmain, "ACÄnimåtië");
+    cube = BLK_object_add_only_object(bmain, OB_EMPTY, "Küüübus");
+    suzanne = BLK_object_add_only_object(bmain, OB_EMPTY, "OBSuzanne");
+    bob = BLK_object_add_only_object(bmain, OB_EMPTY, "OBBob");
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 };
 
@@ -103,11 +103,11 @@ TEST_F(ActionLayersTest, remove_layer)
   layer2.strip_add(*action, Strip::Type::Keyframe);
 
   { /* Test removing a layer that is not owned. */
-    Action *other_anim = BKE_id_new<Action>(bmain, "ACOtherAnim");
+    Action *other_anim = BLK_id_new<Action>(bmain, "ACOtherAnim");
     Layer &other_layer = other_anim->layer_add("Another Layer");
     EXPECT_FALSE(action->layer_remove(other_layer))
         << "Removing a layer not owned by the Action should be gracefully rejected";
-    BKE_id_free(bmain, &other_anim->id);
+    BLK_id_free(bmain, &other_anim->id);
   }
 
   EXPECT_TRUE(action->layer_remove(layer1));
@@ -294,7 +294,7 @@ TEST_F(ActionLayersTest, add_slot)
   { /* Creating a Slot for a specific ID that already had a slot assigned before should name it
      * after that previous slot. This should also ensure that the first two characters are actually
      * correct for the ID type. */
-    AnimData *adt = BKE_animdata_ensure_id(&cube->id);
+    AnimData *adt = BLK_animdata_ensure_id(&cube->id);
     STRNCPY_UTF8(adt->last_slot_identifier, "$$Kübuš 😹");
     Slot &slot = action->slot_add_for_id(cube->id);
     EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 3, action->last_slot_handle);
@@ -553,7 +553,7 @@ TEST_F(ActionLayersTest, action_assign_id)
       << "Expecting Suzanne to be registered as animated by the Cube slot.";
 
   { /* Assign Cube to another action+slot without unassigning first. */
-    Action *another_anim = BKE_id_new<Action>(bmain, "ACOtherAnim");
+    Action *another_anim = BLK_id_new<Action>(bmain, "ACOtherAnim");
     Slot &another_slot = another_anim->slot_add();
     ASSERT_EQ(assign_action_and_slot(another_anim, &another_slot, cube->id),
               ActionSlotAssignmentResult::OK);
@@ -605,13 +605,13 @@ TEST_F(ActionLayersTest, action_assign_id)
       << "Expecting Cube to be registered as animated by the 'another_slot_cube' slot.";
 
   /* Create an ID of another type. This should not be assignable to this slot. */
-  ID *mesh = static_cast<ID *>(BKE_id_new_nomain(ID_ME, "Mesh"));
+  ID *mesh = static_cast<ID *>(BLK_id_new_nomain(ID_ME, "Mesh"));
   ASSERT_TRUE(assign_action(action, *mesh));
   EXPECT_EQ(assign_action_slot(&slot_cube, *mesh), ActionSlotAssignmentResult::SlotNotSuitable)
       << "Mesh should not be animatable by an Object slot";
   EXPECT_FALSE(another_slot_cube.users(*bmain).contains(mesh))
       << "Expecting Mesh to not be registered as animated by the 'slot_cube' slot.";
-  BKE_id_free(nullptr, mesh);
+  BLK_id_free(nullptr, mesh);
 }
 
 TEST_F(ActionLayersTest, rename_slot)
@@ -733,7 +733,7 @@ TEST_F(ActionLayersTest, generic_slot_for_autoassign)
   Slot &other_slot = action->slot_add();
   other_slot.handle = 47;
 
-  AnimData *adt = BKE_animdata_ensure_id(&cube->id);
+  AnimData *adt = BLK_animdata_ensure_id(&cube->id);
   adt->action = nullptr;
   /* Configure adt to use the handle of one slot, and the identifier of the other. */
   adt->slot_handle = other_slot.handle;
@@ -757,7 +757,7 @@ TEST_F(ActionLayersTest, generic_slot_for_autoassign_untyped_wildcarding)
 
   /* ===
    * Action has OBSlot, last-used slot is XXSlot. Should pick OBSlot. */
-  AnimData *adt = BKE_animdata_ensure_id(&cube->id);
+  AnimData *adt = BLK_animdata_ensure_id(&cube->id);
   STRNCPY_UTF8(adt->last_slot_identifier, "XXSlot");
   Slot &ob_slot = action->slot_add_for_id_type(ID_OB);
   action->slot_identifier_define(ob_slot, "OBSlot");
@@ -1024,7 +1024,7 @@ TEST_F(ActionLayersTest, action_slot_get_id_for_keying__layered_action)
 
 TEST_F(ActionLayersTest, action_move_slot)
 {
-  Action *action_2 = BKE_id_new<Action>(bmain, "Action 2");
+  Action *action_2 = BLK_id_new<Action>(bmain, "Action 2");
   EXPECT_TRUE(action->is_empty());
 
   Slot &slot_cube = action->slot_add();
@@ -1078,7 +1078,7 @@ TEST_F(ActionLayersTest, action_move_slot)
 
 TEST_F(ActionLayersTest, action_move_slot_without_channelbag)
 {
-  Action *action_2 = BKE_id_new<Action>(bmain, "Action 2");
+  Action *action_2 = BLK_id_new<Action>(bmain, "Action 2");
   EXPECT_TRUE(action->is_empty());
 
   Slot &slot_cube = action->slot_add();
@@ -1264,21 +1264,21 @@ class ActionQueryTest : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 
   Action &action_new()
   {
-    return *BKE_id_new<Action>(bmain, "ACÄnimåtië");
+    return *BLK_id_new<Action>(bmain, "ACÄnimåtië");
   }
 };
 
-TEST_F(ActionQueryTest, BKE_action_frame_range_calc)
+TEST_F(ActionQueryTest, BLK_action_frame_range_calc)
 {
   /* No FCurves. */
   {
@@ -1288,7 +1288,7 @@ TEST_F(ActionQueryTest, BKE_action_frame_range_calc)
 
   /* One curve with one key. */
   {
-    FCurve &fcu = *BKE_fcurve_create();
+    FCurve &fcu = *BLK_fcurve_create();
     allocate_keyframes(fcu, 1);
     add_keyframe(fcu, 1.0f, 2.0f);
 
@@ -1302,8 +1302,8 @@ TEST_F(ActionQueryTest, BKE_action_frame_range_calc)
 
   /* Two curves with one key each on different frames. */
   {
-    FCurve &fcu1 = *BKE_fcurve_create();
-    FCurve &fcu2 = *BKE_fcurve_create();
+    FCurve &fcu1 = *BLK_fcurve_create();
+    FCurve &fcu2 = *BLK_fcurve_create();
     allocate_keyframes(fcu1, 1);
     allocate_keyframes(fcu2, 1);
     add_keyframe(fcu1, 1.0f, 2.0f);
@@ -1320,7 +1320,7 @@ TEST_F(ActionQueryTest, BKE_action_frame_range_calc)
 
   /* One curve with two keys. */
   {
-    FCurve &fcu = *BKE_fcurve_create();
+    FCurve &fcu = *BLK_fcurve_create();
     allocate_keyframes(fcu, 2);
     add_keyframe(fcu, 1.0f, 2.0f);
     add_keyframe(fcu, 1.5f, 2.0f);
@@ -1347,7 +1347,7 @@ TEST_F(ActionQueryTest, action_has_single_frame)
 
   /* One curve with one key. */
   {
-    FCurve &fcu = *BKE_fcurve_create();
+    FCurve &fcu = *BLK_fcurve_create();
     allocate_keyframes(fcu, 1);
     add_keyframe(fcu, 1.0f, 2.0f);
 
@@ -1361,8 +1361,8 @@ TEST_F(ActionQueryTest, action_has_single_frame)
 
   /* Two curves with one key each. */
   {
-    FCurve &fcu1 = *BKE_fcurve_create();
-    FCurve &fcu2 = *BKE_fcurve_create();
+    FCurve &fcu1 = *BLK_fcurve_create();
+    FCurve &fcu2 = *BLK_fcurve_create();
     allocate_keyframes(fcu1, 1);
     allocate_keyframes(fcu2, 1);
     add_keyframe(fcu1, 1.0f, 327.0f);
@@ -1383,7 +1383,7 @@ TEST_F(ActionQueryTest, action_has_single_frame)
 
   /* One curve with two keys. */
   {
-    FCurve &fcu = *BKE_fcurve_create();
+    FCurve &fcu = *BLK_fcurve_create();
     allocate_keyframes(fcu, 2);
     add_keyframe(fcu, 1.0f, 2.0f);
     add_keyframe(fcu, 2.0f, 2.5f);
@@ -2108,12 +2108,12 @@ class ActionFCurveMoveTest : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
   }
 };
 

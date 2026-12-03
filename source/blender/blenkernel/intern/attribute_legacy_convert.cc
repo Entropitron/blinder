@@ -14,11 +14,11 @@
 #include "DNA_mesh_types.h"
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
 
-#include "BKE_attribute_legacy_convert.hh"
+#include "BLK_attribute_legacy_convert.hh"
 
 namespace blinder::bke {
 

@@ -26,7 +26,7 @@
 /* Allow using deprecated functionality for .blend file I/O. */
 #define DNA_DEPRECATED_ALLOW
 
-#include "BKE_node_legacy_types.hh"
+#include "BLK_node_legacy_types.hh"
 #include "DNA_brush_types.h"
 #include "DNA_color_types.h"
 #include "DNA_linestyle_types.h"
@@ -35,17 +35,17 @@
 #include "DNA_particle_types.h"
 #include "DNA_texture_types.h"
 
-#include "BKE_brush.hh"
-#include "BKE_colorband.hh"
-#include "BKE_colortools.hh"
-#include "BKE_icons.hh"
-#include "BKE_idtype.hh"
-#include "BKE_image.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_preview_image.hh"
-#include "BKE_texture.h"
+#include "BLK_brush.hh"
+#include "BLK_colorband.hh"
+#include "BLK_colortools.hh"
+#include "BLK_icons.hh"
+#include "BLK_idtype.hh"
+#include "BLK_image.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_preview_image.hh"
+#include "BLK_texture.h"
 
 #include "NOD_texture.h"
 
@@ -62,7 +62,7 @@ static void texture_init_data(ID *id)
   Tex *texture = id_cast<Tex *>(id);
   INIT_DEFAULT_STRUCT_AFTER(texture, id);
 
-  BKE_imageuser_default(&texture->iuser);
+  BLK_imageuser_default(&texture->iuser);
 }
 
 static void texture_copy_data(Main *bmain,
@@ -80,7 +80,7 @@ static void texture_copy_data(Main *bmain,
   /* Always need allocation of the embedded ID data. */
   const int flag_embedded_id_data = flag_subdata & ~LIB_ID_CREATE_NO_ALLOCATE;
 
-  if (!BKE_texture_is_image_user(texture_src)) {
+  if (!BLK_texture_is_image_user(texture_src)) {
     texture_dst->ima = nullptr;
   }
 
@@ -96,7 +96,7 @@ static void texture_copy_data(Main *bmain,
       texture_dst->nodetree = bke::node_tree_localize(texture_src->nodetree, &texture_dst->id);
     }
     else {
-      BKE_id_copy_in_lib(bmain,
+      BLK_id_copy_in_lib(bmain,
                          owner_library,
                          &texture_src->nodetree->id,
                          &texture_dst->id,
@@ -106,7 +106,7 @@ static void texture_copy_data(Main *bmain,
   }
 
   if ((flag & LIB_ID_COPY_NO_PREVIEW) == 0) {
-    BKE_previewimg_id_copy(&texture_dst->id, &texture_src->id);
+    BLK_previewimg_id_copy(&texture_dst->id, &texture_src->id);
   }
   else {
     texture_dst->preview = nullptr;
@@ -126,8 +126,8 @@ static void texture_free_data(ID *id)
 
   MEM_SAFE_DELETE(texture->coba);
 
-  BKE_icon_id_delete(id_cast<ID *>(texture));
-  BKE_previewimg_id_free(&texture->id);
+  BLK_icon_id_delete(id_cast<ID *>(texture));
+  BLK_previewimg_id_free(&texture->id);
 }
 
 static void texture_foreach_id(ID *id, LibraryForeachIDData *data)
@@ -136,10 +136,10 @@ static void texture_foreach_id(ID *id, LibraryForeachIDData *data)
 
   if (texture->nodetree) {
     /* nodetree **are owned by IDs**, treat them as mere sub-data and not real ID! */
-    BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
-        data, BKE_library_foreach_ID_embedded(data, (ID **)&texture->nodetree));
+    BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+        data, BLK_library_foreach_ID_embedded(data, (ID **)&texture->nodetree));
   }
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, texture->ima, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, texture->ima, IDWALK_CB_USER);
 }
 
 static void texture_blend_write(BlendWriter *writer, ID *id, const void *id_address)
@@ -150,7 +150,7 @@ static void texture_blend_write(BlendWriter *writer, ID *id, const void *id_addr
   writer->write_id_struct(id_address, tex, [](BlendStructWriter<Tex> &struct_writer) {
     struct_writer.shallow_data.runtime = {};
   });
-  BKE_id_blend_write(writer, &tex->id);
+  BLK_id_blend_write(writer, &tex->id);
 
   /* direct data */
   if (tex->coba) {
@@ -165,7 +165,7 @@ static void texture_blend_write(BlendWriter *writer, ID *id, const void *id_addr
     bke::node_tree_blend_write(writer, temp_ntree);
   }
 
-  BKE_previewimg_blend_write(writer, tex->preview);
+  BLK_previewimg_blend_write(writer, tex->preview);
 }
 
 static void texture_blend_read_data(BlendDataReader *reader, ID *id)
@@ -175,7 +175,7 @@ static void texture_blend_read_data(BlendDataReader *reader, ID *id)
   BLO_read_struct(reader, ColorBand, &tex->coba);
 
   BLO_read_struct(reader, PreviewImage, &tex->preview);
-  BKE_previewimg_blend_read(reader, tex->preview);
+  BLK_previewimg_blend_read(reader, tex->preview);
 
   tex->iuser.scene = nullptr;
 
@@ -214,24 +214,24 @@ IDTypeInfo IDType_ID_TE = {
     .lib_override_apply_post = nullptr,
 };
 
-void BKE_texture_mtex_foreach_id(LibraryForeachIDData *data, MTex *mtex)
+void BLK_texture_mtex_foreach_id(LibraryForeachIDData *data, MTex *mtex)
 {
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, mtex->object, IDWALK_CB_NOP);
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, mtex->tex, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, mtex->object, IDWALK_CB_NOP);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, mtex->tex, IDWALK_CB_USER);
 }
 
 /* ****************** Mapping ******************* */
 
-TexMapping *BKE_texture_mapping_add(int type)
+TexMapping *BLK_texture_mapping_add(int type)
 {
   TexMapping *texmap = MEM_new<TexMapping>("TexMapping");
 
-  BKE_texture_mapping_default(texmap, type);
+  BLK_texture_mapping_default(texmap, type);
 
   return texmap;
 }
 
-void BKE_texture_mapping_default(TexMapping *texmap, int type)
+void BLK_texture_mapping_default(TexMapping *texmap, int type)
 {
   *texmap = TexMapping{};
 
@@ -246,7 +246,7 @@ void BKE_texture_mapping_default(TexMapping *texmap, int type)
   texmap->type = eTexMapping_Type(type);
 }
 
-void BKE_texture_mapping_init(TexMapping *texmap)
+void BLK_texture_mapping_init(TexMapping *texmap)
 {
   float smat[4][4], rmat[4][4], tmat[4][4], proj[4][4], size[3];
 
@@ -325,20 +325,20 @@ void BKE_texture_mapping_init(TexMapping *texmap)
   }
 }
 
-ColorMapping *BKE_texture_colormapping_add()
+ColorMapping *BLK_texture_colormapping_add()
 {
   ColorMapping *colormap = MEM_new<ColorMapping>("ColorMapping");
 
-  BKE_texture_colormapping_default(colormap);
+  BLK_texture_colormapping_default(colormap);
 
   return colormap;
 }
 
-void BKE_texture_colormapping_default(ColorMapping *colormap)
+void BLK_texture_colormapping_default(ColorMapping *colormap)
 {
   *colormap = ColorMapping{};
 
-  BKE_colorband_init(&colormap->coba, true);
+  BLK_colorband_init(&colormap->coba, true);
 
   colormap->bright = 1.0;
   colormap->contrast = 1.0;
@@ -355,48 +355,48 @@ void BKE_texture_colormapping_default(ColorMapping *colormap)
 
 /* ------------------------------------------------------------------------- */
 
-void BKE_texture_default(Tex *tex)
+void BLK_texture_default(Tex *tex)
 {
   texture_init_data(&tex->id);
 }
 
-void BKE_texture_type_set(Tex *tex, eTex_Type type)
+void BLK_texture_type_set(Tex *tex, eTex_Type type)
 {
   tex->type = type;
 }
 
 /* ------------------------------------------------------------------------- */
 
-Tex *BKE_texture_add(Main *bmain, const char *name)
+Tex *BLK_texture_add(Main *bmain, const char *name)
 {
   Tex *tex;
 
-  tex = BKE_id_new<Tex>(bmain, name);
+  tex = BLK_id_new<Tex>(bmain, name);
 
   return tex;
 }
 
 /* ------------------------------------------------------------------------- */
 
-void BKE_texture_mtex_default(MTex *mtex)
+void BLK_texture_mtex_default(MTex *mtex)
 {
   *mtex = dna::shallow_copy(MTex());
 }
 
 /* ------------------------------------------------------------------------- */
 
-MTex *BKE_texture_mtex_add()
+MTex *BLK_texture_mtex_add()
 {
   MTex *mtex;
 
-  mtex = MEM_new<MTex>("BKE_texture_mtex_add");
+  mtex = MEM_new<MTex>("BLK_texture_mtex_add");
 
-  BKE_texture_mtex_default(mtex);
+  BLK_texture_mtex_default(mtex);
 
   return mtex;
 }
 
-MTex *BKE_texture_mtex_add_id(ID *id, int slot)
+MTex *BLK_texture_mtex_add_id(ID *id, int slot)
 {
   MTex **mtex_ar;
   short act;
@@ -433,7 +433,7 @@ MTex *BKE_texture_mtex_add_id(ID *id, int slot)
     mtex_ar[slot] = nullptr;
   }
 
-  mtex_ar[slot] = BKE_texture_mtex_add();
+  mtex_ar[slot] = BLK_texture_mtex_add();
 
   return mtex_ar[slot];
 }
@@ -465,7 +465,7 @@ void set_current_linestyle_texture(FreestyleLineStyle *linestyle, Tex *newtex)
 
   if (newtex) {
     if (!linestyle->mtex[act]) {
-      linestyle->mtex[act] = BKE_texture_mtex_add();
+      linestyle->mtex[act] = BLK_texture_mtex_add();
       linestyle->mtex[act]->texco = TEXCO_STROKE;
     }
 
@@ -539,7 +539,7 @@ void set_current_brush_texture(Brush *br, Tex *newtex)
     br->mtex.tex = newtex;
     id_us_plus(&newtex->id);
   }
-  BKE_brush_tag_unsaved_changes(br);
+  BLK_brush_tag_unsaved_changes(br);
 }
 
 Tex *give_current_particle_texture(ParticleSettings *part)
@@ -569,7 +569,7 @@ void set_current_particle_texture(ParticleSettings *part, Tex *newtex)
 
   if (newtex) {
     if (!part->mtex[act]) {
-      part->mtex[act] = BKE_texture_mtex_add();
+      part->mtex[act] = BLK_texture_mtex_add();
       part->mtex[act]->texco = TEXCO_ORCO;
       part->mtex[act]->blendtype = MTEX_MUL;
     }
@@ -584,7 +584,7 @@ void set_current_particle_texture(ParticleSettings *part, Tex *newtex)
 
 /* ------------------------------------------------------------------------- */
 
-bool BKE_texture_is_image_user(const Tex *tex)
+bool BLK_texture_is_image_user(const Tex *tex)
 {
   switch (tex->type) {
     case TEX_IMAGE: {
@@ -597,9 +597,9 @@ bool BKE_texture_is_image_user(const Tex *tex)
   return false;
 }
 
-bool BKE_texture_dependsOnTime(const Tex *texture)
+bool BLK_texture_dependsOnTime(const Tex *texture)
 {
-  if (texture->ima && BKE_image_is_animated(texture->ima)) {
+  if (texture->ima && BLK_image_is_animated(texture->ima)) {
     return true;
   }
   if (texture->adt) {
@@ -615,7 +615,7 @@ bool BKE_texture_dependsOnTime(const Tex *texture)
 
 /* ------------------------------------------------------------------------- */
 
-void BKE_texture_get_value_ex(Tex *texture,
+void BLK_texture_get_value_ex(Tex *texture,
                               const float *tex_co,
                               TexResult *texres,
                               ImagePool *pool,
@@ -637,12 +637,12 @@ void BKE_texture_get_value_ex(Tex *texture,
   }
 }
 
-void BKE_texture_get_value(Tex *texture,
+void BLK_texture_get_value(Tex *texture,
                            const float *tex_co,
                            TexResult *texres,
                            bool use_color_management)
 {
-  BKE_texture_get_value_ex(texture, tex_co, texres, nullptr, use_color_management);
+  BLK_texture_get_value_ex(texture, tex_co, texres, nullptr, use_color_management);
 }
 
 static void texture_nodes_fetch_images_for_pool(Tex *texture, bNodeTree *ntree, ImagePool *pool)
@@ -650,7 +650,7 @@ static void texture_nodes_fetch_images_for_pool(Tex *texture, bNodeTree *ntree, 
   for (bNode *node : ntree->all_nodes()) {
     if (node->type_legacy == SH_NODE_TEX_IMAGE && node->id != nullptr) {
       Image *image = id_cast<Image *>(node->id);
-      BKE_image_pool_acquire_ibuf(image, &texture->iuser, pool);
+      BLK_image_pool_acquire_ibuf(image, &texture->iuser, pool);
     }
     else if (node->is_group() && node->id != nullptr) {
       /* TODO(sergey): Do we need to control recursion here? */
@@ -660,7 +660,7 @@ static void texture_nodes_fetch_images_for_pool(Tex *texture, bNodeTree *ntree, 
   }
 }
 
-void BKE_texture_fetch_images_for_pool(Tex *texture, ImagePool *pool)
+void BLK_texture_fetch_images_for_pool(Tex *texture, ImagePool *pool)
 {
   if (texture->nodetree != nullptr) {
     texture_nodes_fetch_images_for_pool(texture, texture->nodetree, pool);
@@ -668,7 +668,7 @@ void BKE_texture_fetch_images_for_pool(Tex *texture, ImagePool *pool)
   else {
     if (texture->type == TEX_IMAGE) {
       if (texture->ima != nullptr) {
-        BKE_image_pool_acquire_ibuf(texture->ima, &texture->iuser, pool);
+        BLK_image_pool_acquire_ibuf(texture->ima, &texture->iuser, pool);
       }
     }
   }

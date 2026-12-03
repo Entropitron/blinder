@@ -11,7 +11,7 @@
 
 #include "BLI_set.hh"
 
-#include "BKE_fcurve.hh"
+#include "BLK_fcurve.hh"
 
 #include "ANIM_action.hh"
 #include "ANIM_action_legacy.hh"
@@ -21,7 +21,7 @@ namespace blinder::animrig {
 void action_deselect_keys(Action &action)
 {
   for (FCurve *fcu : legacy::fcurves_all(&action)) {
-    BKE_fcurve_deselect_all_keys(*fcu);
+    BLK_fcurve_deselect_all_keys(*fcu);
   }
 }
 

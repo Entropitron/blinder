@@ -17,7 +17,7 @@
 
 #  include "MEM_guardedalloc.h"
 
-#  include "BKE_customdata.hh"
+#  include "BLK_customdata.hh"
 
 #  include "bmesh.hh"
 

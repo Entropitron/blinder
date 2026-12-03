@@ -21,8 +21,8 @@
 #include "BLI_string.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_context.hh"
-#include "BKE_idprop.hh"
+#include "BLK_context.hh"
+#include "BLK_idprop.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"

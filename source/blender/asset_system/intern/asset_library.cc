@@ -14,9 +14,9 @@
 #include "AS_essentials_library.hh"
 #include "AS_remote_library.hh"
 
-#include "BKE_lib_remap.hh"
-#include "BKE_main.hh"
-#include "BKE_preferences.h"
+#include "BLK_lib_remap.hh"
+#include "BLK_main.hh"
+#include "BLK_preferences.h"
 
 #include "BLI_listbase.hh"  // IWYU pragma: keep
 #include "BLI_path_utils.hh"
@@ -87,7 +87,7 @@ std::string AS_asset_library_root_path_from_library_ref(
 
 std::string AS_asset_library_find_suitable_root_path_from_path(const StringRefNull input_path)
 {
-  if (bUserAssetLibrary *preferences_lib = BKE_preferences_asset_library_containing_path(
+  if (bUserAssetLibrary *preferences_lib = BLK_preferences_asset_library_containing_path(
           &U, input_path.c_str()))
   {
     return preferences_lib->resolved_dirpath;
@@ -429,12 +429,12 @@ void AssetLibrary::on_blend_save_handler_register()
   on_save_callback_store_.func = asset_library_on_save_post;
   on_save_callback_store_.arg = this;
 
-  BKE_callback_add(&on_save_callback_store_, BKE_CB_EVT_SAVE_POST);
+  BLK_callback_add(&on_save_callback_store_, BLK_CB_EVT_SAVE_POST);
 }
 
 void AssetLibrary::on_blend_save_handler_unregister()
 {
-  BKE_callback_remove(&on_save_callback_store_, BKE_CB_EVT_SAVE_POST);
+  BLK_callback_remove(&on_save_callback_store_, BLK_CB_EVT_SAVE_POST);
   on_save_callback_store_.func = nullptr;
   on_save_callback_store_.arg = nullptr;
 }
@@ -510,7 +510,7 @@ Vector<AssetLibraryReference> all_valid_asset_library_refs()
   }
 
   for (const auto [i, asset_library] : U.asset_libraries.enumerate()) {
-    if (!BKE_preferences_asset_library_is_valid(&U, &asset_library, true)) {
+    if (!BLK_preferences_asset_library_is_valid(&U, &asset_library, true)) {
       continue;
     }
     AssetLibraryReference library_ref{};

@@ -6,7 +6,7 @@
  * \ingroup gpu
  */
 
-#include "BKE_material.hh"
+#include "BLK_material.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_init_exit.hh" /* interface */
@@ -50,7 +50,7 @@ void GPU_exit()
 
   GPU_pass_cache_free();
 
-  BKE_material_defaults_free_gpu();
+  BLK_material_defaults_free_gpu();
   GPU_shader_free_builtin_shaders();
 
   gpu_backend_delete_resources();

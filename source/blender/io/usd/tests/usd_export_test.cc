@@ -19,10 +19,10 @@
 #include "DNA_mesh_types.h"
 #include "DNA_node_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh_types.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh_types.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_listbase.hh"
@@ -31,7 +31,7 @@
 
 #include "BLO_readfile.hh"
 
-#include "BKE_node_runtime.hh"
+#include "BLK_node_runtime.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -282,7 +282,7 @@ TEST_F(UsdExportTest, usd_export_material)
   EXPECT_EQ(bfile->main->materials.count(), 7);
 
   Material *material = reinterpret_cast<Material *>(
-      BKE_libblock_find_name(bfile->main, ID_MA, "Material"));
+      BLK_libblock_find_name(bfile->main, ID_MA, "Material"));
 
   EXPECT_TRUE(bool(material));
 

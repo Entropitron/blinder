@@ -9,11 +9,11 @@
 #include "ANIM_keyframing.hh"
 #include "ANIM_keyingsets.hh"
 
-#include "BKE_animsys.hh"
-#include "BKE_context.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
+#include "BLK_animsys.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
@@ -40,7 +40,7 @@ void keyingset_info_register(KeyingSetInfo *keyingset_info)
   /* Create a new KeyingSet
    * - inherit name and keyframing settings from the typeinfo
    */
-  KeyingSet *keyingset = BKE_keyingset_add(&builtin_keyingsets,
+  KeyingSet *keyingset = BLK_keyingset_add(&builtin_keyingsets,
                                            keyingset_info->idname,
                                            keyingset_info->name,
                                            eKS_Settings{},
@@ -66,7 +66,7 @@ void keyingset_info_unregister(Main *bmain, KeyingSetInfo *keyingset_info)
     if (!STREQ(keyingset.typeinfo, keyingset_info->idname)) {
       continue;
     }
-    BKE_keyingset_free_paths(&keyingset);
+    BLK_keyingset_free_paths(&keyingset);
     BLI_remlink(&builtin_keyingsets, &keyingset);
 
     for (Scene &scene : bmain->scenes) {
@@ -90,7 +90,7 @@ void keyingset_infos_exit()
     BLI_freelinkN(&keyingset_type_infos, &keyingset_info);
   }
 
-  BKE_keyingsets_free(&builtin_keyingsets);
+  BLK_keyingsets_free(&builtin_keyingsets);
 }
 
 bool keyingset_find_id(KeyingSet *keyingset, ID *id)
@@ -220,10 +220,10 @@ ModifyKeyReturn validate_keyingset(bContext *C, Vector<PointerRNA> *sources, Key
   KeyingSetInfo *keyingset_info = keyingset_info_find_name(keyingset->typeinfo);
 
   /* Clear all existing paths
-   * NOTE: BKE_keyingset_free_paths() frees all of the paths for the KeyingSet, but not the set
+   * NOTE: BLK_keyingset_free_paths() frees all of the paths for the KeyingSet, but not the set
    * itself.
    */
-  BKE_keyingset_free_paths(keyingset);
+  BLK_keyingset_free_paths(keyingset);
 
   /* Get the associated 'type info' for this KeyingSet. */
   if (keyingset_info == nullptr) {
@@ -351,7 +351,7 @@ static int insert_key_to_keying_set_path(bContext *C,
   /* For each possible index, perform operation
    * - Assume that array-length is greater than index. */
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
-  const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(depsgraph,
+  const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(depsgraph,
                                                                                     frame);
   int keyed_channels = 0;
 
@@ -446,7 +446,7 @@ int apply_keyingset(bContext *C,
   for (KS_Path &keyingset_path : keyingset->paths) {
     /* Skip path if no ID pointer is specified. */
     if (keyingset_path.id == nullptr) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_WARNING,
                   "Skipping path in keying set, as it has no ID (KS = '%s', path = '%s[%d]')",
                   keyingset->name,
@@ -455,7 +455,7 @@ int apply_keyingset(bContext *C,
       continue;
     }
 
-    if (!BKE_id_is_editable(bmain, keyingset_path.id)) {
+    if (!BLK_id_is_editable(bmain, keyingset_path.id)) {
       continue;
     }
 

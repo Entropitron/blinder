@@ -17,10 +17,10 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_rect.hh"
 
-#include "BKE_context.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_context.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
 
 #include "ED_node.hh"
 
@@ -395,7 +395,7 @@ static void special_aftertrans_update__node(bContext *C, TransInfo *t)
           bke::node_remove_node(bmain, *ntree, node, true);
         }
       }
-      BKE_main_ensure_invariants(*bmain, ntree->id);
+      BLK_main_ensure_invariants(*bmain, ntree->id);
     }
   }
 

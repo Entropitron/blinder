@@ -11,9 +11,9 @@
 #include "DNA_modifier_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_multires.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_multires.hh"
 #include "BLI_math_vector_c.hh"
 
 #include "multires_reshape.hh"

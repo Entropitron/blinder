@@ -15,7 +15,7 @@
 
 #include "util/task.h"
 
-#include "BKE_material.hh"
+#include "BLK_material.hh"
 #include "DNA_light_types.h"
 #include "DNA_material_types.h"
 #include "DNA_pointcloud_types.h"
@@ -89,12 +89,12 @@ array<Node *> BlenderSync::find_used_shaders(blinder::Object &b_ob)
   blinder::Material *material_override = view_layer.material_override;
   Shader *default_shader = get_default_shader(scene, b_ob);
 
-  for (const int i : blinder::IndexRange(BKE_object_material_count_eval(&b_ob))) {
+  for (const int i : blinder::IndexRange(BLK_object_material_count_eval(&b_ob))) {
     if (material_override) {
       find_shader(&material_override->id, used_shaders, default_shader);
     }
     else {
-      blinder::Material *b_material = BKE_object_material_get(&b_ob, i + 1);
+      blinder::Material *b_material = BLK_object_material_get(&b_ob, i + 1);
       find_shader(reinterpret_cast<blinder::ID *>(b_material), used_shaders, default_shader);
     }
   }
@@ -119,7 +119,7 @@ Geometry *BlenderSync::sync_geometry(BObjectInfo &b_ob_info,
   /* Test if we can instance or if the object is modified. */
   const Geometry::Type geom_type = determine_geom_type(b_ob_info, use_particle_hair);
   blinder::ID *const b_key_id = (b_ob_info.is_real_object_data() &&
-                                 BKE_object_is_modified(*b_ob_info.real_object)) ?
+                                 BLK_object_is_modified(*b_ob_info.real_object)) ?
                                     &b_ob_info.real_object->id :
                                     b_ob_info.object_data;
   const GeometryKey key(b_key_id, geom_type);
@@ -201,7 +201,7 @@ Geometry *BlenderSync::sync_geometry(BObjectInfo &b_ob_info,
 
   geometry_synced.insert(geom);
 
-  geom->name = ustring(BKE_id_name(*b_ob_info.object_data));
+  geom->name = ustring(BLK_id_name(*b_ob_info.object_data));
 
   /* Store the shaders immediately for the object attribute code. */
   geom->set_used_shaders(used_shaders);
@@ -211,7 +211,7 @@ Geometry *BlenderSync::sync_geometry(BObjectInfo &b_ob_info,
       return;
     }
 
-    progress.set_sync_status("Synchronizing object", BKE_id_name(b_ob_info.real_object->id));
+    progress.set_sync_status("Synchronizing object", BLK_id_name(b_ob_info.real_object->id));
 
     if (geom->is_light()) {
       Light *light = static_cast<Light *>(geom);

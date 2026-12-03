@@ -30,19 +30,19 @@
 #include "BLI_string_ref.hh"
 #include "BLI_sys_types.hh"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_camera.h"
-#include "BKE_colorband.hh"
-#include "BKE_compositor.hh"
-#include "BKE_idprop.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh_legacy_convert.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_paint.hh"
-#include "BKE_paint_types.hh"
-#include "BKE_screen.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_camera.h"
+#include "BLK_colorband.hh"
+#include "BLK_compositor.hh"
+#include "BLK_idprop.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh_legacy_convert.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_paint.hh"
+#include "BLK_paint_types.hh"
+#include "BLK_screen.hh"
 
 #include "NOD_geometry_nodes_srna.hh"
 
@@ -100,9 +100,9 @@ static float version_503_camera_view_viewfac(const int sensor_fit,
                                              const int winy,
                                              const float frame_aspect)
 {
-  const float2 frame_size = BKE_camera_frame_size(winx, winy, frame_aspect);
+  const float2 frame_size = BLK_camera_frame_size(winx, winy, frame_aspect);
 
-  return (BKE_camera_sensor_fit(sensor_fit, 1.0f, frame_aspect) == CAMERA_SENSOR_FIT_HOR) ?
+  return (BLK_camera_sensor_fit(sensor_fit, 1.0f, frame_aspect) == CAMERA_SENSOR_FIT_HOR) ?
              frame_size.x :
              frame_size.y;
 }
@@ -126,14 +126,14 @@ static void version_503_camera_view_fit(RegionView3D *rv3d,
   const float viewfac_new = version_503_camera_view_viewfac(sensor_fit, winx, winy, render_aspect);
 
   /* Adjust zoom factor. */
-  const float zoomfac_old = BKE_screen_view3d_zoom_to_fac(rv3d->camzoom);
+  const float zoomfac_old = BLK_screen_view3d_zoom_to_fac(rv3d->camzoom);
   rv3d->camzoom = math::clamp(
-      BKE_screen_view3d_zoom_from_fac(zoomfac_old * viewfac_old / viewfac_new),
+      BLK_screen_view3d_zoom_from_fac(zoomfac_old * viewfac_old / viewfac_new),
       float(RV3D_CAMZOOM_MIN),
       float(RV3D_CAMZOOM_MAX));
 
   /* Adjust panning. */
-  const float zoomfac_new = BKE_screen_view3d_zoom_to_fac(rv3d->camzoom);
+  const float zoomfac_new = BLK_screen_view3d_zoom_to_fac(rv3d->camzoom);
   rv3d->camdx = math::clamp(rv3d->camdx * zoomfac_old / zoomfac_new, -1.0f, 1.0f);
   rv3d->camdy = math::clamp(rv3d->camdy * zoomfac_old / zoomfac_new, -1.0f, 1.0f);
 }
@@ -343,7 +343,7 @@ void do_versions_after_linking_503(FileData * /*fd*/, Main *bmain)
   }
 
   /**
-   * Always bump subversion in BKE_blender_version.h when adding versioning
+   * Always bump subversion in BLK_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
    *
    * \note Keep this message at the bottom of the function.
@@ -362,10 +362,10 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
           /* The "Paint" brush asset was renamed to "Add Weight", find it via the default instead
            * of hard-coding the new name. */
           if (std::optional<AssetWeakReference> paint_brush_asset_reference =
-                  BKE_paint_brush_type_default_reference(bke::paint::AssetCategory::MeshWeight,
+                  BLK_paint_brush_type_default_reference(bke::paint::AssetCategory::MeshWeight,
                                                          WPAINT_BRUSH_TYPE_DRAW))
           {
-            BKE_paint_brush_set(bmain, &wpaint->paint, *paint_brush_asset_reference);
+            BLK_paint_brush_set(bmain, &wpaint->paint, *paint_brush_asset_reference);
           }
         }
       }
@@ -409,7 +409,7 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       if (ELEM(brush.ob_mode, OB_MODE_WEIGHT_PAINT, OB_MODE_VERTEX_PAINT)) {
         if (brush.mesh_automasking_settings == nullptr) {
           brush.mesh_automasking_settings = MEM_new<MeshAutomaskingSettings>(__func__);
-          brush.mesh_automasking_settings->cavity_curve = BKE_sculpt_default_cavity_curve();
+          brush.mesh_automasking_settings->cavity_curve = BLK_sculpt_default_cavity_curve();
         }
       }
     }
@@ -421,8 +421,8 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 
       if (paint->mesh_automasking_settings == nullptr) {
         paint->mesh_automasking_settings = MEM_new<MeshAutomaskingSettings>("blo_do_versions_520");
-        paint->mesh_automasking_settings->cavity_curve = BKE_sculpt_default_cavity_curve();
-        paint->mesh_automasking_settings->cavity_curve_op = BKE_sculpt_default_cavity_curve();
+        paint->mesh_automasking_settings->cavity_curve = BLK_sculpt_default_cavity_curve();
+        paint->mesh_automasking_settings->cavity_curve_op = BLK_sculpt_default_cavity_curve();
       }
     };
 
@@ -462,14 +462,14 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     for (Brush &brush : bmain->brushes) {
       if (brush.curve_hardness == nullptr) {
         brush.curve_hardness = brush.paint_flags & BRUSH_PAINT_UNUSED_2 ?
-                                   BKE_paint_default_curve_inverted() :
-                                   BKE_paint_default_curve();
+                                   BLK_paint_default_curve_inverted() :
+                                   BLK_paint_default_curve();
       }
       if (brush.curve_auto_smooth == nullptr) {
-        brush.curve_auto_smooth = BKE_paint_default_curve_inverted();
+        brush.curve_auto_smooth = BLK_paint_default_curve_inverted();
       }
       if (brush.curve_spacing == nullptr) {
-        brush.curve_spacing = BKE_paint_default_curve();
+        brush.curve_spacing = BLK_paint_default_curve();
       }
     }
   }
@@ -684,7 +684,7 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
         continue;
       }
 
-      materials.gp_style->gradient = BKE_colorband_add(true);
+      materials.gp_style->gradient = BLK_colorband_add(true);
 
       if (materials.gp_style->flag & GP_MATERIAL_FLIP_FILL) {
         copy_v4_v4(&materials.gp_style->gradient->data[0].r, materials.gp_style->mix_rgba);
@@ -732,7 +732,7 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   }
 
   /**
-   * Always bump subversion in BKE_blender_version.h when adding versioning
+   * Always bump subversion in BLK_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
    *
    * \note Keep this message at the bottom of the function.

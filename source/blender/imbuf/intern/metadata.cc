@@ -15,7 +15,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
 
-#include "BKE_idprop.hh"
+#include "BLK_idprop.hh"
 
 #include "DNA_ID.h" /* ID property definitions. */
 

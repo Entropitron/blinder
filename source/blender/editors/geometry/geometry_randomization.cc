@@ -10,9 +10,9 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_main.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_main.hh"
 
 #include "DEG_depsgraph.hh"
 

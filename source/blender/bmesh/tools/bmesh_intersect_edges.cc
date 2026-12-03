@@ -16,7 +16,7 @@
 #include "BLI_stack_c.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_bvhutils.hh"
+#include "BLK_bvhutils.hh"
 
 #include "atomic_ops.h"
 

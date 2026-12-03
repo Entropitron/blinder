@@ -22,8 +22,8 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-#include "BKE_global.hh"
-#include "BKE_main.hh"
+#include "BLK_global.hh"
+#include "BLK_main.hh"
 
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
@@ -184,7 +184,7 @@ static PyObject *bpy_rna_data_context_enter(BPy_DataContext *self)
     return nullptr;
   }
 
-  Main *bmain_temp = BKE_main_new();
+  Main *bmain_temp = BLK_main_new();
   STRNCPY(bmain_temp->filepath, self->filepath);
 
   PointerRNA ptr = RNA_pointer_create_discrete(nullptr, RNA_BlendData, bmain_temp);
@@ -209,7 +209,7 @@ static PyObject *bpy_rna_data_context_exit(BPy_DataContext *self, PyObject * /*a
     return nullptr;
   }
 
-  BKE_main_free(static_cast<Main *>(self->data_rna->ptr->data));
+  BLK_main_free(static_cast<Main *>(self->data_rna->ptr->data));
   self->data_rna->ptr->invalidate();
   Py_RETURN_NONE;
 }

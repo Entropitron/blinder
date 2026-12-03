@@ -14,7 +14,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_rect.hh"
 
-#include "BKE_colortools.hh"
+#include "BLK_colortools.hh"
 
 #include "DNA_color_types.h"
 #include "IMB_colormanagement.hh"
@@ -262,24 +262,24 @@ void GPU_viewport_colorspace_set(GPUViewport *viewport,
       if (view_settings->curve_mapping->changed_timestamp !=
           viewport->view_settings.curve_mapping->changed_timestamp)
       {
-        BKE_color_managed_view_settings_free(&viewport->view_settings);
+        BLK_color_managed_view_settings_free(&viewport->view_settings);
       }
     }
   }
 
   if (viewport->orig_curve_mapping != view_settings->curve_mapping) {
     viewport->orig_curve_mapping = view_settings->curve_mapping;
-    BKE_color_managed_view_settings_free(&viewport->view_settings);
+    BLK_color_managed_view_settings_free(&viewport->view_settings);
   }
   /* Don't copy the curve mapping already. */
-  BKE_color_managed_view_settings_copy_keep_curve_mapping(&viewport->view_settings, view_settings);
+  BLK_color_managed_view_settings_copy_keep_curve_mapping(&viewport->view_settings, view_settings);
   /* Only copy curve-mapping if needed. Avoid unneeded OCIO cache miss. */
   if (view_settings->curve_mapping && viewport->view_settings.curve_mapping == nullptr) {
-    BKE_color_managed_view_settings_free(&viewport->view_settings);
-    viewport->view_settings.curve_mapping = BKE_curvemapping_copy(view_settings->curve_mapping);
+    BLK_color_managed_view_settings_free(&viewport->view_settings);
+    viewport->view_settings.curve_mapping = BLK_curvemapping_copy(view_settings->curve_mapping);
   }
 
-  BKE_color_managed_display_settings_copy(&viewport->display_settings, display_settings);
+  BLK_color_managed_display_settings_copy(&viewport->display_settings, display_settings);
   viewport->dither = dither;
   viewport->do_color_management = true;
   viewport->use_hdr_display = IMB_colormanagement_display_is_hdr(
@@ -648,7 +648,7 @@ void GPU_viewport_free(GPUViewport *viewport)
 
   gpu_viewport_textures_free(viewport);
 
-  BKE_color_managed_view_settings_free(&viewport->view_settings);
+  BLK_color_managed_view_settings_free(&viewport->view_settings);
   gpu_viewport_batch_free(viewport);
 
   MEM_delete(viewport);

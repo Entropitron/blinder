@@ -4,12 +4,12 @@
 
 #include "testing/testing.h"
 
-#include "BKE_global.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_global.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "DNA_node_types.h"
 
@@ -24,13 +24,13 @@ class TestData {
 
   TestData()
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
     G.main = bmain;
   }
 
   ~TestData()
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
     G.main = nullptr;
   }
 };
@@ -46,7 +46,7 @@ static bNode &add_switch_node(Main &bmain, bNodeTree &tree, const eNodeSocketDat
   bNode &node = *bke::node_add_node(nullptr, tree, "GeometryNodeSwitch"_ustr);
   NodeSwitch &storage = *static_cast<NodeSwitch *>(node.storage);
   storage.input_type = socket_type;
-  BKE_ntree_update_after_single_tree_change(bmain, tree);
+  BLK_ntree_update_after_single_tree_change(bmain, tree);
   return node;
 }
 
@@ -63,7 +63,7 @@ static StructureType infer_switch_output_structure_with_field_condition(
                      *field_node.output_by_identifier("Exists"_ustr),
                      switch_node,
                      *switch_node.input_by_identifier("Switch"_ustr));
-  BKE_ntree_update_after_single_tree_change(*data.bmain, tree);
+  BLK_ntree_update_after_single_tree_change(*data.bmain, tree);
 
   return switch_node.output_by_identifier("Output"_ustr)->runtime->inferred_structure_type;
 }

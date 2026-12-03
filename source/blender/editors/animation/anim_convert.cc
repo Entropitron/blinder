@@ -17,9 +17,9 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_set.hh"
 
-#include "BKE_context.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_lib_id.hh"
+#include "BLK_context.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_lib_id.hh"
 
 #include "ANIM_action.hh"
 #include "ANIM_action_iterators.hh"
@@ -140,7 +140,7 @@ class KeyframeIterator {
     bool frame_has_key;
     for (const int i : fcurves_.index_range()) {
       const FCurve *fcurve = fcurves_[i];
-      const int index = BKE_fcurve_bezt_binarysearch_index(
+      const int index = BLK_fcurve_bezt_binarysearch_index(
           fcurve->bezt, range.min, fcurve->totvert, &frame_has_key);
       key_indices_[i] = index;
     }
@@ -376,7 +376,7 @@ static bool convert_rotation_mode_channelbag(animrig::Channelbag &channelbag,
     /* There were no rotation FCurves to read from. In that case don't insert the
      * `insertion_buffer` FCurves into the channelbag. */
     for (FCurve *fcurve : insertion_buffer) {
-      BKE_fcurve_free(fcurve);
+      BLK_fcurve_free(fcurve);
     }
     return false;
   }
@@ -390,7 +390,7 @@ static bool convert_rotation_mode_channelbag(animrig::Channelbag &channelbag,
     channelbag.fcurve_append(*fcurve);
     bActionGroup &grp = channelbag.channel_group_ensure(transformable.fcurve_group_name());
     channelbag.fcurve_assign_to_channel_group(*fcurve, grp);
-    BKE_fcurve_handles_recalc(*fcurve);
+    BLK_fcurve_handles_recalc(*fcurve);
   }
   return true;
 }
@@ -426,7 +426,7 @@ bool convert_rotation_keys(const ed::AnimTransformable &transformable,
       for (const int i : IndexRange(rotation_mode_fcurve->totvert)) {
         rotation_mode_fcurve->bezt[i].vec[1][1] = to_mode;
       }
-      BKE_fcurve_handles_recalc(*rotation_mode_fcurve);
+      BLK_fcurve_handles_recalc(*rotation_mode_fcurve);
     }
   }
 
@@ -490,7 +490,7 @@ void convert_to_rotation_mode(bContext &C,
                               const bool bake)
 {
   Main *bmain = CTX_data_main(&C);
-  if (!BKE_id_is_editable(bmain, transformable.owner_id())) {
+  if (!BLK_id_is_editable(bmain, transformable.owner_id())) {
     return;
   }
   /* A map built per action to make it quicker to find the FCurves by RNA path. */
@@ -500,7 +500,7 @@ void convert_to_rotation_mode(bContext &C,
   animrig::foreach_action_slot_use(
       *transformable.owner_id(),
       [&](animrig::Action &action, const animrig::slot_handle_t slot_handle) {
-        if (!BKE_id_is_editable(bmain, &action.id)) {
+        if (!BLK_id_is_editable(bmain, &action.id)) {
           return true;
         }
         if (!data_map.contains({&action, slot_handle})) {

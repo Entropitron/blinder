@@ -14,13 +14,13 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_task.hh"
 
-#include "BKE_attribute_math.hh"
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_mesh.hh"
 
-#include "BKE_curve_to_mesh.hh"
+#include "BLK_curve_to_mesh.hh"
 
 namespace blinder::bke {
 
@@ -912,7 +912,7 @@ Mesh *curve_to_mesh_sweep(const CurvesGeometry &main,
   }
 
   /* Add the position attribute later so it can be shared in some cases. */
-  Mesh *mesh = BKE_mesh_new_nomain(
+  Mesh *mesh = BLK_mesh_new_nomain(
       0, offsets.edge.last(), offsets.face.last(), offsets.loop.last());
   mesh->attribute_storage.wrap().remove("position");
   mesh->verts_num = offsets.vert.last();

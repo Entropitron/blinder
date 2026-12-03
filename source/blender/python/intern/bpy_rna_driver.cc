@@ -12,7 +12,7 @@
 
 #include "DNA_anim_types.h"
 
-#include "BKE_fcurve_driver.h"
+#include "BLK_fcurve_driver.h"
 
 #include "RNA_access.hh"
 

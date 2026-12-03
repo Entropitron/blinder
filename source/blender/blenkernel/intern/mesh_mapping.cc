@@ -21,9 +21,9 @@
 #include "BLI_task.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
 #include "BLI_memarena.hh"
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
@@ -34,7 +34,7 @@ namespace blinder {
 /** \name Mesh Connectivity Mapping
  * \{ */
 
-UvVertMap *BKE_mesh_uv_vert_map_create(OffsetIndices<int> faces,
+UvVertMap *BLK_mesh_uv_vert_map_create(OffsetIndices<int> faces,
                                        Span<int> corner_verts,
                                        Span<float2> uv_map,
                                        int verts_num,
@@ -52,7 +52,7 @@ UvVertMap *BKE_mesh_uv_vert_map_create(OffsetIndices<int> faces,
   vmap->vert = MEM_new_array_zeroed<UvMapVert *>(size_t(verts_num), "UvMapVert*");
 
   if (!vmap->vert || !vmap->buf) {
-    BKE_mesh_uv_vert_map_free(vmap);
+    BLK_mesh_uv_vert_map_free(vmap);
     return nullptr;
   }
 
@@ -131,12 +131,12 @@ UvVertMap *BKE_mesh_uv_vert_map_create(OffsetIndices<int> faces,
   return vmap;
 }
 
-UvMapVert *BKE_mesh_uv_vert_map_get_vert(UvVertMap *vmap, uint v)
+UvMapVert *BLK_mesh_uv_vert_map_get_vert(UvVertMap *vmap, uint v)
 {
   return vmap->vert[v];
 }
 
-void BKE_mesh_uv_vert_map_free(UvVertMap *vmap)
+void BLK_mesh_uv_vert_map_free(UvVertMap *vmap)
 {
   if (vmap) {
     if (vmap->vert) {
@@ -149,7 +149,7 @@ void BKE_mesh_uv_vert_map_free(UvVertMap *vmap)
   }
 }
 
-void BKE_mesh_vert_corner_tri_map_create(MeshElemMap **r_map,
+void BLK_mesh_vert_corner_tri_map_create(MeshElemMap **r_map,
                                          int **r_mem,
                                          const int totvert,
                                          const int3 *corner_tris,
@@ -191,7 +191,7 @@ void BKE_mesh_vert_corner_tri_map_create(MeshElemMap **r_map,
   *r_mem = indices;
 }
 
-void BKE_mesh_origindex_map_create(MeshElemMap **r_map,
+void BLK_mesh_origindex_map_create(MeshElemMap **r_map,
                                    int **r_mem,
                                    const int totsource,
                                    const int *final_origindex,
@@ -232,7 +232,7 @@ void BKE_mesh_origindex_map_create(MeshElemMap **r_map,
   *r_mem = indices;
 }
 
-void BKE_mesh_origindex_map_create_corner_tri(MeshElemMap **r_map,
+void BLK_mesh_origindex_map_create_corner_tri(MeshElemMap **r_map,
                                               int **r_mem,
                                               const OffsetIndices<int> faces,
                                               const int *corner_tri_faces,
@@ -663,7 +663,7 @@ static int *mesh_calc_smoothgroups(const int edges_num,
   return face_groups;
 }
 
-int *BKE_mesh_calc_smoothgroups(int edges_num,
+int *BLK_mesh_calc_smoothgroups(int edges_num,
                                 const OffsetIndices<int> faces,
                                 const Span<int> corner_edges,
                                 const Span<bool> sharp_edges,
@@ -674,7 +674,7 @@ int *BKE_mesh_calc_smoothgroups(int edges_num,
       edges_num, 0, faces, corner_edges, {}, sharp_edges, sharp_faces, r_totgroup, false, false);
 }
 
-int *BKE_mesh_calc_smoothgroups_bitflags(int edges_num,
+int *BLK_mesh_calc_smoothgroups_bitflags(int edges_num,
                                          int verts_num,
                                          const OffsetIndices<int> faces,
                                          const Span<int> corner_edges,
@@ -698,7 +698,7 @@ int *BKE_mesh_calc_smoothgroups_bitflags(int edges_num,
 
 #define MISLAND_DEFAULT_BUFSIZE 64
 
-void BKE_mesh_loop_islands_init(MeshIslandStore *island_store,
+void BLK_mesh_loop_islands_init(MeshIslandStore *island_store,
                                 const short item_type,
                                 const int items_num,
                                 const short island_type,
@@ -732,7 +732,7 @@ void BKE_mesh_loop_islands_init(MeshIslandStore *island_store,
       BLI_memarena_alloc(mem, sizeof(*island_store->innercuts) * island_store->islands_num_alloc));
 }
 
-void BKE_mesh_loop_islands_clear(MeshIslandStore *island_store)
+void BLK_mesh_loop_islands_clear(MeshIslandStore *island_store)
 {
   island_store->item_type = MISLAND_TYPE_NONE;
   island_store->items_to_islands_num = 0;
@@ -752,7 +752,7 @@ void BKE_mesh_loop_islands_clear(MeshIslandStore *island_store)
   island_store->islands_num_alloc = 0;
 }
 
-void BKE_mesh_loop_islands_free(MeshIslandStore *island_store)
+void BLK_mesh_loop_islands_free(MeshIslandStore *island_store)
 {
   if (island_store->mem) {
     BLI_memarena_free(island_store->mem);
@@ -760,7 +760,7 @@ void BKE_mesh_loop_islands_free(MeshIslandStore *island_store)
   }
 }
 
-void BKE_mesh_loop_islands_add(MeshIslandStore *island_store,
+void BLK_mesh_loop_islands_add(MeshIslandStore *island_store,
                                const int item_num,
                                const int *items_indices,
                                const int num_island_items,
@@ -835,8 +835,8 @@ static bool mesh_calc_islands_loop_face_uv(const int totedge,
 
   int grp_idx;
 
-  BKE_mesh_loop_islands_clear(r_island_store);
-  BKE_mesh_loop_islands_init(r_island_store,
+  BLK_mesh_loop_islands_clear(r_island_store);
+  BLK_mesh_loop_islands_init(r_island_store,
                              MISLAND_TYPE_LOOP,
                              int(corner_edges.size()),
                              MISLAND_TYPE_POLY,
@@ -920,7 +920,7 @@ static bool mesh_calc_islands_loop_face_uv(const int totedge,
       }
     }
 
-    BKE_mesh_loop_islands_add(r_island_store,
+    BLK_mesh_loop_islands_add(r_island_store,
                               num_lidx,
                               loop_indices,
                               num_pidx,
@@ -944,7 +944,7 @@ static bool mesh_calc_islands_loop_face_uv(const int totedge,
   return true;
 }
 
-bool BKE_mesh_calc_islands_loop_face_edgeseam(const Span<float3> vert_positions,
+bool BLK_mesh_calc_islands_loop_face_edgeseam(const Span<float3> vert_positions,
                                               const Span<int2> edges,
                                               const Span<bool> uv_seams,
                                               const OffsetIndices<int> faces,

@@ -9,7 +9,7 @@
 #include "BLI_memory_cache_file_load.hh"
 #include "BLI_string.hh"
 
-#include "BKE_report.hh"
+#include "BLK_report.hh"
 
 #include "IO_csv.hh"
 
@@ -70,8 +70,8 @@ static void node_geo_exec(GeoNodeExecParams params)
         STRNCPY(import_params.filepath, path->c_str());
 
         ReportList reports;
-        BKE_reports_init(&reports, RPT_STORE);
-        BLI_SCOPED_DEFER([&]() { BKE_reports_free(&reports); });
+        BLK_reports_init(&reports, RPT_STORE);
+        BLI_SCOPED_DEFER([&]() { BLK_reports_free(&reports); });
         import_params.reports = &reports;
 
         PointCloud *pointcloud = io::csv::import_csv_as_pointcloud(import_params);

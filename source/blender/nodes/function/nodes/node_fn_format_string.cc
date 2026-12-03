@@ -20,7 +20,7 @@
 #include "NOD_socket_items_ops.hh"
 #include "NOD_socket_items_ui.hh"
 
-#include "BKE_path_templates.hh"
+#include "BLK_path_templates.hh"
 
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
@@ -212,7 +212,7 @@ static FormatPatternInfo get_pattern_by_type_impl(const CPPType &type)
     /* Sign. */
     pattern += "[+\\- ]?";
     /* '#' for alternate form is omitted for better potential future compatibility with
-     * path templates (#BKE_path_apply_template). */
+     * path templates (#BLK_path_apply_template). */
     /* Sign-aware zero padding. */
     pattern += "0?";
   }
@@ -565,7 +565,7 @@ static void format_with_hash_syntax(const StringRef format_pattern,
     mask.foreach_index([&](const int64_t i) {
       std::string &output = r_formatted_strings[i];
       const float value = input.get<float>(i);
-      if (const std::optional<std::string> value_str = BKE_path_template_format_float(
+      if (const std::optional<std::string> value_str = BLK_path_template_format_float(
               format_pattern, value))
       {
         output.append(*value_str);
@@ -580,7 +580,7 @@ static void format_with_hash_syntax(const StringRef format_pattern,
     mask.foreach_index([&](const int64_t i) {
       std::string &output = r_formatted_strings[i];
       const int64_t value = input.get<int>(i);
-      if (const std::optional<std::string> value_str = BKE_path_template_format_int(format_pattern,
+      if (const std::optional<std::string> value_str = BLK_path_template_format_int(format_pattern,
                                                                                     value))
       {
         output.append(*value_str);

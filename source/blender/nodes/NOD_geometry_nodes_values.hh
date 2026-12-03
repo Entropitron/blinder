@@ -8,10 +8,10 @@
 
 #pragma once
 
-#include "BKE_geometry_set.hh"
-#include "BKE_node.hh"
-#include "BKE_node_socket_value.hh"
-#include "BKE_volume_grid_fwd.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_node.hh"
+#include "BLK_node_socket_value.hh"
+#include "BLK_volume_grid_fwd.hh"
 
 #include "BLI_color_types.hh"
 #include "BLI_math_quaternion_types.hh"

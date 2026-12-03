@@ -14,10 +14,10 @@
 
 #include "DNA_ID.h"
 
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_main_idmap.hh" /* own include */
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_main_idmap.hh" /* own include */
 
 namespace blinder {
 
@@ -28,7 +28,7 @@ namespace blinder {
  */
 
 /* -------------------------------------------------------------------- */
-/** \name BKE_main_idmap API
+/** \name BLK_main_idmap API
  *
  * Cache ID (name, library lookups).
  * This doesn't account for adding/removing data-blocks,
@@ -77,7 +77,7 @@ static IDNameLib_TypeMap *main_idmap_from_idcode(IDNameLib_Map *id_map, short id
   return nullptr;
 }
 
-IDNameLib_Map *BKE_main_idmap_create(Main *bmain,
+IDNameLib_Map *BLK_main_idmap_create(Main *bmain,
                                      const bool create_valid_ids_set,
                                      Main *old_bmain,
                                      const int idmap_types)
@@ -90,7 +90,7 @@ IDNameLib_Map *BKE_main_idmap_create(Main *bmain,
   while (index < INDEX_ID_MAX) {
     IDNameLib_TypeMap *type_map = &id_map->type_maps[index];
     type_map->map = nullptr;
-    type_map->id_type = BKE_idtype_idcode_iter_step(&index);
+    type_map->id_type = BLK_idtype_idcode_iter_step(&index);
     BLI_assert(type_map->id_type != 0);
   }
   BLI_assert(index == INDEX_ID_MAX);
@@ -110,9 +110,9 @@ IDNameLib_Map *BKE_main_idmap_create(Main *bmain,
   }
 
   if (create_valid_ids_set) {
-    id_map->valid_id_pointers = BKE_main_set_create(bmain, nullptr);
+    id_map->valid_id_pointers = BLK_main_set_create(bmain, nullptr);
     if (old_bmain != nullptr) {
-      id_map->valid_id_pointers = BKE_main_set_create(old_bmain, id_map->valid_id_pointers);
+      id_map->valid_id_pointers = BLK_main_set_create(old_bmain, id_map->valid_id_pointers);
     }
   }
   else {
@@ -122,7 +122,7 @@ IDNameLib_Map *BKE_main_idmap_create(Main *bmain,
   return id_map;
 }
 
-void BKE_main_idmap_insert_id(IDNameLib_Map *id_map, ID *id)
+void BLK_main_idmap_insert_id(IDNameLib_Map *id_map, ID *id)
 {
   if (id_map->idmap_types & MAIN_IDMAP_TYPE_NAME) {
     const short id_type = GS(id->name);
@@ -147,7 +147,7 @@ void BKE_main_idmap_insert_id(IDNameLib_Map *id_map, ID *id)
   }
 }
 
-void BKE_main_idmap_remove_id(IDNameLib_Map *id_map, const ID *id)
+void BLK_main_idmap_remove_id(IDNameLib_Map *id_map, const ID *id)
 {
   if (id_map->idmap_types & MAIN_IDMAP_TYPE_NAME) {
     const short id_type = GS(id->name);
@@ -171,7 +171,7 @@ void BKE_main_idmap_remove_id(IDNameLib_Map *id_map, const ID *id)
   }
 }
 
-Main *BKE_main_idmap_main_get(IDNameLib_Map *id_map)
+Main *BLK_main_idmap_main_get(IDNameLib_Map *id_map)
 {
   return id_map->bmain;
 }
@@ -193,7 +193,7 @@ static bool idkey_cmp(const void *a, const void *b)
   return !STREQ(idkey_a->name, idkey_b->name) || (idkey_a->lib != idkey_b->lib);
 }
 
-ID *BKE_main_idmap_lookup_name(IDNameLib_Map *id_map,
+ID *BLK_main_idmap_lookup_name(IDNameLib_Map *id_map,
                                short id_type,
                                const char *name,
                                const Library *lib)
@@ -226,7 +226,7 @@ ID *BKE_main_idmap_lookup_name(IDNameLib_Map *id_map,
   return static_cast<ID *>(BLI_ghash_lookup(type_map->map, &key_lookup));
 }
 
-ID *BKE_main_idmap_lookup_id(IDNameLib_Map *id_map, const ID *id)
+ID *BLK_main_idmap_lookup_id(IDNameLib_Map *id_map, const ID *id)
 {
   /* When used during undo/redo, this function cannot assume that given id points to valid memory
    * (i.e. has not been freed),
@@ -235,12 +235,12 @@ ID *BKE_main_idmap_lookup_id(IDNameLib_Map *id_map, const ID *id)
    * when trying to get ID name).
    */
   if (id_map->valid_id_pointers == nullptr || id_map->valid_id_pointers->contains(id)) {
-    return BKE_main_idmap_lookup_name(id_map, GS(id->name), id->name + 2, id->lib);
+    return BLK_main_idmap_lookup_name(id_map, GS(id->name), id->name + 2, id->lib);
   }
   return nullptr;
 }
 
-ID *BKE_main_idmap_lookup_uid(IDNameLib_Map *id_map, const uint session_uid)
+ID *BLK_main_idmap_lookup_uid(IDNameLib_Map *id_map, const uint session_uid)
 {
   if (id_map->idmap_types & MAIN_IDMAP_TYPE_UID) {
     return id_map->uid_map->lookup_default(session_uid, nullptr);
@@ -248,7 +248,7 @@ ID *BKE_main_idmap_lookup_uid(IDNameLib_Map *id_map, const uint session_uid)
   return nullptr;
 }
 
-void BKE_main_idmap_clear(IDNameLib_Map &id_map)
+void BLK_main_idmap_clear(IDNameLib_Map &id_map)
 {
   if (id_map.idmap_types & MAIN_IDMAP_TYPE_NAME) {
     for (IDNameLib_TypeMap &type_map : id_map.type_maps) {
@@ -266,7 +266,7 @@ void BKE_main_idmap_clear(IDNameLib_Map &id_map)
   }
 }
 
-void BKE_main_idmap_destroy(IDNameLib_Map *id_map)
+void BLK_main_idmap_destroy(IDNameLib_Map *id_map)
 {
   if (id_map->idmap_types & MAIN_IDMAP_TYPE_NAME) {
     for (IDNameLib_TypeMap &type_map : id_map->type_maps) {

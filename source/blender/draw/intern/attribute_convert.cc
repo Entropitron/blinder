@@ -8,7 +8,7 @@
 
 #include "BLI_array_utils.hh"
 
-#include "BKE_attribute_math.hh"
+#include "BLK_attribute_math.hh"
 
 #include "GPU_vertex_buffer.hh"
 

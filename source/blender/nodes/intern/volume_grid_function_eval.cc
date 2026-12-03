@@ -8,9 +8,9 @@
 
 #include "FN_multi_function.hh"
 
-#include "BKE_node_socket_value.hh"
-#include "BKE_volume_grid.hh"
-#include "BKE_volume_grid_multi_function_eval.hh"
+#include "BLK_node_socket_value.hh"
+#include "BLK_volume_grid.hh"
+#include "BLK_volume_grid_multi_function_eval.hh"
 
 #include "BLT_translation.hh"
 

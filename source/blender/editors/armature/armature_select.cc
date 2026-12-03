@@ -17,13 +17,13 @@
 #include "BLI_rect.hh"
 #include "BLI_string_utils.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_report.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_report.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -358,11 +358,11 @@ static void *ed_armature_pick_bone_impl(
     Vector<Base *> bases;
 
     if (vc.obedit != nullptr) {
-      bases = BKE_view_layer_array_from_bases_in_edit_mode(
+      bases = BLK_view_layer_array_from_bases_in_edit_mode(
           *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
     }
     else {
-      bases = BKE_object_pose_base_array_get(*vc.bmain, vc.scene, vc.view_layer, vc.v3d);
+      bases = BLK_object_pose_base_array_get(*vc.bmain, vc.scene, vc.view_layer, vc.v3d);
     }
 
     void *bone = ed_armature_pick_bone_from_selectbuffer_impl(
@@ -522,7 +522,7 @@ static wmOperatorStatus armature_select_linked_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -585,7 +585,7 @@ static wmOperatorStatus armature_select_linked_pick_invoke(bContext *C,
   const bool all_forks = RNA_boolean_get(op->ptr, "all_forks");
 
   view3d_operator_needs_gpu(C);
-  BKE_object_update_select_id(CTX_data_main(C));
+  BLK_object_update_select_id(CTX_data_main(C));
 
   Base *base = nullptr;
   EditBone *ebone_active = ED_armature_pick_ebone(C, event->mval, true, &base);
@@ -747,7 +747,7 @@ static EditBone *get_nearest_editbonepoint(
 cache_end:
   view3d_gpu_select_cache_end();
 
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode_unique_data(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode_unique_data(
       *vc->bmain, vc->scene, vc->view_layer, vc->v3d);
   /* See if there are any selected bones in this group */
   if (hits > 0) {
@@ -982,7 +982,7 @@ bool ED_armature_edit_deselect_all_visible_multi(bContext *C)
 {
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
-  Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode_unique_data(
+  Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode_unique_data(
       *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
   return ED_armature_edit_deselect_all_multi_ex(bases);
 }
@@ -1021,7 +1021,7 @@ bool ED_armature_edit_select_pick_bone(bContext *C,
     }
     else if (found || params.deselect_all) {
       /* Deselect everything. */
-      Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode_unique_data(
+      Vector<Base *> bases = BLK_view_layer_array_from_bases_in_edit_mode_unique_data(
           *bmain, scene, view_layer, v3d);
       ED_armature_edit_deselect_all_multi_ex(bases);
       changed = true;
@@ -1029,7 +1029,7 @@ bool ED_armature_edit_select_pick_bone(bContext *C,
   }
 
   if (found) {
-    BLI_assert(BKE_object_is_in_editmode(basact->object));
+    BLI_assert(BLK_object_is_in_editmode(basact->object));
     bArmature *arm = id_cast<bArmature *>(basact->object->data);
 
     /* By definition the non-root connected bones have no root point drawn,
@@ -1152,8 +1152,8 @@ bool ED_armature_edit_select_pick_bone(bContext *C,
       arm->act_edbone = ebone;
     }
 
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    if (BKE_view_layer_active_base_get(view_layer) != basact) {
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    if (BLK_view_layer_active_base_get(view_layer) != basact) {
       ed::object::base_activate(C, basact);
     }
 
@@ -1546,7 +1546,7 @@ static wmOperatorStatus armature_de_select_more_exec(bContext *C, wmOperator * /
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     armature_select_more_less(ob, true);
@@ -1584,7 +1584,7 @@ static wmOperatorStatus armature_de_select_less_exec(bContext *C, wmOperator * /
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     armature_select_more_less(ob, false);
@@ -1665,7 +1665,7 @@ static void select_similar_length(bContext *C, const float thresh)
   const float len_min = len / (1.0f + (thresh - FLT_EPSILON));
   const float len_max = len * (1.0f + (thresh + FLT_EPSILON));
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -1712,7 +1712,7 @@ static void select_similar_direction(bContext *C, const float thresh)
   float dir_act[3];
   bone_direction_worldspace_get(ob_act, ebone_act, dir_act);
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -1751,7 +1751,7 @@ static void select_similar_bone_collection(bContext *C)
     collection_names.add(bcoll_ref.bcoll->name);
   }
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -1788,7 +1788,7 @@ static void select_similar_bone_color(bContext *C)
 
   const animrig::BoneColor &active_bone_color = ebone_act->color.wrap();
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -1831,7 +1831,7 @@ static void select_similar_prefix(bContext *C)
     return;
   }
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -1872,7 +1872,7 @@ static void select_similar_suffix(bContext *C)
     return;
   }
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -1904,7 +1904,7 @@ static void select_similar_data_pchan(bContext *C, const size_t bytes_size, cons
   bArmature *arm = id_cast<bArmature *>(obedit->data);
   EditBone *ebone_act = CTX_data_active_bone(C);
 
-  const bPoseChannel *pchan_active = BKE_pose_channel_find_name(obedit->pose, ebone_act->name);
+  const bPoseChannel *pchan_active = BLK_pose_channel_find_name(obedit->pose, ebone_act->name);
 
   /* This will mostly happen for corner cases where the user tried to access this
    * before having any valid pose data for the armature. */
@@ -1915,7 +1915,7 @@ static void select_similar_data_pchan(bContext *C, const size_t bytes_size, cons
   const char *data_active = reinterpret_cast<const char *> POINTER_OFFSET(pchan_active, offset);
   for (EditBone &ebone : *arm->edbo) {
     if (EBONE_SELECTABLE(arm, &ebone)) {
-      const bPoseChannel *pchan = BKE_pose_channel_find_name(obedit->pose, ebone.name);
+      const bPoseChannel *pchan = BLK_pose_channel_find_name(obedit->pose, ebone.name);
       if (pchan) {
         const char *data_test = reinterpret_cast<const char *> POINTER_OFFSET(pchan, offset);
         if (memcmp(data_active, data_test, bytes_size) == 0) {
@@ -2008,7 +2008,7 @@ static wmOperatorStatus armature_select_similar_exec(bContext *C, wmOperator *op
 
   /* Check for active bone */
   if (CTX_data_active_bone(C) == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "Operation requires an active bone");
+    BLK_report(op->reports, RPT_ERROR, "Operation requires an active bone");
     return OPERATOR_CANCELLED;
   }
 
@@ -2202,7 +2202,7 @@ static wmOperatorStatus armature_select_mirror_exec(bContext *C, wmOperator *op)
   const bool active_only = RNA_boolean_get(op->ptr, "only_active");
   const bool extend = RNA_boolean_get(op->ptr, "extend");
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -2321,7 +2321,7 @@ static wmOperatorStatus armature_shortest_path_pick_invoke(bContext *C,
   Base *base_dst = nullptr;
 
   view3d_operator_needs_gpu(C);
-  BKE_object_update_select_id(CTX_data_main(C));
+  BLK_object_update_select_id(CTX_data_main(C));
 
   ebone_src = arm->act_edbone;
   ebone_dst = ED_armature_pick_ebone(C, event->mval, false, &base_dst);
@@ -2388,7 +2388,7 @@ static wmOperatorStatus armature_shortest_path_pick_invoke(bContext *C,
     return OPERATOR_FINISHED;
   }
 
-  BKE_report(op->reports, RPT_WARNING, "Unselectable bone in chain");
+  BLK_report(op->reports, RPT_WARNING, "Unselectable bone in chain");
   return OPERATOR_CANCELLED;
 }
 

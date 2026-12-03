@@ -21,8 +21,8 @@
 /* Needed for the instance iterator. */
 #include "DNA_object_types.h"
 
-#include "BKE_duplilist.hh"
-#include "BKE_object_types.hh"
+#include "BLK_duplilist.hh"
+#include "BLK_object_types.hh"
 
 namespace blinder {
 

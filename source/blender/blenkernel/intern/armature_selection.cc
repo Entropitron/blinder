@@ -8,7 +8,7 @@
 
 #include "ANIM_armature.hh"
 
-#include "BKE_armature.hh"
+#include "BLK_armature.hh"
 
 #include "BLI_listbase.hh"
 
@@ -39,7 +39,7 @@ void find_selected_bones__visit_bone(const bArmature *armature,
 
 }  // namespace
 
-SelectedBonesResult BKE_armature_find_selected_bones(const bArmature *armature,
+SelectedBonesResult BLK_armature_find_selected_bones(const bArmature *armature,
                                                      SelectedBoneCallback callback)
 {
   SelectedBonesResult result;
@@ -50,24 +50,24 @@ SelectedBonesResult BKE_armature_find_selected_bones(const bArmature *armature,
   return result;
 }
 
-BoneNameSet BKE_armature_find_selected_bone_names(const bArmature *armature)
+BoneNameSet BLK_armature_find_selected_bone_names(const bArmature *armature)
 {
   BoneNameSet selected_bone_names;
 
   /* Iterate over the selected bones to fill the set of bone names. */
   auto callback = [&](Bone *bone) { selected_bone_names.add(bone->name); };
-  BKE_armature_find_selected_bones(armature, callback);
+  BLK_armature_find_selected_bones(armature, callback);
   return selected_bone_names;
 }
 
-BoneNameSet BKE_pose_channel_find_selected_names(const Object *object)
+BoneNameSet BLK_pose_channel_find_selected_names(const Object *object)
 {
   if (!object->pose) {
     return {};
   }
 
   BoneNameSet selected_bone_names;
-  const bArmature *armature = BKE_armature_from_object(const_cast<Object *>(object));
+  const bArmature *armature = BLK_armature_from_object(const_cast<Object *>(object));
   /* Since there is a pose, there should be an armature. */
   BLI_assert(armature);
   for (bPoseChannel &pose_bone : object->pose->chanbase) {

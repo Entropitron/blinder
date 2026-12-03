@@ -13,7 +13,7 @@
 #include "DNA_ID.h"  // IWYU pragma: export
 #include "DNA_node_types.h"
 
-#include "BKE_node_legacy_types.hh"  // IWYU pragma: export
+#include "BLK_node_legacy_types.hh"  // IWYU pragma: export
 
 #include "node_util.hh"  // IWYU pragma: export
 

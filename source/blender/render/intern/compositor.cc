@@ -21,15 +21,15 @@
 
 #include "DNA_node_types.h"
 
-#include "BKE_compositor.hh"
-#include "BKE_compute_context_cache.hh"
-#include "BKE_cryptomatte.hh"
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_scene.hh"
-#include "BKE_scene_runtime.hh"
+#include "BLK_compositor.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_cryptomatte.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_scene.hh"
+#include "BLK_scene_runtime.hh"
 
 #include "DRW_engine.hh"
 #include "DRW_render.hh"
@@ -152,7 +152,7 @@ class Context : public compositor::Context {
       size = int2(render_result->rectx, render_result->recty);
     }
     else {
-      BKE_render_resolution(&input_data_.render_data, true, &size.x, &size.y);
+      BLK_render_resolution(&input_data_.render_data, true, &size.x, &size.y);
     }
 
     RE_ReleaseResult(render);
@@ -266,23 +266,23 @@ class Context : public compositor::Context {
 
   void write_viewer_image(const compositor::Result &viewer_result)
   {
-    Image *image = BKE_image_ensure_viewer(G.main, IMA_TYPE_COMPOSITE, "Viewer Node");
+    Image *image = BLK_image_ensure_viewer(G.main, IMA_TYPE_COMPOSITE, "Viewer Node");
 
     ImageUser image_user = {nullptr};
-    const int view_identifier = BKE_scene_multiview_view_id_get(&input_data_.render_data,
+    const int view_identifier = BLK_scene_multiview_view_id_get(&input_data_.render_data,
                                                                 input_data_.view_name.c_str());
     image_user.multi_index = view_identifier;
 
-    if (BKE_scene_multiview_is_render_view_first(&input_data_.render_data,
+    if (BLK_scene_multiview_is_render_view_first(&input_data_.render_data,
                                                  input_data_.view_name.c_str()))
     {
-      BKE_image_ensure_viewer_views(&input_data_.render_data, image, &image_user);
+      BLK_image_ensure_viewer_views(&input_data_.render_data, image, &image_user);
     }
 
     BLI_thread_lock(LOCK_DRAW_IMAGE);
 
     void *lock;
-    ImBuf *image_buffer = BKE_image_acquire_ibuf_gpu(image, &image_user, &lock);
+    ImBuf *image_buffer = BLK_image_acquire_ibuf_gpu(image, &image_user, &lock);
 
     const int2 size = viewer_result.is_single_value() ? this->get_render_size() :
                                                         viewer_result.domain().data_size;
@@ -393,7 +393,7 @@ class Context : public compositor::Context {
     }
 
     IMB_partial_update_mark_full(image_buffer);
-    BKE_image_release_ibuf(image, image_buffer, lock);
+    BLK_image_release_ibuf(image, image_buffer, lock);
     BLI_thread_unlock(LOCK_DRAW_IMAGE);
   }
 
@@ -562,7 +562,7 @@ class Context : public compositor::Context {
     /* We assume the given pass is a Cryptomatte pass and retrieve its layer name. If it wasn't a
      * Cryptomatte pass, the checks below will fail anyway. */
     const std::string combined_pass_name = std::string(view_layer->name) + "." + pass_name;
-    StringRef cryptomatte_layer_name = bke::cryptomatte::BKE_cryptomatte_extract_layer_name(
+    StringRef cryptomatte_layer_name = bke::cryptomatte::BLK_cryptomatte_extract_layer_name(
         combined_pass_name);
 
     struct StampCallbackData {
@@ -572,25 +572,25 @@ class Context : public compositor::Context {
 
     /* Go over the stamp data and add any Cryptomatte related meta data. */
     StampCallbackData callback_data = {cryptomatte_layer_name, &pass.meta_data};
-    BKE_stamp_info_callback(
+    BLK_stamp_info_callback(
         &callback_data,
         render_result->stamp_data,
         [](void *user_data, const char *key, char *value, int /*value_maxncpy*/) {
           StampCallbackData *data = static_cast<StampCallbackData *>(user_data);
 
-          const std::string manifest_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
+          const std::string manifest_key = bke::cryptomatte::BLK_cryptomatte_meta_data_key(
               data->cryptomatte_layer_name, "manifest");
           if (key == manifest_key) {
             data->meta_data->cryptomatte.manifest = value;
           }
 
-          const std::string hash_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
+          const std::string hash_key = bke::cryptomatte::BLK_cryptomatte_meta_data_key(
               data->cryptomatte_layer_name, "hash");
           if (key == hash_key) {
             data->meta_data->cryptomatte.hash = value;
           }
 
-          const std::string conversion_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
+          const std::string conversion_key = bke::cryptomatte::BLK_cryptomatte_meta_data_key(
               data->cryptomatte_layer_name, "conversion");
           if (key == conversion_key) {
             data->meta_data->cryptomatte.conversion = value;
@@ -660,7 +660,7 @@ class Context : public compositor::Context {
   bool write_frame_cache()
   {
     const Scene *original_scene = DEG_get_original(&this->get_scene());
-    const int view_identifier = BKE_scene_multiview_view_id_get(&input_data_.render_data,
+    const int view_identifier = BLK_scene_multiview_view_id_get(&input_data_.render_data,
                                                                 input_data_.view_name.c_str());
     ImBuf *cached_buffer = original_scene->runtime->compositor.cache.get_frame(
         this->get_frame_number(), view_identifier);
@@ -668,21 +668,21 @@ class Context : public compositor::Context {
       return false;
     }
 
-    Image *image = BKE_image_ensure_viewer(G.main, IMA_TYPE_COMPOSITE, "Viewer Node");
+    Image *image = BLK_image_ensure_viewer(G.main, IMA_TYPE_COMPOSITE, "Viewer Node");
 
     ImageUser image_user = {nullptr};
     image_user.multi_index = view_identifier;
 
-    if (BKE_scene_multiview_is_render_view_first(&input_data_.render_data,
+    if (BLK_scene_multiview_is_render_view_first(&input_data_.render_data,
                                                  input_data_.view_name.c_str()))
     {
-      BKE_image_ensure_viewer_views(&input_data_.render_data, image, &image_user);
+      BLK_image_ensure_viewer_views(&input_data_.render_data, image, &image_user);
     }
 
     BLI_thread_lock(LOCK_DRAW_IMAGE);
 
     void *lock;
-    ImBuf *image_buffer = BKE_image_acquire_ibuf_gpu(image, &image_user, &lock);
+    ImBuf *image_buffer = BLK_image_acquire_ibuf_gpu(image, &image_user, &lock);
 
     image_buffer->x = cached_buffer->x;
     image_buffer->y = cached_buffer->y;
@@ -718,7 +718,7 @@ class Context : public compositor::Context {
     IMB_freeImBuf(cached_buffer);
 
     IMB_partial_update_mark_full(image_buffer);
-    BKE_image_release_ibuf(image, image_buffer, lock);
+    BLK_image_release_ibuf(image, image_buffer, lock);
     BLI_thread_unlock(LOCK_DRAW_IMAGE);
 
     return true;

@@ -10,9 +10,9 @@
 
 #include "GEO_grid_samplers.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_volume_enums.hh"
-#include "BKE_volume_grid.hh"
+#include "BLK_attribute.hh"
+#include "BLK_volume_enums.hh"
+#include "BLK_volume_grid.hh"
 
 namespace blinder {
 

@@ -26,10 +26,10 @@
 #include "DNA_modifier_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_deform.hh"
-#include "BKE_modifier.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_deform.hh"
+#include "BLK_modifier.hh"
+#include "BLK_screen.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -58,7 +58,7 @@ static IndexMask selected_indices_from_vertex_group(Span<MDeformVert> vertex_gro
                                                     IndexMaskMemory &memory)
 {
   return IndexMask::from_predicate(vertex_group.index_range(), memory, [&](const int i) {
-    return (BKE_defvert_find_weight(&vertex_group[i], index) > 0.0f) != invert;
+    return (BLK_defvert_find_weight(&vertex_group[i], index) > 0.0f) != invert;
   });
 }
 
@@ -68,7 +68,7 @@ static Array<bool> selection_array_from_vertex_group(Span<MDeformVert> vertex_gr
 {
   Array<bool> selection(vertex_group.size());
   for (const int i : vertex_group.index_range()) {
-    const bool found = BKE_defvert_find_weight(&vertex_group[i], index) > 0.0f;
+    const bool found = BLK_defvert_find_weight(&vertex_group[i], index) > 0.0f;
     selection[i] = (found != invert);
   }
   return selection;
@@ -76,7 +76,7 @@ static Array<bool> selection_array_from_vertex_group(Span<MDeformVert> vertex_gr
 
 static std::optional<Mesh *> calculate_weld(const Mesh &mesh, const WeldModifierData &wmd)
 {
-  const int defgrp_index = BKE_id_defgroup_name_index(&mesh.id, wmd.defgrp_name);
+  const int defgrp_index = BLK_id_defgroup_name_index(&mesh.id, wmd.defgrp_name);
   Span<MDeformVert> vertex_group = get_vertex_group(mesh, defgrp_index);
   const bool invert = (wmd.flag & MOD_WELD_INVERT_VGROUP) != 0;
 
@@ -172,7 +172,7 @@ ModifierTypeInfo modifierType_Weld = {
      eModifierTypeFlag_AcceptsCVs),
     /*icon*/ ICON_AUTOMERGE_OFF, /* TODO: Use correct icon. */
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

@@ -7,8 +7,8 @@
 #include "BLI_math_vector.hh"
 #include "BLI_task.hh"
 
-#include "BKE_geometry_fields.hh"
-#include "BKE_mesh.hh"
+#include "BLK_geometry_fields.hh"
+#include "BLK_mesh.hh"
 
 #include "node_geometry_util.hh"
 

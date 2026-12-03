@@ -15,26 +15,26 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_iterators.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_object.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_iterators.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_object.hh"
 
 #include "DEG_depsgraph_query.hh"
 
 namespace blinder {
 
-BMEditMesh *BKE_editmesh_create(BMesh *bm)
+BMEditMesh *BLK_editmesh_create(BMesh *bm)
 {
   BMEditMesh *em = MEM_new<BMEditMesh>(__func__);
   em->bm = bm;
   return em;
 }
 
-BMEditMesh *BKE_editmesh_copy(BMEditMesh *em)
+BMEditMesh *BLK_editmesh_copy(BMEditMesh *em)
 {
   BMEditMesh *em_copy = MEM_new<BMEditMesh>(__func__);
   *em_copy = *em;
@@ -56,19 +56,19 @@ BMEditMesh *BKE_editmesh_copy(BMEditMesh *em)
   return em_copy;
 }
 
-BMEditMesh *BKE_editmesh_from_object(Object *ob)
+BMEditMesh *BLK_editmesh_from_object(Object *ob)
 {
   BLI_assert(ob->type == OB_MESH);
   return (id_cast<Mesh *>(ob->data))->runtime->edit_mesh.get();
 }
 
-const BMesh *BKE_editmesh_bmesh_get(const Object *ob)
+const BMesh *BLK_editmesh_bmesh_get(const Object *ob)
 {
   const Mesh *mesh = id_cast<const Mesh *>(ob->data);
-  return BKE_editmesh_bmesh_get(mesh);
+  return BLK_editmesh_bmesh_get(mesh);
 }
 
-const BMesh *BKE_editmesh_bmesh_get(const Mesh *mesh)
+const BMesh *BLK_editmesh_bmesh_get(const Mesh *mesh)
 {
   if (!mesh->runtime->edit_mesh) {
     return nullptr;
@@ -76,7 +76,7 @@ const BMesh *BKE_editmesh_bmesh_get(const Mesh *mesh)
   return mesh->runtime->edit_mesh->bm;
 }
 
-BMesh *BKE_editmesh_bmesh_get_for_write(Mesh *mesh)
+BMesh *BLK_editmesh_bmesh_get_for_write(Mesh *mesh)
 {
   if (!mesh->runtime->edit_mesh) {
     return nullptr;
@@ -84,13 +84,13 @@ BMesh *BKE_editmesh_bmesh_get_for_write(Mesh *mesh)
   return mesh->runtime->edit_mesh->bm;
 }
 
-BMesh *BKE_editmesh_bmesh_get_for_write(Object *ob)
+BMesh *BLK_editmesh_bmesh_get_for_write(Object *ob)
 {
   Mesh *mesh = id_cast<Mesh *>(ob->data);
-  return BKE_editmesh_bmesh_get_for_write(mesh);
+  return BLK_editmesh_bmesh_get_for_write(mesh);
 }
 
-bool BKE_editmesh_eval_orig_map_available(const Mesh &mesh_eval, const Mesh *mesh_orig)
+bool BLK_editmesh_eval_orig_map_available(const Mesh &mesh_eval, const Mesh *mesh_orig)
 {
   if (!mesh_orig) {
     return false;
@@ -104,7 +104,7 @@ bool BKE_editmesh_eval_orig_map_available(const Mesh &mesh_eval, const Mesh *mes
   return false;
 }
 
-void BKE_editmesh_looptris_calc_ex(BMEditMesh *em,
+void BLK_editmesh_looptris_calc_ex(BMEditMesh *em,
                                    BMesh *bm,
                                    const BMeshCalcTessellation_Params *params)
 {
@@ -112,24 +112,24 @@ void BKE_editmesh_looptris_calc_ex(BMEditMesh *em,
   BM_mesh_calc_tessellation_ex(bm, em->looptris, params);
 }
 
-void BKE_editmesh_looptris_calc(BMEditMesh *em, BMesh *bm)
+void BLK_editmesh_looptris_calc(BMEditMesh *em, BMesh *bm)
 {
   BMeshCalcTessellation_Params params{};
   params.face_normals = false;
-  BKE_editmesh_looptris_calc_ex(em, bm, &params);
+  BLK_editmesh_looptris_calc_ex(em, bm, &params);
 }
 
-void BKE_editmesh_looptris_and_normals_calc(BMEditMesh *em, BMesh *bm)
+void BLK_editmesh_looptris_and_normals_calc(BMEditMesh *em, BMesh *bm)
 {
   BMeshCalcTessellation_Params looptris_params{};
   looptris_params.face_normals = true;
-  BKE_editmesh_looptris_calc_ex(em, bm, &looptris_params);
+  BLK_editmesh_looptris_calc_ex(em, bm, &looptris_params);
   BMeshNormalsUpdate_Params normals_params{};
   normals_params.face_normals = false;
   BM_mesh_normals_update_ex(bm, &normals_params);
 }
 
-void BKE_editmesh_looptris_calc_with_partial_ex(BMEditMesh *em,
+void BLK_editmesh_looptris_calc_with_partial_ex(BMEditMesh *em,
                                                 BMesh *bm,
                                                 BMPartialUpdate *bmpinfo,
                                                 const BMeshCalcTessellation_Params *params)
@@ -140,26 +140,26 @@ void BKE_editmesh_looptris_calc_with_partial_ex(BMEditMesh *em,
   BM_mesh_calc_tessellation_with_partial_ex(bm, em->looptris, bmpinfo, params);
 }
 
-void BKE_editmesh_looptris_calc_with_partial(BMEditMesh *em, BMesh *bm, BMPartialUpdate *bmpinfo)
+void BLK_editmesh_looptris_calc_with_partial(BMEditMesh *em, BMesh *bm, BMPartialUpdate *bmpinfo)
 {
   BMeshCalcTessellation_Params looptris_params{};
   looptris_params.face_normals = false;
-  BKE_editmesh_looptris_calc_with_partial_ex(em, bm, bmpinfo, &looptris_params);
+  BLK_editmesh_looptris_calc_with_partial_ex(em, bm, bmpinfo, &looptris_params);
 }
 
-void BKE_editmesh_looptris_and_normals_calc_with_partial(BMEditMesh *em,
+void BLK_editmesh_looptris_and_normals_calc_with_partial(BMEditMesh *em,
                                                          BMesh *bm,
                                                          BMPartialUpdate *bmpinfo)
 {
   BMeshCalcTessellation_Params looptris_params{};
   looptris_params.face_normals = true;
-  BKE_editmesh_looptris_calc_with_partial_ex(em, bm, bmpinfo, &looptris_params);
+  BLK_editmesh_looptris_calc_with_partial_ex(em, bm, bmpinfo, &looptris_params);
   BMeshNormalsUpdate_Params normals_params{};
   normals_params.face_normals = false;
   BM_mesh_normals_update_with_partial_ex(bm, bmpinfo, &normals_params);
 }
 
-void BKE_editmesh_free_data(BMEditMesh *em)
+void BLK_editmesh_free_data(BMEditMesh *em)
 {
   em->looptris = {};
 
@@ -187,7 +187,7 @@ static void cage_mapped_verts_callback(void *user_data,
   }
 }
 
-Array<float3> BKE_editmesh_vert_coords_alloc(Depsgraph *depsgraph,
+Array<float3> BLK_editmesh_vert_coords_alloc(Depsgraph *depsgraph,
                                              const BMesh *bm,
                                              Scene *scene,
                                              Object *ob)
@@ -204,29 +204,29 @@ Array<float3> BKE_editmesh_vert_coords_alloc(Depsgraph *depsgraph,
   data.positions_cage = positions_cage;
   data.visit_bitmap = visit_bitmap;
 
-  BKE_mesh_foreach_mapped_vert(cage, cage_mapped_verts_callback, &data, MESH_FOREACH_NOP);
+  BLK_mesh_foreach_mapped_vert(cage, cage_mapped_verts_callback, &data, MESH_FOREACH_NOP);
 
   MEM_delete(visit_bitmap);
 
   return positions_cage;
 }
 
-Span<float3> BKE_editmesh_vert_coords_when_deformed(Depsgraph *depsgraph,
+Span<float3> BLK_editmesh_vert_coords_when_deformed(Depsgraph *depsgraph,
                                                     Scene *scene,
                                                     Object *ob,
                                                     Array<float3> &r_alloc)
 {
   Object *object_orig = DEG_get_original(ob);
   const Object *object_eval = DEG_get_evaluated(depsgraph, ob);
-  const Mesh *editmesh_eval_final = BKE_object_get_editmesh_eval_final(object_eval);
-  const Mesh *mesh_cage = BKE_object_get_editmesh_eval_cage(ob);
-  const BMesh *bm = BKE_editmesh_bmesh_get(object_orig);
+  const Mesh *editmesh_eval_final = BLK_object_get_editmesh_eval_final(object_eval);
+  const Mesh *mesh_cage = BLK_object_get_editmesh_eval_cage(ob);
+  const BMesh *bm = BLK_editmesh_bmesh_get(object_orig);
 
   Span<float3> vert_positions;
   if (mesh_cage && mesh_cage->runtime->deformed_only) {
-    BLI_assert(BKE_mesh_wrapper_vert_len(mesh_cage) == bm->totvert);
+    BLI_assert(BLK_mesh_wrapper_vert_len(mesh_cage) == bm->totvert);
     /* Deformed, and we have deformed coords already. */
-    vert_positions = BKE_mesh_wrapper_vert_coords(mesh_cage);
+    vert_positions = BLK_mesh_wrapper_vert_coords(mesh_cage);
   }
   else if ((editmesh_eval_final != nullptr) &&
            (editmesh_eval_final->runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH))
@@ -235,22 +235,22 @@ Span<float3> BKE_editmesh_vert_coords_when_deformed(Depsgraph *depsgraph,
 
     /* If this is not empty, it's value should be assigned to `vert_positions`
      * however the `mesh_cage` check above should handle this case. */
-    BLI_assert(BKE_mesh_wrapper_vert_coords(mesh_cage).is_empty());
+    BLI_assert(BLK_mesh_wrapper_vert_coords(mesh_cage).is_empty());
   }
   else {
     /* Constructive modifiers have been used, we need to allocate coordinates. */
-    r_alloc = BKE_editmesh_vert_coords_alloc(depsgraph, bm, scene, ob);
+    r_alloc = BLK_editmesh_vert_coords_alloc(depsgraph, bm, scene, ob);
     return r_alloc.as_span();
   }
   return vert_positions;
 }
 
-Array<float3> BKE_editmesh_vert_coords_alloc_orco(const BMesh *bm)
+Array<float3> BLK_editmesh_vert_coords_alloc_orco(const BMesh *bm)
 {
   return BM_mesh_vert_coords_alloc(bm);
 }
 
-void BKE_editmesh_lnorspace_update(BMesh *bm)
+void BLK_editmesh_lnorspace_update(BMesh *bm)
 {
   BM_lnorspace_update(bm);
 }

@@ -6,7 +6,7 @@
  * \ingroup edinterface
  */
 
-#include "BKE_appdir.hh"
+#include "BLK_appdir.hh"
 
 #include "DNA_userdef_types.h"
 
@@ -54,7 +54,7 @@ const RecentCache *get_recent_cache_or_null()
 
 static std::optional<std::string> get_recent_searches_file_path()
 {
-  const std::optional<std::string> user_config_dir = BKE_appdir_folder_id_create(
+  const std::optional<std::string> user_config_dir = BLK_appdir_folder_id_create(
       BLENDER_USER_CONFIG, nullptr);
   if (!user_config_dir.has_value()) {
     return std::nullopt;

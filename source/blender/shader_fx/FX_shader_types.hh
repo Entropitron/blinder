@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BKE_shader_fx.hh"
+#include "BLK_shader_fx.hh"
 
 namespace blinder {
 

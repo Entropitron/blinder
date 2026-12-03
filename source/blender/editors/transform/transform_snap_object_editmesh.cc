@@ -8,14 +8,14 @@
 
 #include "BLI_index_mask.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_global.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
+#include "BLK_attribute.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_global.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
 
 #include "GEO_mesh_selection.hh"
 
@@ -33,11 +33,11 @@ namespace blinder::ed::transform {
 
 static const Mesh *get_mesh_ref(const Object *ob_eval)
 {
-  if (const Mesh *me = BKE_object_get_editmesh_eval_final(ob_eval)) {
+  if (const Mesh *me = BLK_object_get_editmesh_eval_final(ob_eval)) {
     return me;
   }
 
-  if (const Mesh *me = BKE_object_get_editmesh_eval_cage(ob_eval)) {
+  if (const Mesh *me = BLK_object_get_editmesh_eval_cage(ob_eval)) {
     return me;
   }
 
@@ -230,7 +230,7 @@ struct SnapCache_EditMesh : public SnapObjectContext::SnapCache {
   {
     this->trees.clear();
     if (this->mesh) {
-      BKE_id_free(nullptr, this->mesh);
+      BLK_id_free(nullptr, this->mesh);
       this->mesh = nullptr;
     }
   }
@@ -245,9 +245,9 @@ struct SnapCache_EditMesh : public SnapObjectContext::SnapCache {
 
 static Mesh *create_mesh(const Object *ob_eval)
 {
-  Mesh *mesh = BKE_id_new_nomain<Mesh>(nullptr);
+  Mesh *mesh = BLK_id_new_nomain<Mesh>(nullptr);
   Object *ob_orig = const_cast<Object *>(DEG_get_original(ob_eval));
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob_orig);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob_orig);
   /* The hide and selection status is all that's needed to find the elements that can be snapped
    * to, see #SnapTargetTreesEditMesh. */
   BM_mesh_bm_to_me_only_select_and_hide(*bm, *mesh);
@@ -336,7 +336,7 @@ static SnapCache_EditMesh *editmesh_snapdata_init(SnapObjectContext *sctx,
   }
 
   Object *ob_orig = const_cast<Object *>(DEG_get_original(ob_eval));
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob_orig);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob_orig);
   if (bm == nullptr) {
     return nullptr;
   }

@@ -8,15 +8,15 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_compute_context_cache.hh"
-#include "BKE_compute_contexts.hh"
-#include "BKE_context.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_zones.hh"
-#include "BKE_object.hh"
-#include "BKE_workspace.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_context.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_zones.hh"
+#include "BLK_object.hh"
+#include "BLK_workspace.hh"
 
 #include "NOD_geometry_nodes_gizmos.hh"
 #include "NOD_inverse_eval_path.hh"
@@ -351,7 +351,7 @@ static void foreach_active_gizmo_in_open_editors(const wmWindowManager &wm,
                                                  const ForeachGizmoFn fn)
 {
   for (const wmWindow &window : wm.windows) {
-    const bScreen *active_screen = BKE_workspace_active_screen_get(window.workspace_hook);
+    const bScreen *active_screen = BLK_workspace_active_screen_get(window.workspace_hook);
     Vector<const bScreen *> screens = {active_screen};
     if (ELEM(active_screen->state, SCREENMAXIMIZED, SCREENFULL)) {
       const ScrArea *area = active_screen->areabase.first();
@@ -466,7 +466,7 @@ void foreach_active_gizmo(const bContext &C,
     }
     Object *active_object = active_base->object;
 
-    if (const ModifierData *md = BKE_object_active_modifier(active_object)) {
+    if (const ModifierData *md = BLK_object_active_modifier(active_object)) {
       if (!(md->mode & eModifierMode_Realtime)) {
         return;
       }

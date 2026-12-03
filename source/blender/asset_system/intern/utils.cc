@@ -11,8 +11,8 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-#include "BKE_global.hh"
-#include "BKE_path_templates.hh"
+#include "BLK_global.hh"
+#include "BLK_path_templates.hh"
 
 #include "utils.hh"
 
@@ -32,9 +32,9 @@ std::string resolve_directory_path(StringRef directory)
               std::min(directory.size() + 1, int64_t(sizeof(dir_resolved))));
 
   path_templates::VariableMap template_variables;
-  bke::BlenderProject *project = BKE_blender_project_get(G_MAIN);
-  BKE_add_template_variables_general(template_variables, nullptr, project);
-  const Vector<path_templates::Error> variable_errors = BKE_path_apply_template(
+  bke::BlenderProject *project = BLK_blender_project_get(G_MAIN);
+  BLK_add_template_variables_general(template_variables, nullptr, project);
+  const Vector<path_templates::Error> variable_errors = BLK_path_apply_template(
       dir_resolved, sizeof(dir_resolved), template_variables);
   if (!variable_errors.is_empty()) {
     /* Do nothing on errors as the "dir_normalized" variable should still contain the original
@@ -63,9 +63,9 @@ std::string resolve_path(StringRefNull path, int64_t max_len)
   BLI_strncpy(buf, path.c_str(), len + 1);
 
   path_templates::VariableMap template_variables;
-  bke::BlenderProject *project = BKE_blender_project_get(G_MAIN);
-  BKE_add_template_variables_general(template_variables, nullptr, project);
-  const Vector<path_templates::Error> variable_errors = BKE_path_apply_template(
+  bke::BlenderProject *project = BLK_blender_project_get(G_MAIN);
+  BLK_add_template_variables_general(template_variables, nullptr, project);
+  const Vector<path_templates::Error> variable_errors = BLK_path_apply_template(
       buf, sizeof(buf), template_variables);
   if (!variable_errors.is_empty()) {
     /* Do nothing on errors as the "dir_normalized" variable should still contain the original

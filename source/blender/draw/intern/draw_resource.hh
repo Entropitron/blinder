@@ -15,11 +15,11 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_math_matrix.hh"
 
-#include "BKE_curve.hh"
-#include "BKE_duplilist.hh"
-#include "BKE_mesh.h"
-#include "BKE_object.hh"
-#include "BKE_volume.hh"
+#include "BLK_curve.hh"
+#include "BLK_duplilist.hh"
+#include "BLK_mesh.h"
+#include "BLK_object.hh"
+#include "BLK_volume.hh"
 #include "BLI_hash_c.hh"
 #include "DNA_curve_types.h"
 #include "DNA_layer_types.h"
@@ -139,7 +139,7 @@ inline void ObjectInfos::sync(const draw::ObjectRef ref,
 
   switch (GS(reinterpret_cast<ID *>(ref.object->data)->name)) {
     case ID_VO: {
-      std::optional<const Bounds<float3>> bounds = BKE_volume_min_max(
+      std::optional<const Bounds<float3>> bounds = BLK_volume_min_max(
           &DRW_object_get_data_for_drawing<const Volume>(*ref.object));
       if (bounds) {
         orco_add = math::midpoint(bounds->min, bounds->max);
@@ -152,13 +152,13 @@ inline void ObjectInfos::sync(const draw::ObjectRef ref,
       break;
     }
     case ID_ME: {
-      BKE_mesh_texspace_get(
+      BLK_mesh_texspace_get(
           &DRW_object_get_data_for_drawing<Mesh>(*ref.object), orco_add, orco_mul);
       break;
     }
     case ID_CU_LEGACY: {
       Curve &cu = DRW_object_get_data_for_drawing<Curve>(*ref.object);
-      BKE_curve_texspace_ensure(&cu);
+      BLK_curve_texspace_ensure(&cu);
       orco_add = cu.texspace_location;
       orco_mul = cu.texspace_size;
       break;
@@ -213,7 +213,7 @@ inline void ObjectBounds::sync()
 
 inline void ObjectBounds::sync(const Object &ob, float inflate_bounds)
 {
-  const std::optional<Bounds<float3>> bounds = BKE_object_boundbox_get(&ob);
+  const std::optional<Bounds<float3>> bounds = BLK_object_boundbox_get(&ob);
   if (!bounds) {
 #ifndef NDEBUG
     /* Initialize to NaN for easier debugging of uninitialized data usage. */

@@ -2,14 +2,14 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
 
 #include "DNA_anim_types.h"
 
@@ -49,10 +49,10 @@ class CopyDriversToSelected : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
 
-    cube = BKE_object_add_only_object(bmain, OB_EMPTY, "OBCube");
-    suzanne = BKE_object_add_only_object(bmain, OB_EMPTY, "OBSuzanne");
+    cube = BLK_object_add_only_object(bmain, OB_EMPTY, "OBCube");
+    suzanne = BLK_object_add_only_object(bmain, OB_EMPTY, "OBSuzanne");
 
     cube_ptr = RNA_pointer_create_discrete(&cube->id, RNA_Object, &cube->id);
     cube_quaternion_prop = RNA_struct_find_property(&cube_ptr, "rotation_quaternion");
@@ -62,8 +62,8 @@ class CopyDriversToSelected : public bke::BlenderGTestBase {
     suzanne_quaternion_prop = RNA_struct_find_property(&suzanne_ptr, "rotation_quaternion");
     suzanne_rotation_mode_prop = RNA_struct_find_property(&suzanne_ptr, "rotation_mode");
 
-    AnimData *adt_cube = BKE_animdata_ensure_id(&cube->id);
-    AnimData *adt_suzanne = BKE_animdata_ensure_id(&suzanne->id);
+    AnimData *adt_cube = BLK_animdata_ensure_id(&cube->id);
+    AnimData *adt_suzanne = BLK_animdata_ensure_id(&suzanne->id);
 
     ReportList tmp_report_list;
 
@@ -104,7 +104,7 @@ class CopyDriversToSelected : public bke::BlenderGTestBase {
 
   void TearDown() override
   {
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
     RNA_exit();
   }
 };

@@ -30,14 +30,14 @@
 #  include "BLI_utildefines.hh"
 #  include "BLI_vector.hh"
 
-#  include "BKE_bpath.hh"
-#  include "BKE_context.hh"
-#  include "BKE_global.hh"
-#  include "BKE_image.hh"
-#  include "BKE_lib_query.hh"
-#  include "BKE_main.hh"
-#  include "BKE_node.hh"
-#  include "BKE_report.hh"
+#  include "BLK_bpath.hh"
+#  include "BLK_context.hh"
+#  include "BLK_global.hh"
+#  include "BLK_image.hh"
+#  include "BLK_lib_query.hh"
+#  include "BLK_main.hh"
+#  include "BLK_node.hh"
+#  include "BLK_report.hh"
 
 #  include "BLT_translation.hh"
 
@@ -67,7 +67,7 @@ static Set<const Image *> gather_cache_images(Main *bmain)
     if (ntree->type != NTREE_SHADER) {
       continue;
     }
-    BKE_library_foreach_ID_link(
+    BLK_library_foreach_ID_link(
         bmain,
         &ntree->id,
         [&](LibraryIDLinkCallbackData *cb_data) {
@@ -97,7 +97,7 @@ static Vector<std::pair<const Image *, std::string>> gather_cache_filepaths(
     if (ELEM(image->source, IMA_SRC_MOVIE, IMA_SRC_GENERATED, IMA_SRC_VIEWER)) {
       continue;
     }
-    if (BKE_image_has_packedfile(image)) {
+    if (BLK_image_has_packedfile(image)) {
       continue;
     }
     if (image->filepath[0] == '\0') {
@@ -113,12 +113,12 @@ static Vector<std::pair<const Image *, std::string>> gather_cache_filepaths(
     /* Handle each UDIM tile. */
     if (image->source == IMA_SRC_TILED) {
       eUDIM_TILE_FORMAT tile_format = UDIM_TILE_FORMAT_NONE;
-      char *udim_pattern = BKE_image_get_tile_strformat(filepath, &tile_format);
+      char *udim_pattern = BLK_image_get_tile_strformat(filepath, &tile_format);
 
       if (tile_format != UDIM_TILE_FORMAT_NONE) {
         for (const ImageTile &tile : image->tiles) {
           char tile_filepath[FILE_MAX];
-          BKE_image_set_filepath_from_tile_number(
+          BLK_image_set_filepath_from_tile_number(
               tile_filepath, udim_pattern, tile_format, tile.tile_number);
           if (BLI_is_file(tile_filepath)) {
             filepaths.append({image, tile_filepath});
@@ -132,7 +132,7 @@ static Vector<std::pair<const Image *, std::string>> gather_cache_filepaths(
     /* Handle each image sequence frame. */
     if (image->source == IMA_SRC_SEQUENCE) {
       if (include_sequences) {
-        BKE_bpath_sequence_filepaths_foreach(filepath, [&](StringRef frame_filepath) {
+        BLK_bpath_sequence_filepaths_foreach(filepath, [&](StringRef frame_filepath) {
           filepaths.append({image, frame_filepath});
         });
       }
@@ -209,7 +209,7 @@ static void generate_texture_cache(Main *bmain,
     }
     else {
       std::scoped_lock lock(reports_mutex);
-      BKE_reportf(
+      BLK_reportf(
           reports, RPT_ERROR, "Failed to generate texture cache for: %s", item.second.c_str());
       failed_num++;
     }
@@ -217,10 +217,10 @@ static void generate_texture_cache(Main *bmain,
 
   /* Report stats. */
   if (found_tx.is_empty()) {
-    BKE_report(reports, RPT_INFO, "No image files found to generate tx files");
+    BLK_report(reports, RPT_INFO, "No image files found to generate tx files");
   }
   else {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 (failed_num) ? RPT_WARNING : RPT_INFO,
                 "Generated %d tx files, %d failed, %d up to date",
                 completed_num.load(),
@@ -410,7 +410,7 @@ static Set<std::string> gather_clear_tx_files(Main *bmain)
   }
 
   for (const auto &item : filepaths) {
-    BKE_image_texture_cache_filepaths_foreach(
+    BLK_image_texture_cache_filepaths_foreach(
         item.second.c_str(), U.texture_cachedir, [&](StringRef cache_filepath) {
           /* Defensive check just in case a tx file was referenced directly even
            * though this should not be done. */
@@ -436,11 +436,11 @@ static wmOperatorStatus clear_texture_cache_exec(bContext *C, wmOperator *op)
       deleted_num++;
     }
     else {
-      BKE_reportf(op->reports, RPT_ERROR, "Failed to delete tx file: %s", tx_filepath.c_str());
+      BLK_reportf(op->reports, RPT_ERROR, "Failed to delete tx file: %s", tx_filepath.c_str());
     }
   }
 
-  BKE_reportf(op->reports, RPT_INFO, "Deleted %d tx files", deleted_num);
+  BLK_reportf(op->reports, RPT_INFO, "Deleted %d tx files", deleted_num);
   return OPERATOR_FINISHED;
 }
 
@@ -452,7 +452,7 @@ static wmOperatorStatus clear_texture_cache_invoke(bContext *C,
   const int used_num = gather_clear_tx_files(bmain).size();
 
   if (used_num == 0) {
-    BKE_report(op->reports, RPT_INFO, "No tx files to delete");
+    BLK_report(op->reports, RPT_INFO, "No tx files to delete");
     return OPERATOR_CANCELLED;
   }
 

@@ -12,10 +12,10 @@
 #include "DNA_node_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_anim_data.hh"
-#include "BKE_image.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_image.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
 
 #include "NOD_node_declaration.hh"
 
@@ -196,7 +196,7 @@ static void add_eval_dependencies_from_node_data(const bNodeTree &tree, EvalDepe
       deps.add_object(reinterpret_cast<Object *>(node->id));
     }
     else if (id_type == ID_IM) {
-      if (BKE_image_is_animated(reinterpret_cast<Image *>(node->id))) {
+      if (BLK_image_is_animated(reinterpret_cast<Image *>(node->id))) {
         deps.time_dependent = true;
       }
       deps.add_generic_id(node->id);
@@ -272,7 +272,7 @@ static void gather_geometry_nodes_eval_dependencies(
   deps.needs_active_camera |= has_enabled_nodes_of_type(ntree,
                                                         "GeometryNodeInputActiveCamera"_ustr);
   deps.needs_scene_render_params |= needs_scene_render_params(ntree);
-  deps.time_dependent |= BKE_animdata_id_is_animated(&ntree.id) ||
+  deps.time_dependent |= BLK_animdata_id_is_animated(&ntree.id) ||
                          has_enabled_nodes_of_type(ntree, "GeometryNodeSimulationInput"_ustr) ||
                          has_enabled_nodes_of_type(ntree, "GeometryNodeInputSceneTime"_ustr) ||
                          has_enabled_nodes_of_type(ntree, "CompositorNodeSceneTime"_ustr) ||

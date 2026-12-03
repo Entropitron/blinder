@@ -15,8 +15,8 @@
 
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_math.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_math.hh"
 
 CCL_NAMESPACE_BEGIN
 
@@ -480,7 +480,7 @@ void BlenderSync::sync_pointcloud_motion(PointCloud *pointcloud,
   }
 
   /* Export deformed coordinates. */
-  if (ccl::BKE_object_is_deform_modified(b_ob_info, *b_scene, preview)) {
+  if (ccl::BLK_object_is_deform_modified(b_ob_info, *b_scene, preview)) {
     /* PointCloud object. */
     const blinder::PointCloud *b_pointcloud = blinder::id_cast<blinder::PointCloud *>(
         b_ob_info.object_data);

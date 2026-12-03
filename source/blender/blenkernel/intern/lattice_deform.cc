@@ -27,16 +27,16 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_curve.hh"
-#include "BKE_displist.h"
-#include "BKE_editmesh.hh"
-#include "BKE_key.hh"
-#include "BKE_lattice.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
+#include "BLK_curve.hh"
+#include "BLK_displist.h"
+#include "BLK_editmesh.hh"
+#include "BLK_key.hh"
+#include "BLK_lattice.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
 
-#include "BKE_deform.hh"
+#include "BLK_deform.hh"
 
 namespace blinder {
 
@@ -56,12 +56,12 @@ struct LatticeDeformData {
   float *lattice_weights;
 };
 
-LatticeDeformData *BKE_lattice_deform_data_create(const Object *oblatt, const Object *ob)
+LatticeDeformData *BLK_lattice_deform_data_create(const Object *oblatt, const Object *ob)
 {
   /* we make an array with all differences */
-  Lattice *lt = BKE_object_get_lattice(oblatt);
+  Lattice *lt = BLK_object_get_lattice(oblatt);
   DispList *dl = oblatt->runtime->curve_cache ?
-                     BKE_displist_find(&oblatt->runtime->curve_cache->disp, DL_VERTS) :
+                     BLK_displist_find(&oblatt->runtime->curve_cache->disp, DL_VERTS) :
                      nullptr;
   const float *co = dl ? dl->verts : nullptr;
   float *fp, imat[4][4];
@@ -98,14 +98,14 @@ LatticeDeformData *BKE_lattice_deform_data_create(const Object *oblatt, const Ob
 
   /* Prefetch lattice deform group weights. */
   int defgrp_index = -1;
-  const MDeformVert *dvert = BKE_lattice_deform_verts_get(oblatt);
+  const MDeformVert *dvert = BLK_lattice_deform_verts_get(oblatt);
   if (lt->vgroup[0] && dvert) {
-    defgrp_index = BKE_id_defgroup_name_index(&lt->id, lt->vgroup);
+    defgrp_index = BLK_id_defgroup_name_index(&lt->id, lt->vgroup);
 
     if (defgrp_index != -1) {
       lattice_weights = MEM_new_array_uninitialized<float>(size_t(num_points), "lattice_weights");
       for (int index = 0; index < num_points; index++) {
-        lattice_weights[index] = BKE_defvert_find_weight(dvert + index, defgrp_index);
+        lattice_weights[index] = BLK_defvert_find_weight(dvert + index, defgrp_index);
       }
     }
   }
@@ -164,7 +164,7 @@ static float lattice_deform_axis_clamp(const float value, const int points_num)
   return value;
 }
 
-void BKE_lattice_deform_data_eval_co(LatticeDeformData *lattice_deform_data,
+void BLK_lattice_deform_data_eval_co(LatticeDeformData *lattice_deform_data,
                                      float co[3],
                                      float weight)
 {
@@ -276,7 +276,7 @@ void BKE_lattice_deform_data_eval_co(LatticeDeformData *lattice_deform_data,
   }
 }
 
-void BKE_lattice_deform_data_destroy(LatticeDeformData *lattice_deform_data)
+void BLK_lattice_deform_data_destroy(LatticeDeformData *lattice_deform_data)
 {
   if (lattice_deform_data->latticedata) {
     MEM_delete(lattice_deform_data->latticedata);
@@ -288,9 +288,9 @@ void BKE_lattice_deform_data_destroy(LatticeDeformData *lattice_deform_data)
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Lattice Deform #BKE_lattice_deform_coords API
+/** \name Lattice Deform #BLK_lattice_deform_coords API
  *
- * #BKE_lattice_deform_coords and related functions.
+ * #BLK_lattice_deform_coords and related functions.
  * \{ */
 
 struct LatticeDeformUserdata {
@@ -313,15 +313,15 @@ static void lattice_deform_vert_with_dvert(const LatticeDeformUserdata *data,
 {
   if (dvert != nullptr) {
     const float weight = data->invert_vgroup ?
-                             1.0f - BKE_defvert_find_weight(dvert, data->defgrp_index) :
-                             BKE_defvert_find_weight(dvert, data->defgrp_index);
+                             1.0f - BLK_defvert_find_weight(dvert, data->defgrp_index) :
+                             BLK_defvert_find_weight(dvert, data->defgrp_index);
     if (weight > 0.0f) {
-      BKE_lattice_deform_data_eval_co(
+      BLK_lattice_deform_data_eval_co(
           data->lattice_deform_data, data->vert_coords[index], weight * data->fac);
     }
   }
   else {
-    BKE_lattice_deform_data_eval_co(
+    BLK_lattice_deform_data_eval_co(
         data->lattice_deform_data, data->vert_coords[index], data->fac);
   }
 }
@@ -374,13 +374,13 @@ static void lattice_deform_coords_impl(const Object *ob_lattice,
     return;
   }
 
-  lattice_deform_data = BKE_lattice_deform_data_create(ob_lattice, ob_target);
+  lattice_deform_data = BLK_lattice_deform_data_create(ob_lattice, ob_target);
 
   /* Check whether to use vertex groups (only possible if ob_target is a Mesh or Lattice).
    * We want either a Mesh/Lattice with no derived data, or derived data with deformverts.
    */
   if (defgrp_name && defgrp_name[0] && ob_target && ELEM(ob_target->type, OB_MESH, OB_LATTICE)) {
-    defgrp_index = BKE_id_defgroup_name_index(me_target ? &me_target->id : ob_target->data,
+    defgrp_index = BLK_id_defgroup_name_index(me_target ? &me_target->id : ob_target->data,
                                               defgrp_name);
 
     if (defgrp_index != -1) {
@@ -431,10 +431,10 @@ static void lattice_deform_coords_impl(const Object *ob_lattice,
     BLI_task_parallel_range(0, vert_coords_len, &data, lattice_deform_vert_task, &settings);
   }
 
-  BKE_lattice_deform_data_destroy(lattice_deform_data);
+  BLK_lattice_deform_data_destroy(lattice_deform_data);
 }
 
-void BKE_lattice_deform_coords(const Object *ob_lattice,
+void BLK_lattice_deform_coords(const Object *ob_lattice,
                                const Object *ob_target,
                                float (*vert_coords)[3],
                                const int vert_coords_len,
@@ -453,7 +453,7 @@ void BKE_lattice_deform_coords(const Object *ob_lattice,
                              nullptr);
 }
 
-void BKE_lattice_deform_coords_with_mesh(const Object *ob_lattice,
+void BLK_lattice_deform_coords_with_mesh(const Object *ob_lattice,
                                          const Object *ob_target,
                                          float (*vert_coords)[3],
                                          const int vert_coords_len,
@@ -473,7 +473,7 @@ void BKE_lattice_deform_coords_with_mesh(const Object *ob_lattice,
                              nullptr);
 }
 
-void BKE_lattice_deform_coords_with_editmesh(const Object *ob_lattice,
+void BLK_lattice_deform_coords_with_editmesh(const Object *ob_lattice,
                                              const Object *ob_target,
                                              float (*vert_coords)[3],
                                              const int vert_coords_len,

@@ -31,11 +31,11 @@
 #include "DNA_object_types.h"
 #include "DNA_vfont_types.h"
 
-#include "BKE_anim_path.h"
-#include "BKE_curve.hh"
-#include "BKE_object_types.hh"
-#include "BKE_vfont.hh"
-#include "BKE_vfontdata.hh"
+#include "BLK_anim_path.h"
+#include "BLK_curve.hh"
+#include "BLK_object_types.hh"
+#include "BLK_vfont.hh"
+#include "BLK_vfontdata.hh"
 
 namespace blinder {
 
@@ -101,7 +101,7 @@ static VFontData *vfont_data_ensure(VFont *vfont)
       return vfont->data;
     }
 
-    BKE_vfont_data_ensure(vfont);
+    BLK_vfont_data_ensure(vfont);
 
     BLI_rw_mutex_unlock(&vfont_rwlock);
   }
@@ -156,7 +156,7 @@ static VChar *vfont_char_ensure(VFont *vfont, char32_t charcode)
        * happen often once all the chars are load. */
       che_found = vfont_char_find_no_lock(vfd, charcode, &che);
       if (che_found == false) {
-        che = BKE_vfontdata_char_from_freetypefont(vfont, charcode);
+        che = BLK_vfontdata_char_from_freetypefont(vfont, charcode);
       }
       BLI_rw_mutex_unlock(&vfont_rwlock);
     }
@@ -503,7 +503,7 @@ static void vfont_char_build_impl(const Curve &cu,
   }
 }
 
-void BKE_vfont_char_build(const Curve &cu,
+void BLK_vfont_char_build(const Curve &cu,
                           ListBaseT<Nurb> *nubase,
                           uint charcode,
                           const CharInfo *info,
@@ -774,7 +774,7 @@ static bool vfont_to_curve(Object *ob,
     metrics = &vfinfo_ctx.vfd->metrics;
   }
   else {
-    BKE_vfontdata_metrics_get_defaults(&_vfont_metrics_default_buf);
+    BLK_vfontdata_metrics_get_defaults(&_vfont_metrics_default_buf);
     metrics = &_vfont_metrics_default_buf;
   }
 
@@ -832,7 +832,7 @@ static bool vfont_to_curve(Object *ob,
       MEM_delete(ef->selboxes);
     }
 
-    if (BKE_vfont_select_get(&cu, &selstart, &selend)) {
+    if (BLK_vfont_select_get(&cu, &selstart, &selend)) {
       ef->selboxes_len = (selend - selstart) + 1;
       ef->selboxes = MEM_new_array_zeroed<EditFontSelBox>(ef->selboxes_len, "font selboxes");
     }
@@ -1432,7 +1432,7 @@ static bool vfont_to_curve(Object *ob,
       const float chartrans_size_x = maxx - minx;
       if (chartrans_size_x != 0.0f) {
         const CurveCache *cc = cu.textoncurve->runtime->curve_cache;
-        const float totdist = BKE_anim_path_get_length(cc);
+        const float totdist = BLK_anim_path_get_length(cc);
         distfac = (sizefac * totdist) / chartrans_size_x;
         distfac = (distfac > 1.0f) ? (1.0f / distfac) : 1.0f;
       }
@@ -1484,8 +1484,8 @@ static bool vfont_to_curve(Object *ob,
         CLAMP(ctime, 0.0f, 1.0f);
 
         /* Calculate the right loc AND the right rot separately. */
-        BKE_where_on_path(cu.textoncurve, ctime, vec, nullptr, nullptr, nullptr, nullptr);
-        BKE_where_on_path(
+        BLK_where_on_path(cu.textoncurve, ctime, vec, nullptr, nullptr, nullptr, nullptr);
+        BLK_where_on_path(
             cu.textoncurve, ctime + dtime, nullptr, rotvec, nullptr, nullptr, nullptr);
 
         mul_v3_fl(vec, sizefac);
@@ -1653,7 +1653,7 @@ static bool vfont_to_curve(Object *ob,
   }
   else if (mode == FO_EDIT) {
     /* Make NURBS-data. */
-    BKE_nurbList_free(r_nubase);
+    BLK_nurbList_free(r_nubase);
 
     /* Track the previous underline so contiguous underlines can be welded together.
      * This is done to prevent overlapping geometry, see: #122540. */
@@ -1938,7 +1938,7 @@ static bool vfont_to_curve(Object *ob,
   if (ELEM(iter_data.status, VFONT_TO_CURVE_SCALE_ONCE, VFONT_TO_CURVE_BISECT)) {
     /* Always cleanup before going to the scale-to-fit repetition. */
     if (r_nubase != nullptr) {
-      BKE_nurbList_free(r_nubase);
+      BLK_nurbList_free(r_nubase);
     }
 
     if (chartransdata != nullptr) {
@@ -1993,7 +1993,7 @@ static bool vfont_to_curve(Object *ob,
  * Access to 3D text layout.
  * \{ */
 
-bool BKE_vfont_to_curve_ex(Object *ob,
+bool BLK_vfont_to_curve_ex(Object *ob,
                            const Curve &cu,
                            const eEditFontMode mode,
                            ListBaseT<Nurb> *r_nubase,
@@ -2027,7 +2027,7 @@ bool BKE_vfont_to_curve_ex(Object *ob,
   return data.ok;
 }
 
-int BKE_vfont_cursor_to_text_index(Object *ob, const float2 &cursor_location)
+int BLK_vfont_cursor_to_text_index(Object *ob, const float2 &cursor_location)
 {
   Curve &cu = *id_cast<Curve *>(ob->data);
   ListBaseT<Nurb> *r_nubase = &cu.nurb;
@@ -2064,18 +2064,18 @@ int BKE_vfont_cursor_to_text_index(Object *ob, const float2 &cursor_location)
 #undef FONT_TO_CURVE_SCALE_ITERATIONS
 #undef FONT_TO_CURVE_SCALE_THRESHOLD
 
-bool BKE_vfont_to_curve_nubase(Object *ob, const eEditFontMode mode, ListBaseT<Nurb> *r_nubase)
+bool BLK_vfont_to_curve_nubase(Object *ob, const eEditFontMode mode, ListBaseT<Nurb> *r_nubase)
 {
   BLI_assert(ob->type == OB_FONT);
   const Curve &cu = *id_cast<const Curve *>(ob->data);
-  return BKE_vfont_to_curve_ex(
+  return BLK_vfont_to_curve_ex(
       ob, cu, mode, r_nubase, nullptr, nullptr, nullptr, nullptr, nullptr);
 }
 
-bool BKE_vfont_to_curve(Object *ob, const eEditFontMode mode)
+bool BLK_vfont_to_curve(Object *ob, const eEditFontMode mode)
 {
   Curve &cu = *id_cast<Curve *>(ob->data);
-  return BKE_vfont_to_curve_ex(
+  return BLK_vfont_to_curve_ex(
       ob, cu, mode, &cu.nurb, nullptr, nullptr, nullptr, nullptr, nullptr);
 }
 

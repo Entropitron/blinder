@@ -15,7 +15,7 @@
 
 #include "DNA_curves_types.h"
 
-#include "BKE_attribute.h"
+#include "BLK_attribute.h"
 
 #include "BLT_translation.hh"
 
@@ -85,9 +85,9 @@ const EnumPropertyItem rna_enum_curve_normal_mode_items[] = {
 #  include "BLI_math_vector_c.hh"
 #  include "BLI_offset_indices.hh"
 
-#  include "BKE_attribute.hh"
-#  include "BKE_curves.hh"
-#  include "BKE_report.hh"
+#  include "BLK_attribute.hh"
+#  include "BLK_curves.hh"
+#  include "BLK_report.hh"
 
 #  include "DEG_depsgraph.hh"
 

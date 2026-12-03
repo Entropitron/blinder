@@ -27,7 +27,7 @@
 
 #include "BLI_vector.hh"
 
-#include "BKE_blender_cli_command.hh" /* own include */
+#include "BLK_blender_cli_command.hh" /* own include */
 
 namespace blinder {
 
@@ -75,7 +75,7 @@ static int blender_cli_command_index(const CommandHandler *cmd)
 /** \name Public API
  * \{ */
 
-void BKE_blender_cli_command_register(std::unique_ptr<CommandHandler> cmd)
+void BLK_blender_cli_command_register(std::unique_ptr<CommandHandler> cmd)
 {
   bool is_duplicate = false;
   if (CommandHandler *cmd_exists = blender_cli_command_lookup(cmd->id)) {
@@ -88,7 +88,7 @@ void BKE_blender_cli_command_register(std::unique_ptr<CommandHandler> cmd)
   cli_command_handlers().append(std::move(cmd));
 }
 
-bool BKE_blender_cli_command_unregister(CommandHandler *cmd)
+bool BLK_blender_cli_command_unregister(CommandHandler *cmd)
 {
   const int cmd_index = blender_cli_command_index(cmd);
   if (cmd_index == -1) {
@@ -123,7 +123,7 @@ bool BKE_blender_cli_command_unregister(CommandHandler *cmd)
   return true;
 }
 
-int BKE_blender_cli_command_exec(bContext *C, const char *id, const int argc, const char **argv)
+int BLK_blender_cli_command_exec(bContext *C, const char *id, const int argc, const char **argv)
 {
   CommandHandler *cmd = blender_cli_command_lookup(id);
   if (cmd == nullptr) {
@@ -139,7 +139,7 @@ int BKE_blender_cli_command_exec(bContext *C, const char *id, const int argc, co
   return cmd->exec(C, argc, argv);
 }
 
-void BKE_blender_cli_command_print_help()
+void BLK_blender_cli_command_print_help()
 {
   /* As `cli_command_handlers` isn't ordered, sorting in-place is acceptable. */
   std::ranges::sort(
@@ -176,7 +176,7 @@ void BKE_blender_cli_command_print_help()
   }
 }
 
-void BKE_blender_cli_command_free_all()
+void BLK_blender_cli_command_free_all()
 {
   cli_command_handlers().clear();
 }

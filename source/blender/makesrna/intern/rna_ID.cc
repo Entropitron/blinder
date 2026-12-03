@@ -11,8 +11,8 @@
 #include "DNA_ID.h"
 #include "DNA_material_types.h"
 
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
 
 #include "BLT_translation.hh"
 
@@ -225,20 +225,20 @@ const IDFilterEnumPropertyItem rna_enum_id_type_filter_items[] = {
 
 #  include "BLO_readfile.hh"
 
-#  include "BKE_anim_data.hh"
-#  include "BKE_global.hh" /* XXX, remove me */
-#  include "BKE_icons.hh"
-#  include "BKE_idprop.hh"
-#  include "BKE_asset.hh"
-#  include "BKE_idtype.hh"
-#  include "BKE_lib_override.hh"
-#  include "BKE_lib_query.hh"
-#  include "BKE_lib_remap.hh"
-#  include "BKE_library.hh"
-#  include "BKE_main_invariants.hh"
-#  include "BKE_material.hh"
-#  include "BKE_preview_image.hh"
-#  include "BKE_vfont.hh"
+#  include "BLK_anim_data.hh"
+#  include "BLK_global.hh" /* XXX, remove me */
+#  include "BLK_icons.hh"
+#  include "BLK_idprop.hh"
+#  include "BLK_asset.hh"
+#  include "BLK_idtype.hh"
+#  include "BLK_lib_override.hh"
+#  include "BLK_lib_query.hh"
+#  include "BLK_lib_remap.hh"
+#  include "BLK_library.hh"
+#  include "BLK_main_invariants.hh"
+#  include "BLK_material.hh"
+#  include "BLK_preview_image.hh"
+#  include "BLK_vfont.hh"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -324,7 +324,7 @@ int rna_ID_name_length(PointerRNA *ptr)
 
 static int rna_ID_rename(ID *self, Main *bmain, const char *new_name, const int mode)
 {
-  IDNewNameResult result = BKE_id_rename(*bmain, *self, new_name, IDNewNameMode(mode));
+  IDNewNameResult result = BLK_id_rename(*bmain, *self, new_name, IDNewNameMode(mode));
   return int(result.action);
 }
 
@@ -356,14 +356,14 @@ static int rna_ID_name_editable(const PointerRNA *ptr, const char **r_info)
 
   if (GS(id->name) == ID_VF) {
     VFont *vfont = reinterpret_cast<VFont *>(id);
-    if (BKE_vfont_is_builtin(vfont)) {
+    if (BLK_vfont_is_builtin(vfont)) {
       if (r_info) {
         *r_info = N_("Built-in fonts cannot be renamed");
       }
       return 0;
     }
   }
-  else if (!BKE_id_is_in_global_main(id)) {
+  else if (!BLK_id_is_in_global_main(id)) {
     if (r_info) {
       *r_info = N_("Data-blocks not in global Main data-base cannot be renamed");
     }
@@ -376,14 +376,14 @@ static int rna_ID_name_editable(const PointerRNA *ptr, const char **r_info)
 void rna_ID_name_full_get(PointerRNA *ptr, char *value)
 {
   ID *id = static_cast<ID *>(ptr->data);
-  BKE_id_full_name_get(value, id, 0);
+  BLK_id_full_name_get(value, id, 0);
 }
 
 int rna_ID_name_full_length(PointerRNA *ptr)
 {
   ID *id = static_cast<ID *>(ptr->data);
   char name[MAX_ID_FULL_NAME];
-  BKE_id_full_name_get(name, id, 0);
+  BLK_id_full_name_get(name, id, 0);
   return strlen(name);
 }
 
@@ -734,7 +734,7 @@ StructRNA *rna_PropertyGroup_register(Main * /*bmain*/,
    * owns the string pointer which it could potentially free while blender
    * is running. */
   if (BLI_strnlen(identifier, MAX_IDPROP_NAME) == MAX_IDPROP_NAME) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Registering id property class: '%s' is too long, maximum length is %d",
                 identifier,
@@ -757,11 +757,11 @@ static ID *rna_ID_evaluated_get(ID *id, Depsgraph *depsgraph)
 
 static ID *rna_ID_copy(ID *id, Main *bmain)
 {
-  ID *newid = BKE_id_copy_for_use_in_bmain(bmain, id);
+  ID *newid = BLK_id_copy_for_use_in_bmain(bmain, id);
 
   if (newid != nullptr) {
     id_us_min(newid);
-    BKE_main_ensure_invariants(*bmain, *newid);
+    BLK_main_ensure_invariants(*bmain, *newid);
   }
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -772,12 +772,12 @@ static ID *rna_ID_copy(ID *id, Main *bmain)
 static void rna_ID_asset_mark(ID *id)
 {
 
-  if (id->asset_data || !BKE_id_can_be_asset(id)) {
+  if (id->asset_data || !BLK_id_can_be_asset(id)) {
     return;
   }
   id_fake_user_set(id);
-  const IDTypeInfo *id_type_info = BKE_idtype_get_info_from_id(id);
-  id->asset_data = BKE_asset_metadata_create();
+  const IDTypeInfo *id_type_info = BLK_idtype_get_info_from_id(id);
+  id->asset_data = BLK_asset_metadata_create();
   if (AssetTypeInfo *type_info = id_type_info->asset_type_info) {
     id->asset_data->local_type_info = type_info;
     type_info->on_mark_asset_fn(id, id->asset_data);
@@ -801,13 +801,13 @@ static void rna_ID_asset_clear(ID *id)
   if (!id->asset_data) {
     return;
   }
-  const IDTypeInfo *id_type_info = BKE_idtype_get_info_from_id(id);
+  const IDTypeInfo *id_type_info = BLK_idtype_get_info_from_id(id);
   if (AssetTypeInfo *type_info = id_type_info->asset_type_info) {
     if (type_info->on_clear_asset_fn) {
       type_info->on_clear_asset_fn(id, id->asset_data);
     }
   }
-  BKE_asset_metadata_free(&id->asset_data);
+  BLK_asset_metadata_free(&id->asset_data);
   id_fake_user_clear(id);
   WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);
   WM_main_add_notifier(NC_ASSET | NA_REMOVED, nullptr);
@@ -819,23 +819,23 @@ static void rna_ID_asset_data_set(PointerRNA *ptr, PointerRNA value, ReportList 
 
   ID *destination = static_cast<ID *>(ptr->data);
   if (destination->asset_data == nullptr) {
-    BKE_report(reports,
+    BLK_report(reports,
                RPT_ERROR,
                "Asset data can only be assigned to assets. Use asset_mark() to mark as an asset.");
     return;
   }
   const AssetMetaData *asset_data = static_cast<const AssetMetaData *>(value.data);
   if (asset_data == nullptr) {
-    BKE_report(reports, RPT_ERROR, "Asset data cannot be None");
+    BLK_report(reports, RPT_ERROR, "Asset data cannot be None");
     return;
   }
-  if (!BKE_id_can_be_asset(destination)) {
-    BKE_reportf(
+  if (!BLK_id_can_be_asset(destination)) {
+    BLK_reportf(
         reports, RPT_ERROR, "'%s' is of a type that cannot be an asset", destination->name + 2);
     return;
   }
-  BKE_asset_metadata_free(&destination->asset_data);
-  destination->asset_data = BKE_asset_metadata_copy(asset_data);
+  BLK_asset_metadata_free(&destination->asset_data);
+  destination->asset_data = BLK_asset_metadata_copy(asset_data);
   WM_main_add_notifier(NC_ASSET | NA_EDITED, nullptr);
   WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);
 
@@ -848,7 +848,7 @@ static ID *rna_ID_override_create(ID *id, Main *bmain, bool remap_local_usages)
   }
 
   if (remap_local_usages) {
-    BKE_main_id_tag_all(bmain, ID_TAG_DOIT, true);
+    BLK_main_id_tag_all(bmain, ID_TAG_DOIT, true);
   }
 
   ID *local_id = nullptr;
@@ -856,14 +856,14 @@ static ID *rna_ID_override_create(ID *id, Main *bmain, bool remap_local_usages)
   BPy_BEGIN_ALLOW_THREADS;
 #  endif
 
-  local_id = BKE_lib_override_library_create_from_id(bmain, id, remap_local_usages);
+  local_id = BLK_lib_override_library_create_from_id(bmain, id, remap_local_usages);
 
 #  ifdef WITH_PYTHON
   BPy_END_ALLOW_THREADS;
 #  endif
 
   if (remap_local_usages) {
-    BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
+    BLK_main_id_tag_all(bmain, ID_TAG_DOIT, false);
   }
 
   WM_main_add_notifier(NC_ID | NA_ADDED, nullptr);
@@ -883,7 +883,7 @@ static ID *rna_ID_override_hierarchy_create(ID *id,
     return nullptr;
   }
 
-  BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
+  BLK_main_id_tag_all(bmain, ID_TAG_DOIT, false);
 
   ID *id_root_override = nullptr;
 
@@ -891,7 +891,7 @@ static ID *rna_ID_override_hierarchy_create(ID *id,
   BPy_BEGIN_ALLOW_THREADS;
 #  endif
 
-  BKE_lib_override_library_create(bmain,
+  BLK_lib_override_library_create(bmain,
                                   scene,
                                   view_layer,
                                   nullptr,
@@ -917,16 +917,16 @@ static void rna_ID_override_library_operations_update(ID *id,
                                                       ReportList *reports)
 {
   if (!ID_IS_OVERRIDE_LIBRARY_REAL(id)) {
-    BKE_reportf(reports, RPT_ERROR, "ID '%s' isn't an override", id->name);
+    BLK_reportf(reports, RPT_ERROR, "ID '%s' isn't an override", id->name);
     return;
   }
 
   if (ID_IS_LINKED(id)) {
-    BKE_reportf(reports, RPT_ERROR, "ID '%s' is linked, cannot edit its overrides", id->name);
+    BLK_reportf(reports, RPT_ERROR, "ID '%s' is linked, cannot edit its overrides", id->name);
     return;
   }
 
-  BKE_lib_override_library_operations_create(bmain, id, nullptr);
+  BLK_lib_override_library_operations_create(bmain, id, nullptr);
 
   WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
 }
@@ -939,15 +939,15 @@ static void rna_ID_override_library_reset(ID *id,
                                           bool set_system_override)
 {
   if (!ID_IS_OVERRIDE_LIBRARY_REAL(id)) {
-    BKE_reportf(reports, RPT_ERROR, "ID '%s' isn't an override", id->name);
+    BLK_reportf(reports, RPT_ERROR, "ID '%s' isn't an override", id->name);
     return;
   }
 
   if (do_hierarchy) {
-    BKE_lib_override_library_id_hierarchy_reset(bmain, id, set_system_override);
+    BLK_lib_override_library_id_hierarchy_reset(bmain, id, set_system_override);
   }
   else {
-    BKE_lib_override_library_id_reset(bmain, id, set_system_override);
+    BLK_lib_override_library_id_reset(bmain, id, set_system_override);
   }
 
   WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
@@ -960,16 +960,16 @@ static void rna_ID_override_library_destroy(ID *id,
                                             bool do_hierarchy)
 {
   if (!ID_IS_OVERRIDE_LIBRARY_REAL(id)) {
-    BKE_reportf(reports, RPT_ERROR, "ID '%s' isn't an override", id->name);
+    BLK_reportf(reports, RPT_ERROR, "ID '%s' isn't an override", id->name);
     return;
   }
 
   if (do_hierarchy) {
-    BKE_lib_override_library_delete(bmain, id);
+    BLK_lib_override_library_delete(bmain, id);
   }
   else {
-    BKE_libblock_remap(bmain, id, id->override_library->reference, ID_REMAP_SKIP_INDIRECT_USAGE);
-    BKE_id_delete(bmain, id);
+    BLK_libblock_remap(bmain, id, id->override_library->reference, ID_REMAP_SKIP_INDIRECT_USAGE);
+    BLK_id_delete(bmain, id);
   }
 
   WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
@@ -990,7 +990,7 @@ static bool rna_ID_override_library_resync(ID *id,
   if (!override_library->hierarchy_root ||
       (override_library->flag & LIBOVERRIDE_FLAG_NO_HIERARCHY) != 0)
   {
-    BKE_reportf(
+    BLK_reportf(
         reports,
         RPT_ERROR_INVALID_INPUT,
         "Data-block '%s' is not a library override, or not part of a library override hierarchy",
@@ -1002,7 +1002,7 @@ static bool rna_ID_override_library_resync(ID *id,
   BlendFileReadReport bf_reports = {};
   bf_reports.reports = reports;
 
-  const bool success = BKE_lib_override_library_resync(bmain,
+  const bool success = BLK_lib_override_library_resync(bmain,
                                                        scene,
                                                        view_layer,
                                                        id_root,
@@ -1018,11 +1018,11 @@ static IDOverrideLibraryProperty *rna_ID_override_library_properties_add(
     IDOverrideLibrary *override_library, ReportList *reports, const char rna_path[])
 {
   bool created;
-  IDOverrideLibraryProperty *result = BKE_lib_override_library_property_get(
+  IDOverrideLibraryProperty *result = BLK_lib_override_library_property_get(
       override_library, rna_path, &created);
 
   if (!created) {
-    BKE_report(reports, RPT_DEBUG, "No new override property created, property already exists");
+    BLK_report(reports, RPT_DEBUG, "No new override property created, property already exists");
   }
 
   WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
@@ -1034,11 +1034,11 @@ static void rna_ID_override_library_properties_remove(IDOverrideLibrary *overrid
                                                       IDOverrideLibraryProperty *override_property)
 {
   if (BLI_findindex(&override_library->properties, override_property) == -1) {
-    BKE_report(reports, RPT_ERROR, "Override property cannot be removed");
+    BLK_report(reports, RPT_ERROR, "Override property cannot be removed");
     return;
   }
 
-  BKE_lib_override_library_property_delete(override_library, override_property);
+  BLK_lib_override_library_property_delete(override_library, override_property);
 
   WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
 }
@@ -1057,7 +1057,7 @@ static IDOverrideLibraryPropertyOperation *rna_ID_override_library_property_oper
 {
   bool created;
   bool strict;
-  IDOverrideLibraryPropertyOperation *result = BKE_lib_override_library_property_operation_get(
+  IDOverrideLibraryPropertyOperation *result = BLK_lib_override_library_property_operation_get(
       override_property,
       eID_OverrideLib_Op(operation),
       subitem_refname,
@@ -1070,7 +1070,7 @@ static IDOverrideLibraryPropertyOperation *rna_ID_override_library_property_oper
       &strict,
       &created);
   if (!created) {
-    BKE_report(reports, RPT_DEBUG, "No new override operation created, operation already exists");
+    BLK_report(reports, RPT_DEBUG, "No new override operation created, operation already exists");
   }
 
   WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
@@ -1083,11 +1083,11 @@ static void rna_ID_override_library_property_operations_remove(
     IDOverrideLibraryPropertyOperation *override_operation)
 {
   if (BLI_findindex(&override_property->operations, override_operation) == -1) {
-    BKE_report(reports, RPT_ERROR, "Override operation cannot be removed");
+    BLK_report(reports, RPT_ERROR, "Override operation cannot be removed");
     return;
   }
 
-  BKE_lib_override_library_property_operation_delete(override_property, override_operation);
+  BLK_lib_override_library_property_operation_delete(override_property, override_operation);
 
   WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
 }
@@ -1112,7 +1112,7 @@ static void rna_ID_update_tag(ID *id, Main *bmain, ReportList *reports, int flag
   if (ob->type == OB_FONT) {
     Curve *cu = ob->data;
     freedisplist(&cu->disp);
-    BKE_vfont_to_curve(bmain, sce, ob, FO_EDIT, nullptr);
+    BLK_vfont_to_curve(bmain, sce, ob, FO_EDIT, nullptr);
   }
 #  endif
 
@@ -1148,7 +1148,7 @@ static void rna_ID_update_tag(ID *id, Main *bmain, ReportList *reports, int flag
 
     if (flag & ~allow_flag) {
       StructRNA *srna = ID_code_to_RNA_type(GS(id->name));
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   allow_flag ? N_("%s is not compatible with the specified 'refresh' options") :
                                N_("%s is not compatible with any 'refresh' options"),
@@ -1170,7 +1170,7 @@ static void rna_ID_user_remap(ID *id, Main *bmain, ID *new_id)
 {
   if ((GS(id->name) == GS(new_id->name)) && (id != new_id)) {
     /* For now, do not allow remapping data in linked data from here... */
-    BKE_libblock_remap(
+    BLK_libblock_remap(
         bmain, id, new_id, ID_REMAP_SKIP_INDIRECT_USAGE | ID_REMAP_SKIP_NEVER_NULL_USAGE);
 
     WM_main_add_notifier(NC_WINDOW, nullptr);
@@ -1186,17 +1186,17 @@ static ID *rna_ID_make_local(
       flags |= LIB_ID_MAKELOCAL_ASSET_DATA_CLEAR;
     }
 
-    BKE_lib_id_make_local(bmain, self, flags);
+    BLK_lib_id_make_local(bmain, self, flags);
   }
   else if (ID_IS_OVERRIDE_LIBRARY_REAL(self)) {
-    BKE_lib_override_library_make_local(bmain, self);
+    BLK_lib_override_library_make_local(bmain, self);
   }
 
   ID *ret_id = self->newid ? self->newid : self;
-  BKE_id_newptr_and_tag_clear(self);
+  BLK_id_newptr_and_tag_clear(self);
 
   if (clear_liboverride && ID_IS_OVERRIDE_LIBRARY_REAL(ret_id)) {
-    BKE_lib_override_library_make_local(bmain, ret_id);
+    BLK_lib_override_library_make_local(bmain, ret_id);
   }
 
   return ret_id;
@@ -1204,14 +1204,14 @@ static ID *rna_ID_make_local(
 
 static AnimData *rna_ID_animation_data_create(ID *id, Main *bmain)
 {
-  AnimData *adt = BKE_animdata_ensure_id(id);
+  AnimData *adt = BLK_animdata_ensure_id(id);
   DEG_relations_tag_update(bmain);
   return adt;
 }
 
 static void rna_ID_animation_data_free(ID *id, Main *bmain)
 {
-  BKE_animdata_free(id, true);
+  BLK_animdata_free(id, true);
   DEG_relations_tag_update(bmain);
 }
 
@@ -1239,12 +1239,12 @@ static int rna_IDPArray_length(PointerRNA *ptr)
 bool rna_IDMaterials_assign_int(PointerRNA *ptr, int key, const PointerRNA *assign_ptr)
 {
   ID *id = ptr->owner_id;
-  short *totcol = BKE_id_material_len_p(id);
+  short *totcol = BLK_id_material_len_p(id);
   Material *mat_id = id_cast<Material *>(assign_ptr->owner_id);
   if (totcol && (key >= 0 && key < *totcol)) {
-    BLI_assert(BKE_id_is_in_global_main(id));
-    BLI_assert(BKE_id_is_in_global_main(&mat_id->id));
-    BKE_id_material_assign(G_MAIN, id, mat_id, key + 1);
+    BLI_assert(BLK_id_is_in_global_main(id));
+    BLI_assert(BLK_id_is_in_global_main(&mat_id->id));
+    BLK_id_material_assign(G_MAIN, id, mat_id, key + 1);
     return true;
   }
   else {
@@ -1254,7 +1254,7 @@ bool rna_IDMaterials_assign_int(PointerRNA *ptr, int key, const PointerRNA *assi
 
 static void rna_IDMaterials_append_id(ID *id, Main *bmain, Material *ma)
 {
-  BKE_id_material_append(bmain, id, ma);
+  BLK_id_material_append(bmain, id, ma);
 
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, id);
   WM_main_add_notifier(NC_OBJECT | ND_OB_SHADING, id);
@@ -1263,21 +1263,21 @@ static void rna_IDMaterials_append_id(ID *id, Main *bmain, Material *ma)
 static Material *rna_IDMaterials_pop_id(ID *id, Main *bmain, ReportList *reports, int index_i)
 {
   Material *ma;
-  short *totcol = BKE_id_material_len_p(id);
+  short *totcol = BLK_id_material_len_p(id);
   const short totcol_orig = *totcol;
   if (index_i < 0) {
     index_i += (*totcol);
   }
 
   if ((index_i < 0) || (index_i >= (*totcol))) {
-    BKE_report(reports, RPT_ERROR, "Index out of range");
+    BLK_report(reports, RPT_ERROR, "Index out of range");
     return nullptr;
   }
 
-  ma = BKE_id_material_pop(bmain, id, index_i);
+  ma = BLK_id_material_pop(bmain, id, index_i);
 
   if (*totcol == totcol_orig) {
-    BKE_report(reports, RPT_ERROR, "No material to removed");
+    BLK_report(reports, RPT_ERROR, "No material to removed");
     return nullptr;
   }
 
@@ -1290,7 +1290,7 @@ static Material *rna_IDMaterials_pop_id(ID *id, Main *bmain, ReportList *reports
 
 static void rna_IDMaterials_clear_id(ID *id, Main *bmain)
 {
-  BKE_id_material_clear(bmain, id);
+  BLK_id_material_clear(bmain, id);
 
   DEG_id_tag_update(id, ID_RECALC_GEOMETRY);
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, id);
@@ -1300,8 +1300,8 @@ static void rna_IDMaterials_clear_id(ID *id, Main *bmain)
 static void rna_Library_filepath_set(PointerRNA *ptr, const char *value)
 {
   Library *lib = static_cast<Library *>(ptr->data);
-  BLI_assert(BKE_id_is_in_global_main(&lib->id));
-  BKE_library_filepath_set(G_MAIN, lib, value);
+  BLI_assert(BLK_id_is_in_global_main(&lib->id));
+  BLK_library_filepath_set(G_MAIN, lib, value);
 }
 
 /* ***** ImagePreview ***** */
@@ -1312,7 +1312,7 @@ static void rna_ImagePreview_is_custom_set(PointerRNA *ptr, int value, enum eIco
   PreviewImage *prv_img = static_cast<PreviewImage *>(ptr->data);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BKE_previewimg_id_ensure(id));
+    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
   if ((value && (prv_img->flag[size] & PRV_USER_EDITED)) ||
@@ -1330,7 +1330,7 @@ static void rna_ImagePreview_is_custom_set(PointerRNA *ptr, int value, enum eIco
 
   prv_img->flag[size] |= PRV_CHANGED;
 
-  BKE_previewimg_clear_single(prv_img, size);
+  BLK_previewimg_clear_single(prv_img, size);
 }
 
 static void rna_ImagePreview_size_get(PointerRNA *ptr, int *values, enum eIconSizes size)
@@ -1339,10 +1339,10 @@ static void rna_ImagePreview_size_get(PointerRNA *ptr, int *values, enum eIconSi
   PreviewImage *prv_img = static_cast<PreviewImage *>(ptr->data);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BKE_previewimg_id_ensure(id));
+    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
-  BKE_previewimg_ensure(prv_img, size);
+  BLK_previewimg_ensure(prv_img, size);
 
   values[0] = prv_img->w[size];
   values[1] = prv_img->h[size];
@@ -1354,10 +1354,10 @@ static void rna_ImagePreview_size_set(PointerRNA *ptr, const int *values, enum e
   PreviewImage *prv_img = static_cast<PreviewImage *>(ptr->data);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BKE_previewimg_id_ensure(id));
+    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
-  BKE_previewimg_clear_single(prv_img, size);
+  BLK_previewimg_clear_single(prv_img, size);
 
   if (values[0] && values[1]) {
     prv_img->rect[size] = MEM_new_array_zeroed<uint>(size_t(values[0]) * size_t(values[1]),
@@ -1378,10 +1378,10 @@ static int rna_ImagePreview_pixels_get_length(const PointerRNA *ptr,
   PreviewImage *prv_img = static_cast<PreviewImage *>(ptr->data);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BKE_previewimg_id_ensure(id));
+    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
-  BKE_previewimg_ensure(prv_img, size);
+  BLK_previewimg_ensure(prv_img, size);
 
   length[0] = prv_img->w[size] * prv_img->h[size];
 
@@ -1394,10 +1394,10 @@ static void rna_ImagePreview_pixels_get(PointerRNA *ptr, int *values, enum eIcon
   PreviewImage *prv_img = static_cast<PreviewImage *>(ptr->data);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BKE_previewimg_id_ensure(id));
+    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
-  BKE_previewimg_ensure(prv_img, size);
+  BLK_previewimg_ensure(prv_img, size);
 
   memcpy(values, prv_img->rect[size], prv_img->w[size] * prv_img->h[size] * sizeof(uint));
 }
@@ -1408,7 +1408,7 @@ static void rna_ImagePreview_pixels_set(PointerRNA *ptr, const int *values, enum
   PreviewImage *prv_img = static_cast<PreviewImage *>(ptr->data);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BKE_previewimg_id_ensure(id));
+    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
   memcpy(prv_img->rect[size], values, prv_img->w[size] * prv_img->h[size] * sizeof(uint));
@@ -1425,10 +1425,10 @@ static int rna_ImagePreview_pixels_float_get_length(const PointerRNA *ptr,
   BLI_assert(sizeof(uint) == 4);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BKE_previewimg_id_ensure(id));
+    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
-  BKE_previewimg_ensure(prv_img, size);
+  BLK_previewimg_ensure(prv_img, size);
 
   length[0] = prv_img->w[size] * prv_img->h[size] * 4;
 
@@ -1447,10 +1447,10 @@ static void rna_ImagePreview_pixels_float_get(PointerRNA *ptr, float *values, en
   BLI_assert(sizeof(uint) == 4);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BKE_previewimg_id_ensure(id));
+    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
-  BKE_previewimg_ensure(prv_img, size);
+  BLK_previewimg_ensure(prv_img, size);
 
   for (i = 0; i < len; i++) {
     values[i] = data[i] * (1.0f / 255.0f);
@@ -1471,7 +1471,7 @@ static void rna_ImagePreview_pixels_float_set(PointerRNA *ptr,
   BLI_assert(sizeof(uint) == 4);
 
   if (id != nullptr) {
-    BLI_assert(prv_img == BKE_previewimg_id_ensure(id));
+    BLI_assert(prv_img == BLK_previewimg_id_ensure(id));
   }
 
   for (i = 0; i < len; i++) {
@@ -1578,7 +1578,7 @@ static int rna_ImagePreview_icon_id_get(PointerRNA *ptr)
 {
   /* Using a callback here allows us to only generate icon matching
    * that preview when icon_id is requested. */
-  return BKE_icon_preview_ensure(ptr->owner_id, static_cast<PreviewImage *>(ptr->data));
+  return BLK_icon_preview_ensure(ptr->owner_id, static_cast<PreviewImage *>(ptr->data));
 }
 static void rna_ImagePreview_icon_reload(PreviewImage *prv)
 {
@@ -1586,14 +1586,14 @@ static void rna_ImagePreview_icon_reload(PreviewImage *prv)
   if (!(prv->flag[ICON_SIZE_ICON] & PRV_USER_EDITED) &&
       !(prv->flag[ICON_SIZE_PREVIEW] & PRV_USER_EDITED))
   {
-    BKE_previewimg_clear(prv);
+    BLK_previewimg_clear(prv);
   }
 }
 
 static PointerRNA rna_IDPreview_get(PointerRNA *ptr)
 {
   ID *id = static_cast<ID *>(ptr->data);
-  PreviewImage *prv_img = BKE_previewimg_id_get(id);
+  PreviewImage *prv_img = BLK_previewimg_id_get(id);
 
   return RNA_pointer_create_with_parent(*ptr, RNA_ImagePreview, prv_img);
 }
@@ -2742,7 +2742,7 @@ static void rna_def_ID(BlenderRNA *brna)
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
-  func = RNA_def_function(srna, "user_of_id", "BKE_library_ID_use_ID");
+  func = RNA_def_function(srna, "user_of_id", "BLK_library_ID_use_ID");
   RNA_def_function_ui_description(func,
                                   "Count the number of times that ID uses/references given one");
   parm = RNA_def_pointer(func, "id", "ID", "", "ID to count usages");
@@ -2776,7 +2776,7 @@ static void rna_def_ID(BlenderRNA *brna)
                                   "e.g. when calling :class:`bpy.types.ViewLayer.update`");
   RNA_def_enum_flag(func, "refresh", update_flag_items, 0, "", "Type of updates to perform");
 
-  func = RNA_def_function(srna, "preview_ensure", "BKE_previewimg_id_ensure");
+  func = RNA_def_function(srna, "preview_ensure", "BLK_previewimg_id_ensure");
   RNA_def_function_ui_description(func,
                                   "Ensure that this ID has preview data (if ID type supports it)");
   parm = RNA_def_pointer(

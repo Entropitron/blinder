@@ -18,9 +18,9 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_freestyle.h"
-#include "BKE_lib_id.hh"
-#include "BKE_linestyle.h"
+#include "BLK_freestyle.h"
+#include "BLK_lib_id.hh"
+#include "BLK_linestyle.h"
 
 namespace blinder {
 
@@ -30,7 +30,7 @@ static void copy_lineset(FreestyleLineSet *new_lineset, FreestyleLineSet *linese
 static FreestyleModuleConfig *alloc_module();
 static void copy_module(FreestyleModuleConfig *new_module, FreestyleModuleConfig *module);
 
-void BKE_freestyle_config_init(FreestyleConfig *config)
+void BLK_freestyle_config_init(FreestyleConfig *config)
 {
   config->mode = FREESTYLE_CONTROL_EDITOR_MODE;
 
@@ -43,7 +43,7 @@ void BKE_freestyle_config_init(FreestyleConfig *config)
   config->linesets.clear_no_delete();
 }
 
-void BKE_freestyle_config_free(FreestyleConfig *config, const bool do_id_user)
+void BLK_freestyle_config_free(FreestyleConfig *config, const bool do_id_user)
 {
   for (FreestyleLineSet &lineset : config->linesets) {
     if (lineset.group) {
@@ -63,7 +63,7 @@ void BKE_freestyle_config_free(FreestyleConfig *config, const bool do_id_user)
   config->modules.free_no_destruct();
 }
 
-void BKE_freestyle_config_copy(FreestyleConfig *new_config,
+void BLK_freestyle_config_copy(FreestyleConfig *new_config,
                                const FreestyleConfig *config,
                                const int flag)
 {
@@ -115,7 +115,7 @@ static FreestyleModuleConfig *alloc_module()
   return MEM_new<FreestyleModuleConfig>("style module configuration");
 }
 
-FreestyleModuleConfig *BKE_freestyle_module_add(FreestyleConfig *config)
+FreestyleModuleConfig *BLK_freestyle_module_add(FreestyleConfig *config)
 {
   FreestyleModuleConfig *module_conf = alloc_module();
   BLI_addtail(&config->modules, static_cast<void *>(module_conf));
@@ -130,7 +130,7 @@ static void copy_module(FreestyleModuleConfig *new_module, FreestyleModuleConfig
   new_module->is_displayed = module->is_displayed;
 }
 
-bool BKE_freestyle_module_delete(FreestyleConfig *config, FreestyleModuleConfig *module_conf)
+bool BLK_freestyle_module_delete(FreestyleConfig *config, FreestyleModuleConfig *module_conf)
 {
   if (BLI_findindex(&config->modules, module_conf) == -1) {
     return false;
@@ -139,7 +139,7 @@ bool BKE_freestyle_module_delete(FreestyleConfig *config, FreestyleModuleConfig 
   return true;
 }
 
-bool BKE_freestyle_module_move(FreestyleConfig *config,
+bool BLK_freestyle_module_move(FreestyleConfig *config,
                                FreestyleModuleConfig *module_conf,
                                int direction)
 {
@@ -147,7 +147,7 @@ bool BKE_freestyle_module_move(FreestyleConfig *config,
           (BLI_listbase_link_move(&config->modules, module_conf, direction) == true));
 }
 
-void BKE_freestyle_lineset_unique_name(FreestyleConfig *config, FreestyleLineSet *lineset)
+void BLK_freestyle_lineset_unique_name(FreestyleConfig *config, FreestyleLineSet *lineset)
 {
   BLI_uniquename(&config->linesets,
                  lineset,
@@ -162,15 +162,15 @@ static FreestyleLineSet *alloc_lineset()
   return MEM_new<FreestyleLineSet>("Freestyle line set");
 }
 
-FreestyleLineSet *BKE_freestyle_lineset_add(Main *bmain, FreestyleConfig *config, const char *name)
+FreestyleLineSet *BLK_freestyle_lineset_add(Main *bmain, FreestyleConfig *config, const char *name)
 {
   int lineset_index = config->linesets.count();
 
   FreestyleLineSet *lineset = alloc_lineset();
   BLI_addtail(&config->linesets, static_cast<void *>(lineset));
-  BKE_freestyle_lineset_set_active_index(config, lineset_index);
+  BLK_freestyle_lineset_set_active_index(config, lineset_index);
 
-  lineset->linestyle = BKE_linestyle_new(bmain, DATA_("LineStyle"));
+  lineset->linestyle = BLK_linestyle_new(bmain, DATA_("LineStyle"));
   lineset->flags |= FREESTYLE_LINESET_ENABLED;
   lineset->selection = FREESTYLE_SEL_VISIBILITY | FREESTYLE_SEL_EDGE_TYPES |
                        FREESTYLE_SEL_IMAGE_BORDER;
@@ -189,12 +189,12 @@ FreestyleLineSet *BKE_freestyle_lineset_add(Main *bmain, FreestyleConfig *config
   else {
     STRNCPY_UTF8(lineset->name, DATA_("LineSet"));
   }
-  BKE_freestyle_lineset_unique_name(config, lineset);
+  BLK_freestyle_lineset_unique_name(config, lineset);
 
   return lineset;
 }
 
-bool BKE_freestyle_lineset_delete(FreestyleConfig *config, FreestyleLineSet *lineset)
+bool BLK_freestyle_lineset_delete(FreestyleConfig *config, FreestyleLineSet *lineset)
 {
   if (BLI_findindex(&config->linesets, lineset) == -1) {
     return false;
@@ -207,11 +207,11 @@ bool BKE_freestyle_lineset_delete(FreestyleConfig *config, FreestyleLineSet *lin
   }
   BLI_remlink(&config->linesets, lineset);
   MEM_delete(lineset);
-  BKE_freestyle_lineset_set_active_index(config, 0);
+  BLK_freestyle_lineset_set_active_index(config, 0);
   return true;
 }
 
-FreestyleLineSet *BKE_freestyle_lineset_get_active(FreestyleConfig *config)
+FreestyleLineSet *BLK_freestyle_lineset_get_active(FreestyleConfig *config)
 {
   for (FreestyleLineSet &lineset : config->linesets) {
     if (lineset.flags & FREESTYLE_LINESET_CURRENT) {
@@ -221,7 +221,7 @@ FreestyleLineSet *BKE_freestyle_lineset_get_active(FreestyleConfig *config)
   return nullptr;
 }
 
-short BKE_freestyle_lineset_get_active_index(FreestyleConfig *config)
+short BLK_freestyle_lineset_get_active_index(FreestyleConfig *config)
 {
   FreestyleLineSet *lineset;
   short i;
@@ -234,7 +234,7 @@ short BKE_freestyle_lineset_get_active_index(FreestyleConfig *config)
   return 0;
 }
 
-void BKE_freestyle_lineset_set_active_index(FreestyleConfig *config, short index)
+void BLK_freestyle_lineset_set_active_index(FreestyleConfig *config, short index)
 {
   FreestyleLineSet *lineset;
   short i;

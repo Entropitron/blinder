@@ -4,8 +4,8 @@
 
 #include "DNA_mesh_types.h"
 
-#include "BKE_mesh_sample.hh"
-#include "BKE_type_conversions.hh"
+#include "BLK_mesh_sample.hh"
+#include "BLK_type_conversions.hh"
 
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"

@@ -8,9 +8,9 @@
 
 #include <fmt/format.h>
 
-#include "BKE_context.hh"
-#include "BKE_key.hh"
-#include "BKE_object.hh"
+#include "BLK_context.hh"
+#include "BLK_key.hh"
+#include "BLK_object.hh"
 
 #include "BLI_listbase.hh"
 #include "BLT_translation.hh"
@@ -156,7 +156,7 @@ class ShapeKeyDropTarget : public ui::TreeViewItemDropTarget {
   bool on_drop(bContext *C, const ui::DragInfo &drag_info) const override
   {
     Object *ob = ed::object::context_active_object(C);
-    Key *key = BKE_key_from_object(ob);
+    Key *key = BLK_key_from_object(ob);
     const KeyBlock **drag_shapekey = static_cast<const KeyBlock **>(drag_info.drag_data.poin);
 
     const int first_drag_index = BLI_findindex(&key->block, drag_shapekey[0]);
@@ -185,7 +185,7 @@ class ShapeKeyDropTarget : public ui::TreeViewItemDropTarget {
         /* Place subsequent items directly after the previously moved item. */
         drop_index += int(drag_index > drop_index);
       }
-      BKE_keyblock_move(ob, drag_index, drop_index);
+      BLK_keyblock_move(ob, drag_index, drop_index);
     }
 
     DEG_id_tag_update(ob->data, ID_RECALC_GEOMETRY);
@@ -286,7 +286,7 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
   void delete_item(bContext *C) override
   {
     Main *bmain = CTX_data_main(C);
-    BKE_object_shapekey_remove(bmain, shape_key_.object, shape_key_.kb);
+    BLK_object_shapekey_remove(bmain, shape_key_.object, shape_key_.kb);
     DEG_id_tag_update(&shape_key_.object->id, ID_RECALC_GEOMETRY);
     DEG_relations_tag_update(CTX_data_main(C));
     WM_event_add_notifier(C, NC_OBJECT | ND_DRAW, nullptr);
@@ -317,7 +317,7 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
 
 void ShapeKeyTreeView::build_tree()
 {
-  Key *key = BKE_key_from_object(&object_);
+  Key *key = BLK_key_from_object(&object_);
   if (key == nullptr) {
     return;
   }

@@ -5,7 +5,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_node_runtime.hh"
+#include "BLK_node_runtime.hh"
 
 #include "node_function_util.hh"
 #include "node_shader_util.hh"

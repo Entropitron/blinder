@@ -30,16 +30,16 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_action.hh"
-#include "BKE_bpath.hh"
-#include "BKE_camera.h"
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_action.hh"
+#include "BLK_bpath.hh"
+#include "BLK_camera.h"
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "BLT_translation.hh"
 
@@ -65,11 +65,11 @@ static void camera_init_data(ID *id)
  * Only copy internal data of Camera ID from source
  * to already allocated/initialized destination.
  * You probably never want to use that directly,
- * use #BKE_id_copy or #BKE_id_copy_ex for typical needs.
+ * use #BLK_id_copy or #BLK_id_copy_ex for typical needs.
  *
  * WARNING! This function will not handle ID user count!
  *
- * \param flag: Copying options (see BKE_lib_id.hh's LIB_ID_COPY_... flags for more).
+ * \param flag: Copying options (see BLK_lib_id.hh's LIB_ID_COPY_... flags for more).
  */
 static void camera_copy_data(Main * /*bmain*/,
                              std::optional<Library *> /*owner_library*/,
@@ -85,7 +85,7 @@ static void camera_copy_data(Main * /*bmain*/,
 
   cam_dst->bg_images.clear_no_delete();
   for (CameraBGImage &bgpic_src : cam_src->bg_images) {
-    CameraBGImage *bgpic_dst = BKE_camera_background_image_copy(&bgpic_src, flag_subdata);
+    CameraBGImage *bgpic_dst = BLK_camera_background_image_copy(&bgpic_src, flag_subdata);
     BLI_addtail(&cam_dst->bg_images, bgpic_dst);
   }
 
@@ -107,19 +107,19 @@ static void camera_free_data(ID *id)
 static void camera_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   Camera *camera = reinterpret_cast<Camera *>(id);
-  const int flag = BKE_lib_query_foreachid_process_flags_get(data);
+  const int flag = BLK_lib_query_foreachid_process_flags_get(data);
 
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, camera->dof.focus_object, IDWALK_CB_NOP);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, camera->dof.focus_object, IDWALK_CB_NOP);
   for (CameraBGImage &bgpic : camera->bg_images) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, bgpic.ima, IDWALK_CB_USER);
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, bgpic.clip, IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, bgpic.ima, IDWALK_CB_USER);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, bgpic.clip, IDWALK_CB_USER);
   }
 
   if (flag & IDWALK_DO_DEPRECATED_POINTERS) {
-    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, camera->dof_ob, IDWALK_CB_NOP);
+    BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, camera->dof_ob, IDWALK_CB_NOP);
   }
 
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, camera->custom_shader, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, camera->custom_shader, IDWALK_CB_USER);
 }
 
 static void camera_foreach_path(ID *id, BPathForeachPathData *bpath_data)
@@ -127,7 +127,7 @@ static void camera_foreach_path(ID *id, BPathForeachPathData *bpath_data)
   Camera *camera = reinterpret_cast<Camera *>(id);
 
   if (camera->custom_filepath[0]) {
-    BKE_bpath_foreach_path_fixed_process(
+    BLK_bpath_foreach_path_fixed_process(
         bpath_data, camera->custom_filepath, sizeof(camera->custom_filepath));
   }
 }
@@ -220,7 +220,7 @@ static void camera_blend_write(BlendWriter *writer, ID *id, const void *id_addre
   writer->write_id_struct(id_address, cam, [](BlendStructWriter<Camera> &struct_writer) {
     struct_writer.shallow_data.runtime = {};
   });
-  BKE_id_blend_write(writer, &cam->id);
+  BLK_id_blend_write(writer, &cam->id);
 
   for (CameraBGImage &bgpic : cam->bg_images) {
     writer->write_struct(&bgpic);
@@ -291,16 +291,16 @@ IDTypeInfo IDType_ID_CA = {
 /** \name Camera Usage
  * \{ */
 
-Camera *BKE_camera_add(Main *bmain, const char *name)
+Camera *BLK_camera_add(Main *bmain, const char *name)
 {
   Camera *cam;
 
-  cam = BKE_id_new<Camera>(bmain, name);
+  cam = BLK_id_new<Camera>(bmain, name);
 
   return cam;
 }
 
-float BKE_camera_object_dof_distance(const Object *ob)
+float BLK_camera_object_dof_distance(const Object *ob)
 {
   const Camera *cam = id_cast<const Camera *>(ob->data);
   if (ob->type != OB_CAMERA) {
@@ -309,7 +309,7 @@ float BKE_camera_object_dof_distance(const Object *ob)
   if (cam->dof.focus_object) {
     float view_dir[3], dof_dir[3];
     normalize_v3_v3(view_dir, ob->object_to_world().ptr()[2]);
-    bPoseChannel *pchan = BKE_pose_channel_find_name(cam->dof.focus_object->pose,
+    bPoseChannel *pchan = BLK_pose_channel_find_name(cam->dof.focus_object->pose,
                                                      cam->dof.focus_subtarget);
     if (pchan) {
       float posemat[4][4];
@@ -326,7 +326,7 @@ float BKE_camera_object_dof_distance(const Object *ob)
   return fmax(cam->dof.focus_distance, 1e-5f);
 }
 
-float BKE_camera_sensor_size(int sensor_fit, float sensor_x, float sensor_y)
+float BLK_camera_sensor_size(int sensor_fit, float sensor_x, float sensor_y)
 {
   /* sensor size used to fit to. for auto, sensor_x is both x and y. */
   if (sensor_fit == CAMERA_SENSOR_FIT_VERT) {
@@ -336,7 +336,7 @@ float BKE_camera_sensor_size(int sensor_fit, float sensor_x, float sensor_y)
   return sensor_x;
 }
 
-int BKE_camera_sensor_fit(int sensor_fit, float sizex, float sizey)
+int BLK_camera_sensor_fit(int sensor_fit, float sizex, float sizey)
 {
   if (sensor_fit == CAMERA_SENSOR_FIT_AUTO) {
     if (sizex >= sizey) {
@@ -349,7 +349,7 @@ int BKE_camera_sensor_fit(int sensor_fit, float sizex, float sizey)
   return sensor_fit;
 }
 
-float2 BKE_camera_frame_size(const float winx, const float winy, const float frame_aspect)
+float2 BLK_camera_frame_size(const float winx, const float winy, const float frame_aspect)
 {
   const float frame_x = math::min(winx, winy / frame_aspect);
 
@@ -362,7 +362,7 @@ float2 BKE_camera_frame_size(const float winx, const float winy, const float fra
 /** \name Camera Parameter Access
  * \{ */
 
-void BKE_camera_params_init(CameraParams *params)
+void BLK_camera_params_init(CameraParams *params)
 {
   *params = CameraParams();
 
@@ -378,7 +378,7 @@ void BKE_camera_params_init(CameraParams *params)
   params->clip_end = 100.0f;
 }
 
-void BKE_camera_params_from_object(CameraParams *params, const Object *cam_ob)
+void BLK_camera_params_from_object(CameraParams *params, const Object *cam_ob)
 {
   if (!cam_ob) {
     return;
@@ -422,7 +422,7 @@ void BKE_camera_params_from_object(CameraParams *params, const Object *cam_ob)
   params->clip_end = math::max(params->clip_end, params->clip_start + 1e-3f);
 }
 
-void BKE_camera_params_from_view3d(CameraParams *params,
+void BLK_camera_params_from_view3d(CameraParams *params,
                                    const Depsgraph *depsgraph,
                                    const View3D *v3d,
                                    const RegionView3D *rv3d)
@@ -435,7 +435,7 @@ void BKE_camera_params_from_view3d(CameraParams *params,
   if (rv3d->persp == RV3D_CAMOB) {
     /* camera view */
     const Object *ob_camera_eval = DEG_get_evaluated(depsgraph, v3d->camera);
-    BKE_camera_params_from_object(params, ob_camera_eval);
+    BLK_camera_params_from_object(params, ob_camera_eval);
 
     /* Override the aspect, so change in viewport framing is minimized when camera parameters
      * change. */
@@ -444,7 +444,7 @@ void BKE_camera_params_from_view3d(CameraParams *params,
     params->aspect_override = (float(scene->r.ysch) * scene->r.yasp) /
                               (float(scene->r.xsch) * scene->r.xasp);
 
-    params->zoom = BKE_screen_view3d_zoom_to_fac(rv3d->camzoom);
+    params->zoom = BLK_screen_view3d_zoom_to_fac(rv3d->camzoom);
 
     params->offsetx = 2.0f * rv3d->camdx * params->zoom;
     params->offsety = 2.0f * rv3d->camdy * params->zoom;
@@ -458,7 +458,7 @@ void BKE_camera_params_from_view3d(CameraParams *params,
   }
   else if (rv3d->persp == RV3D_ORTHO) {
     /* orthographic view */
-    float sensor_size = BKE_camera_sensor_size(
+    float sensor_size = BLK_camera_sensor_size(
         params->sensor_fit, params->sensor_x, params->sensor_y);
     /* Halve, otherwise too extreme low Z-buffer quality. */
     params->clip_end *= 0.5f;
@@ -480,7 +480,7 @@ void BKE_camera_params_from_view3d(CameraParams *params,
   params->clip_end = math::max(params->clip_end, params->clip_start + 1e-3f);
 }
 
-void BKE_camera_params_compute_viewplane(
+void BLK_camera_params_compute_viewplane(
     CameraParams *params, int winx, int winy, float aspx, float aspy)
 {
   rctf viewplane;
@@ -492,7 +492,7 @@ void BKE_camera_params_compute_viewplane(
   const float winy_cor = params->ycor * float(winy);
   const float frame_aspect = params->use_aspect_override ? params->aspect_override :
                                                            winy_cor / float(winx);
-  const float2 frame_size = BKE_camera_frame_size(float(winx), winy_cor, frame_aspect);
+  const float2 frame_size = BLK_camera_frame_size(float(winx), winy_cor, frame_aspect);
 
   if (params->is_ortho) {
     /* orthographic camera */
@@ -501,12 +501,12 @@ void BKE_camera_params_compute_viewplane(
   }
   else {
     /* perspective camera */
-    sensor_size = BKE_camera_sensor_size(params->sensor_fit, params->sensor_x, params->sensor_y);
+    sensor_size = BLK_camera_sensor_size(params->sensor_fit, params->sensor_x, params->sensor_y);
     pixsize = (sensor_size * params->clip_start) / params->lens;
   }
 
   /* determine sensor fit */
-  sensor_fit = BKE_camera_sensor_fit(params->sensor_fit, 1.0f, frame_aspect);
+  sensor_fit = BLK_camera_sensor_fit(params->sensor_fit, 1.0f, frame_aspect);
 
   viewfac = (sensor_fit == CAMERA_SENSOR_FIT_HOR) ? frame_size.x : frame_size.y;
 
@@ -525,7 +525,7 @@ void BKE_camera_params_compute_viewplane(
   /* Lens shift and offset. */
   float2 dxy(params->shiftx * viewfac + winx * params->offsetx,
              params->shifty * viewfac + winy * params->offsety);
-  dxy = BKE_camera_viewplane_offset_transform(params->roll, params->is_flipped_x, dxy);
+  dxy = BLK_camera_viewplane_offset_transform(params->roll, params->is_flipped_x, dxy);
   BLI_rctf_translate(&viewplane, dxy.x, dxy.y);
 
   /* the window matrix is used for clipping, and not changed during OSA steps */
@@ -539,7 +539,7 @@ void BKE_camera_params_compute_viewplane(
   params->viewplane = viewplane;
 }
 
-float2 BKE_camera_viewplane_offset_transform(const float roll,
+float2 BLK_camera_viewplane_offset_transform(const float roll,
                                              const bool is_flipped_x,
                                              const float2 offset)
 {
@@ -552,7 +552,7 @@ float2 BKE_camera_viewplane_offset_transform(const float roll,
   return result;
 }
 
-void BKE_camera_params_crop_viewplane(rctf *viewplane, int winx, int winy, const rcti *region)
+void BLK_camera_params_crop_viewplane(rctf *viewplane, int winx, int winy, const rcti *region)
 {
   float pix_size_x = BLI_rctf_size_x(viewplane) / winx;
   float pix_size_y = BLI_rctf_size_y(viewplane) / winy;
@@ -564,7 +564,7 @@ void BKE_camera_params_crop_viewplane(rctf *viewplane, int winx, int winy, const
   viewplane->ymax = viewplane->ymin + pix_size_y * BLI_rcti_size_y(region);
 }
 
-void BKE_camera_params_compute_matrix(CameraParams *params)
+void BLK_camera_params_compute_matrix(CameraParams *params)
 {
   rctf viewplane = params->viewplane;
 
@@ -595,7 +595,7 @@ void BKE_camera_params_compute_matrix(CameraParams *params)
 /** \name Camera Border in Viewport
  * \{ */
 
-rctf BKE_camera_view_border(const Scene *scene,
+rctf BLK_camera_view_border(const Scene *scene,
                             const Depsgraph *depsgraph,
                             const View3D *v3d,
                             const RegionView3D *rv3d,
@@ -610,8 +610,8 @@ rctf BKE_camera_view_border(const Scene *scene,
   const Object *camera_eval = DEG_get_evaluated(depsgraph, v3d->camera);
 
   /* Get viewport view plane. */
-  BKE_camera_params_init(&params);
-  BKE_camera_params_from_view3d(&params, depsgraph, v3d, rv3d);
+  BLK_camera_params_init(&params);
+  BLK_camera_params_from_view3d(&params, depsgraph, v3d, rv3d);
   if (no_zoom) {
     params.zoom = 1.0f;
   }
@@ -619,19 +619,19 @@ rctf BKE_camera_view_border(const Scene *scene,
     params.roll = 0.0f;
     params.is_flipped_x = false;
   }
-  BKE_camera_params_compute_viewplane(&params, winx, winy, 1.0f, 1.0f);
+  BLK_camera_params_compute_viewplane(&params, winx, winy, 1.0f, 1.0f);
   rect_view = params.viewplane;
 
   /* Get camera view plane. */
-  BKE_camera_params_init(&params);
+  BLK_camera_params_init(&params);
   params.clip_start = v3d->clip_start;
   params.clip_end = v3d->clip_end;
-  BKE_camera_params_from_object(&params, camera_eval);
+  BLK_camera_params_from_object(&params, camera_eval);
   if (no_shift) {
     params.shiftx = 0.0f;
     params.shifty = 0.0f;
   }
-  BKE_camera_params_compute_viewplane(
+  BLK_camera_params_compute_viewplane(
       &params, scene->r.xsch, scene->r.ysch, scene->r.xasp, scene->r.yasp);
   rect_camera = params.viewplane;
 
@@ -660,7 +660,7 @@ static bool camera_passepartout_is_opaque(const View3D *v3d)
   return (camera->flag & CAM_SHOWPASSEPARTOUT) && camera->passepartalpha == 1.0f;
 }
 
-bool BKE_camera_view_render_border(const Scene *scene,
+bool BLK_camera_view_render_border(const Scene *scene,
                                    const Depsgraph *depsgraph,
                                    const View3D *v3d,
                                    const RegionView3D *rv3d,
@@ -680,7 +680,7 @@ bool BKE_camera_view_render_border(const Scene *scene,
     }
 
     /* The border is relative to the camera frame, which is not rolled. */
-    const rctf viewborder = BKE_camera_view_border(
+    const rctf viewborder = BLK_camera_view_border(
         scene, depsgraph, v3d, rv3d, winx, winy, false, false, true);
 
     if (scene->r.mode & R_BORDER) {
@@ -735,7 +735,7 @@ bool BKE_camera_view_render_border(const Scene *scene,
 /** \name Camera View Frame
  * \{ */
 
-void BKE_camera_view_frame_ex(const Scene *scene,
+void BLK_camera_view_frame_ex(const Scene *scene,
                               const Camera *camera,
                               const float drawsize,
                               const bool do_clip,
@@ -752,7 +752,7 @@ void BKE_camera_view_frame_ex(const Scene *scene,
   if (scene) {
     float aspx = float(scene->r.xsch) * scene->r.xasp;
     float aspy = float(scene->r.ysch) * scene->r.yasp;
-    int sensor_fit = BKE_camera_sensor_fit(camera->sensor_fit, aspx, aspy);
+    int sensor_fit = BLK_camera_sensor_fit(camera->sensor_fit, aspx, aspy);
 
     if (sensor_fit == CAMERA_SENSOR_FIT_HOR) {
       r_asp[0] = 1.0;
@@ -824,14 +824,14 @@ void BKE_camera_view_frame_ex(const Scene *scene,
   }
 }
 
-void BKE_camera_view_frame(const Scene *scene, const Camera *camera, float r_vec[4][3])
+void BLK_camera_view_frame(const Scene *scene, const Camera *camera, float r_vec[4][3])
 {
   float dummy_asp[2];
   float dummy_shift[2];
   float dummy_drawsize;
   const float dummy_scale[3] = {1.0f, 1.0f, 1.0f};
 
-  BKE_camera_view_frame_ex(
+  BLK_camera_view_frame_ex(
       scene, camera, 1.0, false, dummy_scale, dummy_asp, dummy_shift, &dummy_drawsize, r_vec);
 }
 
@@ -888,18 +888,18 @@ static void camera_frame_fit_data_init(const Scene *scene,
   float camera_rotmat_transposed_inversed[4][4];
 
   /* setup parameters */
-  BKE_camera_params_init(params);
-  BKE_camera_params_from_object(params, ob);
+  BLK_camera_params_init(params);
+  BLK_camera_params_from_object(params, ob);
 
   /* Compute matrix, view-plane, etc. */
   if (scene) {
-    BKE_camera_params_compute_viewplane(
+    BLK_camera_params_compute_viewplane(
         params, scene->r.xsch, scene->r.ysch, scene->r.xasp, scene->r.yasp);
   }
   else {
-    BKE_camera_params_compute_viewplane(params, 1, 1, 1.0f, 1.0f);
+    BLK_camera_params_compute_viewplane(params, 1, 1, 1.0f, 1.0f);
   }
-  BKE_camera_params_compute_matrix(params);
+  BLK_camera_params_compute_matrix(params);
 
   /* initialize callback data */
   copy_m3_m4(data->camera_rotmat, const_cast<float (*)[4]>(ob->object_to_world().ptr()));
@@ -1009,7 +1009,7 @@ static bool camera_frame_fit_calc_from_data(CameraParams *params,
     float cam_plane_no[3];
     float plane_isect_delta[3];
 
-    const float shift_fac = BKE_camera_sensor_size(
+    const float shift_fac = BLK_camera_sensor_size(
                                 params->sensor_fit, params->sensor_x, params->sensor_y) /
                             params->lens;
 
@@ -1048,7 +1048,7 @@ static bool camera_frame_fit_calc_from_data(CameraParams *params,
 #undef Z_MIN
 #undef Z_MAX
 
-bool BKE_camera_view_frame_fit_to_scene(Depsgraph *depsgraph,
+bool BLK_camera_view_frame_fit_to_scene(Depsgraph *depsgraph,
                                         const Scene *scene,
                                         Object *camera_ob,
                                         float r_co[3],
@@ -1065,13 +1065,13 @@ bool BKE_camera_view_frame_fit_to_scene(Depsgraph *depsgraph,
   camera_frame_fit_data_init(scene, camera_ob, r_clip_start && r_clip_end, &params, &data_cb);
 
   /* run callback on all visible points */
-  BKE_scene_foreach_display_point(depsgraph, camera_to_frame_view_cb, &data_cb);
+  BLK_scene_foreach_display_point(depsgraph, camera_to_frame_view_cb, &data_cb);
 
   return camera_frame_fit_calc_from_data(
       &params, &data_cb, r_co, r_scale, r_clip_start, r_clip_end);
 }
 
-bool BKE_camera_view_frame_fit_to_coords(const Depsgraph *depsgraph,
+bool BLK_camera_view_frame_fit_to_coords(const Depsgraph *depsgraph,
                                          const float (*cos)[3],
                                          int num_cos,
                                          Object *camera_ob,
@@ -1204,12 +1204,12 @@ static void camera_stereo3d_model_matrix(const Object *camera,
   }
 }
 
-void BKE_camera_multiview_view_matrix(const RenderData *rd,
+void BLK_camera_multiview_view_matrix(const RenderData *rd,
                                       const Object *camera,
                                       const bool is_left,
                                       float r_viewmat[4][4])
 {
-  BKE_camera_multiview_model_matrix(
+  BLK_camera_multiview_model_matrix(
       rd, camera, is_left ? STEREO_LEFT_NAME : STEREO_RIGHT_NAME, r_viewmat);
   invert_m4(r_viewmat);
 }
@@ -1223,16 +1223,16 @@ static bool camera_is_left(const char *viewname)
   return true;
 }
 
-void BKE_camera_multiview_model_matrix(const RenderData *rd,
+void BLK_camera_multiview_model_matrix(const RenderData *rd,
                                        const Object *camera,
                                        const char *viewname,
                                        float r_modelmat[4][4])
 {
-  BKE_camera_multiview_model_matrix_scaled(rd, camera, viewname, r_modelmat);
+  BLK_camera_multiview_model_matrix_scaled(rd, camera, viewname, r_modelmat);
   normalize_m4(r_modelmat);
 }
 
-void BKE_camera_multiview_model_matrix_scaled(const RenderData *rd,
+void BLK_camera_multiview_model_matrix_scaled(const RenderData *rd,
                                               const Object *camera,
                                               const char *viewname,
                                               float r_modelmat[4][4])
@@ -1251,7 +1251,7 @@ void BKE_camera_multiview_model_matrix_scaled(const RenderData *rd,
   }
 }
 
-void BKE_camera_multiview_window_matrix(const RenderData *rd,
+void BLK_camera_multiview_window_matrix(const RenderData *rd,
                                         const Object *camera,
                                         const char *viewname,
                                         float r_winmat[4][4])
@@ -1259,18 +1259,18 @@ void BKE_camera_multiview_window_matrix(const RenderData *rd,
   CameraParams params;
 
   /* Setup parameters */
-  BKE_camera_params_init(&params);
-  BKE_camera_params_from_object(&params, camera);
-  BKE_camera_multiview_params(rd, &params, camera, viewname);
+  BLK_camera_params_init(&params);
+  BLK_camera_params_from_object(&params, camera);
+  BLK_camera_multiview_params(rd, &params, camera, viewname);
 
   /* Compute matrix, view-plane, etc. */
-  BKE_camera_params_compute_viewplane(&params, rd->xsch, rd->ysch, rd->xasp, rd->yasp);
-  BKE_camera_params_compute_matrix(&params);
+  BLK_camera_params_compute_viewplane(&params, rd->xsch, rd->ysch, rd->xasp, rd->yasp);
+  BLK_camera_params_compute_matrix(&params);
 
   copy_m4_m4(r_winmat, params.winmat);
 }
 
-bool BKE_camera_multiview_spherical_stereo(const RenderData *rd, const Object *camera)
+bool BLK_camera_multiview_spherical_stereo(const RenderData *rd, const Object *camera)
 {
   const bool is_multiview = (rd && rd->scemode & R_MULTIVIEW) != 0;
 
@@ -1321,7 +1321,7 @@ static Object *camera_multiview_advanced(const Main &bmain,
   }
 
   if (name[0] != '\0') {
-    Object *ob = BKE_scene_object_find_by_name(bmain, scene, name);
+    Object *ob = BLK_scene_object_find_by_name(bmain, scene, name);
     if (ob != nullptr) {
       return ob;
     }
@@ -1330,7 +1330,7 @@ static Object *camera_multiview_advanced(const Main &bmain,
   return camera;
 }
 
-Object *BKE_camera_multiview_render(const Main &bmain,
+Object *BLK_camera_multiview_render(const Main &bmain,
                                     const Scene *scene,
                                     Object *camera,
                                     const char *viewname)
@@ -1344,7 +1344,7 @@ Object *BKE_camera_multiview_render(const Main &bmain,
     return camera;
   }
   /* SCE_VIEWS_FORMAT_MULTIVIEW */
-  const char *suffix = BKE_scene_multiview_view_suffix_get(&scene->r, viewname);
+  const char *suffix = BLK_scene_multiview_view_suffix_get(&scene->r, viewname);
   return camera_multiview_advanced(bmain, scene, camera, suffix);
 }
 
@@ -1387,7 +1387,7 @@ static float camera_stereo3d_shift_x(const Object *camera, const char *viewname)
   return shift;
 }
 
-float BKE_camera_multiview_shift_x(const RenderData *rd,
+float BLK_camera_multiview_shift_x(const RenderData *rd,
                                    const Object *camera,
                                    const char *viewname)
 {
@@ -1409,13 +1409,13 @@ float BKE_camera_multiview_shift_x(const RenderData *rd,
   return camera_stereo3d_shift_x(camera, viewname);
 }
 
-void BKE_camera_multiview_params(const RenderData *rd,
+void BLK_camera_multiview_params(const RenderData *rd,
                                  CameraParams *params,
                                  const Object *camera,
                                  const char *viewname)
 {
   if (camera->type == OB_CAMERA) {
-    params->shiftx = BKE_camera_multiview_shift_x(rd, camera, viewname);
+    params->shiftx = BLK_camera_multiview_shift_x(rd, camera, viewname);
   }
 }
 
@@ -1425,7 +1425,7 @@ void BKE_camera_multiview_params(const RenderData *rd,
 /** \name Camera Background Image
  * \{ */
 
-CameraBGImage *BKE_camera_background_image_new(Camera *cam)
+CameraBGImage *BLK_camera_background_image_new(Camera *cam)
 {
   CameraBGImage *bgpic = MEM_new<CameraBGImage>("Background Image");
 
@@ -1440,7 +1440,7 @@ CameraBGImage *BKE_camera_background_image_new(Camera *cam)
   return bgpic;
 }
 
-CameraBGImage *BKE_camera_background_image_copy(const CameraBGImage *bgpic_src, const int flag)
+CameraBGImage *BLK_camera_background_image_copy(const CameraBGImage *bgpic_src, const int flag)
 {
   CameraBGImage *bgpic_dst = MEM_dupalloc(bgpic_src);
 
@@ -1458,21 +1458,21 @@ CameraBGImage *BKE_camera_background_image_copy(const CameraBGImage *bgpic_src, 
   return bgpic_dst;
 }
 
-void BKE_camera_background_image_remove(Camera *cam, CameraBGImage *bgpic)
+void BLK_camera_background_image_remove(Camera *cam, CameraBGImage *bgpic)
 {
   BLI_remlink(&cam->bg_images, bgpic);
 
   MEM_delete(bgpic);
 }
 
-void BKE_camera_background_image_clear(Camera *cam)
+void BLK_camera_background_image_clear(Camera *cam)
 {
   CameraBGImage *bgpic = cam->bg_images.first();
 
   while (bgpic) {
     CameraBGImage *next_bgpic = bgpic->next;
 
-    BKE_camera_background_image_remove(cam, bgpic);
+    BLK_camera_background_image_remove(cam, bgpic);
 
     bgpic = next_bgpic;
   }

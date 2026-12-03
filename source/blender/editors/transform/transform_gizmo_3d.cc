@@ -22,23 +22,23 @@
 #include "DNA_meta_types.h"
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_crazyspace.hh"
-#include "BKE_curve.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_global.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_layer.hh"
-#include "BKE_library.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
-#include "BKE_paint.hh"
-#include "BKE_pointcache.h"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_crazyspace.hh"
+#include "BLK_curve.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_global.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_layer.hh"
+#include "BLK_library.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
+#include "BLK_paint.hh"
+#include "BLK_pointcache.h"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
 
 #include "WM_api.hh"
 #include "WM_message.hh"
@@ -508,13 +508,13 @@ static Object *gizmo_3d_transform_space_object_get(const Main &bmain,
                                                    Scene *scene,
                                                    ViewLayer *view_layer)
 {
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   if (ob && ob->mode & OB_MODE_WEIGHT_PAINT) {
     /* It is assumed that when the object is in Weight Paint mode, it is not in Edit mode. So we
      * don't need to check the #OB_MODE_EDIT flag. */
     BLI_assert(!(ob->mode & OB_MODE_EDIT));
-    Object *obpose = BKE_object_pose_armature_get(ob);
+    Object *obpose = BLK_object_pose_armature_get(ob);
     if (obpose != nullptr) {
       ob = obpose;
     }
@@ -569,7 +569,7 @@ static int gizmo_3d_foreach_selected(const bContext *C,
 #define FOREACH_EDIT_OBJECT_BEGIN(ob_iter, use_mat_local) \
   { \
     invert_m4_m4(obedit->runtime->world_to_object.ptr(), obedit->object_to_world().ptr()); \
-    Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode( \
+    Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode( \
         *bmain, scene, view_layer, CTX_wm_view3d(C)); \
     for (Object *ob_iter : objects) { \
       const bool use_mat_local = (ob_iter != obedit);
@@ -582,7 +582,7 @@ static int gizmo_3d_foreach_selected(const bContext *C,
     ob = obedit;
     if (obedit->type == OB_MESH) {
       FOREACH_EDIT_OBJECT_BEGIN (ob_iter, use_mat_local) {
-        BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob_iter);
+        BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob_iter);
         if (bm->totvertsel == 0) {
           continue;
         }
@@ -650,7 +650,7 @@ static int gizmo_3d_foreach_selected(const bContext *C,
         Curve *cu = id_cast<Curve *>(ob_iter->data);
         BezTriple *bezt;
         BPoint *bp;
-        ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
+        ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
 
         float mat_local[4][4];
         if (use_mat_local) {
@@ -874,7 +874,7 @@ static int gizmo_3d_foreach_selected(const bContext *C,
     invert_m4_m4(ob->runtime->world_to_object.ptr(), ob->object_to_world().ptr());
 
     const Main *bmain = CTX_data_main(C);
-    Vector<Object *> objects = BKE_object_pose_array_get(*bmain, scene, view_layer, v3d);
+    Vector<Object *> objects = BLK_object_pose_array_get(*bmain, scene, view_layer, v3d);
 
     for (Object *ob_iter : objects) {
       const bool use_mat_local = (ob_iter != ob);
@@ -896,7 +896,7 @@ static int gizmo_3d_foreach_selected(const bContext *C,
         }
 
         float pchan_pivot[3];
-        BKE_pose_channel_transform_location(arm, &pchan, pchan_pivot);
+        BLK_pose_channel_transform_location(arm, &pchan, pchan_pivot);
         run_coord_with_matrix(pchan_pivot, use_mat_local, mat_local);
         totsel++;
 
@@ -924,16 +924,16 @@ static int gizmo_3d_foreach_selected(const bContext *C,
     const Main *bmain = CTX_data_main(C);
 
     /* We need the one selected object, if its not active. */
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
     {
-      Base *base = BKE_view_layer_active_base_get(view_layer);
+      Base *base = BLK_view_layer_active_base_get(view_layer);
       ob = base ? base->object : nullptr;
       if (base && ((base->flag & BASE_SELECTED) == 0)) {
         ob = nullptr;
       }
     }
 
-    for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+    for (Base &base : *BLK_view_layer_object_bases_get(view_layer)) {
       if (!BASE_SELECTED_EDITABLE(v3d, &base)) {
         continue;
       }
@@ -944,7 +944,7 @@ static int gizmo_3d_foreach_selected(const bContext *C,
       /* Get the boundbox out of the evaluated object. */
       std::optional<std::array<float3, 8>> bb;
       if (use_only_center == false) {
-        if (std::optional<Bounds<float3>> bounds = BKE_object_boundbox_get(base.object)) {
+        if (std::optional<Bounds<float3>> bounds = BLK_object_boundbox_get(base.object)) {
           bb.emplace(bounds::corners(*bounds));
         }
       }
@@ -996,7 +996,7 @@ int calc_gizmo_stats(const bContext *C,
   const int pivot_point = scene->toolsettings->transform_pivot_point;
   const short orient_index = params->orientation_index ?
                                  (params->orientation_index - 1) :
-                                 BKE_scene_orientation_get_index(scene, SCE_ORIENT_DEFAULT);
+                                 BLK_scene_orientation_get_index(scene, SCE_ORIENT_DEFAULT);
 
   Object *ob = gizmo_3d_transform_space_object_get(*bmain, scene, view_layer);
   Object *obedit = OBEDIT_FROM_OBACT(ob);
@@ -1104,8 +1104,8 @@ static bool gizmo_3d_calc_pos(const bContext *C,
     case V3D_AROUND_ACTIVE: {
       const Main *bmain = CTX_data_main(C);
       ViewLayer *view_layer = CTX_data_view_layer(C);
-      BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-      Object *ob = BKE_view_layer_active_object_get(view_layer);
+      BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+      Object *ob = BLK_view_layer_active_object_get(view_layer);
       if (ob != nullptr) {
         if ((ob->mode & OB_MODE_SCULPT) && ob->runtime->sculpt_session) {
           SculptSession *ss = ob->runtime->sculpt_session;
@@ -1238,7 +1238,7 @@ void gizmo_xform_message_subscribe(wmGizmoGroup *gzgroup,
   else if (type_fn == VIEW3D_GGT_xform_shear) {
     orient_flag = V3D_GIZMO_SHOW_OBJECT_ROTATE;
   }
-  TransformOrientationSlot *orient_slot = BKE_scene_orientation_slot_get_from_flag(scene,
+  TransformOrientationSlot *orient_slot = BLK_scene_orientation_slot_get_from_flag(scene,
                                                                                    orient_flag);
   PointerRNA orient_ref_ptr = RNA_pointer_create_discrete(
       &scene->id, RNA_TransformOrientationSlot, orient_slot);
@@ -1998,7 +1998,7 @@ static void WIDGETGROUP_gizmo_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     }
   }
 
-  const int orient_index = BKE_scene_orientation_get_index_from_flag(scene, ggd->twtype_init);
+  const int orient_index = BLK_scene_orientation_get_index_from_flag(scene, ggd->twtype_init);
 
   /* Skip, we don't draw anything anyway. */
   TransformCalcParams calc_params{};
@@ -2098,7 +2098,7 @@ static void WIDGETGROUP_gizmo_draw_prepare(const bContext *C, wmGizmoGroup *gzgr
   if (!equals_m3m3(viewinv_m3, ggd->prev.viewinv_m3)) {
     {
       Scene *scene = CTX_data_scene(C);
-      const TransformOrientationSlot *orient_slot = BKE_scene_orientation_slot_get_from_flag(
+      const TransformOrientationSlot *orient_slot = BLK_scene_orientation_slot_get_from_flag(
           scene, ggd->twtype_init);
       switch (orient_slot->type) {
         case V3D_ORIENT_VIEW: {
@@ -2178,7 +2178,7 @@ static void WIDGETGROUP_gizmo_invoke_prepare(const bContext *C,
     wmGizmoOpElem *gzop = WM_gizmo_operator_get(gz, 0);
     PointerRNA *ptr = &gzop->ptr;
     PropertyRNA *prop_orient_type = RNA_struct_find_property(ptr, "orient_type");
-    const TransformOrientationSlot *orient_slot = BKE_scene_orientation_slot_get_from_flag(
+    const TransformOrientationSlot *orient_slot = BLK_scene_orientation_slot_get_from_flag(
         scene, ggd->twtype_init);
     if ((gz == ggd->gizmos[MAN_AXIS_ROT_C]) ||
         (orient_slot == &scene->orientation_slots[SCE_ORIENT_DEFAULT]))
@@ -2189,7 +2189,7 @@ static void WIDGETGROUP_gizmo_invoke_prepare(const bContext *C,
     }
     else {
       /* TODO: API function. */
-      int index = BKE_scene_orientation_slot_get_index(orient_slot);
+      int index = BLK_scene_orientation_slot_get_index(orient_slot);
       RNA_property_enum_set(ptr, prop_orient_type, index);
     }
   }

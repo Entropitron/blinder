@@ -31,13 +31,13 @@
 
 #include "DNA_modifier_enums.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_bvh.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_mesh_remap.hh" /* own include */
+#include "BLK_attribute.hh"
+#include "BLK_bvh.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_mesh_remap.hh" /* own include */
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
@@ -134,7 +134,7 @@ static bool mesh_remap_bvhtree_query_raycast(bke::BVHTreeFromMesh *treedata,
  * Find transform of a mesh to get best match with another.
  * \{ */
 
-float BKE_mesh_remap_calc_difference_from_mesh(const SpaceTransform *space_transform,
+float BLK_mesh_remap_calc_difference_from_mesh(const SpaceTransform *space_transform,
                                                const Span<float3> vert_positions_dst,
                                                const Mesh *me_src)
 {
@@ -247,7 +247,7 @@ static void mesh_calc_eigen_matrix(const Span<float3> positions, float r_mat[4][
   copy_v3_v3(r_mat[3], center);
 }
 
-void BKE_mesh_remap_find_best_match_from_mesh(const Span<float3> vert_positions_dst,
+void BLK_mesh_remap_find_best_match_from_mesh(const Span<float3> vert_positions_dst,
                                               const Mesh *me_src,
                                               SpaceTransform *r_space_transform)
 {
@@ -273,7 +273,7 @@ void BKE_mesh_remap_find_best_match_from_mesh(const Span<float3> vert_positions_
   mesh_calc_eigen_matrix(vert_positions_dst, mat_dst);
 
   BLI_space_transform_global_from_matrices(r_space_transform, mat_dst, mat_src);
-  match = BKE_mesh_remap_calc_difference_from_mesh(r_space_transform, vert_positions_dst, me_src);
+  match = BLK_mesh_remap_calc_difference_from_mesh(r_space_transform, vert_positions_dst, me_src);
   best_match = match;
   copy_m4_m4(best_mat_dst, mat_dst);
 
@@ -284,7 +284,7 @@ void BKE_mesh_remap_find_best_match_from_mesh(const Span<float3> vert_positions_
     mul_v3_fl(mat_dst[2], (*mirr)[2]);
 
     BLI_space_transform_global_from_matrices(r_space_transform, mat_dst, mat_src);
-    match = BKE_mesh_remap_calc_difference_from_mesh(
+    match = BLK_mesh_remap_calc_difference_from_mesh(
         r_space_transform, vert_positions_dst, me_src);
     if (match < best_match) {
       best_match = match;
@@ -301,11 +301,11 @@ void BKE_mesh_remap_find_best_match_from_mesh(const Span<float3> vert_positions_
 /** \name Mesh to Mesh Mapping
  * \{ */
 
-void BKE_mesh_remap_init(MeshPairRemap *map, const int items_num)
+void BLK_mesh_remap_init(MeshPairRemap *map, const int items_num)
 {
   MemArena *mem = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
 
-  BKE_mesh_remap_free(map);
+  BLK_mesh_remap_free(map);
 
   map->items = static_cast<MeshPairRemapItem *>(
       BLI_memarena_alloc(mem, sizeof(*map->items) * size_t(items_num)));
@@ -314,7 +314,7 @@ void BKE_mesh_remap_init(MeshPairRemap *map, const int items_num)
   map->mem = mem;
 }
 
-void BKE_mesh_remap_free(MeshPairRemap *map)
+void BLK_mesh_remap_free(MeshPairRemap *map)
 {
   if (map->mem) {
     BLI_memarena_free(map->mem);
@@ -354,7 +354,7 @@ static void mesh_remap_item_define(MeshPairRemap *map,
   mapit->island = island;
 }
 
-void BKE_mesh_remap_item_define_invalid(MeshPairRemap *map, const int index)
+void BLK_mesh_remap_item_define_invalid(MeshPairRemap *map, const int index)
 {
   mesh_remap_item_define(map, index, FLT_MAX, 0, 0, nullptr, nullptr);
 }
@@ -450,7 +450,7 @@ struct IslandResult {
 /* Will be enough in 99% of cases. */
 #define MREMAP_DEFAULT_BUFSIZE 32
 
-void BKE_mesh_remap_calc_verts_from_mesh(const int mode,
+void BLK_mesh_remap_calc_verts_from_mesh(const int mode,
                                          const SpaceTransform *space_transform,
                                          const float max_dist,
                                          const float ray_radius,
@@ -465,7 +465,7 @@ void BKE_mesh_remap_calc_verts_from_mesh(const int mode,
 
   BLI_assert(mode & MREMAP_MODE_VERT);
 
-  BKE_mesh_remap_init(r_map, int(vert_positions_dst.size()));
+  BLK_mesh_remap_init(r_map, int(vert_positions_dst.size()));
 
   if (mode == MREMAP_MODE_TOPOLOGY) {
     BLI_assert(vert_positions_dst.size() == me_src->verts_num);
@@ -497,7 +497,7 @@ void BKE_mesh_remap_calc_verts_from_mesh(const int mode,
         }
         else {
           /* No source for this dest vertex! */
-          BKE_mesh_remap_item_define_invalid(r_map, i);
+          BLK_mesh_remap_item_define_invalid(r_map, i);
         }
       }
     }
@@ -544,7 +544,7 @@ void BKE_mesh_remap_calc_verts_from_mesh(const int mode,
         }
         else {
           /* No source for this dest vertex! */
-          BKE_mesh_remap_item_define_invalid(r_map, i);
+          BLK_mesh_remap_item_define_invalid(r_map, i);
         }
       }
     }
@@ -597,7 +597,7 @@ void BKE_mesh_remap_calc_verts_from_mesh(const int mode,
           }
           else {
             /* No source for this dest vertex! */
-            BKE_mesh_remap_item_define_invalid(r_map, i);
+            BLK_mesh_remap_item_define_invalid(r_map, i);
           }
         }
       }
@@ -651,7 +651,7 @@ void BKE_mesh_remap_calc_verts_from_mesh(const int mode,
           }
           else {
             /* No source for this dest vertex! */
-            BKE_mesh_remap_item_define_invalid(r_map, i);
+            BLK_mesh_remap_item_define_invalid(r_map, i);
           }
         }
       }
@@ -667,7 +667,7 @@ void BKE_mesh_remap_calc_verts_from_mesh(const int mode,
   }
 }
 
-void BKE_mesh_remap_calc_edges_from_mesh(const int mode,
+void BLK_mesh_remap_calc_edges_from_mesh(const int mode,
                                          const SpaceTransform *space_transform,
                                          const float max_dist,
                                          const float ray_radius,
@@ -683,7 +683,7 @@ void BKE_mesh_remap_calc_edges_from_mesh(const int mode,
 
   BLI_assert(mode & MREMAP_MODE_EDGE);
 
-  BKE_mesh_remap_init(r_map, int(edges_dst.size()));
+  BLK_mesh_remap_init(r_map, int(edges_dst.size()));
 
   if (mode == MREMAP_MODE_TOPOLOGY) {
     BLI_assert(edges_dst.size() == me_src->edges_num);
@@ -813,7 +813,7 @@ void BKE_mesh_remap_calc_edges_from_mesh(const int mode,
         }
         else {
           /* No source for this dest edge! */
-          BKE_mesh_remap_item_define_invalid(r_map, i);
+          BLK_mesh_remap_item_define_invalid(r_map, i);
         }
       }
 
@@ -837,7 +837,7 @@ void BKE_mesh_remap_calc_edges_from_mesh(const int mode,
         }
         else {
           /* No source for this dest edge! */
-          BKE_mesh_remap_item_define_invalid(r_map, i);
+          BLK_mesh_remap_item_define_invalid(r_map, i);
         }
       }
     }
@@ -890,7 +890,7 @@ void BKE_mesh_remap_calc_edges_from_mesh(const int mode,
         }
         else {
           /* No source for this dest edge! */
-          BKE_mesh_remap_item_define_invalid(r_map, i);
+          BLK_mesh_remap_item_define_invalid(r_map, i);
         }
       }
     }
@@ -991,7 +991,7 @@ void BKE_mesh_remap_calc_edges_from_mesh(const int mode,
         }
         else {
           /* No source for this dest edge! */
-          BKE_mesh_remap_item_define_invalid(r_map, i);
+          BLK_mesh_remap_item_define_invalid(r_map, i);
         }
       }
 
@@ -1192,7 +1192,7 @@ static float mesh_remap_calc_loops_astar_f_cost(BLI_AStarGraph *as_graph,
 
 #define ASTAR_STEPS_MAX 64
 
-void BKE_mesh_remap_calc_loops_from_mesh(const int mode,
+void BLK_mesh_remap_calc_loops_from_mesh(const int mode,
                                          const SpaceTransform *space_transform,
                                          const float max_dist,
                                          const float ray_radius,
@@ -1211,7 +1211,7 @@ void BKE_mesh_remap_calc_loops_from_mesh(const int mode,
   BLI_assert(mode & MREMAP_MODE_LOOP);
   BLI_assert((islands_precision_src >= 0.0f) && (islands_precision_src <= 1.0f));
 
-  BKE_mesh_remap_init(r_map, int(corner_verts_dst.size()));
+  BLK_mesh_remap_init(r_map, int(corner_verts_dst.size()));
 
   if (mode == MREMAP_MODE_TOPOLOGY) {
     /* In topology mapping, we assume meshes are identical, islands included! */
@@ -1722,7 +1722,7 @@ void BKE_mesh_remap_calc_loops_from_mesh(const int mode,
 
           if (best_island_index == -1) {
             /* No source for any loops of our dest face in any source islands. */
-            BKE_mesh_remap_item_define_invalid(r_map, lidx_dst);
+            BLK_mesh_remap_item_define_invalid(r_map, lidx_dst);
             continue;
           }
 
@@ -1883,7 +1883,7 @@ void BKE_mesh_remap_calc_loops_from_mesh(const int mode,
 
                     /* Create that one on demand. */
                     if (face_to_corner_tri_map_src == nullptr) {
-                      BKE_mesh_origindex_map_create_corner_tri(&face_to_corner_tri_map_src,
+                      BLK_mesh_origindex_map_create_corner_tri(&face_to_corner_tri_map_src,
                                                                &face_to_corner_tri_map_src_buff,
                                                                faces_src,
                                                                tri_faces_src.data(),
@@ -1977,7 +1977,7 @@ void BKE_mesh_remap_calc_loops_from_mesh(const int mode,
       }
     }
     MEM_delete(islands_res);
-    BKE_mesh_loop_islands_free(&island_store);
+    BLK_mesh_loop_islands_free(&island_store);
     if (isld_steps_src) {
       MEM_delete(as_graphdata);
       BLI_astar_solution_free(&as_solution);
@@ -2001,7 +2001,7 @@ void BKE_mesh_remap_calc_loops_from_mesh(const int mode,
   }
 }
 
-void BKE_mesh_remap_calc_faces_from_mesh(const int mode,
+void BLK_mesh_remap_calc_faces_from_mesh(const int mode,
                                          const SpaceTransform *space_transform,
                                          const float max_dist,
                                          const float ray_radius,
@@ -2023,7 +2023,7 @@ void BKE_mesh_remap_calc_faces_from_mesh(const int mode,
     face_normals_dst = mesh_dst->face_normals();
   }
 
-  BKE_mesh_remap_init(r_map, int(faces_dst.size()));
+  BLK_mesh_remap_init(r_map, int(faces_dst.size()));
 
   if (mode == MREMAP_MODE_TOPOLOGY) {
     BLI_assert(faces_dst.size() == me_src->faces_num);
@@ -2059,7 +2059,7 @@ void BKE_mesh_remap_calc_faces_from_mesh(const int mode,
         }
         else {
           /* No source for this dest face! */
-          BKE_mesh_remap_item_define_invalid(r_map, int(i));
+          BLK_mesh_remap_item_define_invalid(r_map, int(i));
         }
       }
     }
@@ -2084,7 +2084,7 @@ void BKE_mesh_remap_calc_faces_from_mesh(const int mode,
         }
         else {
           /* No source for this dest face! */
-          BKE_mesh_remap_item_define_invalid(r_map, int(i));
+          BLK_mesh_remap_item_define_invalid(r_map, int(i));
         }
       }
     }
@@ -2255,7 +2255,7 @@ void BKE_mesh_remap_calc_faces_from_mesh(const int mode,
         }
         else {
           /* No source for this dest face! */
-          BKE_mesh_remap_item_define_invalid(r_map, int(i));
+          BLK_mesh_remap_item_define_invalid(r_map, int(i));
         }
       }
 

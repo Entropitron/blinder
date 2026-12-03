@@ -8,11 +8,11 @@
 
 #include "BLI_array_utils.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_deform.hh"
-#include "BKE_grease_pencil_fills.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_deform.hh"
+#include "BLK_grease_pencil_fills.hh"
 
 #include "GEO_curves_remove_and_split.hh"
 
@@ -86,7 +86,7 @@ bke::CurvesGeometry remove_points_and_split(const bke::CurvesGeometry &curves,
 
   bke::CurvesGeometry dst_curves(total_points, total_curves);
 
-  BKE_defgroup_copy_list(&dst_curves.vertex_group_names, &curves.vertex_group_names);
+  BLK_defgroup_copy_list(&dst_curves.vertex_group_names, &curves.vertex_group_names);
 
   MutableSpan<int> new_curve_offsets = dst_curves.offsets_for_write();
   array_utils::copy(dst_curve_counts.as_span(), new_curve_offsets.drop_back(1));

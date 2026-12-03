@@ -22,12 +22,12 @@
 #include "DNA_scene_types.h"
 #include "DNA_space_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_mesh_types.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_mesh_types.hh"
+#include "BLK_report.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -738,7 +738,7 @@ static bool uv_rip_object(
 {
   const ToolSettings *ts = scene->toolsettings;
 
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
   if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
     uvedit_select_prepare_sync_select(scene, bm);
@@ -893,11 +893,11 @@ static bool uv_rip_object(
   }
 
   if (edge_selected && !changed) {
-    BKE_report(reports, RPT_ERROR, "Edge must have connected edges");
+    BLK_report(reports, RPT_ERROR, "Edge must have connected edges");
     return false;
   }
   if (vert_selected && !changed) {
-    BKE_report(reports, RPT_ERROR, "Vertex must have connected vertices");
+    BLK_report(reports, RPT_ERROR, "Vertex must have connected vertices");
     return false;
   }
 
@@ -930,14 +930,14 @@ static wmOperatorStatus uv_rip_exec(bContext *C, wmOperator *op)
     /* "Rip" is logically incompatible with sync-select.
      * Report an error instead of "poll" so this is reported when the tool is used,
      * with #131642 implemented, this can be made to work. */
-    BKE_report(op->reports, RPT_ERROR, "Rip is not compatible with vertex sticky selection");
+    BLK_report(op->reports, RPT_ERROR, "Rip is not compatible with vertex sticky selection");
     return OPERATOR_CANCELLED;
   }
 
   if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
     /* Important because in sync selection we *must* be able to de-select individual loops. */
     if (ED_uvedit_sync_uvselect_ignore(ts)) {
-      BKE_report(op->reports,
+      BLK_report(op->reports,
                  RPT_ERROR,
                  "Rip is only compatible with sync-select with vertex/edge selection");
       return OPERATOR_CANCELLED;
@@ -957,7 +957,7 @@ static wmOperatorStatus uv_rip_exec(bContext *C, wmOperator *op)
   }
   const float aspect_y = aspx / aspy;
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
@@ -976,8 +976,8 @@ static wmOperatorStatus uv_rip_exec(bContext *C, wmOperator *op)
   }
 
   if (!changed_multi) {
-    if (!BKE_reports_contain(op->reports, RPT_WARNING)) {
-      BKE_report(op->reports, RPT_WARNING, "No UVs to rip");
+    if (!BLK_reports_contain(op->reports, RPT_WARNING)) {
+      BLK_report(op->reports, RPT_WARNING, "No UVs to rip");
     }
     return OPERATOR_CANCELLED;
   }

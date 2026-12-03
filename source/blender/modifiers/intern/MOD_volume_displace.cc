@@ -6,14 +6,14 @@
  * \ingroup modifiers
  */
 
-#include "BKE_geometry_set.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
-#include "BKE_texture.h"
-#include "BKE_volume.hh"
-#include "BKE_volume_grid.hh"
-#include "BKE_volume_grid_process.hh"
-#include "BKE_volume_openvdb.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
+#include "BLK_texture.h"
+#include "BLK_volume.hh"
+#include "BLK_volume_grid.hh"
+#include "BLK_volume_grid_process.hh"
+#include "BLK_volume_openvdb.hh"
 
 #include "BLT_translation.hh"
 
@@ -88,7 +88,7 @@ static bool depends_on_time(Scene * /*scene*/, ModifierData *md)
 {
   VolumeDisplaceModifierData *vdmd = reinterpret_cast<VolumeDisplaceModifierData *>(md);
   if (vdmd->texture) {
-    return BKE_texture_dependsOnTime(vdmd->texture);
+    return BLK_texture_dependsOnTime(vdmd->texture);
   }
   return false;
 }
@@ -168,7 +168,7 @@ template<typename GridType> struct DisplaceOp {
   openvdb::Vec3d evaluate_texture(const openvdb::Vec3f &pos) const
   {
     TexResult texture_result = {0};
-    BKE_texture_get_value(this->texture, const_cast<float *>(pos.asV()), &texture_result, false);
+    BLK_texture_get_value(this->texture, const_cast<float *>(pos.asV()), &texture_result, false);
     return {texture_result.trgba[0], texture_result.trgba[1], texture_result.trgba[2]};
   }
 };
@@ -279,10 +279,10 @@ static void displace_volume(ModifierData *md, const ModifierEvalContext *ctx, Vo
   VolumeDisplaceModifierData *vdmd = reinterpret_cast<VolumeDisplaceModifierData *>(md);
 
   /* Iterate over all grids and displace them one by one. */
-  BKE_volume_load(volume, DEG_get_bmain(ctx->depsgraph));
-  const int grid_amount = BKE_volume_num_grids(volume);
+  BLK_volume_load(volume, DEG_get_bmain(ctx->depsgraph));
+  const int grid_amount = BLK_volume_num_grids(volume);
   for (int grid_index = 0; grid_index < grid_amount; grid_index++) {
-    bke::VolumeGridData *volume_grid = BKE_volume_grid_get_for_write(volume, grid_index);
+    bke::VolumeGridData *volume_grid = BLK_volume_grid_get_for_write(volume, grid_index);
     BLI_assert(volume_grid);
 
     bke::VolumeTreeAccessToken tree_token;
@@ -290,13 +290,13 @@ static void displace_volume(ModifierData *md, const ModifierEvalContext *ctx, Vo
     VolumeGridType grid_type = volume_grid->grid_type();
 
     DisplaceGridOp displace_grid_op{grid, *vdmd, *ctx};
-    BKE_volume_grid_type_operation(grid_type, displace_grid_op);
+    BLK_volume_grid_type_operation(grid_type, displace_grid_op);
     volume_grid->tag_tree_modified();
   }
 
 #else
   UNUSED_VARS(md, volume, ctx);
-  BKE_modifier_set_error(ctx->object, md, "Compiled without OpenVDB");
+  BLK_modifier_set_error(ctx->object, md, "Compiled without OpenVDB");
 #endif
 }
 
@@ -320,7 +320,7 @@ ModifierTypeInfo modifierType_VolumeDisplace = {
     /*flags*/ static_cast<ModifierTypeFlag>(0),
     /*icon*/ ICON_VOLUME_DATA, /* TODO: Use correct icon. */
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

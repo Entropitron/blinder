@@ -197,7 +197,7 @@ BlendFileData *BLO_read_from_memory(const void *mem,
  * \param oldmain: old main,
  * from which we will keep libraries and other data-blocks that should not have changed.
  * \param filepath: current file, only for retrieving library data.
- * Typically `BKE_main_blendfile_path(oldmain)`.
+ * Typically `BLK_main_blendfile_path(oldmain)`.
  */
 BlendFileData *BLO_read_from_memfile(Main *oldmain,
                                      const char *filepath,
@@ -415,7 +415,7 @@ enum eBLOLibLinkFlags {
    * Do not rebuild collections hierarchy runtime data (mainly the parents info)
    * as part of #BLO_library_link_end.
    * Needed when some IDs have been temporarily removed from Main,
-   * see e.g. #BKE_blendfile_library_relocate.
+   * see e.g. #BLK_blendfile_library_relocate.
    */
   BLO_LIBLINK_COLLECTION_NO_HIERARCHY_REBUILD = 1 << 26,
   /**
@@ -546,7 +546,7 @@ void BLO_sanitize_experimental_features_userpref_blend(UserDef *userdef);
  *
  * \param filepath: The path of the file to extract thumbnail from.
  * \return The raw thumbnail
- * (MEM-allocated, as stored in file, use #BKE_main_thumbnail_to_imbuf()
+ * (MEM-allocated, as stored in file, use #BLK_main_thumbnail_to_imbuf()
  * to convert it to ImBuf image).
  */
 BlendThumbnail *BLO_thumbnail_from_file(const char *filepath);

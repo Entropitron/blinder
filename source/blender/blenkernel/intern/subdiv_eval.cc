@@ -6,17 +6,17 @@
  * \ingroup bke
  */
 
-#include "BKE_attribute.hh"
-#include "BKE_subdiv_eval.hh"
+#include "BLK_attribute.hh"
+#include "BLK_subdiv_eval.hh"
 
 #include "BLI_array_utils.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_task_c.hh"
 
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_subdiv.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_subdiv.hh"
 
 #include "MEM_guardedalloc.h"
 

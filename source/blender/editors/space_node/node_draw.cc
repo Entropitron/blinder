@@ -9,7 +9,7 @@
 
 #include <iomanip>
 
-#include "BKE_idprop.hh"
+#include "BLK_idprop.hh"
 #include "MEM_guardedalloc.h"
 
 #include "DNA_light_types.h"
@@ -38,26 +38,26 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_compute_context_cache.hh"
-#include "BKE_compute_contexts.hh"
-#include "BKE_context.hh"
-#include "BKE_curves.hh"
-#include "BKE_global.hh"
-#include "BKE_idtype.hh"
-#include "BKE_image.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_node_tree_zones.hh"
-#include "BKE_object.hh"
-#include "BKE_scene.hh"
-#include "BKE_scene_runtime.hh"
-#include "BKE_screen.hh"
+#include "BLK_compute_context_cache.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_context.hh"
+#include "BLK_curves.hh"
+#include "BLK_global.hh"
+#include "BLK_idtype.hh"
+#include "BLK_image.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_node_tree_zones.hh"
+#include "BLK_object.hh"
+#include "BLK_scene.hh"
+#include "BLK_scene_runtime.hh"
+#include "BLK_screen.hh"
 
 #include "IMB_imbuf.hh"
 
@@ -1922,7 +1922,7 @@ static void node_panel_toggle_button_cb(bContext *C, void *panel_state_argv, voi
 
   panel_state->flag ^= NODE_PANEL_COLLAPSED;
 
-  BKE_main_ensure_invariants(*bmain, ntree->id);
+  BLK_main_ensure_invariants(*bmain, ntree->id);
 }
 
 /* Draw panel backgrounds first, so other node elements can be rendered on top. */
@@ -4886,7 +4886,7 @@ static void draw_nodetree(const bContext &C, ARegion &region, bNodeTree &ntree)
   }
   else if (ntree.type == NTREE_SHADER) {
     if (USER_EXPERIMENTAL_TEST(&U, use_shader_node_previews) &&
-        BKE_scene_uses_shader_previews(CTX_data_scene(&C)) &&
+        BLK_scene_uses_shader_previews(CTX_data_scene(&C)) &&
         snode->overlay.flag & SN_OVERLAY_SHOW_OVERLAYS &&
         snode->overlay.flag & SN_OVERLAY_SHOW_PREVIEWS)
     {
@@ -5000,7 +5000,7 @@ void node_draw_space(const bContext &C, ARegion &region)
                                         snode.flag & SNODE_BACKDRAW;
         if (show_render_region) {
           int render_size_x, render_size_y;
-          BKE_render_resolution(&scene.r, true, &render_size_x, &render_size_y);
+          BLK_render_resolution(&scene.r, true, &render_size_x, &render_size_y);
           rcti render_region;
           BLI_rcti_init(&render_region, 0, render_size_x, 0, render_size_y);
 
@@ -5088,7 +5088,7 @@ void node_draw_space(const bContext &C, ARegion &region)
 
   if (show_text_info) {
     int render_size_x, render_size_y;
-    BKE_render_resolution(&scene.r, true, &render_size_x, &render_size_y);
+    BLK_render_resolution(&scene.r, true, &render_size_x, &render_size_y);
 
     /* Use same padding as path tree. */
     const rcti *rect = ED_region_visible_rect(&region);
@@ -5099,13 +5099,13 @@ void node_draw_space(const bContext &C, ARegion &region)
     int viewer_size_y = 0;
     void *lock;
 
-    Image *ima = BKE_image_ensure_viewer(&bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-    ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+    Image *ima = BLK_image_ensure_viewer(&bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+    ImBuf *ibuf = BLK_image_acquire_ibuf(ima, nullptr, &lock);
     if (ibuf) {
       viewer_size_x = ibuf->x;
       viewer_size_y = ibuf->y;
     }
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
 
     ED_region_overlay_info_text_draw(
         render_size_x, render_size_y, viewer_size_x, viewer_size_y, xoffset, yoffset);

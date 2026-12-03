@@ -12,8 +12,8 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_context.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_screen.hh"
 
 #include "wm_draw.hh"
 
@@ -25,7 +25,7 @@ namespace blinder::ui {
 
 ARegion *region_temp_add(bScreen *screen)
 {
-  ARegion *region = BKE_area_region_new();
+  ARegion *region = BLK_area_region_new();
   BLI_addtail(&screen->regionbase, region);
 
   region->regiontype = RGN_TYPE_TEMPORARY;
@@ -45,7 +45,7 @@ void region_temp_remove(bContext *C, bScreen *screen, ARegion *region)
   }
 
   ED_region_exit(C, region);
-  BKE_area_region_free(nullptr, region); /* nullptr: no space-type. */
+  BLK_area_region_free(nullptr, region); /* nullptr: no space-type. */
   BLI_freelinkN(&screen->regionbase, region);
 
   if (CTX_wm_region(C) == region) {

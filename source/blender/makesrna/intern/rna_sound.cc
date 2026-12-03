@@ -14,7 +14,7 @@
 
 #include "DNA_sound_types.h"
 
-#include "BKE_sound.hh"
+#include "BLK_sound.hh"
 
 namespace blinder {
 
@@ -36,8 +36,8 @@ static const EnumPropertyItem rna_enum_audio_channels_items[] = {
 
 #ifdef RNA_RUNTIME
 
-#  include "BKE_context.hh"
-#  include "BKE_library.hh"
+#  include "BLK_context.hh"
+#  include "BLK_library.hh"
 
 #  include "DEG_depsgraph.hh"
 

@@ -38,12 +38,12 @@
 #include "BLI_linear_allocator_chunked_list.hh"
 #include "BLI_ustring.hh"
 
-#include "BKE_compute_context_cache_fwd.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_node.hh"
-#include "BKE_node_socket_value.hh"
-#include "BKE_node_tree_zones.hh"
-#include "BKE_volume_grid_fwd.hh"
+#include "BLK_compute_context_cache_fwd.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_node.hh"
+#include "BLK_node_socket_value.hh"
+#include "BLK_node_tree_zones.hh"
+#include "BLK_volume_grid_fwd.hh"
 
 #include "NOD_geometry_nodes_closure_location.hh"
 #include "NOD_geometry_nodes_list_fwd.hh"

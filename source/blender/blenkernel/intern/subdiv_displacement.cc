@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BKE_subdiv.hh"
+#include "BLK_subdiv.hh"
 
 #include "MEM_guardedalloc.h"
 

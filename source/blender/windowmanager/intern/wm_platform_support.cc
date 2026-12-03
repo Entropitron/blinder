@@ -18,8 +18,8 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_global.hh"
+#include "BLK_appdir.hh"
+#include "BLK_global.hh"
 
 #include "GPU_context.hh"
 #include "GPU_platform.hh"
@@ -40,7 +40,7 @@ static bool wm_platform_support_check_approval(const char *platform_support_key,
   if (G.factory_startup) {
     return false;
   }
-  const std::optional<std::string> cfgdir = BKE_appdir_folder_id(BLENDER_USER_CONFIG, nullptr);
+  const std::optional<std::string> cfgdir = BLK_appdir_folder_id(BLENDER_USER_CONFIG, nullptr);
   if (!cfgdir.has_value()) {
     return false;
   }

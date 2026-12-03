@@ -82,19 +82,19 @@
 #include "BLI_task.hh"
 #include "BLI_threads.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_customdata.hh"
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_tangent.hh"
-#include "BKE_multires.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_ccg.hh"
-#include "BKE_subdiv_eval.hh"
-#include "BKE_subdiv_foreach.hh"
-#include "BKE_subdiv_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_customdata.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_tangent.hh"
+#include "BLK_multires.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_ccg.hh"
+#include "BLK_subdiv_eval.hh"
+#include "BLK_subdiv_foreach.hh"
+#include "BLK_subdiv_mesh.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -466,7 +466,7 @@ static bool multiresbake_test_break(const MultiresBakeRender &bake)
 static float2 get_tile_uv(Image &image, ImageTile &tile)
 {
   float uv_offset[2];
-  BKE_image_get_tile_uv(&image, tile.tile_number, uv_offset);
+  BLK_image_get_tile_uv(&image, tile.tile_number, uv_offset);
   return uv_offset;
 }
 
@@ -1240,7 +1240,7 @@ static const Mesh *create_highres_mesh(const Mesh &bake_level_mesh,
   }
 
   subdiv::Settings subdiv_settings;
-  BKE_multires_subdiv_settings_init(&subdiv_settings, &multires_modifier);
+  BLK_multires_subdiv_settings_init(&subdiv_settings, &multires_modifier);
   subdiv::Subdiv *subdiv = subdiv::update_from_mesh(nullptr, &subdiv_settings, &bake_level_mesh);
 
   subdiv::ToMeshSettings mesh_settings;
@@ -1489,10 +1489,10 @@ static void bake_images(MultiresBakeRender &bake,
   for (Image *image : bake.images) {
     for (ImageTile &image_tile : image->tiles) {
       ImageUser iuser;
-      BKE_imageuser_default(&iuser);
+      BLK_imageuser_default(&iuser);
       iuser.tile = image_tile.tile_number;
 
-      ImBuf *ibuf = BKE_image_acquire_ibuf(image, &iuser, nullptr);
+      ImBuf *ibuf = BLK_image_acquire_ibuf(image, &iuser, nullptr);
       if (ibuf && ibuf->x > 0 && ibuf->y > 0) {
         result.baked_ibufs.append({});
 
@@ -1571,7 +1571,7 @@ static void bake_ibuf_filter(ImBuf &ibuf,
                              const float2 uv_offset)
 {
   /* NOTE: Must check before filtering. */
-  const bool is_new_alpha = !ibuf.can_contain_alpha() && BKE_imbuf_alpha_test(&ibuf);
+  const bool is_new_alpha = !ibuf.can_contain_alpha() && BLK_imbuf_alpha_test(&ibuf);
 
   if (margin) {
     switch (margin_type) {
@@ -1633,7 +1633,7 @@ static void finish_images(MultiresBakeRender &bake,
     IMB_partial_update_mark_full(ibuf);
     IMB_mark_dirty(ibuf);
 
-    BKE_image_release_ibuf(image, ibuf, nullptr);
+    BLK_image_release_ibuf(image, ibuf, nullptr);
     DEG_id_tag_update(&image->id, 0);
   }
 }
@@ -1648,7 +1648,7 @@ static subdiv::Subdiv *create_subdiv(const Mesh &mesh,
                                      const MultiresModifierData &multires_modifier)
 {
   subdiv::Settings subdiv_settings;
-  BKE_multires_subdiv_settings_init(&subdiv_settings, &multires_modifier);
+  BLK_multires_subdiv_settings_init(&subdiv_settings, &multires_modifier);
   subdiv::Subdiv *subdiv = subdiv::update_from_mesh(nullptr, &subdiv_settings, &mesh);
   subdiv::displacement_attach_from_multires(subdiv, &mesh, &multires_modifier);
 
@@ -1675,7 +1675,7 @@ static std::unique_ptr<SubdivCCG> create_subdiv_ccg(const Mesh &mesh,
   settings.need_normal = true;
   settings.need_mask = false;
 
-  return BKE_subdiv_to_ccg(*subdiv, settings, mesh);
+  return BLK_subdiv_to_ccg(*subdiv, settings, mesh);
 }
 
 static Mesh *create_bake_level_mesh(const Mesh &base_mesh,
@@ -1719,10 +1719,10 @@ void RE_multires_bake_images(MultiresBakeRender &bake)
   finish_images(bake, *filter_mesh, result);
 
   if (result.highres_bake_mesh && result.highres_bake_mesh != bake_level_mesh) {
-    BKE_id_free(nullptr, const_cast<Mesh *>(result.highres_bake_mesh));
+    BLK_id_free(nullptr, const_cast<Mesh *>(result.highres_bake_mesh));
   }
   if (bake_level_mesh != bake.base_mesh) {
-    BKE_id_free(nullptr, bake_level_mesh);
+    BLK_id_free(nullptr, bake_level_mesh);
   }
 }
 

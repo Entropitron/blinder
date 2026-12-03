@@ -20,10 +20,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_collision.h"
-#include "BKE_global.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
+#include "BLK_collision.h"
+#include "BLK_global.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"

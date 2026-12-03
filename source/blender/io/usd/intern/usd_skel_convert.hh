@@ -38,7 +38,7 @@ namespace io::usd {
  * \param bmain: Main pointer
  * \param mesh_obj: Mesh object to which imported shape keys will be added
  * \param prim: The USD primitive from which blend-shapes will be imported
- * \param reports: the storage for potential warning or error reports (generated using BKE_report
+ * \param reports: the storage for potential warning or error reports (generated using BLK_report
  *                 API).
  * \param import_anim: Whether to import time-sampled weights as shape key
  *                     animation curves
@@ -57,7 +57,7 @@ void import_blendshapes(Main *bmain,
  * \param bmain: Main pointer
  * \param arm_obj: Armature object to which the bone hierarchy will be added
  * \param skel: The USD skeleton from which bones and animation will be imported
- * \param reports: the storage for potential warning or error reports (generated using BKE_report
+ * \param reports: the storage for potential warning or error reports (generated using BLK_report
  *                 API).
  * \param import_anim: Whether to import time-sampled joint transforms as bone
  *                     animation curves
@@ -74,7 +74,7 @@ void import_skeleton(Main *bmain,
  *
  * \param mesh_obj: Mesh object to which an armature modifier will be added
  * \param prim: The USD primitive from which skinning data will be imported
- * \param reports: the storage for potential warning or error reports (generated using BKE_report
+ * \param reports: the storage for potential warning or error reports (generated using BLK_report
  *                 API).
  */
 void import_mesh_skel_bindings(Object *mesh_obj, const pxr::UsdPrim &prim, ReportList *reports);

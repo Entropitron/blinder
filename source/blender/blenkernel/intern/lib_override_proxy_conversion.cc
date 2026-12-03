@@ -21,11 +21,11 @@
 
 #include "DEG_depsgraph.hh"
 
-#include "BKE_collection.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_main.hh"
+#include "BLK_collection.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_main.hh"
 
 #include "BLO_readfile.hh"
 
@@ -33,7 +33,7 @@ namespace blinder {
 
 static CLG_LogRef LOG = {"lib.override.proxy_conversion"};
 
-bool BKE_lib_override_library_proxy_convert(Main *bmain,
+bool BLK_lib_override_library_proxy_convert(Main *bmain,
                                             Scene *scene,
                                             ViewLayer *view_layer,
                                             Object *ob_proxy)
@@ -59,12 +59,12 @@ bool BKE_lib_override_library_proxy_convert(Main *bmain,
   }
 
   /* We manually convert the proxy object into a library override, further override handling will
-   * then be handled by `BKE_lib_override_library_create()` just as for a regular override
+   * then be handled by `BLK_lib_override_library_create()` just as for a regular override
    * creation.
    */
   ob_proxy->proxy->id.tag |= ID_TAG_DOIT;
   ob_proxy->proxy->id.newid = &ob_proxy->id;
-  BKE_lib_override_library_init(&ob_proxy->id, &ob_proxy->proxy->id);
+  BLK_lib_override_library_init(&ob_proxy->id, &ob_proxy->proxy->id);
   ob_proxy->id.override_library->flag &= ~LIBOVERRIDE_FLAG_SYSTEM_DEFINED;
 
   ob_proxy->proxy->proxy_from = nullptr;
@@ -84,7 +84,7 @@ bool BKE_lib_override_library_proxy_convert(Main *bmain,
   }
   FOREACH_MAIN_ID_END;
 
-  return BKE_lib_override_library_create(bmain,
+  return BLK_lib_override_library_create(bmain,
                                          scene,
                                          view_layer,
                                          ob_proxy->id.lib,
@@ -103,7 +103,7 @@ static void lib_override_library_proxy_convert_do(Main *bmain,
   Object *ob_proxy_group = ob_proxy->proxy_group;
   const bool is_override_instancing_object = ob_proxy_group != nullptr;
 
-  const bool success = BKE_lib_override_library_proxy_convert(bmain, scene, nullptr, ob_proxy);
+  const bool success = BLK_lib_override_library_proxy_convert(bmain, scene, nullptr, ob_proxy);
 
   if (success) {
     CLOG_INFO(
@@ -111,13 +111,13 @@ static void lib_override_library_proxy_convert_do(Main *bmain,
     /* Remove the instance empty from this scene, the items now have an overridden collection
      * instead. */
     if (is_override_instancing_object) {
-      BKE_scene_collections_object_remove(bmain, scene, ob_proxy_group, true);
+      BLK_scene_collections_object_remove(bmain, scene, ob_proxy_group, true);
     }
     reports->count.proxies_to_lib_overrides_success++;
   }
 }
 
-void BKE_lib_override_library_main_proxy_convert(Main *bmain, BlendFileReadReport *reports)
+void BLK_lib_override_library_main_proxy_convert(Main *bmain, BlendFileReadReport *reports)
 {
   for (Scene &scene : bmain->scenes) {
     LinkNodePair proxy_objects = {nullptr};

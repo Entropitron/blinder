@@ -15,8 +15,8 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
 
 #include "NOD_eval_log.hh"
 

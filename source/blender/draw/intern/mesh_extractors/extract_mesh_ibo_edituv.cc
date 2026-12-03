@@ -6,7 +6,7 @@
  * \ingroup draw
  */
 
-#include "BKE_editmesh.hh"
+#include "BLK_editmesh.hh"
 
 #include "BLI_math_geom_c.hh"
 

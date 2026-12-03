@@ -8,7 +8,7 @@
 
 #include "GEO_uv_pack.hh"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "BLI_array.hh"
 #include "BLI_bounds.hh"

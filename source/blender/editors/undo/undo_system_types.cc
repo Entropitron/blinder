@@ -24,7 +24,7 @@
 #include "undo_intern.hh"
 
 /* Keep last */
-#include "BKE_undo_system.hh"
+#include "BLK_undo_system.hh"
 
 namespace blinder {
 
@@ -32,37 +32,37 @@ void ED_undosys_type_init()
 {
   /* Edit Modes */
   using namespace blinder::ed;
-  BKE_undosys_type_append(ED_armature_undosys_type);
-  BKE_undosys_type_append(ED_mesh_undosys_type);
-  BKE_undosys_type_append(curves::undosys_type_register);
+  BLK_undosys_type_append(ED_armature_undosys_type);
+  BLK_undosys_type_append(ED_mesh_undosys_type);
+  BLK_undosys_type_append(curves::undosys_type_register);
 #  ifdef WITH_GREASE_PENCIL_EDITOR
-  BKE_undosys_type_append(ED_undosys_type_grease_pencil);
+  BLK_undosys_type_append(ED_undosys_type_grease_pencil);
 #  endif
 
   /* Paint Modes */
-  BKE_UNDOSYS_TYPE_IMAGE = BKE_undosys_type_append(ED_image_undosys_type);
+  BLK_UNDOSYS_TYPE_IMAGE = BLK_undosys_type_append(ED_image_undosys_type);
 
 #  ifdef WITH_SCULPT_PAINT
-  BKE_UNDOSYS_TYPE_SCULPT = BKE_undosys_type_append(ed::sculpt_paint::undo::register_type);
+  BLK_UNDOSYS_TYPE_SCULPT = BLK_undosys_type_append(ed::sculpt_paint::undo::register_type);
 #  endif
 
 
 #  ifdef WITH_SCULPT_PAINT
-  BKE_UNDOSYS_TYPE_PAINTCURVE = BKE_undosys_type_append(ED_paintcurve_undosys_type);
+  BLK_UNDOSYS_TYPE_PAINTCURVE = BLK_undosys_type_append(ED_paintcurve_undosys_type);
 #  endif
 
   /* Text editor */
 #ifdef WITH_UI_EDITORS
-  BKE_UNDOSYS_TYPE_TEXT = BKE_undosys_type_append(ED_text_undosys_type);
+  BLK_UNDOSYS_TYPE_TEXT = BLK_undosys_type_append(ED_text_undosys_type);
 #endif
 
   /* Keep global undo last (as a fallback). */
-  BKE_UNDOSYS_TYPE_MEMFILE = BKE_undosys_type_append(ED_memfile_undosys_type);
+  BLK_UNDOSYS_TYPE_MEMFILE = BLK_undosys_type_append(ED_memfile_undosys_type);
 }
 
 void ED_undosys_type_free()
 {
-  BKE_undosys_type_free_all();
+  BLK_undosys_type_free_all();
 }
 
 }  // namespace blinder

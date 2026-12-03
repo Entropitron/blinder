@@ -17,12 +17,12 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_deform.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_screen.hh"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_screen.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -139,7 +139,7 @@ static void aggregate_item_normal(WeightedNormalModifierData *wnmd,
 
   const bool has_vgroup = dvert != nullptr;
   const bool vert_of_group = has_vgroup &&
-                             BKE_defvert_find_index(&dvert[mv_index], defgrp_index) != nullptr;
+                             BLK_defvert_find_index(&dvert[mv_index], defgrp_index) != nullptr;
 
   if (has_vgroup &&
       ((vert_of_group && use_invert_vgroup) || (!vert_of_group && !use_invert_vgroup)))
@@ -307,7 +307,7 @@ static void apply_weights_vertex_normal(WeightedNormalModifierData *wnmd,
                                          clnors);
   }
   else {
-    /* TODO: Ideally, we could add an option to `BKE_mesh_normals_loop_custom_[from_verts_]set()`
+    /* TODO: Ideally, we could add an option to `BLK_mesh_normals_loop_custom_[from_verts_]set()`
      * to keep current clnors instead of resetting them to default auto-computed ones,
      * when given new custom normal is zero-vec.
      * But this is not exactly trivial change, better to keep this optimization for later...
@@ -459,7 +459,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   WeightedNormalModifierData *wnmd = reinterpret_cast<WeightedNormalModifierData *>(md);
 
   Mesh *result;
-  result = id_cast<Mesh *>(BKE_id_copy_ex(nullptr, &mesh->id, nullptr, LIB_ID_COPY_LOCALIZE));
+  result = id_cast<Mesh *>(BLK_id_copy_ex(nullptr, &mesh->id, nullptr, LIB_ID_COPY_LOCALIZE));
 
   const int verts_num = result->verts_num;
   const Span<float3> positions = mesh->vert_positions();
@@ -605,7 +605,7 @@ ModifierTypeInfo modifierType_WeightedNormal = {
         eModifierTypeFlag_SupportsEditmode | eModifierTypeFlag_EnableInEditmode,
     /*icon*/ ICON_MOD_NORMALEDIT,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

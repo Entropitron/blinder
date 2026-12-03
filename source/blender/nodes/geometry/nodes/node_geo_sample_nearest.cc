@@ -7,8 +7,8 @@
 
 #include "BLI_math_vector.hh"
 
-#include "BKE_bvh.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_bvh.hh"
+#include "BLK_pointcloud.hh"
 
 #include "NOD_rna_define.hh"
 

@@ -39,23 +39,23 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_curve.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_library.hh"
-#include "BKE_mesh_types.hh"
-#include "BKE_object.hh"
-#include "BKE_object_deform.h"
-#include "BKE_object_types.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_curve.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_library.hh"
+#include "BLK_mesh_types.hh"
+#include "BLK_object.hh"
+#include "BLK_object_deform.h"
+#include "BLK_object_types.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -246,7 +246,7 @@ static void *transform_panel_interaction_begin_fn(bContext *C,
   if (ob->type != OB_MESH) {
     return nullptr;
   }
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
   if (bm == nullptr) {
     return nullptr;
   }
@@ -316,10 +316,10 @@ static void transform_panel_interaction_update_fn(bContext *C,
   tfp->tag_for_update = false;
 
   Object *ob = static_cast<Object *>(arg1);
-  BMEditMesh *em = BKE_editmesh_from_object(ob);
+  BMEditMesh *em = BLK_editmesh_from_object(ob);
 
-  BKE_editmesh_looptris_and_normals_calc_with_partial(
-      em, BKE_editmesh_bmesh_get_for_write(ob), bmpinfo);
+  BLK_editmesh_looptris_and_normals_calc_with_partial(
+      em, BLK_editmesh_bmesh_get_for_write(ob), bmpinfo);
 }
 
 /** \} */
@@ -417,7 +417,7 @@ static std::optional<float4x4> median_dims_scale_matrix_calc(const Object &ob,
     const float scale_axis = dims_new[axis] / dims_orig[axis];
     if (!std::isfinite(scale_axis)) {
       /* Flat on this axis, no scale can give it a size.
-       * #BKE_object_dimensions_set_ex discards a non-finite scale for the same reason. */
+       * #BLK_object_dimensions_set_ex discards a non-finite scale for the same reason. */
       continue;
     }
     scale[axis] = scale_axis;
@@ -1230,7 +1230,7 @@ static void v3d_editvertex_buts(
   if (ob->type == OB_MESH) {
     TransformMedian_Mesh &median = median_basis.mesh;
     Mesh *mesh = id_cast<Mesh *>(ob->data);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
     calc_median_bmesh(*bm, bounds_matrix, median, select_bounds, tot, totedgedata);
 
     has_meshdata = (tot || totedgedata);
@@ -1243,7 +1243,7 @@ static void v3d_editvertex_buts(
     BPoint *bp;
     BezTriple *bezt;
     int a;
-    ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
+    ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
     StructRNA *seltype = nullptr;
     void *selp = nullptr;
 
@@ -1992,7 +1992,7 @@ static void v3d_editvertex_buts(
       const TransformMedian_Mesh &median = median_basis.mesh;
       const TransformMedian_Mesh &ve_median = ve_median_basis.mesh;
       Mesh *mesh = id_cast<Mesh *>(ob->data);
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
       apply_median_to_bmesh(*bm, median, ve_median, tot, apply_vcos, apply_coord_fn);
 
       if (apply_vcos) {
@@ -2013,7 +2013,7 @@ static void v3d_editvertex_buts(
       BPoint *bp;
       BezTriple *bezt;
       int a;
-      ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
+      ListBaseT<Nurb> *nurbs = BLK_curve_editNurbs_get(cu);
       const float scale_w = compute_scale_factor(ve_median->weight, median->weight);
 
       for (Nurb &nu : *nurbs) {
@@ -2075,12 +2075,12 @@ static void v3d_editvertex_buts(
           }
         }
         if (CU_IS_2D(cu)) {
-          BKE_nurb_project_2d(&nu);
+          BLK_nurb_project_2d(&nu);
         }
         /* In the case of weight, tilt or radius (these don't change positions),
          * don't change handle types. */
         if ((nu.type == CU_BEZIER) && apply_vcos) {
-          BKE_nurb_handles_test(&nu, NURB_HANDLE_TEST_EACH, false); /* test for bezier too */
+          BLK_nurb_handles_test(&nu, NURB_HANDLE_TEST_EACH, false); /* test for bezier too */
         }
         /* We basically want the same update as in #rna_Curve_update_data_id(), so keep in sync. */
         WM_main_add_notifier(NC_GEOM | ND_DATA, &cu->id);
@@ -2207,7 +2207,7 @@ static void v3d_object_dimension_buts(bContext *C, ui::Layout *layout, View3D *v
     const int butw = 200;
     const int buth = 20 * UI_SCALE_FAC;
 
-    BKE_object_dimensions_eval_cached_get(ob, tfp->ob_dims);
+    BLK_object_dimensions_eval_cached_get(ob, tfp->ob_dims);
     copy_v3_v3(tfp->ob_dims_orig, tfp->ob_dims);
     copy_v3_v3(tfp->ob_scale_orig, ob->scale);
     copy_m4_m4(tfp->ob_obmat_orig, ob->object_to_world().ptr());
@@ -2260,7 +2260,7 @@ static void v3d_object_dimension_buts(bContext *C, ui::Layout *layout, View3D *v
         axis_mask |= (1 << i);
       }
     }
-    BKE_object_dimensions_set_ex(
+    BLK_object_dimensions_set_ex(
         ob, tfp->ob_dims, axis_mask, tfp->ob_scale_orig, tfp->ob_obmat_orig);
 
     PointerRNA obptr = RNA_id_pointer_create(&ob->id);
@@ -2287,8 +2287,8 @@ static void do_view3d_vgroup_buttons(bContext *C, void * /*arg*/, int event)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   ed::object::vgroup_vert_active_mirror(ob, event - B_VGRP_PNL_EDIT_SINGLE);
   DEG_id_tag_update(ob->data, ID_RECALC_GEOMETRY);
   WM_event_add_notifier(C, NC_GEOM | ND_DATA, ob->data);
@@ -2299,9 +2299,9 @@ static bool view3d_panel_vgroup_poll(const bContext *C, PanelType * /*pt*/)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
-  if (ob && (BKE_object_is_in_editmode_vgroup(ob) || BKE_object_is_in_wpaint_select_vert(ob))) {
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
+  if (ob && (BLK_object_is_in_editmode_vgroup(ob) || BLK_object_is_in_wpaint_select_vert(ob))) {
     MDeformVert *dvert_act = ED_mesh_active_dvert_get_only(ob);
     if (dvert_act) {
       return (dvert_act->totweight != 0);
@@ -2316,10 +2316,10 @@ static void update_active_vertex_weight(bContext *C, void *arg1, void * /*arg2*/
   View3D *v3d = CTX_wm_view3d(C);
   TransformProperties *tfp = v3d_transform_props_ensure(v3d);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   MDeformVert *dv = ED_mesh_active_dvert_get_only(ob);
   const int vertex_group_index = POINTER_AS_INT(arg1);
-  MDeformWeight *dw = BKE_defvert_find_index(dv, vertex_group_index);
+  MDeformWeight *dw = BLK_defvert_find_index(dv, vertex_group_index);
   dw->weight = tfp->vertex_weights[vertex_group_index];
 }
 
@@ -2329,8 +2329,8 @@ static void view3d_panel_vgroup(const bContext *C, Panel *panel)
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   View3D *v3d = CTX_wm_view3d(C);
   TransformProperties *tfp = v3d_transform_props_ensure(v3d);
 
@@ -2366,16 +2366,16 @@ static void view3d_panel_vgroup(const bContext *C, Panel *panel)
 
     col = &bcol->column(true);
 
-    vgroup_validmap = BKE_object_defgroup_subset_from_select_type(
+    vgroup_validmap = BLK_object_defgroup_subset_from_select_type(
         ob, subset_type, &vgroup_tot, &subset_count);
-    const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+    const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
     const int vgroup_num = defbase->count();
     tfp->vertex_weights.resize(vgroup_num);
 
     for (i = 0, dg = defbase->first(); dg; i++, dg = dg->next) {
       bool locked = (dg->flag & DG_LOCK_WEIGHT) != 0;
       if (vgroup_validmap[i]) {
-        MDeformWeight *dw = BKE_defvert_find_index(dv, i);
+        MDeformWeight *dw = BLK_defvert_find_index(dv, i);
         if (dw) {
           int x, xco = 0;
           int icon;
@@ -2398,7 +2398,7 @@ static void view3d_panel_vgroup(const bContext *C, Panel *panel)
           but_ptr = button_operator_ptr_ensure(but);
           RNA_int_set(but_ptr, "weight_group", i);
           button_drawflag_enable(but, ui::BUT_TEXT_RIGHT);
-          if (BKE_object_defgroup_active_index_get(ob) != i + 1) {
+          if (BLK_object_defgroup_active_index_get(ob) != i + 1) {
             button_flag_enable(but, ui::BUT_INACTIVE);
           }
           xco += x;
@@ -2594,7 +2594,7 @@ static void v3d_transform_butsR(ui::Layout &layout, PointerRNA *ptr)
 
 static void v3d_posearmature_buts(ui::Layout &layout, Object *ob)
 {
-  bPoseChannel *pchan = BKE_pose_channel_active_if_bonecoll_visible(ob);
+  bPoseChannel *pchan = BLK_pose_channel_active_if_bonecoll_visible(ob);
 
   if (!pchan) {
     layout.label(IFACE_("No Bone Active"), ICON_NONE);
@@ -2700,8 +2700,8 @@ static void do_view3d_region_buttons(bContext *C, void * /*index*/, int event)
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   View3D *v3d = CTX_wm_view3d(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
 
   switch (event) {
     case B_TRANSFORM_PANEL_MEDIAN:
@@ -2726,8 +2726,8 @@ static bool view3d_panel_transform_poll(const bContext *C, PanelType * /*pt*/)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  return (BKE_view_layer_active_base_get(view_layer) != nullptr);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  return (BLK_view_layer_active_base_get(view_layer) != nullptr);
 }
 
 static void view3d_panel_transform(const bContext *C, Panel *panel)
@@ -2736,8 +2736,8 @@ static void view3d_panel_transform(const bContext *C, Panel *panel)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   Object *obedit = OBEDIT_FROM_OBACT(ob);
 
   block = panel->layout->block();
@@ -2783,9 +2783,9 @@ static bool view3d_panel_curve_data_poll(const bContext *C, PanelType * /*pt*/)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
-  return (ob && ELEM(ob->type, OB_GREASE_PENCIL, OB_CURVES) && BKE_object_is_in_editmode(ob));
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
+  return (ob && ELEM(ob->type, OB_GREASE_PENCIL, OB_CURVES) && BLK_object_is_in_editmode(ob));
 }
 
 static void apply_to_active_object(
@@ -2797,8 +2797,8 @@ static void apply_to_active_object(
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
 
   View3D *v3d = CTX_wm_view3d(C);
   const TransformProperties &tfp = *v3d_transform_props_ensure(v3d);
@@ -3195,8 +3195,8 @@ static void view3d_panel_curve_data(const bContext *C, Panel *panel)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   ui::Block *block = panel->layout->block();
 
   CurvesSelectionStatus status;
@@ -3526,7 +3526,7 @@ static wmOperatorStatus view3d_object_mode_menu_exec(bContext *C, wmOperator *op
 {
   Object *ob = CTX_data_active_object(C);
   if (ob == nullptr) {
-    BKE_report(op->reports, RPT_WARNING, "No active object found");
+    BLK_report(op->reports, RPT_WARNING, "No active object found");
     return OPERATOR_CANCELLED;
   }
   if (((ob->mode & OB_MODE_EDIT) == 0) && ELEM(ob->type, OB_ARMATURE)) {

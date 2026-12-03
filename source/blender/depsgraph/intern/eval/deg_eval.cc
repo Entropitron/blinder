@@ -18,7 +18,7 @@
 #include "BLI_task_c.hh"
 #include "BLI_time.hh"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "DNA_modifier_types.h"
 #include "DNA_object_types.h"

@@ -27,7 +27,7 @@ class AbstractCopyPasteTest(unittest.TestCase):
         bpy.ops.wm.open_mainfile(filepath=str(args.testdir / TEST_FILE))
         for obj in bpy.data.objects:
             obj.select_set(False)
-        # The copybuffer is stored in whatever is returned from `BKE_tempdir_base`.
+        # The copybuffer is stored in whatever is returned from `BLK_tempdir_base`.
         # By ensuring that the user pref is empty the used path should always be the
         # system temporary directory.
         bpy.context.preferences.filepaths.temporary_directory = ""

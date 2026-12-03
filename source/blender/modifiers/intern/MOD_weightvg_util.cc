@@ -21,11 +21,11 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_colortools.hh" /* CurveMapping. */
-#include "BKE_context.hh"
-#include "BKE_deform.hh"
-#include "BKE_modifier.hh"
-#include "BKE_texture.h" /* Texture masking. */
+#include "BLK_colortools.hh" /* CurveMapping. */
+#include "BLK_context.hh"
+#include "BLK_deform.hh"
+#include "BLK_modifier.hh"
+#include "BLK_texture.h" /* Texture masking. */
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -64,7 +64,7 @@ void weightvg_do_map(
   }
 
   if (cmap && falloff_type == MOD_WVG_MAPPING_CURVE) {
-    BKE_curvemapping_init(cmap);
+    BLK_curvemapping_init(cmap);
   }
 
   /* Map each weight (vertex) to its new value, accordingly to the chosen mode. */
@@ -75,7 +75,7 @@ void weightvg_do_map(
     /* Closely matches PROP_SMOOTH and similar. */
     switch (falloff_type) {
       case MOD_WVG_MAPPING_CURVE:
-        fac = BKE_curvemapping_evaluateF(cmap, 0, fac);
+        fac = BLK_curvemapping_evaluateF(cmap, 0, fac);
         break;
       case MOD_WVG_MAPPING_SHARP:
         fac = fac * fac;
@@ -163,7 +163,7 @@ void weightvg_do_mask(const ModifierEvalContext *ctx,
       float hsv[3]; /* For HSV color space. */
       bool do_color_manage = tex_use_channel != MOD_WVG_MASK_TEX_USE_INT;
 
-      BKE_texture_get_value(texture, tex_co[idx], &texres, do_color_manage);
+      BLK_texture_get_value(texture, tex_co[idx], &texres, do_color_manage);
       /* Get the good channel value... */
       switch (tex_use_channel) {
         case MOD_WVG_MASK_TEX_USE_INT:
@@ -205,7 +205,7 @@ void weightvg_do_mask(const ModifierEvalContext *ctx,
 
     MEM_delete(tex_co);
   }
-  else if ((ref_didx = BKE_id_defgroup_name_index(&mesh->id, defgrp_name)) != -1) {
+  else if ((ref_didx = BLK_id_defgroup_name_index(&mesh->id, defgrp_name)) != -1) {
     /* Check whether we want to set vgroup weights from a constant weight factor or a vertex
      * group.
      */
@@ -223,8 +223,8 @@ void weightvg_do_mask(const ModifierEvalContext *ctx,
     for (i = 0; i < num; i++) {
       int idx = indices ? indices[i] : i;
       const float f = (invert_vgroup_mask ?
-                           (1.0f - BKE_defvert_find_weight(&dvert[idx], ref_didx)) :
-                           BKE_defvert_find_weight(&dvert[idx], ref_didx)) *
+                           (1.0f - BLK_defvert_find_weight(&dvert[idx], ref_didx)) :
+                           BLK_defvert_find_weight(&dvert[idx], ref_didx)) *
                       fact;
       org_w[i] = (new_w[i] * f) + (org_w[i] * (1.0f - f));
       /* If that vertex is not in ref vgroup, assume null factor, and hence do nothing! */
@@ -284,7 +284,7 @@ void weightvg_update_vg(MDeformVert *dvert,
     MDeformVert *dv = &dvert[indices ? indices[i] : i];
     MDeformWeight *dw = dws ?
                             dws[i] :
-                            ((defgrp_idx >= 0) ? BKE_defvert_find_index(dv, defgrp_idx) : nullptr);
+                            ((defgrp_idx >= 0) ? BLK_defvert_find_index(dv, defgrp_idx) : nullptr);
 
     if (do_normalize) {
       w = (w - min_w) * norm_fac;
@@ -295,7 +295,7 @@ void weightvg_update_vg(MDeformVert *dvert,
     /* If the vertex is in this vgroup, remove it if needed, or just update it. */
     if (dw != nullptr) {
       if (do_rem && w <= rem_thresh) {
-        BKE_defvert_remove_group(dv, dw);
+        BLK_defvert_remove_group(dv, dw);
       }
       else {
         dw->weight = w;
@@ -303,7 +303,7 @@ void weightvg_update_vg(MDeformVert *dvert,
     }
     /* Else, add it if needed! */
     else if (do_add && w >= add_thresh) {
-      BKE_defvert_add_index_notest(dv, defgrp_idx, w);
+      BLK_defvert_add_index_notest(dv, defgrp_idx, w);
     }
   }
 }

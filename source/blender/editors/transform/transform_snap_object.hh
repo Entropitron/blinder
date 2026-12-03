@@ -17,7 +17,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "BKE_bvhutils.hh"
+#include "BLK_bvhutils.hh"
 
 #include "ED_transform_snap_object_context.hh"
 

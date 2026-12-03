@@ -22,10 +22,10 @@
 
 #include "DNA_genfile.h"
 
-#include "BKE_asset.hh"
-#include "BKE_idtype.hh"
-#include "BKE_main.hh"
-#include "BKE_preview_image.hh"
+#include "BLK_asset.hh"
+#include "BLK_idtype.hh"
+#include "BLK_main.hh"
+#include "BLK_preview_image.hh"
 
 #include "BLO_readfile.hh"
 
@@ -44,7 +44,7 @@ namespace blinder {
 void BLO_datablock_info_free(BLODataBlockInfo *datablock_info)
 {
   if (datablock_info->free_asset_data) {
-    BKE_asset_metadata_free(&datablock_info->asset_data);
+    BLK_asset_metadata_free(&datablock_info->asset_data);
     datablock_info->free_asset_data = false;
   }
 }
@@ -342,9 +342,9 @@ LinkNode *BLO_blendhandle_get_linkable_groups(BlendHandle *bh)
     if (bhead->code == BLO_CODE_ENDB) {
       break;
     }
-    if (BKE_idtype_idcode_is_valid(bhead->code)) {
-      if (BKE_idtype_idcode_is_linkable(bhead->code)) {
-        const char *str = BKE_idtype_idcode_to_name(bhead->code);
+    if (BLK_idtype_idcode_is_valid(bhead->code)) {
+      if (BLK_idtype_idcode_is_linkable(bhead->code)) {
+        const char *str = BLK_idtype_idcode_to_name(bhead->code);
 
         if (gathered.add(str)) {
           BLI_linklist_prepend(&names, BLI_strdup(str));
@@ -470,7 +470,7 @@ BlendFileData *BLO_read_from_memfile(Main *oldmain,
 void BLO_blendfiledata_free(BlendFileData *bfd)
 {
   if (bfd->main) {
-    BKE_main_free(bfd->main);
+    BLK_main_free(bfd->main);
   }
 
   if (bfd->user) {

@@ -6,8 +6,8 @@
  * \ingroup bke
  */
 
-#include "BKE_main_invariants.hh"
-#include "BKE_node_tree_update.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node_tree_update.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -77,17 +77,17 @@ static void propagate_node_tree_changes(Main &bmain, const std::optional<Span<ID
     }
   }
 
-  BKE_ntree_update(bmain, modified_trees, params);
+  BLK_ntree_update(bmain, modified_trees, params);
 }
 
-void BKE_main_ensure_invariants(Main &bmain, const std::optional<Span<ID *>> modified_ids)
+void BLK_main_ensure_invariants(Main &bmain, const std::optional<Span<ID *>> modified_ids)
 {
   propagate_node_tree_changes(bmain, modified_ids);
 }
 
-void BKE_main_ensure_invariants(Main &bmain, ID &modified_id)
+void BLK_main_ensure_invariants(Main &bmain, ID &modified_id)
 {
-  BKE_main_ensure_invariants(bmain, {{&modified_id}});
+  BLK_main_ensure_invariants(bmain, {{&modified_id}});
 }
 
 }  // namespace blinder

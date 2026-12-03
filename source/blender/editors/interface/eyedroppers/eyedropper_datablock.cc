@@ -22,10 +22,10 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_idtype.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_idtype.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
 
 #include "RNA_access.hh"
 
@@ -76,8 +76,8 @@ static int datadropper_init(bContext *C, wmOperator *op)
   SpaceType *st;
   ARegionType *art;
 
-  st = BKE_spacetype_from_id(SPACE_VIEW3D);
-  art = BKE_regiontype_from_id(st, RGN_TYPE_WINDOW);
+  st = BLK_spacetype_from_id(SPACE_VIEW3D);
+  art = BLK_regiontype_from_id(st, RGN_TYPE_WINDOW);
 
   DataDropper *ddr = MEM_new<DataDropper>(__func__);
 
@@ -104,7 +104,7 @@ static int datadropper_init(bContext *C, wmOperator *op)
   BLI_assert(ddr->idcode != 0);
   /* Note we can translate here (instead of on draw time),
    * because this struct has very short lifetime. */
-  ddr->idcode_name = TIP_(BKE_idtype_idcode_to_name(ddr->idcode));
+  ddr->idcode_name = TIP_(BLK_idtype_idcode_to_name(ddr->idcode));
 
   const PointerRNA ptr = RNA_property_pointer_get(&ddr->ptr, ddr->prop);
   ddr->init_id = ptr.owner_id;
@@ -144,7 +144,7 @@ static void datadropper_id_sample_pt(
 
   if (area) {
     if (ELEM(area->spacetype, SPACE_VIEW3D, SPACE_OUTLINER)) {
-      ARegion *region = BKE_area_find_region_xy(area, RGN_TYPE_WINDOW, event_xy);
+      ARegion *region = BLK_area_find_region_xy(area, RGN_TYPE_WINDOW, event_xy);
       if (region) {
         const int mval[2] = {event_xy[0] - region->winrct.xmin, event_xy[1] - region->winrct.ymin};
         Base *base;
@@ -238,13 +238,13 @@ static void datadropper_set_draw_callback_region(ScrArea *area, DataDropper *ddr
     /* If spacetype changed */
     if (area != ddr->cursor_area) {
       /* Redraw old area */
-      ARegion *region = BKE_area_find_region_type(ddr->cursor_area, RGN_TYPE_WINDOW);
+      ARegion *region = BLK_area_find_region_type(ddr->cursor_area, RGN_TYPE_WINDOW);
       ED_region_tag_redraw(region);
 
       /* Remove old callback */
       ED_region_draw_cb_exit(ddr->art, ddr->draw_handle_pixel);
       /* Set draw callback in new region */
-      ARegionType *art = BKE_regiontype_from_id(area->type, RGN_TYPE_WINDOW);
+      ARegionType *art = BLK_regiontype_from_id(area->type, RGN_TYPE_WINDOW);
 
       ddr->cursor_area = area;
       ddr->art = art;
@@ -273,7 +273,7 @@ static wmOperatorStatus datadropper_modal(bContext *C, wmOperator *op, const wmE
           /* Could support finished & undo-skip. */
           return is_undo ? OPERATOR_FINISHED : OPERATOR_CANCELLED;
         }
-        BKE_report(op->reports, RPT_WARNING, "Failed to set value");
+        BLK_report(op->reports, RPT_WARNING, "Failed to set value");
         return OPERATOR_CANCELLED;
       }
     }

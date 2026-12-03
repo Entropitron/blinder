@@ -17,7 +17,7 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "BLI_array.hh"
 #include "BLI_linklist.hh"
@@ -35,22 +35,22 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_image.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object_types.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_mesh.hh"
-#include "BKE_subdiv_modifier.hh"
-#include "BKE_uvproject.h"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_image.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object_types.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_mesh.hh"
+#include "BLK_subdiv_modifier.hh"
+#include "BLK_uvproject.h"
 
 #include "DEG_depsgraph.hh"
 
@@ -92,7 +92,7 @@ static bool uvedit_ensure_uvs(Object *obedit)
   if (ED_uvedit_test(obedit)) {
     return true;
   }
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   BMFace *efa;
   BMIter iter;
 
@@ -300,7 +300,7 @@ static UnwrapOptions unwrap_options_get(wmOperator *op, Object *ob, const ToolSe
   if (options.method == UVCALC_UNWRAP_METHOD_MINIMUM_STRETCH) {
     options.method = UVCALC_UNWRAP_METHOD_CONFORMAL;
     if (op) {
-      BKE_report(op->reports, RPT_WARNING, "Built without SLIM, falling back to conformal method");
+      BLK_report(op->reports, RPT_WARNING, "Built without SLIM, falling back to conformal method");
     }
   }
 #endif /* !WITH_UV_SLIM */
@@ -488,7 +488,7 @@ static bool uvedit_have_selection_multi(const Scene *scene,
 {
   bool have_select = false;
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (uvedit_have_selection(scene, bm, options)) {
       have_select = true;
       break;
@@ -514,7 +514,7 @@ void ED_uvedit_get_aspect_from_material(Object *ob,
 
 void ED_uvedit_get_aspect(Object *ob, float *r_aspx, float *r_aspy)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
   BLI_assert(bm != nullptr);
   bool sloppy = true;
   bool selected = false;
@@ -626,7 +626,7 @@ static void construct_param_handle_face_add(ParamHandle *handle,
     /* Optional vertex group weighting. */
     if (cd_weight_offset >= 0 && cd_weight_index >= 0) {
       MDeformVert *dv = static_cast<MDeformVert *> BM_ELEM_CD_GET_VOID_P(l->v, cd_weight_offset);
-      weight[i] = BKE_defvert_find_weight(dv, cd_weight_index);
+      weight[i] = BLK_defvert_find_weight(dv, cd_weight_index);
     }
     else {
       weight[i] = 1.0f;
@@ -694,7 +694,7 @@ static ParamHandle *construct_param_handle(const Scene *scene,
   BMFace *efa;
   BMIter iter;
   int i;
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
 
   ParamHandle *handle = new geometry::ParamHandle();
 
@@ -707,7 +707,7 @@ static ParamHandle *construct_param_handle(const Scene *scene,
 
   const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
   const int cd_weight_offset = CustomData_get_offset(&bm->vdata, CD_MDEFORMVERT);
-  const int cd_weight_index = BKE_object_defgroup_name_index(ob, options->weight_group);
+  const int cd_weight_index = BLK_object_defgroup_name_index(ob, options->weight_group);
 
   BM_ITER_MESH_INDEX (efa, &iter, bm, BM_FACES_OF_MESH, i) {
     if (uvedit_is_face_affected(scene, bm, efa, options, offsets)) {
@@ -754,14 +754,14 @@ static ParamHandle *construct_param_handle_multi(const Scene *scene,
   int offset = 0;
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
     if (offsets.uv == -1) {
       continue;
     }
 
     const int cd_weight_offset = CustomData_get_offset(&bm->vdata, CD_MDEFORMVERT);
-    const int cd_weight_index = BKE_object_defgroup_name_index(obedit, options->weight_group);
+    const int cd_weight_index = BLK_object_defgroup_name_index(obedit, options->weight_group);
 
     BM_ITER_MESH_INDEX (efa, &iter, bm, BM_FACES_OF_MESH, i) {
       if (uvedit_is_face_affected(scene, bm, efa, options, offsets)) {
@@ -827,11 +827,11 @@ static void texface_from_original_index(const Scene *scene,
 
 static Mesh *subdivide_edit_mesh(const Object *object, BMesh *bm, const SubsurfModifierData *smd)
 {
-  Mesh *me_from_em = BKE_mesh_from_bmesh_for_eval_nomain(
+  Mesh *me_from_em = BLK_mesh_from_bmesh_for_eval_nomain(
       bm, nullptr, id_cast<const Mesh *>(object->data));
-  BKE_mesh_ensure_default_orig_index_customdata(me_from_em);
+  BLK_mesh_ensure_default_orig_index_customdata(me_from_em);
 
-  bke::subdiv::Settings settings = BKE_subsurf_modifier_settings_init(smd, false);
+  bke::subdiv::Settings settings = BLK_subsurf_modifier_settings_init(smd, false);
   /* A zero level must be prevented by #modifier_unwrap_state
    * since necessary data won't be available, see: #128958. */
   BLI_assert(settings.level > 0);
@@ -850,7 +850,7 @@ static Mesh *subdivide_edit_mesh(const Object *object, BMesh *bm, const SubsurfM
     return nullptr;
   }
   Mesh *result = bke::subdiv::subdiv_to_mesh(subdiv, &mesh_settings, me_from_em);
-  BKE_id_free(nullptr, me_from_em);
+  BLK_id_free(nullptr, me_from_em);
   bke::subdiv::free(subdiv);
   return result;
 }
@@ -876,9 +876,9 @@ static ParamHandle *construct_param_handle_subsurfed(const Scene *scene,
   /* Similar to the above, we need a way to map edges to their original ones. */
   BMEdge **edgeMap;
 
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
   const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
-  const int cd_weight_index = BKE_object_defgroup_name_index(ob, options->weight_group);
+  const int cd_weight_index = BLK_object_defgroup_name_index(ob, options->weight_group);
 
   ParamHandle *handle = new geometry::ParamHandle();
 
@@ -969,13 +969,13 @@ static ParamHandle *construct_param_handle_subsurfed(const Scene *scene,
 
     /* Optional vertex group weights. */
     if (cd_weight_index >= 0) {
-      weight[0] = BKE_defvert_find_weight(&subsurf_deform_verts[poly_corner_verts[0]],
+      weight[0] = BLK_defvert_find_weight(&subsurf_deform_verts[poly_corner_verts[0]],
                                           cd_weight_index);
-      weight[1] = BKE_defvert_find_weight(&subsurf_deform_verts[poly_corner_verts[1]],
+      weight[1] = BLK_defvert_find_weight(&subsurf_deform_verts[poly_corner_verts[1]],
                                           cd_weight_index);
-      weight[2] = BKE_defvert_find_weight(&subsurf_deform_verts[poly_corner_verts[2]],
+      weight[2] = BLK_defvert_find_weight(&subsurf_deform_verts[poly_corner_verts[2]],
                                           cd_weight_index);
-      weight[3] = BKE_defvert_find_weight(&subsurf_deform_verts[poly_corner_verts[3]],
+      weight[3] = BLK_defvert_find_weight(&subsurf_deform_verts[poly_corner_verts[3]],
                                           cd_weight_index);
     }
     else {
@@ -1041,7 +1041,7 @@ static ParamHandle *construct_param_handle_subsurfed(const Scene *scene,
   /* cleanup */
   MEM_delete(faceMap);
   MEM_delete(edgeMap);
-  BKE_id_free(nullptr, subdiv_mesh);
+  BLK_id_free(nullptr, subdiv_mesh);
 
   return handle;
 }
@@ -1075,7 +1075,7 @@ static bool minimize_stretch_init(bContext *C, wmOperator *op)
   options.only_selected_uvs = true;
   options.correct_aspect = true;
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   if (!uvedit_have_selection_multi(scene, objects, &options)) {
@@ -1129,7 +1129,7 @@ static void minimize_stretch_iteration(bContext *C, wmOperator *op, bool interac
     ms->lasttime = BLI_time_now_seconds();
 
     for (Object *obedit : ms->objects_edit) {
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
       if (synced_selection && (bm->totfacesel == 0)) {
         continue;
       }
@@ -1166,7 +1166,7 @@ static void minimize_stretch_exit(bContext *C, wmOperator *op, bool cancel)
   delete (ms->handle);
 
   for (Object *obedit : ms->objects_edit) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (synced_selection && (bm->totfacesel == 0)) {
       continue;
     }
@@ -1356,7 +1356,7 @@ static float uv_nearest_image_tile_distance(const Image *image,
                                             const float coords[2],
                                             float nearest_tile_co[2])
 {
-  BKE_image_find_nearest_tile_with_offset(image, coords, nearest_tile_co);
+  BLK_image_find_nearest_tile_with_offset(image, coords, nearest_tile_co);
 
   /* Add 0.5 to get tile center coordinates. */
   float nearest_tile_center_co[2] = {nearest_tile_co[0], nearest_tile_co[1]};
@@ -1461,7 +1461,7 @@ static void uvedit_pack_islands_multi(const Scene *scene,
       bm = bmesh_override[ob_index];
     }
     else {
-      bm = BKE_editmesh_bmesh_get_for_write(obedit);
+      bm = BLK_editmesh_bmesh_get_for_write(obedit);
     }
     BLI_assert(bm);
 
@@ -1757,7 +1757,7 @@ static wmOperatorStatus pack_islands_exec(bContext *C, wmOperator *op)
   options.fill_holes = false;
   options.correct_aspect = true;
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   /* Early exit in case no UVs are selected. */
@@ -2065,7 +2065,7 @@ static wmOperatorStatus average_islands_scale_exec(bContext *C, wmOperator *op)
   options.fill_holes = false;
   options.correct_aspect = true;
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   if (!uvedit_have_selection_multi(scene, objects, &options)) {
@@ -2082,7 +2082,7 @@ static wmOperatorStatus average_islands_scale_exec(bContext *C, wmOperator *op)
   delete (handle);
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (synced_selection && (bm->totvertsel == 0)) {
       continue;
     }
@@ -2640,7 +2640,7 @@ static void uv_map_clip_correct(const Scene *scene,
   INIT_MINMAX2(min, max);
 
   for (Object *ob : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
     const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
 
     /* Correct for image aspect ratio. */
@@ -2707,7 +2707,7 @@ static void uv_map_clip_correct(const Scene *scene,
     }
 
     for (Object *ob : objects) {
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
       const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
 
       BM_ITER_MESH (efa, &iter, bm, BM_FACES_OF_MESH) {
@@ -2743,7 +2743,7 @@ static void uvedit_unwrap(const Scene *scene,
                           int *r_count_changed,
                           int *r_count_failed)
 {
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
   if (!CustomData_has_layer(&bm->ldata, CD_PROP_FLOAT2)) {
     return;
   }
@@ -2830,7 +2830,7 @@ static wmOperatorStatus unwrap_exec(bContext *C, wmOperator *op)
 
   int reported_errors = 0;
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   unwrap_options_sync_toolsettings(op, scene->toolsettings);
@@ -2885,7 +2885,7 @@ static wmOperatorStatus unwrap_exec(bContext *C, wmOperator *op)
     mat4_to_size(obsize, obedit->object_to_world().ptr());
     if (!(fabsf(obsize[0] - obsize[1]) < 1e-4f && fabsf(obsize[1] - obsize[2]) < 1e-4f)) {
       if ((reported_errors & UNWRAP_ERROR_NONUNIFORM) == 0) {
-        BKE_report(op->reports,
+        BLK_report(op->reports,
                    RPT_INFO,
                    "Object has non-uniform scale, unwrap will operate on a non-scaled version of "
                    "the mesh");
@@ -2894,7 +2894,7 @@ static wmOperatorStatus unwrap_exec(bContext *C, wmOperator *op)
     }
     else if (is_negative_m4(obedit->object_to_world().ptr())) {
       if ((reported_errors & UNWRAP_ERROR_NEGATIVE) == 0) {
-        BKE_report(
+        BLK_report(
             op->reports,
             RPT_INFO,
             "Object has negative scale, unwrap will operate on a non-flipped version of the mesh");
@@ -2904,7 +2904,7 @@ static wmOperatorStatus unwrap_exec(bContext *C, wmOperator *op)
   }
 
   if (subsurf_error) {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_INFO,
                "Subdivision Surface modifier needs to be first to work with unwrap");
   }
@@ -2916,7 +2916,7 @@ static wmOperatorStatus unwrap_exec(bContext *C, wmOperator *op)
   if (options.use_original_bounds) {
     if (!uv_stitch_selected_islands_for_original_bounds(scene, objects)) {
       /* Fall back to a regular unwrap (with packing) instead of aborting. */
-      BKE_report(op->reports, RPT_WARNING, "Original Bounds could not stitch islands, ignoring");
+      BLK_report(op->reports, RPT_WARNING, "Original Bounds could not stitch islands, ignoring");
       options.use_original_bounds = false;
     }
   }
@@ -2935,12 +2935,12 @@ static wmOperatorStatus unwrap_exec(bContext *C, wmOperator *op)
   }
 
   if (count_failed == 0 && count_changed == 0) {
-    BKE_report(op->reports,
+    BLK_report(op->reports,
                RPT_WARNING,
                "Unwrap could not solve any island(s), edge seams may need to be added");
   }
   else if (count_failed) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_WARNING,
                 "Unwrap failed to solve %d of %d island(s), edge seams may need to be added",
                 count_failed,
@@ -3263,7 +3263,7 @@ static wmOperatorStatus smart_project_exec(bContext *C, wmOperator *op)
   /* Memory arena for list links (cleared for each object). */
   MemArena *arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, v3d);
 
   Vector<Object *> objects_changed;
@@ -3273,7 +3273,7 @@ static wmOperatorStatus smart_project_exec(bContext *C, wmOperator *op)
 
   for (const int ob_index : objects.index_range()) {
     Object *obedit = objects[ob_index];
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     bool changed = false;
 
     if (!uvedit_ensure_uvs(obedit)) {
@@ -3535,7 +3535,7 @@ static wmOperatorStatus uv_from_view_exec(bContext *C, wmOperator *op)
   const bool use_orthographic = RNA_boolean_get(op->ptr, "orthographic");
 
   /* NOTE: objects that aren't touched are set to nullptr (to skip clipping). */
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, v3d);
 
   if (use_orthographic) {
@@ -3554,7 +3554,7 @@ static wmOperatorStatus uv_from_view_exec(bContext *C, wmOperator *op)
   Scene *scene_eval = const_cast<Scene *>(DEG_get_evaluated(depsgraph, scene));
 
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     bool changed = false;
 
     /* add uvs if they don't exist yet */
@@ -3566,7 +3566,7 @@ static wmOperatorStatus uv_from_view_exec(bContext *C, wmOperator *op)
 
     Array<float3> vert_positions_storage;
     Object *obedit_eval = DEG_get_evaluated(depsgraph, obedit);
-    Span<float3> vert_positions = BKE_editmesh_vert_coords_when_deformed(
+    Span<float3> vert_positions = BLK_editmesh_vert_coords_when_deformed(
         depsgraph, scene_eval, obedit_eval, vert_positions_storage);
 
     if (!vert_positions.is_empty()) {
@@ -3586,14 +3586,14 @@ static wmOperatorStatus uv_from_view_exec(bContext *C, wmOperator *op)
           const float *v_co = vert_positions.is_empty() ?
                                   l->v->co :
                                   &vert_positions[BM_elem_index_get(l->v)].x;
-          BKE_uvproject_from_view_ortho(luv, v_co, rotmat);
+          BLK_uvproject_from_view_ortho(luv, v_co, rotmat);
         }
         changed = true;
       }
     }
     else if (camera) {
       const bool camera_bounds = RNA_boolean_get(op->ptr, "camera_bounds");
-      ProjCameraInfo *uci = BKE_uvproject_camera_info(
+      ProjCameraInfo *uci = BLK_uvproject_camera_info(
           v3d->camera,
           obedit->object_to_world().ptr(),
           camera_bounds ? (scene->r.xsch * scene->r.xasp) : 1.0f,
@@ -3610,12 +3610,12 @@ static wmOperatorStatus uv_from_view_exec(bContext *C, wmOperator *op)
             const float *v_co = vert_positions.is_empty() ?
                                     l->v->co :
                                     &vert_positions[BM_elem_index_get(l->v)].x;
-            BKE_uvproject_from_camera(luv, v_co, uci);
+            BLK_uvproject_from_camera(luv, v_co, uci);
           }
           changed = true;
         }
 
-        BKE_uvproject_camera_info_free(uci);
+        BLK_uvproject_camera_info_free(uci);
       }
     }
     else {
@@ -3631,7 +3631,7 @@ static wmOperatorStatus uv_from_view_exec(bContext *C, wmOperator *op)
           const float *v_co = vert_positions.is_empty() ?
                                   l->v->co :
                                   &vert_positions[BM_elem_index_get(l->v)].x;
-          BKE_uvproject_from_view(luv, v_co, rv3d->persmat, rotmat, region->winx, region->winy);
+          BLK_uvproject_from_view(luv, v_co, rv3d->persmat, rotmat, region->winx, region->winy);
         }
         changed = true;
       }
@@ -3702,11 +3702,11 @@ static wmOperatorStatus reset_exec(bContext *C, wmOperator * /*op*/)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   View3D *v3d = CTX_wm_view3d(C);
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, v3d);
   for (Object *obedit : objects) {
     Mesh *mesh = id_cast<Mesh *>(obedit->data);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
     if (bm->totfacesel == 0) {
       continue;
     }
@@ -3963,10 +3963,10 @@ static wmOperatorStatus sphere_project_exec(bContext *C, wmOperator *op)
   }
 
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, v3d);
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BMFace *efa;
     BMIter iter;
 
@@ -4142,10 +4142,10 @@ static wmOperatorStatus cylinder_project_exec(bContext *C, wmOperator *op)
   }
 
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, v3d);
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BMFace *efa;
     BMIter iter;
 
@@ -4294,11 +4294,11 @@ static wmOperatorStatus cube_project_exec(bContext *C, wmOperator *op)
   const float cube_size_init = RNA_property_float_get(op->ptr, prop_cube_size);
 
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, v3d);
   for (const int ob_index : objects.index_range()) {
     Object *obedit = objects[ob_index];
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     if (bm->totfacesel == 0) {
       continue;
     }

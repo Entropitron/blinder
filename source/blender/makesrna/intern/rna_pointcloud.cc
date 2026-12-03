@@ -13,7 +13,7 @@
 
 #include "rna_internal.hh"
 
-#include "BKE_attribute.h"
+#include "BLK_attribute.h"
 
 namespace blinder {
 
@@ -40,8 +40,8 @@ const EnumPropertyItem rna_enum_pointcloud_type_items[] = {
 #  include "BLI_math_vector_c.hh"
 #  include "BLI_virtual_array.hh"
 
-#  include "BKE_customdata.hh"
-#  include "BKE_pointcloud.hh"
+#  include "BLK_customdata.hh"
+#  include "BLK_pointcloud.hh"
 
 #  include "DEG_depsgraph.hh"
 

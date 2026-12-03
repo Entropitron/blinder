@@ -10,7 +10,7 @@
 
 #include <optional>
 
-#include "BKE_image.hh"
+#include "BLK_image.hh"
 
 #include "image_state.hh"
 #include "image_texture_info.hh"

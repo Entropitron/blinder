@@ -15,8 +15,8 @@
 
 #include "BLO_read_write.hh"
 
-#include "BKE_library.hh"
-#include "BKE_screen.hh"
+#include "BLK_library.hh"
+#include "BLK_screen.hh"
 
 #include "GEO_foreach_geometry.hh"
 

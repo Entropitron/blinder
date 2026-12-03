@@ -25,8 +25,8 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_movieclip.hh"
-#include "BKE_tracking.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_tracking.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
@@ -91,10 +91,10 @@ void tracks_map_merge(TracksMap *map, MovieTracking *tracking)
   ListBaseT<MovieTrackingTrack> tracks = {nullptr, nullptr}, new_tracks = {nullptr, nullptr};
   ListBaseT<MovieTrackingTrack> *old_tracks;
 
-  MovieTrackingObject *tracking_object = BKE_tracking_object_get_named(tracking, map->object_name);
+  MovieTrackingObject *tracking_object = BLK_tracking_object_get_named(tracking, map->object_name);
   if (!tracking_object) {
     /* object was deleted by user, create new one */
-    tracking_object = BKE_tracking_object_add(tracking, map->object_name);
+    tracking_object = BLK_tracking_object_add(tracking, map->object_name);
   }
 
   old_tracks = &tracking_object->tracks;
@@ -136,7 +136,7 @@ void tracks_map_merge(TracksMap *map, MovieTracking *tracking)
     }
 
     if (mapped_to_old == false) {
-      MovieTrackingTrack *new_track = BKE_tracking_track_duplicate(track);
+      MovieTrackingTrack *new_track = BLK_tracking_track_duplicate(track);
 
       /* Update old-new track mapping */
       map->hash->add(track, new_track);
@@ -181,7 +181,7 @@ void tracks_map_free(TracksMap *map)
   MEM_delete(map->hash);
 
   for (int i = 0; i < map->num_tracks; i++) {
-    BKE_tracking_track_free(&map->tracks[i]);
+    BLK_tracking_track_free(&map->tracks[i]);
   }
 
   MEM_delete(map->tracks);
@@ -394,8 +394,8 @@ void tracking_marker_insert_disabled(MovieTrackingTrack *track,
     marker_new.framenr++;
   }
 
-  if (overwrite || !BKE_tracking_track_has_marker_at_frame(track, marker_new.framenr)) {
-    BKE_tracking_marker_insert(track, &marker_new);
+  if (overwrite || !BLK_tracking_track_has_marker_at_frame(track, marker_new.framenr)) {
+    BLK_tracking_marker_insert(track, &marker_new);
   }
 }
 
@@ -536,7 +536,7 @@ MovieTrackingMarker *tracking_get_keyframed_marker(MovieTrackingTrack *track,
 {
   MovieTrackingMarker *marker_keyed = nullptr;
   MovieTrackingMarker *marker_keyed_fallback = nullptr;
-  int a = BKE_tracking_marker_get(track, current_frame) - track->markers;
+  int a = BLK_tracking_marker_get(track, current_frame) - track->markers;
 
   while (a >= 0 && a < track->markersnr) {
     int next = backwards ? a + 1 : a - 1;
@@ -605,11 +605,11 @@ static ImBuf *accessor_get_preprocessed_ibuf(TrackingImageAccessor *accessor,
   BLI_assert(clip_index < accessor->num_clips);
 
   clip = accessor->clips[clip_index];
-  scene_frame = BKE_movieclip_remap_clip_to_scene_frame(clip, frame);
-  BKE_movieclip_user_set_frame(&user, scene_frame);
+  scene_frame = BLK_movieclip_remap_clip_to_scene_frame(clip, frame);
+  BLK_movieclip_user_set_frame(&user, scene_frame);
   user.render_size = MCLIP_PROXY_RENDER_SIZE_FULL;
   user.render_flag = eMovieClipProxy_RenderFlag{};
-  ibuf = BKE_movieclip_get_ibuf(clip, &user);
+  ibuf = BLK_movieclip_get_ibuf(clip, &user);
 
   return ibuf;
 }
@@ -851,17 +851,17 @@ static libmv_CacheKey accessor_get_mask_for_track_callback(libmv_FrameAccessorUs
   MovieClip *clip = accessor->clips[clip_index];
   /* Construct fake user so we can access movie clip. */
   MovieClipUser user;
-  int scene_frame = BKE_movieclip_remap_clip_to_scene_frame(clip, frame);
-  BKE_movieclip_user_set_frame(&user, scene_frame);
+  int scene_frame = BLK_movieclip_remap_clip_to_scene_frame(clip, frame);
+  BLK_movieclip_user_set_frame(&user, scene_frame);
   user.render_size = MCLIP_PROXY_RENDER_SIZE_FULL;
   user.render_flag = eMovieClipProxy_RenderFlag{};
   /* Get frame width and height so we can convert stroke coordinates
    * and other things from normalized to pixel space.
    */
   int frame_width, frame_height;
-  BKE_movieclip_get_size(clip, &user, &frame_width, &frame_height);
+  BLK_movieclip_get_size(clip, &user, &frame_width, &frame_height);
   /* Actual mask sampling. */
-  MovieTrackingMarker *marker = BKE_tracking_marker_get_exact(track, frame);
+  MovieTrackingMarker *marker = BLK_tracking_marker_get_exact(track, frame);
   const float region_min[2] = {
       region->min[0] - marker->pos[0] * frame_width,
       region->min[1] - marker->pos[1] * frame_height,

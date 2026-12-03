@@ -23,7 +23,7 @@
 
 #include "DNA_meshdata_types.h"
 
-#include "BKE_customdata.hh"
+#include "BLK_customdata.hh"
 
 #include "BLI_math_base_c.hh"
 #include "BLI_math_color_c.hh"
@@ -31,7 +31,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_deform.hh"
+#include "BLK_deform.hh"
 
 #include "bmesh.hh"
 #include "bmesh_py_types_meshdata.hh"
@@ -496,8 +496,8 @@ PyObject *BPy_BMLoopColor_CreatePyObject(MLoopCol *mloopcol)
  * hiding the #MDeformWeight on access, since the mapping is very close, eg:
  *
  * \code{.c}
- * weight = BKE_defvert_find_weight(dv, group_nr);
- * BKE_defvert_remove_group(dv, dw)
+ * weight = BLK_defvert_find_weight(dv, group_nr);
+ * BLK_defvert_remove_group(dv, dw)
  * \endcode
  *
  * \code{.py}
@@ -539,7 +539,7 @@ static PyObject *bpy_bmdeformvert_subscript(BPy_BMDeformVert *self, PyObject *ke
       return nullptr;
     }
 
-    MDeformWeight *dw = BKE_defvert_find_index(self->data, i);
+    MDeformWeight *dw = BLK_defvert_find_index(self->data, i);
 
     if (dw == nullptr) {
       PyErr_SetString(PyExc_KeyError,
@@ -583,12 +583,12 @@ static int bpy_bmdeformvert_ass_subscript(BPy_BMDeformVert *self, PyObject *key,
         return -1;
       }
 
-      MDeformWeight *dw = BKE_defvert_ensure_index(self->data, i);
+      MDeformWeight *dw = BLK_defvert_ensure_index(self->data, i);
       dw->weight = clamp_f(f, 0.0f, 1.0f);
     }
     else {
       /* Handle `del dvert[group_index]`. */
-      MDeformWeight *dw = BKE_defvert_find_index(self->data, i);
+      MDeformWeight *dw = BLK_defvert_find_index(self->data, i);
 
       if (dw == nullptr) {
         PyErr_SetString(PyExc_KeyError,
@@ -596,7 +596,7 @@ static int bpy_bmdeformvert_ass_subscript(BPy_BMDeformVert *self, PyObject *key,
                         "key not found");
         return -1;
       }
-      BKE_defvert_remove_group(self->data, dw);
+      BLK_defvert_remove_group(self->data, dw);
     }
 
     return 0;
@@ -616,7 +616,7 @@ static int bpy_bmdeformvert_contains(BPy_BMDeformVert *self, PyObject *value)
     return -1;
   }
 
-  return (BKE_defvert_find_index(self->data, key) != nullptr) ? 1 : 0;
+  return (BLK_defvert_find_index(self->data, key) != nullptr) ? 1 : 0;
 }
 
 /* only defined for __contains__ */
@@ -750,7 +750,7 @@ static PyObject *bpy_bmdeformvert_get(BPy_BMDeformVert *self, PyObject *args)
     return nullptr;
   }
 
-  MDeformWeight *dw = BKE_defvert_find_index(self->data, key);
+  MDeformWeight *dw = BLK_defvert_find_index(self->data, key);
 
   if (dw) {
     return PyFloat_FromDouble(dw->weight);
@@ -767,7 +767,7 @@ PyDoc_STRVAR(
     "   Clears all weights.\n");
 static PyObject *bpy_bmdeformvert_clear(BPy_BMDeformVert *self)
 {
-  BKE_defvert_clear(self->data);
+  BLK_defvert_clear(self->data);
 
   Py_RETURN_NONE;
 }
@@ -844,7 +844,7 @@ int BPy_BMDeformVert_AssignPyObject(MDeformVert *dvert, PyObject *value)
 
   MDeformVert *dvert_src = (reinterpret_cast<BPy_BMDeformVert *>(value))->data;
   if (dvert != dvert_src) [[likely]] {
-    BKE_defvert_copy(dvert, dvert_src);
+    BLK_defvert_copy(dvert, dvert_src);
   }
   return 0;
 }

@@ -24,10 +24,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_cachefile.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh.hh"
+#include "BLK_cachefile.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -45,7 +45,7 @@
 #include "MOD_ui_common.hh"
 
 #if defined(WITH_USD) || defined(WITH_ALEMBIC)
-#  include "BKE_lib_id.hh"
+#  include "BLK_lib_id.hh"
 #endif
 
 #ifdef WITH_ALEMBIC
@@ -72,7 +72,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 #endif
   MeshSeqCacheModifierData *tmcmd = reinterpret_cast<MeshSeqCacheModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
 
   tmcmd->reader = nullptr;
   tmcmd->reader_object_path[0] = '\0';
@@ -84,7 +84,7 @@ static void free_data(ModifierData *md)
 
   if (mcmd->reader) {
     mcmd->reader_object_path[0] = '\0';
-    BKE_cachefile_reader_free(mcmd->cache_file, &mcmd->reader);
+    BLK_cachefile_reader_free(mcmd->cache_file, &mcmd->reader);
   }
 }
 
@@ -153,16 +153,16 @@ static void modify_geometry_set(ModifierData *md,
   Scene *scene = DEG_get_evaluated_scene(ctx->depsgraph);
   CacheFile *cache_file = mcmd->cache_file;
   const double frame = double(DEG_get_ctime(ctx->depsgraph));
-  const double frame_offset = BKE_cachefile_frame_offset(cache_file, frame);
-  const double time_offset = BKE_cachefile_time_offset(
+  const double frame_offset = BLK_cachefile_frame_offset(cache_file, frame);
+  const double time_offset = BLK_cachefile_time_offset(
       cache_file, frame, scene->frames_per_second());
   const char *err_str = nullptr;
 
   if (!mcmd->reader || !STREQ(mcmd->reader_object_path, mcmd->object_path)) {
     STRNCPY(mcmd->reader_object_path, mcmd->object_path);
-    BKE_cachefile_reader_open(cache_file, &mcmd->reader, ctx->object, mcmd->object_path);
+    BLK_cachefile_reader_open(cache_file, &mcmd->reader, ctx->object, mcmd->object_path);
     if (!mcmd->reader) {
-      BKE_modifier_set_error(
+      BLK_modifier_set_error(
           ctx->object, md, "Could not create cache reader for file %s", cache_file->filepath);
       return;
     }
@@ -209,7 +209,7 @@ static void modify_geometry_set(ModifierData *md,
   }
 
   if (err_str) {
-    BKE_modifier_set_error(ctx->object, md, "%s", err_str);
+    BLK_modifier_set_error(ctx->object, md, "%s", err_str);
   }
 
 #else
@@ -231,16 +231,16 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   Scene *scene = DEG_get_evaluated_scene(ctx->depsgraph);
   CacheFile *cache_file = mcmd->cache_file;
   const double frame = double(DEG_get_ctime(ctx->depsgraph));
-  const double frame_offset = BKE_cachefile_frame_offset(cache_file, frame);
-  const double time_offset = BKE_cachefile_time_offset(
+  const double frame_offset = BLK_cachefile_frame_offset(cache_file, frame);
+  const double time_offset = BLK_cachefile_time_offset(
       cache_file, frame, scene->frames_per_second());
   const char *err_str = nullptr;
 
   if (!mcmd->reader || !STREQ(mcmd->reader_object_path, mcmd->object_path)) {
     STRNCPY(mcmd->reader_object_path, mcmd->object_path);
-    BKE_cachefile_reader_open(cache_file, &mcmd->reader, ctx->object, mcmd->object_path);
+    BLK_cachefile_reader_open(cache_file, &mcmd->reader, ctx->object, mcmd->object_path);
     if (!mcmd->reader) {
-      BKE_modifier_set_error(
+      BLK_modifier_set_error(
           ctx->object, md, "Could not create reader for file %s", cache_file->filepath);
       return mesh;
     }
@@ -268,7 +268,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
     {
       /* We need to duplicate data here, otherwise we'll modify org mesh, see #51701. */
       mesh = reinterpret_cast<Mesh *>(
-          BKE_id_copy_ex(nullptr,
+          BLK_id_copy_ex(nullptr,
                          &mesh->id,
                          nullptr,
                          LIB_ID_CREATE_NO_MAIN | LIB_ID_CREATE_NO_USER_REFCOUNT |
@@ -282,7 +282,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   Mesh *result = geometry_set.get_component_for_write<bke::MeshComponent>().release();
 
   if (!ELEM(result, nullptr, mesh) && (mesh != org_mesh)) {
-    BKE_id_free(nullptr, mesh);
+    BLK_id_free(nullptr, mesh);
     mesh = org_mesh;
   }
 

@@ -11,8 +11,8 @@
 #include "BLI_index_mask.hh"
 #include "BLI_virtual_array.hh"
 
-#include "BKE_attribute_filter.hh"
-#include "BKE_curves.hh"
+#include "BLK_attribute_filter.hh"
+#include "BLK_curves.hh"
 
 namespace blinder::geometry {
 

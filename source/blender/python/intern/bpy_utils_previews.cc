@@ -24,7 +24,7 @@
 
 #include "IMB_thumbs.hh"
 
-#include "BKE_preview_image.hh"
+#include "BLK_preview_image.hh"
 
 namespace blinder {
 
@@ -57,7 +57,7 @@ static PyObject *bpy_utils_previews_new(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  prv = BKE_previewimg_cached_ensure(name);
+  prv = BLK_previewimg_cached_ensure(name);
   PointerRNA ptr = RNA_pointer_create_discrete(nullptr, RNA_ImagePreview, prv);
 
   return pyrna_struct_CreatePyObject(&ptr);
@@ -122,7 +122,7 @@ static PyObject *bpy_utils_previews_load(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  PreviewImage *prv = BKE_previewimg_cached_thumbnail_read(
+  PreviewImage *prv = BLK_previewimg_cached_thumbnail_read(
       name, filepath_data.value, path_type.value_found, force_reload);
 
   Py_XDECREF(filepath_data.value_coerce);
@@ -153,7 +153,7 @@ static PyObject *bpy_utils_previews_release(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BKE_previewimg_cached_release(name);
+  BLK_previewimg_cached_release(name);
 
   Py_RETURN_NONE;
 }

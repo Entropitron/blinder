@@ -48,9 +48,9 @@
 #include "MOV_read.hh"
 #include "MOV_util.hh"
 
-#include "BKE_blender.hh"
-#include "BKE_image.hh"
-#include "BKE_sound.hh"
+#include "BLK_blender.hh"
+#include "BLK_image.hh"
+#include "BLK_sound.hh"
 
 #include "BIF_glutil.hh"
 
@@ -2296,7 +2296,7 @@ static std::optional<int> wm_main_playanim_intern(int argc, const char **argv, P
 #endif
 
   /* Free subsystems the animation player is responsible for starting.
-   * The rest is handled by #BKE_blender_atexit, see early-exit logic in `creator.cc`. */
+   * The rest is handled by #BLK_blender_atexit, see early-exit logic in `creator.cc`. */
 
   BLF_exit();
 
@@ -2377,7 +2377,7 @@ int WM_main_playanim(int argc, const char **argv)
 #endif
 
   /* Cleanup sub-systems started before this function was called. */
-  BKE_blender_atexit();
+  BLK_blender_atexit();
 
   return exit_code.value();
 }

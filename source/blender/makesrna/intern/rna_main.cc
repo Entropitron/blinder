@@ -58,10 +58,10 @@ static const EnumPropertyItem rna_enum_ocio_config_source_items[] = {
 
 #  include "DNA_windowmanager_types.h"
 
-#  include "BKE_blender_project.hh"
-#  include "BKE_global.hh"
-#  include "BKE_main.hh"
-#  include "BKE_mesh.hh"
+#  include "BLK_blender_project.hh"
+#  include "BLK_global.hh"
+#  include "BLK_main.hh"
+#  include "BLK_mesh.hh"
 
 namespace blinder {
 
@@ -203,7 +203,7 @@ static PointerRNA rna_Main_blender_project_get(PointerRNA *ptr)
 
   /* Needs to be the `write_callback` variant instead of `read_callback` because
    * `RNA_pointer_create_discrete()` expects a non-const pointer. */
-  return BKE_blender_project_write_callback(bmain, [&](bke::BlenderProject *project) {
+  return BLK_blender_project_write_callback(bmain, [&](bke::BlenderProject *project) {
     return RNA_pointer_create_discrete(nullptr, RNA_BlenderProject, project);
   });
 }

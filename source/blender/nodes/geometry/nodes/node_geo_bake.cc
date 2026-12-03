@@ -17,13 +17,13 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_anonymous_attribute_make.hh"
-#include "BKE_bake_geometry_nodes_modifier.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_screen.hh"
+#include "BLK_anonymous_attribute_make.hh"
+#include "BLK_bake_geometry_nodes_modifier.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_screen.hh"
 
 #include "ED_node.hh"
 
@@ -715,7 +715,7 @@ void draw_common_bake_settings(bContext *C, BakeDrawContext &ctx, ui::Layout &la
     {
       STRNCPY(placeholder_path, bake_path->bake_dir->c_str());
       if (BLI_path_is_rel(ctx.nmd->bake_directory)) {
-        BLI_path_rel(placeholder_path, BKE_main_blendfile_path(bmain));
+        BLI_path_rel(placeholder_path, BLK_main_blendfile_path(bmain));
       }
     }
 

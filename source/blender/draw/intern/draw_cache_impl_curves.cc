@@ -27,11 +27,11 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "BKE_crazyspace.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_customdata.hh"
-#include "BKE_geometry_set.hh"
+#include "BLK_crazyspace.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_customdata.hh"
+#include "BLK_geometry_set.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_capabilities.hh"
@@ -954,7 +954,7 @@ void DRW_curves_batch_cache_dirty_tag(Curves *curves, int mode)
     return;
   }
   switch (mode) {
-    case BKE_CURVES_BATCH_DIRTY_ALL:
+    case BLK_CURVES_BATCH_DIRTY_ALL:
       cache->is_dirty = true;
       break;
     default:

@@ -13,7 +13,7 @@
 #include "BLI_array.hh"
 #include "BLI_generic_pointer.hh"
 
-#include "BKE_node.hh"
+#include "BLK_node.hh"
 
 #include "NOD_geometry_nodes_execute.hh"
 #include "NOD_socket_usage_inference_fwd.hh"

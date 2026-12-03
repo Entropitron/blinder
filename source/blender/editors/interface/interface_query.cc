@@ -17,7 +17,7 @@
 
 #include "DNA_screen_types.h"
 
-#include "BKE_screen.hh"
+#include "BLK_screen.hh"
 
 #include "UI_view2d.hh"
 

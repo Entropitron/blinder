@@ -17,12 +17,12 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_attribute.h"
-#include "BKE_attribute.hh"
-#include "BKE_curveprofile.h"
-#include "BKE_deform.hh"
-#include "BKE_mesh.hh"
-#include "BKE_modifier.hh"
+#include "BLK_attribute.h"
+#include "BLK_attribute.hh"
+#include "BLK_curveprofile.h"
+#include "BLK_deform.hh"
+#include "BLK_mesh.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -54,7 +54,7 @@ static void init_data(ModifierData *md)
   BevelModifierData *bmd = reinterpret_cast<BevelModifierData *>(md);
   INIT_DEFAULT_STRUCT_AFTER(bmd, modifier);
 
-  bmd->custom_profile = BKE_curveprofile_add(PROF_PRESET_LINE);
+  bmd->custom_profile = BLK_curveprofile_add(PROF_PRESET_LINE);
 }
 
 static void copy_data(const ModifierData *md_src, ModifierData *md_dst, const int flag)
@@ -62,8 +62,8 @@ static void copy_data(const ModifierData *md_src, ModifierData *md_dst, const in
   const BevelModifierData *bmd_src = reinterpret_cast<const BevelModifierData *>(md_src);
   BevelModifierData *bmd_dst = reinterpret_cast<BevelModifierData *>(md_dst);
 
-  BKE_modifier_copydata_generic(md_src, md_dst, flag);
-  bmd_dst->custom_profile = BKE_curveprofile_copy(bmd_src->custom_profile);
+  BLK_modifier_copydata_generic(md_src, md_dst, flag);
+  bmd_dst->custom_profile = BLK_curveprofile_copy(bmd_src->custom_profile);
 }
 
 static void required_data_mask(ModifierData *md, CustomData_MeshMasks *r_cddata_masks)
@@ -97,7 +97,7 @@ static std::string ensure_weight_attribute_meta_data(Mesh &mesh,
 
   Array<float> weight(attributes.domain_size(domain));
   attributes.lookup<float>(name, domain).varray.materialize(weight);
-  const std::string new_name = BKE_attribute_calc_unique_name(AttributeOwner::from_id(&mesh.id),
+  const std::string new_name = BLK_attribute_calc_unique_name(AttributeOwner::from_id(&mesh.id),
                                                               name);
   attributes.add<float>(
       new_name, domain, bke::AttributeInitVArray(VArray<float>::from_span(weight)));
@@ -160,7 +160,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   const std::string edge_weight_name = ensure_weight_attribute_meta_data(
       *mesh, bmd->edge_weight_name, bke::AttrDomain::Edge, edge_weight_converted);
 
-  bm = BKE_mesh_to_bmesh_ex(mesh, &create_params, &convert_params);
+  bm = BLK_mesh_to_bmesh_ex(mesh, &create_params, &convert_params);
 
   if ((bmd->lim_flags & MOD_BEVEL_VGROUP) && bmd->defgrp_name[0]) {
     MOD_get_vgroup(ctx->object, mesh, bmd->defgrp_name, &dvert, &vgroup);
@@ -180,7 +180,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
         }
       }
       else {
-        weight = BKE_defvert_array_find_weight_safe(
+        weight = BLK_defvert_array_find_weight_safe(
             dvert, BM_elem_index_get(v), vgroup, invert_vgroup);
         /* Check is against 0.5 rather than != 0.0 because cascaded bevel modifiers will
          * interpolate weights for newly created vertices, and may cause unexpected "selection" */
@@ -215,9 +215,9 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
           }
         }
         else {
-          weight = BKE_defvert_array_find_weight_safe(
+          weight = BLK_defvert_array_find_weight_safe(
               dvert, BM_elem_index_get(e->v1), vgroup, invert_vgroup);
-          weight2 = BKE_defvert_array_find_weight_safe(
+          weight2 = BLK_defvert_array_find_weight_safe(
               dvert, BM_elem_index_get(e->v2), vgroup, invert_vgroup);
           if (weight < 0.5f || weight2 < 0.5f) {
             continue;
@@ -266,7 +266,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
   printf("BEVEL MODIFIER bevel, %.1f ms\n", t2_ms);
 #endif
 
-  result = BKE_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
+  result = BLK_mesh_from_bmesh_for_eval_nomain(bm, nullptr, mesh);
 
   /* Make sure we never allocated these. */
   BLI_assert(bm->vtoolflagpool == nullptr && bm->etoolflagpool == nullptr &&
@@ -297,7 +297,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 static void free_data(ModifierData *md)
 {
   BevelModifierData *bmd = reinterpret_cast<BevelModifierData *>(md);
-  BKE_curveprofile_free(bmd->custom_profile);
+  BLK_curveprofile_free(bmd->custom_profile);
 }
 
 static bool is_disabled(const Scene * /*scene*/, ModifierData *md, bool /*use_render_params*/)
@@ -458,7 +458,7 @@ static void blend_write(BlendWriter *writer, const ID * /*id_owner*/, const Modi
   writer->write_struct(bmd);
 
   if (bmd->custom_profile) {
-    BKE_curveprofile_blend_write(writer, bmd->custom_profile);
+    BLK_curveprofile_blend_write(writer, bmd->custom_profile);
   }
 }
 
@@ -468,7 +468,7 @@ static void blend_read(BlendDataReader *reader, ModifierData *md)
 
   BLO_read_struct(reader, CurveProfile, &bmd->custom_profile);
   if (bmd->custom_profile) {
-    BKE_curveprofile_blend_read(reader, bmd->custom_profile);
+    BLK_curveprofile_blend_read(reader, bmd->custom_profile);
   }
 }
 

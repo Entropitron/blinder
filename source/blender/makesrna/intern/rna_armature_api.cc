@@ -23,8 +23,8 @@
 #  include "BLI_math_matrix_c.hh"
 #  include "BLI_math_vector_c.hh"
 
-#  include "BKE_armature.hh"
-#  include "BKE_report.hh"
+#  include "BLK_armature.hh"
+#  include "BLK_report.hh"
 
 #  include "ED_armature.hh"
 
@@ -68,22 +68,22 @@ static void rna_Bone_convert_local_to_pose(Bone *bone,
 
   if (is_zero_m4(parent_pose_mat) || is_zero_m4(parent_arm_mat)) {
     /* No parent case. */
-    BKE_bone_parent_transform_calc_from_matrices(
+    BLK_bone_parent_transform_calc_from_matrices(
         bone->flag, bone->inherit_scale_mode, bone_arm_mat, nullptr, nullptr, &bpt);
   }
   else {
     invert_m4_m4(offs_bone, parent_arm_mat);
     mul_m4_m4m4(offs_bone, offs_bone, bone_arm_mat);
 
-    BKE_bone_parent_transform_calc_from_matrices(
+    BLK_bone_parent_transform_calc_from_matrices(
         bone->flag, bone->inherit_scale_mode, offs_bone, parent_arm_mat, parent_pose_mat, &bpt);
   }
 
   if (invert) {
-    BKE_bone_parent_transform_invert(&bpt);
+    BLK_bone_parent_transform_invert(&bpt);
   }
 
-  BKE_bone_parent_transform_apply(&bpt,
+  BLK_bone_parent_transform_apply(&bpt,
                                   reinterpret_cast<float (*)[4]>(const_cast<float *>(matrix)),
                                   reinterpret_cast<float (*)[4]>(r_matrix));
 }
@@ -152,7 +152,7 @@ static bool rna_BoneCollection_assign_abstract(BoneCollection *bcoll,
     }
     return made_any_change;
   }
-  BKE_reportf(reports,
+  BLK_reportf(reports,
               RPT_ERROR,
               "%s is not supported, pass a Bone, PoseBone, or EditBone",
               RNA_struct_identifier(bone_ptr->type));

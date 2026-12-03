@@ -23,12 +23,12 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_curves.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_main.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_curves.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_main.hh"
+#include "BLK_screen.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -1313,12 +1313,12 @@ static void wm_xr_navigation_teleport_init(wmOperator *op)
 
   op->customdata = MEM_new<XrTeleportData>(__func__);
 
-  SpaceType *st = BKE_spacetype_from_id(SPACE_VIEW3D);
+  SpaceType *st = BLK_spacetype_from_id(SPACE_VIEW3D);
   if (!st) {
     return;
   }
 
-  ARegionType *art = BKE_regiontype_from_id(st, RGN_TYPE_XR);
+  ARegionType *art = BLK_regiontype_from_id(st, RGN_TYPE_XR);
   if (!art) {
     return;
   }
@@ -1336,9 +1336,9 @@ static void wm_xr_navigation_teleport_uninit(wmOperator *op)
 
   XrTeleportData *data = static_cast<XrTeleportData *>(op->customdata);
 
-  SpaceType *st = BKE_spacetype_from_id(SPACE_VIEW3D);
+  SpaceType *st = BLK_spacetype_from_id(SPACE_VIEW3D);
   if (st) {
-    ARegionType *art = BKE_regiontype_from_id(st, RGN_TYPE_XR);
+    ARegionType *art = BLK_regiontype_from_id(st, RGN_TYPE_XR);
     if (art) {
       ED_region_draw_cb_exit(art, data->draw_handle);
     }

@@ -54,7 +54,7 @@ class USDAbstractWriter : public AbstractHierarchyWriter {
 
   const pxr::SdfPath &usd_path() const;
 
-  /** Get the wmJobWorkerStatus-provided `reports` list pointer, to use with the BKE_report API. */
+  /** Get the wmJobWorkerStatus-provided `reports` list pointer, to use with the BLK_report API. */
   ReportList *reports() const;
 
  protected:

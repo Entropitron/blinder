@@ -14,8 +14,8 @@
 
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_attribute_math.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_pointcloud.hh"
 
 #include "GEO_point_merge.hh"
 #include "GEO_randomize.hh"
@@ -38,7 +38,7 @@ PointCloud *merge_points(const PointCloud &src_points,
   IndexMaskMemory memory;
   const IndexMask unselected = selection.complement(IndexMask(src_points.totpoint), memory);
 
-  PointCloud *dst_pointcloud = BKE_pointcloud_new_nomain(src_points.type,
+  PointCloud *dst_pointcloud = BLK_pointcloud_new_nomain(src_points.type,
                                                          unselected.size() + groups_num);
   bke::MutableAttributeAccessor dst_attributes = dst_pointcloud->attributes_for_write();
 

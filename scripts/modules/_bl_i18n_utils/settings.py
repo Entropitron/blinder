@@ -265,7 +265,7 @@ PYGETTEXT_KEYWORDS = (() +
           for it in ("CTX_IFACE_", "CTX_TIP_", "CTX_RPT_", "CTX_DATA_", "CTX_N_")) +
 
     tuple(PyGettextKeyword(("{}\\((?:[^\"',]+,){{1,2}}\\s*" + _msg_re + r"\s*(?:\)|,)").format(it))
-          for it in ("BKE_report", "BKE_reportf", "BKE_reports_prepend", "BKE_reports_prependf",
+          for it in ("BLK_report", "BLK_reportf", "BLK_reports_prepend", "BLK_reports_prependf",
                      "CTX_wm_operator_poll_msg_set", "WM_global_report", "WM_global_reportf",
                      "button_disable")) +
 
@@ -284,7 +284,7 @@ PYGETTEXT_KEYWORDS = (() +
 
     # Modifier errors
     tuple(PyGettextKeyword(("{}\\((?:[^\"',]+,){{2}}\\s*" + _msg_re + r"\s*(?:\)|,)").format(it))
-          for it in ("BKE_modifier_set_error",)) +
+          for it in ("BLK_modifier_set_error",)) +
 
     # Window manager job names.
     tuple(PyGettextKeyword(("{}\\((?:[^\"',]+,){{3}}\\s*" + _msg_re + r"\s*,").format(it))

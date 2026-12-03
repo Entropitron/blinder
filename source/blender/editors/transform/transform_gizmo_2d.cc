@@ -23,9 +23,9 @@
 #include "DNA_space_types.h"
 #include "DNA_view3d_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
 
 #include "RNA_access.hh"
 
@@ -251,7 +251,7 @@ static bool gizmo2d_calc_bounds(const bContext *C, float *r_center, float *r_min
         Scene *scene = CTX_data_scene(C);
         ViewLayer *view_layer = CTX_data_view_layer(C);
         Vector<Object *> objects =
-            BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+            BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
                 *bmain, scene, view_layer, nullptr);
         if (ED_uvedit_minmax_multi(scene, objects, r_min, r_max)) {
           has_select = true;

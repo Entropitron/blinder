@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BKE_modifier.hh"
+#include "BLK_modifier.hh"
 
 namespace blinder {
 
@@ -105,7 +105,7 @@ extern ModifierTypeInfo modifierType_GreasePencilTexture;
 /* MOD_util.cc */
 
 /**
- * Only called by `BKE_modifier.hh/modifier.cc`
+ * Only called by `BLK_modifier.hh/modifier.cc`
  */
 void modifier_type_init(ModifierTypeInfo *types[]);
 

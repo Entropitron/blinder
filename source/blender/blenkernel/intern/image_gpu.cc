@@ -26,9 +26,9 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "BKE_image.hh"
-#include "BKE_image_gpu.hh"
-#include "BKE_main.hh"
+#include "BLK_image.hh"
+#include "BLK_image_gpu.hh"
+#include "BLK_main.hh"
 
 #include "IMB_partial_update.hh"
 
@@ -92,7 +92,7 @@ static void image_udim_gpu_ibuf_remove(Image *ima, const int udim_index)
 /** \name Query State
  * \{ */
 
-bool BKE_image_has_gpu_texture(Image *ima)
+bool BLK_image_has_gpu_texture(Image *ima)
 {
   if (ima->runtime->cache == nullptr) {
     return false;
@@ -113,7 +113,7 @@ bool BKE_image_has_gpu_texture(Image *ima)
   return found;
 }
 
-bool BKE_image_has_gpu_texture_premultiplied_alpha(Image *image, ImBuf *ibuf)
+bool BLK_image_has_gpu_texture_premultiplied_alpha(Image *image, ImBuf *ibuf)
 {
   if (image) {
     /* Render result and compositor output are always premultiplied */
@@ -161,7 +161,7 @@ static gpu::Texture *gpu_texture_create_tile_mapping(Image *ima, gpu::Texture *t
   float array_h = GPU_texture_height(tilearray);
 
   /* Determine maximum tile number. */
-  BKE_image_sort_tiles(ima);
+  BLK_image_sort_tiles(ima);
   ImageTile *last_tile = ima->tiles.last();
   int max_tile = last_tile->tile_number - 1001;
 
@@ -222,9 +222,9 @@ static gpu::Texture *gpu_texture_create_tile_array(Image *ima, ImBuf *main_ibuf)
 
   for (ImageTile &tile : ima->tiles) {
     ImageUser iuser;
-    BKE_imageuser_default(&iuser);
+    BLK_imageuser_default(&iuser);
     iuser.tile = tile.tile_number;
-    ImBuf *ibuf = BKE_image_acquire_ibuf(ima, &iuser, nullptr);
+    ImBuf *ibuf = BLK_image_acquire_ibuf(ima, &iuser, nullptr);
 
     if (ibuf) {
       PackTile *packtile = MEM_new_zeroed<PackTile>(__func__);
@@ -244,7 +244,7 @@ static gpu::Texture *gpu_texture_create_tile_array(Image *ima, ImBuf *main_ibuf)
       float w = packtile->boxpack.w, h = packtile->boxpack.h;
       packtile->pack_score = max_ff(w, h) / min_ff(w, h) * w * h;
 
-      BKE_image_release_ibuf(ima, ibuf, nullptr);
+      BLK_image_release_ibuf(ima, ibuf, nullptr);
       BLI_addtail(&boxes, packtile);
       if (ibuf->color_mode != ImColorMode::BW) {
         all_grayscale = false;
@@ -307,12 +307,12 @@ static gpu::Texture *gpu_texture_create_tile_array(Image *ima, ImBuf *main_ibuf)
     }
 
     ImageUser iuser;
-    BKE_imageuser_default(&iuser);
+    BLK_imageuser_default(&iuser);
     iuser.tile = tile.tile_number;
-    ImBuf *ibuf = BKE_image_acquire_ibuf(ima, &iuser, nullptr);
+    ImBuf *ibuf = BLK_image_acquire_ibuf(ima, &iuser, nullptr);
 
     if (ibuf) {
-      const bool store_premultiplied = BKE_image_has_gpu_texture_premultiplied_alpha(ima, ibuf);
+      const bool store_premultiplied = BLK_image_has_gpu_texture_premultiplied_alpha(ima, ibuf);
       IMB_update_gpu_texture_sub(tex,
                                  ibuf,
                                  UNPACK2(tileoffset),
@@ -322,7 +322,7 @@ static gpu::Texture *gpu_texture_create_tile_array(Image *ima, ImBuf *main_ibuf)
                                  store_premultiplied);
     }
 
-    BKE_image_release_ibuf(ima, ibuf, nullptr);
+    BLK_image_release_ibuf(ima, ibuf, nullptr);
   }
 
   GPU_texture_update_mipmap_chain(tex);
@@ -404,11 +404,11 @@ static void image_gpu_log_load_error_once(Image *ima, ImageUser *iuser, ImageLoa
   ima->runtime->gpu_load_error_logged = true;
 
   char filepath[FILE_MAX];
-  BKE_image_user_file_path(iuser, ima, filepath);
+  BLK_image_user_file_path(iuser, ima, filepath);
 
   /* Report a missing file separately, matching the Cycles message. */
-  if (BKE_image_source_is_file(ima) && BKE_image_has_filepath(ima)) {
-    if (!BKE_image_has_packedfile(ima) && error == ImageLoadError::LoadFailed &&
+  if (BLK_image_source_is_file(ima) && BLK_image_has_filepath(ima)) {
+    if (!BLK_image_has_packedfile(ima) && error == ImageLoadError::LoadFailed &&
         !BLI_exists(filepath))
     {
       error = ImageLoadError::FileMissing;
@@ -436,7 +436,7 @@ static void image_gpu_clear_load_error(Image *ima)
   ima->runtime->gpu_load_error_logged = false;
 }
 
-void BKE_image_free_gpu_fallback()
+void BLK_image_free_gpu_fallback()
 {
   if (g_error_imbuf == nullptr) {
     return;
@@ -478,13 +478,13 @@ static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
   }
 
   /* Get changeset ID that we will update to, and last changeset ID. */
-  const imbuf::ChangesetID new_changeset_id = BKE_image_partial_update_flush(image, &tile_user);
+  const imbuf::ChangesetID new_changeset_id = BLK_image_partial_update_flush(image, &tile_user);
   const imbuf::ChangesetID last_changeset_id = atlas_ibuf->gpu.partial_update_changeset_id;
 
   for (ImageTile &tile : image->tiles) {
     tile_user.tile = tile.tile_number;
     void *lock;
-    ImBuf *ibuf = BKE_image_acquire_ibuf(image, &tile_user, &lock);
+    ImBuf *ibuf = BLK_image_acquire_ibuf(image, &tile_user, &lock);
     if (ibuf != nullptr) {
       Changes changes = IMB_partial_update_collect(ibuf, last_changeset_id);
       switch (changes.kind) {
@@ -496,7 +496,7 @@ static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
           [[fallthrough]];
         case Changes::Kind::Partial:
           if (atlas_tex != nullptr) {
-            const bool store_premultiplied = BKE_image_has_gpu_texture_premultiplied_alpha(image,
+            const bool store_premultiplied = BLK_image_has_gpu_texture_premultiplied_alpha(image,
                                                                                            ibuf);
             IMB_gpu_texture_apply_partial_update(atlas_tex,
                                                  ibuf,
@@ -511,7 +511,7 @@ static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
           break;
       }
     }
-    BKE_image_release_ibuf(image, ibuf, lock);
+    BLK_image_release_ibuf(image, ibuf, lock);
 
     if (need_full_rebuild) {
       break;
@@ -522,7 +522,7 @@ static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
   IMB_freeImBuf(atlas_ibuf);
 
   if (need_full_rebuild) {
-    BKE_image_free_gpu_texture_caches(image);
+    BLK_image_free_gpu_texture_caches(image);
   }
 }
 
@@ -569,10 +569,10 @@ static ImageGPUTextures image_get_gpu_texture_tiled(Image *ima,
   }
 
   /* Get changeset ID that we will update to. */
-  const imbuf::ChangesetID new_changeset_id = BKE_image_partial_update_flush(ima, nullptr);
+  const imbuf::ChangesetID new_changeset_id = BLK_image_partial_update_flush(ima, nullptr);
 
   /* Acquire image buffer. */
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, iuser, nullptr);
+  ImBuf *ibuf = BLK_image_acquire_ibuf(ima, iuser, nullptr);
   gpu::Texture *atlas_tex = nullptr;
   gpu::Texture *mapping_tex = nullptr;
 
@@ -605,7 +605,7 @@ static ImageGPUTextures image_get_gpu_texture_tiled(Image *ima,
     mapping_tex = GPU_texture_create_error(1, true);
   }
 
-  BKE_image_release_ibuf(ima, ibuf, nullptr);
+  BLK_image_release_ibuf(ima, ibuf, nullptr);
 
   /* Increase owned references for the result. */
   if (atlas_tex) {
@@ -651,7 +651,7 @@ static ImageGPUTextures image_get_gpu_texture_single(Image *ima,
   /* Acquire the image buffer. */
   void *lock = nullptr;
   bool cpu_load_failed = false;
-  ImBuf *ibuf = BKE_image_acquire_ibuf_gpu(
+  ImBuf *ibuf = BLK_image_acquire_ibuf_gpu(
       ima, iuser, use_viewers ? &lock : nullptr, &cpu_load_failed, try_only);
 
   bool gpu_load_failed = false;
@@ -662,7 +662,7 @@ static ImageGPUTextures image_get_gpu_texture_single(Image *ima,
     if (ima->flag & IMA_HIGH_BITDEPTH) {
       texture_create_flags |= GPUTextureCreateFlags::HighBitDepth;
     }
-    if (BKE_image_has_gpu_texture_premultiplied_alpha(ima, ibuf)) {
+    if (BLK_image_has_gpu_texture_premultiplied_alpha(ima, ibuf)) {
       texture_create_flags |= GPUTextureCreateFlags::Premultiplied;
     }
 
@@ -683,7 +683,7 @@ static ImageGPUTextures image_get_gpu_texture_single(Image *ima,
   }
 
   /* Release image buffer. */
-  BKE_image_release_ibuf(ima, ibuf, lock);
+  BLK_image_release_ibuf(ima, ibuf, lock);
 
   /* Return error texture if failed to load, including in try_only mode. This
    * way the caller will not consider it as still needing to be loaded. */
@@ -729,24 +729,24 @@ static ImageGPUTextures image_get_gpu_texture(Image *ima,
              image_get_gpu_texture_single(ima, iuser, use_viewers, only_full_resolution, try_only);
 }
 
-gpu::Texture *BKE_image_acquire_gpu_texture(Image *image, ImageUser *iuser)
+gpu::Texture *BLK_image_acquire_gpu_texture(Image *image, ImageUser *iuser)
 {
   return image_get_gpu_texture(image, iuser, false, false, false, false).texture;
 }
 
-void BKE_image_assign_gpu_texture(Image *image, gpu::Texture *texture)
+void BLK_image_assign_gpu_texture(Image *image, gpu::Texture *texture)
 {
   /* Re-home an externally-created texture (e.g. a look-dev studio light) onto the image's
    * #ImBuf, which is where single-image GPU textures live. */
   void *lock;
-  ImBuf *ibuf = BKE_image_acquire_ibuf(image, nullptr, &lock);
+  ImBuf *ibuf = BLK_image_acquire_ibuf(image, nullptr, &lock);
   if (ibuf != nullptr) {
     IMB_assign_gpu_texture(ibuf, texture);
   }
-  BKE_image_release_ibuf(image, ibuf, lock);
+  BLK_image_release_ibuf(image, ibuf, lock);
 }
 
-gpu::Texture *BKE_image_acquire_gpu_viewer_texture(Image *image,
+gpu::Texture *BLK_image_acquire_gpu_viewer_texture(Image *image,
                                                    ImageUser *iuser,
                                                    const bool only_full_resolution)
 {
@@ -759,7 +759,7 @@ gpu::Texture *BKE_image_acquire_gpu_viewer_texture(Image *image,
 /** \name Material textures
  * \{ */
 
-ImageGPUTextures BKE_image_acquire_gpu_material_texture(Image *image,
+ImageGPUTextures BLK_image_acquire_gpu_material_texture(Image *image,
                                                         ImageUser *iuser,
                                                         const bool use_tile_mapping,
                                                         const bool try_only)
@@ -767,7 +767,7 @@ ImageGPUTextures BKE_image_acquire_gpu_material_texture(Image *image,
   return image_get_gpu_texture(image, iuser, false, false, use_tile_mapping, try_only);
 }
 
-bool BKE_image_has_gpu_material_texture(Image *image,
+bool BLK_image_has_gpu_material_texture(Image *image,
                                         ImageUser *iuser,
                                         const bool use_tile_mapping)
 {
@@ -787,7 +787,7 @@ bool BKE_image_has_gpu_material_texture(Image *image,
   return has_texture;
 }
 
-void BKE_image_ensure_gpu_material_texture(Image *image,
+void BLK_image_ensure_gpu_material_texture(Image *image,
                                            ImageUser *iuser,
                                            const bool use_tile_mapping)
 {
@@ -809,13 +809,13 @@ void BKE_image_ensure_gpu_material_texture(Image *image,
 /** \name Deletion
  * \{ */
 
-void BKE_image_free_gpu_udim_textures(Image *ima)
+void BLK_image_free_gpu_udim_textures(Image *ima)
 {
   image_udim_gpu_ibuf_remove(ima, IMA_INDEX_UDIM_ATLAS);
   image_udim_gpu_ibuf_remove(ima, IMA_INDEX_UDIM_TILE_MAPPING);
 }
 
-void BKE_image_free_gpu_texture_caches(Image *ima)
+void BLK_image_free_gpu_texture_caches(Image *ima)
 {
   /* For Viewer images, the GPU texture can be generated directly by the compositor
    * without a CPU buffer, so it's not a cache and must be preserved. This is a
@@ -828,7 +828,7 @@ void BKE_image_free_gpu_texture_caches(Image *ima)
   if (ima->runtime->cache) {
     std::scoped_lock lock(ima->runtime->cache_mutex);
 
-    BKE_image_free_gpu_udim_textures(ima);
+    BLK_image_free_gpu_udim_textures(ima);
 
     ImBufCacheIter *iter = IMB_cacheIter_new(ima->runtime->cache);
     while (!IMB_cacheIter_done(iter)) {
@@ -842,21 +842,21 @@ void BKE_image_free_gpu_texture_caches(Image *ima)
   }
 }
 
-void BKE_image_free_all_gpu_texture_caches(Main *bmain)
+void BLK_image_free_all_gpu_texture_caches(Main *bmain)
 {
   if (bmain) {
     for (Image &ima : bmain->images) {
-      BKE_image_free_gpu_texture_caches(&ima);
+      BLK_image_free_gpu_texture_caches(&ima);
     }
   }
 }
 
-void BKE_image_free_anim_gpu_texture_caches(Main *bmain)
+void BLK_image_free_anim_gpu_texture_caches(Main *bmain)
 {
   if (bmain) {
     for (Image &ima : bmain->images) {
-      if (BKE_image_is_animated(&ima)) {
-        BKE_image_free_gpu_texture_caches(&ima);
+      if (BLK_image_is_animated(&ima)) {
+        BLK_image_free_gpu_texture_caches(&ima);
       }
     }
   }
@@ -864,10 +864,10 @@ void BKE_image_free_anim_gpu_texture_caches(Main *bmain)
 
 /** \} */
 
-int64_t BKE_image_partial_update_flush(Image *ima, const ImageUser *iuser)
+int64_t BLK_image_partial_update_flush(Image *ima, const ImageUser *iuser)
 {
   ImageUser tile_user;
-  BKE_imageuser_default(&tile_user);
+  BLK_imageuser_default(&tile_user);
   if (iuser != nullptr) {
     tile_user = *iuser;
   }
@@ -875,11 +875,11 @@ int64_t BKE_image_partial_update_flush(Image *ima, const ImageUser *iuser)
   for (ImageTile &tile : ima->tiles) {
     tile_user.tile = tile.tile_number;
     void *lock;
-    ImBuf *ibuf = BKE_image_acquire_ibuf(ima, &tile_user, &lock);
+    ImBuf *ibuf = BLK_image_acquire_ibuf(ima, &tile_user, &lock);
     if (ibuf != nullptr) {
       IMB_partial_update_flush(ibuf);
     }
-    BKE_image_release_ibuf(ima, ibuf, lock);
+    BLK_image_release_ibuf(ima, ibuf, lock);
   }
 
   return IMB_partial_update_changeset_id_current();

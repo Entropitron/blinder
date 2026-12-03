@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BKE_compute_contexts.hh"
-#include "BKE_volume_grid.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_volume_grid.hh"
 
 #include "BLO_read_write.hh"
 

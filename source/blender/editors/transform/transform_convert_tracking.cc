@@ -14,11 +14,11 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_compositor.hh"
-#include "BKE_context.hh"
-#include "BKE_movieclip.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_tracking.hh"
+#include "BLK_compositor.hh"
+#include "BLK_context.hh"
+#include "BLK_movieclip.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_tracking.hh"
 
 #include "ED_clip.hh"
 
@@ -164,7 +164,7 @@ static void trackToTransData(TransformInitContext *init_context,
                              MovieTrackingTrack *track,
                              const float aspect[2])
 {
-  MovieTrackingMarker *marker = BKE_tracking_marker_ensure(track, framenr);
+  MovieTrackingMarker *marker = BLK_tracking_marker_ensure(track, framenr);
 
   markerToTransDataInit(init_context,
                         track,
@@ -286,7 +286,7 @@ static void planeTrackToTransData(TransformInitContext *init_context,
                                   MovieTrackingPlaneTrack *plane_track,
                                   const float aspect[2])
 {
-  MovieTrackingPlaneMarker *plane_marker = BKE_tracking_plane_marker_ensure(plane_track, framenr);
+  MovieTrackingPlaneMarker *plane_marker = BLK_tracking_plane_marker_ensure(plane_track, framenr);
 
   for (int i = 0; i < 4; i++) {
     planeMarkerToTransDataInit(
@@ -328,7 +328,7 @@ static void createTransTrackingTracksData(bContext *C, TransInfo *t)
 {
   SpaceClip *space_clip = CTX_wm_space_clip(C);
   MovieClip *clip = ED_space_clip_get_clip(space_clip);
-  const MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(&clip->tracking);
+  const MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
   const int framenr = ED_space_clip_get_clip_frame_number(space_clip);
 
   TransDataContainer *tc = TRANS_DATA_CONTAINER_FIRST_SINGLE(t);
@@ -389,7 +389,7 @@ static void createTransTrackingData(bContext *C, TransInfo *t)
     return;
   }
 
-  BKE_movieclip_get_size(clip, &sc->user, &width, &height);
+  BLK_movieclip_get_size(clip, &sc->user, &width, &height);
 
   if (width == 0 || height == 0) {
     return;
@@ -415,7 +415,7 @@ static void cancelTransTracking(TransInfo *t)
 
     if (tdt->mode == transDataTracking_ModeTracks) {
       MovieTrackingTrack *track = tdt->track;
-      MovieTrackingMarker *marker = BKE_tracking_marker_get_exact(track, tdt->framenr);
+      MovieTrackingMarker *marker = BLK_tracking_marker_get_exact(track, tdt->framenr);
 
       BLI_assert(marker != nullptr);
 
@@ -435,7 +435,7 @@ static void cancelTransTracking(TransInfo *t)
     }
     else if (tdt->mode == transDataTracking_ModePlaneTracks) {
       MovieTrackingPlaneTrack *plane_track = tdt->plane_track;
-      MovieTrackingPlaneMarker *plane_marker = BKE_tracking_plane_marker_get_exact(plane_track,
+      MovieTrackingPlaneMarker *plane_marker = BLK_tracking_plane_marker_get_exact(plane_track,
                                                                                    tdt->framenr);
 
       BLI_assert(plane_marker != nullptr);
@@ -531,34 +531,34 @@ static void recalcData_tracking(TransInfo *t)
 
   if (ED_space_clip_check_show_trackedit(sc)) {
     MovieClip *clip = ED_space_clip_get_clip(sc);
-    const MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(&clip->tracking);
+    const MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
     const int framenr = ED_space_clip_get_clip_frame_number(sc);
 
     flushTransTracking(t);
 
     for (MovieTrackingTrack &track : tracking_object->tracks) {
       if (TRACK_VIEW_SELECTED(sc, &track) && (track.flag & TRACK_LOCKED) == 0) {
-        MovieTrackingMarker *marker = BKE_tracking_marker_get(&track, framenr);
+        MovieTrackingMarker *marker = BLK_tracking_marker_get(&track, framenr);
 
         if (t->mode == TFM_TRANSLATION) {
           if (TRACK_AREA_SELECTED(&track, TRACK_AREA_PAT)) {
-            BKE_tracking_marker_clamp_pattern_position(marker);
+            BLK_tracking_marker_clamp_pattern_position(marker);
           }
           if (TRACK_AREA_SELECTED(&track, TRACK_AREA_SEARCH)) {
-            BKE_tracking_marker_clamp_search_position(marker);
+            BLK_tracking_marker_clamp_search_position(marker);
           }
         }
         else if (t->mode == TFM_RESIZE) {
           if (TRACK_AREA_SELECTED(&track, TRACK_AREA_PAT)) {
-            BKE_tracking_marker_clamp_search_size(marker);
+            BLK_tracking_marker_clamp_search_size(marker);
           }
           if (TRACK_AREA_SELECTED(&track, TRACK_AREA_SEARCH)) {
-            BKE_tracking_marker_clamp_search_size(marker);
+            BLK_tracking_marker_clamp_search_size(marker);
           }
         }
         else if (t->mode == TFM_ROTATION) {
           if (TRACK_AREA_SELECTED(&track, TRACK_AREA_PAT)) {
-            BKE_tracking_marker_clamp_pattern_position(marker);
+            BLK_tracking_marker_clamp_pattern_position(marker);
           }
         }
       }
@@ -578,7 +578,7 @@ static void special_aftertrans_update__movieclip(bContext *C, TransInfo *t)
 {
   SpaceClip *sc = t->area->spacedata.first_as<SpaceClip>();
   MovieClip *clip = ED_space_clip_get_clip(sc);
-  const MovieTrackingObject *tracking_object = BKE_tracking_object_get_active(&clip->tracking);
+  const MovieTrackingObject *tracking_object = BLK_tracking_object_get_active(&clip->tracking);
   const int framenr = ED_space_clip_get_clip_frame_number(sc);
   /* Update coordinates of modified plane tracks. */
   for (MovieTrackingPlaneTrack &plane_track : tracking_object->plane_tracks) {
@@ -600,7 +600,7 @@ static void special_aftertrans_update__movieclip(bContext *C, TransInfo *t)
       }
     }
     if (do_update) {
-      BKE_tracking_track_plane_from_existing_motion(&plane_track, framenr);
+      BLK_tracking_track_plane_from_existing_motion(&plane_track, framenr);
     }
   }
 
@@ -610,8 +610,8 @@ static void special_aftertrans_update__movieclip(bContext *C, TransInfo *t)
      */
     if (t->context != nullptr) {
       Main *bmain = CTX_data_main(C);
-      BKE_ntree_update_tag_id_changed(bmain, &clip->id);
-      BKE_ntree_update(*bmain);
+      BLK_ntree_update_tag_id_changed(bmain, &clip->id);
+      BLK_ntree_update(*bmain);
       WM_event_add_notifier(C, NC_SCENE | ND_NODES, nullptr);
     }
   }

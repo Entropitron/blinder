@@ -8,11 +8,11 @@
 #include "usd.hh"
 #include "usd_attribute_utils.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
 
 #include "BLI_index_range.hh"
 #include "BLI_math_vector_types.hh"
@@ -131,9 +131,9 @@ static std::optional<bke::AttrDomain> convert_usd_interp_to_blender(const pxr::T
 
 void USDCurvesReader::create_object(Main *bmain)
 {
-  Curves *curve = BKE_curves_add(bmain, name_.c_str());
+  Curves *curve = BLK_curves_add(bmain, name_.c_str());
 
-  object_ = BKE_object_add_only_object(bmain, OB_CURVES, name_.c_str());
+  object_ = BLK_object_add_only_object(bmain, OB_CURVES, name_.c_str());
   object_->data = id_cast<ID *>(curve);
 }
 
@@ -185,7 +185,7 @@ void USDCurvesReader::read_custom_data(bke::CurvesGeometry &curves,
 
     if (!domain.has_value() || !type.has_value()) {
       const pxr::TfToken pv_name = pxr::UsdGeomPrimvar::StripPrimvarsName(pv.GetPrimvarName());
-      BKE_reportf(reports(),
+      BLK_reportf(reports(),
                   RPT_WARNING,
                   "Primvar '%s' (interpolation %s, type %s) cannot be converted to Blender",
                   pv_name.GetText(),

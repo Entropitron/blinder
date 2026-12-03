@@ -31,13 +31,13 @@
 
 #include "UI_interface.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
-#include "BKE_screen.hh"
-#include "BKE_workspace.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
+#include "BLK_screen.hh"
+#include "BLK_workspace.hh"
 
 #include "BLT_translation.hh"
 
@@ -487,7 +487,7 @@ bool WM_keymap_poll(bContext *C, wmKeyMap *keymap)
   /* If we're tagged, only use compatible. */
   if (keymap->owner_id[0] != '\0') {
     const WorkSpace *workspace = CTX_wm_workspace(C);
-    if (BKE_workspace_owner_id_check(workspace, keymap->owner_id) == false) {
+    if (BLK_workspace_owner_id_check(workspace, keymap->owner_id) == false) {
       return false;
     }
   }
@@ -1513,7 +1513,7 @@ static wmKeyMapItem *wm_keymap_item_find_props(const bContext *C,
     if (ELEM(opcontext, wm::OpCallContext::ExecRegionWin, wm::OpCallContext::InvokeRegionWin)) {
       if (area) {
         if (!(region && region->regiontype == RGN_TYPE_WINDOW)) {
-          region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
+          region = BLK_area_find_region_type(area, RGN_TYPE_WINDOW);
         }
 
         if (region) {
@@ -1535,7 +1535,7 @@ static wmKeyMapItem *wm_keymap_item_find_props(const bContext *C,
                   wm::OpCallContext::InvokeRegionChannels))
     {
       if (!(region && region->regiontype == RGN_TYPE_CHANNELS)) {
-        region = BKE_area_find_region_type(area, RGN_TYPE_CHANNELS);
+        region = BLK_area_find_region_type(area, RGN_TYPE_CHANNELS);
       }
 
       if (region) {
@@ -1556,7 +1556,7 @@ static wmKeyMapItem *wm_keymap_item_find_props(const bContext *C,
                   wm::OpCallContext::InvokeRegionPreview))
     {
       if (!(region && region->regiontype == RGN_TYPE_PREVIEW)) {
-        region = BKE_area_find_region_type(area, RGN_TYPE_PREVIEW);
+        region = BLK_area_find_region_type(area, RGN_TYPE_PREVIEW);
       }
 
       if (region) {
@@ -2212,7 +2212,7 @@ wmKeyMapItem *WM_keymap_item_find_match(wmKeyMap *km_base,
      * Use a warning not an error because scripts cannot prevent other scripts from manipulating
      * key-map items, so we won't want scripts to create exceptions in unrelated scripts.
      * Ideally we could detect which key-maps have been modified. */
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "KeyMap item result may be incorrect since an update is pending, call "
                 "`context.window_manager.keyconfigs.update()` to ensure matches can be found.");
@@ -2221,7 +2221,7 @@ wmKeyMapItem *WM_keymap_item_find_match(wmKeyMap *km_base,
   if (km_base == km_match) {
     /* We could also return `kmi_match` (it's technically correct)
      * however this is almost certainly API misuse (as it's a no-op). */
-    BKE_report(reports, RPT_ERROR, "KeyMaps are equal");
+    BLK_report(reports, RPT_ERROR, "KeyMaps are equal");
     return nullptr;
   }
 
@@ -2230,7 +2230,7 @@ wmKeyMapItem *WM_keymap_item_find_match(wmKeyMap *km_base,
   const short regionid = km_base->regionid;
 
   if (!wm_keymap_is_match(km_base, km_match)) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "KeyMap \"%s\" does not match \"%s\"", idname, km_match->idname);
     return nullptr;
   }
@@ -2267,19 +2267,19 @@ wmKeyMapItem *WM_keymap_item_find_match(wmKeyMap *km_base,
   }
 
   if (base_type == KM_TYPE_UNKNOWN) {
-    BKE_reportf(reports, RPT_ERROR, "KeyMap \"%s\" (base) must be a user keymap", idname);
+    BLK_reportf(reports, RPT_ERROR, "KeyMap \"%s\" (base) must be a user keymap", idname);
     return nullptr;
   }
 
   if (match_type == KM_TYPE_UNKNOWN) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "KeyMap \"%s\" (other) must be an add-on or active keymap", idname);
     return nullptr;
   }
 
   const int kmi_index = BLI_findindex(&km_match->items, kmi_match);
   if (kmi_index == -1) {
-    BKE_reportf(reports, RPT_ERROR, "KeyMap \"%s\" item not part of the keymap", idname);
+    BLK_reportf(reports, RPT_ERROR, "KeyMap \"%s\" item not part of the keymap", idname);
     return nullptr;
   }
 

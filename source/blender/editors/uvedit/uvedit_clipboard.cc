@@ -18,12 +18,12 @@
  *   * An iso_edge is undirected.
  */
 
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_mesh_mapping.hh" /* UvElementMap */
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_mesh_mapping.hh" /* UvElementMap */
+#include "BLK_report.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -281,11 +281,11 @@ static wmOperatorStatus uv_copy_exec(bContext *C, wmOperator * /*op*/)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Scene *scene = CTX_data_scene(C);
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   for (Object *ob : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
 
     const bool use_seams = false;
     UvElementMap *element_map = BM_uv_element_map_create(bm, scene, true, false, use_seams, true);
@@ -311,14 +311,14 @@ static wmOperatorStatus uv_paste_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Scene *scene = CTX_data_scene(C);
 
-  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
+  Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data_with_uvs(
       *bmain, scene, view_layer, nullptr);
 
   bool changed_multi = false;
   int complicated_search = 0;
   int total_search = 0;
   for (Object *ob : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
     const bool use_seams = false;
     const int cd_loop_uv_offset = CustomData_get_offset(&bm->ldata, CD_PROP_FLOAT2);
 
@@ -359,7 +359,7 @@ static wmOperatorStatus uv_paste_exec(bContext *C, wmOperator *op)
   }
 
   if (complicated_search) {
-    BKE_reportf(op->reports,
+    BLK_reportf(op->reports,
                 RPT_WARNING,
                 "Skipped %d of %d island(s), geometry was too complicated to detect a match",
                 complicated_search,

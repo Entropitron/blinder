@@ -39,22 +39,22 @@
 #include "DNA_texture_types.h"
 #include "DNA_world_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
-#include "BKE_nla.hh"
-#include "BKE_node.hh"
-#include "BKE_texture.h"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
+#include "BLK_nla.hh"
+#include "BLK_node.hh"
+#include "BLK_texture.h"
 
 #include "ANIM_action.hh"
 #include "ANIM_evaluation.hh"
@@ -84,7 +84,7 @@ static CLG_LogRef LOG_ANIM_NLA = {"anim.nla"};
 
 /* Finding Tools --------------------------- */
 
-KS_Path *BKE_keyingset_find_path(KeyingSet *ks,
+KS_Path *BLK_keyingset_find_path(KeyingSet *ks,
                                  ID *id,
                                  const char group_name[],
                                  const char rna_path[],
@@ -134,7 +134,7 @@ KS_Path *BKE_keyingset_find_path(KeyingSet *ks,
 
 /* Defining Tools --------------------------- */
 
-KeyingSet *BKE_keyingset_add(ListBaseT<KeyingSet> *list,
+KeyingSet *BLK_keyingset_add(ListBaseT<KeyingSet> *list,
                              const char idname[],
                              const char name[],
                              eKS_Settings flag,
@@ -167,7 +167,7 @@ KeyingSet *BKE_keyingset_add(ListBaseT<KeyingSet> *list,
   return ks;
 }
 
-KS_Path *BKE_keyingset_add_path(KeyingSet *ks,
+KS_Path *BLK_keyingset_add_path(KeyingSet *ks,
                                 ID *id,
                                 const char group_name[],
                                 const char rna_path[],
@@ -190,7 +190,7 @@ KS_Path *BKE_keyingset_add_path(KeyingSet *ks,
   }
 
   /* don't add if there is already a matching KS_Path in the KeyingSet */
-  if (BKE_keyingset_find_path(ks, id, group_name, rna_path, array_index, groupmode)) {
+  if (BLK_keyingset_find_path(ks, id, group_name, rna_path, array_index, groupmode)) {
     if (G.debug & G_DEBUG) {
       CLOG_ERROR(&LOG_ANIM_KEYINGSET, "destination already exists in Keying Set");
     }
@@ -230,7 +230,7 @@ KS_Path *BKE_keyingset_add_path(KeyingSet *ks,
   return ksp;
 }
 
-void BKE_keyingset_free_path(KeyingSet *ks, KS_Path *ksp)
+void BLK_keyingset_free_path(KeyingSet *ks, KS_Path *ksp)
 {
   /* sanity check */
   if (ELEM(nullptr, ks, ksp)) {
@@ -246,7 +246,7 @@ void BKE_keyingset_free_path(KeyingSet *ks, KS_Path *ksp)
   BLI_freelinkN(&ks->paths, ksp);
 }
 
-void BKE_keyingsets_copy(ListBaseT<KeyingSet> *newlist, const ListBaseT<KeyingSet> *list)
+void BLK_keyingsets_copy(ListBaseT<KeyingSet> *newlist, const ListBaseT<KeyingSet> *list)
 {
   BLI_duplicatelist(newlist, list);
 
@@ -259,18 +259,18 @@ void BKE_keyingsets_copy(ListBaseT<KeyingSet> *newlist, const ListBaseT<KeyingSe
   }
 }
 
-void BKE_keyingsets_foreach_id(LibraryForeachIDData *data, const ListBaseT<KeyingSet> *keyingsets)
+void BLK_keyingsets_foreach_id(LibraryForeachIDData *data, const ListBaseT<KeyingSet> *keyingsets)
 {
   for (KeyingSet &ksn : *keyingsets) {
     for (KS_Path &kspn : ksn.paths) {
-      BKE_LIB_FOREACHID_PROCESS_ID(data, kspn.id, IDWALK_CB_NOP);
+      BLK_LIB_FOREACHID_PROCESS_ID(data, kspn.id, IDWALK_CB_NOP);
     }
   }
 }
 
 /* Freeing Tools --------------------------- */
 
-void BKE_keyingset_free_paths(KeyingSet *ks)
+void BLK_keyingset_free_paths(KeyingSet *ks)
 {
   KS_Path *ksp, *kspn;
 
@@ -282,11 +282,11 @@ void BKE_keyingset_free_paths(KeyingSet *ks)
   /* free each path as we go to avoid looping twice */
   for (ksp = ks->paths.first(); ksp; ksp = kspn) {
     kspn = ksp->next;
-    BKE_keyingset_free_path(ks, ksp);
+    BLK_keyingset_free_path(ks, ksp);
   }
 }
 
-void BKE_keyingsets_free(ListBaseT<KeyingSet> *list)
+void BLK_keyingsets_free(ListBaseT<KeyingSet> *list)
 {
   KeyingSet *ks, *ksn;
 
@@ -296,16 +296,16 @@ void BKE_keyingsets_free(ListBaseT<KeyingSet> *list)
   }
 
   /* loop over KeyingSets freeing them
-   * - BKE_keyingset_free_paths() doesn't free the set itself, but it frees its sub-data
+   * - BLK_keyingset_free_paths() doesn't free the set itself, but it frees its sub-data
    */
   for (ks = list->first(); ks; ks = ksn) {
     ksn = ks->next;
-    BKE_keyingset_free_paths(ks);
+    BLK_keyingset_free_paths(ks);
     BLI_freelinkN(list, ks);
   }
 }
 
-void BKE_keyingsets_blend_write(BlendWriter *writer, ListBaseT<KeyingSet> *list)
+void BLK_keyingsets_blend_write(BlendWriter *writer, ListBaseT<KeyingSet> *list)
 {
   for (KeyingSet &ks : *list) {
     /* KeyingSet */
@@ -323,7 +323,7 @@ void BKE_keyingsets_blend_write(BlendWriter *writer, ListBaseT<KeyingSet> *list)
   }
 }
 
-void BKE_keyingsets_blend_read_data(BlendDataReader *reader, ListBaseT<KeyingSet> *list)
+void BLK_keyingsets_blend_read_data(BlendDataReader *reader, ListBaseT<KeyingSet> *list)
 {
   for (KeyingSet &ks : *list) {
     /* paths */
@@ -347,13 +347,13 @@ static bool is_fcurve_evaluatable(const FCurve *fcu)
   if (fcu->grp != nullptr && (fcu->grp->flag & AGRP_MUTED)) {
     return false;
   }
-  if (BKE_fcurve_is_empty(fcu)) {
+  if (BLK_fcurve_is_empty(fcu)) {
     return false;
   }
   return true;
 }
 
-bool BKE_animsys_rna_path_resolve(
+bool BLK_animsys_rna_path_resolve(
     PointerRNA *ptr, /* typically 'fcu->rna_path()', 'fcu->array_index' */
     const ParsedRNAPathRef rna_path,
     const int array_index,
@@ -397,7 +397,7 @@ bool BKE_animsys_rna_path_resolve(
 /* less than 1.0 evaluates to false, use epsilon to avoid float error */
 #define ANIMSYS_FLOAT_AS_BOOL(value) ((value) > (1.0f - FLT_EPSILON))
 
-bool BKE_animsys_read_from_rna_path(PathResolvedRNA *anim_rna, float *r_value)
+bool BLK_animsys_read_from_rna_path(PathResolvedRNA *anim_rna, float *r_value)
 {
   PropertyRNA *prop = anim_rna->prop;
   PointerRNA *ptr = &anim_rna->ptr;
@@ -458,7 +458,7 @@ bool BKE_animsys_read_from_rna_path(PathResolvedRNA *anim_rna, float *r_value)
   return true;
 }
 
-bool BKE_animsys_write_to_rna_path(PathResolvedRNA *anim_rna,
+bool BLK_animsys_write_to_rna_path(PathResolvedRNA *anim_rna,
                                    const float value,
                                    const bool force_write)
 {
@@ -472,7 +472,7 @@ bool BKE_animsys_write_to_rna_path(PathResolvedRNA *anim_rna,
   if (!force_write) {
     /* Check whether value is new. Otherwise we skip all the updates. */
     float old_value;
-    if (!BKE_animsys_read_from_rna_path(anim_rna, &old_value)) {
+    if (!BLK_animsys_read_from_rna_path(anim_rna, &old_value)) {
       return false;
     }
     if (old_value == value) {
@@ -561,8 +561,8 @@ static void animsys_write_orig_anim_rna(PointerRNA *ptr,
   }
   PathResolvedRNA orig_anim_rna;
   /* TODO(sergey): Should be possible to cache resolved path in dependency graph somehow. */
-  if (BKE_animsys_rna_path_resolve(&ptr_orig, rna_path, array_index, &orig_anim_rna)) {
-    BKE_animsys_write_to_rna_path(&orig_anim_rna, value);
+  if (BLK_animsys_rna_path_resolve(&ptr_orig, rna_path, array_index, &orig_anim_rna)) {
+    BLK_animsys_write_to_rna_path(&orig_anim_rna, value);
   }
 }
 
@@ -586,9 +586,9 @@ static void animsys_evaluate_fcurves(PointerRNA *ptr,
     const ParsedRNAPathRef rna_path = fcu->rna_path_parsed();
 
     PathResolvedRNA anim_rna;
-    if (BKE_animsys_rna_path_resolve(ptr, rna_path, fcu->array_index, &anim_rna)) {
+    if (BLK_animsys_rna_path_resolve(ptr, rna_path, fcu->array_index, &anim_rna)) {
       const float curval = calculate_fcurve(&anim_rna, fcu, anim_eval_context);
-      BKE_animsys_write_to_rna_path(&anim_rna, curval);
+      BLK_animsys_write_to_rna_path(&anim_rna, curval);
       if (flush_to_original) {
         animsys_write_orig_anim_rna(ptr, rna_path, fcu->array_index, curval);
       }
@@ -599,7 +599,7 @@ static void animsys_evaluate_fcurves(PointerRNA *ptr,
 /* ***************************************** */
 /* Driver Evaluation */
 
-AnimationEvalContext BKE_animsys_eval_context_construct(Depsgraph *depsgraph, float eval_time)
+AnimationEvalContext BLK_animsys_eval_context_construct(Depsgraph *depsgraph, float eval_time)
 {
   AnimationEvalContext ctx{};
   ctx.depsgraph = depsgraph;
@@ -607,10 +607,10 @@ AnimationEvalContext BKE_animsys_eval_context_construct(Depsgraph *depsgraph, fl
   return ctx;
 }
 
-AnimationEvalContext BKE_animsys_eval_context_construct_at(
+AnimationEvalContext BLK_animsys_eval_context_construct_at(
     const AnimationEvalContext *anim_eval_context, float eval_time)
 {
-  return BKE_animsys_eval_context_construct(anim_eval_context->depsgraph, eval_time);
+  return BLK_animsys_eval_context_construct(anim_eval_context->depsgraph, eval_time);
 }
 
 /* Evaluate Drivers */
@@ -634,9 +634,9 @@ static void animsys_evaluate_drivers(PointerRNA *ptr,
          * NOTE: for 'layering' option later on, we should check if we should remove old value
          * before adding new to only be done when drivers only changed. */
         PathResolvedRNA anim_rna;
-        if (BKE_animsys_rna_path_resolve(ptr, fcu.rna_path_parsed(), fcu.array_index, &anim_rna)) {
+        if (BLK_animsys_rna_path_resolve(ptr, fcu.rna_path_parsed(), fcu.array_index, &anim_rna)) {
           const float curval = calculate_fcurve(&anim_rna, &fcu, anim_eval_context);
-          ok = BKE_animsys_write_to_rna_path(&anim_rna, curval);
+          ok = BLK_animsys_write_to_rna_path(&anim_rna, curval);
         }
 
         /* set error-flag if evaluation failed */
@@ -668,11 +668,11 @@ void animsys_evaluate_action_group(PointerRNA *ptr,
 
   const auto visit_fcurve = [&](FCurve *fcu) {
     /* check if this curve should be skipped */
-    if ((fcu->flag & FCURVE_MUTED) == 0 && !BKE_fcurve_is_empty(fcu)) {
+    if ((fcu->flag & FCURVE_MUTED) == 0 && !BLK_fcurve_is_empty(fcu)) {
       PathResolvedRNA anim_rna;
-      if (BKE_animsys_rna_path_resolve(ptr, fcu->rna_path_parsed(), fcu->array_index, &anim_rna)) {
+      if (BLK_animsys_rna_path_resolve(ptr, fcu->rna_path_parsed(), fcu->array_index, &anim_rna)) {
         const float curval = calculate_fcurve(&anim_rna, fcu, anim_eval_context);
-        BKE_animsys_write_to_rna_path(&anim_rna, curval);
+        BLK_animsys_write_to_rna_path(&anim_rna, curval);
       }
     }
   };
@@ -877,7 +877,7 @@ NlaEvalStrip *nlastrips_ctime_get_strip(ListBaseT<NlaEvalStrip> *list,
    */
   /* TODO: this sounds a bit hacky having a few isolated F-Curves
    * stuck on some data it operates on... */
-  AnimationEvalContext clamped_eval_context = BKE_animsys_eval_context_construct_at(
+  AnimationEvalContext clamped_eval_context = BLK_animsys_eval_context_construct_at(
       anim_eval_context, ctime);
   nlastrip_evaluate_controls(estrip, &clamped_eval_context, flush_to_original);
   if (estrip->influence <= 0.0f) {
@@ -900,9 +900,9 @@ NlaEvalStrip *nlastrips_ctime_get_strip(ListBaseT<NlaEvalStrip> *list,
       }
 
       /* evaluate controls for the relevant extents of the bordering strips... */
-      AnimationEvalContext start_eval_context = BKE_animsys_eval_context_construct_at(
+      AnimationEvalContext start_eval_context = BLK_animsys_eval_context_construct_at(
           anim_eval_context, estrip->start);
-      AnimationEvalContext end_eval_context = BKE_animsys_eval_context_construct_at(
+      AnimationEvalContext end_eval_context = BLK_animsys_eval_context_construct_at(
           anim_eval_context, estrip->end);
       nlastrip_evaluate_controls(estrip->prev, &start_eval_context, flush_to_original);
       nlastrip_evaluate_controls(estrip->next, &end_eval_context, flush_to_original);
@@ -2708,7 +2708,7 @@ static void nlastrip_evaluate_meta(const int evaluation_mode,
 
   /* find the child-strip to evaluate */
   evaltime = (nes->strip_time * (strip->end - strip->start)) + strip->start;
-  AnimationEvalContext child_context = BKE_animsys_eval_context_construct_at(anim_eval_context,
+  AnimationEvalContext child_context = BLK_animsys_eval_context_construct_at(anim_eval_context,
                                                                              evaltime);
   tmp_nes = nlastrips_ctime_get_strip(
       nullptr, &strip->strips, -1, &child_context, flush_to_original);
@@ -2882,7 +2882,7 @@ void nladata_flush_channels(PointerRNA *ptr,
         if (nec.is_array) {
           rna.prop_index = i;
         }
-        BKE_animsys_write_to_rna_path(&rna, value);
+        BLK_animsys_write_to_rna_path(&rna, value);
         if (flush_to_original) {
           if (std::optional<ParsedRNAPath<>> rna_path = ParsedRNAPath<>::from_string(nec.rna_path))
           {
@@ -2970,7 +2970,7 @@ static void animsys_evaluate_nla_domain(PointerRNA *ptr, NlaEvalData *channels, 
 
   /* NLA Data - Animation Data for Strips */
   for (NlaTrack &nlt : adt->nla_tracks) {
-    if (!BKE_nlatrack_is_enabled(*adt, nlt)) {
+    if (!BLK_nlatrack_is_enabled(*adt, nlt)) {
       continue;
     }
     nla_eval_domain_strips(ptr, channels, &nlt.strips, touched_actions);
@@ -2994,7 +2994,7 @@ static void animsys_create_tweak_strip(const AnimData *adt,
 
   /* If tweaked strip is syncing action length, then evaluate using action length. */
   if (r_tweak_strip->flag & NLASTRIP_FLAG_SYNC_LENGTH) {
-    BKE_nlastrip_recalculate_bounds_sync_action(r_tweak_strip);
+    BLK_nlastrip_recalculate_bounds_sync_action(r_tweak_strip);
   }
 
   /* Strips with a user-defined time curve don't get properly remapped for editing
@@ -3045,7 +3045,7 @@ static void animsys_create_action_track_strip(const AnimData *adt,
   r_action_strip->actstart = frame_range[0];
   r_action_strip->actend = frame_range[1];
 
-  BKE_nla_clip_length_ensure_nonzero(&r_action_strip->actstart, &r_action_strip->actend);
+  BLK_nla_clip_length_ensure_nonzero(&r_action_strip->actstart, &r_action_strip->actend);
   r_action_strip->start = r_action_strip->actstart;
   r_action_strip->end = r_action_strip->actend;
 
@@ -3081,7 +3081,7 @@ static bool is_nlatrack_evaluatable(const AnimData *adt, const NlaTrack *nlt)
     return false;
   }
 
-  return BKE_nlatrack_is_enabled(*adt, *nlt);
+  return BLK_nlatrack_is_enabled(*adt, *nlt);
 }
 
 /**
@@ -3109,7 +3109,7 @@ static bool is_action_track_evaluated_without_nla(const AnimData *adt,
 }
 
 /**
- * XXX(Wayde Moss): #BKE_nlatrack_find_tweaked() exists within `nla.cc`, but it doesn't appear to
+ * XXX(Wayde Moss): #BLK_nlatrack_find_tweaked() exists within `nla.cc`, but it doesn't appear to
  * work as expected. From #animsys_evaluate_nla_for_flush(), it returns nullptr in tweak mode. I'm
  * not sure why. Preferably, it would be as simple as checking for `(adt->act_Track == nlt)` but
  * that doesn't work either, neither does comparing indices.
@@ -3475,7 +3475,7 @@ void nlasnapshot_blend_get_inverted_lower_snapshot(NlaEvalData *eval_data,
 
 /* ---------------------- */
 
-NlaKeyframingContext *BKE_animsys_get_nla_keyframing_context(
+NlaKeyframingContext *BLK_animsys_get_nla_keyframing_context(
     ListBaseT<NlaKeyframingContext> *cache,
     PointerRNA *ptr,
     AnimData *adt,
@@ -3521,7 +3521,7 @@ NlaKeyframingContext *BKE_animsys_get_nla_keyframing_context(
   return ctx;
 }
 
-void BKE_animsys_nla_remap_keyframe_values(NlaKeyframingContext *context,
+void BLK_animsys_nla_remap_keyframe_values(NlaKeyframingContext *context,
                                            PointerRNA *prop_ptr,
                                            PropertyRNA *prop,
                                            const MutableSpan<float> values,
@@ -3645,7 +3645,7 @@ void BKE_animsys_nla_remap_keyframe_values(NlaKeyframingContext *context,
   nlaeval_snapshot_free_data(&blended_snapshot);
 }
 
-void BKE_animsys_free_nla_keyframing_context_cache(ListBaseT<NlaKeyframingContext> *cache)
+void BLK_animsys_free_nla_keyframing_context_cache(ListBaseT<NlaKeyframingContext> *cache)
 {
   for (NlaKeyframingContext &ctx : *cache) {
     MEM_SAFE_DELETE(ctx.eval_strip);
@@ -3669,8 +3669,8 @@ static void animsys_evaluate_overrides(PointerRNA *ptr, AnimData *adt)
     if (!rna_path) {
       continue;
     }
-    if (BKE_animsys_rna_path_resolve(ptr, *rna_path, aor.array_index, &anim_rna)) {
-      BKE_animsys_write_to_rna_path(&anim_rna, aor.value);
+    if (BLK_animsys_rna_path_resolve(ptr, *rna_path, aor.array_index, &anim_rna)) {
+      BLK_animsys_write_to_rna_path(&anim_rna, aor.value);
     }
   }
 }
@@ -3713,7 +3713,7 @@ static void animsys_evaluate_overrides(PointerRNA *ptr, AnimData *adt)
  *   However, the code for this is relatively harmless, so is left in the code for now.
  */
 
-void BKE_animsys_evaluate_animdata(ID *id,
+void BLK_animsys_evaluate_animdata(ID *id,
                                    AnimData *adt,
                                    const AnimationEvalContext *anim_eval_context,
                                    eAnimData_Recalc recalc,
@@ -3774,25 +3774,25 @@ void BKE_animsys_evaluate_animdata(ID *id,
 /* ************** */
 /* Evaluation API */
 
-void BKE_animsys_eval_animdata(Depsgraph *depsgraph, ID *id)
+void BLK_animsys_eval_animdata(Depsgraph *depsgraph, ID *id)
 {
   float ctime = DEG_get_ctime(depsgraph);
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   /* XXX: this is only needed for flushing RNA updates,
    * which should get handled as part of the dependency graph instead. */
   DEG_debug_print_eval_time(depsgraph, __func__, id->name, id, ctime);
   const bool flush_to_original = DEG_is_active(depsgraph);
 
-  const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(depsgraph,
+  const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(depsgraph,
                                                                                     ctime);
-  BKE_animsys_evaluate_animdata(id, adt, &anim_eval_context, ADT_RECALC_ANIM, flush_to_original);
+  BLK_animsys_evaluate_animdata(id, adt, &anim_eval_context, ADT_RECALC_ANIM, flush_to_original);
 }
 
-void BKE_animsys_update_driver_array(ID *id)
+void BLK_animsys_update_driver_array(ID *id)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
 
-  /* Runtime driver map to avoid O(n^2) lookups in BKE_animsys_eval_driver.
+  /* Runtime driver map to avoid O(n^2) lookups in BLK_animsys_eval_driver.
    * Ideally the depsgraph could pass a pointer to the evaluated driver directly,
    * but this is difficult in the current design. */
   if (adt && adt->drivers.first()) {
@@ -3809,11 +3809,11 @@ void BKE_animsys_update_driver_array(ID *id)
   }
 }
 
-void BKE_animsys_eval_driver_unshare(Depsgraph *depsgraph, ID *id_eval)
+void BLK_animsys_eval_driver_unshare(Depsgraph *depsgraph, ID *id_eval)
 {
   BLI_assert(DEG_is_evaluated(id_eval));
 
-  AnimData *adt = BKE_animdata_from_id(id_eval);
+  AnimData *adt = BLK_animdata_from_id(id_eval);
   PointerRNA id_ptr = RNA_id_pointer_create(id_eval);
   const bool is_active_depsgraph = DEG_is_active(depsgraph);
 
@@ -3821,16 +3821,16 @@ void BKE_animsys_eval_driver_unshare(Depsgraph *depsgraph, ID *id_eval)
     /* Resolve the driver RNA path. */
     PathResolvedRNA anim_rna;
     const ParsedRNAPathRef rna_path = fcu.rna_path_parsed();
-    if (!BKE_animsys_rna_path_resolve(&id_ptr, rna_path, fcu.array_index, &anim_rna)) {
+    if (!BLK_animsys_rna_path_resolve(&id_ptr, rna_path, fcu.array_index, &anim_rna)) {
       continue;
     }
 
     /* Write the current value back to RNA. */
     float curval;
-    if (!BKE_animsys_read_from_rna_path(&anim_rna, &curval)) {
+    if (!BLK_animsys_read_from_rna_path(&anim_rna, &curval)) {
       continue;
     }
-    if (!BKE_animsys_write_to_rna_path(&anim_rna, curval, /*force_write=*/true)) {
+    if (!BLK_animsys_write_to_rna_path(&anim_rna, curval, /*force_write=*/true)) {
       continue;
     }
 
@@ -3841,7 +3841,7 @@ void BKE_animsys_eval_driver_unshare(Depsgraph *depsgraph, ID *id_eval)
   }
 }
 
-void BKE_animsys_eval_driver(Depsgraph *depsgraph, ID *id, int driver_index, FCurve *fcu_orig)
+void BLK_animsys_eval_driver(Depsgraph *depsgraph, ID *id, int driver_index, FCurve *fcu_orig)
 {
   BLI_assert(fcu_orig != nullptr);
 
@@ -3849,7 +3849,7 @@ void BKE_animsys_eval_driver(Depsgraph *depsgraph, ID *id, int driver_index, FCu
   bool ok = false;
 
   /* Lookup driver, accelerated with driver array map. */
-  const AnimData *adt = BKE_animdata_from_id(id);
+  const AnimData *adt = BLK_animdata_from_id(id);
   FCurve *fcu;
 
   if (adt->driver_array) {
@@ -3884,13 +3884,13 @@ void BKE_animsys_eval_driver(Depsgraph *depsgraph, ID *id, int driver_index, FCu
 
       PathResolvedRNA anim_rna;
       const ParsedRNAPathRef rna_path = fcu->rna_path_parsed();
-      if (BKE_animsys_rna_path_resolve(&id_ptr, rna_path, fcu->array_index, &anim_rna)) {
+      if (BLK_animsys_rna_path_resolve(&id_ptr, rna_path, fcu->array_index, &anim_rna)) {
         /* Evaluate driver, and write results to copy-on-eval-domain destination */
         const float ctime = DEG_get_ctime(depsgraph);
-        const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(
+        const AnimationEvalContext anim_eval_context = BLK_animsys_eval_context_construct(
             depsgraph, ctime);
         const float curval = calculate_fcurve(&anim_rna, fcu, &anim_eval_context);
-        ok = BKE_animsys_write_to_rna_path(&anim_rna, curval);
+        ok = BLK_animsys_write_to_rna_path(&anim_rna, curval);
 
         /* Flush results & status codes to original data for UI (#59984) */
         if (ok && DEG_is_active(depsgraph)) {
@@ -3920,7 +3920,7 @@ void BKE_animsys_eval_driver(Depsgraph *depsgraph, ID *id, int driver_index, FCu
       if (ok == 0) {
         CLOG_WARN(&LOG_ANIM_DRIVER,
                   "Invalid driver on %s '%s' - %s[%d]",
-                  BKE_idtype_idcode_to_name(id->id_type()),
+                  BLK_idtype_idcode_to_name(id->id_type()),
                   id->name + 2,
                   fcu->rna_path().c_str(),
                   fcu->array_index);
@@ -3930,7 +3930,7 @@ void BKE_animsys_eval_driver(Depsgraph *depsgraph, ID *id, int driver_index, FCu
   }
 }
 
-void BKE_time_markers_blend_write(BlendWriter *writer, ListBaseT<TimeMarker> &markers)
+void BLK_time_markers_blend_write(BlendWriter *writer, ListBaseT<TimeMarker> &markers)
 {
   for (TimeMarker &marker : markers) {
     writer->write_struct(&marker);
@@ -3941,7 +3941,7 @@ void BKE_time_markers_blend_write(BlendWriter *writer, ListBaseT<TimeMarker> &ma
   }
 }
 
-void BKE_time_markers_blend_read(BlendDataReader *reader, ListBaseT<TimeMarker> &markers)
+void BLK_time_markers_blend_read(BlendDataReader *reader, ListBaseT<TimeMarker> &markers)
 {
   BLO_read_struct_list(reader, TimeMarker, &markers);
   for (TimeMarker &marker : markers) {
@@ -3950,7 +3950,7 @@ void BKE_time_markers_blend_read(BlendDataReader *reader, ListBaseT<TimeMarker> 
   }
 }
 
-TimeMarker *BKE_copy_time_marker(const TimeMarker &marker_src, const int flag)
+TimeMarker *BLK_copy_time_marker(const TimeMarker &marker_src, const int flag)
 {
   TimeMarker *marker_dst = MEM_dupalloc(&marker_src);
   if (marker_dst->prop != nullptr) {
@@ -3959,7 +3959,7 @@ TimeMarker *BKE_copy_time_marker(const TimeMarker &marker_src, const int flag)
   return marker_dst;
 }
 
-void BKE_copy_time_markers(ListBaseT<TimeMarker> &markers_dst,
+void BLK_copy_time_markers(ListBaseT<TimeMarker> &markers_dst,
                            const ListBaseT<TimeMarker> &markers_src,
                            const int flag)
 {
@@ -3971,7 +3971,7 @@ void BKE_copy_time_markers(ListBaseT<TimeMarker> &markers_dst,
   }
 }
 
-void BKE_free_time_marker(TimeMarker &marker, const bool do_id_user)
+void BLK_free_time_marker(TimeMarker &marker, const bool do_id_user)
 {
   if (marker.prop != nullptr) {
     IDP_FreeProperty_ex(marker.prop, do_id_user);
@@ -3979,10 +3979,10 @@ void BKE_free_time_marker(TimeMarker &marker, const bool do_id_user)
   MEM_delete(&marker);
 }
 
-void BKE_free_time_markers(ListBaseT<TimeMarker> &markers, const bool do_id_user)
+void BLK_free_time_markers(ListBaseT<TimeMarker> &markers, const bool do_id_user)
 {
   for (TimeMarker &marker : markers.items_mutable()) {
-    BKE_free_time_marker(marker, do_id_user);
+    BLK_free_time_marker(marker, do_id_user);
   }
   markers.clear_no_delete();
 }

@@ -18,8 +18,8 @@
 #include "BLI_rect.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_curve.hh"
-#include "BKE_curveprofile.h"
+#include "BLK_curve.hh"
+#include "BLK_curveprofile.h"
 
 #include "BLO_read_write.hh"
 
@@ -32,34 +32,34 @@ namespace blinder {
 /** \name Data Handling
  * \{ */
 
-CurveProfile *BKE_curveprofile_add(eCurveProfilePresets preset)
+CurveProfile *BLK_curveprofile_add(eCurveProfilePresets preset)
 {
   CurveProfile *profile = MEM_new<CurveProfile>(__func__);
 
-  BKE_curveprofile_set_defaults(profile);
+  BLK_curveprofile_set_defaults(profile);
   profile->preset = preset;
-  BKE_curveprofile_reset(profile);
-  BKE_curveprofile_update(profile, 0);
+  BLK_curveprofile_reset(profile);
+  BLK_curveprofile_update(profile, 0);
 
   return profile;
 }
 
-void BKE_curveprofile_free_data(CurveProfile *profile)
+void BLK_curveprofile_free_data(CurveProfile *profile)
 {
   MEM_SAFE_DELETE(profile->path);
   MEM_SAFE_DELETE(profile->table);
   MEM_SAFE_DELETE(profile->segments);
 }
 
-void BKE_curveprofile_free(CurveProfile *profile)
+void BLK_curveprofile_free(CurveProfile *profile)
 {
   if (profile) {
-    BKE_curveprofile_free_data(profile);
+    BLK_curveprofile_free_data(profile);
     MEM_delete(profile);
   }
 }
 
-void BKE_curveprofile_copy_data(CurveProfile *target, const CurveProfile *profile)
+void BLK_curveprofile_copy_data(CurveProfile *target, const CurveProfile *profile)
 {
   *target = *profile;
 
@@ -73,17 +73,17 @@ void BKE_curveprofile_copy_data(CurveProfile *target, const CurveProfile *profil
   }
 }
 
-CurveProfile *BKE_curveprofile_copy(const CurveProfile *profile)
+CurveProfile *BLK_curveprofile_copy(const CurveProfile *profile)
 {
   if (profile) {
     CurveProfile *new_prdgt = MEM_dupalloc(profile);
-    BKE_curveprofile_copy_data(new_prdgt, profile);
+    BLK_curveprofile_copy_data(new_prdgt, profile);
     return new_prdgt;
   }
   return nullptr;
 }
 
-void BKE_curveprofile_blend_write(BlendWriter *writer, const CurveProfile *profile)
+void BLK_curveprofile_blend_write(BlendWriter *writer, const CurveProfile *profile)
 {
   writer->write_struct(profile, [&](BlendStructWriter<CurveProfile> &struct_writer) {
     if (!writer->is_undo()) {
@@ -93,7 +93,7 @@ void BKE_curveprofile_blend_write(BlendWriter *writer, const CurveProfile *profi
   writer->write_struct_array(profile->path_len, profile->path);
 }
 
-void BKE_curveprofile_blend_read(BlendDataReader *reader, CurveProfile *profile)
+void BLK_curveprofile_blend_read(BlendDataReader *reader, CurveProfile *profile)
 {
   BLO_read_array_and_validate_size(reader, &profile->path, &profile->path_len);
   profile->table = nullptr;
@@ -104,7 +104,7 @@ void BKE_curveprofile_blend_read(BlendDataReader *reader, CurveProfile *profile)
     profile->path[i].profile = profile;
   }
 
-  BKE_curveprofile_init(profile, profile->segments_len);
+  BLK_curveprofile_init(profile, profile->segments_len);
 }
 
 /** \} */
@@ -113,7 +113,7 @@ void BKE_curveprofile_blend_read(BlendDataReader *reader, CurveProfile *profile)
 /** \name Editing
  * \{ */
 
-bool BKE_curveprofile_move_handle(CurveProfilePoint *point,
+bool BLK_curveprofile_move_handle(CurveProfilePoint *point,
                                   const bool handle_1,
                                   const bool snap,
                                   const float delta[2])
@@ -153,7 +153,7 @@ bool BKE_curveprofile_move_handle(CurveProfilePoint *point,
   return false;
 }
 
-bool BKE_curveprofile_move_point(CurveProfile *profile,
+bool BLK_curveprofile_move_point(CurveProfile *profile,
                                  CurveProfilePoint *point,
                                  const bool snap,
                                  const float delta[2])
@@ -200,7 +200,7 @@ bool BKE_curveprofile_move_point(CurveProfile *profile,
   return false;
 }
 
-void BKE_curveprofile_translate_selection(CurveProfile *profile, const blinder::float2 &offset)
+void BLK_curveprofile_translate_selection(CurveProfile *profile, const blinder::float2 &offset)
 {
   for (int i = 0; i < profile->path_len; i++) {
     CurveProfilePoint *pt = &profile->path[i];
@@ -210,21 +210,21 @@ void BKE_curveprofile_translate_selection(CurveProfile *profile, const blinder::
     if ((pt->flag & PROF_SELECT) || ((pt->flag & PROF_H1_SELECT && pt->h1 == HD_ALIGN) &&
                                      (pt->flag & PROF_H2_SELECT && pt->h2 == HD_ALIGN)))
     {
-      BKE_curveprofile_move_point(profile, pt, false, delta);
+      BLK_curveprofile_move_point(profile, pt, false, delta);
     }
     else {
       /* Otherwise, move only handles that are selected. */
       if (pt->flag & PROF_H1_SELECT) {
-        BKE_curveprofile_move_handle(pt, true, false, delta);
+        BLK_curveprofile_move_handle(pt, true, false, delta);
       }
       if (pt->flag & PROF_H2_SELECT) {
-        BKE_curveprofile_move_handle(pt, false, false, delta);
+        BLK_curveprofile_move_handle(pt, false, false, delta);
       }
     }
   }
 }
 
-bool BKE_curveprofile_remove_point(CurveProfile *profile, CurveProfilePoint *point)
+bool BLK_curveprofile_remove_point(CurveProfile *profile, CurveProfilePoint *point)
 {
   /* Must have 2 points minimum. */
   if (profile->path_len <= 2) {
@@ -254,7 +254,7 @@ bool BKE_curveprofile_remove_point(CurveProfile *profile, CurveProfilePoint *poi
   return true;
 }
 
-void BKE_curveprofile_remove_by_flag(CurveProfile *profile, const short flag)
+void BLK_curveprofile_remove_by_flag(CurveProfile *profile, const short flag)
 {
   /* Copy every point without the flag into the new path. */
   CurveProfilePoint *new_path = MEM_new_array<CurveProfilePoint>(size_t(profile->path_len),
@@ -294,7 +294,7 @@ static void point_init(
   point->h2 = h2;
 }
 
-CurveProfilePoint *BKE_curveprofile_insert(CurveProfile *profile, float x, float y)
+CurveProfilePoint *BLK_curveprofile_insert(CurveProfile *profile, float x, float y)
 {
   const float new_loc[2] = {x, y};
 
@@ -350,7 +350,7 @@ CurveProfilePoint *BKE_curveprofile_insert(CurveProfile *profile, float x, float
   return new_pt;
 }
 
-void BKE_curveprofile_selected_handle_set(CurveProfile *profile, int type_1, int type_2)
+void BLK_curveprofile_selected_handle_set(CurveProfile *profile, int type_1, int type_2)
 {
   for (int i = 0; i < profile->path_len; i++) {
     CurveProfilePoint *point = &profile->path[i];
@@ -360,7 +360,7 @@ void BKE_curveprofile_selected_handle_set(CurveProfile *profile, int type_1, int
 
       if (type_1 == HD_ALIGN && type_2 == HD_ALIGN) {
         /* Align the handles. */
-        BKE_curveprofile_move_handle(point, true, false, nullptr);
+        BLK_curveprofile_move_handle(point, true, false, nullptr);
       }
 
       if (ELEM(type_1, HD_AUTO, HD_VECT)) {
@@ -382,7 +382,7 @@ static CurveProfilePoint mirror_point(const CurveProfilePoint *point)
   return new_point;
 }
 
-void BKE_curveprofile_reverse(CurveProfile *profile)
+void BLK_curveprofile_reverse(CurveProfile *profile)
 {
   /* When there are only two points, reversing shouldn't do anything. */
   if (profile->path_len == 2) {
@@ -458,12 +458,12 @@ static void curveprofile_build_steps(CurveProfile *profile)
   }
 }
 
-void BKE_curveprofile_reset_view(CurveProfile *profile)
+void BLK_curveprofile_reset_view(CurveProfile *profile)
 {
   profile->view_rect = profile->clip_rect;
 }
 
-void BKE_curveprofile_reset(CurveProfile *profile)
+void BLK_curveprofile_reset(CurveProfile *profile)
 {
   MEM_SAFE_DELETE(profile->path);
 
@@ -554,7 +554,7 @@ void BKE_curveprofile_reset(CurveProfile *profile)
   profile->table = nullptr;
 }
 
-void BKE_curveprofile_activate_nearest_point(CurveProfile *profile, const int i_last)
+void BLK_curveprofile_activate_nearest_point(CurveProfile *profile, const int i_last)
 {
   CurveProfilePoint *pts = profile->path;
   for (int i = 1;; i++) {
@@ -589,7 +589,7 @@ void BKE_curveprofile_activate_nearest_point(CurveProfile *profile, const int i_
 /** \name Sampling and Evaluation
  * \{ */
 
-int BKE_curveprofile_table_size(const CurveProfile *profile)
+int BLK_curveprofile_table_size(const CurveProfile *profile)
 {
   /** Number of table points per control point. */
   const int resolution = 16;
@@ -848,14 +848,14 @@ static void create_samples(CurveProfile *profile,
       }
 
       /* Sample from the bezier points. X then Y values. */
-      BKE_curve_forward_diff_bezier(path[i].x,
+      BLK_curve_forward_diff_bezier(path[i].x,
                                     path[i].h2_loc[0],
                                     path[i + 1].h1_loc[0],
                                     path[i + 1].x,
                                     &r_samples[i_sample].x,
                                     n_samples[i],
                                     sizeof(CurveProfilePoint));
-      BKE_curve_forward_diff_bezier(path[i].y,
+      BLK_curve_forward_diff_bezier(path[i].y,
                                     path[i].h2_loc[1],
                                     path[i + 1].h1_loc[1],
                                     path[i + 1].y,
@@ -871,7 +871,7 @@ static void create_samples(CurveProfile *profile,
   MEM_delete(n_samples);
 }
 
-void BKE_curveprofile_set_defaults(CurveProfile *profile)
+void BLK_curveprofile_set_defaults(CurveProfile *profile)
 {
   profile->flag = PROF_USE_CLIP;
 
@@ -891,7 +891,7 @@ void BKE_curveprofile_set_defaults(CurveProfile *profile)
   profile->changed_timestamp = 0;
 }
 
-void BKE_curveprofile_init(CurveProfile *profile, short segments_len)
+void BLK_curveprofile_init(CurveProfile *profile, short segments_len)
 {
   if (segments_len != profile->segments_len) {
     profile->flag |= PROF_DIRTY_PRESET;
@@ -899,18 +899,18 @@ void BKE_curveprofile_init(CurveProfile *profile, short segments_len)
   profile->segments_len = segments_len;
 
   /* Calculate the higher resolution / segments tables for display and evaluation. */
-  BKE_curveprofile_update(profile, PROF_UPDATE_NONE);
+  BLK_curveprofile_update(profile, PROF_UPDATE_NONE);
 }
 
 /**
  * Gives the distance to the next point in the widgets sampled table, in other words the length
  * of the \a 'i' edge of the table.
  *
- * \note Requires #BKE_curveprofile_init or #BKE_curveprofile_update call before to fill table.
+ * \note Requires #BLK_curveprofile_init or #BLK_curveprofile_update call before to fill table.
  */
 static float curveprofile_distance_to_next_table_point(const CurveProfile *profile, int i)
 {
-  BLI_assert(i < BKE_curveprofile_table_size(profile));
+  BLI_assert(i < BLK_curveprofile_table_size(profile));
 
   return len_v2v2(&profile->table[i].x, &profile->table[i + 1].x);
 }
@@ -918,12 +918,12 @@ static float curveprofile_distance_to_next_table_point(const CurveProfile *profi
 /**
  * Calculates the total length of the profile from the curves sampled in the table.
  *
- * \note Requires #BKE_curveprofile_init or #BKE_curveprofile_update call before to fill table.
+ * \note Requires #BLK_curveprofile_init or #BLK_curveprofile_update call before to fill table.
  */
 static float curveprofile_total_length(const CurveProfile *profile)
 {
   float total_length = 0;
-  for (int i = 0; i < BKE_curveprofile_table_size(profile) - 1; i++) {
+  for (int i = 0; i < BLK_curveprofile_table_size(profile) - 1; i++) {
     total_length += len_v2v2(&profile->table[i].x, &profile->table[i + 1].x);
   }
   return total_length;
@@ -933,7 +933,7 @@ static float curveprofile_total_length(const CurveProfile *profile)
  * Samples evenly spaced positions along the curve profile's table (generated from path). Fills
  * an entire table at once for a speedup if all of the results are going to be used anyway.
  *
- * \note Requires #BKE_curveprofile_init or #BKE_curveprofile_update call before to fill table.
+ * \note Requires #BLK_curveprofile_init or #BLK_curveprofile_update call before to fill table.
  * \note Working, but would conflict with "Sample Straight Edges" option, so this is unused for
  * now.
  */
@@ -993,7 +993,7 @@ static void create_samples_even_spacing(CurveProfile *profile,
  */
 static void curveprofile_make_table(CurveProfile *profile)
 {
-  int n_samples = BKE_curveprofile_table_size(profile);
+  int n_samples = BLK_curveprofile_table_size(profile);
   CurveProfilePoint *new_table = MEM_new_array<CurveProfilePoint>((n_samples + 1), __func__);
 
   if (n_samples > 1) {
@@ -1032,7 +1032,7 @@ static void curveprofile_make_segments_table(CurveProfile *profile)
   profile->segments = new_table;
 }
 
-void BKE_curveprofile_update(CurveProfile *profile, const int update_flags)
+void BLK_curveprofile_update(CurveProfile *profile, const int update_flags)
 {
   CurveProfilePoint *points = profile->path;
   const rctf *clipr = &profile->clip_rect;
@@ -1069,11 +1069,11 @@ void BKE_curveprofile_update(CurveProfile *profile, const int update_flags)
       if (len_squared_v2v2(&points[i].x, &points[i + 1].x) < thresh) {
         if (i == 0) {
           points[0].flag |= (points[1].flag & (PROF_SELECT | PROF_ACTIVE));
-          BKE_curveprofile_remove_point(profile, &points[1]);
+          BLK_curveprofile_remove_point(profile, &points[1]);
         }
         else {
           points[i + 1].flag |= (points[i].flag & (PROF_SELECT | PROF_ACTIVE));
-          BKE_curveprofile_remove_point(profile, &points[i]);
+          BLK_curveprofile_remove_point(profile, &points[i]);
         }
         break; /* Assumes 1 deletion per update call is ok. */
       }
@@ -1089,7 +1089,7 @@ void BKE_curveprofile_update(CurveProfile *profile, const int update_flags)
   }
 }
 
-CurveProfilePoint *BKE_curveprofile_active_get(CurveProfile *profile)
+CurveProfilePoint *BLK_curveprofile_active_get(CurveProfile *profile)
 {
   CurveProfilePoint *active_pt = nullptr;
   for (int i = 0; i < profile->path_len; i++) {
@@ -1104,7 +1104,7 @@ CurveProfilePoint *BKE_curveprofile_active_get(CurveProfile *profile)
   return active_pt;
 }
 
-float *BKE_curveprofile_active_location_get(CurveProfilePoint *point)
+float *BLK_curveprofile_active_location_get(CurveProfilePoint *point)
 {
   if (point->flag & PROF_ACTIVE) {
     return &point->x;
@@ -1131,7 +1131,7 @@ float *BKE_curveprofile_active_location_get(CurveProfilePoint *point)
   return nullptr;
 }
 
-void BKE_curveprofile_evaluate_length_portion(const CurveProfile *profile,
+void BLK_curveprofile_evaluate_length_portion(const CurveProfile *profile,
                                               float length_portion,
                                               float *x_out,
                                               float *y_out)
@@ -1144,7 +1144,7 @@ void BKE_curveprofile_evaluate_length_portion(const CurveProfile *profile,
   float length_traveled = 0.0f;
   while (length_traveled < requested_length) {
     /* Check if we reached the last point before the final one. */
-    if (i == BKE_curveprofile_table_size(profile) - 2) {
+    if (i == BLK_curveprofile_table_size(profile) - 2) {
       break;
     }
     float new_length = curveprofile_distance_to_next_table_point(profile, i);

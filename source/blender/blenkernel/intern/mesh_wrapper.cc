@@ -26,26 +26,26 @@
 #include "BLI_task.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_editmesh.hh"
-#include "BKE_editmesh_cache.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_modifier.hh"
-#include "BKE_subdiv.hh"
-#include "BKE_subdiv_mesh.hh"
-#include "BKE_subdiv_modifier.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_editmesh_cache.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_modifier.hh"
+#include "BLK_subdiv.hh"
+#include "BLK_subdiv_mesh.hh"
+#include "BLK_subdiv_modifier.hh"
 
 namespace blinder {
 
-Mesh *BKE_mesh_wrapper_from_editmesh(std::shared_ptr<BMEditMesh> em,
+Mesh *BLK_mesh_wrapper_from_editmesh(std::shared_ptr<BMEditMesh> em,
                                      const CustomData_MeshMasks *cd_mask_extra,
                                      const Mesh *me_settings)
 {
-  Mesh *mesh = BKE_id_new_nomain<Mesh>(nullptr);
-  BKE_mesh_copy_parameters_for_eval(mesh, me_settings);
-  BKE_mesh_runtime_ensure_edit_data(mesh);
+  Mesh *mesh = BLK_id_new_nomain<Mesh>(nullptr);
+  BLK_mesh_copy_parameters_for_eval(mesh, me_settings);
+  BLK_mesh_runtime_ensure_edit_data(mesh);
 
   mesh->runtime->wrapper_type = ME_WRAPPER_TYPE_BMESH;
   if (cd_mask_extra) {
@@ -76,7 +76,7 @@ Mesh *BKE_mesh_wrapper_from_editmesh(std::shared_ptr<BMEditMesh> em,
   return mesh;
 }
 
-void BKE_mesh_wrapper_ensure_mdata(Mesh *mesh)
+void BLK_mesh_wrapper_ensure_mdata(Mesh *mesh)
 {
   if (mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_MDATA) {
     return;
@@ -99,7 +99,7 @@ void BKE_mesh_wrapper_ensure_mdata(Mesh *mesh)
       BLI_assert(mesh->runtime->edit_mesh != nullptr);
       BLI_assert(mesh->runtime->edit_data != nullptr);
 
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
       BM_mesh_bm_to_me_for_eval(*bm, *mesh, &mesh->runtime->cd_mask_extra);
 
       /* Adding original index layers here assumes that all BMesh Mesh wrappers are created from
@@ -110,7 +110,7 @@ void BKE_mesh_wrapper_ensure_mdata(Mesh *mesh)
        * There is also a performance aspect, where this also assumes that original indices are
        * always needed when converting a BMesh to a mesh with the mesh wrapper system. That might
        * be wrong, but it's not harmful. */
-      BKE_mesh_ensure_default_orig_index_customdata_no_check(mesh);
+      BLK_mesh_ensure_default_orig_index_customdata_no_check(mesh);
 
       bke::EditMeshData &edit_data = *mesh->runtime->edit_data;
       if (!edit_data.vert_positions.is_empty()) {
@@ -134,7 +134,7 @@ void BKE_mesh_wrapper_ensure_mdata(Mesh *mesh)
 /** \name Mesh Coordinate Access
  * \{ */
 
-Span<float3> BKE_mesh_wrapper_vert_coords(const Mesh *mesh)
+Span<float3> BLK_mesh_wrapper_vert_coords(const Mesh *mesh)
 {
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH:
@@ -147,11 +147,11 @@ Span<float3> BKE_mesh_wrapper_vert_coords(const Mesh *mesh)
   return {};
 }
 
-Span<float3> BKE_mesh_wrapper_face_normals(Mesh *mesh)
+Span<float3> BLK_mesh_wrapper_face_normals(Mesh *mesh)
 {
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH:
-      return BKE_editmesh_cache_ensure_face_normals(*BKE_editmesh_bmesh_get_for_write(mesh),
+      return BLK_editmesh_cache_ensure_face_normals(*BLK_editmesh_bmesh_get_for_write(mesh),
                                                     *mesh->runtime->edit_data);
     case ME_WRAPPER_TYPE_MDATA:
     case ME_WRAPPER_TYPE_SUBD:
@@ -161,7 +161,7 @@ Span<float3> BKE_mesh_wrapper_face_normals(Mesh *mesh)
   return {};
 }
 
-void BKE_mesh_wrapper_tag_positions_changed(Mesh *mesh)
+void BLK_mesh_wrapper_tag_positions_changed(Mesh *mesh)
 {
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH:
@@ -178,11 +178,11 @@ void BKE_mesh_wrapper_tag_positions_changed(Mesh *mesh)
   }
 }
 
-void BKE_mesh_wrapper_vert_coords_copy(const Mesh *mesh, MutableSpan<float3> positions)
+void BLK_mesh_wrapper_vert_coords_copy(const Mesh *mesh, MutableSpan<float3> positions)
 {
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH: {
-      BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh));
+      BMesh *bm = const_cast<BMesh *>(BLK_editmesh_bmesh_get(mesh));
       const bke::EditMeshData &edit_data = *mesh->runtime->edit_data;
       if (!edit_data.vert_positions.is_empty()) {
         positions.copy_from(edit_data.vert_positions);
@@ -206,14 +206,14 @@ void BKE_mesh_wrapper_vert_coords_copy(const Mesh *mesh, MutableSpan<float3> pos
   BLI_assert_unreachable();
 }
 
-void BKE_mesh_wrapper_vert_coords_copy_with_mat4(const Mesh *mesh,
+void BLK_mesh_wrapper_vert_coords_copy_with_mat4(const Mesh *mesh,
                                                  float (*vert_coords)[3],
                                                  int vert_coords_len,
                                                  const float mat[4][4])
 {
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH: {
-      BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh));
+      BMesh *bm = const_cast<BMesh *>(BLK_editmesh_bmesh_get(mesh));
       BLI_assert(vert_coords_len == bm->totvert);
       const bke::EditMeshData &edit_data = *mesh->runtime->edit_data;
       if (!edit_data.vert_positions.is_empty()) {
@@ -250,11 +250,11 @@ void BKE_mesh_wrapper_vert_coords_copy_with_mat4(const Mesh *mesh,
 /** \name Mesh Array Length Access
  * \{ */
 
-int BKE_mesh_wrapper_vert_len(const Mesh *mesh)
+int BLK_mesh_wrapper_vert_len(const Mesh *mesh)
 {
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH:
-      return BKE_editmesh_bmesh_get(mesh)->totvert;
+      return BLK_editmesh_bmesh_get(mesh)->totvert;
     case ME_WRAPPER_TYPE_MDATA:
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->verts_num;
@@ -263,11 +263,11 @@ int BKE_mesh_wrapper_vert_len(const Mesh *mesh)
   return -1;
 }
 
-int BKE_mesh_wrapper_edge_len(const Mesh *mesh)
+int BLK_mesh_wrapper_edge_len(const Mesh *mesh)
 {
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH:
-      return BKE_editmesh_bmesh_get(mesh)->totedge;
+      return BLK_editmesh_bmesh_get(mesh)->totedge;
     case ME_WRAPPER_TYPE_MDATA:
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->edges_num;
@@ -276,11 +276,11 @@ int BKE_mesh_wrapper_edge_len(const Mesh *mesh)
   return -1;
 }
 
-int BKE_mesh_wrapper_loop_len(const Mesh *mesh)
+int BLK_mesh_wrapper_loop_len(const Mesh *mesh)
 {
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH:
-      return BKE_editmesh_bmesh_get(mesh)->totloop;
+      return BLK_editmesh_bmesh_get(mesh)->totloop;
     case ME_WRAPPER_TYPE_MDATA:
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->corners_num;
@@ -289,11 +289,11 @@ int BKE_mesh_wrapper_loop_len(const Mesh *mesh)
   return -1;
 }
 
-int BKE_mesh_wrapper_face_len(const Mesh *mesh)
+int BLK_mesh_wrapper_face_len(const Mesh *mesh)
 {
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH:
-      return BKE_editmesh_bmesh_get(mesh)->totface;
+      return BLK_editmesh_bmesh_get(mesh)->totface;
     case ME_WRAPPER_TYPE_MDATA:
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->faces_num;
@@ -329,7 +329,7 @@ static Mesh *mesh_wrapper_ensure_subdivision(Mesh *mesh)
     return mesh;
   }
 
-  subdiv::Subdiv *subdiv = BKE_subsurf_modifier_subdiv_descriptor_ensure(
+  subdiv::Subdiv *subdiv = BLK_subsurf_modifier_subdiv_descriptor_ensure(
       runtime_data, mesh, false);
   if (subdiv == nullptr) {
     /* Happens on bad topology, but also on empty input mesh. */
@@ -367,7 +367,7 @@ static Mesh *mesh_wrapper_ensure_subdivision(Mesh *mesh)
     subdiv_mesh->key = mesh->key;
 
     if (mesh->runtime->mesh_eval != nullptr) {
-      BKE_id_free(nullptr, mesh->runtime->mesh_eval);
+      BLK_id_free(nullptr, mesh->runtime->mesh_eval);
     }
     mesh->runtime->mesh_eval = subdiv_mesh;
     mesh->runtime->wrapper_type = ME_WRAPPER_TYPE_SUBD;
@@ -377,7 +377,7 @@ static Mesh *mesh_wrapper_ensure_subdivision(Mesh *mesh)
   return mesh->runtime->mesh_eval;
 }
 
-Mesh *BKE_mesh_wrapper_ensure_subdivision(Mesh *mesh)
+Mesh *BLK_mesh_wrapper_ensure_subdivision(Mesh *mesh)
 {
   if (mesh->runtime->subsurf_runtime_data == nullptr) {
     return mesh;
@@ -400,11 +400,11 @@ Mesh *BKE_mesh_wrapper_ensure_subdivision(Mesh *mesh)
   return result;
 }
 
-const Mesh *BKE_mesh_wrapper_ensure_subdivision(const Mesh *mesh)
+const Mesh *BLK_mesh_wrapper_ensure_subdivision(const Mesh *mesh)
 {
   /* This modifies the mesh, but it's lazy initialization protected by mutex lock
    * so still read-only access in a sense. */
-  return BKE_mesh_wrapper_ensure_subdivision(const_cast<Mesh *>(mesh));
+  return BLK_mesh_wrapper_ensure_subdivision(const_cast<Mesh *>(mesh));
 }
 
 /** \} */

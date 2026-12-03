@@ -4,7 +4,7 @@
 
 #include "node_geometry_util.hh"
 
-#include "BKE_volume_grid_fields.hh"
+#include "BLK_volume_grid_fields.hh"
 
 namespace blinder::nodes::node_geo_input_voxel_index_cc {
 

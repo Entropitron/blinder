@@ -5,8 +5,8 @@
 #include "usd_reader_skeleton.hh"
 #include "usd_skel_convert.hh"
 
-#include "BKE_armature.hh"
-#include "BKE_object.hh"
+#include "BLK_armature.hh"
+#include "BLK_object.hh"
 
 #include "DNA_armature_types.h"
 #include "DNA_object_types.h"
@@ -15,9 +15,9 @@ namespace blinder::io::usd {
 
 void USDSkeletonReader::create_object(Main *bmain)
 {
-  bArmature *arm = BKE_armature_add(bmain, name_.c_str());
+  bArmature *arm = BLK_armature_add(bmain, name_.c_str());
 
-  object_ = BKE_object_add_only_object(bmain, OB_ARMATURE, name_.c_str());
+  object_ = BLK_object_add_only_object(bmain, OB_ARMATURE, name_.c_str());
   object_->data = id_cast<ID *>(arm);
 }
 

@@ -13,7 +13,7 @@
 #include "BLI_generic_pointer.hh"
 #include "BLI_string_ref.hh"
 
-#include "BKE_screen.hh"
+#include "BLK_screen.hh"
 
 namespace blinder {
 

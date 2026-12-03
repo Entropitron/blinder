@@ -8,8 +8,8 @@
 
 #include "intern/eval/deg_eval_runtime_backup_scene.h"
 
-#include "BKE_scene_runtime.hh"
-#include "BKE_sound.hh"
+#include "BLK_scene_runtime.hh"
+#include "BLK_sound.hh"
 
 #include "DNA_rigidbody_types.h"
 #include "DNA_scene_types.h"
@@ -29,7 +29,7 @@ void SceneBackup::reset()
 
 void SceneBackup::init_from_scene(Scene *scene)
 {
-  BKE_sound_lock();
+  BLK_sound_lock();
 
   if (scene->rigidbody_world != nullptr) {
     rigidbody_last_time = scene->rigidbody_world->ltime;
@@ -51,7 +51,7 @@ void SceneBackup::restore_to_scene(Scene *scene)
 
   sequencer_backup.restore_to_scene(scene);
 
-  BKE_sound_unlock();
+  BLK_sound_unlock();
 
   reset();
 }

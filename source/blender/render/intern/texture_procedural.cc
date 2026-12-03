@@ -23,8 +23,8 @@
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "BKE_colorband.hh"
-#include "BKE_image.hh"
+#include "BLK_colorband.hh"
+#include "BLK_image.hh"
 
 #include "NOD_texture.h"
 
@@ -794,7 +794,7 @@ static int multitex(Tex *tex,
 
   if (tex->flag & TEX_COLORBAND) {
     float col[4];
-    if (BKE_colorband_evaluate(tex->coba, texres->tin, col)) {
+    if (BLK_colorband_evaluate(tex->coba, texres->tin, col)) {
       texres->talpha = true;
       copy_v4_v4(texres->trgba, col);
       retval |= TEX_RGB;
@@ -843,7 +843,7 @@ static int multitex_nodes_intern(Tex *tex,
                         use_nodes);
 
       if (mtex->mapto & MAP_COL) {
-        ImBuf *ibuf = BKE_image_pool_acquire_ibuf(tex->ima, &tex->iuser, pool);
+        ImBuf *ibuf = BLK_image_pool_acquire_ibuf(tex->ima, &tex->iuser, pool);
 
         /* don't linearize float buffers, assumed to be linear */
         if (ibuf != nullptr && ibuf->float_data() == nullptr && (retval & TEX_RGB) &&
@@ -853,7 +853,7 @@ static int multitex_nodes_intern(Tex *tex,
                                                             ibuf->byte_buffer.colorspace);
         }
 
-        BKE_image_pool_release_ibuf(tex->ima, ibuf, pool);
+        BLK_image_pool_release_ibuf(tex->ima, ibuf, pool);
       }
     }
     else {
@@ -880,7 +880,7 @@ static int multitex_nodes_intern(Tex *tex,
                         use_nodes);
 
       {
-        ImBuf *ibuf = BKE_image_pool_acquire_ibuf(tex->ima, &tex->iuser, pool);
+        ImBuf *ibuf = BLK_image_pool_acquire_ibuf(tex->ima, &tex->iuser, pool);
 
         /* don't linearize float buffers, assumed to be linear */
         if (ibuf != nullptr && ibuf->float_data() == nullptr && (retval & TEX_RGB) &&
@@ -890,7 +890,7 @@ static int multitex_nodes_intern(Tex *tex,
                                                             ibuf->byte_buffer.colorspace);
         }
 
-        BKE_image_pool_release_ibuf(tex->ima, ibuf, pool);
+        BLK_image_pool_release_ibuf(tex->ima, ibuf, pool);
       }
     }
 

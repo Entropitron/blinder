@@ -18,8 +18,8 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_context.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_report.hh"
 
 #include "bpy_capi_utils.hh"
 #include "bpy_report_capture.hh"

@@ -16,9 +16,9 @@
 #  include "DNA_windowmanager_enums.h"
 #  include "DNA_workspace_types.h"
 
-#  include "BKE_context.hh"
-#  include "BKE_file_handler.hh"
-#  include "BKE_report.hh"
+#  include "BLK_context.hh"
+#  include "BLK_file_handler.hh"
+#  include "BLK_report.hh"
 
 #  include "BLI_listbase.hh"
 #  include "BLI_path_utils.hh"
@@ -65,7 +65,7 @@ static wmOperatorStatus wm_otio_export_invoke(bContext *C,
 static wmOperatorStatus wm_otio_export_exec(bContext *C, wmOperator *op)
 {
   if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false)) {
-    BKE_report(op->reports, RPT_ERROR, "No filepath given");
+    BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
 
@@ -77,7 +77,7 @@ static wmOperatorStatus wm_otio_export_exec(bContext *C, wmOperator *op)
 #  endif
 
   if (!scene || !editing) {
-    BKE_report(op->reports, RPT_ERROR, "No sequencer scene found");
+    BLK_report(op->reports, RPT_ERROR, "No sequencer scene found");
     return OPERATOR_CANCELLED;
   }
 
@@ -173,7 +173,7 @@ static wmOperatorStatus wm_otio_import_exec(bContext *C, wmOperator *op)
   const auto paths = ed::io::paths_from_operator_properties(op->ptr);
 
   if (paths.is_empty()) {
-    BKE_report(op->reports, RPT_ERROR, "No filepath given");
+    BLK_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
 
@@ -198,7 +198,7 @@ static wmOperatorStatus wm_otio_import_exec(bContext *C, wmOperator *op)
       }
     }
     else {
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_INFO,
                   TIP_("Imported OTIO timeline into scene '%s'"),
                   scene->id.name + 2);

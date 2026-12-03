@@ -14,11 +14,11 @@
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_object_types.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_object_types.hh"
+#include "BLK_screen.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_geom_c.hh"
@@ -61,10 +61,10 @@ static void edbm_selectmode_ensure(Scene *scene, BMEditMesh *em, BMesh *bm, shor
 static void edbm_flag_disable_all_multi(
     const Main &bmain, const Scene *scene, ViewLayer *view_layer, View3D *v3d, const char hflag)
 {
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       bmain, scene, view_layer, v3d);
   for (Object *ob_iter : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob_iter);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob_iter);
     if (bm->totvertsel) {
       EDBM_flag_disable_all(bm, hflag);
       DEG_id_tag_update(ob_iter->data, ID_RECALC_SELECT);
@@ -108,10 +108,10 @@ static bool edbm_preselect_or_active(bContext *C, const View3D *v3d, Base **r_ba
     const Main *bmain = CTX_data_main(C);
     const Scene *scene = CTX_data_scene(C);
     ViewLayer *view_layer = CTX_data_view_layer(C);
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    Base *base = BKE_view_layer_active_base_get(view_layer);
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    Base *base = BLK_view_layer_active_base_get(view_layer);
     Object *obedit = base->object;
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     *r_base = base;
     *r_ele = BM_mesh_active_elem_get(bm);
   }
@@ -137,7 +137,7 @@ static wmOperatorStatus edbm_polybuild_transform_at_cursor_invoke(bContext *C,
   Base *basact = nullptr;
   BMElem *ele_act = nullptr;
   ViewContext vc = edbm_preselect_or_active_init_viewcontext(C, &basact, &ele_act);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc.obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(vc.obedit);
 
   invert_m4_m4(vc.obedit->runtime->world_to_object.ptr(), vc.obedit->object_to_world().ptr());
   ED_view3d_init_mats_rv3d(vc.obedit, vc.rv3d);
@@ -166,8 +166,8 @@ static wmOperatorStatus edbm_polybuild_transform_at_cursor_invoke(bContext *C,
   params.is_destructive = true;
   EDBM_update(id_cast<Mesh *>(vc.obedit->data), &params);
   if (basact != nullptr) {
-    BKE_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
-    if (BKE_view_layer_active_base_get(vc.view_layer) != basact) {
+    BLK_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
+    if (BLK_view_layer_active_base_get(vc.view_layer) != basact) {
       ed::object::base_activate(C, basact);
     }
   }
@@ -201,7 +201,7 @@ static wmOperatorStatus edbm_polybuild_delete_at_cursor_invoke(bContext *C,
   Base *basact = nullptr;
   BMElem *ele_act = nullptr;
   ViewContext vc = edbm_preselect_or_active_init_viewcontext(C, &basact, &ele_act);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc.obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(vc.obedit);
 
   invert_m4_m4(vc.obedit->runtime->world_to_object.ptr(), vc.obedit->object_to_world().ptr());
   ED_view3d_init_mats_rv3d(vc.obedit, vc.rv3d);
@@ -251,8 +251,8 @@ static wmOperatorStatus edbm_polybuild_delete_at_cursor_invoke(bContext *C,
     params.is_destructive = true;
     EDBM_update(id_cast<Mesh *>(vc.obedit->data), &params);
     if (basact != nullptr) {
-      BKE_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
-      if (BKE_view_layer_active_base_get(vc.view_layer) != basact) {
+      BLK_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
+      if (BLK_view_layer_active_base_get(vc.view_layer) != basact) {
         ed::object::base_activate(C, basact);
       }
     }
@@ -295,7 +295,7 @@ static wmOperatorStatus edbm_polybuild_face_at_cursor_invoke(bContext *C,
   Base *basact = nullptr;
   BMElem *ele_act = nullptr;
   ViewContext vc = edbm_preselect_or_active_init_viewcontext(C, &basact, &ele_act);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc.obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(vc.obedit);
 
   invert_m4_m4(vc.obedit->runtime->world_to_object.ptr(), vc.obedit->object_to_world().ptr());
   ED_view3d_init_mats_rv3d(vc.obedit, vc.rv3d);
@@ -420,8 +420,8 @@ static wmOperatorStatus edbm_polybuild_face_at_cursor_invoke(bContext *C,
     EDBM_update(id_cast<Mesh *>(vc.obedit->data), &params);
 
     if (basact != nullptr) {
-      BKE_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
-      if (BKE_view_layer_active_base_get(vc.view_layer) != basact) {
+      BLK_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
+      if (BLK_view_layer_active_base_get(vc.view_layer) != basact) {
         ed::object::base_activate(C, basact);
       }
     }
@@ -471,7 +471,7 @@ static wmOperatorStatus edbm_polybuild_split_at_cursor_invoke(bContext *C,
   Base *basact = nullptr;
   BMElem *ele_act = nullptr;
   ViewContext vc = edbm_preselect_or_active_init_viewcontext(C, &basact, &ele_act);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc.obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(vc.obedit);
 
   invert_m4_m4(vc.obedit->runtime->world_to_object.ptr(), vc.obedit->object_to_world().ptr());
   ED_view3d_init_mats_rv3d(vc.obedit, vc.rv3d);
@@ -511,8 +511,8 @@ static wmOperatorStatus edbm_polybuild_split_at_cursor_invoke(bContext *C,
 
     WM_event_add_mousemove(vc.win);
 
-    BKE_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
-    if (BKE_view_layer_active_base_get(vc.view_layer) != basact) {
+    BLK_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
+    if (BLK_view_layer_active_base_get(vc.view_layer) != basact) {
       ed::object::base_activate(C, basact);
     }
 
@@ -553,7 +553,7 @@ static wmOperatorStatus edbm_polybuild_dissolve_at_cursor_invoke(bContext *C,
   Base *basact = nullptr;
   BMElem *ele_act = nullptr;
   ViewContext vc = edbm_preselect_or_active_init_viewcontext(C, &basact, &ele_act);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(vc.obedit);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(vc.obedit);
 
   if (ele_act == nullptr) {
     /* pass */
@@ -604,8 +604,8 @@ static wmOperatorStatus edbm_polybuild_dissolve_at_cursor_invoke(bContext *C,
     EDBMUpdate_Params params{};
     EDBM_update(id_cast<Mesh *>(vc.obedit->data), &params);
 
-    BKE_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
-    if (BKE_view_layer_active_base_get(vc.view_layer) != basact) {
+    BLK_view_layer_synced_ensure(*vc.bmain, vc.scene, vc.view_layer);
+    if (BLK_view_layer_active_base_get(vc.view_layer) != basact) {
       ed::object::base_activate(C, basact);
     }
 

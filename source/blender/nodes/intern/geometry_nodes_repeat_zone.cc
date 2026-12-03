@@ -8,9 +8,9 @@
 
 #include "NOD_geometry_nodes_lazy_function.hh"
 
-#include "BKE_compute_contexts.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_socket_value.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_socket_value.hh"
 
 #include "FN_lazy_function_execute.hh"
 

@@ -25,7 +25,7 @@
 #include "BLI_utildefines_stack.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_customdata.hh"
+#include "BLK_customdata.hh"
 
 #include "bmesh.hh"
 #include "intern/bmesh_private.hh"

@@ -12,8 +12,8 @@
 #include <optional>
 #include <stdexcept>
 
-#include "BKE_context.hh"
-#include "BKE_icons.hh"
+#include "BLK_context.hh"
+#include "BLK_icons.hh"
 
 #include "BLI_index_range.hh"
 

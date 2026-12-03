@@ -23,10 +23,10 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_screen.hh"
-#include "BKE_workspace.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_screen.hh"
+#include "BLK_workspace.hh"
 
 #include "RNA_access.hh"
 
@@ -517,7 +517,7 @@ void ED_region_do_draw(bContext *C, ARegion *region)
   ScrArea *area = CTX_wm_area(C);
   ARegionType *at = region->runtime->type;
 
-  /* see BKE_spacedata_draw_locks() */
+  /* see BLK_spacedata_draw_locks() */
   if (at->do_lock) {
     return;
   }
@@ -851,7 +851,7 @@ void ED_area_hud_region_set_padding_flag(ScrArea *area,
                                          ARegion *changed_region,
                                          const bool set_padding)
 {
-  ARegion *hud_region = BKE_area_find_region_type(area, RGN_TYPE_HUD);
+  ARegion *hud_region = BLK_area_find_region_type(area, RGN_TYPE_HUD);
   if (hud_region == nullptr) {
     return;
   }
@@ -934,7 +934,7 @@ int ED_area_max_regionsize(const ScrArea *area, const ARegion *scale_region, con
 
 const char *ED_area_region_search_filter_get(const ScrArea *area, const ARegion *region)
 {
-  if (BKE_regiontype_uses_panel_categories_search(region->runtime->type)) {
+  if (BLK_regiontype_uses_panel_categories_search(region->runtime->type)) {
     return region->runtime->search_filter.c_str();
   }
   if (area->spacetype == SPACE_PROPERTIES) {
@@ -959,7 +959,7 @@ void ED_region_search_filter_update(const ScrArea *area, ARegion *region)
 
   const char *search_filter = ED_area_region_search_filter_get(area, region);
   SET_FLAG_FROM_TEST(region->flag,
-                     (BKE_regiontype_uses_panel_categories_search(region->runtime->type) ||
+                     (BLK_regiontype_uses_panel_categories_search(region->runtime->type) ||
                       region->regiontype == RGN_TYPE_WINDOW) &&
                          search_filter && search_filter[0] != '\0',
                      RGN_FLAG_SEARCH_FILTER_ACTIVE);
@@ -1035,7 +1035,7 @@ WorkspaceStatus::WorkspaceStatus(bContext *C)
   workspace_ = CTX_wm_workspace(C);
   wm_ = CTX_wm_manager(C);
   if (workspace_) {
-    BKE_workspace_status_clear(workspace_);
+    BLK_workspace_status_clear(workspace_);
   }
   ED_area_tag_redraw(WM_window_status_area_find(CTX_wm_window(C), CTX_wm_screen(C)));
 }
@@ -1874,7 +1874,7 @@ static void region_rect_recursive(
                                 (BLI_rcti_size_y(&region->v2d.mask) + 1)) :
                                1.0f;
 
-      const bool has_tabs = BKE_regiontype_uses_category_tabs(region->runtime->type);
+      const bool has_tabs = BLK_regiontype_uses_category_tabs(region->runtime->type);
       const int min = int(UI_SCALE_FAC *
                           (has_tabs ? UI_PANEL_CATEGORY_MIN_SNAP_WIDTH : UI_TOOLBAR_WIDTH) /
                           aspect);
@@ -1900,7 +1900,7 @@ static void region_rect_recursive(
       }
     }
     else {
-      if (BKE_regiontype_uses_category_tabs(region->runtime->type)) {
+      if (BLK_regiontype_uses_category_tabs(region->runtime->type)) {
         /* Update category tab width when #USER_UIFLAG2_PANEL_TABS_COMPACT flag is set/unset. */
         const float aspect = (region->v2d.flag & V2D_IS_INIT) ?
                                  (BLI_rctf_size_y(&region->v2d.cur) /
@@ -2335,7 +2335,7 @@ static void area_init_type_fallback(ScrArea *area, eSpace_Type space_type)
 {
   BLI_assert(area->type == nullptr);
   area->spacetype = space_type;
-  area->type = BKE_spacetype_from_id(area->spacetype);
+  area->type = BLK_spacetype_from_id(area->spacetype);
 
   SpaceLink *sl = nullptr;
   for (SpaceLink &sl_iter : area->spacedata) {
@@ -2363,7 +2363,7 @@ static void area_init_type_fallback(ScrArea *area, eSpace_Type space_type)
 
 void ED_area_and_region_types_init(ScrArea *area)
 {
-  area->type = BKE_spacetype_from_id(area->spacetype);
+  area->type = BLK_spacetype_from_id(area->spacetype);
 
   if (area->type == nullptr) {
     area_init_type_fallback(area, SPACE_VIEW3D);
@@ -2371,9 +2371,9 @@ void ED_area_and_region_types_init(ScrArea *area)
   }
 
   for (ARegion &region : area->regionbase) {
-    region.runtime->type = BKE_regiontype_from_id(area->type, region.regiontype);
+    region.runtime->type = BLK_regiontype_from_id(area->type, region.regiontype);
     /* Invalid region types may be stored in files (e.g. for new files), but they should be handled
-     * on file read already, see #BKE_screen_area_blend_read_lib(). */
+     * on file read already, see #BLK_screen_area_blend_read_lib(). */
     BLI_assert_msg(region.runtime->type != nullptr, "Region type not valid for this space type");
   }
 }
@@ -2382,7 +2382,7 @@ void ED_area_init(bContext *C, const wmWindow *win, ScrArea *area)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
   WorkSpace *workspace = WM_window_get_active_workspace(win);
-  const bScreen *screen = BKE_workspace_active_screen_get(win->workspace_hook);
+  const bScreen *screen = BLK_workspace_active_screen_get(win->workspace_hook);
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
@@ -2466,13 +2466,13 @@ void ED_area_init(bContext *C, const wmWindow *win, ScrArea *area)
 static void area_offscreen_init(ScrArea *area)
 {
   area->flag |= AREA_FLAG_OFFSCREEN;
-  area->type = BKE_spacetype_from_id(area->spacetype);
+  area->type = BLK_spacetype_from_id(area->spacetype);
   /* Off screen areas are only ever created at run-time,
    * so there is no reason for the type to be unknown. */
   BLI_assert(area->type != nullptr);
 
   for (ARegion &region : area->regionbase) {
-    region.runtime->type = BKE_regiontype_from_id(area->type, region.regiontype);
+    region.runtime->type = BLK_regiontype_from_id(area->type, region.regiontype);
   }
 }
 
@@ -2521,7 +2521,7 @@ void ED_area_offscreen_free(wmWindowManager *wm, wmWindow *win, ScrArea *area)
 {
   area_offscreen_exit(wm, win, area);
 
-  BKE_screen_area_free(area);
+  BLK_screen_area_free(area);
   MEM_delete(area);
 }
 
@@ -2626,10 +2626,10 @@ void ED_region_toggle_hidden(bContext *C, ARegion *region)
 void ED_area_data_copy(ScrArea *area_dst, ScrArea *area_src, const bool do_free)
 {
   if (do_free) {
-    BKE_screen_area_free(area_dst);
+    BLK_screen_area_free(area_dst);
   }
 
-  BKE_area_copy(area_dst, area_src);
+  BLK_area_copy(area_dst, area_src);
 }
 
 void ED_area_data_swap(ScrArea *area_dst, ScrArea *area_src)
@@ -2902,7 +2902,7 @@ void ED_area_swapspace(bContext *C, ScrArea *sa1, ScrArea *sa2)
   ED_area_init(C, win, sa1);
   ED_area_init(C, win, sa2);
 
-  BKE_screen_area_free(tmp);
+  BLK_screen_area_free(tmp);
   MEM_delete(tmp);
 
   /* The areas being swapped could be between different windows,
@@ -2927,7 +2927,7 @@ void ED_area_swapspace(bContext *C, ScrArea *sa1, ScrArea *sa2)
 void ED_area_newspace(bContext *C, ScrArea *area, int type, const bool skip_region_exit)
 {
   wmWindow *win = CTX_wm_window(C);
-  SpaceType *st = BKE_spacetype_from_id(type);
+  SpaceType *st = BLK_spacetype_from_id(type);
 
   if (area->spacetype != type) {
     SpaceLink *slold = area->spacedata.first_as<SpaceLink>();
@@ -3238,7 +3238,7 @@ static void ed_panel_draw(const bContext *C,
   const uiStyle *style = ui::style_get_dpi();
 
   /* Draw panel. */
-  char block_name[BKE_ST_MAXNAME + INSTANCED_PANEL_UNIQUE_STR_SIZE];
+  char block_name[BLK_ST_MAXNAME + INSTANCED_PANEL_UNIQUE_STR_SIZE];
   if (unique_panel_str) {
     /* Instanced panels should have already been added at this point. */
     BLI_string_join(block_name, sizeof(block_name), pt->idname, unique_panel_str);
@@ -3426,7 +3426,7 @@ static bool panel_add_check(const bContext *C,
 
   /* If we're tagged, only use compatible. */
   if (panel_type->owner_id[0]) {
-    if (!BKE_workspace_owner_id_check(workspace, panel_type->owner_id)) {
+    if (!BLK_workspace_owner_id_check(workspace, panel_type->owner_id)) {
       return false;
     }
   }
@@ -3478,7 +3478,7 @@ void side_region_property_search(const bContext *C, ARegion *region);
 
 static void side_region_search_move_next_category_with_result(const bContext *C, ARegion *region)
 {
-  if (!BKE_region_panel_categories_search_filter_visible(region)) {
+  if (!BLK_region_panel_categories_search_filter_visible(region)) {
     return;
   }
   if (!bool(region->flag & RGN_FLAG_SEARCH_FILTER_UPDATE)) {
@@ -3544,9 +3544,9 @@ void ED_region_panels_layout_ex(const bContext *C,
   View2D *v2d = &region->v2d;
 
   bool use_categories = (category_override == nullptr) &&
-                        BKE_regiontype_uses_categories(region->runtime->type);
+                        BLK_regiontype_uses_categories(region->runtime->type);
   bool use_category_tabs = (category_override == nullptr) &&
-                           BKE_regiontype_uses_category_tabs(region->runtime->type);
+                           BLK_regiontype_uses_category_tabs(region->runtime->type);
   /* offset panels for small vertical tab area */
   const char *category = nullptr;
   const int category_tabs_width = UI_PANEL_CATEGORY_MARGIN_WIDTH;
@@ -3766,7 +3766,7 @@ void ED_region_draw_overflow_indication(const ScrArea *area,
       width -= (2 * UI_PANEL_MARGIN_X);
     }
   }
-  if (BKE_region_panel_categories_search_filter_visible(region)) {
+  if (BLK_region_panel_categories_search_filter_visible(region)) {
     const float aspect = BLI_rctf_size_y(&region->v2d.cur) /
                          (BLI_rcti_size_y(&region->v2d.mask) + 1);
     height -= UI_PANEL_SEARCH_BLOCK_MARGIN_HEIGHT / aspect;
@@ -3842,7 +3842,7 @@ void ED_region_panels_layout(const bContext *C, ARegion *region)
 
 static void side_panel_draw_search_block(const bContext *C, ARegion *region)
 {
-  if (!BKE_region_panel_categories_search_filter_visible(region)) {
+  if (!BLK_region_panel_categories_search_filter_visible(region)) {
     return;
   }
   uint pos = GPU_vertformat_attr_add(immVertexFormat(), "pos", gpu::VertAttrType::SFLOAT_32_32);
@@ -4116,7 +4116,7 @@ static void side_region_search_all_categories(const bContext *C, ARegion *region
    * against changing any of the space / region data while running the search. */
   ScrArea *area_original = CTX_wm_area(C);
   ScrArea area_copy = dna::shallow_copy(*area_original);
-  ARegion *region_copy = BKE_area_region_copy(area_copy.type, region_original);
+  ARegion *region_copy = BLK_area_region_copy(area_copy.type, region_original);
   BLI_duplicatelist(&region_copy->panels_category_active,
                     &region_original->panels_category_active);
   /* Set the region visible field. Otherwise some layout code thinks we're drawing in a popup.
@@ -4152,7 +4152,7 @@ static void side_region_search_all_categories(const bContext *C, ARegion *region
     }
     ui::blocklist_free(C, region_copy);
   }
-  BKE_area_region_free(area_copy.type, region_copy);
+  BLK_area_region_free(area_copy.type, region_copy);
   MEM_delete(region_copy);
   CTX_wm_area_set(const_cast<bContext *>(C), area_original);
   CTX_wm_region_set(const_cast<bContext *>(C), region_original);
@@ -4160,7 +4160,7 @@ static void side_region_search_all_categories(const bContext *C, ARegion *region
 
 void side_region_property_search(const bContext *C, ARegion *region)
 {
-  if (!(BKE_region_panel_categories_search_filter_visible(region) &&
+  if (!(BLK_region_panel_categories_search_filter_visible(region) &&
         region->flag & RGN_FLAG_SEARCH_FILTER_ACTIVE))
   {
     return;
@@ -4188,7 +4188,7 @@ bool ED_region_property_search(const bContext *C,
 
   const char *category = category_override;
   bool use_categories = (category != nullptr) &&
-                        BKE_regiontype_uses_categories(region->runtime->type);
+                        BLK_regiontype_uses_categories(region->runtime->type);
   if (use_categories) {
     category = region_panels_collect_categories(region, panel_types_stack, &use_categories);
   }
@@ -4241,7 +4241,7 @@ bool ED_region_property_search(const bContext *C,
   /* Free the panels and blocks, as they are only used for search. */
   ui::blocklist_free(C, region);
   ui::panels_free_instanced(C, region);
-  BKE_area_region_panels_free(&region->panels);
+  BLK_area_region_panels_free(&region->panels);
 
   return has_result;
 }
@@ -4460,7 +4460,7 @@ ScrArea *ED_area_find_under_cursor(const bContext *C, int spacetype, const int e
 
   if (win->parent) {
     /* If active window is a child, check itself first. */
-    area = BKE_screen_find_area_xy(screen, spacetype, event_xy);
+    area = BLK_screen_find_area_xy(screen, spacetype, event_xy);
   }
 
   if (!area) {
@@ -4470,13 +4470,13 @@ ScrArea *ED_area_find_under_cursor(const bContext *C, int spacetype, const int e
     if (win_other && win_other != win) {
       win = win_other;
       screen = WM_window_get_active_screen(win);
-      area = BKE_screen_find_area_xy(screen, spacetype, event_xy_other);
+      area = BLK_screen_find_area_xy(screen, spacetype, event_xy_other);
     }
   }
 
   if (!area && !win->parent) {
     /* If active window is a parent window, check itself last. */
-    area = BKE_screen_find_area_xy(screen, spacetype, event_xy);
+    area = BLK_screen_find_area_xy(screen, spacetype, event_xy);
   }
 
   return area;

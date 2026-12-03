@@ -14,14 +14,14 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_data_transfer.h"
-#include "BKE_deform.hh"
-#include "BKE_library.hh"
-#include "BKE_mesh_remap.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_data_transfer.h"
+#include "BLK_deform.hh"
+#include "BLK_library.hh"
+#include "BLK_mesh_remap.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -148,8 +148,8 @@ static const EnumPropertyItem *dt_layers_select_src_itemf(bContext *C,
     return item;
   }
 
-  if (data_type == DT_TYPE_MDEFORMVERT && BKE_object_supports_vertex_groups(ob_src)) {
-    if (BKE_object_pose_armature_get(ob_src)) {
+  if (data_type == DT_TYPE_MDEFORMVERT && BLK_object_supports_vertex_groups(ob_src)) {
+    if (BLK_object_pose_armature_get(ob_src)) {
       RNA_enum_items_add_value(
           &item, &totitem, rna_enum_dt_layers_select_src_items, DT_LAYERS_VGROUP_SRC_BONE_SELECT);
       RNA_enum_items_add_value(
@@ -161,7 +161,7 @@ static const EnumPropertyItem *dt_layers_select_src_itemf(bContext *C,
 
     RNA_enum_item_add_separator(&item, &totitem);
 
-    const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob_src);
+    const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob_src);
     for (i = 0, dg = defbase->first(); dg; i++, dg = dg->next) {
       tmp_item.value = i;
       tmp_item.identifier = tmp_item.name = dg->name;
@@ -171,7 +171,7 @@ static const EnumPropertyItem *dt_layers_select_src_itemf(bContext *C,
   else if (data_type == DT_TYPE_UV) {
     const Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
     const Object *ob_src_eval = DEG_get_evaluated(depsgraph, ob_src);
-    const Mesh *mesh_eval = BKE_object_get_evaluated_mesh_no_subsurf(ob_src_eval);
+    const Mesh *mesh_eval = BLK_object_get_evaluated_mesh_no_subsurf(ob_src_eval);
     if (!mesh_eval) {
       RNA_enum_item_end(&item, &totitem);
       *r_free = true;
@@ -189,7 +189,7 @@ static const EnumPropertyItem *dt_layers_select_src_itemf(bContext *C,
   else if (data_type & DT_TYPE_VCOL_ALL) {
     const Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
     const Object *ob_src_eval = DEG_get_evaluated(depsgraph, ob_src);
-    const Mesh *mesh_eval = BKE_object_get_evaluated_mesh_no_subsurf(ob_src_eval);
+    const Mesh *mesh_eval = BLK_object_get_evaluated_mesh_no_subsurf(ob_src_eval);
     if (!mesh_eval) {
       RNA_enum_item_end(&item, &totitem);
       *r_free = true;
@@ -297,7 +297,7 @@ static const EnumPropertyItem *dt_mix_mode_itemf(bContext *C,
 
   RNA_enum_items_add_value(&item, &totitem, rna_enum_dt_mix_mode_items, CDT_MIX_TRANSFER);
 
-  BKE_object_data_transfer_get_dttypes_capacity(
+  BLK_object_data_transfer_get_dttypes_capacity(
       dtdata_type, &support_advanced_mixing, &support_threshold);
 
   if (support_threshold) {
@@ -360,7 +360,7 @@ static void data_transfer_exec_preprocess_objects(bContext *C,
     mesh = id_cast<Mesh *>(ob->data);
     if (!ID_IS_EDITABLE(mesh) || ID_IS_OVERRIDE_LIBRARY(mesh)) {
       /* Do not transfer to linked/override data, not supported. */
-      BKE_reportf(op->reports,
+      BLK_reportf(op->reports,
                   RPT_WARNING,
                   "Skipping object '%s', linked or override data '%s' cannot be modified",
                   ob->id.name + 2,
@@ -396,7 +396,7 @@ static bool data_transfer_exec_is_object_valid(wmOperator *op,
   if (ID_IS_EDITABLE(mesh) && !ID_IS_OVERRIDE_LIBRARY(mesh)) {
     /* Do not apply transfer operation more than once. */
     /* XXX This is not nice regarding vgroups, which are half-Object data... :/ */
-    BKE_reportf(
+    BLK_reportf(
         op->reports,
         RPT_WARNING,
         "Skipping object '%s', data '%s' has already been processed with a previous object",
@@ -438,7 +438,7 @@ static wmOperatorStatus data_transfer_exec(bContext *C, wmOperator *op)
   int layers_dst = RNA_enum_get(op->ptr, "layers_select_dst");
   int layers_select_src[DT_MULTILAYER_INDEX_MAX] = {0};
   int layers_select_dst[DT_MULTILAYER_INDEX_MAX] = {0};
-  const int fromto_idx = BKE_object_data_transfer_dttype_to_srcdst_index(data_type);
+  const int fromto_idx = BLK_object_data_transfer_dttype_to_srcdst_index(data_type);
 
   const int mix_mode = RNA_enum_get(op->ptr, "mix_mode");
   const float mix_factor = RNA_float_get(op->ptr, "mix_factor");
@@ -449,7 +449,7 @@ static wmOperatorStatus data_transfer_exec(bContext *C, wmOperator *op)
                                         nullptr;
 
   if (is_frozen) {
-    BKE_report(
+    BLK_report(
         op->reports,
         RPT_INFO,
         "Operator is frozen, changes to its settings won't take effect until you unfreeze it");
@@ -490,7 +490,7 @@ static wmOperatorStatus data_transfer_exec(bContext *C, wmOperator *op)
         BLI_SPACE_TRANSFORM_SETUP(space_transform, ob_dst_eval, ob_src_eval);
       }
 
-      if (BKE_object_data_transfer_mesh(depsgraph,
+      if (BLK_object_data_transfer_mesh(depsgraph,
                                         ob_src_eval,
                                         ob_dst,
                                         data_type,
@@ -535,7 +535,7 @@ static wmOperatorStatus data_transfer_exec(bContext *C, wmOperator *op)
   }
 
   if (invalid_count > 0) {
-    BKE_reportf(
+    BLK_reportf(
         op->reports, RPT_WARNING, "Failed to transfer mesh data to %d objects", invalid_count);
   }
 
@@ -851,7 +851,7 @@ static wmOperatorStatus datalayout_transfer_exec(bContext *C, wmOperator *op)
 
     Object *ob_src_eval = DEG_get_evaluated(depsgraph, ob_src);
 
-    BKE_object_data_transfer_layout(depsgraph,
+    BLK_object_data_transfer_layout(depsgraph,
                                     ob_src_eval,
                                     ob_dst,
                                     dtmd->data_types,
@@ -873,7 +873,7 @@ static wmOperatorStatus datalayout_transfer_exec(bContext *C, wmOperator *op)
     const int layers_dst = RNA_enum_get(op->ptr, "layers_select_dst");
     int layers_select_src[DT_MULTILAYER_INDEX_MAX] = {0};
     int layers_select_dst[DT_MULTILAYER_INDEX_MAX] = {0};
-    const int fromto_idx = BKE_object_data_transfer_dttype_to_srcdst_index(data_type);
+    const int fromto_idx = BLK_object_data_transfer_dttype_to_srcdst_index(data_type);
 
     if (fromto_idx != DT_MULTILAYER_INDEX_INVALID) {
       layers_select_src[fromto_idx] = layers_src;
@@ -887,7 +887,7 @@ static wmOperatorStatus datalayout_transfer_exec(bContext *C, wmOperator *op)
     for (const PointerRNA &ptr : ctx_objects) {
       Object *ob_dst = static_cast<Object *>(ptr.data);
       if (data_transfer_exec_is_object_valid(op, ob_src, ob_dst, false)) {
-        BKE_object_data_transfer_layout(depsgraph,
+        BLK_object_data_transfer_layout(depsgraph,
                                         ob_src_eval,
                                         ob_dst,
                                         data_type,

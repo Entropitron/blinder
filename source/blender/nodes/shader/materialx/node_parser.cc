@@ -6,7 +6,7 @@
 
 #include "group_nodes.h"
 
-#include "BKE_node_runtime.hh"
+#include "BLK_node_runtime.hh"
 
 namespace blinder::nodes::materialx {
 

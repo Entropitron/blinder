@@ -10,9 +10,9 @@
 
 #include "NOD_partial_eval.hh"
 
-#include "BKE_compute_contexts.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_compute_contexts.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
 
 namespace blinder::nodes::partial_eval {
 

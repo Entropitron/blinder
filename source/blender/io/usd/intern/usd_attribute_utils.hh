@@ -12,7 +12,7 @@
 #include "BLI_span.hh"
 #include "BLI_virtual_array.hh"
 
-#include "BKE_attribute.hh"
+#include "BLK_attribute.hh"
 
 #include "IO_validate.hh"
 

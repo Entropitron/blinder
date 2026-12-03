@@ -135,7 +135,7 @@ void BlenderSession::create_session()
 
   /* create scene */
   scene = session->scene.get();
-  scene->name = BKE_id_name(b_scene->id);
+  scene->name = BLK_id_name(b_scene->id);
 
   /* create sync */
   sync = make_unique<BlenderSync>(
@@ -287,7 +287,7 @@ void BlenderSession::stamp_view_layer_metadata(Scene *scene, const string &view_
   const string prefix = "cycles." + view_layer_name + ".";
 
   /* Configured number of samples for the view layer. */
-  BKE_render_result_stamp_data(
+  BLK_render_result_stamp_data(
       b_rr, (prefix + "samples").c_str(), to_string(session->params.samples).c_str());
 
   /* Store ranged samples information. */
@@ -322,12 +322,12 @@ void BlenderSession::stamp_view_layer_metadata(Scene *scene, const string &view_
   double total_time;
   double render_time;
   session->progress.get_time(total_time, render_time);
-  BKE_render_result_stamp_data(
+  BLK_render_result_stamp_data(
       b_rr, (prefix + "total_time").c_str(), time_human_readable_from_seconds(total_time).c_str());
-  BKE_render_result_stamp_data(b_rr,
+  BLK_render_result_stamp_data(b_rr,
                                (prefix + "render_time").c_str(),
                                time_human_readable_from_seconds(render_time).c_str());
-  BKE_render_result_stamp_data(b_rr,
+  BLK_render_result_stamp_data(b_rr,
                                (prefix + "synchronization_time").c_str(),
                                time_human_readable_from_seconds(total_time - render_time).c_str());
 }

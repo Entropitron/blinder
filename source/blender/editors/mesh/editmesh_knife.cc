@@ -33,15 +33,15 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_bvhutils.hh"
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_layer.hh"
-#include "BKE_mesh_types.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_unit.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_layer.hh"
+#include "BLK_mesh_types.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_unit.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"
@@ -455,7 +455,7 @@ static void knifetool_draw_visible_distances(const KnifeTool_OpData *kcd)
     SNPRINTF_UTF8(numstr, "%.*f", distance_precision, cut_len);
   }
   else {
-    BKE_unit_value_as_string_scaled(
+    BLK_unit_value_as_string_scaled(
         numstr, sizeof(numstr), cut_len, distance_precision, B_UNIT_LENGTH, unit, false, true);
   }
 
@@ -585,7 +585,7 @@ static void knifetool_draw_angle(const KnifeTool_OpData *kcd,
     SNPRINTF_UTF8(numstr, "%.*f" BLI_STR_UTF8_DEGREE_SIGN, angle_precision, RAD2DEGF(angle));
   }
   else {
-    BKE_unit_value_as_string(numstr,
+    BLK_unit_value_as_string(numstr,
                              sizeof(numstr),
                              double(angle),
                              angle_precision,
@@ -1196,7 +1196,7 @@ static void knife_bvh_init(KnifeTool_OpData *kcd)
   /* Calculate tottri. */
   for (Object *ob : kcd->objects) {
     ob_tottri = 0;
-    em = BKE_editmesh_from_object(ob);
+    em = BLK_editmesh_from_object(ob);
 
     for (int i = 0; i < em->looptris.size(); i++) {
       f_test = em->looptris[i][0]->f;
@@ -1226,7 +1226,7 @@ static void knife_bvh_init(KnifeTool_OpData *kcd)
   tottri = 0;
   for (const int ob_index : kcd->objects.index_range()) {
     ob = kcd->objects[ob_index];
-    em = BKE_editmesh_from_object(ob);
+    em = BLK_editmesh_from_object(ob);
     looptris = em->looptris;
 
     for (int i = 0; i < em->looptris.size(); i++) {
@@ -1284,7 +1284,7 @@ static void knife_bvh_raycast_cb(void *userdata,
   for (; ob_index < kcd->objects.size(); ob_index++) {
     index -= tottri;
     ob = kcd->objects[ob_index];
-    em = BKE_editmesh_from_object(ob);
+    em = BLK_editmesh_from_object(ob);
     tottri = em->looptris.size();
     if (index < tottri) {
       ltri = em->looptris[index].data();
@@ -2215,7 +2215,7 @@ static int sort_verts_by_dist_cb(void *co_p, const void *cur_a_p, const void *cu
 static void knife_make_cuts(KnifeTool_OpData *kcd, int ob_index)
 {
   Object *ob = kcd->objects[ob_index];
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
   KnifeEdge *kfe;
   KnifeVert *kfv;
   BMEdge *enew;
@@ -2455,7 +2455,7 @@ static bool knife_ray_intersect_face(KnifeTool_OpData *kcd,
                                      float hit_cageco[3])
 {
   Object *ob = kcd->objects[ob_index];
-  BMEditMesh *em = BKE_editmesh_from_object(ob);
+  BMEditMesh *em = BLK_editmesh_from_object(ob);
 
   int tottri, tri_i;
   float raydir[3];
@@ -2533,7 +2533,7 @@ static void calc_ortho_extent(KnifeTool_OpData *kcd)
 
   for (int ob_index = 0; ob_index < kcd->objects.size(); ob_index++) {
     ob = kcd->objects[ob_index];
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
 
     const Span<float3> positions_cage = kcd->objects_info[ob_index].positions_cage;
     if (!positions_cage.is_empty()) {
@@ -2845,7 +2845,7 @@ static void knife_find_line_hits(KnifeTool_OpData *kcd)
     BMLoop *const *ltri = nullptr;
     for (ob_index = 0; ob_index < kcd->objects.size(); ob_index++) {
       ob = kcd->objects[ob_index];
-      em = BKE_editmesh_from_object(ob);
+      em = BLK_editmesh_from_object(ob);
       if (*result >= 0 && *result < em->looptris.size()) {
         ltri = em->looptris[*result].data();
         break;
@@ -3112,7 +3112,7 @@ static bool knife_find_closest_face(KnifeTool_OpData *kcd,
       vc.mval[0] = int(mval[0]);
       vc.mval[1] = int(mval[1]);
 
-      if (BKE_object_is_visible_in_viewport(vc.v3d, vc.obact)) {
+      if (BLK_object_is_visible_in_viewport(vc.v3d, vc.obact)) {
         f = EDBM_face_find_nearest(&vc, &dist);
       }
 
@@ -3608,7 +3608,7 @@ static void knife_constrain_axis(const KnifeTool_OpData *kcd,
     Object *obedit = (kcd->prev.ob_index != -1) ? kcd->objects[kcd->prev.ob_index] :
                                                   kcd->vc.obedit;
     RegionView3D *rv3d = static_cast<RegionView3D *>(kcd->region->regiondata);
-    const short scene_orientation = BKE_scene_orientation_get_index(scene, SCE_ORIENT_DEFAULT);
+    const short scene_orientation = BLK_scene_orientation_get_index(scene, SCE_ORIENT_DEFAULT);
     /* Scene orientation takes priority. */
     const short orientation_type = scene_orientation ? scene_orientation :
                                                        kcd->constrain_axis_mode - 1;
@@ -3877,17 +3877,17 @@ static void knifetool_init_obinfo(KnifeTool_OpData *kcd,
 
   KnifeObjectInfo *obinfo = &kcd->objects_info[ob_index];
 
-  if (BKE_editmesh_eval_orig_map_available(mesh_eval, &mesh_orig)) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  if (BLK_editmesh_eval_orig_map_available(mesh_eval, &mesh_orig)) {
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
     BMEditMesh &em_eval = *mesh_eval.runtime->edit_mesh;
     obinfo->em = &em_eval;
     obinfo->bm = bm;
-    obinfo->positions_cage = BKE_editmesh_vert_coords_alloc(
+    obinfo->positions_cage = BLK_editmesh_vert_coords_alloc(
         kcd->vc.depsgraph, bm, scene_eval, obedit_eval);
   }
   else {
     obinfo->em = mesh_orig.runtime->edit_mesh.get();
-    obinfo->bm = BKE_editmesh_bmesh_get_for_write(ob);
+    obinfo->bm = BLK_editmesh_bmesh_get_for_write(ob);
     obinfo->positions_cage = BM_mesh_vert_coords_alloc(obinfo->bm);
   }
 
@@ -3963,7 +3963,7 @@ static void knifetool_init(ViewContext *vc,
   kcd->objects_info.reinitialize(kcd->objects.size());
   for (int ob_index = 0; ob_index < kcd->objects.size(); ob_index++) {
     ob = kcd->objects[ob_index];
-    em = BKE_editmesh_from_object(ob);
+    em = BLK_editmesh_from_object(ob);
     knifetool_init_obinfo(kcd, ob, ob_index, use_tri_indices);
 
     /* Can't usefully select resulting edges in face mode. */
@@ -4123,8 +4123,8 @@ static void knifetool_finish_single_pre(KnifeTool_OpData *kcd, int ob_index)
  */
 static void knifetool_finish_single_post(KnifeTool_OpData * /*kcd*/, Object *ob)
 {
-  BMEditMesh *em = BKE_editmesh_from_object(ob);
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+  BMEditMesh *em = BLK_editmesh_from_object(ob);
+  BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
   EDBM_selectmode_flush(bm, em->selectmode);
   EDBM_uvselect_clear(bm);
 
@@ -4607,7 +4607,7 @@ static wmOperatorStatus knifetool_invoke(bContext *C, wmOperator *op, const wmEv
   op->customdata = kcd;
   knifetool_init(&vc,
                  kcd,
-                 BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+                 BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
                      *vc.bmain, vc.scene, vc.view_layer, vc.v3d),
                  only_select,
                  cut_through,
@@ -4620,14 +4620,14 @@ static wmOperatorStatus knifetool_invoke(bContext *C, wmOperator *op, const wmEv
   if (only_select) {
     bool faces_selected = false;
     for (Object *obedit : kcd->objects) {
-      const BMesh *bm = BKE_editmesh_bmesh_get(obedit);
+      const BMesh *bm = BLK_editmesh_bmesh_get(obedit);
       if (bm->totfacesel != 0) {
         faces_selected = true;
       }
     }
 
     if (!faces_selected) {
-      BKE_report(op->reports, RPT_ERROR, "Selected faces required");
+      BLK_report(op->reports, RPT_ERROR, "Selected faces required");
       knifetool_cancel(C, op);
       return OPERATOR_CANCELLED;
     }
@@ -4814,7 +4814,7 @@ void EDBM_mesh_knife(ViewContext *vc,
     /* See #knifetool_finish_ex for why multiple passes are needed. */
     for (int ob_index : kcd->objects.index_range()) {
       Object *ob = kcd->objects[ob_index];
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
 
       if (use_tag) {
         BM_mesh_elem_hflag_enable_all(bm, BM_EDGE, BM_ELEM_TAG, false);
@@ -4824,7 +4824,7 @@ void EDBM_mesh_knife(ViewContext *vc,
     }
 
     for (Object *ob : kcd->objects) {
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob);
 
       /* Tag faces inside! */
       if (use_tag) {

@@ -10,7 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BKE_compositor.hh"
+#include "BLK_compositor.hh"
 #include "MEM_guardedalloc.h"
 
 #include "BLI_listbase.hh"
@@ -21,12 +21,12 @@
 #include "DNA_layer_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_camera.h"
-#include "BKE_compositor.hh"
-#include "BKE_global.hh"
-#include "BKE_node.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
+#include "BLK_camera.h"
+#include "BLK_compositor.hh"
+#include "BLK_global.hh"
+#include "BLK_node.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_debug.hh"
@@ -207,7 +207,7 @@ static RenderResult *render_result_from_bake(
   rr->tilerect.xmax = x + w;
   rr->tilerect.ymax = y + h;
 
-  BKE_scene_ppm_get(&engine->re->r, rr->ppm);
+  BLK_scene_ppm_get(&engine->re->r, rr->ppm);
 
   /* Add single baking render layer. */
   RenderLayer *rl = MEM_new<RenderLayer>("bake render layer");
@@ -544,10 +544,10 @@ void RE_engine_report(RenderEngine *engine, int type, const char *msg)
   Render *re = engine->re;
 
   if (re) {
-    BKE_report(engine->re->reports, eReportType(type), msg);
+    BLK_report(engine->re->reports, eReportType(type), msg);
   }
   else if (engine->reports) {
-    BKE_report(engine->reports, eReportType(type), msg);
+    BLK_report(engine->reports, eReportType(type), msg);
   }
 }
 
@@ -605,10 +605,10 @@ float RE_engine_get_camera_shift_x(RenderEngine *engine, Object *camera, bool us
    * leaving stereo to be handled by the engine. */
   Render *re = engine->re;
   if (use_spherical_stereo || re == nullptr) {
-    return BKE_camera_multiview_shift_x(nullptr, camera, nullptr);
+    return BLK_camera_multiview_shift_x(nullptr, camera, nullptr);
   }
 
-  return BKE_camera_multiview_shift_x(&re->r, camera, re->viewname);
+  return BLK_camera_multiview_shift_x(&re->r, camera, re->viewname);
 }
 
 void RE_engine_get_camera_model_matrix(RenderEngine *engine,
@@ -620,11 +620,11 @@ void RE_engine_get_camera_model_matrix(RenderEngine *engine,
    * leaving stereo to be handled by the engine. */
   Render *re = engine->re;
   if (use_spherical_stereo || re == nullptr) {
-    BKE_camera_multiview_model_matrix(
+    BLK_camera_multiview_model_matrix(
         nullptr, camera, nullptr, reinterpret_cast<float (*)[4]>(r_modelmat));
   }
   else {
-    BKE_camera_multiview_model_matrix(
+    BLK_camera_multiview_model_matrix(
         &re->r, camera, re->viewname, reinterpret_cast<float (*)[4]>(r_modelmat));
   }
 }
@@ -632,7 +632,7 @@ void RE_engine_get_camera_model_matrix(RenderEngine *engine,
 bool RE_engine_get_spherical_stereo(RenderEngine *engine, Object *camera)
 {
   Render *re = engine->re;
-  return BKE_camera_multiview_spherical_stereo(re ? &re->r : nullptr, camera) ? true : false;
+  return BLK_camera_multiview_spherical_stereo(re ? &re->r : nullptr, camera) ? true : false;
 }
 
 const rcti *RE_engine_get_current_tiles(Render *re, int *r_total_tiles)
@@ -716,7 +716,7 @@ static void engine_depsgraph_init(RenderEngine *engine, ViewLayer *view_layer)
       DRW_render_context_enable(engine->re);
     }
 
-    DEG_evaluate_on_framechange(depsgraph, BKE_scene_frame_get(scene));
+    DEG_evaluate_on_framechange(depsgraph, BLK_scene_frame_get(scene));
 
     if (use_gpu_context) {
       DRW_render_context_disable(engine->re);
@@ -724,7 +724,7 @@ static void engine_depsgraph_init(RenderEngine *engine, ViewLayer *view_layer)
   }
   else {
     /* Go through update with full Python callbacks for regular render. */
-    BKE_scene_graph_update_for_newframe_ex(engine->depsgraph, false);
+    BLK_scene_graph_update_for_newframe_ex(engine->depsgraph, false);
   }
 
   engine->has_grease_pencil = DRW_render_check_grease_pencil(engine->depsgraph);
@@ -758,10 +758,10 @@ void RE_engine_frame_set(RenderEngine *engine, int frame, float subframe)
   double cfra = double(frame) + double(subframe);
 
   CLAMP(cfra, MINAFRAME, MAXFRAME);
-  BKE_scene_frame_set(re->scene, cfra);
-  BKE_scene_graph_update_for_newframe_ex(engine->depsgraph, false);
+  BLK_scene_frame_set(re->scene, cfra);
+  BLK_scene_graph_update_for_newframe_ex(engine->depsgraph, false);
 
-  BKE_scene_camera_switch_update(re->scene);
+  BLK_scene_camera_switch_update(re->scene);
 }
 
 /* Bake */
@@ -1017,7 +1017,7 @@ bool RE_engine_render(Render *re, bool do_all)
     if (!GPU_backend_supported()) {
       /* Clear UI drawing locks. */
       re->display->draw_unlock();
-      BKE_report(re->reports, RPT_ERROR, "Cannot initialize the GPU");
+      BLK_report(re->reports, RPT_ERROR, "Cannot initialize the GPU");
       G.is_break = true;
       return true;
     }
@@ -1056,7 +1056,7 @@ bool RE_engine_render(Render *re, bool do_all)
     /* Too small image is handled earlier, here it could only happen if
      * there was no sufficient memory to allocate all passes.
      */
-    BKE_report(re->reports, RPT_ERROR, "Failed allocate render result, out of memory");
+    BLK_report(re->reports, RPT_ERROR, "Failed allocate render result, out of memory");
     G.is_break = true;
     return true;
   }
@@ -1145,7 +1145,7 @@ bool RE_engine_render(Render *re, bool do_all)
     BLI_rw_mutex_unlock(&re->resultmutex);
   }
 
-  if (BKE_reports_contain(re->reports, RPT_ERROR)) {
+  if (BLK_reports_contain(re->reports, RPT_ERROR)) {
     G.is_break = true;
   }
 

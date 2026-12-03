@@ -10,11 +10,11 @@
 
 #include "BLI_math_base_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
-#include "BKE_screen.hh"
-#include "BKE_shader_fx.hh"
+#include "BLK_context.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
+#include "BLK_screen.hh"
+#include "BLK_shader_fx.hh"
 
 #include "DNA_screen_types.h"
 
@@ -39,7 +39,7 @@ static void init_data(ShaderFxData *md)
 
 static void copy_data(const ShaderFxData *md, ShaderFxData *target)
 {
-  BKE_shaderfx_copydata_generic(md, target);
+  BLK_shaderfx_copydata_generic(md, target);
 }
 
 static void update_depsgraph(ShaderFxData *fx, const ModifierUpdateDepsgraphContext *ctx)

@@ -6,9 +6,9 @@
  * \ingroup edinterface
  */
 
-#include "BKE_colortools.hh"
-#include "BKE_context.hh"
-#include "BKE_library.hh"
+#include "BLK_colortools.hh"
+#include "BLK_context.hh"
+#include "BLK_library.hh"
 
 #include "BLI_bounds.hh"
 #include "BLI_math_base_c.hh"
@@ -128,7 +128,7 @@ static Block *curvemap_clipping_func(bContext *C, ARegion *region, void *cumap_v
                    0.0,
                    0.0,
                    "");
-  button_func_set(bt, [cumap](bContext & /*C*/) { BKE_curvemapping_changed(cumap, false); });
+  button_func_set(bt, [cumap](bContext & /*C*/) { BLK_curvemapping_changed(cumap, false); });
 
   block_align_begin(block);
   bt = uiDefButV(block,
@@ -213,7 +213,7 @@ static Block *curvemap_tools_func(
                                    nullptr,
                                    "");
     button_func_set(but, [cumap](bContext &C) {
-      BKE_curvemapping_reset_view(cumap);
+      BLK_curvemapping_reset_view(cumap);
       ED_region_tag_redraw(CTX_wm_region(&C));
     });
   }
@@ -232,7 +232,7 @@ static Block *curvemap_tools_func(
                                      "");
       button_func_set(but, [cumap, cb](bContext &C) {
         cumap->flag &= ~CUMA_EXTEND_EXTRAPOLATE;
-        BKE_curvemapping_changed(cumap, false);
+        BLK_curvemapping_changed(cumap, false);
         rna_update_cb(C, cb);
         ED_undo_push(&C, "CurveMap tools");
         ED_region_tag_redraw(CTX_wm_region(&C));
@@ -251,7 +251,7 @@ static Block *curvemap_tools_func(
                                      "");
       button_func_set(but, [cumap, cb](bContext &C) {
         cumap->flag |= CUMA_EXTEND_EXTRAPOLATE;
-        BKE_curvemapping_changed(cumap, false);
+        BLK_curvemapping_changed(cumap, false);
         rna_update_cb(C, cb);
         ED_undo_push(&C, "CurveMap tools");
         ED_region_tag_redraw(CTX_wm_region(&C));
@@ -272,8 +272,8 @@ static Block *curvemap_tools_func(
                                    "");
     button_func_set(but, [cumap, cb, reset_mode](bContext &C) {
       CurveMap *cuma = cumap->cm + cumap->cur;
-      BKE_curvemap_reset(cuma, &cumap->clipr, cumap->preset, reset_mode);
-      BKE_curvemapping_changed(cumap, false);
+      BLK_curvemap_reset(cuma, &cumap->clipr, cumap->preset, reset_mode);
+      BLK_curvemapping_changed(cumap, false);
       rna_update_cb(C, cb);
       ED_undo_push(&C, "CurveMap tools");
       ED_region_tag_redraw(CTX_wm_region(&C));
@@ -331,8 +331,8 @@ static void add_preset_button(Block *block,
                                                 CurveMapSlopeType::Positive;
     cumap->flag &= ~CUMA_EXTEND_EXTRAPOLATE;
     cumap->preset = preset;
-    BKE_curvemap_reset(cumap->cm, &cumap->clipr, cumap->preset, slope);
-    BKE_curvemapping_changed(cumap, false);
+    BLK_curvemap_reset(cumap->cm, &cumap->clipr, cumap->preset, slope);
+    BLK_curvemapping_changed(cumap, false);
     rna_update_cb(C, cb);
   });
 }
@@ -639,8 +639,8 @@ static void curvemap_buttons_layout(Layout *layout,
                       TIP_("Auto handle"));
     button_func_set(bt, [cumap, cb](bContext &C) {
       CurveMap *cuma = cumap->cm + cumap->cur;
-      BKE_curvemap_handle_set(cuma, HD_AUTO);
-      BKE_curvemapping_changed(cumap, false);
+      BLK_curvemap_handle_set(cuma, HD_AUTO);
+      BLK_curvemapping_changed(cumap, false);
       rna_update_cb(C, cb);
     });
 
@@ -665,8 +665,8 @@ static void curvemap_buttons_layout(Layout *layout,
                       TIP_("Vector handle"));
     button_func_set(bt, [cumap, cb](bContext &C) {
       CurveMap *cuma = cumap->cm + cumap->cur;
-      BKE_curvemap_handle_set(cuma, HD_VECT);
-      BKE_curvemapping_changed(cumap, false);
+      BLK_curvemap_handle_set(cuma, HD_VECT);
+      BLK_curvemapping_changed(cumap, false);
       rna_update_cb(C, cb);
     });
 
@@ -690,8 +690,8 @@ static void curvemap_buttons_layout(Layout *layout,
                       TIP_("Auto clamped"));
     button_func_set(bt, [cumap, cb](bContext &C) {
       CurveMap *cuma = cumap->cm + cumap->cur;
-      BKE_curvemap_handle_set(cuma, HD_AUTO_ANIM);
-      BKE_curvemapping_changed(cumap, false);
+      BLK_curvemap_handle_set(cuma, HD_AUTO_ANIM);
+      BLK_curvemapping_changed(cumap, false);
       rna_update_cb(C, cb);
     });
 
@@ -704,7 +704,7 @@ static void curvemap_buttons_layout(Layout *layout,
 
     /* Curve handle position */
     auto curve_runtime = std::make_shared<CurveRuntimeProperties>();
-    curve_runtime->last_pt = BKE_curvemap_active_get(active_cm);
+    curve_runtime->last_pt = BLK_curvemap_active_get(active_cm);
     curve_runtime->last_pos.x = curve_runtime->last_pt->x;
     curve_runtime->last_pos.y = curve_runtime->last_pt->y;
 
@@ -750,7 +750,7 @@ static void curvemap_buttons_layout(Layout *layout,
       if (selected_points.size() == 1) {
         /* Simplified logic */
         button_func_set(bt, [cumap, cb](bContext &C) {
-          BKE_curvemapping_changed(cumap, true);
+          BLK_curvemapping_changed(cumap, true);
           rna_update_cb(C, cb);
         });
       }
@@ -763,12 +763,12 @@ static void curvemap_buttons_layout(Layout *layout,
           last_pt_co[axis] = curve_runtime->last_pos[axis];
           float2 offset(0.0f);
           offset[axis] = delta;
-          BKE_curvemap_translate_selection(cuma, offset);
-          BKE_curvemapping_changed(cumap, true);
+          BLK_curvemap_translate_selection(cuma, offset);
+          BLK_curvemapping_changed(cumap, true);
           rna_update_cb(C, cb);
 
           /* Update the active point if the pointer changed. */
-          curve_runtime->last_pt = BKE_curvemap_active_get(cuma);
+          curve_runtime->last_pt = BLK_curvemap_active_get(cuma);
           last_pt_co = &curve_runtime->last_pt->x;
           curve_runtime->last_pos[axis] = last_pt_co[axis];
         });
@@ -779,8 +779,8 @@ static void curvemap_buttons_layout(Layout *layout,
     bt = uiDefIconBut(
         block, ButtonType::But, ICON_X, 0, 0, dx, dx, nullptr, 0.0, 0.0, TIP_("Delete points"));
     button_func_set(bt, [cumap, cb](bContext &C) {
-      BKE_curvemap_remove(cumap->cm + cumap->cur, SELECT);
-      BKE_curvemapping_changed(cumap, false);
+      BLK_curvemap_remove(cumap->cm + cumap->cur, SELECT);
+      BLK_curvemapping_changed(cumap, false);
       rna_update_cb(C, cb);
     });
     if (point_last_or_first) {
@@ -809,15 +809,15 @@ static void curvemap_buttons_layout(Layout *layout,
     button_func_set(bt, [cumap, cb](bContext &C) {
       cumap->preset = CURVE_PRESET_LINE;
       for (int a = 0; a < CM_TOT; a++) {
-        BKE_curvemap_reset(
+        BLK_curvemap_reset(
             cumap->cm + a, &cumap->clipr, cumap->preset, CurveMapSlopeType::Positive);
       }
 
       cumap->black[0] = cumap->black[1] = cumap->black[2] = 0.0f;
       cumap->white[0] = cumap->white[1] = cumap->white[2] = 1.0f;
-      BKE_curvemapping_set_black_white(cumap, nullptr, nullptr);
+      BLK_curvemapping_set_black_white(cumap, nullptr, nullptr);
 
-      BKE_curvemapping_changed(cumap, false);
+      BLK_curvemapping_changed(cumap, false);
       rna_update_cb(C, cb);
     });
   }

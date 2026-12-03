@@ -7,9 +7,9 @@
 
 #include "AS_asset_representation.hh"
 
-#include "BKE_asset.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
+#include "BLK_asset.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
 
 #if defined(WIN32)
 #  include "BLI_string.hh"
@@ -52,7 +52,7 @@ class AssetRepresentationTest : public AssetLibraryTestBase {
   {
     if (!id.asset_data) {
       id_fake_user_set(&id);
-      id.asset_data = BKE_asset_metadata_create();
+      id.asset_data = BLK_asset_metadata_create();
     }
 
     return *library.add_local_id_asset(id).lock();
@@ -61,8 +61,8 @@ class AssetRepresentationTest : public AssetLibraryTestBase {
 
 TEST_F(AssetRepresentationTest, library_relative_identifier__id_name_change)
 {
-  Main *bmain = BKE_main_new();
-  Object *object = BKE_id_new<Object>(bmain, "Before rename");
+  Main *bmain = BLK_main_new();
+  Object *object = BLK_id_new<Object>(bmain, "Before rename");
 
   AssetLibrary *library = get_builtin_library_from_type(ASSET_LIBRARY_LOCAL);
 
@@ -70,13 +70,13 @@ TEST_F(AssetRepresentationTest, library_relative_identifier__id_name_change)
 
   EXPECT_EQ(asset.library_relative_identifier(), "Object" SEP_STR "Before rename");
 
-  BKE_id_rename(*bmain, object->id, "Renamed!");
+  BLK_id_rename(*bmain, object->id, "Renamed!");
   EXPECT_EQ(asset.library_relative_identifier(), "Object" SEP_STR "Renamed!");
 
-  BKE_id_rename(*bmain, object->id, "Name/With\\Slashes/");
+  BLK_id_rename(*bmain, object->id, "Name/With\\Slashes/");
   EXPECT_EQ(asset.library_relative_identifier(), "Object" SEP_STR "Name/With\\Slashes/");
 
-  BKE_main_free(bmain);
+  BLK_main_free(bmain);
 }
 
 TEST_F(AssetRepresentationTest, weak_reference__current_file)
@@ -110,8 +110,8 @@ TEST_F(AssetRepresentationTest, weak_reference__custom_library)
 /* Test if new weak references the ID name changes. */
 TEST_F(AssetRepresentationTest, weak_reference__id_name_change)
 {
-  Main *bmain = BKE_main_new();
-  Object *object = BKE_id_new<Object>(bmain, "Before rename");
+  Main *bmain = BLK_main_new();
+  Object *object = BLK_id_new<Object>(bmain, "Before rename");
 
   AssetLibrary *library = get_builtin_library_from_type(ASSET_LIBRARY_LOCAL);
 
@@ -124,7 +124,7 @@ TEST_F(AssetRepresentationTest, weak_reference__id_name_change)
     EXPECT_STREQ(weak_ref.relative_asset_identifier, "Object" SEP_STR "Before rename");
   }
 
-  BKE_id_rename(*bmain, object->id, "Renamed!");
+  BLK_id_rename(*bmain, object->id, "Renamed!");
   {
     AssetWeakReference weak_ref = asset.make_weak_reference();
     EXPECT_EQ(weak_ref.asset_library_type, ASSET_LIBRARY_LOCAL);
@@ -132,7 +132,7 @@ TEST_F(AssetRepresentationTest, weak_reference__id_name_change)
     EXPECT_STREQ(weak_ref.relative_asset_identifier, "Object" SEP_STR "Renamed!");
   }
 
-  BKE_id_rename(*bmain, object->id, "Name/With\\Slashes/");
+  BLK_id_rename(*bmain, object->id, "Name/With\\Slashes/");
   {
     AssetWeakReference weak_ref = asset.make_weak_reference();
     EXPECT_EQ(weak_ref.asset_library_type, ASSET_LIBRARY_LOCAL);
@@ -140,7 +140,7 @@ TEST_F(AssetRepresentationTest, weak_reference__id_name_change)
     EXPECT_STREQ(weak_ref.relative_asset_identifier, "Object" SEP_STR "Name/With\\Slashes/");
   }
 
-  BKE_main_free(bmain);
+  BLK_main_free(bmain);
 }
 
 TEST_F(AssetRepresentationTest, weak_reference__compare)

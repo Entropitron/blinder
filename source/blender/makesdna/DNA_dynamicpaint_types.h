@@ -227,7 +227,7 @@ struct DynamicPaintBrushSettings {
    * \note Storing the particle system pointer here is very weak, as it prevents modifiers' data
    * copying to be self-sufficient (extra external code needs to ensure the pointer remains valid
    * when the modifier data is copied from one object to another). See e.g.
-   * `BKE_object_copy_particlesystems` or `BKE_object_copy_modifier`.
+   * `BLK_object_copy_particlesystems` or `BLK_object_copy_modifier`.
    */
   struct ParticleSystem *psys = nullptr;
 

@@ -18,7 +18,7 @@
 
 #include "rna_internal.hh"
 
-#include "BKE_modifier.hh"
+#include "BLK_modifier.hh"
 
 #include "SIM_mass_spring.h"
 
@@ -33,9 +33,9 @@
 
 #  include "BLI_string.hh"
 
-#  include "BKE_cloth.hh"
-#  include "BKE_context.hh"
-#  include "BKE_particle.h"
+#  include "BLK_cloth.hh"
+#  include "BLK_context.hh"
+#  include "BLK_particle.h"
 
 #  include "BLT_translation.hh"
 
@@ -63,7 +63,7 @@ static void rna_cloth_pinning_changed(Main * /*bmain*/, Scene * /*scene*/, Point
   Object *ob = id_cast<Object *>(ptr->owner_id);
   // ClothSimSettings *settings = (ClothSimSettings *)ptr->data;
   ClothModifierData *clmd = reinterpret_cast<ClothModifierData *>(
-      BKE_modifiers_findby_type(ob, eModifierType_Cloth));
+      BLK_modifiers_findby_type(ob, eModifierType_Cloth));
 
   cloth_free_modifier(clmd);
 
@@ -425,7 +425,7 @@ static std::optional<std::string> rna_ClothSettings_path(const PointerRNA *ptr)
   const Object *ob = id_cast<Object *>(ptr->owner_id);
 
   /* ClothSettings can be used in the Cloth modifier... */
-  const ModifierData *md = BKE_modifiers_findby_type(ob, eModifierType_Cloth);
+  const ModifierData *md = BLK_modifiers_findby_type(ob, eModifierType_Cloth);
   if (md) {
     const ClothModifierData *clmd = reinterpret_cast<const ClothModifierData *>(md);
     if (clmd->sim_parms == settings) {
@@ -455,7 +455,7 @@ static std::optional<std::string> rna_ClothCollisionSettings_path(const PointerR
   const Object *ob = id_cast<Object *>(ptr->owner_id);
 
   /* ClothCollisionSettings can be used in the Cloth modifier... */
-  const ModifierData *md = BKE_modifiers_findby_type(ob, eModifierType_Cloth);
+  const ModifierData *md = BLK_modifiers_findby_type(ob, eModifierType_Cloth);
   if (md) {
     const ClothModifierData *clmd = reinterpret_cast<const ClothModifierData *>(md);
     if (clmd->coll_parms == settings) {

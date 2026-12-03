@@ -6,8 +6,8 @@
  * \ingroup modifiers
  */
 
-#include "BKE_attribute.hh"
-#include "BKE_material.hh"
+#include "BLK_attribute.hh"
+#include "BLK_material.hh"
 #include "BLI_array_utils.hh"
 #include "BLI_index_range.hh"
 #include "BLI_math_matrix.hh"
@@ -19,13 +19,13 @@
 #include "DNA_modifier_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
-#include "BKE_screen.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
+#include "BLK_screen.hh"
 
 #include "BLO_read_write.hh"
 
@@ -65,7 +65,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 
   modifier::greasepencil::free_influence_data(&tmmd->influence);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
   modifier::greasepencil::copy_influence_data(&omd->influence, &tmmd->influence, flag);
 }
 
@@ -197,7 +197,7 @@ static void modify_drawing(const GreasePencilOutlineModifierData &omd,
   const float outline_offset = (omd.flag & MOD_GREASE_PENCIL_OUTLINE_KEEP_SHAPE) != 0 ? -radius :
                                                                                         0.0f;
   const int mat_nr = (omd.outline_material ?
-                          BKE_object_material_index_get(ctx.object, omd.outline_material) :
+                          BLK_object_material_index_get(ctx.object, omd.outline_material) :
                           -1);
 
   bke::CurvesGeometry curves = ed::greasepencil::create_curves_outline(

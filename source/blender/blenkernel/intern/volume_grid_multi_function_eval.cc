@@ -10,12 +10,12 @@
 
 #  include "DNA_customdata_types.h"
 
-#  include "BKE_attribute_legacy_convert.hh"
-#  include "BKE_customdata.hh"
-#  include "BKE_volume_enums.hh"
-#  include "BKE_volume_grid_fields.hh"
-#  include "BKE_volume_grid_multi_function_eval.hh"
-#  include "BKE_volume_grid_process.hh"
+#  include "BLK_attribute_legacy_convert.hh"
+#  include "BLK_customdata.hh"
+#  include "BLK_volume_enums.hh"
+#  include "BLK_volume_grid_fields.hh"
+#  include "BLK_volume_grid_multi_function_eval.hh"
+#  include "BLK_volume_grid_process.hh"
 
 #  include "BLT_translation.hh"
 

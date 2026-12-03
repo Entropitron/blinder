@@ -11,8 +11,8 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BKE_nla.hh"
-#include "BKE_unit.hh"
+#include "BLK_nla.hh"
+#include "BLK_unit.hh"
 
 #include "ED_screen.hh"
 
@@ -74,7 +74,7 @@ static void applyTimeScaleValue(TransInfo *t, float value)
 
       /* Check if any need to apply nla-mapping. */
       if (adt) {
-        startx = BKE_nla_tweakedit_remap(adt, startx, NLATIME_CONVERT_UNMAP);
+        startx = BLK_nla_tweakedit_remap(adt, startx, NLATIME_CONVERT_UNMAP);
       }
 
       /* Now, calculate the new value. */

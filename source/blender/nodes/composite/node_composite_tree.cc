@@ -12,15 +12,15 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_compositor.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_image.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_tracking.hh"
+#include "BLK_compositor.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_image.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_tracking.hh"
 
 #include "UI_resources.hh"
 
@@ -211,13 +211,13 @@ void ntreeCompositTagRender(Scene *scene)
       if (effect.node_group && !ID_MISSING(effect.node_group)) {
         for (bNode *node : effect.node_group->all_nodes()) {
           if (node->id == (ID *)scene) {
-            BKE_ntree_update_tag_node_property(effect.node_group, node);
+            BLK_ntree_update_tag_node_property(effect.node_group, node);
           }
         }
       }
     }
   }
-  BKE_ntree_update(*G_MAIN);
+  BLK_ntree_update(*G_MAIN);
 }
 
 }  // namespace blinder

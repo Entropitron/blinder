@@ -10,9 +10,9 @@
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
 
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_screen.hh"
 
 #include "ED_view3d.hh"
 
@@ -56,8 +56,8 @@ int view3d_context(const bContext *C, const char *member, bContextDataResult *re
     const Main *bmain = CTX_data_main(C);
     const Scene *scene = CTX_data_scene(C);
     ViewLayer *view_layer = CTX_data_view_layer(C);
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    Base *base = BKE_view_layer_active_base_get(view_layer);
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    Base *base = BLK_view_layer_active_base_get(view_layer);
     if (base) {
       Object *ob = base->object;
       /* if hidden but in edit mode, we still display, can happen with animation */
@@ -97,7 +97,7 @@ RegionView3D *ED_view3d_context_rv3d(bContext *C)
   if (rv3d == nullptr) {
     ScrArea *area = CTX_wm_area(C);
     if (area && area->spacetype == SPACE_VIEW3D) {
-      ARegion *region = BKE_area_find_region_active_win(area);
+      ARegion *region = BLK_area_find_region_active_win(area);
       if (region) {
         rv3d = static_cast<RegionView3D *>(region->regiondata);
       }

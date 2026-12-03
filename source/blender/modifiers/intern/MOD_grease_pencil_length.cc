@@ -18,10 +18,10 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_modifier.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -52,7 +52,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, int flags)
 
   modifier::greasepencil::free_influence_data(&tomd->influence);
 
-  BKE_modifier_copydata_generic(md, target, flags);
+  BLK_modifier_copydata_generic(md, target, flags);
   modifier::greasepencil::copy_influence_data(&omd->influence, &tomd->influence, flags);
 }
 

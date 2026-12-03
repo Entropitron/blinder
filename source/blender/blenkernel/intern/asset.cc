@@ -18,9 +18,9 @@
 #include "BLI_string_utils.hh"
 #include "BLI_uuid.hh"
 
-#include "BKE_asset.hh"
-#include "BKE_idprop.hh"
-#include "BKE_preview_image.hh"
+#include "BLK_asset.hh"
+#include "BLK_idprop.hh"
+#include "BLK_preview_image.hh"
 
 #include "BLO_read_write.hh"
 
@@ -28,18 +28,18 @@
 
 namespace blinder {
 
-AssetMetaData *BKE_asset_metadata_create()
+AssetMetaData *BLK_asset_metadata_create()
 {
   return MEM_new<AssetMetaData>(__func__);
 }
 
-void BKE_asset_metadata_free(AssetMetaData **asset_data)
+void BLK_asset_metadata_free(AssetMetaData **asset_data)
 {
   MEM_delete(*asset_data);
   *asset_data = nullptr;
 }
 
-AssetMetaData *BKE_asset_metadata_copy(const AssetMetaData *source)
+AssetMetaData *BLK_asset_metadata_copy(const AssetMetaData *source)
 {
   return MEM_new<AssetMetaData>(__func__, *source);
 }
@@ -111,14 +111,14 @@ static AssetTag *asset_metadata_tag_add(AssetMetaData *asset_data, const char *c
   return tag;
 }
 
-AssetTag *BKE_asset_metadata_tag_add(AssetMetaData *asset_data, const char *name)
+AssetTag *BLK_asset_metadata_tag_add(AssetMetaData *asset_data, const char *name)
 {
   AssetTag *tag = asset_metadata_tag_add(asset_data, name);
   BLI_uniquename(&asset_data->tags, tag, name, '.', offsetof(AssetTag, name), sizeof(tag->name));
   return tag;
 }
 
-AssetTagEnsureResult BKE_asset_metadata_tag_ensure(AssetMetaData *asset_data, const char *name)
+AssetTagEnsureResult BLK_asset_metadata_tag_ensure(AssetMetaData *asset_data, const char *name)
 {
   AssetTagEnsureResult result = {nullptr};
   if (!name[0]) {
@@ -141,7 +141,7 @@ AssetTagEnsureResult BKE_asset_metadata_tag_ensure(AssetMetaData *asset_data, co
   return result;
 }
 
-void BKE_asset_metadata_tag_remove(AssetMetaData *asset_data, AssetTag *tag)
+void BLK_asset_metadata_tag_remove(AssetMetaData *asset_data, AssetTag *tag)
 {
   BLI_assert(BLI_findindex(&asset_data->tags, tag) >= 0);
   BLI_freelinkN(&asset_data->tags, tag);
@@ -150,18 +150,18 @@ void BKE_asset_metadata_tag_remove(AssetMetaData *asset_data, AssetTag *tag)
   BLI_assert(asset_data->tags.count() == asset_data->tot_tags);
 }
 
-void BKE_asset_library_reference_init_default(AssetLibraryReference *library_ref)
+void BLK_asset_library_reference_init_default(AssetLibraryReference *library_ref)
 {
   *library_ref = AssetLibraryReference();
 }
 
-void BKE_asset_metadata_catalog_id_clear(AssetMetaData *asset_data)
+void BLK_asset_metadata_catalog_id_clear(AssetMetaData *asset_data)
 {
   asset_data->catalog_id = BLI_uuid_nil();
   asset_data->catalog_simple_name[0] = '\0';
 }
 
-void BKE_asset_metadata_catalog_id_set(AssetMetaData *asset_data,
+void BLK_asset_metadata_catalog_id_set(AssetMetaData *asset_data,
                                        const bUUID catalog_id,
                                        const char *catalog_simple_name)
 {
@@ -169,7 +169,7 @@ void BKE_asset_metadata_catalog_id_set(AssetMetaData *asset_data,
   StringRef(catalog_simple_name).trim().copy_utf8_truncated(asset_data->catalog_simple_name);
 }
 
-void BKE_asset_metadata_idprop_ensure(AssetMetaData *asset_data, IDProperty *prop)
+void BLK_asset_metadata_idprop_ensure(AssetMetaData *asset_data, IDProperty *prop)
 {
   using namespace blinder::bke;
   if (!asset_data->properties) {
@@ -180,7 +180,7 @@ void BKE_asset_metadata_idprop_ensure(AssetMetaData *asset_data, IDProperty *pro
   IDP_ReplaceInGroup(asset_data->properties, prop);
 }
 
-IDProperty *BKE_asset_metadata_idprop_find(const AssetMetaData *asset_data, const char *name)
+IDProperty *BLK_asset_metadata_idprop_find(const AssetMetaData *asset_data, const char *name)
 {
   if (!asset_data->properties) {
     return nullptr;
@@ -190,15 +190,15 @@ IDProperty *BKE_asset_metadata_idprop_find(const AssetMetaData *asset_data, cons
 
 /* Queries -------------------------------------------- */
 
-PreviewImage *BKE_asset_metadata_preview_get_from_id(const AssetMetaData * /*asset_data*/,
+PreviewImage *BLK_asset_metadata_preview_get_from_id(const AssetMetaData * /*asset_data*/,
                                                      const ID *owner_id)
 {
-  return BKE_previewimg_id_get(owner_id);
+  return BLK_previewimg_id_get(owner_id);
 }
 
 /* .blend file API -------------------------------------------- */
 
-void BKE_asset_metadata_write(BlendWriter *writer, AssetMetaData *asset_data)
+void BLK_asset_metadata_write(BlendWriter *writer, AssetMetaData *asset_data)
 {
   writer->write_struct(asset_data);
 
@@ -216,7 +216,7 @@ void BKE_asset_metadata_write(BlendWriter *writer, AssetMetaData *asset_data)
   }
 }
 
-void BKE_asset_metadata_read(BlendDataReader *reader, AssetMetaData *asset_data)
+void BLK_asset_metadata_read(BlendDataReader *reader, AssetMetaData *asset_data)
 {
   /* asset_data itself has been read already. */
   asset_data->local_type_info = nullptr;

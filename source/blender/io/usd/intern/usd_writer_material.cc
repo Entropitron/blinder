@@ -9,14 +9,14 @@
 #include "usd_hook.hh"
 #include "usd_utils.hh"
 
-#include "BKE_image.hh"
-#include "BKE_image_format.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_node_legacy_types.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_report.hh"
+#include "BLK_image.hh"
+#include "BLK_image_format.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_node_legacy_types.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_report.hh"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf.hh"
@@ -660,7 +660,7 @@ static void create_uvmap_shader(const USDExporterContext &usd_export_context,
       usd_export_context, usd_material, shader_name, SH_NODE_UVMAP);
 
   if (!uv_shader) {
-    BKE_reportf(reports, RPT_WARNING, "%s: Couldn't create USD shader for UV map", __func__);
+    BLK_reportf(reports, RPT_WARNING, "%s: Couldn't create USD shader for UV map", __func__);
     return;
   }
 
@@ -707,7 +707,7 @@ static void create_transform2d_shader(const USDExporterContext &usd_export_conte
       usd_export_context, usd_material, mapping_node);
 
   if (!transform2d_shader) {
-    BKE_reportf(reports, RPT_WARNING, "%s: Couldn't create USD shader for mapping node", __func__);
+    BLK_reportf(reports, RPT_WARNING, "%s: Couldn't create USD shader for mapping node", __func__);
     return;
   }
 
@@ -814,35 +814,35 @@ static bool has_generated_tiles(const Image *ima)
 
 static bool is_in_memory_texture(Image *ima)
 {
-  return has_generated_tiles(ima) || BKE_image_is_dirty(ima);
+  return has_generated_tiles(ima) || BLK_image_is_dirty(ima);
 }
 
 static bool is_packed_texture(const Image *ima)
 {
-  return BKE_image_has_packedfile(ima);
+  return BLK_image_has_packedfile(ima);
 }
 
 /* Generate a file name for an in-memory image that doesn't have a
  * filepath already defined. */
 static std::string get_in_memory_texture_filename(Image *ima)
 {
-  bool is_dirty = BKE_image_is_dirty(ima);
+  bool is_dirty = BLK_image_is_dirty(ima);
   bool is_generated = has_generated_tiles(ima);
-  bool is_packed = BKE_image_has_packedfile(ima);
+  bool is_packed = BLK_image_has_packedfile(ima);
   bool is_tiled = ima->source == IMA_SRC_TILED;
   if (!(is_generated || is_dirty || is_packed)) {
     return "";
   }
 
   /* Determine the correct file extension from the image format. */
-  ImBuf *imbuf = BKE_image_acquire_ibuf(ima, nullptr, nullptr);
+  ImBuf *imbuf = BLK_image_acquire_ibuf(ima, nullptr, nullptr);
   if (!imbuf) {
     return "";
   }
 
   ImageFormatData imageFormat;
-  BKE_image_format_from_imbuf(&imageFormat, imbuf);
-  BKE_image_release_ibuf(ima, imbuf, nullptr);
+  BLK_image_format_from_imbuf(&imageFormat, imbuf);
+  BLK_image_release_ibuf(ima, imbuf, nullptr);
 
   char file_name[FILE_MAX];
 
@@ -856,9 +856,9 @@ static std::string get_in_memory_texture_filename(Image *ima)
   /* Use the image name for the file name. */
   STRNCPY(file_name, ima->id.name + 2);
 
-  BKE_image_path_ext_from_imformat_ensure(file_name, sizeof(file_name), &imageFormat);
+  BLK_image_path_ext_from_imformat_ensure(file_name, sizeof(file_name), &imageFormat);
 
-  if (is_tiled && !BKE_image_is_filename_tokenized(file_name)) {
+  if (is_tiled && !BLK_image_is_filename_tokenized(file_name)) {
     /* Ensure that the UDIM tag is in. */
     char file_body[FILE_MAX];
     char file_ext[FILE_MAX];
@@ -877,7 +877,7 @@ static void export_in_memory_imbuf(ImBuf *imbuf,
                                    ReportList *reports)
 {
   ImageFormatData imageFormat;
-  BKE_image_format_from_imbuf(&imageFormat, imbuf);
+  BLK_image_format_from_imbuf(&imageFormat, imbuf);
 
   char export_path[FILE_MAX];
   BLI_path_join(export_path, FILE_MAX, export_dir.c_str(), file_name);
@@ -893,8 +893,8 @@ static void export_in_memory_imbuf(ImBuf *imbuf,
 
   CLOG_DEBUG(&LOG, "Exporting in-memory texture to '%s'", export_path);
 
-  if (BKE_imbuf_write_as(imbuf, export_path, &imageFormat, true) == false) {
-    BKE_reportf(
+  if (BLK_imbuf_write_as(imbuf, export_path, &imageFormat, true) == false) {
+    BLK_reportf(
         reports, RPT_WARNING, "USD export: couldn't export in-memory texture to %s", export_path);
   }
 }
@@ -921,18 +921,18 @@ static void export_in_memory_texture(Image *ima,
    * So we have to export it. The export will keep the image state intact,
    * so the exported file will not be associated with the image. */
   if (ima->source != IMA_SRC_TILED) {
-    ImBuf *imbuf = BKE_image_acquire_ibuf(ima, nullptr, nullptr);
+    ImBuf *imbuf = BLK_image_acquire_ibuf(ima, nullptr, nullptr);
     if (!imbuf) {
       return;
     }
 
     export_in_memory_imbuf(imbuf, export_dir, image_abs_path, file_name, allow_overwrite, reports);
-    BKE_image_release_ibuf(ima, imbuf, nullptr);
+    BLK_image_release_ibuf(ima, imbuf, nullptr);
   }
   else {
     eUDIM_TILE_FORMAT tile_format;
     const char *udim_pattern = nullptr;
-    udim_pattern = BKE_image_get_tile_strformat(file_name, &tile_format);
+    udim_pattern = BLK_image_get_tile_strformat(file_name, &tile_format);
     if (tile_format == UDIM_TILE_FORMAT_NONE) {
       return;
     }
@@ -941,18 +941,18 @@ static void export_in_memory_texture(Image *ima,
     ImageUser iuser{};
     for (const ImageTile &tile : ima->tiles) {
       char tile_filepath[FILE_MAX];
-      BKE_image_set_filepath_from_tile_number(
+      BLK_image_set_filepath_from_tile_number(
           tile_filepath, udim_pattern, tile_format, tile.tile_number);
       iuser.tile = tile.tile_number;
 
-      ImBuf *imbuf = BKE_image_acquire_ibuf(ima, &iuser, nullptr);
+      ImBuf *imbuf = BLK_image_acquire_ibuf(ima, &iuser, nullptr);
       if (!imbuf) {
         continue;
       }
 
       export_in_memory_imbuf(
           imbuf, export_dir, image_abs_path, tile_filepath, allow_overwrite, reports);
-      BKE_image_release_ibuf(ima, imbuf, nullptr);
+      BLK_image_release_ibuf(ima, imbuf, nullptr);
     }
     MEM_delete(udim_pattern);
   }
@@ -998,8 +998,8 @@ static void export_packed_texture(const Image *ima,
         BLI_strncpy(file_name + len, tile_number, sizeof(file_name) - len);
       }
       if (ftype != IMB_FTYPE_NONE) {
-        const int imtype = BKE_ftype_to_imtype(ftype, nullptr);
-        BKE_image_path_ext_from_imtype_ensure(file_name, sizeof(file_name), imtype);
+        const int imtype = BLK_ftype_to_imtype(ftype, nullptr);
+        BLK_image_path_ext_from_imtype_ensure(file_name, sizeof(file_name), imtype);
       }
     }
 
@@ -1330,7 +1330,7 @@ static void copy_tiled_textures(const Image *ima,
   get_absolute_path(ima, src_path);
 
   eUDIM_TILE_FORMAT tile_format;
-  const char *udim_pattern = BKE_image_get_tile_strformat(src_path, &tile_format);
+  const char *udim_pattern = BLK_image_get_tile_strformat(src_path, &tile_format);
 
   /* Only <UDIM> tile formats are supported by USD right now. */
   if (tile_format != UDIM_TILE_FORMAT_UDIM) {
@@ -1342,7 +1342,7 @@ static void copy_tiled_textures(const Image *ima,
   /* Copy all tiles. */
   for (const ImageTile &tile : ima->tiles) {
     char src_tile_path[FILE_MAX];
-    BKE_image_set_filepath_from_tile_number(
+    BLK_image_set_filepath_from_tile_number(
         src_tile_path, udim_pattern, tile_format, tile.tile_number);
 
     char dest_filename[FILE_MAXFILE];
@@ -1364,7 +1364,7 @@ static void copy_tiled_textures(const Image *ima,
 
     /* Copy the file. */
     if (BLI_copy(src_tile_path, dest_tile_path) != 0) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_WARNING,
                   "USD export: could not copy texture tile from %s to %s",
                   src_tile_path,
@@ -1402,7 +1402,7 @@ static void copy_single_file(const Image *ima,
 
   /* Copy the file. */
   if (BLI_copy(source_path, dest_path) != 0) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_WARNING,
                 "USD export: could not copy texture from %s to %s",
                 source_path,

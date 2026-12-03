@@ -9,8 +9,8 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_bvhutils.hh"
-#include "BKE_mesh.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_mesh.hh"
 
 #include "ED_transform_snap_object_context.hh"
 #include "ED_view3d.hh"
@@ -120,7 +120,7 @@ static bool raycastMesh(SnapObjectContext *sctx,
 
   /* Test bounding box. */
   if (std::optional<Bounds<float3>> bounds = mesh_eval->bounds_min_max()) {
-    /* Was #BKE_boundbox_ray_hit_check, see: cf6ca226fa58 */
+    /* Was #BLK_boundbox_ray_hit_check, see: cf6ca226fa58 */
     if (!isect_ray_aabb_v3_simple(
             ray_start_local, ray_normal_local, bounds->min, bounds->max, &len_diff, nullptr))
     {

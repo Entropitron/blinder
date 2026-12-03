@@ -12,10 +12,10 @@
 
 #include "asset_library_service.hh"
 
-#include "BKE_appdir.hh"
-#include "BKE_global.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_main.hh"
+#include "BLK_appdir.hh"
+#include "BLK_global.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_main.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
@@ -47,7 +47,7 @@ class AssetLibraryTestBase : public bke::BlenderGTestBase {
     /* G_MAIN is needed for variable expansion in asset library paths.
      * IE {project_root}, {blend_name}, {blend_dir} etc.
      */
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
     G_MAIN = bmain;
 
     const std::string test_files_dir = blinder::tests::flags_test_asset_dir();
@@ -68,7 +68,7 @@ class AssetLibraryTestBase : public bke::BlenderGTestBase {
       temp_library_path_ = "";
     }
 
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
     G_MAIN = nullptr;
   }
 
@@ -76,8 +76,8 @@ class AssetLibraryTestBase : public bke::BlenderGTestBase {
    * The returned path ends in a slash. */
   std::string use_temp_path()
   {
-    BKE_tempdir_init(nullptr);
-    const std::string tempdir = BKE_tempdir_session();
+    BLK_tempdir_init(nullptr);
+    const std::string tempdir = BLK_tempdir_session();
     temp_library_path_ = tempdir + "test-temporary-path" + SEP_STR;
     return temp_library_path_;
   }

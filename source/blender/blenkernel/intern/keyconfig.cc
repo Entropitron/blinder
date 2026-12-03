@@ -20,8 +20,8 @@
 #include "DNA_userdef_types.h"
 #include "DNA_windowmanager_types.h"
 
-#include "BKE_idprop.hh"
-#include "BKE_keyconfig.h" /* own include */
+#include "BLK_idprop.hh"
+#include "BLK_keyconfig.h" /* own include */
 
 #include "MEM_guardedalloc.h"
 
@@ -30,10 +30,10 @@ namespace blinder {
 /* -------------------------------------------------------------------- */
 /** \name Key-Config Preference (UserDef) API
  *
- * \see #BKE_addon_pref_type_init for logic this is bases on.
+ * \see #BLK_addon_pref_type_init for logic this is bases on.
  * \{ */
 
-wmKeyConfigPref *BKE_keyconfig_pref_ensure(UserDef *userdef, const char *kc_idname)
+wmKeyConfigPref *BLK_keyconfig_pref_ensure(UserDef *userdef, const char *kc_idname)
 {
   wmKeyConfigPref *kpt = static_cast<wmKeyConfigPref *>(BLI_findstring(
       &userdef->user_keyconfig_prefs, kc_idname, offsetof(wmKeyConfigPref, idname)));
@@ -54,12 +54,12 @@ wmKeyConfigPref *BKE_keyconfig_pref_ensure(UserDef *userdef, const char *kc_idna
 /* -------------------------------------------------------------------- */
 /** \name Key-Config Preference (RNA Type) API
  *
- * \see #BKE_addon_pref_type_init for logic this is bases on.
+ * \see #BLK_addon_pref_type_init for logic this is bases on.
  * \{ */
 
 static GHash *global_keyconfigpreftype_hash = nullptr;
 
-wmKeyConfigPrefType_Runtime *BKE_keyconfig_pref_type_find(const char *idname, bool quiet)
+wmKeyConfigPrefType_Runtime *BLK_keyconfig_pref_type_find(const char *idname, bool quiet)
 {
   if (idname[0]) {
     wmKeyConfigPrefType_Runtime *kpt_rt;
@@ -83,23 +83,23 @@ wmKeyConfigPrefType_Runtime *BKE_keyconfig_pref_type_find(const char *idname, bo
   return nullptr;
 }
 
-void BKE_keyconfig_pref_type_add(wmKeyConfigPrefType_Runtime *kpt_rt)
+void BLK_keyconfig_pref_type_add(wmKeyConfigPrefType_Runtime *kpt_rt)
 {
   BLI_ghash_insert(global_keyconfigpreftype_hash, kpt_rt->idname, kpt_rt);
 }
 
-void BKE_keyconfig_pref_type_remove(const wmKeyConfigPrefType_Runtime *kpt_rt)
+void BLK_keyconfig_pref_type_remove(const wmKeyConfigPrefType_Runtime *kpt_rt)
 {
   BLI_ghash_remove(global_keyconfigpreftype_hash, kpt_rt->idname, nullptr, MEM_delete_void);
 }
 
-void BKE_keyconfig_pref_type_init()
+void BLK_keyconfig_pref_type_init()
 {
   BLI_assert(global_keyconfigpreftype_hash == nullptr);
   global_keyconfigpreftype_hash = BLI_ghash_str_new(__func__);
 }
 
-void BKE_keyconfig_pref_type_free()
+void BLK_keyconfig_pref_type_free()
 {
   BLI_ghash_free(global_keyconfigpreftype_hash, nullptr, MEM_delete_void);
   global_keyconfigpreftype_hash = nullptr;
@@ -111,9 +111,9 @@ void BKE_keyconfig_pref_type_free()
 /** \name Key-Config Versioning
  * \{ */
 
-void BKE_keyconfig_pref_set_select_mouse(UserDef *userdef, int value, bool override)
+void BLK_keyconfig_pref_set_select_mouse(UserDef *userdef, int value, bool override)
 {
-  wmKeyConfigPref *kpt = BKE_keyconfig_pref_ensure(userdef, WM_KEYCONFIG_STR_DEFAULT);
+  wmKeyConfigPref *kpt = BLK_keyconfig_pref_ensure(userdef, WM_KEYCONFIG_STR_DEFAULT);
   IDProperty *idprop = IDP_GetPropertyFromGroup(kpt->prop, "select_mouse");
   if (!idprop) {
     IDP_AddToGroup(kpt->prop, bke::idprop::create("select_mouse", value).release());
@@ -143,7 +143,7 @@ static void keymap_diff_item_free(wmKeyMapDiffItem *kmdi)
   MEM_delete(kmdi);
 }
 
-void BKE_keyconfig_keymap_filter_item(wmKeyMap *keymap,
+void BLK_keyconfig_keymap_filter_item(wmKeyMap *keymap,
                                       const wmKeyConfigFilterItemParams *params,
                                       bool (*filter_fn)(wmKeyMapItem *kmi, void *user_data),
                                       void *user_data)
@@ -187,13 +187,13 @@ void BKE_keyconfig_keymap_filter_item(wmKeyMap *keymap,
   }
 }
 
-void BKE_keyconfig_pref_filter_items(UserDef *userdef,
+void BLK_keyconfig_pref_filter_items(UserDef *userdef,
                                      const wmKeyConfigFilterItemParams *params,
                                      bool (*filter_fn)(wmKeyMapItem *kmi, void *user_data),
                                      void *user_data)
 {
   for (wmKeyMap &keymap : userdef->user_keymaps) {
-    BKE_keyconfig_keymap_filter_item(&keymap, params, filter_fn, user_data);
+    BLK_keyconfig_keymap_filter_item(&keymap, params, filter_fn, user_data);
   }
 }
 

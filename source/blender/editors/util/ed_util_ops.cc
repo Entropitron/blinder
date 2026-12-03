@@ -19,13 +19,13 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_library.hh"
-#include "BKE_preview_image.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_library.hh"
+#include "BLK_preview_image.hh"
+#include "BLK_report.hh"
 
 #include "ED_render.hh"
 #include "ED_undo.hh"
@@ -92,7 +92,7 @@ static bool lib_id_preview_editing_poll_ex(const ID *id, const char **r_disabled
     }
     return false;
   }
-  if (!BKE_previewimg_id_get_p(id)) {
+  if (!BLK_previewimg_id_get_p(id)) {
     if (r_disabled_hint) {
       *r_disabled_hint = RPT_("Data-block does not support previews");
     }
@@ -135,18 +135,18 @@ static wmOperatorStatus lib_id_load_custom_preview_exec(bContext *C, wmOperator 
   RNA_string_get(op->ptr, "filepath", filepath);
 
   if (!BLI_is_file(filepath)) {
-    BKE_reportf(op->reports, RPT_ERROR, "File not found '%s'", filepath);
+    BLK_reportf(op->reports, RPT_ERROR, "File not found '%s'", filepath);
     return OPERATOR_CANCELLED;
   }
 
   ID *id = lib_id_load_custom_preview_id_get(C, op);
   if (!id) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_ERROR, "Failed to set preview: no ID in context (incorrect context?)");
     return OPERATOR_CANCELLED;
   }
 
-  BKE_previewimg_id_custom_set(id, filepath);
+  BLK_previewimg_id_custom_set(id, filepath);
 
   WM_event_add_notifier(C, NC_ASSET | NA_EDITED, nullptr);
 
@@ -273,10 +273,10 @@ static wmOperatorStatus lib_id_generate_preview_exec(bContext *C, wmOperator * /
 
   lib_id_batch_edit_previews(C, [&](ID *id) {
     if (ED_preview_id_render_is_supported(id, nullptr)) {
-      PreviewImage *preview = BKE_previewimg_id_get(id);
+      PreviewImage *preview = BLK_previewimg_id_get(id);
 
       if (preview) {
-        BKE_previewimg_clear(preview);
+        BLK_previewimg_clear(preview);
       }
 
       ui::icon_render_id(C, nullptr, id, ICON_SIZE_PREVIEW, true);
@@ -338,9 +338,9 @@ static wmOperatorStatus lib_id_generate_preview_from_object_exec(bContext *C, wm
   Object *object_to_render = CTX_data_active_object(C);
 
   lib_id_batch_edit_previews(C, [&](ID *id) {
-    BKE_previewimg_id_free(id);
+    BLK_previewimg_id_free(id);
 
-    PreviewImage *preview_image = BKE_previewimg_id_ensure(id);
+    PreviewImage *preview_image = BLK_previewimg_id_ensure(id);
     ui::icon_render_id_ex(
         C, nullptr, &object_to_render->id, ICON_SIZE_PREVIEW, true, preview_image);
   });
@@ -372,7 +372,7 @@ static bool lib_id_remove_preview_poll(bContext *C)
 
   bool has_any_removable = false;
   lib_id_batch_edit_previews(C, [&](ID *id) {
-    if (BKE_previewimg_id_get(id)) {
+    if (BLK_previewimg_id_get(id)) {
       has_any_removable = true;
     }
   });
@@ -387,7 +387,7 @@ static bool lib_id_remove_preview_poll(bContext *C)
 
 static wmOperatorStatus lib_id_remove_preview_exec(bContext *C, wmOperator * /*op*/)
 {
-  lib_id_batch_edit_previews(C, [&](ID *id) { BKE_previewimg_id_free(id); });
+  lib_id_batch_edit_previews(C, [&](ID *id) { BLK_previewimg_id_free(id); });
 
   WM_event_add_notifier(C, NC_ASSET | NA_EDITED, nullptr);
 
@@ -427,17 +427,17 @@ static wmOperatorStatus lib_id_fake_user_toggle_exec(bContext *C, wmOperator *op
   }
 
   if ((pprop.prop == nullptr) || !idptr || !RNA_struct_is_ID(idptr.type)) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_ERROR, "Incorrect context for running data-block fake user toggling");
     return OPERATOR_CANCELLED;
   }
 
   ID *id = static_cast<ID *>(idptr.data);
 
-  if (!BKE_id_is_editable(CTX_data_main(C), id) ||
+  if (!BLK_id_is_editable(CTX_data_main(C), id) ||
       ELEM(GS(id->name), ID_GR, ID_SCE, ID_SCR, ID_TXT, ID_OB, ID_WS))
   {
-    BKE_report(op->reports, RPT_ERROR, "Data-block type does not support fake user");
+    BLK_report(op->reports, RPT_ERROR, "Data-block type does not support fake user");
     return OPERATOR_CANCELLED;
   }
 
@@ -477,7 +477,7 @@ static wmOperatorStatus lib_id_unlink_exec(bContext *C, wmOperator *op)
   }
 
   if ((pprop.prop == nullptr) || !idptr || !RNA_struct_is_ID(idptr.type)) {
-    BKE_report(
+    BLK_report(
         op->reports, RPT_ERROR, "Incorrect context for running data-block fake user toggling");
     return OPERATOR_CANCELLED;
   }
@@ -517,14 +517,14 @@ static wmOperatorStatus lib_id_override_editable_toggle_exec(bContext *C, wmOper
   const PointerRNA id_ptr = CTX_data_pointer_get_type(C, "id", RNA_ID);
   ID *id = static_cast<ID *>(id_ptr.data);
 
-  const bool is_system_override = BKE_lib_override_library_is_system_defined(bmain, id);
+  const bool is_system_override = BLK_lib_override_library_is_system_defined(bmain, id);
   if (is_system_override) {
     /* A system override is not editable. Make it an editable (non-system-defined) one. */
     id->override_library->flag &= ~LIBOVERRIDE_FLAG_SYSTEM_DEFINED;
   }
   else {
     /* Reset override, which makes it non-editable (i.e. a system define override). */
-    BKE_lib_override_library_id_reset(bmain, id, true);
+    BLK_lib_override_library_id_reset(bmain, id, true);
 
     WM_event_add_notifier(C, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
     WM_event_add_notifier(C, NC_WINDOW, nullptr);

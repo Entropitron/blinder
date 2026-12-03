@@ -7,12 +7,12 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_armature.hh"
-#include "BKE_global.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
+#include "BLK_armature.hh"
+#include "BLK_global.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -60,7 +60,7 @@ class ArmatureBoneCollections : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain = BKE_main_new();
+    bmain = BLK_main_new();
     G_MAIN = bmain;
     STRNCPY(arm.id.name, "ARArmature");
     STRNCPY(bone1.name, "bone1");
@@ -72,7 +72,7 @@ class ArmatureBoneCollections : public bke::BlenderGTestBase {
     BLI_addtail(&bone2.childbase, &bone3); /* bone3 has bone2 as parent. */
 
     arm.runtime = MEM_new<bke::bArmature_Runtime>(__func__);
-    BKE_armature_bone_hash_make(&arm);
+    BLK_armature_bone_hash_make(&arm);
   }
 
   void TearDown() override
@@ -81,9 +81,9 @@ class ArmatureBoneCollections : public bke::BlenderGTestBase {
      * the armature. */
     arm.bonebase.clear_no_delete();
 
-    BKE_libblock_free_datablock(&arm.id, 0);
+    BLK_libblock_free_datablock(&arm.id, 0);
 
-    BKE_main_free(bmain);
+    BLK_main_free(bmain);
     G_MAIN = nullptr;
   }
 };
@@ -1322,7 +1322,7 @@ class ArmatureBoneCollectionsTestList : public bke::BlenderGTestBase {
 
   void TearDown() override
   {
-    BKE_libblock_free_datablock(&arm.id, 0);
+    BLK_libblock_free_datablock(&arm.id, 0);
   }
 
   testing::AssertionResult expect_bcolls(std::vector<std::string> expect_names)
@@ -1561,14 +1561,14 @@ class ArmatureBoneCollectionsLiboverrides : public ArmatureBoneCollectionsTestLi
     ASSERT_STREQ(dst_child2->name, dst_arm.collection_array[3]->name);
     ASSERT_STREQ(dst_child1_0->name, dst_arm.collection_array[4]->name);
 
-    BKE_armature_bone_hash_make(&arm);
-    BKE_armature_bone_hash_make(&dst_arm);
+    BLK_armature_bone_hash_make(&arm);
+    BLK_armature_bone_hash_make(&dst_arm);
   }
 
   void TearDown() override
   {
     ArmatureBoneCollectionsTestList::TearDown();
-    BKE_libblock_free_datablock(&dst_arm.id, 0);
+    BLK_libblock_free_datablock(&dst_arm.id, 0);
   }
 };
 

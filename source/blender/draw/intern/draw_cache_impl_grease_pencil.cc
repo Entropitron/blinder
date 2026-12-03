@@ -8,13 +8,13 @@
  * \brief Grease Pencil API for render engines
  */
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
-#include "BKE_grease_pencil.h"
-#include "BKE_grease_pencil.hh"
-#include "BKE_grease_pencil_fills.hh"
-#include "BKE_material.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
+#include "BLK_grease_pencil.h"
+#include "BLK_grease_pencil.hh"
+#include "BLK_grease_pencil_fills.hh"
+#include "BLK_material.hh"
 
 #include "BLI_array_utils.hh"
 #include "BLI_listbase.hh"
@@ -1533,7 +1533,7 @@ static void grease_pencil_geom_batch_ensure(Object &object,
       const float u_scale = u_scales[curve_i];
       const int mat_id = materials[curve_i];
 
-      MaterialGPencilStyle *gp_style = BKE_gpencil_material_settings(&object, mat_id + 1);
+      MaterialGPencilStyle *gp_style = BLK_gpencil_material_settings(&object, mat_id + 1);
 
       Array<float> radii_lengths;
       const bool is_line = gp_style->mode == GP_MATERIAL_MODE_LINE;
@@ -1982,7 +1982,7 @@ void DRW_grease_pencil_batch_cache_dirty_tag(GreasePencil *grease_pencil, int mo
     return;
   }
   switch (mode) {
-    case BKE_GREASEPENCIL_BATCH_DIRTY_ALL:
+    case BLK_GREASEPENCIL_BATCH_DIRTY_ALL:
       cache->is_dirty = true;
       break;
     default:

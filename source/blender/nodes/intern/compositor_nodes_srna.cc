@@ -18,8 +18,8 @@
 #include "DNA_node_types.h"
 #include "DNA_sequence_types.h"
 
-#include "BKE_idprop.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_idprop.hh"
+#include "BLK_node_runtime.hh"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_iterator.hh"

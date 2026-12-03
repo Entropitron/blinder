@@ -253,7 +253,7 @@ class TestAutoExecCLI(unittest.TestCase):
             "BLENDER_USER_RESOURCES": dirpath_resources(cls.dirpath_temp, config),
         }
         # These take precedence over `BLENDER_USER_RESOURCES` so the user's own
-        # configuration would be used, see `BKE_appdir_folder_id_ex`.
+        # configuration would be used, see `BLK_appdir_folder_id_ex`.
         for varname in (
                 "BLENDER_USER_DATAFILES",
                 "BLENDER_USER_CONFIG",

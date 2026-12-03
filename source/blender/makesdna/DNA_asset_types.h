@@ -57,7 +57,7 @@ enum eAssetImportMethod : int {
 enum eAssetLibrary_Flag : int {
   ASSET_LIBRARY_RELATIVE_PATH = (1 << 0),
   /**
-   * The setting the user controls. Use #BKE_preferences_asset_library_is_available to check if the
+   * The setting the user controls. Use #BLK_preferences_asset_library_is_available to check if the
    * library is used, it also accounts for the repository of extension defined libraries.
    */
   ASSET_LIBRARY_DISABLED = (1 << 1),
@@ -111,7 +111,7 @@ struct AssetMetaData {
   /**
    * Asset Catalog identifier. Should not contain spaces.
    * Mapped to a path in the asset catalog hierarchy by an #AssetCatalogService.
-   * Use #BKE_asset_metadata_catalog_id_set() to ensure a valid ID is set.
+   * Use #BLK_asset_metadata_catalog_id_set() to ensure a valid ID is set.
    */
   struct bUUID catalog_id;
   /**

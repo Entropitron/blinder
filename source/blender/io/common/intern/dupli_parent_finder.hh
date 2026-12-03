@@ -5,7 +5,7 @@
 
 #include "IO_dupli_persistent_id.hh"
 
-#include "BKE_duplilist.hh"
+#include "BLK_duplilist.hh"
 
 #include "BLI_map.hh"
 #include "BLI_set.hh"

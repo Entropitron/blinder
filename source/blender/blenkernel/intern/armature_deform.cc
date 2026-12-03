@@ -31,14 +31,14 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_lattice.hh"
-#include "BKE_mesh.hh"
-#include "BKE_pose.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_lattice.hh"
+#include "BLK_mesh.hh"
+#include "BLK_pose.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -204,7 +204,7 @@ static void b_bone_deform(const bke::PChanBoneConst pchanbone,
   /* Calculate the indices of the 2 affecting b_bone segments. */
   int index;
   float blend;
-  BKE_pchan_bbone_deform_segment_index(pchanbone, co, &index, &blend);
+  BLK_pchan_bbone_deform_segment_index(pchanbone, co, &index, &blend);
 
   mixer.accumulate_bbone(*pchanbone.pchan, co, weight * (1.0f - blend), index);
   mixer.accumulate_bbone(*pchanbone.pchan, co, weight * blend, index + 1);
@@ -270,9 +270,9 @@ static float pchan_bone_deform(const PChanBone pchanbone,
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Armature Deform #BKE_armature_deform_coords API
+/** \name Armature Deform #BLK_armature_deform_coords API
  *
- * #BKE_armature_deform_coords and related functions.
+ * #BLK_armature_deform_coords and related functions.
  * \{ */
 
 namespace bke {
@@ -311,7 +311,7 @@ static ArmatureDeformParams get_armature_deform_params(
     StringRefNull defgrp_name,
     const bool try_use_dverts)
 {
-  const bool dverts_supported = BKE_object_supports_vertex_groups(&ob_target);
+  const bool dverts_supported = BLK_object_supports_vertex_groups(&ob_target);
 
   /* TODO(Sybren): call the still-to-be-written function to assert that the pose is up to date. The
    * armature deform code doesn't use pchan->bone_get(object) but rather takes the armature (for
@@ -336,9 +336,9 @@ static ArmatureDeformParams get_armature_deform_params(
      * - Check whether keeping this consistent across frames gives speedup.
      */
 
-    BKE_pose_ensure_bone_indices(ob_arm);
+    BLK_pose_ensure_bone_indices(ob_arm);
     for (const auto [i, dg] : (defbase)->enumerate()) {
-      bPoseChannel *pchan = BKE_pose_channel_find_name(ob_arm.pose, dg.name);
+      bPoseChannel *pchan = BLK_pose_channel_find_name(ob_arm.pose, dg.name);
       /* Exclude non-deforming bones. */
       Bone *bone = pchan ? pchan->bone_get(*armature) : nullptr;
       if (pchan && !(bone->flag & BONE_NO_DEFORM)) {
@@ -349,7 +349,7 @@ static ArmatureDeformParams get_armature_deform_params(
 
   /* Index of singular vertex group, if used. */
   deform_params.armature_def_nr = dverts_supported ?
-                                      BKE_defgroup_name_index(defbase, defgrp_name) :
+                                      BLK_defgroup_name_index(defbase, defgrp_name) :
                                       -1;
 
 /* TODO using the existing matrices directly is better, but fails tests because old code was
@@ -379,7 +379,7 @@ static void armature_vert_task_with_mixer(const ArmatureDeformParams &params,
   float armature_weight = 1.0f;
   float prevco_weight = 0.0f; /* weight for optional cached vertexcos */
   if (params.armature_def_nr != -1 && dvert) {
-    const float mask_weight = BKE_defvert_find_weight(dvert, params.armature_def_nr);
+    const float mask_weight = BLK_defvert_find_weight(dvert, params.armature_def_nr);
     /* On multi-modifier the mask is used to blend with previous coordinates. */
     if (params.vert_coords_prev) {
       prevco_weight = params.invert_vgroup ? mask_weight : 1.0f - mask_weight;
@@ -625,7 +625,7 @@ static bool verify_armature_deform_valid(const Object &ob_arm)
 
 }  // namespace bke
 
-void BKE_armature_deform_coords_with_curves(const Object &ob_arm,
+void BLK_armature_deform_coords_with_curves(const Object &ob_arm,
                                             const Object &ob_target,
                                             const ListBaseT<bDeformGroup> *defbase,
                                             MutableSpan<float3> vert_coords,
@@ -655,7 +655,7 @@ void BKE_armature_deform_coords_with_curves(const Object &ob_arm,
                               nullptr);
 }
 
-void BKE_armature_deform_coords_with_mesh(const Object &ob_arm,
+void BLK_armature_deform_coords_with_mesh(const Object &ob_arm,
                                           const Object &ob_target,
                                           MutableSpan<float3> vert_coords,
                                           std::optional<Span<float3>> vert_coords_prev,
@@ -674,11 +674,11 @@ void BKE_armature_deform_coords_with_mesh(const Object &ob_arm,
   const ListBaseT<bDeformGroup> *defbase = nullptr;
   if (me_target) {
     /* Use the vertex groups from the evaluated mesh that is being deformed. */
-    defbase = BKE_id_defgroup_list_get(&me_target->id);
+    defbase = BLK_id_defgroup_list_get(&me_target->id);
   }
-  else if (BKE_id_supports_vertex_groups(id_target)) {
+  else if (BLK_id_supports_vertex_groups(id_target)) {
     /* Take the vertex groups from the original object data. */
-    defbase = BKE_id_defgroup_list_get(id_target);
+    defbase = BLK_id_defgroup_list_get(id_target);
   }
 
   Span<MDeformVert> dverts;
@@ -713,7 +713,7 @@ void BKE_armature_deform_coords_with_mesh(const Object &ob_arm,
                               me_target);
 }
 
-void BKE_armature_deform_coords_with_editmesh(
+void BLK_armature_deform_coords_with_editmesh(
     const Object &ob_arm,
     const Object &ob_target,
     MutableSpan<float3> vert_coords,
@@ -727,7 +727,7 @@ void BKE_armature_deform_coords_with_editmesh(
     return;
   }
 
-  const ListBaseT<bDeformGroup> *defbase = BKE_id_defgroup_list_get(
+  const ListBaseT<bDeformGroup> *defbase = BLK_id_defgroup_list_get(
       static_cast<const ID *>(ob_target.data));
   const int cd_dvert_offset = CustomData_get_offset(&bm_target.vdata, CD_MDEFORMVERT);
   bke::armature_deform_editmesh(ob_arm,

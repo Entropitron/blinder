@@ -20,19 +20,19 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_blender_undo.hh"
-#include "BKE_callbacks.hh"
-#include "BKE_context.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_paint.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
-#include "BKE_screen.hh"
-#include "BKE_undo_system.hh"
-#include "BKE_workspace.hh"
+#include "BLK_blender_undo.hh"
+#include "BLK_callbacks.hh"
+#include "BLK_context.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_paint.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
+#include "BLK_screen.hh"
+#include "BLK_undo_system.hh"
+#include "BLK_workspace.hh"
 
 #include "BLO_blend_validate.hh"
 
@@ -92,13 +92,13 @@ bool ED_undo_is_state_valid(bContext *C)
 void ED_undo_group_begin(bContext *C)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
-  BKE_undosys_stack_group_begin(wm->runtime->undo_stack);
+  BLK_undosys_stack_group_begin(wm->runtime->undo_stack);
 }
 
 void ED_undo_group_end(bContext *C)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
-  BKE_undosys_stack_group_end(wm->runtime->undo_stack);
+  BLK_undosys_stack_group_end(wm->runtime->undo_stack);
 }
 
 void ED_undo_push(bContext *C, const char *str, UndoEncodeHints hints)
@@ -139,18 +139,18 @@ void ED_undo_push(bContext *C, const char *str, UndoEncodeHints hints)
   if (wm->runtime->undo_stack->step_active &&
       (wm->runtime->undo_stack->step_active->next == nullptr))
   {
-    BKE_undosys_stack_limit_steps_and_memory(wm->runtime->undo_stack, steps - 1, 0);
+    BLK_undosys_stack_limit_steps_and_memory(wm->runtime->undo_stack, steps - 1, 0);
   }
 
-  push_retval = BKE_undosys_step_push(wm->runtime->undo_stack, C, str, hints);
+  push_retval = BLK_undosys_step_push(wm->runtime->undo_stack, C, str, hints);
 
   if (U.undomemory != 0) {
     const size_t memory_limit = size_t(U.undomemory) * 1024 * 1024;
-    BKE_undosys_stack_limit_steps_and_memory(wm->runtime->undo_stack, -1, memory_limit);
+    BLK_undosys_stack_limit_steps_and_memory(wm->runtime->undo_stack, -1, memory_limit);
   }
 
   if (CLOG_CHECK(&LOG, CLG_LEVEL_DEBUG)) {
-    BKE_undosys_print(wm->runtime->undo_stack);
+    BLK_undosys_print(wm->runtime->undo_stack);
   }
 
   if (push_retval & UNDO_PUSH_RET_OVERRIDE_CHANGED) {
@@ -178,7 +178,7 @@ static void ed_undo_step_pre(bContext *C,
 
   if (G.debug & G_DEBUG_IO) {
     if (bmain->lock != nullptr) {
-      BKE_report(
+      BLK_report(
           reports, RPT_DEBUG, "Checking validity of current .blend file *BEFORE* undo step");
       BLO_main_validate_libraries(bmain, reports);
     }
@@ -188,8 +188,8 @@ static void ed_undo_step_pre(bContext *C,
   {
     /* NOTE: ignore grease pencil for now. */
     wm->op_undo_depth++;
-    BKE_callback_exec_id(
-        bmain, &scene->id, (undo_dir == STEP_UNDO) ? BKE_CB_EVT_UNDO_PRE : BKE_CB_EVT_REDO_PRE);
+    BLK_callback_exec_id(
+        bmain, &scene->id, (undo_dir == STEP_UNDO) ? BLK_CB_EVT_UNDO_PRE : BLK_CB_EVT_REDO_PRE);
     wm->op_undo_depth--;
   }
 }
@@ -213,14 +213,14 @@ static void ed_undo_step_post(bContext *C,
   /* App-Handlers (post). */
   {
     wm->op_undo_depth++;
-    BKE_callback_exec_id(
-        bmain, &scene->id, (undo_dir == STEP_UNDO) ? BKE_CB_EVT_UNDO_POST : BKE_CB_EVT_REDO_POST);
+    BLK_callback_exec_id(
+        bmain, &scene->id, (undo_dir == STEP_UNDO) ? BLK_CB_EVT_UNDO_POST : BLK_CB_EVT_REDO_POST);
     wm->op_undo_depth--;
   }
 
   if (G.debug & G_DEBUG_IO) {
     if (bmain->lock != nullptr) {
-      BKE_report(reports, RPT_INFO, "Checking validity of current .blend file *AFTER* undo step");
+      BLK_report(reports, RPT_INFO, "Checking validity of current .blend file *AFTER* undo step");
       BLO_main_validate_libraries(bmain, reports);
     }
   }
@@ -237,7 +237,7 @@ static void ed_undo_step_post(bContext *C,
 
 
   if (CLOG_CHECK(&LOG, CLG_LEVEL_DEBUG)) {
-    BKE_undosys_print(wm->runtime->undo_stack);
+    BLK_undosys_print(wm->runtime->undo_stack);
   }
 }
 
@@ -259,10 +259,10 @@ static wmOperatorStatus ed_undo_step_direction(bContext *C,
   ed_undo_step_pre(C, wm, step, reports);
 
   if (step == STEP_UNDO) {
-    BKE_undosys_step_undo(wm->runtime->undo_stack, C);
+    BLK_undosys_step_undo(wm->runtime->undo_stack, C);
   }
   else {
-    BKE_undosys_step_redo(wm->runtime->undo_stack, C);
+    BLK_undosys_step_redo(wm->runtime->undo_stack, C);
   }
 
   ed_undo_step_post(C, wm, step, reports);
@@ -280,7 +280,7 @@ static int ed_undo_step_by_name(bContext *C, const char *undo_name, ReportList *
   BLI_assert(undo_name != nullptr);
 
   wmWindowManager *wm = CTX_wm_manager(C);
-  UndoStep *undo_step_from_name = BKE_undosys_step_find_by_name(wm->runtime->undo_stack,
+  UndoStep *undo_step_from_name = BLK_undosys_step_find_by_name(wm->runtime->undo_stack,
                                                                 undo_name);
   if (undo_step_from_name == nullptr) {
     CLOG_ERROR(&LOG, "Step name='%s' not found in current undo stack", undo_name);
@@ -295,7 +295,7 @@ static int ed_undo_step_by_name(bContext *C, const char *undo_name, ReportList *
     return OPERATOR_CANCELLED;
   }
 
-  const int undo_dir_i = BKE_undosys_step_calc_direction(
+  const int undo_dir_i = BLK_undosys_step_calc_direction(
       wm->runtime->undo_stack, undo_step_target, nullptr);
   BLI_assert(ELEM(undo_dir_i, -1, 1));
   const enum eUndoStepDir undo_dir = (undo_dir_i == -1) ? STEP_UNDO : STEP_REDO;
@@ -307,7 +307,7 @@ static int ed_undo_step_by_name(bContext *C, const char *undo_name, ReportList *
 
   ed_undo_step_pre(C, wm, undo_dir, reports);
 
-  BKE_undosys_step_load_data_ex(wm->runtime->undo_stack, C, undo_step_target, nullptr, true);
+  BLK_undosys_step_load_data_ex(wm->runtime->undo_stack, C, undo_step_target, nullptr, true);
 
   ed_undo_step_post(C, wm, undo_dir, reports);
 
@@ -338,7 +338,7 @@ static int ed_undo_step_by_index(bContext *C, const int undo_index, ReportList *
 
   ed_undo_step_pre(C, wm, undo_dir, reports);
 
-  BKE_undosys_step_load_from_index(wm->runtime->undo_stack, C, undo_index);
+  BLK_undosys_step_load_from_index(wm->runtime->undo_stack, C, undo_index);
 
   ed_undo_step_post(C, wm, undo_dir, reports);
 
@@ -366,7 +366,7 @@ void ED_undo_grouped_push(bContext *C, const char *str, UndoEncodeHints hints)
     }
   }
   if (ed_undo_grouped_check_by_name(ustack, str)) {
-    BKE_undosys_stack_clear_active(ustack);
+    BLK_undosys_stack_clear_active(ustack);
   }
 
   /* push as usual */
@@ -434,7 +434,7 @@ static void ed_undo_push_check_id_changes_fn(TaskPool *__restrict pool, void *ta
        * as the #OB_DATA_SUPPORT_EDITMODE below. */
       const ID *key_from = reinterpret_cast<const ID *>(reinterpret_cast<const Key *>(id)->from);
       if (key_from && OB_DATA_SUPPORT_EDITMODE(GS(key_from->name)) &&
-          BKE_object_data_is_in_editmode(nullptr, key_from))
+          BLK_object_data_is_in_editmode(nullptr, key_from))
       {
         continue;
       }
@@ -450,7 +450,7 @@ static void ed_undo_push_check_id_changes_fn(TaskPool *__restrict pool, void *ta
 
       /* Skip data in edit-mode: changes are stored by the modes own undo system and
        * practically all edit-mode operations tag the data being edited. */
-      if (BKE_object_data_is_in_editmode(nullptr, id)) {
+      if (BLK_object_data_is_in_editmode(nullptr, id)) {
         continue;
       }
       modified.store(true); /* Breaks. */
@@ -484,7 +484,7 @@ static bool ed_undo_push_check_id_changes_outside_mode(Main *bmain)
 
   /* Gather modified ID's, skipping ID types that are not stored by undo. */
   Vector<const ID *> ids;
-  const MainListsArray lbarray = BKE_main_lists_get(*bmain);
+  const MainListsArray lbarray = BLK_main_lists_get(*bmain);
   for (const ListBaseT<ID> *lb : lbarray) {
     const ID *id_first = lb->first();
     if ((id_first == nullptr) || !ID_CHECK_UNDO(id_first)) {
@@ -527,12 +527,12 @@ static UndoEncodeHints undo_encode_hints_from_context(bContext *C, const char *s
     return hints;
   }
 
-  /* Match the undo type #BKE_undosys_step_push uses,
+  /* Match the undo type #BLK_undosys_step_push uses,
    * the context is only a fallback when no undo step has been initialized. */
   const UndoType *ut = ustack->step_init ? ustack->step_init->type :
-                                           BKE_undosys_type_from_context(C);
+                                           BLK_undosys_type_from_context(C);
 
-  if (ELEM(ut, nullptr, BKE_UNDOSYS_TYPE_MEMFILE)) {
+  if (ELEM(ut, nullptr, BLK_UNDOSYS_TYPE_MEMFILE)) {
     return hints;
   }
 
@@ -575,14 +575,14 @@ bool ED_undo_is_valid(const bContext *C, const char *undoname)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
   UndoStack *ustack = wm->runtime->undo_stack;
-  return ustack && BKE_undosys_stack_has_undo(ustack, undoname);
+  return ustack && BLK_undosys_stack_has_undo(ustack, undoname);
 }
 
 bool ED_undo_has_redo_step(const bContext *C)
 {
   const wmWindowManager *wm = CTX_wm_manager(C);
   UndoStack *ustack = wm->runtime->undo_stack;
-  return ustack && BKE_undosys_stack_has_redo(ustack);
+  return ustack && BLK_undosys_stack_has_redo(ustack);
 }
 
 bool ED_undo_is_memfile_compatible(const bContext *C)
@@ -593,8 +593,8 @@ bool ED_undo_is_memfile_compatible(const bContext *C)
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   if (view_layer != nullptr) {
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    Object *obact = BKE_view_layer_active_object_get(view_layer);
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    Object *obact = BLK_view_layer_active_object_get(view_layer);
     if (obact != nullptr) {
       if (obact->mode & OB_MODE_EDIT) {
         return false;
@@ -632,8 +632,8 @@ std::optional<UndoEncodeHints> ED_undo_is_legacy_compatible_for_property(bContex
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   if (view_layer != nullptr) {
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    Object *obact = BKE_view_layer_active_object_get(view_layer);
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    Object *obact = BLK_view_layer_active_object_get(view_layer);
     if (obact != nullptr) {
       if (obact->mode & OB_MODE_SCULPT) {
         /* Changing properties while in sculpt mode is expensive due to the paint BVH rebuild.
@@ -662,7 +662,7 @@ std::optional<UndoEncodeHints> ED_undo_is_legacy_compatible_for_property(bContex
                                         /* Only object-data that stores it's own edit-mode
                                          * data tracks it's own undo steps.
                                          * So passing object as null is OK here. */
-                                        BKE_object_data_is_in_editmode(nullptr, id));
+                                        BLK_object_data_is_in_editmode(nullptr, id));
 
         if (is_id_in_editmode == false) {
           bool skip_undo = true;
@@ -732,10 +732,10 @@ static wmOperatorStatus ed_undo_push_exec(bContext *C, wmOperator *op)
      * won't match regular usage, this is just for scripts to do explicit undo pushes. */
     wmWindowManager *wm = CTX_wm_manager(C);
     if (wm->runtime->undo_stack == nullptr) {
-      wm->runtime->undo_stack = BKE_undosys_stack_create();
+      wm->runtime->undo_stack = BLK_undosys_stack_create();
     }
   }
-  char str[BKE_UNDO_STR_MAX];
+  char str[BLK_UNDO_STR_MAX];
   RNA_string_get(op->ptr, "message", str);
   ED_undo_push(C, str);
   return OPERATOR_FINISHED;
@@ -832,7 +832,7 @@ void ED_OT_undo_push(wmOperatorType *ot)
   RNA_def_string(ot->srna,
                  "message",
                  "Add an undo step *function may be moved*",
-                 BKE_UNDO_STR_MAX,
+                 BLK_UNDO_STR_MAX,
                  "Undo Message",
                  "");
 }
@@ -894,7 +894,7 @@ bool ED_undo_operator_repeat(bContext *C, wmOperator *op)
                                         ui::ED_area_type_hud_redo_region_find(area, region_orig) :
                                         nullptr;
     ARegion *region_repeat = redo_region_from_hud ? redo_region_from_hud :
-                                                    BKE_area_find_region_active_win(area);
+                                                    BLK_area_find_region_active_win(area);
 
     if (region_repeat) {
       CTX_wm_region_set(C, region_repeat);
@@ -1029,10 +1029,10 @@ void ED_undo_object_set_active_or_warn(const Main &bmain,
                                        CLG_LogRef *log)
 {
   using namespace blinder::ed;
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  Object *ob_prev = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  Object *ob_prev = BLK_view_layer_active_object_get(view_layer);
   if (ob_prev != ob) {
-    Base *base = BKE_view_layer_base_find(view_layer, ob);
+    Base *base = BLK_view_layer_base_find(view_layer, ob);
     if (base != nullptr) {
       view_layer->basact = base;
       object::base_active_refresh(G_MAIN, scene, view_layer);
@@ -1100,7 +1100,7 @@ void ED_undo_object_editmode_restore_helper(Scene *scene,
 /** \name Undo View Layer Helper Functions
  *
  * Needed because view layer functions such as
- * #BKE_view_layer_array_from_objects_in_edit_mode_unique_data also check visibility,
+ * #BLK_view_layer_array_from_objects_in_edit_mode_unique_data also check visibility,
  * which is not reliable when it comes to object undo operations,
  * since hidden objects can be operated on in the properties editor,
  * and local collections may be used.
@@ -1110,8 +1110,8 @@ Vector<Object *> ED_undo_editmode_objects_from_view_layer(const Main &bmain,
                                                           const Scene *scene,
                                                           ViewLayer *view_layer)
 {
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  Base *baseact = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  Base *baseact = BLK_view_layer_active_base_get(view_layer);
   if ((baseact == nullptr) || (baseact->object->mode & OB_MODE_EDIT) == 0) {
     return {};
   }
@@ -1120,7 +1120,7 @@ Vector<Object *> ED_undo_editmode_objects_from_view_layer(const Main &bmain,
   Vector<Object *> objects(object_data.size());
   /* Base iteration, starting with the active-base to ensure it's the first item in the array.
    * Looping over the active-base twice is OK as the tag check prevents it being handled twice. */
-  for (Base *base = baseact, *base_next = BKE_view_layer_object_bases_get(view_layer)->first();
+  for (Base *base = baseact, *base_next = BLK_view_layer_object_bases_get(view_layer)->first();
        base;
        base = base_next, base_next = base_next ? base_next->next : nullptr)
   {
@@ -1140,8 +1140,8 @@ Vector<Base *> ED_undo_editmode_bases_from_view_layer(const Main &bmain,
                                                       const Scene *scene,
                                                       ViewLayer *view_layer)
 {
-  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
-  Base *baseact = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(bmain, scene, view_layer);
+  Base *baseact = BLK_view_layer_active_base_get(view_layer);
   if ((baseact == nullptr) || (baseact->object->mode & OB_MODE_EDIT) == 0) {
     return {};
   }
@@ -1150,8 +1150,8 @@ Vector<Base *> ED_undo_editmode_bases_from_view_layer(const Main &bmain,
   Vector<Base *> bases;
   /* Base iteration, starting with the active-base to ensure it's the first item in the array.
    * Looping over the active-base twice is OK as the tag check prevents it being handled twice. */
-  for (Base *base = BKE_view_layer_active_base_get(view_layer),
-            *base_next = BKE_view_layer_object_bases_get(view_layer)->first();
+  for (Base *base = BLK_view_layer_active_base_get(view_layer),
+            *base_next = BLK_view_layer_object_bases_get(view_layer)->first();
        base;
        base = base_next, base_next = base_next ? base_next->next : nullptr)
   {
@@ -1174,7 +1174,7 @@ size_t ED_undosys_total_memory_calc(UndoStack *ustack)
 
   for (UndoStep *us = ustack->steps.first(); us != nullptr; us = us->next) {
 #  ifdef WITH_SCULPT_PAINT
-    if (us->type == BKE_UNDOSYS_TYPE_SCULPT) {
+    if (us->type == BLK_UNDOSYS_TYPE_SCULPT) {
       total_memory += ed::sculpt_paint::undo::step_memory_size_get(us);
     }
     else

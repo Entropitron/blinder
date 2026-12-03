@@ -6,10 +6,10 @@
  * \ingroup spnode
  */
 
-#include "BKE_context.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
+#include "BLK_context.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
 
 #include "BLI_string_utf8.hh"
 
@@ -123,7 +123,7 @@ static void bundle_type_string_search_exec(bContext *C, void *data_v, void * /*i
     return;
   }
   nodes::sync_node(*C, *node, nullptr);
-  BKE_main_ensure_invariants(*CTX_data_main(C));
+  BLK_main_ensure_invariants(*CTX_data_main(C));
 
   ED_undo_push(C, "Assign Bundle Type");
 }

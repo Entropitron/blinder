@@ -13,10 +13,10 @@
 #include "BLI_rect.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_camera.h"
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
+#include "BLK_camera.h"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
 
 #include "DNA_camera_types.h"
 #include "DNA_object_types.h"
@@ -64,14 +64,14 @@ static bool WIDGETGROUP_camera_poll(const bContext *C, wmGizmoGroupType * /*gzgt
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *base = BKE_view_layer_active_base_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *base = BLK_view_layer_active_base_get(view_layer);
   if (base && BASE_SELECTABLE(v3d, base)) {
     Object *ob = base->object;
     if (ob->type == OB_CAMERA) {
       const Camera *camera = id_cast<Camera *>(ob->data);
       /* TODO: support overrides. */
-      if (BKE_id_is_editable(CTX_data_main(C), &camera->id)) {
+      if (BLK_id_is_editable(CTX_data_main(C), &camera->id)) {
         return true;
       }
     }
@@ -84,8 +84,8 @@ static void WIDGETGROUP_camera_setup(const bContext *C, wmGizmoGroup *gzgroup)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   const float4x4 &ob_mat = ob->object_to_world();
   float dir[3];
 
@@ -109,7 +109,7 @@ static void WIDGETGROUP_camera_setup(const bContext *C, wmGizmoGroup *gzgroup)
   }
 
   /* focal length
-   * - logic/calculations are similar to BKE_camera_view_frame_ex, better keep in sync */
+   * - logic/calculations are similar to BLK_camera_view_frame_ex, better keep in sync */
   {
     wmGizmo *gz;
     gz = cagzgroup->focal_len = WM_gizmo_new_ptr(gzt_arrow, gzgroup, nullptr);
@@ -147,9 +147,9 @@ static void gizmo_orthoscale_prop_matrix_get(const wmGizmo * /*gz*/,
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
 
-  const Object *ob = static_cast<const Object *>(BKE_view_layer_active_object_get(view_layer));
+  const Object *ob = static_cast<const Object *>(BLK_view_layer_active_object_get(view_layer));
   Camera *camera = id_cast<Camera *>(ob->data);
 
   float gizmo_scale = camera->ortho_scale;
@@ -178,9 +178,9 @@ static void gizmo_orthoscale_prop_matrix_set(const wmGizmo * /*gz*/,
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
 
-  const Object *ob = static_cast<const Object *>(BKE_view_layer_active_object_get(view_layer));
+  const Object *ob = static_cast<const Object *>(BLK_view_layer_active_object_get(view_layer));
   Camera *camera = id_cast<Camera *>(ob->data);
 
   PointerRNA camera_ptr = RNA_pointer_create_discrete(&camera->id, RNA_Camera, camera);
@@ -204,8 +204,8 @@ static void WIDGETGROUP_camera_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   Camera *ca = id_cast<Camera *>(ob->data);
   const float4x4 &ob_mat = ob->object_to_world();
   float dir[3];
@@ -244,9 +244,9 @@ static void WIDGETGROUP_camera_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   const float aspx = float(scene->r.xsch) * scene->r.xasp;
   const float aspy = float(scene->r.ysch) * scene->r.yasp;
   const bool is_ortho = (ca->type == CAM_ORTHO);
-  const int sensor_fit = BKE_camera_sensor_fit(ca->sensor_fit, aspx, aspy);
+  const int sensor_fit = BLK_camera_sensor_fit(ca->sensor_fit, aspx, aspy);
   /* Important to use camera value, not calculated fit since 'AUTO' uses width always. */
-  const float sensor_size = BKE_camera_sensor_size(ca->sensor_fit, ca->sensor_x, ca->sensor_y);
+  const float sensor_size = BLK_camera_sensor_size(ca->sensor_fit, ca->sensor_x, ca->sensor_y);
   wmGizmo *widget = is_ortho ? cagzgroup->ortho_scale : cagzgroup->focal_len;
   /* Only for perspective cameras (orthographic cameras are not scaled). */
   float scale_matrix = 1.0f;
@@ -372,8 +372,8 @@ static void WIDGETGROUP_camera_message_subscribe(const bContext *C,
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Object *ob = BLK_view_layer_active_object_get(view_layer);
   Camera *ca = id_cast<Camera *>(ob->data);
 
   wmMsgSubscribeValue msg_sub_value_gz_tag_refresh{};
@@ -501,8 +501,8 @@ static bool WIDGETGROUP_camera_view_poll(const bContext *C, wmGizmoGroupType * /
    * We could change the rules for when to show. */
   {
     ViewLayer *view_layer = CTX_data_view_layer(C);
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    if (scene->camera != BKE_view_layer_active_object_get(view_layer)) {
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    if (scene->camera != BLK_view_layer_active_object_get(view_layer)) {
       return false;
     }
   }
@@ -517,7 +517,7 @@ static bool WIDGETGROUP_camera_view_poll(const bContext *C, wmGizmoGroupType * /
   if (rv3d->persp == RV3D_CAMOB) {
     if (scene->r.mode & R_BORDER) {
       /* TODO: support overrides. */
-      if (BKE_id_is_editable(CTX_data_main(C), &scene->id)) {
+      if (BLK_id_is_editable(CTX_data_main(C), &scene->id)) {
         return true;
       }
     }
@@ -558,7 +558,7 @@ static void WIDGETGROUP_camera_view_draw_prepare(const bContext *C, wmGizmoGroup
   if (rv3d->persp == RV3D_CAMOB) {
     Scene *scene = CTX_data_scene(C);
     View3D *v3d = CTX_wm_view3d(C);
-    viewgroup->state.view_border = BKE_camera_view_border(
+    viewgroup->state.view_border = BLK_camera_view_border(
         scene, depsgraph, v3d, rv3d, region->winx, region->winy, false, false, true);
     viewgroup->state.roll = rv3d->camroll;
     viewgroup->state.flipped_x = (rv3d->rflag & RV3D_FLIP_X) != 0;

@@ -23,11 +23,11 @@
 #include "BLT_lang.hh"
 #include "BLT_translation.hh"
 
-#include "BKE_autoexec.hh"
-#include "BKE_blender_project.hh"
-#include "BKE_blendfile.hh"
-#include "BKE_global.hh"
-#include "BKE_main.hh"
+#include "BLK_autoexec.hh"
+#include "BLK_blender_project.hh"
+#include "BLK_blendfile.hh"
+#include "BLK_global.hh"
+#include "BLK_main.hh"
 
 #include "IMB_imbuf.hh"
 #include "IMB_metadata.hh"
@@ -123,7 +123,7 @@ static void template_recent_files_tooltip_func(bContext & /*C*/,
   if (!thumb) {
     /* try to load from the blend file itself. */
     BlendThumbnail *data = BLO_thumbnail_from_file(path);
-    thumb = BKE_main_thumbnail_to_imbuf(nullptr, data);
+    thumb = BLK_main_thumbnail_to_imbuf(nullptr, data);
     if (data) {
       MEM_delete(data);
     }
@@ -200,7 +200,7 @@ static void template_recent_file(Layout *layout, const std::string &filepath)
   const char *filename = BLI_path_basename(filepath.c_str());
   PointerRNA ptr = layout->op("WM_OT_open_mainfile",
                               filename,
-                              BKE_blendfile_extension_check(filename) ? ICON_FILE_BLEND :
+                              BLK_blendfile_extension_check(filename) ? ICON_FILE_BLEND :
                                                                         ICON_FILE_BACKUP,
                               wm::OpCallContext::InvokeDefault,
                               UI_ITEM_NONE);
@@ -208,7 +208,7 @@ static void template_recent_file(Layout *layout, const std::string &filepath)
   RNA_boolean_set(&ptr, "display_file_selector", false);
   RNA_boolean_set(&ptr,
                   "use_scripts",
-                  BKE_autoexec_default_trust_source(filepath.c_str(),
+                  BLK_autoexec_default_trust_source(filepath.c_str(),
                                                     {
                                                         .skip_overrides = false,
                                                         .canonicalize = true,
@@ -226,7 +226,7 @@ int template_recent_files(Layout *layout,
                           const RecentFilesFilter filter,
                           const float project_ratio)
 {
-  const std::optional<std::string> project_root = BKE_blender_project_read_callback(
+  const std::optional<std::string> project_root = BLK_blender_project_read_callback(
       G_MAIN, [](const bke::BlenderProject *project) -> std::optional<std::string> {
         if (project == nullptr) {
           return std::nullopt;
@@ -261,7 +261,7 @@ static void template_recent_projects_tooltip_func(bContext & /*C*/,
   const char *path = static_cast<const char *>(argN);
   tooltip_text_field_add(tip, path, {}, TIP_STYLE_NORMAL, TIP_LC_NORMAL);
 
-  if (!BKE_blender_project_dir_is_project(path)) {
+  if (!BLK_blender_project_dir_is_project(path)) {
     tooltip_text_field_add(tip, {}, {}, TIP_STYLE_SPACER, TIP_LC_NORMAL);
     tooltip_text_field_add(tip, TIP_("Project Not Found"), {}, TIP_STYLE_NORMAL, TIP_LC_ALERT);
   }
@@ -271,13 +271,13 @@ int template_recent_projects(Layout *layout, int rows)
 {
   wmOperatorType *ot = WM_operatortype_find("PROJECT_OT_open", false);
 
-  const std::string active_path = BKE_blender_project_read_callback(
+  const std::string active_path = BLK_blender_project_read_callback(
       G_MAIN, [](const bke::BlenderProject *project) -> std::string {
         return project ? project->get_root_path() : "";
       });
 
   int i = 0;
-  for (const RecentProject &project : BKE_blender_project_recent_get()) {
+  for (const RecentProject &project : BLK_blender_project_recent_get()) {
     if (i >= rows) {
       break;
     }

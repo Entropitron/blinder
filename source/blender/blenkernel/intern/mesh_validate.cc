@@ -9,8 +9,8 @@
 #include <algorithm>
 #include <fmt/format.h>
 
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_attribute_math.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_attribute_math.hh"
 #include "CLG_log.h"
 
 #include "DNA_mesh_types.h"
@@ -21,9 +21,9 @@
 #include "BLI_listbase.hh"
 #include "BLI_ordered_edge.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
 
 #include "DEG_depsgraph.hh"
 

@@ -16,19 +16,19 @@
 
 #include "BLI_listbase.hh"
 
-#include "BKE_action.hh"
-#include "BKE_light_linking.h"
-#include "BKE_mesh_types.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_object_types.hh"
+#include "BLK_action.hh"
+#include "BLK_light_linking.h"
+#include "BLK_mesh_types.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_object_types.hh"
 
 namespace blinder::deg {
 
 ObjectRuntimeBackup::ObjectRuntimeBackup(const Depsgraph * /*depsgraph*/)
     : base_flag(0), base_local_view_bits(0)
 {
-  /* TODO(sergey): Use something like BKE_object_runtime_reset(). */
+  /* TODO(sergey): Use something like BLK_object_runtime_reset(). */
   runtime = {};
 }
 
@@ -39,7 +39,7 @@ void ObjectRuntimeBackup::init_from_object(Object *object)
   if (object->light_linking) {
     light_linking_runtime = object->light_linking->runtime;
   }
-  BKE_object_runtime_reset(object);
+  BLK_object_runtime_reset(object);
   /* Keep bounding-box (for now at least). */
   object->runtime->bounds_eval = runtime.bounds_eval;
   /* Object update will override actual object->data to an evaluated version.
@@ -75,7 +75,7 @@ void ObjectRuntimeBackup::backup_pose_channel_runtime_data(Object *object)
       BLI_assert(session_uid.is_generated());
 
       pose_channel_runtime_data.add(session_uid, pchan.runtime);
-      BKE_pose_channel_runtime_reset(&pchan.runtime);
+      BLK_pose_channel_runtime_reset(&pchan.runtime);
     }
   }
 }
@@ -101,7 +101,7 @@ void ObjectRuntimeBackup::restore_to_object(Object *object)
       object->data = data_orig;
 
       /* After that, immediately free the invalidated caches. */
-      BKE_object_free_derived_caches(object);
+      BLK_object_free_derived_caches(object);
     }
     else {
       /* Do same thing as object update: override actual object data pointer with evaluated
@@ -124,7 +124,7 @@ void ObjectRuntimeBackup::restore_to_object(Object *object)
     if (object->id.recalc & ID_RECALC_GEOMETRY) {
       /* Free evaluated caches. */
       object->data = data_orig;
-      BKE_object_free_derived_caches(object);
+      BLK_object_free_derived_caches(object);
     }
     else {
       object->data = object->runtime->data_eval;
@@ -134,7 +134,7 @@ void ObjectRuntimeBackup::restore_to_object(Object *object)
   if (light_linking_runtime) {
     /* Lazily allocate light linking on the evaluated object for the cases when the object is only
      * a receiver or a blocker and does not need its own LightLinking on the original object. */
-    BKE_light_linking_ensure(object);
+    BLK_light_linking_ensure(object);
     object->light_linking->runtime = *light_linking_runtime;
   }
 
@@ -158,7 +158,7 @@ void ObjectRuntimeBackup::restore_modifier_runtime_data(Object *object)
   }
 
   for (ModifierDataBackup &backup : modifier_runtime_data.values()) {
-    const ModifierTypeInfo *modifier_type_info = BKE_modifier_get_info(backup.type);
+    const ModifierTypeInfo *modifier_type_info = BLK_modifier_get_info(backup.type);
     BLI_assert(modifier_type_info != nullptr);
     modifier_type_info->free_runtime_data(backup.runtime);
 
@@ -185,7 +185,7 @@ void ObjectRuntimeBackup::restore_pose_channel_runtime_data(Object *object)
     }
   }
   for (bPoseChannel_Runtime &runtime : pose_channel_runtime_data.values()) {
-    BKE_pose_channel_runtime_free(&runtime);
+    BLK_pose_channel_runtime_free(&runtime);
   }
 }
 

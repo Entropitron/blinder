@@ -17,8 +17,8 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_animsys.hh"
-#include "BKE_layer.hh"
+#include "BLK_animsys.hh"
+#include "BLK_layer.hh"
 
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
@@ -182,11 +182,11 @@ const EnumPropertyItem rna_enum_pitch_quality_items[] = {
 #  include "BLI_string_utf8.hh"
 #  include "BLI_string_utils.hh"
 
-#  include "BKE_anim_data.hh"
-#  include "BKE_context.hh"
-#  include "BKE_global.hh"
-#  include "BKE_node_runtime.hh"
-#  include "BKE_report.hh"
+#  include "BLK_anim_data.hh"
+#  include "BLK_context.hh"
+#  include "BLK_global.hh"
+#  include "BLK_node_runtime.hh"
+#  include "BLK_report.hh"
 
 #  include "WM_api.hh"
 
@@ -310,7 +310,7 @@ static void rna_SceneStrip_scene_set(PointerRNA *ptr, PointerRNA value, ReportLi
 
   MEM_SAFE_DELETE(strip->scene_view_layer_name);
   if (new_scene != nullptr) {
-    strip->scene_view_layer_name = BLI_strdup(BKE_view_layer_default_render(new_scene)->name);
+    strip->scene_view_layer_name = BLI_strdup(BLK_view_layer_default_render(new_scene)->name);
   }
 }
 
@@ -321,7 +321,7 @@ static PointerRNA rna_SceneStrip_view_layer_get(PointerRNA *ptr)
   if (scene == nullptr) {
     return {};
   }
-  ViewLayer *view_layer = BKE_view_layer_find(scene, strip->scene_view_layer_name);
+  ViewLayer *view_layer = BLK_view_layer_find(scene, strip->scene_view_layer_name);
   return RNA_pointer_create_id_subdata(scene->id, RNA_ViewLayer, view_layer);
 }
 
@@ -362,7 +362,7 @@ static void rna_SceneStrip_view_layer_set(PointerRNA *ptr,
   const ViewLayer *view_layer = static_cast<const ViewLayer *>(value.data);
   if (view_layer == nullptr) {
     MEM_delete(strip->scene_view_layer_name);
-    strip->scene_view_layer_name = BLI_strdup(BKE_view_layer_default_render(strip->scene)->name);
+    strip->scene_view_layer_name = BLI_strdup(BLK_view_layer_default_render(strip->scene)->name);
     return;
   }
 
@@ -920,7 +920,7 @@ static void rna_Strip_active_modifier_set(PointerRNA *ptr, PointerRNA value, Rep
   }
 
   if (BLI_findindex(&strip->modifiers, smd) == -1) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Modifier \"%s\" is not in the strip's modifier list", smd->name);
     return;
   }
@@ -1064,7 +1064,7 @@ static void rna_Strip_name_set(PointerRNA *ptr, const char *value)
   seq::strip_unique_name_set(scene, &scene->ed->seqbase, strip);
 
   /* Fix all the animation data which may link to this. */
-  BKE_animdata_fix_paths(scene->id,
+  BLK_animdata_fix_paths(scene->id,
                          "sequence_editor.strips_all",
                          RNA_path_name_to_infix(oldname),
                          RNA_path_name_to_infix(strip->name + 2),
@@ -1320,7 +1320,7 @@ static void rna_Strip_input_set(PointerRNA *ptr,
   Strip *input = static_cast<Strip *>(ptr_value.data);
 
   if (seq::relations_render_loop_check(input, strip)) {
-    BKE_report(reports, RPT_ERROR, "Cannot reassign inputs: recursion detected");
+    BLK_report(reports, RPT_ERROR, "Cannot reassign inputs: recursion detected");
     return;
   }
 
@@ -1609,7 +1609,7 @@ static void rna_SequenceEditor_display_stack(ID *id,
   if (strip_meta != nullptr && strip_meta->type != STRIP_TYPE_META &&
       seq::exists_in_seqbase(strip_meta, &ed->seqbase))
   {
-    BKE_report(reports, RPT_ERROR, "Strip type must be 'META'");
+    BLK_report(reports, RPT_ERROR, "Strip type must be 'META'");
     return;
   }
 
@@ -1718,7 +1718,7 @@ static void rna_StripModifier_name_set(PointerRNA *ptr, const char *value)
   /* fix all the animation data which may link to this */
   std::string rna_path_prefix = fmt::format("sequence_editor.strips_all{}.modifiers",
                                             RNA_path_name_to_infix(strip->name + 2));
-  BKE_animdata_fix_paths(scene->id,
+  BLK_animdata_fix_paths(scene->id,
                          rna_path_prefix,
                          RNA_path_name_to_infix(oldname),
                          RNA_path_name_to_infix(smd->name),
@@ -1830,7 +1830,7 @@ static StripModifierData *rna_Strip_modifier_new(
     ID *scene_id, Strip *strip, ReportList *reports, const char *name, int type)
 {
   if (!seq::strip_supports_modifiers(strip)) {
-    BKE_report(reports, RPT_ERROR, "Strip type does not support modifiers");
+    BLK_report(reports, RPT_ERROR, "Strip type does not support modifiers");
 
     return nullptr;
   }
@@ -1858,7 +1858,7 @@ static void rna_Strip_modifier_remove(ID *scene_id,
   Scene *scene = id_cast<Scene *>(scene_id);
 
   if (seq::modifier_remove(strip, smd) == false) {
-    BKE_report(reports, RPT_ERROR, "Modifier was not found in the stack");
+    BLK_report(reports, RPT_ERROR, "Modifier was not found in the stack");
     return;
   }
 
@@ -1888,7 +1888,7 @@ static void rna_StripModifier_strip_set(PointerRNA *ptr, PointerRNA value, Repor
   Strip *target = static_cast<Strip *>(value.data);
 
   if (target != nullptr && seq::relations_render_loop_check(target, strip)) {
-    BKE_report(reports, RPT_ERROR, "Recursion detected, cannot use this strip");
+    BLK_report(reports, RPT_ERROR, "Recursion detected, cannot use this strip");
     return;
   }
 

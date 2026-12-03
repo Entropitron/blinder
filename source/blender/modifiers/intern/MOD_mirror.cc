@@ -13,10 +13,10 @@
 #include "DNA_mesh_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh_mirror.hh"
-#include "BKE_modifier.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh_mirror.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -65,7 +65,7 @@ static Mesh *mirror_apply_on_axis(MirrorModifierData *mmd,
   int *vert_merge_map = nullptr;
   int vert_merge_map_len;
   Mesh *result = mesh;
-  result = BKE_mesh_mirror_apply_mirror_on_axis_for_modifier(
+  result = BLK_mesh_mirror_apply_mirror_on_axis_for_modifier(
       mmd, ob, result, axis, use_correct_order_on_merge, &vert_merge_map, &vert_merge_map_len);
 
   if (vert_merge_map) {
@@ -78,7 +78,7 @@ static Mesh *mirror_apply_on_axis(MirrorModifierData *mmd,
       Mesh *tmp = result;
       result = geometry::mesh_merge_verts(
           *tmp, Span<int>{vert_merge_map, result->verts_num}, vert_merge_map_len, false);
-      BKE_id_free(nullptr, tmp);
+      BLK_id_free(nullptr, tmp);
     }
     MEM_delete(vert_merge_map);
   }
@@ -100,7 +100,7 @@ static Mesh *mirrorModifier__doMirror(MirrorModifierData *mmd, Object *ob, Mesh 
     result = mirror_apply_on_axis(mmd, ob, result, 1, use_correct_order_on_merge);
     if (tmp != mesh) {
       /* free intermediate results */
-      BKE_id_free(nullptr, tmp);
+      BLK_id_free(nullptr, tmp);
     }
   }
   if (mmd->flag & MOD_MIR_AXIS_Z) {
@@ -108,7 +108,7 @@ static Mesh *mirrorModifier__doMirror(MirrorModifierData *mmd, Object *ob, Mesh 
     result = mirror_apply_on_axis(mmd, ob, result, 2, use_correct_order_on_merge);
     if (tmp != mesh) {
       /* free intermediate results */
-      BKE_id_free(nullptr, tmp);
+      BLK_id_free(nullptr, tmp);
     }
   }
 
@@ -234,7 +234,7 @@ ModifierTypeInfo modifierType_Mirror = {
         eModifierTypeFlag_AcceptsCVs,
     /*icon*/ ICON_MOD_MIRROR,
 
-    /*copy_data*/ BKE_modifier_copydata_generic,
+    /*copy_data*/ BLK_modifier_copydata_generic,
 
     /*deform_verts*/ nullptr,
     /*deform_matrices*/ nullptr,

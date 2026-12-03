@@ -6,8 +6,8 @@
 
 #include "BLI_task.hh"
 
-#include "BKE_attribute_math.hh"
-#include "BKE_mesh.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_mesh.hh"
 
 #include "GEO_foreach_geometry.hh"
 #include "GEO_randomize.hh"
@@ -904,7 +904,7 @@ static Mesh *calc_dual_mesh(const Mesh &src_mesh,
     face_sizes.append(corner_indices.size());
     corner_verts.extend(corner_indices);
   }
-  Mesh *mesh_out = BKE_mesh_new_nomain(
+  Mesh *mesh_out = BLK_mesh_new_nomain(
       vert_positions.size(), new_edges.size(), face_sizes.size(), corner_verts.size());
   bke::mesh_smooth_set(*mesh_out, false);
 

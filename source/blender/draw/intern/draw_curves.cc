@@ -13,8 +13,8 @@
 
 #include "BLI_math_base_c.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_curves.hh"
+#include "BLK_attribute.hh"
+#include "BLK_curves.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_capabilities.hh"

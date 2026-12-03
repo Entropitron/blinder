@@ -21,8 +21,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "BKE_library.hh"
-#include "BKE_screen.hh"
+#include "BLK_library.hh"
+#include "BLK_screen.hh"
 
 #include "WM_api.hh"
 

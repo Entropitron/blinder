@@ -26,22 +26,22 @@
 #include "DNA_screen_types.h"
 #include "DNA_view3d_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_context.hh"
-#include "BKE_customdata.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_key.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_material.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_iterators.hh"
-#include "BKE_mesh_runtime.hh"
-#include "BKE_multires.hh"
-#include "BKE_object.hh"
-#include "BKE_paint.hh"
-#include "BKE_paint_bvh.hh"
-#include "BKE_report.hh"
+#include "BLK_attribute.hh"
+#include "BLK_context.hh"
+#include "BLK_customdata.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_key.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_material.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_iterators.hh"
+#include "BLK_mesh_runtime.hh"
+#include "BLK_multires.hh"
+#include "BLK_object.hh"
+#include "BLK_paint.hh"
+#include "BLK_paint_bvh.hh"
+#include "BLK_report.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -117,16 +117,16 @@ wmOperatorStatus ED_mesh_shapes_join_objects_exec(bContext *C,
       continue;
     }
     found_object = true;
-    if (const Mesh *mesh = BKE_object_get_evaluated_mesh(object_eval)) {
+    if (const Mesh *mesh = BLK_object_get_evaluated_mesh(object_eval)) {
       if (topology_count_matches(*mesh, active_mesh)) {
-        compatible_objects.append({BKE_id_name(ob_iter->id), *mesh});
+        compatible_objects.append({BLK_id_name(ob_iter->id), *mesh});
         continue;
       }
     }
     /* Fall back to the original mesh. */
     const Mesh &mesh_orig = *id_cast<const Mesh *>(ob_iter->data);
     if (topology_count_matches(mesh_orig, active_mesh)) {
-      compatible_objects.append({BKE_id_name(ob_iter->id), mesh_orig});
+      compatible_objects.append({BLK_id_name(ob_iter->id), mesh_orig});
       continue;
     }
     found_non_equal_count = true;
@@ -134,17 +134,17 @@ wmOperatorStatus ED_mesh_shapes_join_objects_exec(bContext *C,
   CTX_DATA_END;
 
   if (!found_object) {
-    BKE_report(reports, RPT_WARNING, "No source mesh objects selected");
+    BLK_report(reports, RPT_WARNING, "No source mesh objects selected");
     return OPERATOR_CANCELLED;
   }
 
   if (found_non_equal_count) {
-    BKE_report(reports, RPT_WARNING, "Selected meshes must have equal numbers of vertices");
+    BLK_report(reports, RPT_WARNING, "Selected meshes must have equal numbers of vertices");
     return OPERATOR_CANCELLED;
   }
 
   if (compatible_objects.is_empty()) {
-    BKE_report(
+    BLK_report(
         reports, RPT_WARNING, "No additional selected meshes with equal vertex count to join");
     return OPERATOR_CANCELLED;
   }
@@ -152,7 +152,7 @@ wmOperatorStatus ED_mesh_shapes_join_objects_exec(bContext *C,
   if (mirror) {
     for (const ObjectInfo &info : compatible_objects) {
       if (!info.name.endswith(".L") && !info.name.endswith(".R")) {
-        BKE_report(reports, RPT_ERROR, "Selected objects' names must use .L or .R suffix");
+        BLK_report(reports, RPT_ERROR, "Selected objects' names must use .L or .R suffix");
         return OPERATOR_CANCELLED;
       }
     }
@@ -160,10 +160,10 @@ wmOperatorStatus ED_mesh_shapes_join_objects_exec(bContext *C,
 
   if (!active_mesh.key) {
     /* Initialize basis shape key with existing mesh. */
-    active_mesh.key = BKE_key_add(bmain, &active_mesh.id);
+    active_mesh.key = BLK_key_add(bmain, &active_mesh.id);
     active_mesh.key->type = KEY_RELATIVE;
-    BKE_keyblock_convert_from_mesh(
-        &active_mesh, active_mesh.key, BKE_keyblock_add(active_mesh.key, nullptr));
+    BLK_keyblock_convert_from_mesh(
+        &active_mesh, active_mesh.key, BLK_keyblock_add(active_mesh.key, nullptr));
   }
 
   int mirror_count = 0;
@@ -173,16 +173,16 @@ wmOperatorStatus ED_mesh_shapes_join_objects_exec(bContext *C,
   for (const ObjectInfo &info : compatible_objects) {
     const std::string name = create_mirrored_name(info.name, mirror);
     if (ensure_keys_exist) {
-      KeyBlock *kb = BKE_keyblock_add(active_mesh.key, name.c_str());
-      BKE_keyblock_convert_from_mesh(&info.mesh, active_mesh.key, kb);
+      KeyBlock *kb = BLK_keyblock_add(active_mesh.key, name.c_str());
+      BLK_keyblock_convert_from_mesh(&info.mesh, active_mesh.key, kb);
       any_keys_added = true;
       if (mirror) {
         ed::object::shape_key_mirror(&active_object, kb, false, mirror_count, mirror_fail_count);
       }
     }
-    else if (KeyBlock *kb = BKE_keyblock_find_name(active_mesh.key, name.c_str())) {
+    else if (KeyBlock *kb = BLK_keyblock_find_name(active_mesh.key, name.c_str())) {
       keys_changed++;
-      BKE_keyblock_update_from_mesh(&info.mesh, kb);
+      BLK_keyblock_update_from_mesh(&info.mesh, kb);
       if (mirror) {
         ed::object::shape_key_mirror(&active_object, kb, false, mirror_count, mirror_fail_count);
       }
@@ -191,10 +191,10 @@ wmOperatorStatus ED_mesh_shapes_join_objects_exec(bContext *C,
 
   if (!ensure_keys_exist) {
     if (keys_changed == 0) {
-      BKE_report(reports, RPT_ERROR, "No name matches between selected objects and shape keys");
+      BLK_report(reports, RPT_ERROR, "No name matches between selected objects and shape keys");
       return OPERATOR_FINISHED;
     }
-    BKE_reportf(reports, RPT_INFO, "Updated %d shape key(s)", keys_changed);
+    BLK_reportf(reports, RPT_INFO, "Updated %d shape key(s)", keys_changed);
   }
 
   if (mirror) {
@@ -233,7 +233,7 @@ BLI_INLINE void mesh_mirror_topo_table_get_meshes(Object *ob,
     mesh_mirror = mesh_eval;
   }
   else if (mesh->runtime->edit_mesh) {
-    bm_mirror = BKE_editmesh_bmesh_get_for_write(ob);
+    bm_mirror = BLK_editmesh_bmesh_get_for_write(ob);
   }
   else {
     mesh_mirror = mesh;
@@ -372,7 +372,7 @@ int ED_mesh_mirror_get_vert(Object *ob, int index)
   bool use_topology = (mesh->editflag & ME_EDIT_MIRROR_TOPO) != 0;
   int index_mirr;
 
-  if (BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob)) {
+  if (BMesh *bm = BLK_editmesh_bmesh_get_for_write(ob)) {
     BMVert *eve, *eve_mirr;
     eve = BM_vert_at_index(bm, index);
     eve_mirr = editbmesh_get_x_mirror_vert(ob, bm, eve, eve->co, index, use_topology);
@@ -631,7 +631,7 @@ bool ED_mesh_pick_face_vert(
 
   if (ED_mesh_pick_face(C, ob, mval, dist_px, &face_index)) {
     const Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
-    const Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob_eval);
+    const Mesh *mesh_eval = BLK_object_get_evaluated_mesh(ob_eval);
     if (!mesh_eval) {
       return false;
     }
@@ -707,7 +707,7 @@ bool ED_mesh_pick_edge(bContext *C, Object *ob, const int mval[2], uint dist_px,
 
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph);
   ED_view3d_select_id_validate(&vc);
-  Base *base = BKE_view_layer_base_find(vc.view_layer, vc.obact);
+  Base *base = BLK_view_layer_base_find(vc.view_layer, vc.obact);
   DRW_select_buffer_context_create(vc.depsgraph, {base}, SCE_SELECT_EDGE);
 
   uint edge_idx_best = ORIGINDEX_NONE;
@@ -808,7 +808,7 @@ bool ED_mesh_pick_vert(
   }
   else {
     const Object *ob_eval = DEG_get_evaluated(vc.depsgraph, ob);
-    const Mesh *mesh_eval = BKE_object_get_evaluated_mesh(ob_eval);
+    const Mesh *mesh_eval = BLK_object_get_evaluated_mesh(ob_eval);
     ARegion *region = vc.region;
     RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
 
@@ -832,7 +832,7 @@ bool ED_mesh_pick_vert(
     data.v_idx_best = -1;
     data.hide_vert = *attributes.lookup<bool>(".hide_vert", bke::AttrDomain::Point);
 
-    BKE_mesh_foreach_mapped_vert(mesh_eval, ed_mesh_pick_vert__mapFunc, &data, MESH_FOREACH_NOP);
+    BLK_mesh_foreach_mapped_vert(mesh_eval, ed_mesh_pick_vert__mapFunc, &data, MESH_FOREACH_NOP);
 
     if (data.v_idx_best == -1) {
       return false;
@@ -849,7 +849,7 @@ MDeformVert *ED_mesh_active_dvert_get_em(Object *ob, BMVert **r_eve)
   if (ob->mode & OB_MODE_EDIT && ob->type == OB_MESH) {
     Mesh *mesh = id_cast<Mesh *>(ob->data);
     if (!mesh->vertex_group_names.is_empty()) {
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(mesh);
       const int cd_dvert_offset = CustomData_get_offset(&bm->vdata, CD_MDEFORMVERT);
 
       if (cd_dvert_offset != -1) {
@@ -874,7 +874,7 @@ MDeformVert *ED_mesh_active_dvert_get_em(Object *ob, BMVert **r_eve)
 MDeformVert *ED_mesh_active_dvert_get_ob(Object *ob, int *r_index)
 {
   Mesh *mesh = id_cast<Mesh *>(ob->data);
-  int index = BKE_mesh_mselect_active_get(mesh, ME_VSEL);
+  int index = BLK_mesh_mselect_active_get(mesh, ME_VSEL);
   if (r_index) {
     *r_index = index;
   }
@@ -910,7 +910,7 @@ void EDBM_mesh_stats_multi(const Span<Object *> objects, int totelem[3], int tot
   }
 
   for (Object *obedit : objects) {
-    const BMesh *bm = BKE_editmesh_bmesh_get(obedit);
+    const BMesh *bm = BLK_editmesh_bmesh_get(obedit);
     if (totelem) {
       totelem[0] += bm->totvert;
       totelem[1] += bm->totedge;
@@ -928,7 +928,7 @@ void EDBM_mesh_elem_index_ensure_multi(const Span<Object *> objects, const char 
 {
   int elem_offset[4] = {0, 0, 0, 0};
   for (Object *obedit : objects) {
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
     BM_mesh_elem_index_ensure_ex(bm, htype, elem_offset);
   }
 }
@@ -940,7 +940,7 @@ static wmOperatorStatus mesh_reorder_vertices_spatial_exec(bContext *C, wmOperat
 
   if (ob->mode == OB_MODE_SCULPT && mesh->flag & ME_SCULPT_DYNAMIC_TOPOLOGY) {
     /* Dyntopo not supported. */
-    BKE_report(op->reports, RPT_INFO, "Not supported in dynamic topology sculpting");
+    BLK_report(op->reports, RPT_INFO, "Not supported in dynamic topology sculpting");
     return OPERATOR_CANCELLED;
   }
 
@@ -966,7 +966,7 @@ static wmOperatorStatus mesh_reorder_vertices_spatial_exec(bContext *C, wmOperat
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, ob);
 
-  BKE_report(op->reports, RPT_INFO, "Mesh faces and vertices reordered spatially");
+  BLK_report(op->reports, RPT_INFO, "Mesh faces and vertices reordered spatially");
 
   return OPERATOR_FINISHED;
 }

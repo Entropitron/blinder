@@ -17,7 +17,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_cryptomatte.hh"
+#include "BLK_cryptomatte.hh"
 
 #include "IMB_colormanagement.hh"
 

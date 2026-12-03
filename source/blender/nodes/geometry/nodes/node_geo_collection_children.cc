@@ -7,8 +7,8 @@
 
 #include "DNA_collection_types.h"
 
-#include "BKE_collection.hh"
-#include "BKE_lib_id.hh"
+#include "BLK_collection.hh"
+#include "BLK_lib_id.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -64,7 +64,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   }
 
   std::ranges::sort(child_collections, [](const Collection *a, const Collection *b) {
-    return BLI_strcasecmp_natural(BKE_id_name(a->id), BKE_id_name(b->id)) < 0;
+    return BLI_strcasecmp_natural(BLK_id_name(a->id), BLK_id_name(b->id)) < 0;
   });
 
   Vector<Object *> child_objects;
@@ -91,7 +91,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   }
 
   std::ranges::sort(child_objects, [](const Object *a, const Object *b) {
-    return BLI_strcasecmp_natural(BKE_id_name(a->id), BKE_id_name(b->id)) < 0;
+    return BLI_strcasecmp_natural(BLK_id_name(a->id), BLK_id_name(b->id)) < 0;
   });
 
   params.set_output("Objects"_ustr, GList::from_container(std::move(child_objects)));

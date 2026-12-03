@@ -16,7 +16,7 @@
 
 #include "../mathutils/mathutils.hh"
 
-#include "BKE_context.hh"
+#include "BLK_context.hh"
 
 #include "WM_message.hh"
 

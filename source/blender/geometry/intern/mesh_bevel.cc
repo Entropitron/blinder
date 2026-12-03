@@ -29,12 +29,12 @@
 #include "BLI_span.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_filters.hh"
-#include "BKE_attribute_math.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_filters.hh"
+#include "BLK_attribute_math.hh"
 
-#include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_mapping.hh"
 
 #include "GEO_mesh_bevel.hh"
 #include "GEO_mesh_selection.hh"
@@ -7453,11 +7453,11 @@ static std::optional<Mesh *> build_output_mesh(const BevelState &state,
   const int n_new_faces = emesh.new_faces_num();
   const int n_new_corners = int(new_corner_verts.size());
 
-  Mesh *dst = BKE_mesh_new_nomain(n_surv_verts + n_new_verts,
+  Mesh *dst = BLK_mesh_new_nomain(n_surv_verts + n_new_verts,
                                   n_surv_edges + n_new_edges,
                                   n_surv_faces + n_new_faces,
                                   n_surv_corners + n_new_corners);
-  BKE_mesh_copy_parameters_for_eval(dst, &src_mesh);
+  BLK_mesh_copy_parameters_for_eval(dst, &src_mesh);
 
   MutableSpan<float3> dst_positions = dst->vert_positions_for_write();
   MutableSpan<int2> dst_edges = dst->edges_for_write();

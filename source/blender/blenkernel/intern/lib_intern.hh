@@ -8,13 +8,13 @@
 
 #pragma once
 
-#include "BKE_lib_remap.hh"
+#include "BLK_lib_remap.hh"
 
 namespace blinder {
 
-extern BKE_library_free_notifier_reference_cb free_notifier_reference_cb;
+extern BLK_library_free_notifier_reference_cb free_notifier_reference_cb;
 
-extern BKE_library_remap_editor_id_reference_cb remap_editor_id_reference_cb;
+extern BLK_library_remap_editor_id_reference_cb remap_editor_id_reference_cb;
 
 struct ID;
 struct Main;

@@ -11,7 +11,7 @@
 #include "DNA_object_force_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_softbody.h"
+#include "BLK_softbody.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"

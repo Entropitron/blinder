@@ -4,8 +4,8 @@
 
 #include "usd_reader_instance.hh"
 
-#include "BKE_lib_id.hh"
-#include "BKE_object.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_object.hh"
 
 #include "DNA_collection_types.h"
 #include "DNA_object_types.h"
@@ -14,7 +14,7 @@ namespace blinder::io::usd {
 
 void USDInstanceReader::create_object(Main *bmain)
 {
-  this->object_ = BKE_object_add_only_object(bmain, OB_EMPTY, name_.c_str());
+  this->object_ = BLK_object_add_only_object(bmain, OB_EMPTY, name_.c_str());
   this->object_->data = nullptr;
   this->object_->instance_collection = nullptr;
   this->object_->transflag |= OB_DUPLICOLLECTION;

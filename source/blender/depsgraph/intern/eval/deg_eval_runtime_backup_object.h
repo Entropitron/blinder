@@ -13,7 +13,7 @@
 #include "DNA_object_types.h"
 #include "DNA_session_uid_types.h"
 
-#include "BKE_object_types.hh"
+#include "BLK_object_types.hh"
 
 #include "BLI_map.hh"
 

@@ -18,15 +18,15 @@
 
 #include "DNA_object_types.h"
 
-#include "BKE_attribute.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_customdata.hh"
-#include "BKE_mesh.hh"
-#include "BKE_paint.hh"
-#include "BKE_paint_bvh.hh"
-#include "BKE_subdiv_ccg.hh"
-#include "BKE_subdiv_eval.hh"
+#include "BLK_attribute.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_customdata.hh"
+#include "BLK_mesh.hh"
+#include "BLK_paint.hh"
+#include "BLK_paint_bvh.hh"
+#include "BLK_subdiv_ccg.hh"
+#include "BLK_subdiv_eval.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -581,7 +581,7 @@ BLI_NOINLINE static void ensure_vbos_allocated_bmesh(const Object &object,
         if (!vbos[i]) {
           vbos[i] = gpu::VertBufPtr(GPU_vertbuf_create_with_format(format));
         }
-        const Set<BMFace *, 0> &faces = BKE_pbvh_bmesh_node_faces(
+        const Set<BMFace *, 0> &faces = BLK_pbvh_bmesh_node_faces(
             &const_cast<bke::pbvh::BMeshNode &>(nodes[i]));
         const int verts_num = count_visible_tris_bmesh(faces) * 3;
         GPU_vertbuf_data_alloc(*vbos[i], verts_num);
@@ -702,7 +702,7 @@ BLI_NOINLINE static void update_face_sets_mesh(const Object &object,
 
             uchar4 fset_color(UCHAR_MAX);
             if (id != color_default) {
-              BKE_paint_face_set_overlay_color_get(id, color_seed, fset_color);
+              BLK_paint_face_set_overlay_color_get(id, color_seed, fset_color);
             }
             else {
               /* Skip for the default color face set to render it white. */
@@ -776,7 +776,7 @@ BLI_NOINLINE static void fill_positions_grids(const Object &object,
   const Span<bke::pbvh::GridsNode> nodes = pbvh.nodes<bke::pbvh::GridsNode>();
   const SubdivCCG &subdiv_ccg = *object.runtime->sculpt_session->subdiv_ccg;
   const Span<float3> positions = subdiv_ccg.positions;
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   ensure_vbos_allocated_grids(object, position_format(), use_flat_layout, node_mask, vbos);
   node_mask.foreach_index(
       [&](const int i) {
@@ -822,7 +822,7 @@ BLI_NOINLINE static void fill_normals_grids(const Object &object,
   const SubdivCCG &subdiv_ccg = *object.runtime->sculpt_session->subdiv_ccg;
   const Span<float3> positions = subdiv_ccg.positions;
   const Span<float3> normals = subdiv_ccg.normals;
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   const Span<int> grid_to_face_map = subdiv_ccg.grid_to_face_map;
   const bke::AttributeAccessor attributes = orig_mesh_data.attributes;
   const VArraySpan sharp_faces = *attributes.lookup<bool>("sharp_face", bke::AttrDomain::Face);
@@ -885,7 +885,7 @@ BLI_NOINLINE static void fill_masks_grids(const Object &object,
   const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   const Span<bke::pbvh::GridsNode> nodes = pbvh.nodes<bke::pbvh::GridsNode>();
   const SubdivCCG &subdiv_ccg = *object.runtime->sculpt_session->subdiv_ccg;
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   const Span<float> masks = subdiv_ccg.masks;
   ensure_vbos_allocated_grids(object, mask_format(), use_flat_layout, node_mask, vbos);
   if (!masks.is_empty()) {
@@ -936,7 +936,7 @@ BLI_NOINLINE static void fill_face_sets_grids(const Object &object,
   const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   const Span<bke::pbvh::GridsNode> nodes = pbvh.nodes<bke::pbvh::GridsNode>();
   const SubdivCCG &subdiv_ccg = *object.runtime->sculpt_session->subdiv_ccg;
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   const int color_default = orig_mesh_data.face_set_default;
   const int color_seed = orig_mesh_data.face_set_seed;
   const Span<int> grid_to_face_map = subdiv_ccg.grid_to_face_map;
@@ -956,7 +956,7 @@ BLI_NOINLINE static void fill_face_sets_grids(const Object &object,
             uchar4 color{UCHAR_MAX};
             const int fset = face_sets[grid_to_face_map[grids[i]]];
             if (fset != color_default) {
-              BKE_paint_face_set_overlay_color_get(fset, color_seed, color);
+              BLK_paint_face_set_overlay_color_get(fset, color_seed, color);
             }
 
             std::fill_n(data, verts_per_grid, color);
@@ -1012,7 +1012,7 @@ static void calc_node_uvs_for_flat_layout(const SubdivCCG &subdiv_ccg,
                                           Span<int> grids,
                                           MutableSpan<float2> result)
 {
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   const int grid_size_1 = key.grid_size - 1;
   const int grid_area_1 = grid_size_1 * grid_size_1;
   const int verts_per_grid = grid_area_1 * 4;
@@ -1127,7 +1127,7 @@ static void calc_node_uvs_for_standard_layout(const SubdivCCG &subdiv_ccg,
                                               Span<int> grids,
                                               MutableSpan<float2> result)
 {
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   const int grid_size = key.grid_size;
   const int grid_area = key.grid_area;
 
@@ -1255,7 +1255,7 @@ static void interpolate_vert_data_for_flat_layout(const SubdivCCG &subdiv_ccg,
   using Converter = AttributeConverter<T>;
   using VBOType = typename Converter::VBOType;
 
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   const int grid_size_1 = key.grid_size - 1;
   const int grid_area_1 = grid_size_1 * grid_size_1;
   const int verts_per_grid = grid_area_1 * 4;
@@ -1348,7 +1348,7 @@ static void interpolate_vert_data_for_standard_layout(const SubdivCCG &subdiv_cc
   using Converter = AttributeConverter<T>;
   using VBOType = typename Converter::VBOType;
 
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   const int grid_size = key.grid_size;
   const int grid_area = key.grid_area;
 
@@ -1438,7 +1438,7 @@ static void interpolate_corner_data_for_flat_layout(const SubdivCCG &subdiv_ccg,
   using Converter = AttributeConverter<T>;
   using VBOType = typename Converter::VBOType;
 
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   const int grid_size_1 = key.grid_size - 1;
   const int grid_area_1 = grid_size_1 * grid_size_1;
   const int verts_per_grid = grid_area_1 * 4;
@@ -1528,7 +1528,7 @@ static void interpolate_corner_data_for_standard_layout(const SubdivCCG &subdiv_
   using Converter = AttributeConverter<T>;
   using VBOType = typename Converter::VBOType;
 
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   const int grid_size = key.grid_size;
   const int grid_area = key.grid_area;
 
@@ -1615,7 +1615,7 @@ static void fill_face_data_grids(const SubdivCCG &subdiv_ccg,
   using Converter = AttributeConverter<T>;
   using VBOType = typename Converter::VBOType;
 
-  const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+  const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
   const int verts_per_grid = use_flat_layout ? (key.grid_size - 1) * (key.grid_size - 1) * 4 :
                                                key.grid_area;
   VBOType *dst = vbo.data<VBOType>().data();
@@ -1729,7 +1729,7 @@ BLI_NOINLINE static void update_positions_bmesh(const Object &object,
       [&](const int i) {
         float3 *data = vbos[i]->data<float3>().data();
         for (const BMFace *face :
-             BKE_pbvh_bmesh_node_faces(&const_cast<bke::pbvh::BMeshNode &>(nodes[i])))
+             BLK_pbvh_bmesh_node_faces(&const_cast<bke::pbvh::BMeshNode &>(nodes[i])))
         {
           if (BM_elem_flag_test(face, BM_ELEM_HIDDEN)) {
             continue;
@@ -1758,7 +1758,7 @@ BLI_NOINLINE static void update_normals_bmesh(const Object &object,
       [&](const int i) {
         short4 *data = vbos[i]->data<short4>().data();
         for (const BMFace *face :
-             BKE_pbvh_bmesh_node_faces(&const_cast<bke::pbvh::BMeshNode &>(nodes[i])))
+             BLK_pbvh_bmesh_node_faces(&const_cast<bke::pbvh::BMeshNode &>(nodes[i])))
         {
           if (BM_elem_flag_test(face, BM_ELEM_HIDDEN)) {
             continue;
@@ -1796,7 +1796,7 @@ BLI_NOINLINE static void update_masks_bmesh(const Object &object,
         [&](const int i) {
           float *data = vbos[i]->data<float>().data();
           for (const BMFace *face :
-               BKE_pbvh_bmesh_node_faces(&const_cast<bke::pbvh::BMeshNode &>(nodes[i])))
+               BLK_pbvh_bmesh_node_faces(&const_cast<bke::pbvh::BMeshNode &>(nodes[i])))
           {
             if (BM_elem_flag_test(face, BM_ELEM_HIDDEN)) {
               continue;
@@ -1836,7 +1836,7 @@ BLI_NOINLINE static void update_face_sets_bmesh(const Object &object,
         [&](const int i) {
           uchar4 *data = vbos[i]->data<uchar4>().data();
           for (const BMFace *face :
-               BKE_pbvh_bmesh_node_faces(&const_cast<bke::pbvh::BMeshNode &>(nodes[i])))
+               BLK_pbvh_bmesh_node_faces(&const_cast<bke::pbvh::BMeshNode &>(nodes[i])))
           {
             if (BM_elem_flag_test(face, BM_ELEM_HIDDEN)) {
               continue;
@@ -1844,7 +1844,7 @@ BLI_NOINLINE static void update_face_sets_bmesh(const Object &object,
             uchar4 color{UCHAR_MAX};
             const int fset = bmesh_cd_face_get<int>(*face, offset);
             if (fset != color_default) {
-              BKE_paint_face_set_overlay_color_get(fset, color_seed, color);
+              BLK_paint_face_set_overlay_color_get(fset, color_seed, color);
             }
             std::fill_n(data, 3, color);
             data += 3;
@@ -1886,7 +1886,7 @@ BLI_NOINLINE static void update_generic_attribute_bmesh(const Object &object,
   node_mask.foreach_index(
       [&](const int i) {
         bke::attribute_math::to_static_type(attr.type, [&]<typename T>() {
-          const auto &faces = BKE_pbvh_bmesh_node_faces(
+          const auto &faces = BLK_pbvh_bmesh_node_faces(
               &const_cast<bke::pbvh::BMeshNode &>(nodes[i]));
           if constexpr (!std::is_void_v<typename AttributeConverter<T>::VBOType>) {
             switch (attr.domain) {
@@ -1992,7 +1992,7 @@ static int create_tri_index_grids(const Span<int> grid_indices,
     for (int y = 0; y < gridsize - skip; y += skip) {
       for (int x = 0; x < gridsize - skip; x += skip) {
         /* Skip hidden grid face */
-        if (!gh.is_empty() && BKE_paint_is_grid_face_hidden(gh, gridsize, x, y)) {
+        if (!gh.is_empty() && BLK_paint_is_grid_face_hidden(gh, gridsize, x, y)) {
           continue;
         }
         /* Indices in a Clockwise QUAD disposition. */
@@ -2030,7 +2030,7 @@ static int create_tri_index_grids_flat_layout(const Span<int> grid_indices,
     for (int y = 0; y < gridsize - skip; y += skip) {
       for (int x = 0; x < gridsize - skip; x += skip) {
         /* Skip hidden grid face */
-        if (!gh.is_empty() && BKE_paint_is_grid_face_hidden(gh, gridsize, x, y)) {
+        if (!gh.is_empty() && BLK_paint_is_grid_face_hidden(gh, gridsize, x, y)) {
           continue;
         }
 
@@ -2085,7 +2085,7 @@ static void create_lines_index_grids(const Span<int> grid_indices,
     for (int y = 0; y < gridsize - skip; y += skip) {
       for (int x = 0; x < gridsize - skip; x += skip) {
         /* Skip hidden grid face */
-        if (!gh.is_empty() && BKE_paint_is_grid_face_hidden(gh, gridsize, x, y)) {
+        if (!gh.is_empty() && BLK_paint_is_grid_face_hidden(gh, gridsize, x, y)) {
           continue;
         }
         /* Indices in a Clockwise QUAD disposition. */
@@ -2134,7 +2134,7 @@ static void create_lines_index_grids_flat_layout(const Span<int> grid_indices,
     for (int y = 0; y < gridsize - skip; y += skip) {
       for (int x = 0; x < gridsize - skip; x += skip) {
         /* Skip hidden grid face */
-        if (!gh.is_empty() && BKE_paint_is_grid_face_hidden(gh, gridsize, x, y)) {
+        if (!gh.is_empty() && BLK_paint_is_grid_face_hidden(gh, gridsize, x, y)) {
           continue;
         }
 
@@ -2438,7 +2438,7 @@ Span<gpu::IndexBufPtr> DrawCacheImpl::ensure_lines_indices(const Object &object,
       nodes_to_calculate.foreach_index(
           [&](const int i) {
             const SubdivCCG &subdiv_ccg = *object.runtime->sculpt_session->subdiv_ccg;
-            const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+            const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
             ibos[i] = create_lines_index_grids(
                 key, subdiv_ccg.grid_hidden, coarse, nodes[i].grids(), use_flat_layout_[i]);
           },
@@ -2449,7 +2449,7 @@ Span<gpu::IndexBufPtr> DrawCacheImpl::ensure_lines_indices(const Object &object,
       const Span<bke::pbvh::BMeshNode> nodes = pbvh.nodes<bke::pbvh::BMeshNode>();
       nodes_to_calculate.foreach_index(
           [&](const int i) {
-            const Set<BMFace *, 0> &faces = BKE_pbvh_bmesh_node_faces(
+            const Set<BMFace *, 0> &faces = BLK_pbvh_bmesh_node_faces(
                 &const_cast<bke::pbvh::BMeshNode &>(nodes[i]));
             const int visible_faces_num = count_visible_tris_bmesh(faces);
             ibos[i] = create_lines_index_bmesh(faces, visible_faces_num);
@@ -2639,7 +2639,7 @@ Span<gpu::IndexBufPtr> DrawCacheImpl::ensure_tri_indices(const Object &object,
           node_mask, memory, [&](const int i) { return !ibos[i]; });
 
       const SubdivCCG &subdiv_ccg = *object.runtime->sculpt_session->subdiv_ccg;
-      const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
+      const CCGKey key = BLK_subdiv_ccg_key_top_level(subdiv_ccg);
 
       nodes_to_calculate.foreach_index(
           [&](const int i) {

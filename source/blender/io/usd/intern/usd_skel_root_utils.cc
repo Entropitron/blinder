@@ -9,7 +9,7 @@
 #include <pxr/usd/usdSkel/bindingAPI.h>
 #include <pxr/usd/usdSkel/root.h>
 
-#include "BKE_report.hh"
+#include "BLK_report.hh"
 
 #include "WM_types.hh"
 
@@ -113,7 +113,7 @@ void create_skel_roots(pxr::UsdStageRefPtr stage, const USDExportParams &params)
       converted_to_usdskel = true;
     }
     else {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_WARNING,
                   "%s: Couldn't find a common Xform ancestor for skinned prim %s "
                   "and skeleton %s to convert to a USD SkelRoot. "

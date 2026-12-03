@@ -8,8 +8,8 @@
 
 #include "BLI_span.hh"
 
-#include "BKE_lattice.hh"
-#include "BKE_object.hh"
+#include "BLK_lattice.hh"
+#include "BLK_object.hh"
 
 #include "DNA_curve_types.h"
 #include "DNA_lattice_types.h"
@@ -33,11 +33,11 @@ eSnapMode snapLattice(SnapObjectContext *sctx, const Object *ob_eval, const floa
 
   SnapData nearest2d(sctx, obmat);
 
-  const bool use_obedit = BKE_object_is_in_editmode(ob_eval);
+  const bool use_obedit = BLK_object_is_in_editmode(ob_eval);
   Lattice *lt = use_obedit ? lt_id->editlatt->latt : lt_id;
 
   if (!use_obedit) {
-    std::optional<Bounds<float3>> bounds = BKE_lattice_minmax(lt);
+    std::optional<Bounds<float3>> bounds = BLK_lattice_minmax(lt);
     if (bounds && !nearest2d.snap_boundbox(bounds->min, bounds->max)) {
       return SCE_SNAP_TO_NONE;
     }

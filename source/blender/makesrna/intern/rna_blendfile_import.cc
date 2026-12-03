@@ -14,7 +14,7 @@
 
 #include "DNA_space_types.h"
 
-#include "BKE_blendfile_link_append.hh"
+#include "BLK_blendfile_link_append.hh"
 
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"

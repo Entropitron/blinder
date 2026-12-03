@@ -17,10 +17,10 @@
 #include "DNA_action_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_object.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_object.hh"
 
 #include "ANIM_rna.hh"
 
@@ -620,7 +620,7 @@ float4x4 AnimTransformable::get_world_space(const Depsgraph &depsgraph) const
   switch (this->type_) {
     case AnimTransformable::Type::POSE_BONE: {
       Object *ob_eval = id_cast<Object *>(evaluated_id);
-      bPoseChannel *pose_bone_eval = BKE_pose_channel_find_name(ob_eval->pose, this->name_.data());
+      bPoseChannel *pose_bone_eval = BLK_pose_channel_find_name(ob_eval->pose, this->name_.data());
       if (!pose_bone_eval) {
         BLI_assert_unreachable();
         break;
@@ -645,7 +645,7 @@ float4x4 AnimTransformable::world_to_local(const Depsgraph &depsgraph,
   switch (this->type_) {
     case AnimTransformable::Type::POSE_BONE: {
       Object *ob_eval = id_cast<Object *>(evaluated_id);
-      bPoseChannel *pose_bone_eval = BKE_pose_channel_find_name(ob_eval->pose, this->name_.data());
+      bPoseChannel *pose_bone_eval = BLK_pose_channel_find_name(ob_eval->pose, this->name_.data());
       if (!pose_bone_eval) {
         BLI_assert_unreachable();
         break;
@@ -655,7 +655,7 @@ float4x4 AnimTransformable::world_to_local(const Depsgraph &depsgraph,
       float4x4 bone_local = float4x4::identity();
       /* The function docstring tells me I (Christoph) cannot use this function the way I am using
        * it here. But it works. Either I am missing an edge case, or the description is wrong. */
-      BKE_armature_mat_pose_to_bone({pose_bone_eval, bone}, object_local.ptr(), bone_local.ptr());
+      BLK_armature_mat_pose_to_bone({pose_bone_eval, bone}, object_local.ptr(), bone_local.ptr());
       return bone_local;
     }
 
@@ -667,7 +667,7 @@ float4x4 AnimTransformable::world_to_local(const Depsgraph &depsgraph,
                         ob_eval->parent->world_to_object();
       }
 
-      float4x4 delta_matrix = BKE_object_delta_matrix_get(*ob_eval);
+      float4x4 delta_matrix = BLK_object_delta_matrix_get(*ob_eval);
       return math::invert(delta_matrix) * parent_matrix * world_matrix;
     }
   }

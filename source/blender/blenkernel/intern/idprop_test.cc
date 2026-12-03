@@ -4,8 +4,8 @@
 
 #include "BLI_string_utf8.hh"
 
-#include "BKE_gtest_base.hh"
-#include "BKE_idprop.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_idprop.hh"
 
 #include "testing/testing.h"
 

@@ -8,7 +8,7 @@
 
 #include "pipeline_from_collection.h"
 
-#include "BKE_collection.hh"
+#include "BLK_collection.hh"
 
 #include "DNA_layer_types.h"
 
@@ -86,7 +86,7 @@ FromCollectionBuilderPipeline::FromCollectionBuilderPipeline(blinder::Depsgraph 
                                                              Collection *collection)
     : AbstractBuilderPipeline(graph)
 {
-  Base *base = BKE_collection_or_layer_objects(
+  Base *base = BLK_collection_or_layer_objects(
       *DEG_get_bmain(graph), scene_, view_layer_, collection);
   const int base_flag = (deg_graph_->mode == DAG_EVAL_RENDER) ? BASE_ENABLED_RENDER :
                                                                 BASE_ENABLED_VIEWPORT;

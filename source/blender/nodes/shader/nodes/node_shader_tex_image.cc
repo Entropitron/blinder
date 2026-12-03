@@ -9,9 +9,9 @@
 #include "node_shader_util.hh"
 #include "node_util.hh"
 
-#include "BKE_image.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_texture.h"
+#include "BLK_image.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_texture.h"
 
 #include "IMB_colormanagement.hh"
 
@@ -32,9 +32,9 @@ static void sh_node_tex_image_declare(NodeDeclarationBuilder &b)
 static void node_shader_init_tex_image(bNodeTree * /*ntree*/, bNode *node)
 {
   NodeTexImage *tex = MEM_new<NodeTexImage>(__func__);
-  BKE_texture_mapping_default(&tex->base.tex_mapping, TEXMAP_TYPE_POINT);
-  BKE_texture_colormapping_default(&tex->base.color_mapping);
-  BKE_imageuser_default(&tex->iuser);
+  BLK_texture_mapping_default(&tex->base.tex_mapping, TEXMAP_TYPE_POINT);
+  BLK_texture_colormapping_default(&tex->base.color_mapping);
+  BLK_imageuser_default(&tex->iuser);
 
   node->storage = tex;
 }

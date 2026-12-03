@@ -6,8 +6,8 @@
  * \ingroup edcurves
  */
 
-#include "BKE_curves.hh"
-#include "BKE_curves_utils.hh"
+#include "BLK_curves.hh"
+#include "BLK_curves_utils.hh"
 
 #include "DNA_object_types.h"
 

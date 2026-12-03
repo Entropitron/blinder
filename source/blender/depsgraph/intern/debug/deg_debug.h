@@ -10,7 +10,7 @@
 
 #include <string>
 
-#include "BKE_global.hh"  // IWYU pragma: keep
+#include "BLK_global.hh"  // IWYU pragma: keep
 
 namespace blinder::deg {
 

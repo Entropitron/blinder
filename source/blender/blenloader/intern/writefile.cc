@@ -113,24 +113,24 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BKE_asset.hh"
-#include "BKE_blender_version.h"
-#include "BKE_bpath.hh"
-#include "BKE_global.hh" /* For #Global `G`. */
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_main_namemap.hh"
-#include "BKE_node.hh"
-#include "BKE_packedFile.hh"
-#include "BKE_preferences.h"
-#include "BKE_report.hh"
-#include "BKE_workspace.hh"
+#include "BLK_asset.hh"
+#include "BLK_blender_version.h"
+#include "BLK_bpath.hh"
+#include "BLK_global.hh" /* For #Global `G`. */
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_main_namemap.hh"
+#include "BLK_node.hh"
+#include "BLK_packedFile.hh"
+#include "BLK_preferences.h"
+#include "BLK_report.hh"
+#include "BLK_workspace.hh"
 
 #include "DRW_engine.hh"
 
@@ -1179,9 +1179,9 @@ static void current_screen_compat(Main *mainvar,
     }
   }
 
-  *r_screen = (window) ? BKE_workspace_active_screen_get(window->workspace_hook) : nullptr;
+  *r_screen = (window) ? BLK_workspace_active_screen_get(window->workspace_hook) : nullptr;
   *r_scene = (window) ? window->scene : nullptr;
-  *r_view_layer = (window && *r_scene) ? BKE_view_layer_find(*r_scene, window->view_layer_name) :
+  *r_view_layer = (window && *r_scene) ? BLK_view_layer_find(*r_scene, window->view_layer_name) :
                                          nullptr;
 }
 
@@ -1326,7 +1326,7 @@ static void write_userdef(BlendWriter *writer, const UserDef *userdef)
 
   for (const bUserAssetLibrary &asset_library_ref : asset_libraries_filtered) {
     writer->write_struct(&asset_library_ref);
-    BKE_preferences_asset_library_write_data(writer, &asset_library_ref);
+    BLK_preferences_asset_library_write_data(writer, &asset_library_ref);
   }
   BLI_freelistN(&asset_libraries_filtered);
   asset_libraries->first_ = asset_libraries_backup.first();
@@ -1334,11 +1334,11 @@ static void write_userdef(BlendWriter *writer, const UserDef *userdef)
 
   for (const bUserExtensionRepo &repo_ref : userdef->extension_repos) {
     writer->write_struct(&repo_ref);
-    BKE_preferences_extension_repo_write_data(writer, &repo_ref);
+    BLK_preferences_extension_repo_write_data(writer, &repo_ref);
   }
   for (const bUserAssetShelfSettings &shelf_settings : userdef->asset_shelves_settings) {
     writer->write_struct(&shelf_settings);
-    BKE_asset_catalog_path_list_blend_write(writer, shelf_settings.enabled_catalog_paths);
+    BLK_asset_catalog_path_list_blend_write(writer, shelf_settings.enabled_catalog_paths);
   }
 
   for (const uiStyle &style : userdef->uistyles) {
@@ -1351,7 +1351,7 @@ static void write_userdef(BlendWriter *writer, const UserDef *userdef)
  */
 static void write_id(WriteData *wd, ID *id)
 {
-  const IDTypeInfo *id_type = BKE_idtype_get_info_from_id(id);
+  const IDTypeInfo *id_type = BLK_idtype_get_info_from_id(id);
   mywrite_id_begin(wd, id);
   if (id_type->blend_write != nullptr) {
     BlendWriter writer = {wd};
@@ -1485,7 +1485,7 @@ static bool write_library_if_needed(WriteData *wd,
     else {
       /* In undo case, all existing linked IDs get a placeholder, even the ones not directly
        * linkable. */
-      if (!is_undo && !BKE_idtype_idcode_is_linkable(id->id_type())) {
+      if (!is_undo && !BLK_idtype_idcode_is_linkable(id->id_type())) {
         CLOG_ERROR(&LOG,
                    "Data-block '%s' from lib '%s' is not linkable, but is flagged as "
                    "directly linked",
@@ -1617,10 +1617,10 @@ static void write_thumb(WriteData *wd, const BlendThumbnail *thumb)
  * \{ */
 
 BLO_Write_IDBuffer::BLO_Write_IDBuffer(ID &id, const bool is_undo, const bool is_placeholder)
-    : buffer_(is_placeholder ? sizeof(ID) : BKE_idtype_get_info_from_id(&id)->struct_size,
+    : buffer_(is_placeholder ? sizeof(ID) : BLK_idtype_get_info_from_id(&id)->struct_size,
               alignof(ID))
 {
-  const IDTypeInfo *id_type = BKE_idtype_get_info_from_id(&id);
+  const IDTypeInfo *id_type = BLK_idtype_get_info_from_id(&id);
   ID *temp_id = static_cast<ID *>(buffer_.buffer());
 
   if (is_undo) {
@@ -1715,7 +1715,7 @@ static Vector<ID *> gather_local_ids_to_write(Main *bmain, const bool is_undo)
       /* Linked data-blocks are handled separately below. */
       continue;
     }
-    const IDTypeInfo *id_type = BKE_idtype_get_info_from_id(&id);
+    const IDTypeInfo *id_type = BLK_idtype_get_info_from_id(&id);
     UNUSED_VARS_NDEBUG(id_type);
     /* We should never attempt to write non-regular IDs
      * (i.e. all kind of temp/runtime ones). */
@@ -1815,7 +1815,7 @@ static bool write_file_handle(Main *mainvar,
   wd->filepath = filepath;
   BlendWriter writer = {wd};
 
-  BKE_main_view_layers_synced_ensure(mainvar);
+  BLK_main_view_layers_synced_ensure(mainvar);
 
   prepare_stable_data_block_ids(*wd, *mainvar);
 
@@ -1823,7 +1823,7 @@ static bool write_file_handle(Main *mainvar,
    * detected as unused due to invalid user-count. */
   if (!wd->use_memfile) {
     if (USER_DEVELOPER_TOOL_TEST(&U, use_recompute_usercount_on_save_debug)) {
-      BKE_main_id_refcount_recompute(mainvar, false);
+      BLK_main_id_refcount_recompute(mainvar, false);
     }
   }
 
@@ -1840,12 +1840,12 @@ static bool write_file_handle(Main *mainvar,
   Vector<ID *> local_ids_to_write = gather_local_ids_to_write(mainvar, is_undo);
 
   if (!is_undo) {
-    BKE_main_id_indirect_linked_update(*mainvar, local_ids_to_write);
+    BLK_main_id_indirect_linked_update(*mainvar, local_ids_to_write);
 
     /* Forcefully ensure we know about all needed override operations. */
     for (ID *id : local_ids_to_write) {
       if (ID_IS_OVERRIDE_LIBRARY_REAL(id) && !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id)) {
-        BKE_lib_override_library_operations_create(mainvar, id, nullptr);
+        BLK_lib_override_library_operations_create(mainvar, id, nullptr);
       }
     }
   }
@@ -1894,7 +1894,7 @@ static bool do_history(const char *filepath, ReportList *reports)
   }
 
   if (strlen(filepath) < 2) {
-    BKE_report(reports, RPT_ERROR, "Unable to make version backup: filename too short");
+    BLK_report(reports, RPT_ERROR, "Unable to make version backup: filename too short");
     return false;
   }
 
@@ -1904,7 +1904,7 @@ static bool do_history(const char *filepath, ReportList *reports)
       SNPRINTF(filepath_tmp2, "%s%d", filepath, version_number);
 
       if (BLI_rename_overwrite(filepath_tmp1, filepath_tmp2)) {
-        BKE_report(reports, RPT_ERROR, "Unable to make version backup");
+        BLK_report(reports, RPT_ERROR, "Unable to make version backup");
         return false;
       }
     }
@@ -1916,7 +1916,7 @@ static bool do_history(const char *filepath, ReportList *reports)
     SNPRINTF(filepath_tmp1, "%s%d", filepath, version_number);
 
     if (BLI_rename_overwrite(filepath, filepath_tmp1)) {
-      BKE_report(reports, RPT_ERROR, "Unable to make version backup");
+      BLK_report(reports, RPT_ERROR, "Unable to make version backup");
       return false;
     }
   }
@@ -1933,13 +1933,13 @@ static void write_file_main_validate_pre(Main &bmain,
   }
 
   if (G.debug & G_DEBUG_IO) {
-    BKE_report(
+    BLK_report(
         reports, RPT_DEBUG, "Checking validity of current .blend file *BEFORE* save to disk");
   }
 
   BLO_main_validate_shapekeys(&bmain, reports);
-  if (!BKE_main_namemap_validate_and_fix(bmain)) {
-    BKE_report(reports,
+  if (!BLK_main_namemap_validate_and_fix(bmain)) {
+    BLK_report(reports,
                RPT_ERROR,
                "Critical data corruption: Conflicts and/or otherwise invalid data-blocks names "
                "(see console for details)");
@@ -1962,7 +1962,7 @@ static void write_file_main_validate_pre(Main &bmain,
       }
     }
     if (has_clipboard_flag) {
-      BKE_report(reports,
+      BLK_report(reports,
                  RPT_INFO,
                  "Found IDs flagged as copy/paste clipboard data while writing a regular "
                  "blendfile, the flag has been cleared in these IDs");
@@ -1977,7 +1977,7 @@ static void write_file_main_validate_post(Main *bmain, ReportList *reports)
   }
 
   if (G.debug & G_DEBUG_IO) {
-    BKE_report(
+    BLK_report(
         reports, RPT_DEBUG, "Checking validity of current .blend file *AFTER* save to disk");
     BLO_main_validate_libraries(bmain, reports);
   }
@@ -2006,14 +2006,14 @@ static bool BLO_write_file_impl(Main *mainvar,
    * into an asset file, which can result in data loss because the asset system will allow editing
    * this file from the UI, regenerating its content with just the asset and it dependencies. */
   if ((write_flags & G_FILE_ASSET_EDIT_FILE) && !mainvar->is_asset_edit_file) {
-    BKE_reportf(reports, RPT_ERROR, "Cannot save normal file (%s) as asset system file", tempname);
+    BLK_reportf(reports, RPT_ERROR, "Cannot save normal file (%s) as asset system file", tempname);
     return false;
   }
 
   /* Path backup/restore. */
   void *path_list_backup = nullptr;
-  const eBPathForeachFlag path_list_flag = (BKE_BPATH_FOREACH_PATH_SKIP_LINKED |
-                                            BKE_BPATH_FOREACH_PATH_SKIP_MULTIFILE);
+  const eBPathForeachFlag path_list_flag = (BLK_BPATH_FOREACH_PATH_SKIP_LINKED |
+                                            BLK_BPATH_FOREACH_PATH_SKIP_MULTIFILE);
 
   write_file_main_validate_pre(*mainvar, *params, reports);
 
@@ -2021,7 +2021,7 @@ static bool BLO_write_file_impl(Main *mainvar,
   SNPRINTF(tempname, "%s@", filepath);
 
   if (ww.open(tempname) == false) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Cannot open file %s for writing: %s", tempname, strerror(errno));
     return false;
   }
@@ -2082,27 +2082,27 @@ static bool BLO_write_file_impl(Main *mainvar,
 
       /* Check if we need to backup and restore paths. */
       if (use_save_as_copy) [[unlikely]] {
-        path_list_backup = BKE_bpath_list_backup(mainvar, path_list_flag);
+        path_list_backup = BLK_bpath_list_backup(mainvar, path_list_flag);
       }
 
       switch (remap_mode) {
         case BLO_WRITE_PATH_REMAP_RELATIVE:
           /* Saved, make relative paths relative to new location (if possible). */
           BLI_assert(relbase_valid);
-          BKE_bpath_relative_rebase(mainvar, dir_src, dir_dst, nullptr);
+          BLK_bpath_relative_rebase(mainvar, dir_src, dir_dst, nullptr);
           break;
         case BLO_WRITE_PATH_REMAP_RELATIVE_ALL:
           /* If saved, make relative paths relative to new location (if possible). */
           if (relbase_valid && (BLI_path_cmp(dir_dst, dir_src) != 0)) {
-            BKE_bpath_relative_rebase(mainvar, dir_src, dir_dst, nullptr);
+            BLK_bpath_relative_rebase(mainvar, dir_src, dir_dst, nullptr);
           }
           /* Make all absolute paths relative (when requested or unsaved). */
-          BKE_bpath_relative_convert(mainvar, dir_dst, nullptr);
+          BLK_bpath_relative_convert(mainvar, dir_dst, nullptr);
           break;
         case BLO_WRITE_PATH_REMAP_ABSOLUTE:
           /* Make all absolute (when requested or unsaved). */
           BLI_assert(relbase_valid);
-          BKE_bpath_absolute_convert(mainvar, dir_src, nullptr);
+          BLK_bpath_absolute_convert(mainvar, dir_src, nullptr);
           break;
         case BLO_WRITE_PATH_REMAP_NONE:
           BLI_assert_unreachable(); /* Unreachable. */
@@ -2128,17 +2128,17 @@ static bool BLO_write_file_impl(Main *mainvar,
   const bool close_error = !ww.close();
 
   if (path_list_backup) [[unlikely]] {
-    BKE_bpath_list_restore(mainvar, path_list_flag, path_list_backup);
-    BKE_bpath_list_free(path_list_backup);
+    BLK_bpath_list_restore(mainvar, path_list_flag, path_list_backup);
+    BLK_bpath_list_free(path_list_backup);
   }
 
   if (err || close_error) {
     if (err) {
       /* Note: `errno` will often be meaningless in case of a zstd compression error. */
-      BKE_reportf(reports, RPT_ERROR, "Failed to write blendfile: %s", strerror(errno));
+      BLK_reportf(reports, RPT_ERROR, "Failed to write blendfile: %s", strerror(errno));
     }
     else {
-      BKE_report(reports, RPT_ERROR, "Failed to write blendfile");
+      BLK_report(reports, RPT_ERROR, "Failed to write blendfile");
     }
     remove(tempname);
 
@@ -2149,13 +2149,13 @@ static bool BLO_write_file_impl(Main *mainvar,
    * (move `.blend1` -> `.blend2`, `.blend` -> `.blend1` .. etc). */
   if (use_save_versions) {
     if (!do_history(filepath, reports)) {
-      BKE_report(reports, RPT_ERROR, "Version backup failed (file saved with @)");
+      BLK_report(reports, RPT_ERROR, "Version backup failed (file saved with @)");
       return false;
     }
   }
 
   if (BLI_rename_overwrite(tempname, filepath) != 0) {
-    BKE_report(reports, RPT_ERROR, "Cannot change old file (file saved with @)");
+    BLK_report(reports, RPT_ERROR, "Cannot change old file (file saved with @)");
     return false;
   }
 

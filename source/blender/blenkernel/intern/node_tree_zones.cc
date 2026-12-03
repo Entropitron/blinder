@@ -8,9 +8,9 @@
 
 #include <iostream>
 
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_node_tree_zones.hh"
+#include "BLK_node.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_node_tree_zones.hh"
 
 #include "BLI_bit_group_vector.hh"
 #include "BLI_bit_span_ops.hh"

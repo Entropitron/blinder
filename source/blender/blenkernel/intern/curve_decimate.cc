@@ -12,7 +12,7 @@
 #include "BLI_math_vector_c.hh"
 #include "MEM_guardedalloc.h"
 
-#include "BKE_curve.hh"
+#include "BLK_curve.hh"
 
 namespace blinder {
 
@@ -162,7 +162,7 @@ static void curve_decimate(const float (*points)[3],
   BLI_heap_free(heap, nullptr);
 }
 
-uint BKE_curve_decimate_bezt_array(BezTriple *bezt_array,
+uint BLK_curve_decimate_bezt_array(BezTriple *bezt_array,
                                    const uint bezt_array_len,
                                    const uint resolu,
                                    const bool is_cyclic,
@@ -172,16 +172,16 @@ uint BKE_curve_decimate_bezt_array(BezTriple *bezt_array,
                                    const uint error_target_len)
 {
   const uint bezt_array_last = bezt_array_len - 1;
-  const uint points_len = BKE_curve_calc_coords_axis_len(bezt_array_len, resolu, is_cyclic, true);
+  const uint points_len = BLK_curve_calc_coords_axis_len(bezt_array_len, resolu, is_cyclic, true);
 
   float (*points)[3] = MEM_new_array_uninitialized<float[3]>(points_len * (is_cyclic ? 2 : 1),
                                                              __func__);
 
-  BKE_curve_calc_coords_axis(
+  BLK_curve_calc_coords_axis(
       bezt_array, bezt_array_len, resolu, is_cyclic, false, 0, sizeof(float[3]), &points[0][0]);
-  BKE_curve_calc_coords_axis(
+  BLK_curve_calc_coords_axis(
       bezt_array, bezt_array_len, resolu, is_cyclic, false, 1, sizeof(float[3]), &points[0][1]);
-  BKE_curve_calc_coords_axis(
+  BLK_curve_calc_coords_axis(
       bezt_array, bezt_array_len, resolu, is_cyclic, false, 2, sizeof(float[3]), &points[0][2]);
 
   const uint knots_len = bezt_array_len;
@@ -282,14 +282,14 @@ uint BKE_curve_decimate_bezt_array(BezTriple *bezt_array,
 }
 #define SELECT 1
 
-void BKE_curve_decimate_nurb(Nurb *nu,
+void BLK_curve_decimate_nurb(Nurb *nu,
                              const uint resolu,
                              const float error_sq_max,
                              const uint error_target_len)
 {
   constexpr eBezTriple_Flag flag_test = BEZT_FLAG_TEMP_TAG;
 
-  const uint pntsu_dst = BKE_curve_decimate_bezt_array(nu->bezt,
+  const uint pntsu_dst = BLK_curve_decimate_bezt_array(nu->bezt,
                                                        uint(nu->pntsu),
                                                        resolu,
                                                        (nu->flagu & CU_NURB_CYCLIC) != 0,

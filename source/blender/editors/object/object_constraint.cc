@@ -29,17 +29,17 @@
 #include "DNA_scene_types.h"
 
 #include "BIK_api.h"
-#include "BKE_action.hh"
-#include "BKE_armature.hh"
-#include "BKE_constraint.h"
-#include "BKE_context.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_layer.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
-#include "BKE_tracking.hh"
+#include "BLK_action.hh"
+#include "BLK_armature.hh"
+#include "BLK_constraint.h"
+#include "BLK_context.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_layer.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
+#include "BLK_tracking.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -86,7 +86,7 @@ ListBaseT<bConstraint> *constraint_active_list(Object *ob)
   if (ob->mode & OB_MODE_POSE) {
     bPoseChannel *pchan;
 
-    pchan = BKE_pose_channel_active_if_bonecoll_visible(ob);
+    pchan = BLK_pose_channel_active_if_bonecoll_visible(ob);
     if (pchan) {
       return &pchan->constraints;
     }
@@ -151,7 +151,7 @@ ListBaseT<bConstraint> *constraint_list_from_constraint(Object *ob,
 
 bConstraint *constraint_active_get(Object *ob)
 {
-  return BKE_constraints_active_get(constraint_active_list(ob));
+  return BLK_constraints_active_get(constraint_active_list(ob));
 }
 
 /** \} */
@@ -170,7 +170,7 @@ static void set_constraint_nth_target(bConstraint *con,
   bConstraintTarget *ct;
   int targets_num, i;
 
-  if (BKE_constraint_targets_get(con, &targets)) {
+  if (BLK_constraint_targets_get(con, &targets)) {
     targets_num = targets.count();
 
     if (index < 0) {
@@ -193,7 +193,7 @@ static void set_constraint_nth_target(bConstraint *con,
       }
     }
 
-    BKE_constraint_targets_flush(con, &targets, false);
+    BLK_constraint_targets_flush(con, &targets, false);
   }
 }
 
@@ -219,23 +219,23 @@ static void test_constraint(
      * otherwise pole-target must exist too or else the constraint is deemed invalid. */
 
     /* default IK check ... */
-    if (BKE_object_exists_check(bmain, data->tar) == 0) {
+    if (BLK_object_exists_check(bmain, data->tar) == 0) {
       data->tar = nullptr;
       con->flag |= CONSTRAINT_DISABLE;
     }
     else if (data->tar == owner) {
-      if (!BKE_armature_find_bone_name(BKE_armature_from_object(owner), data->subtarget)) {
+      if (!BLK_armature_find_bone_name(BLK_armature_from_object(owner), data->subtarget)) {
         con->flag |= CONSTRAINT_DISABLE;
       }
     }
 
     if (data->poletar) {
-      if (BKE_object_exists_check(bmain, data->poletar) == 0) {
+      if (BLK_object_exists_check(bmain, data->poletar) == 0) {
         data->poletar = nullptr;
         con->flag |= CONSTRAINT_DISABLE;
       }
       else if (data->poletar == owner) {
-        if (!BKE_armature_find_bone_name(BKE_armature_from_object(owner), data->polesubtarget)) {
+        if (!BLK_armature_find_bone_name(BLK_armature_from_object(owner), data->polesubtarget)) {
           con->flag |= CONSTRAINT_DISABLE;
         }
       }
@@ -249,12 +249,12 @@ static void test_constraint(
     bPivotConstraint *data = static_cast<bPivotConstraint *>(con->data);
 
     /* target doesn't have to exist, but if it is non-null, it must exist! */
-    if (data->tar && BKE_object_exists_check(bmain, data->tar) == 0) {
+    if (data->tar && BLK_object_exists_check(bmain, data->tar) == 0) {
       data->tar = nullptr;
       con->flag |= CONSTRAINT_DISABLE;
     }
     else if (data->tar == owner) {
-      if (!BKE_armature_find_bone_name(BKE_armature_from_object(owner), data->subtarget)) {
+      if (!BLK_armature_find_bone_name(BLK_armature_from_object(owner), data->subtarget)) {
         con->flag |= CONSTRAINT_DISABLE;
       }
     }
@@ -340,17 +340,17 @@ static void test_constraint(
         MovieTrackingObject *tracking_object;
 
         if (data->object[0]) {
-          tracking_object = BKE_tracking_object_get_named(tracking, data->object);
+          tracking_object = BLK_tracking_object_get_named(tracking, data->object);
         }
         else {
-          tracking_object = BKE_tracking_object_get_camera(tracking);
+          tracking_object = BLK_tracking_object_get_camera(tracking);
         }
 
         if (!tracking_object) {
           con->flag |= CONSTRAINT_DISABLE;
         }
         else {
-          if (!BKE_tracking_object_find_track_with_name(tracking_object, data->track)) {
+          if (!BLK_tracking_object_find_track_with_name(tracking_object, data->track)) {
             con->flag |= CONSTRAINT_DISABLE;
           }
         }
@@ -383,18 +383,18 @@ static void test_constraint(
   }
 
   /* Check targets for constraints */
-  if (check_targets && BKE_constraint_targets_get(con, &targets)) {
+  if (check_targets && BLK_constraint_targets_get(con, &targets)) {
     /* disable and clear constraints targets that are incorrect */
     for (bConstraintTarget &ct : targets) {
       /* general validity checks (for those constraints that need this) */
-      if (BKE_object_exists_check(bmain, ct.tar) == 0) {
+      if (BLK_object_exists_check(bmain, ct.tar) == 0) {
         /* object doesn't exist, but constraint requires target */
         ct.tar = nullptr;
         con->flag |= CONSTRAINT_DISABLE;
       }
       else if (ct.tar == owner) {
         if (type == CONSTRAINT_OBTYPE_BONE) {
-          if (!BKE_armature_find_bone_name(BKE_armature_from_object(owner), ct.subtarget)) {
+          if (!BLK_armature_find_bone_name(BLK_armature_from_object(owner), ct.subtarget)) {
             /* bone must exist in armature... */
             /* TODO: clear subtarget? */
             con->flag |= CONSTRAINT_DISABLE;
@@ -445,7 +445,7 @@ static void test_constraint(
           if (ct.tar->type != OB_ARMATURE) {
             con->flag |= CONSTRAINT_DISABLE;
           }
-          else if (!BKE_armature_find_bone_name(BKE_armature_from_object(ct.tar), ct.subtarget)) {
+          else if (!BLK_armature_find_bone_name(BLK_armature_from_object(ct.tar), ct.subtarget)) {
             /* bone must exist in armature... */
             con->flag |= CONSTRAINT_DISABLE;
           }
@@ -454,7 +454,7 @@ static void test_constraint(
     }
 
     /* free any temporary targets */
-    BKE_constraint_targets_flush(con, &targets, false);
+    BLK_constraint_targets_flush(con, &targets, false);
   }
   else if (check_targets) {
     /* constraints with empty target list that actually require targets */
@@ -587,7 +587,7 @@ static bool edit_constraint_poll_generic(bContext *C,
     return false;
   }
 
-  if (!is_liboverride_allowed && BKE_constraint_is_nonlocal_in_liboverride(ob, con)) {
+  if (!is_liboverride_allowed && BLK_constraint_is_nonlocal_in_liboverride(ob, con)) {
     CTX_wm_operator_poll_msg_set(
         C, "Cannot edit constraints coming from linked data in a library override");
     return false;
@@ -714,7 +714,7 @@ static bConstraint *edit_constraint_property_get(bContext *C, wmOperator *op, Ob
     list = &ob->constraints;
   }
 
-  con = BKE_constraints_find_name(list, constraint_name);
+  con = BLK_constraints_find_name(list, constraint_name);
 #if 0
   if (G.debug & G_DEBUG) {
     printf("constraint found = %p, %s\n", (void *)con, (con) ? con->name : "<Not found>");
@@ -862,7 +862,7 @@ static void force_evaluation_if_constraint_disabled(bContext *C, Object *ob, bCo
 
   eBConstraint_Flags flag_backup = con->flag;
   con->flag &= ~(CONSTRAINT_DISABLE | CONSTRAINT_OFF);
-  BKE_object_eval_constraints(depsgraph, scene, ob);
+  BLK_object_eval_constraints(depsgraph, scene, ob);
   con->flag = flag_backup;
 }
 
@@ -877,7 +877,7 @@ static wmOperatorStatus childof_set_inverse_exec(bContext *C, wmOperator *op)
   /* despite 3 layers of checks, we may still not be able to find a constraint */
   if (data == nullptr) {
     printf("DEBUG: Child-Of Set Inverse - object = '%s'\n", (ob) ? ob->id.name + 2 : "<None>");
-    BKE_report(op->reports, RPT_ERROR, "Could not find constraint data for Child-Of Set Inverse");
+    BLK_report(op->reports, RPT_ERROR, "Could not find constraint data for Child-Of Set Inverse");
     return OPERATOR_CANCELLED;
   }
 
@@ -931,7 +931,7 @@ static wmOperatorStatus childof_clear_inverse_exec(bContext *C, wmOperator *op)
   bChildOfConstraint *data = (con) ? static_cast<bChildOfConstraint *>(con->data) : nullptr;
 
   if (data == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "Child Of constraint not found");
+    BLK_report(op->reports, RPT_ERROR, "Child Of constraint not found");
     return OPERATOR_CANCELLED;
   }
 
@@ -1022,7 +1022,7 @@ static wmOperatorStatus followpath_path_animate_exec(bContext *C, wmOperator *op
 
   /* nearly impossible sanity check */
   if (data == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "Follow Path constraint not found");
+    BLK_report(op->reports, RPT_ERROR, "Follow Path constraint not found");
     return OPERATOR_CANCELLED;
   }
 
@@ -1043,7 +1043,7 @@ static wmOperatorStatus followpath_path_animate_exec(bContext *C, wmOperator *op
     }
     else {
       /* path anim exists already - abort for now as this may well be what was intended */
-      BKE_report(op->reports, RPT_WARNING, "Path is already animated");
+      BLK_report(op->reports, RPT_WARNING, "Path is already animated");
       return OPERATOR_CANCELLED;
     }
   }
@@ -1159,7 +1159,7 @@ static wmOperatorStatus objectsolver_set_inverse_exec(bContext *C, wmOperator *o
   /* despite 3 layers of checks, we may still not be able to find a constraint */
   if (data == nullptr) {
     printf("DEBUG: ObjectSolver Set Inverse - object = '%s'\n", (ob) ? ob->id.name + 2 : "<None>");
-    BKE_report(
+    BLK_report(
         op->reports, RPT_ERROR, "Could not find constraint data for ObjectSolver Set Inverse");
     return OPERATOR_CANCELLED;
   }
@@ -1220,7 +1220,7 @@ static wmOperatorStatus objectsolver_clear_inverse_exec(bContext *C, wmOperator 
                                           nullptr;
 
   if (data == nullptr) {
-    BKE_report(op->reports, RPT_ERROR, "Child Of constraint not found");
+    BLK_report(op->reports, RPT_ERROR, "Child Of constraint not found");
     return OPERATOR_CANCELLED;
   }
 
@@ -1299,13 +1299,13 @@ void constraint_active_set(Object *ob, bConstraint *con)
     return;
   }
 
-  BKE_constraints_active_set(lb, con);
+  BLK_constraints_active_set(lb, con);
 }
 
 void constraint_update(Main *bmain, Object *ob)
 {
   if (ob->pose) {
-    BKE_pose_update_constraint_flags(*ob);
+    BLK_pose_update_constraint_flags(*ob);
   }
 
   object_test_constraints(bmain, ob);
@@ -1320,7 +1320,7 @@ void constraint_update(Main *bmain, Object *ob)
 
 static void object_pose_tag_update(Main *bmain, Object *ob)
 {
-  BKE_pose_tag_recalc(bmain, ob->pose); /* Checks & sort pose channels. */
+  BLK_pose_tag_recalc(bmain, ob->pose); /* Checks & sort pose channels. */
 }
 
 void constraint_dependency_update(Main *bmain, Object *ob)
@@ -1336,7 +1336,7 @@ void constraint_dependency_update(Main *bmain, Object *ob)
 void constraint_tag_update(Main *bmain, Object *ob, bConstraint *con)
 {
   if (ob->pose) {
-    BKE_pose_tag_update_constraint_flags(ob->pose);
+    BLK_pose_tag_update_constraint_flags(ob->pose);
   }
 
   if (con) {
@@ -1387,8 +1387,8 @@ void constraint_link(Main *bmain,
                      ListBaseT<bConstraint> *dst,
                      ListBaseT<bConstraint> *src)
 {
-  BKE_constraints_free(dst);
-  BKE_constraints_copy(dst, src, true);
+  BLK_constraints_free(dst);
+  BLK_constraints_copy(dst, src, true);
   for (bConstraint &con : *dst) {
     constraint_dependency_tag_update(bmain, ob_dst, &con);
   }
@@ -1397,7 +1397,7 @@ void constraint_link(Main *bmain,
 
 void constraint_copy_for_object(Main *bmain, Object *ob_dst, bConstraint *con)
 {
-  bConstraint *copy_con = BKE_constraint_copy_for_object(ob_dst, con);
+  bConstraint *copy_con = BLK_constraint_copy_for_object(ob_dst, con);
   copy_con->flag |= CONSTRAINT_OVERRIDE_LIBRARY_LOCAL;
 
   constraint_dependency_tag_update(bmain, ob_dst, con);
@@ -1406,7 +1406,7 @@ void constraint_copy_for_object(Main *bmain, Object *ob_dst, bConstraint *con)
 
 void constraint_copy_for_pose(Main *bmain, Object *ob_dst, bPoseChannel *pchan, bConstraint *con)
 {
-  bConstraint *copy_con = BKE_constraint_copy_for_pose(ob_dst, pchan, con);
+  bConstraint *copy_con = BLK_constraint_copy_for_pose(ob_dst, pchan, con);
   copy_con->flag |= CONSTRAINT_OVERRIDE_LIBRARY_LOCAL;
 
   constraint_dependency_tag_update(bmain, ob_dst, con);
@@ -1436,7 +1436,7 @@ static wmOperatorStatus constraint_delete_exec(bContext *C, wmOperator *op)
   STRNCPY_UTF8(name, con->name);
 
   /* free the constraint */
-  if (BKE_constraint_remove_ex(lb, ob, con)) {
+  if (BLK_constraint_remove_ex(lb, ob, con)) {
     /* Needed to set the flags on pose-bones correctly. */
     constraint_update(bmain, ob);
 
@@ -1447,7 +1447,7 @@ static wmOperatorStatus constraint_delete_exec(bContext *C, wmOperator *op)
     WM_event_add_notifier(C, NC_OBJECT | ND_CONSTRAINT | NA_REMOVED, ob);
 
     if (RNA_boolean_get(op->ptr, "report")) {
-      BKE_reportf(op->reports, RPT_INFO, "Removed constraint: %s", name);
+      BLK_reportf(op->reports, RPT_INFO, "Removed constraint: %s", name);
     }
 
     return OPERATOR_FINISHED;
@@ -1512,11 +1512,11 @@ static wmOperatorStatus constraint_apply_exec(bContext *C, wmOperator *op)
   /* Copy the constraint. */
   bool success;
   if (pchan) {
-    success = BKE_constraint_apply_and_remove_for_pose(
+    success = BLK_constraint_apply_and_remove_for_pose(
         depsgraph, scene, constraints, ob, con, pchan);
   }
   else {
-    success = BKE_constraint_apply_and_remove_for_object(depsgraph, scene, constraints, ob, con);
+    success = BLK_constraint_apply_and_remove_for_object(depsgraph, scene, constraints, ob, con);
   }
 
   if (!success) {
@@ -1541,14 +1541,14 @@ static wmOperatorStatus constraint_apply_exec(bContext *C, wmOperator *op)
 
   if (RNA_boolean_get(op->ptr, "report")) {
     if (is_first_constraint) {
-      BKE_report(op->reports,
+      BLK_report(op->reports,
                  RPT_INFO,
                  "Applied constraint was not first, result may not be as expected");
     }
     else {
       /* Only add this report if the operator didn't cause another one. The purpose here is
        * to alert that something happened, and the previous report will do that anyway. */
-      BKE_reportf(op->reports, RPT_INFO, "Applied constraint: %s", name);
+      BLK_reportf(op->reports, RPT_INFO, "Applied constraint: %s", name);
     }
   }
 
@@ -1608,10 +1608,10 @@ static wmOperatorStatus constraint_copy_exec(bContext *C, wmOperator *op)
   /* Copy the constraint. */
   bConstraint *copy_con;
   if (pchan) {
-    copy_con = BKE_constraint_copy_for_pose(ob, pchan, con);
+    copy_con = BLK_constraint_copy_for_pose(ob, pchan, con);
   }
   else {
-    copy_con = BKE_constraint_copy_for_object(ob, con);
+    copy_con = BLK_constraint_copy_for_object(ob, con);
   }
 
   if (!copy_con) {
@@ -1634,7 +1634,7 @@ static wmOperatorStatus constraint_copy_exec(bContext *C, wmOperator *op)
   WM_event_add_notifier(C, NC_OBJECT | ND_CONSTRAINT | NA_ADDED, ob);
 
   if (RNA_boolean_get(op->ptr, "report")) {
-    BKE_reportf(op->reports, RPT_INFO, "Copied constraint: %s", name);
+    BLK_reportf(op->reports, RPT_INFO, "Copied constraint: %s", name);
   }
 
   return OPERATOR_FINISHED;
@@ -1689,7 +1689,7 @@ static wmOperatorStatus constraint_copy_to_selected_exec(bContext *C, wmOperator
   if (pchan) {
     /* Don't do anything if bone doesn't exist or doesn't have any constraints. */
     if (pchan->constraints.first_ == nullptr) {
-      BKE_report(op->reports, RPT_ERROR, "No constraints for copying");
+      BLK_report(op->reports, RPT_ERROR, "No constraints for copying");
       return OPERATOR_CANCELLED;
     }
 
@@ -1702,7 +1702,7 @@ static wmOperatorStatus constraint_copy_to_selected_exec(bContext *C, wmOperator
         continue;
       }
 
-      bConstraint *copy_con = BKE_constraint_copy_for_pose(ob, chan, con);
+      bConstraint *copy_con = BLK_constraint_copy_for_pose(ob, chan, con);
       copy_con->flag |= CONSTRAINT_OVERRIDE_LIBRARY_LOCAL;
 
       /* Update flags (need to add here, not just copy). */
@@ -1712,7 +1712,7 @@ static wmOperatorStatus constraint_copy_to_selected_exec(bContext *C, wmOperator
         continue;
       }
 
-      BKE_pose_tag_recalc(bmain, ob->pose);
+      BLK_pose_tag_recalc(bmain, ob->pose);
       DEG_id_tag_update(id_cast<ID *>(ob), ID_RECALC_GEOMETRY);
       prev_ob = ob;
     }
@@ -1726,7 +1726,7 @@ static wmOperatorStatus constraint_copy_to_selected_exec(bContext *C, wmOperator
         continue;
       }
 
-      bConstraint *copy_con = BKE_constraint_copy_for_object(ob, con);
+      bConstraint *copy_con = BLK_constraint_copy_for_object(ob, con);
       copy_con->flag |= CONSTRAINT_OVERRIDE_LIBRARY_LOCAL;
 
       DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY | ID_RECALC_TRANSFORM);
@@ -2012,7 +2012,7 @@ static wmOperatorStatus pose_constraints_clear_exec(bContext *C, wmOperator * /*
 
   /* free constraints for all selected bones */
   CTX_DATA_BEGIN_WITH_ID (C, bPoseChannel *, pchan, selected_pose_bones, Object *, ob) {
-    BKE_constraints_free(&pchan->constraints);
+    BLK_constraints_free(&pchan->constraints);
     pchan->constflag = ePchan_ConstFlag{};
 
     if (prev_ob != ob) {
@@ -2050,7 +2050,7 @@ static wmOperatorStatus object_constraints_clear_exec(bContext *C, wmOperator * 
 
   /* do freeing */
   CTX_DATA_BEGIN (C, Object *, ob, selected_editable_objects) {
-    BKE_constraints_free(&ob->constraints);
+    BLK_constraints_free(&ob->constraints);
     DEG_id_tag_update(&ob->id, ID_RECALC_TRANSFORM);
   }
   CTX_DATA_END;
@@ -2095,7 +2095,7 @@ static wmOperatorStatus pose_constraint_copy_exec(bContext *C, wmOperator *op)
 
   /* don't do anything if bone doesn't exist or doesn't have any constraints */
   if (ELEM(nullptr, pchan, pchan->constraints.first_)) {
-    BKE_report(op->reports, RPT_ERROR, "No active bone with constraints for copying");
+    BLK_report(op->reports, RPT_ERROR, "No active bone with constraints for copying");
     return OPERATOR_CANCELLED;
   }
 
@@ -2105,12 +2105,12 @@ static wmOperatorStatus pose_constraint_copy_exec(bContext *C, wmOperator *op)
   CTX_DATA_BEGIN_WITH_ID (C, bPoseChannel *, chan, selected_pose_bones, Object *, ob) {
     /* if we're not handling the object we're copying from, copy all constraints over */
     if (pchan != chan) {
-      BKE_constraints_copy(&chan->constraints, &pchan->constraints, true);
+      BLK_constraints_copy(&chan->constraints, &pchan->constraints, true);
       /* update flags (need to add here, not just copy) */
       chan->constflag |= pchan->constflag;
 
       if (prev_ob != ob) {
-        BKE_pose_tag_recalc(bmain, ob->pose);
+        BLK_pose_tag_recalc(bmain, ob->pose);
         DEG_id_tag_update(id_cast<ID *>(ob), ID_RECALC_GEOMETRY);
         prev_ob = ob;
       }
@@ -2156,8 +2156,8 @@ static wmOperatorStatus object_constraint_copy_exec(bContext *C, wmOperator * /*
   CTX_DATA_BEGIN (C, Object *, ob, selected_editable_objects) {
     /* if we're not handling the object we're copying from, copy all constraints over */
     if (obact != ob) {
-      BKE_constraints_free(&ob->constraints);
-      BKE_constraints_copy(&ob->constraints, &obact->constraints, true);
+      BLK_constraints_free(&ob->constraints);
+      BLK_constraints_copy(&ob->constraints, &obact->constraints, true);
       DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY | ID_RECALC_TRANSFORM);
     }
   }
@@ -2198,7 +2198,7 @@ static bool get_new_constraint_target(
     bContext *C, int con_type, Object **tar_ob, bPoseChannel **tar_pchan, bool add)
 {
   Object *obact = context_active_object(C);
-  bPoseChannel *pchanact = BKE_pose_channel_active_if_bonecoll_visible(obact);
+  bPoseChannel *pchanact = BLK_pose_channel_active_if_bonecoll_visible(obact);
   bool only_curve = false, only_mesh = false, only_ob = false;
   bool found = false;
 
@@ -2279,7 +2279,7 @@ static bool get_new_constraint_target(
 
           /* Only use the object & bone if the bone is visible & selected
            * since we may have multiple objects in pose mode at once. */
-          bPoseChannel *pchan = BKE_pose_channel_active_or_first_selected(ob);
+          bPoseChannel *pchan = BLK_pose_channel_active_or_first_selected(ob);
           if (pchan != nullptr) {
             *tar_pchan = pchan;
             *tar_ob = ob;
@@ -2315,12 +2315,12 @@ static bool get_new_constraint_target(
     Main *bmain = CTX_data_main(C);
     Scene *scene = CTX_data_scene(C);
     ViewLayer *view_layer = CTX_data_view_layer(C);
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    Base *base = BKE_view_layer_active_base_get(view_layer);
+    BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+    Base *base = BLK_view_layer_active_base_get(view_layer);
     Object *obt;
 
     /* add new target object */
-    obt = BKE_object_add(bmain, scene, view_layer, OB_EMPTY, nullptr);
+    obt = BLK_object_add(bmain, scene, view_layer, OB_EMPTY, nullptr);
 
     /* transform cent to global coords for loc */
     if (pchanact) {
@@ -2337,7 +2337,7 @@ static bool get_new_constraint_target(
       copy_v3_v3(obt->loc, obact->object_to_world().location());
     }
 
-    /* restore, BKE_object_add sets active */
+    /* restore, BLK_object_add sets active */
     view_layer->basact = base;
     base_select(base, BA_SELECT);
 
@@ -2366,11 +2366,11 @@ static wmOperatorStatus constraint_add_exec(bContext *C,
     pchan = nullptr;
   }
   else {
-    pchan = BKE_pose_channel_active_if_bonecoll_visible(ob);
+    pchan = BLK_pose_channel_active_if_bonecoll_visible(ob);
 
     /* ensure not to confuse object/pose adding */
     if (pchan == nullptr) {
-      BKE_report(op->reports, RPT_ERROR, "No active pose bone to add a constraint to");
+      BLK_report(op->reports, RPT_ERROR, "No active pose bone to add a constraint to");
       return OPERATOR_CANCELLED;
     }
   }
@@ -2382,10 +2382,10 @@ static wmOperatorStatus constraint_add_exec(bContext *C,
   /* Create a new constraint of the type required,
    * and add it to the active/given constraints list. */
   if (pchan) {
-    con = BKE_constraint_add_for_pose(ob, pchan, nullptr, type);
+    con = BLK_constraint_add_for_pose(ob, pchan, nullptr, type);
   }
   else {
-    con = BKE_constraint_add_for_object(ob, nullptr, type);
+    con = BLK_constraint_add_for_object(ob, nullptr, type);
   }
 
   /* get the first selected object/bone, and make that the target
@@ -2425,14 +2425,14 @@ static wmOperatorStatus constraint_add_exec(bContext *C,
   object_test_constraints(bmain, ob);
 
   if (pchan) {
-    BKE_pose_update_constraint_flags(*ob);
+    BLK_pose_update_constraint_flags(*ob);
   }
 
   /* force depsgraph to get recalculated since new relationships added */
   DEG_relations_tag_update(bmain);
 
   if ((ob->type == OB_ARMATURE) && (pchan)) {
-    BKE_pose_tag_recalc(bmain, ob->pose); /* sort pose channels */
+    BLK_pose_tag_recalc(bmain, ob->pose); /* sort pose channels */
     DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY | ID_RECALC_TRANSFORM);
   }
   else {
@@ -2455,7 +2455,7 @@ static wmOperatorStatus object_constraint_add_exec(bContext *C, wmOperator *op)
   short with_targets = 0;
 
   if (!ob) {
-    BKE_report(op->reports, RPT_ERROR, "No active object to add constraint to");
+    BLK_report(op->reports, RPT_ERROR, "No active object to add constraint to");
     return OPERATOR_CANCELLED;
   }
 
@@ -2472,12 +2472,12 @@ static wmOperatorStatus object_constraint_add_exec(bContext *C, wmOperator *op)
 /* dummy operator callback */
 static wmOperatorStatus pose_constraint_add_exec(bContext *C, wmOperator *op)
 {
-  Object *ob = BKE_object_pose_armature_get(context_active_object(C));
+  Object *ob = BLK_object_pose_armature_get(context_active_object(C));
   eBConstraint_Types type = eBConstraint_Types(RNA_enum_get(op->ptr, "type"));
   short with_targets = 0;
 
   if (!ob) {
-    BKE_report(op->reports, RPT_ERROR, "No active object to add constraint to");
+    BLK_report(op->reports, RPT_ERROR, "No active object to add constraint to");
     return OPERATOR_CANCELLED;
   }
 
@@ -2623,8 +2623,8 @@ void POSE_OT_constraint_add_with_targets(wmOperatorType *ot)
 /* present menu with options + validation for targets to use */
 static wmOperatorStatus pose_ik_add_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
 {
-  Object *ob = BKE_object_pose_armature_get(CTX_data_active_object(C));
-  bPoseChannel *pchan = BKE_pose_channel_active_if_bonecoll_visible(ob);
+  Object *ob = BLK_object_pose_armature_get(CTX_data_active_object(C));
+  bPoseChannel *pchan = BLK_pose_channel_active_if_bonecoll_visible(ob);
   bConstraint *con = nullptr;
 
   Object *tar_ob = nullptr;
@@ -2632,7 +2632,7 @@ static wmOperatorStatus pose_ik_add_invoke(bContext *C, wmOperator *op, const wm
 
   /* must have active bone */
   if (ELEM(nullptr, ob, pchan)) {
-    BKE_report(op->reports, RPT_ERROR, "Must have an active bone to add IK constraint to");
+    BLK_report(op->reports, RPT_ERROR, "Must have an active bone to add IK constraint to");
     return OPERATOR_CANCELLED;
   }
 
@@ -2643,7 +2643,7 @@ static wmOperatorStatus pose_ik_add_invoke(bContext *C, wmOperator *op, const wm
     }
   }
   if (con) {
-    BKE_report(op->reports, RPT_ERROR, "Bone already has an IK constraint");
+    BLK_report(op->reports, RPT_ERROR, "Bone already has an IK constraint");
     return OPERATOR_CANCELLED;
   }
 
@@ -2736,7 +2736,7 @@ static wmOperatorStatus pose_ik_clear_exec(bContext *C, wmOperator * /*op*/)
     for (con = pchan->constraints.first(); con; con = next) {
       next = con->next;
       if (con->type == CONSTRAINT_TYPE_KINEMATIC) {
-        BKE_constraint_remove_ex(&pchan->constraints, ob, con);
+        BLK_constraint_remove_ex(&pchan->constraints, ob, con);
       }
     }
     pchan->constflag &= ~(PCHAN_HAS_IK | PCHAN_HAS_NO_TARGET);

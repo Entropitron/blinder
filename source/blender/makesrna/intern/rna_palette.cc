@@ -21,9 +21,9 @@
 #  include "BLI_listbase.hh"
 #  include "BLI_math_color_c.hh"
 
-#  include "BKE_library.hh"
-#  include "BKE_paint.hh"
-#  include "BKE_report.hh"
+#  include "BLK_library.hh"
+#  include "BLK_paint.hh"
+#  include "BLK_report.hh"
 
 namespace blinder {
 
@@ -33,7 +33,7 @@ static PaletteColor *rna_Palette_color_new(Palette *palette)
     return nullptr;
   }
 
-  PaletteColor *color = BKE_palette_color_add(palette);
+  PaletteColor *color = BLK_palette_color_add(palette);
   return color;
 }
 
@@ -46,12 +46,12 @@ static void rna_Palette_color_remove(Palette *palette, ReportList *reports, Poin
   PaletteColor *color = static_cast<PaletteColor *>(color_ptr->data);
 
   if (BLI_findindex(&palette->colors, color) == -1) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Palette '%s' does not contain color given", palette->id.name + 2);
     return;
   }
 
-  BKE_palette_color_remove(palette, color);
+  BLK_palette_color_remove(palette, color);
 
   color_ptr->invalidate();
 }
@@ -62,14 +62,14 @@ static void rna_Palette_color_clear(Palette *palette)
     return;
   }
 
-  BKE_palette_clear(palette);
+  BLK_palette_clear(palette);
 }
 
 static void rna_PaletteColor_color_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
   /* For forward compatibility. */
   PaletteColor *color = static_cast<PaletteColor *>(ptr->data);
-  BKE_palette_color_sync_legacy(color);
+  BLK_palette_color_sync_legacy(color);
 }
 
 static PointerRNA rna_Palette_active_color_get(PointerRNA *ptr)

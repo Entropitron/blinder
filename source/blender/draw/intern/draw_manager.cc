@@ -8,10 +8,10 @@
 
 #include "DNA_userdef_types.h"
 
-#include "BKE_image.hh"
-#include "BKE_image_gpu.hh"
-#include "BKE_paint.hh"
-#include "BKE_paint_bvh.hh"
+#include "BLK_image.hh"
+#include "BLK_image_gpu.hh"
+#include "BLK_paint.hh"
+#include "BLK_paint_bvh.hh"
 
 #include "BLI_math_base_c.hh"
 #include "BLI_task.hh"
@@ -131,10 +131,10 @@ void Manager::load_deferred_textures()
   threading::parallel_for(deferred_textures_.index_range(), 1, [&](const IndexRange range) {
     for (const int i : range) {
       DeferredTexture &deferred = *deferred_textures_[i];
-      BKE_image_get_tile(deferred.image, 0);
+      BLK_image_get_tile(deferred.image, 0);
       threading::isolate_task([&]() {
-        ImBuf *imbuf = BKE_image_acquire_ibuf(deferred.image, deferred.image_user, nullptr);
-        BKE_image_release_ibuf(deferred.image, imbuf, nullptr);
+        ImBuf *imbuf = BLK_image_acquire_ibuf(deferred.image, deferred.image_user, nullptr);
+        BLK_image_release_ibuf(deferred.image, imbuf, nullptr);
       });
     }
   });
@@ -146,7 +146,7 @@ void Manager::load_deferred_textures()
   /* Upload to the GPU (create gpu::Texture). This part still requires a valid GPU context and
    * is not easily parallelized. */
   for (std::unique_ptr<DeferredTexture> &deferred : deferred_textures_) {
-    const ImageGPUTextures textures = BKE_image_acquire_gpu_material_texture(
+    const ImageGPUTextures textures = BLK_image_acquire_gpu_material_texture(
         deferred->image, deferred->image_user, deferred->use_tile_mapping, false);
     deferred->texture = textures.texture;
     deferred->tile_mapping = textures.tile_mapping;

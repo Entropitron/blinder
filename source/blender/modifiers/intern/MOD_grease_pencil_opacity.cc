@@ -8,11 +8,11 @@
 
 #include "DNA_modifier_types.h"
 
-#include "BKE_colortools.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_modifier.hh"
+#include "BLK_colortools.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_modifier.hh"
 
 #include "BLO_read_write.hh"
 
@@ -49,7 +49,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 
   modifier::greasepencil::free_influence_data(&tomd->influence);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
   modifier::greasepencil::copy_influence_data(&omd->influence, &tomd->influence, flag);
 }
 
@@ -95,7 +95,7 @@ static void modify_stroke_color(const GreasePencilOpacityModifierData &omd,
           const float curve_input = points.size() >= 2 ? (float(point_i - points.first()) /
                                                           float(points.size() - 1)) :
                                                          0.0f;
-          const float curve_factor = use_curve ? BKE_curvemapping_evaluateF(
+          const float curve_factor = use_curve ? BLK_curvemapping_evaluateF(
                                                      omd.influence.custom_curve, 0, curve_input) :
                                                  1.0f;
 

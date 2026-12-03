@@ -10,7 +10,7 @@
 
 #include "BLI_index_mask.hh"
 
-#include "BKE_attribute_filter.hh"
+#include "BLK_attribute_filter.hh"
 
 namespace blinder {
 

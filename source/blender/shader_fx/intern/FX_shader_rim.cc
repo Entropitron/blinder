@@ -13,9 +13,9 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_idtype.hh"
-#include "BKE_screen.hh"
+#include "BLK_context.hh"
+#include "BLK_idtype.hh"
+#include "BLK_screen.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -41,7 +41,7 @@ static void init_data(ShaderFxData *fx)
 
 static void copy_data(const ShaderFxData *md, ShaderFxData *target)
 {
-  BKE_shaderfx_copydata_generic(md, target);
+  BLK_shaderfx_copydata_generic(md, target);
 }
 
 static void panel_draw(const bContext * /*C*/, Panel *panel)

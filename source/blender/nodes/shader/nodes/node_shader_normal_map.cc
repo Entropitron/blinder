@@ -10,9 +10,9 @@
 #include "node_shader_util.hh"
 #include "node_util.hh"
 
-#include "BKE_context.hh"
-#include "BKE_node_runtime.hh"
-#include "BKE_scene.hh"
+#include "BLK_context.hh"
+#include "BLK_node_runtime.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph_query.hh"
 

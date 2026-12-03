@@ -4,10 +4,10 @@
 
 #include "DNA_pointcloud_types.h"
 
-#include "BKE_curves.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_mesh.hh"
+#include "BLK_curves.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_mesh.hh"
 
 #include "FN_multi_function_registry.hh"
 

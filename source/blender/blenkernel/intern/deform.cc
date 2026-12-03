@@ -34,13 +34,13 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh" /* own include */
-#include "BKE_grease_pencil.hh"
-#include "BKE_grease_pencil_vertex_groups.hh"
-#include "BKE_mesh.hh"
-#include "BKE_object.hh"
-#include "BKE_object_deform.h"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh" /* own include */
+#include "BLK_grease_pencil.hh"
+#include "BLK_grease_pencil_vertex_groups.hh"
+#include "BLK_mesh.hh"
+#include "BLK_object.hh"
+#include "BLK_object_deform.h"
 
 #include "BLO_read_write.hh"
 
@@ -48,7 +48,7 @@
 
 namespace blinder {
 
-bDeformGroup *BKE_object_defgroup_new(Object *ob, const StringRef name)
+bDeformGroup *BLK_object_defgroup_new(Object *ob, const StringRef name)
 {
   bDeformGroup *defgroup;
 
@@ -58,31 +58,31 @@ bDeformGroup *BKE_object_defgroup_new(Object *ob, const StringRef name)
 
   name.copy_utf8_truncated(defgroup->name);
 
-  ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list_mutable(ob);
+  ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list_mutable(ob);
 
   BLI_addtail(defbase, defgroup);
-  BKE_object_defgroup_unique_name(defgroup, ob);
+  BLK_object_defgroup_unique_name(defgroup, ob);
 
   if (ob->type == OB_GREASE_PENCIL) {
     bke::greasepencil::validate_drawing_vertex_groups(*id_cast<GreasePencil *>(ob->data));
   }
 
-  BKE_object_batch_cache_dirty_tag(ob);
+  BLK_object_batch_cache_dirty_tag(ob);
 
   return defgroup;
 }
 
-void BKE_defgroup_copy_list(ListBaseT<bDeformGroup> *outbase,
+void BLK_defgroup_copy_list(ListBaseT<bDeformGroup> *outbase,
                             const ListBaseT<bDeformGroup> *inbase)
 {
   outbase->clear_no_delete();
   for (const bDeformGroup &defgroup : *inbase) {
-    bDeformGroup *defgroupn = BKE_defgroup_duplicate(&defgroup);
+    bDeformGroup *defgroupn = BLK_defgroup_duplicate(&defgroup);
     BLI_addtail(outbase, defgroupn);
   }
 }
 
-bDeformGroup *BKE_defgroup_duplicate(const bDeformGroup *ingroup)
+bDeformGroup *BLK_defgroup_duplicate(const bDeformGroup *ingroup)
 {
   if (!ingroup) {
     BLI_assert(0);
@@ -99,7 +99,7 @@ bDeformGroup *BKE_defgroup_duplicate(const bDeformGroup *ingroup)
   return outgroup;
 }
 
-void BKE_defvert_copy_subset(MDeformVert *dvert_dst,
+void BLK_defvert_copy_subset(MDeformVert *dvert_dst,
                              const MDeformVert *dvert_src,
                              const bool *vgroup_subset,
                              const int vgroup_num)
@@ -107,12 +107,12 @@ void BKE_defvert_copy_subset(MDeformVert *dvert_dst,
   int defgroup;
   for (defgroup = 0; defgroup < vgroup_num; defgroup++) {
     if (vgroup_subset[defgroup]) {
-      BKE_defvert_copy_index(dvert_dst, defgroup, dvert_src, defgroup);
+      BLK_defvert_copy_index(dvert_dst, defgroup, dvert_src, defgroup);
     }
   }
 }
 
-void BKE_defvert_mirror_subset(MDeformVert *dvert_dst,
+void BLK_defvert_mirror_subset(MDeformVert *dvert_dst,
                                const MDeformVert *dvert_src,
                                const bool *vgroup_subset,
                                const int vgroup_num,
@@ -122,12 +122,12 @@ void BKE_defvert_mirror_subset(MDeformVert *dvert_dst,
   int defgroup;
   for (defgroup = 0; defgroup < vgroup_num && defgroup < flip_map_num; defgroup++) {
     if (vgroup_subset[defgroup] && (dvert_dst != dvert_src || flip_map[defgroup] != defgroup)) {
-      BKE_defvert_copy_index(dvert_dst, flip_map[defgroup], dvert_src, defgroup);
+      BLK_defvert_copy_index(dvert_dst, flip_map[defgroup], dvert_src, defgroup);
     }
   }
 }
 
-void BKE_defvert_copy(MDeformVert *dvert_dst, const MDeformVert *dvert_src)
+void BLK_defvert_copy(MDeformVert *dvert_dst, const MDeformVert *dvert_src)
 {
   if (dvert_dst->totweight == dvert_src->totweight) {
     if (dvert_src->totweight) {
@@ -150,23 +150,23 @@ void BKE_defvert_copy(MDeformVert *dvert_dst, const MDeformVert *dvert_src)
   }
 }
 
-void BKE_defvert_copy_index(MDeformVert *dvert_dst,
+void BLK_defvert_copy_index(MDeformVert *dvert_dst,
                             const int defgroup_dst,
                             const MDeformVert *dvert_src,
                             const int defgroup_src)
 {
   MDeformWeight *dw_dst;
 
-  const MDeformWeight *dw_src = BKE_defvert_find_index(dvert_src, defgroup_src);
+  const MDeformWeight *dw_src = BLK_defvert_find_index(dvert_src, defgroup_src);
 
   if (dw_src) {
     /* Source is valid, ensure destination is created. */
-    dw_dst = BKE_defvert_ensure_index(dvert_dst, defgroup_dst);
+    dw_dst = BLK_defvert_ensure_index(dvert_dst, defgroup_dst);
     dw_dst->weight = dw_src->weight;
   }
   else {
     /* Source was nullptr, assign zero (could also remove). */
-    dw_dst = BKE_defvert_find_index(dvert_dst, defgroup_dst);
+    dw_dst = BLK_defvert_find_index(dvert_dst, defgroup_dst);
 
     if (dw_dst) {
       dw_dst->weight = 0.0f;
@@ -174,17 +174,17 @@ void BKE_defvert_copy_index(MDeformVert *dvert_dst,
   }
 }
 
-void BKE_defvert_sync(MDeformVert *dvert_dst, const MDeformVert *dvert_src, const bool use_ensure)
+void BLK_defvert_sync(MDeformVert *dvert_dst, const MDeformVert *dvert_src, const bool use_ensure)
 {
   if (dvert_src->totweight && dvert_dst->totweight) {
     MDeformWeight *dw_src = dvert_src->dw;
     for (int i = 0; i < dvert_src->totweight; i++, dw_src++) {
       MDeformWeight *dw_dst;
       if (use_ensure) {
-        dw_dst = BKE_defvert_ensure_index(dvert_dst, dw_src->def_nr);
+        dw_dst = BLK_defvert_ensure_index(dvert_dst, dw_src->def_nr);
       }
       else {
-        dw_dst = BKE_defvert_find_index(dvert_dst, dw_src->def_nr);
+        dw_dst = BLK_defvert_find_index(dvert_dst, dw_src->def_nr);
       }
 
       if (dw_dst) {
@@ -194,7 +194,7 @@ void BKE_defvert_sync(MDeformVert *dvert_dst, const MDeformVert *dvert_src, cons
   }
 }
 
-void BKE_defvert_sync_mapped(MDeformVert *dvert_dst,
+void BLK_defvert_sync_mapped(MDeformVert *dvert_dst,
                              const MDeformVert *dvert_src,
                              const int *flip_map,
                              const int flip_map_num,
@@ -206,10 +206,10 @@ void BKE_defvert_sync_mapped(MDeformVert *dvert_dst,
       if (dw_src->def_nr < flip_map_num) {
         MDeformWeight *dw_dst;
         if (use_ensure) {
-          dw_dst = BKE_defvert_ensure_index(dvert_dst, flip_map[dw_src->def_nr]);
+          dw_dst = BLK_defvert_ensure_index(dvert_dst, flip_map[dw_src->def_nr]);
         }
         else {
-          dw_dst = BKE_defvert_find_index(dvert_dst, flip_map[dw_src->def_nr]);
+          dw_dst = BLK_defvert_find_index(dvert_dst, flip_map[dw_src->def_nr]);
         }
 
         if (dw_dst) {
@@ -220,7 +220,7 @@ void BKE_defvert_sync_mapped(MDeformVert *dvert_dst,
   }
 }
 
-void BKE_defvert_remap(MDeformVert *dvert, const int *map, const int map_len)
+void BLK_defvert_remap(MDeformVert *dvert, const int *map, const int map_len)
 {
   MDeformWeight *dw = dvert->dw;
   for (int i = dvert->totweight; i != 0; i--, dw++) {
@@ -232,24 +232,24 @@ void BKE_defvert_remap(MDeformVert *dvert, const int *map, const int map_len)
   }
 }
 
-void BKE_defvert_normalize_subset(MDeformVert &dvert, Span<bool> subset_flags)
+void BLK_defvert_normalize_subset(MDeformVert &dvert, Span<bool> subset_flags)
 {
-  BKE_defvert_normalize_ex(dvert, subset_flags, {}, {});
+  BLK_defvert_normalize_ex(dvert, subset_flags, {}, {});
 }
 
-void BKE_defvert_normalize(MDeformVert &dvert)
+void BLK_defvert_normalize(MDeformVert &dvert)
 {
-  BKE_defvert_normalize_ex(dvert, {}, {}, {});
+  BLK_defvert_normalize_ex(dvert, {}, {}, {});
 }
 
-void BKE_defvert_normalize_lock_map(MDeformVert &dvert,
+void BLK_defvert_normalize_lock_map(MDeformVert &dvert,
                                     Span<bool> subset_flags,
                                     Span<bool> lock_flags)
 {
-  BKE_defvert_normalize_ex(dvert, subset_flags, lock_flags, {});
+  BLK_defvert_normalize_ex(dvert, subset_flags, lock_flags, {});
 }
 
-void BKE_defvert_normalize_ex(MDeformVert &dvert,
+void BLK_defvert_normalize_ex(MDeformVert &dvert,
                               Span<bool> subset_flags,
                               Span<bool> lock_flags,
                               Span<bool> soft_lock_flags)
@@ -415,7 +415,7 @@ void BKE_defvert_normalize_ex(MDeformVert &dvert,
   }
 }
 
-void BKE_defvert_flip(MDeformVert *dvert, const int *flip_map, const int flip_map_num)
+void BLK_defvert_flip(MDeformVert *dvert, const int *flip_map, const int flip_map_num)
 {
   MDeformWeight *dw;
   int i;
@@ -429,7 +429,7 @@ void BKE_defvert_flip(MDeformVert *dvert, const int *flip_map, const int flip_ma
   }
 }
 
-void BKE_defvert_flip_merged(MDeformVert *dvert, const int *flip_map, const int flip_map_num)
+void BLK_defvert_flip_merged(MDeformVert *dvert, const int *flip_map, const int flip_map_num)
 {
   MDeformWeight *dw, *dw_cpy;
   float weight;
@@ -440,7 +440,7 @@ void BKE_defvert_flip_merged(MDeformVert *dvert, const int *flip_map, const int 
     if (dw->def_nr < flip_map_num) {
       if (flip_map[dw->def_nr] >= 0) {
         /* error checkers complain of this but we'll never get nullptr return */
-        dw_cpy = BKE_defvert_ensure_index(dvert, flip_map[dw->def_nr]);
+        dw_cpy = BLK_defvert_ensure_index(dvert, flip_map[dw->def_nr]);
         dw = &dvert->dw[i]; /* in case array got realloced */
 
         /* distribute weights: if only one of the vertex groups was
@@ -454,7 +454,7 @@ void BKE_defvert_flip_merged(MDeformVert *dvert, const int *flip_map, const int 
   }
 }
 
-bool BKE_id_supports_vertex_groups(const ID *id)
+bool BLK_id_supports_vertex_groups(const ID *id)
 {
   if (id == nullptr) {
     return false;
@@ -462,14 +462,14 @@ bool BKE_id_supports_vertex_groups(const ID *id)
   return ELEM(GS(id->name), ID_ME, ID_LT, ID_GD_LEGACY, ID_GP);
 }
 
-bool BKE_object_supports_vertex_groups(const Object *ob)
+bool BLK_object_supports_vertex_groups(const Object *ob)
 {
   const ID *id = static_cast<const ID *>(ob->data);
 
-  return BKE_id_supports_vertex_groups(id);
+  return BLK_id_supports_vertex_groups(id);
 }
 
-const ListBaseT<bDeformGroup> *BKE_id_defgroup_list_get(const ID *id)
+const ListBaseT<bDeformGroup> *BLK_id_defgroup_list_get(const ID *id)
 {
   switch (GS(id->name)) {
     case ID_ME: {
@@ -497,7 +497,7 @@ const ListBaseT<bDeformGroup> *BKE_id_defgroup_list_get(const ID *id)
 
 static const int *object_defgroup_active_index_get_p(const Object *ob)
 {
-  BLI_assert(BKE_object_supports_vertex_groups(ob));
+  BLI_assert(BLK_object_supports_vertex_groups(ob));
   switch (ob->type) {
     case OB_MESH: {
       const Mesh *mesh = id_cast<const Mesh *>(ob->data);
@@ -521,18 +521,18 @@ static const int *object_defgroup_active_index_get_p(const Object *ob)
   return nullptr;
 }
 
-ListBaseT<bDeformGroup> *BKE_id_defgroup_list_get_mutable(ID *id)
+ListBaseT<bDeformGroup> *BLK_id_defgroup_list_get_mutable(ID *id)
 {
   /* Cast away const just for the accessor. */
-  return const_cast<ListBaseT<bDeformGroup> *>(BKE_id_defgroup_list_get(id));
+  return const_cast<ListBaseT<bDeformGroup> *>(BLK_id_defgroup_list_get(id));
 }
 
-bDeformGroup *BKE_object_defgroup_find_name(const Object *ob, const StringRef name)
+bDeformGroup *BLK_object_defgroup_find_name(const Object *ob, const StringRef name)
 {
   if (name.is_empty()) {
     return nullptr;
   }
-  const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+  const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
   for (bDeformGroup &group : *defbase) {
     if (name == group.name) {
       return &group;
@@ -541,7 +541,7 @@ bDeformGroup *BKE_object_defgroup_find_name(const Object *ob, const StringRef na
   return nullptr;
 }
 
-int BKE_defgroup_name_index(const ListBaseT<bDeformGroup> *defbase, const StringRef name)
+int BLK_defgroup_name_index(const ListBaseT<bDeformGroup> *defbase, const StringRef name)
 {
   if (name.is_empty()) {
     return -1;
@@ -554,12 +554,12 @@ int BKE_defgroup_name_index(const ListBaseT<bDeformGroup> *defbase, const String
   return -1;
 }
 
-int BKE_id_defgroup_name_index(const ID *id, const StringRef name)
+int BLK_id_defgroup_name_index(const ID *id, const StringRef name)
 {
-  return BKE_defgroup_name_index(BKE_id_defgroup_list_get(id), name);
+  return BLK_defgroup_name_index(BLK_id_defgroup_list_get(id), name);
 }
 
-bool BKE_defgroup_listbase_name_find(ListBaseT<bDeformGroup> *defbase,
+bool BLK_defgroup_listbase_name_find(ListBaseT<bDeformGroup> *defbase,
                                      const StringRef name,
                                      int *r_index,
                                      bDeformGroup **r_group)
@@ -582,40 +582,40 @@ bool BKE_defgroup_listbase_name_find(ListBaseT<bDeformGroup> *defbase,
   return false;
 }
 
-bool BKE_id_defgroup_name_find(ID *id, const StringRef name, int *r_index, bDeformGroup **r_group)
+bool BLK_id_defgroup_name_find(ID *id, const StringRef name, int *r_index, bDeformGroup **r_group)
 {
-  return BKE_defgroup_listbase_name_find(
-      const_cast<ListBaseT<bDeformGroup> *>(BKE_id_defgroup_list_get(id)), name, r_index, r_group);
+  return BLK_defgroup_listbase_name_find(
+      const_cast<ListBaseT<bDeformGroup> *>(BLK_id_defgroup_list_get(id)), name, r_index, r_group);
 }
 
-const ListBaseT<bDeformGroup> *BKE_object_defgroup_list(const Object *ob)
+const ListBaseT<bDeformGroup> *BLK_object_defgroup_list(const Object *ob)
 {
-  BLI_assert(BKE_object_supports_vertex_groups(ob));
-  return BKE_id_defgroup_list_get(static_cast<const ID *>(ob->data));
+  BLI_assert(BLK_object_supports_vertex_groups(ob));
+  return BLK_id_defgroup_list_get(static_cast<const ID *>(ob->data));
 }
 
-int BKE_object_defgroup_name_index(const Object *ob, const StringRef name)
+int BLK_object_defgroup_name_index(const Object *ob, const StringRef name)
 {
-  return BKE_id_defgroup_name_index(ob->data, name);
+  return BLK_id_defgroup_name_index(ob->data, name);
 }
 
-ListBaseT<bDeformGroup> *BKE_object_defgroup_list_mutable(Object *ob)
+ListBaseT<bDeformGroup> *BLK_object_defgroup_list_mutable(Object *ob)
 {
-  BLI_assert(BKE_object_supports_vertex_groups(ob));
-  return BKE_id_defgroup_list_get_mutable(ob->data);
+  BLI_assert(BLK_object_supports_vertex_groups(ob));
+  return BLK_id_defgroup_list_get_mutable(ob->data);
 }
 
-int BKE_object_defgroup_count(const Object *ob)
+int BLK_object_defgroup_count(const Object *ob)
 {
-  return BLI_listbase_count(BKE_object_defgroup_list(ob));
+  return BLI_listbase_count(BLK_object_defgroup_list(ob));
 }
 
-int BKE_object_defgroup_active_index_get(const Object *ob)
+int BLK_object_defgroup_active_index_get(const Object *ob)
 {
   return *object_defgroup_active_index_get_p(ob);
 }
 
-void BKE_object_defgroup_active_index_set(Object *ob, const int new_index)
+void BLK_object_defgroup_active_index_set(Object *ob, const int new_index)
 {
   /* Cast away const just for the accessor. */
   int *index = const_cast<int *>(object_defgroup_active_index_get_p(ob));
@@ -627,7 +627,7 @@ static int *object_defgroup_unlocked_flip_map_ex(const Object *ob,
                                                  const bool use_only_unlocked,
                                                  int *r_flip_map_num)
 {
-  const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+  const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
   const int defbase_num = defbase->count();
   *r_flip_map_num = defbase_num;
 
@@ -659,7 +659,7 @@ static int *object_defgroup_unlocked_flip_map_ex(const Object *ob,
       BLI_string_flip_side_name(name_flip, dg->name, false, sizeof(name_flip));
 
       if (!STREQ(name_flip, dg->name)) {
-        flip_num = BKE_object_defgroup_name_index(ob, name_flip);
+        flip_num = BLK_object_defgroup_name_index(ob, name_flip);
         if (flip_num != -1) {
           map[i] = flip_num;
           map[flip_num] = i; /* save an extra lookup */
@@ -670,24 +670,24 @@ static int *object_defgroup_unlocked_flip_map_ex(const Object *ob,
   return map;
 }
 
-int *BKE_object_defgroup_flip_map(const Object *ob, const bool use_default, int *r_flip_map_num)
+int *BLK_object_defgroup_flip_map(const Object *ob, const bool use_default, int *r_flip_map_num)
 {
   return object_defgroup_unlocked_flip_map_ex(ob, use_default, false, r_flip_map_num);
 }
 
-int *BKE_object_defgroup_flip_map_unlocked(const Object *ob,
+int *BLK_object_defgroup_flip_map_unlocked(const Object *ob,
                                            const bool use_default,
                                            int *r_flip_map_num)
 {
   return object_defgroup_unlocked_flip_map_ex(ob, use_default, true, r_flip_map_num);
 }
 
-int *BKE_object_defgroup_flip_map_single(const Object *ob,
+int *BLK_object_defgroup_flip_map_single(const Object *ob,
                                          const bool use_default,
                                          const int defgroup,
                                          int *r_flip_map_num)
 {
-  const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+  const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
   const int defbase_num = defbase->count();
   *r_flip_map_num = defbase_num;
 
@@ -706,7 +706,7 @@ int *BKE_object_defgroup_flip_map_single(const Object *ob,
 
   BLI_string_flip_side_name(name_flip, dg->name, false, sizeof(name_flip));
   if (!STREQ(name_flip, dg->name)) {
-    flip_num = BKE_object_defgroup_name_index(ob, name_flip);
+    flip_num = BLK_object_defgroup_name_index(ob, name_flip);
 
     if (flip_num != -1) {
       map[defgroup] = flip_num;
@@ -717,9 +717,9 @@ int *BKE_object_defgroup_flip_map_single(const Object *ob,
   return map;
 }
 
-int BKE_object_defgroup_flip_index(const Object *ob, int index, const bool use_default)
+int BLK_object_defgroup_flip_index(const Object *ob, int index, const bool use_default)
 {
-  const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+  const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
   bDeformGroup *dg = static_cast<bDeformGroup *>(BLI_findlink(defbase, index));
   int flip_index = -1;
 
@@ -728,7 +728,7 @@ int BKE_object_defgroup_flip_index(const Object *ob, int index, const bool use_d
     BLI_string_flip_side_name(name_flip, dg->name, false, sizeof(name_flip));
 
     if (!STREQ(name_flip, dg->name)) {
-      flip_index = BKE_object_defgroup_name_index(ob, name_flip);
+      flip_index = BLK_object_defgroup_name_index(ob, name_flip);
     }
   }
 
@@ -742,7 +742,7 @@ struct DeformGroupUniqueNameData {
 
 static bool defgroup_find_name_dupe(const StringRef name, bDeformGroup *dg, Object *ob)
 {
-  const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+  const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
 
   for (bDeformGroup &curdef : *defbase) {
     if (dg != &curdef) {
@@ -755,7 +755,7 @@ static bool defgroup_find_name_dupe(const StringRef name, bDeformGroup *dg, Obje
   return false;
 }
 
-void BKE_object_defgroup_unique_name(bDeformGroup *dg, Object *ob)
+void BLK_object_defgroup_unique_name(bDeformGroup *dg, Object *ob)
 {
   BLI_uniquename_cb([&](const StringRef name) { return defgroup_find_name_dupe(name, dg, ob); },
                     DATA_("Group"),
@@ -764,25 +764,25 @@ void BKE_object_defgroup_unique_name(bDeformGroup *dg, Object *ob)
                     sizeof(dg->name));
 }
 
-void BKE_object_defgroup_set_name(bDeformGroup *dg, Object *ob, const char *new_name)
+void BLK_object_defgroup_set_name(bDeformGroup *dg, Object *ob, const char *new_name)
 {
   std::string old_name = dg->name;
   STRNCPY_UTF8(dg->name, new_name);
-  BKE_object_defgroup_unique_name(dg, ob);
+  BLK_object_defgroup_unique_name(dg, ob);
 
   if (ob->type == OB_GREASE_PENCIL) {
     /* Update vgroup names stored in CurvesGeometry */
-    BKE_grease_pencil_vgroup_name_update(ob, old_name.c_str(), dg->name);
+    BLK_grease_pencil_vgroup_name_update(ob, old_name.c_str(), dg->name);
   }
 }
 
-float BKE_defvert_find_weight(const MDeformVert *dvert, const int defgroup)
+float BLK_defvert_find_weight(const MDeformVert *dvert, const int defgroup)
 {
-  MDeformWeight *dw = BKE_defvert_find_index(dvert, defgroup);
+  MDeformWeight *dw = BLK_defvert_find_index(dvert, defgroup);
   return dw ? dw->weight : 0.0f;
 }
 
-float BKE_defvert_array_find_weight_safe(const MDeformVert *dvert,
+float BLK_defvert_array_find_weight_safe(const MDeformVert *dvert,
                                          const int index,
                                          const int defgroup,
                                          const bool invert)
@@ -799,7 +799,7 @@ float BKE_defvert_array_find_weight_safe(const MDeformVert *dvert,
     return invert ? 1.0 : 0.0f;
   }
 
-  float weight = BKE_defvert_find_weight(dvert + index, defgroup);
+  float weight = BLK_defvert_find_weight(dvert + index, defgroup);
 
   if (invert) {
     weight = 1.0f - weight;
@@ -808,7 +808,7 @@ float BKE_defvert_array_find_weight_safe(const MDeformVert *dvert,
   return weight;
 }
 
-MDeformWeight *BKE_defvert_find_index(const MDeformVert *dvert, const int defgroup)
+MDeformWeight *BLK_defvert_find_index(const MDeformVert *dvert, const int defgroup)
 {
   if (dvert && defgroup >= 0) {
     MDeformWeight *dw = dvert->dw;
@@ -827,7 +827,7 @@ MDeformWeight *BKE_defvert_find_index(const MDeformVert *dvert, const int defgro
   return nullptr;
 }
 
-MDeformWeight *BKE_defvert_ensure_index(MDeformVert *dvert, const int defgroup)
+MDeformWeight *BLK_defvert_ensure_index(MDeformVert *dvert, const int defgroup)
 {
   MDeformWeight *dw_new;
 
@@ -837,7 +837,7 @@ MDeformWeight *BKE_defvert_ensure_index(MDeformVert *dvert, const int defgroup)
     return nullptr;
   }
 
-  dw_new = BKE_defvert_find_index(dvert, defgroup);
+  dw_new = BLK_defvert_find_index(dvert, defgroup);
   if (dw_new) {
     return dw_new;
   }
@@ -858,9 +858,9 @@ MDeformWeight *BKE_defvert_ensure_index(MDeformVert *dvert, const int defgroup)
   return dw_new;
 }
 
-void BKE_defvert_add_index_notest(MDeformVert *dvert, const int defgroup, const float weight)
+void BLK_defvert_add_index_notest(MDeformVert *dvert, const int defgroup, const float weight)
 {
-  /* TODO: merge with #BKE_defvert_ensure_index! */
+  /* TODO: merge with #BLK_defvert_ensure_index! */
 
   MDeformWeight *dw_new;
 
@@ -882,7 +882,7 @@ void BKE_defvert_add_index_notest(MDeformVert *dvert, const int defgroup, const 
   dvert->totweight++;
 }
 
-void BKE_defvert_remove_group(MDeformVert *dvert, MDeformWeight *dw)
+void BLK_defvert_remove_group(MDeformVert *dvert, MDeformWeight *dw)
 {
   if (!dvert || !dw) [[unlikely]] {
     return;
@@ -915,21 +915,21 @@ void BKE_defvert_remove_group(MDeformVert *dvert, MDeformWeight *dw)
   }
 }
 
-void BKE_defvert_clear(MDeformVert *dvert)
+void BLK_defvert_clear(MDeformVert *dvert)
 {
   MEM_SAFE_DELETE(dvert->dw);
 
   dvert->totweight = 0;
 }
 
-int BKE_defvert_find_shared(const MDeformVert *dvert_a, const MDeformVert *dvert_b)
+int BLK_defvert_find_shared(const MDeformVert *dvert_a, const MDeformVert *dvert_b)
 {
   if (dvert_a->totweight && dvert_b->totweight) {
     MDeformWeight *dw = dvert_a->dw;
     uint i;
 
     for (i = dvert_a->totweight; i != 0; i--, dw++) {
-      if (dw->weight > 0.0f && BKE_defvert_find_weight(dvert_b, dw->def_nr) > 0.0f) {
+      if (dw->weight > 0.0f && BLK_defvert_find_weight(dvert_b, dw->def_nr) > 0.0f) {
         return dw->def_nr;
       }
     }
@@ -938,7 +938,7 @@ int BKE_defvert_find_shared(const MDeformVert *dvert_a, const MDeformVert *dvert
   return -1;
 }
 
-bool BKE_defvert_is_weight_zero(const MDeformVert *dvert, const int defgroup_tot)
+bool BLK_defvert_is_weight_zero(const MDeformVert *dvert, const int defgroup_tot)
 {
   MDeformWeight *dw = dvert->dw;
   for (int i = dvert->totweight; i != 0; i--, dw++) {
@@ -952,7 +952,7 @@ bool BKE_defvert_is_weight_zero(const MDeformVert *dvert, const int defgroup_tot
   return true;
 }
 
-float BKE_defvert_total_selected_weight(const MDeformVert *dv,
+float BLK_defvert_total_selected_weight(const MDeformVert *dv,
                                         int defbase_num,
                                         const bool *defbase_sel)
 {
@@ -974,13 +974,13 @@ float BKE_defvert_total_selected_weight(const MDeformVert *dv,
   return total;
 }
 
-float BKE_defvert_multipaint_collective_weight(const MDeformVert *dv,
+float BLK_defvert_multipaint_collective_weight(const MDeformVert *dv,
                                                const int defbase_num,
                                                const bool *defbase_sel,
                                                const int defbase_sel_num,
                                                const bool is_normalized)
 {
-  float total = BKE_defvert_total_selected_weight(dv, defbase_num, defbase_sel);
+  float total = BLK_defvert_total_selected_weight(dv, defbase_num, defbase_sel);
 
   /* in multipaint, get the average if auto normalize is inactive
    * get the sum if it is active */
@@ -991,7 +991,7 @@ float BKE_defvert_multipaint_collective_weight(const MDeformVert *dv,
   return total;
 }
 
-float BKE_defvert_calc_lock_relative_weight(float weight,
+float BLK_defvert_calc_lock_relative_weight(float weight,
                                             float locked_weight,
                                             float unlocked_weight)
 {
@@ -1019,28 +1019,28 @@ float BKE_defvert_calc_lock_relative_weight(float weight,
   return weight / (1.0f - locked_weight);
 }
 
-float BKE_defvert_lock_relative_weight(const float weight,
+float BLK_defvert_lock_relative_weight(const float weight,
                                        const MDeformVert *dv,
                                        const int defbase_num,
                                        const bool *defbase_locked,
                                        const bool *defbase_unlocked)
 {
-  float unlocked = BKE_defvert_total_selected_weight(dv, defbase_num, defbase_unlocked);
+  float unlocked = BLK_defvert_total_selected_weight(dv, defbase_num, defbase_unlocked);
 
   if (unlocked > 0.0f) {
     return weight / unlocked;
   }
 
-  float locked = BKE_defvert_total_selected_weight(dv, defbase_num, defbase_locked);
+  float locked = BLK_defvert_total_selected_weight(dv, defbase_num, defbase_locked);
 
-  return BKE_defvert_calc_lock_relative_weight(weight, locked, unlocked);
+  return BLK_defvert_calc_lock_relative_weight(weight, locked, unlocked);
 }
 
 /* -------------------------------------------------------------------- */
 /** \name Defvert Array functions
  * \{ */
 
-void BKE_defvert_array_copy(MDeformVert *dst, const MDeformVert *src, int totvert)
+void BLK_defvert_array_copy(MDeformVert *dst, const MDeformVert *src, int totvert)
 {
   /* Assumes dst is already set up */
 
@@ -1058,7 +1058,7 @@ void BKE_defvert_array_copy(MDeformVert *dst, const MDeformVert *src, int totver
   }
 }
 
-void BKE_defvert_array_free_elems(MDeformVert *dvert, int totvert)
+void BLK_defvert_array_free_elems(MDeformVert *dvert, int totvert)
 {
   /* Instead of freeing the verts directly,
    * call this function to delete any special
@@ -1076,7 +1076,7 @@ void BKE_defvert_array_free_elems(MDeformVert *dvert, int totvert)
   }
 }
 
-void BKE_defvert_array_free(MDeformVert *dvert, int totvert)
+void BLK_defvert_array_free(MDeformVert *dvert, int totvert)
 {
   /* Instead of freeing the verts directly,
    * call this function to delete any special
@@ -1086,12 +1086,12 @@ void BKE_defvert_array_free(MDeformVert *dvert, int totvert)
   }
 
   /* Free any special data from the verts */
-  BKE_defvert_array_free_elems(dvert, totvert);
+  BLK_defvert_array_free_elems(dvert, totvert);
 
   MEM_delete(dvert);
 }
 
-void BKE_defvert_extract_vgroup_to_vertweights(const MDeformVert *dvert,
+void BLK_defvert_extract_vgroup_to_vertweights(const MDeformVert *dvert,
                                                const int defgroup,
                                                const int verts_num,
                                                const bool invert_vgroup,
@@ -1101,7 +1101,7 @@ void BKE_defvert_extract_vgroup_to_vertweights(const MDeformVert *dvert,
     int i = verts_num;
 
     while (i--) {
-      const float w = BKE_defvert_find_weight(&dvert[i], defgroup);
+      const float w = BLK_defvert_find_weight(&dvert[i], defgroup);
       r_weights[i] = invert_vgroup ? (1.0f - w) : w;
     }
   }
@@ -1110,7 +1110,7 @@ void BKE_defvert_extract_vgroup_to_vertweights(const MDeformVert *dvert,
   }
 }
 
-void BKE_defvert_extract_vgroup_to_edgeweights(const MDeformVert *dvert,
+void BLK_defvert_extract_vgroup_to_edgeweights(const MDeformVert *dvert,
                                                const int defgroup,
                                                const int verts_num,
                                                Span<int2> edges,
@@ -1125,7 +1125,7 @@ void BKE_defvert_extract_vgroup_to_edgeweights(const MDeformVert *dvert,
   int i = edges.size();
   float *tmp_weights = MEM_new_array_uninitialized<float>(size_t(verts_num), __func__);
 
-  BKE_defvert_extract_vgroup_to_vertweights(
+  BLK_defvert_extract_vgroup_to_vertweights(
       dvert, defgroup, verts_num, invert_vgroup, tmp_weights);
 
   while (i--) {
@@ -1137,7 +1137,7 @@ void BKE_defvert_extract_vgroup_to_edgeweights(const MDeformVert *dvert,
   MEM_delete(tmp_weights);
 }
 
-void BKE_defvert_extract_vgroup_to_loopweights(const MDeformVert *dvert,
+void BLK_defvert_extract_vgroup_to_loopweights(const MDeformVert *dvert,
                                                const int defgroup,
                                                const int verts_num,
                                                const Span<int> corner_verts,
@@ -1152,7 +1152,7 @@ void BKE_defvert_extract_vgroup_to_loopweights(const MDeformVert *dvert,
   int i = corner_verts.size();
   float *tmp_weights = MEM_new_array_uninitialized<float>(size_t(verts_num), __func__);
 
-  BKE_defvert_extract_vgroup_to_vertweights(
+  BLK_defvert_extract_vgroup_to_vertweights(
       dvert, defgroup, verts_num, invert_vgroup, tmp_weights);
 
   while (i--) {
@@ -1162,7 +1162,7 @@ void BKE_defvert_extract_vgroup_to_loopweights(const MDeformVert *dvert,
   MEM_delete(tmp_weights);
 }
 
-void BKE_defvert_extract_vgroup_to_faceweights(const MDeformVert *dvert,
+void BLK_defvert_extract_vgroup_to_faceweights(const MDeformVert *dvert,
                                                const int defgroup,
                                                const int verts_num,
                                                const Span<int> corner_verts,
@@ -1178,7 +1178,7 @@ void BKE_defvert_extract_vgroup_to_faceweights(const MDeformVert *dvert,
   int i = faces.size();
   float *tmp_weights = MEM_new_array_uninitialized<float>(size_t(verts_num), __func__);
 
-  BKE_defvert_extract_vgroup_to_vertweights(
+  BLK_defvert_extract_vgroup_to_vertweights(
       dvert, defgroup, verts_num, invert_vgroup, tmp_weights);
 
   while (i--) {
@@ -1218,7 +1218,7 @@ static void vgroups_datatransfer_interp(const CustomDataTransferLayerMap *laymap
 
   int i, j;
 
-  MDeformWeight *dw_dst = BKE_defvert_find_index(data_dst, idx_dst);
+  MDeformWeight *dw_dst = BLK_defvert_find_index(data_dst, idx_dst);
   float weight_src = 0.0f, weight_dst = 0.0f;
 
   bool has_dw_sources = false;
@@ -1254,7 +1254,7 @@ static void vgroups_datatransfer_interp(const CustomDataTransferLayerMap *laymap
     }
   }
   else if (!dw_dst) {
-    BKE_defvert_add_index_notest(data_dst, idx_dst, weight_src);
+    BLK_defvert_add_index_notest(data_dst, idx_dst, weight_src);
   }
   else {
     dw_dst->weight = weight_src;
@@ -1300,7 +1300,7 @@ static bool data_transfer_layersmapping_vgroups_multisrc_to_dst(
         if (use_create) {
           /* Create as much vgroups as necessary! */
           for (; idx_dst < idx_src; idx_dst++) {
-            BKE_object_defgroup_add(ob_dst);
+            BLK_object_defgroup_add(ob_dst);
           }
         }
         else {
@@ -1310,7 +1310,7 @@ static bool data_transfer_layersmapping_vgroups_multisrc_to_dst(
       }
       else if (use_delete && idx_dst > idx_src) {
         while (idx_dst-- > idx_src) {
-          BKE_object_defgroup_remove(ob_dst, dst_defbase->last());
+          BLK_object_defgroup_remove(ob_dst, dst_defbase->last());
         }
       }
       if (r_map) {
@@ -1343,8 +1343,8 @@ static bool data_transfer_layersmapping_vgroups_multisrc_to_dst(
         for (dg_dst = dst_defbase->first(); dg_dst;) {
           bDeformGroup *dg_dst_next = dg_dst->next;
 
-          if (BKE_id_defgroup_name_index(&mesh_src.id, dg_dst->name) == -1) {
-            BKE_object_defgroup_remove(ob_dst, dg_dst);
+          if (BLK_id_defgroup_name_index(&mesh_src.id, dg_dst->name) == -1) {
+            BLK_object_defgroup_remove(ob_dst, dg_dst);
           }
           dg_dst = dg_dst_next;
         }
@@ -1357,11 +1357,11 @@ static bool data_transfer_layersmapping_vgroups_multisrc_to_dst(
           continue;
         }
 
-        idx_dst = BKE_object_defgroup_name_index(ob_dst, dg_src->name);
+        idx_dst = BLK_object_defgroup_name_index(ob_dst, dg_src->name);
         if (idx_dst == -1) {
           if (use_create) {
-            BKE_object_defgroup_add_name(ob_dst, dg_src->name);
-            idx_dst = BKE_object_defgroup_active_index_get(ob_dst) - 1;
+            BLK_object_defgroup_add_name(ob_dst, dg_src->name);
+            idx_dst = BLK_object_defgroup_active_index_get(ob_dst) - 1;
           }
           else {
             /* If we are not allowed to create missing dst vgroups, just skip matching src one. */
@@ -1418,10 +1418,10 @@ bool data_transfer_layersmapping_vgroups(Vector<CustomDataTransferLayerMap> *r_m
    * (we always create a data_dst, though).
    */
 
-  const ListBaseT<bDeformGroup> *src_defbase = BKE_object_defgroup_list(ob_src);
+  const ListBaseT<bDeformGroup> *src_defbase = BLK_object_defgroup_list(ob_src);
   if (src_defbase->is_empty()) {
     if (use_delete) {
-      BKE_object_defgroup_remove_all(ob_dst);
+      BLK_object_defgroup_remove_all(ob_dst);
     }
     return true;
   }
@@ -1438,27 +1438,27 @@ bool data_transfer_layersmapping_vgroups(Vector<CustomDataTransferLayerMap> *r_m
         return false;
       }
     }
-    else if ((idx_src = BKE_object_defgroup_active_index_get(ob_src) - 1) == -1) {
+    else if ((idx_src = BLK_object_defgroup_active_index_get(ob_src) - 1) == -1) {
       return false;
     }
 
     if (tolayers >= 0) {
       /* NOTE: in this case we assume layer exists! */
       idx_dst = tolayers;
-      const ListBaseT<bDeformGroup> *dst_defbase = BKE_object_defgroup_list(ob_dst);
+      const ListBaseT<bDeformGroup> *dst_defbase = BLK_object_defgroup_list(ob_dst);
       BLI_assert(idx_dst < dst_defbase->count());
       UNUSED_VARS_NDEBUG(dst_defbase);
     }
     else if (tolayers == DT_LAYERS_ACTIVE_DST) {
-      idx_dst = BKE_object_defgroup_active_index_get(ob_dst) - 1;
+      idx_dst = BLK_object_defgroup_active_index_get(ob_dst) - 1;
       if (idx_dst == -1) {
         bDeformGroup *dg_src;
         if (!use_create) {
           return true;
         }
         dg_src = static_cast<bDeformGroup *>(BLI_findlink(src_defbase, idx_src));
-        BKE_object_defgroup_add_name(ob_dst, dg_src->name);
-        idx_dst = BKE_object_defgroup_active_index_get(ob_dst) - 1;
+        BLK_object_defgroup_add_name(ob_dst, dg_src->name);
+        idx_dst = BLK_object_defgroup_active_index_get(ob_dst) - 1;
       }
     }
     else if (tolayers == DT_LAYERS_INDEX_DST) {
@@ -1470,19 +1470,19 @@ bool data_transfer_layersmapping_vgroups(Vector<CustomDataTransferLayerMap> *r_m
         }
         /* Create as much vgroups as necessary! */
         for (; num <= idx_dst; num++) {
-          BKE_object_defgroup_add(ob_dst);
+          BLK_object_defgroup_add(ob_dst);
         }
       }
     }
     else if (tolayers == DT_LAYERS_NAME_DST) {
       bDeformGroup *dg_src = static_cast<bDeformGroup *>(BLI_findlink(src_defbase, idx_src));
-      idx_dst = BKE_object_defgroup_name_index(ob_dst, dg_src->name);
+      idx_dst = BLK_object_defgroup_name_index(ob_dst, dg_src->name);
       if (idx_dst == -1) {
         if (!use_create) {
           return true;
         }
-        BKE_object_defgroup_add_name(ob_dst, dg_src->name);
-        idx_dst = BKE_object_defgroup_active_index_get(ob_dst) - 1;
+        BLK_object_defgroup_add_name(ob_dst, dg_src->name);
+        idx_dst = BLK_object_defgroup_active_index_get(ob_dst) - 1;
       }
     }
     else {
@@ -1513,15 +1513,15 @@ bool data_transfer_layersmapping_vgroups(Vector<CustomDataTransferLayerMap> *r_m
 
     switch (fromlayers) {
       case DT_LAYERS_ALL_SRC:
-        use_layers_src = BKE_object_defgroup_subset_from_select_type(
+        use_layers_src = BLK_object_defgroup_subset_from_select_type(
             ob_src, WT_VGROUP_ALL, &num_src, &num_sel_unused);
         break;
       case DT_LAYERS_VGROUP_SRC_BONE_SELECT:
-        use_layers_src = BKE_object_defgroup_subset_from_select_type(
+        use_layers_src = BLK_object_defgroup_subset_from_select_type(
             ob_src, WT_VGROUP_BONE_SELECT, &num_src, &num_sel_unused);
         break;
       case DT_LAYERS_VGROUP_SRC_BONE_DEFORM:
-        use_layers_src = BKE_object_defgroup_subset_from_select_type(
+        use_layers_src = BLK_object_defgroup_subset_from_select_type(
             ob_src, WT_VGROUP_BONE_DEFORM, &num_src, &num_sel_unused);
         break;
     }
@@ -1555,7 +1555,7 @@ bool data_transfer_layersmapping_vgroups(Vector<CustomDataTransferLayerMap> *r_m
 /** \name Various utils & helpers.
  * \{ */
 
-void BKE_defvert_weight_to_rgb(float r_rgb[3], const float weight)
+void BLK_defvert_weight_to_rgb(float r_rgb[3], const float weight)
 {
   const float blend = ((weight / 2.0f) + 0.5f);
 
@@ -1594,14 +1594,14 @@ void BKE_defvert_weight_to_rgb(float r_rgb[3], const float weight)
 /** \name .blend file I/O
  * \{ */
 
-void BKE_defbase_blend_write(BlendWriter *writer, const ListBaseT<bDeformGroup> *defbase)
+void BLK_defbase_blend_write(BlendWriter *writer, const ListBaseT<bDeformGroup> *defbase)
 {
   for (bDeformGroup &defgroup : *defbase) {
     writer->write_struct(&defgroup);
   }
 }
 
-void BKE_defvert_blend_write(BlendWriter *writer, int count, const MDeformVert *dvlist)
+void BLK_defvert_blend_write(BlendWriter *writer, int count, const MDeformVert *dvlist)
 {
   if (dvlist == nullptr) {
     return;
@@ -1618,7 +1618,7 @@ void BKE_defvert_blend_write(BlendWriter *writer, int count, const MDeformVert *
   }
 }
 
-void BKE_defvert_blend_read(BlendDataReader *reader, int count, MDeformVert *mdverts)
+void BLK_defvert_blend_read(BlendDataReader *reader, int count, MDeformVert *mdverts)
 {
   if (mdverts == nullptr) {
     return;
@@ -1689,7 +1689,7 @@ class VArrayImpl_For_VertexWeights final : public VMutableArrayImpl<float> {
       }
     }
     else {
-      MDeformWeight *weight = BKE_defvert_ensure_index(&dvert, dvert_index_);
+      MDeformWeight *weight = BLK_defvert_ensure_index(&dvert, dvert_index_);
       weight->weight = value;
     }
   }
@@ -1760,8 +1760,8 @@ void remove_defgroup_index(MutableSpan<MDeformVert> dverts, const int defgroup_i
   PRF_scope(ProfileCategory::Default);
   threading::parallel_for(dverts.index_range(), 1024, [&](IndexRange range) {
     for (MDeformVert &dvert : dverts.slice(range)) {
-      MDeformWeight *weight = BKE_defvert_find_index(&dvert, defgroup_index);
-      BKE_defvert_remove_group(&dvert, weight);
+      MDeformWeight *weight = BLK_defvert_find_index(&dvert, defgroup_index);
+      BLK_defvert_remove_group(&dvert, weight);
       for (MDeformWeight &weight : MutableSpan(dvert.dw, dvert.totweight)) {
         if (weight.def_nr > defgroup_index) {
           weight.def_nr--;

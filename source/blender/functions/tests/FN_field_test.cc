@@ -4,7 +4,7 @@
 
 #include "testing/testing.h"
 
-#include "BKE_gtest_base.hh"
+#include "BLK_gtest_base.hh"
 
 #include "BLI_cpp_type.hh"
 

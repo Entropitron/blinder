@@ -311,7 +311,7 @@ class BlenderVersion:
 
 def parse_blender_version() -> BlenderVersion:
     blender_srcdir = Path(__file__).absolute().parent.parent.parent
-    version_path = blender_srcdir / "source/blender/blenkernel/BKE_blender_version.h"
+    version_path = blender_srcdir / "source/blender/blenkernel/BLK_blender_version.h"
 
     version_info = {}
     line_re = re.compile(r"^#define (BLENDER_VERSION[A-Z_]*)\s+([0-9a-z]+)$")

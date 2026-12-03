@@ -15,11 +15,11 @@
 #include "DNA_color_types.h"
 #include "DNA_image_types.h"
 
-#include "BKE_appdir.hh"
-#include "BKE_blender_project.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
+#include "BLK_appdir.hh"
+#include "BLK_blender_project.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf.hh"
@@ -49,12 +49,12 @@ class ColorManagementConfigSwitchTest : public bke::BlenderGTestBase {
   {
     BLI_setenv("OCIO", blender_config_path().c_str());
     bke::BlenderGTestBase::SetUpTestSuite();
-    BKE_tempdir_init(nullptr);
+    BLK_tempdir_init(nullptr);
   }
 
   static void TearDownTestSuite()
   {
-    BKE_tempdir_session_purge();
+    BLK_tempdir_session_purge();
     bke::BlenderGTestBase::TearDownTestSuite();
     BLI_setenv("OCIO", nullptr);
   }
@@ -156,7 +156,7 @@ static std::string write_config_with_extra_colorspace(const std::string &config_
   char extra_config_path[FILE_MAX];
   BLI_path_join(extra_config_path,
                 sizeof(extra_config_path),
-                BKE_tempdir_session(),
+                BLK_tempdir_session(),
                 "test_extra_config.ocio");
 
   fstream extra_config_stream(extra_config_path, std::ios::out | std::ios::trunc);
@@ -223,19 +223,19 @@ class ColorManagementInteropIDTest : public ColorManagementConfigSwitchTest {
 
   void SetUp() override
   {
-    bmain_ = BKE_main_new();
+    bmain_ = BLK_main_new();
   }
 
   void TearDown() override
   {
-    BKE_main_free(bmain_);
+    BLK_main_free(bmain_);
     ColorManagementConfigSwitchTest::TearDown();
   }
 };
 
 TEST_F(ColorManagementInteropIDTest, stored_color_spaces_resolve_by_interop_id)
 {
-  Image *image = BKE_id_new<Image>(bmain_, "image");
+  Image *image = BLK_id_new<Image>(bmain_, "image");
   ColorManagedColorspaceSettings &settings = image->colorspace_settings;
 
   /* Resolve as if reading a file storing name and interop_id. */
@@ -325,12 +325,12 @@ class ColorManagementProjectConfigTest : public bke::BlenderGTestBase {
                   "datafiles");
     BLI_setenv("BLINDER_SYSTEM_DATAFILES", datafiles);
     bke::BlenderGTestBase::SetUpTestSuite();
-    BKE_tempdir_init(nullptr);
+    BLK_tempdir_init(nullptr);
   }
 
   static void TearDownTestSuite()
   {
-    BKE_tempdir_session_purge();
+    BLK_tempdir_session_purge();
     bke::BlenderGTestBase::TearDownTestSuite();
     BLI_setenv("BLINDER_SYSTEM_DATAFILES", nullptr);
   }
@@ -340,8 +340,8 @@ class ColorManagementProjectConfigTest : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    bmain_ = BKE_main_new();
-    BKE_blender_project_init("test", BKE_tempdir_session());
+    bmain_ = BLK_main_new();
+    BLK_blender_project_init("test", BLK_tempdir_session());
 
     colormanage_environment_setup_for_test(std::nullopt, std::nullopt);
     colormanage_config_reload(bmain_);
@@ -351,13 +351,13 @@ class ColorManagementProjectConfigTest : public bke::BlenderGTestBase {
   {
     colormanage_environment_setup_for_test(std::nullopt, std::nullopt);
     switch_to_blender_config();
-    BKE_main_free(bmain_);
+    BLK_main_free(bmain_);
   }
 
   /* Switch to the config at #path, a file path or `ocio://` URI. */
   bool switch_to_project_config(const StringRef path)
   {
-    BKE_blender_project_write_callback(
+    BLK_blender_project_write_callback(
         bmain_, [&](bke::BlenderProject *project) { project->set_ocio_config_path(path); });
     return colormanage_config_reload(bmain_) &&
            IMB_colormanagement_config_source_get() == ColorManagedConfigSource::Project;
@@ -366,7 +366,7 @@ class ColorManagementProjectConfigTest : public bke::BlenderGTestBase {
   /* Switch back to the blender config, by leaving the project. */
   bool switch_to_blender_config()
   {
-    BKE_blender_project_clear();
+    BLK_blender_project_clear();
     return colormanage_config_reload(bmain_) &&
            IMB_colormanagement_config_source_get() == ColorManagedConfigSource::Blender;
   }
@@ -442,7 +442,7 @@ TEST_F(ColorManagementProjectConfigTest, project_config_through_project_root)
 {
   /* A config shipped inside the project. */
   char color_dir[FILE_MAX];
-  BLI_path_join(color_dir, sizeof(color_dir), BKE_tempdir_session(), "color");
+  BLI_path_join(color_dir, sizeof(color_dir), BLK_tempdir_session(), "color");
   char config_path[FILE_MAX];
   BLI_path_join(config_path, sizeof(config_path), color_dir, BCM_CONFIG_FILE);
   ASSERT_TRUE(BLI_dir_create_recursive(color_dir));

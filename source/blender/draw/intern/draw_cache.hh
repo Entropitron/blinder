@@ -11,7 +11,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_span.hh"
 
-#include "BKE_volume_grid_fwd.hh"
+#include "BLK_volume_grid_fwd.hh"
 
 namespace blinder {
 

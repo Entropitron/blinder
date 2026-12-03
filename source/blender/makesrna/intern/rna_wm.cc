@@ -16,7 +16,7 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_screen.hh"
+#include "BLK_screen.hh"
 
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
@@ -39,11 +39,11 @@
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
 
-#  include "BKE_keyconfig.h"
-#  include "BKE_main.hh"
-#  include "BKE_report.hh"
-#  include "BKE_wm_runtime.hh"
-#  include "BKE_workspace.hh"
+#  include "BLK_keyconfig.h"
+#  include "BLK_main.hh"
+#  include "BLK_report.hh"
+#  include "BLK_wm_runtime.hh"
+#  include "BLK_workspace.hh"
 
 #  include "wm_event_system.hh"
 
@@ -648,7 +648,7 @@ const EnumPropertyItem rna_enum_wm_report_items[] = {
 #  include "DNA_ID.h"
 #  include "DNA_workspace_types.h"
 
-#  include "BKE_global.hh"
+#  include "BLK_global.hh"
 
 #  include "ED_screen.hh"
 
@@ -962,7 +962,7 @@ static PointerRNA rna_Window_workspace_get(PointerRNA *ptr)
 {
   wmWindow *win = static_cast<wmWindow *>(ptr->data);
   return RNA_id_pointer_create(
-      reinterpret_cast<ID *>(BKE_workspace_active_get(win->workspace_hook)));
+      reinterpret_cast<ID *>(BLK_workspace_active_get(win->workspace_hook)));
 }
 
 static void rna_Window_workspace_set(PointerRNA *ptr, PointerRNA value, ReportList * /*reports*/)
@@ -1000,15 +1000,15 @@ PointerRNA rna_Window_screen_get(PointerRNA *ptr)
 {
   wmWindow *win = static_cast<wmWindow *>(ptr->data);
   return RNA_id_pointer_create(
-      reinterpret_cast<ID *>(BKE_workspace_active_screen_get(win->workspace_hook)));
+      reinterpret_cast<ID *>(BLK_workspace_active_screen_get(win->workspace_hook)));
 }
 
 static void rna_Window_screen_set(PointerRNA *ptr, PointerRNA value, ReportList * /*reports*/)
 {
   wmWindow *win = static_cast<wmWindow *>(ptr->data);
-  WorkSpace *workspace = BKE_workspace_active_get(win->workspace_hook);
+  WorkSpace *workspace = BLK_workspace_active_get(win->workspace_hook);
   WorkSpaceLayout *layout_new;
-  const bScreen *screen = BKE_workspace_active_screen_get(win->workspace_hook);
+  const bScreen *screen = BLK_workspace_active_screen_get(win->workspace_hook);
 
   /* disallow ID-browsing away from temp screens */
   if (screen->temp) {
@@ -1020,7 +1020,7 @@ static void rna_Window_screen_set(PointerRNA *ptr, PointerRNA value, ReportList 
 
   /* exception: can't set screens inside of area/region handlers */
   layout_new = static_cast<WorkSpaceLayout *>(
-      BKE_workspace_layout_find(workspace, static_cast<bScreen *>(value.data)));
+      BLK_workspace_layout_find(workspace, static_cast<bScreen *>(value.data)));
   win->workspace_hook->temp_layout_store = layout_new;
 }
 
@@ -1348,9 +1348,9 @@ static void rna_WindowManager_extensions_statusbar_update(Main * /*bmain*/,
 static PointerRNA rna_wmKeyConfig_preferences_get(PointerRNA *ptr)
 {
   wmKeyConfig *kc = static_cast<wmKeyConfig *>(ptr->data);
-  wmKeyConfigPrefType_Runtime *kpt_rt = BKE_keyconfig_pref_type_find(kc->idname, true);
+  wmKeyConfigPrefType_Runtime *kpt_rt = BLK_keyconfig_pref_type_find(kc->idname, true);
   if (kpt_rt) {
-    wmKeyConfigPref *kpt = BKE_keyconfig_pref_ensure(&U, kc->idname);
+    wmKeyConfigPref *kpt = BLK_keyconfig_pref_ensure(&U, kc->idname);
     return RNA_pointer_create_with_parent(*ptr, kpt_rt->rna_ext.srna, kpt->prop);
   }
   else {
@@ -1376,7 +1376,7 @@ static bool rna_wmKeyConfigPref_unregister(Main *bmain, StructRNA *type)
   RNA_struct_free(&RNA_blender_rna_get(), type);
 
   /* Possible we're not in the preferences if they have been reset. */
-  BKE_keyconfig_pref_type_remove(kpt_rt);
+  BLK_keyconfig_pref_type_remove(kpt_rt);
 
   /* update while blender is running */
   WM_main_add_notifier(NC_WINDOW, nullptr);
@@ -1407,7 +1407,7 @@ static StructRNA *rna_wmKeyConfigPref_register(Main *bmain,
 
   STRNCPY(dummy_kpt_rt.idname, dummy_kpt.idname);
   if (strlen(identifier) >= sizeof(dummy_kpt_rt.idname)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s '%s' is too long, maximum length is %d",
                 error_prefix,
@@ -1417,9 +1417,9 @@ static StructRNA *rna_wmKeyConfigPref_register(Main *bmain,
   }
 
   /* check if we have registered this keyconf-prefs type before, and remove it */
-  kpt_rt = BKE_keyconfig_pref_type_find(dummy_kpt.idname, true);
+  kpt_rt = BLK_keyconfig_pref_type_find(dummy_kpt.idname, true);
   if (kpt_rt) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_INFO,
                 "%s '%s', bl_idname '%s' has been registered before, unregistering previous",
                 error_prefix,
@@ -1428,7 +1428,7 @@ static StructRNA *rna_wmKeyConfigPref_register(Main *bmain,
 
     StructRNA *srna = kpt_rt->rna_ext.srna;
     if (!(srna && rna_wmKeyConfigPref_unregister(bmain, srna))) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "%s '%s', bl_idname '%s' %s",
                   error_prefix,
@@ -1443,7 +1443,7 @@ static StructRNA *rna_wmKeyConfigPref_register(Main *bmain,
   kpt_rt = MEM_new_uninitialized<wmKeyConfigPrefType_Runtime>("keyconfigpreftype");
   memcpy(kpt_rt, &dummy_kpt_rt, sizeof(dummy_kpt_rt));
 
-  BKE_keyconfig_pref_type_add(kpt_rt);
+  BLK_keyconfig_pref_type_add(kpt_rt);
 
   kpt_rt->rna_ext.srna = RNA_def_struct_ptr(
       &RNA_blender_rna_get(), identifier, RNA_KeyConfigPreferences);
@@ -1815,7 +1815,7 @@ static StructRNA *rna_Operator_register(Main *bmain,
     char idname[OP_MAX_TYPENAME];
     char name[OP_MAX_TYPENAME];
     char description[RNA_DYN_DESCR_MAX];
-    char translation_context[BKE_ST_MAXNAME];
+    char translation_context[BLK_ST_MAXNAME];
     char undo_group[OP_MAX_TYPENAME];
   } temp_buffers;
 
@@ -1844,7 +1844,7 @@ static StructRNA *rna_Operator_register(Main *bmain,
   {
     wmOperatorType *ot = WM_operatortype_find(dummy_ot.idname, true);
     if (ot) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_INFO,
                   "%s '%s', bl_idname '%s' has been registered before, unregistering previous",
                   error_prefix,
@@ -1853,7 +1853,7 @@ static StructRNA *rna_Operator_register(Main *bmain,
 
       StructRNA *srna = ot->rna_ext.srna;
       if (!(srna && rna_Operator_unregister(bmain, srna))) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "%s '%s', bl_idname '%s' %s",
                     error_prefix,
@@ -1991,7 +1991,7 @@ static StructRNA *rna_MacroOperator_register(Main *bmain,
     char idname[OP_MAX_TYPENAME];
     char name[OP_MAX_TYPENAME];
     char description[RNA_DYN_DESCR_MAX];
-    char translation_context[BKE_ST_MAXNAME];
+    char translation_context[BLK_ST_MAXNAME];
     char undo_group[OP_MAX_TYPENAME];
   } temp_buffers;
 
@@ -2023,7 +2023,7 @@ static StructRNA *rna_MacroOperator_register(Main *bmain,
   {
     wmOperatorType *ot = WM_operatortype_find(dummy_ot.idname, true);
     if (ot) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_INFO,
                   "%s '%s', bl_idname '%s' has been registered before, unregistering previous",
                   error_prefix,
@@ -2032,7 +2032,7 @@ static StructRNA *rna_MacroOperator_register(Main *bmain,
 
       StructRNA *srna = ot->rna_ext.srna;
       if (!(srna && rna_Operator_unregister(bmain, srna))) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "%s '%s', bl_idname '%s' %s",
                     error_prefix,
@@ -2171,7 +2171,7 @@ static void rna_Operator_bl_label_set(PointerRNA *ptr, const char *value)
       return str ? strlen(str) : 0; \
     }
 
-OPERATOR_STR_MAYBE_NULL_GETSET(translation_context, BKE_ST_MAXNAME)
+OPERATOR_STR_MAYBE_NULL_GETSET(translation_context, BLK_ST_MAXNAME)
 OPERATOR_STR_MAYBE_NULL_GETSET(description, RNA_DYN_DESCR_MAX)
 OPERATOR_STR_MAYBE_NULL_GETSET(undo_group, OP_MAX_TYPENAME)
 
@@ -2271,7 +2271,7 @@ static void rna_def_operator_common(StructRNA *srna)
 
   prop = RNA_def_property(srna, "bl_translation_context", PROP_STRING, PROP_NONE);
   RNA_def_property_string_sdna(prop, nullptr, "type->translation_context");
-  RNA_def_property_string_maxlength(prop, BKE_ST_MAXNAME); /* else it uses the pointer size! */
+  RNA_def_property_string_maxlength(prop, BLK_ST_MAXNAME); /* else it uses the pointer size! */
   RNA_def_property_string_funcs(prop,
                                 "rna_Operator_bl_translation_context_get",
                                 "rna_Operator_bl_translation_context_length",

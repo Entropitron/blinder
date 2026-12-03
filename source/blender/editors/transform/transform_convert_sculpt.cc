@@ -12,12 +12,12 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_object_types.hh"
-#include "BKE_paint.hh"
-#include "BKE_report.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_object_types.hh"
+#include "BLK_paint.hh"
+#include "BLK_report.hh"
 
 #ifdef WITH_SCULPT_PAINT
 #  include "ED_sculpt.hh"
@@ -42,13 +42,13 @@ static void createTransSculpt(bContext *C, TransInfo *t)
 #  endif
 
   Scene *scene = t->scene;
-  if (!BKE_id_is_editable(t->bmain, &scene->id)) {
-    BKE_report(t->reports, RPT_ERROR, "Cannot create transform on linked data");
+  if (!BLK_id_is_editable(t->bmain, &scene->id)) {
+    BLK_report(t->reports, RPT_ERROR, "Cannot create transform on linked data");
     return;
   }
 
-  BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-  Object &ob = *BKE_view_layer_active_object_get(t->view_layer);
+  BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+  Object &ob = *BLK_view_layer_active_object_get(t->view_layer);
   SculptSession &ss = *ob.runtime->sculpt_session;
 
   /* Avoid editing locked shapes. */
@@ -116,8 +116,8 @@ static void createTransSculpt(bContext *C, TransInfo *t)
 
 static void recalcData_sculpt(TransInfo *t)
 {
-  BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-  Object *ob = BKE_view_layer_active_object_get(t->view_layer);
+  BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+  Object *ob = BLK_view_layer_active_object_get(t->view_layer);
 
 #  ifdef WITH_SCULPT_PAINT
   if (t->state == TRANS_CANCEL) {
@@ -134,13 +134,13 @@ static void recalcData_sculpt(TransInfo *t)
 static void special_aftertrans_update__sculpt(bContext *C, TransInfo *t)
 {
   Scene *scene = t->scene;
-  if (!BKE_id_is_editable(t->bmain, &scene->id)) {
+  if (!BLK_id_is_editable(t->bmain, &scene->id)) {
     /* `sculpt_paint::init_transform` was not called in this case. */
     return;
   }
 
-  BKE_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
-  Object *ob = BKE_view_layer_active_object_get(t->view_layer);
+  BLK_view_layer_synced_ensure(*t->bmain, t->scene, t->view_layer);
+  Object *ob = BLK_view_layer_active_object_get(t->view_layer);
   BLI_assert(!(t->options & CTX_PAINT_CURVE));
 #  ifdef WITH_SCULPT_PAINT
   sculpt_paint::end_transform(C, *ob);

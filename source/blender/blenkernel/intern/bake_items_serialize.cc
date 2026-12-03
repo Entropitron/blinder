@@ -6,19 +6,19 @@
  * \ingroup bke
  */
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_bake_attribute_field.hh"
-#include "BKE_bake_items_serialize.hh"
-#include "BKE_curves.hh"
-#include "BKE_customdata.hh"
-#include "BKE_geometry_fields.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_pointcloud.hh"
-#include "BKE_volume.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_bake_attribute_field.hh"
+#include "BLK_bake_items_serialize.hh"
+#include "BLK_curves.hh"
+#include "BLK_customdata.hh"
+#include "BLK_geometry_fields.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_pointcloud.hh"
+#include "BLK_volume.hh"
 
 #include "BLI_generic_array.hh"
 #include "BLI_listbase.hh"
@@ -46,7 +46,7 @@
 #  include <openvdb/io/Stream.h>
 #  include <openvdb/openvdb.h>
 
-#  include "BKE_volume_grid.hh"
+#  include "BLK_volume_grid.hh"
 #endif
 
 namespace blinder::bke::bake {
@@ -590,7 +590,7 @@ static PointCloud *try_load_pointcloud(const DictionaryValue &io_geometry,
   PointCloud *pointcloud = bke::pointcloud_new_no_attributes(type, points_num);
 
   auto cancel = [&]() {
-    BKE_id_free(nullptr, pointcloud);
+    BLK_id_free(nullptr, pointcloud);
     return nullptr;
   };
 
@@ -676,7 +676,7 @@ static Curves *try_load_curves(const DictionaryValue &io_geometry,
   CurvesGeometry &curves = curves_id->geometry.wrap();
 
   auto cancel = [&]() {
-    BKE_id_free(nullptr, curves_id);
+    BLK_id_free(nullptr, curves_id);
     return nullptr;
   };
 
@@ -709,9 +709,9 @@ static GreasePencil *try_load_grease_pencil(const DictionaryValue &io_geometry,
     return nullptr;
   }
 
-  GreasePencil *grease_pencil = BKE_grease_pencil_new_nomain();
+  GreasePencil *grease_pencil = BLK_grease_pencil_new_nomain();
   auto cancel = [&]() {
-    BKE_id_free(nullptr, grease_pencil);
+    BLK_id_free(nullptr, grease_pencil);
     return nullptr;
   };
 
@@ -854,7 +854,7 @@ static Mesh *try_load_mesh(const DictionaryValue &io_geometry,
   mesh->corners_num = io_mesh->lookup_int("num_corners").value_or(0);
 
   auto cancel = [&]() {
-    BKE_id_free(nullptr, mesh);
+    BLK_id_free(nullptr, mesh);
     return nullptr;
   };
 
@@ -1013,16 +1013,16 @@ static Volume *try_load_volume(const DictionaryValue &io_geometry, const BlobRea
       return nullptr;
     }
   }
-  Volume *volume = BKE_id_new_nomain<Volume>(nullptr);
+  Volume *volume = BLK_id_new_nomain<Volume>(nullptr);
   auto cancel = [&]() {
-    BKE_id_free(nullptr, volume);
+    BLK_id_free(nullptr, volume);
     return nullptr;
   };
 
   for (openvdb::GridBase::Ptr &vdb_grid : *vdb_grids) {
     if (vdb_grid) {
       bke::GVolumeGrid grid{std::move(vdb_grid)};
-      BKE_volume_grid_add(volume, *grid.release());
+      BLK_volume_grid_add(volume, *grid.release());
     }
   }
   if (const io::serialize::ArrayValue *io_materials = io_volume->lookup_array("materials")) {
@@ -1292,7 +1292,7 @@ static std::shared_ptr<DictionaryValue> serialize_geometry_set(const GeometrySet
 #ifdef WITH_OPENVDB
   if (geometry.has_volume()) {
     const Volume &volume = *geometry.get_volume();
-    const int grids_num = BKE_volume_num_grids(&volume);
+    const int grids_num = BLK_volume_num_grids(&volume);
 
     auto io_volume = io_geometry->append_dict("volume");
     auto io_vdb = blob_writer
@@ -1301,7 +1301,7 @@ static std::shared_ptr<DictionaryValue> serialize_geometry_set(const GeometrySet
                                          openvdb::GridCPtrVec vdb_grids;
                                          Vector<bke::VolumeTreeAccessToken> tree_tokens;
                                          for (const int i : IndexRange(grids_num)) {
-                                           const bke::VolumeGridData *grid = BKE_volume_grid_get(
+                                           const bke::VolumeGridData *grid = BLK_volume_grid_get(
                                                &volume, i);
                                            tree_tokens.append_as();
                                            vdb_grids.push_back(grid->grid_ptr(tree_tokens.last()));

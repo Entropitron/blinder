@@ -31,19 +31,19 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_anim_data.hh"
-#include "BKE_collection.hh"
-#include "BKE_context.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_global.hh"
-#include "BKE_idprop.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_override.hh"
-#include "BKE_library.hh"
-#include "BKE_main.hh"
-#include "BKE_node.hh"
-#include "BKE_report.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_collection.hh"
+#include "BLK_context.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_global.hh"
+#include "BLK_idprop.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_override.hh"
+#include "BLK_library.hh"
+#include "BLK_main.hh"
+#include "BLK_node.hh"
+#include "BLK_report.hh"
 
 #include "CLG_log.h"
 
@@ -1206,7 +1206,7 @@ bool RNA_struct_available_or_report(ReportList *reports, const char *identifier)
     BLI_dynstr_append(dynstr, "'.");
     char *result = BLI_dynstr_get_cstring(dynstr);
     BLI_dynstr_free(dynstr);
-    BKE_report(reports, RPT_ERROR, result);
+    BLK_report(reports, RPT_ERROR, result);
     MEM_delete(result);
     return false;
   }
@@ -1229,7 +1229,7 @@ bool RNA_struct_bl_idname_ok_or_report(ReportList *reports,
   const bool failure = false;
 #endif
   if (p == nullptr || p == identifier || p + len_sep >= identifier + len_id) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 eReportType(report_level),
                 "'%s' does not contain '%s' with prefix and suffix",
                 identifier,
@@ -1245,7 +1245,7 @@ bool RNA_struct_bl_idname_ok_or_report(ReportList *reports,
     if (((*c >= 'A' && *c <= 'Z') || ((c != start) && (*c >= '0' && *c <= '9')) ||
          ((c != start) && (c != last) && (*c == '_'))) == 0)
     {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   eReportType(report_level),
                   "'%s' does not have upper case alphanumeric prefix",
                   identifier);
@@ -1260,7 +1260,7 @@ bool RNA_struct_bl_idname_ok_or_report(ReportList *reports,
     if (((*c >= 'A' && *c <= 'Z') || (*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') ||
          ((c != start) && (c != last) && (*c == '_'))) == 0)
     {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   eReportType(report_level),
                   "'%s' does not have an alphanumeric suffix",
                   identifier);
@@ -1760,7 +1760,7 @@ bool RNA_property_pointer_poll(PointerRNA *ptr, PropertyRNA *prop, PointerRNA *v
   PointerPropertyRNA *pprop = reinterpret_cast<PointerPropertyRNA *>(prop);
 
   /* Can't point from linked to local datablock. */
-  if (ptr->owner_id && value->owner_id && !BKE_id_can_use_id(*ptr->owner_id, *value->owner_id)) {
+  if (ptr->owner_id && value->owner_id && !BLK_id_can_use_id(*ptr->owner_id, *value->owner_id)) {
     return false;
   }
 
@@ -2385,7 +2385,7 @@ static bool rna_property_editable_do(const PointerRNA *ptr,
     return false;
   }
   if (ID_IS_OVERRIDE_LIBRARY(id)) {
-    const bool is_liboverride_system = BKE_lib_override_library_is_system_defined(G_MAIN, id);
+    const bool is_liboverride_system = BLK_lib_override_library_is_system_defined(G_MAIN, id);
     if (!RNA_property_overridable_get(ptr, prop_orig)) {
       if (r_info != nullptr && (*r_info)[0] == '\0') {
         *r_info = N_("Cannot edit this property from an override data-block");
@@ -2461,7 +2461,7 @@ bool RNA_property_anim_editable(const PointerRNA *ptr, PropertyRNA *prop_orig)
 
   /* Linked or LibOverride Action IDs are not editable at the FCurve level. */
   if (ptr->owner_id) {
-    AnimData *anim_data = BKE_animdata_from_id(ptr->owner_id);
+    AnimData *anim_data = BLK_animdata_from_id(ptr->owner_id);
     if (anim_data && anim_data->action &&
         (!ID_IS_EDITABLE(anim_data->action) || ID_IS_OVERRIDE_LIBRARY(anim_data->action)))
     {
@@ -2483,9 +2483,9 @@ bool RNA_property_driver_editable(const PointerRNA *ptr, PropertyRNA *prop)
    *
    * See also #rna_AnimaData_override_apply. */
   if (ptr->owner_id && ID_IS_OVERRIDE_LIBRARY(ptr->owner_id)) {
-    IDOverrideLibrary *liboverride = BKE_lib_override_library_get(
+    IDOverrideLibrary *liboverride = BLK_lib_override_library_get(
         nullptr, ptr->owner_id, nullptr, nullptr);
-    AnimData *linked_reference_anim_data = BKE_animdata_from_id(liboverride->reference);
+    AnimData *linked_reference_anim_data = BLK_animdata_from_id(liboverride->reference);
     if (linked_reference_anim_data) {
       return false;
     }
@@ -2508,7 +2508,7 @@ bool RNA_property_animated(PointerRNA *ptr, PropertyRNA *prop)
   }
 
   for (index = 0; index < len; index++) {
-    if (BKE_fcurve_find_by_rna(ptr, prop, index, nullptr, nullptr, &driven, &special)) {
+    if (BLK_fcurve_find_by_rna(ptr, prop, index, nullptr, nullptr, &driven, &special)) {
       return true;
     }
   }
@@ -4688,7 +4688,7 @@ void RNA_property_pointer_set(PointerRNA *ptr,
    * as backend storage. */
   if (pprop->set) {
     if (ptr_value.has_type() && !RNA_struct_is_a(ptr_value.type, pprop->pointer_type)) {
-      BKE_reportf(reports,
+      BLK_reportf(reports,
                   RPT_ERROR,
                   "%s: expected %s type, not %s",
                   __func__,
@@ -4793,7 +4793,7 @@ void RNA_property_pointer_set(PointerRNA *ptr,
   ID *value = static_cast<ID *>(ptr_value.data);
 
   if (ptr_value.has_type() && !RNA_struct_is_a(ptr_value.type, RNA_ID)) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "%s: expected ID type, not %s",
                 __func__,
@@ -4801,7 +4801,7 @@ void RNA_property_pointer_set(PointerRNA *ptr,
     return;
   }
   if (value && (value->flag & ID_FLAG_EMBEDDED_DATA) != 0) {
-    BKE_reportf(reports, RPT_ERROR, "%s: cannot assign an embedded ID to an IDProperty", __func__);
+    BLK_reportf(reports, RPT_ERROR, "%s: cannot assign an embedded ID to an IDProperty", __func__);
     return;
   }
 
@@ -4843,7 +4843,7 @@ PointerRNA RNA_property_pointer_get_default(Main &bmain, PointerRNA & /*ptr*/, P
 
   if (RNA_struct_is_a(pprop->pointer_type, RNA_ID)) {
     if (pprop->id_default_session_uid != 0) {
-      ID *id = BKE_libblock_find_session_uid(&bmain, pprop->id_default_session_uid);
+      ID *id = BLK_libblock_find_session_uid(&bmain, pprop->id_default_session_uid);
       return RNA_id_pointer_create(id);
     }
   }
@@ -5669,7 +5669,7 @@ static int rna_raw_access(ReportList *reports,
     is_array = RNA_property_array_check(itemprop);
 
     if (!ELEM(itemtype, PROP_BOOLEAN, PROP_INT, PROP_FLOAT, PROP_ENUM)) {
-      BKE_report(reports, RPT_ERROR, "Only boolean, int, float, and enum properties supported");
+      BLK_report(reports, RPT_ERROR, "Only boolean, int, float, and enum properties supported");
       return 0;
     }
 
@@ -5684,7 +5684,7 @@ static int rna_raw_access(ReportList *reports,
     /* try to access as raw array */
     else if (RNA_property_collection_raw_array(ptr, prop, itemprop, set, &out)) {
       if (in.len != item_len * out.len) {
-        BKE_reportf(reports,
+        BLK_reportf(reports,
                     RPT_ERROR,
                     "Array length mismatch (expected %d, got %d)",
                     out.len * item_len,
@@ -5765,13 +5765,13 @@ static int rna_raw_access(ReportList *reports,
             itemtype = RNA_property_type(iprop);
           }
           else {
-            BKE_reportf(reports, RPT_ERROR, "Property named '%s' not found", propname);
+            BLK_reportf(reports, RPT_ERROR, "Property named '%s' not found", propname);
             err = 1;
             break;
           }
 
           if (!ELEM(itemtype, PROP_BOOLEAN, PROP_INT, PROP_FLOAT, PROP_ENUM)) {
-            BKE_report(
+            BLK_report(
                 reports, RPT_ERROR, "Only boolean, int, float and enum properties supported");
             err = 1;
             break;
@@ -5783,7 +5783,7 @@ static int rna_raw_access(ReportList *reports,
         /* editable check */
         if (!set || RNA_property_editable(&itemptr, iprop)) {
           if (a + item_len > in.len) {
-            BKE_reportf(
+            BLK_reportf(
                 reports, RPT_ERROR, "Array length mismatch (got %d, expected more)", in.len);
             err = 1;
             break;

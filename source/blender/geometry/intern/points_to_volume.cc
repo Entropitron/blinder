@@ -13,11 +13,11 @@
 #include "BLI_task.hh"
 #include "BLI_vector_set.hh"
 
-#include "BKE_attribute_math.hh"
-#include "BKE_volume.hh"
-#include "BKE_volume_grid.hh"
-#include "BKE_volume_grid_type_traits.hh"
-#include "BKE_volume_openvdb.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_volume.hh"
+#include "BLK_volume_grid.hh"
+#include "BLK_volume_grid_type_traits.hh"
+#include "BLK_volume_openvdb.hh"
 
 #include "GEO_grid_samplers.hh"
 #include "GEO_points_to_volume.hh"
@@ -109,7 +109,7 @@ static openvdb::FloatGrid::Ptr points_to_sdf_grid_impl(const Span<float3> positi
                                                        const Span<float> radii,
                                                        const float voxel_size)
 {
-  if (!BKE_volume_voxel_size_valid(float3(voxel_size))) {
+  if (!BLK_volume_voxel_size_valid(float3(voxel_size))) {
     return nullptr;
   }
 
@@ -159,7 +159,7 @@ bke::VolumeGridData *fog_volume_grid_add_from_points(Volume *volume,
                             iter.modifyValue([&](float &value) { value *= density; });
                           });
 
-  return BKE_volume_grid_add_vdb(*volume, name, std::move(new_grid));
+  return BLK_volume_grid_add_vdb(*volume, name, std::move(new_grid));
 }
 
 bool is_point_attribute_grid_supported(const CPPType &cpp_type)
@@ -257,8 +257,8 @@ MappedPointDataGrid points_to_point_data_grid(const Span<float3> positions,
    * transform is corner-centered! The internal PointPartitioner can be configured, but that
    * argument is not exposed. */
   const float4x4 transform_cell_centered = transform * math::from_location<float4x4>(float3(0.5f));
-  const openvdb::math::Transform vdb_transform = BKE_volume_transform_to_openvdb(transform);
-  const openvdb::math::Transform vdb_transform_cell_centered = BKE_volume_transform_to_openvdb(
+  const openvdb::math::Transform vdb_transform = BLK_volume_transform_to_openvdb(transform);
+  const openvdb::math::Transform vdb_transform_cell_centered = BLK_volume_transform_to_openvdb(
       transform_cell_centered);
 
   /* Create point index grid in advance so it can be used for all attribute grids. */
@@ -606,7 +606,7 @@ static typename GridType::Ptr prepare_destination_grid(
     const KernelType kernel_type)
 {
   typename std::shared_ptr<GridType> dst_grid = GridType::create();
-  dst_grid->transform() = BKE_volume_transform_to_openvdb(transform);
+  dst_grid->transform() = BLK_volume_transform_to_openvdb(transform);
   {
     /* Activate all voxels with particles in them. */
 #  ifdef DEBUG_TIME

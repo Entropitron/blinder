@@ -17,11 +17,11 @@
 
 #include "RNA_access.hh"
 
-#include "BKE_colortools.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_modifier.hh"
+#include "BLK_colortools.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_modifier.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -46,7 +46,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
       reinterpret_cast<const GreasePencilThickModifierData *>(md);
   GreasePencilThickModifierData *tgmd = reinterpret_cast<GreasePencilThickModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
   modifier::greasepencil::copy_influence_data(&gmd->influence, &tgmd->influence, flag);
 }
 
@@ -128,7 +128,7 @@ static void deform_drawing(const ModifierData &md,
             {
               /* Normalize value to evaluate curve. */
               const float value = math::safe_divide(float(i), float(points.size() - 1));
-              return BKE_curvemapping_evaluateF(mmd.influence.custom_curve, 0, value);
+              return BLK_curvemapping_evaluateF(mmd.influence.custom_curve, 0, value);
             }
             return 1.0f;
           }();

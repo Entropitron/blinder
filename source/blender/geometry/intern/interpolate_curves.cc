@@ -8,9 +8,9 @@
 
 #include "BLI_math_quaternion.hh"
 
-#include "BKE_anonymous_attribute_id.hh"
-#include "BKE_attribute_math.hh"
-#include "BKE_curves.hh"
+#include "BLK_anonymous_attribute_id.hh"
+#include "BLK_attribute_math.hh"
+#include "BLK_curves.hh"
 
 #include "BLI_array_utils.hh"
 #include "BLI_assert.hh"

@@ -5,7 +5,7 @@
 #include "node_geometry_util.hh"
 #include "shader/node_shader_util.hh"
 
-#include "BKE_node_tree_reference_lifetimes.hh"
+#include "BLK_node_tree_reference_lifetimes.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"

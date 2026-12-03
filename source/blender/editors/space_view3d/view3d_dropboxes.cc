@@ -8,14 +8,14 @@
 
 #include "AS_asset_representation.hh"
 
-#include "BKE_asset.hh"
-#include "BKE_context.hh"
-#include "BKE_idprop.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_remap.hh"
-#include "BKE_library.hh"
-#include "BKE_object.hh"
+#include "BLK_asset.hh"
+#include "BLK_context.hh"
+#include "BLK_idprop.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_remap.hh"
+#include "BLK_library.hh"
+#include "BLK_object.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
@@ -127,11 +127,11 @@ static void view3d_ob_drop_on_enter(wmDropBox *drop, wmDrag *drag)
   float dimensions[3] = {0.0f};
   if (drag->type == WM_DRAG_ID) {
     Object *ob = id_cast<Object *>(WM_drag_get_local_ID(drag, ID_OB));
-    BKE_object_dimensions_eval_cached_get(ob, dimensions);
+    BLK_object_dimensions_eval_cached_get(ob, dimensions);
   }
   else {
     AssetMetaData *meta_data = WM_drag_get_asset_meta_data(drag, ID_OB);
-    IDProperty *dimensions_prop = BKE_asset_metadata_idprop_find(meta_data, "dimensions");
+    IDProperty *dimensions_prop = BLK_asset_metadata_idprop_find(meta_data, "dimensions");
     if (dimensions_prop) {
       copy_v3_v3(dimensions, IDP_array_float_get(dimensions_prop));
     }
@@ -311,14 +311,14 @@ static bool view3d_geometry_nodes_drop_poll(bContext *C, wmDrag *drag, const wmE
       return false;
     }
     const AssetMetaData *metadata = &asset_data->asset->get_metadata();
-    const IDProperty *tree_type = BKE_asset_metadata_idprop_find(metadata, "type");
+    const IDProperty *tree_type = BLK_asset_metadata_idprop_find(metadata, "type");
     if (!tree_type || IDP_int_get(tree_type) != NTREE_GEOMETRY) {
       return false;
     }
     if (wmDropBox *drop_box = drag->drop_state.active_dropbox) {
       const uint32_t uid = RNA_int_get(drop_box->ptr, "session_uid");
       const bNodeTree *node_tree = reinterpret_cast<const bNodeTree *>(
-          BKE_libblock_find_session_uid(CTX_data_main(C), ID_NT, uid));
+          BLK_libblock_find_session_uid(CTX_data_main(C), ID_NT, uid));
       if (node_tree) {
         return node_tree->type == NTREE_GEOMETRY;
       }
@@ -351,7 +351,7 @@ static void view3d_ob_drop_matrix_from_snap(V3DSnapCursorState *snap_state,
   mat4_to_size(scale, ob->object_to_world().ptr());
   rescale_m4(obmat_final, scale);
 
-  if (const std::optional<Bounds<float3>> bb = BKE_object_boundbox_get(ob)) {
+  if (const std::optional<Bounds<float3>> bb = BLK_object_boundbox_get(ob)) {
     float3 offset = math::midpoint(bb->min, bb->max);
     offset[2] = bb->min[2];
     mul_mat3_m4_v3(obmat_final, offset);
@@ -380,7 +380,7 @@ static void view3d_ob_drop_copy_local_id(bContext * /*C*/, wmDrag *drag, wmDropB
  * objects can be transformed. The object data and other dependencies are kept linked/packed.
  *
  * This is a bit of a minimum effort solution. Ideally there would be a version of
- * #BKE_lib_id_make_local() that allows passing multiple IDs to make local.
+ * #BLK_lib_id_make_local() that allows passing multiple IDs to make local.
  */
 static void make_selected_objects_local(Main &bmain,
                                         Scene &scene,
@@ -394,13 +394,13 @@ static void make_selected_objects_local(Main &bmain,
     /* Collect the collections containing the selected objects. */
     for (Collection &collection : bmain.collections) {
       if (ID_IS_LINKED(&collection) &&
-          /* This #BKE_view_layer_has_collection() check requires the view layer to be synced.
+          /* This #BLK_view_layer_has_collection() check requires the view layer to be synced.
            * That's why we first collect the collections before doing any changes. Otherwise we'd
            * have to sync the view layer after every "make local" operation. */
-          BKE_view_layer_has_collection(&view_layer, &collection))
+          BLK_view_layer_has_collection(&view_layer, &collection))
       {
         FOREACH_SELECTED_OBJECT_BEGIN (&view_layer, &v3d, ob_selected) {
-          if (BKE_collection_has_object(&collection, ob_selected)) {
+          if (BLK_collection_has_object(&collection, ob_selected)) {
             collections_to_localize.add(&collection);
             break;
           }
@@ -424,7 +424,7 @@ static void make_selected_objects_local(Main &bmain,
    */
   {
     const auto make_id_local = [&bmain, &localized_ids](ID *id) {
-      BKE_lib_id_make_local(
+      BLK_lib_id_make_local(
           &bmain, id, LIB_ID_MAKELOCAL_ASSET_DATA_CLEAR | LIB_ID_MAKELOCAL_LIBOVERRIDE_CLEAR);
       if (id->newid) {
         BLI_assert(ID_IS_LINKED(id));
@@ -437,7 +437,7 @@ static void make_selected_objects_local(Main &bmain,
     for (Collection *collection : collections_to_localize) {
       make_id_local(&collection->id);
     }
-    BKE_view_layer_synced_ensure(bmain, &scene, &view_layer);
+    BLK_view_layer_synced_ensure(bmain, &scene, &view_layer);
 
     FOREACH_SELECTED_OBJECT_BEGIN (&view_layer, &v3d, ob_selected) {
       make_id_local(&ob_selected->id);
@@ -451,7 +451,7 @@ static void make_selected_objects_local(Main &bmain,
     for (ID *id : localized_ids) {
       remapper.add(id, id->newid);
     }
-    BKE_libblock_remap_multiple(&bmain, remapper, ID_REMAP_SKIP_INDIRECT_USAGE);
+    BLK_libblock_remap_multiple(&bmain, remapper, ID_REMAP_SKIP_INDIRECT_USAGE);
   }
 }
 
@@ -470,7 +470,7 @@ static void view3d_ob_drop_copy_external_asset(bContext *C, wmDrag *drag, wmDrop
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  BKE_view_layer_base_deselect_all(*bmain, scene, view_layer);
+  BLK_view_layer_base_deselect_all(*bmain, scene, view_layer);
 
   ID *id = WM_drag_asset_id_import(C, asset_drag, FILE_AUTOSELECT);
   if (!id) {
@@ -481,10 +481,10 @@ static void view3d_ob_drop_copy_external_asset(bContext *C, wmDrag *drag, wmDrop
   DEG_relations_tag_update(bmain);
   WM_event_add_notifier(C, NC_SCENE | ND_LAYER_CONTENT, scene);
 
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *base = BKE_view_layer_base_find(view_layer, id_cast<Object *>(id));
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *base = BLK_view_layer_base_find(view_layer, id_cast<Object *>(id));
   if (base != nullptr) {
-    BKE_view_layer_base_select_and_set_active(view_layer, base);
+    BLK_view_layer_base_select_and_set_active(view_layer, base);
     WM_main_add_notifier(NC_SCENE | ND_OB_ACTIVE, scene);
   }
   DEG_id_tag_update(&scene->id, ID_RECALC_SELECT);
@@ -569,7 +569,7 @@ static void view3d_collection_drop_copy_external_asset(bContext *C, wmDrag *drag
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
-  BKE_view_layer_base_deselect_all(*bmain, scene, view_layer);
+  BLK_view_layer_base_deselect_all(*bmain, scene, view_layer);
 
   const bool use_instance_collections = asset_drag->import_settings.use_instance_collections;
   /* Temporarily disable instancing for the import, the drop operator handles that. */
@@ -590,11 +590,11 @@ static void view3d_collection_drop_copy_external_asset(bContext *C, wmDrag *drag
 
   /* Make an object active, just use the first one in the collection. */
   CollectionObject *cobject = collection->gobject.first();
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  Base *base = cobject ? BKE_view_layer_base_find(view_layer, cobject->ob) : nullptr;
+  BLK_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Base *base = cobject ? BLK_view_layer_base_find(view_layer, cobject->ob) : nullptr;
   if (base) {
     BLI_assert((base->flag & BASE_SELECTABLE) && (base->flag & BASE_ENABLED_VIEWPORT));
-    BKE_view_layer_base_select_and_set_active(view_layer, base);
+    BLK_view_layer_base_select_and_set_active(view_layer, base);
     WM_main_add_notifier(NC_SCENE | ND_OB_ACTIVE, scene);
   }
   DEG_id_tag_update(&scene->id, ID_RECALC_SELECT);

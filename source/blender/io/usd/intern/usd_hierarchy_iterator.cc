@@ -25,9 +25,9 @@
 
 #include <string>
 
-#include "BKE_lib_id.hh"
-#include "BKE_main.hh"
-#include "BKE_report.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_main.hh"
+#include "BLK_report.hh"
 
 #include "BLI_assert.hh"
 
@@ -233,7 +233,7 @@ bool USDHierarchyIterator::determine_point_instancers(const HierarchyContext *co
      * but the "Object Info" node has not enabled the "As Instance" option,
      * then the generated reference path is incorrect and refers to itself. */
     if (is_referencing_self) {
-      BKE_reportf(
+      BLK_reportf(
           params_.worker_status->reports,
           RPT_WARNING,
           "One or more objects used as prototypes in 'Instance on Points' nodes either do not "
@@ -470,7 +470,7 @@ void USDHierarchyIterator::add_to_prim_map(const pxr::SdfPath &usd_path, const I
   if (!id) {
     return;
   }
-  ID *local_id = BKE_libblock_find_name(bmain_, GS(id->name), id->name + 2);
+  ID *local_id = BLK_libblock_find_name(bmain_, GS(id->name), id->name + 2);
   if (local_id) {
     Vector<ID *> &id_list = exported_prim_map_.lookup_or_add_default(usd_path);
     if (!id_list.contains(local_id)) {
@@ -483,7 +483,7 @@ USDExporterContext USDHierarchyIterator::create_point_instancer_context(
     const HierarchyContext *context, const USDExporterContext &export_context) const
 {
   BLI_assert(context && context->object);
-  std::string base_name = std::string(BKE_id_name(context->object->id)).append("_base");
+  std::string base_name = std::string(BLK_id_name(context->object->id)).append("_base");
   std::string safe_name = make_safe_name(base_name, export_context.export_params.allow_unicode);
 
   pxr::SdfPath base_path = export_context.usd_path.GetParentPath().AppendChild(

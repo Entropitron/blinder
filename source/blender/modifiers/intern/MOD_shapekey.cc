@@ -13,7 +13,7 @@
 #include "DNA_key_types.h"
 #include "DNA_object_types.h"
 
-#include "BKE_key.hh"
+#include "BLK_key.hh"
 
 #include "RNA_prototypes.hh"
 
@@ -28,11 +28,11 @@ static void deform_verts(ModifierData * /*md*/,
                          Mesh * /*mesh*/,
                          MutableSpan<float3> positions)
 {
-  Key *key = BKE_key_from_object(ctx->object);
+  Key *key = BLK_key_from_object(ctx->object);
 
   if (key && key->block.first_) {
     int deformedVerts_tot;
-    BKE_key_evaluate_object_ex(ctx->object,
+    BLK_key_evaluate_object_ex(ctx->object,
                                &deformedVerts_tot,
                                reinterpret_cast<float *>(positions.data()),
                                sizeof(float3) * positions.size(),
@@ -47,8 +47,8 @@ static void deform_matrices(ModifierData *md,
                             MutableSpan<float3> positions,
                             MutableSpan<float3x3> matrices)
 {
-  Key *key = BKE_key_from_object(ctx->object);
-  KeyBlock *kb = BKE_keyblock_from_object(ctx->object);
+  Key *key = BLK_key_from_object(ctx->object);
+  KeyBlock *kb = BLK_keyblock_from_object(ctx->object);
 
   if (kb && kb->totelem == positions.size() && kb != key->refkey) {
     float scale[3][3];
@@ -74,7 +74,7 @@ static void deform_verts_EM(ModifierData *md,
                             Mesh *mesh,
                             MutableSpan<float3> positions)
 {
-  Key *key = BKE_key_from_object(ctx->object);
+  Key *key = BLK_key_from_object(ctx->object);
 
   if (key && key->type == KEY_RELATIVE) {
     deform_verts(md, ctx, mesh, positions);
@@ -87,8 +87,8 @@ static void deform_matrices_EM(ModifierData * /*md*/,
                                MutableSpan<float3> /*positions*/,
                                MutableSpan<float3x3> matrices)
 {
-  Key *key = BKE_key_from_object(ctx->object);
-  KeyBlock *kb = BKE_keyblock_from_object(ctx->object);
+  Key *key = BLK_key_from_object(ctx->object);
+  KeyBlock *kb = BLK_keyblock_from_object(ctx->object);
 
   if (kb && kb->totelem == matrices.size() && kb != key->refkey) {
     float scale[3][3];

@@ -4,17 +4,17 @@
 
 #include <fmt/format.h>
 
-#include "BKE_bvh.hh"
-#include "BKE_bvhutils.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_fields.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.h"
-#include "BKE_mesh_mapping.hh"
-#include "BKE_mesh_sample.hh"
-#include "BKE_pointcloud.hh"
+#include "BLK_bvh.hh"
+#include "BLK_bvhutils.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_fields.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.h"
+#include "BLK_mesh_mapping.hh"
+#include "BLK_mesh_sample.hh"
+#include "BLK_pointcloud.hh"
 
 #include "BLI_math_geom_c.hh"
 #include "BLI_stack.hh"
@@ -1469,9 +1469,9 @@ class XpbdSolverStep {
               substep_mesh = &mesh;
             }
             else {
-              Mesh *interpolated_mesh = BKE_mesh_copy_for_eval(mesh);
+              Mesh *interpolated_mesh = BLK_mesh_copy_for_eval(mesh);
               tls.scope.add_destruct_call(
-                  [interpolated_mesh]() { BKE_id_free(nullptr, interpolated_mesh); });
+                  [interpolated_mesh]() { BLK_id_free(nullptr, interpolated_mesh); });
               MutableSpan<float3> substep_positions =
                   interpolated_mesh->vert_positions_for_write();
               for (const int i : IndexRange(verts_num)) {
@@ -3006,7 +3006,7 @@ class XpbdSolverStep {
   PointCloud *write_back__plane_contacts(const IndexRange mesh_colliders_range,
                                          const OffsetIndices<int> points_by_chunk)
   {
-    PointCloud *pointcloud = BKE_pointcloud_new_nomain(PointCloudType::Points,
+    PointCloud *pointcloud = BLK_pointcloud_new_nomain(PointCloudType::Points,
                                                        points_by_chunk.total_size());
     MutableAttributeAccessor attributes = pointcloud->attributes_for_write();
     bke::SpanAttributeWriter<int> geometries_writer =
@@ -3087,7 +3087,7 @@ class XpbdSolverStep {
   PointCloud *write_back__edge_contacts(const IndexRange mesh_colliders_range,
                                         const OffsetIndices<int> points_by_chunk)
   {
-    PointCloud *pointcloud = BKE_pointcloud_new_nomain(PointCloudType::Points,
+    PointCloud *pointcloud = BLK_pointcloud_new_nomain(PointCloudType::Points,
                                                        points_by_chunk.total_size());
     MutableAttributeAccessor attributes = pointcloud->attributes_for_write();
     bke::SpanAttributeWriter<int> geometries_writer =

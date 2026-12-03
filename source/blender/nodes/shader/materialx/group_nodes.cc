@@ -5,7 +5,7 @@
 #include "group_nodes.h"
 #include "node_parser.h"
 
-#include "BKE_node_runtime.hh"
+#include "BLK_node_runtime.hh"
 
 #ifdef USE_MATERIALX_NODEGRAPH
 #  include "BLI_vector.hh"

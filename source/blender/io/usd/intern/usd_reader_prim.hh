@@ -108,7 +108,7 @@ class USDPrimReader {
     parent_reader_ = parent;
   }
 
-  /** Get the wmJobWorkerStatus-provided `reports` list pointer, to use with the BKE_report API. */
+  /** Get the wmJobWorkerStatus-provided `reports` list pointer, to use with the BLK_report API. */
   ReportList *reports() const;
 
   /* Since readers might be referenced through handles

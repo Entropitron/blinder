@@ -4,10 +4,10 @@
 
 #include "testing/testing.h"
 
-#include "BKE_bake_items_serialize.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_gtest_base.hh"
-#include "BKE_node.hh"
+#include "BLK_bake_items_serialize.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_gtest_base.hh"
+#include "BLK_node.hh"
 
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_list.hh"

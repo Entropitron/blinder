@@ -14,7 +14,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_paint_bvh.hh"
+#include "BLK_paint_bvh.hh"
 
 #include "DNA_customdata_types.h"
 

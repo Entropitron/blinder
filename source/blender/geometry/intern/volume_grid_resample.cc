@@ -8,7 +8,7 @@
 
 #ifdef WITH_OPENVDB
 
-#  include "BKE_volume_grid.hh"
+#  include "BLK_volume_grid.hh"
 
 #  include "GEO_volume_grid_resample.hh"
 

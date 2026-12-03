@@ -26,7 +26,7 @@
 #include "../generic/python_utildefines.hh"
 #include "../mathutils/mathutils.hh"
 
-#include "BKE_customdata.hh"
+#include "BLK_customdata.hh"
 
 #include "DNA_meshdata_types.h"
 

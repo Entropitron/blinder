@@ -23,11 +23,11 @@
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_curve.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_scene.hh"
+#include "BLK_curve.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -58,15 +58,15 @@
 #  include "DNA_world_types.h"
 #endif
 
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_armature.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_mesh_types.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object.hh"
-#include "BKE_pointcache.h"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_armature.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_mesh_types.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object.hh"
+#include "BLK_pointcache.h"
 
 #ifdef WITH_SEQUENCER
 #  include "SEQ_relations.hh"
@@ -249,7 +249,7 @@ struct ValidateData {
   bool is_valid;
 };
 
-/* Similar to generic BKE_id_copy() but does not require main and assumes pointer
+/* Similar to generic BLK_id_copy() but does not require main and assumes pointer
  * is already allocated. */
 bool id_copy_inplace_no_main(const ID *id, ID *newid)
 {
@@ -259,7 +259,7 @@ bool id_copy_inplace_no_main(const ID *id, ID *newid)
     const ID_Type id_type = GS(id_for_copy->name);
     if (id_type == ID_OB) {
       const Object *object = reinterpret_cast<const Object *>(id_for_copy);
-      BKE_object_check_uids_unique_and_report(object);
+      BLK_object_check_uids_unique_and_report(object);
     }
   }
 
@@ -268,7 +268,7 @@ bool id_copy_inplace_no_main(const ID *id, ID *newid)
   id_for_copy = nested_id_hack_get_discarded_pointers(&id_hack_storage, id);
 #endif
 
-  bool result = (BKE_id_copy_ex(nullptr,
+  bool result = (BLK_id_copy_ex(nullptr,
                                 const_cast<ID *>(id_for_copy),
                                 &newid,
                                 (LIB_ID_COPY_LOCALIZE | LIB_ID_CREATE_NO_ALLOCATE |
@@ -283,7 +283,7 @@ bool id_copy_inplace_no_main(const ID *id, ID *newid)
   return result;
 }
 
-/* Similar to BKE_scene_copy() but does not require main and assumes pointer
+/* Similar to BLK_scene_copy() but does not require main and assumes pointer
  * is already allocated. */
 bool scene_copy_inplace_no_main(const Scene *scene, Scene *new_scene)
 {
@@ -300,7 +300,7 @@ bool scene_copy_inplace_no_main(const Scene *scene, Scene *new_scene)
 #else
   const ID *id_for_copy = &scene->id;
 #endif
-  bool result = (BKE_id_copy_ex(nullptr,
+  bool result = (BLK_id_copy_ex(nullptr,
                                 id_for_copy,
                                 reinterpret_cast<ID **>(&new_scene),
                                 (LIB_ID_COPY_LOCALIZE | LIB_ID_CREATE_NO_ALLOCATE |
@@ -325,7 +325,7 @@ ViewLayer *get_original_view_layer(const Depsgraph *depsgraph, const IDNode *id_
   }
   if (id_node->linked_state == DEG_ID_LINKED_VIA_SET) {
     Scene *scene_orig = reinterpret_cast<Scene *>(id_node->id_orig);
-    return BKE_view_layer_default_render(scene_orig);
+    return BLK_view_layer_default_render(scene_orig);
   }
   /* Is possible to have scene linked indirectly (i.e. via the driver) which
    * we need to support. Currently there are issues somewhere else, which
@@ -352,7 +352,7 @@ void scene_minimize_unused_view_layers(const Depsgraph *depsgraph,
      * NOTE: Need to keep view layers for all scenes, even indirect ones. This is because of
      * render layer node possibly pointing to another scene. */
     for (ViewLayer &view_layer : scene_cow->view_layers) {
-      BKE_view_layer_free_object_content(&view_layer);
+      BLK_view_layer_free_object_content(&view_layer);
     }
     return;
   }
@@ -371,7 +371,7 @@ void scene_minimize_unused_view_layers(const Depsgraph *depsgraph,
       view_layer_eval = view_layer_cow;
     }
     else {
-      BKE_view_layer_free_object_content(view_layer_cow);
+      BLK_view_layer_free_object_content(view_layer_cow);
     }
   }
 
@@ -401,8 +401,8 @@ void view_layer_remove_disabled_bases(const Depsgraph *depsgraph,
     return;
   }
   ListBaseT<Base> enabled_bases = {nullptr, nullptr};
-  BKE_view_layer_synced_ensure(*depsgraph->bmain, scene, view_layer);
-  for (Base &base : BKE_view_layer_object_bases_get(view_layer)->items_mutable()) {
+  BLK_view_layer_synced_ensure(*depsgraph->bmain, scene, view_layer);
+  for (Base &base : BLK_view_layer_object_bases_get(view_layer)->items_mutable()) {
     /* TODO(sergey): Would be cool to optimize this somehow, or make it so
      * builder tags bases.
      *
@@ -473,7 +473,7 @@ inline bool check_datablock_expanded(const ID *id_cow)
   return (id_cow->name[0] != '\0');
 }
 
-/* Callback for BKE_library_foreach_ID_link which remaps original ID pointer
+/* Callback for BLK_library_foreach_ID_link which remaps original ID pointer
  * with the one created by copy-on-evaluation system. */
 
 struct RemapCallbackUserData {
@@ -672,11 +672,11 @@ void update_nla_tracks_orig_pointers(const ListBaseT<NlaTrack> *tracks_orig,
 
 void update_animation_data_after_copy(const ID *id_orig, ID *id_cow)
 {
-  const AnimData *anim_data_orig = BKE_animdata_from_id(const_cast<ID *>(id_orig));
+  const AnimData *anim_data_orig = BLK_animdata_from_id(const_cast<ID *>(id_orig));
   if (anim_data_orig == nullptr) {
     return;
   }
-  AnimData *anim_data_cow = BKE_animdata_from_id(id_cow);
+  AnimData *anim_data_cow = BLK_animdata_from_id(id_cow);
   BLI_assert(anim_data_cow != nullptr);
   update_nla_tracks_orig_pointers(&anim_data_orig->nla_tracks, &anim_data_cow->nla_tracks);
   /* If the driver count on the evaluated ID is different, we will get a crash when trying to
@@ -710,7 +710,7 @@ void update_id_after_copy(const Depsgraph *depsgraph,
         if (armature_orig->edbo == nullptr) {
           update_pose_orig_pointers(object_orig->pose, object_cow->pose);
         }
-        BKE_pose_pchan_index_rebuild(object_cow->pose);
+        BLK_pose_pchan_index_rebuild(object_cow->pose);
       }
       update_particles_after_copy(depsgraph, object_orig, object_cow);
       break;
@@ -726,7 +726,7 @@ void update_id_after_copy(const Depsgraph *depsgraph,
       break;
   }
   update_edit_mode_pointers(depsgraph, id_orig, id_cow);
-  BKE_animsys_update_driver_array(id_cow);
+  BLK_animsys_update_driver_array(id_cow);
 }
 
 /* This callback is used to validate that all nested ID data-blocks are
@@ -779,11 +779,11 @@ ID *deg_expand_eval_copy_datablock(const Depsgraph *depsgraph, const IDNode *id_
    * just to be able to use existing API. Ideally we need to replace this with
    * in-place copy from existing datablock to a prepared memory.
    *
-   * NOTE: We don't use BKE_main_{new,free} because:
+   * NOTE: We don't use BLK_main_{new,free} because:
    * - We don't want heap-allocations here.
    * - We don't want bmain's content to be freed when main is freed. */
   bool done = false;
-  /* First we handle special cases which are not covered by BKE_id_copy() yet.
+  /* First we handle special cases which are not covered by BLK_id_copy() yet.
    * or cases where we want to do something smarter than simple datablock
    * copy. */
   const ID_Type id_type = GS(id_orig->name);
@@ -832,7 +832,7 @@ ID *deg_expand_eval_copy_datablock(const Depsgraph *depsgraph, const IDNode *id_
    *  - #IDWALK_IGNORE_MISSING_OWNER_ID is necessary for the same reason: when directly processing
    *    an embedded ID here, its owner is unknown, and its internal owner ID pointer is not yet
    *    remapped, so it is currently 'invalid'. */
-  BKE_library_foreach_ID_link(nullptr,
+  BLK_library_foreach_ID_link(nullptr,
                               id_cow,
                               foreach_libblock_remap_callback,
                               static_cast<void *>(&user_data),
@@ -864,7 +864,7 @@ ID *deg_update_eval_copy_datablock(const Depsgraph *depsgraph, const IDNode *id_
     const ID_Type id_type = GS(id_orig->name);
     /* Pass nullptr as the object is only needed for Curves which do not have edit mode pointers.
      */
-    if (OB_DATA_SUPPORT_EDITMODE(id_type) && BKE_object_data_is_in_editmode(nullptr, id_orig)) {
+    if (OB_DATA_SUPPORT_EDITMODE(id_type) && BLK_object_data_is_in_editmode(nullptr, id_orig)) {
       /* Make sure pointers in the edit mode data are updated in the copy.
        * This allows depsgraph to pick up changes made in another context after it has been
        * evaluated. Consider the following scenario:
@@ -958,7 +958,7 @@ void discard_edit_mode_pointers(ID *id_cow)
       break;
     case ID_SCE:
       /* Not really edit mode but still needs to run before
-       * BKE_libblock_free_datablock() */
+       * BLK_libblock_free_datablock() */
       discard_scene_pointers(id_cow);
       break;
     default:
@@ -999,9 +999,9 @@ void deg_free_eval_copy_datablock(ID *id_cow)
       break;
   }
   discard_edit_mode_pointers(id_cow);
-  BKE_libblock_free_data_py(id_cow);
-  BKE_libblock_free_datablock(id_cow, 0);
-  BKE_libblock_free_data(id_cow, false);
+  BLK_libblock_free_data_py(id_cow);
+  BLK_libblock_free_datablock(id_cow, 0);
+  BLK_libblock_free_data(id_cow, false);
   /* Signal datablock as not being expanded. */
   id_cow->name[0] = '\0';
 }
@@ -1025,7 +1025,7 @@ bool deg_validate_eval_copy_datablock(ID *id_cow)
   }
   ValidateData data;
   data.is_valid = true;
-  BKE_library_foreach_ID_link(
+  BLK_library_foreach_ID_link(
       nullptr, id_cow, foreach_libblock_validate_callback, &data, IDWALK_NOP);
   return data.is_valid;
 }

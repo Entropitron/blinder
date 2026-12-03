@@ -10,7 +10,7 @@
 
 #include "DNA_node_types.h"
 
-#include "BKE_node.hh"
+#include "BLK_node.hh"
 
 namespace blinder {
 

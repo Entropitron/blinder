@@ -8,7 +8,7 @@
  * Evaluation engine entry-points for Depsgraph Engine.
  */
 
-#include "BKE_scene.hh"
+#include "BLK_scene.hh"
 
 #include "DNA_scene_types.h"
 
@@ -34,7 +34,7 @@ static void deg_flush_updates_and_refresh(deg::Depsgraph *deg_graph,
 
   /* Update the time on the cow scene. */
   if (deg_graph->scene_cow) {
-    BKE_scene_frame_set(deg_graph->scene_cow, deg_graph->frame);
+    BLK_scene_frame_set(deg_graph->scene_cow, deg_graph->frame);
   }
 
   deg::graph_tag_ids_for_visible_update(deg_graph);
@@ -56,8 +56,8 @@ void DEG_evaluate_on_refresh(Depsgraph *graph, const DepsgraphEvaluateSyncWriteb
 {
   deg::Depsgraph *deg_graph = reinterpret_cast<deg::Depsgraph *>(graph);
   const Scene *scene = DEG_get_input_scene(graph);
-  const float frame = BKE_scene_frame_get(scene);
-  const float ctime = BKE_scene_ctime_get(scene);
+  const float frame = BLK_scene_frame_get(scene);
+  const float ctime = BLK_scene_ctime_get(scene);
 
   if (deg_graph->frame != frame || ctime != deg_graph->ctime) {
     deg_graph->tag_time_source();
@@ -85,7 +85,7 @@ void DEG_evaluate_on_framechange(Depsgraph *graph,
 
   deg_graph->tag_time_source();
   deg_graph->frame = frame;
-  deg_graph->ctime = BKE_scene_frame_to_ctime(scene, frame);
+  deg_graph->ctime = BLK_scene_frame_to_ctime(scene, frame);
   deg_flush_updates_and_refresh(deg_graph, sync_writeback);
 }
 

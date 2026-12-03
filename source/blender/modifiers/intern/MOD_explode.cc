@@ -25,15 +25,15 @@
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
 
-#include "BKE_attribute_legacy_convert.hh"
-#include "BKE_customdata.hh"
-#include "BKE_deform.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_legacy_convert.hh"
-#include "BKE_modifier.hh"
-#include "BKE_particle.h"
-#include "BKE_scene.hh"
+#include "BLK_attribute_legacy_convert.hh"
+#include "BLK_customdata.hh"
+#include "BLK_deform.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_legacy_convert.hh"
+#include "BLK_modifier.hh"
+#include "BLK_particle.h"
+#include "BLK_scene.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -75,7 +75,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
 #endif
   ExplodeModifierData *temd = reinterpret_cast<ExplodeModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
 
   temd->facepa = nullptr;
 }
@@ -138,8 +138,8 @@ static void createFacepa(ExplodeModifierData *emd, ParticleSystemModifierData *p
       for (i = 0; i < totvert; i++, dvert++) {
         float val = BLI_rng_get_float(rng);
         val = (1.0f - emd->protect) * val + emd->protect * 0.5f;
-        const float weight = invert_vgroup ? 1.0f - BKE_defvert_find_weight(dvert, defgrp_index) :
-                                             BKE_defvert_find_weight(dvert, defgrp_index);
+        const float weight = invert_vgroup ? 1.0f - BLK_defvert_find_weight(dvert, defgrp_index) :
+                                             BLK_defvert_find_weight(dvert, defgrp_index);
         if (val < weight) {
           vertpa[i] = -1;
         }
@@ -738,7 +738,7 @@ static Mesh *cutEdges(ExplodeModifierData *emd, Mesh *mesh)
     totfsplit += add_faces[*fs];
   }
 
-  split_m = BKE_mesh_new_nomain_from_template_ex(
+  split_m = BLK_mesh_new_nomain_from_template_ex(
       mesh, totesplit, 0, totface + totfsplit, 0, 0, CD_MASK_EVERYTHING);
 
   layers_num = CustomData_number_of_layers(&split_m->fdata_legacy, CD_MTFACE);
@@ -888,15 +888,15 @@ static Mesh *cutEdges(ExplodeModifierData *emd, Mesh *mesh)
       CustomData_get_layer_for_write(&split_m->fdata_legacy, CD_MFACE, split_m->totface_legacy));
   for (i = 0; i < curdupface; i++) {
     mf = &split_mface[i];
-    BKE_mesh_mface_index_validate(
+    BLK_mesh_mface_index_validate(
         mf, &split_m->fdata_legacy, i, ((mf->flag & ME_FACE_SEL) ? 4 : 3));
   }
 
   MEM_delete(facesplit);
   MEM_delete(vertpa);
 
-  BKE_mesh_calc_edges_tessface(split_m);
-  BKE_mesh_convert_mfaces_to_mpolys(split_m);
+  BLK_mesh_calc_edges_tessface(split_m);
+  BLK_mesh_convert_mfaces_to_mpolys(split_m);
 
   return split_m;
 }
@@ -935,7 +935,7 @@ static Mesh *explodeMesh(ExplodeModifierData *emd,
 
   // timestep = psys_get_timestep(&sim);
 
-  ctime = BKE_scene_ctime_get(scene);
+  ctime = BLK_scene_ctime_get(scene);
 
   /* hash table for vertex <-> particle relations */
   Map<OrderedEdge, int> vertpahash;
@@ -976,7 +976,7 @@ static Mesh *explodeMesh(ExplodeModifierData *emd,
   }
 
   /* the final duplicated vertices */
-  explode = BKE_mesh_new_nomain_from_template_ex(
+  explode = BLK_mesh_new_nomain_from_template_ex(
       mesh, totdup, 0, totface - delface, 0, 0, CD_MASK_EVERYTHING);
 
   MTFace *mtface = static_cast<MTFace *>(CustomData_get_layer_named_for_write(
@@ -1094,13 +1094,13 @@ static Mesh *explodeMesh(ExplodeModifierData *emd,
       mtf->uv[0][1] = mtf->uv[1][1] = mtf->uv[2][1] = mtf->uv[3][1] = 0.5f;
     }
 
-    BKE_mesh_mface_index_validate(mf, &explode->fdata_legacy, u, (orig_v4 ? 4 : 3));
+    BLK_mesh_mface_index_validate(mf, &explode->fdata_legacy, u, (orig_v4 ? 4 : 3));
     u++;
   }
 
   /* finalization */
-  BKE_mesh_calc_edges_tessface(explode);
-  BKE_mesh_convert_mfaces_to_mpolys(explode);
+  BLK_mesh_calc_edges_tessface(explode);
+  BLK_mesh_convert_mfaces_to_mpolys(explode);
 
   psys_sim_data_free(&sim);
 
@@ -1137,7 +1137,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
       return mesh;
     }
 
-    BKE_mesh_tessface_ensure(mesh); /* BMESH - UNTIL MODIFIER IS UPDATED FOR POLYGONS */
+    BLK_mesh_tessface_ensure(mesh); /* BMESH - UNTIL MODIFIER IS UPDATED FOR POLYGONS */
 
     /* 1. find faces to be exploded if needed */
     if (emd->facepa == nullptr || psmd->flag & eParticleSystemFlag_Pars ||
@@ -1160,7 +1160,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
 
       MEM_delete(facepa_array(emd));
       emd->facepa = facepa;
-      BKE_id_free(nullptr, split_m);
+      BLK_id_free(nullptr, split_m);
       return explode;
     }
 

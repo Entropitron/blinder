@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BKE_lib_query.hh" /* For LibraryForeachIDCallbackFlag enum. */
+#include "BLK_lib_query.hh" /* For LibraryForeachIDCallbackFlag enum. */
 
 #include "BLI_set.hh"
 

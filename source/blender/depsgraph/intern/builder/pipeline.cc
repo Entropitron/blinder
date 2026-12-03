@@ -13,7 +13,7 @@
 
 #include "CLG_log.h"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 
 #include "DNA_scene_types.h"
 

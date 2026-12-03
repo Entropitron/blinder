@@ -28,13 +28,13 @@
 #include "DNA_userdef_types.h"
 #include "DNA_windowmanager_types.h"
 
-#include "BKE_addon.h"
-#include "BKE_blender_version.h"
-#include "BKE_colorband.hh"
-#include "BKE_idprop.hh"
-#include "BKE_keyconfig.h"
-#include "BKE_main.hh"
-#include "BKE_preferences.h"
+#include "BLK_addon.h"
+#include "BLK_blender_version.h"
+#include "BLK_colorband.hh"
+#include "BLK_idprop.hh"
+#include "BLK_keyconfig.h"
+#include "BLK_main.hh"
+#include "BLK_preferences.h"
 
 #include "BLO_readfile.hh"
 #include "BLO_userdef_default.h"
@@ -456,7 +456,7 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
     FROM_DEFAULT_V4_UCHAR(tui.wcol_list_item.item);
   }
   /**
-   * Always bump subversion in BKE_blender_version.h when adding versioning
+   * Always bump subversion in BLK_blender_version.h when adding versioning
    * code here, and wrap it inside a USER_VERSION_ATLEAST check.
    *
    * \note Keep this message at the bottom of the function.
@@ -918,7 +918,7 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
   if (!USER_VERSION_ATLEAST(245, 3)) {
     if (userdef->coba_weight.tot == 0) {
-      BKE_colorband_init(&userdef->coba_weight, true);
+      BLK_colorband_init(&userdef->coba_weight, true);
     }
   }
   if (!USER_VERSION_ATLEAST(245, 3)) {
@@ -1137,7 +1137,7 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(280, 33)) {
     /* Enable GLTF addon by default. */
-    BKE_addon_ensure(&userdef->addons, "io_scene_gltf2");
+    BLK_addon_ensure(&userdef->addons, "io_scene_gltf2");
 
     userdef->pressure_threshold_max = 1.0f;
   }
@@ -1145,7 +1145,7 @@ void blo_do_versions_userdef(UserDef *userdef)
   if (!USER_VERSION_ATLEAST(280, 35)) {
     /* Preserve RMB select setting after moving to Python and changing default value. */
     if (USER_VERSION_ATLEAST(280, 32) || !(userdef->flag & USER_LMOUSESELECT)) {
-      BKE_keyconfig_pref_set_select_mouse(userdef, 1, false);
+      BLK_keyconfig_pref_set_select_mouse(userdef, 1, false);
     }
 
     userdef->flag &= ~eUserPref_Flag(USER_LMOUSESELECT);
@@ -1197,7 +1197,7 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(280, 50)) {
     /* 3ds is no longer enabled by default and not ported yet. */
-    BKE_addon_remove_safe(&userdef->addons, "io_scene_3ds");
+    BLK_addon_remove_safe(&userdef->addons, "io_scene_3ds");
   }
 
   if (!USER_VERSION_ATLEAST(280, 51)) {
@@ -1254,7 +1254,7 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(281, 9)) {
     /* X3D is no longer enabled by default. */
-    BKE_addon_remove_safe(&userdef->addons, "io_scene_x3d");
+    BLK_addon_remove_safe(&userdef->addons, "io_scene_x3d");
   }
 
   if (!USER_VERSION_ATLEAST(281, 12)) {
@@ -1275,7 +1275,7 @@ void blo_do_versions_userdef(UserDef *userdef)
     wmKeyConfigFilterItemParams params{};
     params.check_item = true;
     params.check_diff_item_add = true;
-    BKE_keyconfig_pref_filter_items(
+    BLK_keyconfig_pref_filter_items(
         userdef, &params, keymap_item_has_invalid_wm_context_data_path, nullptr);
   }
 
@@ -1325,7 +1325,7 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(292, 9)) {
     if (userdef->asset_libraries.is_empty()) {
-      BKE_preferences_asset_library_default_add(userdef);
+      BLK_preferences_asset_library_default_add(userdef);
     }
   }
 
@@ -1355,7 +1355,7 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(293, 13)) {
-    BKE_addon_ensure(&userdef->addons, "pose_library");
+    BLK_addon_ensure(&userdef->addons, "pose_library");
   }
 
   if (!USER_VERSION_ATLEAST(300, 21)) {
@@ -1381,8 +1381,8 @@ void blo_do_versions_userdef(UserDef *userdef)
     for (bUserAssetLibrary &asset_library : userdef->asset_libraries) {
       /* Ignores translations, since that would depend on the current preferences (global `U`). */
       if (STREQ(asset_library.name, "Default")) {
-        BKE_preferences_asset_library_name_set(
-            userdef, &asset_library, BKE_PREFS_ASSET_LIBRARY_DEFAULT_NAME);
+        BLK_preferences_asset_library_name_set(
+            userdef, &asset_library, BLK_PREFS_ASSET_LIBRARY_DEFAULT_NAME);
       }
     }
   }
@@ -1401,7 +1401,7 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(302, 5)) {
     const wmKeyConfigFilterItemParams params = WM_KEY_CONFIG_FILTER_ITEM_ALL;
-    BKE_keyconfig_pref_filter_items(userdef, &params, keymap_item_update_tweak_event, nullptr);
+    BLK_keyconfig_pref_filter_items(userdef, &params, keymap_item_update_tweak_event, nullptr);
   }
 
   if (!USER_VERSION_ATLEAST(302, 11)) {
@@ -1449,8 +1449,8 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(400, 4)) {
     /* obj and ply python addons were removed. */
-    BKE_addon_remove_safe(&userdef->addons, "io_mesh_ply");
-    BKE_addon_remove_safe(&userdef->addons, "io_scene_obj");
+    BLK_addon_remove_safe(&userdef->addons, "io_mesh_ply");
+    BLK_addon_remove_safe(&userdef->addons, "io_scene_obj");
   }
 
   if (!USER_VERSION_ATLEAST(400, 15)) {
@@ -1510,11 +1510,11 @@ void blo_do_versions_userdef(UserDef *userdef)
   if (!USER_VERSION_ATLEAST(402, 36)) {
     /* Reset repositories. */
     while (!userdef->extension_repos.is_empty()) {
-      BKE_preferences_extension_repo_remove(userdef, userdef->extension_repos.first());
+      BLK_preferences_extension_repo_remove(userdef, userdef->extension_repos.first());
     }
 
-    BKE_preferences_extension_repo_add_default_remote(userdef);
-    BKE_preferences_extension_repo_add_default_user(userdef);
+    BLK_preferences_extension_repo_add_default_remote(userdef);
+    BLK_preferences_extension_repo_add_default_user(userdef);
   }
 
   if (!USER_VERSION_ATLEAST(402, 42)) {
@@ -1525,7 +1525,7 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(402, 56)) {
-    BKE_preferences_extension_repo_add_default_system(userdef);
+    BLK_preferences_extension_repo_add_default_system(userdef);
   }
 
   if (!USER_VERSION_ATLEAST(402, 58)) {
@@ -1539,7 +1539,7 @@ void blo_do_versions_userdef(UserDef *userdef)
         "io_scene_x3d",
     };
     for (int i = 0; i < ARRAY_SIZE(addon_modules); i++) {
-      BKE_addon_remove_safe(&userdef->addons, addon_modules[i]);
+      BLK_addon_remove_safe(&userdef->addons, addon_modules[i]);
     }
   }
 
@@ -1554,15 +1554,15 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(402, 65)) {
     /* Bone Selection Sets is no longer an add-on, but core functionality. */
-    BKE_addon_remove_safe(&userdef->addons, "bone_selection_sets");
+    BLK_addon_remove_safe(&userdef->addons, "bone_selection_sets");
   }
 
   if (!USER_VERSION_ATLEAST(403, 3)) {
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "VIEW3D_AST_brush_sculpt", "Brushes/Mesh Sculpt/Cloth");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "VIEW3D_AST_brush_sculpt", "Brushes/Mesh Sculpt/General");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "VIEW3D_AST_brush_sculpt", "Brushes/Mesh Sculpt/Paint");
   }
 
@@ -1583,18 +1583,18 @@ void blo_do_versions_userdef(UserDef *userdef)
   if (!USER_VERSION_ATLEAST(404, 3)) {
     userdef->uiflag &= ~USER_FILTER_BRUSHES_BY_TOOL;
 
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "VIEW3D_AST_brush_gpencil_paint", "Brushes/Grease Pencil Draw/Draw");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "VIEW3D_AST_brush_gpencil_paint", "Brushes/Grease Pencil Draw/Erase");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "VIEW3D_AST_brush_gpencil_paint", "Brushes/Grease Pencil Draw/Utilities");
 
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "VIEW3D_AST_brush_gpencil_sculpt", "Brushes/Grease Pencil Sculpt/Contrast");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "VIEW3D_AST_brush_gpencil_sculpt", "Brushes/Grease Pencil Sculpt/Transform");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "VIEW3D_AST_brush_gpencil_sculpt", "Brushes/Grease Pencil Sculpt/Utilities");
   }
 
@@ -1654,7 +1654,7 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(405, 11)) {
     const wmKeyConfigFilterItemParams params = WM_KEY_CONFIG_FILTER_ITEM_ALL;
-    BKE_keyconfig_pref_filter_items(
+    BLK_keyconfig_pref_filter_items(
         userdef,
         &params,
         [](wmKeyMapItem *kmi, void * /*user_data*/) -> bool {
@@ -1707,22 +1707,22 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(500, 90)) {
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "IMAGE_AST_brush_paint", "Brushes/Mesh Texture Paint/Basic");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "IMAGE_AST_brush_paint", "Brushes/Mesh Texture Paint/Erase");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "IMAGE_AST_brush_paint", "Brushes/Mesh Texture Paint/Pixel Art");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "IMAGE_AST_brush_paint", "Brushes/Mesh Texture Paint/Utilities");
 
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "VIEW3D_AST_brush_texture_paint", "Brushes/Mesh Texture Paint/Basic");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "VIEW3D_AST_brush_texture_paint", "Brushes/Mesh Texture Paint/Erase");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "VIEW3D_AST_brush_texture_paint", "Brushes/Mesh Texture Paint/Pixel Art");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "VIEW3D_AST_brush_texture_paint", "Brushes/Mesh Texture Paint/Utilities");
   }
 
@@ -1748,15 +1748,15 @@ void blo_do_versions_userdef(UserDef *userdef)
   if (!USER_VERSION_ATLEAST(500, 101)) {
     /* The Copy Global Transform add-on was moved into Blender itself, and thus
      * is no longer an add-on. */
-    BKE_addon_remove_safe(&userdef->addons, "copy_global_transform");
+    BLK_addon_remove_safe(&userdef->addons, "copy_global_transform");
   }
 
   if (!USER_VERSION_ATLEAST(500, 116)) {
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "NODE_AST_compositor", "Camera & Lens Effects");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "NODE_AST_compositor", "Creative");
-    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+    BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
         userdef, "NODE_AST_compositor", "Utilities");
   }
 
@@ -1810,10 +1810,10 @@ void blo_do_versions_userdef(UserDef *userdef)
         {"Mask", "Compositing/Mask"},
     };
     for (const auto &remap : remapped_paths) {
-      if (BKE_preferences_asset_shelf_settings_disable_catalog_path(
+      if (BLK_preferences_asset_shelf_settings_disable_catalog_path(
               userdef, "NODE_AST_compositor", remap[0]))
       {
-        BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+        BLK_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
             userdef, "NODE_AST_compositor", remap[1]);
       }
     }
@@ -1826,7 +1826,7 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   /**
-   * Always bump subversion in BKE_blender_version.h when adding versioning
+   * Always bump subversion in BLK_blender_version.h when adding versioning
    * code here, and wrap it inside a USER_VERSION_ATLEAST check.
    *
    * \note Keep this message at the bottom of the function.
@@ -1849,7 +1849,7 @@ void BLO_sanitize_experimental_features_userpref_blend(UserDef *userdef)
    * At that time master already has its version bumped so its user preferences
    * are not touched by these settings. */
 #ifdef WITH_EXPERIMENTAL_FEATURES
-  if (BKE_blender_version_is_alpha()) {
+  if (BLK_blender_version_is_alpha()) {
     return;
   }
 #endif

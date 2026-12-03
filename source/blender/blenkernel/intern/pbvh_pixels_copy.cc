@@ -20,10 +20,10 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-#include "BKE_image_wrappers.hh"
-#include "BKE_mesh.hh"
-#include "BKE_paint_bvh.hh"
-#include "BKE_paint_bvh_pixels.hh"
+#include "BLK_image_wrappers.hh"
+#include "BLK_mesh.hh"
+#include "BLK_paint_bvh.hh"
+#include "BLK_paint_bvh_pixels.hh"
 
 #include "PRF_profile.hh"
 
@@ -638,14 +638,14 @@ void copy_update(bke::pbvh::Tree &pbvh,
     const image::ImageTileWrapper image_tile = image::ImageTileWrapper(&tile);
     tile_user.tile = image_tile.get_tile_number();
 
-    ImBuf *tile_buffer = BKE_image_acquire_ibuf(&image, &tile_user, nullptr);
+    ImBuf *tile_buffer = BLK_image_acquire_ibuf(&image, &tile_user, nullptr);
     if (tile_buffer == nullptr) {
       continue;
     }
     const PixelNodesTileData nodes_tile_pixels(pbvh, image_tile);
 
     int2 tile_resolution(tile_buffer->x, tile_buffer->y);
-    BKE_image_release_ibuf(&image, tile_buffer, nullptr);
+    BLK_image_release_ibuf(&image, tile_buffer, nullptr);
 
     NonManifoldTileEdges tile_edges = non_manifold_edges.extract_tile_edges(image_tile,
                                                                             tile_resolution);

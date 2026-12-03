@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BKE_node_socket_value.hh"
+#include "BLK_node_socket_value.hh"
 
 #include "NOD_geometry_nodes_closure_fwd.hh"
 #include "NOD_geometry_nodes_closure_location.hh"

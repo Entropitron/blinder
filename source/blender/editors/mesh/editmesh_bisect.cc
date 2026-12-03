@@ -13,12 +13,12 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_context.hh"
-#include "BKE_editmesh.hh"
-#include "BKE_global.hh"
-#include "BKE_layer.hh"
-#include "BKE_report.hh"
-#include "BKE_workspace.hh"
+#include "BLK_context.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_global.hh"
+#include "BLK_layer.hh"
+#include "BLK_report.hh"
+#include "BLK_workspace.hh"
 
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_c.hh"
@@ -122,17 +122,17 @@ static wmOperatorStatus mesh_bisect_invoke(bContext *C, wmOperator *op, const wm
     return mesh_bisect_exec(C, op);
   }
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
-    const BMesh *bm = BKE_editmesh_bmesh_get(obedit);
+    const BMesh *bm = BLK_editmesh_bmesh_get(obedit);
     if (bm->totedgesel != 0) {
       valid_objects++;
     }
   }
 
   if (valid_objects == 0) {
-    BKE_report(op->reports, RPT_ERROR, "Selected edges/faces required");
+    BLK_report(op->reports, RPT_ERROR, "Selected edges/faces required");
     return OPERATOR_CANCELLED;
   }
 
@@ -161,7 +161,7 @@ static wmOperatorStatus mesh_bisect_invoke(bContext *C, wmOperator *op, const wm
     /* Store the mesh backups. */
     for (const int ob_index : objects.index_range()) {
       Object *obedit = objects[ob_index];
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+      BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
       if (bm->totedgesel != 0) {
         opdata->backup[ob_index].is_valid = true;
         opdata->backup[ob_index].mesh_backup = EDBM_redo_state_store(bm);
@@ -204,7 +204,7 @@ static wmOperatorStatus mesh_bisect_modal(bContext *C, wmOperator *op, const wmE
   WorkSpace *workspace = CTX_wm_workspace(C);
 
   if (workspace) {
-    BKE_workspace_status_clear(workspace);
+    BLK_workspace_status_clear(workspace);
   }
 
   if (ret & (OPERATOR_FINISHED | OPERATOR_CANCELLED)) {
@@ -290,13 +290,13 @@ static wmOperatorStatus mesh_bisect_exec(bContext *C, wmOperator *op)
   /* End Modal */
   /* -------------------------------------------------------------------- */
 
-  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+  const Vector<Object *> objects = BLK_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, CTX_data_view_layer(C), CTX_wm_view3d(C));
 
   for (const int ob_index : objects.index_range()) {
     Object *obedit = objects[ob_index];
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
+    BMEditMesh *em = BLK_editmesh_from_object(obedit);
+    BMesh *bm = BLK_editmesh_bmesh_get_for_write(obedit);
 
     if (opdata != nullptr) {
       if (opdata->backup[ob_index].is_dirty) {

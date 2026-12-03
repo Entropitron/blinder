@@ -17,15 +17,15 @@
 #include "DNA_object_types.h"
 #include "DNA_texture_types.h"
 
-#include "BKE_colortools.hh"
-#include "BKE_deform.hh"
-#include "BKE_grease_pencil_modifiers.h"
-#include "BKE_lattice.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
-#include "BKE_screen.hh"
-#include "BKE_shrinkwrap.hh"
+#include "BLK_colortools.hh"
+#include "BLK_deform.hh"
+#include "BLK_grease_pencil_modifiers.h"
+#include "BLK_lattice.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
+#include "BLK_screen.hh"
+#include "BLK_shrinkwrap.hh"
 
 #include "BLO_read_write.hh"
 
@@ -111,7 +111,7 @@ static void gpencil_modifier_free_data(GpencilModifierData *md)
       NoiseGpencilModifierData *gpmd = reinterpret_cast<NoiseGpencilModifierData *>(md);
 
       if (gpmd->curve_intensity) {
-        BKE_curvemapping_free(gpmd->curve_intensity);
+        BLK_curvemapping_free(gpmd->curve_intensity);
       }
       break;
     }
@@ -119,7 +119,7 @@ static void gpencil_modifier_free_data(GpencilModifierData *md)
       ThickGpencilModifierData *gpmd = reinterpret_cast<ThickGpencilModifierData *>(md);
 
       if (gpmd->curve_thickness) {
-        BKE_curvemapping_free(gpmd->curve_thickness);
+        BLK_curvemapping_free(gpmd->curve_thickness);
       }
       break;
     }
@@ -128,7 +128,7 @@ static void gpencil_modifier_free_data(GpencilModifierData *md)
 
       MEM_SAFE_DELETE(mmd->colorband);
       if (mmd->curve_intensity) {
-        BKE_curvemapping_free(mmd->curve_intensity);
+        BLK_curvemapping_free(mmd->curve_intensity);
       }
       break;
     }
@@ -136,7 +136,7 @@ static void gpencil_modifier_free_data(GpencilModifierData *md)
       OpacityGpencilModifierData *gpmd = reinterpret_cast<OpacityGpencilModifierData *>(md);
 
       if (gpmd->curve_intensity) {
-        BKE_curvemapping_free(gpmd->curve_intensity);
+        BLK_curvemapping_free(gpmd->curve_intensity);
       }
       break;
     }
@@ -144,7 +144,7 @@ static void gpencil_modifier_free_data(GpencilModifierData *md)
       ColorGpencilModifierData *gpmd = reinterpret_cast<ColorGpencilModifierData *>(md);
 
       if (gpmd->curve_intensity) {
-        BKE_curvemapping_free(gpmd->curve_intensity);
+        BLK_curvemapping_free(gpmd->curve_intensity);
       }
       break;
     }
@@ -154,7 +154,7 @@ static void gpencil_modifier_free_data(GpencilModifierData *md)
 
       /* free deform data */
       if (ldata) {
-        BKE_lattice_deform_data_destroy(ldata);
+        BLK_lattice_deform_data_destroy(ldata);
       }
       break;
     }
@@ -162,7 +162,7 @@ static void gpencil_modifier_free_data(GpencilModifierData *md)
       SmoothGpencilModifierData *gpmd = reinterpret_cast<SmoothGpencilModifierData *>(md);
 
       if (gpmd->curve_intensity) {
-        BKE_curvemapping_free(gpmd->curve_intensity);
+        BLK_curvemapping_free(gpmd->curve_intensity);
       }
       break;
     }
@@ -170,7 +170,7 @@ static void gpencil_modifier_free_data(GpencilModifierData *md)
       HookGpencilModifierData *mmd = reinterpret_cast<HookGpencilModifierData *>(md);
 
       if (mmd->curfalloff) {
-        BKE_curvemapping_free(mmd->curfalloff);
+        BLK_curvemapping_free(mmd->curfalloff);
       }
       break;
     }
@@ -190,7 +190,7 @@ static void gpencil_modifier_free_data(GpencilModifierData *md)
       ShrinkwrapGpencilModifierData *mmd = reinterpret_cast<ShrinkwrapGpencilModifierData *>(md);
 
       if (mmd->cache_data) {
-        BKE_shrinkwrap_free_tree(mmd->cache_data);
+        BLK_shrinkwrap_free_tree(mmd->cache_data);
         MEM_delete(mmd->cache_data);
       }
       break;
@@ -425,7 +425,7 @@ static void modifier_free_data_id_us_cb(void * /*user_data*/,
   }
 }
 
-void BKE_grease_pencil_modifier_free_ex(GpencilModifierData *md, const int flag)
+void BLK_grease_pencil_modifier_free_ex(GpencilModifierData *md, const int flag)
 {
   if ((flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0) {
     gpencil_modifier_foreach_ID_link(md, nullptr, modifier_free_data_id_us_cb, nullptr);
@@ -439,12 +439,12 @@ void BKE_grease_pencil_modifier_free_ex(GpencilModifierData *md, const int flag)
   MEM_delete(md);
 }
 
-void BKE_grease_pencil_modifier_free(GpencilModifierData *md)
+void BLK_grease_pencil_modifier_free(GpencilModifierData *md)
 {
-  BKE_grease_pencil_modifier_free_ex(md, 0);
+  BLK_grease_pencil_modifier_free_ex(md, 0);
 }
 
-void BKE_grease_pencil_modifiers_foreach_ID_link(Object *ob,
+void BLK_grease_pencil_modifiers_foreach_ID_link(Object *ob,
                                                  GreasePencilIDWalkFunc walk,
                                                  void *user_data)
 {
@@ -455,7 +455,7 @@ void BKE_grease_pencil_modifiers_foreach_ID_link(Object *ob,
   }
 }
 
-void BKE_grease_pencil_modifier_blend_read_data(BlendDataReader *reader,
+void BLK_grease_pencil_modifier_blend_read_data(BlendDataReader *reader,
                                                 ListBaseT<GpencilModifierData> *lb,
                                                 Object *ob)
 {
@@ -486,8 +486,8 @@ void BKE_grease_pencil_modifier_blend_read_data(BlendDataReader *reader,
 
       BLO_read_struct(reader, CurveMapping, &hmd->curfalloff);
       if (hmd->curfalloff) {
-        BKE_curvemapping_blend_read(reader, hmd->curfalloff);
-        BKE_curvemapping_init(hmd->curfalloff);
+        BLK_curvemapping_blend_read(reader, hmd->curfalloff);
+        BLK_curvemapping_init(hmd->curfalloff);
       }
     }
     else if (md.type == eGpencilModifierType_Noise) {
@@ -495,9 +495,9 @@ void BKE_grease_pencil_modifier_blend_read_data(BlendDataReader *reader,
 
       BLO_read_struct(reader, CurveMapping, &gpmd->curve_intensity);
       if (gpmd->curve_intensity) {
-        BKE_curvemapping_blend_read(reader, gpmd->curve_intensity);
+        BLK_curvemapping_blend_read(reader, gpmd->curve_intensity);
         /* Initialize the curve. Maybe this could be moved to modifier logic. */
-        BKE_curvemapping_init(gpmd->curve_intensity);
+        BLK_curvemapping_init(gpmd->curve_intensity);
       }
     }
     else if (md.type == eGpencilModifierType_Thick) {
@@ -505,8 +505,8 @@ void BKE_grease_pencil_modifier_blend_read_data(BlendDataReader *reader,
 
       BLO_read_struct(reader, CurveMapping, &gpmd->curve_thickness);
       if (gpmd->curve_thickness) {
-        BKE_curvemapping_blend_read(reader, gpmd->curve_thickness);
-        BKE_curvemapping_init(gpmd->curve_thickness);
+        BLK_curvemapping_blend_read(reader, gpmd->curve_thickness);
+        BLK_curvemapping_init(gpmd->curve_thickness);
       }
     }
     else if (md.type == eGpencilModifierType_Tint) {
@@ -514,32 +514,32 @@ void BKE_grease_pencil_modifier_blend_read_data(BlendDataReader *reader,
       BLO_read_struct(reader, ColorBand, &gpmd->colorband);
       BLO_read_struct(reader, CurveMapping, &gpmd->curve_intensity);
       if (gpmd->curve_intensity) {
-        BKE_curvemapping_blend_read(reader, gpmd->curve_intensity);
-        BKE_curvemapping_init(gpmd->curve_intensity);
+        BLK_curvemapping_blend_read(reader, gpmd->curve_intensity);
+        BLK_curvemapping_init(gpmd->curve_intensity);
       }
     }
     else if (md.type == eGpencilModifierType_Smooth) {
       SmoothGpencilModifierData *gpmd = reinterpret_cast<SmoothGpencilModifierData *>(&md);
       BLO_read_struct(reader, CurveMapping, &gpmd->curve_intensity);
       if (gpmd->curve_intensity) {
-        BKE_curvemapping_blend_read(reader, gpmd->curve_intensity);
-        BKE_curvemapping_init(gpmd->curve_intensity);
+        BLK_curvemapping_blend_read(reader, gpmd->curve_intensity);
+        BLK_curvemapping_init(gpmd->curve_intensity);
       }
     }
     else if (md.type == eGpencilModifierType_Color) {
       ColorGpencilModifierData *gpmd = reinterpret_cast<ColorGpencilModifierData *>(&md);
       BLO_read_struct(reader, CurveMapping, &gpmd->curve_intensity);
       if (gpmd->curve_intensity) {
-        BKE_curvemapping_blend_read(reader, gpmd->curve_intensity);
-        BKE_curvemapping_init(gpmd->curve_intensity);
+        BLK_curvemapping_blend_read(reader, gpmd->curve_intensity);
+        BLK_curvemapping_init(gpmd->curve_intensity);
       }
     }
     else if (md.type == eGpencilModifierType_Opacity) {
       OpacityGpencilModifierData *gpmd = reinterpret_cast<OpacityGpencilModifierData *>(&md);
       BLO_read_struct(reader, CurveMapping, &gpmd->curve_intensity);
       if (gpmd->curve_intensity) {
-        BKE_curvemapping_blend_read(reader, gpmd->curve_intensity);
-        BKE_curvemapping_init(gpmd->curve_intensity);
+        BLK_curvemapping_blend_read(reader, gpmd->curve_intensity);
+        BLK_curvemapping_init(gpmd->curve_intensity);
       }
     }
     else if (md.type == eGpencilModifierType_Dash) {

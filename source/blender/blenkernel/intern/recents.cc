@@ -17,10 +17,10 @@
 #include <thread>
 #include <vector>
 
-#include "BKE_appdir.hh"
-#include "BKE_blender_version.h"
-#include "BKE_global.hh"
-#include "BKE_recents.hh"
+#include "BLK_appdir.hh"
+#include "BLK_blender_version.h"
+#include "BLK_global.hh"
+#include "BLK_recents.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_mutex.hh"
@@ -42,9 +42,9 @@ static std::once_flag recents_init_once;
 static std::string recents_file_path(const bool create_folder = false)
 {
   std::optional<std::string> datafiles_path = create_folder ?
-                                                  BKE_appdir_folder_id_create(BLENDER_USER_CONFIG,
+                                                  BLK_appdir_folder_id_create(BLENDER_USER_CONFIG,
                                                                               nullptr) :
-                                                  BKE_appdir_folder_id(BLENDER_USER_CONFIG, "");
+                                                  BLK_appdir_folder_id(BLENDER_USER_CONFIG, "");
   if (!datafiles_path.has_value()) {
     return {};
   }

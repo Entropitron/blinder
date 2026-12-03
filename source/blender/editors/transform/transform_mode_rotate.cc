@@ -14,9 +14,9 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_task.hh"
 
-#include "BKE_context.hh"
-#include "BKE_report.hh"
-#include "BKE_unit.hh"
+#include "BLK_context.hh"
+#include "BLK_report.hh"
+#include "BLK_unit.hh"
 
 #include "BLT_translation.hh"
 
@@ -394,7 +394,7 @@ static void applyRotationMatrix(TransInfo *t, float mat_xform[4][4])
 static void initRotation(TransInfo *t, wmOperator * /*op*/)
 {
   if (t->spacetype == SPACE_ACTION) {
-    BKE_report(t->reports, RPT_ERROR, "Rotation is not supported in the Dope Sheet Editor");
+    BLK_report(t->reports, RPT_ERROR, "Rotation is not supported in the Dope Sheet Editor");
     t->state = TRANS_CANCEL;
   }
 

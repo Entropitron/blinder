@@ -15,11 +15,11 @@
 
 #include "WM_api.hh"
 
-#include "BKE_context.hh"
-#include "BKE_library.hh"
-#include "BKE_main_invariants.hh"
-#include "BKE_node_tree_update.hh"
-#include "BKE_node_tree_zones.hh"
+#include "BLK_context.hh"
+#include "BLK_library.hh"
+#include "BLK_main_invariants.hh"
+#include "BLK_node_tree_update.hh"
+#include "BLK_node_tree_zones.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -86,8 +86,8 @@ inline void update_after_node_change(bContext *C, const PointerRNA node_ptr)
   bNode *node = static_cast<bNode *>(node_ptr.data);
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(node_ptr.owner_id);
 
-  BKE_ntree_update_tag_node_property(ntree, node);
-  BKE_main_ensure_invariants(*CTX_data_main(C), ntree->id);
+  BLK_ntree_update_tag_node_property(ntree, node);
+  BLK_main_ensure_invariants(*CTX_data_main(C), ntree->id);
   WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
 }
 

@@ -10,20 +10,20 @@
 #include <cstring>
 #include <optional>
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
-#include "BKE_context.hh"
-#include "BKE_fcurve.hh"
-#include "BKE_fcurve_driver.h"
-#include "BKE_global.hh"
-#include "BKE_idtype.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_main.hh"
-#include "BKE_nla.hh"
-#include "BKE_node.hh"
-#include "BKE_report.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
+#include "BLK_animsys.hh"
+#include "BLK_context.hh"
+#include "BLK_fcurve.hh"
+#include "BLK_fcurve_driver.h"
+#include "BLK_global.hh"
+#include "BLK_idtype.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_main.hh"
+#include "BLK_nla.hh"
+#include "BLK_node.hh"
+#include "BLK_report.hh"
 
 #include "DNA_ID.h"
 #include "DNA_action_types.h"
@@ -68,7 +68,7 @@ static CLG_LogRef LOG = {"anim.data"};
 
 bool id_type_can_have_animdata(const short id_type)
 {
-  const IDTypeInfo *typeinfo = BKE_idtype_get_info_from_idcode(id_type);
+  const IDTypeInfo *typeinfo = BLK_idtype_get_info_from_idcode(id_type);
   if (typeinfo != nullptr) {
     return (typeinfo->flags & IDTYPE_FLAGS_NO_ANIMDATA) == 0;
   }
@@ -90,7 +90,7 @@ bool id_can_have_animdata(const ID *id)
   return id_type_can_have_animdata(id->id_type());
 }
 
-AnimData *BKE_animdata_from_id(const ID *id)
+AnimData *BLK_animdata_from_id(const ID *id)
 {
   /* In order for this to work, we assume that the #AnimData pointer is stored
    * immediately after the given ID-block in the struct, as per IdAdtTemplate. */
@@ -104,7 +104,7 @@ AnimData *BKE_animdata_from_id(const ID *id)
   return nullptr;
 }
 
-AnimData *BKE_animdata_ensure_id(ID *id)
+AnimData *BLK_animdata_ensure_id(ID *id)
 {
   /* In order for this to work, we assume that the #AnimData pointer is stored
    * immediately after the given ID-block in the struct, as per IdAdtTemplate. */
@@ -132,24 +132,24 @@ AnimData *BKE_animdata_ensure_id(ID *id)
 
 /* Action Setter --------------------------------------- */
 
-bool BKE_animdata_set_action(ReportList *reports, ID *id, bAction *act)
+bool BLK_animdata_set_action(ReportList *reports, ID *id, bAction *act)
 {
   /* If we're unassigning (null action pointer) and there's no animdata, we can
    * skip the whole song and dance of creating animdata just to "unassign" the
    * action from it. */
-  if (act == nullptr && BKE_animdata_from_id(id) == nullptr) {
+  if (act == nullptr && BLK_animdata_from_id(id) == nullptr) {
     return true;
   }
 
-  AnimData *adt = BKE_animdata_ensure_id(id);
+  AnimData *adt = BLK_animdata_ensure_id(id);
   if (adt == nullptr) {
-    BKE_report(reports, RPT_WARNING, "Attempt to set action on non-animatable ID");
+    BLK_report(reports, RPT_WARNING, "Attempt to set action on non-animatable ID");
     return false;
   }
 
-  if (!BKE_animdata_action_editable(adt)) {
+  if (!BLK_animdata_action_editable(adt)) {
     /* Cannot remove, otherwise things turn to custard. */
-    BKE_report(reports, RPT_ERROR, "Cannot change action, as it is still being edited in NLA");
+    BLK_report(reports, RPT_ERROR, "Cannot change action, as it is still being edited in NLA");
     return false;
   }
 
@@ -161,7 +161,7 @@ bool BKE_animdata_set_action(ReportList *reports, ID *id, bAction *act)
   return success;
 }
 
-bool BKE_animdata_action_editable(const AnimData *adt)
+bool BLK_animdata_action_editable(const AnimData *adt)
 {
   /* Active action is only editable when it is not a tweaking strip. */
   const bool is_tweaking_strip = (adt->flag & ADT_NLA_EDIT_ON) || adt->actstrip != nullptr ||
@@ -171,7 +171,7 @@ bool BKE_animdata_action_editable(const AnimData *adt)
 
 /* Freeing -------------------------------------------- */
 
-void BKE_animdata_free(ID *id, const bool do_id_user)
+void BLK_animdata_free(ID *id, const bool do_id_user)
 {
   if (!id_can_have_animdata(id)) {
     return;
@@ -186,7 +186,7 @@ void BKE_animdata_free(ID *id, const bool do_id_user)
   if (do_id_user) {
     /* The ADT is going to be freed, which means that if it's in tweak mode, it'll have to exit
      * that first. Otherwise we cannot un-assign its Action. */
-    BKE_nla_tweakmode_exit({*id, *adt});
+    BLK_nla_tweakmode_exit({*id, *adt});
 
     if (adt->action) {
       const bool unassign_ok = animrig::unassign_action(*id);
@@ -205,10 +205,10 @@ void BKE_animdata_free(ID *id, const bool do_id_user)
   }
 
   /* free nla data */
-  BKE_nla_tracks_free(&adt->nla_tracks, do_id_user);
+  BLK_nla_tracks_free(&adt->nla_tracks, do_id_user);
 
   /* free drivers - stored as a list of F-Curves */
-  BKE_fcurves_free(&adt->drivers);
+  BLK_fcurves_free(&adt->drivers);
 
   /* free driver array cache */
   MEM_SAFE_DELETE(adt->driver_array);
@@ -221,13 +221,13 @@ void BKE_animdata_free(ID *id, const bool do_id_user)
   iat->adt = nullptr;
 }
 
-bool BKE_animdata_id_is_animated(const ID *id)
+bool BLK_animdata_id_is_animated(const ID *id)
 {
   if (id == nullptr) {
     return false;
   }
 
-  const AnimData *adt = BKE_animdata_from_id(const_cast<ID *>(id));
+  const AnimData *adt = BLK_animdata_from_id(const_cast<ID *>(id));
   if (adt == nullptr) {
     return false;
   }
@@ -242,25 +242,25 @@ bool BKE_animdata_id_is_animated(const ID *id)
   return !adt->drivers.is_empty() || !adt->nla_tracks.is_empty() || !adt->overrides.is_empty();
 }
 
-void BKE_animdata_foreach_id(AnimData *adt, LibraryForeachIDData *data)
+void BLK_animdata_foreach_id(AnimData *adt, LibraryForeachIDData *data)
 {
   for (FCurve &fcu : adt->drivers) {
-    BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data, BKE_fcurve_foreach_id(&fcu, data));
+    BLK_LIB_FOREACHID_PROCESS_FUNCTION_CALL(data, BLK_fcurve_foreach_id(&fcu, data));
   }
 
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, adt->action, IDWALK_CB_USER);
-  BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, adt->tmpact, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, adt->action, IDWALK_CB_USER);
+  BLK_LIB_FOREACHID_PROCESS_IDSUPER(data, adt->tmpact, IDWALK_CB_USER);
 
   for (NlaTrack &nla_track : adt->nla_tracks) {
     for (NlaStrip &nla_strip : nla_track.strips) {
-      BKE_nla_strip_foreach_id(&nla_strip, data);
+      BLK_nla_strip_foreach_id(&nla_strip, data);
     }
   }
 }
 
 /* Copying -------------------------------------------- */
 
-AnimData *BKE_animdata_copy_in_lib(Main *bmain,
+AnimData *BLK_animdata_copy_in_lib(Main *bmain,
                                    std::optional<Library *> owner_library,
                                    AnimData *adt,
                                    const int flag)
@@ -281,7 +281,7 @@ AnimData *BKE_animdata_copy_in_lib(Main *bmain,
     /* Recursive copy of 'real' IDs is a bit hairy. Even if do not want to deal with user-count
      * when copying ID's data itself, we still need to do so with sub-IDs, since those will not be
      * handled by later 'update user-counts of used IDs' code as used e.g. at end of
-     * #BKE_id_copy_ex().
+     * #BLK_id_copy_ex().
      * So in case we do copy the ID and its sub-IDs in bmain, silence the 'no user-count' flag for
      * the sub-IDs copying.
      * NOTE: This is a bit weak, as usually when it comes to recursive ID copy. Should work for
@@ -294,14 +294,14 @@ AnimData *BKE_animdata_copy_in_lib(Main *bmain,
     BLI_assert(bmain != nullptr);
     BLI_assert(dadt->action == nullptr || dadt->action != dadt->tmpact);
     dadt->action = reinterpret_cast<bAction *>(
-        BKE_id_copy_in_lib(bmain,
+        BLK_id_copy_in_lib(bmain,
                            owner_library,
                            reinterpret_cast<ID *>(dadt->action),
                            std::nullopt,
                            nullptr,
                            id_copy_flag));
     dadt->tmpact = reinterpret_cast<bAction *>(
-        BKE_id_copy_in_lib(bmain,
+        BLK_id_copy_in_lib(bmain,
                            owner_library,
                            reinterpret_cast<ID *>(dadt->tmpact),
                            std::nullopt,
@@ -314,10 +314,10 @@ AnimData *BKE_animdata_copy_in_lib(Main *bmain,
   }
 
   /* duplicate NLA data */
-  BKE_nla_tracks_copy_from_adt(bmain, dadt, adt, flag);
+  BLK_nla_tracks_copy_from_adt(bmain, dadt, adt, flag);
 
   /* duplicate drivers (F-Curves) */
-  BKE_fcurves_copy(&dadt->drivers, &adt->drivers);
+  BLK_fcurves_copy(&dadt->drivers, &adt->drivers);
   dadt->driver_array = nullptr;
 
   /* don't copy overrides */
@@ -343,12 +343,12 @@ AnimData *BKE_animdata_copy_in_lib(Main *bmain,
   return dadt;
 }
 
-AnimData *BKE_animdata_copy(Main *bmain, AnimData *adt, const int flag)
+AnimData *BLK_animdata_copy(Main *bmain, AnimData *adt, const int flag)
 {
-  return BKE_animdata_copy_in_lib(bmain, std::nullopt, adt, flag);
+  return BLK_animdata_copy_in_lib(bmain, std::nullopt, adt, flag);
 }
 
-bool BKE_animdata_copy_id(Main *bmain, ID *id_to, ID *id_from, const int flag)
+bool BLK_animdata_copy_id(Main *bmain, ID *id_to, ID *id_from, const int flag)
 {
   AnimData *adt;
 
@@ -356,12 +356,12 @@ bool BKE_animdata_copy_id(Main *bmain, ID *id_to, ID *id_from, const int flag)
     return false;
   }
 
-  BKE_animdata_free(id_to, (flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0);
+  BLK_animdata_free(id_to, (flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0);
 
-  adt = BKE_animdata_from_id(id_from);
+  adt = BLK_animdata_from_id(id_from);
   if (adt) {
     IdAdtTemplate *iat = reinterpret_cast<IdAdtTemplate *>(id_to);
-    iat->adt = BKE_animdata_copy(bmain, adt, flag);
+    iat->adt = BLK_animdata_copy(bmain, adt, flag);
   }
 
   return true;
@@ -374,10 +374,10 @@ static void animdata_copy_id_action(Main *bmain,
 {
   using namespace blinder::animrig;
 
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (adt) {
     if (adt->action && (do_linked_id || !ID_IS_LINKED(adt->action))) {
-      bAction *cloned_action = reinterpret_cast<bAction *>(BKE_id_copy(bmain, &adt->action->id));
+      bAction *cloned_action = reinterpret_cast<bAction *>(BLK_id_copy(bmain, &adt->action->id));
 
       cloned_action->id.us = 0;
       if (set_newid) {
@@ -397,7 +397,7 @@ static void animdata_copy_id_action(Main *bmain,
       adt->last_slot_identifier[0] = '\0';
     }
     if (adt->tmpact && (do_linked_id || !ID_IS_LINKED(adt->tmpact))) {
-      bAction *cloned_action = reinterpret_cast<bAction *>(BKE_id_copy(bmain, &adt->tmpact->id));
+      bAction *cloned_action = reinterpret_cast<bAction *>(BLK_id_copy(bmain, &adt->tmpact->id));
 
       cloned_action->id.us = 0;
       if (set_newid) {
@@ -425,13 +425,13 @@ static void animdata_copy_id_action(Main *bmain,
    * collection here. */
 }
 
-void BKE_animdata_copy_id_action(Main *bmain, ID *id)
+void BLK_animdata_copy_id_action(Main *bmain, ID *id)
 {
   const bool is_id_liboverride = ID_IS_OVERRIDE_LIBRARY(id);
   animdata_copy_id_action(bmain, id, false, !is_id_liboverride);
 }
 
-void BKE_animdata_duplicate_id_action(Main *bmain,
+void BLK_animdata_duplicate_id_action(Main *bmain,
                                       ID *id,
                                       const /*eDupli_ID_Flags*/ uint duplicate_flags)
 {
@@ -440,11 +440,11 @@ void BKE_animdata_duplicate_id_action(Main *bmain,
   }
 }
 
-void BKE_animdata_merge_copy(
+void BLK_animdata_merge_copy(
     Main *bmain, ID *dst_id, ID *src_id, eAnimData_MergeCopy_Modes action_mode, bool fix_drivers)
 {
-  AnimData *src = BKE_animdata_from_id(src_id);
-  AnimData *dst = BKE_animdata_from_id(dst_id);
+  AnimData *src = BLK_animdata_from_id(src_id);
+  AnimData *dst = BLK_animdata_from_id(dst_id);
 
   /* sanity checks */
   if (ELEM(nullptr, dst, src)) {
@@ -462,8 +462,8 @@ void BKE_animdata_merge_copy(
   /* handle actions... */
   if (action_mode == ADT_MERGECOPY_SRC_COPY) {
     /* make a copy of the actions */
-    dst->action = id_cast<bAction *>(BKE_id_copy(bmain, &src->action->id));
-    dst->tmpact = id_cast<bAction *>(BKE_id_copy(bmain, &src->tmpact->id));
+    dst->action = id_cast<bAction *>(BLK_id_copy(bmain, &src->action->id));
+    dst->tmpact = id_cast<bAction *>(BLK_id_copy(bmain, &src->tmpact->id));
   }
   else if (action_mode == ADT_MERGECOPY_SRC_REF) {
     /* make a reference to it */
@@ -482,7 +482,7 @@ void BKE_animdata_merge_copy(
   if (src->nla_tracks.first()) {
     ListBaseT<NlaTrack> tracks = {nullptr, nullptr};
 
-    BKE_nla_tracks_copy(bmain, &tracks, &src->nla_tracks, 0);
+    BLK_nla_tracks_copy(bmain, &tracks, &src->nla_tracks, 0);
     BLI_movelisttolist(&dst->nla_tracks, &tracks);
   }
 
@@ -490,7 +490,7 @@ void BKE_animdata_merge_copy(
   if (src->drivers.first()) {
     ListBaseT<FCurve> drivers = {nullptr, nullptr};
 
-    BKE_fcurves_copy(&drivers, &src->drivers);
+    BLK_fcurves_copy(&drivers, &src->drivers);
 
     /* Fix up all driver targets using the old target id
      * - This assumes that the src ID is being merged into the dst ID
@@ -573,7 +573,7 @@ static bool action_copy_fcurves_by_basepath(const animrig::Action &src_action,
     if (fcurve->grp) {
       group_name = fcurve->grp->name;
     }
-    FCurve *new_fcurve = BKE_fcurve_copy(fcurve);
+    FCurve *new_fcurve = BLK_fcurve_copy(fcurve);
     animpath_update_basepath(new_fcurve, src_basepath, dst_basepath);
     action_fcurve_attach(dst_action, dst_slot_handle, *new_fcurve, group_name);
   }
@@ -588,7 +588,7 @@ static bool animdata_copy_drivers_by_basepath(AnimData &src_adt,
   bool result = false;
   for (const FCurve &fcurve : src_adt.drivers) {
     if (animpath_matches_basepath(fcurve.rna_path(), src_basepath)) {
-      FCurve *fcurve_copy = BKE_fcurve_copy(&fcurve);
+      FCurve *fcurve_copy = BLK_fcurve_copy(&fcurve);
       animpath_update_basepath(fcurve_copy, src_basepath, dst_basepath);
       BLI_addtail(&dst_adt.drivers, fcurve_copy);
 
@@ -605,14 +605,14 @@ static std::pair<AnimData *, AnimData *> ensure_animdata_pair(Main &bmain,
                                                               const ID &src_id,
                                                               ID &dst_id)
 {
-  AnimData *src_adt = BKE_animdata_from_id(&src_id);
+  AnimData *src_adt = BLK_animdata_from_id(&src_id);
   if (src_adt == nullptr) {
     /* Nothing to do. */
     return {nullptr, nullptr};
   }
 
   /* Create destination animdata if needed. */
-  AnimData *dst_adt = BKE_animdata_ensure_id(&dst_id);
+  AnimData *dst_adt = BLK_animdata_ensure_id(&dst_id);
   if (dst_adt == nullptr) {
     if (G.debug & G_DEBUG) {
       CLOG_ERROR(&LOG, "Failed to create AnimData for '%s'", dst_id.name);
@@ -637,7 +637,7 @@ static std::pair<AnimData *, AnimData *> ensure_animdata_pair(Main &bmain,
   return {src_adt, dst_adt};
 }
 
-void BKE_animdata_copy_by_basepath(Main &bmain,
+void BLK_animdata_copy_by_basepath(Main &bmain,
                                    const ID &src_id,
                                    ID &dst_id,
                                    Span<AnimationBasePathChange> basepaths)
@@ -879,7 +879,7 @@ static bool nlastrips_path_rename_fix(ID &owner_id,
 
 /* Rename Sub-ID Entities in RNA Paths ----------------------- */
 
-char *BKE_animsys_fix_rna_path_rename(ID *owner_id,
+char *BLK_animsys_fix_rna_path_rename(ID *owner_id,
                                       const char *old_path,
                                       const StringRef prefix,
                                       const StringRefNull old_name,
@@ -907,7 +907,7 @@ char *BKE_animsys_fix_rna_path_rename(ID *owner_id,
   return BLI_strdup(new_path->c_str());
 }
 
-void BKE_action_fix_paths_rename(ID *owner_id,
+void BLK_action_fix_paths_rename(ID *owner_id,
                                  bAction *act,
                                  animrig::slot_handle_t slot_handle,
                                  const StringRef prefix,
@@ -977,10 +977,10 @@ static bool driver_target_path_fix(ID &owner_id,
   return is_changed;
 }
 
-DriverMap BKE_animdata_build_driver_target_map(Main &bmain)
+DriverMap BLK_animdata_build_driver_target_map(Main &bmain)
 {
   DriverMap map;
-  BKE_animdata_main_cb(&bmain, [&](ID * /* id */, AnimData *adt) {
+  BLK_animdata_main_cb(&bmain, [&](ID * /* id */, AnimData *adt) {
     for (const FCurve &driver : adt->drivers) {
       if (!driver.driver) {
         continue;
@@ -998,7 +998,7 @@ DriverMap BKE_animdata_build_driver_target_map(Main &bmain)
   return map;
 }
 
-void BKE_animdata_fix_paths(ID &id,
+void BLK_animdata_fix_paths(ID &id,
                             const StringRef prefix,
                             const StringRef old_infix,
                             const StringRef new_infix,
@@ -1010,7 +1010,7 @@ void BKE_animdata_fix_paths(ID &id,
    * animation data. Also fixes this ID's drivers if they target the ID itself. */
   is_changed |= driver_target_path_fix(id, prefix, old_infix, new_infix, driver_map);
 
-  AnimData *adt = BKE_animdata_from_id(&id);
+  AnimData *adt = BLK_animdata_from_id(&id);
   if (!adt) {
     return;
   }
@@ -1041,15 +1041,15 @@ void BKE_animdata_fix_paths(ID &id,
   }
 }
 
-void BKE_animdata_fix_paths(ID &id,
+void BLK_animdata_fix_paths(ID &id,
                             StringRef prefix,
                             StringRef old_infix,
                             StringRef new_infix,
                             bool verify_paths,
                             Main &bmain)
 {
-  const DriverMap driver_map = BKE_animdata_build_driver_target_map(bmain);
-  BKE_animdata_fix_paths(id, prefix, old_infix, new_infix, verify_paths, driver_map);
+  const DriverMap driver_map = BLK_animdata_build_driver_target_map(bmain);
+  BLK_animdata_fix_paths(id, prefix, old_infix, new_infix, verify_paths, driver_map);
 }
 
 /* Remove FCurves with Prefix  -------------------------------------- */
@@ -1069,7 +1069,7 @@ static bool fcurves_path_remove_from_listbase(const char *prefix, ListBaseT<FCur
     const StringRefNull rna_path = fcu->rna_path();
     if (rna_path.startswith(prefix)) {
       BLI_remlink(curves, fcu);
-      BKE_fcurve_free(fcu);
+      BLK_fcurve_free(fcu);
       any_removed = true;
     }
   }
@@ -1096,9 +1096,9 @@ static bool nlastrips_path_remove_fix(const char *prefix, ListBaseT<NlaStrip> *s
   return any_removed;
 }
 
-bool BKE_animdata_fix_paths_remove(ID *id, const char *prefix)
+bool BLK_animdata_fix_paths_remove(ID *id, const char *prefix)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (!adt) {
     return false;
   }
@@ -1125,9 +1125,9 @@ bool BKE_animdata_fix_paths_remove(ID *id, const char *prefix)
   return any_removed;
 }
 
-bool BKE_animdata_driver_path_remove(ID *id, const StringRefNull prefix)
+bool BLK_animdata_driver_path_remove(ID *id, const StringRefNull prefix)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (!adt) {
     return false;
   }
@@ -1136,7 +1136,7 @@ bool BKE_animdata_driver_path_remove(ID *id, const StringRefNull prefix)
   return any_removed;
 }
 
-bool BKE_animdata_drivers_remove_for_rna_struct(ID &owner_id, StructRNA &type, void *data)
+bool BLK_animdata_drivers_remove_for_rna_struct(ID &owner_id, StructRNA &type, void *data)
 {
   PointerRNA constraint_ptr = RNA_pointer_create_discrete(&owner_id, &type, data);
   const std::optional<std::string> base_path = RNA_path_from_ID_to_struct(&constraint_ptr);
@@ -1145,7 +1145,7 @@ bool BKE_animdata_drivers_remove_for_rna_struct(ID &owner_id, StructRNA &type, v
     BLI_assert_unreachable();
   }
 
-  return BKE_animdata_driver_path_remove(&owner_id, base_path.value());
+  return BLK_animdata_driver_path_remove(&owner_id, base_path.value());
 }
 
 /* Apply Op to All FCurves in Database --------------------------- */
@@ -1236,7 +1236,7 @@ static bool adt_apply_all_fcurves_cb(ID *id, AnimData *adt, const IDFCurveCallba
 
   /* NLA Data - Animation Data for Strips */
   for (NlaTrack &nlt : adt->nla_tracks) {
-    if (!BKE_nlatrack_is_enabled(*adt, nlt)) {
+    if (!BLK_nlatrack_is_enabled(*adt, nlt)) {
       continue;
     }
     if (!nlastrips_apply_all_curves_cb(id, &nlt.strips, func)) {
@@ -1246,9 +1246,9 @@ static bool adt_apply_all_fcurves_cb(ID *id, AnimData *adt, const IDFCurveCallba
   return true;
 }
 
-void BKE_fcurves_id_cb(ID *id, const FunctionRef<void(ID *, FCurve *)> func)
+void BLK_fcurves_id_cb(ID *id, const FunctionRef<void(ID *, FCurve *)> func)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (adt != nullptr) {
     /* Use a little wrapper function to always return 'true' and thus keep the loop looping. */
     const auto wrapper = [&func](ID *id, FCurve *fcurve) {
@@ -1259,7 +1259,7 @@ void BKE_fcurves_id_cb(ID *id, const FunctionRef<void(ID *, FCurve *)> func)
   }
 }
 
-void BKE_fcurves_main_cb(Main *bmain, const FunctionRef<void(ID *, FCurve *)> func)
+void BLK_fcurves_main_cb(Main *bmain, const FunctionRef<void(ID *, FCurve *)> func)
 {
   /* Use a little wrapper function to always return 'true' and thus keep the loop looping. */
   const auto wrapper = [&func](ID *id, FCurve *fcurve) {
@@ -1268,15 +1268,15 @@ void BKE_fcurves_main_cb(Main *bmain, const FunctionRef<void(ID *, FCurve *)> fu
   };
 
   /* Use the AnimData-based function so that we don't have to reimplement all that stuff */
-  BKE_animdata_main_cb(bmain,
+  BLK_animdata_main_cb(bmain,
                        [&](ID *id, AnimData *adt) { adt_apply_all_fcurves_cb(id, adt, wrapper); });
 }
 
 /* .blend file API -------------------------------------------- */
 
-void BKE_animdata_blend_write(BlendWriter *writer, ID *id)
+void BLK_animdata_blend_write(BlendWriter *writer, ID *id)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (!adt) {
     return;
   }
@@ -1285,7 +1285,7 @@ void BKE_animdata_blend_write(BlendWriter *writer, ID *id)
   writer->write_struct(adt);
 
   /* write drivers */
-  BKE_fcurve_blend_write_listbase(writer, &adt->drivers);
+  BLK_fcurve_blend_write_listbase(writer, &adt->drivers);
 
   /* write overrides */
   /* FIXME: are these needed? */
@@ -1298,10 +1298,10 @@ void BKE_animdata_blend_write(BlendWriter *writer, ID *id)
   /* TODO: write the remaps (if they are needed). */
 
   /* write NLA data */
-  BKE_nla_blend_write(writer, &adt->nla_tracks);
+  BLK_nla_blend_write(writer, &adt->nla_tracks);
 }
 
-void BKE_animdata_blend_read_data(BlendDataReader *reader, ID *id)
+void BLK_animdata_blend_read_data(BlendDataReader *reader, ID *id)
 {
   IdAdtTemplate *iat = id_can_have_animdata(id) ? reinterpret_cast<IdAdtTemplate *>(id) : nullptr;
   if (!iat || !iat->adt) {
@@ -1315,7 +1315,7 @@ void BKE_animdata_blend_read_data(BlendDataReader *reader, ID *id)
 
   /* link drivers */
   BLO_read_struct_list(reader, FCurve, &adt->drivers);
-  BKE_fcurve_blend_read_data_listbase(reader, &adt->drivers);
+  BLK_fcurve_blend_read_data_listbase(reader, &adt->drivers);
   adt->driver_array = nullptr;
 
   /* link overrides */
@@ -1323,7 +1323,7 @@ void BKE_animdata_blend_read_data(BlendDataReader *reader, ID *id)
 
   /* link NLA-data */
   BLO_read_struct_list(reader, NlaTrack, &adt->nla_tracks);
-  BKE_nla_blend_read_data(reader, id, &adt->nla_tracks);
+  BLK_nla_blend_read_data(reader, id, &adt->nla_tracks);
 
   /* relink active track/strip - even though strictly speaking this should only be used
    * if we're in 'tweaking mode', we need to be able to have this loaded back for
@@ -1336,18 +1336,18 @@ void BKE_animdata_blend_read_data(BlendDataReader *reader, ID *id)
 
   if (ID_IS_LINKED(id)) {
     /* Linked NLAs should never be in tweak mode, as you cannot exit that on linked data. */
-    BKE_nla_tweakmode_exit_nofollowptr(adt);
+    BLK_nla_tweakmode_exit_nofollowptr(adt);
   }
 }
 
-void BKE_animdata_liboverride_post_process(ID *id)
+void BLK_animdata_liboverride_post_process(ID *id)
 {
-  AnimData *adt = BKE_animdata_from_id(id);
+  AnimData *adt = BLK_animdata_from_id(id);
   if (!adt) {
     return;
   }
 
-  BKE_nla_liboverride_post_process(id, adt);
+  BLK_nla_liboverride_post_process(id, adt);
 }
 
 namespace bke::animdata {

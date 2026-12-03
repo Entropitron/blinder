@@ -19,7 +19,7 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_paint.hh"
+#include "BLK_paint.hh"
 
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
@@ -310,31 +310,31 @@ const EnumPropertyItem rna_enum_object_axis_flip_items[] = {
 #  include "BLI_math_matrix_c.hh"
 #  include "BLI_math_vector_c.hh"
 
-#  include "BKE_armature.hh"
-#  include "BKE_brush.hh"
-#  include "BKE_camera.h"
-#  include "BKE_collection.hh"
-#  include "BKE_constraint.h"
-#  include "BKE_context.hh"
-#  include "BKE_curve.hh"
-#  include "BKE_deform.hh"
-#  include "BKE_editlattice.h"
-#  include "BKE_editmesh.hh"
-#  include "BKE_effect.h"
-#  include "BKE_global.hh"
-#  include "BKE_key.hh"
-#  include "BKE_layer.hh"
-#  include "BKE_lib_id.hh"
-#  include "BKE_library.hh"
-#  include "BKE_light_linking.h"
-#  include "BKE_material.hh"
-#  include "BKE_mesh.hh"
-#  include "BKE_mesh_wrapper.hh"
-#  include "BKE_modifier.hh"
-#  include "BKE_object.hh"
-#  include "BKE_object_deform.h"
-#  include "BKE_particle.h"
-#  include "BKE_scene.hh"
+#  include "BLK_armature.hh"
+#  include "BLK_brush.hh"
+#  include "BLK_camera.h"
+#  include "BLK_collection.hh"
+#  include "BLK_constraint.h"
+#  include "BLK_context.hh"
+#  include "BLK_curve.hh"
+#  include "BLK_deform.hh"
+#  include "BLK_editlattice.h"
+#  include "BLK_editmesh.hh"
+#  include "BLK_effect.h"
+#  include "BLK_global.hh"
+#  include "BLK_key.hh"
+#  include "BLK_layer.hh"
+#  include "BLK_lib_id.hh"
+#  include "BLK_library.hh"
+#  include "BLK_light_linking.h"
+#  include "BLK_material.hh"
+#  include "BLK_mesh.hh"
+#  include "BLK_mesh_wrapper.hh"
+#  include "BLK_modifier.hh"
+#  include "BLK_object.hh"
+#  include "BLK_object_deform.h"
+#  include "BLK_particle.h"
+#  include "BLK_scene.hh"
 
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
@@ -363,14 +363,14 @@ static void rna_Object_matrix_world_update(Main *bmain, Scene *scene, PointerRNA
 {
   /* Don't use compatibility so we get predictable rotation. */
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  BKE_object_apply_mat4(ob, ob->object_to_world().ptr(), false, true);
+  BLK_object_apply_mat4(ob, ob->object_to_world().ptr(), false, true);
   rna_Object_internal_update(bmain, scene, ptr);
 }
 
 static void rna_Object_hide_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  BKE_main_collection_sync_remap(bmain);
+  BLK_main_collection_sync_remap(bmain);
   DEG_id_tag_update(&ob->id, ID_RECALC_SYNC_TO_EVAL);
   DEG_relations_tag_update(bmain);
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, &ob->id);
@@ -409,7 +409,7 @@ static void rna_Object_matrix_world_set(PointerRNA *ptr, const float *values)
 static void rna_Object_matrix_local_get(PointerRNA *ptr, float values[16])
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  BKE_object_matrix_local_get(ob, reinterpret_cast<float (*)[4]>(values));
+  BLK_object_matrix_local_get(ob, reinterpret_cast<float (*)[4]>(values));
 }
 
 static void rna_Object_matrix_local_set(PointerRNA *ptr, const float values[16])
@@ -431,19 +431,19 @@ static void rna_Object_matrix_local_set(PointerRNA *ptr, const float values[16])
 
   /* Don't use compatible so we get predictable rotation, and do not use parenting either,
    * because it's a local matrix! */
-  BKE_object_apply_mat4(ob, local_mat, false, false);
+  BLK_object_apply_mat4(ob, local_mat, false, false);
 }
 
 static void rna_Object_matrix_basis_get(PointerRNA *ptr, float values[16])
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  BKE_object_to_mat4(ob, reinterpret_cast<float (*)[4]>(values));
+  BLK_object_to_mat4(ob, reinterpret_cast<float (*)[4]>(values));
 }
 
 static void rna_Object_matrix_basis_set(PointerRNA *ptr, const float values[16])
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  BKE_object_apply_mat4(
+  BLK_object_apply_mat4(
       ob, reinterpret_cast<float (*)[4]>(const_cast<float *>(values)), false, false);
 }
 
@@ -468,7 +468,7 @@ static void rna_Object_active_shape_update(Main *bmain, Scene * /*scene*/, Point
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
 
-  if (BKE_object_is_in_editmode(ob)) {
+  if (BLK_object_is_in_editmode(ob)) {
     /* exit/enter editmode to get new shape */
     switch (ob->type) {
       case OB_MESH: {
@@ -481,7 +481,7 @@ static void rna_Object_active_shape_update(Main *bmain, Scene * /*scene*/, Point
 
         DEG_id_tag_update(&mesh->id, 0);
 
-        BKE_editmesh_looptris_and_normals_calc(em, BKE_editmesh_bmesh_get_for_write(mesh));
+        BLK_editmesh_looptris_and_normals_calc(em, BLK_editmesh_bmesh_get_for_write(mesh));
         break;
       }
       case OB_CURVES_LEGACY:
@@ -489,8 +489,8 @@ static void rna_Object_active_shape_update(Main *bmain, Scene * /*scene*/, Point
         /* Curve editing was removed. */
         break;
       case OB_LATTICE:
-        BKE_editlattice_load(ob);
-        BKE_editlattice_make(ob);
+        BLK_editlattice_load(ob);
+        BLK_editlattice_make(ob);
         break;
       default:
         break;
@@ -508,7 +508,7 @@ static void rna_Object_dependency_update(Main *bmain, Scene * /*scene*/, Pointer
   DEG_relations_tag_update(bmain);
   WM_main_add_notifier(NC_OBJECT | ND_PARENT, ptr->owner_id);
 
-  BKE_collection_object_parented_sort_index_reset(*bmain, *ob);
+  BLK_collection_object_parented_sort_index_reset(*bmain, *ob);
 }
 
 void rna_Object_data_update(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -521,7 +521,7 @@ static PointerRNA rna_Object_data_get(PointerRNA *ptr)
   Object *ob = static_cast<Object *>(ptr->data);
   if (ob->type == OB_MESH) {
     Mesh *mesh = id_cast<Mesh *>(ob->data);
-    mesh = BKE_mesh_wrapper_ensure_subdivision(mesh);
+    mesh = BLK_mesh_wrapper_ensure_subdivision(mesh);
     return RNA_id_pointer_create(reinterpret_cast<ID *>(mesh));
   }
   return RNA_id_pointer_create(reinterpret_cast<ID *>(ob->data));
@@ -542,7 +542,7 @@ static void rna_Object_data_set(PointerRNA *ptr, PointerRNA value, ReportList *r
   }
 
   if (id && ((id->tag & ID_TAG_NO_MAIN) != (ob->id.tag & ID_TAG_NO_MAIN))) {
-    BKE_report(reports,
+    BLK_report(reports,
                RPT_ERROR,
                "Can only assign evaluated data to evaluated object, or original data to "
                "original object");
@@ -561,7 +561,7 @@ static void rna_Object_data_set(PointerRNA *ptr, PointerRNA value, ReportList *r
     }
   }
   else if (ob->type == OB_MESH) {
-    BKE_mesh_assign_object(G_MAIN, ob, reinterpret_cast<Mesh *>(id));
+    BLK_mesh_assign_object(G_MAIN, ob, reinterpret_cast<Mesh *>(id));
   }
   else {
     if (ob->data) {
@@ -573,13 +573,13 @@ static void rna_Object_data_set(PointerRNA *ptr, PointerRNA value, ReportList *r
     id_us_plus(id);
 
     ob->data = id;
-    BKE_object_materials_sync_length(G_MAIN, ob, id);
+    BLK_object_materials_sync_length(G_MAIN, ob, id);
 
     if (GS(id->name) == ID_CU_LEGACY) {
-      BKE_curve_type_test(ob, true);
+      BLK_curve_type_test(ob, true);
     }
     else if (ob->type == OB_ARMATURE) {
-      BKE_pose_rebuild(G_MAIN, ob, id_cast<bArmature *>(ob->data), true);
+      BLK_pose_rebuild(G_MAIN, ob, id_cast<bArmature *>(ob->data), true);
     }
   }
 }
@@ -764,7 +764,7 @@ static void rna_Object_empty_display_type_set(PointerRNA *ptr, int value)
 {
   Object *ob = static_cast<Object *>(ptr->data);
 
-  BKE_object_empty_draw_type_set(ob, value);
+  BLK_object_empty_draw_type_set(ob, value);
 }
 
 static void rna_Object_parent_bone_set(PointerRNA *ptr, const char *value)
@@ -839,18 +839,18 @@ static void rna_Object_dup_collection_set(PointerRNA *ptr,
 
   /* Must not let this be set if the object belongs in this group already,
    * thus causing a cycle/infinite-recursion leading to crashes on load #25298. */
-  if (BKE_collection_has_object_recursive_instanced(grp, ob) == 0) {
+  if (BLK_collection_has_object_recursive_instanced(grp, ob) == 0) {
     if (ob->type == OB_EMPTY) {
       id_us_min(id_cast<ID *>(ob->instance_collection));
       ob->instance_collection = grp;
       id_us_plus(&ob->instance_collection->id);
     }
     else {
-      BKE_report(nullptr, RPT_ERROR, "Only empty objects support collection instances");
+      BLK_report(nullptr, RPT_ERROR, "Only empty objects support collection instances");
     }
   }
   else {
-    BKE_report(nullptr,
+    BLK_report(nullptr,
                RPT_ERROR,
                "Cannot set instance-collection as object belongs (directly or indirectly) in "
                "collection being instanced, thus causing a dependency cycle");
@@ -867,12 +867,12 @@ static void rna_Object_vertex_groups_update(Main * /*bmain*/, Scene * /*scene*/,
 static void rna_Object_vertex_groups_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
   Object *ob = static_cast<Object *>(ptr->data);
-  if (!BKE_object_supports_vertex_groups(ob)) {
+  if (!BLK_object_supports_vertex_groups(ob)) {
     iter->valid = 0;
     return;
   }
 
-  ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list_mutable(ob);
+  ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list_mutable(ob);
   iter->valid = defbase != nullptr;
 
   rna_iterator_listbase_begin(iter, ptr, defbase, nullptr);
@@ -881,36 +881,36 @@ static void rna_Object_vertex_groups_begin(CollectionPropertyIterator *iter, Poi
 static void rna_VertexGroup_name_set(PointerRNA *ptr, const char *value)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  if (!BKE_object_supports_vertex_groups(ob)) {
+  if (!BLK_object_supports_vertex_groups(ob)) {
     return;
   }
 
   bDeformGroup *dg = static_cast<bDeformGroup *>(ptr->data);
-  BKE_object_defgroup_set_name(dg, ob, value);
+  BLK_object_defgroup_set_name(dg, ob, value);
 }
 
 static int rna_VertexGroup_index_get(PointerRNA *ptr)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  if (!BKE_object_supports_vertex_groups(ob)) {
+  if (!BLK_object_supports_vertex_groups(ob)) {
     return -1;
   }
 
-  const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+  const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
   return BLI_findindex(defbase, ptr->data);
 }
 
 static PointerRNA rna_Object_active_vertex_group_get(PointerRNA *ptr)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  if (!BKE_object_supports_vertex_groups(ob)) {
+  if (!BLK_object_supports_vertex_groups(ob)) {
     return {};
   }
 
-  const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+  const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
 
   return RNA_pointer_create_with_parent(
-      *ptr, RNA_VertexGroup, BLI_findlink(defbase, BKE_object_defgroup_active_index_get(ob) - 1));
+      *ptr, RNA_VertexGroup, BLI_findlink(defbase, BLK_object_defgroup_active_index_get(ob) - 1));
 }
 
 static void rna_Object_active_vertex_group_set(PointerRNA *ptr,
@@ -918,15 +918,15 @@ static void rna_Object_active_vertex_group_set(PointerRNA *ptr,
                                                ReportList *reports)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  if (!BKE_object_supports_vertex_groups(ob)) {
+  if (!BLK_object_supports_vertex_groups(ob)) {
     return;
   }
 
-  const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+  const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
 
   int index = BLI_findindex(defbase, value.data);
   if (index == -1) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "VertexGroup '%s' not found in object '%s'",
                 (static_cast<bDeformGroup *>(value.data))->name,
@@ -934,27 +934,27 @@ static void rna_Object_active_vertex_group_set(PointerRNA *ptr,
     return;
   }
 
-  BKE_object_defgroup_active_index_set(ob, index + 1);
+  BLK_object_defgroup_active_index_set(ob, index + 1);
 }
 
 static int rna_Object_active_vertex_group_index_get(PointerRNA *ptr)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  if (!BKE_object_supports_vertex_groups(ob)) {
+  if (!BLK_object_supports_vertex_groups(ob)) {
     return -1;
   }
 
-  return BKE_object_defgroup_active_index_get(ob) - 1;
+  return BLK_object_defgroup_active_index_get(ob) - 1;
 }
 
 static void rna_Object_active_vertex_group_index_set(PointerRNA *ptr, int value)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  if (!BKE_object_supports_vertex_groups(ob)) {
+  if (!BLK_object_supports_vertex_groups(ob)) {
     return;
   }
 
-  BKE_object_defgroup_active_index_set(ob, value + 1);
+  BLK_object_defgroup_active_index_set(ob, value + 1);
 }
 
 static void rna_Object_active_vertex_group_index_range(
@@ -963,23 +963,23 @@ static void rna_Object_active_vertex_group_index_range(
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
 
   *min = 0;
-  if (!BKE_object_supports_vertex_groups(ob)) {
+  if (!BLK_object_supports_vertex_groups(ob)) {
     *max = 0;
     return;
   }
-  const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+  const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
   *max = max_ii(0, defbase->count() - 1);
 }
 
 void rna_object_vgroup_name_index_get(PointerRNA *ptr, char *value, int index)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  if (!BKE_object_supports_vertex_groups(ob)) {
+  if (!BLK_object_supports_vertex_groups(ob)) {
     value[0] = '\0';
     return;
   }
 
-  const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+  const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
   const bDeformGroup *dg = static_cast<bDeformGroup *>(BLI_findlink(defbase, index - 1));
 
   if (dg) {
@@ -993,11 +993,11 @@ void rna_object_vgroup_name_index_get(PointerRNA *ptr, char *value, int index)
 int rna_object_vgroup_name_index_length(PointerRNA *ptr, int index)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  if (!BKE_object_supports_vertex_groups(ob)) {
+  if (!BLK_object_supports_vertex_groups(ob)) {
     return 0;
   }
 
-  const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
+  const ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list(ob);
   bDeformGroup *dg = static_cast<bDeformGroup *>(BLI_findlink(defbase, index - 1));
   return (dg) ? strlen(dg->name) : 0;
 }
@@ -1005,12 +1005,12 @@ int rna_object_vgroup_name_index_length(PointerRNA *ptr, int index)
 void rna_object_vgroup_name_index_set(PointerRNA *ptr, const char *value, short *index)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  if (!BKE_object_supports_vertex_groups(ob)) {
+  if (!BLK_object_supports_vertex_groups(ob)) {
     *index = -1;
     return;
   }
 
-  *index = BKE_object_defgroup_name_index(ob, value) + 1;
+  *index = BLK_object_defgroup_name_index(ob, value) + 1;
 }
 
 void rna_object_vgroup_name_set(PointerRNA *ptr,
@@ -1019,12 +1019,12 @@ void rna_object_vgroup_name_set(PointerRNA *ptr,
                                 int result_maxncpy)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  if (!BKE_object_supports_vertex_groups(ob)) {
+  if (!BLK_object_supports_vertex_groups(ob)) {
     result[0] = '\0';
     return;
   }
 
-  bDeformGroup *dg = BKE_object_defgroup_find_name(ob, value);
+  bDeformGroup *dg = BLK_object_defgroup_find_name(ob, value);
   if (dg) {
     /* No need for BLI_strncpy_utf8, since this matches an existing group. */
     BLI_strncpy(result, value, result_maxncpy);
@@ -1116,7 +1116,7 @@ static PointerRNA rna_Object_active_material_get(PointerRNA *ptr)
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
   Material *ma;
 
-  ma = (ob->totcol) ? BKE_object_material_get(ob, ob->actcol) : nullptr;
+  ma = (ob->totcol) ? BLK_object_material_get(ob, ob->actcol) : nullptr;
   return RNA_id_pointer_create(reinterpret_cast<ID *>(ma));
 }
 
@@ -1127,10 +1127,10 @@ static void rna_Object_active_material_set(PointerRNA *ptr,
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
 
   DEG_id_tag_update(static_cast<ID *>(value.data), 0);
-  BLI_assert(BKE_id_is_in_global_main(&ob->id));
-  BLI_assert(BKE_id_is_in_global_main(static_cast<ID *>(value.data)));
-  BKE_object_material_assign(
-      G_MAIN, ob, static_cast<Material *>(value.data), ob->actcol, BKE_MAT_ASSIGN_EXISTING);
+  BLI_assert(BLK_id_is_in_global_main(&ob->id));
+  BLI_assert(BLK_id_is_in_global_main(static_cast<ID *>(value.data)));
+  BLK_object_material_assign(
+      G_MAIN, ob, static_cast<Material *>(value.data), ob->actcol, BLK_MAT_ASSIGN_EXISTING);
 }
 
 static int rna_Object_active_material_editable(const PointerRNA *ptr, const char ** /*r_info*/)
@@ -1199,7 +1199,7 @@ static void rna_Object_rotation_mode_set(PointerRNA *ptr, int value)
   Object *ob = static_cast<Object *>(ptr->data);
 
   /* use API Method for conversions... */
-  BKE_rotMode_change_values(ob->quat,
+  BLK_rotMode_change_values(ob->quat,
                             ob->rot,
                             ob->rotAxis,
                             &ob->rotAngle,
@@ -1226,13 +1226,13 @@ static void rna_Object_convert_rotation_mode(Object *ob,
 static void rna_Object_dimensions_get(PointerRNA *ptr, float *value)
 {
   Object *ob = static_cast<Object *>(ptr->data);
-  BKE_object_dimensions_eval_cached_get(ob, value);
+  BLK_object_dimensions_eval_cached_get(ob, value);
 }
 
 static void rna_Object_dimensions_set(PointerRNA *ptr, const float *value)
 {
   Object *ob = static_cast<Object *>(ptr->data);
-  BKE_object_dimensions_set(ob, value, 0);
+  BLK_object_dimensions_set(ob, value, 0);
 }
 
 static int rna_Object_location_editable(const PointerRNA *ptr, int index)
@@ -1350,10 +1350,10 @@ static PointerRNA rna_MaterialSlot_material_get(PointerRNA *ptr)
   const int index = rna_MaterialSlot_index(ptr);
 
   if (DEG_is_evaluated(ob)) {
-    ma = BKE_object_material_get_eval(ob, index + 1);
+    ma = BLK_object_material_get_eval(ob, index + 1);
   }
   else {
-    ma = BKE_object_material_get(ob, index + 1);
+    ma = BLK_object_material_get(ob, index + 1);
   }
   return RNA_id_pointer_create(reinterpret_cast<ID *>(ma));
 }
@@ -1365,10 +1365,10 @@ static void rna_MaterialSlot_material_set(PointerRNA *ptr,
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
   int index = rna_MaterialSlot_index(ptr);
 
-  BLI_assert(BKE_id_is_in_global_main(&ob->id));
-  BLI_assert(BKE_id_is_in_global_main(static_cast<ID *>(value.data)));
-  BKE_object_material_assign(
-      G_MAIN, ob, static_cast<Material *>(value.data), index + 1, BKE_MAT_ASSIGN_EXISTING);
+  BLI_assert(BLK_id_is_in_global_main(&ob->id));
+  BLI_assert(BLK_id_is_in_global_main(static_cast<ID *>(value.data)));
+  BLK_object_material_assign(
+      G_MAIN, ob, static_cast<Material *>(value.data), index + 1, BLK_MAT_ASSIGN_EXISTING);
 }
 
 static bool rna_MaterialSlot_material_poll(PointerRNA *ptr, PointerRNA value)
@@ -1419,7 +1419,7 @@ static int rna_MaterialSlot_name_length(PointerRNA *ptr)
   Material *ma;
   int index = rna_MaterialSlot_index(ptr);
 
-  ma = BKE_object_material_get(ob, index + 1);
+  ma = BLK_object_material_get(ob, index + 1);
 
   if (ma) {
     return strlen(ma->id.name + 2);
@@ -1434,7 +1434,7 @@ static void rna_MaterialSlot_name_get(PointerRNA *ptr, char *value)
   Material *ma;
   int index = rna_MaterialSlot_index(ptr);
 
-  ma = BKE_object_material_get(ob, index + 1);
+  ma = BLK_object_material_get(ob, index + 1);
 
   if (ma) {
     strcpy(value, ma->id.name + 2);
@@ -1463,7 +1463,7 @@ static int rna_Object_material_slots_length(PointerRNA *ptr)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
   if (DEG_is_evaluated(ob)) {
-    return BKE_object_material_count_eval(ob);
+    return BLK_object_material_count_eval(ob);
   }
   else {
     return ob->totcol;
@@ -1520,7 +1520,7 @@ static void rna_Object_active_shape_key_index_range(
     PointerRNA *ptr, int *min, int *max, int * /*softmin*/, int * /*softmax*/)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
 
   *min = 0;
   if (key) {
@@ -1551,7 +1551,7 @@ static void rna_Object_active_shape_key_index_set(PointerRNA *ptr, int value)
 static PointerRNA rna_Object_active_shape_key_get(PointerRNA *ptr)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  Key *key = BKE_key_from_object(ob);
+  Key *key = BLK_key_from_object(ob);
   KeyBlock *kb;
 
   if (key == nullptr) {
@@ -1584,7 +1584,7 @@ static PointerRNA rna_Object_collision_get(PointerRNA *ptr)
 static PointerRNA rna_Object_active_constraint_get(PointerRNA *ptr)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  bConstraint *con = BKE_constraints_active_get(&ob->constraints);
+  bConstraint *con = BLK_constraints_active_get(&ob->constraints);
   return RNA_pointer_create_with_parent(*ptr, RNA_Constraint, con);
 }
 
@@ -1593,7 +1593,7 @@ static void rna_Object_active_constraint_set(PointerRNA *ptr,
                                              ReportList * /*reports*/)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  BKE_constraints_active_set(&ob->constraints, static_cast<bConstraint *>(value.data));
+  BLK_constraints_active_set(&ob->constraints, static_cast<bConstraint *>(value.data));
 }
 
 static bConstraint *rna_Object_constraints_new(Object *object,
@@ -1601,7 +1601,7 @@ static bConstraint *rna_Object_constraints_new(Object *object,
                                                int type,
                                                const char *name)
 {
-  bConstraint *new_con = BKE_constraint_add_for_object(object, name, eBConstraint_Types(type));
+  bConstraint *new_con = BLK_constraint_add_for_object(object, name, eBConstraint_Types(type));
 
   ed::object::constraint_tag_update(bmain, object, new_con);
   WM_main_add_notifier(NC_OBJECT | ND_CONSTRAINT | NA_ADDED, object);
@@ -1619,7 +1619,7 @@ static void rna_Object_constraints_remove(Object *object,
 {
   bConstraint *con = static_cast<bConstraint *>(con_ptr->data);
   if (BLI_findindex(&object->constraints, con) == -1) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "Constraint '%s' not found in object '%s'",
                 con->name,
@@ -1627,7 +1627,7 @@ static void rna_Object_constraints_remove(Object *object,
     return;
   }
 
-  BKE_constraint_remove_ex(&object->constraints, object, con);
+  BLK_constraint_remove_ex(&object->constraints, object, con);
   con_ptr->invalidate();
 
   ed::object::constraint_update(bmain, object);
@@ -1637,7 +1637,7 @@ static void rna_Object_constraints_remove(Object *object,
 
 static void rna_Object_constraints_clear(Object *object, Main *bmain)
 {
-  BKE_constraints_free(&object->constraints);
+  BLK_constraints_free(&object->constraints);
 
   ed::object::constraint_update(bmain, object);
   ed::object::constraint_active_set(object, nullptr);
@@ -1653,7 +1653,7 @@ static void rna_Object_constraints_move(
   }
 
   if (!BLI_listbase_move_index(&object->constraints, from, to)) {
-    BKE_reportf(reports, RPT_ERROR, "Could not move constraint from index '%d' to '%d'", from, to);
+    BLK_reportf(reports, RPT_ERROR, "Could not move constraint from index '%d' to '%d'", from, to);
     return;
   }
 
@@ -1664,7 +1664,7 @@ static void rna_Object_constraints_move(
 static bConstraint *rna_Object_constraints_copy(Object *object, Main *bmain, PointerRNA *con_ptr)
 {
   bConstraint *con = static_cast<bConstraint *>(con_ptr->data);
-  bConstraint *new_con = BKE_constraint_copy_for_object(object, con);
+  bConstraint *new_con = BLK_constraint_copy_for_object(object, con);
   new_con->flag |= CONSTRAINT_OVERRIDE_LIBRARY_LOCAL;
 
   ed::object::constraint_tag_update(bmain, object, new_con);
@@ -1706,14 +1706,14 @@ bool rna_Object_constraints_override_apply(Main *bmain,
     return false;
   }
 
-  bConstraint *con_dst = BKE_constraint_duplicate_ex(con_src, 0, true);
+  bConstraint *con_dst = BLK_constraint_duplicate_ex(con_src, 0, true);
 
   /* This handles nullptr anchor as expected by adding at head of list. */
   BLI_insertlinkafter(&ob_dst->constraints, con_anchor, con_dst);
 
   /* This should actually *not* be needed in typical cases.
    * However, if overridden source was edited, we *may* have some new conflicting names. */
-  BKE_constraint_unique_name(con_dst, &ob_dst->constraints);
+  BLK_constraint_unique_name(con_dst, &ob_dst->constraints);
 
   //  printf("%s: We inserted a constraint...\n", __func__);
   RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
@@ -1761,7 +1761,7 @@ static void rna_Object_modifier_move(Object *object, ReportList *reports, int fr
   ModifierData *md = static_cast<ModifierData *>(BLI_findlink(&object->modifiers, from));
 
   if (!md) {
-    BKE_reportf(reports, RPT_ERROR, "Invalid original modifier index '%d'", from);
+    BLK_reportf(reports, RPT_ERROR, "Invalid original modifier index '%d'", from);
     return;
   }
 
@@ -1771,7 +1771,7 @@ static void rna_Object_modifier_move(Object *object, ReportList *reports, int fr
 static PointerRNA rna_Object_active_modifier_get(PointerRNA *ptr)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  ModifierData *md = BKE_object_active_modifier(ob);
+  ModifierData *md = BLK_object_active_modifier(ob);
   return RNA_pointer_create_with_parent(*ptr, RNA_Modifier, md);
 }
 
@@ -1783,17 +1783,17 @@ static void rna_Object_active_modifier_set(PointerRNA *ptr, PointerRNA value, Re
   WM_main_add_notifier(NC_OBJECT | ND_MODIFIER, ob);
 
   if (!value) {
-    BKE_object_modifier_set_active(ob, nullptr);
+    BLK_object_modifier_set_active(ob, nullptr);
     return;
   }
 
   if (BLI_findindex(&ob->modifiers, md) == -1) {
-    BKE_reportf(
+    BLK_reportf(
         reports, RPT_ERROR, "Modifier \"%s\" is not in the object's modifier list", md->name);
     return;
   }
 
-  BKE_object_modifier_set_active(ob, md);
+  BLK_object_modifier_set_active(ob, md);
 }
 
 bool rna_Object_modifiers_override_apply(Main *bmain,
@@ -1829,7 +1829,7 @@ bool rna_Object_modifiers_override_apply(Main *bmain,
     return false;
   }
 
-  /* While it would be nicer to use lower-level BKE_modifier_new() here, this one is lacking
+  /* While it would be nicer to use lower-level BLK_modifier_new() here, this one is lacking
    * special-cases handling (particles and other physics modifiers mostly), so using the ED version
    * instead, to avoid duplicating code. */
   ModifierData *mod_dst = ed::object::modifier_add(
@@ -1842,9 +1842,9 @@ bool rna_Object_modifiers_override_apply(Main *bmain,
      * modifier).
      *
      * Try to handle this by finding already existing one here. */
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(mod_src->type);
+    const ModifierTypeInfo *mti = BLK_modifier_get_info(mod_src->type);
     if (mti->flags & eModifierTypeFlag_Single) {
-      mod_dst = BKE_modifiers_findby_type(ob_dst, mod_src->type);
+      mod_dst = BLK_modifiers_findby_type(ob_dst, mod_src->type);
     }
 
     if (mod_dst == nullptr) {
@@ -1863,7 +1863,7 @@ bool rna_Object_modifiers_override_apply(Main *bmain,
                                  (reinterpret_cast<ParticleSystemModifierData *>(mod_dst))->psys :
                                  nullptr;
   const int persistent_uid = mod_dst->persistent_uid;
-  BKE_modifier_copydata(mod_src, mod_dst);
+  BLK_modifier_copydata(mod_src, mod_dst);
   mod_dst->persistent_uid = persistent_uid;
   if (mod_dst->type == eModifierType_ParticleSystem) {
     psys_dst->flag &= ~PSYS_DELETE;
@@ -1912,7 +1912,7 @@ static void rna_Object_shaderfx_clear(Object *object, bContext *C)
 static void rna_Object_boundbox_get(PointerRNA *ptr, float *values)
 {
   Object *ob = reinterpret_cast<Object *>(ptr->owner_id);
-  if (const std::optional<Bounds<float3>> bounds = BKE_object_boundbox_eval_cached_get(ob)) {
+  if (const std::optional<Bounds<float3>> bounds = BLK_object_boundbox_eval_cached_get(ob)) {
     *reinterpret_cast<std::array<float3, 8> *>(values) = bounds::corners(*bounds);
   }
   else {
@@ -1924,10 +1924,10 @@ static bool check_object_vgroup_support_and_warn(const Object *ob,
                                                  const char *op_name,
                                                  ReportList *reports)
 {
-  if (!BKE_object_supports_vertex_groups(ob)) {
+  if (!BLK_object_supports_vertex_groups(ob)) {
     const char *ob_type_name = "Unknown";
     RNA_enum_name_from_value(rna_enum_object_type_items, ob->type, &ob_type_name);
-    BKE_reportf(reports, RPT_ERROR, "%s is not supported for '%s' objects", op_name, ob_type_name);
+    BLK_reportf(reports, RPT_ERROR, "%s is not supported for '%s' objects", op_name, ob_type_name);
     return false;
   }
   return true;
@@ -1942,7 +1942,7 @@ static bDeformGroup *rna_Object_vgroup_new(Object *ob,
     return nullptr;
   }
 
-  bDeformGroup *defgroup = BKE_object_defgroup_add_name(ob, name);
+  bDeformGroup *defgroup = BLK_object_defgroup_add_name(ob, name);
 
   DEG_relations_tag_update(bmain);
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, ob);
@@ -1960,10 +1960,10 @@ static void rna_Object_vgroup_remove(Object *ob,
   }
 
   bDeformGroup *defgroup = static_cast<bDeformGroup *>(defgroup_ptr->data);
-  ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list_mutable(ob);
+  ListBaseT<bDeformGroup> *defbase = BLK_object_defgroup_list_mutable(ob);
 
   if (BLI_findindex(defbase, defgroup) == -1) {
-    BKE_reportf(reports,
+    BLK_reportf(reports,
                 RPT_ERROR,
                 "DeformGroup '%s' not in object '%s'",
                 defgroup->name,
@@ -1971,7 +1971,7 @@ static void rna_Object_vgroup_remove(Object *ob,
     return;
   }
 
-  BKE_object_defgroup_remove(ob, defgroup);
+  BLK_object_defgroup_remove(ob, defgroup);
   defgroup_ptr->invalidate();
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
@@ -1986,7 +1986,7 @@ static void rna_Object_vgroup_clear(Object *ob, Main *bmain, ReportList *reports
     return;
   }
 
-  BKE_object_defgroup_remove_all(ob);
+  BLK_object_defgroup_remove_all(ob);
 
   DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   DEG_relations_tag_update(bmain);
@@ -2004,8 +2004,8 @@ static void rna_VertexGroup_vertex_add(ID *id,
 {
   Object *ob = reinterpret_cast<Object *>(id);
 
-  if (BKE_object_is_in_editmode_vgroup(ob)) {
-    BKE_report(
+  if (BLK_object_is_in_editmode_vgroup(ob)) {
+    BLK_report(
         reports, RPT_ERROR, "VertexGroup.add(): cannot be called while object is in edit mode");
     return;
   }
@@ -2024,8 +2024,8 @@ static void rna_VertexGroup_vertex_remove(
 {
   Object *ob = reinterpret_cast<Object *>(id);
 
-  if (BKE_object_is_in_editmode_vgroup(ob)) {
-    BKE_report(
+  if (BLK_object_is_in_editmode_vgroup(ob)) {
+    BLK_report(
         reports, RPT_ERROR, "VertexGroup.remove(): cannot be called while object is in edit mode");
     return;
   }
@@ -2043,7 +2043,7 @@ static float rna_VertexGroup_weight(ID *id, bDeformGroup *dg, ReportList *report
   float weight = ed::object::vgroup_vert_weight(reinterpret_cast<Object *>(id), dg, index);
 
   if (weight < 0) {
-    BKE_report(reports, RPT_ERROR, "Vertex not in group");
+    BLK_report(reports, RPT_ERROR, "Vertex not in group");
   }
   return weight;
 }
@@ -2081,7 +2081,7 @@ bool rna_Light_object_poll(PointerRNA * /*ptr*/, PointerRNA value)
 
 bool rna_Object_use_dynamic_topology_sculpting_get(PointerRNA *ptr)
 {
-  return BKE_object_sculpt_use_dyntopo(reinterpret_cast<Object *>(ptr->owner_id));
+  return BLK_object_sculpt_use_dyntopo(reinterpret_cast<Object *>(ptr->owner_id));
 }
 
 static void rna_object_lineart_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
@@ -2174,19 +2174,19 @@ void rna_Object_lightgroup_get(PointerRNA *ptr, char *value)
 {
   const LightgroupMembership *lgm = (reinterpret_cast<Object *>(ptr->owner_id))->lightgroup;
   char value_buf[sizeof(lgm->name)];
-  int len = BKE_lightgroup_membership_get(lgm, value_buf);
+  int len = BLK_lightgroup_membership_get(lgm, value_buf);
   memcpy(value, value_buf, len + 1);
 }
 
 int rna_Object_lightgroup_length(PointerRNA *ptr)
 {
   const LightgroupMembership *lgm = (reinterpret_cast<Object *>(ptr->owner_id))->lightgroup;
-  return BKE_lightgroup_membership_length(lgm);
+  return BLK_lightgroup_membership_length(lgm);
 }
 
 void rna_Object_lightgroup_set(PointerRNA *ptr, const char *value)
 {
-  BKE_lightgroup_membership_set(&(reinterpret_cast<Object *>(ptr->owner_id))->lightgroup, value);
+  BLK_lightgroup_membership_set(&(reinterpret_cast<Object *>(ptr->owner_id))->lightgroup, value);
 }
 
 static PointerRNA rna_Object_light_linking_get(PointerRNA *ptr)
@@ -2235,12 +2235,12 @@ bool rna_Object_light_linking_override_apply(Main *bmain,
 
   if (ob_dst->light_linking == nullptr && ob_src->light_linking != nullptr) {
     /* Copy light linking data from previous liboverride data into final liboverride one. */
-    BKE_light_linking_copy(ob_dst, ob_src, 0);
+    BLK_light_linking_copy(ob_dst, ob_src, 0);
     return true;
   }
   else if (ob_dst->light_linking != nullptr && ob_src->light_linking == nullptr) {
     /* Override has cleared/removed light linking data from its reference. */
-    BKE_light_linking_delete(ob_dst, 0);
+    BLK_light_linking_delete(ob_dst, 0);
     return true;
   }
   else {
@@ -2282,7 +2282,7 @@ static PointerRNA rna_LightLinking_receiver_collection_get(PointerRNA *ptr)
 {
   Object *object = reinterpret_cast<Object *>(ptr->owner_id);
   PointerRNA collection_ptr = RNA_id_pointer_create(
-      reinterpret_cast<ID *>(BKE_light_linking_collection_get(object, LIGHT_LINKING_RECEIVER)));
+      reinterpret_cast<ID *>(BLK_light_linking_collection_get(object, LIGHT_LINKING_RECEIVER)));
   return collection_ptr;
 }
 
@@ -2293,14 +2293,14 @@ static void rna_LightLinking_receiver_collection_set(PointerRNA *ptr,
   Object *object = reinterpret_cast<Object *>(ptr->owner_id);
   Collection *new_collection = static_cast<Collection *>(value.data);
 
-  BKE_light_linking_collection_assign_only(object, new_collection, LIGHT_LINKING_RECEIVER);
+  BLK_light_linking_collection_assign_only(object, new_collection, LIGHT_LINKING_RECEIVER);
 }
 
 static PointerRNA rna_LightLinking_blocker_collection_get(PointerRNA *ptr)
 {
   Object *object = reinterpret_cast<Object *>(ptr->owner_id);
   PointerRNA collection_ptr = RNA_id_pointer_create(
-      reinterpret_cast<ID *>(BKE_light_linking_collection_get(object, LIGHT_LINKING_BLOCKER)));
+      reinterpret_cast<ID *>(BLK_light_linking_collection_get(object, LIGHT_LINKING_BLOCKER)));
   return collection_ptr;
 }
 
@@ -2311,7 +2311,7 @@ static void rna_LightLinking_blocker_collection_set(PointerRNA *ptr,
   Object *object = reinterpret_cast<Object *>(ptr->owner_id);
   Collection *new_collection = static_cast<Collection *>(value.data);
 
-  BKE_light_linking_collection_assign_only(object, new_collection, LIGHT_LINKING_BLOCKER);
+  BLK_light_linking_collection_assign_only(object, new_collection, LIGHT_LINKING_BLOCKER);
 }
 
 static void rna_LightLinking_collection_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)

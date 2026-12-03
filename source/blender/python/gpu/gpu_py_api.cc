@@ -24,7 +24,7 @@
 #include "gpu_py_state.hh"
 #include "gpu_py_types.hh"
 
-#include "BKE_global.hh"
+#include "BLK_global.hh"
 #include "GPU_context.hh"
 #include "GPU_init_exit.hh"
 #include "WM_api.hh"

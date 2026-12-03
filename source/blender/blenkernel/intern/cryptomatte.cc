@@ -6,12 +6,12 @@
  * \ingroup bke
  */
 
-#include "BKE_cryptomatte.h"
-#include "BKE_cryptomatte.hh"
-#include "BKE_image.hh"
-#include "BKE_layer.hh"
-#include "BKE_main.hh"
-#include "BKE_material.hh"
+#include "BLK_cryptomatte.h"
+#include "BLK_cryptomatte.hh"
+#include "BLK_image.hh"
+#include "BLK_layer.hh"
+#include "BLK_main.hh"
+#include "BLK_material.hh"
 
 #include "DNA_layer_types.h"
 #include "DNA_material_types.h"
@@ -84,11 +84,11 @@ CryptomatteSession::CryptomatteSession(StampData *stamp_data)
 {
   bke::cryptomatte::CryptomatteStampDataCallbackData callback_data;
   callback_data.session = this;
-  BKE_stamp_info_callback(&callback_data,
+  BLK_stamp_info_callback(&callback_data,
                           stamp_data,
                           bke::cryptomatte::CryptomatteStampDataCallbackData::extract_layer_names,
                           false);
-  BKE_stamp_info_callback(
+  BLK_stamp_info_callback(
       &callback_data,
       stamp_data,
       bke::cryptomatte::CryptomatteStampDataCallbackData::extract_layer_manifest,
@@ -105,7 +105,7 @@ CryptomatteSession::CryptomatteSession(const Scene *scene, bool build_meta_data)
 
   for (const ViewLayer &view_layer : scene->view_layers) {
     if (build_meta_data) {
-      BLI_assert(BKE_view_layer_is_synced(view_layer));
+      BLI_assert(BLK_view_layer_is_synced(view_layer));
     }
     init(&view_layer, build_meta_data);
   }
@@ -119,7 +119,7 @@ void CryptomatteSession::init(const ViewLayer *view_layer, bool build_meta_data)
     cryptoflags = VIEW_LAYER_CRYPTOMATTE_ALL;
   }
 
-  ListBaseT<Base> *object_bases = build_meta_data ? BKE_view_layer_object_bases_get(
+  ListBaseT<Base> *object_bases = build_meta_data ? BLK_view_layer_object_bases_get(
                                                         const_cast<ViewLayer *>(view_layer)) :
                                                     nullptr;
 
@@ -156,7 +156,7 @@ void CryptomatteSession::init(const ViewLayer *view_layer, bool build_meta_data)
     if (build_meta_data) {
       for (Base &base : *object_bases) {
         for (int i = 0; i < base.object->totcol; i++) {
-          Material *material = BKE_object_material_get(base.object, i + 1);
+          Material *material = BLK_object_material_get(base.object, i + 1);
           if (material) {
             materials.add_ID(material->id);
           }
@@ -185,48 +185,48 @@ std::optional<std::string> CryptomatteSession::operator[](float encoded_hash) co
   return std::nullopt;
 }
 
-CryptomatteSession *BKE_cryptomatte_init()
+CryptomatteSession *BLK_cryptomatte_init()
 {
   CryptomatteSession *session = new CryptomatteSession();
   return session;
 }
 
-CryptomatteSession *BKE_cryptomatte_init_from_render_result(const RenderResult *render_result)
+CryptomatteSession *BLK_cryptomatte_init_from_render_result(const RenderResult *render_result)
 {
   CryptomatteSession *session = new CryptomatteSession(render_result->stamp_data);
   return session;
 }
 
-CryptomatteSession *BKE_cryptomatte_init_from_scene(const Scene *scene, bool build_meta_data)
+CryptomatteSession *BLK_cryptomatte_init_from_scene(const Scene *scene, bool build_meta_data)
 {
   CryptomatteSession *session = new CryptomatteSession(scene, build_meta_data);
   return session;
 }
 
-CryptomatteSession *BKE_cryptomatte_init_from_view_layer(const ViewLayer *view_layer)
+CryptomatteSession *BLK_cryptomatte_init_from_view_layer(const ViewLayer *view_layer)
 {
   CryptomatteSession *session = new CryptomatteSession(view_layer);
   return session;
 }
 
-void BKE_cryptomatte_add_layer(CryptomatteSession *session, const char *layer_name)
+void BLK_cryptomatte_add_layer(CryptomatteSession *session, const char *layer_name)
 {
   session->add_layer(layer_name);
 }
 
-void BKE_cryptomatte_free(CryptomatteSession *session)
+void BLK_cryptomatte_free(CryptomatteSession *session)
 {
   BLI_assert(session != nullptr);
   delete session;
 }
 
-uint32_t BKE_cryptomatte_hash(const char *name, const int name_len)
+uint32_t BLK_cryptomatte_hash(const char *name, const int name_len)
 {
   bke::cryptomatte::CryptomatteHash hash(name, name_len);
   return hash.hash;
 }
 
-uint32_t BKE_cryptomatte_object_hash(CryptomatteSession *session,
+uint32_t BLK_cryptomatte_object_hash(CryptomatteSession *session,
                                      const char *layer_name,
                                      const Object *object)
 {
@@ -235,7 +235,7 @@ uint32_t BKE_cryptomatte_object_hash(CryptomatteSession *session,
   return layer->add_ID(object->id);
 }
 
-uint32_t BKE_cryptomatte_material_hash(CryptomatteSession *session,
+uint32_t BLK_cryptomatte_material_hash(CryptomatteSession *session,
                                        const char *layer_name,
                                        const Material *material)
 {
@@ -247,7 +247,7 @@ uint32_t BKE_cryptomatte_material_hash(CryptomatteSession *session,
   return layer->add_ID(material->id);
 }
 
-uint32_t BKE_cryptomatte_asset_hash(CryptomatteSession *session,
+uint32_t BLK_cryptomatte_asset_hash(CryptomatteSession *session,
                                     const char *layer_name,
                                     const Object *object)
 {
@@ -255,15 +255,15 @@ uint32_t BKE_cryptomatte_asset_hash(CryptomatteSession *session,
   while (asset_object->parent != nullptr) {
     asset_object = asset_object->parent;
   }
-  return BKE_cryptomatte_object_hash(session, layer_name, asset_object);
+  return BLK_cryptomatte_object_hash(session, layer_name, asset_object);
 }
 
-float BKE_cryptomatte_hash_to_float(uint32_t cryptomatte_hash)
+float BLK_cryptomatte_hash_to_float(uint32_t cryptomatte_hash)
 {
   return bke::cryptomatte::CryptomatteHash(cryptomatte_hash).float_encoded();
 }
 
-bool BKE_cryptomatte_find_name(const CryptomatteSession *session,
+bool BLK_cryptomatte_find_name(const CryptomatteSession *session,
                                const float encoded_hash,
                                char *r_name,
                                int name_maxncpy)
@@ -277,7 +277,7 @@ bool BKE_cryptomatte_find_name(const CryptomatteSession *session,
   return true;
 }
 
-char *BKE_cryptomatte_entries_to_matte_id(NodeCryptomatte *node_storage)
+char *BLK_cryptomatte_entries_to_matte_id(NodeCryptomatte *node_storage)
 {
   DynStr *matte_id = BLI_dynstr_new();
   bool first = true;
@@ -298,7 +298,7 @@ char *BKE_cryptomatte_entries_to_matte_id(NodeCryptomatte *node_storage)
   return result;
 }
 
-void BKE_cryptomatte_matte_id_to_entries(NodeCryptomatte *node_storage, const char *matte_id)
+void BLK_cryptomatte_matte_id_to_entries(NodeCryptomatte *node_storage, const char *matte_id)
 {
   node_storage->entries.free_no_destruct();
 
@@ -338,8 +338,8 @@ void BKE_cryptomatte_matte_id_to_entries(NodeCryptomatte *node_storage, const ch
         int name_len = token.length();
         entry = MEM_new<CryptomatteEntry>(__func__);
         STRNCPY(entry->name, name);
-        uint32_t hash = BKE_cryptomatte_hash(name, name_len);
-        entry->encoded_hash = BKE_cryptomatte_hash_to_float(hash);
+        uint32_t hash = BLK_cryptomatte_hash(name, name_len);
+        entry->encoded_hash = BLK_cryptomatte_hash_to_float(hash);
       }
     }
     if (entry != nullptr) {
@@ -358,13 +358,13 @@ static void add_render_result_meta_data(RenderResult *render_result,
                                         const StringRefNull key_name,
                                         const StringRefNull value)
 {
-  BKE_render_result_stamp_data(
+  BLK_render_result_stamp_data(
       render_result,
-      bke::cryptomatte::BKE_cryptomatte_meta_data_key(layer_name, key_name).c_str(),
+      bke::cryptomatte::BLK_cryptomatte_meta_data_key(layer_name, key_name).c_str(),
       value.data());
 }
 
-void BKE_cryptomatte_store_metadata(const CryptomatteSession *session, RenderResult *render_result)
+void BLK_cryptomatte_store_metadata(const CryptomatteSession *session, RenderResult *render_result)
 {
   for (const MapItem<std::string, bke::cryptomatte::CryptomatteLayer> item :
        session->layers.items())
@@ -524,12 +524,12 @@ static std::string cryptomatte_layer_name_hash(const StringRef layer_name)
   return stream.str().substr(0, 7);
 }
 
-std::string BKE_cryptomatte_meta_data_key(const StringRef layer_name, const StringRefNull key_name)
+std::string BLK_cryptomatte_meta_data_key(const StringRef layer_name, const StringRefNull key_name)
 {
   return "cryptomatte/" + cryptomatte_layer_name_hash(layer_name) + "/" + key_name;
 }
 
-StringRef BKE_cryptomatte_extract_layer_name(const StringRef render_pass_name)
+StringRef BLK_cryptomatte_extract_layer_name(const StringRef render_pass_name)
 {
   int64_t last_token = render_pass_name.size();
   while (last_token > 0 && std::isdigit(render_pass_name[last_token - 1])) {
@@ -565,7 +565,7 @@ uint32_t CryptomatteLayer::add_ID(const ID &id)
 {
   const char *name = &id.name[2];
   const int name_len = BLI_strnlen(name, MAX_NAME - 2);
-  uint32_t cryptohash_int = BKE_cryptomatte_hash(name, name_len);
+  uint32_t cryptohash_int = BLK_cryptomatte_hash(name, name_len);
 
   add_hash(StringRef(name, name_len), cryptohash_int);
 
@@ -581,7 +581,7 @@ std::optional<std::string> CryptomatteLayer::operator[](float encoded_hash) cons
 {
   const Map<std::string, CryptomatteHash> &const_map = hashes;
   for (MapItem<std::string, CryptomatteHash> item : const_map.items()) {
-    if (BKE_cryptomatte_hash_to_float(item.value.hash) == encoded_hash) {
+    if (BLK_cryptomatte_hash_to_float(item.value.hash) == encoded_hash) {
       return std::make_optional(item.key);
     }
   }
@@ -653,12 +653,12 @@ void CryptomatteStampDataCallbackData::extract_layer_manifest(void *_data,
   bke::cryptomatte::manifest::from_manifest(layer, propvalue);
 }
 
-const Vector<std::string> &BKE_cryptomatte_layer_names_get(const CryptomatteSession &session)
+const Vector<std::string> &BLK_cryptomatte_layer_names_get(const CryptomatteSession &session)
 {
   return session.layer_names;
 }
 
-CryptomatteLayer *BKE_cryptomatte_layer_get(CryptomatteSession &session, StringRef layer_name)
+CryptomatteLayer *BLK_cryptomatte_layer_get(CryptomatteSession &session, StringRef layer_name)
 {
   return session.layers.lookup_ptr(layer_name);
 }

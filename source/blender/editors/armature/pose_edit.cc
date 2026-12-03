@@ -17,14 +17,14 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BKE_anim_visualization.h"
-#include "BKE_armature.hh"
-#include "BKE_context.hh"
-#include "BKE_layer.hh"
-#include "BKE_lib_id.hh"
-#include "BKE_object.hh"
-#include "BKE_report.hh"
-#include "BKE_scene.hh"
+#include "BLK_anim_visualization.h"
+#include "BLK_armature.hh"
+#include "BLK_context.hh"
+#include "BLK_layer.hh"
+#include "BLK_lib_id.hh"
+#include "BLK_object.hh"
+#include "BLK_report.hh"
+#include "BLK_scene.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -72,7 +72,7 @@ Object *ED_pose_object_from_context(bContext *C)
     ob = ed::object::context_active_object(C);
   }
   else {
-    ob = BKE_object_pose_armature_get(CTX_data_active_object(C));
+    ob = BLK_object_pose_armature_get(CTX_data_active_object(C));
   }
 
   return ob;
@@ -80,7 +80,7 @@ Object *ED_pose_object_from_context(bContext *C)
 
 bool ED_object_posemode_enter_ex(Main *bmain, Object *ob)
 {
-  BLI_assert(BKE_id_is_editable(bmain, &ob->id));
+  BLI_assert(BLK_id_is_editable(bmain, &ob->id));
   bool ok = false;
 
   switch (ob->type) {
@@ -103,8 +103,8 @@ bool ED_object_posemode_enter(bContext *C, Object *ob)
 {
   ReportList *reports = CTX_wm_reports(C);
   Main *bmain = CTX_data_main(C);
-  if (!BKE_id_is_editable(bmain, &ob->id)) {
-    BKE_report(reports, RPT_WARNING, "Cannot pose libdata");
+  if (!BLK_id_is_editable(bmain, &ob->id)) {
+    BLK_report(reports, RPT_WARNING, "Cannot pose libdata");
     return false;
   }
   bool ok = ED_object_posemode_enter_ex(bmain, ob);
@@ -164,7 +164,7 @@ void ED_pose_recalculate_paths(bContext *C, Scene *scene, Object *ob)
 #endif
 
   Depsgraph *depsgraph = animviz_depsgraph_build(bmain, scene, view_layer, targets);
-  animviz_calc_motionpaths(depsgraph, scene, targets, BKE_scene_frame_get(scene));
+  animviz_calc_motionpaths(depsgraph, scene, targets, BLK_scene_frame_get(scene));
 
 #ifdef DEBUG_TIME
   TIMEIT_END(pose_path_calc);
@@ -181,7 +181,7 @@ static wmOperatorStatus pose_calculate_paths_invoke(bContext *C,
                                                     wmOperator *op,
                                                     const wmEvent * /*event*/)
 {
-  Object *ob = BKE_object_pose_armature_get(CTX_data_active_object(C));
+  Object *ob = BLK_object_pose_armature_get(CTX_data_active_object(C));
 
   if (ELEM(nullptr, ob, ob->pose)) {
     return OPERATOR_CANCELLED;
@@ -209,7 +209,7 @@ static wmOperatorStatus pose_calculate_paths_invoke(bContext *C,
  */
 static wmOperatorStatus pose_calculate_paths_exec(bContext *C, wmOperator *op)
 {
-  Object *ob = BKE_object_pose_armature_get(CTX_data_active_object(C));
+  Object *ob = BLK_object_pose_armature_get(CTX_data_active_object(C));
   Scene *scene = CTX_data_scene(C);
 
   if (ELEM(nullptr, ob, ob->pose)) {
@@ -307,7 +307,7 @@ static bool pose_update_paths_poll(bContext *C)
 
 static wmOperatorStatus pose_update_paths_exec(bContext *C, wmOperator *op)
 {
-  Object *ob = BKE_object_pose_armature_get(CTX_data_active_object(C));
+  Object *ob = BLK_object_pose_armature_get(CTX_data_active_object(C));
   Scene *scene = CTX_data_scene(C);
 
   if (ELEM(nullptr, ob, scene)) {
@@ -386,7 +386,7 @@ static void pose_clear_paths(Object *ob, bool only_selected)
 /* Operator callback - wrapper for the back-end function. */
 static wmOperatorStatus pose_clear_paths_exec(bContext *C, wmOperator *op)
 {
-  Object *ob = BKE_object_pose_armature_get(CTX_data_active_object(C));
+  Object *ob = BLK_object_pose_armature_get(CTX_data_active_object(C));
   bool only_selected = RNA_boolean_get(op->ptr, "only_selected");
 
   /* only continue if there's an object */
@@ -442,7 +442,7 @@ void POSE_OT_paths_clear(wmOperatorType *ot)
 static wmOperatorStatus pose_update_paths_range_exec(bContext *C, wmOperator * /*op*/)
 {
   Scene *scene = CTX_data_scene(C);
-  Object *ob = BKE_object_pose_armature_get(CTX_data_active_object(C));
+  Object *ob = BLK_object_pose_armature_get(CTX_data_active_object(C));
 
   if (ELEM(nullptr, scene, ob, ob->pose)) {
     return OPERATOR_CANCELLED;
@@ -604,7 +604,7 @@ void POSE_OT_autoside_names(wmOperatorType *ot)
 
 static wmOperatorStatus pose_bone_rotmode_exec(bContext *C, wmOperator *op)
 {
-  BKE_report(op->reports,
+  BLK_report(op->reports,
              RPT_WARNING,
              "pose.rotation_mode_set is deprecated. Use anim.rotation_mode_convert instead");
   const eRotationModes mode = eRotationModes(RNA_enum_get(op->ptr, "type"));
@@ -613,7 +613,7 @@ static wmOperatorStatus pose_bone_rotmode_exec(bContext *C, wmOperator *op)
   /* Set rotation mode of selected bones. */
   CTX_DATA_BEGIN_WITH_ID (C, bPoseChannel *, pchan, selected_pose_bones, Object *, ob) {
     /* use API Method for conversions... */
-    BKE_rotMode_change_values(
+    BLK_rotMode_change_values(
         pchan->quat, pchan->eul, pchan->rotAxis, &pchan->rotAngle, pchan->rotmode, mode);
 
     /* finally, set the new rotation type */
@@ -664,7 +664,7 @@ static wmOperatorStatus pose_hide_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_object_pose_array_get_unique(
+  Vector<Object *> objects = BLK_object_pose_array_get_unique(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   bool changed_multi = false;
 
@@ -719,7 +719,7 @@ static wmOperatorStatus pose_reveal_exec(bContext *C, wmOperator *op)
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
-  Vector<Object *> objects = BKE_object_pose_array_get_unique(
+  Vector<Object *> objects = BLK_object_pose_array_get_unique(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   bool changed_multi = false;
   const bool select = RNA_boolean_get(op->ptr, "select");

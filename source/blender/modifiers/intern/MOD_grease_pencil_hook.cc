@@ -17,14 +17,14 @@
 
 #include "RNA_access.hh"
 
-#include "BKE_action.hh"
-#include "BKE_colortools.hh"
-#include "BKE_curves.hh"
-#include "BKE_geometry_set.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_lib_query.hh"
-#include "BKE_modifier.hh"
-#include "BKE_object_types.hh"
+#include "BLK_action.hh"
+#include "BLK_colortools.hh"
+#include "BLK_curves.hh"
+#include "BLK_geometry_set.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_lib_query.hh"
+#include "BLK_modifier.hh"
+#include "BLK_object_types.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
@@ -50,7 +50,7 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
   const auto *gmd = reinterpret_cast<const GreasePencilHookModifierData *>(md);
   auto *tgmd = reinterpret_cast<GreasePencilHookModifierData *>(target);
 
-  BKE_modifier_copydata_generic(md, target, flag);
+  BLK_modifier_copydata_generic(md, target, flag);
   modifier::greasepencil::copy_influence_data(&gmd->influence, &tgmd->influence, flag);
 }
 
@@ -131,7 +131,7 @@ static float hook_falloff(const float falloff,
 
   switch (falloff_type) {
     case MOD_GREASE_PENCIL_HOOK_Falloff_Curve:
-      return BKE_curvemapping_evaluateF(curfalloff, 0, fac) * fac_orig;
+      return BLK_curvemapping_evaluateF(curfalloff, 0, fac) * fac_orig;
     case MOD_GREASE_PENCIL_HOOK_Falloff_Sharp:
       return fac * fac * fac_orig;
     case MOD_GREASE_PENCIL_HOOK_Falloff_Smooth:
@@ -185,7 +185,7 @@ static void deform_drawing(const ModifierData &md,
   float4x4 dmat = mmd.object->object_to_world();
   /* Get world-space matrix of target, corrected for the space the verts are in. */
   if (mmd.subtarget[0]) {
-    bPoseChannel *pchan = BKE_pose_channel_find_name(mmd.object->pose, mmd.subtarget);
+    bPoseChannel *pchan = BLK_pose_channel_find_name(mmd.object->pose, mmd.subtarget);
     if (pchan) {
       /* Bone target if there's a matching pose-channel. */
       dmat = mmd.object->object_to_world() * float4x4(pchan->pose_mat);

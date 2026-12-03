@@ -11,7 +11,7 @@
 #include "node_shader_util.hh"
 #include "node_util.hh"
 
-#include "BKE_texture.h"
+#include "BLK_texture.h"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
@@ -115,8 +115,8 @@ static void node_shader_buts_tex_brick(ui::Layout &layout, bContext * /*C*/, Poi
 static void node_shader_init_tex_brick(bNodeTree * /*ntree*/, bNode *node)
 {
   NodeTexBrick *tex = MEM_new<NodeTexBrick>(__func__);
-  BKE_texture_mapping_default(&tex->base.tex_mapping, TEXMAP_TYPE_POINT);
-  BKE_texture_colormapping_default(&tex->base.color_mapping);
+  BLK_texture_mapping_default(&tex->base.tex_mapping, TEXMAP_TYPE_POINT);
+  BLK_texture_colormapping_default(&tex->base.color_mapping);
 
   tex->offset = 0.5f;
   tex->squash = 1.0f;

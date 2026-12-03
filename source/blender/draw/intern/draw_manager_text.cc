@@ -18,14 +18,14 @@
 #include "BLI_rect.hh"
 #include "BLI_string.hh"
 
-#include "BKE_editmesh.hh"
-#include "BKE_editmesh_cache.hh"
-#include "BKE_global.hh"
-#include "BKE_mesh.hh"
-#include "BKE_mesh_types.hh"
-#include "BKE_mesh_wrapper.hh"
-#include "BKE_object.hh"
-#include "BKE_unit.hh"
+#include "BLK_editmesh.hh"
+#include "BLK_editmesh_cache.hh"
+#include "BLK_global.hh"
+#include "BLK_mesh.hh"
+#include "BLK_mesh_types.hh"
+#include "BLK_mesh_wrapper.hh"
+#include "BLK_object.hh"
+#include "BLK_unit.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
@@ -240,15 +240,15 @@ void DRW_text_edit_mesh_measure_stats(const ARegion *region,
   /* Do not use ASCII when using non-default unit system, some unit chars are UTF8
    * (micro, square, etc.). See #36090. */
   const short txt_flag = DRW_TEXT_CACHE_GLOBALSPACE;
-  const Mesh *mesh = BKE_object_get_editmesh_eval_cage(ob);
+  const Mesh *mesh = BLK_object_get_editmesh_eval_cage(ob);
   if (!mesh) {
     return;
   }
   const BMEditMesh *em = mesh->runtime->edit_mesh.get();
-  if (!BKE_editmesh_eval_orig_map_available(*mesh, BKE_object_get_pre_modified_mesh(ob))) {
+  if (!BLK_editmesh_eval_orig_map_available(*mesh, BLK_object_get_pre_modified_mesh(ob))) {
     return;
   }
-  BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh));
+  BMesh *bm = const_cast<BMesh *>(BLK_editmesh_bmesh_get(mesh));
   char numstr[32];             /* Stores the measurement display text here */
   const char *conv_float;      /* Use a float conversion matching the grid size */
   uchar4 col = {0, 0, 0, 255}; /* color of the text to draw */
@@ -258,7 +258,7 @@ void DRW_text_edit_mesh_measure_stats(const ARegion *region,
   float4x4 clip_planes;
   /* allow for displaying shape keys and deform mods */
   BMIter iter;
-  const Span<float3> vert_positions = BKE_mesh_wrapper_vert_coords(mesh);
+  const Span<float3> vert_positions = BLK_mesh_wrapper_vert_coords(mesh);
   const bool use_coords = !vert_positions.is_empty();
 
   /* when 2 or more edge-info options are enabled, space apart */
@@ -338,7 +338,7 @@ void DRW_text_edit_mesh_measure_stats(const ARegion *region,
           }
 
           const size_t numstr_len = unit.system ?
-                                        BKE_unit_value_as_string_scaled(numstr,
+                                        BLK_unit_value_as_string_scaled(numstr,
                                                                         sizeof(numstr),
                                                                         len_v3v3(v1, v2),
                                                                         3,
@@ -365,7 +365,7 @@ void DRW_text_edit_mesh_measure_stats(const ARegion *region,
       BM_mesh_elem_index_ensure(bm, BM_VERT | BM_FACE);
       /* TODO: This is not const correct for wrapper meshes, but it should be okay because
        * every evaluated object gets its own evaluated cage mesh (they are not shared). */
-      face_normals = BKE_mesh_wrapper_face_normals(const_cast<Mesh *>(mesh));
+      face_normals = BLK_mesh_wrapper_face_normals(const_cast<Mesh *>(mesh));
     }
 
     BM_ITER_MESH (eed, &iter, bm, BM_EDGES_OF_MESH) {
@@ -478,7 +478,7 @@ void DRW_text_edit_mesh_measure_stats(const ARegion *region,
         vmid = math::transform_point(ob->object_to_world(), vmid);
 
         const size_t numstr_len =
-            unit.system ? BKE_unit_value_as_string_scaled(
+            unit.system ? BLK_unit_value_as_string_scaled(
                               numstr, sizeof(numstr), area, 3, B_UNIT_AREA, unit, false, true) :
                           SNPRINTF_RLEN(numstr, conv_float, area);
 

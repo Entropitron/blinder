@@ -15,8 +15,8 @@
 #include "DNA_action_types.h"
 #include "DNA_anim_types.h"
 
-#include "BKE_action.hh"
-#include "BKE_anim_data.hh"
+#include "BLK_action.hh"
+#include "BLK_anim_data.hh"
 
 #include "BLI_enum_flags.hh"
 #include "BLI_span.hh"
@@ -1391,10 +1391,10 @@ static_assert(sizeof(ChannelGroup) == sizeof(bActionGroup),
 /**
  * Create a new Action with zero users.
  *
- * This is basically the same as `BKE_action_add`, except that the Action has
+ * This is basically the same as `BLK_action_add`, except that the Action has
  * zero users and it's already wrapped with its C++ wrapper.
  *
- * \see #BKE_action_add
+ * \see #BLK_action_add
  */
 Action &action_add(Main &bmain, StringRefNull name);
 

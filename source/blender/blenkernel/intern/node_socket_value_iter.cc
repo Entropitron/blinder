@@ -6,11 +6,11 @@
  * \ingroup bke
  */
 
-#include "BKE_curves.hh"
-#include "BKE_grease_pencil.hh"
-#include "BKE_instances.hh"
-#include "BKE_node_socket_value.hh"
-#include "BKE_node_socket_value_iter.hh"
+#include "BLK_curves.hh"
+#include "BLK_grease_pencil.hh"
+#include "BLK_instances.hh"
+#include "BLK_node_socket_value.hh"
+#include "BLK_node_socket_value_iter.hh"
 
 #include "DNA_grease_pencil_types.h"
 
