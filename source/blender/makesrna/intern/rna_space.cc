@@ -18,7 +18,6 @@
 #include "BKE_movieclip.hh"
 #include "BKE_object_types.hh"
 
-#include "ED_asset.hh"
 #include "ED_buttons.hh"
 #include "ED_spreadsheet.hh"
 #include "ED_userpref.hh"
@@ -754,7 +753,6 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 #  include "DEG_depsgraph_build.hh"
 
 #  include "ED_anim_api.hh"
-#  include "ED_asset.hh"
 #  include "ED_buttons.hh"
 #  include "ED_clip.hh"
 #  include "ED_fileselect.hh"
@@ -3472,13 +3470,13 @@ static int rna_FileAssetSelectParams_asset_library_get(PointerRNA *ptr)
   /* Just an extra sanity check to ensure this isn't somehow called for RNA_FileSelectParams. */
   BLI_assert(ptr->type == RNA_FileAssetSelectParams);
 
-  return ed::asset::library_reference_to_enum_value(&params->asset_library_ref);
+  return BKE_asset_library_reference_to_enum_value(&params->asset_library_ref);
 }
 
 static void rna_FileAssetSelectParams_asset_library_set(PointerRNA *ptr, int value)
 {
   FileAssetSelectParams *params = static_cast<FileAssetSelectParams *>(ptr->data);
-  params->asset_library_ref = ed::asset::library_reference_from_enum_value(value);
+  BKE_asset_library_reference_from_enum_value(value, &params->asset_library_ref);
 }
 
 static PointerRNA rna_FileAssetSelectParams_filter_id_get(PointerRNA *ptr)
@@ -7955,7 +7953,9 @@ static void rna_def_fileselect_asset_idfilter(BlenderRNA *brna)
 
   for (uint i = 0; rna_enum_id_type_filter_items[i].identifier; i++) {
     const IDFilterEnumPropertyItem *item = &rna_enum_id_type_filter_items[i];
-    const bool is_experimental = (ED_ASSET_TYPE_IDS_NON_EXPERIMENTAL_FLAGS & item->flag) == 0;
+    const int64_t non_experimental = FILTER_ID_BR | FILTER_ID_MA | FILTER_ID_GR | FILTER_ID_OB |
+                                     FILTER_ID_AC | FILTER_ID_WO | FILTER_ID_NT | FILTER_ID_SCE;
+    const bool is_experimental = (non_experimental & item->flag) == 0;
 
     const char *identifier = rna_enum_id_type_filter_items[i].identifier;
     if (is_experimental) {

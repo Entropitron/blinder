@@ -47,7 +47,6 @@
 #include "BKE_vfont.hh"
 #include "BKE_viewer_path.hh"
 
-#include "ED_asset_shelf.hh"
 #include "ED_geometry.hh"
 #include "ED_info.hh"
 #include "ED_object.hh"
@@ -296,10 +295,12 @@ static void view3d_init(wmWindowManager * /*wm*/, ScrArea * /*area*/) {}
 
 static void view3d_exit(wmWindowManager * /*wm*/, ScrArea *area)
 {
+#ifdef WITH_UI_EDITORS
   BLI_assert(area->spacetype == SPACE_VIEW3D);
   View3D *v3d = area->spacedata.first_as<View3D>();
-#ifdef WITH_UI_EDITORS
   ED_view3d_local_stats_free(v3d);
+#else
+  (void)area;
 #endif
 }
 
@@ -1483,14 +1484,13 @@ static void view3d_tools_header_region_draw(const bContext *C, ARegion *region)
 }
 
 /* add handlers, stuff you only do once or on area/region changes */
+static void view3d_asset_shelf_region_draw(const bContext * /*C*/, ARegion * /*region*/) {}
+
 static void view3d_asset_shelf_region_init(wmWindowManager *wm, ARegion *region)
 {
-  using namespace blender::ed;
   wmKeyMap *keymap = WM_keymap_ensure(
       wm->runtime->defaultconf, "3D View Generic", SPACE_VIEW3D, RGN_TYPE_WINDOW);
   WM_event_add_keymap_handler(&region->runtime->handlers, keymap);
-
-  asset::shelf::region_init(wm, region);
 }
 
 /* area (not region) level listener */
@@ -1774,31 +1774,17 @@ void ED_spacetype_view3d()
   art = MEM_new_zeroed<ARegionType>("spacetype view3d asset shelf region");
   art->regionid = RGN_TYPE_ASSET_SHELF;
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_ASSET_SHELF | ED_KEYMAP_FRAMES;
-  art->duplicate = asset::shelf::region_duplicate;
-  art->free = asset::shelf::region_free;
-  art->on_poll_success = asset::shelf::region_on_poll_success;
-  art->listener = asset::shelf::region_listen;
-  art->message_subscribe = asset::shelf::region_message_subscribe;
-  art->poll = asset::shelf::regions_poll;
-  art->snap_size = asset::shelf::region_snap;
-  art->on_user_resize = asset::shelf::region_on_user_resize;
-  art->context = asset::shelf::context;
   art->init = view3d_asset_shelf_region_init;
-  art->layout = asset::shelf::region_layout;
-  art->draw = asset::shelf::region_draw;
+  art->draw = view3d_asset_shelf_region_draw;
   BLI_addhead(&st->regiontypes, art);
 
   /* regions: asset shelf header */
   art = MEM_new_zeroed<ARegionType>("spacetype view3d asset shelf header region");
   art->regionid = RGN_TYPE_ASSET_SHELF_HEADER;
+  art->prefsizey = HEADERY;
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_ASSET_SHELF | ED_KEYMAP_VIEW2D | ED_KEYMAP_FOOTER;
-  art->init = asset::shelf::header_region_init;
-  art->poll = asset::shelf::regions_poll;
-  art->draw = asset::shelf::header_region;
-  art->listener = asset::shelf::header_region_listen;
-  art->context = asset::shelf::context;
+  art->draw = view3d_asset_shelf_region_draw;
   BLI_addhead(&st->regiontypes, art);
-  asset::shelf::types_register(art, SPACE_VIEW3D);
 
   /* regions: hud */
   art = ui::ED_area_type_hud(st->spaceid);

@@ -8,7 +8,6 @@
 
 #include "AS_asset_representation.hh"
 
-#include "ED_asset.hh"
 
 #include "WM_api.hh"
 

@@ -44,8 +44,6 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-#include "ED_asset.hh"
-#include "ED_asset_menu_utils.hh"
 #include "ED_node.hh" /* own include */
 #include "ED_render.hh"
 #include "ED_screen.hh"
@@ -477,183 +475,18 @@ void NODE_OT_add_group(wmOperatorType *ot)
 /** \name Add Node Group Asset Operator
  * \{ */
 
-static bool add_node_group_asset(const bContext &C,
-                                 const asset_system::AssetRepresentation &asset,
-                                 ReportList &reports)
+static wmOperatorStatus node_add_group_asset_invoke(bContext * /*C*/,
+                                                    wmOperator * /*op*/,
+                                                    const wmEvent * /*event*/)
 {
-  Main &bmain = *CTX_data_main(&C);
-  SpaceNode &snode = *CTX_wm_space_node(&C);
-  bNodeTree &edit_tree = *snode.edittree;
-
-  bNodeTree *node_group = reinterpret_cast<bNodeTree *>(
-      asset::asset_local_id_ensure_imported(bmain, asset));
-  if (!node_group) {
-    return false;
-  }
-  if (!node_group_add_poll(edit_tree, *node_group, reports)) {
-    /* Remove the node group if it was newly appended but can't be added to the tree. */
-    id_us_plus(&node_group->id);
-    BKE_id_free_us(&bmain, node_group);
-    return false;
-  }
-
-  ED_preview_kill_jobs(CTX_wm_manager(&C), CTX_data_main(&C));
-
-  bNode *group_node = add_node(
-      C, bke::node_tree_type_find(node_group->idname)->group_idname, snode.runtime->cursor);
-  if (!group_node) {
-    BKE_report(&reports, RPT_WARNING, "Could not add node group");
-    return false;
-  }
-  STRNCPY_UTF8(group_node->name, BKE_id_name(node_group->id));
-  bke::node_unique_name(*snode.edittree, *group_node);
-
-  /* By default, don't show the data-block selector since it's not usually necessary for assets. */
-  group_node->flag &= ~NODE_OPTIONS;
-  group_node->width = node_group->default_group_node_width;
-
-  group_node->id = &node_group->id;
-  id_us_plus(group_node->id);
-  BKE_ntree_update_tag_node_property(&edit_tree, group_node);
-
-  bke::node_set_active(edit_tree, *group_node);
-  BKE_main_ensure_invariants(bmain);
-  WM_event_add_notifier(&C, NC_NODE | NA_ADDED, nullptr);
-  DEG_relations_tag_update(&bmain);
-
-  return true;
+  return OPERATOR_CANCELLED;
 }
 
-static wmOperatorStatus node_add_group_asset_invoke(bContext *C,
-                                                    wmOperator *op,
-                                                    const wmEvent *event)
-{
-  ARegion &region = *CTX_wm_region(C);
-  SpaceNode &snode = *CTX_wm_space_node(C);
-
-  const asset_system::AssetRepresentation *asset =
-      asset::operator_asset_reference_props_get_asset_from_all_library(*C, *op->ptr, op->reports);
-  if (!asset) {
-    return OPERATOR_CANCELLED;
-  }
-
-  /* Convert mouse coordinates to v2d space. */
-  ui::view2d_region_to_view(&region.v2d,
-                            event->mval[0],
-                            event->mval[1],
-                            &snode.runtime->cursor[0],
-                            &snode.runtime->cursor[1]);
-
-  snode.runtime->cursor /= UI_SCALE_FAC;
-
-  if (!add_node_group_asset(*C, *asset, *op->reports)) {
-    return OPERATOR_CANCELLED;
-  }
-
-  wmOperatorType *ot = WM_operatortype_find("NODE_OT_translate_attach_remove_on_cancel", true);
-  BLI_assert(ot);
-  PointerRNA ptr = WM_operator_properties_create_ptr(ot);
-  WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &ptr, nullptr);
-  WM_operator_properties_free(&ptr);
-
-  return OPERATOR_FINISHED;
-}
-
-static wmOperatorStatus node_swap_group_asset_invoke(bContext *C,
-                                                     wmOperator *op,
-                                                     const wmEvent *event)
-{
-  ARegion &region = *CTX_wm_region(C);
-  Main &bmain = *CTX_data_main(C);
-  SpaceNode &snode = *CTX_wm_space_node(C);
-  bNodeTree &ntree = *snode.edittree;
-
-  const asset_system::AssetRepresentation *asset =
-      asset::operator_asset_reference_props_get_asset_from_all_library(*C, *op->ptr, op->reports);
-  if (!asset) {
-    return OPERATOR_CANCELLED;
-  }
-  bNodeTree *node_group = reinterpret_cast<bNodeTree *>(
-      asset::asset_local_id_ensure_imported(bmain, *asset));
-  if (!node_group) {
-    return OPERATOR_CANCELLED;
-  }
-
-  /* Convert mouse coordinates to v2d space. */
-  ui::view2d_region_to_view(&region.v2d,
-                            event->mval[0],
-                            event->mval[1],
-                            &snode.runtime->cursor[0],
-                            &snode.runtime->cursor[1]);
-
-  snode.runtime->cursor /= UI_SCALE_FAC;
-
-  const UString node_idname = node_group_idname(C);
-  if (node_idname[0] == '\0') {
-    BKE_report(op->reports, RPT_WARNING, "Could not determine type of group node");
-    return OPERATOR_CANCELLED;
-  }
-  wmOperatorType *ot = WM_operatortype_find("NODE_OT_swap_node", true);
-  BLI_assert(ot);
-  PointerRNA itemptr;
-  PointerRNA ptr = WM_operator_properties_create_ptr(ot);
-  RNA_string_set(&ptr, "type", node_idname.c_str());
-
-  /* Assign node group via operator.settings. This needs to be done here so that NODE_OT_swap_node
-   * can preserve matching links */
-  /* Assigning it in the for-loop along with the other node group properties causes the links to
-   * not be preserved*/
-  RNA_collection_add(&ptr, "settings", &itemptr);
-  RNA_string_set(&itemptr, "name", "node_tree");
-
-  /* Reference the node group by index.
-   *
-   * NOTE: #RNA_path_full_ID_py would be preferable, however its `(name, library-filepath)` key
-   * fails to resolve packed IDs (essentials assets for e.g.) since archive libraries share their
-   * file-path with the library they were packed from. As the expression is evaluated immediately,
-   * an index is reliable, so use it for now. */
-  const int node_group_index = BLI_findindex(&bmain.nodetrees, node_group);
-  BLI_assert(node_group_index != -1);
-  const std::string setting_value = fmt::format("bpy.data.node_groups[{}]", node_group_index);
-  RNA_string_set(&itemptr, "value", setting_value.c_str());
-
-  WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &ptr, nullptr);
-  WM_operator_properties_free(&ptr);
-
-  for (bNode *group_node : get_selected_nodes(ntree)) {
-    STRNCPY_UTF8(group_node->name, BKE_id_name(node_group->id));
-    bke::node_unique_name(*snode.edittree, *group_node);
-
-    /* By default, don't show the data-block selector since it's not usually necessary for assets.
-     */
-    group_node->flag &= ~NODE_OPTIONS;
-    group_node->width = node_group->default_group_node_width;
-
-    id_us_plus(group_node->id);
-    BKE_ntree_update_tag_node_property(&ntree, group_node);
-  }
-
-  BKE_main_ensure_invariants(bmain);
-  WM_event_add_notifier(C, NC_NODE | NA_ADDED, nullptr);
-  DEG_relations_tag_update(&bmain);
-
-  return OPERATOR_FINISHED;
-}
-
-static std::string node_add_group_asset_get_description(bContext *C,
+static std::string node_add_group_asset_get_description(bContext * /*C*/,
                                                         wmOperatorType * /*ot*/,
-                                                        PointerRNA *ptr)
+                                                        PointerRNA * /*ptr*/)
 {
-  const asset_system::AssetRepresentation *asset =
-      asset::operator_asset_reference_props_get_asset_from_all_library(*C, *ptr, nullptr);
-  if (!asset) {
-    return "";
-  }
-  const AssetMetaData &asset_data = asset->get_metadata();
-  if (!asset_data.description) {
-    return "";
-  }
-  return TIP_(asset_data.description);
+  return "";
 }
 
 void NODE_OT_add_group_asset(wmOperatorType *ot)
@@ -667,8 +500,6 @@ void NODE_OT_add_group_asset(wmOperatorType *ot)
   ot->get_description = node_add_group_asset_get_description;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
-
-  asset::operator_asset_reference_props_register(*ot->srna);
 }
 
 void NODE_OT_swap_group_asset(wmOperatorType *ot)
@@ -677,13 +508,11 @@ void NODE_OT_swap_group_asset(wmOperatorType *ot)
   ot->description = "Swap selected nodes with the specified node group asset";
   ot->idname = "NODE_OT_swap_group_asset";
 
-  ot->invoke = node_swap_group_asset_invoke;
+  ot->invoke = node_add_group_asset_invoke;
   ot->poll = node_swap_group_poll;
   ot->get_description = node_add_group_asset_get_description;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_INTERNAL;
-
-  asset::operator_asset_reference_props_register(*ot->srna);
 }
 
 /** \} */

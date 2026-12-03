@@ -37,10 +37,6 @@ extern "C" {
 extern const char *node_context_dir[];
 };
 
-namespace ed::asset {
-struct AssetItemTree;
-}
-
 /**
  * Utility for referencing a const socket and its owner node.
  * \note This is needed because the socket \a owner_node pointer depends on topology cache, which
@@ -298,15 +294,6 @@ struct SpaceNode_Runtime {
    */
   Map<ComputeContextHash, std::unique_ptr<space_node::NestedTreePreviews>>
       tree_previews_per_context;
-
-  /**
-   * Temporary data for node add menu in order to provide longer-term storage for context pointers.
-   * Recreated every time the root menu is opened. In the future this will be replaced with an "all
-   * libraries" cache in the asset system itself.
-   *
-   * Stored with a shared pointer so that it can be forward declared.
-   */
-  std::shared_ptr<asset::AssetItemTree> assets_for_menu;
 
   /**
    * Caches the sockets of which nodes can be synced. This can occasionally be expensive to compute

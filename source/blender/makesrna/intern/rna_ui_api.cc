@@ -76,7 +76,6 @@ enum class TextAlignAnchor : int {
 
 #  include "BKE_report.hh"
 
-#  include "ED_asset_filter.hh"
 #  include "ED_geometry.hh"
 #  include "ED_node.hh"
 #  include "ED_object.hh"

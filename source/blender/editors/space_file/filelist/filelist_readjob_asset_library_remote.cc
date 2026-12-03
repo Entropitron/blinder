@@ -23,8 +23,6 @@
 #include "BKE_idtype.hh"
 #include "BKE_preferences.h"
 
-#include "ED_asset_indexer.hh"
-
 #include "filelist_intern.hh"
 #include "filelist_readjob.hh"
 
@@ -46,120 +44,11 @@ static void filelist_readjob_remote_asset_library_index_read(
     float * /*progress*/,
     Map<StringRef, asset_system::AssetRepresentation *> &already_downloaded_assets)
 {
-  using namespace ed::asset;
-
-  FileList *filelist = job_params->tmp_filelist; /* Use the thread-safe filelist queue. */
-
-  char dirpath[FILE_MAX];
-  StringRef(request.dirpath).copy_utf8_truncated(dirpath);
-
-  BLI_path_normalize_dir(dirpath, sizeof(dirpath));
-  if (!BLI_is_dir(dirpath)) {
-    return;
-  }
-
-  /* #index::read_remote_listing() below calls this for every asset entry it finished reading from
-   * the asset listing pages. */
-  const auto process_asset_fn = [&](index::RemoteListingAssetEntry &entry) {
-    if (*stop || request.cancel) {
-      /* Cancel reading when requested. */
-      return false;
-    }
-
-    const char *group_name = BKE_idtype_idcode_to_name(entry.idcode);
-
-    /* For assets already on disk, stamp the listing's file status onto the existing
-     * AssetRepresentation so the UI can reflect whether it is up to date. */
-    std::string asset_file = entry.online_info.asset_file();
-    /* Relative identifiers use native slashes, but #asset_system::OnlineAssetInfo::asset_file()
-     * has forward slashes instead, so they need to be converted to native. */
-    BLI_path_slash_native(asset_file.data());
-    {
-      BLI_assert(asset_file.ends_with(".blend"));
-
-      /* Matches #asset_system::AssetRepresentation.library_relative_identifier(). */
-      char asset_identifier[FILE_MAX_LIBEXTRA];
-      BLI_string_join(asset_identifier,
-                      sizeof(asset_identifier),
-                      asset_file.c_str(),
-                      SEP_STR,
-                      group_name,
-                      SEP_STR,
-                      entry.datablock_info.name);
-      if (asset_system::AssetRepresentation **existing = already_downloaded_assets.lookup_ptr(
-              asset_identifier))
-      {
-        if (entry.remote_file_status == asset_system::RemoteAssetFileStatus::NO_MATCH) {
-          /* Store the full online info so the asset can be re-downloaded. */
-          (*existing)->online_info_set(std::move(entry.online_info));
-        }
-        (*existing)->remote_file_status_set(entry.remote_file_status);
-        *do_update = true;
-        return true;
-      }
-    }
-
-    ListBaseT<FileListInternEntry> entries = {nullptr};
-
-    STRNCPY(job_params->cur_relbase, asset_file.c_str());
-    filelist_readjob_list_lib_add_datablock(job_params,
-                                            &entries,
-                                            &entry.datablock_info,
-                                            true,
-                                            entry.idcode,
-                                            group_name,
-                                            entry.online_info);
-
-    int entries_num = 0;
-    for (FileListInternEntry &entry : entries) {
-      entry.uid = filelist_uid_generate(filelist);
-      char dir[FILE_MAX_LIBEXTRA];
-      entry.name = fileentry_uiname(dirpath, &entry, dir);
-      entry.free_name = true;
-      entries_num++;
-    }
-
-    if (filelist_readjob_append_entries(job_params, &entries, entries_num)) {
-      *do_update = true;
-    }
-    return true;
-  };
-  /* A busy wait function for while asset listing pages are being downloaded.
-   * #index::read_remote_listing() calls this every time it's done looking for new pages, until all
-   * pages are there (or until this returns false). */
-  const auto wait_for_pages_fn = [&]() {
-    while (true) {
-      if (*stop || request.cancel) {
-        return false;
-      }
-
-      /* Atomically test and reset the new pages flag. */
-      if (request.new_pages_available.exchange(false)) {
-        /* New pages available or loading ended. Done waiting. */
-        return true;
-      }
-
-      if (!request.is_downloading) {
-        /* Nothing is downloading any more, so it doesn't make sense for the caller to continue
-         * looping. */
-        return false;
-      }
-
-      /* Busy waiting for new files, with some sleeping to avoid wasting a lot of CPU
-       * cycles. */
-      std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    }
-  };
-
-  if (!index::read_remote_listing(dirpath,
-                                  job_params->load_asset_library->name(),
-                                  job_params->reports,
-                                  process_asset_fn,
-                                  wait_for_pages_fn,
-                                  request.request_time))
-  {
-    return;
-  }
+  (void)job_params;
+  (void)request;
+  (void)stop;
+  (void)do_update;
+  (void)already_downloaded_assets;
 }
 
 /* Used by the remote library loading job and the "All" library. */

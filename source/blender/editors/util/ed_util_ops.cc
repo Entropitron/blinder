@@ -27,7 +27,6 @@
 #include "BKE_preview_image.hh"
 #include "BKE_report.hh"
 
-#include "ED_asset.hh"
 #include "ED_render.hh"
 #include "ED_undo.hh"
 #include "ED_util.hh"
@@ -285,7 +284,6 @@ static wmOperatorStatus lib_id_generate_preview_exec(bContext *C, wmOperator * /
   });
 
   WM_event_add_notifier(C, NC_ASSET | NA_EDITED, nullptr);
-  asset::list::storage_tag_main_data_dirty();
 
   return OPERATOR_FINISHED;
 }
@@ -348,7 +346,6 @@ static wmOperatorStatus lib_id_generate_preview_from_object_exec(bContext *C, wm
   });
 
   WM_event_add_notifier(C, NC_ASSET | NA_EDITED, nullptr);
-  asset::list::storage_tag_main_data_dirty();
 
   return OPERATOR_FINISHED;
 }

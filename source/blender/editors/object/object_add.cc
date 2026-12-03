@@ -118,8 +118,6 @@
 #include "WM_types.hh"
 
 #include "ED_armature.hh"
-#include "ED_asset.hh"
-#include "ED_asset_menu_utils.hh"
 #include "ED_curve.hh"
 #include "ED_curves.hh"
 #ifdef WITH_GREASE_PENCIL_EDITOR
@@ -2352,43 +2350,13 @@ static NodesModifierData *add_essential_asset_modifier(bContext &C,
                                                        const StringRefNull path,
                                                        ReportList *reports)
 {
-  Scene &scene = *CTX_data_scene(&C);
-  Main &bmain = *CTX_data_main(&C);
 
-  if (ID_IS_LINKED(&object)) {
-    return nullptr;
-  }
+  (void)C;
+  (void)object;
+  (void)path;
+  (void)reports;
+  return nullptr;
 
-  AssetWeakReference asset_weak_ref{};
-  asset_weak_ref.asset_library_type = ASSET_LIBRARY_ESSENTIALS;
-  asset_weak_ref.relative_asset_identifier = BLI_strdup(path.c_str());
-  if (G.background) {
-    /* For testing purposes, make sure assets are loaded (this make take too long to do
-     * automatically during user interaction). */
-    asset::list::storage_fetch_blocking(asset_system::all_library_reference(), C);
-  }
-  const asset_system::AssetRepresentation *asset_representation = asset::find_asset_from_weak_ref(
-      C, asset_weak_ref, reports);
-  if (!asset_representation) {
-    return nullptr;
-  }
-  ID *asset_id = asset::asset_local_id_ensure_imported(bmain, *asset_representation);
-  if (!asset_id) {
-    return nullptr;
-  }
-  if (asset_id->id_type() != ID_NT) {
-    return nullptr;
-  }
-  bNodeTree *node_group = id_cast<bNodeTree *>(asset_id);
-  NodesModifierData *nmd = reinterpret_cast<NodesModifierData *>(
-      modifier_add(reports, &bmain, &scene, &object, BKE_id_name(*asset_id), eModifierType_Nodes));
-  nmd->node_group = node_group;
-  id_us_plus(&node_group->id);
-  nmd->flag |= NODES_MODIFIER_HIDE_DATABLOCK_SELECTOR;
-  BKE_modifier_unique_name(&object.modifiers, &nmd->modifier);
-  MOD_nodes_update_interface(bmain, &object, nmd);
-  DEG_id_tag_update(&object.id, ID_RECALC_GEOMETRY);
-  return nmd;
 }
 
 static bool has_capture_rest_geometry_modifier(const Object *object)

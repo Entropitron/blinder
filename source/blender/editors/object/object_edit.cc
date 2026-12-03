@@ -73,8 +73,6 @@
 
 #include "ED_anim_api.hh"
 #include "ED_armature.hh"
-#include "ED_asset.hh"
-#include "ED_asset_menu_utils.hh"
 #include "ED_curve.hh"
 #ifdef WITH_GREASE_PENCIL_EDITOR
 #  include "ED_gpencil_legacy.hh"
@@ -1821,117 +1819,19 @@ void OBJECT_OT_shade_smooth_by_angle(wmOperatorType *ot)
 /** \name Object Shade Auto Smooth Operator
  * \{ */
 
-/**
- * Does a shallow check for whether the node group could be the Smooth by Angle node group.
- * This should become unnecessary once we asset embedding (#132167).
- */
-static bool is_valid_smooth_by_angle_group(const bNodeTree &ntree)
-{
-  if (ntree.type != NTREE_GEOMETRY) {
-    return false;
-  }
-  if (ntree.interface_inputs().size() != 3) {
-    return false;
-  }
-  if (ntree.interface_outputs().size() != 1) {
-    return false;
-  }
-  return true;
-}
-
 static wmOperatorStatus shade_auto_smooth_exec(bContext *C, wmOperator *op)
 {
   Main &bmain = *CTX_data_main(C);
   Scene &scene = *CTX_data_scene(C);
 
   const bool use_auto_smooth = RNA_boolean_get(op->ptr, "use_auto_smooth");
-  const float angle = RNA_float_get(op->ptr, "angle");
 
   Vector<PointerRNA> ctx_objects;
   CTX_data_selected_editable_objects(C, &ctx_objects);
 
   if (use_auto_smooth) {
-    AssetWeakReference asset_weak_ref{};
-    asset_weak_ref.asset_library_type = ASSET_LIBRARY_ESSENTIALS;
-    asset_weak_ref.relative_asset_identifier = BLI_strdup(
-        "nodes/geometry_nodes_essentials.blend/NodeTree/Smooth by Angle");
-
-    if (G.background) {
-      /* For testing purposes, make sure assets are loaded (this make take too long to do
-       * automatically during user interaction). */
-      asset::list::storage_fetch_blocking(asset_system::all_library_reference(), *C);
-    }
-
-    const asset_system::AssetRepresentation *asset_representation =
-        asset::find_asset_from_weak_ref(*C, asset_weak_ref, op->reports);
-    if (!asset_representation) {
-      return OPERATOR_CANCELLED;
-    }
-
-    bNodeTree *node_group = nullptr;
-    while (!node_group) {
-      ID *node_group_id = asset::asset_local_id_ensure_imported(bmain, *asset_representation);
-      if (!node_group_id) {
-        return OPERATOR_CANCELLED;
-      }
-      if (node_group_id->id_type() != ID_NT) {
-        return OPERATOR_CANCELLED;
-      }
-      node_group = reinterpret_cast<bNodeTree *>(node_group_id);
-      node_group->ensure_topology_cache();
-      node_group->ensure_interface_cache();
-      if (is_valid_smooth_by_angle_group(*node_group)) {
-        break;
-      }
-      /* Remove the weak library reference, since the already loaded group is not valid anymore. */
-      MEM_SAFE_DELETE(node_group_id->library_weak_reference);
-      /* Stay in the loop and load the asset again. */
-      node_group = nullptr;
-    }
-
-    const StringRefNull angle_identifier = node_group->interface_inputs()[1]->identifier;
-
-    for (const PointerRNA &ob_ptr : ctx_objects) {
-      Object *object = static_cast<Object *>(ob_ptr.data);
-      if (object->type == OB_MESH) {
-        Mesh *mesh = id_cast<Mesh *>(object->data);
-        bke::mesh_smooth_set(*mesh, true, true);
-        DEG_id_tag_update(&mesh->id, ID_RECALC_GEOMETRY);
-      }
-      NodesModifierData *smooth_by_angle_nmd = nullptr;
-      for (ModifierData &md : object->modifiers) {
-        if (is_smooth_by_angle_modifier(md)) {
-          smooth_by_angle_nmd = reinterpret_cast<NodesModifierData *>(&md);
-          break;
-        }
-      }
-      if (!smooth_by_angle_nmd) {
-        smooth_by_angle_nmd = reinterpret_cast<NodesModifierData *>(
-            modifier_add(op->reports, &bmain, &scene, object, nullptr, eModifierType_Nodes));
-        if (!smooth_by_angle_nmd) {
-          continue;
-        }
-        smooth_by_angle_nmd->modifier.flag |= eModifierFlag_PinLast;
-        smooth_by_angle_nmd->node_group = node_group;
-        id_us_plus(&node_group->id);
-        MOD_nodes_update_interface(bmain, object, smooth_by_angle_nmd);
-        smooth_by_angle_nmd->flag |= NODES_MODIFIER_HIDE_DATABLOCK_SELECTOR |
-                                     NODES_MODIFIER_HIDE_MANAGE_PANEL;
-        STRNCPY_UTF8(smooth_by_angle_nmd->modifier.name, DATA_(node_group->id.name + 2));
-        BKE_modifier_unique_name(&object->modifiers, &smooth_by_angle_nmd->modifier);
-      }
-
-      PointerRNA nmd_ptr = RNA_pointer_create_discrete(
-          &object->id, RNA_NodesModifier, smooth_by_angle_nmd);
-      PointerRNA properties_ptr = RNA_pointer_get(&nmd_ptr, "properties");
-      PointerRNA inputs_ptr = RNA_pointer_get(&properties_ptr, "inputs");
-      PointerRNA input_ptr = RNA_pointer_get(&inputs_ptr, angle_identifier.c_str());
-
-      RNA_float_set(&input_ptr, "value", angle);
-
-      DEG_id_tag_update(&object->id, ID_RECALC_GEOMETRY);
-      WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, object);
-    }
+    BKE_report(op->reports, RPT_ERROR, "Smooth by Angle is not available");
+    return OPERATOR_CANCELLED;
   }
   else {
     for (const PointerRNA &ob_ptr : ctx_objects) {

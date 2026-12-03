@@ -91,7 +91,6 @@
 #include "wm_window.hh"
 
 #include "ED_anim_api.hh"
-#include "ED_asset.hh"
 #ifdef WITH_GREASE_PENCIL_EDITOR
 #  include "ED_gpencil_legacy.hh"
 #  include "ED_grease_pencil.hh"
@@ -652,7 +651,6 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
   RE_engines_exit();
 
   ED_preview_free_dbase(); /* Frees a Main dbase, before #BKE_blender_free! */
-  ed::asset::list::storage_exit();
 
   BKE_tracking_clipboard_free();
   BKE_mask_clipboard_free();

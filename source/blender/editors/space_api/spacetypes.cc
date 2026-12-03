@@ -24,7 +24,6 @@
 
 #include "ED_anim_api.hh"
 #include "ED_armature.hh"
-#include "ED_asset.hh"
 #include "ED_curve.hh"
 #include "ED_curves.hh"
 #ifdef WITH_SCULPT_PAINT
@@ -113,7 +112,6 @@ void ED_spacetypes_init()
   ED_operatortypes_screen();
   ED_operatortypes_anim();
   ED_operatortypes_animchannels();
-  asset::operatortypes_asset();
 #ifdef WITH_GREASE_PENCIL_EDITOR
   ED_operatortypes_gpencil_legacy();
   ED_operatortypes_grease_pencil();

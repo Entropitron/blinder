@@ -34,7 +34,6 @@
 
 #include "DEG_depsgraph_build.hh"
 
-#include "ED_asset.hh"
 #include "ED_node.hh"
 #include "ED_screen.hh"
 
@@ -164,112 +163,13 @@ static void add_existing_group_input_fn(nodes::LinkSearchOpParams &params,
  * outputs as IDProperties for assets because of asset indexing, so that's all we have without
  * loading the file.
  */
-static void search_link_ops_for_asset_metadata(const bNodeTree &node_tree,
-                                               const bNodeSocket &socket,
-                                               const asset_system::AssetRepresentation &asset,
-                                               Vector<SocketLinkOperation> &search_link_ops)
+static void gather_search_link_ops_for_all_assets(const bContext & /*C*/,
+                                                  const bNodeTree & /*node_tree*/,
+                                                  const bNodeSocket & /*socket*/,
+                                                  Vector<SocketLinkOperation> & /*search_link_ops*/)
 {
-  const AssetMetaData &asset_data = asset.get_metadata();
-  const StringRef asset_name = asset.get_name();
-  const IDProperty *tree_type = BKE_asset_metadata_idprop_find(&asset_data, "type");
-  if (tree_type == nullptr || IDP_int_get(tree_type) != node_tree.type) {
-    return;
-  }
-
-  const bke::bNodeTreeType &node_tree_type = *node_tree.typeinfo;
-  const eNodeSocketInOut in_out = socket.in_out == SOCK_OUT ? SOCK_IN : SOCK_OUT;
-
-  const IDProperty *properties = BKE_asset_metadata_idprop_find(&asset_data, "properties");
-  if (!properties || properties->type != IDP_GROUP) {
-    return;
-  }
-  const IDProperty *sockets = IDP_GetPropertyFromGroup(
-      properties, in_out == SOCK_IN ? "inputs" : "output_sockets");
-  if (!sockets || sockets->type != IDP_GROUP) {
-    return;
-  }
-
-  int weight = -1;
-  Set<StringRef> socket_names;
-  for (IDProperty &socket_property : sockets->data.group) {
-    if (socket_property.type != IDP_GROUP) {
-      continue;
-    }
-    const std::optional<int> type = IDP_group_lookup_int(socket_property, "type");
-    if (!type) {
-      continue;
-    }
-    eNodeSocketDatatype from = socket.type;
-    eNodeSocketDatatype to = eNodeSocketDatatype(*type);
-    if (socket.in_out == SOCK_OUT) {
-      std::swap(from, to);
-    }
-    if (node_tree_type.validate_link && !node_tree_type.validate_link(from, to)) {
-      continue;
-    }
-    const StringRefNull identifier = socket_property.name;
-    const StringRefNull name =
-        IDP_group_lookup_string(socket_property, "name").value_or(identifier);
-    if (!socket_names.add(name)) {
-      /* See comment in #search_link_ops_for_declarations. */
-      continue;
-    }
-
-    search_link_ops.append(
-        {asset_name + " " + UI_MENU_ARROW_SEP + name,
-         [&asset, name, in_out](nodes::LinkSearchOpParams &params) {
-           Main &bmain = *CTX_data_main(&params.C);
-
-           bNodeTree *group = reinterpret_cast<bNodeTree *>(
-               asset::asset_local_id_ensure_imported(bmain, asset));
-           if (!group) {
-             return;
-           }
-           bNode &node = params.add_node(params.node_tree.typeinfo->group_idname);
-           STRNCPY_UTF8(node.name, BKE_id_name(group->id));
-           bke::node_unique_name(params.node_tree, node);
-           node.id = &group->id;
-           id_us_plus(node.id);
-           BKE_ntree_update_tag_node_property(&params.node_tree, &node);
-           DEG_relations_tag_update(&bmain);
-
-           node.flag &= ~NODE_OPTIONS;
-           node.width = group->default_group_node_width;
-
-           /* Create the inputs and outputs on the new node. */
-           nodes::update_node_declaration_and_sockets(params.node_tree, node);
-
-           bNodeSocket *new_node_socket = bke::node_find_enabled_socket(node, in_out, name);
-           if (new_node_socket != nullptr) {
-             /* Rely on the way #node_add_link switches in/out if necessary. */
-             bke::node_add_link(
-                 params.node_tree, params.node, params.socket, node, *new_node_socket);
-           }
-         },
-         weight});
-
-    weight--;
-  }
 }
 
-static void gather_search_link_ops_for_all_assets(const bContext &C,
-                                                  const bNodeTree &node_tree,
-                                                  const bNodeSocket &socket,
-                                                  Vector<SocketLinkOperation> &search_link_ops)
-{
-  const AssetLibraryReference library_ref = asset_system::all_library_reference();
-  asset::AssetFilterSettings filter_settings{};
-  filter_settings.id_types = FILTER_ID_NT;
-
-  asset::list::storage_fetch(&library_ref, &C);
-  asset::list::iterate(library_ref, [&](asset_system::AssetRepresentation &asset) {
-    if (!asset::filter_matches_asset(&filter_settings, asset)) {
-      return true;
-    }
-    search_link_ops_for_asset_metadata(node_tree, socket, asset, search_link_ops);
-    return true;
-  });
-}
 
 /**
  * Call the callback to gather compatible socket connections for all node types, and the operations

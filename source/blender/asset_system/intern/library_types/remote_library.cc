@@ -36,7 +36,6 @@
 #include "DNA_space_enums.h"
 #include "DNA_userdef_types.h"
 
-#include "ED_asset.hh"
 #include "ED_fileselect.hh"
 #include "ED_render.hh"
 
@@ -481,7 +480,9 @@ static void ping_asset_file_done_impl(const bContext &C,
 {
   wmWindowManager *wm = CTX_wm_manager(&C);
 
-  ed::asset::list::on_remote_assets_downloaded(*wm, library_url, local_file_abspath);
+  (void)wm;
+  (void)library_url;
+  (void)local_file_abspath;
   ProgressTracker::file_finished(absolute_file_url, outcome);
 
   /* In case this download was triggered by a `Download` overlay button drawn over an asset button,

@@ -35,7 +35,6 @@
 #include "WM_toolsystem.hh"
 #include "WM_types.hh"
 
-#include "ED_asset_shelf.hh"
 #include "ED_buttons.hh"
 #include "ED_image.hh"
 #include "ED_ime.hh"
@@ -1768,11 +1767,10 @@ static void region_rect_recursive(
     prefsizey = 0.9f * ED_area_footersize();
   }
   else if (region->regiontype == RGN_TYPE_ASSET_SHELF) {
-    prefsizey = region->sizey > 1 ? (UI_SCALE_FAC * (region->sizey + 0.5f)) :
-                                    asset::shelf::region_prefsizey();
+    prefsizey = region->sizey > 1 ? (UI_SCALE_FAC * (region->sizey + 0.5f)) : UI_UNIT_Y * 3;
   }
   else if (region->regiontype == RGN_TYPE_ASSET_SHELF_HEADER) {
-    prefsizey = asset::shelf::header_region_size();
+    prefsizey = UI_UNIT_Y;
   }
   else if (ED_area_is_global(area)) {
     prefsizey = ED_region_global_size_y();

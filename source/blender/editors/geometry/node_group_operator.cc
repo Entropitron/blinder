@@ -67,8 +67,6 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-#include "ED_asset.hh"
-#include "ED_asset_menu_utils.hh"
 #include "ED_geometry.hh"
 #include "ED_mesh.hh"
 #ifdef WITH_SCULPT_PAINT
@@ -349,22 +347,8 @@ static const bNodeTree *get_asset_or_local_node_group(const bContext &C,
               BKE_libblock_find_session_uid(&bmain, ID_NT, value.session_uid));
         }
         else if constexpr (std::is_same_v<T, AssetWeakReference>) {
-          const asset_system::AssetRepresentation *asset = ed::asset::find_asset_from_weak_ref(
-              C, value, reports);
-          if (!asset) {
-            return nullptr;
-          }
-          if (asset->is_online_only()) {
-            if (reports) {
-              BKE_reportf(reports,
-                          RPT_ERROR,
-                          "Node tool '%s' needs downloading before it can be used (check context "
-                          "menu)",
-                          asset->get_name().c_str());
-            }
-            return nullptr;
-          }
-          return id_cast<const bNodeTree *>(asset::asset_local_id_ensure_imported(bmain, *asset));
+          (void)reports;
+          return nullptr;
         }
         else {
           BLI_assert_unreachable_static_t(T);
@@ -1646,44 +1630,9 @@ static OperatorsToRegister get_node_tools_type_data(const bContext &C,
     }
   }
 
-  const AssetLibraryReference library_ref = asset_system::all_library_reference();
-  ed::asset::list::storage_fetch(&library_ref, &C);
-  if (ed::asset::list::library_get_once_available(library_ref)) {
-    ed::asset::list::iterate(library_ref, [&](AssetRepresentation &asset) {
-      if (asset.get_id_type() != ID_NT) {
-        return true;
-      }
-      const AssetMetaData &meta_data = asset.get_metadata();
-      const IDProperty *tree_type = BKE_asset_metadata_idprop_find(&meta_data, "type");
-      if (tree_type == nullptr) {
-        return true;
-      }
-      if (IDP_int_get(tree_type) != NTREE_GEOMETRY) {
-        return true;
-      }
-      const IDProperty *traits_flag = BKE_asset_metadata_idprop_find(
-          &meta_data, "geometry_node_asset_traits_flag");
-      if (!traits_flag) {
-        return true;
-      }
-      if (traits_flag->type != IDP_INT) {
-        return true;
-      }
-      if ((IDP_int_get(traits_flag) & GEO_NODE_ASSET_TOOL) == 0) {
-        return true;
-      }
-      std::optional<OperatorTypeData> type_data = OperatorTypeData::from_asset(asset, errors);
-      if (!type_data) {
-        return true;
-      }
-      if (!all_types.add(std::make_unique<OperatorTypeData>(std::move(*type_data)))) {
-        errors.lookup_or_add_default_as(type_data->custom_idname).duplicate_count++;
-      }
-      return true;
-    });
-  }
+  (void)C;
 
-  return all_types;
+    return all_types;
 }
 
 static void show_error_reports(const bContext &C, RegistrationData::Errors errors)
@@ -1824,8 +1773,6 @@ void register_node_group_operators(const bContext &C)
   registration_data.local_types.clear();
   registration_data.unassigned_types.clear();
   registration_data.menu_path_tree_roots.clear();
-  const asset_system::AssetLibrary *all_library = asset::list::library_get_once_available(
-      asset_system::all_library_reference());
   for (wmOperatorType *ot : WM_operatortypes_registered_get()) {
     if ((ot->flag & OPTYPE_NODE_TOOL) == 0) {
       continue;
@@ -1836,17 +1783,7 @@ void register_node_group_operators(const bContext &C)
       registration_data.local_types.append(ot);
       continue;
     }
-    const asset_system::AssetRepresentation *asset = ed::asset::find_asset_from_weak_ref(
-        C, *asset_ref, nullptr);
-    BLI_assert(asset != nullptr);
-    const bUUID catalog_id = asset->get_metadata().catalog_id;
-    const asset_system::AssetCatalog *catalog = all_library->catalog_service().find_catalog(
-        catalog_id);
-    if (!catalog) {
-      registration_data.unassigned_types.append(ot);
-      continue;
-    }
-    tree_add_type(registration_data.menu_path_tree_roots, catalog->path.str(), ot);
+    registration_data.unassigned_types.append(ot);
   }
 }
 
@@ -2052,28 +1989,10 @@ static bool menu_operators_poll(const bContext &C, const RegistrationData::TypeT
  * Adds a button for \a ot, which must be one registered with #register_node_group_operators() and
  * have the #OperatorTypeData set as the custom data pointer.
  */
-static void add_node_group_operator_button(const bContext *C,
+static void add_node_group_operator_button(const bContext * /*C*/,
                                            ui::Layout &layout,
                                            wmOperatorType *ot)
 {
-  const auto &type_data = *static_cast<const OperatorTypeData *>(ot->custom_data.get());
-
-  const auto *asset_ref = std::get_if<AssetWeakReference>(&type_data.group_ref);
-  if (asset_ref && type_data.asset_needs_downloading) {
-    /* Don't pass reports to this function, as this is called on every draw.
-     * If it has something to report, it'll get very noisy. */
-    const asset_system::AssetRepresentation *asset = ed::asset::find_asset_from_weak_ref(
-        *C, *asset_ref, nullptr);
-
-    if (asset) {
-      /* This sets up the layout for online assets if necessary, so users are forced to download
-       * the asset via the context menu first. */
-      asset::draw_asset_menu_item(asset, layout, [&](ui::Layout &sub, BIFIconID asset_icon) {
-        sub.op(ot, std::nullopt, asset_icon, wm::OpCallContext::InvokeRegionWin, UI_ITEM_NONE);
-      });
-      return;
-    }
-  }
   layout.op(ot, std::nullopt, ICON_NONE, wm::OpCallContext::InvokeRegionWin, UI_ITEM_NONE);
 }
 
@@ -2132,7 +2051,6 @@ MenuType node_group_operator_assets_menu()
   STRNCPY_UTF8(type.idname, "GEO_MT_node_operator_catalog_assets");
   type.poll = asset_menu_poll;
   type.draw = catalog_assets_draw;
-  type.listener = asset::list::asset_reading_region_listen_fn;
   type.flag = MenuTypeFlag::ContextDependent;
   return type;
 }
@@ -2174,7 +2092,6 @@ MenuType node_group_operator_assets_menu_unassigned()
   STRNCPY_UTF8(type.idname, "GEO_MT_node_operator_unassigned");
   type.poll = asset_menu_poll;
   type.draw = catalog_assets_draw_unassigned;
-  type.listener = asset::list::asset_reading_region_listen_fn;
   type.flag = MenuTypeFlag::ContextDependent;
   type.description = N_(
       "Tool node group assets not assigned to a catalog.\n"

@@ -295,8 +295,6 @@ static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_it
 #  include "MEM_CacheLimiterC-Api.h"
 #  include "MEM_guardedalloc.h"
 
-#  include "ED_asset_library.hh"
-#  include "ED_asset_list.hh"
 #  include "ED_screen.hh"
 #  include "ED_userpref.hh"
 
@@ -495,8 +493,6 @@ static void rna_userdef_asset_libraries_update(Main *bmain, Scene *scene, Pointe
 
 static void rna_userdef_asset_libraries_refresh(bContext *C, PointerRNA *ptr)
 {
-  ed::asset::list::clear_all_library(C);
-
   /* Trigger refresh for the Asset Browser. */
   WM_event_add_notifier(C, NC_SPACE | ND_SPACE_ASSET_PARAMS, nullptr);
 
@@ -519,9 +515,6 @@ static void rna_userdef_asset_library_remote_url_set(PointerRNA *ptr, const char
 static void rna_userdef_asset_library_remote_url_update(bContext *C, PointerRNA *ptr)
 {
   bUserAssetLibrary *library = (bUserAssetLibrary *)ptr->data;
-  AssetLibraryReference library_ref = blender::ed::asset::user_library_to_library_ref(*library);
-  /* Make sure all visible instances of this asset library will be refreshed. */
-  blender::ed::asset::list::clear(&library_ref, C);
   blender::asset_system::remote_library_request_download(*library);
   rna_userdef_asset_libraries_refresh(C, ptr);
 }
@@ -546,8 +539,6 @@ static int rna_userdef_asset_library_uuid_length(PointerRNA *ptr)
 
 static void rna_userdef_asset_libraries_use_online_essentials_update(bContext *C, PointerRNA *ptr)
 {
-  const AssetLibraryReference essentials = asset_system::essentials_library_reference();
-  ed::asset::list::clear(&essentials, C);
   rna_userdef_update(CTX_data_main(C), CTX_data_scene(C), ptr);
 }
 
@@ -842,7 +833,6 @@ static bUserAssetLibrary *rna_userdef_asset_library_new(const bContext *C,
         &U, name ? name : "", remote_url, nullptr);
     STRNCPY(new_library->extension_id, extension_id);
     WM_main_add_notifier(NC_WINDOW | ND_SPACE_ASSET_PARAMS, nullptr);
-    ed::asset::list::clear_all_library(C);
   }
   else {
     new_library = ED_userpref_asset_library_new(

@@ -28,8 +28,6 @@
 #include "BKE_main.hh"
 #include "BKE_screen.hh"
 
-#include "ED_asset.hh"
-#include "ED_asset_menu_utils.hh"
 #include "ED_buttons.hh"
 #include "ED_keyframing.hh"
 #include "ED_screen.hh"
@@ -1067,11 +1065,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
   }
 
   /* Download online assets. */
-  if (but->optype &&
-      ((but->opptr && ed::asset::operator_asset_reference_props_is_set(*but->opptr)) ||
-       /* Node tools are special and store the asset reference in custom data. Allow them to
-        * display the download button as well. */
-       but->optype->flag & OPTYPE_NODE_TOOL))
+  if (but->optype && (but->optype->flag & OPTYPE_NODE_TOOL))
   {
     const asset_system::AssetRepresentation *asset = CTX_wm_asset(C);
     if (asset && asset->is_online_only()) {
@@ -1105,7 +1099,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
    * they would appear in nested context menus, see: #126006. */
   if ((but->optype == nullptr) && (but->menu_create_func == nullptr)) {
     /* If the button represents an id, it can set the "id" context pointer. */
-    if (ed::asset::can_mark_single_from_context(C)) {
+    if (false) {
       const ID *id = static_cast<const ID *>(CTX_data_pointer_get_type(C, "id", RNA_ID).data);
 
       /* Gray out items depending on if data-block is an asset. Preferably this could be done via

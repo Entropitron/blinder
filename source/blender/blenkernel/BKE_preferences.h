@@ -256,6 +256,11 @@ int BKE_preferences_remote_scheme_end(const char *url);
  */
 void BKE_preferences_remote_to_name(const char *remote_url, char name[64 /*MAX_NAME*/]);
 
+struct AssetLibraryReference;
+int BKE_asset_library_reference_to_enum_value(const struct AssetLibraryReference *library);
+void BKE_asset_library_reference_from_enum_value(int value,
+                                                 struct AssetLibraryReference *r_library);
+
 /** \} */
 
 /* -------------------------------------------------------------------- */

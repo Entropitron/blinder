@@ -54,7 +54,6 @@
 
 #include "BLT_translation.hh"
 
-#include "ED_asset.hh"
 #include "ED_fileselect.hh"
 #include "ED_geometry.hh"
 #include "ED_info.hh"
@@ -455,7 +454,6 @@ void WM_main_remap_editor_id_reference(const bke::id::IDRemapper &mappings)
     }
   }
 
-  mappings.iter([](ID *old_id, ID *new_id) { ed::asset::list::storage_id_remap(old_id, new_id); });
 
   if (wmWindowManager *wm = bmain->wm.first()) {
     if (wmMsgBus *mbus = wm->runtime->message_bus) {

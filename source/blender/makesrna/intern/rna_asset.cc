@@ -95,7 +95,6 @@ const EnumPropertyItem rna_enum_asset_import_method_items[] = {
 #  include "BLI_string.hh"
 #  include "BLI_uuid.hh"
 
-#  include "ED_asset.hh"
 #  include "ED_fileselect.hh"
 
 #  include "RNA_access.hh"
@@ -570,18 +569,17 @@ const EnumPropertyItem *rna_asset_library_ui_reference_itemf(bContext * /*C*/,
                                                              PropertyRNA * /*prop*/,
                                                              bool *r_free)
 {
-  const EnumPropertyItem *items = ed::asset::library_reference_to_rna_enum_itemf(
-      /* Include all valid libraries for the user to choose from. */
-      /*include_readonly=*/true,
-      /*include_current_file=*/true,
-      /*include_remote_libraries=*/true,
-      /*include_separate_online_essentials=*/false);
-  if (!items) {
-    *r_free = false;
-    return rna_enum_dummy_NULL_items;
-  }
+
+  EnumPropertyItem *item = nullptr;
+  int totitem = 0;
+  RNA_enum_item_add(&item, &totitem, &rna_enum_asset_library_type_items[0]);
+  RNA_enum_item_add_separator(&item, &totitem);
+  RNA_enum_item_add(&item, &totitem, &rna_enum_asset_library_type_items[1]);
+  RNA_enum_item_add(&item, &totitem, &rna_enum_asset_library_type_items[2]);
+  RNA_enum_item_end(&item, &totitem);
   *r_free = true;
-  return items;
+  return item;
+
 }
 
 }  // namespace blender
