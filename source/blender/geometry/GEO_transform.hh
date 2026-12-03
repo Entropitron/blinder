@@ -13,7 +13,7 @@
 #include "BLI_math_quaternion_types.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 namespace bke {
@@ -35,4 +35,4 @@ std::optional<TransformGeometryErrors> transform_geometry(bke::GeometrySet &geom
 void translate_geometry(bke::GeometrySet &geometry, const float3 translation);
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

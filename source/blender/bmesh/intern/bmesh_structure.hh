@@ -20,7 +20,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Loop Cycle Management
@@ -164,6 +164,6 @@ bool bmesh_disk_validate(int len, BMEdge *e, BMVert *v) ATTR_WARN_UNUSED_RESULT 
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 #include "intern/bmesh_structure_inline.hh" /* IWYU pragma: export */

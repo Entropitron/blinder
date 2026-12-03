@@ -21,7 +21,7 @@
 #include "FN_multi_function_procedure_executor.hh"
 #include "FN_multi_function_procedure_optimization.hh"
 
-namespace blender::fn {
+namespace blinder::fn {
 
 /* -------------------------------------------------------------------- */
 /** \name Field Evaluation
@@ -640,4 +640,4 @@ IndexMask FieldEvaluator::get_evaluated_selection_as_mask() const
 
 /** \} */
 
-}  // namespace blender::fn
+}  // namespace blinder::fn

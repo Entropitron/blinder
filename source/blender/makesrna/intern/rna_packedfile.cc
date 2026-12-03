@@ -15,7 +15,7 @@
 
 #include "rna_internal.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_unpack_method_items[] = {
     {PF_REMOVE, "REMOVE", 0, "Remove Pack", ""},
@@ -32,7 +32,7 @@ const EnumPropertyItem rna_enum_unpack_method_items[] = {
 
 #  include "DNA_packedFile_types.h"
 
-namespace blender {
+namespace blinder {
 
 static void rna_PackedImage_data_get(PointerRNA *ptr, char *value)
 {
@@ -47,11 +47,11 @@ static int rna_PackedImage_data_len(PointerRNA *ptr)
   return pf->size; /* No need to include trailing null char here! */
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_def_packedfile(BlenderRNA *brna)
 {
@@ -72,6 +72,6 @@ void RNA_def_packedfile(BlenderRNA *brna)
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

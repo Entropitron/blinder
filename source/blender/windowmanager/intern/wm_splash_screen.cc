@@ -52,7 +52,7 @@
 
 #include "wm.hh"
 
-namespace blender {
+namespace blinder {
 
 static const char *getenv_blinder_or_blender(const char *envvar)
 {
@@ -655,4 +655,4 @@ void WM_OT_splash_about(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

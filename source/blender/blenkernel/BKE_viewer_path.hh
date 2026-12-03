@@ -28,7 +28,7 @@
 
 #include "DNA_viewer_path_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct BlendWriter;
 struct BlendDataReader;
@@ -72,4 +72,4 @@ bool BKE_viewer_path_elem_equal(const ViewerPathElem *a,
 uint64_t BKE_viewer_path_elem_hash(const ViewerPathElem &elem);
 void BKE_viewer_path_elem_free(ViewerPathElem *elem);
 
-}  // namespace blender
+}  // namespace blinder

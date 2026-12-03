@@ -8,7 +8,7 @@
 
 #include "NOD_socket_items.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 /**
  * Makes it possible to use various functions (e.g. the ones in `NOD_socket_items.hh`) for menu
@@ -77,4 +77,4 @@ struct MenuSwitchItemsAccessor : public socket_items::SocketItemsAccessorDefault
   }
 };
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

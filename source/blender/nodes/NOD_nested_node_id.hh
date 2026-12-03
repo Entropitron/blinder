@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 /**
  * Utility struct to store information about a nested node id. Also see #bNestedNodeRef.
@@ -21,4 +21,4 @@ struct FoundNestedNodeID {
   bool is_in_closure = false;
 };
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

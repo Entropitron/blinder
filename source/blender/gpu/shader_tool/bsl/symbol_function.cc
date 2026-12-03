@@ -11,7 +11,7 @@
 
 namespace bsl {
 
-using namespace blender::gpu::shader::parser::ast;
+using namespace blinder::gpu::shader::parser::ast;
 
 Result<vector<SymbolClass *>> SymbolFunction::to_arg_types(const SymbolTable &table,
                                                            const SymbolScope &scope,

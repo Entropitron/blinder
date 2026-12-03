@@ -32,7 +32,7 @@
 #include "BLI_math_base.hh"
 #include "BLI_math_basis_types.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 /* WARNING: must match the #eRotationModes in `DNA_action_types.h`
  * order matters - types are saved to file. */
@@ -434,4 +434,4 @@ template<typename T> struct Euler3Base : public EulerBase<T> {
 using EulerXYZ = EulerXYZBase<float>;
 using Euler3 = Euler3Base<float>;
 
-}  // namespace blender::math
+}  // namespace blinder::math

@@ -17,7 +17,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::index_mask::tests {
+namespace blinder::index_mask::tests {
 
 TEST(index_mask, IndicesToMask)
 {
@@ -1278,4 +1278,4 @@ TEST(index_mask, FromRanges)
   }
 }
 
-}  // namespace blender::index_mask::tests
+}  // namespace blinder::index_mask::tests

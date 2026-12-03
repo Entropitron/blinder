@@ -20,7 +20,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 namespace gpu {
 class Shader;
 }  // namespace gpu
@@ -211,4 +211,4 @@ void GPU_shader_builtin_warm_up();
 
 void GPU_shader_free_builtin_shaders();
 
-}  // namespace blender
+}  // namespace blinder

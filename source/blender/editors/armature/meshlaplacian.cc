@@ -39,7 +39,7 @@
 
 #include <algorithm>
 
-namespace blender {
+namespace blinder {
 
 /* ************* XXX *************** */
 static void waitcursor(int /*val*/) {}
@@ -1800,4 +1800,4 @@ void ED_mesh_deform_bind_callback(Object *object,
   waitcursor(0);
 }
 
-}  // namespace blender
+}  // namespace blinder

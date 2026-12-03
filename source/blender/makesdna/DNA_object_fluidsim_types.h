@@ -11,7 +11,7 @@
 #include "BLI_enum_flags.hh"
 #include "DNA_defs.h"
 
-namespace blender {
+namespace blinder {
 
 /** #FluidsimSettings::type */
 enum eFluidsim_Type : short {
@@ -139,4 +139,4 @@ struct FluidsimSettings {
   float animRate = 0;
 };
 
-}  // namespace blender
+}  // namespace blinder

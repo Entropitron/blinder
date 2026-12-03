@@ -77,7 +77,7 @@
 
 #  include "creator_intern.h" /* Own include. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Build Defines
@@ -3450,6 +3450,6 @@ void main_args_setup(bContext *C, bArgs *ba, bool all)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* !WITH_PYTHON_MODULE */

@@ -12,7 +12,7 @@
 
 #include "mathutils.hh"
 
-namespace blender {
+namespace blinder {
 
 extern PyTypeObject quaternion_Type;
 
@@ -37,4 +37,4 @@ struct QuaternionObject {
                                                      unsigned char cb_type,
                                                      unsigned char cb_subtype);
 
-}  // namespace blender
+}  // namespace blinder

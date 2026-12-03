@@ -20,7 +20,7 @@
 
 #include "DNA_vec_types.h"
 
-namespace blender {
+namespace blinder {
 
 /** Useful to print Python objects while debugging. */
 void PyC_ObSpit(const char *name, PyObject *var);
@@ -541,4 +541,4 @@ struct PyC_StringEnum {
  */
 [[nodiscard]] PyObject *PyC_MemoryView_FromBufferOwned(const Py_buffer *info);
 
-}  // namespace blender
+}  // namespace blinder

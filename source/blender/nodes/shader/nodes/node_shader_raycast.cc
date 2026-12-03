@@ -23,7 +23,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_shader_raycast_cc {
 
@@ -242,9 +242,9 @@ NODE_SHADER_MATERIALX_END
 /* node type definition */
 void register_node_type_sh_raycast()
 {
-  namespace file_ns = blender::nodes::node_shader_raycast_cc;
+  namespace file_ns = blinder::nodes::node_shader_raycast_cc;
 
-  static blender::bke::bNodeType ntype;
+  static blinder::bke::bNodeType ntype;
 
   sh_node_type_base(&ntype, "ShaderNodeRaycast"_ustr, SH_NODE_RAYCAST);
   ntype.ui_name = "Raycast";
@@ -267,7 +267,7 @@ void register_node_type_sh_raycast()
   bke::node_type_storage(
       ntype, "NodeShaderRaycast", file_ns::node_free_storage, file_ns::node_copy_storage);
 
-  blender::bke::node_register_type(ntype);
+  blinder::bke::node_register_type(ntype);
 }
 
 namespace nodes {
@@ -287,4 +287,4 @@ void RaycastSampleAttributeItemsAccessor::blend_read_data_item(BlendDataReader *
 
 }  // namespace nodes
 
-}  // namespace blender
+}  // namespace blinder

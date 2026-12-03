@@ -18,11 +18,11 @@
 
 #include "multires_reshape.hh"
 
-namespace blender {
+namespace blinder {
 
 static void multires_subdivide_create_object_space_linear_grids(Mesh *mesh)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const Span<float3> positions = mesh->vert_positions();
   const OffsetIndices faces = mesh->faces();
   const Span<int> corner_verts = mesh->corner_verts();
@@ -87,4 +87,4 @@ void multires_subdivide_create_tangent_displacement_linear_grids(Object *object,
   multires_reshape_context_free(&reshape_context);
 }
 
-}  // namespace blender
+}  // namespace blinder

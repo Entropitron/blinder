@@ -39,7 +39,7 @@
 
 #include "ED_transverts.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 void ED_transverts_update_obedit(TransVertStore *tvs, Object *obedit)
 {
@@ -561,4 +561,4 @@ bool ED_transverts_poll(bContext *C)
   return false;
 }
 
-}  // namespace blender
+}  // namespace blinder

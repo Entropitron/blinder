@@ -33,7 +33,7 @@
  * \endcode
  */
 
-namespace blender {
+namespace blinder {
 
 struct Dial;
 
@@ -42,4 +42,4 @@ void BLI_dial_free(Dial *dial);
 
 float BLI_dial_angle(Dial *dial, const float current_position[2]);
 
-}  // namespace blender
+}  // namespace blinder

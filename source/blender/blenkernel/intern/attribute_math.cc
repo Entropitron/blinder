@@ -17,7 +17,7 @@
 
 #include "BKE_attribute_math.hh"
 
-namespace blender::bke::attribute_math {
+namespace blinder::bke::attribute_math {
 
 template<>
 math::Quaternion mix2(const float factor, const math::Quaternion &a, const math::Quaternion &b)
@@ -481,4 +481,4 @@ void gather_to_groups(const OffsetIndices<int> dst_offsets,
   });
 }
 
-}  // namespace blender::bke::attribute_math
+}  // namespace blinder::bke::attribute_math

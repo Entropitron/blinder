@@ -12,7 +12,7 @@
 
 #include <type_traits>
 
-namespace blender {
+namespace blinder {
 
 struct BLI_mempool;
 struct BLI_mempool_chunk;
@@ -122,4 +122,4 @@ void BLI_mempool_iternew(BLI_mempool *pool, BLI_mempool_iter *iter) ATTR_NONNULL
  */
 void *BLI_mempool_iterstep(BLI_mempool_iter *iter) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
 
-}  // namespace blender
+}  // namespace blinder

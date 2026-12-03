@@ -12,7 +12,7 @@
 
 #ifdef RNA_RUNTIME
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 class CurvesGeometry;
@@ -48,6 +48,6 @@ bool rna_CurvesGeometry_set_types(bke::CurvesGeometry &curves,
                                   const int *indices_ptr,
                                   int indices_num);
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

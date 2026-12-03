@@ -10,9 +10,9 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 [[nodiscard]] PyObject *BPY_app_translations_struct();
 void BPY_app_translations_end();
 
-}  // namespace blender
+}  // namespace blinder

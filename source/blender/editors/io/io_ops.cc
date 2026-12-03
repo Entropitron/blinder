@@ -27,7 +27,7 @@
 #include "io_grease_pencil.hh"
 #include "io_spz_ops.hh"
 
-namespace blender {
+namespace blinder {
 
 void ED_operatortypes_io()
 {
@@ -74,4 +74,4 @@ void ED_operatortypes_io()
   ED_dropbox_drop_import_file();
 }
 
-}  // namespace blender
+}  // namespace blinder

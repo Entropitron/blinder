@@ -39,7 +39,7 @@
 
 #include "BLI_hash_c.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_OCEANSIM
 
@@ -1686,4 +1686,4 @@ void BKE_ocean_free_modifier_cache(OceanModifierData *omd)
   omd->cached = false;
 }
 
-}  // namespace blender
+}  // namespace blinder

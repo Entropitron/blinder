@@ -30,7 +30,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::ui::tests {
+namespace blinder::ui::tests {
 
 class CopyDriversToSelected : public bke::BlenderGTestBase {
  public:
@@ -273,4 +273,4 @@ TEST_F(CopyDriversToSelected, paste_property_drivers)
   }
 }
 
-}  // namespace blender::ui::tests
+}  // namespace blinder::ui::tests

@@ -13,7 +13,7 @@
 
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 void button_drag_set_id(Button *but, ID *id)
 {
@@ -131,4 +131,4 @@ void button_drag_start(bContext *C, Button *but)
   }
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

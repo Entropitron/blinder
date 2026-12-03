@@ -19,7 +19,7 @@
 
 #include "atomic_ops.h"
 
-namespace blender::offset_indices {
+namespace blinder::offset_indices {
 
 OffsetIndices<int> accumulate_counts_to_offsets(MutableSpan<int> counts_to_offsets,
                                                 const int start_offset)
@@ -451,4 +451,4 @@ GroupedSpan<int> build_groups_from_indices(const Span<int> indices,
   return {OffsetIndices<int>(offsets), index_data};
 }
 
-}  // namespace blender::offset_indices
+}  // namespace blinder::offset_indices

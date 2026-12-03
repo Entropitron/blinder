@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 struct EnumPropertyItem;
 
@@ -78,4 +78,4 @@ struct BPy_EnumProperty_Parse {
  */
 [[nodiscard]] int pyrna_enum_bitfield_parse_set(PyObject *o, void *p);
 
-}  // namespace blender
+}  // namespace blinder

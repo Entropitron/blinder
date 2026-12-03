@@ -49,7 +49,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"mask"};
 
@@ -2036,4 +2036,4 @@ void BKE_mask_clipboard_paste_to_layer(Main *bmain, MaskLayer *mask_layer)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

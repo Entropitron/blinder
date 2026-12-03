@@ -42,7 +42,7 @@
 
 #include "pbvh_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke::pbvh {
 
@@ -2427,7 +2427,7 @@ bool node_frustum_exclude_aabb(const Node &node, const Span<float4> frustum_plan
 
 void BKE_pbvh_vert_coords_apply(bke::pbvh::Tree &pbvh, const Span<float3> vert_positions)
 {
-  using namespace blender::bke::pbvh;
+  using namespace blinder::bke::pbvh;
   pbvh.tag_positions_changed(IndexRange(pbvh.nodes_num()));
   pbvh.update_bounds_mesh(vert_positions);
   store_bounds_orig(pbvh);
@@ -2440,7 +2440,7 @@ int BKE_pbvh_debug_draw_gen_get(bke::pbvh::Node &node)
 
 void BKE_pbvh_sync_visibility_from_verts(Object &object)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const SculptSession &ss = *object.runtime->sculpt_session;
   switch (object::pbvh_get(object)->type()) {
     case bke::pbvh::Type::Mesh: {
@@ -2573,4 +2573,4 @@ IndexMask search_nodes(const Tree &pbvh,
 }
 
 }  // namespace bke::pbvh
-}  // namespace blender
+}  // namespace blinder

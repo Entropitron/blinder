@@ -11,7 +11,7 @@
 
 #include "BLI_dot_export.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 std::string bNodeTreeToDotOptions::socket_name(const bNodeSocket &socket) const
 {
@@ -75,4 +75,4 @@ std::string node_tree_to_dot(const bNodeTree &tree, const bNodeTreeToDotOptions 
   return digraph.to_dot_string();
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

@@ -8,7 +8,7 @@
 
 #include "BLI_vector_list.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bmesh
@@ -578,4 +578,4 @@ bool BM_mesh_uvselect_is_valid(BMesh *bm,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

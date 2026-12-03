@@ -16,7 +16,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define ELE_NEW 1
 #define ELE_OUT 2
@@ -296,4 +296,4 @@ void bmo_contextual_create_exec(BMesh *bm, BMOperator *op)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

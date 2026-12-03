@@ -15,7 +15,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* A thin representation of a "Graph" in graph theory. */
 class GraphISO {
@@ -42,4 +42,4 @@ class GraphISO {
 bool ED_uvedit_clipboard_maximum_common_subgraph(
     GraphISO *, GraphISO *, int solution[][2], int *solution_length, bool *r_search_abandoned);
 
-}  // namespace blender
+}  // namespace blinder

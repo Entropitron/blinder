@@ -15,9 +15,9 @@
 
 namespace bsl {
 
-using Token = blender::gpu::shader::parser::Token;
+using Token = blinder::gpu::shader::parser::Token;
 
-using namespace blender::gpu::shader::parser;
+using namespace blinder::gpu::shader::parser;
 using namespace std;
 
 /* TODO using fmt directly.

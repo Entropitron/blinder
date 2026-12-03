@@ -11,7 +11,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * Can find the polygon/triangle that maps to a specific uv coordinate.
@@ -48,4 +48,4 @@ class ReverseUVSampler {
   void sample_many(Span<float2> query_uvs, MutableSpan<Result> r_results) const;
 };
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

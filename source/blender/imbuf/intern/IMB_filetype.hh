@@ -10,7 +10,7 @@
 
 #include "IMB_imbuf.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ImBuf;
 struct ImFileColorSpace;
@@ -376,4 +376,4 @@ ImBuf *imb_load_filepath_thumbnail_svg(const char *filepath,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -15,7 +15,7 @@
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender {
+namespace blinder {
 
 static ListBaseT<bCallbackFuncStore> callback_slots[BKE_CB_EVT_TOT] = {{nullptr}};
 
@@ -133,4 +133,4 @@ void BKE_callback_global_finalize()
   callbacks_initialized = false;
 }
 
-}  // namespace blender
+}  // namespace blinder

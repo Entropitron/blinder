@@ -25,7 +25,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 static bool has_varying_modifiers(const Object *ob)
 {
@@ -223,4 +223,4 @@ std::optional<std::string> USDVolumeWriter::construct_vdb_relative_file_path(
   return relative_path_processed;
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

@@ -34,7 +34,7 @@
 #include "IMB_colormanagement.hh"
 #include "IMB_colormanagement_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"image.read"};
 
@@ -278,4 +278,4 @@ ImBuf *IMB_thumb_load_image(const char *filepath,
   return ibuf;
 }
 
-}  // namespace blender
+}  // namespace blinder

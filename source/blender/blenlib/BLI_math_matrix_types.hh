@@ -40,7 +40,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_utility_mixins.hh"
 
-namespace blender {
+namespace blinder {
 
 template<typename T,
          int NumCol,
@@ -1047,4 +1047,4 @@ extern template double2x2 operator*(const double2x2 &a, const double2x2 &b);
 extern template double3x3 operator*(const double3x3 &a, const double3x3 &b);
 extern template double4x4 operator*(const double4x4 &a, const double4x4 &b);
 
-}  // namespace blender
+}  // namespace blinder

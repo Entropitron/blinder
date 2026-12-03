@@ -21,7 +21,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::animrig::tests {
+namespace blinder::animrig::tests {
 
 class AnimBoneCollectionTest : public bke::BlenderGTestBase {};
 
@@ -1627,4 +1627,4 @@ TEST_F(ArmatureBoneCollectionsLiboverrides, bcoll_insert_copy_after)
   }
 }
 
-}  // namespace blender::animrig::tests
+}  // namespace blinder::animrig::tests

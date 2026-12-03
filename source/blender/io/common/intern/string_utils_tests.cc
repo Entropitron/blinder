@@ -6,7 +6,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::io {
+namespace blinder::io {
 
 #define EXPECT_STRREF_EQ(str1, str2) EXPECT_STREQ(str1, std::string(str2).c_str())
 
@@ -136,4 +136,4 @@ TEST(io_common_string_utils, parse_float_invalid)
   EXPECT_EQ(val, -5.0f);
 }
 
-}  // namespace blender::io
+}  // namespace blinder::io

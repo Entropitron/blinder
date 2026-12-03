@@ -14,7 +14,7 @@
 
 struct BBMesh;
 
-namespace blender {
+namespace blinder {
 
 struct BMEditSelection;
 struct BPy_BMesh;
@@ -45,4 +45,4 @@ void BPy_BM_init_types_select();
  */
 [[nodiscard]] int BPy_BMEditSel_Assign(BPy_BMesh *self, PyObject *value);
 
-}  // namespace blender
+}  // namespace blinder

@@ -11,7 +11,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender::noise {
+namespace blinder::noise {
 
 /* -------------------------------------------------------------------- */
 /** \name Hash Functions
@@ -249,4 +249,4 @@ void gabor(const float3 coordinates,
 
 /** \} */
 
-}  // namespace blender::noise
+}  // namespace blinder::noise

@@ -50,7 +50,7 @@
 #include "node_shader_util.hh"
 #include "node_util.hh"
 
-namespace blender {
+namespace blinder {
 
 static bool shader_tree_poll(const bContext *C, bke::bNodeTreeType * /*treetype*/)
 {
@@ -1188,4 +1188,4 @@ void ntreeShaderEndExecTree(bNodeTreeExec *exec)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -22,7 +22,7 @@
 
 #include "testing/testing.h"
 
-namespace blender {
+namespace blinder {
 
 namespace asset_system {
 class AssetCatalogTree;
@@ -50,7 +50,7 @@ class AssetLibraryTestBase : public bke::BlenderGTestBase {
     bmain = BKE_main_new();
     G_MAIN = bmain;
 
-    const std::string test_files_dir = blender::tests::flags_test_asset_dir();
+    const std::string test_files_dir = blinder::tests::flags_test_asset_dir();
     if (test_files_dir.empty()) {
       FAIL();
     }
@@ -175,4 +175,4 @@ inline void AssetCatalogTreeTestFunctions::expect_tree_item_child_items(
 
 }  // namespace asset_system::tests
 
-}  // namespace blender
+}  // namespace blinder

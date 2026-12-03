@@ -6,7 +6,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bke
@@ -181,4 +181,4 @@ enum {
   B_UNIT_TYPE_TOT = 16,
 };
 
-}  // namespace blender
+}  // namespace blinder

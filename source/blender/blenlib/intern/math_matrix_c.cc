@@ -21,7 +21,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Init
@@ -3012,4 +3012,4 @@ void BLI_space_transform_invert_normal(const SpaceTransform *data, float no[3])
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

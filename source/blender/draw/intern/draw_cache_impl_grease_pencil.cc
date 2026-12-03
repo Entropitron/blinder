@@ -39,7 +39,7 @@
 #include "gpencil_defines.hh"
 #include "gpencil_shader_shared.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 #define EDIT_CURVES_NURBS_CONTROL_POINT (1u)
 #define EDIT_CURVES_BEZIER_HANDLE (1u << 1)
@@ -510,7 +510,7 @@ static void grease_pencil_weight_batch_ensure(Object &object,
                                               const Scene &scene)
 {
 #ifdef WITH_GREASE_PENCIL_EDITOR
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
 
   constexpr float no_active_weight = 666.0f;
 
@@ -816,7 +816,7 @@ static void grease_pencil_edit_batch_ensure(Object &object,
                                             const Scene &scene)
 {
 #ifdef WITH_GREASE_PENCIL_EDITOR
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   BLI_assert(grease_pencil.runtime != nullptr);
   GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
 
@@ -1320,7 +1320,7 @@ static void grease_pencil_geom_batch_ensure(Object &object,
                                             const Scene &scene)
 {
 #ifdef WITH_GREASE_PENCIL_EDITOR
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   BLI_assert(grease_pencil.runtime != nullptr);
   GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
 
@@ -1874,7 +1874,7 @@ static void grease_pencil_wire_batch_ensure(Object &object,
                                             const Scene &scene)
 {
 #ifdef WITH_GREASE_PENCIL_EDITOR
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
 
   BLI_assert(grease_pencil.runtime != nullptr);
   GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
@@ -2092,4 +2092,4 @@ gpu::Batch *DRW_cache_grease_pencil_face_wireframe_get(const Scene *scene, Objec
   return cache->lines_batch;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

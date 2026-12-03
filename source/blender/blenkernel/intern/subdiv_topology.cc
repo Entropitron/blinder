@@ -16,7 +16,7 @@
 #  include "opensubdiv_topology_refiner.hh"
 #endif
 
-namespace blender::bke::subdiv {
+namespace blinder::bke::subdiv {
 
 int topology_num_fvar_layers_get(const Subdiv *subdiv)
 {
@@ -29,4 +29,4 @@ int topology_num_fvar_layers_get(const Subdiv *subdiv)
 #endif
 }
 
-}  // namespace blender::bke::subdiv
+}  // namespace blinder::bke::subdiv

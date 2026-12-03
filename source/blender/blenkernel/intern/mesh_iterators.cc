@@ -19,7 +19,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /* General note on iterating verts/loops/edges/faces and end mode.
  *
@@ -380,4 +380,4 @@ void BKE_mesh_foreach_mapped_vert_coords_get(const Mesh *mesh_eval,
   MEM_delete(user_data.vertex_visit);
 }
 
-}  // namespace blender
+}  // namespace blinder

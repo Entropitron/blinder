@@ -10,7 +10,7 @@
 
 #include "BKE_geometry_set.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Object;
 
@@ -24,4 +24,4 @@ GeometrySet object_get_evaluated_geometry_set(const Object &object, bool apply_s
 bool object_has_geometry_set_instances(const Object &object);
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

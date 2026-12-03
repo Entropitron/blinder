@@ -25,7 +25,7 @@
 #include "BKE_callbacks.hh"
 #include "DNA_userdef_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 
@@ -419,4 +419,4 @@ void AS_asset_full_path_explode_from_weak_ref(const AssetWeakReference *asset_re
  */
 void AS_asset_library_import_method_ensure_valid(Main &bmain);
 
-}  // namespace blender
+}  // namespace blinder

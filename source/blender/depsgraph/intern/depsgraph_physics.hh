@@ -10,7 +10,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct Collection;
 struct CollisionRelation;
@@ -27,4 +27,4 @@ ListBaseT<CollisionRelation> *build_collision_relations(Depsgraph *graph,
 void clear_physics_relations(Depsgraph *graph);
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

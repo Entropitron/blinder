@@ -91,7 +91,7 @@
 
 #include "view3d_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define VIEW3D_OVERLAY_LINEHEIGHT (ui::style_get()->widget.points * UI_SCALE_FAC * 1.6f)
 
@@ -1215,7 +1215,7 @@ static bool is_grease_pencil_with_layer_keyframe(const Object &ob)
     return false;
   }
 
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   const GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob.data);
   for (const Layer *layer : grease_pencil.layers()) {
     if (!layer->frames().is_empty()) {
@@ -1651,7 +1651,7 @@ static void view3d_update_viewer_path(const bContext *C)
 
 void view3d_main_region_draw(const bContext *C, ARegion *region)
 {
-  using namespace blender::draw;
+  using namespace blinder::draw;
   Main *bmain = CTX_data_main(C);
   View3D *v3d = CTX_wm_view3d(C);
 
@@ -1718,7 +1718,7 @@ void ED_view3d_draw_offscreen(Depsgraph *depsgraph,
                               GPUOffScreen *ofs,
                               GPUViewport *viewport)
 {
-  using namespace blender::draw;
+  using namespace blinder::draw;
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
   RenderEngineType *engine_type = ED_view3d_engine_type(scene, drawtype);
 
@@ -2875,4 +2875,4 @@ ViewportColorSampleSession::~ViewportColorSampleSession()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

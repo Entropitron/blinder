@@ -63,7 +63,7 @@
 
 #include "render_types.h"
 
-namespace blender {
+namespace blinder {
 
 namespace render {
 
@@ -923,6 +923,6 @@ void RE_compositor_free(Render &render)
   render.compositor_free();
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

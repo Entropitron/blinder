@@ -10,7 +10,7 @@
 
 #include "BLI_stack.hh"
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 ProcedureExecutor::ProcedureExecutor(const Procedure &procedure) : procedure_(procedure)
 {
@@ -1253,4 +1253,4 @@ MultiFunction::ExecutionHints ProcedureExecutor::get_execution_hints() const
   return hints;
 }
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

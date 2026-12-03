@@ -11,7 +11,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class ColorSpace;
 class Display;
@@ -268,4 +268,4 @@ class Config {
   /** \} */
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

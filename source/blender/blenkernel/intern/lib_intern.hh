@@ -10,7 +10,7 @@
 
 #include "BKE_lib_remap.hh"
 
-namespace blender {
+namespace blinder {
 
 extern BKE_library_free_notifier_reference_cb free_notifier_reference_cb;
 
@@ -24,4 +24,4 @@ struct Main;
  */
 void lib_id_copy_ensure_local(Main *bmain, const ID *old_id, ID *new_id, const int flags);
 
-}  // namespace blender
+}  // namespace blinder

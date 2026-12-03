@@ -12,7 +12,7 @@
 
 #include "BLI_set.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /**
  * Utility to create an #AttributeFilter from a lambda.
@@ -84,4 +84,4 @@ template<typename StringT> inline auto attribute_filter_from_skip_ref(const Set<
   });
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

@@ -31,7 +31,7 @@
 
 #include "bmesh_py_api.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 PyDoc_STRVAR(
     /* Wrap. */
@@ -240,4 +240,4 @@ PyObject *BPyInit_bmesh()
   return mod;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,9 +8,9 @@
 
 #pragma once
 
-namespace blender::bke {
+namespace blinder::bke {
 
 void gtest_setup();
 void gtest_teardown();
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

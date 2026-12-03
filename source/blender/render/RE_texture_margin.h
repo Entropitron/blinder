@@ -9,7 +9,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ImBuf;
 struct Mesh;
@@ -32,4 +32,4 @@ void RE_generate_texturemargin_adjacentfaces(struct ImBuf *ibuf,
                                              const float uv_offset[2],
                                              bool conservative);
 
-}  // namespace blender
+}  // namespace blinder

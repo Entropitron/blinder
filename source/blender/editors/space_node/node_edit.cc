@@ -80,7 +80,7 @@
 #include "NOD_texture.h"
 #include "node_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 namespace ed::space_node {
 
@@ -2174,4 +2174,4 @@ void NODE_OT_cryptomatte_layer_remove(wmOperatorType *ot)
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

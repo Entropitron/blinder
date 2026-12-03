@@ -4,7 +4,7 @@
 
 #include "shader_tool_testing.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 using namespace shader::parser;
 using namespace shader;
@@ -572,7 +572,7 @@ GPU_SHADER_INTERFACE_END()
 GPU_SHADER_CREATE_INFO(ns_vertex_function_infos_)
 .additional_info_with_condition("Resources")
 ADDITIONAL_INFO(ns_VertInTfloat)
-.vertex_out(ns_VertOut_t, [](blender::Span<CompilationConstant> constants) { int cond = ShaderCreateInfo::find_constant(constants, "cond"); return cond;})
+.vertex_out(ns_VertOut_t, [](blinder::Span<CompilationConstant> constants) { int cond = ShaderCreateInfo::find_constant(constants, "cond"); return cond;})
 BUILTINS(BuiltinBits::INSTANCE_ID)
 BUILTINS(BuiltinBits::POINT_SIZE)
 .builtins(BuiltinBits::LAYER)
@@ -708,4 +708,4 @@ GPU_SHADER_CREATE_END()
   }
 }
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

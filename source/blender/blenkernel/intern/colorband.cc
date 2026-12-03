@@ -20,7 +20,7 @@
 #include "BKE_idtype.hh"
 #include "BKE_key.hh"
 
-namespace blender {
+namespace blinder {
 
 void BKE_colorband_init(ColorBand *coba, bool rangetype)
 {
@@ -660,4 +660,4 @@ void BKE_colorband_foreach_working_space_color(ColorBand *coba,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

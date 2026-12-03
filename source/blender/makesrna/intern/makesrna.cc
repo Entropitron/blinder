@@ -37,7 +37,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"makesrna"};
 
@@ -4240,7 +4240,7 @@ static void rna_generate(BlenderRNA *brna, FILE *f, const char *filename, const 
 #endif
 
   fprintf(f, "/* Auto-generated Functions. */\n\n");
-  fprintf(f, "namespace blender {\n\n");
+  fprintf(f, "namespace blinder {\n\n");
 
   for (ds = DefRNA.structs.first(); ds; ds = static_cast<StructDefRNA *>(ds->cont.next)) {
     if (!filename || ds->filename == filename) {
@@ -4284,7 +4284,7 @@ static void rna_generate(BlenderRNA *brna, FILE *f, const char *filename, const 
     rna_generate_blender(brna, f);
   }
 
-  fprintf(f, "\n}  // namespace blender\n");
+  fprintf(f, "\n}  // namespace blinder\n");
 }
 
 static void make_bad_file(const char *file, int line)
@@ -4366,9 +4366,9 @@ static int rna_preprocess(const char *outfile, const char *public_header_outfile
             " */\n\n");
 
     fprintf(file, "#pragma once\n\n");
-    fprintf(file, "namespace blender {\n\n");
+    fprintf(file, "namespace blinder {\n\n");
     rna_generate_external_property_prototypes(brna, file);
-    fprintf(file, "}  // namespace blender\n");
+    fprintf(file, "}  // namespace blinder\n");
     fclose(file);
     if (DefRNA.error) {
       status = EXIT_FAILURE;
@@ -4390,9 +4390,9 @@ static int rna_preprocess(const char *outfile, const char *public_header_outfile
     fprintf(file,
             "/* Automatically generated function declarations for the Data API.\n"
             " * Do not edit manually, changes will be overwritten.              */\n\n");
-    fprintf(file, "namespace blender {\n\n");
+    fprintf(file, "namespace blinder {\n\n");
     rna_generate_struct_register_prototypes(brna, file);
-    fprintf(file, "\n}  // namespace blender\n");
+    fprintf(file, "\n}  // namespace blinder\n");
     fclose(file);
     replace_if_different(deffile, nullptr);
     if (DefRNA.error) {
@@ -4451,11 +4451,11 @@ static void mem_error_cb(const char *errorStr)
   fflush(stderr);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 int main(int argc, char **argv)
 {
-  using namespace blender;
+  using namespace blinder;
   int return_status = EXIT_SUCCESS;
 
   MEM_init_memleak_detection();

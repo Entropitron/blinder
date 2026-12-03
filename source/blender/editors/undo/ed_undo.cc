@@ -55,7 +55,7 @@
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender {
+namespace blinder {
 
 /** We only need this locally. */
 static CLG_LogRef LOG = {"undo"};
@@ -204,7 +204,7 @@ static void ed_undo_step_post(bContext *C,
                               const enum eUndoStepDir undo_dir,
                               ReportList *reports)
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
   BLI_assert(ELEM(undo_dir, STEP_UNDO, STEP_REDO));
 
   Main *bmain = CTX_data_main(C);
@@ -1028,7 +1028,7 @@ void ED_undo_object_set_active_or_warn(const Main &bmain,
                                        const char *info,
                                        CLG_LogRef *log)
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
   BKE_view_layer_synced_ensure(bmain, scene, view_layer);
   Object *ob_prev = BKE_view_layer_active_object_get(view_layer);
   if (ob_prev != ob) {
@@ -1067,7 +1067,7 @@ void ED_undo_object_editmode_restore_helper(Scene *scene,
                                             uint object_array_len,
                                             uint object_array_stride)
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
   Main *bmain = G_MAIN;
   /* Don't request unique data because we want to de-select objects when exiting edit-mode
    * for that to be done on all objects we can't skip ones that share data. */
@@ -1189,4 +1189,4 @@ size_t ED_undosys_total_memory_calc(UndoStack *ustack)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

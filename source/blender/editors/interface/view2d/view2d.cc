@@ -42,7 +42,7 @@
 
 #include "view2d_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static void view2d_curRect_validate_resize(View2D *v2d, bool resize);
 
@@ -2187,4 +2187,4 @@ void view2d_text_cache_draw(ARegion *region)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

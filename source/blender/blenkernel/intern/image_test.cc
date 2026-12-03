@@ -27,7 +27,7 @@
 
 #include "RE_pipeline.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 using testing::Eq;
 using testing::Pointwise;
@@ -246,7 +246,7 @@ class ImageTest : public BlenderGTestBase {
 
   Image *load_image(const char *path)
   {
-    const std::string asset_dir = blender::tests::flags_test_asset_dir();
+    const std::string asset_dir = blinder::tests::flags_test_asset_dir();
     return BKE_image_load(bmain_, (asset_dir + SEP_STR + "imbuf_io" + SEP_STR + path).c_str());
   }
 
@@ -367,4 +367,4 @@ TEST_F(ImageTest, multilayer)
   }
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

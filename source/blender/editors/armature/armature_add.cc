@@ -58,7 +58,7 @@
 
 #include "armature_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* *************** Adding stuff in editmode *************** */
 
@@ -2199,4 +2199,4 @@ void ARMATURE_OT_subdivide(wmOperatorType *ot)
   RNA_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
-}  // namespace blender
+}  // namespace blinder

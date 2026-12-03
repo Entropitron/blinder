@@ -9,7 +9,7 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_math_time.hh"
 
-namespace blender {
+namespace blinder {
 
 void BLI_math_time_seconds_decompose(double seconds,
                                      double *r_days,
@@ -50,4 +50,4 @@ void BLI_math_time_seconds_decompose(double seconds,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 #include "util/image_metadata.h"
 #include "util/types_image.h"
 
-namespace blender {
+namespace blinder {
 
 bool CCL_resolve_texture_cache(const Image *image,
                                const char *filepath,
@@ -56,4 +56,4 @@ bool CCL_generate_texture_cache(const Image *image,
                  ccl::IMAGE_FORMAT_PLAIN);
 }
 
-}  // namespace blender
+}  // namespace blinder

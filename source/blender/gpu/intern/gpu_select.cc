@@ -19,7 +19,7 @@
 
 #include "gpu_select_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Types
@@ -342,4 +342,4 @@ void GPU_select_buffer_stride_realign(const rcti *src, const rcti *dst, uint *r_
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

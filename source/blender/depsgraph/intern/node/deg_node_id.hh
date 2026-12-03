@@ -16,7 +16,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 struct ComponentNode;
 
@@ -137,4 +137,4 @@ struct IDNode : public Node {
   DEG_DEPSNODE_DECLARE;
 };
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

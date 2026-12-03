@@ -36,7 +36,7 @@
 
 #include "FX_ui_common.hh" /* Self include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Panel Drag and Drop, Expansion Saving
@@ -266,4 +266,4 @@ PanelType *shaderfx_subpanel_register(ARegionType *region_type,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

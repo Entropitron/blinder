@@ -24,7 +24,7 @@
 
 #include "UI_resources.hh" /* IWYU pragma: export */
 
-namespace blender {
+namespace blinder {
 
 #define RNA_MAGIC ((int)~0)
 
@@ -756,4 +756,4 @@ BlenderRNA rna_blender_rna_create();
         double: -DBL_MAX)
 #endif
 
-}  // namespace blender
+}  // namespace blinder

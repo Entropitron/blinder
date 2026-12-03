@@ -19,7 +19,7 @@
 
 #include "UI_resources.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 NodeWarning::NodeWarning(const Report &report)
 {
@@ -88,4 +88,4 @@ bool warning_is_propagated(const NodeWarningPropagation propagation,
   return true;
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

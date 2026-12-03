@@ -34,7 +34,7 @@
 /** \name Curve/Surfaces Transform Creation
  * \{ */
 
-namespace blender::ed::transform::curves {
+namespace blinder::ed::transform::curves {
 
 void create_aligned_handles_masks(const bke::CurvesGeometry &curves,
                                   const Span<IndexMask> points_to_transform_per_attr,
@@ -781,4 +781,4 @@ TransConvertTypeInfo TransConvertType_Curves = {
     /*special_aftertrans_update*/ nullptr,
 };
 
-}  // namespace blender::ed::transform::curves
+}  // namespace blinder::ed::transform::curves

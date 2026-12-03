@@ -16,7 +16,7 @@
 #include <algorithm> /* For `min/max`. */
 #include <cmath>
 
-namespace blender {
+namespace blinder {
 
 #define LRT_OTHER_VERT(e, vt) ((vt) == (e)->v1 ? (e)->v2 : ((vt) == (e)->v2 ? (e)->v1 : nullptr))
 
@@ -1405,4 +1405,4 @@ void MOD_lineart_chain_find_silhouette_backdrop_objects(LineartData *ld)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

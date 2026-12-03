@@ -14,7 +14,7 @@
 #include <pxr/usd/usd/prim.h>
 #include <pxr/usd/usdGeom/nurbsCurves.h>
 
-namespace blender {
+namespace blinder {
 
 struct Curves;
 
@@ -46,4 +46,4 @@ class USDNurbsReader : public USDCurvesReader {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

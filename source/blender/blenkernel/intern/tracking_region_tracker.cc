@@ -22,7 +22,7 @@
 #include "libmv-capi.h"
 #include "tracking_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* **** utility functions for tracking **** */
 
@@ -378,4 +378,4 @@ void BKE_tracking_refine_marker(MovieClip *clip,
   IMB_freeImBuf(destination_ibuf);
 }
 
-}  // namespace blender
+}  // namespace blinder

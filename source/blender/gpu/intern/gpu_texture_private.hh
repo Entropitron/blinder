@@ -16,7 +16,7 @@
 
 #include "gpu_framebuffer_private.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 inline bool is_half_float(TextureFormat format)
 {
@@ -916,4 +916,4 @@ static inline TextureFormat to_texture_format(const GPUVertFormat *format)
   return TextureFormat(format->attrs[0].type.format);
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

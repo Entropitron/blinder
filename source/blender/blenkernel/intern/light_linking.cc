@@ -31,7 +31,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-namespace blender {
+namespace blinder {
 
 void BKE_light_linking_ensure(Object *object)
 {
@@ -589,4 +589,4 @@ void BKE_light_linking_select_receivers_of_emitter(const Main &bmain,
   DEG_id_tag_update(&scene->id, ID_RECALC_SELECT);
 }
 
-}  // namespace blender
+}  // namespace blinder

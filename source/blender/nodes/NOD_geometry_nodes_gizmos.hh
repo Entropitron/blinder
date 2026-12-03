@@ -17,7 +17,7 @@
 
 #include "BKE_compute_context_cache_fwd.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Object;
 struct NodesModifierData;
@@ -143,4 +143,4 @@ void apply_gizmo_change(bContext &C,
 bool value_node_has_gizmo(const bNodeTree &tree, const bNode &node);
 
 }  // namespace nodes::gizmos
-}  // namespace blender
+}  // namespace blinder

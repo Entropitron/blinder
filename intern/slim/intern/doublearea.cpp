@@ -62,7 +62,7 @@ static inline void doublearea_sort3(const Eigen::PlainObjectBase<DerivedX> &X,
     IX.col(2).setConstant(2); /* = Eigen::PlainObjectBase<DerivedIX>::Ones (IX.rows(),1);. */
   }
 
-  using namespace blender;
+  using namespace blinder;
   threading::parallel_for(
       IndexRange(num_outer), 16000, [&IX, &Y, &dim, &ascending](const IndexRange range) {
         for (const Index i : range) {
@@ -181,7 +181,7 @@ inline void doublearea(const Eigen::PlainObjectBase<Derivedl> &ul,
   doublearea_sort3(ul, 2, false, l, _);
   dblA.resize(l.rows(), 1);
 
-  using namespace blender;
+  using namespace blinder;
   threading::parallel_for(IndexRange(m), 1000, [&l, &dblA](const IndexRange range) {
     for (const Index i : range) {
       /* Kahan's Heron's formula. */

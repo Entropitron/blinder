@@ -10,7 +10,7 @@
 
 #include "error_handling.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 LibOCIOCPUProcessor::LibOCIOCPUProcessor(
     const OCIO_NAMESPACE::ConstCPUProcessorRcPtr &ocio_cpu_processor)
@@ -104,4 +104,4 @@ void LibOCIOCPUProcessor::apply_predivide(const PackedImage &image) const
   }
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

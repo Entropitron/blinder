@@ -26,7 +26,7 @@
 #  include "BLI_winstuff.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* No BKE or DNA includes! */
 
@@ -2672,4 +2672,4 @@ UnitConversion BKE_unit_preferred_conversion_get(const UnitSettings &settings, i
   return {unit->scalar, unit->bias};
 }
 
-}  // namespace blender
+}  // namespace blinder

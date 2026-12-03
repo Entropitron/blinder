@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 enum class ImColorMode : char {
   BW = 8,
@@ -17,4 +17,4 @@ enum class ImColorMode : char {
   RGBA = 32,
 };
 
-}  // namespace blender
+}  // namespace blinder

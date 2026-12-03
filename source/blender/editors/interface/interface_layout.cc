@@ -53,7 +53,7 @@
 #include "buttons/interface_textbox.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 struct ButtonItem;
 
@@ -6698,4 +6698,4 @@ EmbossType Layout::emboss_or_undefined() const
   return emboss_;
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

@@ -11,7 +11,7 @@
 
 #include "BKE_curves.hh"
 
-namespace blender::bke::curves::poly {
+namespace blinder::bke::curves::poly {
 
 static bool delta_dir(const float3 &pos, const float3 &next, float3 &r_delta_dir)
 {
@@ -215,4 +215,4 @@ void calculate_normals_minimum(const Span<float3> tangents,
   }
 }
 
-}  // namespace blender::bke::curves::poly
+}  // namespace blinder::bke::curves::poly

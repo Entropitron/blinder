@@ -26,7 +26,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 static void lightprobe_init_data(ID *id)
 {
@@ -311,4 +311,4 @@ int64_t BKE_lightprobe_grid_cache_frame_sample_count(const LightProbeGridCacheFr
   return result;
 }
 
-}  // namespace blender
+}  // namespace blinder

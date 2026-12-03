@@ -13,7 +13,7 @@
 
 #include "FN_field.hh"
 
-namespace blender::fn {
+namespace blinder::fn {
 
 /**
  * Utility class that makes it easier to evaluate fields.
@@ -218,4 +218,4 @@ GField make_field_constant_if_possible(GField field);
 
 /** \} */
 
-}  // namespace blender::fn
+}  // namespace blinder::fn

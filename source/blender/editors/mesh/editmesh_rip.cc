@@ -39,7 +39,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Local Utilities
@@ -1133,4 +1133,4 @@ void MESH_OT_rip(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

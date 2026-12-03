@@ -42,7 +42,7 @@
 
 #include "MOD_ui_common.hh"
 
-namespace blender {
+namespace blinder {
 
 struct MultiresRuntimeData {
   /* Cached subdivision surface descriptor, with topology and settings. */
@@ -479,4 +479,4 @@ ModifierTypeInfo modifierType_Multires = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

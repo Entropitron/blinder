@@ -22,7 +22,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* Struct for storing a path of verts walked over */
 struct VertNetInfo {
@@ -479,4 +479,4 @@ void BM_mesh_edgenet(BMesh *bm, const bool use_edge_tag, const bool use_new_face
   MEM_delete(vnet_info);
 }
 
-}  // namespace blender
+}  // namespace blinder

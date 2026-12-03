@@ -16,7 +16,7 @@
 #include "BLI_task_c.hh"
 #include "BLI_time.hh"
 
-namespace blender {
+namespace blinder {
 
 static const int64_t GROUP_COUNTS[] = {8, 64, 512, 4096, 32768, 262144, 1048576, 4194304};
 static const int64_t INDEX_COUNTS[] = {100000, 1000000, 10000000};
@@ -137,4 +137,4 @@ TEST(group_indices_performance, BuildGroupsFromIndices)
                          make_clustered_indices);
 }
 
-}  // namespace blender
+}  // namespace blinder

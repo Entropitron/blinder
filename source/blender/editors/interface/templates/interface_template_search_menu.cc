@@ -51,7 +51,7 @@
 
 #include <fmt/format.h>
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Menu Search Template Implementation
@@ -1172,4 +1172,4 @@ void uiTemplateMenuSearch(Layout *layout)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

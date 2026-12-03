@@ -10,7 +10,7 @@
 
 #include "FN_multi_function.hh"
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 class Variable;
 class Instruction;
@@ -533,4 +533,4 @@ inline const MultiFunction &Procedure::construct_function(Args &&...args)
 
 /** \} */
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

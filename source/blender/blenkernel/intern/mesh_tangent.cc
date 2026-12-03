@@ -25,7 +25,7 @@
 /** \name Mesh Tangent Calculations (Single Layer)
  * \{ */
 
-namespace blender::bke::mesh {
+namespace blinder::bke::mesh {
 
 struct MeshToTangentQuadsTris {
   Span<float3> positions;
@@ -393,6 +393,6 @@ Array<float4> calc_orco_tangents(const Span<float3> vert_positions,
   return results;
 }
 
-}  // namespace blender::bke::mesh
+}  // namespace blinder::bke::mesh
 
 /** \} */

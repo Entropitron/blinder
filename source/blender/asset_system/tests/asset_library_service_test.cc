@@ -20,7 +20,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::asset_system::tests {
+namespace blinder::asset_system::tests {
 
 const UUID UUID_POSES_ELLIE("df60e1f6-2259-475b-93d9-69a1b4a8db78");
 
@@ -32,7 +32,7 @@ class AssetLibraryServiceTest : public bke::BlenderGTestBase {
 
   void SetUp() override
   {
-    const std::string test_files_dir = blender::tests::flags_test_asset_dir();
+    const std::string test_files_dir = blinder::tests::flags_test_asset_dir();
     if (test_files_dir.empty()) {
       FAIL();
     }
@@ -389,4 +389,4 @@ TEST_F(AssetLibraryServiceTest,
   }
 }
 
-}  // namespace blender::asset_system::tests
+}  // namespace blinder::asset_system::tests

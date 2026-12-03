@@ -8,7 +8,7 @@
 
 #include "intern/bpy_rna.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup pythonintern
@@ -28,4 +28,4 @@ extern char pyrna_struct_driver_remove_doc[];
 [[nodiscard]] PyObject *pyrna_struct_driver_add(BPy_StructRNA *self, PyObject *args);
 [[nodiscard]] PyObject *pyrna_struct_driver_remove(BPy_StructRNA *self, PyObject *args);
 
-}  // namespace blender
+}  // namespace blinder

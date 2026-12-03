@@ -7,7 +7,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 /**
  * \param path: The path to check against.
@@ -40,4 +40,4 @@ struct AutoExec_Params {
  */
 bool BKE_autoexec_default_trust_source(const char *path, const AutoExec_Params &params);
 
-}  // namespace blender
+}  // namespace blinder

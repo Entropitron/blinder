@@ -12,7 +12,7 @@
 #include "BLI_rand_c.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 #define SIZE 1024
 
@@ -210,4 +210,4 @@ TEST(heap, ReInsertRandom2048)
   random_heap_reinsert_helper(2048, 5321);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -67,7 +67,7 @@
 #include "BLI_function_ref.hh"
 #include "BLI_mutex.hh"
 
-namespace blender {
+namespace blinder {
 
 class CacheMutex {
  private:
@@ -119,4 +119,4 @@ class CacheMutex {
   void ensure_impl(FunctionRef<void()> compute_cache);
 };
 
-}  // namespace blender
+}  // namespace blinder

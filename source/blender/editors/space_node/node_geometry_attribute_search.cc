@@ -39,7 +39,7 @@
 
 #include "node_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 using nodes::eval_log::GeometryAttributeInfo;
 
@@ -273,4 +273,4 @@ void node_geometry_add_attribute_search_button(const bContext & /*C*/,
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

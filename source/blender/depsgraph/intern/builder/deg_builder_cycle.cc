@@ -23,7 +23,7 @@
 #include "intern/depsgraph.hh"
 #include "intern/depsgraph_relation.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"depsgraph"};
 
@@ -218,4 +218,4 @@ void deg_graph_detect_cycles(Depsgraph *graph)
 }
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

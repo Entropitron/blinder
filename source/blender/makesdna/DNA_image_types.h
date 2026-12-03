@@ -15,7 +15,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 struct ImageRuntime;
@@ -262,4 +262,4 @@ struct Image {
   bke::ImageRuntime *runtime = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

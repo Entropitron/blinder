@@ -13,7 +13,7 @@
 
 #include "BLI_implicit_sharing.hh"
 
-namespace blender::implicit_sharing {
+namespace blinder::implicit_sharing {
 
 class MEMFreeImplicitSharing : public ImplicitSharingInfo {
  public:
@@ -116,4 +116,4 @@ void *resize_trivial_array_impl(void *old_data,
 }
 
 }  // namespace detail
-}  // namespace blender::implicit_sharing
+}  // namespace blinder::implicit_sharing

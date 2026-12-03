@@ -24,7 +24,7 @@
 #  include <internal/pycore_code.h>
 #endif
 
-namespace blender {
+namespace blinder {
 
 #ifdef USE_BYTECODE_SECURE
 
@@ -245,4 +245,4 @@ bool BPY_driver_secure_bytecode_test_ex(PyObject *expr_code,
 
 #endif /* USE_BYTECODE_SECURE */
 
-};  // namespace blender
+};  // namespace blinder

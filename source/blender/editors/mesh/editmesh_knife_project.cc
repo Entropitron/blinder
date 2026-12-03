@@ -37,7 +37,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 static void knifeproject_poly_from_object(const bContext *C,
                                           Object *ob,
@@ -168,4 +168,4 @@ void MESH_OT_knife_project(wmOperatorType *ot)
                   "Cut through all faces, not just visible ones");
 }
 
-}  // namespace blender
+}  // namespace blinder

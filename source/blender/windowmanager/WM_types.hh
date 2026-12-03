@@ -119,7 +119,7 @@
 
 struct CLG_LogRef;
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct ImBuf;
@@ -1565,4 +1565,4 @@ extern CLG_LogRef *WM_LOG_TOOL_GIZMO;
 extern CLG_LogRef *WM_LOG_MSGBUS_PUB;
 extern CLG_LogRef *WM_LOG_MSGBUS_SUB;
 
-}  // namespace blender
+}  // namespace blinder

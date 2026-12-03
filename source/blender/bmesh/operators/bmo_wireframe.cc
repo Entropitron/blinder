@@ -16,7 +16,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 void bmo_wireframe_exec(BMesh *bm, BMOperator *op)
 {
@@ -52,4 +52,4 @@ void bmo_wireframe_exec(BMesh *bm, BMOperator *op)
   BMO_slot_buffer_from_enabled_hflag(bm, op, op->slots_out, "faces.out", BM_FACE, BM_ELEM_TAG);
 }
 
-}  // namespace blender
+}  // namespace blinder

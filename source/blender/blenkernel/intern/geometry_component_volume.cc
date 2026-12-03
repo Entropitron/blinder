@@ -10,7 +10,7 @@
 #include "BKE_lib_id.hh"
 #include "BKE_volume.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /* -------------------------------------------------------------------- */
 /** \name Geometry Component Implementation
@@ -105,4 +105,4 @@ void VolumeComponent::count_memory(MemoryCounter &memory) const
 
 /** \} */
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

@@ -159,7 +159,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static RecentFile *wm_file_history_find(const char *filepath);
 static void wm_history_file_free(RecentFile *recent);
@@ -2906,7 +2906,7 @@ static wmOperatorStatus wm_userpref_revert_invoke(bContext *C,
                                 IFACE_("Revert to Saved Preferences"),
                                 IFACE_("Reload preferences from the last saved state"),
                                 IFACE_("Revert"),
-                                blender::ui::AlertIcon::Warning,
+                                blinder::ui::AlertIcon::Warning,
                                 false);
 }
 
@@ -3453,7 +3453,7 @@ static std::string wm_open_mainfile_get_description(bContext * /*C*/,
   const time_t ts_now = time(nullptr);
   const tm now_tm = date_string::localtime_safe(ts_now);
   const char *lang = BLT_lang_get();
-  std::string modified_s = blender::date_string::datetime(mod_time,
+  std::string modified_s = blinder::date_string::datetime(mod_time,
                                                           lang,
                                                           date_string::DateFormat(U.date_format),
                                                           date_string::TimeFormat(U.time_format),
@@ -5345,4 +5345,4 @@ bool wm_operator_close_file_dialog_if_needed(bContext *C,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

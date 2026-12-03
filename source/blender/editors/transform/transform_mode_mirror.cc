@@ -24,7 +24,7 @@
 
 #include "transform_mode.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform (Mirror)
@@ -254,4 +254,4 @@ TransModeInfo TransMode_mirror = {
     /*status_fn*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

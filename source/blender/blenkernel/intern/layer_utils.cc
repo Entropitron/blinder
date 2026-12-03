@@ -19,7 +19,7 @@
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Selected Object Array
@@ -303,4 +303,4 @@ Object *BKE_view_layer_edit_object_get(const ViewLayer *view_layer)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

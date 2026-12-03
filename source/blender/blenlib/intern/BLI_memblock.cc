@@ -20,7 +20,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 #define CHUNK_LIST_SIZE 16
 
@@ -184,4 +184,4 @@ void *BLI_memblock_elem_get(BLI_memblock *mblk, int chunk, int elem)
   return static_cast<char *>(mblk->chunk_list[chunk]) + mblk->elem_size * elem;
 }
 
-}  // namespace blender
+}  // namespace blinder

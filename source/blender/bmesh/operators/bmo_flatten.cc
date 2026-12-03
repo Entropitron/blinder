@@ -17,7 +17,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 static float3 compute_centroid(Span<BMVert *> verts)
 {
@@ -171,4 +171,4 @@ void bmo_flatten_exec(BMesh *bm, BMOperator *op)
   MEM_delete(edge_group_index);
 }
 
-}  // namespace blender
+}  // namespace blinder

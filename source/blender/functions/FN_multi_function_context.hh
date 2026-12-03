@@ -16,7 +16,7 @@
 
 #include "FN_user_data.hh"
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 class Context;
 class ContextBuilder;
@@ -55,4 +55,4 @@ inline Context::Context(ContextBuilder &builder)
   *this = builder.context_;
 }
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

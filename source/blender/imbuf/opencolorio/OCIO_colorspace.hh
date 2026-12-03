@@ -7,7 +7,7 @@
 #include "BLI_span.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class CPUProcessor;
 
@@ -88,4 +88,4 @@ inline StringRef interop_id_drop_namespace(const StringRef interop_id)
   return (colon == StringRef::not_found) ? interop_id : interop_id.drop_prefix(colon + 1);
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

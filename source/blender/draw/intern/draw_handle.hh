@@ -41,7 +41,7 @@
 /* ObjectKey */
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 struct DupliCacheManager;
 
@@ -585,4 +585,4 @@ class ObjectKey {
 
 };  // namespace draw
 
-}  // namespace blender
+}  // namespace blinder

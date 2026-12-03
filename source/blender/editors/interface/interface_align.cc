@@ -19,7 +19,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /**
  * This struct stores a (simplified) 2D representation of all buttons of a same align group,
@@ -508,4 +508,4 @@ int button_align_opposite_to_area_align_get(const ARegion *region)
   return 0;
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

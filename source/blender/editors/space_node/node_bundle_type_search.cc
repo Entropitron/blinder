@@ -27,7 +27,7 @@
 
 #include "node_intern.hh"
 
-namespace blender::ed::space_node {
+namespace blinder::ed::space_node {
 
 struct BundleTypeSocketSearchData {
   int32_t node_id;
@@ -164,4 +164,4 @@ void node_bundle_type_add_string_search_button(const bContext & /*C*/,
                              nullptr);
 }
 
-}  // namespace blender::ed::space_node
+}  // namespace blinder::ed::space_node

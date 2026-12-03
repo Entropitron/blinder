@@ -58,7 +58,7 @@
 
 #include "screen_intern.hh" /* own module include */
 
-namespace blender {
+namespace blinder {
 
 /* adds no space data */
 static ScrArea *screen_addarea_ex(ScrAreaMap *area_map,
@@ -2199,4 +2199,4 @@ wmWindow *ED_screen_window_find(const bScreen *screen, const wmWindowManager *wm
   return nullptr;
 }
 
-}  // namespace blender
+}  // namespace blinder

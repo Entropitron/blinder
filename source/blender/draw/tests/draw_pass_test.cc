@@ -16,7 +16,7 @@
 
 #include <bitset>
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static void test_draw_pass_all_commands()
 {
@@ -645,4 +645,4 @@ static void test_draw_submit_only()
 }
 DRAW_TEST(draw_submit_only)
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

@@ -10,7 +10,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender::asset_system::utils {
+namespace blinder::asset_system::utils {
 
 /**
  * Returns a normalized directory path with a trailing slash, and a maximum length of #PATH_MAX.
@@ -28,4 +28,4 @@ std::string resolve_directory_path(StringRef directory);
  */
 std::string resolve_path(StringRefNull path, int64_t max_len = StringRef::not_found);
 
-}  // namespace blender::asset_system::utils
+}  // namespace blinder::asset_system::utils

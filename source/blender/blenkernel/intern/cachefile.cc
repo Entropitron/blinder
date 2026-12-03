@@ -47,7 +47,7 @@
 #  include "usd_api_modifier.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 static void cachefile_handle_free(CacheFile *cache_file);
 
@@ -443,4 +443,4 @@ void BKE_cachefile_remove_layer(CacheFile *cache_file, CacheFileLayer *layer)
   MEM_delete(layer);
 }
 
-}  // namespace blender
+}  // namespace blinder

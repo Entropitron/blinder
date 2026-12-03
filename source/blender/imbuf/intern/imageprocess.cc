@@ -13,7 +13,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Alpha-under
@@ -61,4 +61,4 @@ void IMB_alpha_under_color_byte(uchar *rect, int x, int y, const float backcol[3
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

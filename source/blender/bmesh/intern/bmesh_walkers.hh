@@ -12,7 +12,7 @@
 
 #include "BLI_set.hh"
 
-namespace blender {
+namespace blinder {
 
 /*
  * NOTE: do NOT modify topology while walking a mesh!
@@ -194,4 +194,4 @@ enum {
 /* use with BMW_init, so as not to confuse with restrict flags */
 #define BMW_NIL_LAY 0
 
-}  // namespace blender
+}  // namespace blinder

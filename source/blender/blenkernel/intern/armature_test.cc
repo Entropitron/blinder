@@ -26,7 +26,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 static const float FLOAT_EPSILON = 1.2e-7;
 
@@ -625,4 +625,4 @@ TEST_F(PoseBoneIndexTest, pose_rebuild_test)
   EXPECT_EQ(armature_generation_count, object_generation_count);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

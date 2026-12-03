@@ -41,7 +41,7 @@
 
 #include "bpy_rna.hh"
 
-namespace blender {
+namespace blinder {
 
 static Main *pyrna_bmain_FromPyObject(PyObject *obj)
 {
@@ -1162,4 +1162,4 @@ PyMethodDef BPY_rna_id_collection_orphans_purge_method_def = {
 #  endif
 #endif
 
-}  // namespace blender
+}  // namespace blinder

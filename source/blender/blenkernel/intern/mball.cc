@@ -57,7 +57,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 static void metaball_init_data(ID *id)
 {
@@ -647,7 +647,7 @@ bool BKE_mball_select_swap_multi_ex(const Span<Base *> bases)
 
 void BKE_mball_data_update(Depsgraph *depsgraph, Scene *scene, Object *ob)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   BLI_assert(ob->type == OB_MBALL);
 
   BKE_object_free_derived_caches(ob);
@@ -681,4 +681,4 @@ void BKE_mball_data_update(Depsgraph *depsgraph, Scene *scene, Object *ob)
   ob->runtime->geometry_set_eval = new GeometrySet(GeometrySet::from_mesh(mesh));
 };
 
-}  // namespace blender
+}  // namespace blinder

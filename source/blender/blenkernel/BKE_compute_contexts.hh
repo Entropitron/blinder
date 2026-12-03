@@ -22,7 +22,7 @@
 
 #include "NOD_geometry_nodes_closure_location.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bNode;
 struct bNodeTree;
@@ -280,4 +280,4 @@ class ShaderComputeContext : public ComputeContext {
 };
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

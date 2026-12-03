@@ -11,7 +11,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_offset_indices.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ReportList;
 struct Mesh;
@@ -59,4 +59,4 @@ Array<float4> calc_orco_tangents(Span<float3> vert_positions,
                                  Span<float3> vert_orco);
 
 }  // namespace bke::mesh
-}  // namespace blender
+}  // namespace blinder

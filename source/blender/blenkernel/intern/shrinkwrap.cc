@@ -41,7 +41,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* for timing... */
 #if 0
@@ -87,7 +87,7 @@ bool BKE_shrinkwrap_needs_normals(int shrinkType, int shrinkMode)
 bool BKE_shrinkwrap_init_tree(
     ShrinkwrapTreeData *data, Mesh *mesh, int shrinkType, int shrinkMode, bool force_normals)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   *data = {};
 
   if (mesh == nullptr) {
@@ -1286,7 +1286,7 @@ static void shrinkwrap_calc_nearest_surface_point(ShrinkwrapCalcData *calc)
 
 static Array<float3> shrinkwrap_calc_subdivided_positions(Mesh *mesh, const int subdivision_level)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
 
   Array<float3> positions = mesh->vert_positions();
 
@@ -1400,7 +1400,7 @@ void shrinkwrapParams_deform(const ShrinkwrapParams &params,
                              const int defgrp_index,
                              const MutableSpan<float3> positions)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
 
   ShrinkwrapCalcData calc = NULL_ShrinkwrapCalcData;
   /* Convert params struct to use the same struct and function used with meshes. */
@@ -1508,4 +1508,4 @@ void BKE_shrinkwrap_remesh_target_project(Mesh *src_me, Mesh *target_me, Object 
   src_me->tag_positions_changed();
 }
 
-}  // namespace blender
+}  // namespace blinder

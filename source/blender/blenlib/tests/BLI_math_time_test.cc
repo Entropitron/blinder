@@ -6,7 +6,7 @@
 
 #include "BLI_math_time.hh"
 
-namespace blender {
+namespace blinder {
 
 TEST(math_time, SecondsExplode)
 {
@@ -38,4 +38,4 @@ TEST(math_time, SecondsExplode)
   EXPECT_NEAR(9369.0, r_milliseconds, epsilon);
 }
 
-}  // namespace blender
+}  // namespace blinder

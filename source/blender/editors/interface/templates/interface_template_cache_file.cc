@@ -28,7 +28,7 @@
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 void template_cache_file_velocity(Layout *layout, PointerRNA *fileptr)
 {
@@ -206,4 +206,4 @@ void template_cache_file(Layout *layout,
 #endif
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

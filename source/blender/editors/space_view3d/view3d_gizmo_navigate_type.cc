@@ -37,7 +37,7 @@
 
 #include "view3d_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Radius of the entire background. */
 #define WIDGET_RADIUS ((U.gizmo_size_navigate_v3d / 2.0f) * UI_SCALE_FAC)
@@ -377,4 +377,4 @@ void VIEW3D_GT_navigate_rotate(wmGizmoType *gzt)
   gzt->struct_size = sizeof(wmGizmo);
 }
 
-}  // namespace blender
+}  // namespace blinder

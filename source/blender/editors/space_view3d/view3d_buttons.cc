@@ -81,7 +81,7 @@
 
 #include "view3d_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform Panel Types
@@ -937,11 +937,11 @@ static CurvesSelectionStatus init_curves_selection_status(const bke::CurvesGeome
 }
 
 template<typename T>
-static StatusValue<T> init_status_from_attribute(const blender::VArray<T> &attribute,
-                                                 const blender::IndexMask &selection,
+static StatusValue<T> init_status_from_attribute(const blinder::VArray<T> &attribute,
+                                                 const blinder::IndexMask &selection,
                                                  const T &default_value)
 {
-  using namespace blender;
+  using namespace blinder;
   if (!attribute) {
     if (selection.is_empty()) {
       return {T(0), T(0)};
@@ -967,9 +967,9 @@ static StatusValue<T> init_status_from_attribute(const blender::VArray<T> &attri
 }
 
 static CurvesSelectionStatus init_grease_pencil_selection_status(
-    const blender::bke::CurvesGeometry &curves)
+    const blinder::bke::CurvesGeometry &curves)
 {
-  using namespace blender;
+  using namespace blinder;
   using namespace ed::curves;
 
   if (curves.is_empty()) {
@@ -2992,7 +2992,7 @@ static void handle_curves_resolution(bContext *C, void * /*arg1*/, void * /*arg2
 
 static void handle_curves_aspect_ratio(bContext *C, void * /*arg1*/, void * /*arg2*/)
 {
-  using namespace blender;
+  using namespace blinder;
 
   apply_to_active_object(
       C,
@@ -3012,7 +3012,7 @@ static void handle_curves_aspect_ratio(bContext *C, void * /*arg1*/, void * /*ar
 
 static void handle_curves_softness(bContext *C, void * /*arg1*/, void * /*arg2*/)
 {
-  using namespace blender;
+  using namespace blinder;
 
   apply_to_active_object(
       C,
@@ -3029,7 +3029,7 @@ static void handle_curves_softness(bContext *C, void * /*arg1*/, void * /*arg2*/
 
 static void handle_curves_u_scale(bContext *C, void * /*arg1*/, void * /*arg2*/)
 {
-  using namespace blender;
+  using namespace blinder;
 
   apply_to_active_object(
       C,
@@ -3048,7 +3048,7 @@ static void handle_curves_u_scale(bContext *C, void * /*arg1*/, void * /*arg2*/)
 
 static void handle_curves_fill_opacity(bContext *C, void * /*arg1*/, void * /*arg2*/)
 {
-  using namespace blender;
+  using namespace blinder;
 
   apply_to_active_object(
       C,
@@ -3068,7 +3068,7 @@ static void handle_curves_fill_opacity(bContext *C, void * /*arg1*/, void * /*ar
 
 static void handle_curves_end_cap(bContext *C, void * /*arg1*/, void * /*arg2*/)
 {
-  using namespace blender;
+  using namespace blinder;
 
   apply_to_active_object(
       C,
@@ -3090,7 +3090,7 @@ static void handle_curves_end_cap(bContext *C, void * /*arg1*/, void * /*arg2*/)
 
 static void handle_curves_start_cap(bContext *C, void * /*arg1*/, void * /*arg2*/)
 {
-  using namespace blender;
+  using namespace blinder;
 
   apply_to_active_object(
       C,
@@ -3169,7 +3169,7 @@ constexpr std::array<EnumPropertyItem, 2> enum_grease_pencil_cap_items{{
 static void grease_pencil_cap_menu(bContext * /*C*/, ui::Layout *layout, void *cap_type_p)
 {
   ui::Block *block = layout->block();
-  blender::ui::block_layout_set_current(block, layout);
+  blinder::ui::block_layout_set_current(block, layout);
   layout->column(false);
 
   for (const EnumPropertyItem &item : enum_grease_pencil_cap_items) {
@@ -3552,4 +3552,4 @@ void VIEW3D_OT_object_mode_pie_or_toggle(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
  * \ingroup bli
  */
 
-namespace blender {
+namespace blinder {
 
 /** Opaque structure containing pre-parsed data for evaluation. */
 struct ExprPyLike_Parsed;
@@ -58,4 +58,4 @@ eExprPyLike_EvalStatus BLI_expr_pylike_eval(struct ExprPyLike_Parsed *expr,
                                             int param_values_len,
                                             double *r_result);
 
-}  // namespace blender
+}  // namespace blinder

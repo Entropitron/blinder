@@ -9,7 +9,7 @@
 #include "NOD_socket_items.hh"
 #include "NOD_socket_items_name_util.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 /**
  * Makes it possible to use various functions (e.g. the ones in `NOD_socket_items.hh`) for format
@@ -100,4 +100,4 @@ struct FormatStringItemsAccessor : public socket_items::SocketItemsAccessorDefau
   }
 };
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

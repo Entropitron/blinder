@@ -14,7 +14,7 @@
 
 #include "bpy_app_build_options.hh"
 
-namespace blender {
+namespace blinder {
 
 static PyTypeObject BlenderAppBuildOptionsType;
 
@@ -381,4 +381,4 @@ PyObject *BPY_app_build_options_struct()
   return ret;
 }
 
-}  // namespace blender
+}  // namespace blinder

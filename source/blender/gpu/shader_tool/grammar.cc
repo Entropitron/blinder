@@ -14,7 +14,7 @@
 #include "token.hh"
 #include "token_stream.hh"
 
-namespace blender::gpu::shader::parser {
+namespace blinder::gpu::shader::parser {
 
 #define EXPRESSION_TOKENS \
   Ampersand: \
@@ -1145,4 +1145,4 @@ void ParserBase::build_scope_tree(ErrorHandler &err_handler)
   update_string_view();
 }
 
-}  // namespace blender::gpu::shader::parser
+}  // namespace blinder::gpu::shader::parser

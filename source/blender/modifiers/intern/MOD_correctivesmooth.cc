@@ -51,7 +51,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ModifierData *md)
 {
@@ -866,4 +866,4 @@ ModifierTypeInfo modifierType_CorrectiveSmooth = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

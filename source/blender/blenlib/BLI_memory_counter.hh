@@ -13,7 +13,7 @@
 #include "BLI_memory_counter_fwd.hh"
 #include "BLI_set.hh"
 
-namespace blender::memory_counter {
+namespace blinder::memory_counter {
 
 class MemoryCount {
  public:
@@ -67,4 +67,4 @@ class MemoryCounter : NonCopyable, NonMovable {
   void add_shared(const ImplicitSharingInfo *sharing_info, const int64_t bytes);
 };
 
-}  // namespace blender::memory_counter
+}  // namespace blinder::memory_counter

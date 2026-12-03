@@ -24,7 +24,7 @@
 
 #include "bmesh_intersect_edges.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 // #define INTERSECT_EDGES_DEBUG
 
@@ -1054,4 +1054,4 @@ bool BM_mesh_intersect_edges(
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

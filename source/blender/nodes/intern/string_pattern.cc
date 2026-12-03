@@ -10,7 +10,7 @@
 
 #include "NOD_string_pattern.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 const EnumPropertyItem string_pattern_mode_items[] = {
     {int(StringPatternMode::Exact),
@@ -35,7 +35,7 @@ std::optional<StringPattern> StringPattern::from_str(StringPatternMode mode,
     case StringPatternMode::Exact: {
       return StringPattern(pattern, Exact{pattern});
     }
-    case blender::nodes::StringPatternMode::Wildcard: {
+    case blinder::nodes::StringPatternMode::Wildcard: {
       const int wildcard_count = Span(pattern.data(), pattern.size()).count('*');
       if (wildcard_count == 0) {
         return StringPattern(pattern, Exact{pattern});
@@ -59,4 +59,4 @@ bool StringPattern::match(const StringRef query) const
   return std::visit([&](const auto &variant) { return variant.match(query); }, variant_);
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

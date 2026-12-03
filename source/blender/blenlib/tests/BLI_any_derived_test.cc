@@ -6,7 +6,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 class AnyVirtualTestBase {
  public:
@@ -72,4 +72,4 @@ TEST(any_virtual, Const)
   EXPECT_EQ(a->value, 10);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

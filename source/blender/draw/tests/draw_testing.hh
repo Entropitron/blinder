@@ -4,7 +4,7 @@
 
 #include "gpu_testing.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* Base class for draw test cases. It will setup and tear down the GPU part around each test. */
 #ifdef WITH_OPENGL_BACKEND
@@ -60,4 +60,4 @@ class DrawVulkanTest : public gpu::GPUVulkanTest {
   DRAW_METAL_TEST(test_name) \
   DRAW_VULKAN_TEST(test_name)
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

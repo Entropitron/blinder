@@ -27,7 +27,7 @@
 
 #include "gl_debug.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"gpu.debug"};
 
@@ -555,4 +555,4 @@ void GLContext::debug_unbind_all_ssbo()
 /** \} */
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

@@ -9,7 +9,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(pool, DefaultConstructor)
 {
@@ -52,4 +52,4 @@ TEST(pool, Reuse)
   }
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

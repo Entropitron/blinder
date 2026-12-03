@@ -23,7 +23,7 @@
 #include "WM_api.hh"
 #include "wm_window.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Render
@@ -180,4 +180,4 @@ bool RenderDisplay::test_break()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -26,7 +26,7 @@
 #include "node_geometry_util.hh"
 #include "shader/node_shader_util.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_repeat_cc {
 
@@ -367,4 +367,4 @@ MutableSpan<NodeRepeatItem> NodeGeometryRepeatOutput::items_span()
   return MutableSpan<NodeRepeatItem>(items, items_num);
 }
 
-}  // namespace blender
+}  // namespace blinder

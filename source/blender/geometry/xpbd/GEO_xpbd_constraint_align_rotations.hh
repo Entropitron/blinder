@@ -7,7 +7,7 @@
 #include "BLI_math_quaternion.hh"
 #include "BLI_math_vector.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 struct AlignRotationsConstraintResult {
   float4 delta_lambda;
@@ -59,4 +59,4 @@ inline AlignRotationsConstraintResult evaluate_align_rotations_constraint(
   return {delta_lambda, offset0, offset1, error_squared};
 }
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

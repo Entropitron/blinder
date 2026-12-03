@@ -26,7 +26,7 @@
 
 #include "transform_mode.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform (Tilt)
@@ -114,4 +114,4 @@ TransModeInfo TransMode_tilt = {
     /*status_fn*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

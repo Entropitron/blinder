@@ -14,7 +14,7 @@
 
 #include <epoxy/gl.h>
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class GLIndexBuf : public IndexBuf {
   friend class GLBatch;
@@ -70,4 +70,4 @@ static inline GLenum to_gl(GPUIndexBufType type)
   return (type == GPU_INDEX_U32) ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT;
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

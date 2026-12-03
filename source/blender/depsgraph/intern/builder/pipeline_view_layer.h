@@ -10,15 +10,15 @@
 
 #include "pipeline.h"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 class ViewLayerBuilderPipeline : public AbstractBuilderPipeline {
  public:
-  ViewLayerBuilderPipeline(blender::Depsgraph *graph);
+  ViewLayerBuilderPipeline(blinder::Depsgraph *graph);
 
  protected:
   void build_nodes(DepsgraphNodeBuilder &node_builder) override;
   void build_relations(DepsgraphRelationBuilder &relation_builder) override;
 };
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

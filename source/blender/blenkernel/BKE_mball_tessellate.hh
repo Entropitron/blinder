@@ -7,7 +7,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Object;
@@ -18,4 +18,4 @@ Mesh *BKE_mball_polygonize(Depsgraph *depsgraph, Scene *scene, Object *ob);
 
 void BKE_mball_cubeTable_free();
 
-}  // namespace blender
+}  // namespace blinder

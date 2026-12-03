@@ -26,7 +26,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 AssetMetaData *BKE_asset_metadata_create()
 {
@@ -171,7 +171,7 @@ void BKE_asset_metadata_catalog_id_set(AssetMetaData *asset_data,
 
 void BKE_asset_metadata_idprop_ensure(AssetMetaData *asset_data, IDProperty *prop)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   if (!asset_data->properties) {
     asset_data->properties = idprop::create_group("AssetMetaData.properties").release();
   }
@@ -235,4 +235,4 @@ void BKE_asset_metadata_read(BlendDataReader *reader, AssetMetaData *asset_data)
   BLI_assert(asset_data->tags.count() == asset_data->tot_tags);
 }
 
-}  // namespace blender
+}  // namespace blinder

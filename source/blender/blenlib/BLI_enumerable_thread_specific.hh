@@ -20,7 +20,7 @@
 
 #include "BLI_utility_mixins.hh"
 
-namespace blender::threading {
+namespace blinder::threading {
 
 #ifndef WITH_TBB
 namespace enumerable_thread_specific_utils {
@@ -109,4 +109,4 @@ template<typename T> class EnumerableThreadSpecific : NonCopyable, NonMovable {
 #endif /* WITH_TBB */
 };
 
-}  // namespace blender::threading
+}  // namespace blinder::threading

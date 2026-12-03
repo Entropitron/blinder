@@ -10,7 +10,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct ScrArea;
 struct bContext;
@@ -74,4 +74,4 @@ enum {
 };
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

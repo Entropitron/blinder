@@ -56,7 +56,7 @@
 
 #include "BLF_api.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Supporting transform features could be removed if the actual transform system is used.
@@ -1497,4 +1497,4 @@ void VIEW3D_OT_ruler_remove(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

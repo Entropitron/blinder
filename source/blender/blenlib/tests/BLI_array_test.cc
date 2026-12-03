@@ -11,7 +11,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(array, DefaultConstructor)
 {
@@ -316,4 +316,4 @@ TEST(array, ConstructZeroVector)
   EXPECT_EQ(array[0], vec);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

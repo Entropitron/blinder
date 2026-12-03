@@ -28,7 +28,7 @@
 #include "DNA_curve_types.h"
 #include "DNA_lattice_types.h"
 
-namespace blender::bke::compare_geometry {
+namespace blinder::bke::compare_geometry {
 
 static CLG_LogRef LOG = {"geometry.compare"};
 
@@ -1228,4 +1228,4 @@ std::optional<GeoMismatch> compare_grease_pencil(const GreasePencil &grease_penc
   return std::nullopt;
 }
 
-}  // namespace blender::bke::compare_geometry
+}  // namespace blinder::bke::compare_geometry

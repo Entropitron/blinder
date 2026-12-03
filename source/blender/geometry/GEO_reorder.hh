@@ -20,7 +20,7 @@
 #include "BKE_curves.hh"
 #include "BKE_geometry_set.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 const MultiValueMap<bke::GeometryComponent::Type, bke::AttrDomain> &
 components_supported_reordering();
@@ -56,4 +56,4 @@ std::optional<Array<int>> sort_indices_by_weights(int domain_size,
                                                   const VArray<int> &group_id,
                                                   const VArray<float> &weight);
 
-};  // namespace blender::geometry
+};  // namespace blinder::geometry

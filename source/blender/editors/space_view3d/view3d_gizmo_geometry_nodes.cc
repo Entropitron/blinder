@@ -47,7 +47,7 @@
 
 #include "view3d_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace ed::view3d::geometry_nodes_gizmos {
 namespace eval_log = nodes::eval_log;
@@ -1121,7 +1121,7 @@ static void WIDGETGROUP_geometry_nodes_draw_prepare(const bContext * /*C*/,
 
 void VIEW3D_GGT_geometry_nodes(wmGizmoGroupType *gzgt)
 {
-  using namespace blender::ed::view3d::geometry_nodes_gizmos;
+  using namespace blinder::ed::view3d::geometry_nodes_gizmos;
 
   gzgt->name = "Geometry Nodes Widgets";
   gzgt->idname = "VIEW3D_GGT_geometry_nodes";
@@ -1135,4 +1135,4 @@ void VIEW3D_GGT_geometry_nodes(wmGizmoGroupType *gzgt)
   gzgt->draw_prepare = WIDGETGROUP_geometry_nodes_draw_prepare;
 }
 
-}  // namespace blender
+}  // namespace blinder

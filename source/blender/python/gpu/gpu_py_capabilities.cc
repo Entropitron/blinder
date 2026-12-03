@@ -16,7 +16,7 @@
 #include "gpu_py.hh"
 #include "gpu_py_capabilities.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Functions
@@ -543,4 +543,4 @@ PyObject *bpygpu_capabilities_init()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

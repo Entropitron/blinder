@@ -57,7 +57,7 @@
 #include "FN_lazy_function_graph_executor.hh"
 #include "FN_lazy_function_graph_executor_generic.hh"
 
-namespace blender::fn::lazy_function::generic_graph_executor {
+namespace blinder::fn::lazy_function::generic_graph_executor {
 
 enum class NodeScheduleState : uint8_t {
   /**
@@ -1500,4 +1500,4 @@ inline void GenericGraphExecutor::execute_node(const FunctionNode &node,
   }
 }
 
-}  // namespace blender::fn::lazy_function::generic_graph_executor
+}  // namespace blinder::fn::lazy_function::generic_graph_executor

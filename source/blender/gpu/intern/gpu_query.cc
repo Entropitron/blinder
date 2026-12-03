@@ -8,10 +8,10 @@
 
 #include "gpu_query.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 /* TODO(fclem): Make the associated C-API to use inside DRW profiler. */
 
-}  // namespace blender
+}  // namespace blinder

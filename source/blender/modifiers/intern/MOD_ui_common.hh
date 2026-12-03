@@ -17,7 +17,7 @@
 
 #include "DEG_depsgraph_build.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ARegionType;
 struct Panel;
@@ -69,4 +69,4 @@ PanelType *modifier_subpanel_register(ARegionType *region_type,
                                       PanelDrawFn draw,
                                       PanelType *parent);
 
-}  // namespace blender
+}  // namespace blinder

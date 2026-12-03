@@ -14,7 +14,7 @@
 
 #include "GEO_merge_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 enum Flag {
   OnStack = 1,
@@ -330,4 +330,4 @@ bke::CurvesGeometry curves_merge_endpoints(const bke::CurvesGeometry &src_curves
   return merged_curves;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

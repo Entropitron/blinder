@@ -25,9 +25,9 @@
 
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 /* -------------------------------------------------------------------- */
 /** \name Creation & Deletion
@@ -548,4 +548,4 @@ void gpu_batch_exit()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

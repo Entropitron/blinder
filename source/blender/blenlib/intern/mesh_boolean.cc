@@ -43,7 +43,7 @@
 
 // #  define PERFDEBUG
 
-namespace blender::meshintersect {
+namespace blinder::meshintersect {
 
 /**
  * Edge as two `const` Vert *'s, in a canonical order (lower vert id first).
@@ -3750,6 +3750,6 @@ IMesh boolean_mesh(IMesh &imesh,
   return ans;
 }
 
-}  // namespace blender::meshintersect
+}  // namespace blinder::meshintersect
 
 #endif  // WITH_GMP

@@ -91,7 +91,7 @@
 
 // #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 // static CLG_LogRef LOG = {"blend.doversion"};
 
@@ -2720,7 +2720,7 @@ static void do_version_lift_gamma_gain_srgb_to_linear(bNodeTree &node_tree, bNod
 
 static void version_bone_hide_property_driver(AnimData *arm_adt, Vector<Object *> &users)
 {
-  using namespace blender::animrig;
+  using namespace blinder::animrig;
   constexpr char const *hide_prop_prefix = "bones[";
   constexpr char const *hide_prop_suffix = "\"].hide";
 
@@ -3093,7 +3093,7 @@ static void do_version_adaptive_subdivision(Main *bmain)
 
 static void do_version_texture_gradient_clamp(bNodeTree *node_tree)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
 
   for (bNode &node : node_tree->nodes.items_reversed_mutable()) {
     if (node.type_legacy != SH_NODE_TEX_GRADIENT) {
@@ -4545,4 +4545,4 @@ void blo_do_versions_500(FileData *fd, Library * /*lib*/, Main *bmain)
   AS_asset_library_import_method_ensure_valid(*bmain);
 }
 
-}  // namespace blender
+}  // namespace blinder

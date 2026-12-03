@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 struct AnimationEvalContext;
 struct ChannelDriver;
@@ -31,4 +31,4 @@ struct PathResolvedRNA;
 [[nodiscard]] bool pyrna_driver_is_equal_anim_rna(const PathResolvedRNA *anim_rna,
                                                   const PyObject *py_anim_rna);
 
-}  // namespace blender
+}  // namespace blinder

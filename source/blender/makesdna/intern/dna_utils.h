@@ -15,7 +15,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct MemArena;
 
@@ -85,4 +85,4 @@ DnaRenameMaps DNA_rename_maps_static_to_alias();
 StringRef DNA_struct_rename_legacy_hack_alias_from_static(StringRef name);
 StringRef DNA_struct_rename_legacy_hack_static_from_alias(StringRef name);
 
-}  // namespace blender
+}  // namespace blinder

@@ -24,7 +24,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ************************ primitives ******************* */
 
@@ -1998,4 +1998,4 @@ void BM_mesh_calc_uvs_cube(BMesh *bm, const short oflag)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -31,7 +31,7 @@
 #  include "WM_api.hh"
 #  include "WM_toolsystem.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_WorkSpaceTool_setup(ID *id,
                                     bToolRef *tref,
@@ -104,11 +104,11 @@ static PointerRNA rna_WorkSpaceTool_gizmo_group_properties(bToolRef *tref,
   return {};
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_workspace(StructRNA *srna)
 {
@@ -190,6 +190,6 @@ void RNA_api_workspace_tool(StructRNA *srna)
   RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

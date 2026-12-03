@@ -19,7 +19,7 @@
 
 #include "wm_xr.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct ARegion;
@@ -347,4 +347,4 @@ void wm_xr_viewfinder_draw(const bContext *C,
                            const XrSessionSettings *settings,
                            wmXrSessionState *state);
 
-}  // namespace blender
+}  // namespace blinder

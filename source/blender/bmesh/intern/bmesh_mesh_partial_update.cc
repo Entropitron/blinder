@@ -42,7 +42,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 BLI_INLINE bool partial_elem_vert_ensure(BMPartialUpdate *bmpinfo,
                                          MutableBitSpan verts_tag,
@@ -318,4 +318,4 @@ void BM_mesh_partial_destroy(BMPartialUpdate *bmpinfo)
   MEM_delete(bmpinfo);
 }
 
-}  // namespace blender
+}  // namespace blinder

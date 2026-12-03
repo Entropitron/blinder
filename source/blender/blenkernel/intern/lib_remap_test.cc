@@ -22,9 +22,9 @@
 
 #include "NOD_defaults.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::bke::id;
+using namespace blinder::bke::id;
 
 namespace bke::tests {
 
@@ -300,4 +300,4 @@ TEST_F(LibRemapTest, never_null_usage_storage_requested_on_remap)
 /** \} */
 
 }  // namespace bke::tests
-}  // namespace blender
+}  // namespace blinder

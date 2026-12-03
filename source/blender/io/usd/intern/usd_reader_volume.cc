@@ -17,7 +17,7 @@
 #include <pxr/usd/usdVol/openVDBAsset.h>
 #include <pxr/usd/usdVol/volume.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 void USDVolumeReader::create_object(Main *bmain)
 {
@@ -78,4 +78,4 @@ void USDVolumeReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
   USDXformReader::read_object_data(bmain, time);
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

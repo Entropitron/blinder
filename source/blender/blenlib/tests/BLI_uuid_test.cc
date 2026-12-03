@@ -6,7 +6,7 @@
 
 #include "BLI_uuid.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(BLI_uuid, generate_random)
 {
@@ -163,4 +163,4 @@ TEST(BLI_uuid, stream_operator)
   EXPECT_EQ(ss.str(), "d30a0e60-14a2-11ec-8b99-f7736944db8b");
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

@@ -7,7 +7,7 @@
 #include "BLI_build_config.hh"
 #include "BLI_endian_defines.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 /* Some basic tests to ensure simple code compiles, and that there are no obvious mistakes in the
  * build_config implementation. */
@@ -35,4 +35,4 @@ TEST(BLI_build_config, Endian)
 #endif
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

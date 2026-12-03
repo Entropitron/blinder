@@ -27,7 +27,7 @@
 #include "mathutils.hh"
 #include "mathutils_noise.hh"
 
-namespace blender {
+namespace blinder {
 
 /*-----------------------------------------*/
 /* 'mersenne twister' random number generator */
@@ -1297,4 +1297,4 @@ PyMODINIT_FUNC PyInit_mathutils_noise()
   return submodule;
 }
 
-}  // namespace blender
+}  // namespace blinder

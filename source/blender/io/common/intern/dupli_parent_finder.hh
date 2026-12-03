@@ -10,7 +10,7 @@
 #include "BLI_map.hh"
 #include "BLI_set.hh"
 
-namespace blender::io {
+namespace blinder::io {
 
 /* Find relations between duplicated objects. This class should be instanced for a single real
  * object, and fed its dupli-objects. */
@@ -38,4 +38,4 @@ class DupliParentFinder final {
   const DupliObject *find_instancer(const DupliObject *dupli_ob) const;
 };
 
-}  // namespace blender::io
+}  // namespace blinder::io

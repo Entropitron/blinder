@@ -21,7 +21,7 @@
 #include "bmesh.hh"
 #include "bmesh_path_region.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /**
  * Special handling of vertices with 2 edges
@@ -479,4 +479,4 @@ LinkNode *BM_mesh_calc_path_region_face(BMesh *bm,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -32,7 +32,7 @@
 
 #include "FN_multi_function.hh"
 
-namespace blender::fn {
+namespace blinder::fn {
 
 class GField;
 class FieldInput;
@@ -712,4 +712,4 @@ inline const mf::MultiFunction &FieldOperation::multi_function() const
 
 /** \} */
 
-}  // namespace blender::fn
+}  // namespace blinder::fn

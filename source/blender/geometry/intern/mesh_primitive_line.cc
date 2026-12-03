@@ -12,7 +12,7 @@
 
 #include "GEO_mesh_primitive_line.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 Mesh *create_line_mesh(const float3 start, const float3 delta, const int count)
 {
@@ -52,4 +52,4 @@ Mesh *create_line_mesh(const float3 start, const float3 delta, const int count)
   return mesh;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

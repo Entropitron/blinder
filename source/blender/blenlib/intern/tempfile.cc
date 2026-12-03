@@ -12,7 +12,7 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-namespace blender {
+namespace blinder {
 
 bool BLI_temp_directory_path_copy_if_valid(char *tempdir,
                                            const size_t tempdir_maxncpy,
@@ -75,4 +75,4 @@ void BLI_temp_directory_path_get(char *tempdir, const size_t tempdir_maxncpy)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

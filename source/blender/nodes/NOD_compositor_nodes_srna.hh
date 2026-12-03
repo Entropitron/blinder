@@ -10,7 +10,7 @@
 
 #include "NOD_nodes_srna.hh"
 
-namespace blender {
+namespace blinder {
 
 struct StructRNA;
 struct bNodeTree;
@@ -32,4 +32,4 @@ std::shared_ptr<GeneratedTreeSrnaData> create_compositor_nodes_rna_for_effect(
     const bNodeTree &tree);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

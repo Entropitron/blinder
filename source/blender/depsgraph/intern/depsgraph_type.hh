@@ -16,7 +16,7 @@
 
 #include <cstdint>
 
-namespace blender {
+namespace blinder {
 
 /* TODO(sergey): Ideally we'll just use char* and statically allocated strings
  * to avoid any possible overhead caused by string (re)allocation/formatting. */
@@ -131,4 +131,4 @@ struct DEGCustomDataMeshMasks {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

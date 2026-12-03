@@ -66,11 +66,11 @@
 
 #include "BLO_writefile.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"lib.link_append"};
 
-using namespace blender::bke;
+using namespace blinder::bke;
 
 /* -------------------------------------------------------------------- */
 /** \name Link/append context implementation and public management API.
@@ -2457,4 +2457,4 @@ void BKE_blendfile_id_relocate(BlendfileLinkAppendContext &lapp_context, ReportL
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #include "gl_work_in_flight.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 GLWorkInFlight::GLWorkInFlight(uint max_in_flight)
 {
@@ -55,4 +55,4 @@ void GLWorkInFlight::end_work()
   work_index_ = (work_index_ + 1) % async_fences_.size();
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

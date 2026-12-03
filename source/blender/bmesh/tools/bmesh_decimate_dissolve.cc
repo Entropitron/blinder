@@ -22,7 +22,7 @@
 #include "bmesh.hh"
 #include "bmesh_decimate.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* check that collapsing a vertex between 2 edges doesn't cause a degenerate face. */
 #define USE_DEGENERATE_CHECK
@@ -575,4 +575,4 @@ void BM_mesh_decimate_dissolve(BMesh *bm,
   MEM_delete(einput_arr);
 }
 
-}  // namespace blender
+}  // namespace blinder

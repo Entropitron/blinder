@@ -15,7 +15,7 @@
 struct TransData;
 struct TransDataContainer;
 struct TransInfo;
-namespace blender {
+namespace blinder {
 
 struct BMVert;
 struct LinkNode;
@@ -243,4 +243,4 @@ extern TransModeInfo TransMode_vertslide;
 void transform_mode_vert_slide_reproject_input(TransInfo *t);
 
 }  // namespace ed::transform
-}  // namespace blender
+}  // namespace blinder

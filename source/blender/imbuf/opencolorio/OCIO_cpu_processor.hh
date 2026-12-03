@@ -4,7 +4,7 @@
 
 #pragma once
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class PackedImage;
 
@@ -46,4 +46,4 @@ class CPUProcessor {
   virtual void apply_predivide(const PackedImage &image) const = 0;
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

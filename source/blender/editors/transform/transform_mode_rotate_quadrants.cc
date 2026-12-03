@@ -21,7 +21,7 @@
 
 #include "transform_mode_rotate_quadrants.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Utilities
@@ -126,4 +126,4 @@ void axis_angle_normalized_to_mat3_with_quadrant(float mat[3][3],
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

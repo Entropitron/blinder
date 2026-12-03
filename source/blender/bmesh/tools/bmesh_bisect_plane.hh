@@ -10,7 +10,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * \param use_snap_center: Snap verts onto the plane.
@@ -27,4 +27,4 @@ void BM_mesh_bisect_plane(BMesh *bm,
                           short oflag_new,
                           float eps);
 
-}  // namespace blender
+}  // namespace blinder

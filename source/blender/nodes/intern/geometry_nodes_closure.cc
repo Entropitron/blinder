@@ -11,7 +11,7 @@
 #include "NOD_geometry_nodes_bundle_signature.hh"
 #include "NOD_geometry_nodes_closure.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 std::optional<int> ClosureSignature::find_input_index(const StringRef key) const
 {
@@ -182,4 +182,4 @@ std::optional<ClosureSignature> LinkedClosureSignatures::get_merged_signature() 
   return signature;
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

@@ -26,7 +26,7 @@
 
 #include "AS_asset_file_status.hh"
 
-namespace blender {
+namespace blinder {
 
 struct AssetMetaData;
 struct bContext;
@@ -263,4 +263,4 @@ class AssetRepresentation : NonCopyable, NonMovable {
 
 }  // namespace asset_system
 
-}  // namespace blender
+}  // namespace blinder

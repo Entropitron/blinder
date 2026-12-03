@@ -31,7 +31,7 @@
 /* New Draw Manager. */
 #include "draw_common.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 gpu::VertBuf *hair_pos_buffer_get(Scene *scene,
                                   Object *object,
@@ -120,4 +120,4 @@ gpu::Batch *hair_sub_pass_setup(PassSimple::Sub &sub_ps,
   return hair_sub_pass_setup_implementation(sub_ps, scene, ob_ref, psys, md, gpu_material);
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

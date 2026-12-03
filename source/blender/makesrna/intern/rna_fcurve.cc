@@ -26,7 +26,7 @@
 
 #include <fmt/format.h>
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_fmodifier_type_items[] = {
     {FMODIFIER_TYPE_NULL, "NULL", 0, "Invalid", ""},
@@ -183,7 +183,7 @@ static const EnumPropertyItem rna_enum_driver_target_context_property_items[] = 
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -210,7 +210,7 @@ static const EnumPropertyItem rna_enum_driver_target_context_property_items[] = 
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static StructRNA *rna_FModifierType_refine(PointerRNA *ptr)
 {
@@ -1282,11 +1282,11 @@ static void rna_FModifier_show_expanded_set(PointerRNA *ptr, bool value)
   SET_FLAG_FROM_TEST(fcm->ui_expand_flag, value, UI_PANEL_DATA_EXPAND_ROOT);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_fmodifier_generator(BlenderRNA *brna)
 {
@@ -2842,6 +2842,6 @@ void RNA_def_fcurve(BlenderRNA *brna)
   rna_def_fmodifier_smooth(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

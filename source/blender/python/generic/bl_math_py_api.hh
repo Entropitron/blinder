@@ -10,8 +10,8 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 PyMODINIT_FUNC BPyInit_bl_math();
 
-}  // namespace blender
+}  // namespace blinder

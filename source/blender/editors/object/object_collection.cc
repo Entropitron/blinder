@@ -55,7 +55,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /********************* 3d view operators ***********************/
 
@@ -1422,7 +1422,7 @@ static void WM_OT_collection_export_all(wmOperatorType *ot)
 
 static void collection_importer_menu_draw(const bContext * /*C*/, Menu *menu)
 {
-  using namespace blender;
+  using namespace blinder;
   ui::Layout &layout = *menu->layout;
 
   /* Add all file handlers capable of being imported to the menu. */
@@ -1777,4 +1777,4 @@ void OBJECT_OT_collection_objects_select(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

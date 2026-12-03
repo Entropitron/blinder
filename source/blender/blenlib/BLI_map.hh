@@ -60,7 +60,7 @@
 #include "BLI_map_slots.hh"
 #include "BLI_probing_strategies.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A key-value-pair stored in a #Map. This is used when looping over Map.items().
@@ -1380,4 +1380,4 @@ template<typename Key,
 using RawMap =
     Map<Key, Value, InlineBufferCapacity, ProbingStrategy, Hash, IsEqual, Slot, RawAllocator>;
 
-}  // namespace blender
+}  // namespace blinder

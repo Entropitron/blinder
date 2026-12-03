@@ -10,7 +10,7 @@
 
 #include <iterator>
 
-namespace blender::iterator {
+namespace blinder::iterator {
 
 /**
  * Simplifies implementing a random-access-iterator.
@@ -134,4 +134,4 @@ template<typename Derived> class RandomAccessIteratorMixin {
   }
 };
 
-}  // namespace blender::iterator
+}  // namespace blinder::iterator

@@ -47,7 +47,7 @@
 #  include "ED_undo.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 static wmOperatorStatus mesh_bisect_exec(bContext *C, wmOperator *op);
 
@@ -778,4 +778,4 @@ static void MESH_GGT_bisect(wmGizmoGroupType *gzgt)
 
 #endif /* USE_GIZMO */
 
-}  // namespace blender
+}  // namespace blinder

@@ -37,7 +37,7 @@
 #include "UI_tree_view.hh"
 #include "WM_api.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 #define TREE_VIEW_DRAG_SCROLL_SPEED 0.1
 
 /**
@@ -443,4 +443,4 @@ ButtonViewItem *block_view_find_matching_view_item_but_in_old_block(
   return nullptr;
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

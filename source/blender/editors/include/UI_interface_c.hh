@@ -30,7 +30,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /* Struct Declarations */
 
@@ -3282,4 +3282,4 @@ std::optional<int2> try_activate_rna_button(bContext *C,
                                             bool warp_cursor_at_button = false,
                                             int index = 0);
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

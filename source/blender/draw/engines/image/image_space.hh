@@ -10,7 +10,7 @@
 
 #include "BLI_math_matrix_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct ImBuf;
@@ -39,14 +39,14 @@ class AbstractSpaceAccessor {
    *
    * The return value is optional.
    */
-  virtual blender::Image *get_image(Main *bmain) = 0;
+  virtual blinder::Image *get_image(Main *bmain) = 0;
 
   /**
    * Return the #ImageUser of the space.
    *
    * The return value is optional.
    */
-  virtual blender::ImageUser *get_image_user() = 0;
+  virtual blinder::ImageUser *get_image_user() = 0;
 
   /**
    * Acquire the image buffer of the image.
@@ -56,12 +56,12 @@ class AbstractSpaceAccessor {
    * \param lock: pointer to a lock object.
    * \return Image buffer of the given image.
    */
-  virtual ImBuf *acquire_image_buffer(blender::Image *image, void **lock) = 0;
+  virtual ImBuf *acquire_image_buffer(blinder::Image *image, void **lock) = 0;
 
   /**
    * Release a previous locked image from #acquire_image_buffer.
    */
-  virtual void release_buffer(blender::Image *image, ImBuf *image_buffer, void *lock) = 0;
+  virtual void release_buffer(blinder::Image *image, ImBuf *image_buffer, void *lock) = 0;
 
   /**
    * Update the r_shader_parameters with space specific settings.
@@ -90,4 +90,4 @@ class AbstractSpaceAccessor {
 
 }  // namespace image_engine
 
-}  // namespace blender
+}  // namespace blinder

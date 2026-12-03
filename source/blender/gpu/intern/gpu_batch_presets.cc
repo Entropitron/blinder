@@ -16,7 +16,7 @@
 #include "GPU_batch.hh"
 #include "GPU_batch_presets.hh" /* Own include. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Local Structures
@@ -286,4 +286,4 @@ void gpu_batch_presets_exit()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

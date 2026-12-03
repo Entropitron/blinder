@@ -35,7 +35,7 @@
 #include <sstream>
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct CryptomatteSession {
   Map<std::string, bke::cryptomatte::CryptomatteLayer> layers;
@@ -664,4 +664,4 @@ CryptomatteLayer *BKE_cryptomatte_layer_get(CryptomatteSession &session, StringR
 }
 
 }  // namespace bke::cryptomatte
-}  // namespace blender
+}  // namespace blinder

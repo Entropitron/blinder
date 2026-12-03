@@ -10,8 +10,8 @@
 
 #include "UI_interface_c.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 void template_project_asset_libraries_tree(Layout * /*layout*/, bContext * /*C*/) {}
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

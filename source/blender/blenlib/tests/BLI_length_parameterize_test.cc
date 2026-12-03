@@ -11,7 +11,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::length_parameterize::tests {
+namespace blinder::length_parameterize::tests {
 
 template<typename T> Array<float> calculate_lengths(const Span<T> values, const bool cyclic)
 {
@@ -258,4 +258,4 @@ TEST(length_parameterize, ArbitraryFloat2)
   }
 }
 
-}  // namespace blender::length_parameterize::tests
+}  // namespace blinder::length_parameterize::tests

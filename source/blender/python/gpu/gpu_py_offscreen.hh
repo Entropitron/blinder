@@ -12,7 +12,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 struct GPUOffScreen;
 struct GPUViewport;
@@ -30,4 +30,4 @@ struct BPyGPUOffScreen {
 
 [[nodiscard]] PyObject *BPyGPUOffScreen_CreatePyObject(GPUOffScreen *ofs) ATTR_NONNULL(1);
 
-}  // namespace blender
+}  // namespace blinder

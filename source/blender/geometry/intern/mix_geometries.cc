@@ -19,7 +19,7 @@
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_list.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 static bool sharing_info_equal(const ImplicitSharingInfo *a, const ImplicitSharingInfo *b)
 {
@@ -321,4 +321,4 @@ void mix_geometries(bke::GeometrySet &a, const bke::GeometrySet &b, const float 
   }
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

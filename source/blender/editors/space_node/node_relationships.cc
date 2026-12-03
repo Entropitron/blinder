@@ -51,7 +51,7 @@
 
 #include "node_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 namespace ed::space_node {
 
@@ -532,7 +532,7 @@ static std::string get_viewer_source_name(const bNodeSocket &socket)
     }
     return reroute_input.logically_linked_sockets()[0]->name;
   }
-  return blender::bke::node_socket_label(socket);
+  return blinder::bke::node_socket_label(socket);
 }
 /**
  * Find the socket to link to in a viewer node.
@@ -3149,4 +3149,4 @@ void NODE_OT_insert_offset(wmOperatorType *ot)
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

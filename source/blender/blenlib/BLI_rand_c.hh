@@ -7,7 +7,7 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bli
@@ -98,4 +98,4 @@ void BLI_halton_2d(const unsigned int prime[2], double offset[2], int n, double 
 void BLI_halton_3d(const unsigned int prime[3], double offset[3], int n, double *r);
 void BLI_hammersley_1d(unsigned int n, double *r);
 
-}  // namespace blender
+}  // namespace blinder

@@ -6,7 +6,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(BLI_utildefines, ARRAY_SIZE)
 {
@@ -42,4 +42,4 @@ TEST(BLI_utildefines, BOUNDED_ARRAY_TYPE_SIZE)
   }
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

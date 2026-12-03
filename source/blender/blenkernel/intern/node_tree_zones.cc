@@ -16,7 +16,7 @@
 #include "BLI_bit_span_ops.hh"
 #include "BLI_set.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 static void update_zone_depths(bNodeTreeZone &zone)
 {
@@ -650,4 +650,4 @@ std::ostream &operator<<(std::ostream &stream, const bNodeTreeZone &zone)
   return stream;
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

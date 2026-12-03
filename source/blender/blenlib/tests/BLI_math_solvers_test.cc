@@ -6,7 +6,7 @@
 
 #include "BLI_math_solvers.hh"
 
-namespace blender {
+namespace blinder {
 
 TEST(math_solvers, Tridiagonal1)
 {
@@ -73,4 +73,4 @@ TEST(math_solvers, CyclicTridiagonal3)
   EXPECT_FLOAT_EQ(x[2], 3);
 }
 
-}  // namespace blender
+}  // namespace blinder

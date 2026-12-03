@@ -22,7 +22,7 @@
 
 #include "FN_lazy_function_graph_executor.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 using bke::SocketValueVariant;
 
@@ -429,4 +429,4 @@ LazyFunction &build_repeat_zone_lazy_function(ResourceScope &scope,
   return scope.construct<LazyFunctionForRepeatZone>(btree, zone, zone_info, body_fn);
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

@@ -13,7 +13,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 /**
  * Create a new BPyOpFunction object for the given operator module and function.
@@ -44,4 +44,4 @@ int BPyOpFunction_InitTypes();
 extern PyMethodDef BPY_defer_view_layer_update_set_def;
 extern PyMethodDef BPY_defer_view_layer_update_get_def;
 
-}  // namespace blender
+}  // namespace blinder

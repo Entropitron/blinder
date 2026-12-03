@@ -19,7 +19,7 @@
 
 #include "multires_reshape.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Store the original grids, which #multires_reshape_smooth_object_grids_with_details needs to
@@ -293,4 +293,4 @@ void multiresModifier_base_apply(Depsgraph *depsgraph,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

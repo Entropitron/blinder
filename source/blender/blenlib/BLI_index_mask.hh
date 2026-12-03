@@ -25,7 +25,7 @@
 #include "BLI_vector.hh"
 #include "BLI_virtual_array_fwd.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace index_mask {
 
@@ -1312,4 +1312,4 @@ using index_mask::IndexMaskFromSegment;
 using index_mask::IndexMaskMemory;
 using index_mask::IndexMaskSegment;
 
-}  // namespace blender
+}  // namespace blinder

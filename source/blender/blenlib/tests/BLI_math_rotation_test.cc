@@ -15,7 +15,7 @@
 
 #include <cmath>
 
-namespace blender {
+namespace blinder {
 
 /* Test that quaternion converts to itself via matrix. */
 static void test_quat_to_mat_to_quat(float w, float x, float y, float z)
@@ -900,4 +900,4 @@ TEST(math_axis_angle, AxisAngleFromQuaternion)
 }
 
 }  // namespace math::tests
-}  // namespace blender
+}  // namespace blinder

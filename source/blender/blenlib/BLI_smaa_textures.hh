@@ -12,7 +12,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 #define AREATEX_WIDTH 160
 #define AREATEX_HEIGHT 560
@@ -38,4 +38,4 @@ extern const unsigned char areaTexBytes[];
  */
 extern const unsigned char searchTexBytes[];
 
-}  // namespace blender
+}  // namespace blinder

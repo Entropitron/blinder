@@ -24,7 +24,7 @@
 #include "bpy_capi_utils.hh"
 #include "bpy_report_capture.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace {
 
@@ -243,4 +243,4 @@ PyMethodDef BPY_report_capture_drain_def = {
     "Drain and clear all captured operator and window-manager reports as a list of dicts.",
 };
 
-}  // namespace blender
+}  // namespace blinder

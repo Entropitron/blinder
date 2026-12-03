@@ -53,7 +53,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 static void brush_init_data(ID *id)
 {
@@ -542,7 +542,7 @@ static void brush_blend_read_after_liblink(BlendLibReader * /*reader*/, ID *id)
 
 static void brush_asset_metadata_ensure(void *asset_ptr, AssetMetaData *asset_data)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
 
   Brush *brush = reinterpret_cast<Brush *>(asset_ptr);
   BLI_assert(GS(brush->id.name) == ID_BR);
@@ -2112,4 +2112,4 @@ bool supports_tilt(const Brush &brush)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

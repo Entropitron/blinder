@@ -9,7 +9,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(index_range, DefaultConstructor)
 {
@@ -383,4 +383,4 @@ TEST(index_range, SplitByAlignment)
   }
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

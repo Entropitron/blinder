@@ -42,7 +42,7 @@
 
 #include "./intern/bmesh_private.hh"
 
-namespace blender {
+namespace blinder {
 
 // #define BEVEL_DEBUG_TIME
 #ifdef BEVEL_DEBUG_TIME
@@ -8482,4 +8482,4 @@ void BM_mesh_bevel(BMesh *bm,
 #endif
 }
 
-}  // namespace blender
+}  // namespace blinder

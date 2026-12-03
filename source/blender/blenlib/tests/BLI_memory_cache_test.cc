@@ -10,7 +10,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::memory_cache::tests {
+namespace blinder::memory_cache::tests {
 
 class GenericIntKey : public GenericKey {
  private:
@@ -105,4 +105,4 @@ TEST(memory_cache, RemoveIf)
                })->value);
 }
 
-}  // namespace blender::memory_cache::tests
+}  // namespace blinder::memory_cache::tests

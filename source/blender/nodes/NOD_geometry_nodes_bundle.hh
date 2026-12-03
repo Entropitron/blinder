@@ -20,7 +20,7 @@
 
 #include "DNA_node_types.h"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 struct BundleItemSocketValue {
   /** The type of referenced data. */
@@ -524,4 +524,4 @@ inline std::string_view format_as(const BundleKey key)
   return key.ustr().ref();
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

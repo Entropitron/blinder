@@ -27,7 +27,7 @@
 #include <cstdint>
 #include <type_traits>
 
-namespace blender {
+namespace blinder {
 
 /**
  * The simplest possible vector set slot. It stores the index and state in a signed integer. If the
@@ -144,4 +144,4 @@ template<typename Key> struct DefaultVectorSetSlot {
   using type = SimpleVectorSetSlot<Key>;
 };
 
-}  // namespace blender
+}  // namespace blinder

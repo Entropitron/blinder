@@ -47,15 +47,15 @@
 #include <stdio.h>
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 #ifdef WIN32
 #  define popen _popen
 #  define pclose _pclose
 #endif
 
-using namespace blender::gpu;
-using namespace blender::gpu::shader;
+using namespace blinder::gpu;
+using namespace blinder::gpu::shader;
 
 /* -------------------------------------------------------------------- */
 /** \name Creation / Destruction
@@ -1968,4 +1968,4 @@ void GLSubprocessShaderCompiler::specialize_shader(const ShaderSpecialization &s
 
 #endif
 
-}  // namespace blender
+}  // namespace blinder

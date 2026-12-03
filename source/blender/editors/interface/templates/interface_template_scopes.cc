@@ -16,7 +16,7 @@
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Histogram Template
@@ -176,4 +176,4 @@ void template_vectorscope(Layout *layout, PointerRNA *ptr, const StringRefNull p
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

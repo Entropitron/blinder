@@ -11,7 +11,7 @@
 #include "BLI_task.hh"
 #include "BLI_threads.hh"
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 using ExecutionHints = MultiFunction::ExecutionHints;
 
@@ -179,4 +179,4 @@ std::string MultiFunction::debug_name() const
   return signature_ref_->function_name;
 }
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

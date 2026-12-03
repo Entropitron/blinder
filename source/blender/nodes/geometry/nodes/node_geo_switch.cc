@@ -23,7 +23,7 @@
 
 #include "FN_multi_function_builder.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_switch_cc {
 
@@ -254,7 +254,7 @@ class LazyFunctionForSwitchNode : public LazyFunction {
 };
 
 #ifdef WITH_COMPOSITOR
-using namespace blender::compositor;
+using namespace blinder::compositor;
 
 class SwitchOperation : public NodeOperation {
  public:
@@ -347,4 +347,4 @@ std::unique_ptr<LazyFunction> get_switch_node_lazy_function(const bNode &node)
 }
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

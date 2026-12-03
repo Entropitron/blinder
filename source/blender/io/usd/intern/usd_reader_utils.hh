@@ -8,7 +8,7 @@
 #include <pxr/usd/usd/prim.h>
 #include <pxr/usd/usd/timeCode.h>
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 
@@ -20,4 +20,4 @@ void set_id_props_from_prim(ID *id,
                             pxr::UsdTimeCode time_code = pxr::UsdTimeCode::Default());
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

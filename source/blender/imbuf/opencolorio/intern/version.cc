@@ -6,7 +6,7 @@
 
 #include "opencolorio.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 Version get_version()
 {
@@ -14,4 +14,4 @@ Version get_version()
   return {version_hex >> 24, (version_hex >> 16) & 0xff, (version_hex >> 8) & 0xff};
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

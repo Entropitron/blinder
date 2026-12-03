@@ -19,7 +19,7 @@
 #include "DNA_anim_types.h"
 #include "MEM_guardedalloc.h"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 KeyframeSettings get_keyframe_settings(const bool from_userprefs)
 {
@@ -716,4 +716,4 @@ bool fcurve_frame_has_keyframe(const FCurve *fcu, const float frame)
   return false;
 }
 
-}  // namespace blender::animrig
+}  // namespace blinder::animrig

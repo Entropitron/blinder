@@ -17,7 +17,7 @@
 #include "BKE_grease_pencil.hh"
 #include "BKE_grease_pencil_vertex_groups.hh"
 
-namespace blender::bke::greasepencil {
+namespace blinder::bke::greasepencil {
 
 /* ------------------------------------------------------------------- */
 /** \name Vertex groups in drawings
@@ -172,4 +172,4 @@ void clear_vertex_groups(GreasePencil &grease_pencil)
 
 /** \} */
 
-}  // namespace blender::bke::greasepencil
+}  // namespace blinder::bke::greasepencil

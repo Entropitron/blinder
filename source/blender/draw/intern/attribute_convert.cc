@@ -14,7 +14,7 @@
 
 #include "attribute_convert.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 GPUVertFormat init_format_for_attribute(const bke::AttrType data_type, const StringRef vbo_name)
 {
@@ -54,4 +54,4 @@ void vertbuf_data_extract_direct(const GSpan attribute, gpu::VertBuf &vbo)
   });
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

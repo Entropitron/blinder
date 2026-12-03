@@ -13,9 +13,9 @@
 
 #include "BKE_idprop.hh"
 
-namespace blender::bke::idprop::tests {
+namespace blinder::bke::idprop::tests {
 
-using namespace blender::io::serialize;
+using namespace blinder::io::serialize;
 
 class IDPropertySerializeTest : public BlenderGTestBase {};
 
@@ -436,4 +436,4 @@ TEST_F(IDPropertySerializeTest, convert_idp_group_from_value)
   IDP_FreeProperty(id_property);
 }
 
-}  // namespace blender::bke::idprop::tests
+}  // namespace blinder::bke::idprop::tests

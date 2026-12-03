@@ -11,7 +11,7 @@
 #include "BLI_array_state.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -41,4 +41,4 @@ class MeshTopologyState {
 };
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

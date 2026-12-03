@@ -19,7 +19,7 @@
 #include <mutex>
 #include <thread>
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 using WorkCallback = void (*)(void *);
 using WorkID = uint64_t;
@@ -60,4 +60,4 @@ class GPUWorker {
   void run(std::shared_ptr<GPUSecondaryContext> context);
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

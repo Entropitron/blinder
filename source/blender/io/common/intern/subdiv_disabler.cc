@@ -16,7 +16,7 @@
 #include "BKE_layer.hh"
 #include "BKE_modifier.hh"
 
-namespace blender::io {
+namespace blinder::io {
 
 ModifierData *SubdivModifierDisabler::get_subdiv_modifier(Scene *scene,
                                                           const Object *ob,
@@ -114,4 +114,4 @@ void SubdivModifierDisabler::disable_modifier(ModifierData *mod)
   disabled_modifiers_.append(mod);
 }
 
-}  // namespace blender::io
+}  // namespace blinder::io

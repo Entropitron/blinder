@@ -7,7 +7,7 @@
 #include "DEG_depsgraph.hh"
 #include "testing/testing.h"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct BlendFileData;
@@ -47,4 +47,4 @@ class BlendfileLoadingBaseTest : public testing::Test {
   virtual void depsgraph_free();
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -17,7 +17,7 @@
 #include "BLI_span.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct BMEditMesh;
@@ -358,4 +358,4 @@ void MESH_OT_customdata_custom_splitnormals_add(wmOperatorType *ot);
 void MESH_OT_customdata_custom_splitnormals_clear(wmOperatorType *ot);
 void MESH_OT_reorder_vertices_spatial(wmOperatorType *ot);
 
-}  // namespace blender
+}  // namespace blinder

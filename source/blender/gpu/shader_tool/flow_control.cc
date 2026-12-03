@@ -10,7 +10,7 @@
 #include "metadata.hh"
 #include "processor.hh"
 
-namespace blender::gpu::shader {
+namespace blinder::gpu::shader {
 using namespace std;
 using namespace shader::parser;
 using namespace metadata;
@@ -349,4 +349,4 @@ void SourceProcessor::lower_static_branch(Parser &parser)
   } while (parser.apply_mutations());
 }
 
-}  // namespace blender::gpu::shader
+}  // namespace blinder::gpu::shader

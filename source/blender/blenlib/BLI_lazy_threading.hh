@@ -59,7 +59,7 @@
 
 #include "BLI_function_ref.hh"
 
-namespace blender::lazy_threading {
+namespace blinder::lazy_threading {
 
 /**
  * Tell task schedulers on the current thread that it is about to start a long computation
@@ -93,4 +93,4 @@ class ReceiverIsolation {
   ~ReceiverIsolation();
 };
 
-}  // namespace blender::lazy_threading
+}  // namespace blinder::lazy_threading

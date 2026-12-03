@@ -30,7 +30,7 @@
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 void template_preview(Layout *layout,
                       bContext *C,
@@ -265,4 +265,4 @@ void template_preview(Layout *layout,
   }
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

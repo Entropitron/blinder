@@ -14,7 +14,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define VERT_USED 1
 #define EDGE_MARK 2
@@ -139,4 +139,4 @@ cleanup:
   MEM_delete(verts);
 }
 
-}  // namespace blender
+}  // namespace blinder

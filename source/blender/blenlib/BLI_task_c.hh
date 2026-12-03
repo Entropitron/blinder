@@ -13,7 +13,7 @@
 #include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BLI_mempool;
 
@@ -358,4 +358,4 @@ void BLI_task_isolate(void (*func)(void *userdata), void *userdata);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

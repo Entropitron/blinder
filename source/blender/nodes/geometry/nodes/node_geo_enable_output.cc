@@ -23,7 +23,7 @@
 #include "COM_result.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_enable_output_cc {
 
@@ -101,7 +101,7 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
 }
 
 #ifdef WITH_COMPOSITOR
-using namespace blender::compositor;
+using namespace blinder::compositor;
 
 class EnableOutputOperation : public NodeOperation {
  public:
@@ -258,4 +258,4 @@ std::unique_ptr<LazyFunction> get_enable_output_node_lazy_function(
 }
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

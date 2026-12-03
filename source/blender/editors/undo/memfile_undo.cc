@@ -44,7 +44,7 @@
 
 #include "undo_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Implements ED Undo System
@@ -371,4 +371,4 @@ void ED_undosys_stack_memfile_id_changed_tag(UndoStack *ustack, ID *id)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

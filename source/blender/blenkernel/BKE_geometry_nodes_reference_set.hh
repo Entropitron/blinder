@@ -13,7 +13,7 @@
 
 #include "BLI_set.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /**
  * A set of anonymous attribute names that is passed around in geometry nodes.
@@ -28,4 +28,4 @@ class GeometryNodesReferenceSet {
   std::shared_ptr<Set<std::string>> names;
 };
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

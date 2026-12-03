@@ -12,7 +12,7 @@
 
 #include "GPU_attribute_convert.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 template<typename GPUType>
 static void convert_normals_impl(const Span<float3> src, MutableSpan<GPUType> dst)
@@ -33,4 +33,4 @@ template<> void convert_normals(const Span<float3> src, MutableSpan<short4> dst)
   convert_normals_impl(src, dst);
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

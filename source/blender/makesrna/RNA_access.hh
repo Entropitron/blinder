@@ -24,7 +24,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_ustring.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct IDOverrideLibrary;
@@ -1154,6 +1154,6 @@ eRNAOverrideStatus RNA_property_override_library_status(Main *bmain,
 void RNA_struct_state_owner_set(const char *name);
 const char *RNA_struct_state_owner_get();
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* __RNA_ACCESS_H__ */

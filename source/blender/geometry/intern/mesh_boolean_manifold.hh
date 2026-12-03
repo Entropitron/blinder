@@ -10,7 +10,7 @@
 
 #include "GEO_mesh_boolean.hh"
 
-namespace blender::geometry::boolean {
+namespace blinder::geometry::boolean {
 
 Mesh *mesh_boolean_manifold(Span<const Mesh *> meshes,
                             Span<float4x4> transforms,

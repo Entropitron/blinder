@@ -17,7 +17,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define EDGE_MARK 1
 #define EDGE_VIS 2
@@ -236,4 +236,4 @@ void bmo_edgenet_prepare_exec(BMesh *bm, BMOperator *op)
   BMO_slot_buffer_from_enabled_flag(bm, op, op->slots_out, "edges.out", BM_EDGE, ELE_NEW);
 }
 
-}  // namespace blender
+}  // namespace blinder

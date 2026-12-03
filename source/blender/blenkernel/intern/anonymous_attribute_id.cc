@@ -6,6 +6,6 @@
  * \ingroup bke
  */
 
-namespace blender::bke {
+namespace blinder::bke {
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

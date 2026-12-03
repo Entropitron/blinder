@@ -18,7 +18,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct PoseBackup;
 struct Object;
@@ -65,4 +65,4 @@ bool BKE_pose_backup_restore_on_object(struct Object *ob);
  */
 void BKE_pose_backup_clear(struct Object *ob);
 
-}  // namespace blender
+}  // namespace blinder

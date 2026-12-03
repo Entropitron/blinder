@@ -14,7 +14,7 @@
 
 #include "NOD_warning.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bNodeTree;
 struct bNode;
@@ -49,4 +49,4 @@ bool inline_shader_node_tree(const bNodeTree &src_tree,
                              InlineShaderNodeTreeParams &params);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

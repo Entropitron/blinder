@@ -10,7 +10,7 @@
 
 #include "BKE_node.hh"
 
-namespace blender {
+namespace blinder {
 
 struct CryptomatteSession;
 struct Scene;
@@ -51,4 +51,4 @@ void ntreeCompositCryptomatteUpdateLayerNames(bNode *node);
  */
 CryptomatteSession *ntreeCompositCryptomatteSession(bNode *node);
 
-}  // namespace blender
+}  // namespace blinder

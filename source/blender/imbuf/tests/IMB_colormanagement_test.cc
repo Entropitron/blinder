@@ -29,14 +29,14 @@
 
 #include "intern/IMB_colormanagement_intern.hh"
 
-namespace blender::imbuf::tests {
+namespace blinder::imbuf::tests {
 
 static std::string blender_config_path()
 {
   char configfile[FILE_MAX];
   BLI_path_join(configfile,
                 sizeof(configfile),
-                blender::tests::flags_test_release_dir().c_str(),
+                blinder::tests::flags_test_release_dir().c_str(),
                 "datafiles",
                 "colormanagement",
                 BCM_CONFIG_FILE);
@@ -321,7 +321,7 @@ class ColorManagementProjectConfigTest : public bke::BlenderGTestBase {
     char datafiles[FILE_MAX];
     BLI_path_join(datafiles,
                   sizeof(datafiles),
-                  blender::tests::flags_test_release_dir().c_str(),
+                  blinder::tests::flags_test_release_dir().c_str(),
                   "datafiles");
     BLI_setenv("BLINDER_SYSTEM_DATAFILES", datafiles);
     bke::BlenderGTestBase::SetUpTestSuite();
@@ -481,4 +481,4 @@ TEST_F(ColorManagementProjectConfigTest, reload_only_when_config_changes)
   EXPECT_FALSE(switch_to_project_config("ocio://default"));
 }
 
-}  // namespace blender::imbuf::tests
+}  // namespace blinder::imbuf::tests

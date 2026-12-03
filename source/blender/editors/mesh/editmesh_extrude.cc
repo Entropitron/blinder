@@ -34,7 +34,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Extrude Internal Utilities
@@ -931,4 +931,4 @@ void MESH_OT_dupli_extrude_cursor(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

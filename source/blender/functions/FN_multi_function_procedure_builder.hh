@@ -10,7 +10,7 @@
 
 #include "FN_multi_function_procedure.hh"
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 /**
  * Utility class to build a #Procedure.
@@ -187,4 +187,4 @@ inline void ProcedureBuilder::link_to_cursors(Instruction *instruction)
   }
 }
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

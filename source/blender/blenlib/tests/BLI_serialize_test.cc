@@ -9,7 +9,7 @@
 /* -------------------------------------------------------------------- */
 /* tests */
 
-namespace blender::io::serialize::json::testing {
+namespace blinder::io::serialize::json::testing {
 
 TEST(serialize, string_to_json)
 {
@@ -206,4 +206,4 @@ TEST(serialize, json_roundtrip_ordering)
   EXPECT_EQ(out.str(), input);
 }
 
-}  // namespace blender::io::serialize::json::testing
+}  // namespace blinder::io::serialize::json::testing

@@ -10,7 +10,7 @@
 
 #include <ostream>
 
-namespace blender::math {
+namespace blinder::math {
 
 std::ostream &operator<<(std::ostream &stream, const Axis axis)
 {
@@ -46,4 +46,4 @@ std::ostream &operator<<(std::ostream &stream, const CartesianBasis &rot)
   return stream << "CartesianBasis" << rot.axes;
 }
 
-}  // namespace blender::math
+}  // namespace blinder::math

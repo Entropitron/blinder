@@ -18,7 +18,7 @@
 #include <cfloat>
 #include <numbers>
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 static void duplicate_fillet_point_data(const OffsetIndices<int> src_points_by_curve,
                                         const OffsetIndices<int> dst_points_by_curve,
@@ -625,4 +625,4 @@ bke::CurvesGeometry fillet_curves_bezier(const bke::CurvesGeometry &src_curves,
                        attribute_filter);
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

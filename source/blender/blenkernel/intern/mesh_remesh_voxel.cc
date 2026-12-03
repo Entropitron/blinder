@@ -45,7 +45,7 @@
 #  include "quadriflow_capi.hpp"
 #endif
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_QUADRIFLOW
 static Mesh *remesh_quadriflow(const Mesh *input_mesh,
@@ -57,7 +57,7 @@ static Mesh *remesh_quadriflow(const Mesh *input_mesh,
                                void (*update_cb)(void *, float progress, int *cancel),
                                void *update_cb_data)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const Span<float3> input_positions = input_mesh->vert_positions();
   const Span<int> input_corner_verts = input_mesh->corner_verts();
   const Span<int3> corner_tris = input_mesh->corner_tris();
@@ -194,7 +194,7 @@ static Mesh *remesh_voxel_volume_to_mesh(const openvdb::FloatGrid::Ptr level_set
                                          const float adaptivity,
                                          const bool relax_disoriented_triangles)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   std::vector<openvdb::Vec3s> vertices;
   std::vector<openvdb::Vec4I> quads;
   std::vector<openvdb::Vec3I> tris;
@@ -749,4 +749,4 @@ Mesh *BKE_mesh_remesh_voxel_fix_poles(const Mesh *mesh)
   return result;
 }
 
-}  // namespace blender
+}  // namespace blinder

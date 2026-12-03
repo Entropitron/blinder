@@ -101,7 +101,7 @@
 #include "ANIM_action.hh"
 #include "ANIM_pose.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifndef NDEBUG
 /* Used for database init assert(). */
@@ -375,7 +375,7 @@ static World *preview_get_localized_world(ShaderPreview *sp, World *world)
 
 World *ED_preview_prepare_world_simple(Main *bmain)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
 
   World *world = BKE_world_add(bmain, "SimpleWorld");
   bNodeTree *ntree = world->nodetree;
@@ -2529,4 +2529,4 @@ void ED_preview_restart_work(const bContext *C)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -20,7 +20,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_closure_to_list_cc {
+namespace blinder::nodes::node_geo_closure_to_list_cc {
 
 NODE_STORAGE_FUNCS(GeometryNodeClosureToList)
 
@@ -290,9 +290,9 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_closure_to_list_cc
+}  // namespace blinder::nodes::node_geo_closure_to_list_cc
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 StructRNA **ClosureToListItemsAccessor::item_srna = &RNA_GeometryNodeClosureToListItem;
 
@@ -306,4 +306,4 @@ void ClosureToListItemsAccessor::blend_read_data_item(BlendDataReader *reader, I
   BLO_read_string(reader, &item.name);
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

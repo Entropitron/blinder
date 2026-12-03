@@ -27,7 +27,7 @@
 #include "DNA_node_types.h"
 #include "DNA_object_types.h"
 
-namespace blender::ed::curves {
+namespace blinder::ed::curves {
 
 static bool has_surface_deformation_node(const bNodeTree &ntree)
 {
@@ -154,4 +154,4 @@ bke::CurvesGeometry primitive_random_sphere(const int curves_size, const int poi
   return curves;
 }
 
-}  // namespace blender::ed::curves
+}  // namespace blinder::ed::curves

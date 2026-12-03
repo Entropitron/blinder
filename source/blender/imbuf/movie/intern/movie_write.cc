@@ -53,7 +53,7 @@
 #  include "movie_util.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_FFMPEG
 static CLG_LogRef LOG = {"video.write"};
@@ -1931,4 +1931,4 @@ void MOV_filepath_from_settings(char filepath[/*FILE_MAX*/ 1024],
   filepath[0] = '\0';
 }
 
-}  // namespace blender
+}  // namespace blinder

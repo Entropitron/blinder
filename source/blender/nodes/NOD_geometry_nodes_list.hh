@@ -17,7 +17,7 @@
 
 #include "NOD_geometry_nodes_list_fwd.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 class GList : public ImplicitSharingMixin {
  public:
@@ -402,4 +402,4 @@ template<typename T> inline List<T> &ListPtr<T>::get_for_write()
   return data_.get_for_write().template typed<T>();
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

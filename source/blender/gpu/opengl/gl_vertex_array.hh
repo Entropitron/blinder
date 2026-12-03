@@ -11,7 +11,7 @@
 #include "GPU_batch.hh"
 #include "gl_shader_interface.hh"
 
-namespace blender::gpu::GLVertArray {
+namespace blinder::gpu::GLVertArray {
 
 /**
  * Update the Attribute Binding of the currently bound VAO.
@@ -26,4 +26,4 @@ void update_bindings(const GLuint vao,
                      const GPUVertFormat *format,
                      const ShaderInterface *interface);
 
-}  // namespace blender::gpu::GLVertArray
+}  // namespace blinder::gpu::GLVertArray

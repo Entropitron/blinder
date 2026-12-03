@@ -70,7 +70,7 @@
 #include "NOD_socket_declarations.hh"
 #include "node_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 namespace ed::space_node {
 
@@ -977,7 +977,7 @@ static void node_socket_undefined_interface_draw(ID * /*id*/,
 
 void ED_node_init_butfuncs()
 {
-  using namespace blender::ed::space_node;
+  using namespace blinder::ed::space_node;
 
   /* Fallback types for undefined tree, nodes, sockets
    * Defined in blenkernel, but not registered in type hashes.
@@ -1681,7 +1681,7 @@ static void node_socket_virtual_draw_color_simple(const bke::bNodeSocketType * /
 
 void ED_init_standard_node_socket_type(bke::bNodeSocketType *stype)
 {
-  using namespace blender::ed::space_node;
+  using namespace blinder::ed::space_node;
   stype->draw = std_node_socket_draw;
   stype->draw_color = std_node_socket_color_funcs[stype->type];
   stype->draw_color_simple = std_node_socket_color_simple_fn;
@@ -1690,7 +1690,7 @@ void ED_init_standard_node_socket_type(bke::bNodeSocketType *stype)
 
 void ED_init_node_socket_type_virtual(bke::bNodeSocketType *stype)
 {
-  using namespace blender::ed::space_node;
+  using namespace blinder::ed::space_node;
   stype->draw = std_node_socket_draw;
   stype->draw_color = node_socket_virtual_draw_color;
   stype->draw_color_simple = node_socket_virtual_draw_color_simple;
@@ -1698,7 +1698,7 @@ void ED_init_node_socket_type_virtual(bke::bNodeSocketType *stype)
 
 void ED_node_type_draw_color(const char *idname, float *r_color)
 {
-  using namespace blender::ed::space_node;
+  using namespace blinder::ed::space_node;
 
   const bke::bNodeSocketType *typeinfo = bke::node_socket_type_find(idname);
   if (!typeinfo || typeinfo->type == SOCK_CUSTOM) {
@@ -2559,4 +2559,4 @@ void node_draw_link_dragged(const bContext &C,
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

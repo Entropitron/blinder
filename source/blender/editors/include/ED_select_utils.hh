@@ -12,7 +12,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 struct PointerRNA;
 struct wmOperatorType;
@@ -116,4 +116,4 @@ SelectPick_Params ED_select_pick_params_from_operator(PointerRNA *ptr) ATTR_NONN
 std::string ED_select_pick_get_name(wmOperatorType *ot, PointerRNA *ptr);
 std::string ED_select_circle_get_name(wmOperatorType *ot, PointerRNA *ptr);
 
-}  // namespace blender
+}  // namespace blinder

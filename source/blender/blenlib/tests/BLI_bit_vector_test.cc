@@ -9,7 +9,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::bits::tests {
+namespace blinder::bits::tests {
 
 TEST(bit_vector, DefaultConstructor)
 {
@@ -186,4 +186,4 @@ TEST(bit_vector, AppendMany)
   EXPECT_TRUE(vec[5]);
 }
 
-}  // namespace blender::bits::tests
+}  // namespace blinder::bits::tests

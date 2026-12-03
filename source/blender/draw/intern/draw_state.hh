@@ -8,7 +8,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup draw
@@ -222,4 +222,4 @@ static inline GPUProvokingVertex to_provoking_vertex(DRWState state)
 
 };  // namespace draw
 
-}  // namespace blender
+}  // namespace blinder

@@ -23,7 +23,7 @@
 #include "BKE_object.hh"
 #include "BKE_object_types.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 ObjectRuntimeBackup::ObjectRuntimeBackup(const Depsgraph * /*depsgraph*/)
     : base_flag(0), base_local_view_bits(0)
@@ -189,4 +189,4 @@ void ObjectRuntimeBackup::restore_pose_channel_runtime_data(Object *object)
   }
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

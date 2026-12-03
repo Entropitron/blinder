@@ -14,7 +14,7 @@
 #include "DNA_windowmanager_types.h"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef hyper /* MSVC defines. */
 #  undef hyper
@@ -243,4 +243,4 @@ wmKeyMapItem *WM_key_event_operator_from_keymap(wmKeyMap *keymap,
 
 const char *WM_bool_as_string(bool test);
 
-}  // namespace blender
+}  // namespace blinder

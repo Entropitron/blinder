@@ -12,7 +12,7 @@
 
 #include "mathutils.hh"
 
-namespace blender {
+namespace blinder {
 
 extern PyTypeObject color_Type;
 #define ColorObject_Check(v) PyObject_TypeCheck((v), &color_Type)
@@ -36,4 +36,4 @@ struct ColorObject {
                                                 unsigned char cb_type,
                                                 unsigned char cb_subtype);
 
-}  // namespace blender
+}  // namespace blinder

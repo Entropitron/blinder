@@ -10,7 +10,7 @@
 
 #include "intern/node/deg_node.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 void Relation::unlink()
 {
@@ -20,4 +20,4 @@ void Relation::unlink()
   to->inlinks.remove_first_occurrence_and_reorder(this);
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

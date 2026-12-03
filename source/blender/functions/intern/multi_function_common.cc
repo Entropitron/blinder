@@ -15,7 +15,7 @@
 
 #include <numeric>
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 /**
  * An multi-function for the powf operation that more optimally handles simple and
@@ -700,4 +700,4 @@ void register_common_functions()
   }();
 }
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

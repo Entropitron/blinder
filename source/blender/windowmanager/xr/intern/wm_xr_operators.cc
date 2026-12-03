@@ -55,7 +55,7 @@
 
 #include "wm_xr_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Operator Conditions
@@ -1939,4 +1939,4 @@ void wm_xr_operatortypes_register()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

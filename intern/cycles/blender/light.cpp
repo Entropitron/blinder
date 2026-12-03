@@ -15,27 +15,27 @@ CCL_NAMESPACE_BEGIN
 
 void BlenderSync::sync_light(BObjectInfo &b_ob_info, Light *light)
 {
-  blender::Light &b_light = *blender::id_cast<blender::Light *>(b_ob_info.object_data);
+  blinder::Light &b_light = *blinder::id_cast<blinder::Light *>(b_ob_info.object_data);
 
   light->name = b_light.id.name + 2;
 
   if (PointLight *point_light = dynamic_cast<PointLight *>(light)) {
     point_light->set_radius(b_light.radius);
-    point_light->set_is_sphere(!(b_light.mode & blender::LA_USE_SOFT_FALLOFF));
+    point_light->set_is_sphere(!(b_light.mode & blinder::LA_USE_SOFT_FALLOFF));
   }
   else if (AreaLight *area_light = dynamic_cast<AreaLight *>(light)) {
     area_light->set_sizeu(b_light.area_size);
     area_light->set_spread(b_light.area_spread);
-    if (b_light.area_shape == blender::LA_AREA_SQUARE ||
-        b_light.area_shape == blender::LA_AREA_DISK)
+    if (b_light.area_shape == blinder::LA_AREA_SQUARE ||
+        b_light.area_shape == blinder::LA_AREA_DISK)
     {
       area_light->set_sizev(area_light->get_sizeu());
     }
     else {
       area_light->set_sizev(b_light.area_sizey);
     }
-    area_light->set_ellipse(b_light.area_shape == blender::LA_AREA_DISK ||
-                            b_light.area_shape == blender::LA_AREA_ELLIPSE);
+    area_light->set_ellipse(b_light.area_shape == blinder::LA_AREA_DISK ||
+                            b_light.area_shape == blinder::LA_AREA_ELLIPSE);
   }
   else if (SunLight *sun_light = dynamic_cast<SunLight *>(light)) {
     sun_light->set_angle(b_light.sun_angle);
@@ -45,11 +45,11 @@ void BlenderSync::sync_light(BObjectInfo &b_ob_info, Light *light)
     spot_light->set_smooth(b_light.spotblend);
   }
 
-  blender::PointerRNA light_rna_ptr = RNA_id_pointer_create(&b_light.id);
+  blinder::PointerRNA light_rna_ptr = RNA_id_pointer_create(&b_light.id);
 
   /* Color and strength. */
   float3 light_color = make_float3(b_light.r, b_light.g, b_light.b);
-  if (b_light.mode & blender::LA_USE_TEMPERATURE) {
+  if (b_light.mode & blinder::LA_USE_TEMPERATURE) {
     float color[3];
     RNA_float_get_array(&light_rna_ptr, "temperature_color", color);
     light_color *= make_float3(color[0], color[1], color[2]);
@@ -59,11 +59,11 @@ void BlenderSync::sync_light(BObjectInfo &b_ob_info, Light *light)
   light->set_strength(strength);
 
   /* normalize */
-  light->set_normalize(!(b_light.mode & blender::LA_UNNORMALIZED));
+  light->set_normalize(!(b_light.mode & blinder::LA_UNNORMALIZED));
 
   /* shadow */
-  blender::PointerRNA clight = RNA_pointer_get(&light_rna_ptr, "cycles");
-  light->set_cast_shadow(b_light.mode & blender::LA_SHADOW);
+  blinder::PointerRNA clight = RNA_pointer_get(&light_rna_ptr, "cycles");
+  light->set_cast_shadow(b_light.mode & blinder::LA_SHADOW);
   light->set_use_mis(get_boolean(clight, "use_multiple_importance_sampling"));
 
   /* caustics light */
@@ -79,13 +79,13 @@ void BlenderSync::sync_light(BObjectInfo &b_ob_info, Light *light)
   light->tag_update(scene);
 }
 
-void BlenderSync::sync_background_light(blender::bScreen *b_screen, blender::View3D *b_v3d)
+void BlenderSync::sync_background_light(blinder::bScreen *b_screen, blinder::View3D *b_v3d)
 {
-  blender::World *b_world = view_layer.world_override ? view_layer.world_override : b_scene->world;
+  blinder::World *b_world = view_layer.world_override ? view_layer.world_override : b_scene->world;
 
   if (b_world) {
-    blender::PointerRNA world_rna_ptr = RNA_id_pointer_create(&b_world->id);
-    blender::PointerRNA cworld = RNA_pointer_get(&world_rna_ptr, "cycles");
+    blinder::PointerRNA world_rna_ptr = RNA_id_pointer_create(&b_world->id);
+    blinder::PointerRNA cworld = RNA_pointer_get(&world_rna_ptr, "cycles");
 
     enum SamplingMethod { SAMPLING_NONE = 0, SAMPLING_AUTOMATIC, SAMPLING_MANUAL, SAMPLING_NUM };
     const int sampling_method = get_enum(

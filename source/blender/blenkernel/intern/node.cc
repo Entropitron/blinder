@@ -117,7 +117,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 using nodes::NodeDeclaration;
 using nodes::SocketDeclaration;
@@ -6305,4 +6305,4 @@ bool node_tree_type_supports_socket_type_static(const int ntree_type,
 }
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

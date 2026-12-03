@@ -23,7 +23,7 @@
 #include "BLI_map.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 template<typename Key, typename Value> class MultiValueMap {
  public:
@@ -186,4 +186,4 @@ template<typename Key, typename Value> class MultiValueMap {
   friend bool operator==(const MultiValueMap &a, const MultiValueMap &b) = default;
 };
 
-}  // namespace blender
+}  // namespace blinder

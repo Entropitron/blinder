@@ -11,7 +11,7 @@
 DEFINE_string(test_assets_dir, "", "tests/files directory containing the test assets.");
 DEFINE_string(test_release_dir, "", "bin/{blender version} directory of the current build.");
 
-namespace blender::tests {
+namespace blinder::tests {
 
 const std::string &flags_test_asset_dir()
 {
@@ -37,7 +37,7 @@ bool should_ignore_blocklist(bool is_all_gpu_vendors)
   return has_env || (!is_all_gpu_vendors && has_env_vendor);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests
 
 int main(int argc, char **argv)
 {

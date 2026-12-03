@@ -32,7 +32,7 @@
 /* we may want to make this optional, disable for now. */
 // #define USE_OP_RESET_BUT
 
-namespace blender::ui {
+namespace blinder::ui {
 
 struct uiTemplateOperatorPropertyPollParam {
   const bContext *C;
@@ -595,4 +595,4 @@ void template_collection_exporters(Layout *layout, bContext *C)
   layout->block()->panel->runtime->layout_panel_states_storage = prev_layout_panel_states_storage;
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-namespace blender::gpu::shader::parser {
+namespace blinder::gpu::shader::parser {
 
 struct Token;
 
@@ -137,4 +137,4 @@ static inline int pad(int size, int align)
   return ((size + align - 1) / align) * align;
 }
 
-}  // namespace blender::gpu::shader::parser
+}  // namespace blinder::gpu::shader::parser

@@ -13,8 +13,8 @@
 namespace bsl {
 
 using namespace std;
-using Token = blender::gpu::shader::parser::Token;
-using ParserBase = blender::gpu::shader::parser::ParserBase;
+using Token = blinder::gpu::shader::parser::Token;
+using ParserBase = blinder::gpu::shader::parser::ParserBase;
 
 /**
  * \brief Represents a specific position within a source file or included sub-file.

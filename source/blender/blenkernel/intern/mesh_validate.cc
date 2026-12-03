@@ -27,7 +27,7 @@
 
 #include "DEG_depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"geom.mesh"};
 
@@ -1001,4 +1001,4 @@ IndexMask mesh_find_faces_duplicate_verts(const Mesh &mesh, IndexMaskMemory &mem
 }
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

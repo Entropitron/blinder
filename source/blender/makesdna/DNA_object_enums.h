@@ -12,7 +12,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /** #Object.mode */
 enum eObjectMode : int {
@@ -73,4 +73,4 @@ enum eDrawType : char {
    OB_MODE_PAINT_GREASE_PENCIL | OB_MODE_EDIT_GPENCIL_LEGACY | OB_MODE_SCULPT_GREASE_PENCIL | \
    OB_MODE_WEIGHT_GREASE_PENCIL | OB_MODE_VERTEX_GREASE_PENCIL | OB_MODE_SCULPT_CURVES)
 
-}  // namespace blender
+}  // namespace blinder

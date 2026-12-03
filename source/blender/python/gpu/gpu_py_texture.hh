@@ -12,7 +12,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Texture;
@@ -41,4 +41,4 @@ struct BPyGPUTexture {
 [[nodiscard]] PyObject *BPyGPUTexture_CreatePyObject(gpu::Texture *tex, bool shared_reference)
     ATTR_NONNULL(1);
 
-}  // namespace blender
+}  // namespace blinder

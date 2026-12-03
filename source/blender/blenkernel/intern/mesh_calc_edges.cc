@@ -21,7 +21,7 @@
 #include "BKE_customdata.hh"
 #include "BKE_mesh.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 namespace calc_edges {
 
@@ -580,4 +580,4 @@ void mesh_calc_edges(Mesh &mesh, bool keep_existing_edges, const bool select_new
   mesh_calc_edges(mesh, keep_existing_edges, select_new_edges, AttributeFilter::default_filter());
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

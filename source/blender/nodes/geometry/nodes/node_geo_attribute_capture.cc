@@ -22,7 +22,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_attribute_capture_cc {
 
@@ -336,4 +336,4 @@ void CaptureAttributeItemsAccessor::blend_read_data_item(BlendDataReader *reader
 }
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

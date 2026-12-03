@@ -8,19 +8,19 @@
 
 #include "blender/CCL_api.h"
 
-namespace blender {
+namespace blinder {
 
 void CCL_implicit_sharing_init()
 {
   ccl::implicit_sharing_init(
       [](ccl::ImplicitSharingInfo data) {
-        const auto *info = static_cast<const blender::ImplicitSharingInfo *>(data);
+        const auto *info = static_cast<const blinder::ImplicitSharingInfo *>(data);
         info->add_user();
       },
       [](ccl::ImplicitSharingInfo data) {
-        const auto *info = static_cast<const blender::ImplicitSharingInfo *>(data);
+        const auto *info = static_cast<const blinder::ImplicitSharingInfo *>(data);
         info->remove_user_and_delete_if_last();
       });
 }
 
-}  // namespace blender
+}  // namespace blinder

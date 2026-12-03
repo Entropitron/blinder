@@ -18,7 +18,7 @@
 
 #include "node_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 namespace ed::space_node {
 
@@ -252,4 +252,4 @@ void ED_operatormacros_node()
   WM_operatortype_macro_define(ot, "SCENE_OT_duplicate_compositor_effect_node_group");
 }
 
-}  // namespace blender
+}  // namespace blinder

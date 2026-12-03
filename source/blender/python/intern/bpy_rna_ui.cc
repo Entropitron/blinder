@@ -19,7 +19,7 @@
 #include "bpy_rna.hh"
 #include "bpy_rna_ui.hh" /* Declare #BPY_rna_uilayout_introspect_method_def. */
 
-namespace blender {
+namespace blinder {
 
 PyDoc_STRVAR(
     /* Wrap. */
@@ -67,4 +67,4 @@ PyMethodDef BPY_rna_uilayout_introspect_method_def = {
 #  endif
 #endif
 
-}  // namespace blender
+}  // namespace blinder

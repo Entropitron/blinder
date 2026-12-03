@@ -21,7 +21,7 @@
 
 #include "GPU_format.hh"
 
-namespace blender {
+namespace blinder {
 
 struct GPUPixelBuffer;
 
@@ -902,7 +902,7 @@ void GPU_texture_free(gpu::Texture *texture);
 #define GPU_TEXTURE_FREE_SAFE(texture) \
   do { \
     if (texture != nullptr) { \
-      blender::GPU_texture_free(texture); \
+      blinder::GPU_texture_free(texture); \
       texture = nullptr; \
     } \
   } while (0)
@@ -1409,4 +1409,4 @@ void GPU_texture_update_sub_from_pixel_buffer(gpu::Texture *texture,
                                               int depth);
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -26,7 +26,7 @@
 #include "BKE_attribute_storage.hh"
 #include "BKE_curves.h"
 
-namespace blender {
+namespace blinder {
 
 struct BlendDataReader;
 struct BlendWriter;
@@ -153,7 +153,7 @@ class CurvesGeometryRuntime {
  * directly from the struct rather than storing a pointer to avoid more complicated ownership
  * handling.
  */
-class CurvesGeometry : public blender::CurvesGeometry {
+class CurvesGeometry : public blinder::CurvesGeometry {
  public:
   CurvesGeometry();
   /**
@@ -1196,4 +1196,4 @@ inline const bke::CurvesGeometry &CurvesGeometry::wrap() const
   return *reinterpret_cast<const bke::CurvesGeometry *>(this);
 }
 
-}  // namespace blender
+}  // namespace blinder

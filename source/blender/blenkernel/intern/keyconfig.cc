@@ -25,7 +25,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Key-Config Preference (UserDef) API
@@ -199,4 +199,4 @@ void BKE_keyconfig_pref_filter_items(UserDef *userdef,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

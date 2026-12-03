@@ -19,7 +19,7 @@
 
 #include "GEO_smooth_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 template<typename T>
 static void gaussian_blur_1D(const Span<T> src,
@@ -384,4 +384,4 @@ void smooth_curve_positions(bke::CurvesGeometry &curves,
                          keep_shape);
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

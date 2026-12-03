@@ -30,7 +30,7 @@
 
 #include "view3d_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ******************** region info ***************** */
 
@@ -57,4 +57,4 @@ void DRW_draw_gizmo_2d(const bContext *C, ARegion *region)
   GPU_depth_mask(true);
 }
 
-}  // namespace blender
+}  // namespace blinder

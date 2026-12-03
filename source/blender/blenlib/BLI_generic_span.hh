@@ -11,7 +11,7 @@
 #include "BLI_cpp_type.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A generic span. It behaves just like a Span<T>, but the type is only known at run-time.
@@ -278,4 +278,4 @@ class GMutableSpan {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

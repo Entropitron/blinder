@@ -22,7 +22,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_tool_set_selection_cc {
+namespace blinder::nodes::node_geo_tool_set_selection_cc {
 
 /** \warning Values are stored in files. */
 enum class SelectionType {
@@ -249,4 +249,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_tool_set_selection_cc
+}  // namespace blinder::nodes::node_geo_tool_set_selection_cc

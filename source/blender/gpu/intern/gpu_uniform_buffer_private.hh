@@ -10,7 +10,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 #ifndef NDEBUG
 #  define DEBUG_NAME_LEN 64
@@ -54,4 +54,4 @@ class UniformBuf {
 
 #undef DEBUG_NAME_LEN
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

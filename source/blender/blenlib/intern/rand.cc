@@ -25,7 +25,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 #define hash BLI_noise_hash_uchar_512
 
@@ -405,4 +405,4 @@ void RandomNumberGenerator::get_bytes(MutableSpan<char> r_bytes)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

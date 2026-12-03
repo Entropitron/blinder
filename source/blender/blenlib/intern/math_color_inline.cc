@@ -13,7 +13,7 @@
 
 #include <cmath>
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Color Space
@@ -348,4 +348,4 @@ MINLINE void premul_float_to_straight_uchar(unsigned char *result, const float c
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -17,7 +17,7 @@
 #include "intern/eval/deg_eval_runtime_backup_sound.h"
 #include "intern/eval/deg_eval_runtime_backup_volume.h"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 struct Depsgraph;
 
@@ -55,4 +55,4 @@ class RuntimeBackup {
   VolumeBackup volume_backup;
 };
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

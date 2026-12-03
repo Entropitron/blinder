@@ -20,8 +20,8 @@ CCL_NAMESPACE_BEGIN
 
 /* Packed Images */
 
-BlenderImageLoader::BlenderImageLoader(blender::Image *b_image,
-                                       blender::ImageUser *b_iuser,
+BlenderImageLoader::BlenderImageLoader(blinder::Image *b_image,
+                                       blinder::ImageUser *b_iuser,
                                        const int frame,
                                        const int tile_number,
                                        const bool is_preview_render)
@@ -33,9 +33,9 @@ BlenderImageLoader::BlenderImageLoader(blender::Image *b_image,
       cached_update_count(b_image->runtime->update_count)
 {
   this->b_iuser.framenr = frame;
-  if (b_image->source != blender::IMA_SRC_TILED) {
+  if (b_image->source != blinder::IMA_SRC_TILED) {
     /* Image sequences currently not supported by this image loader. */
-    assert(b_image->source != blender::IMA_SRC_SEQUENCE);
+    assert(b_image->source != blinder::IMA_SRC_SEQUENCE);
   }
   else {
     /* Set UDIM tile, each can have different resolution. */
@@ -52,7 +52,7 @@ bool BlenderImageLoader::load_metadata(ImageMetaData &metadata,
 
   {
     void *lock;
-    blender::ImBuf *ibuf = BKE_image_acquire_ibuf(b_image, &b_iuser, &lock);
+    blinder::ImBuf *ibuf = BKE_image_acquire_ibuf(b_image, &b_iuser, &lock);
     if (ibuf) {
       is_float = ibuf->float_data() != nullptr;
       is_data = ibuf->colorspace_is_data();
@@ -93,7 +93,7 @@ bool BlenderImageLoader::load_metadata(ImageMetaData &metadata,
   return true;
 }
 
-static void load_float_pixels(const blender::ImBuf *ibuf,
+static void load_float_pixels(const blinder::ImBuf *ibuf,
                               const ImageMetaData &metadata,
                               float *out_pixels)
 {
@@ -132,7 +132,7 @@ static void load_float_pixels(const blender::ImBuf *ibuf,
   }
 }
 
-static void load_half_pixels(const blender::ImBuf *ibuf,
+static void load_half_pixels(const blinder::ImBuf *ibuf,
                              const ImageMetaData &metadata,
                              half *out_pixels)
 {
@@ -166,7 +166,7 @@ static void load_half_pixels(const blender::ImBuf *ibuf,
   }
 }
 
-static void load_byte_pixels(const blender::ImBuf *ibuf,
+static void load_byte_pixels(const blinder::ImBuf *ibuf,
                              const ImageMetaData &metadata,
                              uchar *out_pixels)
 {
@@ -194,7 +194,7 @@ static void load_byte_pixels(const blender::ImBuf *ibuf,
 bool BlenderImageLoader::load_pixels(const ImageMetaData &metadata, void *out_pixels)
 {
   void *lock;
-  blender::ImBuf *ibuf = BKE_image_acquire_ibuf(b_image, &b_iuser, &lock);
+  blinder::ImBuf *ibuf = BKE_image_acquire_ibuf(b_image, &b_iuser, &lock);
 
   /* Image changed since we requested metadata, assume we'll get a signal to reload it later. */
   const bool mismatch = (ibuf == nullptr || ibuf->x != metadata.width ||

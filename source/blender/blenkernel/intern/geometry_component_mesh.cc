@@ -13,7 +13,7 @@
 #include "BKE_lib_id.hh"
 #include "BKE_mesh.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 
@@ -194,4 +194,4 @@ std::optional<MutableAttributeAccessor> MeshComponent::attributes_for_write()
 /** \} */
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

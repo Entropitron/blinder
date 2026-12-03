@@ -18,7 +18,7 @@
 #include "transform.hh"
 #include "transform_snap.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Snapping in Anim Editors
@@ -186,4 +186,4 @@ bool transform_snap_nla_calc(TransInfo *t, float *vec)
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

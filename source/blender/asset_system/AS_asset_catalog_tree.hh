@@ -21,7 +21,7 @@
 
 #include "AS_asset_catalog.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 /**
  * Representation of a catalog path in the #AssetCatalogTree.
@@ -116,4 +116,4 @@ class AssetCatalogTree {
   const AssetCatalogTreeItem *find_root_item(const AssetCatalogPath &path) const;
 };
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

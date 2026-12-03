@@ -41,7 +41,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* experimental (faster) normal calculation (see #103021) */
 #define USE_ACCUM_NORMAL
@@ -1481,4 +1481,4 @@ Mesh *BKE_mball_polygonize(Depsgraph *depsgraph, Scene *scene, Object *ob)
   return mesh;
 }
 
-}  // namespace blender
+}  // namespace blinder

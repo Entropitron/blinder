@@ -22,7 +22,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* use so valgrinds memcheck alerts us when undefined index is used.
  * TESTING ONLY! */
@@ -3019,4 +3019,4 @@ void bmesh_face_swap_data(BMFace *f_a, BMFace *f_b)
   std::swap(f_a->head.index, f_b->head.index);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 namespace {
 
 TEST(vectorlist, DefaultConstructor)
@@ -269,4 +269,4 @@ TEST(vectorlist, AppendExceptions)
 }
 
 }  // namespace
-}  // namespace blender::tests
+}  // namespace blinder::tests

@@ -11,7 +11,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BlendThumbnail;
 struct Main;
@@ -67,4 +67,4 @@ extern bool BLO_write_file_mem(Main *mainvar, MemFile *compare, MemFile *current
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

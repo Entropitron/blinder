@@ -20,7 +20,7 @@
 
 #include "CLG_log.h"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -259,4 +259,4 @@ bool USDParticleFieldReader::is_animated() const
   return is_animated;
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

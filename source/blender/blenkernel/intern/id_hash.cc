@@ -27,7 +27,7 @@
 #include "BLI_mutex.hh"
 #include "BLI_set.hh"
 
-namespace blender::bke::id_hash {
+namespace blinder::bke::id_hash {
 
 static std::optional<Vector<char>> read_file(const StringRefNull path)
 {
@@ -273,4 +273,4 @@ std::string id_hash_to_hex(const IDHash &hash)
   return hex_str;
 }
 
-}  // namespace blender::bke::id_hash
+}  // namespace blinder::bke::id_hash

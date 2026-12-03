@@ -22,7 +22,7 @@
 
 #include "../generic/py_capi_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 extern PyTypeObject bpy_inline_shader_nodes_Type;
 
@@ -289,4 +289,4 @@ PyObject *BPyInit_inline_shader_nodes_type()
   return reinterpret_cast<PyObject *>(&bpy_inline_shader_nodes_Type);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Note that 'common' UTF8 variants of string functions (like copy, etc.) are tested in
  * `BLI_string_test.cc` However, tests below are specific UTF8 conformance ones,
@@ -1528,4 +1528,4 @@ TEST(string, StrCursorStepPrevUtf8Invalid)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

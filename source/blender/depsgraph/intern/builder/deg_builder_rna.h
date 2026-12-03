@@ -15,7 +15,7 @@
 
 #include <memory>
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct PointerRNA;
@@ -101,4 +101,4 @@ class RNANodeQuery {
 bool rna_prop_affects_parameters_node(const PointerRNA *ptr, const PropertyRNA *prop);
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct bNodeTree;
@@ -30,4 +30,4 @@ void node_tree_shader_default(const bContext *C, Main *bmain, ID *id);
 void node_tree_composit_default_init(const bContext *C, bNodeTree *ntree);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

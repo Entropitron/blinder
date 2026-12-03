@@ -15,7 +15,7 @@
 
 #include "BKE_attribute.h"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_pointcloud_type_items[] = {
     {int(PointCloudType::Points),
@@ -48,7 +48,7 @@ const EnumPropertyItem rna_enum_pointcloud_type_items[] = {
 #  include "WM_api.hh"
 #  include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static PointCloud *rna_pointcloud(const PointerRNA *ptr)
 {
@@ -150,11 +150,11 @@ static void rna_PointCloud_resize(PointCloud *pointcloud, const int size)
   pointcloud_resize(*pointcloud, size);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_point(BlenderRNA *brna)
 {
@@ -245,6 +245,6 @@ void RNA_def_pointcloud(BlenderRNA *brna)
   rna_def_pointcloud(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

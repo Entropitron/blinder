@@ -13,7 +13,7 @@
 #include "BLI_math_vector_types.hh"
 #include "GPU_select.hh"
 
-namespace blender {
+namespace blinder {
 
 /* gpu_select_pick */
 
@@ -56,4 +56,4 @@ void gpu_select_next_set_result(GPUSelectResult *hit_buf, uint hit_len);
 
 #define SELECT_ID_NONE ((uint)0xffffffff)
 
-}  // namespace blender
+}  // namespace blinder

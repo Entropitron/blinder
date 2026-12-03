@@ -62,7 +62,7 @@
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 
-namespace blender {
+namespace blinder {
 
 #ifdef BUILD_DATE
 extern "C" char build_date[];
@@ -909,4 +909,4 @@ PyObject *BPY_app_struct()
   return ret;
 }
 
-}  // namespace blender
+}  // namespace blinder

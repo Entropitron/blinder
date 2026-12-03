@@ -43,7 +43,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_xpbd_solver_cc {
+namespace blinder::nodes::node_geo_xpbd_solver_cc {
 
 using namespace physics_bundles;
 
@@ -756,7 +756,7 @@ class XpbdSolverStep {
         geometries_.data.append(&geo_data);
       }
       if (geometry.has_grease_pencil()) {
-        using namespace blender::bke::greasepencil;
+        using namespace blinder::bke::greasepencil;
         GreasePencil &grease_pencil = *geometry.get_grease_pencil_for_write();
         for (const int layer_i : grease_pencil.layers().index_range()) {
           Layer &layer = grease_pencil.layer(layer_i);
@@ -3369,7 +3369,7 @@ static void node_label(const bNodeTree * /*ntree*/,
 
 static void node_register()
 {
-  static blender::bke::bNodeType ntype;
+  static blinder::bke::bNodeType ntype;
 
   geo_node_type_base(&ntype, "GeometryNodeXPBDSolver"_ustr);
   ntype.ui_name = "XPBD Solver";
@@ -3379,8 +3379,8 @@ static void node_register()
   ntype.declare = node_declare;
   ntype.default_width = bke::NodeWidth::_200;
   ntype.labelfunc = node_label;
-  blender::bke::node_register_type(ntype);
+  blinder::bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_xpbd_solver_cc
+}  // namespace blinder::nodes::node_geo_xpbd_solver_cc

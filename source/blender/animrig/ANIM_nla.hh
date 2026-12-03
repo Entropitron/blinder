@@ -10,7 +10,7 @@
 
 #include "ANIM_action.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct NlaStrip;
@@ -67,4 +67,4 @@ bool insert_keyframe_direct(ReportList *reports,
                             NlaKeyframingContext *nla_context,
                             eInsertKeyFlags flag);
 }  // namespace animrig::nla
-}  // namespace blender
+}  // namespace blinder

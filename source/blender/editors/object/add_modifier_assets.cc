@@ -17,7 +17,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 static wmOperatorStatus modifier_add_node_group_exec(bContext * /*C*/, wmOperator * /*op*/)
 {
@@ -45,4 +45,4 @@ void ui_template_modifier_asset_menu_items(const bContext & /*C*/,
 {
 }
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

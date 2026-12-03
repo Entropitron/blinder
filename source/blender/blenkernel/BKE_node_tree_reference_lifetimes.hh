@@ -36,7 +36,7 @@
 
 #include "NOD_node_declaration.hh"
 
-namespace blender::bke::node_tree_reference_lifetimes {
+namespace blinder::bke::node_tree_reference_lifetimes {
 
 enum class ReferenceSetType {
   /**
@@ -112,4 +112,4 @@ bool can_contain_reference(eNodeSocketDatatype socket_type);
 /** The socket type allows storing data that may be referenced elsewhere. */
 bool can_contain_referenced_data(eNodeSocketDatatype socket_type);
 
-}  // namespace blender::bke::node_tree_reference_lifetimes
+}  // namespace blinder::bke::node_tree_reference_lifetimes

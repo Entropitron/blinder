@@ -123,7 +123,7 @@
 
 #include "DRW_engine.hh"
 
-namespace blender {
+namespace blinder {
 
 CLG_LOGREF_DECLARE_GLOBAL(WM_LOG_OPERATORS, "operator");
 CLG_LOGREF_DECLARE_GLOBAL(WM_LOG_EVENTS, "event");
@@ -796,4 +796,4 @@ void WM_script_tag_reload()
   WM_gizmoconfig_update_tag_reinit_all();
 }
 
-}  // namespace blender
+}  // namespace blinder

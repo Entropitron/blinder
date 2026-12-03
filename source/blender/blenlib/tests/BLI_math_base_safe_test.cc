@@ -6,7 +6,7 @@
 
 #include "BLI_math_base_safe.hh"
 
-namespace blender {
+namespace blinder {
 
 TEST(math_base, SafePowf)
 {
@@ -40,4 +40,4 @@ TEST(math_base, SafeLogf)
   EXPECT_FLOAT_EQ(safe_logf(-2.0f, -4.3f), 0.0f);
 }
 
-}  // namespace blender
+}  // namespace blinder

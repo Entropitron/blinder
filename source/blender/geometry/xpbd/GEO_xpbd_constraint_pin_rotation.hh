@@ -8,7 +8,7 @@
 #include "GEO_xpbd_constraint_coloring_utils.hh"
 #include "GEO_xpbd_constraint_set_templated.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 class PinRotationConstraintSet : public TemplatedConstraintSet<PinRotationConstraintSet> {
  private:
@@ -69,4 +69,4 @@ class PinRotationConstraintSet : public TemplatedConstraintSet<PinRotationConstr
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

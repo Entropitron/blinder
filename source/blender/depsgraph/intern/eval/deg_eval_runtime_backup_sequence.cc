@@ -18,7 +18,7 @@
 
 #include "BLI_listbase.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 StripModifierDataBackup::StripModifierDataBackup()
 {
@@ -36,7 +36,7 @@ void StripModifierDataBackup::reset()
 void StripModifierDataBackup::init_from_modifier(StripModifierData *smd)
 {
 #ifdef WITH_SEQUENCER
-  blender::seq::StripModifierDataRuntime *runtime = smd->runtime;
+  blinder::seq::StripModifierDataRuntime *runtime = smd->runtime;
 
   if (smd->is_type_sound()) {
     flag = runtime->flag;
@@ -55,7 +55,7 @@ void StripModifierDataBackup::init_from_modifier(StripModifierData *smd)
 void StripModifierDataBackup::restore_to_modifier(StripModifierData *smd)
 {
 #ifdef WITH_SEQUENCER
-  blender::seq::StripModifierDataRuntime *runtime = smd->runtime;
+  blinder::seq::StripModifierDataRuntime *runtime = smd->runtime;
 
   if (smd->is_type_sound()) {
     runtime->flag = flag;
@@ -135,4 +135,4 @@ bool StripBackup::isEmpty() const
   return (scene_sound == nullptr) && (sound_time_stretch == nullptr) && modifiers.is_empty();
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

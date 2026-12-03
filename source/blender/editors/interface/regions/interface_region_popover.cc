@@ -47,7 +47,7 @@
 
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Popup Menu with Callback or String
@@ -466,4 +466,4 @@ void popover_once_clear(Popover *pup)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

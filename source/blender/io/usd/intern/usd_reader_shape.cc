@@ -31,7 +31,7 @@
 #include <pxr/usdImaging/usdImaging/planeAdapter.h>
 #include <pxr/usdImaging/usdImaging/sphereAdapter.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 USDShapeReader::USDShapeReader(const pxr::UsdPrim &prim,
                                const USDImportParams &import_params,
@@ -334,4 +334,4 @@ bool USDShapeReader::is_time_varying()
   return false;
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

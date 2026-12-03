@@ -30,7 +30,7 @@
 #  define always_inline inline __attribute__((always_inline))
 #endif
 
-namespace blender::gpu::shader::parser {
+namespace blinder::gpu::shader::parser {
 
 size_t line_number(const std::string_view &str, size_t pos)
 {
@@ -501,4 +501,4 @@ bool MutableString::apply_mutations(LexerBase &lexer, const bool all_mutation_or
   return true;
 }
 
-}  // namespace blender::gpu::shader::parser
+}  // namespace blinder::gpu::shader::parser

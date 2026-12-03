@@ -23,7 +23,7 @@
 #include <atomic>
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Texture;
@@ -159,7 +159,7 @@ struct ImBufGPU {
   std::atomic<imbuf::ChangesetID> partial_update_changeset_id = -1;
 
   /** Mutex guarding access to #texture, #lastused, and #flag. */
-  blender::Mutex mutex;
+  blinder::Mutex mutex;
 };
 
 /** \} */
@@ -360,4 +360,4 @@ inline const float *ImBuf::float_data() const
   return this->float_buffer.data;
 }
 
-}  // namespace blender
+}  // namespace blinder

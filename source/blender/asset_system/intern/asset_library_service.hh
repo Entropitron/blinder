@@ -20,7 +20,7 @@
 
 #include "essentials_library.hh"
 
-namespace blender {
+namespace blinder {
 
 struct AssetLibraryReference;
 struct bUserAssetLibrary;
@@ -232,4 +232,4 @@ class AssetLibraryService {
 
 }  // namespace asset_system
 
-}  // namespace blender
+}  // namespace blinder

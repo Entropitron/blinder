@@ -19,7 +19,7 @@
 #include "WM_types.hh"
 #include "message_bus/intern/wm_message_bus_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------------- */
 
@@ -144,4 +144,4 @@ void WM_msg_subscribe_remote_io(wmMsgBus *mbus,
   MEM_delete(params.remote_url);
 }
 
-}  // namespace blender
+}  // namespace blinder

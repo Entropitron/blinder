@@ -20,7 +20,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /* NOTE: we should handle all previews for a same group at once, would avoid reopening
  * `.blend` file for each and every ID. However, this adds some complexity,
@@ -68,4 +68,4 @@ ImBuf *IMB_thumb_load_blend(const char *blen_path, const char *blen_group, const
   return imb_thumb_load_from_blendfile(blen_path);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -15,7 +15,7 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_math_quaternion.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 /* -------------------------------------------------------------------- */
 /** \name Constructors
@@ -113,4 +113,4 @@ EulerXYZBase<T> to_euler(const AxisAngleBase<T, AngleT> &axis_angle)
 
 /** \} */
 
-}  // namespace blender::math
+}  // namespace blinder::math

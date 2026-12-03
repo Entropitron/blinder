@@ -12,12 +12,12 @@
 
 namespace bsl {
 
-using namespace blender::gpu::shader::parser;
-using namespace blender::gpu::shader::parser::ast;
+using namespace blinder::gpu::shader::parser;
+using namespace blinder::gpu::shader::parser::ast;
 using namespace std;
-using Token = blender::gpu::shader::parser::Token;
+using Token = blinder::gpu::shader::parser::Token;
 
-static const char *ns_sep = blender::gpu::shader::SourceProcessor::namespace_separator;
+static const char *ns_sep = blinder::gpu::shader::SourceProcessor::namespace_separator;
 
 struct SymbolParser : NodeErrorHandler {
   SymbolTable &table;
@@ -1323,7 +1323,7 @@ struct SymbolParser : NodeErrorHandler {
 
     return {prefix, cls};
   }
-};  // namespace blender::gpu::shader::parser
+};  // namespace blinder::gpu::shader::parser
 
 void SymbolTable::parse(LocalScope node, ErrorHandler &err_handler)
 {

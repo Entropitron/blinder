@@ -13,9 +13,9 @@
 
 #include "depsgraph.hh"
 
-namespace blender::deg::sync_writeback {
+namespace blinder::deg::sync_writeback {
 
-void add(blender::Depsgraph &depsgraph, std::function<void()> fn)
+void add(blinder::Depsgraph &depsgraph, std::function<void()> fn)
 {
   deg::Depsgraph &deg_graph = reinterpret_cast<deg::Depsgraph &>(depsgraph);
   if (!deg_graph.is_active || deg_graph.sync_writeback == DEG_EVALUATE_SYNC_WRITEBACK_NO) {
@@ -26,4 +26,4 @@ void add(blender::Depsgraph &depsgraph, std::function<void()> fn)
   deg_graph.sync_writeback_callbacks.append(std::move(fn));
 }
 
-}  // namespace blender::deg::sync_writeback
+}  // namespace blinder::deg::sync_writeback

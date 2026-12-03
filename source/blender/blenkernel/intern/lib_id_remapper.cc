@@ -12,7 +12,7 @@
 #include "BKE_lib_id.hh"
 #include "BKE_lib_remap.hh"
 
-namespace blender::bke::id {
+namespace blinder::bke::id {
 
 void IDRemapper::add(ID *old_id, ID *new_id)
 {
@@ -123,4 +123,4 @@ void IDRemapper::print() const
   });
 }
 
-}  // namespace blender::bke::id
+}  // namespace blinder::bke::id

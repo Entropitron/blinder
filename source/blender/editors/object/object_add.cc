@@ -143,7 +143,7 @@
 
 #include "object_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_light_type_items[] = {
     {LA_LOCAL, "POINT", ICON_LIGHT_POINT, "Point", "Omnidirectional point light source"},
@@ -5626,4 +5626,4 @@ void OBJECT_OT_update_shapes(wmOperatorType *ot)
 /** \} */
 
 }  // namespace ed::object
-}  // namespace blender
+}  // namespace blinder

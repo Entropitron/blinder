@@ -10,7 +10,7 @@
 
 #include "BKE_geometry_set.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * \param allow_merging_instance_references: If true, instance references from multiple instances
@@ -25,4 +25,4 @@ bke::GeometrySet join_geometries(Span<bke::GeometrySet> geometries,
                                      &component_types_to_join = std::nullopt,
                                  bool allow_merging_instance_references = true);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

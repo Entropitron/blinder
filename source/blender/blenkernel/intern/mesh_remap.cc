@@ -41,7 +41,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"geom.mesh"};
 
@@ -2280,4 +2280,4 @@ void BKE_mesh_remap_calc_faces_from_mesh(const int mode,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

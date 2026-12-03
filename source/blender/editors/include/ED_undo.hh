@@ -14,7 +14,7 @@
 #include <optional>
 
 struct CLG_LogRef;
-namespace blender {
+namespace blinder {
 
 struct Base;
 struct ID;
@@ -185,4 +185,4 @@ void ED_undosys_stack_memfile_id_changed_tag(UndoStack *ustack, ID *id);
  */
 size_t ED_undosys_total_memory_calc(UndoStack *ustack);
 
-}  // namespace blender
+}  // namespace blinder

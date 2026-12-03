@@ -11,7 +11,7 @@
 #include "BLI_enum_flags.hh"
 #include "DNA_defs.h"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 
@@ -143,4 +143,4 @@ struct TreeStore {
   TreeStoreElem *data = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

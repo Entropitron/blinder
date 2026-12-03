@@ -36,7 +36,7 @@
 
 #include "MOD_ui_common.hh"
 
-namespace blender {
+namespace blinder {
 
 /**************************************
  * Modifiers functions.               *
@@ -488,4 +488,4 @@ ModifierTypeInfo modifierType_DataTransfer = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

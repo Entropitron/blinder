@@ -24,7 +24,7 @@
 
 #include "view2d_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Edge Pan Operator Utilities
@@ -399,4 +399,4 @@ void view2d_edge_pan_operator_init(bContext *C, View2DEdgePanData *vpd, wmOperat
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

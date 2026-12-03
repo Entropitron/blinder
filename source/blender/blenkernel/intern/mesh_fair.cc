@@ -18,7 +18,7 @@
 
 #include "eigen_capi.h"
 
-namespace blender {
+namespace blinder {
 
 using std::array;
 
@@ -377,4 +377,4 @@ void BKE_mesh_prefair_and_fair_verts(Mesh *mesh,
   prefair_and_fair_verts(fairing_context, affected_verts, depth);
 }
 
-}  // namespace blender
+}  // namespace blinder

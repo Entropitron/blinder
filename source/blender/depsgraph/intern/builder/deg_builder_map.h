@@ -11,7 +11,7 @@
 #include "BLI_map.hh"
 #include "BLI_set.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 
@@ -76,4 +76,4 @@ class BuilderMap {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

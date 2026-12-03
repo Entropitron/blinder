@@ -38,7 +38,7 @@
 /* Header to pull symbols from the file which otherwise might get stripped away. */
 #include "BKE_blender_undo.hh"
 
-namespace blender {
+namespace blinder {
 
 #define undo_stack _wm_undo_stack_disallow /* pass in as a variable always. */
 
@@ -1062,4 +1062,4 @@ void BKE_undosys_print(UndoStack *ustack)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

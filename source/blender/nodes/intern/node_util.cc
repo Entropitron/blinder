@@ -31,7 +31,7 @@
 
 #include "node_util.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Storage Data
@@ -318,4 +318,4 @@ void node_socket_set_rotation(bNodeTree *ntree,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

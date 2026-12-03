@@ -83,7 +83,7 @@
   "'DEPTH_COMPONENT24', " \
   "'DEPTH_COMPONENT16']"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name GPUTexture Common Utilities
@@ -1092,4 +1092,4 @@ PyObject *BPyGPUTexture_CreatePyObject(gpu::Texture *tex, bool shared_reference)
 
 #undef BPYGPU_TEXTURE_CHECK_OBJ
 
-}  // namespace blender
+}  // namespace blinder

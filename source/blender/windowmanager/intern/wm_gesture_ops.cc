@@ -48,7 +48,7 @@
 #define GESTURE_EDGE_PAN_DELAY 0.5f
 #define GESTURE_EDGE_PAN_ZOOM_INFLUENCE 0.0f
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Gesture Utilities
@@ -1320,4 +1320,4 @@ void WM_OT_straightline_gesture(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

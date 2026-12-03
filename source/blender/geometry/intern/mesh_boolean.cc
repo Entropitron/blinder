@@ -45,7 +45,7 @@
 #  define BENCHMARK_FILE "/tmp/blender_benchmark.csv"
 #endif
 
-namespace blender::geometry::boolean {
+namespace blinder::geometry::boolean {
 
 /* -------------------------------------------------------------------- */
 /** \name Shared Utilities (for Exact and Manifold)
@@ -1291,4 +1291,4 @@ Mesh *mesh_boolean(Span<const Mesh *> meshes,
   return ans;
 }
 
-}  // namespace blender::geometry::boolean
+}  // namespace blinder::geometry::boolean

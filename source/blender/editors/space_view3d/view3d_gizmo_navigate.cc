@@ -27,7 +27,7 @@
 
 #include "view3d_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name View3D Navigation Gizmo Group
@@ -404,4 +404,4 @@ void VIEW3D_GGT_navigate(wmGizmoGroupType *gzgt)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

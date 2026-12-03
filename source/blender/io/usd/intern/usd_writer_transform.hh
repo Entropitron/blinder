@@ -10,7 +10,7 @@
 
 #include <pxr/usd/usdGeom/xformable.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 class USDTransformWriter : public USDAbstractWriter {
  private:
@@ -29,4 +29,4 @@ class USDTransformWriter : public USDAbstractWriter {
   virtual pxr::UsdGeomXformable create_xformable() const;
 };
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

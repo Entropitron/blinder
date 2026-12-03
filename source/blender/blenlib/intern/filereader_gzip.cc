@@ -13,7 +13,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 struct GzipReader {
   FileReader reader;
@@ -94,4 +94,4 @@ FileReader *BLI_filereader_new_gzip(FileReader *base)
   return reinterpret_cast<FileReader *>(gzip);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -23,7 +23,7 @@
 
 #include "attribute_storage_access.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 template<typename T>
 static void adapt_mesh_domain_corner_to_point_impl(const Mesh &mesh,
@@ -1021,4 +1021,4 @@ const AttributeAccessorFunctions &mesh_attribute_accessor_functions()
   return fn;
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

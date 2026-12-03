@@ -25,7 +25,7 @@
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_fn_format_string_cc {
 
@@ -846,4 +846,4 @@ void FormatStringItemsAccessor::blend_read_data_item(BlendDataReader *reader, It
 }
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

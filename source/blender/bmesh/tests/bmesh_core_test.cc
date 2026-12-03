@@ -10,7 +10,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 class BMeshCoreTest : public bke::BlenderGTestBase {};
 
@@ -49,4 +49,4 @@ TEST_F(BMeshCoreTest, BMVertCreate)
   BM_mesh_free(bm);
 }
 
-}  // namespace blender
+}  // namespace blinder

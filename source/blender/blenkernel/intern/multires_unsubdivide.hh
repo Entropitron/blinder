@@ -11,7 +11,7 @@
 #include "BLI_span.hh"
 #include "BLI_virtual_array.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMesh;
 struct Mesh;
@@ -78,4 +78,4 @@ void multires_unsubdivide_context_free(MultiresUnsubdivideContext *context);
 bool multires_unsubdivide_to_basemesh(MultiresUnsubdivideContext *context,
                                       MultiresUnsubdivideInfo &info);
 
-}  // namespace blender
+}  // namespace blinder

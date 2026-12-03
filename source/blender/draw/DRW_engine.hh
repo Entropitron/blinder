@@ -12,7 +12,7 @@
 struct DRWInstanceDataList;
 class GHOST_IContext;
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct Depsgraph;
@@ -204,4 +204,4 @@ void DRW_cdlayer_attr_aliases_add(GPUVertFormat *format,
 
 }
 
-}  // namespace blender
+}  // namespace blinder

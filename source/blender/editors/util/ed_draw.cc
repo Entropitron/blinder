@@ -46,7 +46,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Generic Slider
@@ -1258,4 +1258,4 @@ void ED_draw_composition_guides(uint shdr_pos,
 
 #undef MAX_METADATA_STR
 
-}  // namespace blender
+}  // namespace blinder

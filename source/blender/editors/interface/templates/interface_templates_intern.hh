@@ -17,7 +17,7 @@
 
 #include "UI_interface_layout.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 
@@ -81,4 +81,4 @@ Block *template_common_search_menu(const bContext *C,
                                    float scale);
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

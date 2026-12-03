@@ -29,7 +29,7 @@
 
 #include "depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 /*************************** Evaluation Query API *****************************/
 
@@ -264,7 +264,7 @@ ListBaseT<EffectorRelation> *build_effector_relations(Depsgraph *graph, Collecti
    */
   ID *collection_id = object_id_safe(collection);
   return hash->lookup_or_add_cb(collection_id, [&]() {
-    ::blender::Depsgraph *depsgraph = reinterpret_cast<::blender::Depsgraph *>(graph);
+    ::blinder::Depsgraph *depsgraph = reinterpret_cast<::blinder::Depsgraph *>(graph);
     return BKE_effector_relations_create(depsgraph, graph->scene, graph->view_layer, collection);
   });
 }
@@ -286,7 +286,7 @@ ListBaseT<CollisionRelation> *build_collision_relations(Depsgraph *graph,
    */
   ID *collection_id = object_id_safe(collection);
   return hash->lookup_or_add_cb(collection_id, [&]() {
-    ::blender::Depsgraph *depsgraph = reinterpret_cast<::blender::Depsgraph *>(graph);
+    ::blinder::Depsgraph *depsgraph = reinterpret_cast<::blinder::Depsgraph *>(graph);
     return BKE_collision_relations_create(depsgraph, collection, modifier_type);
   });
 }
@@ -314,4 +314,4 @@ void clear_physics_relations(Depsgraph *graph)
 }
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

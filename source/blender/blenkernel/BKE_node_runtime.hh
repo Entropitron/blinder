@@ -28,7 +28,7 @@
 #include "NOD_socket_usage_inference_fwd.hh"
 #include "NOD_warning.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bNode;
 struct bNodeSocket;
@@ -1188,4 +1188,4 @@ inline bool bNodePanelState::has_visible_content() const
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

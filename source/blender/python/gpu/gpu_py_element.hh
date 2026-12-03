@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class IndexBuf;
@@ -27,4 +27,4 @@ struct BPyGPUIndexBuf {
 
 [[nodiscard]] PyObject *BPyGPUIndexBuf_CreatePyObject(gpu::IndexBuf *elem);
 
-}  // namespace blender
+}  // namespace blinder

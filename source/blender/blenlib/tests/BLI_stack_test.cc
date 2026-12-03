@@ -8,7 +8,7 @@
 #include "BLI_stack_c.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 #define SIZE 1024
 
@@ -218,4 +218,4 @@ TEST(stack, Reuse)
   BLI_stack_free(stack);
 }
 
-}  // namespace blender
+}  // namespace blinder

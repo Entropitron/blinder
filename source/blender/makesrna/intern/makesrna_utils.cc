@@ -14,7 +14,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct StructSplitName {
   StringRef namespace_name;
@@ -65,4 +65,4 @@ void rna_write_struct_forward_declarations(std::ostringstream &stream, Vector<St
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

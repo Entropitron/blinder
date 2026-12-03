@@ -16,7 +16,7 @@
 #include "DNA_asset_types.h"
 #include "DNA_viewer_path_types.h"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 struct WorkSpaceRuntime;
@@ -251,4 +251,4 @@ struct WorkSpaceInstanceHook {
   struct WorkSpaceLayout *temp_layout_store = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

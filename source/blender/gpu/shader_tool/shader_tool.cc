@@ -14,7 +14,7 @@
 
 #include "processor.hh"
 
-using namespace blender::gpu::shader;
+using namespace blinder::gpu::shader;
 
 static std::vector<std::string> list_files(const std::string &dir)
 {
@@ -92,7 +92,7 @@ static metadata::Source scan_external_symbols(const std::vector<std::string> &fi
 
 int main(int argc, char **argv)
 {
-  using namespace blender;
+  using namespace blinder;
   if (argc < 6) {
     std::cerr << "Usage: shader_tool <data_file_from> <data_file_to> <metadata_file_to> "
                  "<infos_file_to> <dep_file_to> <include_dir1> <include_dir2> ..."

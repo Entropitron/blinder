@@ -31,7 +31,7 @@
 #include "BKE_pointcloud.hh"
 #include "BKE_volume.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 static void translate_positions(MutableSpan<float3> positions, const float3 &translation)
 {
@@ -77,7 +77,7 @@ static void transform_pointcloud(PointCloud &pointcloud, const float4x4 &transfo
 
 static void translate_greasepencil(GreasePencil &grease_pencil, const float3 translation)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   for (const int layer_index : grease_pencil.layers().index_range()) {
     Layer &layer = grease_pencil.layer(layer_index);
     float4x4 local_transform = layer.local_transform();
@@ -88,7 +88,7 @@ static void translate_greasepencil(GreasePencil &grease_pencil, const float3 tra
 
 static void transform_greasepencil(GreasePencil &grease_pencil, const float4x4 &transform)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   for (const int layer_index : grease_pencil.layers().index_range()) {
     Layer &layer = grease_pencil.layer(layer_index);
     float4x4 local_transform = layer.local_transform();
@@ -320,4 +320,4 @@ void transform_mesh(Mesh &mesh,
   bke::mesh_transform(mesh, matrix, false);
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

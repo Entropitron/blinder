@@ -16,7 +16,7 @@
 
 #include "draw_cache_impl.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* ---------------------------------------------------------------------- */
 /** \name Extract Edit Flag Utils
@@ -84,4 +84,4 @@ void mesh_render_data_loop_edge_flag(const MeshRenderData &mr,
 
 /** \} */
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

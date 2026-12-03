@@ -12,7 +12,7 @@
 
 #include "BLI_implicit_sharing.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 class AttributeStorage;
@@ -75,4 +75,4 @@ struct AttributeStorage {
 #endif
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -5,7 +5,7 @@
 
 #include "usd_writer_abstract.hh"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 class USDLightWriter : public USDAbstractWriter {
  public:
@@ -16,4 +16,4 @@ class USDLightWriter : public USDAbstractWriter {
   void do_write(HierarchyContext &context) override;
 };
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

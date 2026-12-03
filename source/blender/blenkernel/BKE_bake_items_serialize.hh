@@ -16,7 +16,7 @@
 
 #include "BKE_bake_values.hh"
 
-namespace blender::bke::bake {
+namespace blinder::bke::bake {
 
 /**
  * Reference to a slice of memory typically stored on disk.
@@ -254,4 +254,4 @@ std::optional<BakeValues> deserialize_bake(std::istream &stream,
                                            const BlobReader &blob_reader,
                                            const BlobReadSharing &blob_sharing);
 
-}  // namespace blender::bke::bake
+}  // namespace blinder::bke::bake

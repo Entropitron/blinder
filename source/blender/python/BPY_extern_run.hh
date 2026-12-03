@@ -26,7 +26,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ReportList;
 struct Text;
@@ -249,4 +249,4 @@ struct BPy_RunErrInfo {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

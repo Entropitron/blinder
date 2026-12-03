@@ -35,7 +35,7 @@
 
 #include "UI_view2d.hh"
 
-namespace blender {
+namespace blinder {
 
 wmGesture *WM_gesture_new(wmWindow *window, const ARegion *region, const wmEvent *event, int type)
 {
@@ -620,4 +620,4 @@ void wm_gesture_tag_redraw(wmWindow *win)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

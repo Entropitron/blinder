@@ -27,7 +27,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* Maximum length of text sample in char32_t, including null terminator. */
 #define BLF_SAMPLE_LEN 5
@@ -422,4 +422,4 @@ bool BLF_thumb_preview(
   return glyph_count > 0;
 }
 
-}  // namespace blender
+}  // namespace blinder

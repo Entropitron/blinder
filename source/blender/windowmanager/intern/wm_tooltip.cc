@@ -20,7 +20,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static double g_tooltip_time_closed;
 double WM_tooltip_time_closed()
@@ -145,4 +145,4 @@ void WM_tooltip_refresh(bContext *C, wmWindow *win)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

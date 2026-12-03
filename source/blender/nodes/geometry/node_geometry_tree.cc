@@ -25,7 +25,7 @@
 
 #include "node_common.h"
 
-namespace blender {
+namespace blinder {
 
 bke::bNodeTreeType *ntreeType_Geometry;
 
@@ -173,4 +173,4 @@ bool is_layer_selection_field(const bNodeTreeInterfaceSocket &socket)
   return (socket.flag & NODE_INTERFACE_SOCKET_LAYER_SELECTION) != 0;
 }
 
-}  // namespace blender
+}  // namespace blinder

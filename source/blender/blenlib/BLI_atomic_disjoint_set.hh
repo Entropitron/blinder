@@ -12,7 +12,7 @@
 
 #include "BLI_array.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Same as `DisjointSet` but is thread safe (at slightly higher cost for the single threaded case).
@@ -156,4 +156,4 @@ class AtomicDisjointSet {
   int count_sets() const;
 };
 
-}  // namespace blender
+}  // namespace blinder

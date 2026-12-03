@@ -34,7 +34,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* Volume Add */
 
@@ -180,4 +180,4 @@ void OBJECT_OT_volume_import(wmOperatorType *ot)
   add_generic_props(ot, false);
 }
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

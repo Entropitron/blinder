@@ -37,7 +37,7 @@
 
 #include "node_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 namespace ed::space_node {
 
@@ -773,4 +773,4 @@ void NODE_OT_backimage_sample(wmOperatorType *ot)
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

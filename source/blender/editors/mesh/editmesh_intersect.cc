@@ -40,7 +40,7 @@
 #include "tools/bmesh_intersect.hh"
 #include "tools/bmesh_separate.hh"
 
-namespace blender {
+namespace blinder {
 
 /* detect isolated holes and fill them */
 #define USE_NET_ISLAND_CONNECT
@@ -1073,4 +1073,4 @@ void MESH_OT_face_split_by_edges(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

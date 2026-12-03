@@ -12,7 +12,7 @@
 
 #include "draw_subdivision.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static const GPUVertFormat &get_fdots_pos_format()
 {
@@ -107,4 +107,4 @@ void extract_face_dots_subdiv(const DRWSubdivCache &subdiv_cache,
       subdiv_cache, fdots_pos.get(), fdots_nor ? fdots_nor->get() : nullptr, fdots.get());
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

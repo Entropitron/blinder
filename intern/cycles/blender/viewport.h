@@ -8,10 +8,10 @@
 
 #include "util/param.h"
 
-namespace blender {
+namespace blinder {
 struct View3D;
 struct bScreen;
-}  // namespace blender
+}  // namespace blinder
 
 CCL_NAMESPACE_BEGIN
 
@@ -30,8 +30,8 @@ class BlenderViewportParameters {
   bool show_active_pixels;
 
   BlenderViewportParameters();
-  BlenderViewportParameters(blender::bScreen *b_screen,
-                            blender::View3D *b_v3d,
+  BlenderViewportParameters(blinder::bScreen *b_screen,
+                            blinder::View3D *b_v3d,
                             bool use_developer_ui);
 
   /* Check whether any of shading related settings are different from the given parameters. */

@@ -11,7 +11,7 @@
 #include "BLI_vector_set.hh"
 #include "BLI_virtual_array.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /* tests */
@@ -388,4 +388,4 @@ TEST(array_utils, GroupIdsToIndicesLarge)
   group_ids_to_indices_test(sparse_ids, mask);
 }
 
-}  // namespace blender
+}  // namespace blinder

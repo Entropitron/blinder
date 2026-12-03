@@ -8,11 +8,11 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct GPUMatrixState;
 
 GPUMatrixState *GPU_matrix_state_create();
 void GPU_matrix_state_discard(GPUMatrixState *state);
 
-}  // namespace blender
+}  // namespace blinder

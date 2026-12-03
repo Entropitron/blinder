@@ -19,7 +19,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Generic Key Hash & Comparison Functions
@@ -268,4 +268,4 @@ GSet *BLI_gset_int_new(const char *info)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -20,7 +20,7 @@
 
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* Format translation/rotation value as a string based on Blender unit settings. */
 static std::string format_unit_value(float value, PropertySubType subtype, Layout &layout)
@@ -227,4 +227,4 @@ void template_matrix(Layout *layout, PointerRNA *ptr, const StringRefNull propna
   draw_matrix_template(*layout, *ptr, *prop);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

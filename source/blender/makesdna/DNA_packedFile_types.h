@@ -10,7 +10,7 @@
 
 #include "BLI_implicit_sharing.hh"
 
-namespace blender {
+namespace blinder {
 
 struct PackedFile {
   int size = 0;
@@ -24,4 +24,4 @@ struct PackedFile {
   const ImplicitSharingInfoHandle *sharing_info = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -33,7 +33,7 @@
 #include "eyedropper_intern.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 struct DriverDropper {
   /* Destination property (i.e. where we'll add a driver) */
@@ -218,4 +218,4 @@ void UI_OT_eyedropper_driver(wmOperatorType *ot)
                "Method used to match target and driven properties");
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

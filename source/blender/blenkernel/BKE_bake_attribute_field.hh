@@ -10,7 +10,7 @@
 
 #include "FN_field.hh"
 
-namespace blender::bke::bake {
+namespace blinder::bke::bake {
 
 /**
  * When reading an attribute field from a bake, the type of the field may not be known immediately
@@ -35,4 +35,4 @@ class DeferredTypeAttributeFieldInput : public fn::FieldInput {
   }
 };
 
-}  // namespace blender::bke::bake
+}  // namespace blinder::bke::bake

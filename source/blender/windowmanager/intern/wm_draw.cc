@@ -74,7 +74,7 @@
 
 #include "IMB_colormanagement.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_OPENSUBDIV
 #  include "BKE_subsurf.hh"
@@ -1846,4 +1846,4 @@ void WM_draw_region_viewport_unbind(ARegion *region)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -23,7 +23,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name IDProp Repr
@@ -317,4 +317,4 @@ const char *IDP_type_str(const IDProperty *prop)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

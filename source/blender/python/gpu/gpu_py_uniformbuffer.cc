@@ -23,7 +23,7 @@
 #include "gpu_py.hh"
 #include "gpu_py_uniformbuffer.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name gpu::UniformBuf Common Utilities
@@ -254,4 +254,4 @@ PyObject *BPyGPUUniformBuf_CreatePyObject(gpu::UniformBuf *ubo)
 
 #undef BPYGPU_UNIFORMBUF_CHECK_OBJ
 
-}  // namespace blender
+}  // namespace blinder

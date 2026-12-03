@@ -30,7 +30,7 @@
 #include "pbvh_pixels_copy.hh"
 #include "pbvh_uv_islands.hh"
 
-namespace blender::bke::pbvh::pixels {
+namespace blinder::bke::pbvh::pixels {
 
 const int THREADING_GRAIN_SIZE = 128;
 
@@ -708,4 +708,4 @@ void copy_pixels(bke::pbvh::Tree &pbvh,
   }
 }
 
-}  // namespace blender::bke::pbvh::pixels
+}  // namespace blinder::bke::pbvh::pixels

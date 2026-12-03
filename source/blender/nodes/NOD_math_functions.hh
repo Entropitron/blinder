@@ -15,7 +15,7 @@
 
 #include "NOD_multi_function.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 void node_math_build_multi_function(NodeMultiFunctionBuilder &builder);
 
@@ -39,4 +39,4 @@ const FloatMathOperationInfo *get_float_math_operation_info(int operation);
 const FloatMathOperationInfo *get_float3_math_operation_info(int operation);
 const FloatMathOperationInfo *get_float_compare_operation_info(int operation);
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

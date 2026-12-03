@@ -25,7 +25,7 @@
 
 #include "FN_multi_function_procedure.hh"
 
-namespace blender::fn::multi_function::procedure_optimization {
+namespace blinder::fn::multi_function::procedure_optimization {
 
 /**
  * When generating a procedure, destruct instructions (#DestructInstruction) have to be inserted
@@ -46,4 +46,4 @@ namespace blender::fn::multi_function::procedure_optimization {
  */
 void move_destructs_up(Procedure &procedure, Instruction &block_end_instr);
 
-}  // namespace blender::fn::multi_function::procedure_optimization
+}  // namespace blinder::fn::multi_function::procedure_optimization

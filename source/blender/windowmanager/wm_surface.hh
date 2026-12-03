@@ -16,7 +16,7 @@
 
 class GHOST_IContext;
 
-namespace blender {
+namespace blinder {
 
 struct GPUContext;
 struct bContext;
@@ -61,4 +61,4 @@ void wm_surface_clear_drawable();
 void wm_surface_set_drawable(wmSurface *surface, bool activate);
 void wm_surface_reset_drawable();
 
-}  // namespace blender
+}  // namespace blinder

@@ -22,7 +22,7 @@
 
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
 static void speaker_init_data(ID *id)
 {
@@ -88,4 +88,4 @@ Speaker *BKE_speaker_add(Main *bmain, const char *name)
   return spk;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -25,7 +25,7 @@
 
 #include "MOD_meshcache_util.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 struct PC2Head {
   char header[12];  /* 'POINTCACHE2\0' */
@@ -275,4 +275,4 @@ bool MOD_meshcache_read_pc2_times(const char *filepath,
   return ok;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -19,7 +19,7 @@
 
 #include "intern/eval/deg_eval_runtime_backup_modifier.h"
 
-namespace blender {
+namespace blinder {
 
 struct Object;
 
@@ -53,4 +53,4 @@ class ObjectRuntimeBackup {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

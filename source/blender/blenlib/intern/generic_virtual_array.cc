@@ -10,7 +10,7 @@
 
 #include "BLI_generic_virtual_array.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name #GVArrayImpl
@@ -719,4 +719,4 @@ CommonVArrayInfo GVArrayImpl_For_SingleValueRef_final::common_info() const
   return CommonVArrayInfo(CommonVArrayInfo::Type::Single, false, value_);
 }
 
-}  // namespace blender
+}  // namespace blinder

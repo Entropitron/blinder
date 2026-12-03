@@ -31,7 +31,7 @@
 #include <optional>
 #include <type_traits>
 
-namespace blender {
+namespace blinder {
 
 namespace usdtokens {
 inline const pxr::TfToken displayColor("displayColor", pxr::TfToken::Immortal);
@@ -351,4 +351,4 @@ void copy_primvar_to_blender_attribute(const pxr::UsdGeomPrimvar &primvar,
                                        bke::MutableAttributeAccessor attributes);
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

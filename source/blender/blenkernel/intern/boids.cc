@@ -37,7 +37,7 @@
 
 #include "RNA_enum_types.hh"
 
-namespace blender {
+namespace blinder {
 static auto len_squared_v3v3_with_normal_bias_fn(const float3 &normal)
 {
   return [=](const float3 &co_search, const float3 &co_test) -> float {
@@ -1743,4 +1743,4 @@ BoidState *boid_get_current_state(BoidSettings *boids)
   return state;
 }
 
-}  // namespace blender
+}  // namespace blinder

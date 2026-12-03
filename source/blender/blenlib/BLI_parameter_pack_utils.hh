@@ -15,7 +15,7 @@
 #include <tuple>
 #include <type_traits>
 
-namespace blender {
+namespace blinder {
 
 /**
  * A type that encodes a specific value.
@@ -127,4 +127,4 @@ static_assert(
                    ValueSequence<MyEnum, MyEnum::B, MyEnum::A, MyEnum::A, MyEnum::B, MyEnum::B>>);
 }  // namespace parameter_pack_utils_static_tests
 
-}  // namespace blender
+}  // namespace blinder

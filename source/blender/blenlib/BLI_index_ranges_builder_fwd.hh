@@ -8,8 +8,8 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 template<typename T> class IndexRangesBuilder;
 
-}  // namespace blender
+}  // namespace blinder

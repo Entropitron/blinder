@@ -45,7 +45,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_node_socket_in_out_items[] = {{SOCK_IN, "IN", 0, "Input", ""},
                                                               {SOCK_OUT, "OUT", 0, "Output", ""},
@@ -690,7 +690,7 @@ static const EnumPropertyItem node_cryptomatte_layer_name_items[] = {
 #undef ITEM_COLOR
 #undef ITEM_BOOLEAN
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -761,7 +761,7 @@ static const EnumPropertyItem node_cryptomatte_layer_name_items[] = {
 
 #  include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 using nodes::BakeItemsAccessor;
 using nodes::CaptureAttributeItemsAccessor;
@@ -4683,11 +4683,11 @@ static const EnumPropertyItem *rna_NodeShaderVectTransform_space_itemf(bContext 
       });
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem prop_image_layer_items[] = {
     {0, "PLACEHOLDER", 0, "Placeholder", ""},
@@ -11555,6 +11555,6 @@ void RNA_def_nodetree(BlenderRNA *brna)
 /* clean up macro definition */
 #  undef NODE_DEFINE_SUBTYPES
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

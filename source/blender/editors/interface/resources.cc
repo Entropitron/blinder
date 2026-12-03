@@ -35,7 +35,7 @@
 #include "GPU_framebuffer.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 namespace theme {
 
@@ -1585,4 +1585,4 @@ void make_axis_color(const uchar col[3], const char axis, uchar r_col[3])
 /** \} */
 
 }  // namespace theme
-}  // namespace blender::ui
+}  // namespace blinder::ui

@@ -34,7 +34,7 @@
 #  include "WM_api.hh"
 #  include "WM_types.hh"
 
-namespace blender::ed::ime {
+namespace blinder::ed::ime {
 
 /**
  * Draw the preview at the cursor.
@@ -153,6 +153,6 @@ void region_overlay_draw(wmWindow *win,
   cursor_overlay_draw(*ime_data, cursor.rect, cursor.font_size, region_size, pixelsize);
 }
 
-}  // namespace blender::ed::ime
+}  // namespace blinder::ed::ime
 
 #endif /* WITH_INPUT_IME */

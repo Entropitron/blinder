@@ -13,7 +13,7 @@
 /* For #UsdGeomXformable. */
 #include <pxr/usd/usdGeom/xformable.h>
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 
@@ -76,4 +76,4 @@ class USDXformReader : public USDPrimReader {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

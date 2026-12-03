@@ -18,7 +18,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"image.write"};
 
@@ -81,4 +81,4 @@ Vector<uint8_t> IMB_save_image_to_buffer(ImBuf *ibuf, ImBufFlags flags)
   return type->save_buffer(ibuf, flags);
 }
 
-}  // namespace blender
+}  // namespace blinder

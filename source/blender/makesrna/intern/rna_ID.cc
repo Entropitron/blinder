@@ -25,7 +25,7 @@
 
 #include "rna_internal.hh"
 
-namespace blender {
+namespace blinder {
 
 /* enum of ID-block types
  * NOTE: need to keep this in line with the other defines for these
@@ -211,7 +211,7 @@ const IDFilterEnumPropertyItem rna_enum_id_type_filter_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -251,7 +251,7 @@ const IDFilterEnumPropertyItem rna_enum_id_type_filter_items[] = {
 #    include "BPY_extern.hh"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 void rna_ID_override_library_property_operation_refname_get(PointerRNA *ptr, char *value)
 {
@@ -1680,11 +1680,11 @@ static void rna_Library_reload(Library *lib, bContext *C, ReportList *reports)
 #  endif
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_ID_properties(BlenderRNA *brna)
 {
@@ -2949,6 +2949,6 @@ void RNA_def_ID(BlenderRNA *brna)
   rna_def_idproperty_wrap_ptr(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

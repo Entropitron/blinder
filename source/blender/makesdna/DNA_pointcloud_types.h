@@ -22,7 +22,7 @@
 #include "BLI_span.hh"
 #include "BLI_virtual_array_fwd.hh"
 
-namespace blender {
+namespace blinder {
 
 template<typename T> class Span;
 namespace bke {
@@ -115,4 +115,4 @@ struct PointCloud {
 /* Only one material supported currently. */
 #define POINTCLOUD_MATERIAL_NR 1
 
-}  // namespace blender
+}  // namespace blinder

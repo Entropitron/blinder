@@ -30,7 +30,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 void WM_operator_properties_confirm_or_exec(wmOperatorType *ot)
 {
@@ -702,4 +702,4 @@ bool WM_operator_properties_checker_interval_test(const CheckerIntervalParams *o
           ((op_params->offset + depth) % (op_params->skip + op_params->nth) >= op_params->skip));
 }
 
-}  // namespace blender
+}  // namespace blinder

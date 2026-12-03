@@ -19,7 +19,7 @@
 
 #include "IMB_imbuf_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ImBuf;
 struct rctf;
@@ -704,4 +704,4 @@ void IMB_ImBufFromStereo3d(const Stereo3dFormat *s3d,
                            ImBuf **r_ibuf_left,
                            ImBuf **r_ibuf_right);
 
-}  // namespace blender
+}  // namespace blinder

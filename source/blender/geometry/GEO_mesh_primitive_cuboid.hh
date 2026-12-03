@@ -13,7 +13,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -25,4 +25,4 @@ Mesh *create_cuboid_mesh(
 Mesh *create_cuboid_mesh(const float3 &size, int verts_x, int verts_y, int verts_z);
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

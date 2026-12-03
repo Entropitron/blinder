@@ -61,7 +61,7 @@
 
 #include "mesh_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Join as Shapes
@@ -995,4 +995,4 @@ void MESH_OT_reorder_vertices_spatial(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -15,7 +15,7 @@
 #include "view3d_intern.hh"
 #include "view3d_navigate.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name View Move (Pan) Operator
@@ -140,4 +140,4 @@ const ViewOpsType ViewOpsType_move = {
     /*apply_fn*/ viewmove_modal_impl,
 };
 
-}  // namespace blender
+}  // namespace blinder

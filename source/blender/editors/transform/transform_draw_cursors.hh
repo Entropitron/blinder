@@ -10,7 +10,7 @@
 
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 
@@ -30,4 +30,4 @@ bool transform_draw_cursor_poll(bContext *C);
 void transform_draw_cursor_draw(bContext *C, const int2 &xy, const float2 &tilt, void *customdata);
 
 }  // namespace ed::transform
-}  // namespace blender
+}  // namespace blinder

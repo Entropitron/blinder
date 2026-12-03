@@ -10,7 +10,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 class ImplicitlySharedData : public ImplicitSharingMixin {
  public:
@@ -116,4 +116,4 @@ TEST(implicit_sharing, Version)
   EXPECT_LT(old_version, sharing_info->version());
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

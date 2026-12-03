@@ -82,7 +82,7 @@
 #  include <file/File.h>
 #endif
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_AUDASPACE
 static struct {
@@ -2382,4 +2382,4 @@ int WM_main_playanim(int argc, const char **argv)
   return exit_code.value();
 }
 
-}  // namespace blender
+}  // namespace blinder

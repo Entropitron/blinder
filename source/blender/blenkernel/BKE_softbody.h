@@ -7,7 +7,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Object;
@@ -85,4 +85,4 @@ extern void sbSetInterruptCallBack(int (*f)());
  */
 extern void SB_estimate_transform(Object *ob, float lloc[3], float lrot[3][3], float lscale[3][3]);
 
-}  // namespace blender
+}  // namespace blinder

@@ -12,7 +12,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep */
 
-namespace blender::index_mask::tests {
+namespace blinder::index_mask::tests {
 
 TEST(index_mask_expression, Union)
 {
@@ -267,4 +267,4 @@ TEST(index_mask_expression, Benchmark)
 }
 #endif
 
-}  // namespace blender::index_mask::tests
+}  // namespace blinder::index_mask::tests

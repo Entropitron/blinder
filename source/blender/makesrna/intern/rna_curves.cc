@@ -21,7 +21,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_curves_type_items[] = {
     {CURVE_TYPE_CATMULL_ROM, "CATMULL_ROM", 0, "Catmull Rom", ""},
@@ -76,7 +76,7 @@ const EnumPropertyItem rna_enum_curve_normal_mode_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -96,7 +96,7 @@ const EnumPropertyItem rna_enum_curve_normal_mode_items[] = {
 #  include "WM_api.hh"
 #  include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static Curves *rna_curves(const PointerRNA *ptr)
 {
@@ -328,11 +328,11 @@ void rna_Curves_update_draw(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_curves_point(BlenderRNA *brna)
 {
@@ -589,6 +589,6 @@ void RNA_def_curves(BlenderRNA *brna)
   rna_def_curves(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

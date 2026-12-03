@@ -27,7 +27,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /**
  *  Used to keep track of our math for the error values and ensure it's not getting out of control.
@@ -1147,4 +1147,4 @@ void bmo_join_triangles_exec(BMesh *bm, BMOperator *op)
   BMO_slot_buffer_from_enabled_flag(bm, op, op->slots_out, "faces.out", BM_FACE, FACE_OUT);
 }
 
-}  // namespace blender
+}  // namespace blinder

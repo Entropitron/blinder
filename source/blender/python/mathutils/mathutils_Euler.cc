@@ -22,7 +22,7 @@
 #  include "BLI_dynstr.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 #define EULER_SIZE 3
 
@@ -1074,4 +1074,4 @@ PyObject *Euler_CreatePyObject_cb(PyObject *cb_user,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

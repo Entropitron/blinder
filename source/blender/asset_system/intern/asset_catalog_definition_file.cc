@@ -15,7 +15,7 @@
 
 #include "asset_catalog_definition_file.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"asset.catalog"};
 
@@ -295,4 +295,4 @@ std::unique_ptr<AssetCatalogDefinitionFile> AssetCatalogDefinitionFile::copy_and
 
 }  // namespace asset_system
 
-}  // namespace blender
+}  // namespace blinder

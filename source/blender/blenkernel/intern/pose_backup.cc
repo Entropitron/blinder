@@ -26,9 +26,9 @@
 #include "ANIM_action.hh"
 #include "ANIM_pose.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::bke;
+using namespace blinder::bke;
 
 /* simple struct for storing backup info for one pose channel */
 struct PoseChannelBackup {
@@ -218,4 +218,4 @@ void BKE_pose_backup_clear(Object *ob)
   ob->runtime->pose_backup = nullptr;
 }
 
-}  // namespace blender
+}  // namespace blinder

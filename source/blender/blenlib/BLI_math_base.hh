@@ -15,7 +15,7 @@
 
 #include "BLI_utildefines.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 template<typename T> inline constexpr bool is_math_float_type = std::is_floating_point_v<T>;
 template<typename T> inline constexpr bool is_math_integral_type = std::is_integral_v<T>;
@@ -305,4 +305,4 @@ template<typename T> inline T midpoint(const T &a, const T &b)
   }
 }
 
-}  // namespace blender::math
+}  // namespace blinder::math

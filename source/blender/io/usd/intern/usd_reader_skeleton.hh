@@ -8,7 +8,7 @@
 
 #include <pxr/usd/usdSkel/skeleton.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 class USDSkeletonReader : public USDXformReader {
  private:
@@ -31,4 +31,4 @@ class USDSkeletonReader : public USDXformReader {
   void read_object_data(Main *bmain, pxr::UsdTimeCode time) override;
 };
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

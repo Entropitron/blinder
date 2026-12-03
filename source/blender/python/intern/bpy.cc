@@ -65,7 +65,7 @@
 #  include "BPy_Freestyle.h"
 #endif
 
-namespace blender {
+namespace blinder {
 
 PyObject *bpy_package_py = nullptr;
 
@@ -876,4 +876,4 @@ void BPy_init_modules(bContext *C)
   bpy_package_py = bpy_import_test("bpy");
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct bContext;
@@ -24,4 +24,4 @@ wmOperatorStatus ED_imbuf_sample_modal(bContext *C, wmOperator *op, const wmEven
 void ED_imbuf_sample_cancel(bContext *C, wmOperator *op);
 bool ED_imbuf_sample_poll(bContext *C);
 
-}  // namespace blender
+}  // namespace blinder

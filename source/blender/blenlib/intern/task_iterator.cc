@@ -16,7 +16,7 @@
 #include "BLI_mempool_private.h"
 #include "BLI_task_c.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Macros
@@ -157,4 +157,4 @@ void BLI_task_parallel_mempool(BLI_mempool *mempool,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

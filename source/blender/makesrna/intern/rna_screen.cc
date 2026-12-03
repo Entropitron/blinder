@@ -23,7 +23,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_region_type_items[] = {
     {RGN_TYPE_WINDOW, "WINDOW", 0, "Window", ""},
@@ -51,7 +51,7 @@ const EnumPropertyItem rna_enum_region_panel_category_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -80,7 +80,7 @@ const EnumPropertyItem rna_enum_region_panel_category_items[] = {
 #    include "BPY_extern.hh"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 static void rna_Screen_bar_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
@@ -454,11 +454,11 @@ static void rna_Region_search_filter_update(Main * /*bmain*/, Scene * /*scene*/,
   ED_region_search_filter_update(nullptr, region);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 /* Area.spaces */
 static void rna_def_area_spaces(BlenderRNA *brna, PropertyRNA *cprop)
@@ -868,6 +868,6 @@ void RNA_def_screen(BlenderRNA *brna)
   rna_def_view2d(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

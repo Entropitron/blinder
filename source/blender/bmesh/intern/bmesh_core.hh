@@ -16,7 +16,7 @@
 
 struct BMLoopList;
 
-namespace blender {
+namespace blinder {
 
 /**
  * When copying between different BMesh objects,
@@ -485,4 +485,4 @@ BMVert *bmesh_kernel_unglue_region_make_vert_multi(BMesh *bm, BMLoop **larr, int
  */
 BMVert *bmesh_kernel_unglue_region_make_vert_multi_isolated(BMesh *bm, BMLoop *l_sep);
 
-}  // namespace blender
+}  // namespace blinder

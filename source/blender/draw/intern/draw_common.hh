@@ -12,7 +12,7 @@
 #include "draw_manager.hh"
 #include "draw_pass.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /** Hair. */
 
@@ -104,4 +104,4 @@ PassSimple::Sub *volume_sub_pass(PassSimple::Sub &ps,
                                  Object *ob,
                                  GPUMaterial *gpu_material);
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

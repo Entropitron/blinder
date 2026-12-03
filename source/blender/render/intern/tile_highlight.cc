@@ -13,7 +13,7 @@
 
 #include "RE_pipeline.h"
 
-namespace blender::render {
+namespace blinder::render {
 
 TilesHighlight::Tile::Tile(const RenderResult *result) : rect(result->tilerect) {}
 
@@ -97,4 +97,4 @@ Span<rcti> TilesHighlight::get_all_highlighted_tiles() const
   return cached_highlighted_tiles_;
 }
 
-}  // namespace blender::render
+}  // namespace blinder::render

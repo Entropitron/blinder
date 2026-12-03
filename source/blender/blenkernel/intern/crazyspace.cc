@@ -35,7 +35,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 BLI_INLINE void tan_calc_quat_v3(float r_quat[4],
                                  const float co_1[3],
@@ -188,7 +188,7 @@ void BKE_crazyspace_set_quats_mesh(Mesh *mesh,
                                    const Span<float3> mappedcos,
                                    float (*quats)[4])
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   BitVector<> vert_tag(mesh->verts_num);
 
   /* first store two sets of tangent vectors in vertices, we derive it just from the face-edges */
@@ -726,4 +726,4 @@ GeometryDeformation get_evaluated_grease_pencil_drawing_deformation(
 }
 
 }  // namespace bke::crazyspace
-}  // namespace blender
+}  // namespace blinder

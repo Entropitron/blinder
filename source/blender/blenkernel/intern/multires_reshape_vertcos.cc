@@ -13,7 +13,7 @@
 #include "BKE_subdiv_foreach.hh"
 #include "BKE_subdiv_mesh.hh"
 
-namespace blender {
+namespace blinder {
 
 struct MultiresReshapeAssignVertcosContext {
   const MultiresReshapeContext *reshape_context;
@@ -186,4 +186,4 @@ bool multires_reshape_assign_final_coords_from_vertcos(
       reshape_context->subdiv, &foreach_context, &mesh_settings, reshape_context->base_mesh);
 }
 
-}  // namespace blender
+}  // namespace blinder

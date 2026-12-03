@@ -21,7 +21,7 @@
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes {
 
@@ -164,4 +164,4 @@ void geo_cmp_node_type_base(bke::bNodeType *ntype,
   ntype->gather_link_search_ops = nodes::search_link_ops_for_basic_node;
 }
 
-}  // namespace blender
+}  // namespace blinder

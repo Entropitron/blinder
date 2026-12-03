@@ -25,7 +25,7 @@
 
 #include <string_view>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 constexpr char UDIM_PATTERN[] = "<UDIM>";
 constexpr char UDIM_PATTERN2[] = "%3CUDIM%3E";
@@ -651,4 +651,4 @@ void USD_path_abs(char *path, const char *basepath, bool for_import)
   BLI_path_abs(path, basepath);
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

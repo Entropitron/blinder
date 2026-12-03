@@ -145,7 +145,7 @@
 
 #include <zstd.h>
 
-namespace blender {
+namespace blinder {
 
 /* Make preferences read-only. */
 #define U (*((const UserDef *)&U))
@@ -2420,4 +2420,4 @@ void BlendWriter::write_shared(const void *data,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

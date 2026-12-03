@@ -23,7 +23,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -473,4 +473,4 @@ void USDNurbsReader::read_curve_sample(Curves *curves_id, const pxr::UsdTimeCode
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -17,7 +17,7 @@
 
 #include "RNA_path.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ChannelDriver;
 struct FCM_EnvelopeData;
@@ -692,4 +692,4 @@ void BKE_fcurve_blend_write_listbase(BlendWriter *writer, ListBaseT<FCurve> *fcu
 void BKE_fcurve_blend_read_data(BlendDataReader *reader, FCurve *fcu);
 void BKE_fcurve_blend_read_data_listbase(BlendDataReader *reader, ListBaseT<FCurve> *fcurves);
 
-}  // namespace blender
+}  // namespace blinder

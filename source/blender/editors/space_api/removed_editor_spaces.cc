@@ -43,7 +43,7 @@
 #include "UI_interface_c.hh"
 #include "UI_interface_types.hh"
 
-namespace blender {
+namespace blinder {
 
 void ED_operatortypes_userpref() {}
 
@@ -764,7 +764,7 @@ void uiTemplateMovieclipInformation(ui::Layout * /*layout*/,
 {
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 extern "C" const char *buttons_context_dir[] = {
     "texture_slot", "scene",    "world",     "object",           "mesh",

@@ -20,7 +20,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_interp.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace imbuf::transform {
 
@@ -456,7 +456,7 @@ static void edge_aa(const TransformContext &ctx)
 
 }  // namespace imbuf::transform
 
-using namespace blender::imbuf::transform;
+using namespace blinder::imbuf::transform;
 void IMB_transform(const ImBuf *src,
                    ImBuf *dst,
                    const eIMBTransformMode mode,
@@ -502,4 +502,4 @@ void IMB_transform(const ImBuf *src,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

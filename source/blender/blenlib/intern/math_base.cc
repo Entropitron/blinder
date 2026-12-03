@@ -10,7 +10,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 int pow_i(int base, int exp)
 {
@@ -82,4 +82,4 @@ float ceil_power_of_10(float f)
   return 0.0f;
 }
 
-}  // namespace blender
+}  // namespace blinder

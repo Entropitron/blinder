@@ -35,7 +35,7 @@
 
 #include "GEO_randomize.hh"
 
-namespace blender {
+namespace blinder {
 
 /* For edge split modifier node. */
 Mesh *doEdgeSplit(const Mesh *mesh, EdgeSplitModifierData *emd);
@@ -190,4 +190,4 @@ ModifierTypeInfo modifierType_EdgeSplit = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

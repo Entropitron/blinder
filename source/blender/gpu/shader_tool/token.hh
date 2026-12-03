@@ -11,7 +11,7 @@
 
 #include "token_stream.hh"
 
-namespace blender::gpu::shader::parser {
+namespace blinder::gpu::shader::parser {
 
 struct Scope;
 
@@ -187,7 +187,7 @@ struct Token : lexit::Token {
   }
 };
 
-}  // namespace blender::gpu::shader::parser
+}  // namespace blinder::gpu::shader::parser
 
 namespace lexit {
 

@@ -12,7 +12,7 @@
 
 #include "GPU_vertex_format.hh"
 
-namespace blender {
+namespace blinder {
 
 extern PyTypeObject BPyGPUVertFormat_Type;
 
@@ -25,4 +25,4 @@ struct BPyGPUVertFormat {
 
 [[nodiscard]] PyObject *BPyGPUVertFormat_CreatePyObject(GPUVertFormat *fmt);
 
-}  // namespace blender
+}  // namespace blinder

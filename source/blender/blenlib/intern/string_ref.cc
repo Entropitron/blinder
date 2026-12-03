@@ -11,7 +11,7 @@
 
 #include <ostream>
 
-namespace blender {
+namespace blinder {
 
 std::ostream &operator<<(std::ostream &stream, StringRef ref)
 {
@@ -60,4 +60,4 @@ void StringRefBase::copy_bytes_truncated(char *dst, const int64_t dst_size) cons
   dst[new_len] = '\0';
 }
 
-}  // namespace blender
+}  // namespace blinder

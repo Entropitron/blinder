@@ -14,7 +14,7 @@
 #include "BLI_sys_types.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * The struct index representing type-less bytes buffers.
@@ -140,4 +140,4 @@ struct SDNA {
   ~SDNA();
 };
 
-}  // namespace blender
+}  // namespace blinder

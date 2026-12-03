@@ -17,7 +17,7 @@
 
 #include "BLI_hash_md5.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #if defined HAVE_LIMITS_H || defined _LIBC
 #  include <limits.h>
@@ -395,4 +395,4 @@ char *BLI_hash_md5_to_hexdigest(const void *resblock, char r_hex_digest[33])
   return r_hex_digest;
 }
 
-}  // namespace blender
+}  // namespace blinder

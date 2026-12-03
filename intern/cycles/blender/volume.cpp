@@ -28,15 +28,15 @@ CCL_NAMESPACE_BEGIN
 /* TODO: verify this is not loading unnecessary attributes. */
 class BlenderSmokeLoader : public VDBImageLoader {
  public:
-  BlenderSmokeLoader(blender::Object &b_ob, AttributeStandard attribute, const float clipping)
+  BlenderSmokeLoader(blinder::Object &b_ob, AttributeStandard attribute, const float clipping)
       : VDBImageLoader(Attribute::standard_name(attribute), clipping),
         b_domain(object_fluid_gas_domain_find(b_ob)),
         attribute(attribute)
   {
     domain_rna_ptr = RNA_pointer_create_discrete(
-        &b_ob.id, blender::RNA_FluidDomainSettings, b_domain);
+        &b_ob.id, blinder::RNA_FluidDomainSettings, b_domain);
     mesh_texture_space(
-        *blender::id_cast<const blender::Mesh *>(b_ob.data), texspace_loc, texspace_size);
+        *blinder::id_cast<const blinder::Mesh *>(b_ob.data), texspace_loc, texspace_size);
   }
 
   void load_grid() override
@@ -62,7 +62,7 @@ class BlenderSmokeLoader : public VDBImageLoader {
     }
 
     const int3 resolution = make_int3(b_domain->res[0], b_domain->res[1], b_domain->res[2]);
-    int amplify = (b_domain->flags & blender::FLUID_DOMAIN_USE_NOISE) != 0 ?
+    int amplify = (b_domain->flags & blinder::FLUID_DOMAIN_USE_NOISE) != 0 ?
                       b_domain->noise_scale :
                       1;
 
@@ -107,14 +107,14 @@ class BlenderSmokeLoader : public VDBImageLoader {
     voxels.resize(width * height * depth * channels);
 
     if (attribute == ATTR_STD_VOLUME_DENSITY) {
-      blender::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "density_grid");
+      blinder::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "density_grid");
       if (RNA_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
         RNA_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
         return true;
       }
     }
     else if (attribute == ATTR_STD_VOLUME_FLAME) {
-      blender::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "flame_grid");
+      blinder::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "flame_grid");
       /* this is in range 0..1, and interpreted by the OpenGL smoke viewer
        * as 1500..3000 K with the first part faded to zero density */
       if (RNA_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
@@ -123,7 +123,7 @@ class BlenderSmokeLoader : public VDBImageLoader {
       }
     }
     else if (attribute == ATTR_STD_VOLUME_COLOR) {
-      blender::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "color_grid");
+      blinder::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "color_grid");
       /* the RGB is "premultiplied" by density for better interpolation results */
       if (RNA_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
         RNA_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
@@ -131,21 +131,21 @@ class BlenderSmokeLoader : public VDBImageLoader {
       }
     }
     else if (attribute == ATTR_STD_VOLUME_VELOCITY) {
-      blender::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "velocity_grid");
+      blinder::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "velocity_grid");
       if (RNA_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
         RNA_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
         return true;
       }
     }
     else if (attribute == ATTR_STD_VOLUME_HEAT) {
-      blender::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "heat_grid");
+      blinder::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "heat_grid");
       if (RNA_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
         RNA_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
         return true;
       }
     }
     else if (attribute == ATTR_STD_VOLUME_TEMPERATURE) {
-      blender::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "temperature_grid");
+      blinder::PropertyRNA *prop = RNA_struct_find_property(&domain_rna_ptr, "temperature_grid");
       if (RNA_property_array_length(&domain_rna_ptr, prop) == voxels.size()) {
         RNA_property_float_get_array(&domain_rna_ptr, prop, voxels.data());
         return true;
@@ -179,13 +179,13 @@ class BlenderSmokeLoader : public VDBImageLoader {
     return b_domain == other_loader.b_domain && attribute == other_loader.attribute;
   }
 
-  blender::FluidDomainSettings *b_domain;
-  blender::PointerRNA domain_rna_ptr;
+  blinder::FluidDomainSettings *b_domain;
+  blinder::PointerRNA domain_rna_ptr;
   float3 texspace_loc, texspace_size;
   AttributeStandard attribute;
 };
 
-static void sync_smoke_volume(blender::Scene &b_scene,
+static void sync_smoke_volume(blinder::Scene &b_scene,
                               Scene *scene,
                               BObjectInfo &b_ob_info,
                               Volume *volume,
@@ -194,7 +194,7 @@ static void sync_smoke_volume(blender::Scene &b_scene,
   if (!b_ob_info.is_real_object_data()) {
     return;
   }
-  blender::FluidDomainSettings *b_domain = object_fluid_gas_domain_find(*b_ob_info.real_object);
+  blinder::FluidDomainSettings *b_domain = object_fluid_gas_domain_find(*b_ob_info.real_object);
   if (!b_domain) {
     return;
   }
@@ -245,7 +245,7 @@ static void sync_smoke_volume(blender::Scene &b_scene,
 
   /* Create a matrix to transform from object space to normalized texture space [0, 1]. */
   if (volume->need_attribute(scene, ATTR_STD_GENERATED_TRANSFORM)) {
-    const blender::Mesh &b_mesh = *blender::id_cast<const blender::Mesh *>(b_ob_info.object_data);
+    const blinder::Mesh &b_mesh = *blinder::id_cast<const blinder::Mesh *>(b_ob_info.object_data);
 
     float3 loc;
     float3 size;
@@ -259,10 +259,10 @@ static void sync_smoke_volume(blender::Scene &b_scene,
 
 class BlenderVolumeLoader : public VDBImageLoader {
  public:
-  BlenderVolumeLoader(blender::Main &b_data,
-                      blender::Volume &b_volume,
+  BlenderVolumeLoader(blinder::Main &b_data,
+                      blinder::Volume &b_volume,
                       const string &grid_name,
-                      blender::VolumeRenderPrecision precision_,
+                      blinder::VolumeRenderPrecision precision_,
                       const float clipping)
       : VDBImageLoader(grid_name, clipping), b_volume(b_volume)
   {
@@ -270,12 +270,12 @@ class BlenderVolumeLoader : public VDBImageLoader {
 
 #ifdef WITH_OPENVDB
 
-    for (const int grid_index : blender::IndexRange(BKE_volume_num_grids(&b_volume))) {
-      const blender::bke::VolumeGridData &b_volume_grid = *BKE_volume_grid_get(&b_volume,
+    for (const int grid_index : blinder::IndexRange(BKE_volume_num_grids(&b_volume))) {
+      const blinder::bke::VolumeGridData &b_volume_grid = *BKE_volume_grid_get(&b_volume,
                                                                                grid_index);
       if (b_volume_grid.name() == grid_name) {
         b_volume_grid.add_user();
-        volume_grid = blender::bke::GVolumeGrid{&b_volume_grid};
+        volume_grid = blinder::bke::GVolumeGrid{&b_volume_grid};
         grid = volume_grid->grid_ptr(tree_access_token);
         break;
       }
@@ -283,14 +283,14 @@ class BlenderVolumeLoader : public VDBImageLoader {
 #endif
 #ifdef WITH_NANOVDB
     switch (precision_) {
-      case blender::VOLUME_PRECISION_FULL:
+      case blinder::VOLUME_PRECISION_FULL:
         precision = 32;
         break;
-      case blender::VOLUME_PRECISION_HALF:
+      case blinder::VOLUME_PRECISION_HALF:
         precision = 16;
         break;
       default:
-      case blender::VOLUME_PRECISION_VARIABLE:
+      case blinder::VOLUME_PRECISION_VARIABLE:
         precision = 0;
         break;
     }
@@ -299,30 +299,30 @@ class BlenderVolumeLoader : public VDBImageLoader {
 #endif
   }
 
-  blender::Volume &b_volume;
+  blinder::Volume &b_volume;
 #ifdef WITH_OPENVDB
   /* Store tree user so that the OPENVDB grid that is shared with Blender is not unloaded. */
-  blender::bke::GVolumeGrid volume_grid;
-  blender::bke::VolumeTreeAccessToken tree_access_token;
+  blinder::bke::GVolumeGrid volume_grid;
+  blinder::bke::VolumeTreeAccessToken tree_access_token;
 #endif
 };
 
-static void sync_volume_object(blender::Main &b_data,
-                               blender::Scene &b_scene,
+static void sync_volume_object(blinder::Main &b_data,
+                               blinder::Scene &b_scene,
                                BObjectInfo &b_ob_info,
                                Scene *scene,
                                Volume *volume)
 {
-  blender::Volume &b_volume = *blender::id_cast<blender::Volume *>(b_ob_info.object_data);
+  blinder::Volume &b_volume = *blinder::id_cast<blinder::Volume *>(b_ob_info.object_data);
   BKE_volume_load(&b_volume, &b_data);
 
-  blender::VolumeRender &b_render = b_volume.render;
+  blinder::VolumeRender &b_render = b_volume.render;
 
   volume->set_step_size(b_render.step_size);
-  volume->set_object_space((b_render.space == blender::VOLUME_SPACE_OBJECT));
+  volume->set_object_space((b_render.space == blinder::VOLUME_SPACE_OBJECT));
 
   float velocity_scale = b_volume.velocity_scale;
-  if (b_volume.velocity_unit == blender::CACHEFILE_VELOCITY_UNIT_SECOND) {
+  if (b_volume.velocity_unit == blinder::CACHEFILE_VELOCITY_UNIT_SECOND) {
     /* Motion blur attribute is relative to seconds, we need it relative to frames. */
     const bool need_motion = object_need_motion_attribute(b_ob_info, scene);
     const float motion_scale = (need_motion) ? scene->motion_shutter_time() /
@@ -336,8 +336,8 @@ static void sync_volume_object(blender::Main &b_data,
 
 #ifdef WITH_OPENVDB
   /* Find grid with matching name. */
-  for (const int grid_index : blender::IndexRange(BKE_volume_num_grids(&b_volume))) {
-    const blender::bke::VolumeGridData &b_grid = *BKE_volume_grid_get(&b_volume, grid_index);
+  for (const int grid_index : blinder::IndexRange(BKE_volume_num_grids(&b_volume))) {
+    const blinder::bke::VolumeGridData &b_grid = *BKE_volume_grid_get(&b_volume, grid_index);
     const ustring name = ustring(b_grid.name());
     AttributeStandard std = Attribute::name_volume_standard(name);
 
@@ -368,7 +368,7 @@ static void sync_volume_object(blender::Main &b_data,
       }
       else {
         /* Make grid available by name with appropriate number of channels. */
-        const int channels = blender::bke::volume_grid::get_channels_num(b_grid.grid_type());
+        const int channels = blinder::bke::volume_grid::get_channels_num(b_grid.grid_type());
         const TypeDesc type = (channels == 3) ? TypeVector : TypeFloat;
         attr = volume->attributes.add(name, type, ATTR_ELEMENT_VOXEL);
       }
@@ -377,7 +377,7 @@ static void sync_volume_object(blender::Main &b_data,
           b_data,
           b_volume,
           name.string(),
-          blender::VolumeRenderPrecision(b_render.precision),
+          blinder::VolumeRenderPrecision(b_render.precision),
           b_render.clipping);
       ImageParams params;
       params.frame = b_volume.runtime->frame;
@@ -390,10 +390,10 @@ static void sync_volume_object(blender::Main &b_data,
 
   /* Create a matrix to transform from object space to normalized texture space [0, 1]. */
   if (volume->need_attribute(scene, ATTR_STD_GENERATED_TRANSFORM)) {
-    std::optional<const blender::Bounds<blender::float3>> bounds = BKE_volume_min_max(&b_volume);
+    std::optional<const blinder::Bounds<blinder::float3>> bounds = BKE_volume_min_max(&b_volume);
 
     if (bounds.has_value()) {
-      const blender::float3 size = bounds->size();
+      const blinder::float3 size = bounds->size();
       const float3 loc = make_float3(bounds->min[0], bounds->min[1], bounds->min[2]);
       const float3 inv_size = safe_divide(one_float3(), make_float3(size[0], size[1], size[2]));
 
@@ -409,7 +409,7 @@ void BlenderSync::sync_volume(BObjectInfo &b_ob_info, Volume *volume)
   volume->clear(true);
 
   if (view_layer.use_volumes) {
-    if (b_ob_info.object_data->id_type() == blender::ID_VO) {
+    if (b_ob_info.object_data->id_type() == blinder::ID_VO) {
       /* Volume object. Create only attributes, bounding mesh will then
        * be automatically generated later. */
       sync_volume_object(*b_data, *b_scene, b_ob_info, scene, volume);

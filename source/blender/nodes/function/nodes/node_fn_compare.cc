@@ -32,7 +32,7 @@
 #include "DNA_sound_types.h"
 #include "DNA_vfont_types.h"
 
-namespace blender::nodes::node_fn_compare_cc {
+namespace blinder::nodes::node_fn_compare_cc {
 
 NODE_STORAGE_FUNCS(NodeFunctionCompare)
 
@@ -1099,4 +1099,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_fn_compare_cc
+}  // namespace blinder::nodes::node_fn_compare_cc

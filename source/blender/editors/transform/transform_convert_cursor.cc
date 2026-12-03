@@ -23,7 +23,7 @@
 #include "transform.hh"
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Shared 2D Cursor Utilities
@@ -208,4 +208,4 @@ TransConvertTypeInfo TransConvertType_Cursor3D = {
     /*special_aftertrans_update*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

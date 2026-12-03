@@ -29,7 +29,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"reports"};
 
@@ -441,4 +441,4 @@ bool BKE_report_write_file(const char *filepath, ReportList *reports, const char
   return true;
 }
 
-}  // namespace blender
+}  // namespace blinder

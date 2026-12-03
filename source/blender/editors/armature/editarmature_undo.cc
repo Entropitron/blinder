@@ -39,9 +39,9 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::animrig;
+using namespace blinder::animrig;
 
 /** We only need this locally. */
 static CLG_LogRef LOG = {"undo.armature"};
@@ -327,4 +327,4 @@ void ED_armature_undosys_type(UndoType *ut)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

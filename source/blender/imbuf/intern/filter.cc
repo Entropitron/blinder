@@ -17,7 +17,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static void filtcolum(uchar *point, int y, int skip)
 {
@@ -456,4 +456,4 @@ void IMB_unpremultiply_alpha(ImBuf *ibuf)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

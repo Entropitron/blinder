@@ -16,7 +16,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 
 static_assert(get_default_hash(0.0f) == get_default_hash(-0.0f));
 static_assert(get_default_hash(0.0) == get_default_hash(-0.0));
@@ -991,4 +991,4 @@ TEST(map, Benchmark)
 
 #endif /* Benchmark */
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

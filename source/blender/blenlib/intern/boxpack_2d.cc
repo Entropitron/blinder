@@ -21,7 +21,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* de-duplicate as we pack */
 #define USE_MERGE
@@ -745,4 +745,4 @@ void BLI_box_pack_2d_fixedarea(ListBaseT<FixedSizeBoxPack> *boxes,
   spaces.free_no_destruct();
 }
 
-}  // namespace blender
+}  // namespace blinder

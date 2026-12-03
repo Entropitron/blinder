@@ -34,7 +34,7 @@
  * threads in #BLI_task_scheduler_init.
  */
 
-namespace blender::bke::bvh {
+namespace blinder::bke::bvh {
 
 Tree::Tree() = default;
 
@@ -809,4 +809,4 @@ void Tree::range_query(const float3 &point, const float radius, FunctionRef<bool
 #endif
 }
 
-}  // namespace blender::bke::bvh
+}  // namespace blinder::bke::bvh

@@ -14,7 +14,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Covariance Matrices
@@ -134,4 +134,4 @@ void BLI_covariance_m3_v3n(const float (*cos_v3)[3],
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

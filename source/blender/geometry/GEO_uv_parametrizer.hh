@@ -14,7 +14,7 @@ namespace slim {
 struct MatrixTransfer;
 }
 
-namespace blender {
+namespace blinder {
 
 namespace geometry {
 class UVPackIsland_Params;
@@ -206,4 +206,4 @@ void uv_parametrizer_flush_restore(ParamHandle *handle);
 /** \} */
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

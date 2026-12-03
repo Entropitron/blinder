@@ -93,7 +93,7 @@
 
 // #include "BLI_time_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 using ed::uv::UVSyncSelectFromMesh;
 
@@ -5591,4 +5591,4 @@ void VIEW3D_OT_select_circle(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

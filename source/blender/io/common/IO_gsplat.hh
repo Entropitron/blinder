@@ -13,7 +13,7 @@
 
 #include "BKE_attribute.hh"
 
-namespace blender {
+namespace blinder {
 
 struct PointCloud;
 
@@ -122,4 +122,4 @@ struct OriginalActivationFunctions {
 };
 
 }  // namespace io::gsplat
-}  // namespace blender
+}  // namespace blinder

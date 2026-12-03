@@ -53,7 +53,7 @@
 
 #include "DNA_camera_types.h"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Camera to View Operator
@@ -1501,4 +1501,4 @@ bool ED_view3d_is_region_xr_mirror_active(const wmWindowManager *wm,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -12,7 +12,7 @@
 
 #include "DNA_windowmanager_enums.h" /* For `wmOperatorStatus`. */
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct rcti;
@@ -94,4 +94,4 @@ struct wmGizmoPropertyFnParams {
   void *user_data;
 };
 
-}  // namespace blender
+}  // namespace blinder

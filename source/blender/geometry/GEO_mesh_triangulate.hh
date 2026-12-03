@@ -14,7 +14,7 @@
 
 #include "BKE_attribute.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -52,4 +52,4 @@ std::optional<Mesh *> mesh_triangulate(const Mesh &src_mesh,
                                        const bke::AttributeFilter &attribute_filter);
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

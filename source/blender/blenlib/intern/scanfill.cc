@@ -37,7 +37,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 namespace {
 
@@ -1143,4 +1143,4 @@ uint BLI_scanfill_calc(ScanFillContext *sf_ctx, const int flag)
   return BLI_scanfill_calc_ex(sf_ctx, flag, nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder

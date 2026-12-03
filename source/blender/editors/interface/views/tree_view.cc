@@ -24,7 +24,7 @@
 
 #include "UI_tree_view.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 #define UI_TREEVIEW_INDENT short(0.7f * UI_UNIT_X)
 #define MIN_ROWS 4
@@ -1357,4 +1357,4 @@ std::optional<bool> BasicTreeViewItem::should_be_active() const
   return std::nullopt;
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

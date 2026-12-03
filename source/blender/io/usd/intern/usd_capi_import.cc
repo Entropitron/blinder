@@ -53,7 +53,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -666,4 +666,4 @@ void USD_get_transform(CacheReader *reader, float4x4 &r_mat_world, float time, f
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -21,7 +21,7 @@
 
 #include "UI_interface.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Generic Tool System Region Callbacks
@@ -87,4 +87,4 @@ int ED_region_generic_panel_region_snap_size(const ARegion *region, int size, in
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

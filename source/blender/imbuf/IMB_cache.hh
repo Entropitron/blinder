@@ -10,7 +10,7 @@
 
 #include "BLI_ghash.hh"
 struct ImBufCacheIter;
-namespace blender {
+namespace blinder {
 
 /* Cache system for movie data - now supports storing ImBufs only
  * Supposed to provide unified cache system for movie clips, sequencer and
@@ -62,4 +62,4 @@ void IMB_cacheIter_step(ImBufCacheIter *iter);
 ImBuf *IMB_cacheIter_getImBuf(ImBufCacheIter *iter);
 void *IMB_cacheIter_getUserKey(ImBufCacheIter *iter);
 
-}  // namespace blender
+}  // namespace blinder

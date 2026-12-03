@@ -25,7 +25,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 BMEditMesh *BKE_editmesh_create(BMesh *bm)
 {
@@ -255,4 +255,4 @@ void BKE_editmesh_lnorspace_update(BMesh *bm)
   BM_lnorspace_update(bm);
 }
 
-}  // namespace blender
+}  // namespace blinder

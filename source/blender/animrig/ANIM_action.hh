@@ -27,7 +27,7 @@
 
 #include <utility>
 
-namespace blender {
+namespace blinder {
 
 struct FCurve;
 struct FCurve;
@@ -1980,4 +1980,4 @@ inline const animrig::Channelbag &ActionChannelbag::wrap() const
   return *reinterpret_cast<const animrig::Channelbag *>(this);
 }
 
-}  // namespace blender
+}  // namespace blinder

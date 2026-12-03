@@ -9,7 +9,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 class IDPropertyTest : public BlenderGTestBase {};
 
@@ -218,4 +218,4 @@ TEST_F(IDPropertyTest, ReprGroup)
   IDP_FreeProperty(group);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

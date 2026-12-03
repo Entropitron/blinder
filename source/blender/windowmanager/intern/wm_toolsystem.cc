@@ -54,7 +54,7 @@
 #include "WM_toolsystem.hh" /* Own include. */
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static void toolsystem_reinit_with_toolref(bContext *C, WorkSpace * /*workspace*/, bToolRef *tref);
 static bToolRef *toolsystem_reinit_ensure_toolref(bContext *C,
@@ -1353,4 +1353,4 @@ void WM_toolsystem_ref_properties_init_for_keymap(bToolRef *tref,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

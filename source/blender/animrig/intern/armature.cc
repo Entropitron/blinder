@@ -15,7 +15,7 @@
 
 #include "DNA_object_types.h"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 void pose_bone_descendent_iterator(Object &pose_ob,
                                    bPoseChannel &pchan,
@@ -73,4 +73,4 @@ bool pose_bone_descendent_depth_iterator(Object &pose_ob,
   return pose_depth_iterator_recursive(pose_ob, {&pchan, pchan.bone_get(pose_ob)}, callback);
 }
 
-}  // namespace blender::animrig
+}  // namespace blinder::animrig

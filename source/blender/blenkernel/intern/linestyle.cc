@@ -46,7 +46,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 using dna::sdna_struct_id_get;
 
@@ -2167,4 +2167,4 @@ void BKE_linestyle_default_shader(const bContext *C, FreestyleLineStyle *linesty
   BKE_ntree_update_after_single_tree_change(*CTX_data_main(C), *ntree);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -35,7 +35,7 @@ extern "C" {
 }
 #endif
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_FFMPEG
 
@@ -706,4 +706,4 @@ bool MOV_codec_supports_crf(IMB_Ffmpeg_Codec_ID codec_id)
 #endif
 }
 
-}  // namespace blender
+}  // namespace blinder

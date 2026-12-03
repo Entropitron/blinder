@@ -32,7 +32,7 @@
 #include "bpy_rna.hh"
 #include "bpy_rna_callback.hh" /* Own include. */
 
-namespace blender {
+namespace blinder {
 
 /* Use this to stop other capsules from being mis-used. */
 static const char *rna_capsule_id = "RNA_HANDLE";
@@ -531,4 +531,4 @@ void BPY_callback_wm_free(wmWindowManager *wm)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -31,7 +31,7 @@
 #include "interface_intern.hh"
 #include "interface_templates_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static void constraint_active_func(bContext * /*C*/, void *ob_v, void *con_v)
 {
@@ -347,4 +347,4 @@ void template_constraints(Layout * /*layout*/, bContext *C, bool use_bone_constr
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

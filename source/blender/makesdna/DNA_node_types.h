@@ -23,7 +23,7 @@
 /** Workaround to forward-declare C++ type in C header. */
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 template<typename T> class Span;
 template<typename T> class MutableSpan;
@@ -3889,8 +3889,8 @@ typedef struct NodeGeometryRasterizePoints {
   char _pad[4];
 
 #ifdef __cplusplus
-  blender::Span<NodeGeometryRasterizePointsItem> items_span() const;
-  blender::MutableSpan<NodeGeometryRasterizePointsItem> items_span();
+  blinder::Span<NodeGeometryRasterizePointsItem> items_span() const;
+  blinder::MutableSpan<NodeGeometryRasterizePointsItem> items_span();
 #endif
 } NodeGeometryRasterizePoints;
 
@@ -4044,4 +4044,4 @@ struct NodeComment {
   char _pad[7] = {};
 };
 
-}  // namespace blender
+}  // namespace blinder

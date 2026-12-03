@@ -28,7 +28,7 @@
 
 #include "transform_mode.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform (Rotation - Trackball)
@@ -188,4 +188,4 @@ TransModeInfo TransMode_trackball = {
     /*status_fn*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

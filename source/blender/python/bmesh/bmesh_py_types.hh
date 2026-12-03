@@ -12,7 +12,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMesh;
 struct BMEdge;
@@ -282,4 +282,4 @@ enum {
        ele; \
        BM_CHECK_TYPE_ELEM_ASSIGN(ele) = BM_iter_step(iter))
 
-}  // namespace blender
+}  // namespace blinder

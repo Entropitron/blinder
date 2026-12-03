@@ -16,7 +16,7 @@
 
 #include "utils.hh"
 
-namespace blender::asset_system::utils {
+namespace blinder::asset_system::utils {
 
 namespace path_templates = bke::path_templates;
 
@@ -86,4 +86,4 @@ std::string resolve_path(StringRefNull path, int64_t max_len)
   return resolved_path;
 }
 
-}  // namespace blender::asset_system::utils
+}  // namespace blinder::asset_system::utils

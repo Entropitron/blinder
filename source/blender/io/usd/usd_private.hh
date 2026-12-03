@@ -13,7 +13,7 @@
 
 #include "usd.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Image;
@@ -51,4 +51,4 @@ void world_material_to_dome_light(const Scene *scene, WorldToDomeLight &res);
 
 };  // namespace io::usd
 
-}  // namespace blender
+}  // namespace blinder

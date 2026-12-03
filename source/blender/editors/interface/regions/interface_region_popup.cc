@@ -36,7 +36,7 @@
 #include "interface_intern.hh"
 #include "interface_regions_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Utility Functions
@@ -1201,4 +1201,4 @@ void alert(bContext *C,
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

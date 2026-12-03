@@ -15,7 +15,7 @@
 #include "BLI_math_bits.hh"
 #include "BLI_memory_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bits {
 
@@ -485,4 +485,4 @@ using bits::BoundedBitSpan;
 using bits::MutableBitSpan;
 using bits::MutableBoundedBitSpan;
 
-}  // namespace blender
+}  // namespace blinder

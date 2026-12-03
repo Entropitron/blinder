@@ -14,7 +14,7 @@
 
 /**************************** registration **********************************/
 
-namespace blender::ed::geometry {
+namespace blinder::ed::geometry {
 
 void operatortypes_geometry()
 {
@@ -29,4 +29,4 @@ void operatortypes_geometry()
   WM_operatortype_append(GEOMETRY_OT_geometry_randomization);
 }
 
-}  // namespace blender::ed::geometry
+}  // namespace blinder::ed::geometry

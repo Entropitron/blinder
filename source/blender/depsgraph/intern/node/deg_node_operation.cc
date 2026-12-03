@@ -13,7 +13,7 @@
 #include "intern/node/deg_node_factory.hh"
 #include "intern/node/deg_node_id.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 const char *operationCodeAsString(OperationCode opcode)
 {
@@ -283,4 +283,4 @@ void deg_register_operation_depsnodes()
   register_node_typeinfo(&DNTI_OPERATION);
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

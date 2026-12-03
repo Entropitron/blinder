@@ -32,7 +32,7 @@
 
 #include "RE_texture.h"
 
-namespace blender {
+namespace blinder {
 
 static RNG_THREAD_ARRAY *random_tex_array;
 
@@ -1107,4 +1107,4 @@ bool RE_texture_evaluate(const MTex *mtex,
   return (rgb != 0);
 }
 
-}  // namespace blender
+}  // namespace blinder

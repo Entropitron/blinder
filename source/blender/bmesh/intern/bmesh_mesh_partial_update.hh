@@ -14,7 +14,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Parameters used to determine which kinds of data needs to be generated.
@@ -83,4 +83,4 @@ struct BMPartialUpdate {
 
 void BM_mesh_partial_destroy(BMPartialUpdate *bmpinfo) ATTR_NONNULL(1);
 
-}  // namespace blender
+}  // namespace blinder

@@ -15,7 +15,7 @@
 
 #include "../generic/py_capi_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_SDL
 #  include <SDL3/SDL.h>
@@ -96,4 +96,4 @@ PyObject *BPY_app_sdl_struct()
   return ret;
 }
 
-}  // namespace blender
+}  // namespace blinder

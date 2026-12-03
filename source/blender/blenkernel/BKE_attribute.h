@@ -18,7 +18,7 @@
 
 #include "DNA_customdata_types.h"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 enum class AttrDomain : int8_t;
@@ -149,4 +149,4 @@ std::string BKE_attribute_calc_unique_name(const AttributeOwner &owner, StringRe
 
 [[nodiscard]] StringRef BKE_uv_map_pin_name_get(StringRef uv_map_name, char *buffer);
 
-}  // namespace blender
+}  // namespace blinder

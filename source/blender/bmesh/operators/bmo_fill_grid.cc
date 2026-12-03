@@ -22,7 +22,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 #define EDGE_MARK 4
 #define FACE_OUT 16
@@ -718,4 +718,4 @@ cleanup:
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -20,7 +20,7 @@
 #include "bmesh_boolean.hh"
 #include "bmesh_edgesplit.hh"
 
-namespace blender {
+namespace blinder {
 
 // #define PERF_DEBUG
 
@@ -495,4 +495,4 @@ bool BM_mesh_boolean_knife(BMesh * /*bm*/,
 }
 #endif
 
-}  // namespace blender
+}  // namespace blinder

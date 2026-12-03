@@ -6,7 +6,7 @@
 #include "usd.hh"
 #include "usd_reader_xform.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 
@@ -28,4 +28,4 @@ class USDLightReader : public USDXformReader {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

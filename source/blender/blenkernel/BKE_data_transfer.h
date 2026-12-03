@@ -10,7 +10,7 @@
 
 #include "DNA_modifier_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Object;
@@ -90,4 +90,4 @@ bool BKE_object_data_transfer_ex(struct Depsgraph *depsgraph,
                                  bool invert_vgroup,
                                  struct ReportList *reports);
 
-}  // namespace blender
+}  // namespace blinder

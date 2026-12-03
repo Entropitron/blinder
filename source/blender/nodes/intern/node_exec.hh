@@ -14,7 +14,7 @@
 
 #include "node_util.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bNode;
 struct bNodeStack;
@@ -60,4 +60,4 @@ bNodeTreeExec *ntree_exec_begin(bNodeExecContext *context,
                                 bNodeInstanceKey parent_key);
 void ntree_exec_end(bNodeTreeExec *exec);
 
-}  // namespace blender
+}  // namespace blinder

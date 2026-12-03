@@ -10,7 +10,7 @@
 
 #include "BKE_node.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bNode;
 struct bNodeTree;
@@ -37,4 +37,4 @@ bool socket_type_supports_attributes(eNodeSocketDatatype socket_type);
 bool socket_type_supports_grids(eNodeSocketDatatype socket_type);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

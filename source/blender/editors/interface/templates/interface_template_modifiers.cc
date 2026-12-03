@@ -22,7 +22,7 @@
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static void modifier_panel_id(void *md_link, char *r_name)
 {
@@ -82,4 +82,4 @@ void template_modifiers(Layout * /*layout*/, bContext *C)
   }
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

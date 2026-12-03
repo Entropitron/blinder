@@ -14,7 +14,7 @@
 #include "BKE_curves_utils.hh"
 #include "BKE_grease_pencil_fills.hh"
 
-namespace blender::bke::greasepencil {
+namespace blinder::bke::greasepencil {
 
 std::optional<FillCache> fill_cache_from_fill_ids(const VArray<int> &fill_ids)
 {
@@ -338,4 +338,4 @@ void separate_fill_ids(CurvesGeometry &curves, const IndexMask &strokes_to_keep)
   fill_ids.finish();
 }
 
-}  // namespace blender::bke::greasepencil
+}  // namespace blinder::bke::greasepencil

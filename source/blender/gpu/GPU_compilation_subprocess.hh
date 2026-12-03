@@ -10,7 +10,7 @@
 
 #include "BLI_subprocess.hh"
 
-namespace blender {
+namespace blinder {
 
 #if defined(WITH_OPENGL_BACKEND) && BLI_SUBPROCESS_SUPPORT
 
@@ -18,4 +18,4 @@ void GPU_compilation_subprocess_run(const char *subprocess_name);
 
 #endif
 
-}  // namespace blender
+}  // namespace blinder

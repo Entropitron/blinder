@@ -31,7 +31,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-namespace blender::io {
+namespace blinder::io {
 
 const HierarchyContext *HierarchyContext::root()
 {
@@ -859,4 +859,4 @@ bool AbstractHierarchyIterator::should_visit_dupli_object(const DupliObject *dup
   return true;
 }
 
-}  // namespace blender::io
+}  // namespace blinder::io

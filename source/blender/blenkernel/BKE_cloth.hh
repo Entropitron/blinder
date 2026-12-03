@@ -13,7 +13,7 @@
 
 #include <cfloat>
 
-namespace blender {
+namespace blinder {
 
 struct BVHTree;
 struct ClothVertex;
@@ -244,4 +244,4 @@ void cloth_parallel_transport_hair_frame(float mat[3][3],
                                          const float dir_old[3],
                                          const float dir_new[3]);
 
-}  // namespace blender
+}  // namespace blinder

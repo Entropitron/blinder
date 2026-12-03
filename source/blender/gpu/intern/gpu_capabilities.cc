@@ -17,7 +17,7 @@
 
 #include "gpu_capabilities_private.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 
@@ -25,7 +25,7 @@ GPUCapabilities GCaps = {};
 
 }
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 /* -------------------------------------------------------------------- */
 /** \name Capabilities
@@ -254,4 +254,4 @@ void GPU_compilation_subprocess_override_set(int count)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

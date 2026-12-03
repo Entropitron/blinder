@@ -39,7 +39,7 @@
 #include "usd_utils.hh"
 #include "usd_writer_material.hh"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 const StringRefNull simple_scene_filename = "usd/usd_simple_scene.blend";
 const StringRefNull materials_filename = "usd/usd_materials_export.blend";
@@ -400,4 +400,4 @@ TEST(utilities, make_safe_primvar_name)
   ASSERT_EQ(make_safe_primvar_name("tést:tést:tést", true), std::string("tést:tést:tést"));
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

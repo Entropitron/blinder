@@ -14,7 +14,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-namespace blender::dna {
+namespace blinder::dna {
 
 struct ParsedMember {
   /** Single-identifier type name, e.g. `int`, `float`, `Material`. */
@@ -54,4 +54,4 @@ Span<const char *> default_dna_header_filenames();
                                         Span<ParsedEnum> enums,
                                         bool for_rna);
 
-}  // namespace blender::dna
+}  // namespace blinder::dna

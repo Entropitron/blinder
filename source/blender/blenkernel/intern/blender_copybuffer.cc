@@ -24,7 +24,7 @@
 
 #include "IMB_colormanagement.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Paste API based on 'partial' blend-files.
@@ -138,4 +138,4 @@ int BKE_copybuffer_paste(bContext *C,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

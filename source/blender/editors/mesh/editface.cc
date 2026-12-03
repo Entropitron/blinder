@@ -35,7 +35,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 /* own include */
 
@@ -1347,4 +1347,4 @@ void paintvert_select_loop(bContext *C, Object *ob, const int mval[2], const boo
   paintvert_tag_select_update(C, ob);
 }
 
-}  // namespace blender
+}  // namespace blinder

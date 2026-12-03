@@ -12,7 +12,7 @@
 #include "FN_multi_function_builder.hh"
 #include "FN_multi_function_test_common.hh"
 
-namespace blender::fn::tests {
+namespace blinder::fn::tests {
 
 class FieldTest : public bke::BlenderGTestBase {};
 
@@ -305,4 +305,4 @@ TEST_F(FieldTest, EvaluateWithVArrayPtr)
   EXPECT_EQ(dst_b[1], 20);
 }
 
-}  // namespace blender::fn::tests
+}  // namespace blinder::fn::tests

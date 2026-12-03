@@ -28,7 +28,7 @@
 
 #include "ANIM_rna.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Bone and Group Color Sets */
 const EnumPropertyItem rna_enum_color_sets_items[] = {
@@ -57,7 +57,7 @@ const EnumPropertyItem rna_enum_color_sets_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -97,7 +97,7 @@ const EnumPropertyItem rna_enum_color_sets_items[] = {
 
 #  include "RNA_access.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_Pose_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
@@ -726,11 +726,11 @@ static void rna_Pose_select_update(Main * /*bmain*/, Scene * /*scene*/, PointerR
   WM_main_add_notifier(NC_ANIMATION | ND_ANIMCHAN, id);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void rna_def_actionbone_group_common(StructRNA *srna, int update_flag, const char *update_cb)
 {
@@ -1621,6 +1621,6 @@ void RNA_def_pose(BlenderRNA *brna)
   rna_def_pose_itasc(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

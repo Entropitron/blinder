@@ -28,7 +28,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_object_shaderfx_type_items[] = {
     {eShaderFxType_Blur, "FX_BLUR", ICON_SHADERFX, "Blur", "Apply Gaussian Blur to object"},
@@ -81,7 +81,7 @@ static const EnumPropertyItem rna_enum_glow_blend_modes_items[] = {
     {eGplBlendMode_Divide, "DIVIDE", 0, "Divide", ""},
     {0, nullptr, 0, nullptr, nullptr}};
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -97,7 +97,7 @@ static const EnumPropertyItem rna_enum_glow_blend_modes_items[] = {
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
 
-namespace blender {
+namespace blinder {
 
 static StructRNA *rna_ShaderFx_refine(PointerRNA *ptr)
 {
@@ -206,11 +206,11 @@ RNA_FX_OBJECT_SET(Swirl, object, OB_EMPTY);
 
 #  undef RNA_FX_OBJECT_SET
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_shader_fx_blur(BlenderRNA *brna)
 {
@@ -736,6 +736,6 @@ void RNA_def_shader_fx(BlenderRNA *brna)
   rna_def_shader_fx_flip(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

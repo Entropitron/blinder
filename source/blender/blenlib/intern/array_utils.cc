@@ -22,7 +22,7 @@
 
 #include "atomic_ops.h"
 
-namespace blender::array_utils {
+namespace blinder::array_utils {
 
 void copy(const GVArray &src, GMutableSpan dst, const exec_mode::Mode mode)
 {
@@ -499,4 +499,4 @@ bool indices_are_range(Span<int> indices, IndexRange range)
       std::logical_and<>());
 }
 
-}  // namespace blender::array_utils
+}  // namespace blinder::array_utils

@@ -43,7 +43,7 @@
 #include "MOD_util.hh"
 #include "MOD_weightvg_util.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * This mixes the old weight with the new weight factor.
@@ -521,4 +521,4 @@ ModifierTypeInfo modifierType_WeightVGMix = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

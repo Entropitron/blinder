@@ -24,7 +24,7 @@
 #include "node_geometry_util.hh"
 #include "shader/node_shader_util.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_combine_bundle_cc {
 
@@ -174,7 +174,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 }
 
 #ifdef WITH_COMPOSITOR
-using namespace blender::compositor;
+using namespace blinder::compositor;
 
 class CombineBundleOperation : public NodeOperation {
  public:
@@ -339,4 +339,4 @@ std::optional<StringRefNull> combine_bundle_node_type(const bNodeTree & /*tree*/
 
 }  // namespace nodes
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include "BKE_attribute_storage.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /**
  * Prepare an #AttributeStorage struct embedded in another struct to be written. This is necessary
@@ -26,4 +26,4 @@ void attribute_storage_blend_write_prepare(AttributeStorage &data,
                                            FunctionRef<int(AttrDomain)> get_domain_size,
                                            AttributeStorage::BlendWriteData &write_data);
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

@@ -8,7 +8,7 @@
 
 #include "NOD_socket_items.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 struct ForeachGeometryElementInputItemsAccessor
     : public socket_items::SocketItemsAccessorDefaults {
@@ -269,4 +269,4 @@ struct ForeachGeometryElementGenerationItemsAccessor
   }
 };
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

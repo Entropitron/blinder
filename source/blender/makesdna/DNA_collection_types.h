@@ -16,7 +16,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 struct CollectionRuntime;
@@ -216,4 +216,4 @@ struct Collection {
   bke::CollectionRuntime *runtime = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

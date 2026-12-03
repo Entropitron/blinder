@@ -22,7 +22,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Min/Max Macros
@@ -628,4 +628,4 @@ BOUNDED_ARRAY_TYPE_SIZE() noexcept
   return sizeof(std::declval<T>()) / sizeof(std::declval<T>()[0]);
 }
 
-}  // namespace blender
+}  // namespace blinder

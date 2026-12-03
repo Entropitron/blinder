@@ -6,7 +6,7 @@
 #include <pxr/usd/usd/common.h>
 #include <pxr/usd/usdShade/material.h>
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Material;
@@ -57,4 +57,4 @@ bool call_material_import_hooks(pxr::UsdStageRefPtr stage,
                                 ReportList *reports);
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -13,7 +13,7 @@
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 struct IconViewMenuArgs {
   PointerRNA ptr;
@@ -176,4 +176,4 @@ void template_icon_view(Layout *layout,
   }
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

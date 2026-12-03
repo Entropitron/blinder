@@ -29,7 +29,7 @@
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
 
-namespace blender {
+namespace blinder {
 
 using bke::greasepencil::Drawing;
 using bke::greasepencil::FramesMapKeyT;
@@ -229,4 +229,4 @@ ModifierTypeInfo modifierType_GreasePencilLattice = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -18,7 +18,7 @@
 
 struct BlendHandle;
 
-namespace blender {
+namespace blinder {
 
 struct Collection;
 struct ID;
@@ -468,4 +468,4 @@ void BKE_blendfile_library_relocate(BlendfileLinkAppendContext *lapp_context,
  */
 void BKE_blendfile_id_relocate(BlendfileLinkAppendContext &lapp_context, ReportList *reports);
 
-}  // namespace blender
+}  // namespace blinder

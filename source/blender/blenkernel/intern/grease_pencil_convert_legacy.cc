@@ -65,7 +65,7 @@
 #include "ANIM_action.hh"
 #include "ANIM_action_iterators.hh"
 
-namespace blender::bke::greasepencil::convert {
+namespace blinder::bke::greasepencil::convert {
 
 /**
  * Data shared across most of GP conversion code.
@@ -705,7 +705,7 @@ static float3x2 get_legacy_stroke_to_texture_matrix(const float2 uv_translation,
  */
 static float4x2 get_legacy_layer_to_stroke_matrix(bGPDstroke *gps)
 {
-  using namespace blender::math;
+  using namespace blinder::math;
 
   const bGPDspoint *points = gps->points;
   const int totpoints = gps->totpoints;
@@ -1005,7 +1005,7 @@ static void legacy_gpencil_to_grease_pencil(ConversionData &conversion_data,
                                             GreasePencil &grease_pencil,
                                             bGPdata &gpd)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
 
   if (gpd.id.flag & ID_FLAG_FAKEUSER) {
     id_fake_user_set(&grease_pencil.id);
@@ -3165,7 +3165,7 @@ static void convert_grease_pencil_drawing_material_stroke_fill_toggle_to_attribu
     const int frame_number,
     greasepencil::Drawing &drawing)
 {
-  using namespace blender;
+  using namespace blinder;
   CurvesGeometry &curves = drawing.strokes_for_write();
   if (curves.is_empty()) {
     return;
@@ -3261,7 +3261,7 @@ void material_stroke_fill_toggles_to_attributes(Main &bmain,
                                                 const std::optional<Set<GreasePencil *>> &filter,
                                                 BlendFileReadReport &reports)
 {
-  using namespace blender;
+  using namespace blinder;
   using namespace bke::greasepencil;
   if (filter && filter->is_empty()) {
     return;
@@ -3386,4 +3386,4 @@ void lineart_unwrap_v3(LineartGpencilModifierData *lmd_legacy,
   lmd_legacy->la_data_ptr = lmd->la_data_ptr;
 }
 
-}  // namespace blender::bke::greasepencil::convert
+}  // namespace blinder::bke::greasepencil::convert

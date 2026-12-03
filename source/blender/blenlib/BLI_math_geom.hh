@@ -15,7 +15,7 @@
 #include "BLI_math_vector.hh"
 #include "BLI_span.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 /* -------------------------------------------------------------------- */
 /** \name Normals & Area
@@ -461,10 +461,10 @@ template<typename T>
 [[nodiscard]] inline float2 map_to_sphere(const float3 &co)
 {
   float2 result;
-  blender::map_to_sphere(&result.x, &result.y, co.x, co.y, co.z);
+  blinder::map_to_sphere(&result.x, &result.y, co.x, co.y, co.z);
   return result;
 }
 
 /** \} */
 
-}  // namespace blender::math
+}  // namespace blinder::math

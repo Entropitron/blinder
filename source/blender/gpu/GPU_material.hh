@@ -25,7 +25,7 @@
 #include "GPU_shader.hh"  /* for GPUShaderCreateInfo */
 #include "GPU_texture.hh" /* for GPUSamplerState */
 
-namespace blender {
+namespace blinder {
 
 struct GHash;
 struct GPUMaterial;
@@ -732,4 +732,4 @@ GPUNodeLink *GPU_node_get_input_link(const bNode &node,
                                      GPUNodeStack inputs[],
                                      StringRef identifier);
 
-}  // namespace blender
+}  // namespace blinder

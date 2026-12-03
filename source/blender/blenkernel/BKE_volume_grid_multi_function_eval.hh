@@ -15,7 +15,7 @@
 
 #  include "FN_field.hh"
 
-namespace blender::bke::volume_grid::multi_function_eval {
+namespace blinder::bke::volume_grid::multi_function_eval {
 
 /**
  * An input can either be a single value, a grid or a field (which is evaluated for each
@@ -45,6 +45,6 @@ EvalResult evaluate_multi_function_on_grid(const mf::MultiFunction &fn,
                                            Span<InputVariant> input_values,
                                            Span<bool> output_usages);
 
-}  // namespace blender::bke::volume_grid::multi_function_eval
+}  // namespace blinder::bke::volume_grid::multi_function_eval
 
 #endif

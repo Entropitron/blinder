@@ -10,7 +10,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct ClothModifierData;
 struct Depsgraph;
@@ -41,4 +41,4 @@ int SIM_cloth_solve(struct Depsgraph *depsgraph,
 void SIM_cloth_solver_set_positions(struct ClothModifierData *clmd);
 void SIM_cloth_solver_set_volume(struct ClothModifierData *clmd);
 
-}  // namespace blender
+}  // namespace blinder

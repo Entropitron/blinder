@@ -19,7 +19,7 @@
 #include "transform.hh"
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 struct TransDataPaintCurve {
   PaintCurvePoint *pcp; /* Initial curve point. */
@@ -219,4 +219,4 @@ TransConvertTypeInfo TransConvertType_PaintCurve = {
     /*special_aftertrans_update*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

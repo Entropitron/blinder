@@ -380,9 +380,9 @@ bool GHOST_XrGraphicsBindingVulkan::tryReuseVulkanInstance(GHOST_ContextVK &ghos
   return true;
 }
 
-static blender::Vector<std::string> split_extension_names(blender::StringRef extension_names)
+static blinder::Vector<std::string> split_extension_names(blinder::StringRef extension_names)
 {
-  blender::Vector<std::string> result;
+  blinder::Vector<std::string> result;
   std::stringstream ss(extension_names);
   std::string extension_name;
 
@@ -403,7 +403,7 @@ bool GHOST_XrGraphicsBindingVulkan::areRequiredInstanceExtensionsEnabled(
   std::string buffer(buffer_count, '\0');
   functions_.xrGetVulkanInstanceExtensionsKHR(
       instance, system_id, uint32_t(buffer.size()), &buffer_count, buffer.data());
-  blender::Vector<std::string> instance_extension_names = split_extension_names(buffer);
+  blinder::Vector<std::string> instance_extension_names = split_extension_names(buffer);
   bool all_extensions_enabled = true;
   std::stringstream log_ss;
   log_ss << "Required vulkan instance extensions:";
@@ -431,7 +431,7 @@ bool GHOST_XrGraphicsBindingVulkan::areRequiredDeviceExtensionsEnabled(XrInstanc
   std::string buffer(buffer_count, '\0');
   functions_.xrGetVulkanDeviceExtensionsKHR(
       instance, system_id, uint32_t(buffer.size()), &buffer_count, buffer.data());
-  blender::Vector<std::string> instance_extension_names = split_extension_names(buffer);
+  blinder::Vector<std::string> instance_extension_names = split_extension_names(buffer);
   bool all_extensions_enabled = true;
   std::stringstream log_ss;
   log_ss << "Required vulkan device extensions:";

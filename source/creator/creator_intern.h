@@ -10,7 +10,7 @@
  * Functionality for main() initialization.
  */
 
-namespace blender {
+namespace blinder {
 
 struct BA_ArgCallback_Deferred;
 struct bArgs;
@@ -121,4 +121,4 @@ extern char build_system[];
 #endif /* BUILD_DATE */
 }
 
-}  // namespace blender
+}  // namespace blinder

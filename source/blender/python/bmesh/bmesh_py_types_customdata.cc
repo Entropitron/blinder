@@ -30,7 +30,7 @@
 
 #include "DNA_meshdata_types.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Sentinel `type` value for #BPy_BMVertSkin, compositing "skin_modifier_radius",
@@ -1518,4 +1518,4 @@ int BPy_BMLayerItem_SetItem(BPy_BMElem *py_ele, BPy_BMLayerItem *py_layer, PyObj
   return ret;
 }
 
-}  // namespace blender
+}  // namespace blinder

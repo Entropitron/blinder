@@ -21,7 +21,7 @@
 
 #include "bmesh_edgeloop.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 struct BMEdgeLoopStore {
   BMEdgeLoopStore *next, *prev;
@@ -883,4 +883,4 @@ bool BM_edgeloop_overlap_check(BMEdgeLoopStore *el_store_a, BMEdgeLoopStore *el_
   return false;
 }
 
-}  // namespace blender
+}  // namespace blinder

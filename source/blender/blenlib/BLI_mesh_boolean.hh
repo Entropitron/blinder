@@ -14,7 +14,7 @@
 #  include "BLI_function_ref.hh"
 #  include "BLI_mesh_intersect.hh"
 
-namespace blender::meshintersect {
+namespace blinder::meshintersect {
 
 /**
  * Enum values after BOOLEAN_NONE need to match BMESH_ISECT_BOOLEAN_... values in
@@ -70,6 +70,6 @@ IMesh boolean_trimesh(IMesh &tm_in,
                       bool hole_tolerant,
                       IMeshArena *arena);
 
-}  // namespace blender::meshintersect
+}  // namespace blinder::meshintersect
 
 #endif /* WITH_GMP */

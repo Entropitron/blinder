@@ -66,7 +66,7 @@
 #include "node_common.h"
 #include "node_util.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace node_interface = bke::node_interface;
 
@@ -1138,7 +1138,7 @@ bNodeSocket *node_group_output_find_socket(bNode *node, const StringRef identifi
   return nullptr;
 }
 
-static void get_compositor_group_output_extra_info(blender::nodes::NodeExtraInfoParams &parameters)
+static void get_compositor_group_output_extra_info(blinder::nodes::NodeExtraInfoParams &parameters)
 {
   if (parameters.tree.type != NTREE_COMPOSIT) {
     return;
@@ -1149,13 +1149,13 @@ static void get_compositor_group_output_extra_info(blender::nodes::NodeExtraInfo
     return;
   }
 
-  blender::Span<const bNodeSocket *> group_outputs = parameters.node.input_sockets().drop_back(1);
+  blinder::Span<const bNodeSocket *> group_outputs = parameters.node.input_sockets().drop_back(1);
   if (group_outputs.is_empty()) {
     return;
   }
 
   if (group_outputs[0]->type != SOCK_RGBA) {
-    blender::nodes::NodeExtraInfoRow row;
+    blinder::nodes::NodeExtraInfoRow row;
     row.text = IFACE_("Wrong Output Type");
     row.icon = ICON_STATUS_ERROR;
     row.tooltip = TIP_("Node group's first output must be a color output");
@@ -1164,7 +1164,7 @@ static void get_compositor_group_output_extra_info(blender::nodes::NodeExtraInfo
   }
 
   if (group_outputs.size() > 1) {
-    blender::nodes::NodeExtraInfoRow row;
+    blinder::nodes::NodeExtraInfoRow row;
     row.text = IFACE_("Ignored Outputs");
     row.icon = ICON_STATUS_WARNING;
     row.tooltip = TIP_("Only the first output is considered while the rest are ignored");
@@ -1277,4 +1277,4 @@ void register_node_type_comment()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

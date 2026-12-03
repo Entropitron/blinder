@@ -21,7 +21,7 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Library;
@@ -91,4 +91,4 @@ bool BKE_main_namemap_validate(Main &bmain);
  */
 bool BKE_main_namemap_validate_and_fix(Main &bmain);
 
-}  // namespace blender
+}  // namespace blinder

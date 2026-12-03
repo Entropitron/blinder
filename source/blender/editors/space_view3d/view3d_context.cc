@@ -18,7 +18,7 @@
 
 #include "view3d_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name View3D Context Callback
@@ -140,4 +140,4 @@ bool ED_view3d_context_user_region(bContext *C, View3D **r_v3d, ARegion **r_regi
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

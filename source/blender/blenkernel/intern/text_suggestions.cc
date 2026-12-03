@@ -17,7 +17,7 @@
 
 #include "BKE_text_suggestions.h" /* Own include. */
 
-namespace blender {
+namespace blinder {
 
 /**********************/
 /* Static definitions */
@@ -209,4 +209,4 @@ int *texttool_suggest_top()
   return &suggestions.top;
 }
 
-}  // namespace blender
+}  // namespace blinder

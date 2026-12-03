@@ -23,7 +23,7 @@
 
 #include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static auto &get_panel_type_map()
 {
@@ -91,4 +91,4 @@ void WM_paneltype_idname_visit_for_search(
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

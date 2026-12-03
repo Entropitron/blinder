@@ -7,7 +7,7 @@
 #include "MEM_guardedalloc.h"
 #include "testing/testing.h"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 class ExceptionThrower {
  private:
@@ -103,4 +103,4 @@ class ExceptionThrower {
   }
 };
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

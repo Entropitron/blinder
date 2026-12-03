@@ -8,7 +8,7 @@
 
 #include "AS_asset_catalog_tree.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 AssetCatalogTreeItem::AssetCatalogTreeItem(StringRef name,
                                            CatalogID catalog_id,
@@ -179,4 +179,4 @@ const AssetCatalogTreeItem *AssetCatalogTree::find_root_item(const AssetCatalogP
   return result;
 }
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

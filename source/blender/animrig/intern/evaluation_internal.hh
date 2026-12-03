@@ -10,7 +10,7 @@
 
 #include "ANIM_evaluation.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Action;
 struct Layer;
@@ -31,4 +31,4 @@ EvaluationResult evaluate_layer(PointerRNA &animated_id_ptr,
                                 const AnimationEvalContext &anim_eval_context);
 
 }  // namespace animrig::internal
-}  // namespace blender
+}  // namespace blinder

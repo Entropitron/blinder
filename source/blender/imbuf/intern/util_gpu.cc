@@ -31,7 +31,7 @@
 #include "IMB_imbuf_types.hh"
 #include "IMB_partial_update.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"image.gpu"};
 
@@ -881,4 +881,4 @@ void IMB_gpu_clamp_half_float(ImBuf *image_buffer)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

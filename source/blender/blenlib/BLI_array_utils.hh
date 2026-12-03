@@ -21,7 +21,7 @@
 
 #include "PRF_profile.hh"
 
-namespace blender::array_utils {
+namespace blinder::array_utils {
 
 constexpr int64_t calc_copy_grain_size(const exec_mode::Tag auto mode, const int64_t type_size)
 {
@@ -534,4 +534,4 @@ inline std::optional<int64_t> max_element_index(const VArray<T> &array,
       });
 }
 
-}  // namespace blender::array_utils
+}  // namespace blinder::array_utils

@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 struct PointCloud;
@@ -31,4 +31,4 @@ void debug_randomize_instance_order(bke::Instances *instances);
 
 };  // namespace geometry
 
-}  // namespace blender
+}  // namespace blinder

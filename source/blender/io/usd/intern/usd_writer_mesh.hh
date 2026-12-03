@@ -9,7 +9,7 @@
 
 #include <pxr/usd/usdGeom/mesh.h>
 
-namespace blender {
+namespace blinder {
 
 struct SubsurfModifierData;
 
@@ -84,4 +84,4 @@ class USDMeshWriter : public USDGenericMeshWriter {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

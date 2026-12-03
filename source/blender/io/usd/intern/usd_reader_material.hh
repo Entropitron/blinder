@@ -14,7 +14,7 @@
 
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct Material;
@@ -235,4 +235,4 @@ Material *find_existing_material(const pxr::SdfPath &usd_mat_path,
                                  const Map<pxr::SdfPath, Material *> &usd_path_to_mat);
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -24,7 +24,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 struct PyKDTree {
   PyObject_HEAD
@@ -715,4 +715,4 @@ PyMODINIT_FUNC PyInit_mathutils_kdtree()
   return m;
 }
 
-}  // namespace blender
+}  // namespace blinder

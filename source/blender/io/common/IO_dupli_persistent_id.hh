@@ -14,7 +14,7 @@
 #include <cstdint>
 #include <string>
 
-namespace blender::io {
+namespace blinder::io {
 
 /* Wrapper for DupliObject::persistent_id that can act as a map key. */
 class PersistentID {
@@ -50,4 +50,4 @@ class PersistentID {
   void copy_values_from(const PIDArray &persistent_id_values);
 };
 
-}  // namespace blender::io
+}  // namespace blinder::io

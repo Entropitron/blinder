@@ -14,7 +14,7 @@
 
 #  include "BLI_math_mpq.hh"
 
-namespace blender {
+namespace blinder {
 
 using mpq2 = VecBase<mpq_class, 2>;
 using mpq3 = VecBase<mpq_class, 3>;
@@ -74,6 +74,6 @@ inline mpq_class dot_with_buffer(const mpq3 &a, const mpq3 &b, mpq3 &buffer)
 }
 
 }  // namespace math
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* WITH_GMP */

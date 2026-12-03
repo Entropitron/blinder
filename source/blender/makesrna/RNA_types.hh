@@ -18,7 +18,7 @@
 #include "../blenlib/BLI_sys_types.hh"
 #include "../blenlib/BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BlenderRNA;
 struct FunctionRNA;
@@ -1175,6 +1175,6 @@ struct PrimitiveBooleanRNA {
   bool value;
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* __RNA_TYPES_H__ */

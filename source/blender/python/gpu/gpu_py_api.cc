@@ -30,7 +30,7 @@
 #include "WM_api.hh"
 #include "gpu_py_api.hh" /* Own include. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name GPU Module
@@ -150,4 +150,4 @@ PyObject *BPyInit_gpu()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

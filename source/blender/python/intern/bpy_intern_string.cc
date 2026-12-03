@@ -16,7 +16,7 @@
 
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 static PyObject *bpy_intern_str_arr[17];
 
@@ -79,4 +79,4 @@ void bpy_intern_string_exit()
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

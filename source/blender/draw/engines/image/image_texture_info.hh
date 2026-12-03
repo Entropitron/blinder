@@ -17,8 +17,8 @@
 #include "DRW_gpu_wrapper.hh"
 #include "DRW_render.hh"
 
-namespace blender::image_engine {
-using namespace blender::draw;
+namespace blinder::image_engine {
+using namespace blinder::draw;
 
 struct TextureInfo : NonCopyable {
   /**
@@ -94,4 +94,4 @@ struct TextureInfo : NonCopyable {
   }
 };
 
-}  // namespace blender::image_engine
+}  // namespace blinder::image_engine

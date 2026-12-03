@@ -30,7 +30,7 @@
 
 #include "IO_abstract_hierarchy_iterator.h"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 USDPointInstancerWriter::USDPointInstancerWriter(
     const USDExporterContext &ctx,
@@ -602,4 +602,4 @@ void USDPointInstancerWriter::write_attribute_data(const bke::AttributeIter &att
   copy_blender_attribute_to_primvar(attribute, attr.data_type, time, pv_attr, usd_value_writer_);
 }
 
-} /* namespace blender::io::usd */
+} /* namespace blinder::io::usd */

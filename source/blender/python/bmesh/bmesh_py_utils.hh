@@ -10,8 +10,8 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 [[nodiscard]] PyObject *BPyInit_bmesh_utils();
 
-}  // namespace blender
+}  // namespace blinder

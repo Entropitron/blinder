@@ -48,7 +48,7 @@
 
 #include "ANIM_keyframing.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /**
  * \note #DepthDropper is only internal name to avoid confusion with other kinds of eye-droppers.
@@ -507,4 +507,4 @@ void UI_OT_eyedropper_depth(wmOperatorType *ot)
   RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

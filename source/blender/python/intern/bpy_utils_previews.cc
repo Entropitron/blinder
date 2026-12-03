@@ -26,7 +26,7 @@
 
 #include "BKE_preview_image.hh"
 
-namespace blender {
+namespace blinder {
 
 #define PYDOC_SOURCE_TYPES_LITERAL "Literal['IMAGE', 'MOVIE', 'BLEND', 'FONT', 'OBJECT_IO']"
 
@@ -219,4 +219,4 @@ PyObject *BPY_utils_previews_module()
   return submodule;
 }
 
-}  // namespace blender
+}  // namespace blinder

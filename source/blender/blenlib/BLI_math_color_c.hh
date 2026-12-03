@@ -10,7 +10,7 @@
 
 #include "BLI_math_inline.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Defines
@@ -186,7 +186,7 @@ MINLINE void cpack_cpy_3ub(unsigned char r_col[3], unsigned int pack);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 #if BLI_MATH_DO_INLINE
 #  include "intern/math_color_inline.cc"

@@ -16,7 +16,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 using BIFIconID = int;
 
@@ -77,4 +77,4 @@ const asset_system::AssetRepresentation *operator_asset_reference_props_get_asse
     const bContext &C, PointerRNA &ptr, ReportList *reports);
 
 }  // namespace ed::asset
-}  // namespace blender
+}  // namespace blinder

@@ -55,7 +55,7 @@
 
 #include "BLT_translation.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Legacy Edge Calculation
@@ -2547,7 +2547,7 @@ void mesh_skin_to_legacy(AttributeStorage::BlendWriteData &attr_write_data,
   const AttributeSingle *loose_single = nullptr;
   Set<StringRef> attrs_to_remove;
   for (const int i : attr_write_data.attributes.index_range()) {
-    const blender::Attribute &dna_attr = attr_write_data.attributes[i];
+    const blinder::Attribute &dna_attr = attr_write_data.attributes[i];
     if (dna_attr.domain != int8_t(AttrDomain::Point)) {
       continue;
     }
@@ -2650,7 +2650,7 @@ void mesh_skin_to_legacy(AttributeStorage::BlendWriteData &attr_write_data,
   }
 
   attr_write_data.attributes.remove_if(
-      [&](const blender::Attribute &attr) { return attrs_to_remove.contains_as(attr.name); });
+      [&](const blinder::Attribute &attr) { return attrs_to_remove.contains_as(attr.name); });
 }
 
 void mesh_custom_normals_to_generic(Mesh &mesh)
@@ -2815,4 +2815,4 @@ void BKE_mesh_calc_edges_tessface(Mesh *mesh)
   mesh->edges_num = numEdges;
 }
 
-}  // namespace blender
+}  // namespace blinder

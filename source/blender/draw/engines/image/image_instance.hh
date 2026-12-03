@@ -29,7 +29,7 @@
 
 #include "DNA_space_types.h"
 
-namespace blender::image_engine {
+namespace blinder::image_engine {
 
 static inline std::unique_ptr<AbstractSpaceAccessor> space_accessor_from_space(
     SpaceLink *space_link)
@@ -256,4 +256,4 @@ class Instance : public DrawEngine {
     DRW_submission_end();
   }
 };
-}  // namespace blender::image_engine
+}  // namespace blinder::image_engine

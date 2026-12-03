@@ -16,7 +16,7 @@
 
 #include "RNA_path.hh"
 
-namespace blender {
+namespace blinder {
 
 struct PointerRNA;
 struct PropertyRNA;
@@ -95,4 +95,4 @@ Array<float> rna_property_get_as_float(PointerRNA &ptr, PropertyRNA &prop);
 void rna_property_set_as_float(PointerRNA &ptr, PropertyRNA &prop, Span<float> values);
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

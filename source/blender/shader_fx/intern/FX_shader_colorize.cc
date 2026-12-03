@@ -25,7 +25,7 @@
 #include "FX_shader_types.hh"
 #include "FX_ui_common.hh"
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ShaderFxData *fx)
 {
@@ -99,4 +99,4 @@ ShaderFxTypeInfo shaderfx_Type_Colorize = {
     /*panel_register*/ panel_register,
 };
 
-}  // namespace blender
+}  // namespace blinder

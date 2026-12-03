@@ -10,7 +10,7 @@
 
 #include "asset_catalog_collection.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 bool AssetCatalogCollection::is_empty() const
 {
@@ -70,4 +70,4 @@ OwningAssetCatalogMap AssetCatalogCollection::copy_catalog_map(const OwningAsset
   return copy;
 }
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

@@ -39,7 +39,7 @@
 
 #include "MOD_ui_common.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_OCEANSIM
 static void init_cache_data(Object *ob, OceanModifierData *omd, const int resolution)
@@ -708,4 +708,4 @@ ModifierTypeInfo modifierType_Ocean = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

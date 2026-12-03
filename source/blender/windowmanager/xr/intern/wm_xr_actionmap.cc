@@ -25,7 +25,7 @@
 
 #include "wm_xr_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 #define WM_XR_ACTIONMAP_STR_DEFAULT "actionmap"
 #define WM_XR_ACTIONMAP_ITEM_STR_DEFAULT "action"
@@ -541,4 +541,4 @@ void WM_xr_actionmap_selected_index_set(wmXrRuntimeData *runtime, short idx)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

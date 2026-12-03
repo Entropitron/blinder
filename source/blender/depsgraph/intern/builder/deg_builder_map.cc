@@ -10,7 +10,7 @@
 
 #include "DNA_ID.h"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 bool BuilderMap::check_is_built(ID *id, int tag) const
 {
@@ -44,4 +44,4 @@ Set<const ID *> BuilderMap::get_ids() const
   return result;
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

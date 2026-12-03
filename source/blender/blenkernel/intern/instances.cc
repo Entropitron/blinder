@@ -20,7 +20,7 @@
 
 #include "attribute_storage_access.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 InstanceReference::InstanceReference(GeometrySet geometry_set)
     : type_(Type::GeometrySet),
@@ -554,4 +554,4 @@ VMutableArray<float3> instance_position_varray_for_write(Instances &instances)
       from_derived_span<float4x4, get_transform_position, set_transform_position>(transforms);
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

@@ -12,7 +12,7 @@
 
 #include "BKE_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /*
  * Create a new Curves instance by trimming the input curves. Copying the selected splines
@@ -25,4 +25,4 @@ bke::CurvesGeometry trim_curves(const bke::CurvesGeometry &src_curves,
                                 GeometryNodeCurveSampleMode mode,
                                 const bke::AttributeFilter &attribute_filter);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

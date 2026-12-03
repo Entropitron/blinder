@@ -18,7 +18,7 @@
 #include "GEO_mesh_primitive_line.hh"
 #include "GEO_mesh_primitive_uv_sphere.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 struct ConeConfig {
   float radius_top;
@@ -710,4 +710,4 @@ Mesh *create_cylinder_or_cone_mesh(const float radius_top,
   return mesh;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

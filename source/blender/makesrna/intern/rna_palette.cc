@@ -25,7 +25,7 @@
 #  include "BKE_paint.hh"
 #  include "BKE_report.hh"
 
-namespace blender {
+namespace blinder {
 
 static PaletteColor *rna_Palette_color_new(Palette *palette)
 {
@@ -102,11 +102,11 @@ static void rna_Palette_active_color_set(PointerRNA *ptr,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 /* palette.colors */
 static void rna_def_palettecolors(BlenderRNA *brna, PropertyRNA *cprop)
@@ -197,6 +197,6 @@ void RNA_def_palette(BlenderRNA *brna)
   RNA_define_animate_sdna(true);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

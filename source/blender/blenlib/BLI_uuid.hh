@@ -21,7 +21,7 @@
 #include <iosfwd>
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 /**
  * UUID generator for random (version 4) UUIDs. See RFC4122 section 4.4.
@@ -80,7 +80,7 @@ class UUID : public bUUID {
   std::string str() const;
 
   uint64_t hash() const;
-};  // namespace blender
+};  // namespace blinder
 
 bool operator==(UUID uuid1, UUID uuid2);
 bool operator!=(UUID uuid1, UUID uuid2);
@@ -91,4 +91,4 @@ bool operator!=(UUID uuid1, UUID uuid2);
  */
 bool operator<(UUID uuid1, UUID uuid2);
 
-}  // namespace blender
+}  // namespace blinder

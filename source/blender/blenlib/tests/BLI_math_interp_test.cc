@@ -6,9 +6,9 @@
 
 #include "BLI_math_interp.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::math;
+using namespace blinder::math;
 
 static constexpr float float_tolerance = 0.00005f;
 static constexpr int image_width = 3;
@@ -502,4 +502,4 @@ TEST(math_interp, CubicMitchellFloatPartiallyOutsideImage)
   EXPECT_V4_NEAR(exp3, res, float_tolerance);
 }
 
-}  // namespace blender
+}  // namespace blinder

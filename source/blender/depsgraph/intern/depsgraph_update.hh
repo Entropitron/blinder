@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct DEGEditorUpdateContext;
 struct ID;
@@ -20,4 +20,4 @@ void deg_editors_id_update(const DEGEditorUpdateContext *update_ctx, ID *id);
 void deg_editors_scene_update(const DEGEditorUpdateContext *update_ctx, bool updated);
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

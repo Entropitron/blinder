@@ -15,7 +15,7 @@
 #include "BKE_geometry_set.hh"
 #include "BKE_lib_id.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /* -------------------------------------------------------------------- */
 /** \name Geometry Component Implementation
@@ -321,4 +321,4 @@ std::optional<MutableAttributeAccessor> CurveComponent::attributes_for_write()
 
 /** \} */
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

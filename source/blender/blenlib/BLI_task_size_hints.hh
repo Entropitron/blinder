@@ -13,7 +13,7 @@
 #include "BLI_index_range.hh"
 #include "BLI_span.hh"
 
-namespace blender::threading {
+namespace blinder::threading {
 
 /**
  * Specifies how large the individual tasks are relative to each other. It's common that all tasks
@@ -179,4 +179,4 @@ template<typename Fn> inline auto accumulated_task_sizes(Fn &&fn)
   return detail::TaskSizeHints_AccumulatedLookupFn<decltype(fn)>(std::forward<Fn>(fn));
 }
 
-}  // namespace blender::threading
+}  // namespace blinder::threading

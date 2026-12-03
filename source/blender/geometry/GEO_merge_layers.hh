@@ -11,7 +11,7 @@
 
 #include "BKE_attribute_filter.hh"
 
-namespace blender {
+namespace blinder {
 
 struct GreasePencil;
 
@@ -32,4 +32,4 @@ GreasePencil *merge_layers_by_name(const GreasePencil &src_grease_pencil,
                                    const bke::AttributeFilter &attribute_filter);
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

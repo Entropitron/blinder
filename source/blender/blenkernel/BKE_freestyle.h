@@ -8,7 +8,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct FreestyleConfig;
 struct FreestyleLineSet;
@@ -50,4 +50,4 @@ void BKE_freestyle_lineset_set_active_index(struct FreestyleConfig *config, shor
 void BKE_freestyle_lineset_unique_name(struct FreestyleConfig *config,
                                        struct FreestyleLineSet *lineset);
 
-}  // namespace blender
+}  // namespace blinder

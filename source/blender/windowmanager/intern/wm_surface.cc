@@ -24,7 +24,7 @@
 
 #include "wm_surface.hh"
 
-namespace blender {
+namespace blinder {
 
 static ListBaseT<wmSurface> global_surface_list = {nullptr, nullptr};
 static wmSurface *g_drawable = nullptr;
@@ -142,4 +142,4 @@ void wm_surfaces_free()
   BLI_assert(global_surface_list.is_empty());
 }
 
-}  // namespace blender
+}  // namespace blinder

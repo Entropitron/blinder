@@ -53,7 +53,7 @@
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bake = bke::bake;
 
@@ -1318,4 +1318,4 @@ void OBJECT_OT_geometry_node_bake_unpack_single(wmOperatorType *ot)
 
 }  // namespace ed::object::bake_simulation
 
-}  // namespace blender
+}  // namespace blinder

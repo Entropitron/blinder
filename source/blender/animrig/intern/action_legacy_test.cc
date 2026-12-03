@@ -17,7 +17,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::animrig::tests {
+namespace blinder::animrig::tests {
 class ActionLegacyTest : public bke::BlenderGTestBase {
  public:
   Main *bmain;
@@ -113,4 +113,4 @@ TEST_F(ActionLegacyTest, action_fcurves_remove)
       << "Expected all F-Curves for slot 2 to be there after manipulating slot 1";
 }
 
-}  // namespace blender::animrig::tests
+}  // namespace blinder::animrig::tests

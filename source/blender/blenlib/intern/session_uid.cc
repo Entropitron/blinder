@@ -10,7 +10,7 @@
 
 #include "atomic_ops.h"
 
-namespace blender {
+namespace blinder {
 
 /* Denotes last used UID.
  * It might eventually overflow, and easiest is to add more bits to it. */
@@ -32,4 +32,4 @@ SessionUID BLI_session_uid_generate()
   return result;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -9,7 +9,7 @@
 #include <functional>
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Image;
@@ -32,4 +32,4 @@ MaterialX::DocumentPtr export_to_materialx(const Depsgraph *depsgraph,
                                            const ExportParams &export_params);
 
 }  // namespace nodes::materialx
-}  // namespace blender
+}  // namespace blinder

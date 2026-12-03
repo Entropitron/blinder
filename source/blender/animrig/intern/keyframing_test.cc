@@ -32,7 +32,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::animrig::tests {
+namespace blinder::animrig::tests {
 class KeyframingTest : public bke::BlenderGTestBase {
  public:
   Main *bmain;
@@ -970,4 +970,4 @@ TEST_F(KeyframingTest, insert_keyframes__nla_time_remapping)
   BKE_nla_tweakmode_exit({object_with_nla->id, *object_with_nla->adt});
 }
 
-}  // namespace blender::animrig::tests
+}  // namespace blinder::animrig::tests

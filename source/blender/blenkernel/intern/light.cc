@@ -41,7 +41,7 @@
 
 #include "NOD_defaults.hh"
 
-namespace blender {
+namespace blinder {
 
 static void light_init_data(ID *id)
 {
@@ -273,4 +273,4 @@ float BKE_light_area(const Light &light, const float4x4 &object_to_world)
   return 1.0f;
 }
 
-}  // namespace blender
+}  // namespace blinder

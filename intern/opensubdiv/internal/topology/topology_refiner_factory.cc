@@ -266,7 +266,7 @@ inline void TopologyRefinerFactory<TopologyRefinerData>::reportInvalidTopology(
 
 }  // namespace OpenSubdiv::OPENSUBDIV_VERSION::Far
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 static OpenSubdiv::Sdc::Options getSDCOptions(OpenSubdiv_Converter *converter)
 {
@@ -360,4 +360,4 @@ TopologyRefinerImpl *TopologyRefinerImpl::createFromConverter(
   return topology_refiner_impl.release();
 }
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv

@@ -20,7 +20,7 @@
 #include "NOD_node_declaration.hh"
 #include "NOD_socket_usage_inference.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke::node_tree_runtime {
 
@@ -738,4 +738,4 @@ bool bNodeSocket::inferred_socket_visibility() const
   return tree.runtime->inferenced_socket_usage[this->index_in_tree()].is_visible;
 }
 
-}  // namespace blender
+}  // namespace blinder

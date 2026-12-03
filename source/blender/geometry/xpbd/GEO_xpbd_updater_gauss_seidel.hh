@@ -8,7 +8,7 @@
 
 #include "GEO_xpbd_geometry_ref.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 inline math::Quaternion apply_rotation_offset(math::Quaternion rotation, float4 offset)
 {
@@ -57,4 +57,4 @@ class GaussSeidelUpdater {
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

@@ -19,7 +19,7 @@
 
 #include "../generic/py_capi_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 short BPy_reports_to_error(ReportList *reports, PyObject *exception, const bool clear)
 {
@@ -138,4 +138,4 @@ bool BPy_errors_to_report(ReportList *reports)
   return BPy_errors_to_report_ex(reports, nullptr, true, true);
 }
 
-}  // namespace blender
+}  // namespace blinder

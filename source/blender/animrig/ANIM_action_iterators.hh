@@ -13,7 +13,7 @@
 #include "BLI_function_ref.hh"
 #include "DNA_action_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct FCurve;
 struct PointerRNA;
@@ -27,7 +27,7 @@ class Channelbag;
 
 namespace animrig {
 
-using slot_handle_t = decltype(blender::ActionSlot::handle);
+using slot_handle_t = decltype(blinder::ActionSlot::handle);
 
 /**
  * Iterates over all FCurves of the Action and executes the callback on it.
@@ -118,4 +118,4 @@ bool foreach_action_slot_use_with_rna(ID &animated_id,
                                                        char *last_slot_identifier)> callback);
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

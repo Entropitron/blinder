@@ -10,7 +10,7 @@
 
 #include <xxhash.h>
 
-namespace blender {
+namespace blinder {
 
 struct IDProperty;
 
@@ -23,4 +23,4 @@ namespace bke::idprop {
 void hash(const IDProperty &base_prop, XXH3_state_t *hash_state);
 
 }  // namespace bke::idprop
-}  // namespace blender
+}  // namespace blinder

@@ -14,7 +14,7 @@
 #include "BLI_generic_virtual_array.hh"
 #include "BLI_virtual_vector_array.hh"
 
-namespace blender {
+namespace blinder {
 
 /* A generically typed version of `VVectorArray`. */
 class GVVectorArray {
@@ -170,4 +170,4 @@ template<typename T> class VVectorArray_For_GVVectorArray : public VVectorArray<
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

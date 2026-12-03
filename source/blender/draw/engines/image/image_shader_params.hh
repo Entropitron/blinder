@@ -24,7 +24,7 @@
 #include "image_shader_shared.hh"
 #include "image_space.hh"
 
-namespace blender::image_engine {
+namespace blinder::image_engine {
 
 struct ShaderParameters {
   eImageDrawFlags flags = IMAGE_DRAW_FLAG_DEFAULT;
@@ -34,7 +34,7 @@ struct ShaderParameters {
 
   void update(AbstractSpaceAccessor *space,
               const Scene *scene,
-              blender::Image *image,
+              blinder::Image *image,
               ImBuf *image_buffer)
   {
     flags = IMAGE_DRAW_FLAG_DEFAULT;
@@ -51,4 +51,4 @@ struct ShaderParameters {
   }
 };
 
-}  // namespace blender::image_engine
+}  // namespace blinder::image_engine

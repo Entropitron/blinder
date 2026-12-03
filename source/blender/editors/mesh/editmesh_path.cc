@@ -45,7 +45,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Path Select Struct & Properties
@@ -986,4 +986,4 @@ void MESH_OT_shortest_path_select(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

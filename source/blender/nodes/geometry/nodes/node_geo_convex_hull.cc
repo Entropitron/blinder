@@ -20,7 +20,7 @@
 #  include "RBI_hull_api.h"
 #endif
 
-namespace blender::nodes::node_geo_convex_hull_cc {
+namespace blinder::nodes::node_geo_convex_hull_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -206,7 +206,7 @@ static Mesh *compute_hull(const GeometrySet &geometry_set)
 
 static void convex_hull_grease_pencil(GeometrySet &geometry_set)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
 
   const GreasePencil &grease_pencil = *geometry_set.get_grease_pencil();
   Array<Mesh *> mesh_by_layer(grease_pencil.layers().size(), nullptr);
@@ -298,4 +298,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_convex_hull_cc
+}  // namespace blinder::nodes::node_geo_convex_hull_cc

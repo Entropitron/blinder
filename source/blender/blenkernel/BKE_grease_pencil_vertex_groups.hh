@@ -13,7 +13,7 @@
 
 #include "BKE_attribute.hh"
 
-namespace blender::bke::greasepencil {
+namespace blinder::bke::greasepencil {
 
 /** Make sure drawings only contain vertex groups of the #GreasePencil. */
 void validate_drawing_vertex_groups(GreasePencil &grease_pencil);
@@ -38,4 +38,4 @@ bool remove_from_vertex_group(Drawing &drawing, StringRef name, bool use_selecti
 /** Remove vertices from all vertex groups. */
 void clear_vertex_groups(GreasePencil &grease_pencil);
 
-}  // namespace blender::bke::greasepencil
+}  // namespace blinder::bke::greasepencil

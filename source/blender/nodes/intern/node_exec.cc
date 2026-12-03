@@ -21,7 +21,7 @@
 #include "node_exec.hh"
 #include "node_util.hh"
 
-namespace blender {
+namespace blinder {
 
 static int node_exec_socket_use_stack(bNodeSocket *sock)
 {
@@ -304,4 +304,4 @@ void ntree_exec_end(bNodeTreeExec *exec)
   MEM_delete(exec);
 }
 
-}  // namespace blender
+}  // namespace blinder

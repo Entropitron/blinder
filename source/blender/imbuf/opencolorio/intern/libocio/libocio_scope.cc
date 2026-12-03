@@ -14,7 +14,7 @@
 #include "OCIO_matrix.hh"
 #include "OCIO_scope.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 /**
  * Scope space encoding constants for SDR and HDR displays.
@@ -258,4 +258,4 @@ void LibOCIOView::append_scope_space_transforms(OCIO_NAMESPACE::GroupTransformRc
   }
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

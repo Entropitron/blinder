@@ -49,7 +49,7 @@
 #  include "io_otio_ops.hh"
 #  include "io_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 static wmOperatorStatus wm_otio_export_invoke(bContext *C,
                                               wmOperator *op,
@@ -250,6 +250,6 @@ void otio_file_handler_add()
   bke::file_handler_add(std::move(fh));
 }
 }  // namespace ed::io
-}  // namespace blender
+}  // namespace blinder
 
 #endif

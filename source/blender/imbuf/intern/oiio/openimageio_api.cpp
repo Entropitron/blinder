@@ -12,7 +12,7 @@
 
 #include "BLI_threads.hh"
 
-namespace blender {
+namespace blinder {
 
 OIIO_NAMESPACE_USING
 
@@ -38,4 +38,4 @@ int OIIO_getVersionHex()
   return openimageio_version();
 }
 
-}  // namespace blender
+}  // namespace blinder

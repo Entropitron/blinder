@@ -30,7 +30,7 @@
 
 #  include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"video.write"};
 
@@ -445,6 +445,6 @@ void write_audio_frames(MovieWriter *context, double to_pts)
 #  endif
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* WITH_FFMPEG */

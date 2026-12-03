@@ -37,7 +37,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static const char *rna_Mesh_unit_test_compare(Mesh *mesh, Mesh *mesh2, float threshold)
 {
@@ -252,11 +252,11 @@ static bool rna_Mesh_validate_material_indices(Mesh *mesh)
   return !bke::mesh_validate_material_indices(*mesh);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_mesh(StructRNA *srna)
 {
@@ -414,6 +414,6 @@ void RNA_api_mesh(StructRNA *srna)
   RNA_def_function_output(func, parm);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

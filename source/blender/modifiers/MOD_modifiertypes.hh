@@ -10,7 +10,7 @@
 
 #include "BKE_modifier.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ****************** Type structures for all modifiers ****************** */
 
@@ -109,4 +109,4 @@ extern ModifierTypeInfo modifierType_GreasePencilTexture;
  */
 void modifier_type_init(ModifierTypeInfo *types[]);
 
-}  // namespace blender
+}  // namespace blinder

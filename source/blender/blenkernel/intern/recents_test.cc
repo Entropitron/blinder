@@ -14,9 +14,9 @@
 #include "testing/testing.h"
 #include "gmock/gmock.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
-using namespace blender::recents;
+using namespace blinder::recents;
 using testing::ElementsAre;
 using testing::FloatEq;
 
@@ -243,4 +243,4 @@ TEST_F(RecentsTest, ExplicitInitIsSafeToCallAgain)
   section.remove_section();
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

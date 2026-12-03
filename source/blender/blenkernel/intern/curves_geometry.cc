@@ -43,7 +43,7 @@
 
 #include "attribute_storage_access.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 constexpr StringRef ATTR_POSITION = "position";
 constexpr StringRef ATTR_RADIUS = "radius";
@@ -2096,4 +2096,4 @@ void CurvesGeometry::blend_write(BlendWriter &writer,
 
 /** \} */
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

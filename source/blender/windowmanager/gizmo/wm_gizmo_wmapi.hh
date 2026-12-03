@@ -17,7 +17,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct wmEvent;
@@ -113,4 +113,4 @@ void wm_gizmomaptypes_free();
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

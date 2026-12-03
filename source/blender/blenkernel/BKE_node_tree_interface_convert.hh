@@ -14,7 +14,7 @@
 #include "BKE_animsys.hh"
 #include "BKE_node.hh"
 
-namespace blender::bke::node_interface {
+namespace blinder::bke::node_interface {
 
 /**
  * Create a constant value node for the socket type.
@@ -47,4 +47,4 @@ bNode *create_proxy_converter_node(eNodeSocketDatatype socket_type,
                                    bNodeTree &dst_tree,
                                    Vector<AnimationBasePathChange> &anim_basepaths);
 
-}  // namespace blender::bke::node_interface
+}  // namespace blinder::bke::node_interface

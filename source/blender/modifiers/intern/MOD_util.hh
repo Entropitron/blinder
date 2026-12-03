@@ -13,7 +13,7 @@
 
 #include "DEG_depsgraph_build.hh"
 
-namespace blender {
+namespace blinder {
 
 struct MDeformVert;
 struct Mesh;
@@ -45,4 +45,4 @@ void MOD_depsgraph_update_object_bone_relation(DepsNodeHandle *node,
                                                const char *bonename,
                                                const char *description);
 
-}  // namespace blender
+}  // namespace blinder

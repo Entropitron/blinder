@@ -10,7 +10,7 @@
 
 #include "image_private.hh"
 
-namespace blender::image_engine {
+namespace blinder::image_engine {
 
 class Instance;
 
@@ -33,7 +33,7 @@ class ImageSpaceDrawingMode : public AbstractDrawingMode {
                         const bool owned = false);
   ~ImageSpaceDrawingMode() override;
   void begin_sync() const override;
-  void image_sync(blender::Image *image, blender::ImageUser *iuser) const override;
+  void image_sync(blinder::Image *image, blinder::ImageUser *iuser) const override;
   void draw_viewport() const override;
 };
-};  // namespace blender::image_engine
+};  // namespace blinder::image_engine

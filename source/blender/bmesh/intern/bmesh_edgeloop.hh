@@ -15,7 +15,7 @@
 #include "BLI_function_ref.hh"
 #include "BLI_set.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMEdgeLoopStore;
 struct LinkData;
@@ -106,4 +106,4 @@ bool BM_edgeloop_overlap_check(BMEdgeLoopStore *el_store_a, BMEdgeLoopStore *el_
 #define BM_EDGELOOP_NEXT(el_store) \
   (CHECK_TYPE_INLINE(el_store, BMEdgeLoopStore *), (BMEdgeLoopStore *)((LinkData *)el_store)->next)
 
-}  // namespace blender
+}  // namespace blinder

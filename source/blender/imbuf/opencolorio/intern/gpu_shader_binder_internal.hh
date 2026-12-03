@@ -22,7 +22,7 @@
 
 #include "opencolorio.hh"
 
-namespace blender {
+namespace blinder {
 
 struct CurveMapping;
 namespace gpu {
@@ -192,4 +192,4 @@ class GPUShaderCache {
 
 }  // namespace internal
 }  // namespace ocio
-}  // namespace blender
+}  // namespace blinder

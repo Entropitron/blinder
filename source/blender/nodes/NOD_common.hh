@@ -10,7 +10,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bNode;
 struct bNodeSocket;
@@ -31,4 +31,4 @@ namespace nodes {
 void node_group_declare(NodeDeclarationBuilder &b);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

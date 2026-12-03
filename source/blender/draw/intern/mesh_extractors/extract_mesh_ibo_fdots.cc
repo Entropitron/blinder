@@ -10,7 +10,7 @@
 
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static IndexMask calc_face_visibility_mesh(const MeshRenderData &mr, IndexMaskMemory &memory)
 {
@@ -68,4 +68,4 @@ gpu::IndexBufPtr extract_face_dots(const MeshRenderData &mr)
   return extract_face_dots_bm(mr);
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

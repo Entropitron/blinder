@@ -43,7 +43,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static std::optional<std::string> rna_tracking_path(const PointerRNA * /*ptr*/)
 {
@@ -864,11 +864,11 @@ static void rna_trackingCameras_matrix_from_frame(ID *id,
   memcpy(matrix, mat, sizeof(float[4][4]));
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem tracker_motion_model[] = {
     {TRACK_MOTION_MODEL_HOMOGRAPHY,
@@ -2702,6 +2702,6 @@ void RNA_def_tracking(BlenderRNA *brna)
   rna_def_tracking(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

@@ -42,7 +42,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_bake_cc {
 
@@ -821,4 +821,4 @@ void BakeItemsAccessor::blend_read_data_item(BlendDataReader *reader, ItemT &ite
 
 };  // namespace nodes
 
-}  // namespace blender
+}  // namespace blinder

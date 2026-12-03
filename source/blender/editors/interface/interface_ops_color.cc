@@ -30,7 +30,7 @@
 #include "OCIO_colorspace.hh"
 #include "OCIO_config.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Color Space Menu
@@ -210,4 +210,4 @@ MenuType *UI_MT_color_space_select()
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

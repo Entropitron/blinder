@@ -20,7 +20,7 @@
 
 #include <stdexcept>
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* ---------------------------------------------------------------------- */
 /** \name View Reconstruction
@@ -458,4 +458,4 @@ bool view_item_drag_start(bContext &C, AbstractViewItem &item)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

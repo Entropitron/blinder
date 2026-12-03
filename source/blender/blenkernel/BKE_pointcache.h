@@ -17,7 +17,7 @@
 
 #include <stdio.h> /* for #FILE */
 
-namespace blender {
+namespace blinder {
 
 /* Point cache clearing option, for BKE_ptcache_id_clear, before
  * and after are non-inclusive (they won't remove the cfra) */
@@ -427,4 +427,4 @@ void BKE_ptcache_blend_read_data(struct BlendDataReader *reader,
                                  struct PointCache **ocache,
                                  int force_disk);
 
-}  // namespace blender
+}  // namespace blinder

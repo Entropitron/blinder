@@ -12,7 +12,7 @@
 #include "BLI_resource_strings.h"
 #include "BLI_string.hh"
 
-namespace blender {
+namespace blinder {
 
 /* local validation function */
 static bool listbase_is_valid(const ListBase *listbase)
@@ -567,4 +567,4 @@ TEST(listbase, Sort)
   MEM_delete(words_linkdata_arr);
 }
 
-}  // namespace blender
+}  // namespace blinder

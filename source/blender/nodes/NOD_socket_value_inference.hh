@@ -16,7 +16,7 @@
 #include "DNA_material_types.h"
 #include "NOD_node_in_compute_context.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bNodeTree;
 
@@ -112,4 +112,4 @@ bool is_socket_selected__shader_mix_node(const SocketInContext &socket,
 }  // namespace switch_node_inference_utils
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

@@ -77,7 +77,7 @@
 
 #include "attribute_storage_access.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"geom.mesh"};
 
@@ -337,7 +337,7 @@ static void mesh_foreach_working_space_color(ID *id, const IDTypeForeachColorFun
 
 static void mesh_blend_write(BlendWriter *writer, ID *id, const void *id_address)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   Mesh *mesh = reinterpret_cast<Mesh *>(id);
   const bool is_undo = writer->is_undo();
 
@@ -1814,7 +1814,7 @@ void BKE_mesh_assign_object(Main *bmain, Object *ob, Mesh *mesh)
 
 void BKE_mesh_material_index_remove(Mesh *mesh, short index)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   MutableAttributeAccessor attributes = mesh->attributes_for_write();
   AttributeWriter<int> material_indices = attributes.lookup_for_write<int>("material_index");
   if (!material_indices) {
@@ -1838,7 +1838,7 @@ void BKE_mesh_material_index_remove(Mesh *mesh, short index)
 
 bool BKE_mesh_material_index_used(Mesh *mesh, short index)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const AttributeAccessor attributes = mesh->attributes();
   const VArray<int> material_indices = *attributes.lookup_or_default<int>(
       "material_index", AttrDomain::Face, 0);
@@ -1851,7 +1851,7 @@ bool BKE_mesh_material_index_used(Mesh *mesh, short index)
 
 void BKE_mesh_material_index_clear(Mesh *mesh)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   MutableAttributeAccessor attributes = mesh->attributes_for_write();
   attributes.remove("material_index");
 
@@ -1860,7 +1860,7 @@ void BKE_mesh_material_index_clear(Mesh *mesh)
 
 void BKE_mesh_material_remap(Mesh *mesh, const uint *remap, uint remap_len)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const short remap_len_short = short(remap_len);
 
 #define MAT_NR_REMAP(n) \
@@ -2121,7 +2121,7 @@ void BKE_mesh_mselect_clear(Mesh *mesh)
 
 void BKE_mesh_mselect_validate(Mesh *mesh)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   MSelect *mselect_src, *mselect_dst;
   int i_src, i_dst;
 
@@ -2267,4 +2267,4 @@ void BKE_mesh_eval_geometry(Depsgraph *depsgraph, Mesh *mesh)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

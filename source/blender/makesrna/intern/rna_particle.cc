@@ -24,7 +24,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef RNA_RUNTIME
 static const EnumPropertyItem part_from_items[] = {
@@ -121,7 +121,7 @@ static const EnumPropertyItem part_fluid_type_items[] = {
 };
 #endif
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -157,7 +157,7 @@ static const EnumPropertyItem part_fluid_type_items[] = {
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
 
-namespace blender {
+namespace blinder {
 
 /* use for object space hair get/set */
 static void rna_ParticleHairKey_location_object_info(PointerRNA *ptr,
@@ -1461,11 +1461,11 @@ static void rna_ParticleVGroup_name_set_12(PointerRNA *ptr, const char *value)
   psys_vg_name_set__internal(ptr, value, 12);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_particle_hair_key(BlenderRNA *brna)
 {
@@ -3854,6 +3854,6 @@ void RNA_def_particle(BlenderRNA *brna)
   rna_def_particle_settings(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

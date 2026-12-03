@@ -20,7 +20,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Eigen Solvers
@@ -252,4 +252,4 @@ bool BLI_newton3d_solve(Newton3D_DeltaFunc func_delta,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -14,7 +14,7 @@
 
 #include "DNA_linestyle_types.h"
 
-namespace blender {
+namespace blinder {
 
 #define LS_MODIFIER_TYPE_COLOR 1
 #define LS_MODIFIER_TYPE_ALPHA 2
@@ -92,4 +92,4 @@ bool BKE_linestyle_use_textures(FreestyleLineStyle *linestyle, bool use_shading_
 
 void BKE_linestyle_default_shader(const struct bContext *C, FreestyleLineStyle *linestyle);
 
-}  // namespace blender
+}  // namespace blinder

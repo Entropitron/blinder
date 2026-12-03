@@ -6,7 +6,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bke
@@ -69,4 +69,4 @@ void BKE_blender_version_blendfile_string_from_values(char *str_buff,
                                                       const short file_version,
                                                       const short file_subversion);
 
-}  // namespace blender
+}  // namespace blinder

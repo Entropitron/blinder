@@ -9,7 +9,7 @@
 
 #include "BKE_undo_system.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct MemFileUndoData;
@@ -24,4 +24,4 @@ bool BKE_memfile_undo_decode(MemFileUndoData *mfu,
                              bContext *C);
 void BKE_memfile_undo_free(MemFileUndoData *mfu);
 
-}  // namespace blender
+}  // namespace blinder

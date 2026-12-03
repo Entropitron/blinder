@@ -36,7 +36,7 @@
 
 #include "WM_types.hh"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 USDHierarchyIterator::USDHierarchyIterator(Main *bmain,
                                            Depsgraph *depsgraph,
@@ -501,4 +501,4 @@ USDExporterContext USDHierarchyIterator::create_point_instancer_context(
           export_context.hierarchy_iterator};
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

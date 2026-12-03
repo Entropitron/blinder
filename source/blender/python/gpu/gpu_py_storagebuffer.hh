@@ -12,7 +12,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class StorageBuf;
@@ -29,4 +29,4 @@ struct BPyGPUStorageBuf {
 
 [[nodiscard]] PyObject *BPyGPUStorageBuf_CreatePyObject(gpu::StorageBuf *ssbo) ATTR_NONNULL(1);
 
-}  // namespace blender
+}  // namespace blinder

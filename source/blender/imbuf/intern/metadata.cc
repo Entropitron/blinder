@@ -23,7 +23,7 @@
 
 #include "IMB_metadata.hh"
 
-namespace blender {
+namespace blinder {
 
 /** Implicit sharing wrapper for IDProperty. */
 class MetaDataImplicitSharing : public ImplicitSharingInfo {
@@ -150,4 +150,4 @@ void IMB_metadata_foreach(const ImBuf *ibuf, IMBMetadataForeachCb callback, void
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

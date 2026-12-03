@@ -23,7 +23,7 @@
 #  include "SEQ_sequencer.hh"
 #endif
 
-namespace blender::deg {
+namespace blinder::deg {
 
 SequencerBackup::SequencerBackup(const Depsgraph *depsgraph) : depsgraph(depsgraph) {}
 
@@ -85,4 +85,4 @@ void SequencerBackup::restore_to_scene(Scene *scene)
   }
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

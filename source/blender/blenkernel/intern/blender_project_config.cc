@@ -29,7 +29,7 @@
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"project"};
 
@@ -308,8 +308,8 @@ static void create_blender_project_from_toml(Main *bmain,
                                              std::string toml_path,
                                              std::string project_root_path)
 {
-  /* This blender::fstream is needed to properly handle utf-8 paths on Windows. */
-  blender::fstream config_file(toml_path, std::ios::in | std::ios::binary);
+  /* This blinder::fstream is needed to properly handle utf-8 paths on Windows. */
+  blinder::fstream config_file(toml_path, std::ios::in | std::ios::binary);
   if (!config_file.is_open()) {
     throw std::system_error(errno, std::generic_category(), "Failed to open file: " + toml_path);
   }
@@ -517,8 +517,8 @@ bool BKE_blender_project_config_file_write(Main *bmain)
 
   toml::ordered_table toml_config = create_toml_from_blender_project(project);
 
-  /* This blender::fstream is needed to properly handle utf-8 paths on Windows. */
-  blender::fstream config_file(toml_path, std::ios::out | std::ios::binary);
+  /* This blinder::fstream is needed to properly handle utf-8 paths on Windows. */
+  blinder::fstream config_file(toml_path, std::ios::out | std::ios::binary);
   if (!config_file.is_open()) {
     CLOG_ERROR(&LOG,
                "Failed to open project config file '%s' for writing: %s",
@@ -569,4 +569,4 @@ bool BKE_blender_project_init_from_root_path(Main *bmain, std::string project_ro
   return true;
 }
 
-}  // namespace blender
+}  // namespace blinder

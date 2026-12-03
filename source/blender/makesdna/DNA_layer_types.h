@@ -15,7 +15,7 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_map.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Base;
 struct Object;
@@ -310,4 +310,4 @@ struct ViewLayer {
 #endif
 };
 
-}  // namespace blender
+}  // namespace blinder

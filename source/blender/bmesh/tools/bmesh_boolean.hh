@@ -14,7 +14,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 bool BM_mesh_boolean(BMesh *bm,
                      Span<std::array<BMLoop *, 3>> looptris,
@@ -46,4 +46,4 @@ bool BM_mesh_boolean_knife(BMesh *bm,
                            bool hole_tolerant,
                            bool keep_hidden);
 
-}  // namespace blender
+}  // namespace blinder

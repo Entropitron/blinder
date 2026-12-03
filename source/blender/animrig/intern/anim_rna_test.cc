@@ -12,7 +12,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::animrig::tests {
+namespace blinder::animrig::tests {
 
 class AnimRnaTest : public bke::BlenderGTestBase {};
 
@@ -51,4 +51,4 @@ TEST_F(AnimRnaTest, rotation_mode_from_path)
             get_rotation_mode_from_path(*ParsedRNAPath<>::from_string("rotation_euler2")));
 }
 
-}  // namespace blender::animrig::tests
+}  // namespace blinder::animrig::tests

@@ -9,7 +9,7 @@
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
 
-namespace blender {
+namespace blinder {
 
 TEST(math_color, RGBToHSVRoundtrip)
 {
@@ -224,4 +224,4 @@ TEST(math_color, BlendModeConsistency_SoftLight)
   EXPECT_NEAR(fdst[2] * 255.0f, bdst[2], 1.0f);
 }
 
-}  // namespace blender
+}  // namespace blinder

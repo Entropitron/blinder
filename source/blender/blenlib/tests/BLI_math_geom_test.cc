@@ -7,7 +7,7 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 TEST(math_geom, DistToLine2DSimple)
 {
@@ -150,4 +150,4 @@ TEST(math_geom, CrossPoly)
   EXPECT_EQ(cross_poly_v2(tri_ccw_2d, 3), 2);
 }
 
-}  // namespace blender
+}  // namespace blinder

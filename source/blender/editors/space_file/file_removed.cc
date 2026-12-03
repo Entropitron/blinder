@@ -40,7 +40,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static void file_region_draw(const bContext * /*C*/, ARegion * /*region*/) {}
 
@@ -490,7 +490,7 @@ void ED_fsmenu_entry_set_icon(FSMenuEntry *fsentry, int icon)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 extern "C" const char *file_context_dir[] = {
     "active_file",

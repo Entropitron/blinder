@@ -13,7 +13,7 @@
 
 namespace bsl {
 
-using namespace blender::gpu::shader::parser::ast;
+using namespace blinder::gpu::shader::parser::ast;
 
 template<typename T, typename AstNodeT>
 static Result<T *> resolve_template_instantiation(const SymbolTable &table,

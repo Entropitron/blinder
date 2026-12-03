@@ -10,7 +10,7 @@
 
 #include "image_texture_info.hh"
 
-namespace blender::image_engine {
+namespace blinder::image_engine {
 
 /** \brief Create gpu::Batch for a IMAGE_ScreenSpaceTextureInfo. */
 class BatchUpdater {
@@ -87,4 +87,4 @@ class BatchUpdater {
   }
 };
 
-}  // namespace blender::image_engine
+}  // namespace blinder::image_engine

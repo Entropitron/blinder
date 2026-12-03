@@ -33,7 +33,7 @@
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 #include "../generic/python_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ---------------------------------INTERSECTION FUNCTIONS-------------------- */
 
@@ -2156,4 +2156,4 @@ PyMODINIT_FUNC PyInit_mathutils_geometry()
   return submodule;
 }
 
-}  // namespace blender
+}  // namespace blinder

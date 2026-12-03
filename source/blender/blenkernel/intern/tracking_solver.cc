@@ -30,7 +30,7 @@
 #include "libmv-capi.h"
 #include "tracking_private.hh"
 
-namespace blender {
+namespace blinder {
 
 struct MovieReconstructContext {
   libmv_Tracks *tracks;
@@ -553,4 +553,4 @@ void BKE_tracking_reconstruction_scale(MovieTracking *tracking, float scale[3])
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

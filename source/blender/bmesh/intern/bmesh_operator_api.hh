@@ -15,7 +15,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * operators represent logical, executable mesh modules.  all topological
@@ -845,4 +845,4 @@ extern const int BMO_OPSLOT_TYPEINFO[BMO_OP_SLOT_TOTAL_TYPES];
 
 int BMO_opcode_from_opname(const char *opname);
 
-}  // namespace blender
+}  // namespace blinder

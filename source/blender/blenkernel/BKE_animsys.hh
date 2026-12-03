@@ -20,7 +20,7 @@
 
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct BlendDataReader;
@@ -396,4 +396,4 @@ void BKE_copy_time_markers(ListBaseT<TimeMarker> &markers_dst,
 void BKE_free_time_marker(TimeMarker &marker, bool do_id_user);
 void BKE_free_time_markers(ListBaseT<TimeMarker> &markers, bool do_id_user);
 
-}  // namespace blender
+}  // namespace blinder

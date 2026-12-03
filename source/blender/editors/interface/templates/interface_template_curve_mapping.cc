@@ -28,9 +28,9 @@
 #include "interface_intern.hh"
 #include "interface_templates_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
-using blender::Vector;
+using blinder::Vector;
 
 namespace {
 struct CurveRuntimeProperties {
@@ -899,4 +899,4 @@ void template_curve_mapping(Layout *layout,
   block_lock_clear(block);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

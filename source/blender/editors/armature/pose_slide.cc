@@ -73,7 +73,7 @@
 
 #include "armature_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 static bool pose_slide_poll(bContext *C)
 {
@@ -1533,7 +1533,7 @@ static void propagate_curve_values(ListBaseT<SlideSubject> *slide_subjects,
                                    const float source_frame,
                                    ListBaseT<FrameLink> *target_frames)
 {
-  using namespace blender::animrig;
+  using namespace blinder::animrig;
   const KeyframeSettings settings = get_keyframe_settings(true);
   for (SlideSubject &slide_subject : *slide_subjects) {
     for (FCurve *fcu : slide_subject.fcurves) {
@@ -1795,4 +1795,4 @@ void POSE_OT_propagate(wmOperatorType *ot)
 
 /* **************************************************** */
 
-}  // namespace blender
+}  // namespace blinder

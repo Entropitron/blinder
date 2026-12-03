@@ -11,7 +11,7 @@
 #include "GPU_texture_pool.hh"
 #include "gpu_texture_private.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /**
  * TexturePool base class, which connects `acquire_texture_*` variants to
@@ -145,4 +145,4 @@ class TexturePoolImpl : public TexturePoolBase {
   void offset_users_count(Texture *tex, int offset) override;
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

@@ -19,7 +19,7 @@
 #include "BKE_main.hh"
 #include "BKE_main_idmap.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bke
@@ -292,4 +292,4 @@ void BKE_main_idmap_destroy(IDNameLib_Map *id_map)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

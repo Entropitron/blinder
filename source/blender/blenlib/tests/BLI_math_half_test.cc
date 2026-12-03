@@ -12,7 +12,7 @@
 
 // #define DO_PERF_TESTS 1
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(math_half, half_to_float_scalar)
 {
@@ -414,4 +414,4 @@ TEST(math_half_perf, float_to_half_make_finite_array)
 
 #endif  // #ifdef DO_PERF_TESTS
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

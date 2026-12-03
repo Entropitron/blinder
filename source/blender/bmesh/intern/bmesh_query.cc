@@ -31,7 +31,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_private.hh"
 
-namespace blender {
+namespace blinder {
 
 BMLoop *BM_face_other_edge_loop(BMFace *f, BMEdge *e, BMVert *v)
 {
@@ -2582,4 +2582,4 @@ float bmesh_subd_falloff_calc(const int falloff, float val)
   return val;
 }
 
-}  // namespace blender
+}  // namespace blinder

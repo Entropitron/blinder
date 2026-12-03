@@ -36,7 +36,7 @@
 #include "FN_multi_function_context.hh"
 #include "FN_multi_function_params.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace fn::multi_function {
 
@@ -149,4 +149,4 @@ inline ParamsBuilder::ParamsBuilder(const MultiFunction &fn, const IndexMask *ma
 
 namespace mf = fn::multi_function;
 
-}  // namespace blender
+}  // namespace blinder

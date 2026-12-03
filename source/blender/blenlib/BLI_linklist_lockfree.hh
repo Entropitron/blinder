@@ -8,7 +8,7 @@
  * \ingroup bli
  */
 
-namespace blender {
+namespace blinder {
 
 struct LockfreeLinkNode {
   struct LockfreeLinkNode *next;
@@ -53,4 +53,4 @@ LockfreeLinkNode *BLI_linklist_lockfree_begin(LockfreeLinkList *list);
 
 void BLI_linklist_lockfree_insert(LockfreeLinkList *list, LockfreeLinkNode *node);
 
-}  // namespace blender
+}  // namespace blinder

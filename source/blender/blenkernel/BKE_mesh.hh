@@ -16,7 +16,7 @@
 #include "BKE_mesh.h"         // IWYU pragma: export
 #include "BKE_mesh_types.hh"  // IWYU pragma: export
 
-namespace blender::bke {
+namespace blinder::bke {
 
 enum class AttrDomain : int8_t;
 enum class AttrType : int16_t;
@@ -510,4 +510,4 @@ IndexMask find_duplicate_faces(OffsetIndices<int> faces,
 void mesh_apply_spatial_organization(Mesh &mesh);
 const AttributeAccessorFunctions &mesh_attribute_accessor_functions();
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

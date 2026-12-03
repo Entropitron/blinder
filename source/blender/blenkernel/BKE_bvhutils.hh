@@ -15,7 +15,7 @@
 #include "BLI_offset_indices.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BVHTree;
 struct MFace;
@@ -83,4 +83,4 @@ float bvhtree_sphereray_tri_intersection(const BVHTreeRay *ray,
                                          const float v2[3]);
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

@@ -13,7 +13,7 @@
 
 #include "BKE_volume_grid_fwd.hh"
 
-namespace blender {
+namespace blinder {
 
 struct GPUMaterial;
 namespace gpu {
@@ -170,4 +170,4 @@ gpu::Batch *DRW_cache_grease_pencil_weight_lines_get(const Scene *scene, Object 
 gpu::Batch *DRW_cache_grease_pencil_face_wireframe_get(const Scene *scene, Object *ob);
 
 }  // namespace draw
-}  // namespace blender
+}  // namespace blinder

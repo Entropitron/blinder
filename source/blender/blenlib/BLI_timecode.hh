@@ -12,7 +12,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Generate time-code/frame number string and store in \a str
@@ -61,4 +61,4 @@ size_t BLI_timecode_string_from_time_seconds(char *str,
                                              int brevity_level,
                                              float time_seconds) ATTR_NONNULL();
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include "AS_asset_catalog.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 class AssetLibraryService;
 
@@ -70,4 +70,4 @@ class AssetCatalogCollection {
   static OwningAssetCatalogMap copy_catalog_map(const OwningAssetCatalogMap &orig);
 };
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

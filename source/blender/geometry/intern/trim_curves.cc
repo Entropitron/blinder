@@ -15,7 +15,7 @@
 
 #include "GEO_trim_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /* -------------------------------------------------------------------- */
 /** \name Lookup Curve Points
@@ -1107,4 +1107,4 @@ bke::CurvesGeometry trim_curves(const bke::CurvesGeometry &src_curves,
 
 /** \} */
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

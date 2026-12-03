@@ -24,7 +24,7 @@
 
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /**
  * Calculate a bounding box for each section. Sections will be merged if they are closer than
@@ -252,4 +252,4 @@ bool region_button_sections_is_inside_x(const ARegion *region, const int mval_x)
   return false;
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

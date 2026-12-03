@@ -12,7 +12,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct bContext;
@@ -30,4 +30,4 @@ ARegion *region_temp_add(bScreen *screen);
 void region_temp_remove(bContext *C, bScreen *screen, ARegion *region);
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

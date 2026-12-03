@@ -13,7 +13,7 @@
 #include "bmesh_class.hh"
 #include "intern/bmesh_operator_api.hh"
 
-namespace blender {
+namespace blinder {
 
 void BM_mesh_triangulate(BMesh *bm,
                          int quad_method,
@@ -24,4 +24,4 @@ void BM_mesh_triangulate(BMesh *bm,
                          BMOpSlot *slot_facemap_out,
                          BMOpSlot *slot_facemap_double_out);
 
-}  // namespace blender
+}  // namespace blinder

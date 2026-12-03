@@ -16,7 +16,7 @@
 #  include <python/PyAPI.h>
 #  include <python/PySound.h>
 
-namespace blender {
+namespace blinder {
 
 static PyObject *AUD_getSoundFromPointer(PyObject * /*self*/, PyObject *args)
 {
@@ -66,6 +66,6 @@ PyObject *BPyInit_audaspace()
   return module;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif  // WITH_AUDASPACE_PY

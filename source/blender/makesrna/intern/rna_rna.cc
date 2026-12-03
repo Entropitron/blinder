@@ -17,7 +17,7 @@
 
 #include "rna_internal.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Generic Enum's
@@ -294,7 +294,7 @@ const EnumPropertyItem rna_enum_property_string_search_flag_items[] = {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -314,7 +314,7 @@ const EnumPropertyItem rna_enum_property_string_search_flag_items[] = {
 
 #  include <fmt/format.h>
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG_COMPARE_OVERRIDE = {"rna.rna_compare_override"};
 
@@ -3166,11 +3166,11 @@ static bool rna_PrimitiveBoolean_value_get(PointerRNA *ptr)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_struct(BlenderRNA *brna)
 {
@@ -3979,6 +3979,6 @@ void RNA_def_rna(BlenderRNA *brna)
   rna_def_rna_primitive(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

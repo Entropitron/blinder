@@ -24,9 +24,9 @@
 #include "gl_backend.hh" /* TODO: remove. */
 #include "gl_context.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 /* -------------------------------------------------------------------- */
 /** \name Constructor / Destructor
@@ -381,4 +381,4 @@ void GLContext::memory_statistics_get(int *r_total_mem, int *r_free_mem)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

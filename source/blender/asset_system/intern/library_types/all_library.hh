@@ -13,7 +13,7 @@
 
 #include "AS_asset_library.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 class AllAssetLibrary : public AssetLibrary {
   std::atomic<bool> catalogs_dirty_ = true;
@@ -43,4 +43,4 @@ class AllAssetLibrary : public AssetLibrary {
   bool is_catalogs_dirty() const;
 };
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

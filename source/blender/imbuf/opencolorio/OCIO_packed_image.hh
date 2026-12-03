@@ -10,7 +10,7 @@
 
 #include "intern/opencolorio.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 enum class BitDepth {
   BIT_DEPTH_UNKNOWN,
@@ -108,4 +108,4 @@ class PackedImage {
   }
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

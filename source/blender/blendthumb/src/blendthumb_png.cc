@@ -19,7 +19,7 @@
 #include "BLI_endian_switch.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 static void png_extend_native_int32(Vector<uint8_t> &output, int32_t data)
 {
@@ -144,4 +144,4 @@ std::optional<Vector<uint8_t>> blendthumb_create_png_data_from_thumb(const Thumb
   return png_buf;
 }
 
-}  // namespace blender
+}  // namespace blinder

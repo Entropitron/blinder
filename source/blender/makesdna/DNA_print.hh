@@ -13,7 +13,7 @@
 
 #include "DNA_sdna_type_ids.hh"
 
-namespace blender {
+namespace blinder {
 
 struct SDNA;
 struct SDNA_Struct;
@@ -54,4 +54,4 @@ void print_struct_by_id(int struct_id, const void *data);
 #define DNA_print_struct(struct_name, data_ptr) \
   dna::print_struct_by_id(dna::sdna_struct_id_get<struct_name>(), data_ptr)
 
-}  // namespace blender
+}  // namespace blinder

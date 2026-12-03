@@ -13,7 +13,7 @@
 
 #include "draw_pass.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Batch;
@@ -205,4 +205,4 @@ struct GSplatModule {
 };
 
 }  // namespace draw
-}  // namespace blender
+}  // namespace blinder

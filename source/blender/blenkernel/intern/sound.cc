@@ -109,7 +109,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 struct SceneAudioRuntime;
@@ -2591,4 +2591,4 @@ std::optional<Span<float>> bSoundFrequencySampler::ensure_window_cache(int windo
 
 }  // namespace bke
 
-}  // namespace blender
+}  // namespace blinder

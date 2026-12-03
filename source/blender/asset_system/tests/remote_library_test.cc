@@ -6,7 +6,7 @@
 
 #include "AS_remote_library.hh"
 
-namespace blender::asset_system::tests {
+namespace blinder::asset_system::tests {
 
 TEST(RemoteLibraryTest, url_ends_with_top_meta_file_name)
 {
@@ -26,4 +26,4 @@ TEST(RemoteLibraryTest, url_ends_with_top_meta_file_name)
       "https://example.com_asset-library-meta.json"));
 }
 
-}  // namespace blender::asset_system::tests
+}  // namespace blinder::asset_system::tests

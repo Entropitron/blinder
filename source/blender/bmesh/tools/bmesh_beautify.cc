@@ -35,7 +35,7 @@
 #  include "BLI_time_utildefines.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /* Set for edge rotation */
@@ -396,4 +396,4 @@ void BM_mesh_beautify_fill(BMesh *bm,
 #endif
 }
 
-}  // namespace blender
+}  // namespace blinder

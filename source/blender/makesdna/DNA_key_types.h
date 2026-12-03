@@ -16,7 +16,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 
@@ -154,4 +154,4 @@ struct Key {
   int uidgen = 0;
 };
 
-}  // namespace blender
+}  // namespace blinder

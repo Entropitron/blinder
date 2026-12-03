@@ -22,7 +22,7 @@
 
 #include "bmesh_wireframe.hh"
 
-namespace blender {
+namespace blinder {
 
 static BMLoop *bm_edge_tag_faceloop(BMEdge *e)
 {
@@ -587,4 +587,4 @@ void BM_mesh_wireframe(BMesh *bm,
   MEM_delete(verts_loop);
 }
 
-}  // namespace blender
+}  // namespace blinder

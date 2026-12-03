@@ -14,7 +14,7 @@
 
 #include "DNA_vec_types.h"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Quaternions
@@ -446,4 +446,4 @@ bool mat3_from_axis_conversion_single(int src_axis, int dst_axis, float r_mat[3]
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

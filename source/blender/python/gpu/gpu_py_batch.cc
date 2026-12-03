@@ -29,7 +29,7 @@
 
 #include "gpu_py_batch.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Utility Functions
@@ -728,4 +728,4 @@ PyObject *BPyGPUBatch_CreatePyObject(gpu::Batch *batch)
 
 #undef BPY_GPU_BATCH_CHECK_OBJ
 
-}  // namespace blender
+}  // namespace blinder

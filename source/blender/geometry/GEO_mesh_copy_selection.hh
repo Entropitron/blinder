@@ -14,7 +14,7 @@
 
 #include "BKE_attribute_filter.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 namespace fn {
@@ -44,4 +44,4 @@ std::optional<Mesh *> mesh_copy_selection_keep_edges(
     const bke::AttributeFilter &attribute_filter = {});
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

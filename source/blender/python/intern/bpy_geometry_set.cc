@@ -40,7 +40,7 @@
 
 #include "../generic/py_capi_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 using bke::GeometrySet;
 
@@ -495,4 +495,4 @@ PyObject *BPyInit_geometry_set_type()
   return reinterpret_cast<PyObject *>(&bpy_geometry_set_Type);
 }
 
-}  // namespace blender
+}  // namespace blinder

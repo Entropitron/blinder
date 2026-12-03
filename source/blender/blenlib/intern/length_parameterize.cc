@@ -10,7 +10,7 @@
 #include "BLI_task.hh"
 #include <algorithm>
 
-namespace blender::length_parameterize {
+namespace blinder::length_parameterize {
 
 void sample_uniform(const Span<float> accumulated_segment_lengths,
                     const bool include_last_point,
@@ -93,4 +93,4 @@ void sample_at_lengths(const Span<float> accumulated_segment_lengths,
   });
 }
 
-}  // namespace blender::length_parameterize
+}  // namespace blinder::length_parameterize

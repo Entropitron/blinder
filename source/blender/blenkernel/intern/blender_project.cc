@@ -31,7 +31,7 @@
 #include "DNA_asset_types.h"
 #include "DNA_userdef_types.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Get a reference to the global Blender project.
@@ -664,4 +664,4 @@ void BKE_blender_project_recent_clear(const bool only_missing)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

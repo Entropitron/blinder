@@ -12,7 +12,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * \param defgrp_index: Vertex group index, -1 for no vertex groups.
@@ -36,4 +36,4 @@ void BM_mesh_wireframe(BMesh *bm,
                        int mat_max,
                        bool use_tag);
 
-}  // namespace blender
+}  // namespace blinder

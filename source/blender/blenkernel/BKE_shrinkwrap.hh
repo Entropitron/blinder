@@ -31,7 +31,7 @@
  * (So that you don't have to pass an enormous amount of arguments to functions)
  */
 
-namespace blender {
+namespace blinder {
 
 struct BVHTree;
 struct Depsgraph;
@@ -259,4 +259,4 @@ void BKE_shrinkwrap_snap_point_to_surface(const ShrinkwrapTreeData *tree,
       0, \
   }
 
-}  // namespace blender
+}  // namespace blinder

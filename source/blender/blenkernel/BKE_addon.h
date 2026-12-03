@@ -9,7 +9,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct bAddon;
 
@@ -39,4 +39,4 @@ struct bAddon *BKE_addon_ensure(ListBaseT<bAddon> *addon_list, const char *modul
 bool BKE_addon_remove_safe(ListBaseT<bAddon> *addon_list, const char *module);
 void BKE_addon_free(struct bAddon *addon);
 
-}  // namespace blender
+}  // namespace blinder

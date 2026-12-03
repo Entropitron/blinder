@@ -20,7 +20,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_color_space_convert_default_items[] = {
     {0,
@@ -37,7 +37,7 @@ const EnumPropertyItem rna_enum_color_space_interop_id_default_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -80,7 +80,7 @@ const EnumPropertyItem rna_enum_color_space_interop_id_default_items[] = {
 #    include "SEQ_relations.hh"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 struct SeqCurveMappingUpdateData {
   Scene *scene;
@@ -936,11 +936,11 @@ static void rna_CurveMap_initialize(CurveMapping *cumap)
   BKE_curvemapping_init(cumap);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_curvemappoint(BlenderRNA *brna)
 {
@@ -1700,6 +1700,6 @@ void RNA_def_color(BlenderRNA *brna)
   rna_def_colormanage(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

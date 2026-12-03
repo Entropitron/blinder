@@ -35,7 +35,7 @@
 #  include "WM_api.hh"
 #  include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_LatticePoint_co_get(PointerRNA *ptr, float *values)
 {
@@ -265,11 +265,11 @@ static bool rna_Lattice_is_editmode_get(PointerRNA *ptr)
   return (lt->editlatt != nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_latticepoint(BlenderRNA *brna)
 {
@@ -433,6 +433,6 @@ void RNA_def_lattice(BlenderRNA *brna)
   rna_def_latticepoint(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

@@ -11,7 +11,7 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Ordered Selection Storage
@@ -463,4 +463,4 @@ struct MRecast {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -26,7 +26,7 @@
 
 #include <array>
 
-namespace blender {
+namespace blinder {
 
 struct IDTypeInfo;
 struct LibraryForeachIDData;
@@ -515,4 +515,4 @@ void BKE_library_unused_linked_data_set_tag(Main *bmain, bool do_init_tag);
  */
 void BKE_library_indirectly_used_data_tag_clear(Main *bmain);
 
-}  // namespace blender
+}  // namespace blinder

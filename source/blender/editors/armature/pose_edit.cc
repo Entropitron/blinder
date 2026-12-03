@@ -48,7 +48,7 @@
 
 #include "armature_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 #undef DEBUG_TIME
 
@@ -833,4 +833,4 @@ void POSE_OT_quaternions_flip(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -42,7 +42,7 @@
 #include "BLI_bit_span.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bits {
 
@@ -403,4 +403,4 @@ inline MutableBoundedBitSpan to_best_bit_span(BitVector<InlineBufferCapacity, Al
 
 using bits::BitVector;
 
-}  // namespace blender
+}  // namespace blinder

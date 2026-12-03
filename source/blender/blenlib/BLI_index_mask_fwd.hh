@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 namespace index_mask {
 
@@ -20,4 +20,4 @@ class IndexMaskMemory;
 using index_mask::IndexMask;
 using index_mask::IndexMaskMemory;
 
-}  // namespace blender
+}  // namespace blinder

@@ -69,7 +69,7 @@
 
 #include "MOD_nodes.hh"
 
-namespace blender {
+namespace blinder {
 
 using bke::GeometrySet;
 using bke::InstanceReference;
@@ -1121,7 +1121,7 @@ static void get_dupliface_transform_from_coords(Span<float3> coords,
                                                 const float scale_fac,
                                                 float r_mat[4][4])
 {
-  using namespace blender::math;
+  using namespace blinder::math;
 
   /* Location. */
   float3 location(0);
@@ -1951,7 +1951,7 @@ static bool find_geonode_attribute_rgba(const DupliObject *dupli,
                                         const char *name,
                                         float r_value[4])
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
 
   /* Loop over layers from innermost to outermost. */
   for (const int i : IndexRange(ARRAY_SIZE(dupli->instance_data))) {
@@ -2127,4 +2127,4 @@ bool BKE_view_layer_find_rgba_attribute(const Scene *scene,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

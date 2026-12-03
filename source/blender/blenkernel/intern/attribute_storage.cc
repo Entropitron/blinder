@@ -36,7 +36,7 @@
 
 #include <ranges>
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"geom.attribute"};
 
@@ -435,12 +435,12 @@ static void read_shared_array(BlendDataReader &reader,
 static std::optional<Attribute::DataVariant> read_attr_data(BlendDataReader &reader,
                                                             const int8_t dna_storage_type,
                                                             const int8_t dna_attr_type,
-                                                            blender::Attribute &dna_attr)
+                                                            blinder::Attribute &dna_attr)
 {
   switch (dna_storage_type) {
     case int8_t(AttrStorageType::Array): {
       BLO_read_struct(&reader, AttributeArray, &dna_attr.data);
-      auto *dna_data = static_cast<blender::AttributeArray *>(dna_attr.data);
+      auto *dna_data = static_cast<blinder::AttributeArray *>(dna_attr.data);
       dna_attr.data = nullptr;
       BLI_SCOPED_DEFER([&]() { MEM_delete(dna_data); });
       auto &data = *dna_data;
@@ -458,7 +458,7 @@ static std::optional<Attribute::DataVariant> read_attr_data(BlendDataReader &rea
     }
     case int8_t(AttrStorageType::Single): {
       BLO_read_struct(&reader, AttributeSingle, &dna_attr.data);
-      auto *dna_data = static_cast<blender::AttributeSingle *>(dna_attr.data);
+      auto *dna_data = static_cast<blinder::AttributeSingle *>(dna_attr.data);
       dna_attr.data = nullptr;
       BLI_SCOPED_DEFER([&]() { MEM_delete(dna_data); });
       auto &data = *dna_data;
@@ -513,7 +513,7 @@ void AttributeStorage::blend_read(BlendDataReader &reader)
 
   this->runtime->attributes.reserve(this->dna_attributes_num);
   for (const int i : IndexRange(this->dna_attributes_num)) {
-    blender::Attribute &dna_attr = this->dna_attributes[i];
+    blinder::Attribute &dna_attr = this->dna_attributes[i];
     BLO_read_string(&reader, &dna_attr.name);
     BLI_SCOPED_DEFER([&]() { MEM_SAFE_DELETE(dna_attr.name); });
 
@@ -602,7 +602,7 @@ void attribute_storage_blend_write_prepare(AttributeStorage &data,
                                            AttributeStorage::BlendWriteData &write_data)
 {
   for (Attribute &attr : data) {
-    blender::Attribute attribute_dna{};
+    blinder::Attribute attribute_dna{};
     attribute_dna.name = attr.name().c_str();
     attribute_dna.data_type = int16_t(attr.data_type());
     attribute_dna.domain = int8_t(attr.domain());
@@ -642,7 +642,7 @@ void attribute_storage_blend_write_prepare(AttributeStorage &data,
       }
       else {
         attribute_dna.storage_type = int8_t(AttrStorageType::Single);
-        auto &single_dna = write_data.scope.construct<blender::AttributeSingle>();
+        auto &single_dna = write_data.scope.construct<blinder::AttributeSingle>();
         single_dna.data = data->value;
         single_dna.sharing_info = data->sharing_info.get();
         attribute_dna.data = &single_dna;
@@ -668,7 +668,7 @@ static void write_shared_array(BlendWriter &writer,
 }
 
 AttributeStorage::BlendWriteData::BlendWriteData(BlendWriter *writer, ResourceScope &scope)
-    : writer(writer), scope(scope), attributes(scope.construct<Vector<blender::Attribute, 16>>())
+    : writer(writer), scope(scope), attributes(scope.construct<Vector<blinder::Attribute, 16>>())
 {
 }
 
@@ -681,13 +681,13 @@ void AttributeStorage::blend_write(BlendWriter &writer,
                                     write_data.attributes.data(),
                                     [](BlendStructWriterVoid &struct_writer) {
                                       struct_writer.generated_ptr(
-                                          offsetof(blender::Attribute, data));
+                                          offsetof(blinder::Attribute, data));
                                     });
-  for (const blender::Attribute &attr_dna : write_data.attributes) {
+  for (const blinder::Attribute &attr_dna : write_data.attributes) {
     writer.write_string(attr_dna.name);
     switch (AttrStorageType(attr_dna.storage_type)) {
       case AttrStorageType::Single: {
-        blender::AttributeSingle *single_dna = static_cast<blender::AttributeSingle *>(
+        blinder::AttributeSingle *single_dna = static_cast<blinder::AttributeSingle *>(
             attr_dna.data);
         write_shared_array(
             writer, AttrType(attr_dna.data_type), single_dna->data, 1, single_dna->sharing_info);
@@ -695,7 +695,7 @@ void AttributeStorage::blend_write(BlendWriter &writer,
         break;
       }
       case AttrStorageType::Array: {
-        blender::AttributeArray *array_dna = static_cast<blender::AttributeArray *>(attr_dna.data);
+        blinder::AttributeArray *array_dna = static_cast<blinder::AttributeArray *>(attr_dna.data);
         write_shared_array(writer,
                            AttrType(attr_dna.data_type),
                            array_dna->data,
@@ -729,4 +729,4 @@ void AttributeStorage::foreach_working_space_color(const IDTypeForeachColorFunct
 }
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

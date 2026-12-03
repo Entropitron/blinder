@@ -9,7 +9,7 @@
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
-namespace blender::nodes::node_geo_image_cc {
+namespace blinder::nodes::node_geo_image_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -46,4 +46,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_image_cc
+}  // namespace blinder::nodes::node_geo_image_cc

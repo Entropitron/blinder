@@ -30,7 +30,7 @@
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_sh_mix_cc {
 
@@ -697,4 +697,4 @@ void register_node_type_sh_mix()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

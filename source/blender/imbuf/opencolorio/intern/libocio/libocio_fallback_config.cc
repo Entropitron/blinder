@@ -9,7 +9,7 @@
 #include "error_handling.hh"
 #include "libocio_config.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 /* Minimal configuration with linear Rec.709, sRGB and non-color data. It uses only built-in
  * transforms, so that loading it depends on no file. */
@@ -102,4 +102,4 @@ std::unique_ptr<Config> LibOCIOConfig::create_fallback()
   return nullptr;
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

@@ -16,7 +16,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define EDGE_OUT (1 << 0)
 #define FACE_OUT (1 << 1)
@@ -171,4 +171,4 @@ void bmo_connect_verts_nonplanar_exec(BMesh *bm, BMOperator *op)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

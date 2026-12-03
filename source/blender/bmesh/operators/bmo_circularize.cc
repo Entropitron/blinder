@@ -23,7 +23,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /** Maximum iterations for the non linear least squares solver. */
 constexpr int NON_LINEAR_LEAST_SQUARES_MAX_ITERATIONS = 500;
@@ -725,4 +725,4 @@ void bmo_circularize_exec(BMesh *bm, BMOperator *op)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

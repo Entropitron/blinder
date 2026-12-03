@@ -13,7 +13,7 @@
 #include "BLI_linear_allocator.hh"
 #include "BLI_utility_mixins.hh"
 
-namespace blender::linear_allocator {
+namespace blinder::linear_allocator {
 
 /**
  * The list is a linked list of segments containing multiple elements. The capacity of each segment
@@ -206,4 +206,4 @@ template<typename T, int64_t SegmentCapacity = 4> class ChunkedList : NonCopyabl
   }
 };
 
-}  // namespace blender::linear_allocator
+}  // namespace blinder::linear_allocator

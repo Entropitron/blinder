@@ -48,7 +48,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_ImagePackedFile_save(ImagePackedFile *imapf, Main *bmain, ReportList *reports)
 {
@@ -254,11 +254,11 @@ static void rna_Image_buffers_free(Image *image)
   BKE_image_free_buffers_ex(image, true);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_image_packed_file(StructRNA *srna)
 {
@@ -444,6 +444,6 @@ void RNA_api_image(StructRNA *srna)
   /* TODO: pack/unpack, maybe should be generic functions? */
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

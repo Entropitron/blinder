@@ -37,7 +37,7 @@
 
 #include "DEG_depsgraph.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 bool deg_check_id_in_depsgraph(const Depsgraph *graph, ID *id_orig)
 {
@@ -250,4 +250,4 @@ void deg_graph_build_finalize(Main *bmain, Depsgraph *graph)
 
 /** \} */
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

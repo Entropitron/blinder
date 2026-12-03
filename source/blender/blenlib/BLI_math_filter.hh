@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender::math {
+namespace blinder::math {
 
 enum class FilterKernel {
   Box,
@@ -25,4 +25,4 @@ enum class FilterKernel {
  */
 float filter_kernel_value(FilterKernel kernel, float x);
 
-}  // namespace blender::math
+}  // namespace blinder::math

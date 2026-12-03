@@ -30,7 +30,7 @@
 #  include "BLI_polyfill_2d_beautify.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 static void polyfill_to_obj(const char *id,
                             const float poly[][2],
@@ -787,4 +787,4 @@ TEST(polyfill2d, Issue103913_axis_align_co_linear_no_zero_area_tri)
   TEST_POLYFILL_TEMPLATE_STATIC(poly, POLYFILL2D_TEST_NO_ZERO_AREA_TRIS);
 }
 
-}  // namespace blender
+}  // namespace blinder

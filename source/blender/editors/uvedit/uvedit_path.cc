@@ -49,7 +49,7 @@
 
 #include "bmesh_tools.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Path Select Struct & Properties
@@ -889,4 +889,4 @@ void UV_OT_shortest_path_select(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -17,7 +17,7 @@
 
 #include <windows.h>
 
-namespace blender {
+namespace blinder {
 
 class CoInitializeWrapper {
   HRESULT _hr;
@@ -39,4 +39,4 @@ class CoInitializeWrapper {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

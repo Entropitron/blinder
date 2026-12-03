@@ -12,7 +12,7 @@
 
 #include "BKE_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 struct ConvertCurvesOptions {
   bool convert_bezier_handles_to_poly_points = false;
@@ -38,4 +38,4 @@ bke::CurvesGeometry convert_curves(const bke::CurvesGeometry &src_curves,
                                    const bke::AttributeFilter &attribute_filter,
                                    const ConvertCurvesOptions &options = {});
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

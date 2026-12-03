@@ -10,7 +10,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_rotate_instances_cc {
+namespace blinder::nodes::node_geo_rotate_instances_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -33,7 +33,7 @@ static void node_declare(NodeDeclarationBuilder &b)
 
 static void rotate_instances(GeoNodeExecParams &params, bke::Instances &instances)
 {
-  using namespace blender::math;
+  using namespace blinder::math;
 
   const bke::InstancesFieldContext context{instances};
   fn::FieldEvaluator evaluator{context, instances.instances_num()};
@@ -116,4 +116,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_rotate_instances_cc
+}  // namespace blinder::nodes::node_geo_rotate_instances_cc

@@ -8,7 +8,7 @@
 
 #include <string>
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 /**
  * Cleanup description making it possible to easily show in the interface as a tooltip.
@@ -19,4 +19,4 @@ namespace blender::ocio {
  */
 std::string cleanup_description(StringRef description);
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

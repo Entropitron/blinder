@@ -11,7 +11,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 #define DO_PERF_TESTS 0
 
@@ -2142,4 +2142,4 @@ TEST(path_utils, HasHiddenComponents_Performance)
 
 #undef ABS_PREFIX
 
-}  // namespace blender
+}  // namespace blinder

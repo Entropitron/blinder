@@ -10,7 +10,7 @@
 
 #include "draw_attributes.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 void drw_attributes_merge(VectorSet<std::string> *dst, const VectorSet<std::string> *src)
 {
@@ -36,4 +36,4 @@ void drw_attributes_add_request(VectorSet<std::string> *attrs, const StringRef n
   attrs->add_as(name);
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

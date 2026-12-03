@@ -22,7 +22,7 @@
 #  include <openvdb/tools/LevelSetUtil.h>
 #  include <openvdb/tools/VolumeToMesh.h>
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /* This class follows the MeshDataAdapter interface from openvdb. */
 class OpenVDBMeshAdapter {
@@ -226,5 +226,5 @@ bke::VolumeGridData *fog_volume_grid_add_from_mesh(Volume *volume,
   return mesh_grid ? BKE_volume_grid_add_vdb(*volume, name, std::move(mesh_grid)) : nullptr;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry
 #endif

@@ -13,7 +13,7 @@
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
 
-namespace blender::nodes::node_fn_set_string_case_cc {
+namespace blinder::nodes::node_fn_set_string_case_cc {
 
 enum class Case {
   Uppercase = 0,
@@ -125,4 +125,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_fn_set_string_case_cc
+}  // namespace blinder::nodes::node_fn_set_string_case_cc

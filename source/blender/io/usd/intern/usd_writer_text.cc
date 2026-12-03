@@ -10,7 +10,7 @@
 
 #include "DNA_mesh_types.h"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 USDTextWriter::USDTextWriter(const USDExporterContext &ctx) : USDGenericMeshWriter(ctx) {}
 
@@ -31,4 +31,4 @@ void USDTextWriter::free_export_mesh(Mesh *mesh)
   BKE_id_free(nullptr, mesh);
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

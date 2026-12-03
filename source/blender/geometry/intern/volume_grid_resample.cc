@@ -15,7 +15,7 @@
 #  include <openvdb/openvdb.h>
 #  include <openvdb/tools/GridTransformer.h>
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 openvdb::FloatGrid &resample_sdf_grid_if_necessary(bke::VolumeGrid<float> &volume_grid,
                                                    bke::VolumeTreeAccessToken &tree_token,
@@ -42,6 +42,6 @@ openvdb::FloatGrid &resample_sdf_grid_if_necessary(bke::VolumeGrid<float> &volum
   return *storage;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry
 
 #endif

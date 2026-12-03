@@ -37,7 +37,7 @@
 #include "BKE_lib_query.hh" /* For LibraryForeachIDCallbackFlag. */
 
 struct MainLock;
-namespace blender {
+namespace blinder {
 
 struct BLI_mempool;
 struct BlendThumbnail;
@@ -982,4 +982,4 @@ class MainAllIDsIterator {
 #define BLEN_THUMB_MEMSIZE_IS_VALID(_x, _y) \
   (((_x) > 0 && (_y) > 0) && ((uint64_t)(_x) * (uint64_t)(_y) < (SIZE_MAX / (sizeof(int) * 4))))
 
-}  // namespace blender
+}  // namespace blinder

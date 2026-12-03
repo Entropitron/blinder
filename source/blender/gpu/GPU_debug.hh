@@ -65,7 +65,7 @@
 
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 #define GPU_DEBUG_SHADER_COMPILATION_GROUP "Shader Compilation"
 #define GPU_DEBUG_SHADER_SPECIALIZATION_GROUP "Shader Specialization"
@@ -160,4 +160,4 @@ struct DebugScope {
 };
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

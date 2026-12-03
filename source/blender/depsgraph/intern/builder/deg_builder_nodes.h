@@ -24,7 +24,7 @@
 
 #include "DEG_depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BoneCollection;
 struct CacheFile;
@@ -357,4 +357,4 @@ class DepsgraphNodeBuilder : public DepsgraphBuilder {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

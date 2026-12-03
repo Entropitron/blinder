@@ -19,7 +19,7 @@
 
 #include "DNA_ID.h"
 
-namespace blender {
+namespace blinder {
 
 struct AssetTypeInfo;
 struct AssetWeakReference;
@@ -493,4 +493,4 @@ void BKE_idtype_id_foreach_cache(ID *id,
                                  IDTypeForeachCacheFunctionCallback function_callback,
                                  void *user_data);
 
-}  // namespace blender
+}  // namespace blinder

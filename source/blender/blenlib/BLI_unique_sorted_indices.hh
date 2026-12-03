@@ -29,7 +29,7 @@
 #include "BLI_binary_search.hh"
 #include "BLI_vector.hh"
 
-namespace blender::unique_sorted_indices {
+namespace blinder::unique_sorted_indices {
 
 /**
  * \return True when the indices are consecutive and can be encoded as #IndexRange.
@@ -166,4 +166,4 @@ inline int64_t split_to_ranges_and_spans(
   return r_segments.size() - old_segments_num;
 }
 
-}  // namespace blender::unique_sorted_indices
+}  // namespace blinder::unique_sorted_indices

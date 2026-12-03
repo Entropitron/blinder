@@ -94,7 +94,7 @@
 #include "NOD_node_declaration.hh"
 #include "NOD_socket_usage_inference.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace lf = fn::lazy_function;
 namespace bake = bke::bake;
@@ -2207,4 +2207,4 @@ ModifierTypeInfo modifierType_Nodes = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

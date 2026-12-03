@@ -24,7 +24,7 @@
 
 #include "DRW_gpu_wrapper.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 class View;
 
@@ -142,4 +142,4 @@ class DebugDraw {
   void clear_gpu_data();
 };
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

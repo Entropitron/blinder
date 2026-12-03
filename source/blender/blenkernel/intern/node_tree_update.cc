@@ -69,9 +69,9 @@
 
 #include "PRF_profile.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::nodes;
+using namespace blinder::nodes;
 
 /**
  * These flags are used by the `changed_flag` field in #bNodeTree, #bNode and #bNodeSocket.
@@ -2441,4 +2441,4 @@ void BKE_ntree_update_without_main(bNodeTree &tree)
   tree.runtime->is_updating = false;
 }
 
-}  // namespace blender
+}  // namespace blinder

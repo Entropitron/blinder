@@ -43,7 +43,7 @@
 
 #include "node_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 using nodes::SocketLinkOperation;
 
@@ -499,4 +499,4 @@ void NODE_OT_link_drag_operation_test(wmOperatorType *ot)
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

@@ -16,7 +16,7 @@
 #include "BKE_attribute.hh"
 #include "BKE_attribute_storage.hh"
 
-namespace blender {
+namespace blinder {
 
 struct CustomData;
 namespace bke {
@@ -74,4 +74,4 @@ class LegacyMeshInterpolator {
 };
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

@@ -12,7 +12,7 @@
 #include "BLI_sys_types.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct rcti;
 
@@ -103,4 +103,4 @@ uint GPU_select_buffer_remove_by_id(MutableSpan<GPUSelectResult> hit_results, ui
  */
 void GPU_select_buffer_stride_realign(const rcti *src, const rcti *dst, uint *r_buf);
 
-}  // namespace blender
+}  // namespace blinder

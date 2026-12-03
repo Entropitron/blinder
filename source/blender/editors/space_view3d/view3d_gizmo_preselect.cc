@@ -17,7 +17,7 @@
 
 #include "view3d_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Mesh Pre-Select Element Gizmo
@@ -90,4 +90,4 @@ void VIEW3D_GGT_mesh_preselect_edgering(wmGizmoGroupType *gzgt)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

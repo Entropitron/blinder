@@ -19,7 +19,7 @@
 
 #include "transform_snap_object.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 eSnapMode snapArmature(SnapObjectContext *sctx,
                        const Object *ob_eval,
@@ -105,4 +105,4 @@ eSnapMode snapArmature(SnapObjectContext *sctx,
   return retval;
 }
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

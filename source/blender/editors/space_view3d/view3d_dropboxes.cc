@@ -46,7 +46,7 @@
 
 #include "view3d_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 static bool view3d_drop_in_main_region_poll(bContext *C, const wmEvent *event)
 {
@@ -757,4 +757,4 @@ void view3d_dropboxes()
                  nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder

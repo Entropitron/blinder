@@ -14,7 +14,7 @@
 
 #include <epoxy/gl.h>
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class GLWorkInFlight : public WorkInFlight {
   size_t work_index_ = 0;
@@ -30,4 +30,4 @@ class GLWorkInFlight : public WorkInFlight {
   void end_work() override;
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

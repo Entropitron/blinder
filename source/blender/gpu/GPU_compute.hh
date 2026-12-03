@@ -18,7 +18,7 @@
 #include "GPU_shader.hh"
 #include "GPU_storage_buffer.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Dispatch a compute shader task.
@@ -53,4 +53,4 @@ void GPU_compute_dispatch_indirect(
     gpu::StorageBuf *indirect_buf,
     const gpu::shader::SpecializationConstants *constants_state = nullptr);
 
-}  // namespace blender
+}  // namespace blinder

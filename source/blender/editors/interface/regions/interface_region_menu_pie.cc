@@ -38,7 +38,7 @@
 #include "interface_intern.hh"
 #include "interface_regions_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Pie Menu
@@ -312,4 +312,4 @@ void pie_menu_level_create(Block *block,
 
 /** \} */ /* Pie Menu Levels */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

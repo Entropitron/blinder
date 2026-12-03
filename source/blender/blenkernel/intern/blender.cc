@@ -54,7 +54,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 Global G;
 UserDef U;
@@ -526,4 +526,4 @@ void BKE_blender_atexit()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

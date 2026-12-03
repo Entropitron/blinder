@@ -31,7 +31,7 @@
 
 #include "imbuf_py_api.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BPyBLFImBufContext {
   PyObject_HEAD /* Required Python macro. */
@@ -964,4 +964,4 @@ PyObject *BPyInit_blf()
   return mod;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -13,7 +13,7 @@
 
 #include "DNA_ID.h"
 
-namespace blender {
+namespace blinder {
 
 TempLibraryContext *BLO_library_temp_load_id(Main *real_main,
                                              const char *blend_file_path,
@@ -50,4 +50,4 @@ void BLO_library_temp_free(TempLibraryContext *temp_lib_ctx)
   MEM_delete(temp_lib_ctx);
 }
 
-}  // namespace blender
+}  // namespace blinder

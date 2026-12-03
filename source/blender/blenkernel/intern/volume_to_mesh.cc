@@ -25,7 +25,7 @@
 
 #include "BLT_translation.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 #ifdef WITH_OPENVDB
 
@@ -177,7 +177,7 @@ Mesh *volume_to_mesh(const openvdb::GridBase &grid,
                      const float threshold,
                      const float adaptivity)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const OpenVDBMeshData mesh_data =
       volume_to_mesh_data(grid, resolution, threshold, adaptivity).data;
 
@@ -212,4 +212,4 @@ Mesh *volume_grid_to_mesh(const openvdb::GridBase &grid,
 
 #endif /* WITH_OPENVDB */
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

@@ -11,7 +11,7 @@
 #include "UI_interface.hh"
 #include "UI_tree_view.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 DragInfo::DragInfo(const wmDrag &drag, const wmEvent &event, const DropLocation drop_location)
     : drag_data(drag), event(event), drop_location(drop_location)
@@ -92,4 +92,4 @@ std::string drop_target_tooltip(const ARegion &region,
   return drop_target.drop_tooltip(drag_info);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

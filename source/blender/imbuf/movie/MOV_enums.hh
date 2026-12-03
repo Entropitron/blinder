@@ -8,7 +8,7 @@
  * \ingroup imbuf
  */
 
-namespace blender {
+namespace blinder {
 
 enum {
   FFMPEG_MPEG1 = 0,
@@ -35,4 +35,4 @@ enum {
   FFMPEG_PRESET_AV1 = 4,
 };
 
-}  // namespace blender
+}  // namespace blinder

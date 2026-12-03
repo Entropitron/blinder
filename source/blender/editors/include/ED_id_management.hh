@@ -10,7 +10,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Main;
@@ -18,4 +18,4 @@ struct Main;
 /** Handle complex user-facing ID renaming behavior, including user feedback (reporting). */
 bool ED_id_rename(Main &bmain, ID &id, StringRefNull name);
 
-}  // namespace blender
+}  // namespace blinder

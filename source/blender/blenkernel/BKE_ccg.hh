@@ -22,7 +22,7 @@ struct CCGSubSurf;
  */
 struct CCGElem;
 
-namespace blender {
+namespace blinder {
 
 struct CCGKey {
   int level;
@@ -116,4 +116,4 @@ inline int CCG_grid_factor(int low_level, int high_level)
   return 1 << (high_level - low_level);
 }
 
-}  // namespace blender
+}  // namespace blinder

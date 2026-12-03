@@ -25,7 +25,7 @@
 #include "BLI_hash_tables.hh"
 #include "BLI_memory_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 template<typename Src1, typename Src2, typename Dst1, typename Dst2>
 void initialize_pointer_pair(Src1 &&src1, Src2 &&src2, Dst1 *dst1, Dst2 *dst2)
@@ -359,4 +359,4 @@ template<typename Key, typename Value> struct DefaultMapSlot<Key *, Value> {
   using type = IntrusiveMapSlot<Key *, Value, PointerKeyInfo<Key *>>;
 };
 
-}  // namespace blender
+}  // namespace blinder

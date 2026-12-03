@@ -26,7 +26,7 @@
 
 #include <ft2build.h>
 
-namespace blender {
+namespace blinder {
 
 struct FontBLF;
 struct GlyphCacheBLF;
@@ -434,4 +434,4 @@ struct FontBLF {
   Mutex glyph_cache_mutex;
 };
 
-}  // namespace blender
+}  // namespace blinder

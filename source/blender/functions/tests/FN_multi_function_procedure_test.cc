@@ -11,7 +11,7 @@
 
 #include "BKE_gtest_base.hh"
 
-namespace blender::fn::multi_function::tests {
+namespace blinder::fn::multi_function::tests {
 
 class MultiFunctionProcedureTest : public bke::BlenderGTestBase {};
 
@@ -427,4 +427,4 @@ TEST_F(MultiFunctionProcedureTest, OutputBufferReplaced)
   EXPECT_EQ(output[2], output_value);
 }
 
-}  // namespace blender::fn::multi_function::tests
+}  // namespace blinder::fn::multi_function::tests

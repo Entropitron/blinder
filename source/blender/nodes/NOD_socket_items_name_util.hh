@@ -13,7 +13,7 @@
 
 #include "NOD_socket_items.hh"
 
-namespace blender::nodes::socket_items {
+namespace blinder::nodes::socket_items {
 
 std::string variable_name_find_short(StringRef src_name, FunctionRef<bool(StringRef)> exists_fn);
 
@@ -32,4 +32,4 @@ inline std::string variable_name_find_short(const bNode &node, const StringRef s
   });
 }
 
-}  // namespace blender::nodes::socket_items
+}  // namespace blinder::nodes::socket_items

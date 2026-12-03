@@ -8,7 +8,7 @@
 
 #include "image_shader.hh"
 
-namespace blender::image_engine {
+namespace blinder::image_engine {
 
 ShaderModule *ShaderModule::g_shader_module = nullptr;
 
@@ -26,4 +26,4 @@ void ShaderModule::module_free()
   g_shader_module = nullptr;
 }
 
-}  // namespace blender::image_engine
+}  // namespace blinder::image_engine

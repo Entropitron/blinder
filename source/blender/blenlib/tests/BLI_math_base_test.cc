@@ -8,7 +8,7 @@
 #include "BLI_math_base_safe.hh"
 #include "BLI_math_vector.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 /* In tests below, when we are using -1.0f as max_diff value, we actually turn the function into a
  * pure-ULP one. */
@@ -247,4 +247,4 @@ TEST(math_base, ModPeriodic)
   EXPECT_EQ(math::mod_periodic<int64_t>(99999, 99999), 0);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

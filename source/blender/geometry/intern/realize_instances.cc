@@ -36,7 +36,7 @@
 
 #include "BLT_translation.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 using bke::AttrDomain;
 using bke::AttributeDomainAndType;
@@ -3055,4 +3055,4 @@ RealizeInstancesResult realize_instances(bke::GeometrySet geometry_set,
 
 /** \} */
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

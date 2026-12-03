@@ -13,7 +13,7 @@
 
 #include "GEO_simplify_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * Computes a "perpendicular distance" value for the generic attribute data based on the
@@ -162,4 +162,4 @@ IndexMask simplify_curve_attribute(const Span<float3> positions,
   return IndexMask::from_bools(points_to_delete, memory);
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

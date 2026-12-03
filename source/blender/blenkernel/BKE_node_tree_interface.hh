@@ -18,7 +18,7 @@
 #include "BLI_cache_mutex.hh"
 #include "BLI_vector_set.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 class NodeTreeMainUpdater;
 
@@ -370,4 +370,4 @@ void item_reference_free(bNodeTreeInterfaceItemReference *item_reference);
 
 }  // namespace node_interface
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

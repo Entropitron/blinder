@@ -33,7 +33,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /* Struct storing a viewport specific gpu::Batch.
  * The end-goal is to have a single batch shared across viewport and use a model matrix to place
@@ -654,4 +654,4 @@ void GPU_viewport_free(GPUViewport *viewport)
   MEM_delete(viewport);
 }
 
-}  // namespace blender
+}  // namespace blinder

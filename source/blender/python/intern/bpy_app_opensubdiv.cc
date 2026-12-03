@@ -19,7 +19,7 @@
 #  include "opensubdiv_capi.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 static PyTypeObject BlenderAppOpenSubdivType;
 
@@ -94,4 +94,4 @@ PyObject *BPY_app_opensubdiv_struct()
   return ret;
 }
 
-}  // namespace blender
+}  // namespace blinder

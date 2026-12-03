@@ -38,7 +38,7 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 class StringRef;
 
@@ -724,4 +724,4 @@ inline std::string_view format_as(StringRef str)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

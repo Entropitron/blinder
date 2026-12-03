@@ -19,7 +19,7 @@
 
 #include "intern/depsgraph.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 AnimationValueBackup::AnimationValueBackup(ParsedRNAPath<> rna_path, int array_index, float value)
     : rna_path(rna_path), array_index(array_index), value(value)
@@ -96,4 +96,4 @@ void AnimationBackup::restore_to_id(ID *id)
   }
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

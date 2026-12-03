@@ -7,7 +7,7 @@
 
 #include "NOD_geometry_nodes_bundle.hh"
 
-namespace blender::nodes::tests {
+namespace blinder::nodes::tests {
 
 class BundleTest : public bke::BlenderGTestBase {};
 
@@ -118,4 +118,4 @@ TEST_F(BundleTest, Clear)
   EXPECT_TRUE(bundle.is_empty());
 }
 
-}  // namespace blender::nodes::tests
+}  // namespace blinder::nodes::tests

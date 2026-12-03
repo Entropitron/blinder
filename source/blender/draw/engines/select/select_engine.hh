@@ -10,7 +10,7 @@
 
 #include "DRW_render.hh"
 
-namespace blender {
+namespace blinder {
 
 /* `select_engine.cc` */
 
@@ -53,4 +53,4 @@ struct Engine : public DrawEngine::Pointer {
 
 }  // namespace draw::edit_select
 
-}  // namespace blender
+}  // namespace blinder

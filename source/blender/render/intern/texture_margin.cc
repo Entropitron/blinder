@@ -29,7 +29,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace blender {
+namespace blinder {
 
 namespace render::texturemargin {
 
@@ -601,4 +601,4 @@ void RE_generate_texturemargin_adjacentfaces(ImBuf *ibuf,
                                          conservative);
 }
 
-}  // namespace blender
+}  // namespace blinder

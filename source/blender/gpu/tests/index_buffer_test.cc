@@ -8,7 +8,7 @@
 
 #include "gpu_testing.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 static void test_index_buffer_subbuilders()
 {
@@ -81,4 +81,4 @@ static void test_index_buffer_copy_sub()
 
 GPU_TEST(index_buffer_copy_sub)
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

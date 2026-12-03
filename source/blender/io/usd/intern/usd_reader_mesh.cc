@@ -52,7 +52,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -1112,4 +1112,4 @@ bool USDMeshReader::is_root_xform_prim() const
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -11,7 +11,7 @@
 #include "BLI_index_mask.hh"
 #include "BLI_math_base.hh"
 
-namespace blender::length_parameterize {
+namespace blinder::length_parameterize {
 
 /**
  * Return the size of the necessary lengths array for a group of points, taking into account the
@@ -186,4 +186,4 @@ void sample_at_lengths(Span<float> accumulated_segment_lengths,
                        MutableSpan<int> r_segment_indices,
                        MutableSpan<float> r_factors);
 
-}  // namespace blender::length_parameterize
+}  // namespace blinder::length_parameterize

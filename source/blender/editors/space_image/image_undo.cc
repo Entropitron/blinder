@@ -68,7 +68,7 @@
 
 #include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"undo.image"};
 
@@ -135,7 +135,7 @@ struct PaintTile {
   int x_tile = 0, y_tile = 0;
   /** #ImBuf::full_update_changeset_id before the tile was modified. */
   imbuf::ChangesetID ibuf_full_update_changeset_id = -1;
-  blender::Mutex mutex;
+  blinder::Mutex mutex;
 };
 
 static void ptile_free(PaintTile *ptile)
@@ -148,7 +148,7 @@ static void ptile_free(PaintTile *ptile)
 }
 
 struct PaintTileMap {
-  blender::Mutex mutex;
+  blinder::Mutex mutex;
   Map<PaintTileKey, PaintTile *> map;
 
   ~PaintTileMap()
@@ -1203,4 +1203,4 @@ void ED_image_undo_push_end()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

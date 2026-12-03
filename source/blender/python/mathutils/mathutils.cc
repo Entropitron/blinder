@@ -21,7 +21,7 @@
 #  include "BLI_dynstr.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 PyDoc_STRVAR(
     /* Wrap. */
@@ -830,7 +830,7 @@ static PyModuleDef M_Mathutils_module_def = {
     /*m_free*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 /* submodules only */
 #include "mathutils_geometry.hh"
@@ -841,7 +841,7 @@ static PyModuleDef M_Mathutils_module_def = {
 #  include "mathutils_noise.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 PyMODINIT_FUNC PyInit_mathutils()
 {
@@ -913,4 +913,4 @@ PyMODINIT_FUNC PyInit_mathutils()
   return mod;
 }
 
-}  // namespace blender
+}  // namespace blinder

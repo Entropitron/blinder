@@ -26,7 +26,7 @@
 
 #include <fmt/format.h>
 
-namespace blender {
+namespace blinder {
 
 using nodes::eval_log::GeometryAttributeInfo;
 
@@ -109,4 +109,4 @@ void attribute_search_add_items(StringRef str,
 }
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

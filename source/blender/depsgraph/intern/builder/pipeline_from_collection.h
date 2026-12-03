@@ -10,7 +10,7 @@
 
 #include "pipeline.h"
 
-namespace blender {
+namespace blinder {
 
 struct Collection;
 
@@ -28,7 +28,7 @@ namespace deg {
 
 class FromCollectionBuilderPipeline : public AbstractBuilderPipeline {
  public:
-  FromCollectionBuilderPipeline(blender::Depsgraph *graph, Collection *collection);
+  FromCollectionBuilderPipeline(blinder::Depsgraph *graph, Collection *collection);
 
  protected:
   std::unique_ptr<DepsgraphNodeBuilder> construct_node_builder() override;
@@ -42,4 +42,4 @@ class FromCollectionBuilderPipeline : public AbstractBuilderPipeline {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

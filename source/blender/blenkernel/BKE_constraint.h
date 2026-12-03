@@ -10,7 +10,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct BlendDataReader;
 struct BlendWriter;
@@ -395,4 +395,4 @@ void BKE_constraint_blend_read_data(struct BlendDataReader *reader,
                                     struct ID *id_owner,
                                     ListBaseT<bConstraint> *lb);
 
-}  // namespace blender
+}  // namespace blinder

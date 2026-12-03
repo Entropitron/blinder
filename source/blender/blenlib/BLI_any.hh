@@ -19,7 +19,7 @@
 
 #include "BLI_memory_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace blenlib_detail {
 
@@ -394,4 +394,4 @@ class Any {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

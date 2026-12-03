@@ -12,7 +12,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMEditMesh;
 struct CustomData_MeshMasks;
@@ -84,4 +84,4 @@ Mesh *mesh_create_eval_no_deform_render(Depsgraph *depsgraph,
                                         const CustomData_MeshMasks *dataMask);
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

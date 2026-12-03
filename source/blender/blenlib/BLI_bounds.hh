@@ -20,7 +20,7 @@
 
 #include "PRF_profile.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bounds {
 
@@ -613,4 +613,4 @@ template<typename T> inline bool Bounds<T>::intersects_segment(const T &start, c
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

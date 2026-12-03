@@ -12,12 +12,12 @@
 
 #include "IMB_imbuf_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const char *imb_file_extensions_psd[] = {".psd", ".pdd", ".psb", nullptr};
 
 OIIO_NAMESPACE_USING
-using namespace blender::imbuf;
+using namespace blinder::imbuf;
 
 bool imb_is_a_psd(const uchar *mem, size_t size)
 {
@@ -40,4 +40,4 @@ ImBuf *imb_load_psd(const uchar *mem,
   return imb_oiio_read(ctx, config, r_colorspace, spec);
 }
 
-}  // namespace blender
+}  // namespace blinder

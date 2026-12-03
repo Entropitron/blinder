@@ -67,7 +67,7 @@ struct dirent *readdir(DIR *dp);
 int closedir(DIR *dp);
 const char *dirname(char *path);
 
-namespace blender {
+namespace blinder {
 
 /* Windows utility functions. */
 
@@ -155,4 +155,4 @@ enum class QoSPrecedence {
  */
 void BLI_windows_process_set_qos(QoSMode qos_mode, QoSPrecedence qos_precedence);
 
-}  // namespace blender
+}  // namespace blinder

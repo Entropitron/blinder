@@ -28,7 +28,7 @@
 
 #include "WM_api.hh"
 
-namespace blender::ed::curves {
+namespace blinder::ed::curves {
 
 static wmOperatorStatus separate_exec(bContext *C, wmOperator * /*op*/)
 {
@@ -136,4 +136,4 @@ void CURVES_OT_separate(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }
 
-}  // namespace blender::ed::curves
+}  // namespace blinder::ed::curves

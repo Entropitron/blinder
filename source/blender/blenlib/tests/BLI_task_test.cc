@@ -15,7 +15,7 @@
 #include "BLI_task.hh"
 #include "BLI_task_c.hh"
 
-namespace blender {
+namespace blinder {
 
 #define ITEMS_NUM 10000
 
@@ -246,4 +246,4 @@ TEST(task, ParallelInvoke)
   EXPECT_EQ(counter, 6);
 }
 
-}  // namespace blender
+}  // namespace blinder

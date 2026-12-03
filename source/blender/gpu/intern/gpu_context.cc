@@ -52,9 +52,9 @@
 #include <cstdio>
 #include <mutex>
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 static thread_local Context *active_ctx = nullptr;
 
@@ -472,7 +472,7 @@ static const char *gpu_backend_type_name(const GPUBackendType backend_type)
 #ifdef WITH_VULKAN_BACKEND
 void GPU_vulkan_supported_devices_print(FILE *fp)
 {
-  blender::gpu::VKBackend::supported_devices_print(fp);
+  blinder::gpu::VKBackend::supported_devices_print(fp);
 }
 #endif
 
@@ -795,4 +795,4 @@ void GPUSecondaryContext::activate()
 /** \} */
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

@@ -13,7 +13,7 @@
 
 #include "BLI_math_geom_c.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifndef MATH_STANDALONE /* define when building outside blender */
 #  include "MEM_guardedalloc.h"
@@ -123,4 +123,4 @@ PyMODINIT_FUNC PyInit_mathutils_interpolate()
   return submodule;
 }
 
-}  // namespace blender
+}  // namespace blinder

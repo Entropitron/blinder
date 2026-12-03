@@ -11,7 +11,7 @@
 
 #include <iostream>
 
-namespace blender {
+namespace blinder {
 
 void HashTableStats::print(const char *name) const
 {
@@ -34,4 +34,4 @@ void HashTableStats::print(const char *name) const
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

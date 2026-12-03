@@ -21,7 +21,7 @@
 
 #include "BLI_sys_types.hh" /* for intptr_t support */
 
-namespace blender {
+namespace blinder {
 
 static inline float4 load_pixel(const uchar4 *ptr)
 {
@@ -599,4 +599,4 @@ ImBuf *IMB_scale_into_new(const ImBuf *ibuf,
   return dst;
 }
 
-}  // namespace blender
+}  // namespace blinder

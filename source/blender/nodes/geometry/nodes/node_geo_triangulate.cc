@@ -10,7 +10,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_triangulate_cc {
+namespace blinder::nodes::node_geo_triangulate_cc {
 
 static const EnumPropertyItem rna_node_geometry_triangulate_quad_method_items[] = {
     {int(geometry::TriangulateQuadMode::Beauty),
@@ -145,4 +145,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_triangulate_cc
+}  // namespace blinder::nodes::node_geo_triangulate_cc

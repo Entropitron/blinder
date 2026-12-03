@@ -28,7 +28,7 @@ struct bSound;
 struct Text;
 struct Mask;
 
-namespace blender::bke {
+namespace blinder::bke {
 
 using fn::Field;
 using fn::GField;
@@ -618,4 +618,4 @@ void SocketValueVariant::count_memory(MemoryCounter &memory) const
 #endif
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

@@ -20,7 +20,7 @@
 
 #  include "usd_api_hook.hh"
 
-namespace blender {
+namespace blinder {
 
 using namespace io::usd;
 
@@ -122,11 +122,11 @@ static StructRNA *rna_USDHook_register(Main *bmain,
   return srna;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_usd_hook(BlenderRNA *brna)
 {
@@ -168,6 +168,6 @@ void RNA_def_usd(BlenderRNA *brna)
   rna_def_usd_hook(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

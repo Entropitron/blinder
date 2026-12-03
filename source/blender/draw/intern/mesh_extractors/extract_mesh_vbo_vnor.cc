@@ -12,7 +12,7 @@
 
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static void extract_vert_normals_mesh(const MeshRenderData &mr,
                                       MutableSpan<int1010102_norm> vert_data,
@@ -77,4 +77,4 @@ gpu::VertBufPtr extract_vert_normals(const MeshRenderData &mr, MeshBufferCache &
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

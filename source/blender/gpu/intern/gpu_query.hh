@@ -10,7 +10,7 @@
 
 #include "BLI_span.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 #define QUERY_MIN_LEN 16
 
@@ -43,4 +43,4 @@ class QueryPool {
   virtual void get_occlusion_result(MutableSpan<uint32_t> r_values) = 0;
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

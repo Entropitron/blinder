@@ -10,7 +10,7 @@
 
 namespace bsl {
 
-using namespace blender::gpu::shader::parser::ast;
+using namespace blinder::gpu::shader::parser::ast;
 
 SymbolClass::SymbolClass(SymbolScope *parent, ClassDecl decl, const string &suffix)
     : SymbolScope(parent,

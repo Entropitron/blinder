@@ -19,7 +19,7 @@
 #include "NOD_socket_usage_inference_fwd.hh"
 #include "NOD_socket_value_inference.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bNodeTree;
 struct bNodeSocket;
@@ -137,4 +137,4 @@ void infer_group_interface_inputs_usage(
 
 }  // namespace nodes::socket_usage_inference
 
-}  // namespace blender
+}  // namespace blinder

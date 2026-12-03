@@ -30,7 +30,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -464,4 +464,4 @@ Mesh *get_shape_key_basis_mesh(Object *obj)
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

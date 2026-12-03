@@ -16,7 +16,7 @@
 
 #include "armature_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ************************** registration **********************************/
 
@@ -178,4 +178,4 @@ void ED_keymap_armature(wmKeyConfig *keyconf)
   keymap->poll = ED_operator_posemode;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -42,7 +42,7 @@ static int64_t total_count_ = 0;
 static timeit::Nanoseconds duration_;
 #endif
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 static float4 occlusion_plane_create(float3 ray_start,
                                      float3 ray_dir,
@@ -1652,4 +1652,4 @@ void ED_transform_snap_object_time_average_print()
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

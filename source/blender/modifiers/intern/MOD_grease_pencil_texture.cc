@@ -39,7 +39,7 @@
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ModifierData *md)
 {
@@ -129,7 +129,7 @@ static void get_legacy_stroke_matrix(const Span<float3> positions,
                                      float3x4 &stroke_to_layer,
                                      float4x3 &layer_to_stroke)
 {
-  using namespace blender::math;
+  using namespace blinder::math;
 
   if (positions.size() < 2) {
     stroke_to_layer = float3x4::identity();
@@ -394,4 +394,4 @@ ModifierTypeInfo modifierType_GreasePencilTexture = {
     /*blend_read*/ blend_read,
 };
 
-}  // namespace blender
+}  // namespace blinder

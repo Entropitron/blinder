@@ -6,7 +6,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class ColorSpace;
 struct ScopeInfo;
@@ -87,4 +87,4 @@ class View {
   }
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

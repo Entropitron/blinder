@@ -36,7 +36,7 @@
 
 #include "view3d_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Spot Light Gizmos
@@ -690,4 +690,4 @@ void VIEW3D_GGT_light_target(wmGizmoGroupType *gzgt)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -16,7 +16,7 @@
 
 #include "ANIM_action.hh"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct CacheFile;
@@ -289,4 +289,4 @@ bool actkeyblock_is_valid(const ActKeyColumn *ac);
 /** Checks if #ActKeyColumn can be used as a block (i.e. drawn/used to detect "holds"). */
 int actkeyblock_get_valid_hold(const ActKeyColumn *ac);
 
-}  // namespace blender
+}  // namespace blinder

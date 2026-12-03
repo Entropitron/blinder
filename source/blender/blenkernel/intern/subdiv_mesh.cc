@@ -33,7 +33,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender::bke::subdiv {
+namespace blinder::bke::subdiv {
 
 /* -------------------------------------------------------------------- */
 /** \name Subdivision Context
@@ -1591,4 +1591,4 @@ void calculate_limit_positions(Mesh *mesh, MutableSpan<float3> limit_positions)
 
 /** \} */
 
-}  // namespace blender::bke::subdiv
+}  // namespace blinder::bke::subdiv

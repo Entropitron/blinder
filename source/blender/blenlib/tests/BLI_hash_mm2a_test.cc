@@ -11,7 +11,7 @@
  * https://smhasher.googlecode.com/svn-history/r130/trunk/MurmurHash2.cpp
  */
 
-namespace blender {
+namespace blinder {
 
 TEST(hash_mm2a, MM2ABasic)
 {
@@ -70,4 +70,4 @@ TEST(hash_mm2a, MM2AIntegers)
   EXPECT_EQ(BLI_hash_mm2a_end(&mm2), hash);
 }
 
-}  // namespace blender
+}  // namespace blinder

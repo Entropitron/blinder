@@ -71,7 +71,7 @@
 
 #define URI_MAX (FILE_MAX * 3 + 8)
 
-namespace blender {
+namespace blinder {
 
 static bool get_thumb_dir(char *dir, ThumbSize size)
 {
@@ -848,4 +848,4 @@ void IMB_thumb_path_unlock(const char *path)
   BLI_thread_unlock(LOCK_IMAGE);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -19,7 +19,7 @@
 #include "intern/builder/deg_builder_relations.h"
 #include "intern/depsgraph.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 namespace {
 
@@ -82,7 +82,7 @@ class DepsgraphFromCollectionIDsRelationBuilder : public DepsgraphRelationBuilde
 
 }  // namespace
 
-FromCollectionBuilderPipeline::FromCollectionBuilderPipeline(blender::Depsgraph *graph,
+FromCollectionBuilderPipeline::FromCollectionBuilderPipeline(blinder::Depsgraph *graph,
                                                              Collection *collection)
     : AbstractBuilderPipeline(graph)
 {
@@ -126,4 +126,4 @@ void FromCollectionBuilderPipeline::build_relations(DepsgraphRelationBuilder &re
   }
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

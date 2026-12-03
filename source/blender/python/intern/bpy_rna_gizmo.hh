@@ -10,8 +10,8 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 bool BPY_rna_gizmo_module(PyObject *);
 
-}  // namespace blender
+}  // namespace blinder

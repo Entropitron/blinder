@@ -111,7 +111,7 @@
 #include <fmt/ranges.h>
 #include <sstream>
 
-namespace blender {
+namespace blinder {
 
 using bke::bNodeTreeZone;
 using bke::bNodeTreeZones;
@@ -5137,4 +5137,4 @@ void node_draw_space(const bContext &C, ARegion &region)
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

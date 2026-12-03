@@ -15,7 +15,7 @@
 
 #include "GEO_reverse_uv_sampler.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 template<typename CoordT> class KDTreeNew;
@@ -70,4 +70,4 @@ float3 compute_surface_point_normal(const int3 &tri,
                                     Span<float3> corner_normals);
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

@@ -22,7 +22,7 @@
 
 #include "bsl/symbol_table.hh"
 
-namespace blender::gpu::shader {
+namespace blinder::gpu::shader {
 using namespace std;
 using namespace shader::parser;
 using namespace metadata;
@@ -2684,4 +2684,4 @@ string SourceProcessor::line_directive_prefix(const string &filename)
   return "#line 1 \"" + filename + "\"\n";
 }
 
-}  // namespace blender::gpu::shader
+}  // namespace blinder::gpu::shader

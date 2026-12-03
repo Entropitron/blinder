@@ -25,7 +25,7 @@
 
 #include "ED_keyframing.hh"
 
-namespace blender {
+namespace blinder {
 
 /* exported for use in API */
 const EnumPropertyItem rna_enum_keyingset_path_grouping_items[] = {
@@ -84,7 +84,7 @@ const EnumPropertyItem rna_enum_keying_flag_api_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -117,7 +117,7 @@ const EnumPropertyItem rna_enum_keying_flag_api_items[] = {
 
 #  include "UI_interface_icons.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_AnimData_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
@@ -1129,11 +1129,11 @@ bool rna_NLA_tracks_override_apply(Main *bmain, RNAPropertyOverrideApplyContext 
   return true;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 /* helper function for Keying Set -> keying settings */
 static void rna_def_common_keying_flags(StructRNA *srna, short reg)
@@ -1829,6 +1829,6 @@ void RNA_def_animation(BlenderRNA *brna)
   rna_def_keyingset_info(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

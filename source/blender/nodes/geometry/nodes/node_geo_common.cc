@@ -12,7 +12,7 @@
 
 #include "RNA_access.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes {
 
@@ -54,4 +54,4 @@ void register_node_type_geo_custom_group(bke::bNodeType *ntype)
   ntype->declare = nodes::node_group_declare;
 }
 
-}  // namespace blender
+}  // namespace blinder

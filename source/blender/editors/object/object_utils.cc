@@ -35,7 +35,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* -------------------------------------------------------------------- */
 /** \name Material Functions
@@ -471,4 +471,4 @@ void object_xform_array_m4(Object **objects, uint objects_len, const float matri
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

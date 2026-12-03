@@ -17,7 +17,7 @@
 #include "bmesh_py_geometry.hh" /* own include */
 #include "bmesh_py_types.hh"
 
-namespace blender {
+namespace blinder {
 
 PyDoc_STRVAR(
     /* Wrap. */
@@ -93,4 +93,4 @@ PyObject *BPyInit_bmesh_geometry()
   return submodule;
 }
 
-}  // namespace blender
+}  // namespace blinder

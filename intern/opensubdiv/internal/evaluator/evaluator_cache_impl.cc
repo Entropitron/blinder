@@ -10,7 +10,7 @@ OpenSubdiv_EvaluatorCacheImpl::OpenSubdiv_EvaluatorCacheImpl() = default;
 
 OpenSubdiv_EvaluatorCacheImpl::~OpenSubdiv_EvaluatorCacheImpl()
 {
-  delete static_cast<blender::opensubdiv::GpuEvalOutput::EvaluatorCache *>(eval_cache);
+  delete static_cast<blinder::opensubdiv::GpuEvalOutput::EvaluatorCache *>(eval_cache);
 }
 
 OpenSubdiv_EvaluatorCacheImpl *openSubdiv_createEvaluatorCacheInternal(
@@ -21,8 +21,8 @@ OpenSubdiv_EvaluatorCacheImpl *openSubdiv_createEvaluatorCacheInternal(
   }
   OpenSubdiv_EvaluatorCacheImpl *evaluator_cache;
   evaluator_cache = new OpenSubdiv_EvaluatorCacheImpl;
-  blender::opensubdiv::GpuEvalOutput::EvaluatorCache *eval_cache;
-  eval_cache = new blender::opensubdiv::GpuEvalOutput::EvaluatorCache();
+  blinder::opensubdiv::GpuEvalOutput::EvaluatorCache *eval_cache;
+  eval_cache = new blinder::opensubdiv::GpuEvalOutput::EvaluatorCache();
   evaluator_cache->eval_cache = eval_cache;
   return evaluator_cache;
 }

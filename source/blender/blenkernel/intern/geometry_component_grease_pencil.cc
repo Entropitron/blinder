@@ -12,7 +12,7 @@
 
 #include "DNA_grease_pencil_types.h"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 
@@ -123,4 +123,4 @@ std::optional<MutableAttributeAccessor> GreasePencilComponent::attributes_for_wr
 /** \} */
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

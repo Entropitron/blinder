@@ -10,7 +10,7 @@
 
 #include "intern/node/deg_node.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 /* Time Source Node. */
 struct TimeSourceNode : public Node {
@@ -25,4 +25,4 @@ struct TimeSourceNode : public Node {
   DEG_DEPSNODE_DECLARE;
 };
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

@@ -13,7 +13,7 @@
 
 #include "image_private.hh"
 
-namespace blender::image_engine {
+namespace blinder::image_engine {
 
 class SpaceNodeAccessor : public AbstractSpaceAccessor {
   SpaceNode *snode;
@@ -21,7 +21,7 @@ class SpaceNodeAccessor : public AbstractSpaceAccessor {
  public:
   SpaceNodeAccessor(SpaceNode *snode) : snode(snode) {}
 
-  blender::Image *get_image(Main *bmain) override
+  blinder::Image *get_image(Main *bmain) override
   {
     return BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
   }
@@ -31,12 +31,12 @@ class SpaceNodeAccessor : public AbstractSpaceAccessor {
     return nullptr;
   }
 
-  ImBuf *acquire_image_buffer(blender::Image *image, void **lock) override
+  ImBuf *acquire_image_buffer(blinder::Image *image, void **lock) override
   {
     return BKE_image_acquire_ibuf_gpu(image, nullptr, lock);
   }
 
-  void release_buffer(blender::Image *image, ImBuf *ibuf, void *lock) override
+  void release_buffer(blinder::Image *image, ImBuf *ibuf, void *lock) override
   {
     BKE_image_release_ibuf(image, ibuf, lock);
   }
@@ -105,4 +105,4 @@ class SpaceNodeAccessor : public AbstractSpaceAccessor {
   }
 };
 
-}  // namespace blender::image_engine
+}  // namespace blinder::image_engine

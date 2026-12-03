@@ -38,7 +38,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_unique_hash.hh"
 
-namespace blender {
+namespace blinder {
 
 class ComputeContext;
 
@@ -171,4 +171,4 @@ inline ComputeContextHash ComputeContextHash::from_shallow_bytes(Args &&...args)
   return ComputeContextHash::from_bytes(buffer, offset);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /** NOTE: Keep in sync with eUserPref_GPUBackendType. */
 enum GPUBackendType {
@@ -19,4 +19,4 @@ enum GPUBackendType {
   GPU_BACKEND_ANY = 0xFFFFFFFFu
 };
 
-}  // namespace blender
+}  // namespace blinder

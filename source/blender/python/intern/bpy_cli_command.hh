@@ -10,9 +10,9 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 extern PyMethodDef BPY_cli_command_register_def;
 extern PyMethodDef BPY_cli_command_unregister_def;
 
-}  // namespace blender
+}  // namespace blinder

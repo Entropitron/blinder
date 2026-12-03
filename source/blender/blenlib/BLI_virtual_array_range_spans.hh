@@ -11,7 +11,7 @@
 #include "BLI_resource_scope.hh"
 #include "BLI_virtual_array.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * This allows efficiently accessing a single-value virtual array as span, assuming that only ever
@@ -63,4 +63,4 @@ template<typename T> class VArrayRangeSpans {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

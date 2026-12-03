@@ -13,7 +13,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utils.hh"
 
-namespace blender::bke::bake {
+namespace blinder::bke::bake {
 
 std::string frame_to_file_name(const SubFrame &frame)
 {
@@ -81,4 +81,4 @@ BakePath BakePath::from_single_root(StringRefNull root_dir)
   return bake_path;
 }
 
-}  // namespace blender::bke::bake
+}  // namespace blinder::bke::bake

@@ -13,7 +13,7 @@
 
 #include "BKE_instances.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 using bke::AttributeDomainAndType;
 using bke::GeometryComponent;
@@ -279,4 +279,4 @@ GeometrySet join_geometries(
   return result;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

@@ -27,7 +27,7 @@
 #include "DNA_packedFile_types.h"
 #include "DNA_vfont_types.h"
 
-namespace blender {
+namespace blinder {
 
 extern const void *builtin_font_data;
 extern int builtin_font_size;
@@ -153,4 +153,4 @@ VChar *BKE_vfontdata_char_copy(const VChar *vchar_src)
   return vchar_dst;
 }
 
-}  // namespace blender
+}  // namespace blinder

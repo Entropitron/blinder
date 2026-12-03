@@ -16,7 +16,7 @@
 #include "gpu_shader_create_info.hh"
 #include "gpu_shader_interface.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 std::atomic<ShaderInterface::Key> ShaderInterface::next_uid_{1};
 
@@ -149,4 +149,4 @@ void ShaderInterface::debug_print() const
   printf("\n");
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

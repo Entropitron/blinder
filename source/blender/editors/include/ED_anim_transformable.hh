@@ -20,7 +20,7 @@
 
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bPoseChannel;
 struct bContext;
@@ -265,4 +265,4 @@ Array<float> property_interpolated(Span<float> a, Span<float> b, float factor);
 Vector<AnimTransformable> selected_transformables_from_context(bContext &C);
 
 }  // namespace ed
-}  // namespace blender
+}  // namespace blinder

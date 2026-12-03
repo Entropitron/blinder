@@ -11,7 +11,7 @@
 #include "draw_curves_private.hh"
 #include "draw_pass.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 class CurvesGeometry;
@@ -156,4 +156,4 @@ ParticleDrawSource drw_particle_get_hair_source(Object *object,
 CurvesEvalCache &hair_particle_get_eval_cache(ParticleDrawSource &src);
 
 }  // namespace draw
-}  // namespace blender
+}  // namespace blinder

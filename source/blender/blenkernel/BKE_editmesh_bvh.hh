@@ -11,7 +11,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMBVHTree;
 struct BMEditMesh;
@@ -91,4 +91,4 @@ enum {
   BMBVH_RESPECT_HIDDEN = (1 << 2),
 };
 
-}  // namespace blender
+}  // namespace blinder

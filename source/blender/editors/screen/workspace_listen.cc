@@ -16,7 +16,7 @@
 
 #include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Checks if the viewer path stored in the workspace is still active and resets it if not.
@@ -29,7 +29,7 @@ static void validate_viewer_paths(bContext &C, WorkSpace &workspace)
     return;
   }
 
-  using namespace blender::ed::viewer_path;
+  using namespace blinder::ed::viewer_path;
 
   const UpdateActiveGeometryNodesViewerResult result = update_active_geometry_nodes_viewer(
       C, workspace.viewer_path);
@@ -52,4 +52,4 @@ void ED_workspace_do_listen(bContext *C, const wmNotifier * /*note*/)
   validate_viewer_paths(*C, *workspace);
 }
 
-}  // namespace blender
+}  // namespace blinder

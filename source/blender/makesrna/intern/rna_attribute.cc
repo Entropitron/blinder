@@ -25,7 +25,7 @@
 
 #include "UI_resources.hh"
 
-namespace blender {
+namespace blinder {
 
 using bke::AttrDomain;
 
@@ -244,7 +244,7 @@ const EnumPropertyItem rna_enum_attribute_curves_domain_items[] = {
     {},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -275,7 +275,7 @@ const EnumPropertyItem rna_enum_attribute_curves_domain_items[] = {
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Attribute */
 
@@ -405,7 +405,7 @@ static StructRNA *srna_value_by_custom_data_layer_type(const eCustomDataType typ
 static StructRNA *rna_Attribute_refine(PointerRNA *ptr)
 {
   if (GS(ptr->owner_id->name) == ID_ME) {
-    const Mesh *mesh = blender::id_cast<const Mesh *>(ptr->owner_id);
+    const Mesh *mesh = blinder::id_cast<const Mesh *>(ptr->owner_id);
     if (mesh->runtime->edit_mesh) {
       CustomDataLayer *layer = static_cast<CustomDataLayer *>(ptr->data);
       return srna_by_custom_data_layer_type(eCustomDataType(layer->type));
@@ -1421,11 +1421,11 @@ static int rna_AttributeGroupGreasePencilDrawing_domain_size(GreasePencilDrawing
   return owner.get_accessor()->domain_size(bke::AttrDomain(domain));
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_attribute_float(BlenderRNA *brna)
 {
@@ -2325,6 +2325,6 @@ void RNA_def_attribute(BlenderRNA *brna)
   rna_def_attribute_group_grease_pencil(brna);
   rna_def_attribute_group_grease_pencil_drawing(brna);
 }
-}  // namespace blender
+}  // namespace blinder
 
 #endif

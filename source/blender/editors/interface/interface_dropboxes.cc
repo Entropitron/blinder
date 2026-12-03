@@ -28,7 +28,7 @@
 
 #include "UI_interface.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name View Drag/Drop Callbacks
@@ -186,4 +186,4 @@ void dropboxes_ui()
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

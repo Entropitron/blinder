@@ -16,7 +16,7 @@
 
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
 namespace imbuf {
 
@@ -138,4 +138,4 @@ inline void interpolate_cubic_mitchell_byte(const ImBuf *in, uchar output[4], fl
 
 }  // namespace imbuf
 
-}  // namespace blender
+}  // namespace blinder

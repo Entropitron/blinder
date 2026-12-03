@@ -18,7 +18,7 @@
 
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 template<typename GetIndex>
 static gpu::VertBufPtr bm_corner_indices_create(const BMesh &bm, const GetIndex get_index)
@@ -170,4 +170,4 @@ void scatter_face_to_corner_gpu(const MeshRenderData &mr,
   GPU_shader_unbind();
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

@@ -25,7 +25,7 @@
 
 #include "transform_mode.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform (Mask Shrink/Fatten)
@@ -139,4 +139,4 @@ TransModeInfo TransMode_maskshrinkfatten = {
     /*status_fn*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

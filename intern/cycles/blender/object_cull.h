@@ -13,10 +13,10 @@ class Scene;
 
 class BlenderObjectCulling {
  public:
-  BlenderObjectCulling(Scene *scene, blender::Scene &b_scene);
+  BlenderObjectCulling(Scene *scene, blinder::Scene &b_scene);
 
-  void init_object(Scene *scene, blender::Object &b_ob);
-  bool test(Scene *scene, blender::Object &b_ob, const Transform &tfm);
+  void init_object(Scene *scene, blinder::Object &b_ob);
+  bool test(Scene *scene, blinder::Object &b_ob, const Transform &tfm);
 
  private:
   bool test_camera(Scene *scene, const float3 bb[8]);

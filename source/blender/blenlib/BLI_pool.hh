@@ -19,7 +19,7 @@
 #include "BLI_utility_mixins.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 template<typename T, int64_t ChunkLen = 64> class Pool : NonCopyable {
  private:
@@ -85,4 +85,4 @@ template<typename T, int64_t ChunkLen = 64> class Pool : NonCopyable {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

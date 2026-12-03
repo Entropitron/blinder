@@ -21,7 +21,7 @@
 #include "gpu_context_private.hh"
 #include "gpu_storage_buffer_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Creation & Deletion
@@ -54,7 +54,7 @@ void StorageBuf::usage_size_set(size_t usage_size)
 /** \name C-API
  * \{ */
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 gpu::StorageBuf *GPU_storagebuf_create_ex(size_t size,
                                           const void *data,
@@ -144,4 +144,4 @@ void GPU_storagebuf_sync_as_indirect_buffer(gpu::StorageBuf *ssbo)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

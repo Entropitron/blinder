@@ -42,7 +42,7 @@
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 #include "../generic/python_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Disabled duplicating strings because the array can still be freed and
  * the strings from it referenced, for now we can't support dynamically
@@ -5941,4 +5941,4 @@ void BPY_rna_props_clear_all()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

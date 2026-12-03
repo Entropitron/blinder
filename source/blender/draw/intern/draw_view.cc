@@ -20,7 +20,7 @@
 
 #include "draw_debug.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 std::atomic<uint32_t> View::global_sync_counter_ = 1;
 
@@ -361,4 +361,4 @@ float View::screen_pixel_radius(const float4x4 &wininv, bool is_perspective, con
   return math::distance(p0, p1) / min_dim;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

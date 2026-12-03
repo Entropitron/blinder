@@ -13,7 +13,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_unique_hash.hh"
 
-namespace blender {
+namespace blinder {
 
 template<> void hash_unique_default(const std::string &value, UniqueHashBytes &hash)
 {
@@ -61,4 +61,4 @@ void register_cpp_types()
   BLI_CPP_TYPE_REGISTER(std::string, CPPTypeFlags::BasicType);
 }
 
-}  // namespace blender
+}  // namespace blinder

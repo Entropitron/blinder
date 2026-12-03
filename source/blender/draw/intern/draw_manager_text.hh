@@ -8,7 +8,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 #pragma once
 
@@ -51,4 +51,4 @@ enum {
   DRW_TEXT_CACHE_STRING_PTR = (1 << 3),
 };
 
-}  // namespace blender
+}  // namespace blinder

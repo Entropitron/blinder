@@ -11,7 +11,7 @@
 #include "FN_field.hh"
 #include "FN_multi_function.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 struct ConversionFunctions {
   const mf::MultiFunction *multi_function;
@@ -81,4 +81,4 @@ class DataTypeConversions {
 
 const DataTypeConversions &get_implicit_type_conversions();
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

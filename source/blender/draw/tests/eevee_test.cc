@@ -17,9 +17,9 @@
 #include "engines/eevee/eevee_precompute.hh"
 #include "engines/eevee/eevee_shadow.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
-using namespace blender::eevee;
+using namespace blinder::eevee;
 
 /* Replace with template version that is not GPU only. */
 using ShadowPageCacheBuf = draw::StorageArrayBuffer<uint2, SHADOW_MAX_PAGE, false>;
@@ -200,7 +200,7 @@ DRAW_TEST(eevee_shadow_shift)
 static void test_eevee_shadow_tag_update()
 {
   GPU_render_begin();
-  using namespace blender::math;
+  using namespace blinder::math;
   StorageVectorBuffer<uint, 128> past_casters_updated = {"PastCastersUpdated"};
   StorageVectorBuffer<uint, 128> curr_casters_updated = {"CurrCastersUpdated"};
 
@@ -2058,4 +2058,4 @@ static void test_eevee_lut_gen()
 }
 DRAW_TEST(eevee_lut_gen)
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

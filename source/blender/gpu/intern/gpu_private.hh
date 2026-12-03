@@ -8,11 +8,11 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /* gpu_backend.cc */
 
 void gpu_backend_init_resources();
 void gpu_backend_delete_resources();
 
-}  // namespace blender
+}  // namespace blinder

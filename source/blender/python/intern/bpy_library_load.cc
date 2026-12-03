@@ -50,7 +50,7 @@
 #  include "bpy_rna.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Utilities
@@ -927,4 +927,4 @@ int BPY_library_load_type_ready()
   return 0;
 }
 
-}  // namespace blender
+}  // namespace blinder

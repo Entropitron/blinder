@@ -36,7 +36,7 @@
 #include "atomic_ops.h"
 #include "subdiv_converter.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_OPENSUBDIV
 
@@ -1268,4 +1268,4 @@ void multires_reshape_smooth_object_grids(const MultiresReshapeContext *reshape_
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

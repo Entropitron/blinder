@@ -16,7 +16,7 @@
 #include "bmesh.hh"
 #include "bmesh_structure.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Utilities
@@ -2568,4 +2568,4 @@ bool BM_mesh_uvselect_is_valid(BMesh *bm,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -6,7 +6,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 TEST(ocio_view_look, split_view_specific_look)
 {
@@ -39,4 +39,4 @@ TEST(ocio_view_look, split_view_specific_look)
   }
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

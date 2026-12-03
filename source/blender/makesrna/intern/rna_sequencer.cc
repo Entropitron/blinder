@@ -36,7 +36,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 struct EffectInfo {
   const char *struct_name;
@@ -164,7 +164,7 @@ const EnumPropertyItem rna_enum_pitch_quality_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -214,7 +214,7 @@ const EnumPropertyItem rna_enum_pitch_quality_items[] = {
 #  include "SEQ_transform.hh"
 #  include "SEQ_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 struct StripSearchData {
   Strip *strip;
@@ -2151,11 +2151,11 @@ static int rna_ColorStrip_height_default(PointerRNA *ptr, PropertyRNA * /*prop*/
   return scene->r.ysch;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_strip_element(BlenderRNA *brna)
 {
@@ -4899,6 +4899,6 @@ void RNA_def_sequencer(BlenderRNA *brna)
   RNA_api_strip_retiming_keys(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

@@ -81,7 +81,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* -------------------------------------------------------------------- */
 /** \name Clear Transformation Utilities
@@ -2477,4 +2477,4 @@ void OBJECT_OT_transform_axis_target(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

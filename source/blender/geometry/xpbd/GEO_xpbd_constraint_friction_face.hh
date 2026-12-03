@@ -6,7 +6,7 @@
 
 #include "GEO_xpbd_constraint_set_templated.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 class FrictionFaceConstraintSet
     : public TemplatedVelocityConstraintSet<FrictionFaceConstraintSet> {
@@ -74,4 +74,4 @@ class FrictionFaceConstraintSet
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

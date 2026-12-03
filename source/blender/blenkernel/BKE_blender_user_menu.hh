@@ -10,7 +10,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct bUserMenu;
 struct bUserMenuItem;
@@ -28,4 +28,4 @@ bUserMenuItem *BKE_blender_user_menu_item_add(ListBaseT<bUserMenuItem> *lb, eUse
 void BKE_blender_user_menu_item_free(bUserMenuItem *umi);
 void BKE_blender_user_menu_item_free_list(ListBaseT<bUserMenuItem> *lb);
 
-}  // namespace blender
+}  // namespace blinder

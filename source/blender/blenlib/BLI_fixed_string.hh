@@ -10,7 +10,7 @@
 
 #include <cstddef>
 
-namespace blender {
+namespace blinder {
 
 /**
  * This can represent a string at a compile time in a way that can be used as template parameter.
@@ -29,4 +29,4 @@ template<size_t N> struct FixedString {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

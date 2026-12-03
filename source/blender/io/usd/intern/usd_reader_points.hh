@@ -9,7 +9,7 @@
 
 #include <pxr/usd/usdGeom/points.h>
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct PointCloud;
@@ -57,4 +57,4 @@ class USDPointsReader : public USDGeomReader {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

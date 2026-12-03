@@ -12,7 +12,7 @@
 
 /* pbvh.cc */
 
-namespace blender::bke::pbvh {
+namespace blinder::bke::pbvh {
 
 bool ray_face_intersection_quad(const float3 &ray_start,
                                 const IsectRayPrecalc *isect_precalc,
@@ -55,4 +55,4 @@ bool bmesh_node_nearest_to_ray(bke::pbvh::BMeshNode &node,
 
 void bmesh_normals_update(Tree &pbvh, const IndexMask &nodes_to_update);
 
-}  // namespace blender::bke::pbvh
+}  // namespace blinder::bke::pbvh

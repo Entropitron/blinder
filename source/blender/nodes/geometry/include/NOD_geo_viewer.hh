@@ -9,7 +9,7 @@
 #include "NOD_eval_log.hh"
 #include "NOD_socket_items.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 /**
  * Makes it possible to use various functions (e.g. the ones in `NOD_socket_items.hh`) for viewer
@@ -99,4 +99,4 @@ void geo_viewer_node_log(const bNode &node,
                          const Span<bke::SocketValueVariant *> input_values,
                          eval_log::ViewerNodeLog &r_log);
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

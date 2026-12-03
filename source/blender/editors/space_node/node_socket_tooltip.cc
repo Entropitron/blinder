@@ -38,7 +38,7 @@
 
 #include "node_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace eval_log = nodes::eval_log;
 
@@ -1116,4 +1116,4 @@ void build_socket_tooltip(ui::TooltipData &tip_data,
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

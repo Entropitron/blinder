@@ -13,7 +13,7 @@
 
 #include <sstream>
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 void InstructionCursor::set_next(Procedure &procedure, Instruction *new_instruction) const
 {
@@ -879,4 +879,4 @@ std::string Procedure::to_dot() const
   return dot_export.generate();
 }
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

@@ -7,12 +7,12 @@
 #include "GPU_context.hh"
 #include "GPU_vertex_buffer.hh"
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 /**
- * GLVertexBuffer compatible API wrapped around a blender::gpu::VertBuf
+ * GLVertexBuffer compatible API wrapped around a blinder::gpu::VertBuf
  *
- * The blender::gpu::VertBuf is owned by the wrapper.
+ * The blinder::gpu::VertBuf is owned by the wrapper.
  * Vertex buffer is used as its API is able to wrap around SSBOs as well.
  */
 class GPUVertexBuffer {
@@ -42,7 +42,7 @@ class GPUVertexBuffer {
 
   static GPUVertexBuffer *Create(int element_count, int vertex_len, void *device_context = nullptr)
   {
-    using namespace blender::gpu;
+    using namespace blinder::gpu;
     (void)device_context;
     GPUVertFormat format;
     GPU_vertformat_clear(&format);
@@ -116,4 +116,4 @@ class GPUVertexBuffer {
   }
 };
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv

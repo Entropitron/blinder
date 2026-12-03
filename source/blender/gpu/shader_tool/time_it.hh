@@ -13,7 +13,7 @@
 
 #include <chrono>
 
-namespace blender::gpu::shader::parser {
+namespace blinder::gpu::shader::parser {
 
 struct TimeIt {
   using Duration = std::chrono::microseconds;
@@ -32,4 +32,4 @@ struct TimeIt {
   }
 };
 
-}  // namespace blender::gpu::shader::parser
+}  // namespace blinder::gpu::shader::parser

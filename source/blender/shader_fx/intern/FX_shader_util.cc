@@ -10,7 +10,7 @@
 
 #include "FX_shader_types.hh"
 
-namespace blender {
+namespace blinder {
 
 void shaderfx_type_init(ShaderFxTypeInfo *types[])
 {
@@ -27,4 +27,4 @@ void shaderfx_type_init(ShaderFxTypeInfo *types[])
 #undef INIT_FX_TYPE
 }
 
-}  // namespace blender
+}  // namespace blinder

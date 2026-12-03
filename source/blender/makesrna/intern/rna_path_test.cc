@@ -8,7 +8,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 static void expect_member_item(const rna_path::Item &item, const StringRef expected)
 {
@@ -152,4 +152,4 @@ TEST_F(RNAPathTest, RNA_path_number_to_infix)
   }
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

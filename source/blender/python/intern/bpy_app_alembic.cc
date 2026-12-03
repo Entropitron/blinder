@@ -19,7 +19,7 @@
 #  include "ABC_alembic.h"
 #endif
 
-namespace blender {
+namespace blinder {
 
 static PyTypeObject BlenderAppABCType;
 
@@ -94,4 +94,4 @@ PyObject *BPY_app_alembic_struct()
   return ret;
 }
 
-}  // namespace blender
+}  // namespace blinder

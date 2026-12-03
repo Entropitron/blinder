@@ -12,7 +12,7 @@
 
 #include "BLI_time.hh"
 
-namespace blender::bke::subdiv {
+namespace blinder::bke::subdiv {
 
 void stats_init(SubdivStats *stats)
 {
@@ -64,4 +64,4 @@ void stats_print(const SubdivStats *stats)
 #undef STATS_PRINT_TIME
 }
 
-}  // namespace blender::bke::subdiv
+}  // namespace blinder::bke::subdiv

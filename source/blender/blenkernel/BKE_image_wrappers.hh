@@ -12,7 +12,7 @@
 
 #include "BLI_math_vector_types.hh"
 
-namespace blender::bke::image {
+namespace blinder::bke::image {
 
 /** Type to use for UDIM tile numbers (1001). */
 using TileNumber = int32_t;
@@ -44,4 +44,4 @@ struct ImageTileWrapper {
   }
 };
 
-}  // namespace blender::bke::image
+}  // namespace blinder::bke::image

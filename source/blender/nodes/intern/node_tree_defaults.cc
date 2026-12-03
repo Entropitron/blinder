@@ -30,7 +30,7 @@
 #include "NOD_defaults.hh"
 #include "NOD_shader.h"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 void node_tree_shader_default(const bContext *C, Main *bmain, ID *id)
 {
@@ -138,4 +138,4 @@ void node_tree_composit_default_init(const bContext *C, bNodeTree *ntree)
   BKE_ntree_update_after_single_tree_change(*CTX_data_main(C), *ntree);
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

@@ -20,7 +20,7 @@
 #include "BLI_function_ref.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Main;
@@ -198,7 +198,7 @@ void BKE_bpath_foreach_path_readonly_process(BPathForeachPathData *bpath_data, c
  */
 void BKE_bpath_sequence_filepaths_foreach(
     const char *abs_filepath,
-    blender::FunctionRef<void(blender::StringRef frame_filepath)> callback);
+    blinder::FunctionRef<void(blinder::StringRef frame_filepath)> callback);
 
 /**
  * Run the callback on a (directory + file) path, replacing the content of the two strings as
@@ -308,4 +308,4 @@ void BKE_bpath_list_free(void *path_list_handle);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

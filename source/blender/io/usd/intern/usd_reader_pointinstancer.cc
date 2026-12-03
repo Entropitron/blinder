@@ -22,7 +22,7 @@
 
 #include <pxr/usd/usdGeom/pointInstancer.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 /**
  * Create a node to read a geometry attribute of the given name and type.
@@ -339,4 +339,4 @@ bool USDPointInstancerReader::is_animated() const
   return is_animated;
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

@@ -10,7 +10,7 @@
 
 #include "GPU_batch.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class DummyBatch : public Batch {
  public:
@@ -29,4 +29,4 @@ class DummyBatch : public Batch {
   }
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

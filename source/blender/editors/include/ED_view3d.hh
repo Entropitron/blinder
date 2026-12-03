@@ -16,7 +16,7 @@
 
 #include "DNA_scene_types.h"
 
-namespace blender {
+namespace blinder {
 
 /* ********* exports for space_view3d/ module ********** */
 struct ARegion;
@@ -1474,4 +1474,4 @@ bool ED_view3d_is_region_xr_mirror_active(const wmWindowManager *wm,
                                           const ARegion *region);
 #endif
 
-}  // namespace blender
+}  // namespace blinder

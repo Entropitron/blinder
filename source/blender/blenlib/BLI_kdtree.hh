@@ -22,7 +22,7 @@
 
 #include <algorithm>
 
-namespace blender {
+namespace blinder {
 
 namespace detail {
 
@@ -901,4 +901,4 @@ inline int kdtree_calc_duplicates_cb(const KDTree<CoordT> *tree,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

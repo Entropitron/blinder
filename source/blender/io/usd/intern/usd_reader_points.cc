@@ -17,7 +17,7 @@
 #include <pxr/usd/usdGeom/primvar.h>
 #include <pxr/usd/usdGeom/primvarsAPI.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 void USDPointsReader::create_object(Main *bmain)
 {
@@ -189,4 +189,4 @@ bool USDPointsReader::is_animated() const
   return is_animated;
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

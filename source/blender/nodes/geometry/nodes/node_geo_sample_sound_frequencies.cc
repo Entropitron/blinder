@@ -8,7 +8,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_sample_sound_frequencies_cc {
+namespace blinder::nodes::node_geo_sample_sound_frequencies_cc {
 
 enum class FFTSize {
   _128 = 128,
@@ -346,4 +346,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_sample_sound_frequencies_cc
+}  // namespace blinder::nodes::node_geo_sample_sound_frequencies_cc

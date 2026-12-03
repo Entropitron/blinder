@@ -8,7 +8,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bits::tests {
+namespace blinder::bits::tests {
 
 TEST(bit_ref, MaskFirstNBits)
 {
@@ -159,4 +159,4 @@ TEST(bit_ref, MaskRangeBits)
             0b1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111);
 }
 
-}  // namespace blender::bits::tests
+}  // namespace blinder::bits::tests

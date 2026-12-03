@@ -25,7 +25,7 @@
 #include "view3d_intern.hh"
 #include "view3d_navigate.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name View Zoom Operator
@@ -589,4 +589,4 @@ const ViewOpsType ViewOpsType_zoom = {
     /*apply_fn*/ viewzoom_modal_impl,
 };
 
-}  // namespace blender
+}  // namespace blinder

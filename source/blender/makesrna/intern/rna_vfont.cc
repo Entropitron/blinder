@@ -26,7 +26,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Matching function in rna_ID.cc */
 static int rna_VectorFont_filepath_editable(const PointerRNA *ptr, const char ** /*r_info*/)
@@ -48,11 +48,11 @@ static void rna_VectorFont_reload_update(Main * /*bmain*/, Scene * /*scene*/, Po
   DEG_id_tag_update(&vf->id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_def_vfont(BlenderRNA *brna)
 {
@@ -78,6 +78,6 @@ void RNA_def_vfont(BlenderRNA *brna)
   RNA_api_vfont(srna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

@@ -15,7 +15,7 @@
 
 #include "BLI_listbase.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 void DepsgraphRelationBuilder::build_scene_render(Scene *scene, ViewLayer *view_layer)
 {
@@ -89,8 +89,8 @@ void DepsgraphRelationBuilder::build_scene_compositor(Scene *scene)
 
     DepsNodeHandle handle = this->create_node_handle(node_output_key);
     bke::compositor::add_depsgraph_relations(
-        *scene, effect, reinterpret_cast<blender::DepsNodeHandle *>(&handle));
+        *scene, effect, reinterpret_cast<blinder::DepsNodeHandle *>(&handle));
   }
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

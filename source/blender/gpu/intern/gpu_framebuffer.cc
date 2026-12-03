@@ -23,7 +23,7 @@
 
 #include "gpu_framebuffer_private.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 
@@ -221,7 +221,7 @@ uint FrameBuffer::get_bits_per_pixel()
 /** \name C-API
  * \{ */
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 gpu::FrameBuffer *GPU_framebuffer_create(const char *name)
 {
@@ -894,4 +894,4 @@ void GPU_offscreen_viewport_data_get(GPUOffScreen *offscreen,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include <string>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 /**
  * Return a valid USD identifier based on the passed in string.
@@ -41,4 +41,4 @@ std::string make_safe_primvar_name(StringRef name, bool allow_unicode);
  * \return A valid, and unique, USD `SdfPath`
  */
 pxr::SdfPath get_unique_path(pxr::UsdStageRefPtr stage, const std::string &path);
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

@@ -15,7 +15,7 @@
 
 #include "BKE_customdata.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct ARegionType;
@@ -395,4 +395,4 @@ int bm_mesh_calc_uv_islands(const Scene *scene,
  */
 bool uv_coords_isect_udim(const Image *image, const int udim_grid[2], const float coords[2]);
 
-}  // namespace blender
+}  // namespace blinder

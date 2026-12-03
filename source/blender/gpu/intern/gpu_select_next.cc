@@ -14,7 +14,7 @@
 
 #include "gpu_select_private.hh"
 
-namespace blender {
+namespace blinder {
 
 struct GPUSelectNextState {
   /** Result buffer set on initialization. */
@@ -92,4 +92,4 @@ uint gpu_select_next_end()
   return g_state.hits;
 }
 
-}  // namespace blender
+}  // namespace blinder

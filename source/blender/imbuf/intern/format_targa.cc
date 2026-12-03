@@ -11,12 +11,12 @@
 #include "IMB_filetype.hh"
 #include "IMB_imbuf_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const char *imb_file_extensions_tga[] = {".tga", ".tpic", nullptr};
 
 OIIO_NAMESPACE_USING
-using namespace blender::imbuf;
+using namespace blinder::imbuf;
 
 bool imb_is_a_tga(const uchar *mem, size_t size)
 {
@@ -60,4 +60,4 @@ Vector<uint8_t> imb_save_buffer_tga(ImBuf *ibuf, ImBufFlags flags)
   return imb_oiio_write_buffer(ctx, file_spec);
 }
 
-}  // namespace blender
+}  // namespace blinder

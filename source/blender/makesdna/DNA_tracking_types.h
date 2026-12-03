@@ -14,7 +14,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 /* match-moving data */
 
@@ -613,4 +613,4 @@ struct MovieTracking {
   MovieTrackingDopesheet dopesheet;
 };
 
-}  // namespace blender
+}  // namespace blinder

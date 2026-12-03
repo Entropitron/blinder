@@ -7,7 +7,7 @@
 #include "BLI_array.hh"
 #include "BLI_compression.hh"
 
-namespace blender {
+namespace blinder {
 
 TEST(compression, filter_transpose_delta)
 {
@@ -52,4 +52,4 @@ TEST(compression, filter_transpose_delta_stress)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

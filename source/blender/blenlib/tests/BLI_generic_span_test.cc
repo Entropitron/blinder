@@ -6,7 +6,7 @@
 
 #include "BLI_generic_span.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 class GenericSpanTest : public testing::Test {
  public:
@@ -60,4 +60,4 @@ TEST_F(GenericSpanTest, MutableBufferAndSizeConstructor)
   EXPECT_EQ(values[2], 20);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

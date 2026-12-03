@@ -13,7 +13,7 @@
 #include <cstdlib>
 #include <string>
 
-namespace blender::locale {
+namespace blinder::locale {
 
 #if !defined(WITH_HEADLESS) && !defined(WITH_GHOST_SDL)
 /* Get current locale. */
@@ -43,4 +43,4 @@ std::string macos_user_locale()
 }
 #endif
 
-}  // namespace blender::locale
+}  // namespace blinder::locale

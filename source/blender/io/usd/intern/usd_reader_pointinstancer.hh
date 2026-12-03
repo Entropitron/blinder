@@ -8,7 +8,7 @@
 
 #include <pxr/usd/usdGeom/pointInstancer.h>
 
-namespace blender {
+namespace blinder {
 
 struct Collection;
 
@@ -61,4 +61,4 @@ class USDPointInstancerReader : public USDGeomReader {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

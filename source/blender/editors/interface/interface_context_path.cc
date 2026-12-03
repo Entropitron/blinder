@@ -17,7 +17,7 @@
 
 #include "RNA_prototypes.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 void context_path_add_generic(Vector<ContextPathItem> &path,
                               StructRNA &rna_type,
@@ -91,4 +91,4 @@ void template_breadcrumbs(Layout &layout, Span<ContextPathItem> context_path)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

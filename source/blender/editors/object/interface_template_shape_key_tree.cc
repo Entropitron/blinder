@@ -32,7 +32,7 @@
 #include "ED_object.hh"
 #include "ED_undo.hh"
 
-namespace blender::ed::object::shapekey {
+namespace blinder::ed::object::shapekey {
 
 class ShapeKeyTreeView : public ui::AbstractTreeView {
  protected:
@@ -346,4 +346,4 @@ void template_tree(ui::Layout *layout, bContext *C)
 
   ui::TreeViewBuilder::build_tree_view(*C, *tree_view, *layout);
 }
-}  // namespace blender::ed::object::shapekey
+}  // namespace blinder::ed::object::shapekey

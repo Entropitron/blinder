@@ -10,7 +10,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * #UserDef.dupflag
@@ -54,4 +54,4 @@ enum eDupli_ID_Flags {
 };
 ENUM_OPERATORS(eDupli_ID_Flags)
 
-}  // namespace blender
+}  // namespace blinder

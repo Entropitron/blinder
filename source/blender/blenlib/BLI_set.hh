@@ -61,7 +61,7 @@
 #include "BLI_probing_strategies.hh"
 #include "BLI_set_slots.hh"
 
-namespace blender {
+namespace blinder {
 
 template<
     /**
@@ -993,4 +993,4 @@ template<typename Key,
          typename Slot = typename DefaultSetSlot<Key>::type>
 using RawSet = Set<Key, InlineBufferCapacity, ProbingStrategy, Hash, IsEqual, Slot, RawAllocator>;
 
-}  // namespace blender
+}  // namespace blinder

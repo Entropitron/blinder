@@ -17,7 +17,7 @@
 
 #include "GEO_set_curve_type.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * This function answers the question about possible conversion method for NURBS-to-Bezier. In
@@ -809,4 +809,4 @@ bke::CurvesGeometry convert_curves(const bke::CurvesGeometry &src_curves,
   return {};
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

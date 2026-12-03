@@ -36,7 +36,7 @@
 
 #include "mesh_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Delete Operator
@@ -266,8 +266,8 @@ static void mesh_set_attribute_ui(bContext *C, wmOperator *op)
 
 void MESH_OT_attribute_set(wmOperatorType *ot)
 {
-  using namespace blender::ed::mesh;
-  using namespace blender::ed::mesh::set_attribute;
+  using namespace blinder::ed::mesh;
+  using namespace blinder::ed::mesh::set_attribute;
   ot->name = "Set Attribute";
   ot->description = "Set values of the active attribute for selected elements";
   ot->idname = "MESH_OT_attribute_set";
@@ -284,4 +284,4 @@ void MESH_OT_attribute_set(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

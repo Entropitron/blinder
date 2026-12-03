@@ -13,7 +13,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 
@@ -194,4 +194,4 @@ void imm_draw_cylinder_fill_3d(
 
 void imm_drawcircball(const float cent[3], float radius, const float tmat[4][4], uint pos);
 
-}  // namespace blender
+}  // namespace blinder

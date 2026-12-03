@@ -91,7 +91,7 @@
 
 #include "attribute_storage_access.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"geom.grease_pencil"};
 
@@ -109,7 +109,7 @@ static void write_layer_tree(GreasePencil &grease_pencil, BlendWriter *writer);
 
 static void grease_pencil_init_data(ID *id)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
 
   GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(id);
   INIT_DEFAULT_STRUCT_AFTER(grease_pencil, id);
@@ -127,7 +127,7 @@ static void grease_pencil_init_data(ID *id)
  * this happens in the "create evaluation copy" node of the depsgraph. */
 static void grease_pencil_set_runtime_visibilities(ID &id_dst, GreasePencil &grease_pencil)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
 
   if (!DEG_is_evaluated(&id_dst) || !grease_pencil.adt) {
     return;
@@ -189,7 +189,7 @@ static void grease_pencil_set_runtime_visibilities(ID &id_dst, GreasePencil &gre
  */
 static void grease_pencil_replace_end_frames_after_read(GreasePencil &grease_pencil)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   int empty_drawing_users = 0;
   const int empty_drawing_index = grease_pencil.drawings().size();
   for (Layer *layer : grease_pencil.layers_for_write()) {
@@ -215,7 +215,7 @@ static void grease_pencil_replace_end_frames_after_read(GreasePencil &grease_pen
 
 static bool grease_pencil_initialize_drawing_user_counts(GreasePencil &grease_pencil)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   /* Unknown types have no runtime data, and only the base struct was read. */
   for (const GreasePencilDrawingBase *drawing_base : grease_pencil.drawings()) {
     if (!ELEM(drawing_base->type, GP_DRAWING, GP_DRAWING_REFERENCE)) {
@@ -345,7 +345,7 @@ static void grease_pencil_foreach_working_space_color(ID *id,
 
 static void grease_pencil_blend_write(BlendWriter *writer, ID *id, const void *id_address)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(id);
 
   ResourceScope scope;
@@ -385,7 +385,7 @@ static void grease_pencil_blend_write(BlendWriter *writer, ID *id, const void *i
 
 static void grease_pencil_blend_read_data(BlendDataReader *reader, ID *id)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(id);
 
   /* Read drawings. */
@@ -870,7 +870,7 @@ Span<float3> Drawing::curve_plane_normals() const
  */
 static float4x2 get_local_to_stroke_matrix(const Span<float3> positions, const float3 normal)
 {
-  using namespace blender::math;
+  using namespace blinder::math;
 
   if (positions.size() <= 2) {
     return float4x2::identity();
@@ -903,7 +903,7 @@ static float3x2 get_stroke_to_texture_matrix(const float uv_rotation,
                                              const float2 uv_translation,
                                              const float2 uv_scale)
 {
-  using namespace blender::math;
+  using namespace blinder::math;
 
   const float2 uv_scale_inv = safe_rcp(uv_scale);
   const float s = sin(uv_rotation);
@@ -2532,7 +2532,7 @@ void BKE_grease_pencil_copy_parameters(const GreasePencil &src, GreasePencil &ds
 void BKE_grease_pencil_copy_layer_parameters(const bke::greasepencil::Layer &src,
                                              bke::greasepencil::Layer &dst)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   dst.as_node().flag = src.as_node().flag;
   copy_v3_v3(dst.as_node().color, src.as_node().color);
 
@@ -2559,7 +2559,7 @@ void BKE_grease_pencil_copy_layer_parameters(const bke::greasepencil::Layer &src
 void BKE_grease_pencil_copy_layer_group_parameters(const bke::greasepencil::LayerGroup &src,
                                                    bke::greasepencil::LayerGroup &dst)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   dst.as_node().flag = src.as_node().flag;
   copy_v3_v3(dst.as_node().color, src.as_node().color);
   dst.color_tag = src.color_tag;
@@ -2617,7 +2617,7 @@ void BKE_grease_pencil_nomain_to_grease_pencil(GreasePencil *grease_pencil_src,
 
 void BKE_grease_pencil_vgroup_name_update(Object *ob, const char *old_name, const char *new_name)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob->data);
   for (GreasePencilDrawingBase *base : grease_pencil.drawings()) {
     Drawing &drawing = reinterpret_cast<GreasePencilDrawing *>(base)->wrap();
@@ -2760,7 +2760,7 @@ static void grease_pencil_do_layer_adjustments(GreasePencil &grease_pencil)
 
 static void grease_pencil_evaluate_layers(GreasePencil &grease_pencil)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
 
   /* Copy the layer cache into an array here, because removing a layer will invalidate the layer
    * cache. This will only copy the pointers to the layers, not the layers themselves. */
@@ -2792,7 +2792,7 @@ void BKE_grease_pencil_eval_geometry(Depsgraph *depsgraph, GreasePencil *grease_
 
 void BKE_object_eval_grease_pencil(Depsgraph *depsgraph, Scene *scene, Object *object)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   /* Free any evaluated data and restore original data. */
   BKE_object_free_derived_caches(object);
 
@@ -3178,7 +3178,7 @@ Material *BKE_grease_pencil_object_material_alt_ensure_from_brush(Main *bmain,
 
 void BKE_grease_pencil_material_remap(GreasePencil *grease_pencil, const uint *remap, int totcol)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
 
   for (GreasePencilDrawingBase *base : grease_pencil->drawings()) {
     if (base->type != GP_DRAWING) {
@@ -3203,7 +3203,7 @@ void BKE_grease_pencil_material_remap(GreasePencil *grease_pencil, const uint *r
 
 void BKE_grease_pencil_material_index_remove(GreasePencil *grease_pencil, const int index)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
 
   for (GreasePencilDrawingBase *base : grease_pencil->drawings()) {
     if (base->type != GP_DRAWING) {
@@ -3228,7 +3228,7 @@ void BKE_grease_pencil_material_index_remove(GreasePencil *grease_pencil, const 
 
 bool BKE_grease_pencil_material_index_used(GreasePencil *grease_pencil, int index)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
 
   for (GreasePencilDrawingBase *base : grease_pencil->drawings()) {
     if (base->type != GP_DRAWING) {
@@ -3552,7 +3552,7 @@ bool GreasePencil::insert_duplicate_frame(bke::greasepencil::Layer &layer,
                                           const int dst_frame_number,
                                           const bool do_instance)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
 
   if (!layer.frames().contains(src_frame_number)) {
     return false;
@@ -3607,7 +3607,7 @@ bool GreasePencil::insert_duplicate_frame(bke::greasepencil::Layer &layer,
 
 bool GreasePencil::remove_frames(bke::greasepencil::Layer &layer, Span<int> frame_numbers)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   bool removed_any_drawing_user = false;
   for (const int frame_number : frame_numbers) {
     if (!layer.frames().contains(frame_number)) {
@@ -3685,7 +3685,7 @@ void GreasePencil::copy_frames_from_layer(bke::greasepencil::Layer &dst_layer,
 
 void GreasePencil::add_layers_with_empty_drawings_for_eval(const int num)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   const int old_drawings_num = this->drawing_array_num;
   const int old_layers_num = this->layers().size();
   this->add_empty_drawings(num);
@@ -3704,7 +3704,7 @@ void GreasePencil::add_layers_with_empty_drawings_for_eval(const int num)
 
 void GreasePencil::remove_drawings_with_no_users()
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
 
   /* Compress the drawings array by finding unused drawings.
    * In every step two indices are found:
@@ -4030,7 +4030,7 @@ std::optional<Bounds<float3>> GreasePencil::bounds_min_max_eval(const bool use_r
 
 void GreasePencil::count_memory(MemoryCounter &memory) const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   for (const GreasePencilDrawingBase *base : this->drawings()) {
     if (base->type != GP_DRAWING) {
       continue;
@@ -4043,7 +4043,7 @@ void GreasePencil::count_memory(MemoryCounter &memory) const
 
 std::optional<int> GreasePencil::material_index_max() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   std::optional<int> max_index;
   for (const GreasePencilDrawingBase *drawing_base : this->drawings()) {
     if (drawing_base->type != GP_DRAWING) {
@@ -4152,7 +4152,7 @@ bool GreasePencil::is_layer_active(const bke::greasepencil::Layer *layer) const
 
 void GreasePencil::autolock_inactive_layers()
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
 
   for (Layer *layer : this->layers_for_write()) {
     if (this->is_layer_active(layer)) {
@@ -4504,7 +4504,7 @@ bke::greasepencil::TreeNode *GreasePencil::find_node_by_name(const StringRef nam
 IndexMask GreasePencil::layer_selection_by_name(const StringRef name,
                                                 IndexMaskMemory &memory) const
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   const TreeNode *node = this->find_node_by_name(name);
   if (!node) {
     return {};
@@ -4734,7 +4734,7 @@ static void shrink_attribute_storage(bke::AttributeStorage &storage,
 static void update_active_node_from_node_to_remove(GreasePencil &grease_pencil,
                                                    const bke::greasepencil::TreeNode &node)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   /* 1. Try setting the node below (within the same group) to be active. */
   if (node.prev != nullptr) {
     grease_pencil.set_active_node(reinterpret_cast<TreeNode *>(node.prev));
@@ -4757,7 +4757,7 @@ static void update_active_node_from_node_to_remove(GreasePencil &grease_pencil,
 
 void GreasePencil::remove_layer(bke::greasepencil::Layer &layer)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   /* If the layer is active, update the active layer. */
   if (&layer.as_node() == this->get_active_node()) {
     update_active_node_from_node_to_remove(*this, layer.as_node());
@@ -4788,7 +4788,7 @@ void GreasePencil::remove_layer(bke::greasepencil::Layer &layer)
 
 void GreasePencil::remove_group(bke::greasepencil::LayerGroup &group, const bool keep_children)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   /* If the group is active, update the active layer. */
   if (&group.as_node() == this->get_active_node()) {
     /* If we keep the children and there is at least one child, make it the active node. */
@@ -4827,13 +4827,13 @@ void GreasePencil::remove_group(bke::greasepencil::LayerGroup &group, const bool
 
 void GreasePencil::print_layer_tree()
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   this->root_group().print_nodes("Layer Tree:");
 }
 
 Array<int> GreasePencil::count_frame_users_for_drawings() const
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   Array<int> user_counts(this->drawings().size(), 0);
   for (const Layer *layer : this->layers()) {
     for (const auto &[frame, value] : layer->frames().items()) {
@@ -4847,7 +4847,7 @@ Array<int> GreasePencil::count_frame_users_for_drawings() const
 void GreasePencil::validate_drawing_user_counts()
 {
 #ifndef NDEBUG
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   Array<int> actual_user_counts = this->count_frame_users_for_drawings();
   for (const int drawing_i : this->drawings().index_range()) {
     const GreasePencilDrawingBase *drawing_base = this->drawing(drawing_i);
@@ -5105,4 +5105,4 @@ static void write_layer_tree(GreasePencil &grease_pencil, BlendWriter *writer)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -39,7 +39,7 @@
 
 #  include "grease_pencil_io.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace ed::io {
 
@@ -49,7 +49,7 @@ namespace ed::io {
 /* Common props for exporting. */
 static void grease_pencil_export_common_props_definition(wmOperatorType *ot)
 {
-  using blender::io::grease_pencil::ExportParams;
+  using blinder::io::grease_pencil::ExportParams;
   using SelectMode = ExportParams::SelectMode;
   using FrameMode = ExportParams::FrameMode;
 
@@ -144,8 +144,8 @@ static bool grease_pencil_import_svg_check(bContext * /*C*/, wmOperator *op)
 
 static wmOperatorStatus grease_pencil_import_svg_exec(bContext *C, wmOperator *op)
 {
-  using blender::io::grease_pencil::ImportParams;
-  using blender::io::grease_pencil::IOContext;
+  using blinder::io::grease_pencil::ImportParams;
+  using blinder::io::grease_pencil::IOContext;
 
   Scene *scene = CTX_data_scene(C);
 
@@ -179,7 +179,7 @@ static wmOperatorStatus grease_pencil_import_svg_exec(bContext *C, wmOperator *o
     /* Do Import. */
     WM_cursor_wait(true);
 
-    const bool done = blender::io::grease_pencil::import_svg(io_context, params, path);
+    const bool done = blinder::io::grease_pencil::import_svg(io_context, params, path);
     WM_cursor_wait(false);
     if (!done) {
       BKE_reportf(op->reports, RPT_WARNING, "Unable to import '%s'", path.c_str());
@@ -305,9 +305,9 @@ static wmOperatorStatus grease_pencil_export_svg_invoke(bContext *C,
 
 static wmOperatorStatus grease_pencil_export_svg_exec(bContext *C, wmOperator *op)
 {
-  using blender::io::grease_pencil::ExportParams;
-  using blender::io::grease_pencil::ExportStatus;
-  using blender::io::grease_pencil::IOContext;
+  using blinder::io::grease_pencil::ExportParams;
+  using blinder::io::grease_pencil::ExportStatus;
+  using blinder::io::grease_pencil::IOContext;
 
   Scene *scene = CTX_data_scene(C);
   Object *ob = CTX_data_active_object(C);
@@ -349,7 +349,7 @@ static wmOperatorStatus grease_pencil_export_svg_exec(bContext *C, wmOperator *o
                                stroke_sample};
 
   WM_cursor_wait(true);
-  ExportStatus status = blender::io::grease_pencil::export_svg(
+  ExportStatus status = blinder::io::grease_pencil::export_svg(
       io_context, params, *scene, filepath);
   WM_cursor_wait(false);
 
@@ -505,8 +505,8 @@ static wmOperatorStatus grease_pencil_export_pdf_invoke(bContext *C,
 
 static wmOperatorStatus grease_pencil_export_pdf_exec(bContext *C, wmOperator *op)
 {
-  using blender::io::grease_pencil::ExportParams;
-  using blender::io::grease_pencil::IOContext;
+  using blinder::io::grease_pencil::ExportParams;
+  using blinder::io::grease_pencil::IOContext;
 
   Scene *scene = CTX_data_scene(C);
   Object *ob = CTX_data_active_object(C);
@@ -548,7 +548,7 @@ static wmOperatorStatus grease_pencil_export_pdf_exec(bContext *C, wmOperator *o
                                stroke_sample};
 
   WM_cursor_wait(true);
-  const bool done = blender::io::grease_pencil::export_pdf(io_context, params, *scene, filepath);
+  const bool done = blinder::io::grease_pencil::export_pdf(io_context, params, *scene, filepath);
   WM_cursor_wait(false);
 
   if (!done) {
@@ -596,7 +596,7 @@ void WM_OT_grease_pencil_export_pdf(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  using blender::io::grease_pencil::ExportParams;
+  using blinder::io::grease_pencil::ExportParams;
 
   ed::io::grease_pencil_export_common_props_definition(ot);
 }
@@ -619,6 +619,6 @@ void grease_pencil_file_handler_add()
 }
 
 }  // namespace ed::io
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* WITH_IO_GREASE_PENCIL */

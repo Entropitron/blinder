@@ -12,7 +12,7 @@
 
 #include <cstdint>
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct bNodeTree;
@@ -97,4 +97,4 @@ struct ViewerPath {
   ListBaseT<ViewerPathElem> path = {nullptr, nullptr};
 };
 
-}  // namespace blender
+}  // namespace blinder

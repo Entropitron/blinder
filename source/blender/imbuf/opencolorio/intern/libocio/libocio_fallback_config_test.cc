@@ -10,7 +10,7 @@
 
 #include "libocio_config.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class ocio_fallback_config : public testing::Test {
  public:
@@ -34,4 +34,4 @@ TEST_F(ocio_fallback_config, loads_and_validates)
   EXPECT_NO_THROW(static_cast<LibOCIOConfig &>(*config).get_ocio_config()->validate());
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

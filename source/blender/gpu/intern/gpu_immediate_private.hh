@@ -17,7 +17,7 @@
 #include "GPU_shader.hh"
 #include "GPU_vertex_format.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 
@@ -68,4 +68,4 @@ class Immediate {
 void immActivate();
 void immDeactivate();
 
-}  // namespace blender
+}  // namespace blinder

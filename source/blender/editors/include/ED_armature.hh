@@ -15,7 +15,7 @@
 #include "DNA_listBase.h"
 #include "DNA_windowmanager_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct Base;
 struct Bone;
@@ -349,4 +349,4 @@ EditBone *ED_armature_pick_ebone(bContext *C, const int xy[2], bool findunsel, B
 bPoseChannel *ED_armature_pick_pchan(bContext *C, const int xy[2], bool findunsel, Base **r_base);
 Bone *ED_armature_pick_bone(bContext *C, const int xy[2], bool findunsel, Base **r_base);
 
-}  // namespace blender
+}  // namespace blinder

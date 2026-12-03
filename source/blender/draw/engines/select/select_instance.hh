@@ -24,7 +24,7 @@
 #include "select_defines.hh"
 #include "select_shader_shared.hh"
 
-namespace blender::draw::select {
+namespace blinder::draw::select {
 
 // #define DEBUG_PRINT
 
@@ -338,4 +338,4 @@ struct SelectMap {
   }
 };
 
-}  // namespace blender::draw::select
+}  // namespace blinder::draw::select

@@ -24,7 +24,7 @@
 #include <pxr/usd/usdGeom/basisCurves.h>
 #include <pxr/usd/usdGeom/primvarsAPI.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 static inline float3 to_float3(pxr::GfVec3f vec3f)
 {
@@ -410,4 +410,4 @@ void USDBasisCurvesReader::read_curve_sample(Curves *curves_id, const pxr::UsdTi
   this->read_custom_data(curves, time);
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

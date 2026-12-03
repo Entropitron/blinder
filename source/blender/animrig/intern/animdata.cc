@@ -32,7 +32,7 @@
 
 #include "RNA_access.hh"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 /* -------------------------------------------------------------------- */
 /** \name Public F-Curves API
@@ -363,4 +363,4 @@ Span<const FCurve *> fcurves_for_assigned_action(const AnimData *adt)
                                  adt->slot_handle);
 }
 
-}  // namespace blender::animrig
+}  // namespace blinder::animrig

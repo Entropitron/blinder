@@ -27,7 +27,7 @@
 
 #include "testing/testing.h"
 
-namespace blender {
+namespace blinder {
 
 constexpr char msg_unexpected_modification[] =
     "Properties not stored in the pose are expected to not be modified.";
@@ -559,4 +559,4 @@ TEST_F(PoseTest, apply_action_differing_rotation_mode_from_axisangle)
 }
 
 }  // namespace animrig::tests
-}  // namespace blender
+}  // namespace blinder

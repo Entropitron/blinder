@@ -34,7 +34,7 @@
 
 // #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 // static CLG_LogRef LOG = {"blend.doversion"};
 
@@ -58,4 +58,4 @@ void blo_do_versions_xxx(FileData * /*fd*/, Library * /*lib*/, Main * /*bmain*/)
    */
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -20,7 +20,7 @@
 
 #include "DNA_userdef_types.h" /* for #SolidLight */
 
-namespace blender {
+namespace blinder {
 
 struct ImBuf;
 
@@ -126,4 +126,4 @@ void BKE_studiolight_set_free_function(StudioLight *sl,
                                        void *data);
 void BKE_studiolight_unset_icon_id(StudioLight *sl, int icon_id);
 
-}  // namespace blender
+}  // namespace blinder

@@ -38,7 +38,7 @@
 
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
 /* Statics */
 static ListBaseT<StudioLight> studiolights;
@@ -1035,4 +1035,4 @@ void BKE_studiolight_unset_icon_id(StudioLight *sl, int icon_id)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

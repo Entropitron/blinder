@@ -13,7 +13,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMCalcPathUVParams {
   uint use_topology_distance : 1;
@@ -46,4 +46,4 @@ LinkNode *BM_mesh_calc_path_uv_face(BMesh *bm,
                                     void *user_data) ATTR_WARN_UNUSED_RESULT
     ATTR_NONNULL(1, 2, 3, 5);
 
-}  // namespace blender
+}  // namespace blinder

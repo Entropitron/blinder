@@ -15,7 +15,7 @@
 
 #include "GEO_mesh_primitive_uv_sphere.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 Bounds<float3> calculate_bounds_radial_primitive(const float radius_top,
                                                  const float radius_bottom,
@@ -339,4 +339,4 @@ Mesh *create_uv_sphere_mesh(const float radius,
   return mesh;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

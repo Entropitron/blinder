@@ -12,7 +12,7 @@
 
 #include "BKE_lib_query.hh" /* For LibraryForeachIDCallbackFlag enum. */
 
-namespace blender {
+namespace blinder {
 
 struct BlendDataReader;
 struct GpencilModifierData;
@@ -52,4 +52,4 @@ void BKE_grease_pencil_modifier_blend_read_data(struct BlendDataReader *reader,
                                                 ListBaseT<GpencilModifierData> *lb,
                                                 struct Object *ob);
 
-}  // namespace blender
+}  // namespace blinder

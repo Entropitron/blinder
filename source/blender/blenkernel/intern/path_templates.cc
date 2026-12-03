@@ -28,7 +28,7 @@
 #include "DNA_ID_enums.h"
 #include "DNA_node_types.h"
 
-namespace blender {
+namespace blinder {
 
 namespace bke::path_templates {
 
@@ -1157,4 +1157,4 @@ std::optional<std::string> BKE_path_template_format_int(const StringRef format_s
   return buffer;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -31,7 +31,7 @@
 
 #include "ED_anim_transformable.hh"
 
-namespace blender::ed {
+namespace blinder::ed {
 
 /**
  * Returns true if the given property index matches the axis flag.
@@ -315,7 +315,7 @@ AnimTransformable::AnimTransformable(Object &owner_id, bPoseChannel &pchan)
       scale_({pchan.scale, 3})
 {
   build_rotations_array(rotations_, pchan.eul, pchan.quat, pchan.rotAxis, &pchan.rotAngle);
-  rna_path_from_id_ = blender::animrig::get_pose_bone_rna_path(pchan);
+  rna_path_from_id_ = blinder::animrig::get_pose_bone_rna_path(pchan);
 }
 
 AnimTransformable::AnimTransformable(Object &obj)
@@ -359,7 +359,7 @@ std::string AnimTransformable::rna_path_to_property(const PropertyType prop_type
       property_name = "location";
       break;
     case PropertyType::ROTATION:
-      property_name = blender::animrig::get_rotation_mode_path(*rotation_mode_);
+      property_name = blinder::animrig::get_rotation_mode_path(*rotation_mode_);
       break;
     case PropertyType::SCALE:
       property_name = "scale";
@@ -378,7 +378,7 @@ std::string AnimTransformable::rna_path_to_property(const StringRef property_nam
 
 std::string AnimTransformable::rna_path_to_rotation(const eRotationModes rotation_mode) const
 {
-  StringRefNull property_name = blender::animrig::get_rotation_mode_path(rotation_mode);
+  StringRefNull property_name = blinder::animrig::get_rotation_mode_path(rotation_mode);
   return this->rna_path_to_property(property_name);
 }
 
@@ -676,4 +676,4 @@ float4x4 AnimTransformable::world_to_local(const Depsgraph &depsgraph,
   return float4x4::identity();
 }
 
-}  // namespace blender::ed
+}  // namespace blinder::ed

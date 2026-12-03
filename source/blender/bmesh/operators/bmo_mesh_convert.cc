@@ -19,7 +19,7 @@
 
 #include "BKE_global.hh"
 
-namespace blender {
+namespace blinder {
 
 void bmo_mesh_to_bmesh_exec(BMesh *bm, BMOperator *op)
 {
@@ -57,4 +57,4 @@ void bmo_bmesh_to_mesh_exec(BMesh *bm, BMOperator *op)
   BM_mesh_bm_to_me(G.main, bm, mesh, &params);
 }
 
-}  // namespace blender
+}  // namespace blinder

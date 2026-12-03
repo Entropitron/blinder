@@ -22,7 +22,7 @@
 
 #include "BLT_translation.hh"
 struct DummyVolumeGridData;
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_volume_grid_data_type_items[] = {
     {VOLUME_GRID_BOOLEAN, "BOOLEAN", 0, "Boolean", "Boolean"},
@@ -63,7 +63,7 @@ const EnumPropertyItem rna_enum_volume_grid_data_type_items[] = {
 #  include "WM_api.hh"
 #  include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static std::optional<std::string> rna_VolumeRender_path(const PointerRNA * /*ptr*/)
 {
@@ -261,11 +261,11 @@ static bool rna_Volume_save(Volume *volume, Main *bmain, ReportList *reports, co
   return BKE_volume_save(volume, bmain, reports, filepath);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_volume_grid(BlenderRNA *brna)
 {
@@ -743,6 +743,6 @@ void RNA_def_volume(BlenderRNA *brna)
   rna_def_volume(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

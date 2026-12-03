@@ -47,7 +47,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 static void displist_elem_free(DispList *dl)
 {
@@ -1758,4 +1758,4 @@ void BKE_displist_minmax(const ListBaseT<DispList> *dispbase, float min[3], floa
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

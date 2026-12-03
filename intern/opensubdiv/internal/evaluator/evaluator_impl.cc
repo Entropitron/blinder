@@ -34,7 +34,7 @@ using OpenSubdiv::Far::TopologyRefiner;
 using OpenSubdiv::Osd::PatchArray;
 using OpenSubdiv::Osd::PatchCoord;
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 // Array implementation which stores small data on stack (or, rather, in the class itself).
 template<typename T, int kNumMaxElementsOnStack> class StackOrHeapArray {
@@ -327,8 +327,8 @@ void EvalOutputAPI::evaluatePatchesLimit(const OpenSubdiv_PatchCoord *patch_coor
   }
 }
 
-void EvalOutputAPI::getPatchMap(blender::gpu::VertBuf *patch_map_handles,
-                                blender::gpu::VertBuf *patch_map_quadtree,
+void EvalOutputAPI::getPatchMap(blinder::gpu::VertBuf *patch_map_handles,
+                                blinder::gpu::VertBuf *patch_map_quadtree,
                                 int *min_patch_face,
                                 int *max_patch_face,
                                 int *max_depth,
@@ -407,7 +407,7 @@ bool EvalOutputAPI::hasVertexData() const
   return implementation_->hasVertexData();
 }
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv
 
 OpenSubdiv_Evaluator::OpenSubdiv_Evaluator()
     : eval_output(nullptr), patch_map(nullptr), patch_table(nullptr)
@@ -422,7 +422,7 @@ OpenSubdiv_Evaluator::~OpenSubdiv_Evaluator()
 }
 
 OpenSubdiv_Evaluator *openSubdiv_createEvaluatorFromTopologyRefiner(
-    blender::opensubdiv::TopologyRefinerImpl *topology_refiner,
+    blinder::opensubdiv::TopologyRefinerImpl *topology_refiner,
     eOpenSubdivEvaluator evaluator_type,
     OpenSubdiv_EvaluatorCache *evaluator_cache_descr)
 {
@@ -540,17 +540,17 @@ OpenSubdiv_Evaluator *openSubdiv_createEvaluatorFromTopologyRefiner(
     }
   }
   // Create OpenSubdiv's CPU side evaluator.
-  blender::opensubdiv::EvalOutputAPI::EvalOutput *eval_output = nullptr;
+  blinder::opensubdiv::EvalOutputAPI::EvalOutput *eval_output = nullptr;
 
   const bool use_gpu_evaluator = evaluator_type == OPENSUBDIV_EVALUATOR_GPU;
   if (use_gpu_evaluator) {
-    blender::opensubdiv::GpuEvalOutput::EvaluatorCache *evaluator_cache = nullptr;
+    blinder::opensubdiv::GpuEvalOutput::EvaluatorCache *evaluator_cache = nullptr;
     if (evaluator_cache_descr) {
-      evaluator_cache = static_cast<blender::opensubdiv::GpuEvalOutput::EvaluatorCache *>(
+      evaluator_cache = static_cast<blinder::opensubdiv::GpuEvalOutput::EvaluatorCache *>(
           evaluator_cache_descr->impl->eval_cache);
     }
 
-    eval_output = new blender::opensubdiv::GpuEvalOutput(vertex_stencils,
+    eval_output = new blinder::opensubdiv::GpuEvalOutput(vertex_stencils,
                                                          varying_stencils,
                                                          all_face_varying_stencils,
                                                          2,
@@ -558,16 +558,16 @@ OpenSubdiv_Evaluator *openSubdiv_createEvaluatorFromTopologyRefiner(
                                                          evaluator_cache);
   }
   else {
-    eval_output = new blender::opensubdiv::CpuEvalOutput(
+    eval_output = new blinder::opensubdiv::CpuEvalOutput(
         vertex_stencils, varying_stencils, all_face_varying_stencils, 2, patch_table);
   }
 
-  blender::opensubdiv::PatchMap *patch_map = new blender::opensubdiv::PatchMap(*patch_table);
+  blinder::opensubdiv::PatchMap *patch_map = new blinder::opensubdiv::PatchMap(*patch_table);
   // Wrap everything we need into an object which we control from our side.
   OpenSubdiv_Evaluator *evaluator = new OpenSubdiv_Evaluator();
   evaluator->type = evaluator_type;
 
-  evaluator->eval_output = new blender::opensubdiv::EvalOutputAPI(eval_output, patch_map);
+  evaluator->eval_output = new blinder::opensubdiv::EvalOutputAPI(eval_output, patch_map);
   evaluator->patch_map = patch_map;
   evaluator->patch_table = patch_table;
   // TODO(sergey): Look into whether we've got duplicated stencils arrays.

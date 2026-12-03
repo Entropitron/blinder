@@ -17,7 +17,7 @@
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 void template_colorspace_settings(Layout *layout, PointerRNA *ptr, const StringRefNull propname)
 {
@@ -84,4 +84,4 @@ void template_colormanaged_view_settings(Layout *layout,
   }
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

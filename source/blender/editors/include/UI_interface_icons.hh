@@ -13,7 +13,7 @@
 /* Required for #eIconSizes. */
 #include "DNA_ID_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct Collection;
 struct ID;
@@ -124,4 +124,4 @@ void icon_text_overlay_init_from_count(IconTextOverlay *text_overlay,
 void icon_ensure_deferred(const bContext *C, int icon_id, bool big);
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

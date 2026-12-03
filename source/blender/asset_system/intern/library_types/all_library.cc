@@ -17,7 +17,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"asset.library"};
 
@@ -130,4 +130,4 @@ void AllAssetLibrary::refresh_catalogs()
 
 }  // namespace asset_system
 
-}  // namespace blender
+}  // namespace blinder

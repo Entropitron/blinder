@@ -13,9 +13,9 @@
 #ifndef GPU_SHADER
 #  include "BLI_math_vector.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::math;
+using namespace blinder::math;
 
 #endif
 
@@ -92,5 +92,5 @@ struct [[host_shared]] DRWDebugDrawBuffer {
 /** \} */
 
 #ifndef GPU_SHADER
-}  // namespace blender
+}  // namespace blinder
 #endif

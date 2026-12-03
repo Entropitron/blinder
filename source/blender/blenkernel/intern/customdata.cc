@@ -71,7 +71,7 @@
 /* only for customdata_data_transfer_interp_normal_normals */
 #include "data_transfer_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* number of layers to add when growing a CustomData object */
 #define CUSTOMDATA_GROW 5
@@ -4723,7 +4723,7 @@ static void get_type_file_write_info(const eCustomDataType type,
 
 void CustomData_blend_write_prepare(CustomData &data, Vector<CustomDataLayer, 16> &layers_to_write)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   for (const CustomDataLayer &layer : Span(data.layers, data.totlayer)) {
     if (layer.flag & CD_FLAG_NOCOPY) {
       continue;
@@ -5105,4 +5105,4 @@ void CustomData_count_memory(const CustomData &data, const int totelem, MemoryCo
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

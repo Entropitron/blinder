@@ -35,7 +35,7 @@
 #include "draw_cache.hh"      /* own include */
 #include "draw_cache_impl.hh" /* own include */
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static void volume_batch_cache_clear(Volume *volume);
 
@@ -348,4 +348,4 @@ DRWVolumeGrid *DRW_volume_batch_cache_get_grid(Volume *volume,
   return (grid->texture != nullptr) ? grid : nullptr;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

@@ -33,7 +33,7 @@
 /** \name Update Loose Geometry
  * \{ */
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static void mesh_render_data_loose_geom_build(const MeshRenderData &mr, MeshBufferCache &cache)
 {
@@ -581,4 +581,4 @@ MeshRenderData mesh_render_data_create(Object &object,
 
 /** \} */
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

@@ -14,7 +14,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-namespace blender::locale {
+namespace blinder::locale {
 
 void init(const StringRef locale_full_name,   /* Local name. */
           const Vector<std::string> &domains, /* Application names. */
@@ -28,4 +28,4 @@ const char *full_name();
 std::string macos_user_locale();
 #endif
 
-}  // namespace blender::locale
+}  // namespace blinder::locale

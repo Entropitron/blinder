@@ -15,7 +15,7 @@
 #include "draw_subdivision.hh"
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static float evaluate_vertex_weight(const MDeformVert *dvert, const DRW_MeshWeightState *wstate)
 {
@@ -152,4 +152,4 @@ gpu::VertBufPtr extract_weights_subdiv(const MeshRenderData &mr,
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

@@ -14,7 +14,7 @@
 
 #include "RNA_types.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 enum class StringPatternMode {
   /** Only exact matches are allowed. */
@@ -86,4 +86,4 @@ class StringPattern {
 
 extern const EnumPropertyItem string_pattern_mode_items[];
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

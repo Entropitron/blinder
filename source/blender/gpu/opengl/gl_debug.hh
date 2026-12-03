@@ -16,7 +16,7 @@
 #  define GL_CHECK_RESOURCES(info)
 #endif
 
-namespace blender::gpu::debug {
+namespace blinder::gpu::debug {
 
 void raise_gl_error(const char *info);
 void check_gl_error(const char *info);
@@ -28,4 +28,4 @@ void init_gl_callbacks();
 
 void object_label(GLenum type, GLuint object, const char *name);
 
-}  // namespace blender::gpu::debug
+}  // namespace blinder::gpu::debug

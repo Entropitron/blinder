@@ -8,7 +8,7 @@
 
 #include "NOD_socket_items_name_util.hh"
 
-namespace blender::nodes::socket_items {
+namespace blinder::nodes::socket_items {
 
 std::string variable_name_find_short(StringRef src_name, FunctionRef<bool(StringRef)> exists_fn)
 {
@@ -63,4 +63,4 @@ std::string variable_name_validate(StringRef name)
   return result;
 }
 
-}  // namespace blender::nodes::socket_items
+}  // namespace blinder::nodes::socket_items

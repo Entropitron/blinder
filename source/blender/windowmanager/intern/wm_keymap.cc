@@ -52,7 +52,7 @@
 
 #include "ED_screen.hh"
 
-namespace blender {
+namespace blinder {
 
 struct wmKeyMapItemFind_Params {
   bool (*filter_fn)(const wmKeyMap *km, const wmKeyMapItem *kmi, void *user_data);
@@ -2311,4 +2311,4 @@ wmKeyMapItem *WM_keymap_item_find_match(wmKeyMap *km_base,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

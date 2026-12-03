@@ -54,7 +54,7 @@
 #include "transform.hh"
 #include "transform_orientations.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* *********************** TransSpace ************************** */
 
@@ -1600,4 +1600,4 @@ void ED_getTransformOrientationMatrix(const Main &bmain,
   }
 }
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

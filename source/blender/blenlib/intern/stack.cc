@@ -16,7 +16,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 #define USE_TOTELEM
 
@@ -258,4 +258,4 @@ bool BLI_stack_is_empty(const BLI_Stack *stack)
   return (stack->chunk_curr == nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder

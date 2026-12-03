@@ -8,7 +8,7 @@
 
 #include "NOD_value_elem_eval.hh"
 
-namespace blender::nodes::value_elem {
+namespace blinder::nodes::value_elem {
 
 std::optional<ElemVariant> get_elem_variant_for_socket_type(const eNodeSocketDatatype type)
 {
@@ -101,4 +101,4 @@ InverseElemEvalParams::InverseElemEvalParams(
 {
 }
 
-}  // namespace blender::nodes::value_elem
+}  // namespace blinder::nodes::value_elem

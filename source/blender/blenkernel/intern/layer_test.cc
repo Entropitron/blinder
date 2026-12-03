@@ -22,7 +22,7 @@
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 class ViewLayerTest : public bke::BlenderGTestBase {};
 
@@ -148,4 +148,4 @@ TEST_F(ViewLayerTest, aov_conflict)
   RE_engine_free(engine);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

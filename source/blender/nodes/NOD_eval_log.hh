@@ -51,7 +51,7 @@
 
 #include "DNA_node_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct SpaceNode;
 struct NodesModifierData;
@@ -541,4 +541,4 @@ class NodesEvalLog {
 
 }  // namespace nodes::eval_log
 
-}  // namespace blender
+}  // namespace blinder

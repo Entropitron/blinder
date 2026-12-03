@@ -22,7 +22,7 @@
 
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Meta Elements Transform Creation
@@ -144,4 +144,4 @@ TransConvertTypeInfo TransConvertType_MBall = {
     /*special_aftertrans_update*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

@@ -11,7 +11,7 @@
 
 #include <ostream>
 
-namespace blender {
+namespace blinder {
 
 AlignedIndexRanges split_index_range_by_alignment(const IndexRange range, const int64_t alignment)
 {
@@ -49,4 +49,4 @@ std::ostream &operator<<(std::ostream &stream, IndexRange range)
   return stream;
 }
 
-}  // namespace blender
+}  // namespace blinder

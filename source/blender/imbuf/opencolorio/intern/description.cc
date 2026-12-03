@@ -6,7 +6,7 @@
 
 #include "BLI_utildefines.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 std::string cleanup_description(const StringRef description)
 {
@@ -25,4 +25,4 @@ std::string cleanup_description(const StringRef description)
   return result;
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

@@ -28,7 +28,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"asset.catalog"};
 
@@ -758,4 +758,4 @@ bool AssetCatalogFilter::is_known(const CatalogID asset_catalog_id) const
 
 }  // namespace asset_system
 
-}  // namespace blender
+}  // namespace blinder

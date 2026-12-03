@@ -13,7 +13,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Collection;
 struct FreestyleLineStyle;
@@ -139,4 +139,4 @@ struct FreestyleConfig {
   ListBaseT<FreestyleLineSet> linesets = {nullptr, nullptr};
 };
 
-}  // namespace blender
+}  // namespace blinder

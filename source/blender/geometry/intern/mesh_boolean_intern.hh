@@ -15,7 +15,7 @@
 
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -82,4 +82,4 @@ int mesh_id_for_face(int face_id, const MeshOffsets &mesh_offsets);
 IndexRange vertex_range_for_face(int face_id, const MeshOffsets &mesh_offsets);
 
 }  // namespace geometry::boolean
-}  // namespace blender
+}  // namespace blinder

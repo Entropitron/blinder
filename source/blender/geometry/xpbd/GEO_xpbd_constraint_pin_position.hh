@@ -8,7 +8,7 @@
 #include "GEO_xpbd_constraint_distance.hh"
 #include "GEO_xpbd_constraint_set_templated.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 class PinPositionConstraintSet : public TemplatedConstraintSet<PinPositionConstraintSet> {
  private:
@@ -69,4 +69,4 @@ class PinPositionConstraintSet : public TemplatedConstraintSet<PinPositionConstr
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

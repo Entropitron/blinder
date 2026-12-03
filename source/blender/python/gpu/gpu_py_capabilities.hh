@@ -10,8 +10,8 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 [[nodiscard]] PyObject *bpygpu_capabilities_init();
 
-}  // namespace blender
+}  // namespace blinder

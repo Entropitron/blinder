@@ -11,7 +11,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct bArmature;
 struct BoneCollection;
@@ -71,4 +71,4 @@ void bonecolls_debug_list(const bArmature *armature);
 void bonecoll_unassign_and_free(bArmature *armature, BoneCollection *bcoll);
 
 }  // namespace animrig::internal
-}  // namespace blender
+}  // namespace blinder

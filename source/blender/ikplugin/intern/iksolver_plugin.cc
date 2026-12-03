@@ -31,7 +31,7 @@
 
 #include <cstring> /* memcpy */
 
-namespace blender {
+namespace blinder {
 
 #define USE_NONUNIFORM_SCALE
 
@@ -693,4 +693,4 @@ void iksolver_clear_data(bPose *pose)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

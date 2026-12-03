@@ -14,7 +14,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -35,4 +35,4 @@ Mesh *create_uv_sphere_mesh(float radius,
                             std::optional<StringRef> uv_map_id);
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

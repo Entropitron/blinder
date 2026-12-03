@@ -28,7 +28,7 @@
 
 #include "PRF_profile.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 static constexpr EnumPropertyItem input_type_item_fallback = {
     int(GeometryNodesInputType::Fallback), "FALLBACK", 0, "Fallback", "Fallback"};
@@ -239,4 +239,4 @@ std::shared_ptr<GeneratedTreeSrnaData> create_geometry_nodes_rna_for_modifier(
   return generated;
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

@@ -7,7 +7,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::unique_sorted_indices::tests {
+namespace blinder::unique_sorted_indices::tests {
 
 TEST(unique_sorted_indices, FindRangeEnd)
 {
@@ -86,4 +86,4 @@ TEST(unique_sorted_indices, FindContentRange)
   }
 }
 
-}  // namespace blender::unique_sorted_indices::tests
+}  // namespace blinder::unique_sorted_indices::tests

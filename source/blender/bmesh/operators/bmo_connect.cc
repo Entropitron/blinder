@@ -19,7 +19,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define VERT_INPUT 1
 
@@ -217,4 +217,4 @@ void bmo_connect_verts_exec(BMesh *bm, BMOperator *op)
       bm, op, op->slots_out, "edges.out", BM_EDGE, EDGE_OUT | EDGE_OUT_ADJ);
 }
 
-}  // namespace blender
+}  // namespace blinder

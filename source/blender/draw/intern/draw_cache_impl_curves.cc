@@ -48,7 +48,7 @@
 #include "draw_curves_private.hh" /* own include */
 #include "draw_hair_private.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 #define EDIT_CURVES_NURBS_CONTROL_POINT (1u)
 #define EDIT_CURVES_BEZIER_HANDLE (1u << 1)
@@ -1201,4 +1201,4 @@ void DRW_curves_batch_cache_create_requested(Object *ob)
   }
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

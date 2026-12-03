@@ -71,7 +71,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* ------------------------------------------------------------------- */
 /** \name Constraint Data Accessors
@@ -2773,4 +2773,4 @@ void POSE_OT_ik_clear(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

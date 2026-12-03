@@ -6,7 +6,7 @@
 
 #include "BLI_index_ranges_builder.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(index_ranges_builder, Empty)
 {
@@ -77,4 +77,4 @@ TEST(index_ranges_builder, Full)
   }
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

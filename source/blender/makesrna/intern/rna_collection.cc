@@ -22,7 +22,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_collection_color_items[] = {
     {COLLECTION_COLOR_NONE, "NONE", ICON_X, "None", "Assign no color tag to the collection"},
@@ -40,7 +40,7 @@ const EnumPropertyItem rna_enum_collection_color_items[] = {
 BLI_STATIC_ASSERT(ARRAY_SIZE(rna_enum_collection_color_items) - 2 == COLLECTION_COLOR_TOT,
                   "Collection color total is an invalid size");
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -71,7 +71,7 @@ BLI_STATIC_ASSERT(ARRAY_SIZE(rna_enum_collection_color_items) - 2 == COLLECTION_
 
 #  include "RNA_access.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_Collection_all_objects_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
@@ -473,7 +473,7 @@ static PointerRNA rna_CollectionImport_import_properties_get(PointerRNA *ptr)
 
   /* If the File Handler or Operator is missing, we allow the data to be accessible
    * as generic ID properties. */
-  blender::bke::FileHandlerType *fh = blender::bke::file_handler_find(data->fh_idname);
+  blinder::bke::FileHandlerType *fh = blinder::bke::file_handler_find(data->fh_idname);
   if (!fh) {
     return RNA_pointer_create_discrete(
         ptr->owner_id, RNA_IDPropertyWrapPtr, data->import_properties);
@@ -700,11 +700,11 @@ static void rna_CollectionExport_filepath_set(PointerRNA *ptr, const char *value
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 /* collection.objects */
 static void rna_def_collection_objects(BlenderRNA *brna, PropertyRNA *cprop)
@@ -1198,6 +1198,6 @@ void RNA_def_collections(BlenderRNA *brna)
   rna_def_collection_exporter_data(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

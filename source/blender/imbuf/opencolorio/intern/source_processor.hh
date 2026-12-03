@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 /**
  * Comment out all uniform statements. This avoids double declarations from the backend.
@@ -15,4 +15,4 @@ namespace blender::ocio {
  */
 void source_comment_out_uniforms(std::string &source);
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

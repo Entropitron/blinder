@@ -22,7 +22,7 @@
 #include "transform.hh"
 #include "transform_draw_cursors.hh" /* Own include. */
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 enum eArrowDirection {
   UP,
@@ -264,4 +264,4 @@ void transform_draw_cursor_draw(bContext *C,
   GPU_blend(GPU_BLEND_NONE);
 }
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

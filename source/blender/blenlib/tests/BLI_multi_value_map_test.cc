@@ -6,7 +6,7 @@
 #include "BLI_vector.hh"
 #include "testing/testing.h"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(multi_value_map, LookupNotExistant)
 {
@@ -142,4 +142,4 @@ TEST(multi_value_map, MutableItems)
   }
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

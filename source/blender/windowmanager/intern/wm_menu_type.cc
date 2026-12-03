@@ -24,7 +24,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static auto &get_menu_type_map()
 {
@@ -122,4 +122,4 @@ void WM_menutype_idname_visit_for_search(
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

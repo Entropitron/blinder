@@ -10,7 +10,7 @@
 
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -19,4 +19,4 @@ namespace geometry {
 Mesh *create_line_mesh(float3 start, float3 delta, int count);
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

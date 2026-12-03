@@ -13,7 +13,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Batch;
@@ -39,4 +39,4 @@ void gpu_batch_presets_register(gpu::Batch *preset_batch);
 void gpu_batch_storage_buffer_register(gpu::StorageBuf *preset_buffer);
 void gpu_batch_presets_exit();
 
-}  // namespace blender
+}  // namespace blinder

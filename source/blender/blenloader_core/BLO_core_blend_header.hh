@@ -8,7 +8,7 @@
 
 #include "BLO_core_bhead.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A low level blend file version number. Also see #decode_blender_header for how the first few
@@ -81,4 +81,4 @@ using BlenderHeaderVariant =
  */
 BlenderHeaderVariant BLO_readfile_blender_header_decode(FileReader *file);
 
-}  // namespace blender
+}  // namespace blinder

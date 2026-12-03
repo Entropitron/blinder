@@ -21,7 +21,7 @@
 #include "GPU_state.hh"
 #include "GPU_texture.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 struct ChangedRegion {
   int layer;
@@ -239,4 +239,4 @@ static void test_mipmap_partial_layered()
 }
 GPU_TEST(mipmap_partial_layered)
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

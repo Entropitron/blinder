@@ -15,7 +15,7 @@
 
 #include "../generic/py_capi_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_OPENVDB
 #  include "openvdb_capi.h"
@@ -98,4 +98,4 @@ PyObject *BPY_app_openvdb_struct()
   return ret;
 }
 
-}  // namespace blender
+}  // namespace blinder

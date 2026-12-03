@@ -9,7 +9,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct Collection;
 struct ColliderCache;
@@ -279,4 +279,4 @@ void BKE_sim_debug_data_remove_element(unsigned int hash);
 void BKE_sim_debug_data_clear();
 void BKE_sim_debug_data_clear_category(const char *category);
 
-}  // namespace blender
+}  // namespace blinder

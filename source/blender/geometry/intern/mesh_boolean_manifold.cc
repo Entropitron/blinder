@@ -51,7 +51,7 @@ using manifold::MeshGL;
 /* Using this for now for debug printing of materials. Can remove later. */
 #  include "DNA_material_types.h"
 
-namespace blender::geometry::boolean {
+namespace blinder::geometry::boolean {
 
 /* Some debug output functions. */
 
@@ -1918,6 +1918,6 @@ Mesh *mesh_boolean_manifold(Span<const Mesh *> meshes,
   return nullptr;
 }
 
-}  // namespace blender::geometry::boolean
+}  // namespace blinder::geometry::boolean
 
 #endif  // WITH_MANIFOLD

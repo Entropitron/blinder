@@ -37,7 +37,7 @@
 /** \name Delete Operator
  * \{ */
 
-namespace blender::ed::curves {
+namespace blinder::ed::curves {
 
 static bool active_attribute_poll(bContext *C)
 {
@@ -212,8 +212,8 @@ static void set_attribute_ui(bContext *C, wmOperator *op)
 
 void CURVES_OT_attribute_set(wmOperatorType *ot)
 {
-  using namespace blender::ed;
-  using namespace blender::ed::curves;
+  using namespace blinder::ed;
+  using namespace blinder::ed::curves;
   ot->name = "Set Attribute";
   ot->description = "Set values of the active attribute for selected elements";
   ot->idname = "CURVES_OT_attribute_set";
@@ -228,6 +228,6 @@ void CURVES_OT_attribute_set(wmOperatorType *ot)
   geometry::register_rna_properties_for_attribute_types(*ot->srna);
 }
 
-}  // namespace blender::ed::curves
+}  // namespace blinder::ed::curves
 
 /** \} */

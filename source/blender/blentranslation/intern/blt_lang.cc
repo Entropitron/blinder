@@ -39,7 +39,7 @@
 #  include "messages.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"translation"};
 
@@ -346,4 +346,4 @@ void BLT_lang_locale_explode(const char *locale,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

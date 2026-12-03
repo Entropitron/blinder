@@ -15,7 +15,7 @@
 
 #include "rna_internal.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_context_mode_items[] = {
     {CTX_MODE_EDIT_MESH, "EDIT_MESH", 0, "Mesh Edit", ""},
@@ -62,7 +62,7 @@ const EnumPropertyItem rna_enum_context_mode_items[] = {
 
 #  include "RE_engine.h"
 
-namespace blender {
+namespace blinder {
 
 static PointerRNA rna_Context_manager_get(PointerRNA *ptr)
 {
@@ -241,11 +241,11 @@ static Depsgraph *rna_Context_evaluated_depsgraph_get(bContext *C)
   return depsgraph;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_def_context(BlenderRNA *brna)
 {
@@ -381,6 +381,6 @@ void RNA_def_context(BlenderRNA *brna)
   RNA_def_function_return(func, parm);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

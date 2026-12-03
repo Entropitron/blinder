@@ -36,7 +36,7 @@
 
 #include "readfile.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"blend.validate"};
 
@@ -281,4 +281,4 @@ void BLO_main_validate_embedded_flag(Main *bmain, ReportList * /*reports*/)
   FOREACH_MAIN_ID_END;
 }
 
-}  // namespace blender
+}  // namespace blinder

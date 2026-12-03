@@ -10,7 +10,7 @@
 
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 
@@ -23,4 +23,4 @@ void unregister_graph(Depsgraph *depsgraph);
 Span<Depsgraph *> get_all_registered_graphs(Main *bmain);
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

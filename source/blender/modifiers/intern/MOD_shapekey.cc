@@ -21,7 +21,7 @@
 
 #include "UI_resources.hh"
 
-namespace blender {
+namespace blinder {
 
 static void deform_verts(ModifierData * /*md*/,
                          const ModifierEvalContext *ctx,
@@ -137,4 +137,4 @@ ModifierTypeInfo modifierType_ShapeKey = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

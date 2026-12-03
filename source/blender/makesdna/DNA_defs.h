@@ -57,7 +57,7 @@
 /* hrmf, we need a better include then this */
 #include "../blenlib/BLI_sys_types.hh" /* needed for int64_t only! */
 
-namespace blender {
+namespace blinder {
 
 /* non-id name variables should use this length */
 #define MAX_NAME 64
@@ -167,4 +167,4 @@ template<typename T> inline void shallow_swap(T &a, T &b)
 }
 
 }  // namespace dna
-}  // namespace blender
+}  // namespace blinder

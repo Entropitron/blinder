@@ -26,7 +26,7 @@
 #include "BLI_math_basis_types.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 template<typename T, typename AngleT> struct AxisAngleBase {
   using vec3_type = VecBase<T, 3>;
@@ -89,4 +89,4 @@ template<typename T, typename AngleT> struct AxisAngleBase {
 using AxisAngle = AxisAngleBase<float, AngleRadianBase<float>>;
 using AxisAngleCartesian = AxisAngleBase<float, AngleCartesianBase<float>>;
 
-}  // namespace blender::math
+}  // namespace blinder::math

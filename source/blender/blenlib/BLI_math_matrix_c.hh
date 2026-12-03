@@ -10,7 +10,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Init
@@ -586,4 +586,4 @@ void print_m4(const char *str, const float m[4][4]);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

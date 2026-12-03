@@ -18,7 +18,7 @@
 
 #include "NOD_node_declaration.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct SpaceNode;
@@ -172,4 +172,4 @@ void search_link_ops_for_declarations(GatherLinkSearchOpParams &params,
                                       Span<SocketDeclaration *> declarations);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

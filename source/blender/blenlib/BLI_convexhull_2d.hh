@@ -7,7 +7,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bli
@@ -45,4 +45,4 @@ float BLI_convexhull_aabb_fit_points_2d(Span<float2> points);
  */
 float2 BLI_convexhull_aabb_fit_points_2d_as_sincos(Span<float2> points);
 
-}  // namespace blender
+}  // namespace blinder

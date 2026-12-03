@@ -24,7 +24,7 @@
 
 #include "blendthumb.hh"
 
-namespace blender {
+namespace blinder {
 
 BLI_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endian systems")
 
@@ -183,4 +183,4 @@ eThumbStatus blendthumb_create_thumb_from_file(FileReader *rawfile, Thumbnail *t
   return BT_OK;
 }
 
-}  // namespace blender
+}  // namespace blinder

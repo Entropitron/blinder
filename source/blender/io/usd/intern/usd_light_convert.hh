@@ -6,7 +6,7 @@
 #include <pxr/usd/sdf/types.h>
 #include <pxr/usd/usd/common.h>
 
-namespace blender {
+namespace blinder {
 
 struct bNode;
 struct bNodeTree;
@@ -47,4 +47,4 @@ void dome_light_to_world_material(const USDImportParams &params,
                                   const pxr::UsdTimeCode time = 0.0);
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

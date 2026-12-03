@@ -32,7 +32,7 @@
 
 #include "WM_api.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 struct TransCustomDataNode {
   ui::View2DEdgePanData edgepan_data{};
@@ -425,4 +425,4 @@ TransConvertTypeInfo TransConvertType_Node = {
     /*special_aftertrans_update*/ special_aftertrans_update__node,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

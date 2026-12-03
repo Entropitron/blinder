@@ -42,7 +42,7 @@
 #include "DNA_listBase.h"
 #include "DNA_userdef_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct BlendWriter;
 struct Depsgraph;
@@ -1094,4 +1094,4 @@ void BKE_id_blend_write(BlendWriter *writer, ID *id);
  */
 void BKE_id_eval_properties_copy(ID *id_cow, ID *id);
 
-}  // namespace blender
+}  // namespace blinder

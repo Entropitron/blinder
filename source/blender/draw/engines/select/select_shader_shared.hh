@@ -11,7 +11,7 @@
 #include "GPU_shader_shared_utils.hh"
 
 #ifndef GPU_SHADER
-namespace blender::draw::select {
+namespace blinder::draw::select {
 #endif
 
 /* Matches eV3DSelectMode */
@@ -29,5 +29,5 @@ struct [[host_shared]] SelectInfoData {
 };
 
 #ifndef GPU_SHADER
-}  // namespace blender::draw::select
+}  // namespace blinder::draw::select
 #endif

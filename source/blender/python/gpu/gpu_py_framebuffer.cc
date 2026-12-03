@@ -29,7 +29,7 @@
 #include "gpu_py_framebuffer.hh" /* own include */
 #include "gpu_py_texture.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name gpu::FrameBuffer Common Utilities
@@ -965,4 +965,4 @@ PyObject *BPyGPUFrameBuffer_CreatePyObject(gpu::FrameBuffer *fb, bool shared_ref
 
 #undef PYGPU_FRAMEBUFFER_CHECK_OBJ
 
-}  // namespace blender
+}  // namespace blinder

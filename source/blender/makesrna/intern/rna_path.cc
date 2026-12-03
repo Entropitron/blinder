@@ -36,7 +36,7 @@
 
 #include <ranges>
 
-namespace blender {
+namespace blinder {
 
 int64_t RNAPath::hash() const
 {
@@ -1456,4 +1456,4 @@ std::pair<std::string, std::string> RNA_generate_keys_for_path_rename(
   return {old_key, new_key};
 }
 
-}  // namespace blender
+}  // namespace blinder

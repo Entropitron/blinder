@@ -19,7 +19,7 @@
 #include "NOD_geometry_nodes_closure_signature.hh"
 #include "NOD_node_in_compute_context.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 /**
  * Attempts to find a compute context that the closure is evaluated in. If none is found, null is
@@ -52,4 +52,4 @@ LinkedClosureSignatures gather_linked_origin_closure_signatures(
 std::optional<NodeInContext> find_origin_index_menu_switch(
     const SocketInContext &socket, bke::ComputeContextCache &compute_context_cache);
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

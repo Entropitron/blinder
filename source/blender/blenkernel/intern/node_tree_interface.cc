@@ -42,7 +42,7 @@
 #include "RNA_path.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke::node_interface {
 
@@ -767,7 +767,7 @@ static Span<bNodeTreeInterfaceItem *> item_children(bNodeTreeInterfaceItem &item
 
 }  // namespace bke::node_interface
 
-using namespace blender::bke::node_interface;
+using namespace blinder::bke::node_interface;
 
 StringRefNull bNodeTreeInterfaceSocket::name() const
 {
@@ -1807,13 +1807,13 @@ void bNodeTreeInterfaceItem::set_selected(const bool select)
   switch (this->item_type) {
     case NodeTreeInterfaceItemType::Panel: {
       bNodeTreeInterfacePanel *panel =
-          blender::bke::node_interface::get_item_as<bNodeTreeInterfacePanel>(this);
+          blinder::bke::node_interface::get_item_as<bNodeTreeInterfacePanel>(this);
       SET_FLAG_FROM_TEST(panel->flag, select, NODE_INTERFACE_PANEL_SELECT);
       break;
     }
     case NodeTreeInterfaceItemType::Socket: {
       bNodeTreeInterfaceSocket *socket =
-          blender::bke::node_interface::get_item_as<bNodeTreeInterfaceSocket>(this);
+          blinder::bke::node_interface::get_item_as<bNodeTreeInterfaceSocket>(this);
       SET_FLAG_FROM_TEST(socket->flag, select, NODE_INTERFACE_SOCKET_SELECT);
       break;
     }
@@ -2134,4 +2134,4 @@ void bNodeTreeInterface::reset_interface_changed()
   this->runtime->interface_changed_.store(false);
 }
 
-}  // namespace blender
+}  // namespace blinder

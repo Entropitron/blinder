@@ -44,7 +44,7 @@
 
 #include "armature_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 struct wmOperator;
 
@@ -106,7 +106,7 @@ static bool active_bone_collection_poll(bContext *C)
 
 static wmOperatorStatus bone_collection_add_exec(bContext *C, wmOperator * /*op*/)
 {
-  using namespace blender::animrig;
+  using namespace blinder::animrig;
 
   bArmature *armature = ED_armature_context(C);
 
@@ -1311,4 +1311,4 @@ void ARMATURE_OT_assign_to_collection(wmOperatorType *ot)
 
 /* ********************************************** */
 
-}  // namespace blender
+}  // namespace blinder

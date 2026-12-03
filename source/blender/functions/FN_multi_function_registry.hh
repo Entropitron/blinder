@@ -12,7 +12,7 @@
 
 #include "FN_multi_function.hh"
 
-namespace blender::fn::multi_function::registry {
+namespace blinder::fn::multi_function::registry {
 
 /**
  * Add a new multi-function to the registry. The #MultiFunction::name is used as identifier.
@@ -34,4 +34,4 @@ template<typename CreateFn> inline void add_new_cb(CreateFn &&create_fn)
  */
 const MultiFunction &lookup(UString id);
 
-}  // namespace blender::fn::multi_function::registry
+}  // namespace blinder::fn::multi_function::registry

@@ -8,7 +8,7 @@
 
 #include "FN_multi_function_procedure_optimization.hh"
 
-namespace blender::fn::multi_function::procedure_optimization {
+namespace blinder::fn::multi_function::procedure_optimization {
 
 void move_destructs_up(Procedure &procedure, Instruction &block_end_instr)
 {
@@ -78,4 +78,4 @@ void move_destructs_up(Procedure &procedure, Instruction &block_end_instr)
   }
 }
 
-}  // namespace blender::fn::multi_function::procedure_optimization
+}  // namespace blinder::fn::multi_function::procedure_optimization

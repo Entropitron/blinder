@@ -20,7 +20,7 @@
 
 #include "GPU_material.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Batch;
@@ -466,4 +466,4 @@ struct DRWContext {
 
 const DRWContext *DRW_context_get();
 
-}  // namespace blender
+}  // namespace blinder

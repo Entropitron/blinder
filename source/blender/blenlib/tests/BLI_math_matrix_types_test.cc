@@ -7,9 +7,9 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_math_matrix_types.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
-using namespace blender::math;
+using namespace blinder::math;
 
 TEST(math_matrix_types, DefaultConstructor)
 {
@@ -432,4 +432,4 @@ TEST(math_matrix_types, ViewMatrixNormalize)
   EXPECT_M4_NEAR(expect, mat, 1e-8f);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

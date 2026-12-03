@@ -78,7 +78,7 @@
 #include "buttons/interface_label_markdown.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 static CLG_LogRef LOG = {"ui"};
 
 /* prototypes. */
@@ -6976,4 +6976,4 @@ std::string button_get_link(const Button *button, bContext *C)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

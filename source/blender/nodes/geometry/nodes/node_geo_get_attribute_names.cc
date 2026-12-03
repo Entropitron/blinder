@@ -12,7 +12,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_get_attribute_names_cc {
+namespace blinder::nodes::node_geo_get_attribute_names_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -85,7 +85,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_register()
 {
-  static blender::bke::bNodeType ntype;
+  static blinder::bke::bNodeType ntype;
 
   geo_node_type_base(&ntype, "GeometryNodeGetAttributeNames"_ustr);
   ntype.ui_name = "Get Attribute Names";
@@ -94,8 +94,8 @@ static void node_register()
   ntype.geometry_node_execute = node_geo_exec;
   ntype.declare = node_declare;
   ntype.default_width = bke::NodeWidth::_160;
-  blender::bke::node_register_type(ntype);
+  blinder::bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_get_attribute_names_cc
+}  // namespace blinder::nodes::node_geo_get_attribute_names_cc

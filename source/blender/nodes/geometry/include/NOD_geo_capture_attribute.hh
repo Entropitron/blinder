@@ -10,7 +10,7 @@
 
 #include "BKE_customdata.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 struct CaptureAttributeItemsAccessor : public socket_items::SocketItemsAccessorDefaults {
   using ItemT = NodeGeometryAttributeCaptureItem;
@@ -102,4 +102,4 @@ struct CaptureAttributeItemsAccessor : public socket_items::SocketItemsAccessorD
   }
 };
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

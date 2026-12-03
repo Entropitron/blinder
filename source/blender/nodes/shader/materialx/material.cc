@@ -17,7 +17,7 @@
 
 #include "material.h"
 
-namespace blender::nodes::materialx {
+namespace blinder::nodes::materialx {
 
 class DefaultMaterialNodeParser : public NodeParser {
  public:
@@ -92,4 +92,4 @@ MaterialX::DocumentPtr export_to_materialx(const Depsgraph *depsgraph,
   return doc;
 }
 
-}  // namespace blender::nodes::materialx
+}  // namespace blinder::nodes::materialx

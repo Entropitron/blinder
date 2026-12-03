@@ -52,7 +52,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-namespace blender::nodes::eval_log {
+namespace blinder::nodes::eval_log {
 
 using bke::bNodeTreeZone;
 using bke::bNodeTreeZones;
@@ -1149,4 +1149,4 @@ void ContextualNodeTreeLogs::foreach_tree_log(FunctionRef<void(NodeTreeLog &)> c
   }
 }
 
-}  // namespace blender::nodes::eval_log
+}  // namespace blinder::nodes::eval_log

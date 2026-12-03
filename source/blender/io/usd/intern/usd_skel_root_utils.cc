@@ -15,7 +15,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -142,4 +142,4 @@ void create_skel_roots(pxr::UsdStageRefPtr stage, const USDExportParams &params)
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

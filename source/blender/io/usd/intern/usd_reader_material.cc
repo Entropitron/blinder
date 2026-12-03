@@ -42,7 +42,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -917,7 +917,7 @@ static IntermediateNode add_oneminus(bNodeTree *ntree, int column, NodePlacement
   oneminus.sock_input_name = "Value_001";
   oneminus.sock_output_name = "Value";
 
-  bNodeSocket *val_sock = blender::bke::node_find_socket(*oneminus.node, SOCK_IN, "Value"_ustr);
+  bNodeSocket *val_sock = blinder::bke::node_find_socket(*oneminus.node, SOCK_IN, "Value"_ustr);
   val_sock->default_value_typed<bNodeSocketValueFloat>()->value = 1.0f;
 
   return oneminus;
@@ -1566,4 +1566,4 @@ Material *find_existing_material(const pxr::SdfPath &usd_mat_path,
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Split all faces that match `filter_fn`.
@@ -18,4 +18,4 @@ namespace blender {
  */
 void BM_mesh_separate_faces(BMesh *bm, BMFaceFilterFunc filter_fn, void *user_data);
 
-}  // namespace blender
+}  // namespace blinder

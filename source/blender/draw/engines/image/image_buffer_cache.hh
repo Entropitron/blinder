@@ -14,7 +14,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-namespace blender::image_engine {
+namespace blinder::image_engine {
 
 struct FloatImageBuffer {
   ImBuf *source_buffer = nullptr;
@@ -132,4 +132,4 @@ struct FloatBufferCache {
   }
 };
 
-}  // namespace blender::image_engine
+}  // namespace blinder::image_engine

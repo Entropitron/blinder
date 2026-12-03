@@ -23,7 +23,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -583,4 +583,4 @@ void USDAbstractWriter::add_to_prim_map(const pxr::SdfPath &usd_path, const ID *
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

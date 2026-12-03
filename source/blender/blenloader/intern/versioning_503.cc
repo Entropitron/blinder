@@ -57,13 +57,13 @@
 
 // #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 // static CLG_LogRef LOG = {"blend.doversion"};
 
 static void do_version_set_grease_pencil_colors_options_to_inputs(bNodeTree &ntree, bNode &node)
 {
-  if (blender::bke::node_find_socket(node, SOCK_IN, "Mode"_ustr)) {
+  if (blinder::bke::node_find_socket(node, SOCK_IN, "Mode"_ustr)) {
     return;
   }
   bNodeSocket &socket = version_node_add_socket(ntree, node, SOCK_IN, "NodeSocketMenu", "Mode");
@@ -72,7 +72,7 @@ static void do_version_set_grease_pencil_colors_options_to_inputs(bNodeTree &ntr
 
 static void do_version_set_grease_pencil_depth_options_to_inputs(bNodeTree &ntree, bNode &node)
 {
-  if (blender::bke::node_find_socket(node, SOCK_IN, "Depth Order"_ustr)) {
+  if (blinder::bke::node_find_socket(node, SOCK_IN, "Depth Order"_ustr)) {
     return;
   }
   bNodeSocket &socket = version_node_add_socket(
@@ -88,7 +88,7 @@ static void do_version_merge_layers_options_to_inputs(bNodeTree &ntree, bNode &n
 
   auto &storage = *reinterpret_cast<NodeGeometryMergeLayers *>(node.storage);
 
-  if (blender::bke::node_find_socket(node, SOCK_IN, "Mode"_ustr)) {
+  if (blinder::bke::node_find_socket(node, SOCK_IN, "Mode"_ustr)) {
     return;
   }
   bNodeSocket &socket = version_node_add_socket(ntree, node, SOCK_IN, "NodeSocketMenu", "Mode");
@@ -749,4 +749,4 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

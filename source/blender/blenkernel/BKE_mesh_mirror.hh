@@ -8,7 +8,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct Mesh;
@@ -35,4 +35,4 @@ Mesh *BKE_mesh_mirror_apply_mirror_on_axis_for_modifier(MirrorModifierData *mmd,
                                                         int **r_vert_merge_map,
                                                         int *r_vert_merge_map_len);
 
-}  // namespace blender
+}  // namespace blinder

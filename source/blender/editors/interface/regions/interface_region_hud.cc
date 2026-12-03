@@ -36,7 +36,7 @@
 #include "GPU_framebuffer.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Utilities
@@ -486,4 +486,4 @@ ARegion *ED_area_type_hud_redo_region_find(const ScrArea *area, const ARegion *h
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

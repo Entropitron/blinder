@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 /**
  * Extend RNA types with C-API defined methods, properties and types.
@@ -19,4 +19,4 @@ namespace blender {
  */
 void BPY_rna_types_extend_capi(PyObject *bpy_types);
 
-}  // namespace blender
+}  // namespace blinder

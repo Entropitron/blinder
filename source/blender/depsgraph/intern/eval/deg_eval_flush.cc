@@ -51,7 +51,7 @@
  * catch usage of invalid state. */
 #undef INVALIDATE_ON_FLUSH
 
-namespace blender::deg {
+namespace blinder::deg {
 
 enum {
   ID_STATE_NONE = 0,
@@ -100,7 +100,7 @@ inline void flush_schedule_entrypoints(Depsgraph *graph, FlushQueue *queue)
   for (OperationNode *op_node : graph->entry_tags) {
     queue->push_back(op_node);
     op_node->scheduled = true;
-    DEG_DEBUG_PRINTF((::blender::Depsgraph *)graph,
+    DEG_DEBUG_PRINTF((::blinder::Depsgraph *)graph,
                      EVAL,
                      "Operation is entry point for update: %s\n",
                      op_node->identifier().c_str());
@@ -207,7 +207,7 @@ void flush_editors_id_update(Depsgraph *graph, const DEGEditorUpdateContext *upd
     if (id_node->custom_flags != ID_STATE_MODIFIED) {
       continue;
     }
-    DEG_graph_id_type_tag(reinterpret_cast<::blender::Depsgraph *>(graph),
+    DEG_graph_id_type_tag(reinterpret_cast<::blinder::Depsgraph *>(graph),
                           GS(id_node->id_orig->name));
     /* TODO(sergey): Do we need to pass original or evaluated ID here? */
     ID *id_orig = id_node->id_orig;
@@ -221,7 +221,7 @@ void flush_editors_id_update(Depsgraph *graph, const DEGEditorUpdateContext *upd
       BLI_assert(factory != nullptr);
       id_cow->recalc |= factory->id_recalc_tag();
     }
-    DEG_DEBUG_PRINTF((blender::Depsgraph *)graph,
+    DEG_DEBUG_PRINTF((blinder::Depsgraph *)graph,
                      EVAL,
                      "Accumulated recalc bits for %s: %u\n",
                      id_orig->name,
@@ -325,7 +325,7 @@ void deg_graph_flush_updates(Depsgraph *graph)
   /* Prepare update context for editors. */
   DEGEditorUpdateContext update_ctx;
   update_ctx.bmain = bmain;
-  update_ctx.depsgraph = reinterpret_cast<::blender::Depsgraph *>(graph);
+  update_ctx.depsgraph = reinterpret_cast<::blinder::Depsgraph *>(graph);
   update_ctx.scene = graph->scene;
   update_ctx.view_layer = graph->view_layer;
   /* Do actual flush. */
@@ -359,4 +359,4 @@ void deg_graph_clear_tags(Depsgraph *graph)
   graph->time_source->tagged_for_update = false;
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

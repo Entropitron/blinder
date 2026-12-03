@@ -18,7 +18,7 @@
 
 #include "DNA_ID.h"
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct ARegionType;
@@ -954,4 +954,4 @@ struct FileHandler {
   bke::FileHandlerType *type = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

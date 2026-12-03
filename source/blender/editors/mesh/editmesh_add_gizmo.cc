@@ -41,7 +41,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Helper Functions
@@ -407,4 +407,4 @@ void MESH_OT_primitive_cube_add_gizmo(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

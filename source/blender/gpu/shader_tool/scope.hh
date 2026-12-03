@@ -14,7 +14,7 @@
 
 #include <cassert>
 
-namespace blender::gpu::shader::parser {
+namespace blinder::gpu::shader::parser {
 
 struct ScopeParser;
 
@@ -539,4 +539,4 @@ struct Scope {
   }
 };
 
-}  // namespace blender::gpu::shader::parser
+}  // namespace blinder::gpu::shader::parser

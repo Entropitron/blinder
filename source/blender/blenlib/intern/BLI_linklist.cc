@@ -21,7 +21,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 int BLI_linklist_count(const LinkNode *list)
 {
@@ -339,4 +339,4 @@ LinkNode *BLI_linklist_sort_r(LinkNode *list,
   return list;
 }
 
-}  // namespace blender
+}  // namespace blinder

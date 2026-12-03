@@ -16,7 +16,7 @@
 
 #include "DNA_sequence_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct Strip;
 struct StripModifierData;
@@ -62,4 +62,4 @@ class StripBackup {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

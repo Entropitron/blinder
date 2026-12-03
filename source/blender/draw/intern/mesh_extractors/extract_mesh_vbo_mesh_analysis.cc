@@ -26,7 +26,7 @@
 
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static void axis_from_enum_v3(float v[3], const char axis)
 {
@@ -591,4 +591,4 @@ gpu::VertBufPtr extract_mesh_analysis(const MeshRenderData &mr, const float4x4 &
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

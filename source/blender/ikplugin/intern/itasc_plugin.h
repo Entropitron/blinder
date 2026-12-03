@@ -10,7 +10,7 @@
 
 #include "ikplugin_api.h"
 
-namespace blender {
+namespace blinder {
 
 void itasc_initialize_tree(struct Depsgraph *depsgraph,
                            struct Scene *scene,
@@ -27,4 +27,4 @@ void itasc_clear_cache(struct bPose *pose);
 void itasc_update_param(struct bPose *pose);
 void itasc_test_constraint(struct Object *ob, struct bConstraint *cons);
 
-}  // namespace blender
+}  // namespace blinder

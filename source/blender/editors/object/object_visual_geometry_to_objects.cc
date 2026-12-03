@@ -44,7 +44,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /** Sets the transform of the object to a specific matrix. */
 static void set_local_object_transform(Object &ob, const float4x4 &transform)
@@ -541,4 +541,4 @@ void OBJECT_OT_visual_geometry_to_objects(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

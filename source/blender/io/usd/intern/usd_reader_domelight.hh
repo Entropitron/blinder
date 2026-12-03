@@ -9,7 +9,7 @@
 #include <pxr/usd/usdLux/domeLight.h>
 #include <pxr/usd/usdLux/domeLight_1.h>
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct Scene;
@@ -39,4 +39,4 @@ class USDDomeLightReader : public USDPrimReader {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -23,7 +23,7 @@
 #include <sstream>
 #include <string>
 
-namespace blender::gpu::shader {
+namespace blinder::gpu::shader {
 
 struct GPUCodegenCreateInfo : ShaderCreateInfo {
   struct NameBuffer {
@@ -106,4 +106,4 @@ class GPUCodegen {
   GPUGraphOutput graph_serialize(GPUNodeTag tree_tag);
 };
 
-}  // namespace blender::gpu::shader
+}  // namespace blinder::gpu::shader

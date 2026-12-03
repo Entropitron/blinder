@@ -8,7 +8,7 @@
 #include "GEO_xpbd_constraint_coloring_utils.hh"
 #include "GEO_xpbd_constraint_set_templated.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 /** Aligns rotations of two consecutive rods based on a rest rotation. */
 class RodBendAndTwistConstraintSet : public TemplatedConstraintSet<RodBendAndTwistConstraintSet> {
@@ -92,4 +92,4 @@ class RodBendAndTwistConstraintSet : public TemplatedConstraintSet<RodBendAndTwi
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

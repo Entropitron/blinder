@@ -10,7 +10,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 /* BMO functions */
 
@@ -362,4 +362,4 @@ void BM_mesh_delete_hflag_context(BMesh *bm, const char hflag, const int type)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

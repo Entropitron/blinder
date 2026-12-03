@@ -44,7 +44,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define SUBD_SMOOTH_MAX 4.0f
 #define SUBD_CUTS_MAX 500
@@ -780,4 +780,4 @@ void MESH_OT_loopcut(wmOperatorType *ot)
 #endif
 }
 
-}  // namespace blender
+}  // namespace blinder

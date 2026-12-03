@@ -15,7 +15,7 @@
 
 namespace bsl {
 
-using namespace blender::gpu::shader::parser;
+using namespace blinder::gpu::shader::parser;
 
 enum class ResourceType {
   NONE = 0,

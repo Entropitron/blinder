@@ -18,7 +18,7 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Needed so printing `--help` doesn't cause a naming collision with:
@@ -382,4 +382,4 @@ void BLI_args_parse(bArgs *ba, int pass, BA_ArgCallback default_cb, void *defaul
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

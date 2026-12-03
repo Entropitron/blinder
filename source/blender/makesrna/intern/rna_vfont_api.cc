@@ -15,7 +15,7 @@
 
 #ifdef RNA_RUNTIME
 
-namespace blender {
+namespace blinder {
 
 #  include "DNA_vfont_types.h"
 
@@ -46,11 +46,11 @@ static void rna_VectorFont_unpack(VFont *vfont, Main *bmain, ReportList *reports
   BKE_packedfile_unpack_vfont(bmain, reports, vfont, ePF_FileStatus(method));
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_vfont(StructRNA *srna)
 {
@@ -67,6 +67,6 @@ void RNA_api_vfont(StructRNA *srna)
       func, "method", rna_enum_unpack_method_items, PF_USE_LOCAL, "method", "How to unpack");
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

@@ -23,7 +23,7 @@
 #  include "BKE_context.hh"
 #  include "BKE_object.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_camera_view_frame(Camera *camera,
                                   Scene *scene,
@@ -42,11 +42,11 @@ static void rna_camera_view_frame(Camera *camera,
   copy_v3_v3(r_vec4, vec[3]);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_camera(StructRNA *srna)
 {
@@ -85,6 +85,6 @@ void RNA_api_camera(StructRNA *srna)
   RNA_def_function_output(func, parm);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

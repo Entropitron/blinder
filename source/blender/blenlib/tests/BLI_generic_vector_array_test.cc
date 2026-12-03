@@ -6,7 +6,7 @@
 
 #include "BLI_generic_vector_array.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 class GenericVectorArrayTest : public testing::Test {
  public:
@@ -50,4 +50,4 @@ TEST_F(GenericVectorArrayTest, Extend)
   EXPECT_EQ(vector_array[2].size(), 0);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

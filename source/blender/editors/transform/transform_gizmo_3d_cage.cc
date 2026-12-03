@@ -29,7 +29,7 @@
 #include "transform.hh"
 #include "transform_gizmo.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Scale Cage Gizmo
@@ -228,4 +228,4 @@ void VIEW3D_GGT_xform_cage(wmGizmoGroupType *gzgt)
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

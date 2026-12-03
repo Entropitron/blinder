@@ -38,7 +38,7 @@
 #include <cassert>
 #include <iostream>
 
-namespace blender::gpu::shader::parser {
+namespace blinder::gpu::shader::parser {
 
 struct MutableString {
   std::string str_;
@@ -470,4 +470,4 @@ struct IntermediateForm : MutableString, Parser<LexerFn, ParserFn> {
   }
 };
 
-}  // namespace blender::gpu::shader::parser
+}  // namespace blinder::gpu::shader::parser

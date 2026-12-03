@@ -12,7 +12,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 struct ReportList;
 
@@ -25,4 +25,4 @@ void BPY_report_capture_record(const ReportList *reports, const char *source);
 extern PyMethodDef BPY_report_capture_set_def;
 extern PyMethodDef BPY_report_capture_drain_def;
 
-}  // namespace blender
+}  // namespace blinder

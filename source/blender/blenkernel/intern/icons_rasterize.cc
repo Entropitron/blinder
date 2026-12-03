@@ -18,7 +18,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 struct UserRasterInfo {
   int pt[3][2];
@@ -142,4 +142,4 @@ void BKE_icon_geom_invert_lightness(Icon_Geom *geom)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

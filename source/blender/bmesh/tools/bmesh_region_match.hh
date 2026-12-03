@@ -12,7 +12,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Take a face-region and return a list of matching face-regions.
@@ -25,4 +25,4 @@ int BM_mesh_region_match(BMesh *bm,
                          uint faces_region_len,
                          ListBaseT<LinkData> *r_face_regions);
 
-}  // namespace blender
+}  // namespace blinder

@@ -34,7 +34,7 @@
 #include "draw_hair_private.hh"
 #include "draw_shader.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 using CurvesInfosBuf = UniformBuffer<CurvesInfos>;
 
@@ -565,4 +565,4 @@ gpu::Batch *curves_sub_pass_setup(PassSimple::Sub &ps,
   return curves_sub_pass_setup_implementation(ps, scene, ob, r_error, gpu_material);
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

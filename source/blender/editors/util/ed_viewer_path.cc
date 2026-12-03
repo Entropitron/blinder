@@ -34,7 +34,7 @@
 
 #include "WM_api.hh"
 
-namespace blender::ed::viewer_path {
+namespace blinder::ed::viewer_path {
 
 using bke::bNodeTreeZone;
 using bke::bNodeTreeZones;
@@ -579,4 +579,4 @@ bNode *find_geometry_nodes_viewer(const ViewerPath &viewer_path, SpaceNode &snod
   return nullptr;
 }
 
-}  // namespace blender::ed::viewer_path
+}  // namespace blinder::ed::viewer_path

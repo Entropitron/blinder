@@ -16,7 +16,7 @@
 #include <type_traits>
 #include <variant>
 
-namespace blender {
+namespace blinder {
 
 #ifdef __cplusplus
 namespace bke {
@@ -800,4 +800,4 @@ struct IdAdtTemplate {
   AnimData *adt = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

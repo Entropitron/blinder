@@ -10,7 +10,7 @@
 
 #include "BLI_vector_set.hh"
 
-namespace blender {
+namespace blinder {
 
 enum eSeqRippleFlag : int;
 
@@ -103,4 +103,4 @@ rctf sequencer_clamped_view_bounds_get(const bContext *C, ARegion *region);
 void operator_properties_ripple(wmOperatorType *ot, eSeqRippleFlag options);
 
 }  // namespace ed::vse
-}  // namespace blender
+}  // namespace blinder

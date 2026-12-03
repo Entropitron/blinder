@@ -15,7 +15,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 enum {
   CMP_CLOSE = 0,
@@ -99,7 +99,7 @@ static void merge_uvs_for_vertex(const Span<int> loops_for_vert, Span<float2 *> 
 
 void BKE_mesh_merge_customdata_for_apply_modifier(Mesh *mesh)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   if (mesh->corners_num == 0) {
     return;
   }
@@ -140,4 +140,4 @@ void BKE_mesh_merge_customdata_for_apply_modifier(Mesh *mesh)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

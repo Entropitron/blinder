@@ -20,7 +20,7 @@
 #include "BKE_blender_user_menu.hh"
 #include "BKE_idprop.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Menu Type
@@ -106,4 +106,4 @@ void BKE_blender_user_menu_item_free_list(ListBaseT<bUserMenuItem> *lb)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

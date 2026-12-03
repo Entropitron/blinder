@@ -19,7 +19,7 @@
 #include "UI_interface.hh"
 #include "UI_view2d.hh"
 
-namespace blender {
+namespace blinder {
 
 bool ED_region_overlap_isect_x(const ARegion *region, const int event_x)
 {
@@ -226,4 +226,4 @@ ARegion *ED_area_find_region_xy_visual(const ScrArea *area,
   return nullptr;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -21,7 +21,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 const BMAllocTemplate bm_mesh_allocsize_default = {512, 1024, 2048, 512};
 const BMAllocTemplate bm_mesh_chunksize_default = {512, 1024, 2048, 512};
@@ -1365,4 +1365,4 @@ void BM_mesh_vert_coords_apply_with_mat4(BMesh *bm,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

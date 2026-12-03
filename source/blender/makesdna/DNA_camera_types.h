@@ -17,7 +17,7 @@
 #include "DNA_image_types.h"
 #include "DNA_movieclip_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct Object;
@@ -273,4 +273,4 @@ struct Camera {
 
 /* **************** CAMERA ********************* */
 
-}  // namespace blender
+}  // namespace blinder

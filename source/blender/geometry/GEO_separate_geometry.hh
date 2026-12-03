@@ -15,7 +15,7 @@
 
 #include "FN_field.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * Returns the parts of the geometry that are on the selection for the given domain. If the domain
@@ -29,4 +29,4 @@ void separate_geometry(bke::GeometrySet &geometry_set,
                        const bke::AttributeFilter &attribute_filter,
                        bool &r_is_error);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

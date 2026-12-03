@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace blender::gpu::shader {
+namespace blinder::gpu::shader {
 using namespace std;
 using namespace shader::parser;
 using namespace shader::parser::ast;
@@ -841,4 +841,4 @@ void SourceProcessor::lower_resource_macro_placeholder_ast(Parser &parser)
   }
 }
 
-}  // namespace blender::gpu::shader
+}  // namespace blinder::gpu::shader

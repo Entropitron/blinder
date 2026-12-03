@@ -16,7 +16,7 @@
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_bundle_signature.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 bool operator==(const BundleSignature &a, const BundleSignature &b)
 {
@@ -536,4 +536,4 @@ std::optional<bke::SocketValueVariant> BundleItemValue::as_socket_value(
   return copy;
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

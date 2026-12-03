@@ -7,7 +7,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct Brush;
 struct ColorBand;
@@ -84,4 +84,4 @@ void BKE_texture_get_value(struct Tex *texture,
  */
 void BKE_texture_fetch_images_for_pool(struct Tex *texture, struct ImagePool *pool);
 
-}  // namespace blender
+}  // namespace blinder

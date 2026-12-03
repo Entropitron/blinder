@@ -23,7 +23,7 @@
 
 #include "BKE_ccg.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 namespace bke::subdiv {
@@ -381,4 +381,4 @@ inline int grid_xy_to_vert(const CCGKey &key, const int grid, const int x, const
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -25,7 +25,7 @@
 #include <atomic>
 #include <cstdint>
 
-namespace blender::draw {
+namespace blinder::draw {
 
 class Manager;
 
@@ -272,4 +272,4 @@ class View {
   void frustum_culling_sphere_calc(int view_id);
 };
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

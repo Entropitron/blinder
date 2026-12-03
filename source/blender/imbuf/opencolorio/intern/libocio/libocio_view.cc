@@ -4,7 +4,7 @@
 
 #include "libocio_view.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 int LibOCIOView::max_nits() const
 {
@@ -31,4 +31,4 @@ int LibOCIOView::max_nits() const
   return value > 0 ? value : 0;
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

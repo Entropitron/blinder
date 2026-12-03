@@ -28,7 +28,7 @@
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_speaker(BlenderRNA *brna)
 {
@@ -172,6 +172,6 @@ void RNA_def_speaker(BlenderRNA *brna)
   rna_def_speaker(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

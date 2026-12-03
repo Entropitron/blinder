@@ -26,7 +26,7 @@
 
 #include "IO_csv.hh"
 
-namespace blender::io::csv {
+namespace blinder::io::csv {
 
 struct ColumnInfo {
   StringRef name;
@@ -366,4 +366,4 @@ PointCloud *import_csv_as_pointcloud(const CSVImportParams &import_params)
   return pointcloud;
 }
 
-}  // namespace blender::io::csv
+}  // namespace blinder::io::csv

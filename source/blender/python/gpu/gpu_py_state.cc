@@ -30,7 +30,7 @@
 #define PYDOC_DEPTHTEST_LITERAL \
   "Literal['NONE', 'ALWAYS', 'LESS', 'LESS_EQUAL', 'EQUAL', 'GREATER', 'GREATER_EQUAL']"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Helper Functions
@@ -715,4 +715,4 @@ PyObject *bpygpu_state_init()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

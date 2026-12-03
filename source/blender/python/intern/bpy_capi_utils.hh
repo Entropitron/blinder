@@ -12,7 +12,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 #if PY_VERSION_HEX < 0x030d0000
 #  error "Python 3.13 or greater is required, you'll need to update your Python."
@@ -70,4 +70,4 @@ extern bool bpy_context_set_allow_null(struct bContext *C, PyGILState_STATE *gil
  */
 extern void bpy_context_clear(struct bContext *C, const PyGILState_STATE *gilstate);
 
-}  // namespace blender
+}  // namespace blinder

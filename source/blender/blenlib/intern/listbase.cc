@@ -27,7 +27,7 @@
 #define LISTBASE_FOREACH_BACKWARD(type, var, list) \
   for (type var = (type)((list)->last_); var != nullptr; var = (type)(((Link *)(var))->prev))
 
-namespace blender {
+namespace blinder {
 
 void BLI_movelisttolist(ListBase *dst, ListBase *src)
 {
@@ -948,4 +948,4 @@ LinkData *BLI_genericNodeN(void *data)
   return ld;
 }
 
-}  // namespace blender
+}  // namespace blinder

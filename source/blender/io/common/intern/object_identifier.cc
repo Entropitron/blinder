@@ -7,7 +7,7 @@
 
 #include "BKE_duplilist.hh"
 
-namespace blender::io {
+namespace blinder::io {
 
 ObjectIdentifier::ObjectIdentifier(Object *object,
                                    Object *duplicated_by,
@@ -71,4 +71,4 @@ bool operator==(const ObjectIdentifier &obj_ident_a, const ObjectIdentifier &obj
   return obj_ident_a.persistent_id == obj_ident_b.persistent_id;
 }
 
-}  // namespace blender::io
+}  // namespace blinder::io

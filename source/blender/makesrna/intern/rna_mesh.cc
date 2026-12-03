@@ -23,7 +23,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_mesh_delimit_mode_items[] = {
     {BMO_DELIM_NORMAL, "NORMAL", 0, "Normal", "Delimit by face directions"},
@@ -97,7 +97,7 @@ static const EnumPropertyItem rna_enum_mesh_remesh_mode_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -128,7 +128,7 @@ static const EnumPropertyItem rna_enum_mesh_remesh_mode_items[] = {
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Generic Helpers
@@ -2012,11 +2012,11 @@ static bool rna_Mesh_materials_override_apply(Main *bmain,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name RNA Mesh Definition
@@ -3418,7 +3418,7 @@ void RNA_def_mesh(BlenderRNA *brna)
   rna_def_mloopcol(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif
 

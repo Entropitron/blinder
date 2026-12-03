@@ -25,7 +25,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep */
 
-namespace blender::index_mask {
+namespace blinder::index_mask {
 
 /**
  * Number of expression terms which don't require extra allocations in some places.
@@ -1348,4 +1348,4 @@ const Expr &ExprBuilder::term_to_expr(const Term &term)
   return expr;
 }
 
-}  // namespace blender::index_mask
+}  // namespace blinder::index_mask

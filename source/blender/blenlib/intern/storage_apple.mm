@@ -16,7 +16,7 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Extended file attribute used by OneDrive to mark placeholder files. */
 static const char *ONEDRIVE_RECALLONOPEN_ATTRIBUTE = "com.microsoft.OneDrive.RecallOnOpen";
@@ -206,4 +206,4 @@ bool BLI_change_working_dir(const char *dir)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

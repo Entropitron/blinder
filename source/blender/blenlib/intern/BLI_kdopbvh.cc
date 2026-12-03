@@ -38,7 +38,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* used for iterative_raycast */
 // #define USE_SKIP_LINKS
@@ -2396,4 +2396,4 @@ int BLI_bvhtree_find_nearest_projected(const BVHTree *tree,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

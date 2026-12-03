@@ -12,7 +12,7 @@
 
 #include <pxr/usd/usdGeom/camera.h>
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 
@@ -40,4 +40,4 @@ class USDCameraReader : public USDXformReader {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

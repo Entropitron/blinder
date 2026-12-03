@@ -65,9 +65,9 @@
 #include <cstdint>
 #include <sstream>
 
-namespace blender::draw {
-using namespace blender::draw;
-using namespace blender::draw::command;
+namespace blinder::draw {
+using namespace blinder::draw;
+using namespace blinder::draw::command;
 
 using DispatchIndirectBuf = draw::StorageBuffer<DispatchCommand>;
 using DrawIndirectBuf = draw::StorageBuffer<DrawCommand, true>;
@@ -528,7 +528,7 @@ template<typename DrawCommandBufType> class Pass : public detail::PassBase<DrawC
     this->draw_commands_buf_.clear();
     this->is_empty_ = true;
   }
-};  // namespace blender::draw
+};  // namespace blinder::draw
 
 }  // namespace detail
 
@@ -1691,4 +1691,4 @@ template<class T> inline void PassBase<T>::texture_copy(gpu::Texture *src, gpu::
 /** \} */
 
 }  // namespace detail
-}  // namespace blender::draw
+}  // namespace blinder::draw

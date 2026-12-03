@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct SpaceText;
@@ -48,4 +48,4 @@ const char *ED_text_format_comment_line_prefix(Text *text);
 
 bool ED_text_is_syntax_highlight_supported(Text *text);
 
-}  // namespace blender
+}  // namespace blinder

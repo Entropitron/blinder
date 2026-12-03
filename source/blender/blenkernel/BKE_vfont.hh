@@ -8,7 +8,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bke
@@ -172,4 +172,4 @@ bool BKE_vfont_to_curve_nubase(Object *ob, eEditFontMode mode, ListBaseT<Nurb> *
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

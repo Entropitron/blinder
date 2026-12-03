@@ -35,7 +35,7 @@
 #include "intern/node/deg_node_operation.hh"
 #include "intern/node/deg_node_time.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace deg {
 
@@ -359,4 +359,4 @@ uint64_t DEG_get_update_count(const Depsgraph *depsgraph)
   return deg_graph->update_count;
 }
 
-}  // namespace blender
+}  // namespace blinder

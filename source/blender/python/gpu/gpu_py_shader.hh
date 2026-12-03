@@ -11,7 +11,7 @@
 #include <Python.h>
 struct GPUShaderCreateInfo;
 struct GPUStageInterfaceInfo;
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Shader;
@@ -72,4 +72,4 @@ struct BPyGPUShaderCreateInfo {
 [[nodiscard]] PyObject *BPyGPUShaderCreateInfo_CreatePyObject(GPUShaderCreateInfo *info);
 [[nodiscard]] bool bpygpu_shader_is_polyline(gpu::Shader *shader);
 
-}  // namespace blender
+}  // namespace blinder

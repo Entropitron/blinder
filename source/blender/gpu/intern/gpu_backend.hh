@@ -19,7 +19,7 @@
 
 #include "GPU_vertex_buffer.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class Context;
 
@@ -123,4 +123,4 @@ static inline ColorTheme4f get_debug_group_color(StringRefNull name)
   return GPU_DEBUG_GROUP_COLOR_DEFAULT;
 }
 }  // namespace debug
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

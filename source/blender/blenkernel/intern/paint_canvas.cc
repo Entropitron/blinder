@@ -24,7 +24,7 @@
 
 #include <sstream>
 
-namespace blender {
+namespace blinder {
 
 namespace bke::paint::canvas {
 static TexPaintSlot *get_active_slot(Object *ob)
@@ -46,7 +46,7 @@ static TexPaintSlot *get_active_slot(Object *ob)
 
 }  // namespace bke::paint::canvas
 
-using namespace blender::bke::paint::canvas;
+using namespace blinder::bke::paint::canvas;
 
 std::optional<CanvasImageData> BKE_paint_canvas_image_get(const ImagePaintSettings &settings,
                                                           Object &object)
@@ -157,4 +157,4 @@ std::string BKE_paint_canvas_key_get(ImagePaintSettings &settings, Object *ob)
   return ss.str();
 }
 
-}  // namespace blender
+}  // namespace blinder

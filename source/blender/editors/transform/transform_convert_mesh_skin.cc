@@ -23,7 +23,7 @@
 
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Edit Mesh Skin Modifier Radius Transform Creation
@@ -305,4 +305,4 @@ TransConvertTypeInfo TransConvertType_MeshSkin = {
     /*special_aftertrans_update*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

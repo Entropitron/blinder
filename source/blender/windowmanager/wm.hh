@@ -18,7 +18,7 @@
 
 #include "gizmo/wm_gizmo_wmapi.hh"
 
-namespace blender {
+namespace blinder {
 
 struct wmDrag;
 struct wmOperator;
@@ -136,4 +136,4 @@ void wm_stereo3d_set_cancel(bContext *C, wmOperator *op);
  */
 void wm_open_init_load_ui(wmOperator *op, bool use_prefs);
 
-}  // namespace blender
+}  // namespace blinder

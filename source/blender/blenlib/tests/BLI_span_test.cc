@@ -9,7 +9,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(span, FromSmallVector)
 {
@@ -452,4 +452,4 @@ TEST(span, Comparison)
   EXPECT_FALSE(Span(a) != Span(a));
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

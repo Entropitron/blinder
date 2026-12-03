@@ -39,7 +39,7 @@ extern "C" {
 #    include "BKE_sound_types.hh"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 struct Scene;
 struct ReportList;
@@ -107,6 +107,6 @@ AVStream *alloc_audio_stream(MovieWriter *context,
                              ReportList *reports);
 void write_audio_frames(MovieWriter *context, double to_pts);
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* WITH_FFMPEG */

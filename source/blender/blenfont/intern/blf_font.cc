@@ -50,7 +50,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 #ifdef WIN32
 #  define FT_New_Face FT_New_Face__win32_compat
@@ -2362,4 +2362,4 @@ bool blf_font_size(FontBLF *font, float size)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

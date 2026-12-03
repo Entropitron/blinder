@@ -18,7 +18,7 @@
 #include "DNA_object_types.h"
 #include "DNA_particle_types.h"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 USDHairWriter::USDHairWriter(const USDExporterContext &ctx) : USDAbstractWriter(ctx) {}
 
@@ -120,4 +120,4 @@ bool USDHairWriter::check_is_animated(const HierarchyContext & /*context*/) cons
   return true;
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

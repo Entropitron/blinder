@@ -32,7 +32,7 @@
 #include "UI_resources.hh"
 #include "UI_view2d.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Compute Display Grid Resolution
@@ -626,4 +626,4 @@ void view2d_draw_scale_x(const ARegion *region,
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

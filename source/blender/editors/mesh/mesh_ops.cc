@@ -16,13 +16,13 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /**************************** registration **********************************/
 
 void ED_operatortypes_mesh()
 {
-  using namespace blender::ed::mesh;
+  using namespace blinder::ed::mesh;
   WM_operatortype_append(MESH_OT_select_all);
   WM_operatortype_append(MESH_OT_select_interior_faces);
   WM_operatortype_append(MESH_OT_select_more);
@@ -378,4 +378,4 @@ void ED_keymap_mesh(wmKeyConfig *keyconf)
   bevel_modal_keymap(keyconf);
 }
 
-}  // namespace blender
+}  // namespace blinder

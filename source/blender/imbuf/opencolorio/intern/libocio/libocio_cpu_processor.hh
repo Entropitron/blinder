@@ -10,7 +10,7 @@
 
 #include "../opencolorio.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class LibOCIOCPUProcessor : public CPUProcessor {
   OCIO_NAMESPACE::ConstCPUProcessorRcPtr ocio_cpu_processor_;
@@ -34,4 +34,4 @@ class LibOCIOCPUProcessor : public CPUProcessor {
   MEM_CXX_CLASS_ALLOC_FUNCS("LibOCIOCPUProcessor");
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

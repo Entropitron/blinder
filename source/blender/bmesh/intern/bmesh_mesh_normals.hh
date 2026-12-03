@@ -13,7 +13,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMPartialUpdate;
 
@@ -116,4 +116,4 @@ void BM_custom_loop_normals_from_vector_layer(BMesh *bm, bool add_sharp_edges);
  */
 void BM_edges_sharp_from_angle_set(BMesh *bm, float split_angle);
 
-}  // namespace blender
+}  // namespace blinder

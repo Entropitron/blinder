@@ -12,7 +12,7 @@
 
 #include "BLI_smaa_textures.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Don't re-wrap large data definitions. */
 /* clang-format off */
@@ -15045,4 +15045,4 @@ const unsigned char searchTexBytes[] = {
 
 /* clang-format on */
 
-}  // namespace blender
+}  // namespace blinder

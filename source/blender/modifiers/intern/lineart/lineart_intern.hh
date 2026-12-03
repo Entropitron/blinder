@@ -18,7 +18,7 @@
 #include <math.h>
 #include <string.h>
 
-namespace blender {
+namespace blinder {
 
 struct LineartBoundingArea;
 struct LineartEdge;
@@ -246,4 +246,4 @@ void lineart_add_edge_to_array(struct LineartPendingEdges *pe, struct LineartEdg
 void lineart_finalize_object_edge_array_reserve(struct LineartPendingEdges *pe, int count);
 void lineart_destroy_render_data_keep_init(struct LineartData *ld);
 
-}  // namespace blender
+}  // namespace blinder

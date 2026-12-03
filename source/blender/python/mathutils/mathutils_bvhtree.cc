@@ -49,7 +49,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Documentation String (snippets)
@@ -1442,4 +1442,4 @@ PyMODINIT_FUNC PyInit_mathutils_bvhtree()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

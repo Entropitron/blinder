@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct wmOperatorType;
 
@@ -25,4 +25,4 @@ namespace ed::io {
 void grease_pencil_file_handler_add();
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -15,7 +15,7 @@
 
 #include "GPU_framebuffer.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Texture;
@@ -278,4 +278,4 @@ class FrameBuffer {
 #undef DEBUG_NAME_LEN
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

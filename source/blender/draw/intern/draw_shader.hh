@@ -12,7 +12,7 @@
 #include "draw_gsplat_private.hh"
 #include "draw_hair_private.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Shader;
@@ -63,4 +63,4 @@ gpu::Shader *DRW_shader_subdiv_interp_corner_normals_get();
 
 void DRW_shaders_free();
 
-}  // namespace blender
+}  // namespace blinder

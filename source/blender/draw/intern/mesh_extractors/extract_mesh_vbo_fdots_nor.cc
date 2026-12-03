@@ -10,7 +10,7 @@
 
 #include "GPU_attribute_convert.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 #define NOR_AND_FLAG_DEFAULT 0
 #define NOR_AND_FLAG_SELECT 1
@@ -89,4 +89,4 @@ gpu::VertBufPtr extract_face_dot_normals(const MeshRenderData &mr, const bool us
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

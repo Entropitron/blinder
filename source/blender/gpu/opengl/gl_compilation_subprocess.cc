@@ -34,7 +34,7 @@
 /* Include after `BLI_winstuff.hh` to avoid APIENTRY redefinition. */
 #  include <epoxy/gl.h>
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 
@@ -154,7 +154,7 @@ std::string GL_shader_cache_dir_get()
 
 void GPU_compilation_subprocess_run(const char *subprocess_name)
 {
-  using namespace blender::gpu;
+  using namespace blinder::gpu;
 
 #  ifndef _WIN32
   /** NOTE: Technically, the parent process could have crashed before this. */
@@ -334,6 +334,6 @@ void GL_shader_cache_dir_clear_old()
   BLI_filelist_free(entries, dir_len);
 }
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder
 
 #endif

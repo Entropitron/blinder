@@ -14,7 +14,7 @@
 
 #include "bl_math_py_api.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Python Functions
@@ -180,4 +180,4 @@ PyMODINIT_FUNC BPyInit_bl_math()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include "FN_multi_function_procedure.hh"
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 /** A multi-function that executes a procedure internally. */
 class ProcedureExecutor : public MultiFunction {
@@ -27,4 +27,4 @@ class ProcedureExecutor : public MultiFunction {
   ExecutionHints get_execution_hints() const override;
 };
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

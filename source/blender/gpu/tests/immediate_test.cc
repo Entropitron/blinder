@@ -12,7 +12,7 @@
 
 #include "BLI_math_vector.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 static constexpr int Size = 4;
 
@@ -130,4 +130,4 @@ static void test_immediate_two_planes()
 }
 GPU_TEST(immediate_two_planes)
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

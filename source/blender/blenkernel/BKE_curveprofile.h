@@ -11,7 +11,7 @@
 #include "BLI_math_vector_types.hh"
 #include "DNA_curveprofile_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct BlendDataReader;
 struct BlendWriter;
@@ -64,7 +64,7 @@ bool BKE_curveprofile_move_point(struct CurveProfile *profile,
                                  const float delta[2]);
 
 void BKE_curveprofile_translate_selection(struct CurveProfile *profile,
-                                          const blender::float2 &offset);
+                                          const blinder::float2 &offset);
 
 /**
  * Removes a specific point from the path of control points.
@@ -177,4 +177,4 @@ void BKE_curveprofile_blend_write(struct BlendWriter *writer, const struct Curve
  */
 void BKE_curveprofile_blend_read(struct BlendDataReader *reader, struct CurveProfile *profile);
 
-}  // namespace blender
+}  // namespace blinder

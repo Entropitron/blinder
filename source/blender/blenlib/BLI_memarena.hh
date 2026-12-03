@@ -14,7 +14,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A reasonable standard buffer size, big enough to not cause much internal fragmentation,
@@ -74,4 +74,4 @@ void BLI_memarena_merge(MemArena *ma_dst, MemArena *ma_src) ATTR_NONNULL(1, 2);
  */
 void BLI_memarena_clear(MemArena *ma) ATTR_NONNULL(1);
 
-}  // namespace blender
+}  // namespace blinder

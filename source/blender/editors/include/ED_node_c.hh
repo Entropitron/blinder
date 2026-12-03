@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct ID;
@@ -102,4 +102,4 @@ bool ED_space_node_get_position(
 bool ED_space_node_color_sample(
     Main *bmain, SpaceNode *snode, ARegion *region, const int mval[2], float r_col[3]);
 
-}  // namespace blender
+}  // namespace blinder

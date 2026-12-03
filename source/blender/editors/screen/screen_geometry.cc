@@ -27,7 +27,7 @@
 
 #include "screen_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 int screen_geom_area_height(const ScrArea *area)
 {
@@ -547,4 +547,4 @@ void screen_geom_edge_aligned_merge(const wmWindow *win, ScrEdge *edge)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

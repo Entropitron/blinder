@@ -33,7 +33,7 @@
 
 #include "transform_mode.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform (Shrink-Fatten)
@@ -244,4 +244,4 @@ TransModeInfo TransMode_shrinkfatten = {
     /*status_fn*/ shrink_fatten_status,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

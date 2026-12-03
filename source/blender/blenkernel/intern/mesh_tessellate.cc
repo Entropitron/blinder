@@ -24,7 +24,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::bke::mesh {
+namespace blinder::bke::mesh {
 
 /* -------------------------------------------------------------------- */
 /** \name Face Tessellation
@@ -264,4 +264,4 @@ int3 corner_tri_get_real_edges(const Span<int2> edges,
   return real_edges;
 }
 
-}  // namespace blender::bke::mesh
+}  // namespace blinder::bke::mesh

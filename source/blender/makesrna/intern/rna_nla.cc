@@ -25,7 +25,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Enum defines exported for `rna_animation.cc`. */
 
@@ -71,7 +71,7 @@ const EnumPropertyItem rna_enum_nla_mode_extend_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -97,7 +97,7 @@ const EnumPropertyItem rna_enum_nla_mode_extend_items[] = {
 
 #  include "rna_action_tools.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_NlaStrip_name_set(PointerRNA *ptr, const char *value)
 {
@@ -742,11 +742,11 @@ static void rna_NlaTrack_solo_set(PointerRNA *ptr, bool value)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_strip_fcurves(BlenderRNA *brna, PropertyRNA *cprop)
 {
@@ -1273,6 +1273,6 @@ void RNA_def_nla(BlenderRNA *brna)
   rna_def_nlastrip(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

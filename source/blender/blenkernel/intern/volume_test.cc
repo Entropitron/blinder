@@ -15,7 +15,7 @@
 #  include "BKE_volume.hh"
 #  include "BKE_volume_grid.hh"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 class VolumeTest : public BlenderGTestBase {
  public:
@@ -67,6 +67,6 @@ TEST_F(VolumeTest, add_grid_in_two_volumes)
   BKE_id_free(bmain, volume_b);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests
 
 #endif /* WITH_OPENVDB */

@@ -59,7 +59,7 @@
 
 #include "node_intern.hh"
 
-namespace blender::ed::space_node {
+namespace blinder::ed::space_node {
 /* -------------------------------------------------------------------- */
 /** \name Local Structs
  * \{ */
@@ -848,4 +848,4 @@ void free_previews(wmWindowManager &wm, SpaceNode &snode)
 
 /** \} */
 
-}  // namespace blender::ed::space_node
+}  // namespace blinder::ed::space_node

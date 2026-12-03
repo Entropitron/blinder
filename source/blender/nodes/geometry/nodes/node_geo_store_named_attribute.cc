@@ -25,7 +25,7 @@
 
 #include <fmt/format.h>
 
-namespace blender::nodes::node_geo_store_named_attribute_cc {
+namespace blinder::nodes::node_geo_store_named_attribute_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometryStoreNamedAttribute)
 
@@ -277,4 +277,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_store_named_attribute_cc
+}  // namespace blinder::nodes::node_geo_store_named_attribute_cc

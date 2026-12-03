@@ -17,7 +17,7 @@
 #include "node_shader_util.hh"
 #include "node_util.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_shader_color_ramp_cc {
 
@@ -191,4 +191,4 @@ void register_node_type_sh_valtorgb()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace {
 
@@ -210,4 +210,4 @@ TEST_F(TrackingTest, BKE_tracking_marker_get_interpolated)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

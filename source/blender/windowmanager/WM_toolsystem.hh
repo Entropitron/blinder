@@ -9,7 +9,7 @@
 
 #include "BKE_paint_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Brush;
 struct IDProperty;
@@ -166,4 +166,4 @@ bool WM_toolsystem_refresh_screen_area(const Main &bmain,
 void WM_toolsystem_refresh_screen_window(const Main &bmain, wmWindow *win);
 void WM_toolsystem_refresh_screen_all(Main *bmain);
 
-}  // namespace blender
+}  // namespace blinder

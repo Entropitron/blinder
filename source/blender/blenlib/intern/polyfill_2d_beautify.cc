@@ -34,7 +34,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* Used to find matching edges. */
 struct OrderEdge {
@@ -486,4 +486,4 @@ void BLI_polyfill_beautify(const float (*coords)[2],
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

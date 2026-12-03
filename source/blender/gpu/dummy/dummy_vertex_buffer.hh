@@ -12,7 +12,7 @@
 
 #include "GPU_vertex_buffer.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class DummyVertexBuffer : public VertBuf {
 
@@ -44,4 +44,4 @@ class DummyVertexBuffer : public VertBuf {
   void upload_data() override {}
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

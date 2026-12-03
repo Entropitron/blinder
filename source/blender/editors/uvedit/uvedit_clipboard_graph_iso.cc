@@ -20,7 +20,7 @@
 #include <algorithm>
 #include <climits>
 
-namespace blender {
+namespace blinder {
 
 #define L 0
 #define R 1
@@ -445,4 +445,4 @@ bool ED_uvedit_clipboard_maximum_common_subgraph(GraphISO *g0_input,
   return result;
 }
 
-}  // namespace blender
+}  // namespace blinder

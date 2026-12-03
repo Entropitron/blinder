@@ -11,7 +11,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_GMP
 int orient2d(const mpq2 &a, const mpq2 &b, const mpq2 &c)
@@ -2506,4 +2506,4 @@ int insphere_fast(
   return sgn(robust_pred::inspherefast(a, b, c, d, e));
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -22,7 +22,7 @@
 
 #include "atomic_ops.h"
 
-namespace blender {
+namespace blinder {
 
 namespace imbuf::partial_update {
 
@@ -474,4 +474,4 @@ void IMB_partial_update_free(ImBuf *ibuf)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

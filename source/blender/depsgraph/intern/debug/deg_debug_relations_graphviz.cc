@@ -25,7 +25,7 @@
 
 #include <sstream>
 
-namespace blender {
+namespace blinder {
 
 /* ****************** */
 /* Graphviz Debugging */
@@ -526,4 +526,4 @@ std::string DEG_debug_graph_to_dot(const Depsgraph &graph, const StringRef label
   return digraph.to_dot_string();
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -13,7 +13,7 @@
 #include "BLI_bounds_types.hh"
 #include "BLI_math_vector.hh"
 
-namespace blender::bke::pbvh {
+namespace blinder::bke::pbvh {
 
 /**
  * Rasterizes a triangle in pixel space using precomputed edge functions.
@@ -82,4 +82,4 @@ struct TriRasterizer {
   }
 };
 
-}  // namespace blender::bke::pbvh
+}  // namespace blinder::bke::pbvh

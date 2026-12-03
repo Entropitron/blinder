@@ -29,7 +29,7 @@
 #  include <tbb/task_group.h>
 #endif
 
-namespace blender {
+namespace blinder {
 
 struct ThreadSlot;
 
@@ -462,4 +462,4 @@ void *BLI_task_pool_user_data(TaskPool *pool)
   return pool->userdata;
 }
 
-}  // namespace blender
+}  // namespace blinder

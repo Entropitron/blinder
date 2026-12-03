@@ -6,7 +6,7 @@
 
 #include "BLI_normalized_int_types.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(normalized_int, roundtrip)
 {
@@ -40,4 +40,4 @@ TEST(normalized_int, roundtrip)
   }
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

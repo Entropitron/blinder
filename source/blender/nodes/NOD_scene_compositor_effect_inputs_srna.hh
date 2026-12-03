@@ -10,7 +10,7 @@
 
 #include "NOD_nodes_srna.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bNodeTree;
 
@@ -20,4 +20,4 @@ std::shared_ptr<GeneratedTreeSrnaData> create_scene_compositor_effect_inputs_srn
     const bNodeTree &tree);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

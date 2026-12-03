@@ -10,7 +10,7 @@
 
 #include "BLI_cpp_type.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A generic non-const pointer whose type is only known at runtime.
@@ -136,4 +136,4 @@ class GPointer {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

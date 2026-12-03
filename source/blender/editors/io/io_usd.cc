@@ -45,7 +45,7 @@
 #  include <string>
 #  include <utility>
 
-namespace blender {
+namespace blinder {
 
 using namespace io::usd;
 
@@ -1332,6 +1332,6 @@ void usd_file_handler_add()
   bke::file_handler_add(std::move(fh));
 }
 }  // namespace ed::io
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* WITH_USD */

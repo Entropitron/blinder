@@ -15,7 +15,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct RecentFile;
@@ -503,4 +503,4 @@ extern Global G;
  */
 #define G_MAIN (G).main
 
-}  // namespace blender
+}  // namespace blinder

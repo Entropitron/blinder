@@ -68,7 +68,7 @@
 
 static CLG_LogRef LOG_POSE_PASTE = {"pose.paste"};
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Local Utilities
@@ -824,7 +824,7 @@ static bPoseChannel *pose_bone_blend_to(Object &paste_ob,
 
 static wmOperatorStatus pose_copy_exec(bContext *C, wmOperator *op)
 {
-  using namespace blender::bke::blendfile;
+  using namespace blinder::bke::blendfile;
 
   Main *bmain = CTX_data_main(C);
   Object *ob = BKE_object_pose_armature_get(CTX_data_active_object(C));
@@ -1619,4 +1619,4 @@ void POSE_OT_user_transforms_clear(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

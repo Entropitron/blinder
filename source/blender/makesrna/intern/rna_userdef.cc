@@ -39,7 +39,7 @@
 #include "WM_keymap.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_preference_section_items[] = {
     {USER_SECTION_INTERFACE, "INTERFACE", 0, "Interface", ""},
@@ -245,7 +245,7 @@ static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_it
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -302,7 +302,7 @@ static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_it
 
 #  include "AS_asset_library.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_userdef_version_get(PointerRNA *ptr, int *value)
 {
@@ -515,7 +515,7 @@ static void rna_userdef_asset_library_remote_url_set(PointerRNA *ptr, const char
 static void rna_userdef_asset_library_remote_url_update(bContext *C, PointerRNA *ptr)
 {
   bUserAssetLibrary *library = (bUserAssetLibrary *)ptr->data;
-  blender::asset_system::remote_library_request_download(*library);
+  blinder::asset_system::remote_library_request_download(*library);
   rna_userdef_asset_libraries_refresh(C, ptr);
 }
 
@@ -1866,11 +1866,11 @@ static void rna_experimental_use_3d_texture_paint_update(bContext *C, PointerRNA
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 #  define USERDEF_TAG_DIRTY_PROPERTY_UPDATE_ENABLE \
     RNA_define_fallback_property_update(0, "rna_userdef_is_dirty_update")
@@ -8365,6 +8365,6 @@ void RNA_def_userdef(BlenderRNA *brna)
   USERDEF_TAG_DIRTY_PROPERTY_UPDATE_DISABLE;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

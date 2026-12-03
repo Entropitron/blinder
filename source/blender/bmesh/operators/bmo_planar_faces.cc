@@ -18,7 +18,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define ELE_VERT_ADJUST (1 << 0)
 #define ELE_FACE_ADJUST (1 << 1)
@@ -131,4 +131,4 @@ void bmo_planar_faces_exec(BMesh *bm, BMOperator *op)
   MEM_delete(faces_center);
 }
 
-}  // namespace blender
+}  // namespace blinder

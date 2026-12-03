@@ -10,7 +10,7 @@
 
 #include "DNA_vec_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct Scene;
@@ -112,4 +112,4 @@ enum {
   AZONE_REGION_SCROLL,
 };
 
-}  // namespace blender
+}  // namespace blinder

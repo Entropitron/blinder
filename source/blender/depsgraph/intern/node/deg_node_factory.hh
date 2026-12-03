@@ -12,7 +12,7 @@
 
 #include "intern/node/deg_node.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 
@@ -42,6 +42,6 @@ void register_node_typeinfo(DepsNodeFactory *factory);
 DepsNodeFactory *type_get_factory(NodeType type);
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder
 
 #include "intern/node/deg_node_factory_impl.hh"

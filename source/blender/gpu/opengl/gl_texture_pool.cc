@@ -15,7 +15,7 @@
 
 #include "fmt/format.h"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 static CLG_LogRef LOG = {"gpu.opengl"};
 
@@ -286,4 +286,4 @@ void GLTexturePool::log_usage_data() const
              long(total_texture_count),
              long(current_usage_data_.usage_count_max));
 }
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

@@ -17,7 +17,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /********* Right-hand faces implementation ****** */
 
@@ -300,4 +300,4 @@ void bmo_recalc_face_normals_exec(BMesh *bm, BMOperator *op)
   MEM_delete(group_index);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -11,7 +11,7 @@
 #include "BLI_enum_flags.hh"
 
 struct DRWShadingGroup;
-namespace blender {
+namespace blinder {
 
 enum ShaderFxMode : int {
   eShaderFxMode_Realtime = (1 << 0),
@@ -248,4 +248,4 @@ struct WaveShaderFxData {
   ShaderFxData_Runtime runtime;
 };
 
-}  // namespace blender
+}  // namespace blinder

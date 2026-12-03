@@ -10,7 +10,7 @@
 
 #include "BKE_sound.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bSound;
 
@@ -34,4 +34,4 @@ class SoundBackup {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

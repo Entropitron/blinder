@@ -10,7 +10,7 @@
 
 #include <fmt/format.h>
 
-namespace blender::nodes::node_geo_rename_attribute_cc {
+namespace blinder::nodes::node_geo_rename_attribute_cc {
 
 enum class RenameMode {
   Single,
@@ -148,4 +148,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_rename_attribute_cc
+}  // namespace blinder::nodes::node_geo_rename_attribute_cc

@@ -20,7 +20,7 @@
 #include "BLI_hash_tables.hh"
 #include "BLI_utility_mixins.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A #ConcurrentSet allows adding and looking up keys from multiple threads concurrently. Once a
@@ -196,4 +196,4 @@ class ConcurrentSet : NonCopyable {
 #endif
 };
 
-}  // namespace blender
+}  // namespace blinder

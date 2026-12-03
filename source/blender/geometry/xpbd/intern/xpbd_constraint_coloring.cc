@@ -6,7 +6,7 @@
 
 #include "GEO_xpbd_constraint_coloring_utils.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 template<typename PointID, typename GetConstraintPointIdsFn>
 inline int color_constraints(GetConstraintPointIdsFn &&get_constraint_point_ids_fn,
@@ -95,4 +95,4 @@ ConstraintColoring color_constraints__all_independent(const int constraints_num)
   return ConstraintColoring{{IndexMask(constraints_num)}};
 }
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

@@ -20,7 +20,7 @@
 #include "DNA_object_enums.h"
 #include "DNA_userdef_enums.h"
 
-namespace blender {
+namespace blinder {
 
 enum class PaintMode : int8_t;
 struct Brush;
@@ -286,4 +286,4 @@ bool supports_tilt(const Brush &brush);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

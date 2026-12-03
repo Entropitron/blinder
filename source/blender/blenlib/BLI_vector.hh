@@ -32,7 +32,7 @@
 #include "BLI_span.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace internal {
 void vector_print_stats(const char *name,
@@ -1164,4 +1164,4 @@ template<typename T> static constexpr bool is_Vector_v = false;
 template<typename T, int64_t InlineBufferCapacity, typename Allocator>
 static constexpr bool is_Vector_v<Vector<T, InlineBufferCapacity, Allocator>> = true;
 
-}  // namespace blender
+}  // namespace blinder

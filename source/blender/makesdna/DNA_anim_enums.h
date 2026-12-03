@@ -10,7 +10,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ************************************************ */
 /* F-Curve DataTypes */
@@ -589,4 +589,4 @@ ENUM_OPERATORS(eAnimData_Flag);
 /* From: `DNA_object_types.h`, see its docstring there. */
 #define SELECT 1
 
-}  // namespace blender
+}  // namespace blinder

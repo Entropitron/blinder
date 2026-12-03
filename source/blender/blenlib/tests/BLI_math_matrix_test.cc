@@ -12,9 +12,9 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_rand.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
-using namespace blender::math;
+using namespace blinder::math;
 
 TEST(math_matrix, interp_m4_m4m4_regular)
 {
@@ -675,4 +675,4 @@ TEST(math_matrix, TransformNormals)
       from_rot_scale<float3x3>(EulerXYZ(0.0f, 7.1f, 3.14f), float3(0.5f, 1.5f, 5.7f)), normals);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

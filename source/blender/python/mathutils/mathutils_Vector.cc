@@ -24,7 +24,7 @@
 #  include "BLI_dynstr.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /**
  * Higher dimensions are supported, for many common operations
@@ -3798,4 +3798,4 @@ PyObject *Vector_CreatePyObject_alloc(float *vec, const int vec_num, PyTypeObjec
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

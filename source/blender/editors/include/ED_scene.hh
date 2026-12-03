@@ -12,7 +12,7 @@
 
 #include "BKE_scene.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ReportList;
 struct bContext;
@@ -93,4 +93,4 @@ void ED_menutypes_scene_compositor();
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

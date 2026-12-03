@@ -17,7 +17,7 @@
 
 #include "FN_field_evaluation.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 struct PointCloud;
@@ -579,4 +579,4 @@ std::optional<AttrDomain> try_detect_native_field_domain(const GeometryComponent
                                                          const fn::GField &field);
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-namespace blender::nodes::node_fn_input_int_vector_cc {
+namespace blinder::nodes::node_fn_input_int_vector_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -94,4 +94,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_fn_input_int_vector_cc
+}  // namespace blinder::nodes::node_fn_input_int_vector_cc

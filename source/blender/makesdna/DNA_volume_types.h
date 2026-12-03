@@ -12,7 +12,7 @@
 
 #include "DNA_ID.h"
 
-namespace blender {
+namespace blinder {
 
 struct PackedFile;
 
@@ -162,4 +162,4 @@ struct Volume {
 /* Only one material supported currently. */
 #define VOLUME_MATERIAL_NR 1
 
-}  // namespace blender
+}  // namespace blinder

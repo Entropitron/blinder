@@ -10,7 +10,7 @@
 
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static void extract_face_dots_uv_mesh(const MeshRenderData &mr, MutableSpan<float2> vbo_data)
 {
@@ -85,4 +85,4 @@ gpu::VertBufPtr extract_face_dots_uv(const MeshRenderData &mr)
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

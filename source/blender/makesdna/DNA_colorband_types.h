@@ -10,7 +10,7 @@
 
 #include "DNA_defs.h"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name #ColorBand Types
@@ -77,4 +77,4 @@ struct ColorBand {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

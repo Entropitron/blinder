@@ -13,7 +13,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_unroll.hh"
 
-namespace blender::fixed_width_int {
+namespace blinder::fixed_width_int {
 
 /**
  * An unsigned fixed width integer.
@@ -570,4 +570,4 @@ inline bool operator>=(const UIntF<T, Size> &a, const UIntF<T, Size> &b)
   return compare_reversed_order(a.v, b.v) >= 0;
 }
 
-}  // namespace blender::fixed_width_int
+}  // namespace blinder::fixed_width_int

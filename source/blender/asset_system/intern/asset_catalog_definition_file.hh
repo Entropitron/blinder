@@ -14,7 +14,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 /**
  * Keeps track of which catalogs are defined in a certain file on disk.
@@ -88,4 +88,4 @@ class AssetCatalogDefinitionFile {
   bool ensure_directory_exists(const CatalogFilePath &directory_path) const;
 };
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

@@ -11,7 +11,7 @@
 #include <concepts>
 #include <optional>
 
-namespace blender::exec_mode {
+namespace blinder::exec_mode {
 
 /** Potentially use multiple threads to execute the function. */
 struct Parallel {
@@ -81,4 +81,4 @@ constexpr ParallelGrainSize grain_size(int grain_size)
   return ParallelGrainSize{grain_size};
 }
 
-}  // namespace blender::exec_mode
+}  // namespace blinder::exec_mode

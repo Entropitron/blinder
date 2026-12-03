@@ -14,7 +14,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::asset_system::tests {
+namespace blinder::asset_system::tests {
 
 class AssetCatalogPathTest : public bke::BlenderGTestBase {};
 
@@ -270,4 +270,4 @@ TEST_F(AssetCatalogPathTest, parent)
   EXPECT_EQ(empty.parent(), "");
 }
 
-}  // namespace blender::asset_system::tests
+}  // namespace blinder::asset_system::tests

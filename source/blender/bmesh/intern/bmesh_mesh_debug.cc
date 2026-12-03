@@ -25,7 +25,7 @@
 
 #  include "BLI_dynstr.hh"
 
-namespace blender {
+namespace blinder {
 
 char *BM_mesh_debug_info(BMesh *bm)
 {
@@ -71,6 +71,6 @@ void BM_mesh_debug_print(BMesh *bm)
   MEM_delete(str);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* !NDEBUG */

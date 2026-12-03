@@ -24,7 +24,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef DEBUG_MESSAGES
 #  if defined __GNUC__
@@ -613,4 +613,4 @@ void *IMB_cacheIter_getUserKey(ImBufCacheIter *iter)
   return key->userkey;
 }
 
-}  // namespace blender
+}  // namespace blinder

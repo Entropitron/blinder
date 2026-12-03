@@ -24,7 +24,7 @@
 #  include <tracy/Tracy.hpp>
 #endif
 
-namespace blender {
+namespace blinder {
 /**
  * Set of category colors, chosen with color-blindness in mind.
  */
@@ -106,4 +106,4 @@ enum class ProfileCategory : uint32_t {
 
 #endif
 
-}  // namespace blender
+}  // namespace blinder

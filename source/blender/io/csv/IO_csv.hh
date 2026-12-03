@@ -10,7 +10,7 @@
 
 #include "BLI_path_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 struct PointCloud;
 struct ReportList;
@@ -28,4 +28,4 @@ struct CSVImportParams {
 PointCloud *import_csv_as_pointcloud(const CSVImportParams &import_params);
 
 }  // namespace io::csv
-}  // namespace blender
+}  // namespace blinder

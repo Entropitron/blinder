@@ -12,7 +12,7 @@
 #include "BLI_compiler_typecheck.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * In-place array reverse.
@@ -145,4 +145,4 @@ bool _bli_array_iter_spiral_square(const void *arr_v,
 #define BLI_array_iter_spiral_square(arr, arr_shape, center, test_fn, user_data) \
   _bli_array_iter_spiral_square(arr, arr_shape, sizeof(*(arr)), center, test_fn, user_data)
 
-}  // namespace blender
+}  // namespace blinder

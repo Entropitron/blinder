@@ -6,7 +6,7 @@
 
 #include "opensubdiv_topology_refiner.hh"
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 TopologyRefinerImpl::TopologyRefinerImpl() : topology_refiner(nullptr) {}
 
@@ -15,4 +15,4 @@ TopologyRefinerImpl::~TopologyRefinerImpl()
   delete topology_refiner;
 }
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv

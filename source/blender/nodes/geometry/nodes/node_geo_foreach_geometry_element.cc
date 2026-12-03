@@ -28,7 +28,7 @@
 
 #include "fmt/core.h"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_foreach_geometry_element_cc {
 
@@ -535,4 +535,4 @@ void ForeachGeometryElementGenerationItemsAccessor::blend_read_data_item(BlendDa
 }
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

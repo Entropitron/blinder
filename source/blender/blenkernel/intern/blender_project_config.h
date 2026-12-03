@@ -10,7 +10,7 @@
 
 #include <string>
 
-namespace blender {
+namespace blinder {
 struct Main;
 
-}  // namespace blender
+}  // namespace blinder

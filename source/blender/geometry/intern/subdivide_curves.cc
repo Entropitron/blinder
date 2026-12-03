@@ -16,7 +16,7 @@
 
 #include "GEO_subdivide_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 static void calculate_result_offsets(const bke::CurvesGeometry &src_curves,
                                      const IndexMask &selection,
@@ -436,4 +436,4 @@ bke::CurvesGeometry subdivide_curves(const bke::CurvesGeometry &src_curves,
   return dst_curves;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

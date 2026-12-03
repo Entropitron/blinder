@@ -10,7 +10,7 @@
 
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 struct SkinRootData {
   float size;
@@ -54,4 +54,4 @@ gpu::VertBufPtr extract_skin_roots(const MeshRenderData &mr)
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

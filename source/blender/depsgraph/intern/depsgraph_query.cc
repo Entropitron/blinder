@@ -33,7 +33,7 @@
 #include "intern/node/deg_node_component.hh"
 #include "intern/node/deg_node_id.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace deg {
 
@@ -433,4 +433,4 @@ std::optional<double> DEG_get_last_evaluation_time(const Depsgraph *depsgraph)
   return deg_graph.debug.total_evaluation_time();
 }
 
-}  // namespace blender
+}  // namespace blinder

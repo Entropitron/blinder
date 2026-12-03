@@ -19,7 +19,7 @@
 
 #include "BKE_customdata_file.h"
 
-namespace blender {
+namespace blinder {
 
 /************************* File Format Definitions ***************************/
 
@@ -436,4 +436,4 @@ CDataFileLayer *cdf_layer_add(CDataFile *cdf, int type, const char *name, size_t
   return layer;
 }
 
-}  // namespace blender
+}  // namespace blinder

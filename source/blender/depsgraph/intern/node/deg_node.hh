@@ -18,7 +18,7 @@
 
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Scene;
@@ -228,4 +228,4 @@ struct Node {
 void deg_register_base_depsnodes();
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

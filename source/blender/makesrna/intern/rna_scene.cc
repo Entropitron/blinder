@@ -43,7 +43,7 @@
 
 #include "BLI_threads.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_exr_codec_items[] = {
     {R_IMF_EXR_CODEC_NONE, "NONE", 0, "None", "No compression"},
@@ -717,7 +717,7 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -817,7 +817,7 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
 
 #  include "ANIM_keyingsets.hh"
 
-namespace blender {
+namespace blinder {
 
 using nodes::FileOutputItemsAccessor;
 
@@ -3384,11 +3384,11 @@ static PointerRNA rna_SceneCompositorEffectProperties_get(PointerRNA *effect_ptr
   return RNA_pointer_create_with_parent(*effect_ptr, RNA_SceneCompositorEffectProperties, effect);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 /* Grease Pencil Interpolation tool settings */
 static void rna_def_gpencil_interpolate(BlenderRNA *brna)
@@ -9946,6 +9946,6 @@ void RNA_def_scene(BlenderRNA *brna)
   RNA_api_scene(srna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

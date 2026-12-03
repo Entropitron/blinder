@@ -18,7 +18,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 
-namespace blender::nodes::decl {
+namespace blinder::nodes::decl {
 
 /**
  * \note This function only deals with declarations, not the field status of existing nodes. If the
@@ -998,7 +998,7 @@ GeometryBuilder &GeometryBuilder::supported_type(bke::GeometryComponent::Type su
 }
 
 GeometryBuilder &GeometryBuilder::supported_type(
-    blender::Vector<bke::GeometryComponent::Type> supported_types)
+    blinder::Vector<bke::GeometryComponent::Type> supported_types)
 {
   decl_->supported_types_ = supported_types;
   return *this;
@@ -1133,4 +1133,4 @@ bNodeSocket &Custom::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket 
 
 /** \} */
 
-}  // namespace blender::nodes::decl
+}  // namespace blinder::nodes::decl

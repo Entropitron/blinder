@@ -12,7 +12,7 @@
 
 #include "mathutils.hh"
 
-namespace blender {
+namespace blinder {
 
 extern PyTypeObject vector_Type;
 
@@ -54,4 +54,4 @@ struct VectorObject {
                                                     int vec_num,
                                                     PyTypeObject *base_type) ATTR_NONNULL(1);
 
-}  // namespace blender
+}  // namespace blinder

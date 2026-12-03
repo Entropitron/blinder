@@ -27,7 +27,7 @@
 
 #include "mesh_intern.hh"
 
-namespace blender::ed::mesh {
+namespace blinder::ed::mesh {
 
 static wmOperatorStatus set_sharpness_by_angle_exec(bContext *C, wmOperator *op)
 {
@@ -102,4 +102,4 @@ void MESH_OT_set_sharpness_by_angle(wmOperatorType *ot)
                   "Add new sharp edges without clearing existing sharp edges");
 }
 
-}  // namespace blender::ed::mesh
+}  // namespace blinder::ed::mesh

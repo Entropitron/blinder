@@ -6,9 +6,9 @@
 
 #include "BLI_math_vector_types.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
-using namespace blender::math;
+using namespace blinder::math;
 
 TEST(math_vec_types, ScalarConstructorUnsigned)
 {
@@ -488,4 +488,4 @@ BLI_STATIC_ASSERT(sizeof(float3().xxxx) == 1 * sizeof(float), "");
 BLI_STATIC_ASSERT(sizeof(float3().xy) == 2 * sizeof(float), "");
 BLI_STATIC_ASSERT(sizeof(float3().xyxy) == 2 * sizeof(float), "");
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

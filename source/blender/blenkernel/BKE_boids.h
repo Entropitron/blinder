@@ -8,7 +8,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct BoidSettings;
 struct BoidState;
@@ -52,4 +52,4 @@ void boid_free_settings(struct BoidSettings *boids);
 struct BoidSettings *boid_copy_settings(const struct BoidSettings *boids);
 struct BoidState *boid_get_current_state(struct BoidSettings *boids);
 
-}  // namespace blender
+}  // namespace blinder

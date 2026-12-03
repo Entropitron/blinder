@@ -14,7 +14,7 @@
 
 #include "BKE_node_socket_value_fwd.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 class SocketValueVariant;
 
@@ -370,4 +370,4 @@ template<typename T> inline T SocketValueVariant::extract()
   return std::move(this->ensure_type<T>());
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

@@ -11,7 +11,7 @@
 
 #include "DNA_scene_types.h"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 Scene *scene_or_sequencer_scene_from_context(const bContext &C)
 {
@@ -19,4 +19,4 @@ Scene *scene_or_sequencer_scene_from_context(const bContext &C)
   return is_sequencer ? CTX_data_sequencer_scene(&C) : CTX_data_scene(&C);
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

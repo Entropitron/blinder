@@ -32,7 +32,7 @@
 #include "transform_convert.hh"
 #include "transform_snap.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 struct TransDataGraph {
   float unit_scale;
@@ -1080,4 +1080,4 @@ TransConvertTypeInfo TransConvertType_Graph = {
     /*special_aftertrans_update*/ special_aftertrans_update__graph,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

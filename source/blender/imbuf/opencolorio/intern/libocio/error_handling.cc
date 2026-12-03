@@ -8,7 +8,7 @@
 
 #include "../opencolorio.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 static CLG_LogRef LOG = {"color_management"};
 
@@ -22,4 +22,4 @@ void report_error(const StringRefNull error)
   CLOG_ERROR(&LOG, "OpenColorIO Error: %s", error.c_str());
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

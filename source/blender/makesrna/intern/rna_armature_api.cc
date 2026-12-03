@@ -32,7 +32,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_EditBone_align_roll(EditBone *ebo, const float no[3])
 {
@@ -185,11 +185,11 @@ static bool rna_BoneCollection_unassign(BoneCollection *bcoll,
                                             ANIM_armature_bonecoll_unassign_editbone);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_armature_edit_bone(StructRNA *srna)
 {
@@ -332,6 +332,6 @@ void RNA_api_bonecollection(StructRNA *srna)
   RNA_def_function_return(func, parm);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

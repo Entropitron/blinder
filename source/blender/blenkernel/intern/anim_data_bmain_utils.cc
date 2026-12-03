@@ -20,7 +20,7 @@
 #include "DNA_texture_types.h"
 #include "DNA_world_types.h"
 
-namespace blender {
+namespace blinder {
 
 /* Whole Database Ops -------------------------------------------- */
 
@@ -134,4 +134,4 @@ void BKE_animdata_main_cb(Main *bmain, const FunctionRef<void(ID *, AnimData *)>
   ANIMDATA_IDS_CB(bmain->volumes.first_as<ID>());
 }
 
-}  // namespace blender
+}  // namespace blinder

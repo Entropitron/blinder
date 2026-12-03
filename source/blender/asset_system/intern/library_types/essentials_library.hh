@@ -13,7 +13,7 @@
 #include "on_disk_library.hh"
 #include "remote_library.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 class EssentialsAssetLibrary : public OnDiskAssetLibrary {
  public:
@@ -37,4 +37,4 @@ class OnlineEssentialsLibrary : public RemoteAssetLibrary {
   std::optional<AssetLibraryReference> library_reference() const override;
 };
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

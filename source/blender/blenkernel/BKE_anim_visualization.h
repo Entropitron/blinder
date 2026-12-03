@@ -7,7 +7,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct BlendDataReader;
 struct BlendWriter;
@@ -96,4 +96,4 @@ void blend_read_data(struct BlendDataReader *reader, struct bMotionPath *mpath);
 }  // namespace motionpath
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

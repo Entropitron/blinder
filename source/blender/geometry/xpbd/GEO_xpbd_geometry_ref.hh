@@ -8,7 +8,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 /**
  * References to the data of a geometry that is being simulated.
@@ -40,4 +40,4 @@ struct GeometryRef {
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

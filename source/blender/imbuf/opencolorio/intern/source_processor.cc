@@ -4,7 +4,7 @@
 
 #include "source_processor.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 void source_comment_out_uniforms(std::string &source)
 {
@@ -19,4 +19,4 @@ void source_comment_out_uniforms(std::string &source)
   }
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

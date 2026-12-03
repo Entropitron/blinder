@@ -22,7 +22,7 @@
 
 #include "CLG_log.h"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 static CLG_LogRef LOG = {"color_management"};
 
@@ -567,4 +567,4 @@ OCIO_NAMESPACE::ConstProcessorRcPtr create_ocio_display_processor(
   return p;
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

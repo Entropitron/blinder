@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct ARegionType;
@@ -79,4 +79,4 @@ void ED_region_surface_draw_cb_draw(const bContext *C, ARegionType *art, int typ
 bool ED_region_draw_cb_exit(ARegionType *art, void *handle);
 void ED_region_draw_cb_remove_by_type(ARegionType *art, void *draw_fn, void (*free)(void *));
 
-}  // namespace blender
+}  // namespace blinder

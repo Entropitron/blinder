@@ -27,7 +27,7 @@
 
 #include "DNA_node_types.h"
 
-namespace blender::nodes::value_elem {
+namespace blinder::nodes::value_elem {
 
 /**
  * Common base type value primitive types that can't be subdivided further.
@@ -312,4 +312,4 @@ std::optional<ElemVariant> convert_socket_elem(const bNodeSocket &old_socket,
                                                const bNodeSocket &new_socket,
                                                const ElemVariant &old_elem);
 
-}  // namespace blender::nodes::value_elem
+}  // namespace blinder::nodes::value_elem

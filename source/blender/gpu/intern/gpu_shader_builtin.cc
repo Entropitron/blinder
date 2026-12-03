@@ -15,7 +15,7 @@
 
 #include "gpu_shader_private.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BuiltinShader : gpu::StaticShader {
   /* WORKAROUND: This is needed for the polyline workaround default initialization. */
@@ -318,4 +318,4 @@ void GPU_shader_free_builtin_shaders()
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

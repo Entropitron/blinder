@@ -13,7 +13,7 @@
 
 #include "bsl/symbol_table.hh"
 
-namespace blender::gpu::shader {
+namespace blinder::gpu::shader {
 
 static inline Language language_from_filename(const std::string &filename)
 {
@@ -490,4 +490,4 @@ class SourceProcessor {
   static std::string line_directive_prefix(const std::string &filename);
 };
 
-}  // namespace blender::gpu::shader
+}  // namespace blinder::gpu::shader

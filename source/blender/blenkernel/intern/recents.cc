@@ -28,7 +28,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender::recents {
+namespace blinder::recents {
 
 constexpr toml::spec version = toml::spec::v(1, 0, 0);
 
@@ -414,4 +414,4 @@ template std::vector<std::map<std::string, std::string>> Section::get<
 template void Section::set<std::vector<std::map<std::string, std::string>>>(
     const std::string &item_key, const std::vector<std::map<std::string, std::string>> &value);
 
-}  // namespace blender::recents
+}  // namespace blinder::recents

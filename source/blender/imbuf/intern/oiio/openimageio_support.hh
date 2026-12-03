@@ -19,7 +19,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ImFileColorSpace;
 
@@ -113,4 +113,4 @@ OIIO::ImageSpec imb_create_write_spec(const WriteContext &ctx,
                                       OIIO::TypeDesc data_format);
 
 }  // namespace imbuf
-}  // namespace blender
+}  // namespace blinder

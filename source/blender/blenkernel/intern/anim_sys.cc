@@ -72,7 +72,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG_ANIM_DRIVER = {"anim.driver"};
 static CLG_LogRef LOG_ANIM_FCURVE = {"anim.fcurve"};
@@ -3022,7 +3022,7 @@ static void animsys_create_action_track_strip(const AnimData *adt,
                                               const bool keyframing_to_strip,
                                               NlaStrip *r_action_strip)
 {
-  using namespace blender::animrig;
+  using namespace blinder::animrig;
 
   *r_action_strip = NlaStrip{};
 
@@ -3987,4 +3987,4 @@ void BKE_free_time_markers(ListBaseT<TimeMarker> &markers, const bool do_id_user
   markers.clear_no_delete();
 }
 
-}  // namespace blender
+}  // namespace blinder

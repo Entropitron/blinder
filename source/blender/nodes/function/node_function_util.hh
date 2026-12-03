@@ -24,7 +24,7 @@
 
 #include "RNA_access.hh"  // IWYU pragma: export
 
-namespace blender {
+namespace blinder {
 
 void fn_node_type_base(bke::bNodeType *ntype,
                        UString idname,
@@ -33,4 +33,4 @@ void fn_cmp_node_type_base(bke::bNodeType *ntype,
                            UString idname,
                            std::optional<int16_t> legacy_type = std::nullopt);
 
-}  // namespace blender
+}  // namespace blinder

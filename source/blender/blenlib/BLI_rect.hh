@@ -12,7 +12,7 @@
 #include "BLI_sys_types.hh" /* bool */
 #include "DNA_vec_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct rctf;
 struct rcti;
@@ -217,4 +217,4 @@ BLI_INLINE float BLI_rctf_size_y(const struct rctf *rct)
   return (rct->ymax - rct->ymin);
 }
 
-}  // namespace blender
+}  // namespace blinder

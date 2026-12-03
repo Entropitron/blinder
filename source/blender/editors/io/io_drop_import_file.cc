@@ -30,7 +30,7 @@
 #include "io_drop_import_file.hh"
 #include "io_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.drop_import_file"};
 
@@ -226,4 +226,4 @@ void ED_dropbox_drop_import_file()
                  drop_import_file_tooltip);
 }
 
-}  // namespace blender
+}  // namespace blinder

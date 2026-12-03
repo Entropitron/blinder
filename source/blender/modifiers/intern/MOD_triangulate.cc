@@ -28,7 +28,7 @@
 
 #include "MOD_ui_common.hh"
 
-namespace blender {
+namespace blinder {
 
 static Mesh *triangulate_mesh(Mesh *mesh,
                               const int quad_method,
@@ -155,4 +155,4 @@ ModifierTypeInfo modifierType_Triangulate = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

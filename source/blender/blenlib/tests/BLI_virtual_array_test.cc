@@ -13,7 +13,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 
 class VirtualArrayTest : public testing::Test {
  public:
@@ -369,4 +369,4 @@ TEST(generic_virtual_array, FromFunc)
   EXPECT_EQ(varray[9], "9");
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

@@ -27,7 +27,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_FCurve_convert_to_samples(FCurve *fcu, ReportList *reports, int start, int end)
 {
@@ -89,11 +89,11 @@ static void rna_FCurve_bake(FCurve *fcu,
   WM_main_add_notifier(NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem channel_bake_remove_options[] = {
     {int(animrig::BakeCurveRemove::NONE), "NONE", 0, "None", "Keep all keys"},
@@ -177,6 +177,6 @@ void RNA_api_drivers(StructRNA * /*srna*/)
   // PropertyRNA *parm;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

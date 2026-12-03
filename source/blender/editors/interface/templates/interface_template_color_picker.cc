@@ -20,7 +20,7 @@
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 #define WHEEL_SIZE (5 * U.widget_unit)
 
@@ -364,4 +364,4 @@ void template_crypto_picker(Layout *layout,
   but->rnaindex = -1;
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

@@ -12,7 +12,7 @@
 
 #include "BKE_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 using bke::CurvesGeometry;
 
@@ -70,4 +70,4 @@ CurvesGeometry resample_to_evaluated(const CurvesGeometry &src_curves,
                                      const fn::Field<bool> &selection_field,
                                      const ResampleCurvesOutputAttributeIDs &output_ids = {});
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

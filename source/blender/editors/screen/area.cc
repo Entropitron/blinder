@@ -65,7 +65,7 @@
 
 #include "screen_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Region & Area Listen/Refresh
@@ -1702,7 +1702,7 @@ bool ED_region_is_overlap(const int spacetype, const int regiontype)
 static void region_rect_recursive(
     ScrArea *area, ARegion *region, rcti *remainder, rcti *overlap_remainder, int quad)
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
   rcti *remainder_prev = remainder;
 
   if (region == nullptr) {
@@ -4941,4 +4941,4 @@ bool ED_region_snap_size_apply(ARegion *region, int snap_flag)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

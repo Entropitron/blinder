@@ -9,7 +9,7 @@
 #include "BLI_cache_mutex.hh"
 #include "BLI_task.hh"
 
-namespace blender {
+namespace blinder {
 
 void CacheMutex::ensure_impl(const FunctionRef<void()> compute_cache)
 {
@@ -28,4 +28,4 @@ void CacheMutex::ensure_impl(const FunctionRef<void()> compute_cache)
   cache_valid_.store(true, std::memory_order_release);
 }
 
-}  // namespace blender
+}  // namespace blinder

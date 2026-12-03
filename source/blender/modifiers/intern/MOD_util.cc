@@ -33,7 +33,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 void MOD_init_texture(MappingInfoModifierData *dmd, const ModifierEvalContext *ctx)
 {
@@ -292,4 +292,4 @@ void modifier_type_init(ModifierTypeInfo *types[])
 #undef INIT_TYPE
 }
 
-}  // namespace blender
+}  // namespace blinder

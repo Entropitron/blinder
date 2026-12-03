@@ -28,7 +28,7 @@
 #include "transform.hh"
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 namespace {
 
@@ -271,4 +271,4 @@ TransConvertTypeInfo TransConvertType_SequencerRetiming = {
     /*recalc_data*/ recalcData_sequencer_retiming,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

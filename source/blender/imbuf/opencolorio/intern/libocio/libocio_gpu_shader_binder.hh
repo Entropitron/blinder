@@ -10,7 +10,7 @@
 
 #include "../opencolorio.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class LibOCIOGPUShaderBinder : public GPUShaderBinder {
  public:
@@ -30,4 +30,4 @@ class LibOCIOGPUShaderBinder : public GPUShaderBinder {
   void construct_scene_linear_shader(internal::GPUDisplayShader &display_shader) const override;
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

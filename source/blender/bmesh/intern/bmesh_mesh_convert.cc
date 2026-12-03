@@ -109,7 +109,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"geom.bmesh.convert"};
 
@@ -2241,4 +2241,4 @@ void BM_mesh_bm_to_me_only_select_and_hide(BMesh &bm, Mesh &mesh)
   mesh_bm_to_me_compact(bm, mesh, nullptr, true);
 }
 
-}  // namespace blender
+}  // namespace blinder

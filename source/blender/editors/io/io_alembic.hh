@@ -8,7 +8,7 @@
  * \ingroup editor/io
  */
 
-namespace blender {
+namespace blinder {
 
 struct wmOperatorType;
 
@@ -19,4 +19,4 @@ namespace ed::io {
 void alembic_file_handler_add();
 }
 
-}  // namespace blender
+}  // namespace blinder

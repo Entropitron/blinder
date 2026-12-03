@@ -37,7 +37,7 @@
 #include "BKE_vfont.hh"
 #include "BKE_vfontdata.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Locking on when manipulating the #VFont because multiple objects may share a VFont.
@@ -2081,4 +2081,4 @@ bool BKE_vfont_to_curve(Object *ob, const eEditFontMode mode)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

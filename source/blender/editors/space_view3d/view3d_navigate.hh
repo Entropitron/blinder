@@ -18,7 +18,7 @@
 
 #include "DNA_windowmanager_enums.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Size of the sphere being dragged for trackball rotation within the view bounds.
@@ -518,4 +518,4 @@ extern const ViewOpsType ViewOpsType_zoom;
 
 void VIEW3D_OT_zoom_border(wmOperatorType *ot);
 
-}  // namespace blender
+}  // namespace blinder

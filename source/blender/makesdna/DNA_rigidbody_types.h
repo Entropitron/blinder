@@ -14,7 +14,7 @@
 #include "DNA_listBase.h"
 #include "DNA_object_force_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct Collection;
 
@@ -361,4 +361,4 @@ struct RigidBodyCon {
 
 /* ******************************** */
 
-}  // namespace blender
+}  // namespace blinder

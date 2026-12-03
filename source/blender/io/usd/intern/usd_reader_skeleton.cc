@@ -11,7 +11,7 @@
 #include "DNA_armature_types.h"
 #include "DNA_object_types.h"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 void USDSkeletonReader::create_object(Main *bmain)
 {
@@ -32,4 +32,4 @@ void USDSkeletonReader::read_object_data(Main *bmain, const pxr::UsdTimeCode tim
   USDXformReader::read_object_data(bmain, time);
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

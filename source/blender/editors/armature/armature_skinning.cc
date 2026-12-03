@@ -41,7 +41,7 @@
 #include "armature_intern.hh"
 #include "meshlaplacian.h"
 
-namespace blender {
+namespace blinder {
 
 /* ******************************* Bone Skinning *********************************************** */
 
@@ -509,4 +509,4 @@ void ED_object_vgroup_calc_from_armature(ReportList *reports,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

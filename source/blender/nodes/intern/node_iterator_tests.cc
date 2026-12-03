@@ -23,7 +23,7 @@
 
 #include "NOD_defaults.hh"
 
-namespace blender::nodes::tests {
+namespace blinder::nodes::tests {
 
 namespace {
 class NodeTest : public bke::BlenderGTestBase {
@@ -231,4 +231,4 @@ TEST_F(NodeTest, tree_iterator_1mat_1scene_2compositing_trees)
   EXPECT_STREQ(iter_result.node_trees[2]->id.name + 2, MATERIAL_NTREE_NAME);
 }
 
-}  // namespace blender::nodes::tests
+}  // namespace blinder::nodes::tests

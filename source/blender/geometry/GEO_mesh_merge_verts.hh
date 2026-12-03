@@ -11,7 +11,7 @@
 #include "BLI_index_mask.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -80,4 +80,4 @@ std::optional<Mesh *> mesh_merge_verts(const Mesh &mesh,
                                        const bke::AttributeFilter &attribute_filter);
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

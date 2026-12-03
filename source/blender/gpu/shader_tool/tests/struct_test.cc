@@ -4,7 +4,7 @@
 
 #include "shader_tool_testing.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 using namespace shader::parser;
 using namespace shader;
@@ -1584,4 +1584,4 @@ T b;
   }
 }
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

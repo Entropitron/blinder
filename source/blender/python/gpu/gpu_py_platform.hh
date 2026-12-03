@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 /* GPU Device Python object structure */
 struct BPyGPUDevice {
@@ -24,4 +24,4 @@ extern PyTypeObject BPyGPU_DeviceType;
 
 [[nodiscard]] PyObject *bpygpu_platform_init();
 
-}  // namespace blender
+}  // namespace blinder

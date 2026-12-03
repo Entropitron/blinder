@@ -14,7 +14,7 @@
 
 #include <optional>
 
-namespace blender::bke {
+namespace blinder::bke {
 
 using AttrUpdateOnChange = void (*)(void *owner);
 
@@ -112,4 +112,4 @@ Set<StringRef> rename_attributes(AttributeStorage &storage,
                                  std::optional<ListBaseT<bDeformGroup> *> vertex_groups,
                                  FunctionRef<MutableSpan<MDeformVert>()> get_mutable_dverts);
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

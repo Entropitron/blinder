@@ -13,7 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace blender {
+namespace blinder {
 
 /**
  * Transforms array of data, making it more compressible,
@@ -40,4 +40,4 @@ void unfilter_transpose_delta(const uint8_t *src,
                               size_t items_num,
                               size_t item_size);
 
-}  // namespace blender
+}  // namespace blinder

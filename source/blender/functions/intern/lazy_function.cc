@@ -8,7 +8,7 @@
 
 #include "FN_lazy_function.hh"
 
-namespace blender::fn::lazy_function {
+namespace blinder::fn::lazy_function {
 
 std::string LazyFunction::name() const
 {
@@ -68,4 +68,4 @@ bool Params::try_enable_multi_threading_impl()
   return false;
 }
 
-}  // namespace blender::fn::lazy_function
+}  // namespace blinder::fn::lazy_function

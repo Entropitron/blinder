@@ -9,7 +9,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(vector_set, DefaultConstructor)
 {
@@ -513,4 +513,4 @@ TEST(vector_set, LookupDefault)
   EXPECT_EQ(set.lookup_key_default(KeyWithData{2, "t"}, {1, "default"}), set[2]);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

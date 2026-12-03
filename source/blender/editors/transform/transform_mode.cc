@@ -35,7 +35,7 @@
 /* Own include. */
 #include "transform_mode.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 eTfmMode transform_mode_really_used(bContext *C, eTfmMode mode)
 {
@@ -1301,4 +1301,4 @@ TransDataContainer *transform_mode_container_first_ok(TransInfo *t)
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

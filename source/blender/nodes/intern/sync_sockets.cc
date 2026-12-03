@@ -41,7 +41,7 @@
 #include "NOD_sync_sockets.hh"
 #include "NOD_trace_values.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 enum class NodeSyncState {
   Synced,
@@ -813,4 +813,4 @@ void node_can_sync_cache_clear(Main &bmain)
   }
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

@@ -14,7 +14,7 @@
 
 #include "NOD_node_in_compute_context.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 struct BundleSignature {
   struct Item {
@@ -67,4 +67,4 @@ NodeSocketInterfaceStructureType get_structure_type_for_bundle_signature(
     NodeSocketInterfaceStructureType stored_structure_type,
     bool allow_auto_structure_type);
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

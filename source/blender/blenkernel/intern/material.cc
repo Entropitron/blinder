@@ -82,7 +82,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"material"};
 
@@ -2319,4 +2319,4 @@ void BKE_materials_exit()
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

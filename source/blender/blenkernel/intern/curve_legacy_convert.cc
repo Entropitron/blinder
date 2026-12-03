@@ -19,7 +19,7 @@
 #include "BKE_curves_utils.hh"
 #include "BKE_geometry_set.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 static CurveType curve_type_from_legacy(const short type)
 {
@@ -246,4 +246,4 @@ Curves *curve_legacy_to_curves(const Curve &curve_legacy)
   return curve_legacy_to_curves(curve_legacy, *BKE_curve_nurbs_get_for_read(&curve_legacy));
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

@@ -7,7 +7,7 @@
 #include "BLI_inplace_priority_queue.hh"
 #include "BLI_rand.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(inplace_priority_queue, BuildSmall)
 {
@@ -112,4 +112,4 @@ TEST(inplace_priority_queue, IndicesAccess)
   EXPECT_EQ(priority_queue.all_indices().size(), 9);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

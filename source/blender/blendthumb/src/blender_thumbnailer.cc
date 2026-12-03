@@ -38,7 +38,7 @@
 
 #include "blendthumb.hh"
 
-using namespace blender;
+using namespace blinder;
 
 /**
  * This function opens .blend file from src_blend, extracts thumbnail from file if there is one,

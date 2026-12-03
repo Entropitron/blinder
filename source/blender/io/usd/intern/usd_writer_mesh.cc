@@ -45,7 +45,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -963,4 +963,4 @@ void USDMeshWriter::add_shape_key_weights_sample(const Object *obj)
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

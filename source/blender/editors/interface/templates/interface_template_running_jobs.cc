@@ -31,7 +31,7 @@
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 struct ProgressTooltip_Store {
   wmWindowManager *wm;
@@ -382,4 +382,4 @@ void template_running_jobs(Layout *layout, bContext *C)
   }
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

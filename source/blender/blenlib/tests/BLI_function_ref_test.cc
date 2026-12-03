@@ -6,7 +6,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 static int perform_binary_operation(int a, int b, FunctionRef<int(int, int)> operation)
 {
@@ -152,4 +152,4 @@ TEST(function_ref, FalsyFunctionPointer)
   EXPECT_TRUE(fn_ref2);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

@@ -18,7 +18,7 @@
 #  include <IReader.h>
 #  include <ISound.h>
 
-namespace blender::bke {
+namespace blinder::bke {
 
 struct SoundReaderCacheState {
   static constexpr int max_idle_readers = 2;
@@ -116,6 +116,6 @@ SoundReaderLease SoundReaderCache::acquire()
   return SoundReaderLease(std::move(state), std::move(reader));
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke
 
 #endif

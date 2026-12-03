@@ -10,7 +10,7 @@
 
 #include "BKE_customdata.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMVert;
 struct BMEdge;
@@ -212,4 +212,4 @@ void UV_OT_select_mode(wmOperatorType *ot);
  */
 bool uv_stitch_selected_islands_for_original_bounds(const Scene *scene, Span<Object *> objects);
 
-}  // namespace blender
+}  // namespace blinder

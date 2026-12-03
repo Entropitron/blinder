@@ -22,7 +22,7 @@
 #include "BLI_vector_set.hh"
 #include "PRF_profile.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 struct Row {
   /** The min and max horizontal cell index that is used in this row. */
@@ -317,4 +317,4 @@ void ReverseUVSampler::sample_many(const Span<float2> query_uvs,
   });
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

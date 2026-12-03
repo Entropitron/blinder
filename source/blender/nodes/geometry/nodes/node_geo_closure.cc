@@ -18,7 +18,7 @@
 #include "BLO_read_write.hh"
 #include "shader/node_shader_util.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_closure_cc {
 
@@ -320,4 +320,4 @@ void ClosureOutputItemsAccessor::blend_read_data_item(BlendDataReader *reader, I
 }
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

@@ -30,7 +30,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem prop_method_items[] = {
     {FLATTEN_BEST_FIT, "BEST_FIT", 0, "Best Fit", "Calculate a best fitting plane"},
@@ -123,4 +123,4 @@ void MESH_OT_flatten(wmOperatorType *ot)
   RNA_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
 }
 
-}  // namespace blender
+}  // namespace blinder

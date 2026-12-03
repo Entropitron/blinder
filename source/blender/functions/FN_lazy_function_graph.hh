@@ -21,7 +21,7 @@
 
 #include "FN_lazy_function.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace dot_export {
 class DirectedEdge;
@@ -551,4 +551,4 @@ inline int Graph::socket_num() const
 
 }  // namespace fn::lazy_function
 
-}  // namespace blender
+}  // namespace blinder

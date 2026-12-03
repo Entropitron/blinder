@@ -11,10 +11,10 @@
 #include "GPU_shader_shared_utils.hh"
 
 #ifndef GPU_SHADER
-namespace blender::gpu {
+namespace blinder::gpu {
 class Batch;
 }
-namespace blender::draw::command {
+namespace blinder::draw::command {
 #endif
 
 /* -------------------------------------------------------------------- */
@@ -105,9 +105,9 @@ struct [[host_shared]] DrawPrototype {
 /** \} */
 
 #ifndef GPU_SHADER
-};  // namespace blender::draw::command
+};  // namespace blinder::draw::command
 
-namespace blender {
+namespace blinder {
 #endif
 
 /* -------------------------------------------------------------------- */
@@ -157,5 +157,5 @@ struct [[host_shared]] DispatchCommand {
 /** \} */
 
 #if !defined(GPU_SHADER)
-}  // namespace blender
+}  // namespace blinder
 #endif

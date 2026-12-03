@@ -10,7 +10,7 @@
 
 #include <memory>
 
-namespace blender::nodes {
+namespace blinder::nodes {
 class FlatBundleType;
 class NestedBundleType;
 class BundleType;
@@ -18,4 +18,4 @@ class BundleType;
 using FlatBundleTypePtr = std::shared_ptr<const FlatBundleType>;
 using NestedBundleTypePtr = std::shared_ptr<const NestedBundleType>;
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

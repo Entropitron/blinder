@@ -13,11 +13,11 @@
 #include <memory>
 #include <string>
 
-namespace blender {
+namespace blinder {
 struct bContext;
 }
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 /**
  * C++ wrapper around the DiskFileHashService class implemented in Python.
@@ -53,4 +53,4 @@ class DiskFileHashService {
  */
 std::unique_ptr<DiskFileHashService> disk_file_hash_service_get(StringRef storage_path);
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

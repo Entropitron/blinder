@@ -7,7 +7,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct Text;
 
@@ -55,4 +55,4 @@ void texttool_suggest_select(SuggItem *sel);
 SuggItem *texttool_suggest_selected();
 int *texttool_suggest_top();
 
-}  // namespace blender
+}  // namespace blinder

@@ -16,7 +16,7 @@
 #include "intern/gpu_shader_create_info_private.hh"
 #include "intern/gpu_shader_dependency_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * although the order of initialization and shutdown should not matter
@@ -66,4 +66,4 @@ bool GPU_is_init()
   return initialized;
 }
 
-}  // namespace blender
+}  // namespace blinder

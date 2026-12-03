@@ -10,7 +10,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 enum {
   /** Vertices tags must match (special case). */
@@ -43,4 +43,4 @@ float BM_verts_calc_rotate_beauty(const BMVert *v1,
                                   short flag,
                                   short method);
 
-}  // namespace blender
+}  // namespace blinder

@@ -26,7 +26,7 @@
 
 #include "WM_api.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 void template_project_splash(Layout *layout, bContext *C)
 {
@@ -95,4 +95,4 @@ void template_project_splash(Layout *layout, bContext *C)
   layout->label(IFACE_("Failed to load splash image"), ICON_ERROR);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

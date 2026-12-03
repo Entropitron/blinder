@@ -51,7 +51,7 @@
 
 #include "screen_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Workspace API
@@ -746,4 +746,4 @@ void ED_operatortypes_workspace()
 
 /** \} Workspace Operators */
 
-}  // namespace blender
+}  // namespace blinder

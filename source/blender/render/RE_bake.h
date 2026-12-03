@@ -14,7 +14,7 @@
 
 #include "RE_pipeline.h"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct ImBuf;
@@ -144,4 +144,4 @@ void RE_bake_normal_world_to_world(const BakePixel pixel_array[],
 
 void RE_bake_ibuf_clear(struct Image *image, bool is_tangent);
 
-}  // namespace blender
+}  // namespace blinder

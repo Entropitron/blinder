@@ -37,7 +37,7 @@
 #include "bpy_rna_callback.hh"
 #include "bpy_rna_wm.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Window Manager Clipboard Property
@@ -291,4 +291,4 @@ PyMethodDef BPY_rna_window_screenshot_method_def = {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

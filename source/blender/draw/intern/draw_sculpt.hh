@@ -12,7 +12,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct GPUMaterial;
 struct Object;
@@ -47,4 +47,4 @@ Vector<SculptBatch> sculpt_batches_per_material_get(const Object *ob,
                                                     Span<const GPUMaterial *> materials);
 
 }  // namespace draw
-}  // namespace blender
+}  // namespace blinder

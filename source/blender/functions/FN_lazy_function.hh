@@ -55,7 +55,7 @@
 #  define FN_LAZY_FUNCTION_DEBUG_THREADS
 #endif
 
-namespace blender {
+namespace blinder {
 namespace fn::lazy_function {
 
 enum class ValueUsage : uint8_t {
@@ -476,4 +476,4 @@ inline void Params::assert_valid_thread() const
 
 namespace lf = fn::lazy_function;
 
-}  // namespace blender
+}  // namespace blinder

@@ -26,7 +26,7 @@
 #include "NOD_geometry_nodes_closure_fwd.hh"
 #include "NOD_geometry_nodes_list_fwd.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 class SocketValueVariant;
@@ -98,4 +98,4 @@ const fn::lazy_function::LazyFunction *build_implicit_conversion_lazy_function(
     ResourceScope &scope);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

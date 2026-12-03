@@ -54,7 +54,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 static int return_editmesh_indexar(Mesh &mesh,
                                    int *r_indexar_num,
@@ -995,4 +995,4 @@ void OBJECT_OT_hook_select(wmOperatorType *ot)
   RNA_def_property_flag(prop, PROP_ENUM_NO_TRANSLATE);
 }
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

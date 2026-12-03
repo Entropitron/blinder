@@ -18,7 +18,7 @@
 #include "COM_node_operation.hh"
 #endif
 
-namespace blender::nodes::node_geo_store_bundle_item_cc {
+namespace blinder::nodes::node_geo_store_bundle_item_cc {
 
 NODE_STORAGE_FUNCS(NodeStoreBundleItem)
 
@@ -110,7 +110,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 }
 
 #ifdef WITH_COMPOSITOR
-using namespace blender::compositor;
+using namespace blinder::compositor;
 
 class StoreBundleItemOperation : public NodeOperation {
  public:
@@ -198,4 +198,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_store_bundle_item_cc
+}  // namespace blinder::nodes::node_geo_store_bundle_item_cc

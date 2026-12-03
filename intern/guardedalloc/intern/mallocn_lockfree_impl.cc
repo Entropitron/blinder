@@ -145,7 +145,7 @@ size_t MEM_lockfree_allocN_len(const void *vmemh)
 
 void MEM_lockfree_freeN(void *vmemh, DestructorType destructor_type)
 {
-  PRF_scope(blender::ProfileCategory::Core);
+  PRF_scope(blinder::ProfileCategory::Core);
   if (leak_detector_has_run) [[unlikely]] {
     print_error("%s\n", free_after_leak_detection_message);
   }
@@ -181,7 +181,7 @@ void MEM_lockfree_freeN(void *vmemh, DestructorType destructor_type)
 
 void *MEM_lockfree_dupallocN(const void *vmemh)
 {
-  PRF_scope(blender::ProfileCategory::Core);
+  PRF_scope(blinder::ProfileCategory::Core);
   void *newp = nullptr;
   if (vmemh) {
     const MemHead *memh = MEMHEAD_FROM_PTR(vmemh);
@@ -208,7 +208,7 @@ void *MEM_lockfree_dupallocN(const void *vmemh)
 
 void *MEM_lockfree_reallocN_id(void *vmemh, size_t len, const char *str)
 {
-  PRF_scope(blender::ProfileCategory::Core);
+  PRF_scope(blinder::ProfileCategory::Core);
   void *newp = nullptr;
 
   if (vmemh) {
@@ -253,7 +253,7 @@ void *MEM_lockfree_reallocN_id(void *vmemh, size_t len, const char *str)
 
 void *MEM_lockfree_recallocN_id(void *vmemh, size_t len, const char *str)
 {
-  PRF_scope(blender::ProfileCategory::Core);
+  PRF_scope(blinder::ProfileCategory::Core);
   void *newp = nullptr;
 
   if (vmemh) {
@@ -303,7 +303,7 @@ void *MEM_lockfree_recallocN_id(void *vmemh, size_t len, const char *str)
 
 void *MEM_lockfree_callocN(size_t len, const char *str)
 {
-  PRF_scope(blender::ProfileCategory::Core);
+  PRF_scope(blinder::ProfileCategory::Core);
   MemHead *memh;
 
   len = SIZET_ALIGN_4(len);
@@ -326,7 +326,7 @@ void *MEM_lockfree_callocN(size_t len, const char *str)
 
 void *MEM_lockfree_calloc_arrayN(size_t len, size_t size, const char *str)
 {
-  PRF_scope(blender::ProfileCategory::Core);
+  PRF_scope(blinder::ProfileCategory::Core);
   size_t total_size;
   if (!MEM_size_safe_multiply(len, size, &total_size)) [[unlikely]] {
     print_error(
@@ -345,7 +345,7 @@ void *MEM_lockfree_calloc_arrayN(size_t len, size_t size, const char *str)
 
 void *MEM_lockfree_mallocN(size_t len, const char *str)
 {
-  PRF_scope(blender::ProfileCategory::Core);
+  PRF_scope(blinder::ProfileCategory::Core);
   MemHead *memh;
 
 #ifdef WITH_MEM_VALGRIND
@@ -386,7 +386,7 @@ void *MEM_lockfree_mallocN(size_t len, const char *str)
 
 void *MEM_lockfree_malloc_arrayN(size_t len, size_t size, const char *str)
 {
-  PRF_scope(blender::ProfileCategory::Core);
+  PRF_scope(blinder::ProfileCategory::Core);
   size_t total_size;
   if (!MEM_size_safe_multiply(len, size, &total_size)) [[unlikely]] {
     print_error(
@@ -408,7 +408,7 @@ void *MEM_lockfree_mallocN_aligned(size_t len,
                                    const char *str,
                                    const DestructorType destructor_type)
 {
-  PRF_scope(blender::ProfileCategory::Core);
+  PRF_scope(blinder::ProfileCategory::Core);
   /* Huge alignment values doesn't make sense and they wouldn't fit into 'short' used in the
    * MemHead. */
   assert(alignment < 1024);
@@ -504,7 +504,7 @@ void *MEM_lockfree_malloc_arrayN_aligned(const size_t len,
                                          const size_t alignment,
                                          const char *str)
 {
-  PRF_scope(blender::ProfileCategory::Core);
+  PRF_scope(blinder::ProfileCategory::Core);
   size_t bytes_num;
   return mem_lockfree_malloc_arrayN_aligned(len, size, alignment, str, bytes_num);
 }
@@ -514,7 +514,7 @@ void *MEM_lockfree_calloc_arrayN_aligned(const size_t len,
                                          const size_t alignment,
                                          const char *str)
 {
-  PRF_scope(blender::ProfileCategory::Core);
+  PRF_scope(blinder::ProfileCategory::Core);
   /* There is no lower level #calloc with an alignment parameter, so unless the alignment is less
    * than or equal to what we'd get by default, we have to fall back to #memset unfortunately. */
   if (alignment <= MEM_MIN_CPP_ALIGNMENT) {

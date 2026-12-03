@@ -21,7 +21,7 @@
 
 #include "gl_immediate.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /* -------------------------------------------------------------------- */
 /** \name Creation & Deletion
@@ -195,4 +195,4 @@ void GLImmediate::end()
 
 /** \} */
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

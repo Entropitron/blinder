@@ -23,7 +23,7 @@
 
 #include "blf_internal.hh"
 
-namespace blender {
+namespace blinder {
 
 char *blf_dir_metrics_search(const char *filepath)
 {
@@ -58,4 +58,4 @@ char *blf_dir_metrics_search(const char *filepath)
   return nullptr;
 }
 
-}  // namespace blender
+}  // namespace blinder

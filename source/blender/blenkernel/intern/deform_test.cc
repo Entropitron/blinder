@@ -9,7 +9,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 class DeformWeightsNormalizeTest : public BlenderGTestBase {};
 
@@ -227,4 +227,4 @@ TEST_F(DeformWeightsNormalizeTest, FourWeights)
   EXPECT_FLOAT_EQ(0.0f, weights[0].weight);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

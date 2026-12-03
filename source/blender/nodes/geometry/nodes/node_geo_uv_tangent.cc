@@ -9,7 +9,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_uv_tangent_cc {
+namespace blinder::nodes::node_geo_uv_tangent_cc {
 
 enum class Method {
   Exact = 0,
@@ -240,4 +240,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_uv_tangent_cc
+}  // namespace blinder::nodes::node_geo_uv_tangent_cc

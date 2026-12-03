@@ -66,7 +66,7 @@
 
 #include "mesh_intern.hh" /* Own include. */
 
-namespace blender {
+namespace blinder {
 
 /** use #BMesh operator flags for a few operators. */
 #define BMO_ELE_TAG 1
@@ -6756,4 +6756,4 @@ void MESH_OT_select_by_attribute(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

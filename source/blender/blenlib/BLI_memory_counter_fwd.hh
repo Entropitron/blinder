@@ -8,7 +8,7 @@
  * \ingroup bli
  */
 
-namespace blender {
+namespace blinder {
 
 namespace memory_counter {
 
@@ -20,4 +20,4 @@ class MemoryCounter;
 using memory_counter::MemoryCount;
 using memory_counter::MemoryCounter;
 
-}  // namespace blender
+}  // namespace blinder

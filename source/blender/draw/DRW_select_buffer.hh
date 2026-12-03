@@ -17,7 +17,7 @@
 #include "BLI_set.hh"
 #include "BLI_sys_types.hh" /* for bool and uint */
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct Base;
@@ -126,4 +126,4 @@ uint DRW_select_buffer_find_nearest_to_point(Depsgraph *depsgraph,
                                              uint *dist);
 void DRW_select_buffer_context_create(Depsgraph *depsgraph, Span<Base *> bases, short select_mode);
 
-}  // namespace blender
+}  // namespace blinder

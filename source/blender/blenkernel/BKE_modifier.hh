@@ -18,7 +18,7 @@
 #include "DNA_listBase.h"
 #include "DNA_modifier_types.h" /* Needed for all enum type definitions. */
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 struct GeometrySet;
@@ -662,4 +662,4 @@ class ScopedModifierTimer {
 };
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

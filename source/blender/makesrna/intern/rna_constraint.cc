@@ -25,7 +25,7 @@
 
 #include "ED_object.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Please keep the names in sync with `constraint.cc`. */
 const EnumPropertyItem rna_enum_constraint_type_items[] = {
@@ -270,7 +270,7 @@ static const EnumPropertyItem euler_order_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -297,7 +297,7 @@ static const EnumPropertyItem euler_order_items[] = {
 
 #  include "rna_action_tools.hh"
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem owner_space_object_items[] = {
     {CONSTRAINT_SPACE_WORLD,
@@ -957,11 +957,11 @@ static void rna_Constraint_objectSolver_camera_set(PointerRNA *ptr,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem constraint_distance_items[] = {
     {LIMITDIST_INSIDE,
@@ -3996,6 +3996,6 @@ void RNA_def_constraint(BlenderRNA *brna)
   rna_def_constraint_geometry_attribute(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

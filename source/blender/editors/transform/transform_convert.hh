@@ -26,7 +26,7 @@
 struct TransData;
 struct TransDataCurveHandleFlags;
 struct TransInfo;
-namespace blender {
+namespace blinder {
 
 struct BMEditMesh;
 struct BMesh;
@@ -466,4 +466,4 @@ extern TransConvertTypeInfo TransConvertType_Tracking;
 extern TransConvertTypeInfo TransConvertType_TrackingCurves;
 
 }  // namespace ed::transform
-}  // namespace blender
+}  // namespace blinder

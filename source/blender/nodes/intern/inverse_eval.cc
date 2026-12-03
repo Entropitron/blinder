@@ -41,7 +41,7 @@
 
 #include "ANIM_keyframing.hh"
 
-namespace blender::nodes::inverse_eval {
+namespace blinder::nodes::inverse_eval {
 
 using namespace value_elem;
 
@@ -813,4 +813,4 @@ InverseEvalParams::InverseEvalParams(
 {
 }
 
-}  // namespace blender::nodes::inverse_eval
+}  // namespace blinder::nodes::inverse_eval

@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 /* Each type object could have a method for free GPU resources.
  * However, it is currently of little use. */
@@ -18,4 +18,4 @@ namespace blender {
 
 [[nodiscard]] PyObject *BPyInit_gpu();
 
-}  // namespace blender
+}  // namespace blinder

@@ -30,7 +30,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static auto &get_list_type_map()
 {
@@ -167,4 +167,4 @@ const char *WM_uilisttype_list_id_get(const uiListType *ult, uiList *list)
   return list->list_id + strlen(ult->idname) + 1;
 }
 
-}  // namespace blender
+}  // namespace blinder

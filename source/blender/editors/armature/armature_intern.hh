@@ -17,7 +17,7 @@
 
 #include "ED_anim_transformable.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Base;
 struct Bone;
@@ -325,4 +325,4 @@ int bone_looper(Object *ob, Bone *bone, void *data, int (*bone_func)(Object *, B
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -34,7 +34,7 @@
 
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Validation
@@ -1005,4 +1005,4 @@ void ED_armature_ebone_select_set(EditBone *ebone, bool select)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

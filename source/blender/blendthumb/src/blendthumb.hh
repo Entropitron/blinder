@@ -17,7 +17,7 @@
 #include "BLI_array.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct FileReader;
 
@@ -49,4 +49,4 @@ eThumbStatus blendthumb_create_thumb_from_file(FileReader *rawfile, Thumbnail *t
 /* NOTE: this is endianness-sensitive. */
 #define MAKE_ID(a, b, c, d) (int(d) << 24 | int(c) << 16 | (b) << 8 | (a))
 
-}  // namespace blender
+}  // namespace blinder

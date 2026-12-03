@@ -20,7 +20,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Sanity check to ensure correct API use in debug mode.
@@ -202,4 +202,4 @@ enum {
 #define BLENDER_PLATFORM_SUPPORT_FILE "platform_support.txt"
 #define BLENDER_RECENTS_FILE "recents.toml"
 
-}  // namespace blender
+}  // namespace blinder

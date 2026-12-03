@@ -22,7 +22,7 @@ using OpenSubdiv::Osd::BufferDescriptor;
 using OpenSubdiv::Osd::CpuPatchTable;
 using OpenSubdiv::Osd::PatchCoord;
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 // Base class for the implementation of the evaluators.
 class EvalOutputAPI::EvalOutput {
@@ -659,6 +659,6 @@ class VolatileEvalOutput : public EvalOutputAPI::EvalOutput {
   DEVICE_CONTEXT *device_context_;
 };
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv
 
 #endif  // OPENSUBDIV_EVAL_OUTPUT_H_

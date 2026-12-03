@@ -22,7 +22,7 @@
 #include "DNA_object_enums.h"
 #include "DNA_userdef_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct Base;
 struct BoundBox;
@@ -762,4 +762,4 @@ void BKE_object_protected_rotation_euler_set(Object *ob, const float euler[3]);
 /** Sets the quaternion rotation of the object, respecting #Object::protectflag. */
 void BKE_object_protected_rotation_axisangle_set(Object *ob, const float axis[3], float angle);
 
-}  // namespace blender
+}  // namespace blinder

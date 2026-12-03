@@ -21,7 +21,7 @@
 #include "BLI_span.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct CurveMapping;
 namespace gpu {
@@ -134,4 +134,4 @@ class GPUShaderBinder {
 };
 
 }  // namespace ocio
-}  // namespace blender
+}  // namespace blinder

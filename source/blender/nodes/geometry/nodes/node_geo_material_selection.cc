@@ -11,7 +11,7 @@
 #include "BKE_curves.hh"
 #include "BKE_grease_pencil.hh"
 
-namespace blender::nodes::node_geo_material_selection_cc {
+namespace blinder::nodes::node_geo_material_selection_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -169,4 +169,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_material_selection_cc
+}  // namespace blinder::nodes::node_geo_material_selection_cc

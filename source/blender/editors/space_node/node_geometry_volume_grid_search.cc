@@ -35,7 +35,7 @@
 
 #include <fmt/format.h>
 
-namespace blender {
+namespace blinder {
 
 using nodes::eval_log::GeometryInfoLog;
 using nodes::eval_log::VolumeGridInfo;
@@ -268,4 +268,4 @@ void node_geometry_add_volume_grid_search_button(const bContext & /*C*/,
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

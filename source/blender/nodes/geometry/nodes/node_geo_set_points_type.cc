@@ -17,7 +17,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_points_type_cc {
+namespace blinder::nodes::node_geo_points_type_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -63,4 +63,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_points_type_cc
+}  // namespace blinder::nodes::node_geo_points_type_cc

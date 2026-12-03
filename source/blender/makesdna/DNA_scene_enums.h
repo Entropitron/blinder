@@ -10,7 +10,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /** #ToolSettings.vgroupsubset */
 enum eVGroupSelect : char {
@@ -256,4 +256,4 @@ enum eStereoViews : char {
   STEREO_MONO_ID = 3,
 };
 
-}  // namespace blender
+}  // namespace blinder

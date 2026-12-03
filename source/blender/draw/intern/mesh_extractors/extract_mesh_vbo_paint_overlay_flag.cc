@@ -10,7 +10,7 @@
 
 #include "draw_subdivision.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static void extract_paint_overlay_flags(const MeshRenderData &mr, MutableSpan<int> flags)
 {
@@ -143,4 +143,4 @@ gpu::VertBufPtr extract_paint_overlay_flags_subdiv(const MeshRenderData &mr,
   return flags;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

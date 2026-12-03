@@ -77,7 +77,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* this is rather and annoying hack, use define to isolate it.
  * problem is caused by scanfill removing edges on us. */
@@ -1995,4 +1995,4 @@ void BKE_maskrasterize_buffer(MaskRasterHandle *mr_handle,
   BLI_task_parallel_range(0, int(height), &data, maskrasterize_buffer_cb, &settings);
 }
 
-}  // namespace blender
+}  // namespace blinder

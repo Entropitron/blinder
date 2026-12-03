@@ -20,7 +20,7 @@
 
 #include "BKE_attribute_legacy_convert.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 std::optional<AttrType> custom_data_type_to_attr_type(const eCustomDataType data_type)
 {
@@ -384,4 +384,4 @@ void LegacyMeshInterpolator::mix(Span<int> src_indices,
   }
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

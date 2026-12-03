@@ -20,7 +20,7 @@
 
 #include "../opencolorio.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class ColorSpace;
 class Display;
@@ -135,4 +135,4 @@ class LibOCIOConfig : public Config {
   bool has_color_space_name(const char *name) const;
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

@@ -19,7 +19,7 @@
 
 #include "libmv-capi.h"
 
-namespace blender {
+namespace blinder {
 
 typedef double Vec2[2];
 
@@ -226,4 +226,4 @@ void BKE_tracking_homography_between_two_quads(/*const*/ float reference_corners
   copy_m3_m3d(H, H_double);
 }
 
-}  // namespace blender
+}  // namespace blinder

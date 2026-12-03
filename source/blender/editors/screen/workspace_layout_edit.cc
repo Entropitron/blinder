@@ -26,7 +26,7 @@
 
 #include "screen_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 WorkSpaceLayout *ED_workspace_layout_add(Main *bmain,
                                          WorkSpace *workspace,
@@ -216,4 +216,4 @@ bool ED_workspace_layout_cycle(WorkSpace *workspace, const short direction, bCon
   return false;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -35,7 +35,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct wmNotifier;
@@ -475,4 +475,4 @@ template<class ViewType> ViewType &AbstractViewItemDragController::get_view() co
 /** \} */
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

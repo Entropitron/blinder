@@ -12,7 +12,7 @@
 #  include <intrin.h>
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* The code below is duplicated from system.c from bf_blenlib. This is on purpose, since bf_blenlib
  * may be build with CPU flags that are not available on the current cpu so we can't link it. */
@@ -105,4 +105,4 @@ static __attribute__((constructor)) void cpu_check()
 }
 #endif
 
-}  // namespace blender
+}  // namespace blinder

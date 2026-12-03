@@ -33,7 +33,7 @@
 #include "bmesh_iterators_parallel.hh"
 #include "intern/bmesh_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Smooth angle to use when tagging edges is disabled entirely. */
 #define EDGE_TAG_FROM_SPLIT_ANGLE_BYPASS -FLT_MAX
@@ -2398,4 +2398,4 @@ void BM_custom_loop_normals_from_vector_layer(BMesh *bm, bool add_sharp_edges)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

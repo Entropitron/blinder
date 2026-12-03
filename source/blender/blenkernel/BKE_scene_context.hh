@@ -8,7 +8,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct Scene;
@@ -24,4 +24,4 @@ namespace bke {
 Scene *scene_or_sequencer_scene_from_context(const bContext &C);
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /* Data file, don't format. */
 /* clang-format off */
@@ -614,4 +614,4 @@ const char words10k[] =
 
 /* clang-format on */
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,9 +10,9 @@
 
 #include "BLI_implicit_sharing_ptr.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 class Closure;
 using ClosurePtr = ImplicitSharingPtr<Closure>;
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

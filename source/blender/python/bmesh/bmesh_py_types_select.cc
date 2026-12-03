@@ -24,7 +24,7 @@
 
 #include "../generic/python_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 PyDoc_STRVAR(
     /* Wrap. */
@@ -490,4 +490,4 @@ int BPy_BMEditSel_Assign(BPy_BMesh *self, PyObject *value)
   return 0;
 }
 
-}  // namespace blender
+}  // namespace blinder

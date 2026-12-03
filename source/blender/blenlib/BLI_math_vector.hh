@@ -15,7 +15,7 @@
 #include "BLI_span.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 /**
  * Returns true if the given vectors are equal within the given epsilon.
@@ -835,4 +835,4 @@ template<typename T, int Size>
                                                            const VecBase<T, Size> &v3,
                                                            const VecBase<T, Size> &v4);
 
-}  // namespace blender::math
+}  // namespace blinder::math

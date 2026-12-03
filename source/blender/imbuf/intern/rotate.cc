@@ -15,7 +15,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-namespace blender {
+namespace blinder {
 
 template<typename T>
 static void rotate_pixels(const int degrees,
@@ -186,4 +186,4 @@ void IMB_flipx(ImBuf *ibuf)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -7,7 +7,7 @@
 #include "BLI_csv_parse.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender::csv_parse::tests {
+namespace blinder::csv_parse::tests {
 
 static std::optional<int64_t> find_end_of_simple_field(const StringRef buffer,
                                                        const int64_t start,
@@ -270,4 +270,4 @@ TEST(csv_parse, UnescapeField)
   EXPECT_EQ(unescape_field("ab\"\"\\\"cd", options, allocator), "ab\"\"cd");
 }
 
-}  // namespace blender::csv_parse::tests
+}  // namespace blinder::csv_parse::tests

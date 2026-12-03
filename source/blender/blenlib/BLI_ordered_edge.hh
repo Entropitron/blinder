@@ -10,7 +10,7 @@
 
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A version of `int2` used as a key for hash-maps, agnostic of the arbitrary order of the two
@@ -65,4 +65,4 @@ struct OrderedEdge {
   friend std::ostream &operator<<(std::ostream &stream, const OrderedEdge &e);
 };
 
-}  // namespace blender
+}  // namespace blinder

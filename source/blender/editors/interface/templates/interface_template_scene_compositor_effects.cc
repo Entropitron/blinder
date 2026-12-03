@@ -38,7 +38,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static void draw_effect_extra_menu(bContext *C, ui::Layout *layout, void *effect_v)
 {
@@ -482,4 +482,4 @@ void template_scene_compositor_effects(Layout * /*layout*/, bContext *C)
   }
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

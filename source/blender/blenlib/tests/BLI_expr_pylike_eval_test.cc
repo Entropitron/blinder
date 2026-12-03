@@ -10,7 +10,7 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 #define TRUE_VAL 1.0
 #define FALSE_VAL 0.0
@@ -367,4 +367,4 @@ TEST(expr_pylike, Error_ArgumentCount)
   BLI_expr_pylike_free(expr);
 }
 
-}  // namespace blender
+}  // namespace blinder

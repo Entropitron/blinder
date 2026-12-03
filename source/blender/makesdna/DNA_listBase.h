@@ -14,7 +14,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /** Generic - all structs which are put into linked lists begin with this. */
 struct Link {
@@ -198,4 +198,4 @@ template<typename T> struct ListBaseT : public ListBase {
 
 /* 8 byte alignment! */
 
-}  // namespace blender
+}  // namespace blinder

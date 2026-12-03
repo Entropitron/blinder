@@ -40,31 +40,31 @@
 CCL_NAMESPACE_BEGIN
 
 /* To make GS macro work. */
-using ID_Type = blender::ID_Type;
+using ID_Type = blinder::ID_Type;
 
-static inline blender::ID *object_get_data(const blender::Object &b_ob,
+static inline blinder::ID *object_get_data(const blinder::Object &b_ob,
                                            const bool use_adaptive_subdivision)
 {
-  if (!use_adaptive_subdivision && b_ob.type == blender::OB_MESH) {
-    return &BKE_mesh_wrapper_ensure_subdivision(blender::id_cast<blender::Mesh *>(b_ob.data))->id;
+  if (!use_adaptive_subdivision && b_ob.type == blinder::OB_MESH) {
+    return &BKE_mesh_wrapper_ensure_subdivision(blinder::id_cast<blinder::Mesh *>(b_ob.data))->id;
   }
 
-  return reinterpret_cast<blender::ID *>(b_ob.data);
+  return reinterpret_cast<blinder::ID *>(b_ob.data);
 }
 
 struct BObjectInfo {
   /* Object directly provided by the depsgraph iterator. This object is only valid during one
    * iteration and must not be accessed afterwards. Transforms and visibility should be checked on
    * this object. */
-  blender::Object *iter_object;
+  blinder::Object *iter_object;
 
   /* This object remains alive even after the object iterator is done. It corresponds to one
    * original object. It is the object that owns the object data below. */
-  blender::Object *real_object;
+  blinder::Object *real_object;
 
   /* The object-data referenced by the iter object. This is still valid after the depsgraph
    * iterator is done. It might have a different type compared to object_get_data(real_object). */
-  blender::ID *object_data;
+  blinder::ID *object_data;
 
   /* Object will use adaptive subdivision. */
   bool use_adaptive_subdivision;
@@ -77,19 +77,19 @@ struct BObjectInfo {
   }
 };
 
-static inline blender::Mesh *object_copy_mesh_data(const BObjectInfo &b_ob_info)
+static inline blinder::Mesh *object_copy_mesh_data(const BObjectInfo &b_ob_info)
 {
-  blender::Mesh *mesh = BKE_mesh_new_from_object(
+  blinder::Mesh *mesh = BKE_mesh_new_from_object(
       nullptr, b_ob_info.real_object, false, false, !b_ob_info.use_adaptive_subdivision);
   return mesh;
 }
 
 int blender_attribute_name_split_type(ustring name, string *r_real_name);
 
-static inline blender::Mesh *object_to_mesh(BObjectInfo &b_ob_info)
+static inline blinder::Mesh *object_to_mesh(BObjectInfo &b_ob_info)
 {
-  blender::Mesh *mesh = (b_ob_info.object_data->id_type() == blender::ID_ME) ?
-                            blender::id_cast<blender::Mesh *>(b_ob_info.object_data) :
+  blinder::Mesh *mesh = (b_ob_info.object_data->id_type() == blinder::ID_ME) ?
+                            blinder::id_cast<blinder::Mesh *>(b_ob_info.object_data) :
                             nullptr;
 
   if (b_ob_info.is_real_object_data()) {
@@ -116,19 +116,19 @@ static inline blender::Mesh *object_to_mesh(BObjectInfo &b_ob_info)
   return mesh;
 }
 
-static inline void free_object_to_mesh(BObjectInfo &b_ob_info, blender::Mesh &mesh)
+static inline void free_object_to_mesh(BObjectInfo &b_ob_info, blinder::Mesh &mesh)
 {
   if (!b_ob_info.is_real_object_data()) {
     return;
   }
   /* Free mesh if we didn't just use the existing one. */
-  blender::Object *object = b_ob_info.real_object;
+  blinder::Object *object = b_ob_info.real_object;
   if (object_get_data(*object, b_ob_info.use_adaptive_subdivision) != &mesh.id) {
     BKE_id_free(nullptr, &mesh.id);
   }
 }
 
-static inline void colorramp_to_array(const blender::ColorBand &ramp,
+static inline void colorramp_to_array(const blinder::ColorBand &ramp,
                                       array<packed_float3> &ramp_color,
                                       array<float> &ramp_alpha,
                                       const int size)
@@ -146,16 +146,16 @@ static inline void colorramp_to_array(const blender::ColorBand &ramp,
   }
 }
 
-static inline void curvemap_minmax_curve(const blender::CurveMap &curve,
+static inline void curvemap_minmax_curve(const blinder::CurveMap &curve,
                                          float *min_x,
                                          float *max_x)
 {
-  const blender::Span<blender::CurveMapPoint> points(curve.curve, curve.totpoint);
+  const blinder::Span<blinder::CurveMapPoint> points(curve.curve, curve.totpoint);
   *min_x = min(*min_x, points.first().x);
   *max_x = max(*max_x, points.last().x);
 }
 
-static inline void curvemapping_minmax(const blender::CurveMapping &cumap,
+static inline void curvemapping_minmax(const blinder::CurveMapping &cumap,
                                        const int num_curves,
                                        float *min_x,
                                        float *max_x)
@@ -164,21 +164,21 @@ static inline void curvemapping_minmax(const blender::CurveMapping &cumap,
   *min_x = FLT_MAX;
   *max_x = -FLT_MAX;
   for (int i = 0; i < num_curves; ++i) {
-    const blender::CurveMap &map(cumap.cm[i]);
+    const blinder::CurveMap &map(cumap.cm[i]);
     curvemap_minmax_curve(map, min_x, max_x);
   }
 }
 
-static inline void curvemapping_to_array(const blender::CurveMapping &cumap,
+static inline void curvemapping_to_array(const blinder::CurveMapping &cumap,
                                          array<float> &data,
                                          const int size)
 {
-  BKE_curvemapping_changed_all(&const_cast<blender::CurveMapping &>(cumap));
-  const blender::CurveMap &curve = cumap.cm[0];
+  BKE_curvemapping_changed_all(&const_cast<blinder::CurveMapping &>(cumap));
+  const blinder::CurveMap &curve = cumap.cm[0];
   const int full_size = size + 1;
   data.resize(full_size);
   if (!curve.table) {
-    BKE_curvemapping_init(&const_cast<blender::CurveMapping &>(cumap));
+    BKE_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
   }
   for (int i = 0; i < full_size; i++) {
     const float t = float(i) / float(size);
@@ -186,7 +186,7 @@ static inline void curvemapping_to_array(const blender::CurveMapping &cumap,
   }
 }
 
-static inline void curvemapping_float_to_array(const blender::CurveMapping &cumap,
+static inline void curvemapping_float_to_array(const blinder::CurveMapping &cumap,
                                                array<float> &data,
                                                const int size)
 {
@@ -197,14 +197,14 @@ static inline void curvemapping_float_to_array(const blender::CurveMapping &cuma
 
   const float range = max - min;
 
-  BKE_curvemapping_changed_all(&const_cast<blender::CurveMapping &>(cumap));
+  BKE_curvemapping_changed_all(&const_cast<blinder::CurveMapping &>(cumap));
 
-  const blender::CurveMap &map = cumap.cm[0];
+  const blinder::CurveMap &map = cumap.cm[0];
 
   const int full_size = size + 1;
   data.resize(full_size);
   if (!map.table) {
-    BKE_curvemapping_init(&const_cast<blender::CurveMapping &>(cumap));
+    BKE_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
   }
   for (int i = 0; i < full_size; i++) {
     const float t = min + float(i) / float(size) * range;
@@ -212,7 +212,7 @@ static inline void curvemapping_float_to_array(const blender::CurveMapping &cuma
   }
 }
 
-static inline void curvemapping_color_to_array(const blender::CurveMapping &cumap,
+static inline void curvemapping_color_to_array(const blinder::CurveMapping &cumap,
                                                array<packed_float3> &data,
                                                const int size,
                                                bool rgb_curve)
@@ -236,22 +236,22 @@ static inline void curvemapping_color_to_array(const blender::CurveMapping &cuma
 
   const float range_x = max_x - min_x;
 
-  BKE_curvemapping_changed_all(&const_cast<blender::CurveMapping &>(cumap));
+  BKE_curvemapping_changed_all(&const_cast<blinder::CurveMapping &>(cumap));
 
-  const blender::CurveMap &mapR = cumap.cm[0];
-  const blender::CurveMap &mapG = cumap.cm[1];
-  const blender::CurveMap &mapB = cumap.cm[2];
+  const blinder::CurveMap &mapR = cumap.cm[0];
+  const blinder::CurveMap &mapG = cumap.cm[1];
+  const blinder::CurveMap &mapB = cumap.cm[2];
   if (!mapR.table || !mapG.table || !mapB.table) {
-    BKE_curvemapping_init(&const_cast<blender::CurveMapping &>(cumap));
+    BKE_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
   }
 
   const int full_size = size + 1;
   data.resize(full_size);
 
   if (rgb_curve) {
-    const blender::CurveMap &mapI = cumap.cm[3];
+    const blinder::CurveMap &mapI = cumap.cm[3];
     if (!mapR.table || !mapG.table || !mapB.table || !mapI.table) {
-      BKE_curvemapping_init(&const_cast<blender::CurveMapping &>(cumap));
+      BKE_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
     }
 
     for (int i = 0; i < full_size; i++) {
@@ -264,7 +264,7 @@ static inline void curvemapping_color_to_array(const blender::CurveMapping &cuma
   }
   else {
     if (!mapR.table || !mapG.table || !mapB.table) {
-      BKE_curvemapping_init(&const_cast<blender::CurveMapping &>(cumap));
+      BKE_curvemapping_init(&const_cast<blinder::CurveMapping &>(cumap));
     }
 
     for (int i = 0; i < full_size; i++) {
@@ -277,7 +277,7 @@ static inline void curvemapping_color_to_array(const blender::CurveMapping &cuma
 }
 
 static inline bool BKE_object_is_deform_modified(BObjectInfo &self,
-                                                 blender::Scene &scene,
+                                                 blinder::Scene &scene,
                                                  bool preview)
 {
   if (!self.is_real_object_data()) {
@@ -286,23 +286,23 @@ static inline bool BKE_object_is_deform_modified(BObjectInfo &self,
   }
 
   /* Use heuristic to quickly check if object is potentially animated. */
-  const int settings = preview ? blender::eModifierMode_Realtime : blender::eModifierMode_Render;
-  return (blender::BKE_object_is_deform_modified(&scene, self.real_object) & settings) != 0;
+  const int settings = preview ? blinder::eModifierMode_Realtime : blinder::eModifierMode_Render;
+  return (blinder::BKE_object_is_deform_modified(&scene, self.real_object) & settings) != 0;
 }
 
-static inline int render_resolution_x(const blender::RenderData &b_render)
+static inline int render_resolution_x(const blinder::RenderData &b_render)
 {
   return b_render.xsch * b_render.size / 100;
 }
 
-static inline int render_resolution_y(const blender::RenderData &b_render)
+static inline int render_resolution_y(const blinder::RenderData &b_render)
 {
   return b_render.ysch * b_render.size / 100;
 }
 
-static inline string image_user_file_path(blender::Main &data,
-                                          blender::ImageUser &iuser,
-                                          blender::Image &ima,
+static inline string image_user_file_path(blinder::Main &data,
+                                          blinder::ImageUser &iuser,
+                                          blinder::Image &ima,
                                           const int cfra)
 {
   char filepath[1024];
@@ -312,40 +312,40 @@ static inline string image_user_file_path(blender::Main &data,
   return string(filepath);
 }
 
-static inline int image_user_frame_number(blender::ImageUser &iuser,
-                                          blender::Image &ima,
+static inline int image_user_frame_number(blinder::ImageUser &iuser,
+                                          blinder::Image &ima,
                                           const int cfra)
 {
   BKE_image_user_frame_calc(&ima, &iuser, cfra);
   return iuser.framenr;
 }
 
-static inline bool image_is_builtin(blender::Image &ima, blender::RenderEngine &engine)
+static inline bool image_is_builtin(blinder::Image &ima, blinder::RenderEngine &engine)
 {
-  const blender::eImageSource image_source = blender::eImageSource(ima.source);
-  if (image_source == blender::IMA_SRC_TILED) {
+  const blinder::eImageSource image_source = blinder::eImageSource(ima.source);
+  if (image_source == blinder::IMA_SRC_TILED) {
     /* If any tile is marked as generated, then treat the entire Image as built-in. */
-    for (blender::ImageTile &tile : ima.tiles) {
-      if (tile.gen_flag & blender::IMA_GEN_TILE) {
+    for (blinder::ImageTile &tile : ima.tiles) {
+      if (tile.gen_flag & blinder::IMA_GEN_TILE) {
         return true;
       }
     }
   }
 
-  return BKE_image_has_packedfile(&ima) || image_source == blender::IMA_SRC_GENERATED ||
-         image_source == blender::IMA_SRC_MOVIE || BKE_image_is_dirty(&ima) ||
-         ((engine.flag & blender::RE_ENGINE_PREVIEW) != 0 &&
-          image_source != blender::IMA_SRC_SEQUENCE);
+  return BKE_image_has_packedfile(&ima) || image_source == blinder::IMA_SRC_GENERATED ||
+         image_source == blinder::IMA_SRC_MOVIE || BKE_image_is_dirty(&ima) ||
+         ((engine.flag & blinder::RE_ENGINE_PREVIEW) != 0 &&
+          image_source != blinder::IMA_SRC_SEQUENCE);
 }
 
-static inline void render_add_metadata(blender::RenderResult &b_rr, string name, string value)
+static inline void render_add_metadata(blinder::RenderResult &b_rr, string name, string value)
 {
   BKE_render_result_stamp_data(&b_rr, name.c_str(), value.c_str());
 }
 
 /* Utilities */
 
-static inline Transform get_transform(const blender::float4x4 &matrix)
+static inline Transform get_transform(const blinder::float4x4 &matrix)
 {
   /* Convert from Blender column major to Cycles row major, assume it's an affine transform that
    * does not need the last row. */
@@ -366,68 +366,68 @@ static inline Transform get_transform(const blender::float4x4 &matrix)
                         ptr[14]);
 }
 
-static inline float2 get_float2(blender::PointerRNA &ptr, const char *name)
+static inline float2 get_float2(blinder::PointerRNA &ptr, const char *name)
 {
   float2 f;
   RNA_float_get_array(&ptr, name, &f.x);
   return f;
 }
 
-static inline void set_float2(blender::PointerRNA &ptr, const char *name, const float2 value)
+static inline void set_float2(blinder::PointerRNA &ptr, const char *name, const float2 value)
 {
   RNA_float_set_array(&ptr, name, &value.x);
 }
 
-static inline float3 get_float3(blender::PointerRNA &ptr, const char *name)
+static inline float3 get_float3(blinder::PointerRNA &ptr, const char *name)
 {
   float3 f;
   RNA_float_get_array(&ptr, name, &f.x);
   return f;
 }
 
-static inline void set_float3(blender::PointerRNA &ptr, const char *name, const float3 value)
+static inline void set_float3(blinder::PointerRNA &ptr, const char *name, const float3 value)
 {
   RNA_float_set_array(&ptr, name, &value.x);
 }
 
-static inline float4 get_float4(blender::PointerRNA &ptr, const char *name)
+static inline float4 get_float4(blinder::PointerRNA &ptr, const char *name)
 {
   float4 f;
   RNA_float_get_array(&ptr, name, &f.x);
   return f;
 }
 
-static inline void set_float4(blender::PointerRNA &ptr, const char *name, const float4 value)
+static inline void set_float4(blinder::PointerRNA &ptr, const char *name, const float4 value)
 {
   RNA_float_set_array(&ptr, name, &value.x);
 }
 
-static inline bool get_boolean(blender::PointerRNA &ptr, const char *name)
+static inline bool get_boolean(blinder::PointerRNA &ptr, const char *name)
 {
   return RNA_boolean_get(&ptr, name) ? true : false;
 }
 
-static inline void set_boolean(blender::PointerRNA &ptr, const char *name, bool value)
+static inline void set_boolean(blinder::PointerRNA &ptr, const char *name, bool value)
 {
   RNA_boolean_set(&ptr, name, (int)value);
 }
 
-static inline float get_float(blender::PointerRNA &ptr, const char *name)
+static inline float get_float(blinder::PointerRNA &ptr, const char *name)
 {
   return RNA_float_get(&ptr, name);
 }
 
-static inline void set_float(blender::PointerRNA &ptr, const char *name, const float value)
+static inline void set_float(blinder::PointerRNA &ptr, const char *name, const float value)
 {
   RNA_float_set(&ptr, name, value);
 }
 
-static inline int get_int(blender::PointerRNA &ptr, const char *name)
+static inline int get_int(blinder::PointerRNA &ptr, const char *name)
 {
   return RNA_int_get(&ptr, name);
 }
 
-static inline void set_int(blender::PointerRNA &ptr, const char *name, const int value)
+static inline void set_int(blinder::PointerRNA &ptr, const char *name, const int value)
 {
   RNA_int_set(&ptr, name, value);
 }
@@ -439,7 +439,7 @@ static inline void set_int(blender::PointerRNA &ptr, const char *name, const int
  * from 0 to num_values-1. Be careful to use it with enums where some values are
  * deprecated!
  */
-static inline int get_enum(blender::PointerRNA &ptr,
+static inline int get_enum(blinder::PointerRNA &ptr,
                            const char *name,
                            int num_values = -1,
                            int default_value = -1)
@@ -452,9 +452,9 @@ static inline int get_enum(blender::PointerRNA &ptr,
   return value;
 }
 
-static inline string get_enum_identifier(blender::PointerRNA &ptr, const char *name)
+static inline string get_enum_identifier(blinder::PointerRNA &ptr, const char *name)
 {
-  blender::PropertyRNA *prop = RNA_struct_find_property(&ptr, name);
+  blinder::PropertyRNA *prop = RNA_struct_find_property(&ptr, name);
   const char *identifier = "";
   const int value = RNA_property_enum_get(&ptr, prop);
 
@@ -463,30 +463,30 @@ static inline string get_enum_identifier(blender::PointerRNA &ptr, const char *n
   return string(identifier);
 }
 
-static inline void set_enum(blender::PointerRNA &ptr, const char *name, const int value)
+static inline void set_enum(blinder::PointerRNA &ptr, const char *name, const int value)
 {
   RNA_enum_set(&ptr, name, value);
 }
 
-static inline void set_enum(blender::PointerRNA &ptr, const char *name, const string &identifier)
+static inline void set_enum(blinder::PointerRNA &ptr, const char *name, const string &identifier)
 {
   RNA_enum_set_identifier(nullptr, &ptr, name, identifier.c_str());
 }
 
-static inline string get_string(blender::PointerRNA &ptr, const char *name)
+static inline string get_string(blinder::PointerRNA &ptr, const char *name)
 {
   return RNA_string_get(&ptr, name);
 }
 
-static inline void set_string(blender::PointerRNA &ptr, const char *name, const string &value)
+static inline void set_string(blinder::PointerRNA &ptr, const char *name, const string &value)
 {
   RNA_string_set(&ptr, name, value.c_str());
 }
 
 /* Relative Paths */
 
-static inline string blender_absolute_path(blender::Main &b_data,
-                                           blender::ID *b_id,
+static inline string blender_absolute_path(blinder::Main &b_data,
+                                           blinder::ID *b_id,
                                            const string &path)
 {
   if (path.size() >= 2 && path[0] == '/' && path[1] == '/') {
@@ -505,18 +505,18 @@ static inline string blender_absolute_path(blender::Main &b_data,
   return path;
 }
 
-static inline string get_text_datablock_content(const blender::ID *id)
+static inline string get_text_datablock_content(const blinder::ID *id)
 {
   if (id == nullptr) {
     return "";
   }
-  if (id->id_type() != blender::ID_TXT) {
+  if (id->id_type() != blinder::ID_TXT) {
     return "";
   }
-  const auto &text = *blender::id_cast<const blender::Text *>(id);
+  const auto &text = *blinder::id_cast<const blinder::Text *>(id);
 
   string content;
-  for (blender::TextLine &line : text.lines) {
+  for (blinder::TextLine &line : text.lines) {
     content += line.line ? line.line : "";
     content += "\n";
   }
@@ -526,11 +526,11 @@ static inline string get_text_datablock_content(const blender::ID *id)
 
 /* Texture Space */
 
-static inline void mesh_texture_space(const blender::Mesh &b_mesh, float3 &loc, float3 &size)
+static inline void mesh_texture_space(const blinder::Mesh &b_mesh, float3 &loc, float3 &size)
 {
   float texspace_location[3];
   float texspace_size[3];
-  BKE_mesh_texspace_get(const_cast<blender::Mesh *>(&b_mesh), texspace_location, texspace_size);
+  BKE_mesh_texspace_get(const_cast<blinder::Mesh *>(&b_mesh), texspace_location, texspace_size);
 
   loc = make_float3(texspace_location[0], texspace_location[1], texspace_location[2]);
   size = make_float3(texspace_size[0], texspace_size[1], texspace_size[2]);
@@ -549,13 +549,13 @@ static inline void mesh_texture_space(const blender::Mesh &b_mesh, float3 &loc, 
 }
 
 /* Object motion steps, returns 0 if no motion blur needed. */
-static inline uint object_motion_steps(blender::Object &b_parent,
-                                       blender::Object &b_ob,
+static inline uint object_motion_steps(blinder::Object &b_parent,
+                                       blinder::Object &b_ob,
                                        const int max_steps = INT_MAX)
 {
   /* Get motion enabled and steps from object itself. */
-  blender::PointerRNA object_rna_ptr = RNA_id_pointer_create(&b_ob.id);
-  blender::PointerRNA cobject = RNA_pointer_get(&object_rna_ptr, "cycles");
+  blinder::PointerRNA object_rna_ptr = RNA_id_pointer_create(&b_ob.id);
+  blinder::PointerRNA cobject = RNA_pointer_get(&object_rna_ptr, "cycles");
   bool use_motion = get_boolean(cobject, "use_motion_blur");
   if (!use_motion) {
     return 0;
@@ -566,8 +566,8 @@ static inline uint object_motion_steps(blender::Object &b_parent,
   /* Also check parent object, so motion blur and steps can be
    * controlled by dupli-group duplicator for linked groups. */
   if (&b_parent != &b_ob) {
-    blender::PointerRNA parent_rna_ptr = RNA_id_pointer_create(&b_parent.id);
-    blender::PointerRNA parent_cobject = RNA_pointer_get(&parent_rna_ptr, "cycles");
+    blinder::PointerRNA parent_rna_ptr = RNA_id_pointer_create(&b_parent.id);
+    blinder::PointerRNA parent_cobject = RNA_pointer_get(&parent_rna_ptr, "cycles");
     use_motion &= get_boolean(parent_cobject, "use_motion_blur");
 
     if (!use_motion) {
@@ -584,10 +584,10 @@ static inline uint object_motion_steps(blender::Object &b_parent,
 }
 
 /* object uses deformation motion blur */
-static inline bool object_use_deform_motion(blender::Object &b_parent, blender::Object &b_ob)
+static inline bool object_use_deform_motion(blinder::Object &b_parent, blinder::Object &b_ob)
 {
-  blender::PointerRNA b_ob_rna_ptr = RNA_id_pointer_create(&b_ob.id);
-  blender::PointerRNA cobject = RNA_pointer_get(&b_ob_rna_ptr, "cycles");
+  blinder::PointerRNA b_ob_rna_ptr = RNA_id_pointer_create(&b_ob.id);
+  blinder::PointerRNA cobject = RNA_pointer_get(&b_ob_rna_ptr, "cycles");
   bool use_deform_motion = get_boolean(cobject, "use_deform_motion");
   /* If motion blur is enabled for the object we also check
    * whether it's enabled for the parent object as well.
@@ -595,21 +595,21 @@ static inline bool object_use_deform_motion(blender::Object &b_parent, blender::
    * This way we can control motion blur from the dupli-group
    * duplicator much easier. */
   if (use_deform_motion && &b_parent != &b_ob) {
-    blender::PointerRNA b_parent_rna_ptr = RNA_id_pointer_create(&b_parent.id);
-    blender::PointerRNA parent_cobject = RNA_pointer_get(&b_parent_rna_ptr, "cycles");
+    blinder::PointerRNA b_parent_rna_ptr = RNA_id_pointer_create(&b_parent.id);
+    blinder::PointerRNA parent_cobject = RNA_pointer_get(&b_parent_rna_ptr, "cycles");
     use_deform_motion &= get_boolean(parent_cobject, "use_deform_motion");
   }
   return use_deform_motion;
 }
 
-static inline blender::FluidDomainSettings *object_fluid_gas_domain_find(blender::Object &b_ob)
+static inline blinder::FluidDomainSettings *object_fluid_gas_domain_find(blinder::Object &b_ob)
 {
-  for (blender::ModifierData &b_mod : b_ob.modifiers) {
-    if (b_mod.type == blender::eModifierType_Fluid) {
-      auto *b_mmd = reinterpret_cast<blender::FluidModifierData *>(&b_mod);
+  for (blinder::ModifierData &b_mod : b_ob.modifiers) {
+    if (b_mod.type == blinder::eModifierType_Fluid) {
+      auto *b_mmd = reinterpret_cast<blinder::FluidModifierData *>(&b_mod);
 
-      if (b_mmd->type == blender::MOD_FLUID_TYPE_DOMAIN &&
-          b_mmd->domain->type == blender::FLUID_DOMAIN_TYPE_GAS)
+      if (b_mmd->type == blinder::MOD_FLUID_TYPE_DOMAIN &&
+          b_mmd->domain->type == blinder::FLUID_DOMAIN_TYPE_GAS)
       {
         return b_mmd->domain;
       }
@@ -619,29 +619,29 @@ static inline blender::FluidDomainSettings *object_fluid_gas_domain_find(blender
   return nullptr;
 }
 
-static blender::SubsurfModifierData *object_subdivision_modifier(blender::Object &b_ob,
+static blinder::SubsurfModifierData *object_subdivision_modifier(blinder::Object &b_ob,
                                                                  const bool preview)
 {
-  blender::ModifierData *md = b_ob.modifiers.last();
+  blinder::ModifierData *md = b_ob.modifiers.last();
   if (!md) {
     return nullptr;
   }
-  if (md->type != blender::eModifierType_Subsurf) {
+  if (md->type != blinder::eModifierType_Subsurf) {
     return nullptr;
   }
-  const blender::ModifierMode enabled_mode = preview ? blender::eModifierMode_Realtime :
-                                                       blender::eModifierMode_Render;
+  const blinder::ModifierMode enabled_mode = preview ? blinder::eModifierMode_Realtime :
+                                                       blinder::eModifierMode_Render;
   if ((md->mode & enabled_mode) == 0) {
     return nullptr;
   }
-  blender::SubsurfModifierData *subsurf = reinterpret_cast<blender::SubsurfModifierData *>(md);
-  if ((subsurf->flags & blender::eSubsurfModifierFlag_UseAdaptiveSubdivision) == 0) {
+  blinder::SubsurfModifierData *subsurf = reinterpret_cast<blinder::SubsurfModifierData *>(md);
+  if ((subsurf->flags & blinder::eSubsurfModifierFlag_UseAdaptiveSubdivision) == 0) {
     return nullptr;
   }
   return subsurf;
 }
 
-static inline Mesh::SubdivisionType object_subdivision_type(blender::Object &b_ob,
+static inline Mesh::SubdivisionType object_subdivision_type(blinder::Object &b_ob,
                                                             const bool preview,
                                                             const bool use_adaptive_subdivision)
 {
@@ -649,10 +649,10 @@ static inline Mesh::SubdivisionType object_subdivision_type(blender::Object &b_o
     return Mesh::SUBDIVISION_NONE;
   }
 
-  blender::SubsurfModifierData *subsurf = object_subdivision_modifier(b_ob, preview);
+  blinder::SubsurfModifierData *subsurf = object_subdivision_modifier(b_ob, preview);
 
   if (subsurf) {
-    if (subsurf->subdivType == blender::SUBSURF_TYPE_CATMULL_CLARK) {
+    if (subsurf->subdivType == blinder::SUBSURF_TYPE_CATMULL_CLARK) {
       return Mesh::SUBDIVISION_CATMULL_CLARK;
     }
     return Mesh::SUBDIVISION_LINEAR;
@@ -661,7 +661,7 @@ static inline Mesh::SubdivisionType object_subdivision_type(blender::Object &b_o
   return Mesh::SUBDIVISION_NONE;
 }
 
-static inline void object_subdivision_to_mesh(blender::Object &b_ob,
+static inline void object_subdivision_to_mesh(blinder::Object &b_ob,
                                               Mesh &mesh,
                                               const bool preview,
                                               const bool use_adaptive_subdivision)
@@ -671,14 +671,14 @@ static inline void object_subdivision_to_mesh(blender::Object &b_ob,
     return;
   }
 
-  blender::SubsurfModifierData *subsurf = object_subdivision_modifier(b_ob, preview);
+  blinder::SubsurfModifierData *subsurf = object_subdivision_modifier(b_ob, preview);
 
   if (!subsurf) {
     mesh.set_subdivision_type(Mesh::SUBDIVISION_NONE);
     return;
   }
 
-  if (subsurf->subdivType != blender::SUBSURF_TYPE_CATMULL_CLARK) {
+  if (subsurf->subdivType != blinder::SUBSURF_TYPE_CATMULL_CLARK) {
     mesh.set_subdivision_type(Mesh::SUBDIVISION_LINEAR);
     return;
   }
@@ -686,59 +686,59 @@ static inline void object_subdivision_to_mesh(blender::Object &b_ob,
   mesh.set_subdivision_type(Mesh::SUBDIVISION_CATMULL_CLARK);
 
   switch (subsurf->boundary_smooth) {
-    case blender::SUBSURF_BOUNDARY_SMOOTH_PRESERVE_CORNERS:
+    case blinder::SUBSURF_BOUNDARY_SMOOTH_PRESERVE_CORNERS:
       mesh.set_subdivision_boundary_interpolation(Mesh::SUBDIVISION_BOUNDARY_EDGE_AND_CORNER);
       break;
-    case blender::SUBSURF_BOUNDARY_SMOOTH_ALL:
+    case blinder::SUBSURF_BOUNDARY_SMOOTH_ALL:
       mesh.set_subdivision_boundary_interpolation(Mesh::SUBDIVISION_BOUNDARY_EDGE_ONLY);
       break;
   }
 
   switch (subsurf->uv_smooth) {
-    case blender::SUBSURF_UV_SMOOTH_NONE:
+    case blinder::SUBSURF_UV_SMOOTH_NONE:
       mesh.set_subdivision_fvar_interpolation(Mesh::SUBDIVISION_FVAR_LINEAR_ALL);
       break;
-    case blender::SUBSURF_UV_SMOOTH_PRESERVE_CORNERS:
+    case blinder::SUBSURF_UV_SMOOTH_PRESERVE_CORNERS:
       mesh.set_subdivision_fvar_interpolation(Mesh::SUBDIVISION_FVAR_LINEAR_CORNERS_ONLY);
       break;
-    case blender::SUBSURF_UV_SMOOTH_PRESERVE_CORNERS_AND_JUNCTIONS:
+    case blinder::SUBSURF_UV_SMOOTH_PRESERVE_CORNERS_AND_JUNCTIONS:
       mesh.set_subdivision_fvar_interpolation(Mesh::SUBDIVISION_FVAR_LINEAR_CORNERS_PLUS1);
       break;
-    case blender::SUBSURF_UV_SMOOTH_PRESERVE_CORNERS_JUNCTIONS_AND_CONCAVE:
+    case blinder::SUBSURF_UV_SMOOTH_PRESERVE_CORNERS_JUNCTIONS_AND_CONCAVE:
       mesh.set_subdivision_fvar_interpolation(Mesh::SUBDIVISION_FVAR_LINEAR_CORNERS_PLUS2);
       break;
-    case blender::SUBSURF_UV_SMOOTH_PRESERVE_BOUNDARIES:
+    case blinder::SUBSURF_UV_SMOOTH_PRESERVE_BOUNDARIES:
       mesh.set_subdivision_fvar_interpolation(Mesh::SUBDIVISION_FVAR_LINEAR_BOUNDARIES);
       break;
-    case blender::SUBSURF_UV_SMOOTH_ALL:
+    case blinder::SUBSURF_UV_SMOOTH_ALL:
       mesh.set_subdivision_fvar_interpolation(Mesh::SUBDIVISION_FVAR_LINEAR_NONE);
       break;
   }
 }
 
-static inline PathRayVisibility object_ray_visibility(blender::Object &b_ob)
+static inline PathRayVisibility object_ray_visibility(blinder::Object &b_ob)
 {
   PathRayVisibility visibility = PATH_RAY_VISIBILITY_NONE;
 
-  visibility |= ((b_ob.visibility_flag & blender::OB_HIDE_CAMERA) == 0) ?
+  visibility |= ((b_ob.visibility_flag & blinder::OB_HIDE_CAMERA) == 0) ?
                     PATH_RAY_VISIBILITY_CAMERA :
                     PATH_RAY_VISIBILITY_NONE;
-  visibility |= ((b_ob.visibility_flag & blender::OB_HIDE_DIFFUSE) == 0) ?
+  visibility |= ((b_ob.visibility_flag & blinder::OB_HIDE_DIFFUSE) == 0) ?
                     PATH_RAY_VISIBILITY_DIFFUSE :
                     PATH_RAY_VISIBILITY_NONE;
-  visibility |= ((b_ob.visibility_flag & blender::OB_HIDE_GLOSSY) == 0) ?
+  visibility |= ((b_ob.visibility_flag & blinder::OB_HIDE_GLOSSY) == 0) ?
                     PATH_RAY_VISIBILITY_GLOSSY :
                     PATH_RAY_VISIBILITY_NONE;
-  visibility |= ((b_ob.visibility_flag & blender::OB_HIDE_TRANSMISSION) == 0) ?
+  visibility |= ((b_ob.visibility_flag & blinder::OB_HIDE_TRANSMISSION) == 0) ?
                     PATH_RAY_VISIBILITY_TRANSMIT :
                     PATH_RAY_VISIBILITY_NONE;
-  visibility |= ((b_ob.visibility_flag & blender::OB_HIDE_SHADOW) == 0) ?
+  visibility |= ((b_ob.visibility_flag & blinder::OB_HIDE_SHADOW) == 0) ?
                     PATH_RAY_VISIBILITY_SHADOW :
                     PATH_RAY_VISIBILITY_NONE;
-  visibility |= ((b_ob.visibility_flag & blender::OB_HIDE_VOLUME_SCATTER) == 0) ?
+  visibility |= ((b_ob.visibility_flag & blinder::OB_HIDE_VOLUME_SCATTER) == 0) ?
                     PATH_RAY_VISIBILITY_VOLUME_SCATTER :
                     PATH_RAY_VISIBILITY_NONE;
-  visibility |= ((b_ob.visibility_flag & blender::OB_HIDE_RAYCAST) == 0) ?
+  visibility |= ((b_ob.visibility_flag & blinder::OB_HIDE_RAYCAST) == 0) ?
                     PATH_RAY_VISIBILITY_RAYCAST :
                     PATH_RAY_VISIBILITY_NONE;
 
@@ -767,8 +767,8 @@ static inline bool object_need_motion_attribute(BObjectInfo &b_ob_info, Scene *s
      * - Motion attribute expects non-zero time steps.
      *
      * Avoid adding motion attributes if the motion blur will enforce 0 motion steps. */
-    blender::PointerRNA b_ob_rna_ptr = RNA_id_pointer_create(&b_ob_info.real_object->id);
-    blender::PointerRNA cobject = RNA_pointer_get(&b_ob_rna_ptr, "cycles");
+    blinder::PointerRNA b_ob_rna_ptr = RNA_id_pointer_create(&b_ob_info.real_object->id);
+    blinder::PointerRNA cobject = RNA_pointer_get(&b_ob_rna_ptr, "cycles");
     const bool use_motion = get_boolean(cobject, "use_motion_blur");
     if (!use_motion) {
       return false;
@@ -780,10 +780,10 @@ static inline bool object_need_motion_attribute(BObjectInfo &b_ob_info, Scene *s
   return true;
 }
 
-static inline bool region_view3d_navigating_or_transforming(const blender::RegionView3D *b_rv3d)
+static inline bool region_view3d_navigating_or_transforming(const blinder::RegionView3D *b_rv3d)
 {
-  return b_rv3d && ((b_rv3d->rflag & (blender::RV3D_NAVIGATING | blender::RV3D_PAINTING)) ||
-                    (blender::G.moving & (blender::G_TRANSFORM_OBJ | blender::G_TRANSFORM_EDIT)));
+  return b_rv3d && ((b_rv3d->rflag & (blinder::RV3D_NAVIGATING | blinder::RV3D_PAINTING)) ||
+                    (blinder::G.moving & (blinder::G_TRANSFORM_OBJ | blinder::G_TRANSFORM_EDIT)));
 }
 
 class EdgeMap {

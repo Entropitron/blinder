@@ -12,7 +12,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 #define PyTuple_SET_ITEMS(op_arg, ...) \
   { \
@@ -35,4 +35,4 @@ Py_LOCAL_INLINE(int) PyList_APPEND(PyObject *op, PyObject *v)
   return ret;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -12,7 +12,7 @@
 #include "BLI_set.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 struct RootPChanMap {
   /** Debug contents of map. */
@@ -32,4 +32,4 @@ struct RootPChanMap {
   Map<StringRefNull, Set<StringRefNull>> map_;
 };
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

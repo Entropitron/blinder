@@ -11,7 +11,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 BLI_INLINE float D(const float *data, const int res[3], int x, int y, int z)
 {
@@ -84,4 +84,4 @@ float BLI_voxel_sample_trilinear(const float *data, const int res[3], const floa
   return 0.0f;
 }
 
-}  // namespace blender
+}  // namespace blinder

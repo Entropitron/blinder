@@ -21,7 +21,7 @@
 #include "BLI_sys_types.hh"
 #include "BLI_vector_set.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BlendDataReader;
 struct BlendWriter;
@@ -98,8 +98,8 @@ IDProperty *IDP_NewStringMaxSize(const char *st,
 IDProperty *IDP_NewString(const char *st,
                           StringRef name,
                           eIDPropertyFlag flags = {}) ATTR_WARN_UNUSED_RESULT;
-IDProperty *IDP_NewString(blender::StringRef value,
-                          blender::StringRef name,
+IDProperty *IDP_NewString(blinder::StringRef value,
+                          blinder::StringRef name,
                           eIDPropertyFlag flags = {}) ATTR_WARN_UNUSED_RESULT;
 /**
  * \param st: The string to assign.
@@ -283,7 +283,7 @@ IDProperty *IDP_New(char type,
 /* ----------- Allocators for simple types ----------- */
 
 [[nodiscard]] IDProperty *IDP_NewInt(int value,
-                                     blender::StringRef name,
+                                     blinder::StringRef name,
                                      eIDPropertyFlag flags = {});
 
 /**
@@ -570,4 +570,4 @@ std::unique_ptr<IDProperty, IDPropertyDeleter> create_group(StringRef prop_name,
                                                             eIDPropertyFlag flags = {});
 
 }  // namespace bke::idprop
-}  // namespace blender
+}  // namespace blinder

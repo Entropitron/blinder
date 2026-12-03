@@ -13,7 +13,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::asset_system::tests {
+namespace blinder::asset_system::tests {
 
 class AssetLibraryTest : public bke::BlenderGTestBase {
  protected:
@@ -37,7 +37,7 @@ class AssetLibraryTest : public bke::BlenderGTestBase {
 
 TEST_F(AssetLibraryTest, AS_asset_library_load_from_directory)
 {
-  const std::string test_files_dir = blender::tests::flags_test_asset_dir();
+  const std::string test_files_dir = blinder::tests::flags_test_asset_dir();
   if (test_files_dir.empty()) {
     FAIL();
   }
@@ -61,7 +61,7 @@ TEST_F(AssetLibraryTest, AS_asset_library_load_from_directory)
 
 TEST_F(AssetLibraryTest, load_nonexistent_directory)
 {
-  const std::string test_files_dir = blender::tests::flags_test_asset_dir();
+  const std::string test_files_dir = blinder::tests::flags_test_asset_dir();
   if (test_files_dir.empty()) {
     FAIL();
   }
@@ -78,4 +78,4 @@ TEST_F(AssetLibraryTest, load_nonexistent_directory)
   EXPECT_TRUE(service.is_empty());
 }
 
-}  // namespace blender::asset_system::tests
+}  // namespace blinder::asset_system::tests

@@ -12,7 +12,7 @@
 
 #include "DRW_engine.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 RuntimeBackup::RuntimeBackup(const Depsgraph *depsgraph)
     : have_backup(false),
@@ -93,4 +93,4 @@ void RuntimeBackup::restore_to_id(ID *id)
   }
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

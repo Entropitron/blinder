@@ -10,7 +10,7 @@
 
 #include "draw_cache_impl.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 gpu::VertBufPtr extract_face_dots_edituv_data(const MeshRenderData &mr)
 {
@@ -55,4 +55,4 @@ gpu::VertBufPtr extract_face_dots_edituv_data(const MeshRenderData &mr)
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

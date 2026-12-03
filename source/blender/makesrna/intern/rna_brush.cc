@@ -27,7 +27,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem prop_direction_items[] = {
     {0, "ADD", ICON_ADD, "Add", "Add effect of brush"},
@@ -384,7 +384,7 @@ static EnumPropertyItem rna_enum_gpencil_brush_modes_items[] = {
 
 #endif
 
-}  // namespace blender
+}  // namespace blinder
 #ifdef RNA_RUNTIME
 
 #  include "DNA_material_types.h"
@@ -407,7 +407,7 @@ static EnumPropertyItem rna_enum_gpencil_brush_modes_items[] = {
 #  define GPENCIL_USE_VERTEX_COLOR(toolsettings) \
     (((toolsettings)->gp_paint->mode == GPPAINT_FLAG_USE_VERTEXCOLOR))
 
-namespace blender {
+namespace blinder {
 
 static bool rna_TextureCapabilities_has_random_texture_angle_get(PointerRNA *ptr)
 {
@@ -1153,11 +1153,11 @@ static std::optional<std::string> rna_BrushCurvesSculptSettings_path(const Point
   return "curves_sculpt_settings";
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_brush_texture_slot(BlenderRNA *brna)
 {
@@ -4191,6 +4191,6 @@ void RNA_def_brush(BlenderRNA *brna)
   rna_def_operator_stroke_element(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

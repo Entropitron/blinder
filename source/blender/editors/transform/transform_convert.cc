@@ -53,7 +53,7 @@
 /* Own include. */
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 bool transform_mode_use_local_origins(const TransInfo *t)
 {
@@ -240,7 +240,7 @@ static void set_prop_dist(TransInfo *t, const bool with_dist)
   }
 
   /* Pointers to selected's #TransData.
-   * Used to find #TransData from the index returned by #blender::kdtree_find_nearest. */
+   * Used to find #TransData from the index returned by #blinder::kdtree_find_nearest. */
   TransData **td_table = MEM_new_array_uninitialized<TransData *>(td_table_len, __func__);
 
   /* Create and fill KD-tree of selected's positions - in global or proj_vec space. */
@@ -1319,4 +1319,4 @@ void recalc_data(TransInfo *t)
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

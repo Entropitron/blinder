@@ -27,7 +27,7 @@
 #include "BLI_set.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Main;
@@ -352,4 +352,4 @@ class IDRemapper {
 };
 
 }  // namespace bke::id
-}  // namespace blender
+}  // namespace blinder

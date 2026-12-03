@@ -12,7 +12,7 @@
 
 #include "bmesh_py_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMesh;
 
@@ -70,4 +70,4 @@ void BPy_BM_init_types_customdata();
                                           BPy_BMLayerItem *py_layer,
                                           PyObject *value);
 
-}  // namespace blender
+}  // namespace blinder

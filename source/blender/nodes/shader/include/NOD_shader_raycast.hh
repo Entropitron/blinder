@@ -12,7 +12,7 @@
 
 #include "NOD_socket_items.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 struct RaycastSampleAttributeItemsAccessor : public socket_items::SocketItemsAccessorDefaults {
   using ItemT = NodeRaycastSampleAttributeItem;
@@ -102,4 +102,4 @@ struct RaycastSampleAttributeItemsAccessor : public socket_items::SocketItemsAcc
   }
 };
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

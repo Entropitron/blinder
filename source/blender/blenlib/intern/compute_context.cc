@@ -12,7 +12,7 @@
 #include <sstream>
 #include <xxhash.h>
 
-namespace blender {
+namespace blinder {
 
 ComputeContextHash ComputeContextHash::from_bytes(const void *data, const int64_t len)
 {
@@ -54,4 +54,4 @@ std::ostream &operator<<(std::ostream &stream, const ComputeContext &compute_con
   return stream;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Notice that we need to have this file although no struct defines.
  * Edge flags and usage flags are used by with scene/object/gpencil modifier bits, and those values
@@ -79,4 +79,4 @@ ENUM_OPERATORS(eLineartEdgeFlag)
 #define MOD_LINEART_EDGE_FLAG_INIT_TYPE 0x37 /* Without material & light contour */
 #define MOD_LINEART_EDGE_FLAG_TYPE_MAX_BITS 7
 
-}  // namespace blender
+}  // namespace blinder

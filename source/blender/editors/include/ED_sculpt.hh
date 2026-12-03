@@ -10,7 +10,7 @@
 
 #include <cstddef>
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Main;
@@ -119,4 +119,4 @@ void store_mesh_from_eval(const wmOperator &op,
 
 }  // namespace ed::sculpt_paint
 
-}  // namespace blender
+}  // namespace blinder

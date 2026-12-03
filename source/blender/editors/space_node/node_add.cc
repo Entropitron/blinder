@@ -72,7 +72,7 @@
 
 #include "node_intern.hh" /* own include */
 
-namespace blender::ed::space_node {
+namespace blinder::ed::space_node {
 
 /* -------------------------------------------------------------------- */
 /** \name Utilities
@@ -1801,4 +1801,4 @@ void NODE_OT_new_compositor_sequencer_node_group(wmOperatorType *operator_type)
 
 /** \} */
 
-}  // namespace blender::ed::space_node
+}  // namespace blinder::ed::space_node

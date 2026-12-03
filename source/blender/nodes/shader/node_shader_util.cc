@@ -28,7 +28,7 @@
 
 #include "node_exec.hh"
 
-namespace blender {
+namespace blinder {
 
 bool sh_node_poll_default(const bke::bNodeType * /*ntype*/,
                           const bNodeTree *ntree,
@@ -626,4 +626,4 @@ void search_link_ops_for_shader_material_lighting_node(nodes::GatherLinkSearchOp
   nodes::search_filtered_link_ops_for_basic_node(params, skip_socket_identifiers);
 }
 
-}  // namespace blender
+}  // namespace blinder

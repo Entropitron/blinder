@@ -10,7 +10,7 @@
 
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 TEST(BLI_string_utils, BLI_string_replace)
 {
@@ -87,4 +87,4 @@ TEST(BLI_string_utils, BLI_uniquename_cb)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

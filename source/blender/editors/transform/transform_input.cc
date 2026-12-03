@@ -31,7 +31,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Callbacks for #MouseInput.apply
@@ -590,4 +590,4 @@ void transform_input_virtual_mval_reset(TransInfo *t)
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

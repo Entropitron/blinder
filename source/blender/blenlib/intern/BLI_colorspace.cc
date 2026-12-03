@@ -8,7 +8,7 @@
 
 #include "BLI_colorspace.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace colorspace {
 
@@ -32,4 +32,4 @@ float3x3 acescg_to_scene_linear = float3x3::zero();
 
 };  // namespace colorspace
 
-}  // namespace blender
+}  // namespace blinder

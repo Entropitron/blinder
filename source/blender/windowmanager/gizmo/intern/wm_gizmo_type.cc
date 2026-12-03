@@ -31,7 +31,7 @@
 #include "wm_gizmo_intern.hh"
 #include "wm_gizmo_wmapi.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Gizmo Type Append
@@ -186,4 +186,4 @@ void wm_gizmotype_init()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

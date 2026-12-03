@@ -30,7 +30,7 @@
 
 #include <fmt/format.h>
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"lib.main_namemap"};
 
@@ -784,4 +784,4 @@ bool BKE_main_namemap_validate(Main &bmain)
   return main_namemap_validate_and_fix(bmain, false);
 }
 
-}  // namespace blender
+}  // namespace blinder

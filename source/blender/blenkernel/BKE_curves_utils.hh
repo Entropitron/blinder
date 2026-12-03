@@ -15,7 +15,7 @@
 #include "BLI_generic_pointer.hh"
 #include "BLI_index_range.hh"
 
-namespace blender::bke::curves {
+namespace blinder::bke::curves {
 
 /* -------------------------------------------------------------------- */
 /** \name Utility Structs
@@ -642,4 +642,4 @@ inline bool CurvePoint::operator<(const CurvePoint &other) const
 
 /** \} */
 
-}  // namespace blender::bke::curves
+}  // namespace blinder::bke::curves

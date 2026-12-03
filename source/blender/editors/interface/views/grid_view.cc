@@ -28,7 +28,7 @@
 
 #include "UI_grid_view.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* ---------------------------------------------------------------------- */
 
@@ -707,4 +707,4 @@ std::optional<bool> PreviewGridItem::should_be_active() const
   return std::nullopt;
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

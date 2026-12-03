@@ -77,7 +77,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"anim.action"};
 
@@ -1785,7 +1785,7 @@ void what_does_obaction(Object *ob,
                         const char groupname[],
                         const AnimationEvalContext *anim_eval_context)
 {
-  using namespace blender::animrig;
+  using namespace blinder::animrig;
   BLI_assert(act);
 
   bActionGroup *agrp = nullptr;
@@ -2033,4 +2033,4 @@ void BKE_pose_blend_read_after_liblink(BlendLibReader *reader, Object *ob, bPose
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

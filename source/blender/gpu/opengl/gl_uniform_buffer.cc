@@ -16,7 +16,7 @@
 #include "gl_texture.hh"
 #include "gl_uniform_buffer.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /* -------------------------------------------------------------------- */
 /** \name Creation & Deletion
@@ -155,4 +155,4 @@ void GLUniformBuf::unbind()
 
 /** \} */
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

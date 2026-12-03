@@ -47,7 +47,7 @@
 #include "dna_parse.h"
 #include "dna_utils.h"
 
-namespace blender {
+namespace blinder {
 
 /* Include files that will be used to generate makesdna output.
  * By default, they match the blender_includefiles, but could be overridden via a command line
@@ -691,7 +691,7 @@ static void write_sdna_type_offsets(FILE *file, const Span<dna::ParsedStruct> pa
 static void write_sdna_struct_ids(FILE *file, const Span<dna::ParsedStruct> parsed_structs)
 {
   fprintf(file, "#include \"DNA_sdna_type_ids.hh\"\n\n");
-  fprintf(file, "namespace blender {\n");
+  fprintf(file, "namespace blinder {\n");
   fprintf(file, "namespace dna {\n\n");
   fprintf(file, "int sdna_struct_id_get_max() { return %d; }\n", int(parsed_structs.size()));
   fprintf(file, "\n}\n");
@@ -721,7 +721,7 @@ static void write_rna_defaults(FILE *file,
     fprintf(file, "#include \"%s%s\"\n", base_directory.c_str(), filename);
   }
 
-  fprintf(file, "namespace blender {\n\n");
+  fprintf(file, "namespace blinder {\n\n");
 
   /* Define an instance of each struct. */
   for (const dna::ParsedStruct &parsed_struct : parsed_structs) {
@@ -754,7 +754,7 @@ static void write_rna_defaults(FILE *file,
   }
   fprintf(file, "};\n\n");
 
-  fprintf(file, "}  // namespace blender\n");
+  fprintf(file, "}  // namespace blinder\n");
 }
 
 /** Write `dna_verify.cc` file to verify `sizeof` and `offsetof` match what we computed. */
@@ -775,7 +775,7 @@ static void write_sdna_verify(FILE *file,
   }
   fprintf(file, "#undef assert_line_\n");
   fprintf(file, "\n");
-  fprintf(file, "using namespace blender;\n");
+  fprintf(file, "using namespace blinder;\n");
   fprintf(file, "\n");
 
   for (const dna::ParsedStruct &parsed_struct : parsed_structs) {
@@ -948,11 +948,11 @@ static void print_usage(const char *argv0)
       argv0);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 int main(int argc, char **argv)
 {
-  using namespace blender;
+  using namespace blinder;
   Vector<const char *> cli_include_files;
 
   /* There is a number of non-optional arguments that must be provided to the executable. */
@@ -1108,7 +1108,7 @@ int main(int argc, char **argv)
 
 static void UNUSED_FUNCTION(dna_rename_defs_ensure)()
 {
-  using namespace blender;
+  using namespace blinder;
 #define DNA_STRUCT_RENAME(old, new) (void)sizeof(new);
 #define DNA_STRUCT_RENAME_MEMBER(new_struct_name, old, new) (void)offsetof(new_struct_name, new);
 #include "dna_rename_defs.h"

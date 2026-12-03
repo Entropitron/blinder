@@ -4,7 +4,7 @@
 
 #include "internal/base/util.h"
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 void stringSplit(std::vector<std::string> *tokens,
                  const std::string &str,
@@ -38,4 +38,4 @@ void stringSplit(std::vector<std::string> *tokens,
   }
 }
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv

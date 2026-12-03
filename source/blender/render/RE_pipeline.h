@@ -14,7 +14,7 @@
 
 class GHOST_IContext;
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 class BlenderProject;
@@ -506,4 +506,4 @@ struct ImBuf *RE_RenderViewEnsureImBuf(const RenderResult *render_result, Render
 /* Returns true if the pass is a color (as opposite of data) and needs to be color managed. */
 bool RE_RenderPassIsColor(const RenderPass *render_pass);
 
-}  // namespace blender
+}  // namespace blinder

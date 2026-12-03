@@ -25,7 +25,7 @@
 #  include "BLI_dynstr.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 #define QUAT_SIZE 4
 
@@ -2031,4 +2031,4 @@ PyObject *Quaternion_CreatePyObject_cb(PyObject *cb_user, uchar cb_type, uchar c
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

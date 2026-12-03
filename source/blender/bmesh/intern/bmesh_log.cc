@@ -34,7 +34,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 struct BMLogFace;
 struct BMLogVert;
@@ -885,4 +885,4 @@ void BM_log_print_entry(BMesh *bm, BMLogEntry *entry)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

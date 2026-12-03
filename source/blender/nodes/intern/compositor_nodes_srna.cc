@@ -30,7 +30,7 @@
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 static constexpr EnumPropertyItem input_type_item_fallback = {
     int(CompositorNodesInputType::Fallback), "FALLBACK", 0, "Fallback", "Fallback"};
@@ -260,4 +260,4 @@ std::shared_ptr<GeneratedTreeSrnaData> create_compositor_nodes_rna_for_effect(
 #endif
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

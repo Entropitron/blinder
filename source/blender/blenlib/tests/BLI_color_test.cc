@@ -6,7 +6,7 @@
 
 #include "BLI_color.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 /* -------------------------------------------------------------------- */
 /** \name Conversions
@@ -132,4 +132,4 @@ TEST(color, SceneLinearByteDecoding)
 
 /** \} */
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

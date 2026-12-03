@@ -16,7 +16,7 @@
 
 #include "BLI_threads.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BakePixel;
 struct BakeTargets;
@@ -305,4 +305,4 @@ void RE_engine_tile_highlight_set(
     struct RenderEngine *engine, int x, int y, int width, int height, bool highlight);
 void RE_engine_tile_highlight_clear_all(struct RenderEngine *engine);
 
-}  // namespace blender
+}  // namespace blinder

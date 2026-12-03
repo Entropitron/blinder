@@ -8,7 +8,7 @@
 #include "BKE_gtest_base.hh"
 #include "BKE_subdiv_ccg.hh"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 class SubdivCcgCoordTest : public BlenderGTestBase {};
 
@@ -63,4 +63,4 @@ TEST_F(SubdivCcgCoordTest, constructor)
   EXPECT_EQ(coord.x, 1);
   EXPECT_EQ(coord.y, 1);
 }
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

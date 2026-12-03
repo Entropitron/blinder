@@ -25,7 +25,7 @@
 #include "draw_state.hh"
 #include "draw_view.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Forward declarations. */
 namespace draw::detail {
@@ -787,4 +787,4 @@ class DrawMultiBuf {
 
 };  // namespace draw::command
 
-}  // namespace blender
+}  // namespace blinder

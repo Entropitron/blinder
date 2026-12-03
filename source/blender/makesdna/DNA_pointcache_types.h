@@ -12,7 +12,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Point cache file data types:
@@ -172,4 +172,4 @@ struct PointCache {
   void (*free_edit)(struct PTCacheEdit *edit) = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

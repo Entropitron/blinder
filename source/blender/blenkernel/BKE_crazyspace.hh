@@ -12,7 +12,7 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMesh;
 struct BMEditMesh;
@@ -128,4 +128,4 @@ void BKE_crazyspace_api_eval_clear(Object *object);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

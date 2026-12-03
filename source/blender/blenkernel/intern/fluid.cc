@@ -80,7 +80,7 @@
 
 #endif /* WITH_FLUID */
 
-namespace blender {
+namespace blinder {
 
 /** Time step default value for nice appearance. */
 #define DT_DEFAULT 0.1f
@@ -3158,7 +3158,7 @@ static Mesh *create_liquid_geometry(FluidDomainSettings *fds,
                                     Mesh *orgmesh,
                                     Object *ob)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   Mesh *mesh;
   float min[3];
   float max[3];
@@ -3317,7 +3317,7 @@ static Mesh *create_liquid_geometry(FluidDomainSettings *fds,
 
 static Mesh *create_smoke_geometry(FluidDomainSettings *fds, Mesh *orgmesh, Object *ob)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   Mesh *result;
   float min[3];
   float max[3];
@@ -5079,4 +5079,4 @@ void BKE_fluid_cache_new_name_for_current_session(int maxlen, char *r_name)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

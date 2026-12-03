@@ -31,7 +31,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Construct/destruct reshape context
@@ -41,7 +41,7 @@ bke::subdiv::Subdiv *multires_reshape_create_subdiv(Depsgraph *depsgraph,
                                                     /*const*/ Object *object,
                                                     const MultiresModifierData *mmd)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const Mesh *base_mesh;
 
   if (depsgraph != nullptr) {
@@ -185,7 +185,7 @@ bool multires_reshape_context_create_from_object(MultiresReshapeContext *reshape
                                                  Object *object,
                                                  MultiresModifierData *mmd)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   context_zero(reshape_context);
 
   const bool use_render_params = false;
@@ -285,7 +285,7 @@ bool multires_reshape_context_create_from_subdiv(MultiresReshapeContext *reshape
                                                  bke::subdiv::Subdiv *subdiv,
                                                  int top_level)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   context_zero(reshape_context);
 
   Mesh *base_mesh = id_cast<Mesh *>(object->data);
@@ -828,4 +828,4 @@ void multires_reshape_assign_final_elements_from_orig_mdisps(
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

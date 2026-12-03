@@ -6,7 +6,7 @@
 
 #include "GEO_xpbd_constraint_set_templated.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 class LinearDampingConstraintSet
     : public TemplatedVelocityConstraintSet<LinearDampingConstraintSet> {
@@ -55,4 +55,4 @@ class LinearDampingConstraintSet
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

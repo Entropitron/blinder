@@ -40,7 +40,7 @@
 #  include <openvdb/tools/PointIndexGrid.h>
 #endif
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 const CPPType &points_rasterize_attribute_type(const PointRasterizeType rasterize_type)
 {
@@ -740,4 +740,4 @@ void points_rasterize(const MappedPointDataGrid &point_data_grid,
 
 #endif
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

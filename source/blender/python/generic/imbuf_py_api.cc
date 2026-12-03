@@ -32,7 +32,7 @@
 
 #define IMB_FTYPE_DEFAULT IMB_FTYPE_PNG
 
-namespace blender {
+namespace blinder {
 
 static PyObject *BPyInit_imbuf_types();
 
@@ -1885,4 +1885,4 @@ ImBuf *BPy_ImBuf_FromPyObject(PyObject *py_imbuf)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

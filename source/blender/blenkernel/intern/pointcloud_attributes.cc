@@ -13,7 +13,7 @@
 
 #include "attribute_storage_access.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 static void tag_position_changed(void *owner)
 {
@@ -226,4 +226,4 @@ const AttributeAccessorFunctions &pointcloud_attribute_accessor_functions()
   return fn;
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

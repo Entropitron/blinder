@@ -16,7 +16,7 @@
 
 #include "GEO_curves_remove_and_split.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 bke::CurvesGeometry remove_points_and_split(const bke::CurvesGeometry &curves,
                                             const IndexMask &mask)
@@ -188,4 +188,4 @@ bke::CurvesGeometry grease_pencil_remove_points_and_split(const bke::CurvesGeome
   return dst_curves;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

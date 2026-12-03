@@ -8,7 +8,7 @@
 
 #include "node_shader_util.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_shader_output_world_cc {
 
@@ -59,4 +59,4 @@ void register_node_type_sh_output_world()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

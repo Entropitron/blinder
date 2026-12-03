@@ -13,7 +13,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /** For tables, button in UI, etc. */
 #define BLENDER_MAX_THREADS 1024
@@ -255,4 +255,4 @@ void BLI_thread_queue_nowait(ThreadQueue *queue);
 #  define BLI_thread_local_set(name, value) name = value
 #endif /* defined(__APPLE__) */
 
-}  // namespace blender
+}  // namespace blinder

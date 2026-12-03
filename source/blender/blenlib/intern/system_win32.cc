@@ -31,7 +31,7 @@
 #  pragma clang diagnostic ignored "-Wdeprecated-declarations"
 #endif
 
-namespace blender {
+namespace blinder {
 
 static const char *bli_windows_get_exception_description(const DWORD exceptioncode)
 {
@@ -705,4 +705,4 @@ void BLI_windows_exception_show_dialog(const char *filepath_crashlog,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

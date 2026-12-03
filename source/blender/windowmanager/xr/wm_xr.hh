@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct wmWindow;
 struct wmWindowManager;
@@ -45,4 +45,4 @@ struct XrLocationScoutingCapture {
 bool wm_xr_location_scouting_is_captures_empty(Scene *scene);
 std::optional<XrLocationScoutingCapture> wm_xr_location_scouting_get_active_capture(Scene *scene);
 
-}  // namespace blender
+}  // namespace blinder

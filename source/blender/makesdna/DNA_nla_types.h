@@ -12,7 +12,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct Object;
 struct bAction;
@@ -98,4 +98,4 @@ struct bActionStrip {
   ListBaseT<bActionModifier> modifiers = {nullptr, nullptr};
 };
 
-}  // namespace blender
+}  // namespace blinder

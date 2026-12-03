@@ -13,7 +13,7 @@
 #include "BLI_span.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -106,4 +106,4 @@ Mesh *mesh_boolean(Span<const Mesh *> meshes,
                    BooleanError *r_error);
 
 }  // namespace geometry::boolean
-}  // namespace blender
+}  // namespace blinder

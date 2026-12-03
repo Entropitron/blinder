@@ -24,7 +24,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /* #AssetWeakReference -------------------------------------------- */
 
@@ -215,4 +215,4 @@ bool BKE_asset_catalog_path_list_remove_path(ListBaseT<AssetCatalogPathLink> &ca
   return changed;
 }
 
-}  // namespace blender
+}  // namespace blinder

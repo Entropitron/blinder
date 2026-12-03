@@ -19,7 +19,7 @@
 
 #include "RNA_access.hh"
 
-namespace blender {
+namespace blinder {
 
 /**** GROUP ****/
 
@@ -118,4 +118,4 @@ void register_node_type_sh_custom_group(bke::bNodeType *ntype)
   ntype->gpu_fn = gpu_group_execute;
 }
 
-}  // namespace blender
+}  // namespace blinder

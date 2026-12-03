@@ -53,7 +53,7 @@
 #include "draw_subdiv_shader_shared.hh"
 #include "mesh_extractors/extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* -------------------------------------------------------------------- */
 /** \name Vertex Formats
@@ -1848,4 +1848,4 @@ void DRW_cache_free_old_subdiv()
   }
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

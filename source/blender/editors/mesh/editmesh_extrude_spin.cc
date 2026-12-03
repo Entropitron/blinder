@@ -29,7 +29,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define USE_GIZMO
 
@@ -228,4 +228,4 @@ void MESH_OT_spin(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

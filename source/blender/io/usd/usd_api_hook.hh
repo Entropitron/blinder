@@ -8,7 +8,7 @@
 
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace io::usd {
 
@@ -36,4 +36,4 @@ USDHook *USD_find_hook_name(const char idname[]);
 
 };  // namespace io::usd
 
-}  // namespace blender
+}  // namespace blinder

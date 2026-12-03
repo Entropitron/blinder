@@ -70,7 +70,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"bke.armature"};
 
@@ -3598,4 +3598,4 @@ void BKE_armature_foreach_bone(const bArmature &armature, const ForeachBoneFn ca
   BLI_assert(bone_index == BKE_armature_bonelist_count(&armature.bonebase));
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -13,7 +13,7 @@
 #include "BLI_implicit_sharing.hh"
 #include "BLI_vector.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /* Flags for #bNodeSocketValueMenu. */
 enum NodeSocketValueMenuRuntimeFlag {
@@ -53,4 +53,4 @@ struct RuntimeNodeEnumItems : ImplicitSharingMixin {
 
 /** \} */
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

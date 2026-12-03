@@ -12,7 +12,7 @@
 
 #include "BKE_idprop.hh"
 
-namespace blender::bke::idprop {
+namespace blinder::bke::idprop {
 
 /* -------------------------------------------------------------------- */
 /** \name Create Functions
@@ -162,4 +162,4 @@ std::unique_ptr<IDProperty, IDPropertyDeleter> create_group(const StringRef prop
 
 /** \} */
 
-}  // namespace blender::bke::idprop
+}  // namespace blinder::bke::idprop

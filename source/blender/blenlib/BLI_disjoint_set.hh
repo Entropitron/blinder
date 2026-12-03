@@ -13,7 +13,7 @@
 #include "BLI_array.hh"
 #include "BLI_index_range.hh"
 
-namespace blender {
+namespace blinder {
 
 template<typename T = int64_t> class DisjointSet {
  private:
@@ -107,4 +107,4 @@ template<typename T = int64_t> class DisjointSet {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

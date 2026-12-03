@@ -9,7 +9,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_utility_mixins.hh"
 
-namespace blender {
+namespace blinder {
 namespace gpu {
 class Texture;
 }
@@ -178,4 +178,4 @@ struct PaintRuntime : NonCopyable, NonMovable {
 };
 };  // namespace bke
 
-}  // namespace blender
+}  // namespace blinder

@@ -19,7 +19,7 @@
 
 #include "rna_internal.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_asset_library_type_items[] = {
     {ASSET_LIBRARY_ALL,
@@ -75,7 +75,7 @@ const EnumPropertyItem rna_enum_asset_import_method_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -99,7 +99,7 @@ const EnumPropertyItem rna_enum_asset_import_method_items[] = {
 
 #  include "RNA_access.hh"
 
-namespace blender {
+namespace blinder {
 
 using namespace asset_system;
 
@@ -582,11 +582,11 @@ const EnumPropertyItem *rna_asset_library_ui_reference_itemf(bContext * /*C*/,
 
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_asset_tag(BlenderRNA *brna)
 {
@@ -935,6 +935,6 @@ void RNA_def_asset(BlenderRNA *brna)
   RNA_define_animate_sdna(true);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

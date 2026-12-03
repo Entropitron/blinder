@@ -44,7 +44,7 @@
 
 #  include "RE_engine.h"
 
-namespace blender {
+namespace blinder {
 
 static float rna_Camera_angle_get(PointerRNA *ptr)
 {
@@ -315,11 +315,11 @@ static void rna_CameraDOFSettings_aperture_blades_set(PointerRNA *ptr, const int
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_camera_background_image(BlenderRNA *brna)
 {
@@ -1146,6 +1146,6 @@ void RNA_def_camera(BlenderRNA *brna)
   RNA_api_camera(srna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

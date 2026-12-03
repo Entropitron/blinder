@@ -8,9 +8,9 @@
 
 #include "../opencolorio.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 void report_exception(const OCIO_NAMESPACE::Exception &exception);
 void report_error(StringRefNull error);
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

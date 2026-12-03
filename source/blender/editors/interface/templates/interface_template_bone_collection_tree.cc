@@ -26,10 +26,10 @@
 
 #include <fmt/format.h>
 
-namespace blender::ui {
+namespace blinder::ui {
 namespace bonecollections {
 
-using namespace blender::animrig;
+using namespace blinder::animrig;
 
 class BoneCollectionTreeView : public AbstractTreeView {
  protected:
@@ -504,4 +504,4 @@ void template_bone_collection_tree(Layout *layout, bContext *C)
   TreeViewBuilder::build_tree_view(*C, *tree_view, *layout);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

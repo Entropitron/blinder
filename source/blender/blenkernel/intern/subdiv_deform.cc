@@ -21,7 +21,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender::bke::subdiv {
+namespace blinder::bke::subdiv {
 
 /* -------------------------------------------------------------------- */
 /** \name Subdivision context
@@ -227,4 +227,4 @@ void deform_coarse_vertices(Subdiv *subdiv,
 
 /** \} */
 
-}  // namespace blender::bke::subdiv
+}  // namespace blinder::bke::subdiv

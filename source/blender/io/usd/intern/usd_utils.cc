@@ -13,7 +13,7 @@
 #include <pxr/usd/usd/prim.h>
 #include <pxr/usd/usd/stage.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 static bool is_safe_char(const pxr::TfUtf8CodePoint cp, bool is_first, bool allow_unicode)
 {
@@ -117,4 +117,4 @@ pxr::SdfPath get_unique_path(pxr::UsdStageRefPtr stage, const std::string &path)
   return pxr::SdfPath(unique_path);
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

@@ -28,7 +28,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_rand.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Increase to a large number (8k or so) to test many permutations,
@@ -573,4 +573,4 @@ TEST(convexhull_2d, Random)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

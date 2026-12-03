@@ -13,7 +13,7 @@
 
 #include "shader_tool/lexit/lexit.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /* -------------------------------------------------------------------- */
 /** \name Streaming Dead Code Eliminator.
@@ -164,7 +164,7 @@ struct PruningStream {
     }
     tok = tok.next();
 
-    blender::IndexRange range(int(end) - int(tok) + 1);
+    blinder::IndexRange range(int(end) - int(tok) + 1);
     Span<TokenType> types(&tok.type(), range.size());
 
     for (int i : range) {
@@ -427,4 +427,4 @@ struct PruningStream {
 
 /** \} */
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

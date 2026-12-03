@@ -45,7 +45,7 @@
 
 #include "WM_types.hh"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 void generate_single_keying_result_report(const SingleKeyingResult result, ReportList *reports)
 {
@@ -917,4 +917,4 @@ CombinedKeyingResult insert_keyframes(Main *bmain,
   return combined_result;
 }
 
-}  // namespace blender::animrig
+}  // namespace blinder::animrig

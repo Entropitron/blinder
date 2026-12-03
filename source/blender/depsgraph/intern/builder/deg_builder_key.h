@@ -17,7 +17,7 @@
 
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct PropertyRNA;
@@ -180,4 +180,4 @@ struct RNAPathKey {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

@@ -15,7 +15,7 @@
 
 struct TransInfo;
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /**
  * Build a rotation matrix, using exact sin/cos when a quadrant index (0..3) is provided.
@@ -37,4 +37,4 @@ void axis_angle_normalized_to_mat3_with_quadrant(float mat[3][3],
 std::optional<int> transform_angle_to_quadrant_or_null(const TransInfo *t,
                                                        const bool is_large_rotation_limited);
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

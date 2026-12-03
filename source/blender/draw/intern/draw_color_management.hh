@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Texture;
@@ -22,4 +22,4 @@ void viewport_color_management_set(GPUViewport &viewport, DRWContext &draw_ctx);
 
 }  // namespace draw::color_management
 
-}  // namespace blender
+}  // namespace blinder

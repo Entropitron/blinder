@@ -33,7 +33,7 @@
 
 #include "view3d_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Location Scouting Capture Review Operator
@@ -372,4 +372,4 @@ void VIEW3D_OT_vr_location_scouting_capture_review(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

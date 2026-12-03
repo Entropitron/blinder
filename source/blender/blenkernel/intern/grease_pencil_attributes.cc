@@ -13,7 +13,7 @@
 
 #include "attribute_storage_access.hh"
 
-namespace blender::bke::greasepencil {
+namespace blinder::bke::greasepencil {
 
 static const auto &changed_tags()
 {
@@ -207,4 +207,4 @@ const AttributeAccessorFunctions &get_attribute_accessor_functions()
   return fn;
 }
 
-}  // namespace blender::bke::greasepencil
+}  // namespace blinder::bke::greasepencil

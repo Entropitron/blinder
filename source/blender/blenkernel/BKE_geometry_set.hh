@@ -21,7 +21,7 @@
 
 #include "BKE_attribute.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Curves;
 struct Curve;
@@ -849,4 +849,4 @@ class GreasePencilComponent : public GeometryComponent {
 bool attribute_is_builtin_on_component_type(const GeometryComponent::Type type, StringRef name);
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

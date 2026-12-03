@@ -37,7 +37,7 @@
 
 #include "view3d_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Camera Gizmos
@@ -269,12 +269,12 @@ static void WIDGETGROUP_camera_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 
     unit_m4(widget->matrix_basis);
 
-    blender::float3 gizmo_location;
+    blinder::float3 gizmo_location;
     if (is_ortho) {
       float zscale_or_one = ob->scale[2] == 0.0f ? 1.0f : fabsf(ob->scale[2]);
-      blender::float3 local_gizmo_location = blender::float3{
+      blinder::float3 local_gizmo_location = blinder::float3{
           0.0f, 0.0f, -1.0f * ca->drawsize / zscale_or_one};
-      gizmo_location = blender::math::transform_point(ob_mat, local_gizmo_location);
+      gizmo_location = blinder::math::transform_point(ob_mat, local_gizmo_location);
     }
     else {
       gizmo_location = ob_mat.location();
@@ -661,4 +661,4 @@ void VIEW3D_GGT_camera_view(wmGizmoGroupType *gzgt)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

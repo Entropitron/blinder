@@ -29,7 +29,7 @@
 
 #include "DEG_depsgraph_build.hh"
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ShaderFxData *md)
 {
@@ -169,4 +169,4 @@ ShaderFxTypeInfo shaderfx_Type_Shadow = {
     /*panel_register*/ panel_register,
 };
 
-}  // namespace blender
+}  // namespace blinder

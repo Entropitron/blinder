@@ -9,7 +9,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(memory_counter, Simple)
 {
@@ -44,4 +44,4 @@ TEST(memory_counter, Simple)
   EXPECT_EQ(memory_count.total_bytes, 2220);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

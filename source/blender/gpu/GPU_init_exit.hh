@@ -8,10 +8,10 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 void GPU_init();
 void GPU_exit();
 bool GPU_is_init();
 
-}  // namespace blender
+}  // namespace blinder

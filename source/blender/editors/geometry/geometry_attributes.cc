@@ -54,7 +54,7 @@
 
 #include "geometry_intern.hh"
 
-namespace blender::ed::geometry {
+namespace blinder::ed::geometry {
 
 StringRefNull rna_property_name_for_type(const bke::AttrType type)
 {
@@ -273,7 +273,7 @@ bool attribute_set_poll(bContext &C, const ID &object_data)
 
 static bool geometry_attributes_poll_ex(bContext *C, const Object *ob)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const Main *bmain = CTX_data_main(C);
   if (!ob || !BKE_id_is_editable(bmain, &ob->id)) {
     return false;
@@ -1221,4 +1221,4 @@ void GEOMETRY_OT_attribute_convert(wmOperatorType *ot)
       ot->srna, "data_type", rna_enum_attribute_type_items, CD_PROP_FLOAT, "Data Type", "");
 }
 
-}  // namespace blender::ed::geometry
+}  // namespace blinder::ed::geometry

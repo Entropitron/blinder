@@ -18,7 +18,7 @@
 #include "BLI_map.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 
@@ -141,4 +141,4 @@ struct CryptomatteSessionDeleter {
 using CryptomatteSessionPtr = std::unique_ptr<CryptomatteSession, CryptomatteSessionDeleter>;
 
 }  // namespace bke::cryptomatte
-}  // namespace blender
+}  // namespace blinder

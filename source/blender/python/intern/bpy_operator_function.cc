@@ -50,7 +50,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A callable operator.
@@ -918,4 +918,4 @@ PyObject *pyop_create_function(PyObject * /*self*/, PyObject *args)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

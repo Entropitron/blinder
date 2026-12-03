@@ -12,7 +12,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Don't forget, new effects also in `writefile.cc` for DNA! */
 
@@ -154,4 +154,4 @@ struct WaveEff {
   float timeoffs = 0, lifetime = 0;
 };
 
-}  // namespace blender
+}  // namespace blinder

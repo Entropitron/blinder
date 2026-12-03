@@ -18,7 +18,7 @@
 
 #include "ED_curves.hh"
 
-namespace blender::ed::curves {
+namespace blinder::ed::curves {
 
 bool remove_selection(bke::CurvesGeometry &curves, const bke::AttrDomain selection_domain)
 {
@@ -727,7 +727,7 @@ void resize_curves(bke::CurvesGeometry &curves,
 
 void reorder_curves(bke::CurvesGeometry &curves, const Span<int> old_by_new_indices_map)
 {
-  curves = blender::geometry::reorder_curves_geometry(curves, old_by_new_indices_map, {});
+  curves = blinder::geometry::reorder_curves_geometry(curves, old_by_new_indices_map, {});
 }
 
-}  // namespace blender::ed::curves
+}  // namespace blinder::ed::curves

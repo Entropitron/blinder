@@ -14,7 +14,7 @@
 
 #include "NOD_node_in_compute_context.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 /** Describes the names and types of the inputs and outputs of a closure. */
 class ClosureSignature {
@@ -67,4 +67,4 @@ struct LinkedClosureSignatures {
   std::optional<ClosureSignature> get_merged_signature() const;
 };
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

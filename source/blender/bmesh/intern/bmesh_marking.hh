@@ -13,7 +13,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMEditSelection {
   struct BMEditSelection *next, *prev;
@@ -229,4 +229,4 @@ void BM_select_history_merge_from_targetmap(BMesh *bm,
   } \
   (void)0
 
-}  // namespace blender
+}  // namespace blinder

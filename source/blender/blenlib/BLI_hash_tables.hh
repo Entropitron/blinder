@@ -15,7 +15,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Constexpr Utility Functions
@@ -319,4 +319,4 @@ struct SequenceComparison {
 template<typename T, int64_t InlineBufferCapacity, typename Allocator>
 struct DefaultEquality<Vector<T, InlineBufferCapacity, Allocator>> : public SequenceComparison {};
 
-}  // namespace blender
+}  // namespace blinder

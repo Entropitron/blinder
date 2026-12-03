@@ -10,7 +10,7 @@
 
 #include "gl_index_buffer.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 GLIndexBuf::~GLIndexBuf()
 {
@@ -136,4 +136,4 @@ void GLIndexBuf::copy_sub(IndexBuf &source_buf,
   }
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

@@ -21,7 +21,7 @@
 #include "DNA_action_types.h"
 #include "DNA_armature_types.h"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 /* Utility: create new fcurve and add it as a channel to a group. */
 FCurve *create_fcurve(animrig::Channelbag &channelbag,
@@ -226,4 +226,4 @@ void init_deform_bones_map(const Object *obj, Map<StringRef, const Bone *> *defo
   }
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

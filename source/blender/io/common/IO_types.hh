@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /* The CacheArchiveHandle struct is only used for anonymous pointers,
  * to interface between C and C++ code. This is currently used
@@ -25,4 +25,4 @@ struct CacheReader {
   int unused;
 };
 
-}  // namespace blender
+}  // namespace blinder

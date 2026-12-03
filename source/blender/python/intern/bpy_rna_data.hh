@@ -10,10 +10,10 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 int BPY_rna_data_context_type_ready();
 
 extern PyMethodDef BPY_rna_data_context_method_def;
 
-}  // namespace blender
+}  // namespace blinder

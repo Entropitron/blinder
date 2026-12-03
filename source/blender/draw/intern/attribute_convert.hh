@@ -17,7 +17,7 @@
 
 #include "IMB_colormanagement.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class VertBuf;
@@ -167,4 +167,4 @@ GPUVertFormat init_format_for_attribute(bke::AttrType data_type, StringRef vbo_n
 void vertbuf_data_extract_direct(GSpan attribute, gpu::VertBuf &vbo);
 
 }  // namespace draw
-}  // namespace blender
+}  // namespace blinder

@@ -31,7 +31,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::index_mask {
+namespace blinder::index_mask {
 
 template<typename T> void build_reverse_map(const IndexMask &mask, MutableSpan<T> r_map)
 {
@@ -1291,4 +1291,4 @@ IndexMask random_mask(const int64_t universe_size,
   return random_mask(selection, universe_size, random_seed, probability, memory);
 }
 
-}  // namespace blender::index_mask
+}  // namespace blinder::index_mask

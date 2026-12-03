@@ -44,7 +44,7 @@
 #include "eyedropper_intern.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 namespace greasepencil {
 
 enum class EyeMode : int8_t {
@@ -478,4 +478,4 @@ void UI_OT_eyedropper_grease_pencil_color(wmOperatorType *ot)
   RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_GPENCIL);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

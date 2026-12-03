@@ -34,7 +34,7 @@
 #include "runtime_library.hh"
 #include "utils.hh"
 
-namespace blender {
+namespace blinder {
 
 /* When enabled, use a pre file load handler (#BKE_CB_EVT_LOAD_PRE) callback to destroy the asset
  * library service. Without this an explicit call from the file loading code is needed to do this,
@@ -762,4 +762,4 @@ void AssetLibraryService::foreach_loaded_asset_library(FunctionRef<void(AssetLib
 
 }  // namespace asset_system
 
-}  // namespace blender
+}  // namespace blinder

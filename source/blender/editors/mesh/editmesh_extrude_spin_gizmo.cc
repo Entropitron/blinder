@@ -40,7 +40,7 @@
 #include "ED_gizmo_library.hh"
 #include "ED_undo.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Orient the handles towards the selection (can be slow with high-poly mesh!).
@@ -1072,4 +1072,4 @@ void MESH_GGT_spin_redo(wmGizmoGroupType *gzgt)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

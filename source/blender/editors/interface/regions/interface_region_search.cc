@@ -45,7 +45,7 @@
 #include "interface_intern.hh"
 #include "interface_regions_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Search Box Creation
@@ -1259,4 +1259,4 @@ void button_search_refresh(ButtonSearch *but)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

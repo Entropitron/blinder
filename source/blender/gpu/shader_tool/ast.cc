@@ -9,7 +9,7 @@
 #include "ast.hh"
 #include "token.hh"
 
-namespace blender::gpu::shader::parser::ast {
+namespace blinder::gpu::shader::parser::ast {
 
 std::string NodeData::location(const ParserBase &parser) const
 {
@@ -508,4 +508,4 @@ static bool display_type(ast::NodeType type)
   return false;
 }
 
-}  // namespace blender::gpu::shader::parser::ast
+}  // namespace blinder::gpu::shader::parser::ast

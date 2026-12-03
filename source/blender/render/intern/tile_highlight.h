@@ -14,7 +14,7 @@
 #include "BLI_set.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct RenderResult;
 
@@ -67,4 +67,4 @@ class TilesHighlight {
 };
 
 }  // namespace render
-}  // namespace blender
+}  // namespace blinder

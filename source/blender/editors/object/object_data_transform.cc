@@ -48,7 +48,7 @@
 #include "ED_mesh.hh"
 #include "ED_object.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Transform Get/Apply
@@ -842,4 +842,4 @@ void data_xform_tag_update(XFormObjectData &xod_base)
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

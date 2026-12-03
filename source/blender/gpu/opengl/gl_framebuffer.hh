@@ -14,7 +14,7 @@
 
 #include "gpu_framebuffer_private.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class GLStateManager;
 
@@ -165,4 +165,4 @@ static inline GLbitfield to_gl(const GPUFrameBufferBits bits)
 
 /** \} */
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

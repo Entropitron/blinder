@@ -53,7 +53,7 @@
 #include "WM_types.hh"
 #include "wm_event_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Don't use translation strings in versioning!
  * These depend on the preferences already being read.
@@ -1864,4 +1864,4 @@ void BLO_sanitize_experimental_features_userpref_blend(UserDef *userdef)
 
 #undef USER_LMOUSESELECT
 
-}  // namespace blender
+}  // namespace blinder

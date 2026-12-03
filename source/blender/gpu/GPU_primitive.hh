@@ -13,7 +13,7 @@
 #include "BLI_assert.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 enum GPUPrimType : int8_t {
   GPU_PRIM_POINTS,
@@ -121,4 +121,4 @@ inline bool is_restart_compatible(GPUPrimType type)
  * bool GPU_primtype_belongs_to_class(GPUPrimType, GPUPrimClass);
  */
 
-}  // namespace blender
+}  // namespace blinder

@@ -26,7 +26,7 @@
 #include "../generic/python_compat.hh"
 #include "../generic/python_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 PyDoc_STRVAR(
     /* Wrap. */
@@ -1079,4 +1079,4 @@ PyObject *BPyInit_bmesh_utils()
   return submodule;
 }
 
-}  // namespace blender
+}  // namespace blinder

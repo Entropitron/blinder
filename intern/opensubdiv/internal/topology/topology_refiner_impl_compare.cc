@@ -13,7 +13,7 @@
 #include "opensubdiv_converter_capi.hh"
 #include "opensubdiv_topology_refiner.hh"
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 static const OpenSubdiv::Far::TopologyRefiner *getOSDTopologyRefiner(
     const TopologyRefinerImpl *topology_refiner_impl)
@@ -34,7 +34,7 @@ static bool checkSchemeTypeMatches(const TopologyRefinerImpl *topology_refiner_i
                                    const OpenSubdiv_Converter *converter)
 {
   const OpenSubdiv::Sdc::SchemeType converter_scheme_type =
-      blender::opensubdiv::getSchemeTypeFromCAPI(converter->scheme_type);
+      blinder::opensubdiv::getSchemeTypeFromCAPI(converter->scheme_type);
   return (converter_scheme_type == getOSDTopologyRefiner(topology_refiner_impl)->GetSchemeType());
 }
 
@@ -45,7 +45,7 @@ static bool checkOptionsMatches(const TopologyRefinerImpl *topology_refiner_impl
   const Options options = getOSDTopologyRefiner(topology_refiner_impl)->GetSchemeOptions();
   const Options::FVarLinearInterpolation fvar_interpolation = options.GetFVarLinearInterpolation();
   const Options::FVarLinearInterpolation converter_fvar_interpolation =
-      blender::opensubdiv::getFVarLinearInterpolationFromCAPI(
+      blinder::opensubdiv::getFVarLinearInterpolationFromCAPI(
           converter->fvar_linear_interpolation);
   if (fvar_interpolation != converter_fvar_interpolation) {
     return false;
@@ -155,7 +155,7 @@ static bool checkTopologyAttributesMatch(const TopologyRefinerImpl *topology_ref
 
 bool TopologyRefinerImpl::isEqualToConverter(const OpenSubdiv_Converter *converter) const
 {
-  if (!blender::opensubdiv::checkPreliminaryMatches(this, converter)) {
+  if (!blinder::opensubdiv::checkPreliminaryMatches(this, converter)) {
     return false;
   }
 
@@ -165,11 +165,11 @@ bool TopologyRefinerImpl::isEqualToConverter(const OpenSubdiv_Converter *convert
 
   // NOTE: Do after geometry check, to be sure topology does match and all
   // indexing will go fine.
-  if (!blender::opensubdiv::checkTopologyAttributesMatch(this, converter)) {
+  if (!blinder::opensubdiv::checkTopologyAttributesMatch(this, converter)) {
     return false;
   }
 
   return true;
 }
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv

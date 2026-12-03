@@ -11,7 +11,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::linear_allocator::tests {
+namespace blinder::linear_allocator::tests {
 
 TEST(LinearAllocator_ChunkedList, Append)
 {
@@ -155,4 +155,4 @@ TEST(LinearAllocator_ChunkedList, IterationVariousSizes)
   }
 }
 
-}  // namespace blender::linear_allocator::tests
+}  // namespace blinder::linear_allocator::tests

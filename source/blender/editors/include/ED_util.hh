@@ -10,7 +10,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct bContext;
@@ -166,4 +166,4 @@ void unpack_menu(bContext *C,
                  const char *folder,
                  PackedFile *pf);
 
-}  // namespace blender
+}  // namespace blinder

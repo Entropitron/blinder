@@ -11,7 +11,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-namespace blender {
+namespace blinder {
 
 /* **************** BUMP ******************** */
 
@@ -162,4 +162,4 @@ void register_node_type_sh_bump()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

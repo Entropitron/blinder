@@ -11,7 +11,7 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Memory-mapped file IO that implements all the OS-specific details and error handling. */
 
@@ -34,4 +34,4 @@ bool BLI_mmap_any_io_error(const BLI_mmap_file *file) ATTR_WARN_UNUSED_RESULT;
 
 void BLI_mmap_free(BLI_mmap_file *file) ATTR_NONNULL(1);
 
-}  // namespace blender
+}  // namespace blinder

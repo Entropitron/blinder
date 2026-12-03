@@ -22,7 +22,7 @@
 #include "GEO_interpolate_curves.hh"
 #include "GEO_resample_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 using bke::CurvesGeometry;
 
@@ -1358,4 +1358,4 @@ void interpolate_curves(const CurvesGeometry &from_curves,
                                   memory);
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

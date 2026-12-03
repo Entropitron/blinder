@@ -20,7 +20,7 @@
 
 #include <optional>
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct Depsgraph;
@@ -1393,4 +1393,4 @@ void convert_to_rotation_mode(bContext &C,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

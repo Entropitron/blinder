@@ -31,7 +31,7 @@
 
 #include "DNA_ID_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct bUserAssetLibrary;
 struct AssetWeakReference;
@@ -94,4 +94,4 @@ ID *asset_edit_id_find_local(Main &global_main, ID &id);
 ID *asset_edit_id_ensure_local(Main &global_main, ID &id);
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

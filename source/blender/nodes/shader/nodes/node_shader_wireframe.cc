@@ -15,7 +15,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_shader_wireframe_cc {
 
@@ -83,4 +83,4 @@ void register_node_type_sh_wireframe()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

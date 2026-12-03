@@ -11,7 +11,7 @@
 #include "BLI_bit_span.hh"
 #include "BLI_math_bits.hh"
 
-namespace blender::bits {
+namespace blinder::bits {
 
 namespace detail {
 
@@ -366,4 +366,4 @@ inline bool spans_equal_masked(const BitSpanT1 &a, const BitSpanT2 &b, const Bit
       mask);
 }
 
-}  // namespace blender::bits
+}  // namespace blinder::bits

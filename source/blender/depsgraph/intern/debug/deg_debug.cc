@@ -15,7 +15,7 @@
 
 #include "BKE_global.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 DepsgraphDebug::DepsgraphDebug() : flags(G.debug), graph_evaluation_start_time_(0) {}
 
@@ -78,4 +78,4 @@ std::string color_end()
   return std::string(TRUECOLOR_ANSI_COLOR_FINISH);
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

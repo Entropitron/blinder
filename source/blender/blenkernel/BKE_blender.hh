@@ -8,7 +8,7 @@
  * \brief Blender util stuff
  */
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct UserDef;
@@ -57,4 +57,4 @@ void BKE_blender_atexit_register(void (*func)(void *user_data), void *user_data)
 void BKE_blender_atexit_unregister(void (*func)(void *user_data), const void *user_data);
 void BKE_blender_atexit();
 
-}  // namespace blender
+}  // namespace blinder

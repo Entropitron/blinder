@@ -63,7 +63,7 @@
 
 #include "armature_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Edit Armature Join
@@ -285,7 +285,7 @@ static BoneCollection *join_armature_remap_collection(
     bArmature *dest_arm,
     Map<std::string, BoneCollection *> &bone_collection_by_name)
 {
-  using namespace blender::animrig;
+  using namespace blinder::animrig;
   const BoneCollection *bcoll = src_arm->collection_array[src_index];
 
   /* Check if already remapped. */
@@ -1221,4 +1221,4 @@ void ARMATURE_OT_parent_clear(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

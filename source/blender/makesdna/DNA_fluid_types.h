@@ -13,7 +13,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Texture;
@@ -872,4 +872,4 @@ struct FluidEffectorSettings {
   char _pad2[2] = {};
 };
 
-}  // namespace blender
+}  // namespace blinder

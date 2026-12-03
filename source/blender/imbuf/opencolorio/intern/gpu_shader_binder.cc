@@ -29,7 +29,7 @@
 #include "source_processor.hh"
 #include "white_point.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 namespace internal {
 /* -------------------------------------------------------------------- */
 /** \name GPUTextures
@@ -481,7 +481,7 @@ bool GPUShaderBinder::create_gpu_shader(
     StringRefNull fragment_source,
     const Span<std::array<StringRefNull, 2>> additional_defines)
 {
-  using namespace blender::gpu::shader;
+  using namespace blinder::gpu::shader;
 
   StageInterfaceInfo iface("OCIO_Interface", "");
   iface.smooth(Type::float2_t, "texCoord_interp");
@@ -623,4 +623,4 @@ void GPUShaderBinder::clear_caches() const
   display_cache_->clear();
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

@@ -8,7 +8,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_vector.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 /**
  * Grid line for waveform/parade scopes: a display code value with a
@@ -38,11 +38,11 @@ struct ScopeInfo {
   /** Is the scope HDR? */
   bool is_hdr = false;
   /** Gamut mapping from scope display space to Rec.709 linear. */
-  blender::float3x3 scope_gamut_to_rec709 = blender::float3x3::identity();
+  blinder::float3x3 scope_gamut_to_rec709 = blinder::float3x3::identity();
   /** Luminance coefficients to use for scope evaluation (default Rec.709). */
-  blender::float3 luma_coefficients = blender::float3(0.2126f, 0.7152f, 0.0722f);
+  blinder::float3 luma_coefficients = blinder::float3(0.2126f, 0.7152f, 0.0722f);
   /** RGB to YCbCr matrix for the vectorscope. */
-  blender::float3x3 yuv_matrix = blender::float3x3::identity();
+  blinder::float3x3 yuv_matrix = blinder::float3x3::identity();
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

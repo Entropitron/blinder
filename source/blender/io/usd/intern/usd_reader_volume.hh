@@ -8,7 +8,7 @@
 
 #include <pxr/usd/usdVol/volume.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 class USDVolumeReader : public USDXformReader {
  private:
@@ -31,4 +31,4 @@ class USDVolumeReader : public USDXformReader {
   void read_object_data(Main *bmain, pxr::UsdTimeCode time) override;
 };
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

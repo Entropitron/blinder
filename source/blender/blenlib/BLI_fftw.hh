@@ -10,7 +10,7 @@
 
 #pragma once
 
-namespace blender::fftw {
+namespace blinder::fftw {
 
 /**
  * FFTW's real to complex and complex to real transforms are more efficient when their input has a
@@ -27,4 +27,4 @@ int2 optimal_size_for_real_transform(int2 size);
  */
 void initialize_float();
 
-}  // namespace blender::fftw
+}  // namespace blinder::fftw

@@ -152,7 +152,7 @@
 #  include "BPY_extern.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"object"};
 
@@ -170,7 +170,7 @@ static Mutex vparent_lock;
 
 /* The flag `contained_geometry_types` in the object runtime uses a bit for each geometry type.
  * Statically check that there are enough bits to be used. */
-static_assert(sizeof(blender::bke::ObjectRuntime::contained_geometry_types) * 8 >=
+static_assert(sizeof(blinder::bke::ObjectRuntime::contained_geometry_types) * 8 >=
               GEO_COMPONENT_TYPE_ENUM_SIZE);
 
 static void copy_object_pose(Object *obn, const Object *ob, const int flag);
@@ -1242,7 +1242,7 @@ static void object_lib_override_apply_post(ID *id_dst, ID *id_src)
 
 static IDProperty *object_asset_dimensions_property(Object *ob)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   float3 dimensions;
   BKE_object_dimensions_get(ob, dimensions);
   if (is_zero_v3(dimensions)) {
@@ -3750,7 +3750,7 @@ std::optional<Bounds<float3>> BKE_object_boundbox_get(const Object *ob)
       return id_cast<const GreasePencil *>(ob->data)->bounds_min_max_eval();
     case OB_LIGHTPROBE:
       /* Set to enable additional functionality (e.g. the Scale Cage tool in object mode). */
-      return blender::Bounds(float3(-1.0f), float3(1.0f));
+      return blinder::Bounds(float3(-1.0f), float3(1.0f));
     default:
       break;
   }
@@ -4049,7 +4049,7 @@ void BKE_object_foreach_display_point(Object *ob,
     }
   }
   else if (ob->type == OB_GREASE_PENCIL) {
-    using namespace blender::bke::greasepencil;
+    using namespace blinder::bke::greasepencil;
     GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob->data);
     for (const Layer *layer : grease_pencil.layers()) {
       if (!layer->is_visible()) {
@@ -4493,7 +4493,7 @@ const Mesh *BKE_object_get_editmesh_eval_final(const Object *object)
 
 const Mesh *BKE_object_get_editmesh_eval_cage(const Object *object)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   BLI_assert(!DEG_is_original(&object->id));
   BLI_assert(object->type == OB_MESH);
 
@@ -4520,7 +4520,7 @@ const Mesh *BKE_object_get_editmesh_eval_cage(const Object *object)
 
 const Mesh *BKE_object_get_mesh_deform_eval(const Object *object)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   BLI_assert(!DEG_is_original(&object->id));
   BLI_assert(object->type == OB_MESH);
   const GeometrySet *geometry_set = object->runtime->geometry_set_eval;
@@ -5771,4 +5771,4 @@ const float4x4 &Object::world_to_object() const
   return this->runtime->world_to_object;
 }
 
-}  // namespace blender
+}  // namespace blinder

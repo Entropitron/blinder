@@ -8,13 +8,13 @@
 #include <string>
 #include <vector>
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 void stringSplit(std::vector<std::string> *tokens,
                  const std::string &str,
                  const std::string &separators,
                  bool skip_empty);
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv
 
 #endif  // OPENSUBDIV_BASE_UTIL_H_

@@ -12,7 +12,7 @@
 
 #include "gl_vertex_buffer.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 void GLVertBuf::acquire_data()
 {
@@ -173,4 +173,4 @@ void GLVertBuf::copy_sub(VertBuf &source_buf,
   }
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

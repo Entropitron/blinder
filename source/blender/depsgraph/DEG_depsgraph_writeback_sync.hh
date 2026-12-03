@@ -17,7 +17,7 @@
 
 #include <functional>
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 
@@ -31,4 +31,4 @@ namespace deg::sync_writeback {
 void add(Depsgraph &depsgraph, std::function<void()> fn);
 
 }  // namespace deg::sync_writeback
-}  // namespace blender
+}  // namespace blinder

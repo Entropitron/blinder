@@ -24,7 +24,7 @@
 #include "WM_keymap.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Menu wrapper for #WM_keymap_add_item. */
 
@@ -594,4 +594,4 @@ void WM_keymap_fix_linking() {}
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

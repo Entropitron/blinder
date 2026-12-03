@@ -10,7 +10,7 @@
 
 #include "lexit/lexit.hh"
 
-namespace blender::gpu::shader::parser {
+namespace blinder::gpu::shader::parser {
 
 using namespace lexit;
 
@@ -1374,4 +1374,4 @@ struct Namespace : Node {
 #undef NODE_COMMON
 
 }  // namespace ast
-}  // namespace blender::gpu::shader::parser
+}  // namespace blinder::gpu::shader::parser

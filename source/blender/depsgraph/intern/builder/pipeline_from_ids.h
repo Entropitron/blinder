@@ -10,7 +10,7 @@
 
 #include "pipeline.h"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 /* Optimized builders for dependency graph built from a given set of IDs.
  *
@@ -26,7 +26,7 @@ class FromIDsBuilderPipeline : public AbstractBuilderPipeline {
   Span<ID *> ids_;
 
  public:
-  FromIDsBuilderPipeline(blender::Depsgraph *graph, Span<ID *> ids);
+  FromIDsBuilderPipeline(blinder::Depsgraph *graph, Span<ID *> ids);
 
  protected:
   std::unique_ptr<DepsgraphNodeBuilder> construct_node_builder() override;
@@ -36,4 +36,4 @@ class FromIDsBuilderPipeline : public AbstractBuilderPipeline {
   void build_relations(DepsgraphRelationBuilder &relation_builder) override;
 };
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

@@ -12,7 +12,7 @@
 #include "BLI_math_inline.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Init
@@ -624,7 +624,7 @@ void mul_vn_db(double *array_tar, int size, double f);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 /* -------------------------------------------------------------------- */
 /** \name Inline Definitions

@@ -18,7 +18,7 @@
 
 #include "GPU_format.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 
@@ -412,4 +412,4 @@ void GPU_vertformat_attr_rename(GPUVertFormat *format, int attr, const char *new
  */
 void GPU_vertformat_safe_attr_name(StringRef attr_name, char *r_safe_name, uint max_len);
 
-}  // namespace blender
+}  // namespace blinder

@@ -24,7 +24,7 @@
 
 #include "BLI_array.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 static Array<int> get_permutation(const int length, const int seed)
 {
@@ -330,4 +330,4 @@ bool use_debug_randomization()
   return G.randomize_geometry_element_order;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

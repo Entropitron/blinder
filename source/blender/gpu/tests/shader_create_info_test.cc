@@ -13,9 +13,9 @@
 #include "GPU_context.hh"
 #include "GPU_framebuffer.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
-using namespace blender::gpu::shader;
+using namespace blinder::gpu::shader;
 
 /**
  * Test if all static shaders can be compiled.
@@ -115,4 +115,4 @@ static void test_shader_create_info_pipeline()
 }
 GPU_TEST(shader_create_info_pipeline)
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

@@ -16,7 +16,7 @@
 #include "BLI_task.hh"
 #include "BLI_threads.hh"
 
-namespace blender::fftw {
+namespace blinder::fftw {
 
 /* Identifies if the given number is a 7-smooth number. */
 static bool is_humble_number(int n)
@@ -95,4 +95,4 @@ void initialize_float()
 #endif
 }
 
-}  // namespace blender::fftw
+}  // namespace blinder::fftw

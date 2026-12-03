@@ -21,7 +21,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Draw Line
@@ -476,4 +476,4 @@ void BLI_bitmap_draw_2d_poly_v2i_n(const int xmin,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

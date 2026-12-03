@@ -12,7 +12,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 
@@ -70,4 +70,4 @@ class Display;
 }  // namespace ocio
 using ColorManagedDisplay = ocio::Display;
 
-}  // namespace blender
+}  // namespace blinder

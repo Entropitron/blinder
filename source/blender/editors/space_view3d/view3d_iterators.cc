@@ -39,7 +39,7 @@
 #include "ED_armature.hh"
 #include "ED_view3d.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Clipping Utilities
@@ -909,4 +909,4 @@ void pose_foreachScreenBone(const ViewContext *vc,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -18,7 +18,7 @@
 #include <string>
 #include <tuple>
 
-namespace blender {
+namespace blinder {
 
 /* Ensure the UUID struct doesn't have any padding, to be compatible with memcmp(). */
 static_assert(sizeof(UUID) == 16, "expect UUIDs to be 128 bit exactly");
@@ -201,4 +201,4 @@ bool operator<(const UUID uuid1, const UUID uuid2)
   return simple_fields1 < simple_fields2;
 }
 
-}  // namespace blender
+}  // namespace blinder

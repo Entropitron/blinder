@@ -21,7 +21,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* forward declarations */
 static void bmo_flag_layer_alloc(BMesh *bm);
@@ -1920,4 +1920,4 @@ bool BMO_op_callf(BMesh *bm, const int flag, const char *fmt, ...)
   return result;
 }
 
-}  // namespace blender
+}  // namespace blinder

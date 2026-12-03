@@ -23,7 +23,7 @@
 
 #include "BKE_idtype.hh"
 
-namespace blender {
+namespace blinder {
 
 // static CLG_LogRef LOG = {"lib.idtype"};
 
@@ -520,4 +520,4 @@ void BKE_idtype_id_foreach_cache(ID *id,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

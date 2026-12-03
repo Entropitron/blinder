@@ -23,7 +23,7 @@
 
 #include "BLF_api.hh"
 
-namespace blender {
+namespace blinder {
 
 void BKE_image_buf_fill_color(
     uchar *rect_byte, float *rect_float, int width, int height, const float color[4])
@@ -388,4 +388,4 @@ void BKE_image_buf_fill_checker_color(uchar *rect, float *rect_float, int width,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

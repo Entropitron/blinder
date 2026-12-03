@@ -4,7 +4,7 @@
 
 #include "view_specific_look.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 bool split_view_specific_look(const StringRef look_name, StringRef &view, StringRef &ui_name)
 {
@@ -21,4 +21,4 @@ bool split_view_specific_look(const StringRef look_name, StringRef &view, String
   return true;
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

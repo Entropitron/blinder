@@ -14,7 +14,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /**
  * Check if all other loops are tagged.
@@ -157,4 +157,4 @@ void bmo_face_attribute_fill_exec(BMesh *bm, BMOperator *op)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

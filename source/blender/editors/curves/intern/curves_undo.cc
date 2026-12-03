@@ -24,7 +24,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"undo.curves"};
 
@@ -150,4 +150,4 @@ void undosys_type_register(UndoType *ut)
 }
 
 }  // namespace ed::curves
-}  // namespace blender
+}  // namespace blinder

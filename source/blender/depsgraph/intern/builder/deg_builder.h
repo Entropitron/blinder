@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct Base;
 struct ID;
@@ -60,4 +60,4 @@ bool deg_check_base_in_depsgraph(const Depsgraph *graph, Base *base);
 void deg_graph_build_finalize(Main *bmain, Depsgraph *graph);
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

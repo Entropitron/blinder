@@ -21,7 +21,7 @@
 #  include "WM_api.hh"
 #  include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_Text_clear(Text *text)
 {
@@ -60,11 +60,11 @@ static void rna_Text_cursor_set(Text *text, int line, int ch, bool select)
   WM_main_add_notifier(NC_TEXT | NA_EDITED, text);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_text(StructRNA *srna)
 {
@@ -120,6 +120,6 @@ void RNA_api_text(StructRNA *srna)
   RNA_def_boolean(func, "select", false, "", "Select when moving the cursor");
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

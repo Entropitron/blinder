@@ -7,8 +7,8 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv
 
 #endif  // OPENSUBDIV_BASE_MEMORY_H_

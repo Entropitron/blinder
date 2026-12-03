@@ -18,7 +18,7 @@
 struct OpenSubdiv_Converter;
 struct OpenSubdiv_Evaluator;
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 struct MultiresModifierData;
@@ -427,6 +427,6 @@ std::array<T, 4> interpolate_corner_data_for_subdivided_irregular_face(IndexRang
 /** \} */
 
 }  // namespace bke::subdiv
-}  // namespace blender
+}  // namespace blinder
 
 #include "intern/subdiv_inline.hh"  // IWYU pragma: export

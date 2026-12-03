@@ -28,7 +28,7 @@
 #include "BLI_math_base.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 /* -------------------------------------------------------------------- */
 /** \name Axes
@@ -478,4 +478,4 @@ template<typename T>
 
 /** \} */
 
-}  // namespace blender::math
+}  // namespace blinder::math

@@ -18,9 +18,9 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::bke::subdiv;
+using namespace blinder::bke::subdiv;
 
 struct PolyCornerIndex {
   int face_index;
@@ -165,4 +165,4 @@ bool BKE_subdiv_ccg_mask_init_from_paint(SubdivCCGMaskEvaluator *mask_evaluator,
   return true;
 }
 
-}  // namespace blender
+}  // namespace blinder

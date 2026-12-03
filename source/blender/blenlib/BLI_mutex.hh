@@ -17,7 +17,7 @@
 #  include <tbb/mutex.h>
 #endif
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_TBB
 
@@ -52,4 +52,4 @@ using Mutex = std::mutex;
 
 #endif
 
-}  // namespace blender
+}  // namespace blinder

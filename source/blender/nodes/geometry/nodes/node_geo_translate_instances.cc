@@ -10,7 +10,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_translate_instances_cc {
+namespace blinder::nodes::node_geo_translate_instances_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -81,4 +81,4 @@ static void register_node()
 }
 NOD_REGISTER_NODE(register_node)
 
-}  // namespace blender::nodes::node_geo_translate_instances_cc
+}  // namespace blinder::nodes::node_geo_translate_instances_cc

@@ -20,7 +20,7 @@
 #include "UI_abstract_view.hh"
 #include "UI_resources.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct View2D;
@@ -266,4 +266,4 @@ template<class ViewType> ViewType &GridViewItemDropTarget::get_view() const
 }
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include "DNA_movieclip_types.h"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 MovieClipBackup::MovieClipBackup(const Depsgraph * /*depsgraph*/)
 {
@@ -41,4 +41,4 @@ void MovieClipBackup::restore_to_movieclip(MovieClip *movieclip)
   reset();
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

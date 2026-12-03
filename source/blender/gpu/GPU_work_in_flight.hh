@@ -12,7 +12,7 @@
 
 #include "BLI_assert.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class WorkInFlight;
 
@@ -45,4 +45,4 @@ class WorkInFlight {
   virtual void end_work() = 0;
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

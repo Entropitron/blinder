@@ -15,7 +15,7 @@
 
 #include "BLI_virtual_array.hh"
 
-namespace blender {
+namespace blinder {
 
 /** A read-only virtual array of vectors. */
 template<typename T> class VVectorArray {
@@ -80,4 +80,4 @@ template<typename T> class VVectorArray {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

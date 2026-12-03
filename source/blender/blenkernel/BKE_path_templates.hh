@@ -82,7 +82,7 @@
 /* Collapsed abbreviation to use when shortening path template strings for viewing purposes. */
 #define BKE_TEMPLATE_EXPRESSION_ABBREVIATION "{" BLI_STR_UTF8_HORIZONTAL_ELLIPSIS "}"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct PointerRNA;
@@ -486,4 +486,4 @@ std::optional<std::string> BKE_path_template_format_float(StringRef format_speci
 /** Same as #BKE_path_template_format_float but for formatting an integer value. */
 std::optional<std::string> BKE_path_template_format_int(StringRef format_specifier, int64_t value);
 
-}  // namespace blender
+}  // namespace blinder

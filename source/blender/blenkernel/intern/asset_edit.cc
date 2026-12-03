@@ -44,7 +44,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 static const char *asset_name_in_library(const ID &id)
 {
@@ -188,7 +188,7 @@ static bool asset_write_in_library(Main &bmain,
                                    std::string &final_full_file_path,
                                    ReportList &reports)
 {
-  using namespace blender::bke::blendfile;
+  using namespace blinder::bke::blendfile;
 
   ID &id = const_cast<ID &>(id_const);
 
@@ -664,4 +664,4 @@ ID *asset_edit_id_ensure_local(Main &global_main, ID &id)
   return newid;
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

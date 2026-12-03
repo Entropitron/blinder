@@ -13,7 +13,7 @@
 
 #include "../gpu_shader_binder_internal.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 namespace {
 
@@ -266,4 +266,4 @@ void LibOCIOGPUShaderBinder::construct_scene_linear_shader(
       {{"USE_TO_SCENE_LINEAR_ONLY", ""}, {"OUTPUT_PREMULTIPLIED", ""}});
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

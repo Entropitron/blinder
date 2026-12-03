@@ -17,7 +17,7 @@
 
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct ColorManagedColorspaceSettings;
 struct IDProperty;
@@ -183,7 +183,7 @@ MovieProxyBuilder *MOV_proxy_builder_start(MovieReader *anim,
 void MOV_proxy_builder_process(MovieProxyBuilder *context,
                                const bool *stop,
                                bool *do_update,
-                               blender::FunctionRef<void(float progress)> set_progress_fn);
+                               blinder::FunctionRef<void(float progress)> set_progress_fn);
 
 /**
  * Finish building proxies, and delete the builder.
@@ -192,4 +192,4 @@ void MOV_proxy_builder_finish(MovieProxyBuilder *context, bool stop);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

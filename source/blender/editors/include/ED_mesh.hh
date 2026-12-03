@@ -20,7 +20,7 @@
 
 #include "DNA_windowmanager_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct BMBVHTree;
@@ -668,4 +668,4 @@ void EDBM_mesh_elem_index_ensure_multi(Span<Object *> objects, char htype);
 
 #define USE_LOOPSLIDE_HACK
 
-}  // namespace blender
+}  // namespace blinder

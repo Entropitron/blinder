@@ -47,7 +47,7 @@
 
 #  include "wm_event_system.hh"
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem event_mouse_type_items[] = {
     {LEFTMOUSE, "LEFTMOUSE", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Left"), ""},
@@ -199,10 +199,10 @@ static const EnumPropertyItem event_ndof_type_items[] = {
 #  endif
     {0, nullptr, 0, nullptr, nullptr},
 };
-}  // namespace blender
+}  // namespace blinder
 #endif /* RNA_RUNTIME */
 
-namespace blender {
+namespace blinder {
 
 /**
  * Job types for use in the `bpy.app.is_job_running(job_type)` call.
@@ -637,7 +637,7 @@ const EnumPropertyItem rna_enum_wm_report_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -660,7 +660,7 @@ const EnumPropertyItem rna_enum_wm_report_items[] = {
 #    include "BPY_extern.hh"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 static wmOperator *rna_OperatorProperties_find_operator(PointerRNA *ptr)
 {
@@ -2181,11 +2181,11 @@ static void rna_KeyMapItem_update(Main * /*bmain*/, Scene * /*scene*/, PointerRN
   WM_keyconfig_update_tag(nullptr, kmi);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else /* RNA_RUNTIME */
 
-namespace blender {
+namespace blinder {
 
 /**
  * expose `Operator.options` as its own type so we can control each flags use
@@ -3460,6 +3460,6 @@ void RNA_def_wm(BlenderRNA *brna)
   rna_def_keyconfig(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* RNA_RUNTIME */

@@ -22,7 +22,7 @@
 #include "BLI_memory_counter_fwd.hh"
 #include "BLI_vector_set.hh"
 
-namespace blender {
+namespace blinder {
 
 template<typename T> struct Bounds;
 namespace offset_indices {
@@ -545,9 +545,9 @@ struct Mesh {
    */
   Span<float3> corner_normals() const;
 
-  const blender::bke::bvh::Tree &bvh_verts() const;
-  const blender::bke::bvh::Tree &bvh_edges() const;
-  const blender::bke::bvh::Tree &bvh_tris() const;
+  const blinder::bke::bvh::Tree &bvh_verts() const;
+  const blinder::bke::bvh::Tree &bvh_edges() const;
+  const blinder::bke::bvh::Tree &bvh_tris() const;
   /**
    * NOTE: Legacy, to be replaced. Prefer #Mesh::bvh_edges(), which currently only supports
    * closest point queries.
@@ -604,4 +604,4 @@ struct TFace {
 
 #define MESH_MAX_VERTS 2000000000L
 
-}  // namespace blender
+}  // namespace blinder

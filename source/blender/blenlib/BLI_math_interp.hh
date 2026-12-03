@@ -27,7 +27,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_simd.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace math {
 
@@ -512,4 +512,4 @@ void BLI_ewa_filter(int width,
                     float result[4],
                     bool clip = true);
 
-}  // namespace blender
+}  // namespace blinder

@@ -21,7 +21,7 @@
 #include "GPU_texture.hh"
 #include "gpu_texture_private.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 /* Repeat the first `components` components of a float4 `n` times, into a vector. */
 template<typename T> static Vector<T> repeat_data(VecBase<T, 4> data, size_t n, size_t components)
@@ -335,4 +335,4 @@ static void test_texture_view_mip_layer_test()
 }
 GPU_TEST(texture_view_mip_layer_test);
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

@@ -6,7 +6,7 @@
 
 #include <stdbool.h>
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bke
@@ -164,4 +164,4 @@ float BLI_ocean_spectrum_texelmarsenarsloe(const struct Ocean *oc, float kx, flo
  */
 float BLI_ocean_spectrum_jonswap(const struct Ocean *oc, float kx, float kz);
 
-}  // namespace blender
+}  // namespace blinder

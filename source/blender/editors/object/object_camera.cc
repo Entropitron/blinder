@@ -18,7 +18,7 @@
 
 #include "WM_api.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* -------------------------------------------------------------------- */
 /** \name Custom Camera Update
@@ -83,4 +83,4 @@ void OBJECT_OT_camera_custom_update(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

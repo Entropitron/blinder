@@ -39,7 +39,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 #define B_UVEDIT_VERTEX 3
 
@@ -254,4 +254,4 @@ void ED_uvedit_buttons_register(ARegionType *art)
   BLI_addtail(&art->paneltypes, pt);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -12,7 +12,7 @@
 
 #include "GPU_vertex_buffer.hh"
 
-namespace blender {
+namespace blinder {
 
 struct GPUVertFormat;
 
@@ -26,4 +26,4 @@ bool is_fetch_normalized(VertAttrType attr_type);
 bool is_fetch_float(VertAttrType attr_type);
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

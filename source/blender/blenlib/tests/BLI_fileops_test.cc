@@ -15,7 +15,7 @@
 
 #include BLI_SYSTEM_PID_H
 
-namespace blender::tests {
+namespace blinder::tests {
 
 /*
  * General `BLI_fileops.hh` tests.
@@ -306,4 +306,4 @@ TEST_F(ChangeWorkingDirectoryTest, change_working_directory)
       << "The final CWD path should be the same as the original CWD path.";
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

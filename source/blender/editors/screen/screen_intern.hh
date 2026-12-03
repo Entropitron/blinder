@@ -10,7 +10,7 @@
 
 #include "DNA_space_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct AZone;
@@ -273,4 +273,4 @@ void SCREEN_OT_screenshot_area(wmOperatorType *ot);
 
 bool workspace_layout_set_poll(const WorkSpaceLayout *layout);
 
-}  // namespace blender
+}  // namespace blinder

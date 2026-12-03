@@ -15,7 +15,7 @@
 #include "BLI_span.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMesh;
 struct BMLoop;
@@ -35,4 +35,4 @@ Array<float4> BKE_editmesh_orco_tangents_calc(BMesh *bm,
                                               Span<float3> corner_normals,
                                               Span<float3> vert_orco);
 
-}  // namespace blender
+}  // namespace blinder

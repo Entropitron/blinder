@@ -9,7 +9,7 @@
 #include "node_shader_util.hh"
 #include "node_util.hh"
 
-namespace blender {
+namespace blinder {
 
 static void node_combsep_color_init(bNodeTree * /*tree*/, bNode *node)
 {
@@ -281,4 +281,4 @@ void register_node_type_sh_combcolor()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

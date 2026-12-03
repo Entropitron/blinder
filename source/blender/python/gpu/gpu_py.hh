@@ -12,7 +12,7 @@
 
 #include "../generic/py_capi_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 extern struct PyC_StringEnumItems bpygpu_primtype_items[];
 extern struct PyC_StringEnumItems bpygpu_dataformat_items[];
@@ -53,4 +53,4 @@ extern struct PyC_StringEnumItems bpygpu_dataformat_items[];
   } \
   ((void)0)
 
-}  // namespace blender
+}  // namespace blinder

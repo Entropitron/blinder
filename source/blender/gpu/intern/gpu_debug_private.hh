@@ -13,10 +13,10 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 using DebugStack = Vector<StringRef>;
 
 void debug_validate_binding_image_format();
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

@@ -33,7 +33,7 @@
 #include "transform.hh"
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /** Used for NLA transform (stored in #TransData.extra pointer). */
 struct TransDataNla {
@@ -1001,4 +1001,4 @@ TransConvertTypeInfo TransConvertType_NLA = {
     /*special_aftertrans_update*/ special_aftertrans_update__nla,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

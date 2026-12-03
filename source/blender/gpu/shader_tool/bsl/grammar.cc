@@ -16,7 +16,7 @@
 
 namespace bsl {
 using namespace std;
-using namespace blender::gpu::shader::parser;
+using namespace blinder::gpu::shader::parser;
 
 /*
  * Simple Recursive Descent Parser that creates AST nodes.
@@ -24,7 +24,7 @@ using namespace blender::gpu::shader::parser;
  * Follows the Blender Shading Language Specification.
  */
 struct BSLParser {
-  using Token = blender::gpu::shader::parser::Token;
+  using Token = blinder::gpu::shader::parser::Token;
   using NodeType = ast::NodeType;
   using Nodes = ast::Nodes;
   using Node = ast::NodeData;
@@ -1334,7 +1334,7 @@ struct BSLParser {
 
 }  // namespace bsl
 
-namespace blender::gpu::shader::parser {
+namespace blinder::gpu::shader::parser {
 
 void ParserBase::parse_bsl(ErrorHandler &err_handler)
 {
@@ -1362,4 +1362,4 @@ ast::LocalScope ParserBase::root() const
   return ast::LocalScope(ast::Node(this, 0));
 }
 
-}  // namespace blender::gpu::shader::parser
+}  // namespace blinder::gpu::shader::parser

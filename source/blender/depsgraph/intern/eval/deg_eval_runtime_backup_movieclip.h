@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct MovieClip;
 struct MovieClipCache;
@@ -33,4 +33,4 @@ class MovieClipBackup {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

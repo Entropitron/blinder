@@ -9,7 +9,7 @@
 #include "BLI_assert.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender::nodes::materialx {
+namespace blinder::nodes::materialx {
 
 NodeItem::NodeItem(MaterialX::GraphElement *graph) : graph_(graph) {}
 
@@ -1166,4 +1166,4 @@ NodeItem NodeItem::arithmetic(const NodeItem &other,
   return res;
 }
 
-}  // namespace blender::nodes::materialx
+}  // namespace blinder::nodes::materialx

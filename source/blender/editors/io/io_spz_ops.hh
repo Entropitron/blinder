@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct wmOperatorType;
 
@@ -18,4 +18,4 @@ namespace ed::io {
 void spz_file_handler_add();
 }
 
-}  // namespace blender
+}  // namespace blinder

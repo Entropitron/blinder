@@ -10,7 +10,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /**
  * Many geometry algorithms need to deal with attributes. For example, the Subdivide Curves code
@@ -58,4 +58,4 @@ struct AttributeFilter {
   }
 };
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

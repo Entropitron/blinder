@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender::bke {
+namespace blinder::bke {
 
 class ComputeContextCache;
 

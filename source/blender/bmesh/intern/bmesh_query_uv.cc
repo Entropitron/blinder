@@ -17,7 +17,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 BMUVOffsets BM_uv_map_offsets_from_layer(const BMesh *bm, const int layer)
 {
@@ -207,4 +207,4 @@ bool BM_face_uv_point_inside_test(const BMFace *f, const float co[2], const int 
   return isect_point_poly_v2(co, reinterpret_cast<const float (*)[2]>(projverts.data()), f->len);
 }
 
-}  // namespace blender
+}  // namespace blinder

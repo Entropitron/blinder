@@ -58,7 +58,7 @@
 
 #  include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.alembic"};
 
@@ -733,6 +733,6 @@ void alembic_file_handler_add()
   bke::file_handler_add(std::move(fh));
 }
 }  // namespace ed::io
-}  // namespace blender
+}  // namespace blinder
 
 #endif

@@ -14,7 +14,7 @@
 #include "BLI_sort.hh"
 #include "BLI_task.hh"
 
-namespace blender {
+namespace blinder {
 
 AtomicDisjointSet::AtomicDisjointSet(const int size) : items_(size)
 {
@@ -110,4 +110,4 @@ int AtomicDisjointSet::count_sets() const
       [](const int a, const int b) { return a + b; });
 }
 
-}  // namespace blender
+}  // namespace blinder

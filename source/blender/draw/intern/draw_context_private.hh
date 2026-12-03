@@ -25,7 +25,7 @@
 struct DRWDebugModule;
 struct DRWUniformChunk;
 
-namespace blender {
+namespace blinder {
 
 struct DRWViewData;
 struct DRWTextStore;
@@ -104,4 +104,4 @@ void DRW_mesh_get_attributes(const Object &object,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

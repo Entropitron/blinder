@@ -8,7 +8,7 @@
 
 #include <MaterialXCore/Node.h>
 
-namespace blender::nodes::materialx {
+namespace blinder::nodes::materialx {
 
 /**
  * This class serves as abstraction from MaterialX API. It implements arithmetic operations,
@@ -158,4 +158,4 @@ void NodeItem::set_input(const std::string &in_name, const T &value, Type in_typ
   node->setInputValue(in_name, value, type(in_type));
 }
 
-}  // namespace blender::nodes::materialx
+}  // namespace blinder::nodes::materialx

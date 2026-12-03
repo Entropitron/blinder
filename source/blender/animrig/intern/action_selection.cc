@@ -16,7 +16,7 @@
 #include "ANIM_action.hh"
 #include "ANIM_action_legacy.hh"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 void action_deselect_keys(Action &action)
 {
@@ -36,4 +36,4 @@ void deselect_keys_actions(Span<bAction *> actions)
   }
 }
 
-}  // namespace blender::animrig
+}  // namespace blinder::animrig

@@ -20,7 +20,7 @@
 #include "gpu_shader_create_info.hh"
 #include "gpu_shader_interface.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class GLVaoCache;
 
@@ -43,4 +43,4 @@ class GLShaderInterface : public ShaderInterface {
   MEM_CXX_CLASS_ALLOC_FUNCS("GLShaderInterface");
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

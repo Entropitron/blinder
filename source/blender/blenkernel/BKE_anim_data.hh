@@ -13,7 +13,7 @@
 #include "BLI_function_ref.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct BlendDataReader;
@@ -217,4 +217,4 @@ void action_slots_user_cache_invalidate(Main &bmain);
 bool prop_is_animated(const AnimData *adt, StringRefNull rna_path, int array_index);
 
 }  // namespace bke::animdata
-}  // namespace blender
+}  // namespace blinder

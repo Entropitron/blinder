@@ -16,7 +16,7 @@
 
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct AnimationEvalContext;
 
@@ -305,4 +305,4 @@ void nlasnapshot_blend_strip_no_blend(PointerRNA *ptr,
                                       NlaEvalSnapshot *snapshot,
                                       const struct AnimationEvalContext *anim_eval_context);
 
-}  // namespace blender
+}  // namespace blinder

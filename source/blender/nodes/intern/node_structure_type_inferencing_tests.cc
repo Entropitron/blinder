@@ -13,7 +13,7 @@
 
 #include "DNA_node_types.h"
 
-namespace blender::nodes::tests {
+namespace blinder::nodes::tests {
 
 namespace {
 class StructureTypeInferenceTest : public bke::BlenderGTestBase {};
@@ -79,4 +79,4 @@ TEST_F(StructureTypeInferenceTest, ValueOutputCanBecomeField)
   EXPECT_EQ(infer_switch_output_structure_with_field_condition(SOCK_FLOAT), StructureType::Field);
 }
 
-}  // namespace blender::nodes::tests
+}  // namespace blinder::nodes::tests

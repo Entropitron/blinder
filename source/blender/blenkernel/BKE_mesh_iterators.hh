@@ -7,7 +7,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -50,4 +50,4 @@ void BKE_mesh_foreach_mapped_subdiv_face_center(
 
 void BKE_mesh_foreach_mapped_vert_coords_get(const Mesh *mesh_eval, float (*r_cos)[3], int totcos);
 
-}  // namespace blender
+}  // namespace blinder

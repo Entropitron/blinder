@@ -46,7 +46,7 @@
 #    include "manta_fluid_API.h"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 static void rna_Fluid_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
@@ -1259,11 +1259,11 @@ static void rna_Fluid_flowtype_set(PointerRNA *ptr, int value)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_fluid_domain_settings(BlenderRNA *brna)
 {
@@ -3036,6 +3036,6 @@ void RNA_def_fluid(BlenderRNA *brna)
   rna_def_fluid_effector_settings(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

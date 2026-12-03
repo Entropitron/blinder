@@ -14,7 +14,7 @@
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_material(StructRNA * /*srna*/)
 {
@@ -22,6 +22,6 @@ void RNA_api_material(StructRNA * /*srna*/)
   // PropertyRNA *parm;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

@@ -6,7 +6,7 @@
  * \ingroup nodes
  */
 
-namespace blender {
+namespace blinder {
 struct bContext;
 struct bNode;
 struct wmGizmoGroup;
@@ -140,4 +140,4 @@ bool scale_poll_space_image(const bContext *C, wmGizmoGroupType *gzgt);
 /** \} */
 
 }  // namespace nodes::gizmos
-}  // namespace blender
+}  // namespace blinder

@@ -14,7 +14,7 @@
 #include "DNA_color_types.h"
 #include "DNA_tracking_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct ImBuf;
@@ -194,4 +194,4 @@ struct MovieClipScopes {
   float slide_scale[2] = {0.0f, 0.0f};
 };
 
-}  // namespace blender
+}  // namespace blinder

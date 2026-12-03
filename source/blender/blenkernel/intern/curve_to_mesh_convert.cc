@@ -22,7 +22,7 @@
 
 #include "BKE_curve_to_mesh.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 static int segments_num_no_duplicate_edge(const int points_num, const bool cyclic)
 {
@@ -1102,4 +1102,4 @@ Mesh *curve_to_wire_mesh(const CurvesGeometry &curve, const AttributeFilter &att
   return curve_to_mesh_sweep(curve, vert_curve, {}, false, std::nullopt, attribute_filter);
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

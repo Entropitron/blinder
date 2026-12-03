@@ -9,7 +9,7 @@
 #pragma once
 
 #ifdef __cplusplus
-namespace blender {
+namespace blinder {
 #endif
 
 /**
@@ -562,5 +562,5 @@ typedef struct bTheme {
   (CHECK_TYPE_INLINE(btheme, bTheme *), (&((btheme)->space_spreadsheet) + 1))
 
 #ifdef __cplusplus
-}  // namespace blender
+}  // namespace blinder
 #endif

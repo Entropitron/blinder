@@ -22,7 +22,7 @@
 
 #include "ED_gizmo_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 bool ED_gizmo_poll_or_unlink_delayed_from_operator(const bContext *C,
                                                    wmGizmoGroupType *gzgt,
@@ -65,4 +65,4 @@ bool ED_gizmo_poll_or_unlink_delayed_from_tool(const bContext *C, wmGizmoGroupTy
   return ED_gizmo_poll_or_unlink_delayed_from_tool_ex(C, gzgt, gzgt->idname);
 }
 
-}  // namespace blender
+}  // namespace blinder

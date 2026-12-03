@@ -24,7 +24,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_shader_vector_math_cc {
 
@@ -597,4 +597,4 @@ void register_node_type_sh_vect_math()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

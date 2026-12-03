@@ -55,7 +55,7 @@
 #include "libmv-capi.h"
 #include "tracking_private.hh"
 
-namespace blender {
+namespace blinder {
 
 struct MovieDistortion {
   libmv_CameraIntrinsics *intrinsics;
@@ -3483,4 +3483,4 @@ void BKE_tracking_get_rna_path_prefix_for_plane_track(const MovieTracking *track
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

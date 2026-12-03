@@ -17,7 +17,7 @@
 
 #include "UI_resources.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Structs */
 struct SpaceUserPref;
@@ -51,4 +51,4 @@ void ED_userpref_asset_library_remove(bContext *C, struct bUserAssetLibrary *ass
 struct bUserAssetLibrary *ED_userpref_asset_library_active_get();
 void ED_userpref_asset_library_active_set(const struct bUserAssetLibrary &asset_library);
 
-}  // namespace blender
+}  // namespace blinder

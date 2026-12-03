@@ -15,7 +15,7 @@
 #include "draw_cache_inline.hh"
 #include "draw_subdivision.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static IndexMask calc_mesh_edge_visibility(const MeshRenderData &mr,
                                            const IndexMask &mask,
@@ -355,4 +355,4 @@ void extract_lines_subdiv(const DRWSubdivCache &subdiv_cache,
   }
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

@@ -8,7 +8,7 @@
 
 #include "FN_multi_function_builder.hh"
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 CustomMF_GenericConstant::CustomMF_GenericConstant(const CPPType &type,
                                                    const void *value,
@@ -134,4 +134,4 @@ void CustomMF_GenericCopy::call(const IndexMask &mask, Params params, Context /*
   }
 }
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

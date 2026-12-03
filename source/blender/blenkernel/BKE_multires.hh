@@ -12,7 +12,7 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_math_matrix_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct MDisps;
@@ -234,6 +234,6 @@ BLI_INLINE void BKE_multires_construct_tangent_matrix(float3x3 &tangent_matrix,
  */
 void multires_do_versions_simple_to_catmull_clark(Object *object, MultiresModifierData *mmd);
 
-}  // namespace blender
+}  // namespace blinder
 
 #include "intern/multires_inline.hh"  // IWYU pragma: export

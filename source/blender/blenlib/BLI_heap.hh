@@ -14,7 +14,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Heap;
 struct HeapNode;
@@ -76,4 +76,4 @@ void *BLI_heap_node_ptr(const HeapNode *heap) ATTR_WARN_UNUSED_RESULT ATTR_NONNU
  */
 bool BLI_heap_is_valid(const Heap *heap);
 
-}  // namespace blender
+}  // namespace blinder

@@ -19,7 +19,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 void BKE_viewer_path_init(ViewerPath *viewer_path)
 {
@@ -497,4 +497,4 @@ void BKE_viewer_path_elem_free(ViewerPathElem *elem)
   MEM_delete(elem);
 }
 
-}  // namespace blender
+}  // namespace blinder

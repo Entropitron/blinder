@@ -5,7 +5,7 @@
 #include "BLI_bitmap.hh"
 #include "testing/testing.h"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(bitmap, empty_is_all_unset)
 {
@@ -45,4 +45,4 @@ TEST(bitmap, find_first_unset_middle)
   EXPECT_EQ(81, BLI_bitmap_find_first_unset(bitmap, 100));
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

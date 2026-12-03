@@ -105,7 +105,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"render"};
 
@@ -2961,4 +2961,4 @@ void RE_init_threadcount(Render *re)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-namespace blender::bke {
+namespace blinder::bke {
 
 class SocketValueVariant;
 

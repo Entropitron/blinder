@@ -29,7 +29,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Disabled for now, see comment in `rna_def_action_layer()` for more info. */
 #if 0
@@ -84,7 +84,7 @@ const EnumPropertyItem default_ActionSlot_target_id_type_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -116,7 +116,7 @@ const EnumPropertyItem default_ActionSlot_target_id_type_items[] = {
 
 #  include <fmt/format.h>
 
-namespace blender {
+namespace blinder {
 
 static animrig::Action &rna_action(const PointerRNA *ptr)
 {
@@ -1380,11 +1380,11 @@ static void rna_ActionSlot_target_id_type_set(PointerRNA *ptr, int value)
   action.slot_idtype_define(slot, ID_Type(value));
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_dopesheet(BlenderRNA *brna)
 {
@@ -2697,6 +2697,6 @@ void RNA_def_action(BlenderRNA *brna)
   rna_def_action_channelbag(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

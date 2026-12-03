@@ -45,7 +45,7 @@
 #include "bmesh_py_types_meshdata.hh"
 #include "bmesh_py_types_select.hh"
 
-namespace blender {
+namespace blinder {
 
 static void bm_dealloc_editmode_warn(BPy_BMesh *self);
 
@@ -5793,4 +5793,4 @@ static void bm_dealloc_editmode_warn(BPy_BMesh *self)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

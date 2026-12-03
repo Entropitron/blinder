@@ -82,7 +82,7 @@
 
 #include "NOD_socket.hh"
 
-namespace blender {
+namespace blinder {
 
 extern void PyC_FileAndNum_Safe(const char **r_filename, int *r_lineno);
 
@@ -1825,7 +1825,7 @@ int paste_property_drivers(Span<FCurve *> src_drivers,
  */
 static bool copy_driver_to_selected_button(bContext *C, bool copy_entire_array, const bool poll)
 {
-  using namespace blender::ui::internal;
+  using namespace blinder::ui::internal;
 
   PropertyRNA *prop;
   PointerRNA ptr;
@@ -3320,7 +3320,7 @@ static wmOperatorStatus region_start_filter_exec(bContext *C, wmOperator * /*op*
   return OPERATOR_FINISHED;
 }
 
-static bool region_start_filter_poll(blender::bContext *C)
+static bool region_start_filter_poll(blinder::bContext *C)
 {
   ARegion *region = CTX_wm_region(C);
   return region && BKE_regiontype_uses_panel_categories_search(region->runtime->type);
@@ -3347,7 +3347,7 @@ static wmOperatorStatus region_clear_filter_exec(bContext *C, wmOperator * /*op*
   return OPERATOR_FINISHED;
 }
 
-static bool region_clear_filter_poll(blender::bContext *C)
+static bool region_clear_filter_poll(blinder::bContext *C)
 {
   ARegion *region = CTX_wm_region(C);
   return region && BKE_region_panel_categories_search_filter_visible(region);
@@ -3434,4 +3434,4 @@ void keymap_ui(wmKeyConfig *keyconf)
 /** \} */
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

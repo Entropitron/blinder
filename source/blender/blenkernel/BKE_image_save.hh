@@ -5,7 +5,7 @@
 
 #include "DNA_scene_types.h"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bke
@@ -83,4 +83,4 @@ bool BKE_image_render_write(ReportList *reports,
                             const ImageFormatData *format = nullptr,
                             bool save_as_render = true);
 
-}  // namespace blender
+}  // namespace blinder

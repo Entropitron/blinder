@@ -25,7 +25,7 @@ extern "C" {
 #  include "ffmpeg_compat.h"
 }
 
-namespace blender {
+namespace blinder {
 
 /* libswscale context creation and destruction is expensive.
  * Maintain a cache of already created contexts. */
@@ -268,4 +268,4 @@ void ffmpeg_sws_scale_frame(SwsContext *ctx, AVFrame *dst, const AVFrame *src)
 
 #endif /* WITH_FFMPEG */
 
-}  // namespace blender
+}  // namespace blinder

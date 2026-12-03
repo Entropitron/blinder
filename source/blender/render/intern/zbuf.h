@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /** Span fill in method, is also used to localize data for Z-buffering. */
 struct ZSpan {
@@ -47,4 +47,4 @@ void zspan_rasterize_conservative_wireframe(ZSpan *zspan,
                                             const float *v3,
                                             void (*func)(void *, int, int, float, float));
 
-}  // namespace blender
+}  // namespace blinder

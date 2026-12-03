@@ -12,7 +12,7 @@
 
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct CustomData;
 struct Main;
@@ -151,4 +151,4 @@ inline int BKE_mesh_origindex_mface_mpoly(const int *index_mf_to_mpoly,
 
 void BKE_mesh_strip_loose_faces(Mesh *mesh);
 
-}  // namespace blender
+}  // namespace blinder

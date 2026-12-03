@@ -14,7 +14,7 @@
 #include "BLI_memory_counter.hh"
 #include "BLI_mutex.hh"
 
-namespace blender::memory_cache {
+namespace blinder::memory_cache {
 
 struct StoredValue {
   /**
@@ -276,4 +276,4 @@ static void try_enforce_limit()
   cache.size_in_bytes = cache.memory.total_bytes;
 }
 
-}  // namespace blender::memory_cache
+}  // namespace blinder::memory_cache

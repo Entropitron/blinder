@@ -17,7 +17,7 @@
 #include <pxr/usd/usdGeom/points.h>
 #include <pxr/usd/usdGeom/primvarsAPI.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 void USDPointsWriter::do_write(HierarchyContext &context)
 {
@@ -158,4 +158,4 @@ void USDPointsWriter::write_velocities(const PointCloud *points,
   usd_value_writer_.SetAttribute(attr_vel, usd_velocities, time);
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

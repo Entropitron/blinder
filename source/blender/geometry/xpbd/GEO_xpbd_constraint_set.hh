@@ -13,7 +13,7 @@
 #include "GEO_xpbd_updater_gauss_seidel.hh"
 #include "GEO_xpbd_updater_velocity.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 /**
  * Base class for constraint evaluators. It evaluate a batch of constraints and writes back the
@@ -74,4 +74,4 @@ class VelocityConstraintSet {
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

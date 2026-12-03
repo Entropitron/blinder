@@ -25,7 +25,7 @@
 #include "ANIM_pose.hh"
 #include "ANIM_rna.hh"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 namespace {
 
@@ -481,4 +481,4 @@ Slot &get_best_pose_slot_for_id(const ID &id, Action &pose_data)
   return *slot;
 }
 
-}  // namespace blender::animrig
+}  // namespace blinder::animrig

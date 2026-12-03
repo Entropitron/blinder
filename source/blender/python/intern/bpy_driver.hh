@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 /**
  * For faster execution we keep a special dictionary for py-drivers, with
@@ -27,4 +27,4 @@ extern bool BPY_driver_secure_bytecode_test(PyObject *expr_code,
                                             PyObject *py_namespace,
                                             const bool verbose);
 
-}  // namespace blender
+}  // namespace blinder

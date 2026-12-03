@@ -15,7 +15,7 @@
 #include "BKE_lib_id.hh"
 #include "BKE_mesh.h"
 
-namespace blender {
+namespace blinder {
 
 void BKE_id_eval_properties_copy(ID *id_cow, ID *id)
 {
@@ -30,4 +30,4 @@ void BKE_id_eval_properties_copy(ID *id_cow, ID *id)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

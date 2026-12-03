@@ -85,37 +85,37 @@
 #    include "BLI_math_vector_types.hh"
 
 using bool32_t = int32_t;
-// using bool2 = blender::int2; /* Size is not consistent across backend. */
-// using bool3 = blender::int3; /* Size is not consistent across backend. */
-// using bool4 = blender::int4; /* Size is not consistent across backend. */
+// using bool2 = blinder::int2; /* Size is not consistent across backend. */
+// using bool3 = blinder::int3; /* Size is not consistent across backend. */
+// using bool4 = blinder::int4; /* Size is not consistent across backend. */
 
-using blender::float2;
-using blender::float4;
-using blender::int2;
-using blender::int4;
-using blender::uint2;
-using blender::uint4;
+using blinder::float2;
+using blinder::float4;
+using blinder::int2;
+using blinder::int4;
+using blinder::uint2;
+using blinder::uint4;
 /**
  * IMPORTANT: Do not use in shared struct. Use packed_(float/int/uint)3 instead.
  * Here for static functions usage only.
  */
-using blender::float3;
-using blender::int3;
-using blender::uint3;
+using blinder::float3;
+using blinder::int3;
+using blinder::uint3;
 /** Packed types are needed for MSL which have different alignment rules for float3. */
-using packed_float3 = blender::float3;
-using packed_int3 = blender::int3;
-using packed_uint3 = blender::uint3;
+using packed_float3 = blinder::float3;
+using packed_int3 = blinder::int3;
+using packed_uint3 = blinder::uint3;
 
-using blender::float2x2;
-// using blender::float3x2; /* Does not follow alignment rules of GPU. */
-using blender::float4x2;
-// using blender::float2x3; /* Does not follow alignment rules of GPU. */
-// using blender::float3x3; /* Does not follow alignment rules of GPU. */
-// using blender::float4x3; /* Does not follow alignment rules of GPU. */
-using blender::float2x4;
-using blender::float3x4;
-using blender::float4x4;
+using blinder::float2x2;
+// using blinder::float3x2; /* Does not follow alignment rules of GPU. */
+using blinder::float4x2;
+// using blinder::float2x3; /* Does not follow alignment rules of GPU. */
+// using blinder::float3x3; /* Does not follow alignment rules of GPU. */
+// using blinder::float4x3; /* Does not follow alignment rules of GPU. */
+using blinder::float2x4;
+using blinder::float3x4;
+using blinder::float4x4;
 
 /**
  * Wrapper type for members of unions in host shared structure.

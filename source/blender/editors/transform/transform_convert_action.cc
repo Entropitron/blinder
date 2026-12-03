@@ -40,7 +40,7 @@
 
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* Weak way of identifying whether TransData was set by #GPLayerToTransData or
  * #MaskLayerToTransData. This way we can identify whether the #td->loc2d_i is a pointer to an
@@ -1416,4 +1416,4 @@ TransConvertTypeInfo TransConvertType_Action = {
     /*special_aftertrans_update*/ special_aftertrans_update__actedit,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

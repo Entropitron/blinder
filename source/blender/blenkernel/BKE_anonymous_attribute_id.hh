@@ -12,7 +12,7 @@
 
 #include "BKE_attribute_filter.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /**
  * Checks if the attribute name has the `.a_` prefix which indicates that it is an anonymous
@@ -37,4 +37,4 @@ class ProcessAllAttributeExceptAnonymous : public AttributeFilter {
   }
 };
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

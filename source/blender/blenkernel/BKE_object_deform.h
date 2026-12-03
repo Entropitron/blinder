@@ -12,7 +12,7 @@
 
 #include "DNA_scene_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct MDeformVert;
@@ -166,4 +166,4 @@ void BKE_object_defgroup_mirror_selection(struct Object *ob,
                                           bool *dg_flags_sel,
                                           int *r_dg_flags_sel_tot);
 
-}  // namespace blender
+}  // namespace blinder

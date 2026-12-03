@@ -126,7 +126,7 @@
 #include "readfile.hh"
 #include "versioning_common.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Make preferences read-only. */
 #define U (*((const UserDef *)&U))
@@ -6869,4 +6869,4 @@ void BLO_read_data_set_need_preview_render_restart(BlendDataReader *reader)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

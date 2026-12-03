@@ -10,7 +10,7 @@
 
 #include <stddef.h>
 
-namespace blender {
+namespace blinder {
 
 struct BArrayStore;
 
@@ -31,4 +31,4 @@ void BLI_array_store_at_size_calc_memory_usage(const struct BArrayStore_AtSize *
                                                size_t *r_size_expanded,
                                                size_t *r_size_compacted);
 
-}  // namespace blender
+}  // namespace blinder

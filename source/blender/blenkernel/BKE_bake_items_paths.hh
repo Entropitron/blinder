@@ -15,7 +15,7 @@
 #include "BLI_sub_frame.hh"
 #include "BLI_vector.hh"
 
-namespace blender::bke::bake {
+namespace blinder::bke::bake {
 
 struct MetaFile {
   SubFrame frame;
@@ -44,4 +44,4 @@ std::optional<SubFrame> file_name_to_frame(StringRef file_name);
 
 Vector<MetaFile> find_sorted_meta_files(StringRefNull meta_dir);
 
-}  // namespace blender::bke::bake
+}  // namespace blinder::bke::bake

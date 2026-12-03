@@ -24,7 +24,7 @@
 
 #include "BPY_extern.hh"
 
-namespace blender {
+namespace blinder {
 
 void bpy_app_generic_callback(Main *main,
                               PointerRNA **pointers,
@@ -527,4 +527,4 @@ void bpy_app_generic_callback(Main * /*main*/,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

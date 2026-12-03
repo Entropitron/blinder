@@ -13,7 +13,7 @@
 #include "ANIM_action.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct AnimationEvalContext;
 struct Object;
@@ -70,4 +70,4 @@ bool any_bone_selected(Span<const Object *> objects);
  */
 Slot &get_best_pose_slot_for_id(const ID &id, Action &pose_data);
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

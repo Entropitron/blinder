@@ -32,7 +32,7 @@
 
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Use Blender's guarded allocator (aka MEM_*). This should always be used except there is a
@@ -132,4 +132,4 @@ class RawAllocator {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

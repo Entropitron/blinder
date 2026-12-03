@@ -14,7 +14,7 @@
 
 #include "gpu_testing.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 static void test_buffer_texture()
 {
@@ -59,4 +59,4 @@ static void test_buffer_texture()
 
 GPU_TEST(buffer_texture)
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

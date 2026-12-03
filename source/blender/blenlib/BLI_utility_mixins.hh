@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /**
  * A type that inherits from NonCopyable cannot be copied anymore.
@@ -40,4 +40,4 @@ class NonMovable {
   NonMovable &operator=(const NonMovable &other) = default;
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -32,7 +32,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_extrude_mesh_cc {
+namespace blinder::nodes::node_geo_extrude_mesh_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometryExtrudeMesh)
 
@@ -1572,4 +1572,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_extrude_mesh_cc
+}  // namespace blinder::nodes::node_geo_extrude_mesh_cc

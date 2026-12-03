@@ -23,7 +23,7 @@
 
 #include "action_runtime.hh"
 
-namespace blender::animrig::internal {
+namespace blinder::animrig::internal {
 
 void rebuild_slot_user_cache(Main &bmain)
 {
@@ -98,4 +98,4 @@ void rebuild_slot_user_cache(Main &bmain)
   FOREACH_MAIN_LISTBASE_END;
 }
 
-}  // namespace blender::animrig::internal
+}  // namespace blinder::animrig::internal

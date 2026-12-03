@@ -16,7 +16,7 @@
 
 #include "DNA_vec_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct Nurb;
 struct PackedFile;
@@ -81,4 +81,4 @@ VFontData *BKE_vfontdata_copy(const VFontData *vfont_src, int flag);
 VChar *BKE_vfontdata_char_from_freetypefont(VFont *vfont, unsigned int character);
 VChar *BKE_vfontdata_char_copy(const VChar *vchar_src);
 
-}  // namespace blender
+}  // namespace blinder

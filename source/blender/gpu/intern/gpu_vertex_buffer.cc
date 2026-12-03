@@ -19,7 +19,7 @@
 
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name VertBuf
@@ -105,7 +105,7 @@ void VertBuf::upload()
 /** \name C-API
  * \{ */
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 /* -------- Creation & deletion -------- */
 
@@ -319,4 +319,4 @@ void GPU_vertbuf_update_sub(VertBuf *verts, uint start, uint len, const void *da
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

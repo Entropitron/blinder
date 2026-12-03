@@ -19,7 +19,7 @@
 
 #include "atomic_ops.h"
 
-namespace blender::bke::subdiv {
+namespace blinder::bke::subdiv {
 
 /* -------------------------------------------------------------------- */
 /** \name General helpers
@@ -1824,4 +1824,4 @@ bool foreach_subdiv_geometry(Subdiv *subdiv,
 
 /** \} */
 
-}  // namespace blender::bke::subdiv
+}  // namespace blinder::bke::subdiv

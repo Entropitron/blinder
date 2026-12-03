@@ -11,7 +11,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 class GreasePencilInterpolate : public BlenderGTestBase {
  public:
@@ -288,4 +288,4 @@ TEST_F(GreasePencilInterpolate, sample_zero_length_curve)
                     {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f});
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

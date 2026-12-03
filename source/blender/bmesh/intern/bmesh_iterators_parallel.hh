@@ -12,7 +12,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * \brief Parallel (threaded) iterator,
@@ -27,4 +27,4 @@ void BM_iter_parallel(BMesh *bm,
                       void *userdata,
                       const TaskParallelSettings *settings);
 
-}  // namespace blender
+}  // namespace blinder

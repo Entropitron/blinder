@@ -43,7 +43,7 @@
 
 #include "view3d_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 static const char *view3d_gzgt_placement_id = "VIEW3D_GGT_placement";
 
@@ -1463,4 +1463,4 @@ void VIEW3D_GGT_placement(wmGizmoGroupType *gzgt)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

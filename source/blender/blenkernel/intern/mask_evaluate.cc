@@ -27,7 +27,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 static constexpr int MASK_RESOL_MAX = 128;
 
@@ -951,4 +951,4 @@ void BKE_mask_eval_update(Depsgraph *depsgraph, Mask *mask)
   mask->runtime.last_update = DEG_get_update_count(depsgraph);
 }
 
-}  // namespace blender
+}  // namespace blinder

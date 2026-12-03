@@ -68,7 +68,7 @@
 
 #include "object_intern.hh" /* own include */
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* TODO(sebpa): unstable, can lead to unrecoverable errors. */
 // #define USE_MESH_CURVATURE
@@ -1254,4 +1254,4 @@ void OBJECT_OT_quadriflow_remesh(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

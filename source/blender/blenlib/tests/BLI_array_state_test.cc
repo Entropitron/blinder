@@ -6,7 +6,7 @@
 
 #include "BLI_array_state.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(array_state, Empty)
 {
@@ -58,4 +58,4 @@ TEST(array_state, DifferentSharingInfoButSameData)
   EXPECT_TRUE(state.same_as(VArray<int>::from_span({data2, 3}), sharing_info2.get()));
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

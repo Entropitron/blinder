@@ -33,7 +33,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static PointerRNA rna_World_lighting_get(PointerRNA *ptr)
 {
@@ -104,11 +104,11 @@ void rna_World_use_nodes_set(PointerRNA * /*ptr*/, bool /*new_value*/)
    * warning here. */
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem world_probe_resolution_items[] = {
     {LIGHT_PROBE_RESOLUTION_128, "128", 0, "128", ""},
@@ -352,6 +352,6 @@ void RNA_def_world(BlenderRNA *brna)
   rna_def_world_mist(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

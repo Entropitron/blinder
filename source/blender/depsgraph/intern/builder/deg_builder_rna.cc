@@ -31,7 +31,7 @@
 #include "intern/node/deg_node_id.hh"
 #include "intern/node/deg_node_operation.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 /* ********************************* ID Data ******************************** */
 
@@ -425,4 +425,4 @@ bool rna_prop_affects_parameters_node(const PointerRNA *ptr, const PropertyRNA *
          !RNA_struct_is_a(ptr->type, RNA_NodesModifier);
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

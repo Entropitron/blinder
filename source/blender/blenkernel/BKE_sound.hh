@@ -20,7 +20,7 @@
 
 #define SOUND_WAVE_SAMPLES_PER_SECOND 250
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Main;
@@ -271,4 +271,4 @@ bool sound_mixdown(AUD_Sequence sequence,
 }  // namespace bke
 #endif  // #if defined(WITH_AUDASPACE)
 
-}  // namespace blender
+}  // namespace blinder

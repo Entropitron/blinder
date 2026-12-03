@@ -14,7 +14,7 @@
 #include "BLI_vector_set.hh"
 #include "BLI_virtual_array_fwd.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bke
@@ -369,4 +369,4 @@ MDeformVert mix_deform_verts(const Span<MDeformVert> src,
                              MDeformWeightSet &dw_buffer);
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

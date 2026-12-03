@@ -12,7 +12,7 @@
 
 #include "dummy_framebuffer.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class DummyContext : public Context {
  public:
@@ -55,4 +55,4 @@ class DummyContext : public Context {
   void debug_unbind_all_ssbo() override {}
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

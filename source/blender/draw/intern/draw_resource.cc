@@ -13,7 +13,7 @@
 #include "draw_handle.hh"
 #include "draw_shader_shared.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name ObjectAttributes
@@ -53,4 +53,4 @@ bool LayerAttribute::sync(const Scene *scene, const ViewLayer *layer, const GPUL
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

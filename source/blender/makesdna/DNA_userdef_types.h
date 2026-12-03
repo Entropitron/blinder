@@ -24,7 +24,7 @@
 #include "DNA_userdef_enums.h"
 #include "DNA_vec_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct IDProperty;
 struct bUserMenuItem;
@@ -1344,4 +1344,4 @@ struct UserDef {
 /** From `source/blender/blenkernel/intern/blender.cc`. */
 extern UserDef U;
 
-}  // namespace blender
+}  // namespace blinder

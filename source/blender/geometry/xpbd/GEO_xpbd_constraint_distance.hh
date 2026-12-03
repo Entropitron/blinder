@@ -7,7 +7,7 @@
 #include "GEO_xpbd_constraint_coloring_utils.hh"
 #include "GEO_xpbd_constraint_set_templated.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 struct DistanceConstraintResult {
   float delta_lambda = 0.0f;
@@ -104,4 +104,4 @@ class DistanceConstraintSet : public TemplatedConstraintSet<DistanceConstraintSe
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

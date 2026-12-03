@@ -26,7 +26,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh"
 
-namespace blender {
+namespace blinder {
 
 static void remdoubles_splitface(BMFace *f, BMesh *bm, BMOperator *op, BMOpSlot *slot_targetmap)
 {
@@ -927,4 +927,4 @@ void bmo_find_doubles_exec(BMesh *bm, BMOperator *op)
   bmesh_find_doubles_common(bm, op, op, slot_targetmap_out);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -12,7 +12,7 @@
 #include "BLI_math_inline.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Search the value from LSB to MSB for a set bit. Returns index of this bit. */
 
@@ -59,7 +59,7 @@ MINLINE float int_as_float(int i);
 MINLINE float uint_as_float(unsigned int i);
 MINLINE float xor_fl(float x, int y);
 
-}  // namespace blender
+}  // namespace blinder
 
 #if BLI_MATH_DO_INLINE
 #  include "intern/math_bits_inline.cc"  // IWYU pragma: export

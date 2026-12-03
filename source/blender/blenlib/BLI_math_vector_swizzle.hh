@@ -14,7 +14,7 @@
 #include <array>
 #include <type_traits>
 
-namespace blender {
+namespace blinder {
 
 /* Needed forward declaration to allow the swizzle to reference it. */
 template<typename T, int Size> struct VecBase;
@@ -374,4 +374,4 @@ template<typename T, int Size> struct VecSwizzleReadWrite {
   /* VecSwizzleReadOnly<T, 4, 3, 2, 0, 1> wzxy; */ \
   VecSwizzleReadOnly<T, 4, 3, 2, 1, 0> wzyx;
 
-}  // namespace blender
+}  // namespace blinder

@@ -16,7 +16,7 @@
 
 #include "mesh_extractors/extract_mesh.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMesh;
 namespace gpu {
@@ -281,4 +281,4 @@ inline int subdiv_full_vbo_size(const MeshRenderData &mr, const DRWSubdivCache &
 }
 
 }  // namespace draw
-}  // namespace blender
+}  // namespace blinder

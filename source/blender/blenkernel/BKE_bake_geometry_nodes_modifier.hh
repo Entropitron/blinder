@@ -20,7 +20,7 @@
 
 #include "DNA_modifier_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct NodesModifierData;
 struct Main;
@@ -153,4 +153,4 @@ std::string get_default_node_bake_directory(const Main &bmain,
                                             int node_id);
 
 }  // namespace bke::bake
-}  // namespace blender
+}  // namespace blinder

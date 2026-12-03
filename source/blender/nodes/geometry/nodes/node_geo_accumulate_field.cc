@@ -18,7 +18,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-namespace blender::nodes::node_geo_accumulate_field_cc {
+namespace blinder::nodes::node_geo_accumulate_field_cc {
 
 NODE_STORAGE_FUNCS(NodeAccumulateField)
 
@@ -449,4 +449,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_accumulate_field_cc
+}  // namespace blinder::nodes::node_geo_accumulate_field_cc

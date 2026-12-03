@@ -24,7 +24,7 @@
 #include <iosfwd>
 #include <optional>
 
-namespace blender::dot_export {
+namespace blinder::dot_export {
 
 class Attributes {
  private:
@@ -287,4 +287,4 @@ class NodeWithSocketsRef {
   }
 };
 
-}  // namespace blender::dot_export
+}  // namespace blinder::dot_export

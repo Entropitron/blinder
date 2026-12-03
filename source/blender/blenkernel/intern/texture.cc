@@ -55,7 +55,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 static void texture_init_data(ID *id)
 {
@@ -674,4 +674,4 @@ void BKE_texture_fetch_images_for_pool(Tex *texture, ImagePool *pool)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

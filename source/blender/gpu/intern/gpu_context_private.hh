@@ -26,7 +26,7 @@
 
 class GHOST_IWindow;
 
-namespace blender {
+namespace blinder {
 
 struct GPUMatrixState;
 
@@ -178,4 +178,4 @@ static inline const Context *unwrap(const GPUContext *ctx)
 }
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

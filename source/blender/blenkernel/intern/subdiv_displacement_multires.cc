@@ -25,7 +25,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender::bke::subdiv {
+namespace blinder::bke::subdiv {
 
 struct PolyCornerIndex {
   int face_index;
@@ -449,4 +449,4 @@ void displacement_attach_from_multires(Subdiv *subdiv,
   subdiv->displacement_evaluator = displacement;
 }
 
-}  // namespace blender::bke::subdiv
+}  // namespace blinder::bke::subdiv

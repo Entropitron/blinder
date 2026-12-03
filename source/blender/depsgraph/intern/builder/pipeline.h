@@ -12,7 +12,7 @@
 
 #include "BLI_set.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Main;
@@ -35,7 +35,7 @@ class DepsgraphRelationBuilder;
  */
 class AbstractBuilderPipeline {
  public:
-  AbstractBuilderPipeline(blender::Depsgraph *graph);
+  AbstractBuilderPipeline(blinder::Depsgraph *graph);
   virtual ~AbstractBuilderPipeline() = default;
 
   void build();
@@ -63,4 +63,4 @@ class AbstractBuilderPipeline {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

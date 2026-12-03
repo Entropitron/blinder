@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Mesh;
@@ -48,4 +48,4 @@ const Mesh *mesh_coerce_for_export_setup(MeshCoerceForExport &coerce,
                                          bool apply_modifiers);
 
 }  // namespace io
-}  // namespace blender
+}  // namespace blinder

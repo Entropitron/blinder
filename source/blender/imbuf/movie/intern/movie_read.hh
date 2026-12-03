@@ -29,7 +29,7 @@ extern "C" {
 
 #endif
 
-namespace blender {
+namespace blinder {
 
 struct IDProperty;
 
@@ -99,4 +99,4 @@ struct MovieReader {
   IDProperty *metadata = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

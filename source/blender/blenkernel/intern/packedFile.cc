@@ -55,7 +55,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"lib.packedfile"};
 
@@ -978,4 +978,4 @@ void BKE_packedfile_blend_read(BlendDataReader *reader, PackedFile **pf_p, Strin
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

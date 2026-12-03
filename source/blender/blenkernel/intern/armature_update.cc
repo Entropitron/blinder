@@ -33,7 +33,7 @@
 
 #include "DEG_depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ********************** SPLINE IK SOLVER ******************* */
 
@@ -1063,4 +1063,4 @@ void BKE_pose_eval_cleanup(Depsgraph *depsgraph, Scene *scene, Object *object)
   pose_eval_cleanup_common(object);
 }
 
-}  // namespace blender
+}  // namespace blinder

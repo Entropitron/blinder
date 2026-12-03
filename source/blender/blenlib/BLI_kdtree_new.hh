@@ -18,7 +18,7 @@
 #include "BLI_utility_mixins.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace kdtree {
 
@@ -78,7 +78,7 @@ concept QueryType = requires(Query &query, const ValueT distance_sq, const int i
  * indices into that span, so data attached to the points can be referenced sparsely with this
  * level of indirection.
  *
- * Differences from #blender::KDTree in `BLI_kdtree.hh`:
+ * Differences from #blinder::KDTree in `BLI_kdtree.hh`:
  * - The tree references the caller's coordinate array instead of storing a copy of it. The array
  *   must stay alive and unchanged for as long as the tree is used.
  * - Points are added when the tree is built, there is no separate insert and balance step.
@@ -396,7 +396,7 @@ template<typename NearestT, typename ValueT> class NearestNQuery {
 
 /**
  * Passes every point in the radius to a callback.
- * \note The radius is inclusive, matching #blender::kdtree_range_search_cb.
+ * \note The radius is inclusive, matching #blinder::kdtree_range_search_cb.
  */
 template<typename ValueT, typename Fn> class RadiusQuery {
  private:
@@ -683,4 +683,4 @@ bool KDTreeNew<T>::search_node(Query &query,
   return keep_searching;
 }
 
-}  // namespace blender
+}  // namespace blinder

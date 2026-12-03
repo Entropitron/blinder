@@ -12,7 +12,7 @@
 #include "util/unique_ptr.h"
 #include "util/vector.h"
 
-namespace blender {
+namespace blinder {
 struct bScreen;
 struct Depsgraph;
 struct Main;
@@ -24,7 +24,7 @@ struct Scene;
 struct SpaceImage;
 struct UserDef;
 struct View3D;
-}  // namespace blender
+}  // namespace blinder
 
 CCL_NAMESPACE_BEGIN
 
@@ -36,17 +36,17 @@ class Session;
 
 class BlenderSession {
  public:
-  BlenderSession(blender::RenderEngine &b_engine,
-                 blender::UserDef &b_userpref,
-                 blender::Main &b_data,
+  BlenderSession(blinder::RenderEngine &b_engine,
+                 blinder::UserDef &b_userpref,
+                 blinder::Main &b_data,
                  bool preview_osl);
 
-  BlenderSession(blender::RenderEngine &b_engine,
-                 blender::UserDef &b_userpref,
-                 blender::Main &b_data,
-                 blender::bScreen *b_screen,
-                 blender::View3D *b_v3d,
-                 blender::RegionView3D *b_rv3d,
+  BlenderSession(blinder::RenderEngine &b_engine,
+                 blinder::UserDef &b_userpref,
+                 blinder::Main &b_data,
+                 blinder::bScreen *b_screen,
+                 blinder::View3D *b_v3d,
+                 blinder::RegionView3D *b_rv3d,
                  const int width,
                  int height);
 
@@ -56,15 +56,15 @@ class BlenderSession {
   void create_session();
   void free_session();
 
-  void reset_session(blender::Main &b_data, blender::Depsgraph &b_depsgraph);
+  void reset_session(blinder::Main &b_data, blinder::Depsgraph &b_depsgraph);
 
   /* offline render */
-  void render(blender::Depsgraph &b_depsgraph);
+  void render(blinder::Depsgraph &b_depsgraph);
 
   void render_frame_finish();
 
-  void bake(blender::Depsgraph &b_depsgraph_,
-            blender::Object &b_object,
+  void bake(blinder::Depsgraph &b_depsgraph_,
+            blinder::Object &b_object,
             const string &bake_type,
             const int bake_filter,
             const int bake_width,
@@ -72,10 +72,10 @@ class BlenderSession {
 
   void full_buffer_written(string_view filename);
   /* interactive updates */
-  void synchronize(blender::Depsgraph &b_depsgraph);
+  void synchronize(blinder::Depsgraph &b_depsgraph);
 
   /* drawing */
-  void draw(blender::bScreen &b_screen, blender::SpaceImage &space_image);
+  void draw(blinder::bScreen &b_screen, blinder::SpaceImage &space_image);
   void view_draw(const int w, const int h);
   void view_pause(const bool pause);
   void tag_redraw();
@@ -93,17 +93,17 @@ class BlenderSession {
   unique_ptr<BlenderSync> sync;
   double last_redraw_time;
 
-  blender::RenderEngine &b_engine;
-  blender::UserDef &b_userpref;
-  blender::Main *b_data;
-  blender::RenderData *b_render;
-  blender::Depsgraph *b_depsgraph;
+  blinder::RenderEngine &b_engine;
+  blinder::UserDef &b_userpref;
+  blinder::Main *b_data;
+  blinder::RenderData *b_render;
+  blinder::Depsgraph *b_depsgraph;
   /* NOTE: Blender's scene might become invalid after call
    * #free_blender_memory_if_possible(). */
-  blender::Scene *b_scene;
-  blender::bScreen *b_screen;
-  blender::View3D *b_v3d;
-  blender::RegionView3D *b_rv3d;
+  blinder::Scene *b_scene;
+  blinder::bScreen *b_screen;
+  blinder::View3D *b_v3d;
+  blinder::RegionView3D *b_rv3d;
   string b_rlay_name;
   string b_rview_name;
 

@@ -14,9 +14,9 @@
 #include "BKE_lib_id.hh"
 #include "BKE_main.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::bke::greasepencil;
+using namespace blinder::bke::greasepencil;
 
 namespace bke::greasepencil::tests {
 
@@ -128,7 +128,7 @@ TEST_F(GreasePencilTest, remove_drawings_last_unused)
 /* --------------------------------------------------------------------------------------------- */
 /* Layer Tree Tests. */
 
-struct GreasePencilHelper : public blender::GreasePencil {
+struct GreasePencilHelper : public blinder::GreasePencil {
   GreasePencilHelper()
   {
     this->root_group_ptr = MEM_new<greasepencil::LayerGroup>(__func__);
@@ -671,4 +671,4 @@ TEST_F(GreasePencilTest, fill_cache)
 }
 
 }  // namespace bke::greasepencil::tests
-}  // namespace blender
+}  // namespace blinder

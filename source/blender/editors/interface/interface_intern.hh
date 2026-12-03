@@ -31,7 +31,7 @@
 #include "buttons/interface_label_markdown.hh"
 
 struct IconTextOverlay;
-namespace blender {
+namespace blinder {
 
 struct AnimationEvalContext;
 struct ARegion;
@@ -1912,4 +1912,4 @@ void panel_region_width_set(ARegion *region, const float aspect, int unscaled_si
 void region_panels_sort_for_search_filter_visibility_change(bContext *C, const ARegion *region);
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

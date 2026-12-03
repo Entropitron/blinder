@@ -19,7 +19,7 @@
 #include "GPU_batch.hh"
 #include "GPU_batch_utils.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Polygon Creation (2D)
@@ -282,4 +282,4 @@ gpu::Batch *GPU_batch_unit_cube()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

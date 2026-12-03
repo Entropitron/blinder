@@ -29,7 +29,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 Main *GeoNodeExecParams::bmain() const
 {
@@ -261,4 +261,4 @@ std::optional<std::string> GeoNodeExecParams::ensure_absolute_path(const StringR
   return absolute_path;
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

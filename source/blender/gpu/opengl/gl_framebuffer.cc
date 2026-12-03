@@ -17,7 +17,7 @@
 
 #include "gl_framebuffer.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /* -------------------------------------------------------------------- */
 /** \name Creation & Deletion
@@ -621,4 +621,4 @@ void GLFrameBuffer::blit_to(
 
 /** \} */
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

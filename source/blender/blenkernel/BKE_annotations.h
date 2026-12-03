@@ -10,7 +10,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct BlendDataReader;
 struct Brush;
@@ -221,4 +221,4 @@ void BKE_gpencil_stroke_weights_duplicate(struct bGPDstroke *gps_src, struct bGP
 
 void BKE_annotations_blend_read_data(struct BlendDataReader *reader, struct bGPdata *gpd);
 
-}  // namespace blender
+}  // namespace blinder

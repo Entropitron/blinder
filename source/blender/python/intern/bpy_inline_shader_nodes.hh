@@ -10,8 +10,8 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 [[nodiscard]] PyObject *BPyInit_inline_shader_nodes_type();
 
-}  // namespace blender
+}  // namespace blinder

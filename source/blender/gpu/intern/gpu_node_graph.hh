@@ -21,7 +21,7 @@
 
 #include "GPU_material.hh"
 
-namespace blender {
+namespace blinder {
 
 struct GPUNode;
 struct GPUOutput;
@@ -260,4 +260,4 @@ gpu::Texture **gpu_material_ramp_texture_row_set(GPUMaterial *mat,
 gpu::Texture **gpu_material_sky_texture_layer_set(
     GPUMaterial *mat, int width, int height, const float *pixels, float *row);
 
-}  // namespace blender
+}  // namespace blinder

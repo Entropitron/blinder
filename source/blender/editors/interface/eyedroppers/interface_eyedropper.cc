@@ -22,7 +22,7 @@
 
 #include "eyedropper_intern.hh" /* own include */
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Modal Keymap
@@ -146,4 +146,4 @@ void eyedropper_win_area_find(const bContext *C,
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

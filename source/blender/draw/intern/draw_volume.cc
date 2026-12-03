@@ -30,7 +30,7 @@
 
 #include "draw_common.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 using VolumeInfosBuf = draw::UniformBuffer<VolumeInfos>;
 
@@ -304,4 +304,4 @@ PassSimple::Sub *volume_sub_pass(PassSimple::Sub &ps,
 
 /** \} */
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

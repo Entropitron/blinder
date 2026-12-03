@@ -47,7 +47,7 @@
 #include "transform.hh"
 #include "transform_convert.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace ed::transform {
 
@@ -1598,4 +1598,4 @@ void keymap_transform(wmKeyConfig *keyconf)
 }
 
 }  // namespace ed::transform
-}  // namespace blender
+}  // namespace blinder

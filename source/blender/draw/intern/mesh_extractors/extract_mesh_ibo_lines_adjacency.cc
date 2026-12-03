@@ -18,7 +18,7 @@
 #include "draw_subdivision.hh"
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /** Set when the edge has not yet been initialized. */
 #define EDGE_IS_UNSET INT_MAX
@@ -266,4 +266,4 @@ gpu::IndexBufPtr extract_lines_adjacency_subdiv(const DRWSubdivCache &subdiv_cac
 #undef EDGE_IS_HANDLED
 #undef EDGE_IS_CHECK
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

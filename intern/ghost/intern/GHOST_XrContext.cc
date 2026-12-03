@@ -101,7 +101,7 @@ void GHOST_XrContext::createOpenXRInstance(
 {
   XrInstanceCreateInfo create_info = {XR_TYPE_INSTANCE_CREATE_INFO};
 
-  blender::STRNCPY(create_info.applicationInfo.applicationName, "Blinder");
+  blinder::STRNCPY(create_info.applicationInfo.applicationName, "Blinder");
 
   /* Explicitly target OpenXR API version 1.0. Note that the API_VERSION_1_0 macro is only
    * available in 1.1+ SDKs. For 1.0 SDKs, target the current SDK version. */
@@ -399,10 +399,10 @@ void GHOST_XrContext::getAPILayersToEnable(std::vector<const char *> &r_ext_name
  * \brief Return a list of extension names where at least one must be available to use a graphics
  * binding.
  */
-static blender::Vector<blender::StringRefNull> openxr_ext_names_from_wm_gpu_binding(
+static blinder::Vector<blinder::StringRefNull> openxr_ext_names_from_wm_gpu_binding(
     GHOST_TXrGraphicsBinding binding)
 {
-  blender::Vector<blender::StringRefNull> extension_names;
+  blinder::Vector<blinder::StringRefNull> extension_names;
 
   switch (binding) {
     case GHOST_kXrGraphicsOpenGL:
@@ -485,13 +485,13 @@ void GHOST_XrContext::getExtensionsToEnable(
   /* Add graphics binding extensions (may be multiple ones, we'll settle for one to use later, once
    * we have more info about the runtime). */
   for (GHOST_TXrGraphicsBinding type : graphics_binding_types) {
-    blender::Vector<blender::StringRefNull> extension_names = openxr_ext_names_from_wm_gpu_binding(
+    blinder::Vector<blinder::StringRefNull> extension_names = openxr_ext_names_from_wm_gpu_binding(
         type);
     if (extension_names.size() == 1) {
       r_ext_names.push_back(extension_names.first().c_str());
     }
     else {
-      for (blender::StringRefNull extension_name : extension_names) {
+      for (blinder::StringRefNull extension_name : extension_names) {
         try_ext.push_back(extension_name);
       }
     }
@@ -524,10 +524,10 @@ std::vector<GHOST_TXrGraphicsBinding> GHOST_XrContext::determineGraphicsBindingT
 
   for (uint32_t i = 0; i < create_info->gpu_binding_candidates_count; i++) {
     assert(create_info->gpu_binding_candidates[i] != GHOST_kXrGraphicsUnknown);
-    blender::Vector<blender::StringRefNull> extension_names = openxr_ext_names_from_wm_gpu_binding(
+    blinder::Vector<blinder::StringRefNull> extension_names = openxr_ext_names_from_wm_gpu_binding(
         create_info->gpu_binding_candidates[i]);
     /* Vulkan has 2 extensions if any of these are available we should select the binding. */
-    for (blender::StringRefNull extension_name : extension_names) {
+    for (blinder::StringRefNull extension_name : extension_names) {
       if (openxr_extension_is_available(oxr_->extensions, extension_name)) {
         result.push_back(create_info->gpu_binding_candidates[i]);
         break;

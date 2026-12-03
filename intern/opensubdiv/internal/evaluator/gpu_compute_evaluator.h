@@ -17,7 +17,7 @@ class StencilTable;
 }  // namespace OpenSubdiv::OPENSUBDIV_VERSION::Far
    // namespace OPENSUBDIV_VERSION
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 /// \brief GL stencil table (Shader Storage buffer)
 ///
@@ -1356,7 +1356,7 @@ class GPUComputeEvaluator {
                  OpenSubdiv::Osd::BufferDescriptor const &duDesc,
                  OpenSubdiv::Osd::BufferDescriptor const &dvDesc,
                  int workGroupSize);
-    blender::gpu::Shader *shader = nullptr;
+    blinder::gpu::Shader *shader = nullptr;
     int uniformStart = 0;
     int uniformEnd = 0;
     int uniformSrcOffset = 0;
@@ -1373,7 +1373,7 @@ class GPUComputeEvaluator {
                  OpenSubdiv::Osd::BufferDescriptor const &duDesc,
                  OpenSubdiv::Osd::BufferDescriptor const &dvDesc,
                  int workGroupSize);
-    blender::gpu::Shader *shader = nullptr;
+    blinder::gpu::Shader *shader = nullptr;
     int uniformSrcOffset = 0;
     int uniformDstOffset = 0;
     int uniformDuDesc = 0;
@@ -1385,9 +1385,9 @@ class GPUComputeEvaluator {
 
   int GetDispatchSize(int count) const;
 
-  void DispatchCompute(blender::gpu::Shader *shader, int totalDispatchSize) const;
+  void DispatchCompute(blinder::gpu::Shader *shader, int totalDispatchSize) const;
 };
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv
 
 #endif  // OPENSUBDIV_GPU_COMPUTE_EVALUATOR_H_

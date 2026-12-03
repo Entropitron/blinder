@@ -22,7 +22,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::asset_system::tests {
+namespace blinder::asset_system::tests {
 
 /**
  * Sets up asset library loading so we have a library to load asset representations into (required
@@ -358,4 +358,4 @@ TEST_F(AssetRepresentationTest,
   EXPECT_EQ(resolved_path->name_component, "asset/name");
 }
 
-}  // namespace blender::asset_system::tests
+}  // namespace blinder::asset_system::tests

@@ -29,7 +29,7 @@ struct OpenSubdiv_TopologyRefinerSettings {
 
 struct OpenSubdiv_Converter;
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 class TopologyRefinerImpl {
  public:
@@ -100,6 +100,6 @@ class TopologyRefinerImpl {
   MEM_CXX_CLASS_ALLOC_FUNCS("TopologyRefinerImpl");
 };
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv
 
 #endif  // OPENSUBDIV_TOPOLOGY_REFINER_IMPL_H_

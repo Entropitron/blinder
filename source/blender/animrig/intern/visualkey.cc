@@ -24,7 +24,7 @@
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 /* Internal status codes for visualkey_can_use. */
 enum {
@@ -269,4 +269,4 @@ Vector<float> visualkey_get_values(PointerRNA *ptr, PropertyRNA *prop)
   /* As the function hasn't returned yet, read value from system in the default way. */
   return get_rna_values(ptr, prop);
 }
-}  // namespace blender::animrig
+}  // namespace blinder::animrig

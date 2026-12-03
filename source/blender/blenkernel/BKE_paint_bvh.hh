@@ -28,7 +28,7 @@
 #include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMFace;
 struct BMLog;
@@ -676,4 +676,4 @@ inline Type Tree::type() const
 }
 
 }  // namespace bke::pbvh
-}  // namespace blender
+}  // namespace blinder

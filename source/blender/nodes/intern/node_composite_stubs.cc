@@ -23,7 +23,7 @@
 
 #include "node_composite_util.hh"
 
-namespace blender {
+namespace blinder {
 
 void register_node_type_cmp_custom_group(bke::bNodeType *ntype)
 {
@@ -77,4 +77,4 @@ std::string FileOutputItemsAccessor::validate_name(const StringRef name)
 
 }  // namespace nodes
 
-}  // namespace blender
+}  // namespace blinder

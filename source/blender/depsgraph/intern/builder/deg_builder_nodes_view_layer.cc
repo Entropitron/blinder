@@ -34,7 +34,7 @@
 #include "intern/node/deg_node_component.hh"
 #include "intern/node/deg_node_operation.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 void DepsgraphNodeBuilder::build_layer_collections(ListBaseT<LayerCollection> *lb)
 {
@@ -154,7 +154,7 @@ void DepsgraphNodeBuilder::build_view_layer(Scene *scene,
       &scene->id,
       NodeType::LAYER_COLLECTIONS,
       OperationCode::VIEW_LAYER_EVAL,
-      [view_layer_index = view_layer_index_, scene_cow](blender::Depsgraph *depsgraph) {
+      [view_layer_index = view_layer_index_, scene_cow](blinder::Depsgraph *depsgraph) {
         BKE_layer_eval_view_layer_indexed(depsgraph, scene_cow, view_layer_index);
       });
   /* Parameters evaluation for scene relations mainly. */
@@ -167,4 +167,4 @@ void DepsgraphNodeBuilder::build_view_layer(Scene *scene,
   }
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

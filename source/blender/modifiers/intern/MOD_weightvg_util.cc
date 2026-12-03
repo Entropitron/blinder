@@ -41,7 +41,7 @@
 #include "MOD_weightvg_util.hh"
 #include "RE_texture.h" /* Texture masking. */
 
-namespace blender {
+namespace blinder {
 
 void weightvg_do_map(
     int num, float *new_w, short falloff_type, const bool do_invert, CurveMapping *cmap, RNG *rng)
@@ -352,4 +352,4 @@ void weightvg_ui_common(const bContext *C, PointerRNA *ob_ptr, PointerRNA *ptr, 
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

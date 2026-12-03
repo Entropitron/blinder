@@ -11,7 +11,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 constexpr float EPSILON_FLT32 = 1e-6f;
 
@@ -944,4 +944,4 @@ TEST_F(KnotVectorTest, KnotVectorBezierCyclicUnevenDeg4)
 
 /** \} */
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

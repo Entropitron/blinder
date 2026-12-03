@@ -16,7 +16,7 @@
 
 #include "GEO_foreach_geometry.hh"
 
-namespace blender::nodes::node_geo_set_material_cc {
+namespace blinder::nodes::node_geo_set_material_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -143,7 +143,7 @@ static void node_geo_exec(GeoNodeExecParams params)
                                      curves.runtime->max_material_index_cache);
     }
     if (GreasePencil *grease_pencil = geometry_set.get_grease_pencil_for_write()) {
-      using namespace blender::bke::greasepencil;
+      using namespace blinder::bke::greasepencil;
       for (const int layer_index : grease_pencil->layers().index_range()) {
         Drawing *drawing = grease_pencil->get_eval_drawing(grease_pencil->layer(layer_index));
         if (drawing == nullptr) {
@@ -201,4 +201,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_set_material_cc
+}  // namespace blinder::nodes::node_geo_set_material_cc

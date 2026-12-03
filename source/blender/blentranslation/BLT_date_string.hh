@@ -16,7 +16,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender::date_string {
+namespace blinder::date_string {
 
 enum class DateFormat : uint8_t {
   /** Convention based on output language. */
@@ -60,4 +60,4 @@ std::string datetime(const std::tm &date_time,
                      StringRef today = {},
                      StringRef yesterday = {});
 
-}  // namespace blender::date_string
+}  // namespace blinder::date_string

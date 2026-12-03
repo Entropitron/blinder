@@ -29,7 +29,7 @@
 
 #include "BLO_readfile.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"lib.override.proxy_conversion"};
 
@@ -169,4 +169,4 @@ void BKE_lib_override_library_main_proxy_convert(Main *bmain, BlendFileReadRepor
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

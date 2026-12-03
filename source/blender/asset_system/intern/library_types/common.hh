@@ -8,11 +8,11 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 struct bUserAssetLibrary;
 }
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 /**
  * Wrapper to get the #bUserAssetLibrary from the preferences (if still valid).
@@ -38,4 +38,4 @@ class UserAssetLibraryWrapper {
   const bUserAssetLibrary *user_asset_library() const;
 };
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

@@ -10,7 +10,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_transform_geometry_cc {
+namespace blinder::nodes::node_geo_transform_geometry_cc {
 
 static EnumPropertyItem mode_items[] = {
     {GEO_NODE_TRANSFORM_MODE_COMPONENTS,
@@ -120,4 +120,4 @@ static void register_node()
 }
 NOD_REGISTER_NODE(register_node)
 
-}  // namespace blender::nodes::node_geo_transform_geometry_cc
+}  // namespace blinder::nodes::node_geo_transform_geometry_cc

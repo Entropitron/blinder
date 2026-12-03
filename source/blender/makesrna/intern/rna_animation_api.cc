@@ -25,7 +25,7 @@
 #  include "ANIM_keyingsets.hh"
 #  include "ED_keyframing.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_KeyingSet_context_refresh(KeyingSet *ks, bContext *C, ReportList *reports)
 {
@@ -72,11 +72,11 @@ void rna_id_animdata_fix_paths_rename_all(ID *id,
                          *bmain);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_keyingset(StructRNA *srna)
 {
@@ -123,6 +123,6 @@ void RNA_api_animdata(StructRNA *srna)
   RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_SELF_ID);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

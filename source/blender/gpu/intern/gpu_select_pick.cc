@@ -27,7 +27,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 // #define DEBUG_PRINT
 
@@ -752,4 +752,4 @@ void gpu_select_pick_cache_load_id()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

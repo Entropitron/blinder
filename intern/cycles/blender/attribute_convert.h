@@ -40,49 +40,49 @@ template<> struct AttributeConverter<int> {
     return float(value);
   }
 };
-template<> struct AttributeConverter<blender::float2> {
+template<> struct AttributeConverter<blinder::float2> {
   using CyclesT = float2;
   static constexpr auto type_desc = TypeFloat2;
   static constexpr bool layout_compatible = true;
-  static CyclesT convert(const blender::float2 &value)
+  static CyclesT convert(const blinder::float2 &value)
   {
     return make_float2(value[0], value[1]);
   }
 };
-template<> struct AttributeConverter<blender::float3> {
+template<> struct AttributeConverter<blinder::float3> {
   using CyclesT = packed_float3;
   static constexpr auto type_desc = TypeVector;
   static constexpr bool layout_compatible = true;
-  static CyclesT convert(const blender::float3 &value)
+  static CyclesT convert(const blinder::float3 &value)
   {
     return packed_float3(make_float3(value[0], value[1], value[2]));
   }
 };
-template<> struct AttributeConverter<blender::float4> {
+template<> struct AttributeConverter<blinder::float4> {
   using CyclesT = float4;
   static constexpr auto type_desc = TypeFloat4;
   /* Allocation alignment is not compatible with Cycles */
   static constexpr bool layout_compatible = false;
-  static CyclesT convert(const blender::float4 &value)
+  static CyclesT convert(const blinder::float4 &value)
   {
     return make_float4(value[0], value[1], value[2], value[3]);
   }
 };
-template<> struct AttributeConverter<blender::ColorGeometry4f> {
+template<> struct AttributeConverter<blinder::ColorGeometry4f> {
   using CyclesT = float4;
   static constexpr auto type_desc = TypeRGBA;
   /* Allocation alignment is not compatible with Cycles */
   static constexpr bool layout_compatible = false;
-  static CyclesT convert(const blender::ColorGeometry4f &value)
+  static CyclesT convert(const blinder::ColorGeometry4f &value)
   {
     return make_float4(value[0], value[1], value[2], value[3]);
   }
 };
-template<> struct AttributeConverter<blender::ColorGeometry4b> {
+template<> struct AttributeConverter<blinder::ColorGeometry4b> {
   using CyclesT = float4;
   static constexpr auto type_desc = TypeRGBA;
   static constexpr bool layout_compatible = false;
-  static CyclesT convert(const blender::ColorGeometry4b &value)
+  static CyclesT convert(const blinder::ColorGeometry4b &value)
   {
     return color_srgb_to_linear_v4(make_float4(byte_to_float(value[0]),
                                                byte_to_float(value[1]),
@@ -108,11 +108,11 @@ template<> struct AttributeConverter<int8_t> {
     return float(value);
   }
 };
-template<> struct AttributeConverter<blender::math::Quaternion> {
+template<> struct AttributeConverter<blinder::math::Quaternion> {
   using CyclesT = Quaternion;
   static constexpr auto type_desc = TypeQuaternion;
   static constexpr bool layout_compatible = true;
-  static CyclesT convert(const blender::math::Quaternion &value)
+  static CyclesT convert(const blinder::math::Quaternion &value)
   {
     return make_quaternion(value.w, value.x, value.y, value.z);
   }
@@ -123,7 +123,7 @@ template<> struct AttributeConverter<blender::math::Quaternion> {
 template<typename BlenderT>
 bool sync_attribute_from_blender(AttributeSet &attributes,
                                  const AttributeStandard std,
-                                 const blender::bke::AttributeReader<BlenderT> &b_reader,
+                                 const blinder::bke::AttributeReader<BlenderT> &b_reader,
                                  const int size)
 {
   if (!b_reader) {
@@ -134,8 +134,8 @@ bool sync_attribute_from_blender(AttributeSet &attributes,
 
   /* Try implicit sharing. */
   if constexpr (Converter::layout_compatible) {
-    const blender::CommonVArrayInfo info = b_reader.varray.common_info();
-    if (info.type == blender::CommonVArrayInfo::Type::Span && b_reader.sharing_info) {
+    const blinder::CommonVArrayInfo info = b_reader.varray.common_info();
+    if (info.type == blinder::CommonVArrayInfo::Type::Span && b_reader.sharing_info) {
       attributes.add_shared(std, ustring(), info.data, size, b_reader.sharing_info);
       return true;
     }
@@ -144,7 +144,7 @@ bool sync_attribute_from_blender(AttributeSet &attributes,
   /* Otherwise allocate and copy. */
   Attribute *attr = attributes.add(std);
   CyclesT *data = attr->data_for_write<CyclesT>();
-  const blender::VArraySpan<BlenderT> src = *b_reader;
+  const blinder::VArraySpan<BlenderT> src = *b_reader;
   for (const int i : src.index_range()) {
     data[i] = Converter::convert(src[i]);
   }
@@ -157,7 +157,7 @@ template<typename BlenderT>
 bool sync_attribute_motion_step_from_blender(
     Attribute &attr,
     const int motion_step,
-    const blender::bke::AttributeReader<BlenderT> &b_reader)
+    const blinder::bke::AttributeReader<BlenderT> &b_reader)
 {
   if (!b_reader) {
     return false;
@@ -167,8 +167,8 @@ bool sync_attribute_motion_step_from_blender(
 
   /* Try implicit sharing. */
   if constexpr (Converter::layout_compatible) {
-    const blender::CommonVArrayInfo info = b_reader.varray.common_info();
-    if (info.type == blender::CommonVArrayInfo::Type::Span && b_reader.sharing_info) {
+    const blinder::CommonVArrayInfo info = b_reader.varray.common_info();
+    if (info.type == blinder::CommonVArrayInfo::Type::Span && b_reader.sharing_info) {
       attr.set_motion_step_shared(
           motion_step, info.data, b_reader.varray.size(), b_reader.sharing_info);
       return true;
@@ -177,7 +177,7 @@ bool sync_attribute_motion_step_from_blender(
 
   /* Otherwise allocate and copy. */
   CyclesT *data = attr.data_for_write<CyclesT>(motion_step);
-  const blender::VArraySpan<BlenderT> src = *b_reader;
+  const blinder::VArraySpan<BlenderT> src = *b_reader;
   for (const int i : src.index_range()) {
     data[i] = Converter::convert(src[i]);
   }

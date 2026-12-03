@@ -19,7 +19,7 @@
 #include "BLI_unique_hash.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 template<typename T, int Size, bool is_trivial_type> struct vec_struct_base {
   std::array<T, Size> values;
@@ -803,4 +803,4 @@ using double2 = VecBase<double, 2>;
 using double3 = VecBase<double, 3>;
 using double4 = VecBase<double, 4>;
 
-}  // namespace blender
+}  // namespace blinder

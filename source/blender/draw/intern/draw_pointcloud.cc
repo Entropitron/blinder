@@ -24,7 +24,7 @@
 /* For drw_curves_get_attribute_sampler_name. */
 #include "draw_curves_private.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 struct PointCloudModule {
   gpu::VertBuf *dummy_vbo = create_dummy_vbo();
@@ -132,4 +132,4 @@ gpu::Batch *pointcloud_sub_pass_setup(PassSimple::Sub &sub_ps,
   return pointcloud_sub_pass_setup_implementation(sub_ps, ob_ref, res_handle, gpu_material);
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

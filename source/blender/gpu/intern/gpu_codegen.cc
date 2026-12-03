@@ -33,9 +33,9 @@
 #include <cstdarg>
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::gpu::shader;
+using namespace blinder::gpu::shader;
 
 /* -------------------------------------------------------------------- */
 /** \name Type > string conversion
@@ -143,7 +143,7 @@ static std::ostream &operator<<(std::ostream &stream, const GPUConstant *input)
 namespace gpu::shader {
 /* Needed to use the << operators from nested namespaces. :(
  * https://stackoverflow.com/questions/5195512/namespaces-and-operator-resolution */
-using blender::operator<<;
+using blinder::operator<<;
 }  // namespace gpu::shader
 
 /** \} */
@@ -697,4 +697,4 @@ void GPUCodegen::generate_graphs()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

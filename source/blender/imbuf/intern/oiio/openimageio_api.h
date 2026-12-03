@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /*
  * Initialize OpenImageIO on startup.
@@ -20,4 +20,4 @@ void OIIO_init();
  */
 int OIIO_getVersionHex();
 
-}  // namespace blender
+}  // namespace blinder

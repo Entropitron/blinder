@@ -7,7 +7,7 @@
 
 #include <pxr/usd/usd/common.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 /**
  * We must structure the scene graph to encapsulate skinned prim under a UsdSkelRoot
@@ -31,4 +31,4 @@ namespace blender::io::usd {
  */
 void create_skel_roots(pxr::UsdStageRefPtr stage, const USDExportParams &params);
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

@@ -87,7 +87,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 using bke::AttrDomain;
 
@@ -2364,7 +2364,7 @@ static void sculptsession_update(Depsgraph *depsgraph,
                                  Object *ob_eval,
                                  bool is_paint_tool)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   Scene *scene = DEG_get_input_scene(depsgraph);
   Sculpt *sd = scene->toolsettings->sculpt;
   SculptSession &ss = *ob->runtime->sculpt_session;
@@ -2517,7 +2517,7 @@ void BKE_sculptsession_update_after_eval(Depsgraph *depsgraph, Object *ob_eval)
 
 void BKE_sculpt_color_layer_create_if_needed(Object *object)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   Mesh *orig_me = BKE_object_get_original_mesh(object);
 
   if (BKE_id_attributes_color_find(&orig_me->id, orig_me->active_color_attribute)) {
@@ -2553,7 +2553,7 @@ void BKE_sculpt_mask_layers_ensure(Depsgraph *depsgraph,
                                    Object *ob,
                                    MultiresModifierData *mmd)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   Mesh *mesh = id_cast<Mesh *>(ob->data);
   const OffsetIndices faces = mesh->faces();
   const Span<int> corner_verts = mesh->corner_verts();
@@ -2639,7 +2639,7 @@ static bool check_sculpt_object_deformed(Object *object, const bool for_construc
 
 void BKE_sculpt_sync_face_visibility_to_grids(const Mesh &mesh, SubdivCCG &subdiv_ccg)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
 
   const AttributeAccessor attributes = mesh.attributes();
   const VArray<bool> hide_poly = *attributes.lookup_or_default<bool>(
@@ -2799,4 +2799,4 @@ void BKE_paint_face_set_overlay_color_get(const int face_set, const int seed, uc
   rgba_float_to_uchar(r_color, rgba);
 }
 
-}  // namespace blender
+}  // namespace blinder

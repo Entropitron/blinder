@@ -62,7 +62,7 @@
 
 #include "screen_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 const char *screen_context_dir[] = {
     "scene",
@@ -1356,4 +1356,4 @@ int ed_screen_context(const bContext *C, const char *member, bContextDataResult 
   return callback(C, result);
 }
 
-}  // namespace blender
+}  // namespace blinder

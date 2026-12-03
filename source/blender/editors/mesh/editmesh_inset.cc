@@ -43,7 +43,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 struct InsetObjectStore {
   /** Must have a valid edit-mesh. */
@@ -632,4 +632,4 @@ void MESH_OT_inset(wmOperatorType *ot)
   RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
-}  // namespace blender
+}  // namespace blinder

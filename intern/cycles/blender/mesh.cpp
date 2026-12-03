@@ -35,37 +35,37 @@
 
 #include "GEO_mesh_split_edges.hh"
 
-using blender::Attribute;
+using blinder::Attribute;
 
 CCL_NAMESPACE_BEGIN
 
 /* Compute corner normals for motion blur with the velocity attribute, */
-static void attr_create_motion_corner_normals(const blender::Mesh &b_mesh,
-                                              const blender::Span<blender::float3> positions,
+static void attr_create_motion_corner_normals(const blinder::Mesh &b_mesh,
+                                              const blinder::Span<blinder::float3> positions,
                                               packed_normal *N)
 {
-  const blender::Span<int> corner_verts = b_mesh.corner_verts();
-  blender::Array<blender::float3> motion_corner_normals(corner_verts.size());
+  const blinder::Span<int> corner_verts = b_mesh.corner_verts();
+  blinder::Array<blinder::float3> motion_corner_normals(corner_verts.size());
 
-  const blender::bke::AttributeAccessor b_attributes = b_mesh.attributes();
-  const blender::bke::GAttributeReader custom_normal = b_attributes.lookup("custom_normal");
+  const blinder::bke::AttributeAccessor b_attributes = b_mesh.attributes();
+  const blinder::bke::GAttributeReader custom_normal = b_attributes.lookup("custom_normal");
 
-  if (custom_normal && custom_normal.varray.type().is<blender::float3>()) {
+  if (custom_normal && custom_normal.varray.type().is<blinder::float3>()) {
     /* Existing custom normals take priority, no motion then. */
-    const blender::Span<blender::float3> corner_normals = b_mesh.corner_normals();
+    const blinder::Span<blinder::float3> corner_normals = b_mesh.corner_normals();
     std::copy_n(corner_normals.data(), corner_normals.size(), motion_corner_normals.data());
   }
   else {
-    const blender::OffsetIndices faces = b_mesh.faces();
-    blender::Array<blender::float3> face_normals(faces.size());
-    blender::bke::mesh::normals_calc_faces(positions, faces, corner_verts, face_normals);
+    const blinder::OffsetIndices faces = b_mesh.faces();
+    blinder::Array<blinder::float3> face_normals(faces.size());
+    blinder::bke::mesh::normals_calc_faces(positions, faces, corner_verts, face_normals);
 
-    const blender::VArraySpan sharp_edges = *b_attributes.lookup<bool>(
-        "sharp_edge", blender::bke::AttrDomain::Edge);
-    const blender::VArraySpan sharp_faces = *b_attributes.lookup<bool>(
-        "sharp_face", blender::bke::AttrDomain::Face);
+    const blinder::VArraySpan sharp_edges = *b_attributes.lookup<bool>(
+        "sharp_edge", blinder::bke::AttrDomain::Edge);
+    const blinder::VArraySpan sharp_faces = *b_attributes.lookup<bool>(
+        "sharp_face", blinder::bke::AttrDomain::Face);
 
-    blender::bke::mesh::normals_calc_corners(
+    blinder::bke::mesh::normals_calc_corners(
         positions,
         faces,
         corner_verts,
@@ -74,40 +74,40 @@ static void attr_create_motion_corner_normals(const blender::Mesh &b_mesh,
         face_normals,
         sharp_edges,
         sharp_faces,
-        blender::VArraySpan<blender::short2>(custom_normal.varray.typed<blender::short2>()),
+        blinder::VArraySpan<blinder::short2>(custom_normal.varray.typed<blinder::short2>()),
         nullptr,
         motion_corner_normals);
   }
 
-  const blender::Span<blender::int3> corner_tris = b_mesh.corner_tris();
+  const blinder::Span<blinder::int3> corner_tris = b_mesh.corner_tris();
 
   for (const int i : corner_tris.index_range()) {
-    const blender::int3 &tri = corner_tris[i];
+    const blinder::int3 &tri = corner_tris[i];
     for (int j = 0; j < 3; j++) {
-      const blender::float3 &normal = motion_corner_normals[tri[j]];
+      const blinder::float3 &normal = motion_corner_normals[tri[j]];
       N[i * 3 + j] = packed_normal(make_float3(normal[0], normal[1], normal[2]));
     }
   }
 }
 
-static bool attr_need_motion_vertex_normals(const blender::Mesh &b_mesh)
+static bool attr_need_motion_vertex_normals(const blinder::Mesh &b_mesh)
 {
-  const blender::bke::GAttributeReader custom_normal = b_mesh.attributes().lookup("custom_normal");
-  return custom_normal && custom_normal.varray.type().is<blender::float3>() &&
-         custom_normal.domain == blender::bke::AttrDomain::Point;
+  const blinder::bke::GAttributeReader custom_normal = b_mesh.attributes().lookup("custom_normal");
+  return custom_normal && custom_normal.varray.type().is<blinder::float3>() &&
+         custom_normal.domain == blinder::bke::AttrDomain::Point;
 }
 
-static void attr_create_motion_vertex_normals(const blender::Mesh &b_mesh, packed_normal *N)
+static void attr_create_motion_vertex_normals(const blinder::Mesh &b_mesh, packed_normal *N)
 {
-  const blender::Span<blender::float3> vert_normals = b_mesh.vert_normals();
+  const blinder::Span<blinder::float3> vert_normals = b_mesh.vert_normals();
   for (const int i : vert_normals.index_range()) {
     N[i] = packed_normal(make_float3(vert_normals[i][0], vert_normals[i][1], vert_normals[i][2]));
   }
 }
 
 static void attr_create_motion_from_velocity(Mesh *mesh,
-                                             const blender::Mesh &b_mesh,
-                                             const blender::Span<blender::float3> b_attr,
+                                             const blinder::Mesh &b_mesh,
+                                             const blinder::Span<blinder::float3> b_attr,
                                              const float motion_scale)
 {
   const int numverts = mesh->num_verts();
@@ -147,8 +147,8 @@ static void attr_create_motion_from_velocity(Mesh *mesh,
     }
 
     if (attr_cN) {
-      const blender::Span<blender::float3> motion_positions(
-          reinterpret_cast<const blender::float3 *>(mP), numverts);
+      const blinder::Span<blinder::float3> motion_positions(
+          reinterpret_cast<const blinder::float3 *>(mP), numverts);
       attr_create_motion_corner_normals(
           b_mesh, motion_positions, attr_cN->data_for_write<packed_normal>(step));
     }
@@ -158,16 +158,16 @@ static void attr_create_motion_from_velocity(Mesh *mesh,
   }
 }
 
-static AttributeElement blender_domain_to_attr_element(const blender::bke::AttrDomain b_domain)
+static AttributeElement blender_domain_to_attr_element(const blinder::bke::AttrDomain b_domain)
 {
   switch (b_domain) {
-    case blender::bke::AttrDomain::Corner:
+    case blinder::bke::AttrDomain::Corner:
       return ATTR_ELEMENT_CORNER;
       break;
-    case blender::bke::AttrDomain::Point:
+    case blinder::bke::AttrDomain::Point:
       return ATTR_ELEMENT_VERTEX;
       break;
-    case blender::bke::AttrDomain::Face:
+    case blinder::bke::AttrDomain::Face:
       return ATTR_ELEMENT_FACE;
       break;
     default:
@@ -178,30 +178,30 @@ static AttributeElement blender_domain_to_attr_element(const blender::bke::AttrD
 
 static void attr_create_generic(Scene *scene,
                                 Mesh *mesh,
-                                const blender::Mesh &b_mesh,
+                                const blinder::Mesh &b_mesh,
                                 const bool subdivision,
                                 const bool need_motion,
                                 const float motion_scale)
 {
-  blender::Span<blender::int3> corner_tris;
-  blender::OffsetIndices<int> faces;
+  blinder::Span<blinder::int3> corner_tris;
+  blinder::OffsetIndices<int> faces;
   if (!subdivision) {
     corner_tris = b_mesh.corner_tris();
     faces = b_mesh.faces();
   }
-  const blender::bke::AttributeAccessor b_attributes = b_mesh.attributes();
+  const blinder::bke::AttributeAccessor b_attributes = b_mesh.attributes();
   AttributeSet &attributes = (subdivision) ? mesh->subd_attributes : mesh->attributes;
   static const ustring u_velocity("velocity");
   const ustring default_color_name{
       std::string_view(BKE_id_attributes_default_color_name(&b_mesh.id).value_or(""))};
 
-  b_attributes.foreach_attribute([&](const blender::bke::AttributeIter &iter) {
+  b_attributes.foreach_attribute([&](const blinder::bke::AttributeIter &iter) {
     const ustring name{std::string_view(iter.name)};
     const bool is_render_color = name == default_color_name;
 
     if (need_motion && name == u_velocity) {
-      const blender::VArraySpan b_attribute = *iter.get<blender::float3>(
-          blender::bke::AttrDomain::Point);
+      const blinder::VArraySpan b_attribute = *iter.get<blinder::float3>(
+          blinder::bke::AttrDomain::Point);
       attr_create_motion_from_velocity(mesh, b_mesh, b_attribute, motion_scale);
     }
 
@@ -214,19 +214,19 @@ static void attr_create_generic(Scene *scene,
       return;
     }
 
-    blender::bke::AttrDomain b_domain = iter.domain;
-    if (b_domain == blender::bke::AttrDomain::Edge) {
+    blinder::bke::AttrDomain b_domain = iter.domain;
+    if (b_domain == blinder::bke::AttrDomain::Edge) {
       /* Blender's attribute API handles edge to vertex attribute domain interpolation. */
-      b_domain = blender::bke::AttrDomain::Point;
+      b_domain = blinder::bke::AttrDomain::Point;
     }
 
-    const blender::bke::GAttributeReader b_attr = iter.get(b_domain);
+    const blinder::bke::GAttributeReader b_attr = iter.get(b_domain);
     if (b_attr.varray.is_empty()) {
       return;
     }
 
-    if (b_attr.domain == blender::bke::AttrDomain::Corner &&
-        iter.data_type == blender::bke::AttrType::ColorByte)
+    if (b_attr.domain == blinder::bke::AttrDomain::Corner &&
+        iter.data_type == blinder::bke::AttrType::ColorByte)
     {
       Attribute *attr = attributes.add(name, TypeRGBA, ATTR_ELEMENT_CORNER_BYTE);
       if (is_render_color) {
@@ -234,7 +234,7 @@ static void attr_create_generic(Scene *scene,
       }
 
       uchar4 *data = attr->data_for_write<uchar4>();
-      const blender::VArraySpan src = b_attr.varray.typed<blender::ColorGeometry4b>();
+      const blinder::VArraySpan src = b_attr.varray.typed<blinder::ColorGeometry4b>();
       if (subdivision) {
         for (const int i : src.index_range()) {
           data[i] = make_uchar4(src[i][0], src[i][1], src[i][2], src[i][3]);
@@ -242,7 +242,7 @@ static void attr_create_generic(Scene *scene,
       }
       else {
         for (const int i : corner_tris.index_range()) {
-          const blender::int3 &tri = corner_tris[i];
+          const blinder::int3 &tri = corner_tris[i];
           data[i * 3 + 0] = make_uchar4(
               src[tri[0]][0], src[tri[0]][1], src[tri[0]][2], src[tri[0]][3]);
           data[i * 3 + 1] = make_uchar4(
@@ -254,14 +254,14 @@ static void attr_create_generic(Scene *scene,
       return;
     }
 
-    blender::bke::attribute_math::to_static_type(b_attr.varray.type(), [&]<typename BlenderT>() {
+    blinder::bke::attribute_math::to_static_type(b_attr.varray.type(), [&]<typename BlenderT>() {
       using Converter = typename ccl::AttributeConverter<BlenderT>;
       using CyclesT = typename Converter::CyclesT;
       if constexpr (!std::is_void_v<CyclesT>) {
-        const blender::VArray<BlenderT> src_varray = b_attr.varray.typed<BlenderT>();
-        const blender::CommonVArrayInfo info = b_attr.varray.common_info();
+        const blinder::VArray<BlenderT> src_varray = b_attr.varray.typed<BlenderT>();
+        const blinder::CommonVArrayInfo info = b_attr.varray.common_info();
 
-        if (info.type == blender::CommonVArrayInfo::Type::Single) {
+        if (info.type == blinder::CommonVArrayInfo::Type::Single) {
           const auto &single_value = *static_cast<const BlenderT *>(info.data);
           Attribute *attr = attributes.add(name, Converter::type_desc, ATTR_ELEMENT_MESH);
           if (is_render_color) {
@@ -275,7 +275,7 @@ static void attr_create_generic(Scene *scene,
         const AttributeElement element = blender_domain_to_attr_element(b_attr.domain);
         if constexpr (Converter::layout_compatible) {
           if (Attribute::element_size(mesh, element, attributes.prim) == src_varray.size()) {
-            if (info.type == blender::CommonVArrayInfo::Type::Span && b_attr.sharing_info) {
+            if (info.type == blinder::CommonVArrayInfo::Type::Span && b_attr.sharing_info) {
               Attribute *attr = attributes.add_shared(name,
                                                       Converter::type_desc,
                                                       element,
@@ -297,9 +297,9 @@ static void attr_create_generic(Scene *scene,
 
         CyclesT *data = reinterpret_cast<CyclesT *>(attr->data_for_write());
 
-        const blender::VArraySpan src = b_attr.varray.typed<BlenderT>();
+        const blinder::VArraySpan src = b_attr.varray.typed<BlenderT>();
         switch (b_attr.domain) {
-          case blender::bke::AttrDomain::Corner: {
+          case blinder::bke::AttrDomain::Corner: {
             if (subdivision) {
               for (const int i : src.index_range()) {
                 data[i] = Converter::convert(src[i]);
@@ -307,7 +307,7 @@ static void attr_create_generic(Scene *scene,
             }
             else {
               for (const int i : corner_tris.index_range()) {
-                const blender::int3 &tri = corner_tris[i];
+                const blinder::int3 &tri = corner_tris[i];
                 data[i * 3 + 0] = Converter::convert(src[tri[0]]);
                 data[i * 3 + 1] = Converter::convert(src[tri[1]]);
                 data[i * 3 + 2] = Converter::convert(src[tri[2]]);
@@ -315,13 +315,13 @@ static void attr_create_generic(Scene *scene,
             }
             break;
           }
-          case blender::bke::AttrDomain::Point: {
+          case blinder::bke::AttrDomain::Point: {
             for (const int i : src.index_range()) {
               data[i] = Converter::convert(src[i]);
             }
             break;
           }
-          case blender::bke::AttrDomain::Face: {
+          case blinder::bke::AttrDomain::Face: {
             if (subdivision) {
               for (const int i : src.index_range()) {
                 data[i] = Converter::convert(src[i]);
@@ -330,7 +330,7 @@ static void attr_create_generic(Scene *scene,
             else {
               for (const int face : faces.index_range()) {
                 const CyclesT value = Converter::convert(src[face]);
-                const blender::IndexRange face_tris = blender::bke::mesh::face_triangles_range(
+                const blinder::IndexRange face_tris = blinder::bke::mesh::face_triangles_range(
                     faces, face);
                 std::fill_n(data + face_tris.start(), face_tris.size(), value);
               }
@@ -347,14 +347,14 @@ static void attr_create_generic(Scene *scene,
   });
 }
 
-static set<ustring> get_blender_uv_names(const blender::Mesh &b_mesh)
+static set<ustring> get_blender_uv_names(const blinder::Mesh &b_mesh)
 {
   set<ustring> uv_names;
-  b_mesh.attributes().foreach_attribute([&](const blender::bke::AttributeIter &iter) {
-    if (iter.domain == blender::bke::AttrDomain::Corner &&
-        iter.data_type == blender::bke::AttrType::Float2)
+  b_mesh.attributes().foreach_attribute([&](const blinder::bke::AttributeIter &iter) {
+    if (iter.domain == blinder::bke::AttrDomain::Corner &&
+        iter.data_type == blinder::bke::AttrType::Float2)
     {
-      if (!blender::bke::attribute_name_is_anonymous(iter.name)) {
+      if (!blinder::bke::attribute_name_is_anonymous(iter.name)) {
         uv_names.emplace(std::string_view(iter.name));
       }
     }
@@ -365,11 +365,11 @@ static set<ustring> get_blender_uv_names(const blender::Mesh &b_mesh)
 /* Create uv map attributes. */
 static void attr_create_uv_map(Scene *scene,
                                Mesh *mesh,
-                               const blender::Mesh &b_mesh,
+                               const blinder::Mesh &b_mesh,
                                const set<ustring> &blender_uv_names)
 {
-  const blender::Span<blender::int3> corner_tris = b_mesh.corner_tris();
-  const blender::bke::AttributeAccessor b_attributes = b_mesh.attributes();
+  const blinder::Span<blinder::int3> corner_tris = b_mesh.corner_tris();
+  const blinder::bke::AttributeAccessor b_attributes = b_mesh.attributes();
   const ustring render_name(std::string_view(b_mesh.default_uv_map_name()));
   if (blender_uv_names.empty()) {
     return;
@@ -393,11 +393,11 @@ static void attr_create_uv_map(Scene *scene,
         uv_attr = mesh->attributes.add(uv_name, TypeFloat2, ATTR_ELEMENT_CORNER);
       }
 
-      const blender::VArraySpan b_uv_map = *b_attributes.lookup<blender::float2>(
-          uv_name.c_str(), blender::bke::AttrDomain::Corner);
+      const blinder::VArraySpan b_uv_map = *b_attributes.lookup<blinder::float2>(
+          uv_name.c_str(), blinder::bke::AttrDomain::Corner);
       float2 *fdata = uv_attr->data_for_write<float2>();
       for (const int i : corner_tris.index_range()) {
-        const blender::int3 &tri = corner_tris[i];
+        const blinder::int3 &tri = corner_tris[i];
         fdata[i * 3 + 0] = make_float2(b_uv_map[tri[0]][0], b_uv_map[tri[0]][1]);
         fdata[i * 3 + 1] = make_float2(b_uv_map[tri[1]][0], b_uv_map[tri[1]][1]);
         fdata[i * 3 + 2] = make_float2(b_uv_map[tri[2]][0], b_uv_map[tri[2]][1]);
@@ -408,10 +408,10 @@ static void attr_create_uv_map(Scene *scene,
 
 static void attr_create_subd_uv_map(Scene *scene,
                                     Mesh *mesh,
-                                    const blender::Mesh &b_mesh,
+                                    const blinder::Mesh &b_mesh,
                                     const set<ustring> &blender_uv_names)
 {
-  const blender::OffsetIndices faces = b_mesh.faces();
+  const blinder::OffsetIndices faces = b_mesh.faces();
   if (faces.is_empty()) {
     return;
   }
@@ -420,7 +420,7 @@ static void attr_create_subd_uv_map(Scene *scene,
     return;
   }
 
-  const blender::bke::AttributeAccessor b_attributes = b_mesh.attributes();
+  const blinder::bke::AttributeAccessor b_attributes = b_mesh.attributes();
   const ustring render_name(std::string_view(b_mesh.default_uv_map_name()));
   for (const ustring &uv_name : blender_uv_names) {
     const bool active_render = uv_name == render_name;
@@ -434,10 +434,10 @@ static void attr_create_subd_uv_map(Scene *scene,
     }
 
     Attribute *uv_attr = nullptr;
-    const blender::bke::AttributeReader b_uv_map = b_attributes.lookup<blender::float2>(
-        uv_name.c_str(), blender::bke::AttrDomain::Corner);
-    const blender::CommonVArrayInfo info = b_uv_map.varray.common_info();
-    if (b_uv_map.sharing_info && info.type == blender::CommonVArrayInfo::Type::Span) {
+    const blinder::bke::AttributeReader b_uv_map = b_attributes.lookup<blinder::float2>(
+        uv_name.c_str(), blinder::bke::AttrDomain::Corner);
+    const blinder::CommonVArrayInfo info = b_uv_map.varray.common_info();
+    if (b_uv_map.sharing_info && info.type == blinder::CommonVArrayInfo::Type::Span) {
       if (active_render) {
         uv_attr = mesh->subd_attributes.add_shared(
             uv_std, uv_name, info.data, b_uv_map.varray.size(), b_uv_map.sharing_info);
@@ -459,12 +459,12 @@ static void attr_create_subd_uv_map(Scene *scene,
         uv_attr = mesh->subd_attributes.add(uv_name, TypeFloat2, ATTR_ELEMENT_CORNER);
       }
 
-      const blender::VArraySpan b_uv_map = *b_attributes.lookup<blender::float2>(
-          uv_name.c_str(), blender::bke::AttrDomain::Corner);
+      const blinder::VArraySpan b_uv_map = *b_attributes.lookup<blinder::float2>(
+          uv_name.c_str(), blinder::bke::AttrDomain::Corner);
       float2 *fdata = uv_attr->data_for_write<float2>();
 
       for (const int i : faces.index_range()) {
-        const blender::IndexRange face = faces[i];
+        const blinder::IndexRange face = faces[i];
         for (const int corner : face) {
           *(fdata++) = make_float2(b_uv_map[corner][0], b_uv_map[corner][1]);
         }
@@ -500,9 +500,9 @@ class VertexAverageComparator {
 };
 
 static void attr_create_pointiness(Mesh *mesh,
-                                   const blender::Span<blender::float3> positions,
-                                   const blender::Span<blender::float3> b_vert_normals,
-                                   const blender::Span<blender::int2> edges,
+                                   const blinder::Span<blinder::float3> positions,
+                                   const blinder::Span<blinder::float3> b_vert_normals,
+                                   const blinder::Span<blinder::int2> edges,
                                    bool subdivision)
 {
   const int num_verts = positions.size();
@@ -584,7 +584,7 @@ static void attr_create_pointiness(Mesh *mesh,
   memset(counter.data(), 0, sizeof(int) * counter.size());
 
   for (const int i : edges.index_range()) {
-    const blender::int2 b_edge = edges[i];
+    const blinder::int2 b_edge = edges[i];
     const int v0 = vert_orig_index[b_edge[0]];
     const int v1 = vert_orig_index[b_edge[1]];
     if (visited_edges.exists(v0, v1)) {
@@ -622,7 +622,7 @@ static void attr_create_pointiness(Mesh *mesh,
   memset(counter.data(), 0, sizeof(int) * counter.size());
   visited_edges.clear();
   for (const int i : edges.index_range()) {
-    const blender::int2 b_edge = edges[i];
+    const blinder::int2 b_edge = edges[i];
     const int v0 = vert_orig_index[b_edge[0]];
     const int v1 = vert_orig_index[b_edge[1]];
     if (visited_edges.exists(v0, v1)) {
@@ -656,7 +656,7 @@ static void attr_create_pointiness(Mesh *mesh,
  * making the output unsafe to hash. */
 static void attr_create_random_per_island(Scene *scene,
                                           Mesh *mesh,
-                                          const blender::Mesh &b_mesh,
+                                          const blinder::Mesh &b_mesh,
                                           bool subdivision)
 {
   if (!mesh->need_attribute(scene, ATTR_STD_RANDOM_PER_ISLAND)) {
@@ -669,8 +669,8 @@ static void attr_create_random_per_island(Scene *scene,
 
   DisjointSet vertices_sets(b_mesh.verts_num);
 
-  const blender::Span<blender::int2> edges = b_mesh.edges();
-  const blender::Span<int> corner_verts = b_mesh.corner_verts();
+  const blinder::Span<blinder::int2> edges = b_mesh.edges();
+  const blinder::Span<int> corner_verts = b_mesh.corner_verts();
 
   for (const int i : edges.index_range()) {
     vertices_sets.join(edges[i][0], edges[i][1]);
@@ -681,7 +681,7 @@ static void attr_create_random_per_island(Scene *scene,
   float *data = attribute->data_for_write<float>();
 
   if (!subdivision) {
-    const blender::Span<blender::int3> corner_tris = b_mesh.corner_tris();
+    const blinder::Span<blinder::int3> corner_tris = b_mesh.corner_tris();
     if (!corner_tris.is_empty()) {
       for (const int i : corner_tris.index_range()) {
         const int vert = corner_verts[corner_tris[i][0]];
@@ -690,7 +690,7 @@ static void attr_create_random_per_island(Scene *scene,
     }
   }
   else {
-    const blender::OffsetIndices<int> faces = b_mesh.faces();
+    const blinder::OffsetIndices<int> faces = b_mesh.faces();
     if (!faces.is_empty()) {
       for (const int i : faces.index_range()) {
         const int vert = corner_verts[faces[i].start()];
@@ -704,20 +704,20 @@ static void attr_create_random_per_island(Scene *scene,
 
 static void create_mesh(Scene *scene,
                         Mesh *mesh,
-                        const blender::Mesh &b_mesh,
+                        const blinder::Mesh &b_mesh,
                         const array<Node *> &used_shaders,
                         const bool need_motion,
                         const float motion_scale,
                         const bool subdivision = false)
 {
-  const blender::Span<blender::float3> positions = b_mesh.vert_positions();
-  const blender::OffsetIndices faces = b_mesh.faces();
-  const blender::Span<int> corner_verts = b_mesh.corner_verts();
-  const blender::bke::AttributeAccessor b_attributes = b_mesh.attributes();
-  const blender::bke::MeshNormalDomain normals_domain = b_mesh.normals_domain();
+  const blinder::Span<blinder::float3> positions = b_mesh.vert_positions();
+  const blinder::OffsetIndices faces = b_mesh.faces();
+  const blinder::Span<int> corner_verts = b_mesh.corner_verts();
+  const blinder::bke::AttributeAccessor b_attributes = b_mesh.attributes();
+  const blinder::bke::MeshNormalDomain normals_domain = b_mesh.normals_domain();
   const int numfaces = (!subdivision) ? b_mesh.corner_tris().size() : faces.size();
 
-  const bool use_corner_normals = normals_domain == blender::bke::MeshNormalDomain::Corner &&
+  const bool use_corner_normals = normals_domain == blinder::bke::MeshNormalDomain::Corner &&
                                   (mesh->get_subdivision_type() !=
                                    Mesh::SUBDIVISION_CATMULL_CLARK);
 
@@ -726,10 +726,10 @@ static void create_mesh(Scene *scene,
     return;
   }
 
-  const blender::VArraySpan material_indices = *b_attributes.lookup<int>(
-      "material_index", blender::bke::AttrDomain::Face);
-  const blender::VArraySpan sharp_faces = *b_attributes.lookup<bool>(
-      "sharp_face", blender::bke::AttrDomain::Face);
+  const blinder::VArraySpan material_indices = *b_attributes.lookup<int>(
+      "material_index", blinder::bke::AttrDomain::Face);
+  const blinder::VArraySpan sharp_faces = *b_attributes.lookup<bool>(
+      "sharp_face", blinder::bke::AttrDomain::Face);
 
   int numtris = 0;
   if (!subdivision) {
@@ -756,7 +756,7 @@ static void create_mesh(Scene *scene,
   if (subdivision || !use_corner_normals) {
     Attribute *attr_N = attributes.add(ATTR_STD_VERTEX_NORMAL);
     packed_normal *N = attr_N->data_for_write<packed_normal>();
-    const blender::Span<blender::float3> vert_normals = b_mesh.vert_normals();
+    const blinder::Span<blinder::float3> vert_normals = b_mesh.vert_normals();
     for (const int i : vert_normals.index_range()) {
       N[i] = packed_normal(
           make_float3(vert_normals[i][0], vert_normals[i][1], vert_normals[i][2]));
@@ -770,7 +770,7 @@ static void create_mesh(Scene *scene,
                                     (mesh->need_attribute(scene, ATTR_STD_UV_TANGENT));
   if (mesh->need_attribute(scene, ATTR_STD_GENERATED) || need_default_tangent) {
     const float (*orco)[3] = static_cast<const float (*)[3]>(
-        CustomData_get_layer(&b_mesh.vert_data, blender::CD_ORCO));
+        CustomData_get_layer(&b_mesh.vert_data, blinder::CD_ORCO));
     Attribute *attr = attributes.add(ATTR_STD_GENERATED);
 
     float3 loc;
@@ -780,14 +780,14 @@ static void create_mesh(Scene *scene,
     float texspace_location[3];
     float texspace_size[3];
     BKE_mesh_texspace_get(
-        const_cast<blender::Mesh *>(b_mesh.texcomesh ? b_mesh.texcomesh : &b_mesh),
+        const_cast<blinder::Mesh *>(b_mesh.texcomesh ? b_mesh.texcomesh : &b_mesh),
         texspace_location,
         texspace_size);
 
     packed_float3 *generated = attr->data_for_write<packed_float3>();
 
     for (const int i : positions.index_range()) {
-      blender::float3 value;
+      blinder::float3 value;
       if (orco) {
         madd_v3_v3v3v3(value, texspace_location, orco[i], texspace_size);
       }
@@ -808,16 +808,16 @@ static void create_mesh(Scene *scene,
     bool *smooth = mesh->get_smooth().data();
     int *shader = mesh->get_shader().data();
 
-    const blender::Span<blender::int3> b_corner_tris = b_mesh.corner_tris();
-    blender::bke::mesh::vert_tris_from_corner_tris(
+    const blinder::Span<blinder::int3> b_corner_tris = b_mesh.corner_tris();
+    blinder::bke::mesh::vert_tris_from_corner_tris(
         corner_verts,
         b_corner_tris,
-        blender::MutableSpan<int>(triangles, numtris * 3).cast<blender::int3>());
+        blinder::MutableSpan<int>(triangles, numtris * 3).cast<blinder::int3>());
 
     if (!material_indices.is_empty()) {
       for (const int face : faces.index_range()) {
         const int material_index = clamp_material_index(material_indices[face]);
-        const blender::IndexRange face_tris = blender::bke::mesh::face_triangles_range(faces,
+        const blinder::IndexRange face_tris = blinder::bke::mesh::face_triangles_range(faces,
                                                                                        face);
         std::fill_n(shader + face_tris.start(), face_tris.size(), material_index);
       }
@@ -829,23 +829,23 @@ static void create_mesh(Scene *scene,
     if (!sharp_faces.is_empty()) {
       for (const int face : faces.index_range()) {
         const bool face_smooth = !sharp_faces[face];
-        const blender::IndexRange face_tris = blender::bke::mesh::face_triangles_range(faces,
+        const blinder::IndexRange face_tris = blinder::bke::mesh::face_triangles_range(faces,
                                                                                        face);
         std::fill_n(smooth + face_tris.start(), face_tris.size(), face_smooth);
       }
     }
     else {
       /* All faces are sharp or smooth. */
-      std::fill(smooth, smooth + numtris, normals_domain != blender::bke::MeshNormalDomain::Face);
+      std::fill(smooth, smooth + numtris, normals_domain != blinder::bke::MeshNormalDomain::Face);
     }
 
     if (use_corner_normals) {
-      const blender::Span<blender::float3> b_corner_normals = b_mesh.corner_normals();
+      const blinder::Span<blinder::float3> b_corner_normals = b_mesh.corner_normals();
       Attribute *attr_N = attributes.add(ATTR_STD_CORNER_NORMAL);
       packed_normal *N = attr_N->data_for_write<packed_normal>();
 
       for (const int i : b_corner_tris.index_range()) {
-        const blender::int3 &tri = b_corner_tris[i];
+        const blinder::int3 &tri = b_corner_tris[i];
         for (int j = 0; j < 3; j++) {
           const int corner = tri[j];
           const float *normal = b_corner_normals[corner];
@@ -875,7 +875,7 @@ static void create_mesh(Scene *scene,
       /* All faces are sharp or smooth. */
       std::fill(subd_smooth,
                 subd_smooth + numfaces,
-                normals_domain != blender::bke::MeshNormalDomain::Face);
+                normals_domain != blinder::bke::MeshNormalDomain::Face);
     }
 
     if (!material_indices.is_empty()) {
@@ -889,10 +889,10 @@ static void create_mesh(Scene *scene,
 
     std::copy(corner_verts.data(), corner_verts.data() + corner_verts.size(), subd_face_corners);
 
-    const blender::OffsetIndices faces = b_mesh.faces();
+    const blinder::OffsetIndices faces = b_mesh.faces();
     int ptex_offset = 0;
     for (const int i : faces.index_range()) {
-      const blender::IndexRange face = faces[i];
+      const blinder::IndexRange face = faces[i];
 
       subd_start_corner[i] = face.start();
       subd_num_corners[i] = face.size();
@@ -943,24 +943,24 @@ static void create_mesh(Scene *scene,
 static void create_subd_mesh(Scene *scene,
                              Mesh *mesh,
                              BObjectInfo &b_ob_info,
-                             const blender::Mesh &b_mesh,
+                             const blinder::Mesh &b_mesh,
                              const array<Node *> &used_shaders,
                              const bool need_motion,
                              const float motion_scale,
                              const float dicing_rate,
                              const int max_subdivisions)
 {
-  const blender::Object *b_ob = b_ob_info.real_object;
+  const blinder::Object *b_ob = b_ob_info.real_object;
 
-  const auto &subsurf_mod = *b_ob->modifiers.last_as<const blender::SubsurfModifierData>();
+  const auto &subsurf_mod = *b_ob->modifiers.last_as<const blinder::SubsurfModifierData>();
 
-  const bool use_creases = (subsurf_mod.flags & blender::eSubsurfModifierFlag_UseCrease) != 0;
+  const bool use_creases = (subsurf_mod.flags & blinder::eSubsurfModifierFlag_UseCrease) != 0;
 
   create_mesh(scene, mesh, b_mesh, used_shaders, need_motion, motion_scale, true);
 
   if (use_creases) {
-    const blender::VArraySpan creases = *b_mesh.attributes().lookup<float>(
-        "crease_edge", blender::bke::AttrDomain::Edge);
+    const blinder::VArraySpan creases = *b_mesh.attributes().lookup<float>(
+        "crease_edge", blinder::bke::AttrDomain::Edge);
     if (!creases.is_empty()) {
       size_t num_creases = 0;
       for (const int i : creases.index_range()) {
@@ -971,18 +971,18 @@ static void create_subd_mesh(Scene *scene,
 
       mesh->reserve_subd_creases(num_creases);
 
-      const blender::Span<blender::int2> edges = b_mesh.edges();
+      const blinder::Span<blinder::int2> edges = b_mesh.edges();
       for (const int i : edges.index_range()) {
         const float crease = creases[i];
         if (crease != 0.0f) {
-          const blender::int2 &b_edge = edges[i];
+          const blinder::int2 &b_edge = edges[i];
           mesh->add_edge_crease(b_edge[0], b_edge[1], crease);
         }
       }
     }
 
-    const blender::VArraySpan vert_creases = *b_mesh.attributes().lookup<float>(
-        "crease_vert", blender::bke::AttrDomain::Point);
+    const blinder::VArraySpan vert_creases = *b_mesh.attributes().lookup<float>(
+        "crease_vert", blinder::bke::AttrDomain::Point);
     if (!vert_creases.is_empty()) {
       for (const int i : vert_creases.index_range()) {
         if (vert_creases[i] != 0.0f) {
@@ -995,10 +995,10 @@ static void create_subd_mesh(Scene *scene,
   /* Set subd parameters. */
   Mesh::SubdivisionAdaptiveSpace space = Mesh::SUBDIVISION_ADAPTIVE_SPACE_PIXEL;
   switch (subsurf_mod.adaptive_space) {
-    case blender::SUBSURF_ADAPTIVE_SPACE_OBJECT:
+    case blinder::SUBSURF_ADAPTIVE_SPACE_OBJECT:
       space = Mesh::SUBDIVISION_ADAPTIVE_SPACE_OBJECT;
       break;
-    case blender::SUBSURF_ADAPTIVE_SPACE_PIXEL:
+    case blinder::SUBSURF_ADAPTIVE_SPACE_PIXEL:
       space = Mesh::SUBDIVISION_ADAPTIVE_SPACE_PIXEL;
       break;
   }
@@ -1026,7 +1026,7 @@ void BlenderSync::sync_mesh(BObjectInfo &b_ob_info, Mesh *mesh)
   if (view_layer.use_surfaces) {
     object_subdivision_to_mesh(
         *b_ob_info.real_object, new_mesh, preview, use_adaptive_subdivision);
-    const blender::Mesh *b_mesh = object_to_mesh(b_ob_info);
+    const blinder::Mesh *b_mesh = object_to_mesh(b_ob_info);
 
     if (b_mesh) {
       /* Motion blur attribute is relative to seconds, we need it relative to frames. */
@@ -1058,7 +1058,7 @@ void BlenderSync::sync_mesh(BObjectInfo &b_ob_info, Mesh *mesh)
                     false);
       }
 
-      free_object_to_mesh(b_ob_info, const_cast<blender::Mesh &>(*b_mesh));
+      free_object_to_mesh(b_ob_info, const_cast<blinder::Mesh &>(*b_mesh));
     }
 
     if (scene->need_motion() == Scene::MOTION_PASS_INTERACTIVE &&
@@ -1117,7 +1117,7 @@ void BlenderSync::sync_mesh_motion(BObjectInfo &b_ob_info, Mesh *mesh, const int
 
   /* Skip objects without deforming modifiers. this is not totally reliable,
    * would need a more extensive check to see which objects are animated. */
-  const blender::Mesh *b_mesh = nullptr;
+  const blinder::Mesh *b_mesh = nullptr;
   if (ccl::BKE_object_is_deform_modified(b_ob_info, *b_scene, preview)) {
     /* get derived mesh */
     b_mesh = object_to_mesh(b_ob_info);
@@ -1128,9 +1128,9 @@ void BlenderSync::sync_mesh_motion(BObjectInfo &b_ob_info, Mesh *mesh, const int
   /* TODO(sergey): Perform preliminary check for number of vertices. */
   if (b_mesh) {
     const int b_verts_num = b_mesh->verts_num;
-    const blender::Span<blender::float3> positions = b_mesh->vert_positions();
+    const blinder::Span<blinder::float3> positions = b_mesh->vert_positions();
     if (positions.is_empty()) {
-      free_object_to_mesh(b_ob_info, *const_cast<blender::Mesh *>(b_mesh));
+      free_object_to_mesh(b_ob_info, *const_cast<blinder::Mesh *>(b_mesh));
       return;
     }
 
@@ -1172,19 +1172,19 @@ void BlenderSync::sync_mesh_motion(BObjectInfo &b_ob_info, Mesh *mesh, const int
       mP[i] = make_float3(positions[i][0], positions[i][1], positions[i][2]);
     }
     if (mN) {
-      const blender::Span<blender::float3> b_vert_normals = b_mesh->vert_normals();
+      const blinder::Span<blinder::float3> b_vert_normals = b_mesh->vert_normals();
       for (int i = 0; i < std::min<size_t>(b_verts_num, attr_numverts); i++) {
         mN[i] = packed_normal(
             make_float3(b_vert_normals[i][0], b_vert_normals[i][1], b_vert_normals[i][2]));
       }
     }
     if (mcN) {
-      const blender::Span<blender::float3> b_corner_normals = b_mesh->corner_normals();
-      const blender::Span<blender::int3> b_corner_tris = b_mesh->corner_tris();
+      const blinder::Span<blinder::float3> b_corner_normals = b_mesh->corner_normals();
+      const blinder::Span<blinder::int3> b_corner_tris = b_mesh->corner_tris();
       const int mincorners = std::min<int>(b_corner_tris.size(), numtris);
 
       for (int i = 0; i < mincorners; i++) {
-        const blender::int3 &tri = b_corner_tris[i];
+        const blinder::int3 &tri = b_corner_tris[i];
         for (int j = 0; j < 3; j++) {
           const int corner = tri[j];
           const float *normal = b_corner_normals[corner];
@@ -1231,7 +1231,7 @@ void BlenderSync::sync_mesh_motion(BObjectInfo &b_ob_info, Mesh *mesh, const int
       }
     }
 
-    free_object_to_mesh(b_ob_info, *const_cast<blender::Mesh *>(b_mesh));
+    free_object_to_mesh(b_ob_info, *const_cast<blinder::Mesh *>(b_mesh));
     return;
   }
 

@@ -23,7 +23,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 static eInsertKeyFlags get_autokey_flags(const Scene *scene)
 {
@@ -351,4 +351,4 @@ bool autokeyframe_property(bContext *C,
   return changed;
 }
 
-}  // namespace blender::animrig
+}  // namespace blinder::animrig

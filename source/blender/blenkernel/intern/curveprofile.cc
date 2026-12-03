@@ -23,7 +23,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 /** Number of points in high resolution table is dynamic up to a maximum. */
 #define PROF_TABLE_MAX 512
@@ -200,7 +200,7 @@ bool BKE_curveprofile_move_point(CurveProfile *profile,
   return false;
 }
 
-void BKE_curveprofile_translate_selection(CurveProfile *profile, const blender::float2 &offset)
+void BKE_curveprofile_translate_selection(CurveProfile *profile, const blinder::float2 &offset)
 {
   for (int i = 0; i < profile->path_len; i++) {
     CurveProfilePoint *pt = &profile->path[i];
@@ -1177,4 +1177,4 @@ void BKE_curveprofile_evaluate_length_portion(const CurveProfile *profile,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

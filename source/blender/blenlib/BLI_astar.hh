@@ -13,7 +13,7 @@
 
 #include "BLI_bitmap.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 
@@ -149,4 +149,4 @@ bool BLI_astar_graph_solve(BLI_AStarGraph *as_graph,
                            BLI_AStarSolution *r_solution,
                            int max_steps);
 
-}  // namespace blender
+}  // namespace blinder

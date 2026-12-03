@@ -24,7 +24,7 @@
 /** \name Structs and static variables
  * \{ */
 
-namespace blender::draw::edit_select_debug {
+namespace blinder::draw::edit_select_debug {
 
 class ShaderCache {
   using StaticShader = gpu::StaticShader;
@@ -66,7 +66,7 @@ class Instance : public DrawEngine {
     if (texture_u32 == nullptr) {
       return;
     }
-    using namespace blender::draw;
+    using namespace blinder::draw;
 
     PassSimple pass = {"SelectEngineDebug"};
     pass.init();
@@ -94,4 +94,4 @@ void Engine::free_static()
 
 /** \} */
 
-}  // namespace blender::draw::edit_select_debug
+}  // namespace blinder::draw::edit_select_debug

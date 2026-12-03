@@ -13,7 +13,7 @@
 
 #include "BLI_listbase.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 void DepsgraphNodeBuilder::build_scene_render(Scene *scene, ViewLayer *view_layer)
 {
@@ -74,7 +74,7 @@ void DepsgraphNodeBuilder::build_scene_compositor(Scene *scene)
   add_operation_node(&scene->id,
                      NodeType::COMPOSITOR,
                      OperationCode::COMPOSITOR_EVAL,
-                     [](blender::Depsgraph * /*depsgraph*/) {
+                     [](blinder::Depsgraph * /*depsgraph*/) {
                        /* Empty evaluate function, but needed to make sure the operation is not
                         * considered a no-op. */
                      });
@@ -88,4 +88,4 @@ void DepsgraphNodeBuilder::build_scene_compositor(Scene *scene)
   }
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

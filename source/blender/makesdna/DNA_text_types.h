@@ -15,7 +15,7 @@
 #include "DNA_ID.h"
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 /** #Text.flags */
 enum eText_Flag : int {
@@ -81,4 +81,4 @@ struct Text {
 
 #define TXT_TABSIZE 4
 
-}  // namespace blender
+}  // namespace blinder

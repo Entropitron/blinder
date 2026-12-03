@@ -17,7 +17,7 @@
 
 #include "GPU_platform_backend_enum.h"  // IWYU pragma: export
 
-namespace blender {
+namespace blinder {
 
 /* GPU platform support */
 
@@ -115,4 +115,4 @@ enum class GPUIntelGpuArch : uint32_t {
 
 GPUIntelGpuArch GPU_platform_get_intel_arch(uint32_t device_id);
 
-}  // namespace blender
+}  // namespace blinder

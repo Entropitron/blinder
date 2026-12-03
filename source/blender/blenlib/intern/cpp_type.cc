@@ -10,7 +10,7 @@
 
 #include <sstream>
 
-namespace blender {
+namespace blinder {
 
 std::string CPPType::to_string(const void *value) const
 {
@@ -31,4 +31,4 @@ void CPPType::print_or_default(const void *value,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

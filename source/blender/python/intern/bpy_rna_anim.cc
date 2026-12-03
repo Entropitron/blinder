@@ -72,7 +72,7 @@
   "'JITTER', " \
   "'GENERATED']"
 
-namespace blender {
+namespace blinder {
 
 /* for keyframes and drivers */
 static int pyrna_struct_anim_args_parse_ex(PointerRNA *ptr,
@@ -354,7 +354,7 @@ char pyrna_struct_keyframe_insert_doc[] =
     "   :rtype: bool\n";
 PyObject *pyrna_struct_keyframe_insert(BPy_StructRNA *self, PyObject *args, PyObject *kw)
 {
-  using namespace blender::animrig;
+  using namespace blinder::animrig;
   /* args, pyrna_struct_keyframe_parse handles these */
   const char *path_full = nullptr;
   int index = -1;
@@ -757,4 +757,4 @@ PyObject *pyrna_struct_driver_remove(BPy_StructRNA *self, PyObject *args)
   return PyBool_FromLong(result);
 }
 
-}  // namespace blender
+}  // namespace blinder

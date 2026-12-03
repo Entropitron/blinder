@@ -13,7 +13,7 @@
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
-namespace blender::nodes::node_geo_remove_attribute_cc {
+namespace blinder::nodes::node_geo_remove_attribute_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -114,7 +114,7 @@ static void remove_attributes_recursive(GeometrySet &geometry_set, RemoveAttribu
     }
   }
   if (GreasePencil *grease_pencil = geometry_set.get_grease_pencil_for_write()) {
-    using namespace blender::bke::greasepencil;
+    using namespace blinder::bke::greasepencil;
     for (const int layer_index : grease_pencil->layers().index_range()) {
       Drawing *drawing = grease_pencil->get_eval_drawing(grease_pencil->layer(layer_index));
       if (drawing == nullptr) {
@@ -195,4 +195,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_remove_attribute_cc
+}  // namespace blinder::nodes::node_geo_remove_attribute_cc

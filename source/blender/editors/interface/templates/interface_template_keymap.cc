@@ -16,7 +16,7 @@
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static void keymap_item_modified(bContext * /*C*/, void *kmi_p, void * /*unused*/)
 {
@@ -107,4 +107,4 @@ void uiTemplateKeymapItemProperties(Layout *layout, PointerRNA *ptr)
   }
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

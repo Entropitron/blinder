@@ -11,7 +11,7 @@
 #include "BLI_random_access_iterator_mixin.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * An #OffsetSpan is a #Span with a constant offset that is added to every value when accessed.
@@ -110,4 +110,4 @@ template<typename T, typename BaseT> class OffsetSpan {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

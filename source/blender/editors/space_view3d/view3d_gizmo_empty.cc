@@ -33,7 +33,7 @@
 
 #include "view3d_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Empty Image Gizmos
@@ -212,4 +212,4 @@ void VIEW3D_GGT_empty_image(wmGizmoGroupType *gzgt)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

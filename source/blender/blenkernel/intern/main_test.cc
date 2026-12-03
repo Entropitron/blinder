@@ -23,7 +23,7 @@
 #include "DNA_collection_types.h"
 #include "DNA_object_types.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 class BMainTest : public bke::BlenderGTestBase {};
 
@@ -499,4 +499,4 @@ TEST_F(BMainMergeTest, link_lib_packed)
   EXPECT_EQ(nullptr, bmain_src);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

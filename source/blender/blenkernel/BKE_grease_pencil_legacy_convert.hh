@@ -12,7 +12,7 @@
 
 #include "BLI_set.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BlendfileLinkAppendContext;
 struct BlendFileReadReport;
@@ -41,4 +41,4 @@ void lineart_unwrap_v3(LineartGpencilModifierData *lmd_legacy,
                        const GreasePencilLineartModifierData *lmd);
 
 }  // namespace bke::greasepencil::convert
-}  // namespace blender
+}  // namespace blinder

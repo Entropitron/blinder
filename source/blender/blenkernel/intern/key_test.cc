@@ -15,7 +15,7 @@
 #include "testing/testing.h"
 
 #include "MEM_guardedalloc.h"
-namespace blender {
+namespace blinder {
 
 class ShapekeyTest : public bke::BlenderGTestBase {
  public:
@@ -33,7 +33,7 @@ class ShapekeyTest : public bke::BlenderGTestBase {
     mesh->verts_num = 4;
     bke::mesh_ensure_required_data_layers(*mesh);
     /* Shapekeys don't affect edges and faces so they can be ignored here. */
-    Vector<blender::float3> verts = {
+    Vector<blinder::float3> verts = {
         {0, 0, 0},
         {1, 0, 0},
         {1, 1, 0},
@@ -359,4 +359,4 @@ TEST_F(ShapekeyTest, mesh_key_evaluation_absolute_uneqal_element_count)
 }
 
 }  // namespace bke::tests
-}  // namespace blender
+}  // namespace blinder

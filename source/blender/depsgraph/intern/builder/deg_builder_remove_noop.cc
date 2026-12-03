@@ -19,7 +19,7 @@
 
 #include "DEG_depsgraph_debug.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 static inline bool is_unused_noop(OperationNode *op_node)
 {
@@ -91,10 +91,10 @@ void deg_graph_remove_unused_noops(Depsgraph *graph)
     relation->unlink();
   }
 
-  DEG_DEBUG_PRINTF((blender::Depsgraph *)graph,
+  DEG_DEBUG_PRINTF((blinder::Depsgraph *)graph,
                    BUILD,
                    "Removed %d relations to no-op nodes\n",
                    int(relations_to_remove.size()));
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

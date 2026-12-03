@@ -28,7 +28,7 @@
 #include "draw_pass.hh"
 #include "draw_shader.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 std::atomic<uint32_t> Manager::global_sync_counter_ = 1;
 
@@ -466,4 +466,4 @@ Manager::DataDebugOutput Manager::data_debug()
   return output;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

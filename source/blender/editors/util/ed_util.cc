@@ -62,7 +62,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ********* general editor util functions, not BKE stuff please! ********* */
 
@@ -109,7 +109,7 @@ void ED_editors_init_for_undo(Main *bmain)
 
 void ED_editors_init(bContext *C)
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
   Depsgraph *depsgraph = CTX_data_expect_evaluated_depsgraph(C);
 #  ifndef WITH_SCULPT_PAINT
   (void)depsgraph;
@@ -248,7 +248,7 @@ void ED_editors_init(bContext *C)
 
 void ED_editors_exit(Main *bmain, bool do_undo_system)
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
   if (!bmain) {
     return;
   }
@@ -291,7 +291,7 @@ void ED_editors_exit(Main *bmain, bool do_undo_system)
 
 bool ED_editors_flush_edits_for_object_ex(Main *bmain, Object *ob, bool check_needs_flush)
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
   bool has_edited = false;
   if (ob->mode & OB_MODE_SCULPT) {
     /* Don't allow flushing while in the middle of a stroke (frees data in use).
@@ -487,4 +487,4 @@ void ED_spacedata_id_remap_single(ScrArea *area, SpaceLink *sl, ID *old_id, ID *
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

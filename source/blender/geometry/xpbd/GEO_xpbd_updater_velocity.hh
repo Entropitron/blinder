@@ -6,7 +6,7 @@
 
 #include "GEO_xpbd_geometry_ref.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 /**
  * Updater that writes the changes directly to the simulated points.
@@ -29,4 +29,4 @@ class VelocityUpdater {
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

@@ -4,7 +4,7 @@
 
 #include "testing/testing.h"
 
-namespace blender {
+namespace blinder {
 
 extern "C" {
 #include <libavutil/cpu.h>
@@ -28,4 +28,4 @@ TEST(ffmpeg, correct_av_cpu_flags)
 }
 
 }  // namespace ffmpeg::tests
-}  // namespace blender
+}  // namespace blinder

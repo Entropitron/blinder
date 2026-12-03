@@ -56,7 +56,7 @@
 #include "transform_orientations.hh"
 #include "transform_snap.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* ************************** GENERICS **************************** */
 
@@ -1567,4 +1567,4 @@ std::optional<float3> mouse_delta_to_world_dir(const TransInfo *t, const float2 
   return dir;
 }
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

@@ -23,7 +23,7 @@
 
 #include "BKE_attribute.hh"
 
-namespace blender {
+namespace blinder {
 
 class GVArray;
 
@@ -958,4 +958,4 @@ void gather_ranges_to_groups(Span<IndexRange> src_ranges,
 
 }  // namespace bke::attribute_math
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #include "NOD_socket_items.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 /**
  * Makes it possible to use various functions (e.g. the ones in `NOD_socket_items.hh`) with
@@ -75,4 +75,4 @@ struct RasterizePointsItemsAccessor : public socket_items::SocketItemsAccessorDe
   }
 };
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

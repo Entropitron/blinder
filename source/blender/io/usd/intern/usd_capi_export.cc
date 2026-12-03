@@ -65,7 +65,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -936,4 +936,4 @@ double get_meters_per_unit(const USDExportParams &params)
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

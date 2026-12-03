@@ -11,7 +11,7 @@
 #include "DNA_anim_types.h"
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Main;
@@ -304,4 +304,4 @@ bool fcurve_is_changed(PointerRNA ptr,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

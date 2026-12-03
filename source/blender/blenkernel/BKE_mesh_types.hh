@@ -29,7 +29,7 @@
 
 #include "DNA_customdata_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct BMEditMesh;
 struct BVHTree;
@@ -297,4 +297,4 @@ struct MeshRuntime {
 };
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

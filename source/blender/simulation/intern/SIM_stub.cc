@@ -11,7 +11,7 @@
 
 #include "SIM_mass_spring.h"
 
-namespace blender {
+namespace blinder {
 
 Implicit_Data *SIM_mass_spring_solver_create(int /*numverts*/, int /*numsprings*/)
 {
@@ -52,4 +52,4 @@ void SIM_cloth_solver_set_positions(ClothModifierData * /*clmd*/) {}
 
 void SIM_cloth_solver_set_volume(ClothModifierData * /*clmd*/) {}
 
-}  // namespace blender
+}  // namespace blinder

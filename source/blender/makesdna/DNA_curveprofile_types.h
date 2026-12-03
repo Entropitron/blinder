@@ -12,7 +12,7 @@
 
 #include "DNA_vec_types.h"
 
-namespace blender {
+namespace blinder {
 
 /** #CurveProfilePoint.flag */
 enum eCurveProfilePoint_Flag : short {
@@ -86,4 +86,4 @@ struct CurveProfile {
   rctf view_rect = {}, clip_rect = {};
 };
 
-}  // namespace blender
+}  // namespace blinder

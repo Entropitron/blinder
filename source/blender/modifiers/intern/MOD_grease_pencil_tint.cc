@@ -45,7 +45,7 @@
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
 
-namespace blender {
+namespace blinder {
 
 using bke::greasepencil::Drawing;
 
@@ -535,4 +535,4 @@ ModifierTypeInfo modifierType_GreasePencilTint = {
     /*foreach_working_space_color*/ foreach_working_space_color,
 };
 
-}  // namespace blender
+}  // namespace blinder

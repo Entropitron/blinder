@@ -65,7 +65,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-namespace blender::io::serialize {
+namespace blinder::io::serialize {
 
 /**
  * Enumeration containing all sub-classes of Value. It is used as for type checking.
@@ -310,4 +310,4 @@ class JsonFormatter : public Formatter {
 void write_json_file(StringRef path, const Value &value);
 std::shared_ptr<Value> read_json_file(StringRef path);
 
-}  // namespace blender::io::serialize
+}  // namespace blinder::io::serialize

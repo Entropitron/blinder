@@ -15,7 +15,7 @@
 #include "DNA_armature_types.h"
 #include "DNA_object_types.h"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 namespace {
 
@@ -78,4 +78,4 @@ BoneNameSet BKE_pose_channel_find_selected_names(const Object *object)
   return selected_bone_names;
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

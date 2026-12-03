@@ -11,7 +11,7 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Init
@@ -1100,4 +1100,4 @@ MINLINE float line_point_side_v2(const float l1[2], const float l2[2], const flo
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

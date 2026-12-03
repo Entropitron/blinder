@@ -10,7 +10,7 @@
 
 #include "BLI_array.hh"
 
-namespace blender::fn::lazy_function::generic_graph_executor {
+namespace blinder::fn::lazy_function::generic_graph_executor {
 
 class GenericGraphExecutor;
 
@@ -26,4 +26,4 @@ struct PreprocessData {
   int total_size;
 };
 
-}  // namespace blender::fn::lazy_function::generic_graph_executor
+}  // namespace blinder::fn::lazy_function::generic_graph_executor

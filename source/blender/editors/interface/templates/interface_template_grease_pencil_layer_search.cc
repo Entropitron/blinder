@@ -25,7 +25,7 @@
 
 #include <fmt/format.h>
 
-namespace blender::ui {
+namespace blinder::ui {
 
 void grease_pencil_layer_search_add_items(const StringRef str,
                                           const Span<const std::string *> layer_names,
@@ -72,4 +72,4 @@ void grease_pencil_layer_search_add_items(const StringRef str,
   }
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

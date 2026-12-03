@@ -9,7 +9,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(BLI_tempfile, BLI_temp_directory_path_get)
 {
@@ -26,4 +26,4 @@ TEST(BLI_tempfile, BLI_temp_directory_path_get)
   EXPECT_TRUE(BLI_path_is_abs_from_cwd(temp_dir));
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

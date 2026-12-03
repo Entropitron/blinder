@@ -16,7 +16,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 void BLI_lasso_boundbox(rcti *rect, const Span<int2> mcoords)
 {
@@ -85,4 +85,4 @@ bool BLI_lasso_is_edge_inside(
   return false;
 }
 
-}  // namespace blender
+}  // namespace blinder

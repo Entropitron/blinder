@@ -10,7 +10,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(wm_drag, wmDragPath)
 {
@@ -89,4 +89,4 @@ TEST(wm_drag, wmDragPath)
   }
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

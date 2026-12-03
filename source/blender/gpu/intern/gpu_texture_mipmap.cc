@@ -32,7 +32,7 @@
 
 static CLG_LogRef LOG = {"gpu.mipmap"};
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 
@@ -307,7 +307,7 @@ static void update_mipmaps(Texture &texture,
 
 }  // namespace gpu
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 eGPUTextureUsage GPU_texture_mipmap_usage(TextureFormat format)
 {
@@ -390,4 +390,4 @@ void GPU_texture_update_mipmap_chain_partial(Texture *tex,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

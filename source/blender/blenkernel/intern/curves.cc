@@ -46,7 +46,7 @@
 
 #include "NOD_geometry_nodes_bundle.hh"
 
-namespace blender {
+namespace blinder {
 
 static const char *ATTR_POSITION = "position";
 
@@ -239,7 +239,7 @@ static void curves_evaluate_modifiers(Depsgraph *depsgraph,
 
 void BKE_curves_data_update(Depsgraph *depsgraph, Scene *scene, Object *object)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   /* Free any evaluated data and restore original data. */
   BKE_object_free_derived_caches(object);
 
@@ -418,4 +418,4 @@ void curves_normals_point_domain_calc(const CurvesGeometry &curves, MutableSpan<
 }
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

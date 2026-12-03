@@ -22,7 +22,7 @@
 #  include "BKE_report.hh"
 #  include "BKE_sound.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_Sound_pack(bSound *sound, Main *bmain, ReportList *reports)
 {
@@ -45,11 +45,11 @@ static void rna_Sound_unpack(bSound *sound, Main *bmain, ReportList *reports, in
   BKE_packedfile_unpack_sound(bmain, reports, sound, ePF_FileStatus(method));
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_sound(StructRNA *srna)
 {
@@ -66,6 +66,6 @@ void RNA_api_sound(StructRNA *srna)
       func, "method", rna_enum_unpack_method_items, PF_USE_LOCAL, "method", "How to unpack");
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

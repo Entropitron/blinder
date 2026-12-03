@@ -72,7 +72,7 @@
 #include "rna_access_internal.hh"
 #include "rna_internal.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"rna.access"};
 
@@ -8236,4 +8236,4 @@ const char *RNA_struct_state_owner_get()
   return nullptr;
 }
 
-}  // namespace blender
+}  // namespace blinder
