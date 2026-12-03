@@ -129,7 +129,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-5
+          key: blinder-lib-linux-x64-v5.3-6
           # A prefix hit is not an exact cache-hit. Keep that tree and prune it
           # instead of cloning again when the library host refuses the request.
           restore-keys: |
@@ -194,6 +194,7 @@ jobs:
             fftw3
             dpcpp
             level-zero
+            openjpeg
           )
           for name in "${prune[@]}"; do
             rm -rf "lib/linux_x64/${name}"
@@ -204,7 +205,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-5
+          key: blinder-lib-linux-x64-v5.3-6
 
       - name: Restore USD built without volumes
         id: cache-usd
