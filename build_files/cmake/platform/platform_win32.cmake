@@ -994,7 +994,12 @@ if(WINDOWS_PYTHON_DEBUG)
 
   # If the user scripts env var is set, include scripts from there otherwise
   # include user scripts in the profile folder.
-  if(DEFINED ENV{BLENDER_USER_SCRIPTS})
+  if(DEFINED ENV{BLINDER_USER_SCRIPTS})
+    message(STATUS
+      "Including user scripts from environment BLINDER_USER_SCRIPTS=$ENV{BLINDER_USER_SCRIPTS}"
+    )
+    set(USER_SCRIPTS_ROOT "$ENV{BLINDER_USER_SCRIPTS}")
+  elseif(DEFINED ENV{BLENDER_USER_SCRIPTS})
     message(STATUS
       "Including user scripts from environment BLENDER_USER_SCRIPTS=$ENV{BLENDER_USER_SCRIPTS}"
     )

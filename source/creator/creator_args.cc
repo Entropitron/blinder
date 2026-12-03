@@ -886,24 +886,24 @@ static void print_help(bArgs *ba, bool all)
   PRINT("\n");
 
   PRINT("Environment Variables:\n");
-  PRINT("  $BLENDER_USER_RESOURCES  Replace default directory of all user files.\n");
-  PRINT("                           Other 'BLENDER_USER_*' variables override when set.\n");
-  PRINT("  $BLENDER_USER_CONFIG     Directory for user configuration files.\n");
-  PRINT("  $BLENDER_USER_SCRIPTS    Directory for user scripts.\n");
-  PRINT("  $BLENDER_USER_EXTENSIONS Directory for user extensions.\n");
-  PRINT("  $BLENDER_USER_DATAFILES  Directory for user data files (icons, translations, ..).\n");
+  PRINT("  $BLINDER_USER_RESOURCES  Replace default directory of all user files.\n");
+  PRINT("                           Other 'BLINDER_USER_*' variables override when set.\n");
+  PRINT("  $BLINDER_USER_CONFIG     Directory for user configuration files.\n");
+  PRINT("  $BLINDER_USER_SCRIPTS    Directory for user scripts.\n");
+  PRINT("  $BLINDER_USER_EXTENSIONS Directory for user extensions.\n");
+  PRINT("  $BLINDER_USER_DATAFILES  Directory for user data files (icons, translations, ..).\n");
   PRINT("\n");
   PRINT("  $BLINDER_SYSTEM_RESOURCES  Replace default directory of all bundled resource files.\n");
   PRINT("  $BLINDER_SYSTEM_SCRIPTS    Directories to add extra scripts.\n");
   PRINT("  $BLINDER_SYSTEM_EXTENSIONS Directory for system extensions repository.\n");
   PRINT("  $BLINDER_SYSTEM_DATAFILES  Directory to replace bundled datafiles.\n");
   PRINT("  $BLINDER_SYSTEM_PYTHON     Directory to replace bundled Python libraries.\n");
-  PRINT("  $BLENDER_CUSTOM_SPLASH     Full path to an image that replaces the splash screen.\n");
+  PRINT("  $BLINDER_CUSTOM_SPLASH     Full path to an image that replaces the splash screen.\n");
   PRINT(
-      "  $BLENDER_CUSTOM_SPLASH_BANNER Full path to an image to overlay on the splash screen.\n");
+      "  $BLINDER_CUSTOM_SPLASH_BANNER Full path to an image to overlay on the splash screen.\n");
 
   PRINT(
-      "  $BLENDER_OCIO              Path to override the OpenColorIO configuration file.\n"
+      "  $BLINDER_OCIO              Path to override the OpenColorIO configuration file.\n"
       "                             If not set, the 'OCIO' environment variable is used.\n");
 
   /* Non `BLENDER_` prefixed, conventions from 3rd party libraries or the operating system. */

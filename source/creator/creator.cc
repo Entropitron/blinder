@@ -177,6 +177,19 @@ void gmp_blender_init_allocator()
 
 namespace blender {
 
+static const char *getenv_blinder_or_blender(const char *envvar)
+{
+  if (envvar != nullptr && strncmp(envvar, "BLENDER_", 8) == 0) {
+    char preferred[96];
+    BLI_snprintf(preferred, sizeof(preferred), "BLINDER_%s", envvar + 8);
+    if (const char *value = BLI_getenv(preferred)) {
+      return value;
+    }
+  }
+  return envvar ? BLI_getenv(envvar) : nullptr;
+}
+
+
 /* -------------------------------------------------------------------- */
 /** \name Local Application State
  * \{ */
@@ -287,7 +300,7 @@ static void restore_ld_preload()
 {
   /* LD_PRELOAD may have been modified on startup for Blender. However
    * we don't want it for other executables launched from Blender. */
-  const char *restore_ld_preload = BLI_getenv("BLENDER_RESTORE_LD_PRELOAD");
+  const char *restore_ld_preload = getenv_blinder_or_blender("BLENDER_RESTORE_LD_PRELOAD");
   if (restore_ld_preload) {
     BLI_setenv("LD_PRELOAD", restore_ld_preload);
   }
