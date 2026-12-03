@@ -15,15 +15,9 @@ set(INC_SYS
 )
 
 set(SRC
-  image_buttons.cc
-  image_draw.cc
-  image_edit.cc
-  image_ops.cc
+  image_removed.cc
   image_sequence.cc
   image_undo.cc
-  space_image.cc
-
-  image_intern.hh
 )
 
 set(LIB
@@ -37,6 +31,7 @@ set(LIB
   PRIVATE bf::dna
   PRIVATE bf::draw
   bf_editor_uvedit
+  bf_editor_mesh
   PRIVATE bf::gpu
   PRIVATE bf::imbuf
   PRIVATE bf::imbuf::movie
