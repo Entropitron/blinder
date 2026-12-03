@@ -207,24 +207,28 @@ def _ignore_junk(_src: str, names: list[str]) -> set[str]:
     return {n for n in names if n == "__pycache__" or n.endswith((".pyc", ".pyo"))}
 
 
-def _drop_duplicate_static_libpython(py_root: Path) -> int:
-    """Remove config-directory copies of libpython3*.a.
+def _drop_static_libpython(py_root: Path) -> int:
+    """Remove static ``libpython3*.a`` archives from the embedded prefix.
 
-    The precompiled prefix ships the same static archive twice: once as
-    ``lib/libpython3.13.a`` and again under ``lib/python3.13/config-*/``.
-    The runtime uses the shared library. Keep the top-level archive and
-    delete the config copy.
+    The precompiled prefix ships ``lib/libpython3.13.a`` (about 84 MiB) and a
+    second copy under ``lib/python3.13/config-*/``. Blinder and the
+    ``python3.13`` executable are already linked; the dynamic loader never
+    opens a static archive. Shared libraries (``libpython3*.so*`` /
+    ``libpython3*.dylib``) stay.
     """
     lib_dir = py_root / "lib"
-    if not lib_dir.is_dir() or not any(lib_dir.glob("libpython3*.a")):
+    if not lib_dir.is_dir():
         return 0
     removed = 0
-    for archive in lib_dir.glob("python3*/config-*/libpython3*.a"):
-        removed += archive.stat().st_size
+    for archive in sorted(lib_dir.rglob("libpython3*.a")):
+        if not archive.is_file():
+            continue
+        size = archive.stat().st_size
         archive.unlink()
-        print(f"      Dropped duplicate static library {archive} ({archive.name})")
+        removed += size
+        print(f"      Dropped static library {archive.relative_to(py_root)} ({size} bytes)")
     if removed:
-        print(f"      Dropped {removed} bytes of duplicate static libpython")
+        print(f"      Dropped {removed} bytes of static libpython")
     return removed
 
 
@@ -242,7 +246,7 @@ def _bundle_python(
     existing_py_libs = list((py_root / "lib").glob("python3.*")) if (py_root / "lib").is_dir() else []
     if existing_py_libs and (existing_py_libs[0] / "os.py").is_file():
         print(f"      Using pre-installed embedded Python at {existing_py_libs[0]}")
-        _drop_duplicate_static_libpython(py_root)
+        _drop_static_libpython(py_root)
         sitecustomize = existing_py_libs[0] / "sitecustomize.py"
         if not sitecustomize.exists():
             sitecustomize.write_text(
@@ -347,6 +351,8 @@ def _bundle_python(
         "    site.addsitedir(_sp)\n",
         encoding="utf-8",
     )
+
+    _drop_static_libpython(py_root)
 
     return py_root
 

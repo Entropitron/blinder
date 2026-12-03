@@ -425,6 +425,23 @@ jobs:
             sudo apt-get install -y -o Acquire::Retries=5 --fix-missing "${missing[@]}"
           fi
 
+      - name: Drop static libpython before the test suite
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("install_agent")
+          archives = sorted(path for path in root.rglob("libpython3*.a") if path.is_file())
+          for path in archives:
+              print(f"removing {path} ({path.stat().st_size} bytes)")
+              path.unlink()
+          if not archives:
+              print("no static libpython archives in install_agent")
+          remaining = [path for path in root.rglob("libpython3*.a") if path.is_file()]
+          if remaining:
+              raise SystemExit(f"static libpython still present: {remaining}")
+          PY
+
       - name: Run Blinder test suites in parallel
         run: |
           python3 tests/blinder/run_suite.py --jobs 4 \
@@ -484,10 +501,10 @@ jobs:
             exit 1
           fi
           find /tmp/verify-reloc -name 'libOpenImageDenoise_core*' | grep -q .
-          python_archives=$(find /tmp/verify-reloc -name 'libpython3.13.a' | wc -l)
-          if [ "${python_archives}" -ne 1 ]; then
-            echo "expected one libpython3.13.a in the package, found ${python_archives}" >&2
-            find /tmp/verify-reloc -name 'libpython3.13.a' >&2
+          python_archives=$(find /tmp/verify-reloc -name 'libpython3*.a' | wc -l)
+          if [ "${python_archives}" -ne 0 ]; then
+            echo "static libpython was packaged (${python_archives} archives)" >&2
+            find /tmp/verify-reloc -name 'libpython3*.a' >&2
             exit 1
           fi
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/smoke_test.py \

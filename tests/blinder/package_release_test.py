@@ -103,12 +103,15 @@ def main() -> int:
         config.mkdir(parents=True)
         top = lib / "libpython3.13.a"
         copy = config / "libpython3.13.a"
+        shared = lib / "libpython3.13.so.1.0"
         top.write_bytes(b"a" * 32)
         copy.write_bytes(b"a" * 32)
-        assert pkg._drop_duplicate_static_libpython(root) == 32
-        assert top.is_file()
+        shared.write_bytes(b"so")
+        assert pkg._drop_static_libpython(root) == 64
+        assert not top.exists()
         assert not copy.exists()
-        assert pkg._drop_duplicate_static_libpython(root) == 0
+        assert shared.is_file()
+        assert pkg._drop_static_libpython(root) == 0
 
     pxr_so = Path("/bundle/resources/python/lib/python3.13/site-packages/pxr/Usd.so")
     assert pkg._rel_origin_rpath(pxr_so, Path("/bundle/lib")) == "$ORIGIN/../../../../../../lib"
