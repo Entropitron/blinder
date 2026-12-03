@@ -35,7 +35,6 @@
 #include "BKE_particle.h"
 #include "BKE_pointcache.h"
 
-#include "ED_particle.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_capabilities.hh"
@@ -1035,7 +1034,6 @@ static void drw_particle_update_ptcache_edit(Object *object_eval,
   Scene *scene_orig = DEG_get_original(draw_ctx->scene);
   Object *object_orig = DEG_get_original(object_eval);
   if (psys->flag & PSYS_HAIR_UPDATED) {
-    PE_update_object(draw_ctx->depsgraph, scene_orig, object_orig, 0);
     psys->flag &= ~PSYS_HAIR_UPDATED;
   }
   if (edit->pathcache == nullptr) {
@@ -1054,13 +1052,8 @@ void drw_particle_update_ptcache(Object *object_eval, ParticleSystem *psys)
   if ((object_eval->mode & OB_MODE_PARTICLE_EDIT) == 0) {
     return;
   }
-  const DRWContext *draw_ctx = DRW_context_get();
-  Scene *scene_orig = DEG_get_original(draw_ctx->scene);
-  Object *object_orig = DEG_get_original(object_eval);
-  PTCacheEdit *edit = PE_create_current(draw_ctx->depsgraph, scene_orig, object_orig);
-  if (edit != nullptr) {
-    drw_particle_update_ptcache_edit(object_eval, psys, edit);
-  }
+  /* Particle editing was removed, so there is no edit cache to refresh. */
+  (void)psys;
 }
 
 ParticleDrawSource drw_particle_get_hair_source(Object *object,

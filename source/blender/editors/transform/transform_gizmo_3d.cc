@@ -52,7 +52,6 @@
 #endif
 #include "ED_grease_pencil.hh"
 #include "ED_object.hh"
-#include "ED_particle.hh"
 #include "ED_screen.hh"
 
 #include "UI_resources.hh"
@@ -919,26 +918,7 @@ static int gizmo_3d_foreach_selected(const bContext *C,
     }
   }
   else if (ob && ob->mode & OB_MODE_PARTICLE_EDIT) {
-    PTCacheEdit *edit = PE_get_current(depsgraph, scene, ob);
-    PTCacheEditPoint *point;
-    PTCacheEditKey *ek;
-    int k;
-
-    if (edit) {
-      point = edit->points;
-      for (a = 0; a < edit->totpoint; a++, point++) {
-        if (point->flag & PEP_HIDE) {
-          continue;
-        }
-
-        for (k = 0, ek = point->keys; k < point->totkey; k++, ek++) {
-          if (ek->flag & PEK_SELECT) {
-            user_fn((ek->flag & PEK_USE_WCO) ? ek->world_co : ek->co);
-            totsel++;
-          }
-        }
-      }
-    }
+    /* Particle editing was removed. */
   }
   else {
     const Main *bmain = CTX_data_main(C);

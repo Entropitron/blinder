@@ -45,7 +45,6 @@
 #ifdef WITH_SCULPT_PAINT
 #  include "ED_paint.hh"
 #endif
-#include "ED_physics.hh"
 #ifdef WITH_SCULPT_PAINT
 #  include "ED_sculpt.hh"
 #endif
@@ -80,9 +79,6 @@ static const char *object_mode_op_string(eObjectMode mode)
   if (mode == OB_MODE_TEXTURE_PAINT) {
     return "PAINT_OT_texture_paint_toggle";
   }
-  if (mode == OB_MODE_PARTICLE_EDIT) {
-    return "PARTICLE_OT_particle_edit_toggle";
-  }
   if (mode == OB_MODE_POSE) {
     return "OBJECT_OT_posemode_toggle";
   }
@@ -116,11 +112,6 @@ bool mode_compat_test(const Object *ob, eObjectMode mode)
                   OB_MODE_TEXTURE_PAINT))
       {
         return true;
-      }
-      if (mode & OB_MODE_PARTICLE_EDIT) {
-        if (ED_object_particle_edit_mode_supported(ob)) {
-          return true;
-        }
       }
       break;
     case OB_CURVES_LEGACY:
@@ -341,9 +332,9 @@ static bool ed_object_mode_generic_exit_ex(
   }
   else if (ob->mode & OB_MODE_PARTICLE_EDIT) {
     if (only_test) {
-      return true;
+      return false;
     }
-    ED_object_particle_edit_mode_exit_ex(scene, ob);
+    ob->mode &= ~OB_MODE_PARTICLE_EDIT;
   }
   else if (ob->type == OB_GREASE_PENCIL) {
     BLI_assert((ob->mode & OB_MODE_OBJECT) == 0);

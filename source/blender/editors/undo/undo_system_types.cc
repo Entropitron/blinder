@@ -18,7 +18,6 @@
 #include "ED_mball.hh"
 #include "ED_mesh.hh"
 #include "ED_paint.hh"
-#include "ED_particle.hh"
 #include "ED_pointcloud.hh"
 #ifdef WITH_SCULPT_PAINT
 #  include "ED_sculpt.hh"
@@ -56,7 +55,6 @@ void ED_undosys_type_init()
   BKE_UNDOSYS_TYPE_SCULPT = BKE_undosys_type_append(ed::sculpt_paint::undo::register_type);
 #  endif
 
-  BKE_UNDOSYS_TYPE_PARTICLE = BKE_undosys_type_append(ED_particle_undosys_type);
 
 #  ifdef WITH_SCULPT_PAINT
   BKE_UNDOSYS_TYPE_PAINTCURVE = BKE_undosys_type_append(ED_paintcurve_undosys_type);

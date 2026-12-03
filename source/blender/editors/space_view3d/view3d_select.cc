@@ -75,7 +75,6 @@
 #include "ED_mesh.hh"
 #include "ED_object.hh"
 #include "ED_outliner.hh"
-#include "ED_particle.hh"
 #include "ED_pointcloud.hh"
 #include "ED_screen.hh"
 #include "ED_select_utils.hh"
@@ -1431,10 +1430,7 @@ static bool view3d_lasso_select(bContext *C,
       }
     }
     else if (ob && (ob->mode & OB_MODE_PARTICLE_EDIT)) {
-      changed_multi |= PE_lasso_select(C,
-                                       reinterpret_cast<const int (*)[2]>(mcoords.data()),
-                                       mcoords.size(),
-                                       sel_op) != OPERATOR_CANCELLED;
+      /* Particle editing was removed. */
     }
     else if (ob &&
              ((ob->mode & OB_MODE_POSE) | ((ob->mode & OB_MODE_WEIGHT_PAINT) &&
@@ -3634,7 +3630,7 @@ static wmOperatorStatus view3d_select_exec(bContext *C, wmOperator *op)
     }
   }
   else if (obact && obact->mode & OB_MODE_PARTICLE_EDIT) {
-    changed = PE_mouse_particles(C, mval, params);
+    /* Particle editing was removed. */
   }
   else if (obact && BKE_paint_select_face_test(obact)) {
     changed = paintface_mouse_select(C, mval, params, obact);
@@ -4693,7 +4689,7 @@ static wmOperatorStatus view3d_box_select_exec(bContext *C, wmOperator *op)
       }
     }
     else if (vc.obact && vc.obact->mode & OB_MODE_PARTICLE_EDIT) {
-      changed_multi = PE_box_select(C, &rect, sel_op);
+      /* Particle editing was removed. */
     }
     else if (vc.obact && ((vc.obact->mode & OB_MODE_POSE) ||
                           ((vc.obact->mode & OB_MODE_WEIGHT_PAINT) &&
@@ -5671,9 +5667,6 @@ static wmOperatorStatus view3d_circle_select_exec(bContext *C, wmOperator *op)
     FOREACH_OBJECT_IN_MODE_END;
   }
   else if (obact && (obact->mode & OB_MODE_PARTICLE_EDIT)) {
-    if (PE_circle_select(C, wm_userdata, sel_op, mval, float(radius))) {
-      return OPERATOR_FINISHED;
-    }
     return OPERATOR_CANCELLED;
   }
   else if (obact && obact->mode & OB_MODE_SCULPT) {
