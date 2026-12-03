@@ -484,3 +484,295 @@ jobs:
             /tmp/verify-reloc/blinder-5.3.0-ci-linux-x64/blinder
           env -i PATH=/usr/bin:/bin HOME=/tmp python3 tests/blinder/usd_stack_test.py --require-full \
             /tmp/verify-reloc/blinder-5.3.0-ci-linux-x64/blinder
+
+  macos-arm64-agent:
+    name: macOS arm64 (blinder_agent_full)
+    # Standard GitHub-hosted Apple Silicon (macos-15): 3-core M1, 7 GB RAM.
+    # Larger labels (macos-15-xlarge) are paid runners and are not used here.
+    runs-on: macos-15
+    timeout-minutes: 180
+    env:
+      # Hosted macOS runners expose a paravirtual Metal GPU. Cycles AUTO would
+      # pick it and compile Metal kernels in every test process.
+      BLINDER_DISABLE_GPU: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          lfs: false
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Compute prebuilt install cache key
+        id: bin-key
+        run: |
+          set -euo pipefail
+          # Hash LFS pointers before any `git lfs pull`. Save reuses this exact
+          # key so the post-pull file bytes cannot change the cache key.
+          echo "key=blinder-install-macos-arm64-full-v1-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml', 'build_files/blinder/rebuild_embree_without_sycl.sh') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore prebuilt Blinder install
+        id: cache-bin
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: install_agent
+          key: ${{ steps.bin-key.outputs.key }}
+
+      # install_agent/blinder is linked with CMAKE_INSTALL_RPATH=@loader_path/lib
+      # (build_files/cmake/platform/platform_apple.cmake, headless branch).
+      # ninja install copies the precompiled dylibs from lib/macos_arm64 into
+      # install_agent/lib. The cached tree is self-contained.
+
+      - name: Free disk space for precompiled libraries and the build tree
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          # The hosted image fills most of its 14 GB SSD with simulators.
+          sudo rm -rf /Library/Developer/CoreSimulator || true
+          rm -rf "$HOME/Library/Developer/CoreSimulator" || true
+          df -h /
+
+      - name: Install build tools
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          # Xcode's clang is the compiler. CMake, Ninja, and ccache are the
+          # same generators the Linux job uses; no extra CMake options.
+          brew list cmake >/dev/null 2>&1 || brew install cmake
+          brew list ninja >/dev/null 2>&1 || brew install ninja
+          brew list ccache >/dev/null 2>&1 || brew install ccache
+          brew list git-lfs >/dev/null 2>&1 || brew install git-lfs
+          cmake --version
+          ninja --version
+          ccache --version
+          clang --version
+
+      - name: Fetch Git LFS datafiles
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # macOS base64 wraps lines; GitHub smart HTTP expects one basic header.
+          basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::${basic_auth}"
+          git config --local http.extraheader "AUTHORIZATION: basic ${basic_auth}"
+          git lfs install
+          git lfs pull
+          git config --local --unset-all http.extraheader
+
+      - name: Restore precompiled macOS arm64 libraries cache
+        id: cache-macos-libs
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: lib/macos_arm64
+          key: blinder-lib-macos-arm64-v5.3-1
+          # A prefix hit is not an exact cache-hit. Keep that tree instead of
+          # cloning again when the library host refuses the request.
+          restore-keys: |
+            blinder-lib-macos-arm64-v5.3-
+
+      - name: Fetch precompiled macOS arm64 libraries (if not cached)
+        if: steps.cache-bin.outputs.cache-hit != 'true' && steps.cache-macos-libs.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          # .gitmodules: lib/macos_arm64 -> lib-macos_arm64.git, branch blender-v5.3-release.
+          # platform_apple.cmake requires ${LIBDIR}/.git, so the clone stays a git checkout.
+          if [ -d lib/macos_arm64 ] && [ -n "$(ls -A lib/macos_arm64)" ]; then
+            echo "Restored an earlier library cache; leaving it in place."
+            test -e lib/macos_arm64/.git
+            exit 0
+          fi
+          rm -rf lib/macos_arm64
+          git clone --depth 1 --branch blender-v5.3-release \
+            https://projects.blender.org/blender/lib-macos_arm64.git lib/macos_arm64 || \
+          git clone --depth 1 --branch main \
+            https://projects.blender.org/blender/lib-macos_arm64.git lib/macos_arm64
+          test -e lib/macos_arm64/.git
+          rm -rf lib/macos_arm64/.git/lfs/objects
+          df -h /
+
+      - name: Save precompiled macOS arm64 libraries cache
+        if: steps.cache-bin.outputs.cache-hit != 'true' && steps.cache-macos-libs.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: lib/macos_arm64
+          key: blinder-lib-macos-arm64-v5.3-1
+
+      - name: Restore ccache
+        id: cache-ccache
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ccache
+          key: blinder-ccache-macos-arm64-full-${{ github.sha }}
+          restore-keys: |
+            blinder-ccache-macos-arm64-full-
+
+      - name: Configure, build, and install Blinder (full USD/glTF/Cycles preset)
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        env:
+          CCACHE_MAXSIZE: 4G
+        run: |
+          set -euo pipefail
+          cmake -G Ninja -S . -B build_agent \
+            -C build_files/cmake/config/blinder_agent_full.cmake \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DWITH_INSTALL_PORTABLE=ON \
+            -DWITH_PYTHON_INSTALL=ON \
+            -DCMAKE_INSTALL_PREFIX="$PWD/install_agent" \
+            -DCMAKE_BUILD_TYPE=Release
+          # Hosted M1 runners have 7 GB RAM. Two compile jobs stay under that.
+          ninja -C build_agent -j 2
+          ninja -C build_agent install
+          ccache -s
+          test -x "$PWD/install_agent/blinder"
+          test -d "$PWD/install_agent/lib"
+
+      - name: Save ccache
+        if: ${{ !cancelled() && steps.cache-bin.outputs.cache-hit != 'true' && steps.cache-ccache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ccache
+          key: blinder-ccache-macos-arm64-full-${{ github.sha }}
+
+      - name: Save prebuilt Blinder install
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: install_agent
+          key: ${{ steps.bin-key.outputs.key }}
+
+      - name: Sync PR scripts into the cached install
+        if: steps.cache-bin.outputs.cache-hit == 'true'
+        run: |
+          python3 - <<'PY'
+          import os
+          import shutil
+          import sys
+          from pathlib import Path
+
+          root = Path("install_agent")
+          versions = sorted(
+              p for p in root.iterdir()
+              if p.is_dir() and p.name == "resources" and (p / "scripts").is_dir()
+          )
+          if len(versions) != 1:
+              sys.exit(f"expected one resources/ scripts directory under install_agent, found {versions}")
+          src = Path("scripts")
+          dst = versions[0] / "scripts"
+          if not (root / "blinder").is_file() or not (root / "lib").is_dir():
+              sys.exit("cached install_agent is missing blinder or lib/ (@loader_path/lib)")
+
+          # Matches source/creator/CMakeLists.txt install(DIRECTORY scripts):
+          # site/ is excluded (sitecustomize.py goes to the bundled site-packages
+          # when WITH_PYTHON_INSTALL=ON), freestyle/ is excluded because
+          # blinder_agent.cmake sets WITH_FREESTYLE=OFF, and the bl_pkg dev
+          # tree is excluded. addons_core/cycles is NOT in scripts/; ninja
+          # install copies it from intern/cycles via delayed_install, so a
+          # cache hit must keep the generated addon.
+          exclude_dir_names = {".git", ".gitea", ".github", "__pycache__", "site"}
+          exclude_rels = {
+              Path("freestyle"),
+              Path("addons_core/bl_pkg/tests"),
+              Path("addons_core/bl_pkg/example_extension"),
+          }
+          exclude_files = {
+              Path(".gitignore"),
+              Path(".arcconfig"),
+              Path("addons_core/bl_pkg/Makefile"),
+          }
+          protect_roots = (
+              Path("addons_core/cycles"),
+              Path("addons_core/hydra_cycles"),
+          )
+
+          def rel_of(path: Path) -> Path:
+              return path if path != Path(".") else Path()
+
+          def ignored(rel: Path) -> bool:
+              if not rel.parts:
+                  return False
+              if any(part in exclude_dir_names for part in rel.parts):
+                  return True
+              if rel.suffix == ".pyc" or rel.name.endswith(".pyc"):
+                  return True
+              if rel in exclude_files:
+                  return True
+              return any(rel == ex or ex in rel.parents for ex in exclude_rels)
+
+          def protected(rel: Path) -> bool:
+              return any(rel == root or root in rel.parents for root in protect_roots)
+
+          copied_files: set[Path] = set()
+          copied_dirs: set[Path] = {Path()}
+          for dirpath, dirnames, filenames in os.walk(src):
+              rel_dir = Path(dirpath).relative_to(src)
+              if rel_dir == Path("."):
+                  rel_dir = Path()
+              dirnames[:] = [name for name in dirnames if not ignored(rel_dir / name)]
+              if ignored(rel_dir):
+                  dirnames.clear()
+                  continue
+              target_dir = dst / rel_dir
+              target_dir.mkdir(parents=True, exist_ok=True)
+              copied_dirs.add(rel_dir)
+              for name in filenames:
+                  rel = rel_dir / name
+                  if ignored(rel):
+                      continue
+                  shutil.copy2(src / rel, target_dir / name)
+                  copied_files.add(rel)
+
+          for dirpath, dirnames, filenames in os.walk(dst, topdown=False):
+              rel_dir = Path(dirpath).relative_to(dst)
+              if rel_dir == Path("."):
+                  rel_dir = Path()
+              for name in filenames:
+                  rel = rel_dir / name
+                  if rel in copied_files or protected(rel):
+                      continue
+                  (dst / rel).unlink()
+              if rel_dir.parts and rel_dir not in copied_dirs and not protected(rel_dir):
+                  try:
+                      dirpath_p = Path(dirpath)
+                      dirpath_p.rmdir()
+                  except OSError:
+                      pass
+          print(f"synced {len(copied_files)} scripts into {dst}")
+          PY
+
+      - name: Run Blinder test suites in parallel
+        run: |
+          python3 tests/blinder/run_suite.py --jobs 2 \
+            --blinder "$PWD/install_agent/blinder" \
+            tests/blinder/package_release_test.py \
+            tests/blinder/smoke_test.py \
+            tests/blinder/pipeline_lock_test.py \
+            tests/blinder/worker_test.py \
+            tests/blinder/phase3_test.py \
+            tests/blinder/phase4_test.py \
+            tests/blinder/textures_test.py \
+            tests/blinder/phase5_test.py \
+            tests/blinder/mcp_test.py \
+            tests/blinder/cli_client_test.py \
+            tests/blinder/report_test.py \
+            tests/blinder/agent_eyes_test.py \
+            tests/blinder/nodes_test.py \
+            tests/blinder/scene_ir_test.py \
+            tests/blinder/generators_test.py \
+            tests/blinder/optimize_test.py \
+            tests/blinder/usd_anim_test.py \
+            tests/blinder/lighting_test.py \
+            tests/blinder/rigging_test.py \
+            tests/blinder/boolean_test.py \
+            tests/blinder/benchmark_suite.py \
+            tests/blinder/agent_e2e_test.py \
+            tests/blinder/usd_stack_test.py:--require-full
+
+      - name: Run Blinder performance profile
+        run: |
+          python3 tests/blinder/perf_profile.py "$PWD/install_agent/blinder"
