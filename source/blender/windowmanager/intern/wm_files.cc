@@ -1006,9 +1006,9 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
   {
     BKE_reportf(bf_reports->reports,
                 RPT_WARNING,
-                "Proxies have been removed from Blender (%d proxies were automatically converted "
+                "Proxies have been removed from Blinder (%d proxies were automatically converted "
                 "to library overrides, %d proxies could not be converted and were cleared). "
-                "Consider re-saving any library .blend file with the newest Blender version",
+                "Consider re-saving any library .blend file with the newest Blinder version",
                 bf_reports->count.proxies_to_lib_overrides_success,
                 bf_reports->count.proxies_to_lib_overrides_failures);
   }
@@ -1031,7 +1031,7 @@ static void file_read_reports_finalize(BlendFileReadReport *bf_reports)
         bf_reports->reports,
         RPT_WARNING,
         "Loaded a pre-2.50 blend file, animation data has not been loaded. Open & save the file "
-        "with Blender v4.5 to convert animation data.");
+        "with Blinder v4.5 to convert animation data.");
   }
 }
 
@@ -2711,7 +2711,7 @@ static wmOperatorStatus wm_homefile_write_invoke(bContext *C,
     return WM_operator_confirm_ex(C,
                                   op,
                                   IFACE_("Overwrite Startup File"),
-                                  IFACE_("Blender will start next time as it is now."),
+                                  IFACE_("Blinder will start next time as it is now."),
                                   IFACE_("Overwrite"),
                                   ui::AlertIcon::Question,
                                   false);
@@ -2936,7 +2936,7 @@ static wmOperatorStatus wm_userpref_read_invoke(bContext *C,
                         IFACE_(display_name));
   }
   else {
-    title = IFACE_("Load Factory Blender Preferences");
+    title = IFACE_("Load Factory Blinder Preferences");
   }
 
   return WM_operator_confirm_ex(
@@ -4772,7 +4772,7 @@ void wm_test_foreign_file_warning(bContext *C)
     CTX_wm_window_set(C, win);
     alert(C,
           RPT_("Unable to Load File"),
-          RPT_("The file is not a valid Blender file."),
+          RPT_("The file is not a valid Blinder file."),
           ui::AlertIcon::Error,
           false);
 
@@ -4814,10 +4814,10 @@ static void file_overwrite_detailed_info_show(ui::Layout &parent_layout, Main *b
     char message_line1[256];
     char message_line2[256];
     SNPRINTF(message_line1,
-             RPT_("This file was saved by a newer version of Blender (%s)."),
+             RPT_("This file was saved by a newer version of Blinder (%s)."),
              writer_ver_str);
     SNPRINTF(message_line2,
-             RPT_("Saving it with this Blender (%s) may cause loss of data."),
+             RPT_("Saving it with this Blinder (%s) may cause loss of data."),
              current_ver_str);
     layout.label(message_line1, ICON_NONE);
     layout.label(message_line2, ICON_NONE);
@@ -4828,7 +4828,7 @@ static void file_overwrite_detailed_info_show(ui::Layout &parent_layout, Main *b
       layout.separator(1.4f);
     }
 
-    layout.label(RPT_("This file is managed by the Blender asset system. It can only be"),
+    layout.label(RPT_("This file is managed by the Blinder asset system. It can only be"),
                  ICON_NONE);
     layout.label(RPT_("saved as a new, regular file."), ICON_NONE);
   }
@@ -4941,11 +4941,11 @@ static ui::Block *block_create_save_file_overwrite_dialog(bContext *C, ARegion *
                  ICON_NONE,
                  true,
                  false);
-      uiItemL_ex(&layout, RPT_("with an older Blender version?"), ICON_NONE, true, false);
+      uiItemL_ex(&layout, RPT_("with an older Blinder version?"), ICON_NONE, true, false);
     }
     else {
       uiItemL_ex(
-          &layout, RPT_("Overwrite file with an older Blender version?"), ICON_NONE, true, false);
+          &layout, RPT_("Overwrite file with an older Blinder version?"), ICON_NONE, true, false);
     }
   }
   else if (bmain->is_asset_edit_file) {

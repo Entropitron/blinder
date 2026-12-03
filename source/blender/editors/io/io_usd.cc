@@ -400,7 +400,7 @@ static void wm_usd_export_draw(bContext *C, wmOperator *op)
       sub->prop(ptr, "incremental_frames", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     }
 
-    sub = &col->column(true, IFACE_("Blender Data"));
+    sub = &col->column(true, IFACE_("Blinder Data"));
     sub->prop(ptr, "export_custom_properties", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     ui::Layout *props_col = &sub->column(true);
     props_col->prop(ptr, "custom_properties_namespace", UI_ITEM_NONE, std::nullopt, ICON_NONE);
