@@ -509,7 +509,7 @@ jobs:
           set -euo pipefail
           # Hash LFS pointers before any `git lfs pull`. Save reuses this exact
           # key so the post-pull file bytes cannot change the cache key.
-          echo "key=blinder-install-macos-arm64-full-v1-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml', 'build_files/blinder/rebuild_embree_without_sycl.sh') }}" >> "$GITHUB_OUTPUT"
+          echo "key=blinder-install-macos-arm64-full-v1-${{ hashFiles('CMakeLists.txt', 'build_files/cmake/**', 'source/**', 'intern/**', 'extern/**', 'release/datafiles/**', '.github/workflows/blinder-agent.yml', 'build_files/blinder/rebuild_embree_without_sycl.sh', 'build_files/blinder/bundle_macos_rpath_dylibs.py') }}" >> "$GITHUB_OUTPUT"
 
       - name: Restore prebuilt Blinder install
         id: cache-bin
@@ -637,6 +637,14 @@ jobs:
         with:
           path: ~/.cache/ccache
           key: blinder-ccache-macos-arm64-full-${{ github.sha }}
+
+      - name: Bundle precompiled dylibs the install step did not copy
+        if: steps.cache-bin.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          python3 build_files/blinder/bundle_macos_rpath_dylibs.py \
+            "$PWD/install_agent" "$PWD/lib/macos_arm64"
+          test -e "$PWD/install_agent/lib/libopenvdb.dylib"
 
       - name: Save prebuilt Blinder install
         if: steps.cache-bin.outputs.cache-hit != 'true'
