@@ -41,6 +41,7 @@
 #include "ED_markers.hh"
 #include "ED_time_scrub_ui.hh"
 
+#include "RNA_enum_types.hh"
 #include "RNA_types.hh"
 #include "UI_resources.hh"
 
