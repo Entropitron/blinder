@@ -12,14 +12,7 @@ set(INC_SYS
 )
 
 set(SRC
-  intern/SIM_mass_spring.cc
-  intern/hair_volume.cc
-  intern/implicit_blender.cc
-  intern/implicit_eigen.cc
-
-  intern/ConstrainedConjugateGradient.h
-  intern/eigen_utils.h
-  intern/implicit.h
+  intern/SIM_stub.cc
 
   SIM_mass_spring.h
 )
@@ -29,12 +22,7 @@ set(LIB
   PRIVATE bf::blenlib
   PRIVATE bf::depsgraph
   PRIVATE bf::dna
-  PRIVATE bf::functions
-  PRIVATE bf::imbuf
   PRIVATE bf::intern::guardedalloc
-  PRIVATE bf::nodes
-  PRIVATE bf::dependencies::eigen
 )
-
 
 blender_add_lib(bf_simulation "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
