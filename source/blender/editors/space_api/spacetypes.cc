@@ -38,7 +38,6 @@
 #endif
 #include "ED_lattice.hh"
 #include "ED_markers.hh"
-#include "ED_mask.hh"
 #include "ED_mball.hh"
 #include "ED_mesh.hh"
 #include "ED_node.hh"
@@ -134,7 +133,6 @@ void ED_spacetypes_init()
   ED_operatortypes_marker();
   ED_operatortypes_metaball();
   ED_operatortypes_render();
-  ED_operatortypes_mask();
   ED_operatortypes_io();
   ED_operatortypes_edutils();
 
@@ -188,7 +186,6 @@ void ED_spacemacros_init()
   ED_operatormacros_curve();
   curves::operatormacros_curves();
   pointcloud::operatormacros_pointcloud();
-  ED_operatormacros_mask();
 #ifdef WITH_SEQUENCER
   vse::ED_operatormacros_sequencer();
 #endif
@@ -233,7 +230,6 @@ void ED_spacetypes_keymap(wmKeyConfig *keyconf)
 #ifdef WITH_SCULPT_PAINT
   ED_keymap_paint(keyconf);
 #endif
-  ED_keymap_mask(keyconf);
   ED_keymap_marker(keyconf);
 #ifdef WITH_SCULPT_PAINT
   sculpt_paint::keymap_sculpt(keyconf);
