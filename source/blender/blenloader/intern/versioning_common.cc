@@ -22,6 +22,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_map.hh"
 #include "BLI_string.hh"
+#include "BLI_ustring.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_string_utf8.hh"
 
@@ -932,6 +933,36 @@ void do_versions_after_setup(Main *new_bmain,
           nmd.node_group = nullptr;
         }
       }
+    }
+  }
+}
+
+
+void version_socket_identifier_suffixes_for_dynamic_types(const ListBaseT<bNodeSocket> &sockets,
+                                                          const char *separator,
+                                                          const std::optional<int> total)
+{
+  int index = 0;
+  for (bNodeSocket &socket : sockets) {
+    if (socket.is_available()) {
+      if (char *pos = strstr(socket.identifier, separator)) {
+        /* End the identifier at the separator so that the old suffix is ignored. */
+        *pos = '\0';
+        socket.runtime->identifier_ustr = UString(socket.identifier);
+
+        if (total.has_value()) {
+          index++;
+          if (index == *total) {
+            return;
+          }
+        }
+      }
+    }
+    else {
+      /* Rename existing identifiers so that they don't conflict with the renamed one. Those will
+       * be removed after versioning code. */
+      BLI_strncat(socket.identifier, "_deprecated", sizeof(socket.identifier));
+      socket.runtime->identifier_ustr = UString(socket.identifier);
     }
   }
 }

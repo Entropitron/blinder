@@ -321,11 +321,6 @@ void *blo_do_versions_newlibadr(FileData *fd,
                                 const bool is_linked_only,
                                 const void *adr);
 
-/**
- * \note this version patch is intended for versions < 2.52.2,
- * but was initially introduced in 2.27 already.
- */
-void blo_do_version_old_trackto_to_constraints(Object *ob);
 void blo_do_versions_key_uidgen(Key *key);
 
 /**
