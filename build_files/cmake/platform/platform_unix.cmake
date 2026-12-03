@@ -380,7 +380,7 @@ if(WITH_CYCLES AND DEFINED LIBDIR)
 endif()
 
 # add_bundled_libraries for SYCL, but custom since we need to filter the files.
-if(DEFINED LIBDIR)
+if(WITH_CYCLES_DEVICE_ONEAPI AND DEFINED LIBDIR)
   if(NOT DEFINED SYCL_ROOT_DIR)
     set(SYCL_ROOT_DIR ${LIBDIR}/dpcpp)
   endif()

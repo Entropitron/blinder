@@ -86,9 +86,9 @@ endif()
 # oneAPI
 ###########################################################################
 
-if(WITH_CYCLES_DEVICE_ONEAPI OR EMBREE_SYCL_SUPPORT)
-  # Find packages for even when WITH_CYCLES_DEVICE_ONEAPI is OFF, as it's
-  # needed for linking to Embree with SYCL support.
+if(WITH_CYCLES_DEVICE_ONEAPI)
+  # The CPU Embree library is linked without the SYCL archive when the
+  # oneAPI device is off, so the SYCL runtime is not required for that build.
   find_package(SYCL)
   find_package(LevelZero)
 

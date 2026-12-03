@@ -66,7 +66,7 @@ if(EMBREE_STATIC_LIB)
     )
   endif()
 
-  if(EMBREE_SYCL_SUPPORT)
+  if(EMBREE_SYCL_SUPPORT AND WITH_CYCLES_DEVICE_ONEAPI)
     set(_embree_GPU_COMPONENTS
       embree4_sycl
       embree_rthwif
@@ -87,7 +87,7 @@ else()
   set(_embree_FIND_COMPONENTS
     embree${EMBREE_MAJOR_VERSION}
   )
-  if(EMBREE_SYCL_SUPPORT)
+  if(EMBREE_SYCL_SUPPORT AND WITH_CYCLES_DEVICE_ONEAPI)
     list(APPEND _embree_FIND_COMPONENTS
       embree4_sycl
     )

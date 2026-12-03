@@ -84,7 +84,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y -o Acquire::Retries=5 --fix-missing \
-            gcc-14 g++-14 libstdc++-14-dev \
+            gcc-14 g++-14 libstdc++-14-dev binutils \
             cmake ninja-build ccache pkg-config patchelf git-lfs mold \
             libegl-dev libgl-dev
 
@@ -110,7 +110,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-4
+          key: blinder-lib-linux-x64-v5.3-5
           # A prefix hit is not an exact cache-hit. Keep that tree and prune it
           # instead of cloning again when the library host refuses the request.
           restore-keys: |
@@ -130,6 +130,22 @@ jobs:
           git clone --depth 1 --branch main \
             https://projects.blender.org/blender/lib-linux_x64.git lib/linux_x64
           rm -rf lib/linux_x64/.git/lfs/objects
+
+      - name: Prove the Embree CPU library does not need the SYCL runtime
+        if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          embree_so="$PWD/lib/linux_x64/embree/lib/libembree4.so"
+          if [ ! -e "$embree_so" ]; then
+            echo "missing ${embree_so}; cannot prove its NEEDED entries" >&2
+            exit 1
+          fi
+          echo "NEEDED entries for ${embree_so}:"
+          readelf -d "$embree_so" | grep NEEDED || true
+          if readelf -d "$embree_so" | grep -q libsycl; then
+            echo "libembree4.so NEEDED lists libsycl; leaving dpcpp and level-zero in place" >&2
+            exit 1
+          fi
 
       - name: Prune precompiled libraries the agent build does not find
         if: steps.cache-bin.outputs.cache-hit != 'true' || steps.changes.outputs.blinder_pkg == 'true' || github.event_name != 'pull_request'
@@ -173,6 +189,8 @@ jobs:
             vulkan
             xr_openxr_sdk
             fftw3
+            dpcpp
+            level-zero
           )
           for name in "${prune[@]}"; do
             rm -rf "lib/linux_x64/${name}"
@@ -183,7 +201,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: lib/linux_x64
-          key: blinder-lib-linux-x64-v5.3-4
+          key: blinder-lib-linux-x64-v5.3-5
 
       - name: Restore USD built without volumes
         id: cache-usd
