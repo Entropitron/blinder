@@ -28,6 +28,7 @@
 
 #include "BKE_context.hh"
 #include "BKE_lib_id.hh"
+#include "BKE_library.hh"
 #include "BKE_node.hh"
 #include "BKE_screen.hh"
 
