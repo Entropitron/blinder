@@ -1122,34 +1122,18 @@ static const char *get_effector_defname(ePFieldType type)
 
 static wmOperatorStatus effector_add_exec(bContext *C, wmOperator *op)
 {
-  bool enter_editmode;
   ushort local_view_bits;
   float loc[3], rot[3];
   WM_operator_view3d_unit_defaults(C, op);
-  add_generic_get_opts(C, op, 'Z', loc, rot, nullptr, &enter_editmode, &local_view_bits, nullptr);
+  add_generic_get_opts(C, op, 'Z', loc, rot, nullptr, nullptr, &local_view_bits, nullptr);
 
   const ePFieldType type = static_cast<ePFieldType>(RNA_enum_get(op->ptr, "type"));
   float dia = RNA_float_get(op->ptr, "radius");
 
   Object *ob;
   if (type == PFIELD_GUIDE) {
-    Main *bmain = CTX_data_main(C);
-    Scene *scene = CTX_data_scene(C);
-    ob = add_type(
-        C, OB_CURVES_LEGACY, get_effector_defname(type), loc, rot, false, local_view_bits);
-
-    Curve *cu = id_cast<Curve *>(ob->data);
-    cu->flag |= CU_PATH | CU_3D;
-    editmode_enter_ex(bmain, scene, ob, 0);
-
-    float mat[4][4];
-    new_primitive_matrix(C, ob, loc, rot, nullptr, mat);
-    mul_mat3_m4_fl(mat, dia);
-    BLI_addtail(&cu->editnurb->nurbs,
-                ED_curve_add_nurbs_primitive(C, ob, mat, CU_NURBS | CU_PRIM_PATH, 1));
-    if (!enter_editmode) {
-      editmode_exit_ex(bmain, scene, ob, EM_FREEDATA);
-    }
+    BKE_report(op->reports, RPT_ERROR, "Path guides need curve editing, which was removed");
+    return OPERATOR_CANCELLED;
   }
   else {
     ob = add_type(C, OB_EMPTY, get_effector_defname(type), loc, rot, false, local_view_bits);
