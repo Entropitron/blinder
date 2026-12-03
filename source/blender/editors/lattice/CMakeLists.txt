@@ -11,12 +11,7 @@ set(INC_SYS
 )
 
 set(SRC
-  editlattice_select.cc
-  editlattice_tools.cc
-  editlattice_undo.cc
-  lattice_ops.cc
-
-  lattice_intern.hh
+  lattice_removed.cc
 )
 
 set(LIB
