@@ -380,7 +380,9 @@ if(WITH_CYCLES AND DEFINED LIBDIR)
 endif()
 
 # add_bundled_libraries for SYCL, but custom since we need to filter the files.
-if(DEFINED LIBDIR)
+# The agent preset leaves the oneAPI device off. CPU Embree does not need this
+# runtime, and the library checkout drops dpcpp after the CPU rebuild.
+if(WITH_CYCLES_DEVICE_ONEAPI AND DEFINED LIBDIR)
   if(NOT DEFINED SYCL_ROOT_DIR)
     set(SYCL_ROOT_DIR ${LIBDIR}/dpcpp)
   endif()
@@ -468,6 +470,11 @@ if(WITH_OPENIMAGEDENOISE)
   find_package_wrapper(OpenImageDenoise)
   set_and_warn_library_found("OpenImageDenoise" OPENIMAGEDENOISE_FOUND WITH_OPENIMAGEDENOISE)
   add_bundled_libraries(openimagedenoise/lib)
+  if(NOT WITH_CYCLES_DEVICE_ONEAPI)
+    # The SYCL denoiser device is a runtime plugin. The CPU core does not
+    # need it, and the agent package does not ship the SYCL runtime.
+    list(FILTER PLATFORM_BUNDLED_LIBRARIES EXCLUDE REGEX "OpenImageDenoise_device_sycl")
+  endif()
 endif()
 
 if(WITH_LLVM)
