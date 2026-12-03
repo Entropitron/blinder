@@ -70,7 +70,6 @@
 #ifdef WITH_GREASE_PENCIL_EDITOR
 #  include "ED_grease_pencil.hh"
 #endif
-#include "ED_mball.hh"
 #include "ED_mesh.hh"
 #include "ED_object.hh"
 #include "ED_outliner.hh"
@@ -3605,9 +3604,6 @@ static wmOperatorStatus view3d_select_exec(bContext *C, wmOperator *op)
     else if (ELEM(obedit->type, OB_CURVES_LEGACY, OB_SURF)) {
       changed = ED_curve_editnurb_select_pick(C, mval, ED_view3d_select_dist_px(), params);
     }
-    else if (obedit->type == OB_MBALL) {
-      changed = ED_mball_select_pick(C, mval, params);
-    }
     else if (obedit->type == OB_FONT) {
       changed = ED_curve_editfont_select_pick(C, mval, params);
     }
@@ -4176,6 +4172,11 @@ static bool do_mesh_box_select(const ViewContext *vc,
 
 static bool do_meta_box_select(const ViewContext *vc, const rcti *rect, const eSelectOp sel_op)
 {
+  /* Selection-buffer bits for a metaball radius or stiffness circle. */
+  constexpr uint MBALLSEL_STIFF = 1u << 30;
+  constexpr uint MBALLSEL_RADIUS = 1u << 31;
+  constexpr uint MBALLSEL_ANY = MBALLSEL_STIFF | MBALLSEL_RADIUS;
+
   Object *ob = vc->obedit;
   MetaBall *mb = id_cast<MetaBall *>(ob->data);
   MetaElem *ml;

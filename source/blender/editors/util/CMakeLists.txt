@@ -52,7 +52,6 @@ set(SRC
   ../include/ED_keyframes_keylist.hh
   ../include/ED_keyframing.hh
   ../include/ED_markers.hh
-  ../include/ED_mball.hh
   ../include/ED_mesh.hh
   ../include/ED_node.hh
   ../include/ED_node_c.hh

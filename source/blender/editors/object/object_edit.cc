@@ -80,7 +80,6 @@
 #endif
 #include "ED_image.hh"
 #include "ED_keyframes_keylist.hh"
-#include "ED_mball.hh"
 #include "ED_mesh.hh"
 #include "ED_object.hh"
 #include "ED_outliner.hh"
@@ -745,14 +744,6 @@ static bool editmode_load_free_ex(Main *bmain,
     const MetaBall *mb = id_cast<const MetaBall *>(obedit->data);
     if (mb->editelems == nullptr) {
       return false;
-    }
-
-    if (load_data) {
-      ED_mball_editmball_load(obedit);
-    }
-
-    if (free_data) {
-      ED_mball_editmball_free(obedit);
     }
   }
   else if (ELEM(obedit->type, OB_CURVES, OB_GREASE_PENCIL, OB_POINTCLOUD)) {
