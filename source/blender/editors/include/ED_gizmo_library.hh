@@ -23,18 +23,18 @@ namespace ed::transform {
 struct SnapObjectContext;
 }
 
-/* initialize gizmos */
-void ED_gizmotypes_arrow_3d();
-void ED_gizmotypes_button_2d();
-void ED_gizmotypes_cage_2d();
-void ED_gizmotypes_cage_3d();
-void ED_gizmotypes_dial_3d();
-void ED_gizmotypes_move_3d();
-void ED_gizmotypes_facemap_3d();
+/* The built-in gizmo shapes were removed. Registration is a no-op. */
+inline void ED_gizmotypes_arrow_3d() {}
+inline void ED_gizmotypes_button_2d() {}
+inline void ED_gizmotypes_cage_2d() {}
+inline void ED_gizmotypes_cage_3d() {}
+inline void ED_gizmotypes_dial_3d() {}
+inline void ED_gizmotypes_move_3d() {}
+inline void ED_gizmotypes_facemap_3d() {}
 void ED_gizmotypes_preselect_3d();
-void ED_gizmotypes_primitive_3d();
-void ED_gizmotypes_blank_3d();
-void ED_gizmotypes_snap_3d();
+inline void ED_gizmotypes_primitive_3d() {}
+inline void ED_gizmotypes_blank_3d() {}
+inline void ED_gizmotypes_snap_3d() {}
 
 /* -------------------------------------------------------------------- */
 /* Shape Presets
@@ -44,19 +44,32 @@ void ED_gizmotypes_snap_3d();
 
 /* `gizmo_library_presets.cc` */
 
-void ED_gizmo_draw_preset_box(const wmGizmo *gz, const float mat[4][4], int select_id);
-void ED_gizmo_draw_preset_arrow(const wmGizmo *gz, const float mat[4][4], int axis, int select_id);
-void ED_gizmo_draw_preset_circle(const wmGizmo *gz,
-                                 const float mat[4][4],
-                                 int axis,
-                                 int select_id);
+inline void ED_gizmo_draw_preset_box(const wmGizmo * /*gz*/,
+                                     const float /*mat*/[4][4],
+                                     int /*select_id*/)
+{
+}
+inline void ED_gizmo_draw_preset_arrow(const wmGizmo * /*gz*/,
+                                       const float /*mat*/[4][4],
+                                       int /*axis*/,
+                                       int /*select_id*/)
+{
+}
+inline void ED_gizmo_draw_preset_circle(const wmGizmo * /*gz*/,
+                                        const float /*mat*/[4][4],
+                                        int /*axis*/,
+                                        int /*select_id*/)
+{
+}
 
 /* -------------------------------------------------------------------- */
 /* 2D Button Gizmo */
 
 /* `button2d_gizmo.cc` */
 
-void ED_gizmo_button2d_group_background(const bContext *C, wmGizmoGroup *gzgroup);
+inline void ED_gizmo_button2d_group_background(const bContext * /*C*/, wmGizmoGroup * /*gzgroup*/)
+{
+}
 
 /* -------------------------------------------------------------------- */
 /* 3D Arrow Gizmo */
@@ -89,18 +102,18 @@ enum {
  *
  * \note Needs to be called before #WM_gizmo_target_property_def_rna!
  */
-void ED_gizmo_arrow3d_set_ui_range(wmGizmo *gz, float min, float max);
+inline void ED_gizmo_arrow3d_set_ui_range(wmGizmo * /*gz*/, float /*min*/, float /*max*/) {}
 /**
  * Define a custom factor for arrow min/max distance.
  *
  * \note Needs to be called before #WM_gizmo_target_property_def_rna!
  */
-void ED_gizmo_arrow3d_set_range_fac(wmGizmo *gz, float range_fac);
+inline void ED_gizmo_arrow3d_set_range_fac(wmGizmo * /*gz*/, float /*range_fac*/) {}
 
 /**
  * Reset the offset of the arrow gizmo.
  */
-void ED_gizmo_arrow3d_reset_offset(wmGizmo *gz);
+inline void ED_gizmo_arrow3d_reset_offset(wmGizmo * /*gz*/) {}
 
 /* -------------------------------------------------------------------- */
 /* Cage Gizmo */
@@ -255,17 +268,38 @@ enum {
 
 /* `snap3d_gizmo.cc` */
 
-ed::transform::SnapObjectContext *ED_gizmotypes_snap_3d_context_ensure(Scene *scene, wmGizmo *gz);
+inline ed::transform::SnapObjectContext *ED_gizmotypes_snap_3d_context_ensure(Scene * /*scene*/,
+                                                                              wmGizmo * /*gz*/)
+{
+  return nullptr;
+}
 
-void ED_gizmotypes_snap_3d_flag_set(wmGizmo *gz, int flag);
+inline void ED_gizmotypes_snap_3d_flag_set(wmGizmo * /*gz*/, int /*flag*/) {}
 
-bool ED_gizmotypes_snap_3d_is_enabled(const wmGizmo *gz);
+inline bool ED_gizmotypes_snap_3d_is_enabled(const wmGizmo * /*gz*/)
+{
+  return false;
+}
 
-void ED_gizmotypes_snap_3d_data_get(const bContext *C,
-                                    wmGizmo *gz,
-                                    float r_loc[3],
-                                    float r_nor[3],
-                                    int r_elem_index[3],
-                                    eSnapMode *r_snap_elem);
+inline void ED_gizmotypes_snap_3d_data_get(const bContext * /*C*/,
+                                           wmGizmo * /*gz*/,
+                                           float r_loc[3],
+                                           float r_nor[3],
+                                           int r_elem_index[3],
+                                           eSnapMode *r_snap_elem)
+{
+  if (r_loc) {
+    r_loc[0] = r_loc[1] = r_loc[2] = 0.0f;
+  }
+  if (r_nor) {
+    r_nor[0] = r_nor[1] = r_nor[2] = 0.0f;
+  }
+  if (r_elem_index) {
+    r_elem_index[0] = r_elem_index[1] = r_elem_index[2] = -1;
+  }
+  if (r_snap_elem) {
+    *r_snap_elem = SCE_SNAP_TO_NONE;
+  }
+}
 
 }  // namespace blender
