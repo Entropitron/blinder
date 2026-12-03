@@ -27,8 +27,11 @@
 #include "BLI_set.hh"
 #include "BLI_string_utf8.hh"
 
+#include "BKE_colortools.hh"
 #include "BKE_context.hh"
 #include "BKE_image.hh"
+#include "BKE_image_save.hh"
+#include "BKE_library.hh"
 #include "BKE_main.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
@@ -39,6 +42,8 @@
 #include "ED_image.hh"
 #include "ED_screen.hh"
 #include "ED_space_api.hh"
+
+#include "UI_interface_c.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -519,6 +524,45 @@ float ED_space_image_increment_snap_value(int /*grid_dimensions*/,
 std::array<const char *, 4> ED_image_buttons_contexts(const bContext * /*C*/)
 {
   return {nullptr};
+}
+
+
+void ED_space_image_paint_update(Main * /*bmain*/, wmWindowManager * /*wm*/, Scene * /*scene*/) {}
+
+void uiTemplateImage(ui::Layout * /*layout*/,
+                     bContext * /*C*/,
+                     PointerRNA * /*ptr*/,
+                     StringRefNull /*propname*/,
+                     PointerRNA * /*userptr*/,
+                     bool /*compact*/,
+                     bool /*multiview*/)
+{
+}
+void uiTemplateImageSettings(ui::Layout * /*layout*/,
+                             bContext * /*C*/,
+                             PointerRNA * /*imfptr*/,
+                             bool /*color_management*/,
+                             const char * /*panel_idname*/)
+{
+}
+void uiTemplateImageStereo3d(ui::Layout * /*layout*/, PointerRNA * /*stereo3d_format_ptr*/) {}
+void uiTemplateImageViews(ui::Layout * /*layout*/, PointerRNA * /*imaptr*/) {}
+void uiTemplateImageFormatViews(ui::Layout * /*layout*/,
+                                PointerRNA * /*imfptr*/,
+                                PointerRNA * /*ptr*/)
+{
+}
+void uiTemplateImageLayers(ui::Layout * /*layout*/,
+                           bContext * /*C*/,
+                           Image * /*ima*/,
+                           ImageUser * /*iuser*/)
+{
+}
+void uiTemplateImageInfo(ui::Layout * /*layout*/,
+                         bContext * /*C*/,
+                         Image * /*ima*/,
+                         ImageUser * /*iuser*/)
+{
 }
 
 }  // namespace blender
