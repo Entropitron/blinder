@@ -39,7 +39,6 @@
 #include "ED_gizmo_library.hh"
 #include "ED_gizmo_utils.hh"
 #include "ED_image.hh"
-#include "ED_mask.hh"
 #include "ED_screen.hh"
 #include "ED_uvedit.hh"
 
@@ -259,12 +258,9 @@ static bool gizmo2d_calc_bounds(const bContext *C, float *r_center, float *r_min
         }
         break;
       }
-      case SI_MODE_MASK: {
-        if (ED_mask_selected_minmax(C, r_min, r_max, false, false)) {
-          has_select = true;
-        }
+      case SI_MODE_MASK:
+        /* Mask editing was removed. */
         break;
-      }
       default:
         break;
     }
@@ -419,8 +415,9 @@ static bool gizmo2d_calc_transform_pivot(const bContext *C,
             *bmain, sima, scene, view_layer, r_pivot, sima->around, &has_select);
         break;
       case SI_MODE_MASK:
-        ED_mask_center_from_pivot_ex(
-            C, area, sima->around, handles_as_knot_selected_only, r_pivot, &has_select);
+        /* Mask editing was removed. */
+        (void)handles_as_knot_selected_only;
+        r_pivot[0] = r_pivot[1] = 0.0f;
         break;
       default:
         break;
