@@ -349,17 +349,17 @@ else()
     target_link_libraries(blinder PRIVATE blender_cpu_check)
   endif()
   if(WIN32)
-    add_executable(blender-launcher WIN32
+    add_executable(blinder-launcher WIN32
       blender_launcher_win32.c
       ${CMAKE_SOURCE_DIR}/release/windows/icons/winblender.rc
     )
     if(NOT WITH_WINDOWS_EXTERNAL_MANIFEST)
-      target_sources(blender-launcher PRIVATE
+      target_sources(blinder-launcher PRIVATE
         ${CMAKE_BINARY_DIR}/blender.exe.manifest
       )
     endif()
-    target_compile_definitions(blender-launcher PRIVATE -D_UNICODE -DUNICODE)
-    target_link_libraries(blender-launcher Pathcch.lib)
+    target_compile_definitions(blinder-launcher PRIVATE -D_UNICODE -DUNICODE)
+    target_link_libraries(blinder-launcher Pathcch.lib)
   endif()
   # Blinder: the file people run is `blinder`. The CMake target stays
   # `blinder` so in-tree references keep working. The Python-module
@@ -893,7 +893,7 @@ if(UNIX AND NOT APPLE)
     elseif(EXISTS ${LIBDIR})
       install(
         PROGRAMS
-        ${CMAKE_SOURCE_DIR}/release/bin/blender-launcher
+        ${CMAKE_SOURCE_DIR}/release/bin/blinder-launcher
         DESTINATION "."
       )
     endif()
@@ -1157,7 +1157,7 @@ elseif(WIN32)
     install(
       FILES ${CMAKE_BINARY_DIR}/blender.exe.manifest
       DESTINATION "."
-      RENAME blender-launcher.exe.manifest
+      RENAME blinder-launcher.exe.manifest
     )
   endif()
   windows_install_shared_manifest(
@@ -2262,7 +2262,7 @@ endif()
 if(WIN32 AND NOT WITH_PYTHON_MODULE)
   set(BLENDER_BIN "blinder.exe")
   install(
-    TARGETS blinder blender-launcher
+    TARGETS blinder blinder-launcher
     COMPONENT Blender
     DESTINATION "."
   )

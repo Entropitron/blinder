@@ -38,7 +38,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
     find_program(CUDA_HOST_COMPILER cl.exe)
   endif()
 else()
-  if(WITH_BLENDER)
+  if(WITH_BLINDER)
     if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 19.44.35216) # MSVC 2022 17.14.14
       message(FATAL_ERROR
         "Compiler is unsupported, MSVC 2022 17.14.14 or newer is required for building blender."
@@ -70,7 +70,7 @@ if(CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64")
   endif()
 endif()
 
-if(WITH_BLENDER AND NOT WITH_PYTHON_MODULE)
+if(WITH_BLINDER AND NOT WITH_PYTHON_MODULE)
   set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT blender)
 endif()
 

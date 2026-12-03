@@ -4,7 +4,7 @@
 
 # ######## Global feature set settings ########
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/config/blender_release.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/config/blinder_agent_full.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/blender_common.cmake")
 
 message(STATUS "Building in Rocky 8 Linux 64bit environment")
