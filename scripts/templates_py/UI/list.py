@@ -30,8 +30,6 @@ class MESH_UL_mylist(bpy.types.UIList):
         #   VGROUP_EMPTY.
         # * The second one is for reordering, it must return a list containing the new indices of the items (which
         #   gives us a mapping org_idx -> new_idx).
-        # Please note that the default `UI_UL_list` defines helper functions for common tasks
-        # (see its doc for more info).
         # If you do not make filtering and/or ordering, return empty list(s)
         # (this will be more efficient than returning full lists doing nothing!).
 

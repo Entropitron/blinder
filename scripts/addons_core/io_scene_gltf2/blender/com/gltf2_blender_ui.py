@@ -42,11 +42,6 @@ class NODE_OT_GLTF_SETTINGS(bpy.types.Operator):
         new_node.node_tree = bpy.data.node_groups[my_group.name]
         return {"FINISHED"}
 
-
-def add_gltf_settings_to_menu(self, context):
-    if bpy.context.preferences.addons['io_scene_gltf2'].preferences.settings_node_ui is True:
-        self.layout.operator("node.gltf_settings_node_operator")
-
 ################################### KHR_materials_variants ####################
 
 # Global UI panel
@@ -72,25 +67,6 @@ class gltf2_KHR_materials_variants_variant(bpy.types.PropertyGroup):
 class SCENE_UL_gltf2_variants(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         layout.prop(item, "name", text="", emboss=False)
-
-    def filter_items(self, _context, data, property):
-        attributes = getattr(data, property)
-        flags = []
-        indices = [i for i in range(len(attributes))]
-
-        # Filtering by name
-        if self.filter_name:
-            flags = bpy.types.UI_UL_list.filter_items_by_name(
-                self.filter_name, self.bitflag_filter_item, attributes, "name", reverse=self.use_filter_invert,
-            )
-        if not flags:
-            flags = [self.bitflag_filter_item] * len(attributes)
-
-        # Reorder by name.
-        if self.use_filter_sort_alpha:
-            indices = bpy.types.UI_UL_list.sort_items_by_name(attributes, "name")
-
-        return flags, indices
 
 
 class SCENE_PT_gltf2_variants(bpy.types.Panel):
@@ -551,25 +527,6 @@ class SCENE_UL_gltf2_animation_track(bpy.types.UIList):
         op = row.operator("scene.gltf2_animation_apply", text='', icon=icon)
         op.index = index
 
-    def filter_items(self, _context, data, property):
-        attributes = getattr(data, property)
-        flags = []
-        indices = [i for i in range(len(attributes))]
-
-        # Filtering by name
-        if self.filter_name:
-            flags = bpy.types.UI_UL_list.filter_items_by_name(
-                self.filter_name, self.bitflag_filter_item, attributes, "name", reverse=self.use_filter_invert,
-            )
-        if not flags:
-            flags = [self.bitflag_filter_item] * len(attributes)
-
-        # Reorder by name.
-        if self.use_filter_sort_alpha:
-            indices = bpy.types.UI_UL_list.sort_items_by_name(attributes, "name")
-
-        return flags, indices
-
 
 class SCENE_OT_gltf2_animation_apply(bpy.types.Operator):
     """Apply glTF animations"""
@@ -766,7 +723,6 @@ def export_panel_animation_action_filter(layout, operator):
 
 def register():
     bpy.utils.register_class(NODE_OT_GLTF_SETTINGS)
-    bpy.types.NODE_MT_category_shader_output.append(add_gltf_settings_to_menu)
     action_filter_register()
 
 

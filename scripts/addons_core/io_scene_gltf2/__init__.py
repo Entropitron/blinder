@@ -1962,11 +1962,6 @@ class ExportGLTF2(bpy.types.Operator, ExportGLTF2_Base, ExportHelper):
     filter_glob: StringProperty(default='*.glb', options={'HIDDEN'})
 
 
-def menu_func_export(self, context):
-    self.layout.operator(
-        ExportGLTF2.bl_idname, text=bpy.types.FileHandler.label_with_extensions('IO_FH_gltf2'))
-
-
 class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
     """Load a glTF 2.0 file"""
     bl_idname = 'import_scene.gltf'
@@ -2342,10 +2337,6 @@ class IO_FH_gltf2(bpy.types.FileHandler):
         return poll_file_object_drop(context)
 
 
-def menu_func_import(self, context):
-    self.layout.operator(ImportGLTF2.bl_idname, text=bpy.types.FileHandler.label_with_extensions("IO_FH_gltf2"))
-
-
 classes = (
     ExportGLTF2,
     ImportGLTF2,
@@ -2368,11 +2359,6 @@ def register():
     if bpy.context.preferences.addons['io_scene_gltf2'].preferences.animation_ui is True:
         blender_ui.anim_ui_register()
 
-    # add to the export / import menu
-    bpy.types.TOPBAR_MT_file_export.append(menu_func_export)
-    bpy.types.TOPBAR_MT_file_import.append(menu_func_import)
-
-
 def unregister():
     from .blender.com import gltf2_blender_ui as blender_ui
     blender_ui.unregister()
@@ -2383,9 +2369,4 @@ def unregister():
 
     for c in classes:
         bpy.utils.unregister_class(c)
-
     # bpy.utils.unregister_module(__name__)
-
-    # remove from the export / import menu
-    bpy.types.TOPBAR_MT_file_export.remove(menu_func_export)
-    bpy.types.TOPBAR_MT_file_import.remove(menu_func_import)

@@ -6,8 +6,6 @@ from __future__ import annotations
 
 import bpy
 from bpy.app.translations import contexts as i18n_contexts
-from bl_ui.utils import PresetPanel
-
 from bpy.types import Panel, Menu, UIList
 
 from bpy.app.translations import (
@@ -123,6 +121,11 @@ class VIEWLAYER_UL_aov(UIList):
         split.row().prop(item, "type", text="", emboss=False)
 
 
+class VIEWLAYER_UL_lightgroups(UIList):
+    def draw_item(self, _context, layout, _data, item, _icon, _active_data, _active_propname, _index=0):
+        layout.prop(item, "name", text="", emboss=False)
+
+
 class VIEWLAYER_MT_lightgroup_sync(Menu):
     bl_label = "Lightgroup Sync"
 
@@ -184,7 +187,7 @@ class ViewLayerLightgroupsPanelHelper:
         row = layout.row()
         col = row.column()
         col.template_list(
-            "UI_UL_list", "lightgroups", view_layer,
+            "VIEWLAYER_UL_lightgroups", "lightgroups", view_layer,
             "lightgroups", view_layer, "active_lightgroup_index", rows=3,
         )
         col = row.column()
@@ -193,43 +196,6 @@ class ViewLayerLightgroupsPanelHelper:
         sub.operator("scene.view_layer_remove_lightgroup", icon='REMOVE', text="")
         sub.separator()
         sub.menu("VIEWLAYER_MT_lightgroup_sync", icon='DOWNARROW_HLT', text="")
-
-
-class CyclesPresetPanel(PresetPanel, Panel):
-    COMPAT_ENGINES = {'CYCLES'}
-    preset_operator = "script.execute_preset"
-
-    @staticmethod
-    def post_cb(context, _filepath):
-        # Modify an arbitrary built-in scene property to force a depsgraph
-        # update, because add-on properties don't. (see #62325)
-        render = context.scene.render
-        render.filter_size = render.filter_size
-
-
-class CYCLES_PT_sampling_presets(CyclesPresetPanel):
-    bl_label = "Sampling Presets"
-    preset_subdir = "cycles/sampling"
-    preset_add_operator = "render.cycles_sampling_preset_add"
-
-
-class CYCLES_PT_viewport_sampling_presets(CyclesPresetPanel):
-    bl_label = "Viewport Sampling Presets"
-    preset_subdir = "cycles/viewport_sampling"
-    preset_add_operator = "render.cycles_viewport_sampling_preset_add"
-
-
-class CYCLES_PT_integrator_presets(CyclesPresetPanel):
-    bl_label = "Integrator Presets"
-    preset_subdir = "cycles/integrator"
-    preset_add_operator = "render.cycles_integrator_preset_add"
-
-
-class CYCLES_PT_performance_presets(CyclesPresetPanel):
-    bl_label = "Performance Presets"
-    preset_subdir = "cycles/performance"
-    preset_add_operator = "render.cycles_performance_preset_add"
-
 
 class CyclesButtonsPanel:
     bl_space_type = "PROPERTIES"
@@ -391,9 +357,6 @@ class CYCLES_RENDER_PT_sampling_viewport(CyclesButtonsPanel, Panel):
     bl_label = "Viewport"
     bl_parent_id = "CYCLES_RENDER_PT_sampling"
 
-    def draw_header_preset(self, context):
-        CYCLES_PT_viewport_sampling_presets.draw_panel_header(self.layout)
-
     def draw(self, context):
         layout = self.layout
 
@@ -474,9 +437,6 @@ class CYCLES_RENDER_PT_sampling_viewport_denoise(CyclesButtonsPanel, Panel):
 class CYCLES_RENDER_PT_sampling_render(CyclesButtonsPanel, Panel):
     bl_label = "Render"
     bl_parent_id = "CYCLES_RENDER_PT_sampling"
-
-    def draw_header_preset(self, context):
-        CYCLES_PT_sampling_presets.draw_panel_header(self.layout)
 
     def draw(self, context):
         layout = self.layout
@@ -795,9 +755,6 @@ class CYCLES_RENDER_PT_light_paths(CyclesButtonsPanel, Panel):
     bl_label = "Light Paths"
     bl_options = {'DEFAULT_CLOSED'}
 
-    def draw_header_preset(self, context):
-        CYCLES_PT_integrator_presets.draw_panel_header(self.layout)
-
     def draw(self, context):
         pass
 
@@ -1022,9 +979,6 @@ class CYCLES_RENDER_PT_film_pixel_filter(CyclesButtonsPanel, Panel):
 class CYCLES_RENDER_PT_performance(CyclesButtonsPanel, Panel):
     bl_label = "Performance"
     bl_options = {'DEFAULT_CLOSED'}
-
-    def draw_header_preset(self, context):
-        CYCLES_PT_performance_presets.draw_panel_header(self.layout)
 
     def draw(self, context):
         pass
@@ -2758,11 +2712,8 @@ def get_panels():
 
 classes = (
     VIEWLAYER_UL_aov,
+    VIEWLAYER_UL_lightgroups,
     VIEWLAYER_MT_lightgroup_sync,
-    CYCLES_PT_sampling_presets,
-    CYCLES_PT_viewport_sampling_presets,
-    CYCLES_PT_integrator_presets,
-    CYCLES_PT_performance_presets,
     CYCLES_RENDER_PT_sampling,
     CYCLES_RENDER_PT_sampling_viewport,
     CYCLES_RENDER_PT_sampling_viewport_denoise,
