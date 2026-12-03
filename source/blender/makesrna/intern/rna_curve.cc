@@ -200,7 +200,6 @@ static const EnumPropertyItem curve2d_fill_mode_items[] = {
 
 #  include "MEM_guardedalloc.h"
 
-#  include "ED_curve.hh" /* for BKE_curve_nurbs_get */
 
 namespace blender {
 

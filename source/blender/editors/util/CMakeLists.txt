@@ -32,7 +32,6 @@ set(SRC
   ../include/ED_asset_menu_utils.hh
   ../include/ED_buttons.hh
   ../include/ED_clip.hh
-  ../include/ED_curve.hh
   ../include/ED_curves.hh
   ../include/ED_curves_sculpt.hh
   ../include/ED_datafiles.h

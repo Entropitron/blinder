@@ -26,6 +26,7 @@
 
 #include "BKE_action.hh"
 #include "BKE_context.hh"
+#include "BKE_curve.hh"
 #include "BKE_deform.hh"
 #include "BKE_editmesh.hh"
 #include "BKE_layer.hh"
@@ -43,7 +44,6 @@
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
 
-#include "ED_curve.hh"
 #include "ED_mesh.hh"
 #include "ED_screen.hh"
 
@@ -232,7 +232,10 @@ static int return_editcurve_indexar(Object *obedit,
                                     int *r_indexar_num,
                                     float r_cent[3])
 {
-  ListBaseT<Nurb> *editnurb = object_editcurve_get(obedit);
+  ListBaseT<Nurb> *editnurb = BKE_curve_editNurbs_get(id_cast<Curve *>(obedit->data));
+  if (editnurb == nullptr) {
+    return 0;
+  }
   BPoint *bp;
   BezTriple *bezt;
   int *index, a, nr, indexar_num = 0;
@@ -353,8 +356,6 @@ static bool object_hook_index_array(Main *bmain,
     }
     case OB_CURVES_LEGACY:
     case OB_SURF:
-      ED_curve_editnurb_load(bmain, obedit);
-      ED_curve_editnurb_make(obedit);
       return return_editcurve_indexar(obedit, r_indexar, r_indexar_num, r_cent);
     case OB_LATTICE: {
       Lattice *lt = id_cast<Lattice *>(obedit->data);
@@ -367,7 +368,10 @@ static bool object_hook_index_array(Main *bmain,
 
 static void select_editcurve_hook(Object *obedit, HookModifierData *hmd)
 {
-  ListBaseT<Nurb> *editnurb = object_editcurve_get(obedit);
+  ListBaseT<Nurb> *editnurb = BKE_curve_editNurbs_get(id_cast<Curve *>(obedit->data));
+  if (editnurb == nullptr) {
+    return;
+  }
   BPoint *bp;
   BezTriple *bezt;
   int index = 0, a, nr = 0;

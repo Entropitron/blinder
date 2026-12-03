@@ -84,7 +84,6 @@
 #include "RNA_enum_types.hh"
 
 #include "ED_armature.hh"
-#include "ED_curve.hh"
 #ifdef WITH_GREASE_PENCIL_EDITOR
 #  include "ED_gpencil_legacy.hh"
 #  include "ED_grease_pencil.hh"
@@ -172,7 +171,11 @@ static wmOperatorStatus vertex_parent_set_exec(bContext *C, wmOperator *op)
     }
   }
   else if (ELEM(obedit->type, OB_SURF, OB_CURVES_LEGACY)) {
-    ListBaseT<Nurb> *editnurb = object_editcurve_get(obedit);
+    ListBaseT<Nurb> *editnurb = BKE_curve_editNurbs_get(id_cast<Curve *>(obedit->data));
+    if (editnurb == nullptr) {
+      BKE_report(op->reports, RPT_ERROR, "Curve editing was removed");
+      return OPERATOR_CANCELLED;
+    }
     int curr_index = 0;
     for (Nurb *nu = editnurb->first(); nu != nullptr; nu = nu->next) {
       if (nu->type == CU_BEZIER) {

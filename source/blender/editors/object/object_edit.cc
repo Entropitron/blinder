@@ -73,7 +73,6 @@
 
 #include "ED_anim_api.hh"
 #include "ED_armature.hh"
-#include "ED_curve.hh"
 #ifdef WITH_GREASE_PENCIL_EDITOR
 #  include "ED_gpencil_legacy.hh"
 #  include "ED_grease_pencil.hh"
@@ -704,12 +703,11 @@ static bool editmode_load_free_ex(Main *bmain,
       return false;
     }
 
-    if (load_data) {
-      ED_curve_editnurb_load(bmain, obedit);
-    }
-
     if (free_data) {
-      ED_curve_editnurb_free(obedit);
+      Curve *cu_free = id_cast<Curve *>(obedit->data);
+      if (cu_free->editnurb) {
+        BKE_curve_editNurb_free(cu_free);
+      }
     }
   }
   else if (obedit->type == OB_FONT) {
@@ -718,12 +716,11 @@ static bool editmode_load_free_ex(Main *bmain,
       return false;
     }
 
-    if (load_data) {
-      ED_curve_editfont_load(obedit);
-    }
-
     if (free_data) {
-      ED_curve_editfont_free(obedit);
+      Curve *cu_free = id_cast<Curve *>(obedit->data);
+      if (cu_free->editfont) {
+        BKE_curve_editfont_free(cu_free);
+      }
     }
   }
   else if (obedit->type == OB_LATTICE) {

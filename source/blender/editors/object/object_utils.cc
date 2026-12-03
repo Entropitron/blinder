@@ -29,7 +29,6 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "ED_curve.hh"
 #include "ED_object.hh" /* own include */
 
 #include "WM_api.hh"
@@ -86,14 +85,9 @@ bool calc_active_center_for_editmode(Object *obedit, const bool select_only, flo
       break;
     }
     case OB_CURVES_LEGACY:
-    case OB_SURF: {
-      Curve *cu = id_cast<Curve *>(obedit->data);
-
-      if (ED_curve_active_center(cu, r_center)) {
-        return true;
-      }
+    case OB_SURF:
+      /* Curve editing was removed. */
       break;
-    }
     case OB_MBALL: {
       MetaBall *mb = id_cast<MetaBall *>(obedit->data);
       MetaElem *ml_act = mb->lastelem;
