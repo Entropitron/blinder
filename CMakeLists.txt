@@ -297,7 +297,7 @@ Enable Legacy IK solver (only disable for development)"
 )
 option(WITH_FFTW3 "Enable FFTW3 support (Used for ocean sim, compositor glare & convolve, and audio effects)" ON)
 option(WITH_PUGIXML "Enable PugiXML support (Used for OpenImageIO, Grease Pencil SVG export)" ON)
-option(WITH_BULLET "Enable Bullet (Physics Engine)" ON)
+option(WITH_BULLET "Enable Bullet (Physics Engine)" OFF)
 option(WITH_SYSTEM_BULLET "\
 Use the system's Bullet library (currently unsupported due to missing features in upstream)"
   OFF
@@ -434,9 +434,9 @@ else()
 endif()
 
 # Modifiers
-option(WITH_MOD_FLUID "Enable Mantaflow Fluid Simulation Framework" ON)
+option(WITH_MOD_FLUID "Enable Mantaflow Fluid Simulation Framework" OFF)
 option(WITH_MOD_REMESH "Enable Remesh Modifier" ON)
-option(WITH_MOD_OCEANSIM "Enable Ocean Modifier" ON)
+option(WITH_MOD_OCEANSIM "Enable Ocean Modifier" OFF)
 
 # UV solvers.
 option(WITH_UV_SLIM "Enable the SLIM UV unwrapping solver" ON)
