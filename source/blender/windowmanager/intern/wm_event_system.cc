@@ -4591,6 +4591,11 @@ static wmWindow *wm_event_find_fileselect_root_window_from_context(const bContex
 
 void WM_event_add_fileselect(bContext *C, wmOperator *op)
 {
+  /* The file browser was removed. Operators that need a path must set it themselves. */
+  (void)C;
+  (void)op;
+  return;
+
   wmWindowManager *wm = CTX_wm_manager(C);
   wmWindow *ctx_win = CTX_wm_window(C);
 
