@@ -48,6 +48,8 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
+extern "C" const char *image_context_dir[] = {"edit_image", "edit_mask", nullptr};
+
 namespace blender {
 
 static void image_region_draw(const bContext * /*C*/, ARegion * /*region*/) {}
