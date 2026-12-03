@@ -142,8 +142,6 @@ _GUI_PRUNE_REL_PATHS = (
     "datafiles/assets/brushes",
     "scripts/presets/interface_theme",
     "scripts/presets/keyconfig",
-    "scripts/presets/tracking_camera",
-    "scripts/presets/tracking_track_color",
     "scripts/addons_core/ui_translate",
     "scripts/addons_core/pose_library",
     "scripts/addons_core/viewport_vr_preview",

@@ -337,14 +337,12 @@ jobs:
 
           # Matches source/creator/CMakeLists.txt install(DIRECTORY scripts):
           # site/ is excluded (sitecustomize.py goes to the bundled site-packages
-          # when WITH_PYTHON_INSTALL=ON), freestyle/ is excluded because
-          # blinder_agent.cmake sets WITH_FREESTYLE=OFF, and the bl_pkg dev
-          # tree is excluded. addons_core/cycles is NOT in scripts/; ninja
-          # install copies it from intern/cycles via delayed_install, so a
-          # cache hit must keep the generated addon.
+          # when WITH_PYTHON_INSTALL=ON), and the bl_pkg dev tree is excluded.
+          # addons_core/cycles is NOT in scripts/; ninja install copies it from
+          # intern/cycles via delayed_install, so a cache hit must keep the
+          # generated addon.
           exclude_dir_names = {".git", ".gitea", ".github", "__pycache__", "site"}
           exclude_rels = {
-              Path("freestyle"),
               Path("addons_core/bl_pkg/tests"),
               Path("addons_core/bl_pkg/example_extension"),
           }
