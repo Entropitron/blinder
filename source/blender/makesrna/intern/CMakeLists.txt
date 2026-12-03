@@ -474,7 +474,6 @@ set(LIB
   bf_editor_pointcloud
   bf_editor_render
   bf_editor_scene
-  bf_editor_sound
   bf_editor_transform
   bf_editor_undo
   PRIVATE bf::intern::guardedalloc

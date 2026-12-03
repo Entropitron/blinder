@@ -54,7 +54,6 @@
 #ifdef WITH_SEQUENCER
 #  include "ED_sequencer.hh"
 #endif
-#include "ED_sound.hh"
 #include "ED_space_api.hh"
 #include "ED_transform.hh"
 #include "ED_util.hh"
@@ -134,7 +133,6 @@ void ED_spacetypes_init()
   ED_operatortypes_armature();
   ED_operatortypes_marker();
   ED_operatortypes_metaball();
-  ED_operatortypes_sound();
   ED_operatortypes_render();
   ED_operatortypes_mask();
   ED_operatortypes_io();

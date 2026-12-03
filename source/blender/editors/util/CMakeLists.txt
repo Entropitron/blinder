@@ -72,7 +72,6 @@ set(SRC
   ../include/ED_sculpt.hh
   ../include/ED_select_utils.hh
   ../include/ED_sequencer.hh
-  ../include/ED_sound.hh
   ../include/ED_space_api.hh
   ../include/ED_spreadsheet.hh
   ../include/ED_text.hh
