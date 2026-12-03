@@ -34,7 +34,7 @@ set(WITH_IK_ITASC             ON  CACHE BOOL "")
 # Headless asset generation does not drive the rigid-body simulator.
 set(WITH_BULLET               OFF CACHE BOOL "")
 set(WITH_IMAGE_WEBP           ON  CACHE BOOL "")
-set(WITH_IMAGE_OPENJPEG       ON  CACHE BOOL "")
+set(WITH_IMAGE_OPENJPEG       OFF CACHE BOOL "")
 set(WITH_PUGIXML              OFF CACHE BOOL "")
 
 # Headless rendering and PBR texture baking.
