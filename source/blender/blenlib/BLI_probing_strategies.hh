@@ -45,7 +45,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * The simplest probing strategy. It's bad in most cases, because it produces clusters in the hash
@@ -229,4 +229,4 @@ using DefaultProbingStrategy = PythonProbingStrategy<>;
 
 // clang-format on
 
-}  // namespace blender
+}  // namespace blinder

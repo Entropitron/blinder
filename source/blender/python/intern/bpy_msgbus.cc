@@ -27,7 +27,7 @@
 
 #include "bpy_msgbus.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Utils
@@ -443,4 +443,4 @@ PyObject *BPY_msgbus_module()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

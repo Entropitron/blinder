@@ -21,7 +21,7 @@
 
 #include "BLI_math_base.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 /**
  * A `math::AngleRadianBase<T>` is a typical radian angle.
@@ -723,4 +723,4 @@ template<typename T> T tan(const AngleFraction<T> &a)
 using AngleRadian = AngleRadianBase<float>;
 using AngleCartesian = AngleCartesianBase<float>;
 
-}  // namespace blender::math
+}  // namespace blinder::math

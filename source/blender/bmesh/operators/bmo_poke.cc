@@ -18,7 +18,7 @@
 
 #include "BKE_customdata.hh"
 
-namespace blender {
+namespace blinder {
 
 #define ELE_NEW 1
 
@@ -132,4 +132,4 @@ void bmo_poke_exec(BMesh *bm, BMOperator *op)
   BMO_slot_buffer_from_enabled_flag(bm, op, op->slots_out, "faces.out", BM_FACE, ELE_NEW);
 }
 
-}  // namespace blender
+}  // namespace blinder

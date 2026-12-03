@@ -19,7 +19,7 @@
 
 #include "openexr/openexr_api.h"
 
-namespace blender {
+namespace blinder {
 
 const ImFileType IMB_FILE_TYPES[] = {
     {
@@ -403,4 +403,4 @@ void imb_filetypes_exit()
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

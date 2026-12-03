@@ -13,7 +13,7 @@
 #include "BKE_attribute_math.hh"
 #include "BKE_curves.hh"
 
-namespace blender::bke::curves::bezier {
+namespace blinder::bke::curves::bezier {
 
 bool segment_is_vector(const Span<int8_t> handle_types_left,
                        const Span<int8_t> handle_types_right,
@@ -449,4 +449,4 @@ void interpolate_to_evaluated(const GSpan src,
   });
 }
 
-}  // namespace blender::bke::curves::bezier
+}  // namespace blinder::bke::curves::bezier

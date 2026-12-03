@@ -63,7 +63,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ****************************************************** */
 
@@ -651,4 +651,4 @@ void WM_main(bContext *C)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

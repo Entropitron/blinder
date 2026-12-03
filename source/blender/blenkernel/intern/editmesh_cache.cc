@@ -15,7 +15,7 @@
 #include "BKE_editmesh.hh"
 #include "BKE_editmesh_cache.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Ensure Data (derived from coords)
@@ -111,4 +111,4 @@ std::optional<Bounds<float3>> BKE_editmesh_cache_calc_minmax(BMesh &bm,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

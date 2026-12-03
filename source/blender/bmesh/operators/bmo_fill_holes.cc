@@ -13,7 +13,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 void bmo_holes_fill_exec(BMesh *bm, BMOperator *op)
 {
@@ -67,4 +67,4 @@ void bmo_holes_fill_exec(BMesh *bm, BMOperator *op)
   BMO_op_finish(bm, &op_attr);
 }
 
-}  // namespace blender
+}  // namespace blinder

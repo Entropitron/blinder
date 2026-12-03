@@ -22,7 +22,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /**
  * The algorithm used to create the convex hull is susceptible to errors when
@@ -838,4 +838,4 @@ float BLI_convexhull_aabb_fit_points_2d(Span<float2> points)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

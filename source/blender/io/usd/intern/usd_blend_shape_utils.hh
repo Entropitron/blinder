@@ -5,7 +5,7 @@
 
 #include <pxr/usd/usd/prim.h>
 
-namespace blender {
+namespace blinder {
 
 struct Key;
 struct Mesh;
@@ -103,4 +103,4 @@ void remap_blend_shape_anim(pxr::UsdStageRefPtr stage,
 Mesh *get_shape_key_basis_mesh(Object *obj);
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

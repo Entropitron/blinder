@@ -78,20 +78,20 @@
 #    define _MM_FLUSH_ZERO_ON 24
 #    define __get_fpcr(__fpcr) __asm__ __volatile__("mrs %0,fpcr" : "=r"(__fpcr))
 #    define __set_fpcr(__fpcr) __asm__ __volatile__("msr fpcr,%0" : : "ri"(__fpcr))
-#    define SIMD_SET_FLUSH_TO_ZERO blender::set_fz(_MM_FLUSH_ZERO_ON);
-#    define SIMD_GET_FLUSH_TO_ZERO blender::get_fz(_MM_FLUSH_ZERO_ON)
+#    define SIMD_SET_FLUSH_TO_ZERO blinder::set_fz(_MM_FLUSH_ZERO_ON);
+#    define SIMD_GET_FLUSH_TO_ZERO blinder::get_fz(_MM_FLUSH_ZERO_ON)
 #  else
 #    define _MM_FLUSH_ZERO_ON 24
 #    define __get_fpcr(__fpcr) __fpcr = _ReadStatusReg(0x5A20)
 #    define __set_fpcr(__fpcr) _WriteStatusReg(0x5A20, __fpcr)
-#    define SIMD_SET_FLUSH_TO_ZERO blender::set_fz(_MM_FLUSH_ZERO_ON);
-#    define SIMD_GET_FLUSH_TO_ZERO blender::get_fz(_MM_FLUSH_ZERO_ON)
+#    define SIMD_SET_FLUSH_TO_ZERO blinder::set_fz(_MM_FLUSH_ZERO_ON);
+#    define SIMD_GET_FLUSH_TO_ZERO blinder::get_fz(_MM_FLUSH_ZERO_ON)
 #  endif
 #else
 #  define SIMD_SET_FLUSH_TO_ZERO
 #endif
 
-namespace blender {
+namespace blinder {
 
 #if (defined(__aarch64__) || defined(_M_ARM64)) && !defined(_MM_SET_FLUSH_ZERO_MODE)
 inline int set_fz(const uint32_t flag)
@@ -198,4 +198,4 @@ class ScopedNoFlushToZero {
 #endif
 };
 
-}  // namespace blender
+}  // namespace blinder

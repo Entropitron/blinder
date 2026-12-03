@@ -70,7 +70,7 @@
 
 #include "mesh_intern.hh" /* Own include. */
 
-namespace blender {
+namespace blinder {
 
 /* Detect isolated holes and fill them. */
 #define USE_NET_ISLAND_CONNECT
@@ -2086,11 +2086,11 @@ static void knife_make_face_cuts(KnifeTool_OpData *kcd,
   int edge_array_len = kfedges->count();
   int i;
 
-  blender::Array<BMEdge *, BM_DEFAULT_TOPOLOGY_STACK_SIZE> edge_array_buf(edge_array_len);
+  blinder::Array<BMEdge *, BM_DEFAULT_TOPOLOGY_STACK_SIZE> edge_array_buf(edge_array_len);
   BMEdge **edge_array = edge_array_buf.data();
 
   /* Point to knife edges we've created edges in, edge_array aligned. */
-  blender::Array<KnifeEdge *, BM_DEFAULT_TOPOLOGY_STACK_SIZE> kfe_array_buf(edge_array_len);
+  blinder::Array<KnifeEdge *, BM_DEFAULT_TOPOLOGY_STACK_SIZE> kfe_array_buf(edge_array_len);
   KnifeEdge **kfe_array = kfe_array_buf.data();
 
   BLI_assert(kcd->edgenet.edge_visit->is_empty());
@@ -4933,4 +4933,4 @@ void EDBM_mesh_knife(ViewContext *vc,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 #include "BLI_build_config.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bli
@@ -162,4 +162,4 @@ template<typename Ret, typename... Params> class FunctionRef<Ret(Params...)> {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

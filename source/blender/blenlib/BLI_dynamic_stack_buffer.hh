@@ -12,7 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A dynamic stack buffer can be used instead of #alloca when one wants to allocate a dynamic
@@ -59,4 +59,4 @@ class alignas(ReservedAlignment) DynamicStackBuffer {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

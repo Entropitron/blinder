@@ -9,7 +9,7 @@
  */
 
 struct RangeTreeUInt;
-namespace blender {
+namespace blinder {
 
 struct BMFace;
 struct BMVert;
@@ -202,4 +202,4 @@ void BM_log_print(const BMLog *log, const char *description);
 void BM_log_print_entry(BMesh *bm, BMLogEntry *entry);
 #endif
 
-}  // namespace blender
+}  // namespace blinder

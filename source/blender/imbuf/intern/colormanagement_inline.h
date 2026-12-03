@@ -14,7 +14,7 @@
 #include "BLI_math_vector_c.hh"
 #include "IMB_colormanagement_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 void IMB_colormanagement_get_luminance_coefficients(float r_rgb[3])
 {
@@ -116,4 +116,4 @@ void IMB_colormanagement_scene_linear_to_rec2020(float rec2020[3], const float s
   mul_v3_m3v3(rec2020, colorspace::scene_linear_to_rec2020.ptr(), scene_linear);
 }
 
-}  // namespace blender
+}  // namespace blinder

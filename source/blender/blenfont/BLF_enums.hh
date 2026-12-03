@@ -10,7 +10,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 enum class FontShadowType {
   None = 0,
@@ -67,4 +67,4 @@ enum FontFlags {
 };
 ENUM_OPERATORS(FontFlags);
 
-}  // namespace blender
+}  // namespace blinder

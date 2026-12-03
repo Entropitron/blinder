@@ -121,7 +121,7 @@
 
 #include "image_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"image"};
 
@@ -6136,4 +6136,4 @@ void BKE_image_texture_cache_filepaths_foreach(
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

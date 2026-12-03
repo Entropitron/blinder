@@ -35,7 +35,7 @@
 
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 enum ePickerType {
   PICKER_TYPE_RGB = 0,
@@ -1176,4 +1176,4 @@ ColorPicker *block_colorpicker_create(Block *block)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

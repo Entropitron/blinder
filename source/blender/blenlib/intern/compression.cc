@@ -8,7 +8,7 @@
 
 #include "BLI_compression.hh"
 
-namespace blender {
+namespace blinder {
 
 void filter_transpose_delta(const uint8_t *src, uint8_t *dst, size_t items_num, size_t item_size)
 {
@@ -41,4 +41,4 @@ void unfilter_transpose_delta(const uint8_t *src, uint8_t *dst, size_t items_num
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

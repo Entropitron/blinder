@@ -13,7 +13,7 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 char *BLI_strncpy_utf8(char *__restrict dst, const char *__restrict src, size_t dst_maxncpy)
     ATTR_NONNULL(1, 2);
@@ -347,4 +347,4 @@ int BLI_str_utf8_column_count(const char *str, size_t str_len) ATTR_WARN_UNUSED_
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

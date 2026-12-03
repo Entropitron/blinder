@@ -77,7 +77,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Generic BMesh Utilities
@@ -2132,4 +2132,4 @@ ModifierTypeInfo modifierType_Skin = {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct EnumPropertyItem;
 
@@ -51,4 +51,4 @@ void BLT_lang_locale_explode(const char *locale,
 /* Get EnumPropertyItem's for translations menu. */
 const EnumPropertyItem *BLT_lang_RNA_enum_properties();
 
-}  // namespace blender
+}  // namespace blinder

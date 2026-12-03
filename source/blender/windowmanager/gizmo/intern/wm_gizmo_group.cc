@@ -44,7 +44,7 @@
 #  include "BPY_extern.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name wmGizmoGroup
@@ -1306,4 +1306,4 @@ void WM_gizmo_group_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

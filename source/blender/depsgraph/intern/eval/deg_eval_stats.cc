@@ -15,7 +15,7 @@
 #include "intern/node/deg_node_id.hh"
 #include "intern/node/deg_node_operation.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 void deg_eval_stats_aggregate(Depsgraph *graph)
 {
@@ -37,4 +37,4 @@ void deg_eval_stats_aggregate(Depsgraph *graph)
   }
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

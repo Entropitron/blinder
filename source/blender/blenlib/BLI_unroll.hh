@@ -11,7 +11,7 @@
 #include <cstdlib>
 #include <utility>
 
-namespace blender {
+namespace blinder {
 
 template<class Fn, size_t... I>
 constexpr void unroll_impl(Fn fn, std::index_sequence<I...> /*indices*/)
@@ -29,4 +29,4 @@ template<int N, class Fn> constexpr void unroll(Fn fn)
   unroll_impl(fn, std::make_index_sequence<N>());
 }
 
-}  // namespace blender
+}  // namespace blinder

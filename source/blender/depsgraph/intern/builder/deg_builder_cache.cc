@@ -15,7 +15,7 @@
 #include "RNA_access.hh"
 #include "RNA_path.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 /* Animated property storage. */
 
@@ -146,4 +146,4 @@ AnimatedPropertyStorage *DepsgraphBuilderCache::ensureInitializedAnimatedPropert
   return animated_property_storage;
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

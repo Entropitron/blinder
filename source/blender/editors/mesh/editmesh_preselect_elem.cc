@@ -22,7 +22,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Mesh Element Pre-Select
@@ -419,4 +419,4 @@ void EDBM_preselect_elem_update_preview(
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

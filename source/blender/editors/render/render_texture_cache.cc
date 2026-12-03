@@ -52,7 +52,7 @@
 
 #  include "CCL_api.h"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Texture Cache Image Gathering
@@ -73,7 +73,7 @@ static Set<const Image *> gather_cache_images(Main *bmain)
         [&](LibraryIDLinkCallbackData *cb_data) {
           ID *image_id = *cb_data->id_pointer;
           if (image_id && GS(image_id->name) == ID_IM) {
-            Image *image = blender::id_cast<Image *>(image_id);
+            Image *image = blinder::id_cast<Image *>(image_id);
             images.add(image);
           }
           return IDWALK_RET_NOP;
@@ -195,7 +195,7 @@ static void generate_texture_cache(Main *bmain,
   std::atomic<int> failed_num = 0;
   std::mutex reports_mutex;
 
-  blender::threading::parallel_for_each(outdated, [&](const auto &item) {
+  blinder::threading::parallel_for_each(outdated, [&](const auto &item) {
     if (worker_status) {
       if (G.is_break || worker_status->stop) {
         return;
@@ -485,6 +485,6 @@ void RENDER_OT_clear_texture_cache(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

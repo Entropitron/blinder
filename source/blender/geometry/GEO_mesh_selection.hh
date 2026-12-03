@@ -13,7 +13,7 @@
 #include "BLI_offset_indices.hh"
 #include "BLI_span.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /** A vertex is selected if it's used by a selected edge. */
 IndexMask vert_selection_from_edge(Span<int2> edges,
@@ -52,4 +52,4 @@ IndexMask face_selection_from_edge(OffsetIndices<int> faces,
                                    Span<bool> edge_mask,
                                    IndexMaskMemory &memory);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

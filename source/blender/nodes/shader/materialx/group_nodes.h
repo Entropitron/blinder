@@ -10,7 +10,7 @@
  * Uncomment USE_MATERIALX_NODEGRAPH after fixing it. */
 // #define USE_MATERIALX_NODEGRAPH
 
-namespace blender::nodes::materialx {
+namespace blinder::nodes::materialx {
 
 class GroupInputNodeParser;
 
@@ -51,4 +51,4 @@ class GroupInputNodeParser : public GroupNodeParser {
   std::string in_name() const;
 };
 
-}  // namespace blender::nodes::materialx
+}  // namespace blinder::nodes::materialx

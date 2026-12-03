@@ -27,7 +27,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"sculpt.bmesh"};
 
@@ -2411,4 +2411,4 @@ const Set<BMFace *, 0> &BKE_pbvh_bmesh_node_faces(bke::pbvh::BMeshNode *node)
   return node->bm_faces_;
 }
 
-}  // namespace blender
+}  // namespace blinder

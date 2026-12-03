@@ -53,7 +53,7 @@
 
 extern "C" const char *image_context_dir[] = {"edit_image", "edit_mask", nullptr};
 
-namespace blender {
+namespace blinder {
 
 static void image_region_draw(const bContext * /*C*/, ARegion * /*region*/) {}
 
@@ -592,4 +592,4 @@ void uiTemplateImageInfo(ui::Layout * /*layout*/,
 {
 }
 
-}  // namespace blender
+}  // namespace blinder

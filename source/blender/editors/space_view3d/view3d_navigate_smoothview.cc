@@ -25,7 +25,7 @@
 #include "view3d_intern.hh"
 #include "view3d_navigate.hh" /* Own include. */
 
-namespace blender {
+namespace blinder {
 
 static void view3d_smoothview_apply_with_interp(
     bContext *C, View3D *v3d, RegionView3D *rv3d, const bool use_autokey, const float factor);
@@ -634,4 +634,4 @@ void view3d_smooth_free(RegionView3D *rv3d)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -17,7 +17,7 @@
 
 #include "BKE_sound.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 #if defined(WITH_AUDASPACE)
 class SoundReaderCache;
@@ -138,4 +138,4 @@ class bSoundFrequencySampler {
   std::optional<Array<float>> compute_fft(int start_sample) const;
 };
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

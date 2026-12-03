@@ -8,7 +8,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::bits::tests {
+namespace blinder::bits::tests {
 
 TEST(bit_group_vector, DefaultConstruct)
 {
@@ -72,4 +72,4 @@ TEST(bit_group_vector, foreachAnd)
   EXPECT_FALSE(groups[2][3].test());
 }
 
-}  // namespace blender::bits::tests
+}  // namespace blinder::bits::tests

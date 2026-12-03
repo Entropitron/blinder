@@ -18,7 +18,7 @@
 
 #include "AS_asset_file_status.hh"
 
-namespace blender {
+namespace blinder {
 struct bContext;
 struct bUserAssetLibrary;
 struct Main;
@@ -268,4 +268,4 @@ class RemoteLibraryLoadingStatus {
 };
 
 }  // namespace asset_system
-}  // namespace blender
+}  // namespace blinder

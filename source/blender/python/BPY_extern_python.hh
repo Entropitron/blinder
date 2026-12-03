@@ -13,7 +13,7 @@
 /* For 'FILE'. */
 #include <cstdio>
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 
@@ -33,4 +33,4 @@ void BPY_python_backtrace(FILE *fp);
 /** Access `main_args_help_as_string` needed to resolve bad level call. */
 extern char *(*BPY_python_app_help_text_fn)(bool all);
 
-}  // namespace blender
+}  // namespace blinder

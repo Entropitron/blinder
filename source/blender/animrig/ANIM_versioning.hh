@@ -12,7 +12,7 @@
 #include "BLI_function_ref.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bAction;
 struct BlendFileReadReport;
@@ -106,4 +106,4 @@ void fcurves_main_cb(Main *bmain, const FunctionRef<void(ID *, FCurve *)> func);
 Vector<FCurve *> fcurves_for_legacy_action(bAction *action);
 
 }  // namespace animrig::versioning
-}  // namespace blender
+}  // namespace blinder

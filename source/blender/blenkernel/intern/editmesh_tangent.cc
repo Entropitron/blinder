@@ -22,7 +22,7 @@
 /* interface */
 #include "mikktspace.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Tangent Space Calculation
@@ -282,4 +282,4 @@ Array<float4> BKE_editmesh_orco_tangents_calc(BMesh *bm,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

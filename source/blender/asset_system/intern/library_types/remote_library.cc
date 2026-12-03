@@ -64,7 +64,7 @@ static CLG_LogRef LOG = {"asset.remote_library"};
   "if (auth_token_override := token_from_asset_url(library_url)) is not None:\n" \
   "    auth_token = auth_token_override\n"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 RemoteLibraryDefinitionRef::RemoteLibraryDefinitionRef(const bUserAssetLibrary &library_definition)
     : remote_url(library_definition.remote_url),
@@ -1124,4 +1124,4 @@ void foreach_registered_user_remote_library(FunctionRef<void(bUserAssetLibrary &
 
 /** \} */
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

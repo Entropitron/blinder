@@ -48,7 +48,7 @@
 #include "rna_access_internal.hh"
 #include "rna_internal.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"rna.access_compare_override"};
 
@@ -1880,4 +1880,4 @@ eRNAOverrideStatus RNA_property_override_library_status(Main *bmain,
   return override_status;
 }
 
-}  // namespace blender
+}  // namespace blinder

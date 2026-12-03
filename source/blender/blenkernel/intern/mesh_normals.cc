@@ -31,7 +31,7 @@
 #include "BKE_mesh.hh"
 #include "BKE_mesh_mapping.hh"
 
-namespace blender {
+namespace blinder {
 
 // #define DEBUG_TIME
 
@@ -300,7 +300,7 @@ static void mix_normals_corner_to_face(const OffsetIndices<int> faces,
 
 bke::MeshNormalDomain Mesh::normals_domain() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   if (this->faces_num == 0) {
     return MeshNormalDomain::Point;
   }
@@ -348,7 +348,7 @@ bke::MeshNormalDomain Mesh::normals_domain() const
 
 Span<float3> Mesh::vert_normals() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   this->runtime->vert_normals_cache.ensure([&](NormalsCache &r_data) {
     if (const GAttributeReader custom = this->attributes().lookup("custom_normal")) {
       if (custom.varray.type().is<float3>()) {
@@ -399,7 +399,7 @@ Span<float3> Mesh::vert_normals() const
 
 Span<float3> Mesh::vert_normals_true() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   this->runtime->vert_normals_true_cache.ensure([&](Vector<float3> &r_data) {
     r_data.reinitialize(this->verts_num);
     mesh::normals_calc_verts(this->vert_positions(),
@@ -414,7 +414,7 @@ Span<float3> Mesh::vert_normals_true() const
 
 Span<float3> Mesh::face_normals() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   if (this->faces_num == 0) {
     return {};
   }
@@ -457,7 +457,7 @@ Span<float3> Mesh::face_normals() const
 
 Span<float3> Mesh::face_normals_true() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   this->runtime->face_normals_true_cache.ensure([&](Vector<float3> &r_data) {
     r_data.reinitialize(this->faces_num);
     mesh::normals_calc_faces(this->vert_positions(), this->faces(), this->corner_verts(), r_data);
@@ -467,7 +467,7 @@ Span<float3> Mesh::face_normals_true() const
 
 Span<float3> Mesh::corner_normals() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   if (this->faces_num == 0) {
     return {};
   }
@@ -662,7 +662,7 @@ void BKE_lnor_space_define(MLoopNorSpace *lnor_space,
                            const float vec_other[3],
                            const Span<float3> edge_vectors)
 {
-  using namespace blender::bke::mesh;
+  using namespace blinder::bke::mesh;
   const CornerNormalSpace space = corner_fan_space_define(lnor, vec_ref, vec_other, edge_vectors);
   copy_v3_v3(lnor_space->vec_lnor, space.vec_lnor);
   copy_v3_v3(lnor_space->vec_ref, space.vec_ref);
@@ -748,7 +748,7 @@ void BKE_lnor_space_custom_data_to_normal(const MLoopNorSpace *lnor_space,
                                           const short clnor_data[2],
                                           float r_custom_lnor[3])
 {
-  using namespace blender::bke::mesh;
+  using namespace blinder::bke::mesh;
   CornerNormalSpace space;
   space.vec_lnor = lnor_space->vec_lnor;
   space.vec_ref = lnor_space->vec_ref;
@@ -814,7 +814,7 @@ void BKE_lnor_space_custom_normal_to_data(const MLoopNorSpace *lnor_space,
                                           const float custom_lnor[3],
                                           short r_clnor_data[2])
 {
-  using namespace blender::bke::mesh;
+  using namespace blinder::bke::mesh;
   CornerNormalSpace space;
   space.vec_lnor = lnor_space->vec_lnor;
   space.vec_ref = lnor_space->vec_ref;
@@ -1798,4 +1798,4 @@ void NormalJoinInfo::add_mesh(const Mesh &mesh)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

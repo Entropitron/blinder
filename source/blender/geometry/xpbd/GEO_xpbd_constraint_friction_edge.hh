@@ -7,7 +7,7 @@
 #include "GEO_xpbd_constraint_math.hh"
 #include "GEO_xpbd_constraint_set_templated.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 class FrictionEdgeConstraintSet
     : public TemplatedVelocityConstraintSet<FrictionEdgeConstraintSet> {
@@ -88,4 +88,4 @@ class FrictionEdgeConstraintSet
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

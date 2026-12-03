@@ -32,7 +32,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_stack.hh"
 
-namespace blender::nodes::socket_usage_inference {
+namespace blinder::nodes::socket_usage_inference {
 
 /** Utility class to simplify passing global state into all the functions during inferencing. */
 class SocketUsageInferencerImpl {
@@ -1191,4 +1191,4 @@ bool SocketUsageInferencer::is_disabled_output(const SocketInContext &socket)
   return impl_.is_disabled_output(socket);
 }
 
-}  // namespace blender::nodes::socket_usage_inference
+}  // namespace blinder::nodes::socket_usage_inference

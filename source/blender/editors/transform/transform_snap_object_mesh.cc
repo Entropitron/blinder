@@ -23,7 +23,7 @@
 #  endif
 #endif
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Snap Object Data
@@ -720,4 +720,4 @@ eSnapMode snap_object_mesh(SnapObjectContext *sctx,
   return snap_object_mesh(sctx, ob_eval, id, obmat, snap_to_flag, trees, false);
 }
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

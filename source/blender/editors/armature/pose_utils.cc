@@ -51,7 +51,7 @@
 
 #include "armature_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* *********************************************** */
 /* Contents of this File:
@@ -535,4 +535,4 @@ void slide_subjects_autokey(bContext *C,
 
 /* *********************************************** */
 
-}  // namespace blender
+}  // namespace blinder

@@ -12,7 +12,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 void BLI_linklist_lockfree_init(LockfreeLinkList *list)
 {
@@ -67,4 +67,4 @@ LockfreeLinkNode *BLI_linklist_lockfree_begin(LockfreeLinkList *list)
   return list->head->next;
 }
 
-}  // namespace blender
+}  // namespace blinder

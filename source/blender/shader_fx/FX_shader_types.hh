@@ -10,7 +10,7 @@
 
 #include "BKE_shader_fx.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ****************** Type structures for all effects ****************** */
 
@@ -29,4 +29,4 @@ extern ShaderFxTypeInfo shaderfx_Type_Wave;
 
 void shaderfx_type_init(ShaderFxTypeInfo *types[]);
 
-}  // namespace blender
+}  // namespace blinder

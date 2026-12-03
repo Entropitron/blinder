@@ -16,7 +16,7 @@
 
 #include "draw_shader_shared.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static void test_draw_curves_lib()
 {
@@ -1339,4 +1339,4 @@ static void test_draw_curves_interpolate_attributes()
 }
 DRAW_TEST(draw_curves_interpolate_attributes)
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

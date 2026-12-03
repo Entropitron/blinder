@@ -14,7 +14,7 @@
 
 #include "node_composite_util.hh"
 
-namespace blender {
+namespace blinder {
 
 bool cmp_node_poll_default(const bke::bNodeType * /*ntype*/,
                            const bNodeTree *ntree,
@@ -38,4 +38,4 @@ void cmp_node_type_base(bke::bNodeType *ntype,
   ntype->gather_link_search_ops = nodes::search_link_ops_for_basic_node;
 }
 
-}  // namespace blender
+}  // namespace blinder

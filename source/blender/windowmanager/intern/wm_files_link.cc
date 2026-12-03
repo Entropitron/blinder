@@ -64,7 +64,7 @@
 
 #include "wm_files.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"blend.link"};
 
@@ -1102,4 +1102,4 @@ void WM_OT_lib_reload(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

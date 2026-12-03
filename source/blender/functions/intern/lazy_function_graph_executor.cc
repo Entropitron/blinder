@@ -14,7 +14,7 @@
  * separate file for code organization purposes. */
 #include "lazy_function_graph_executor_generic.hh"
 
-namespace blender::fn::lazy_function {
+namespace blinder::fn::lazy_function {
 
 GraphExecutor::GraphExecutor(const Graph &graph,
                              const Logger *logger,
@@ -142,4 +142,4 @@ void GraphExecutorLogger::dump_when_input_is_set_twice(const InputSocket &target
   UNUSED_VARS(target_socket, from_socket, context);
 }
 
-}  // namespace blender::fn::lazy_function
+}  // namespace blinder::fn::lazy_function

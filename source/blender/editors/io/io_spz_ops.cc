@@ -28,7 +28,7 @@
 #  include "IO_spz.hh"
 #  include "io_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 static wmOperatorStatus wm_spz_import_exec(bContext *C, wmOperator *op)
 {
@@ -100,6 +100,6 @@ void spz_file_handler_add()
 }
 
 }  // namespace ed::io
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* WITH_IO_SPZ */

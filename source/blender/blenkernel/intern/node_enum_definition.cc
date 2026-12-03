@@ -11,7 +11,7 @@
 
 #include "BKE_node_enum.hh"
 
-namespace blender {
+namespace blinder {
 
 using bke::NodeSocketValueMenuRuntimeFlag;
 
@@ -44,4 +44,4 @@ const RuntimeNodeEnumItem *RuntimeNodeEnumItems::find_item_by_identifier(
 }
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

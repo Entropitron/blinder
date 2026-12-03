@@ -38,7 +38,7 @@
 #include "gl_vertex_buffer.hh"
 #include "gl_work_in_flight.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class GLBackend : public GPUBackend {
  private:
@@ -235,4 +235,4 @@ class GLBackend : public GPUBackend {
   static void log_workarounds();
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

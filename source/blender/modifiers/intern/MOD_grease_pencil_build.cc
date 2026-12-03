@@ -37,7 +37,7 @@
 
 #include "GEO_reorder.hh"
 
-namespace blender {
+namespace blinder {
 
 /* The time in seconds strokes will take when the `delta_time` attribute does not exist. */
 constexpr float GP_BUILD_TIME_DEFAULT_STROKES = 1.0f;
@@ -924,4 +924,4 @@ ModifierTypeInfo modifierType_GreasePencilBuild = {
     /*blend_read*/ blend_read,
 };
 
-}  // namespace blender
+}  // namespace blinder

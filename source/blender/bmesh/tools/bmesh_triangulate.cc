@@ -25,7 +25,7 @@
 
 #include "bmesh_triangulate.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /**
  * a version of #BM_face_triangulate that maps to #BMOpSlot
@@ -156,4 +156,4 @@ void BM_mesh_triangulate(BMesh *bm,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

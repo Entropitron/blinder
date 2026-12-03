@@ -10,7 +10,7 @@
 
 #include "BKE_gtest_base.hh"
 
-namespace blender::imbuf::tests {
+namespace blinder::imbuf::tests {
 
 class ImBufScalingTest : public bke::BlenderGTestBase {};
 
@@ -299,4 +299,4 @@ TEST_F(ImBufScalingTest, threaded_2x_smaller_fl4)
   IMB_freeImBuf(res);
 }
 
-}  // namespace blender::imbuf::tests
+}  // namespace blinder::imbuf::tests

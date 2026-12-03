@@ -6,7 +6,7 @@
 
 #include "DNA_grease_pencil_types.h"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bke
@@ -23,4 +23,4 @@ extern void (*BKE_grease_pencil_batch_cache_free_cb)(GreasePencil *grease_pencil
 void BKE_grease_pencil_batch_cache_dirty_tag(GreasePencil *grease_pencil, int mode);
 void BKE_grease_pencil_batch_cache_free(GreasePencil *grease_pencil);
 
-}  // namespace blender
+}  // namespace blinder

@@ -14,7 +14,7 @@
 #include "BLI_unique_hash.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * CPP based color structures.
@@ -219,4 +219,4 @@ using ColorGeometry4b = ColorSceneLinearByteEncoded4b<eAlpha::Premultiplied>;
 using ColorPaint4f = ColorSceneLinear4f<eAlpha::Straight>;
 using ColorPaint4b = ColorSceneLinearByteEncoded4b<eAlpha::Straight>;
 
-}  // namespace blender
+}  // namespace blinder

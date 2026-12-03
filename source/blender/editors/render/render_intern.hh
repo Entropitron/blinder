@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct ReportList;
 struct Scene;
@@ -107,4 +107,4 @@ void RENDER_OT_view_cancel(wmOperatorType *ot);
 
 void RENDER_OT_opengl(wmOperatorType *ot);
 
-}  // namespace blender
+}  // namespace blinder

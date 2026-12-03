@@ -12,7 +12,7 @@
 
 struct CLG_LogRef;
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 
@@ -29,4 +29,4 @@ void BPY_atexit_unregister();
 extern CLG_LogRef *BPY_LOG_RNA;
 extern CLG_LogRef *BPY_LOG_INTERFACE;
 
-}  // namespace blender
+}  // namespace blinder

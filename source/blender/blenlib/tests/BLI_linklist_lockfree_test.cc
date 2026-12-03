@@ -11,7 +11,7 @@
 #include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 TEST(LockfreeLinkList, Init)
 {
@@ -116,4 +116,4 @@ TEST(LockfreeLinkList, InsertMultipleConcurrent)
   BLI_task_pool_free(pool);
 }
 
-}  // namespace blender
+}  // namespace blinder

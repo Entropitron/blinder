@@ -20,7 +20,7 @@
 
 #include "GEO_mesh_copy_selection.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 using bke::AttrDomain;
 
@@ -224,7 +224,7 @@ void separate_geometry(bke::GeometrySet &geometry_set,
     }
   }
   if (geometry_set.get_grease_pencil()) {
-    using namespace blender::bke::greasepencil;
+    using namespace blinder::bke::greasepencil;
     if (domain == AttrDomain::Layer) {
       const GreasePencil &grease_pencil = *geometry_set.get_grease_pencil();
       std::optional<GreasePencil *> dst_grease_pencil = separate_grease_pencil_layer_selection(
@@ -263,4 +263,4 @@ void separate_geometry(bke::GeometrySet &geometry_set,
   r_is_error = !some_valid_domain && geometry_set.has_realized_data();
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

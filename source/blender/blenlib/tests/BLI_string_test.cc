@@ -18,7 +18,7 @@
 #include "BLI_string_utils.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 using std::initializer_list;
 using std::pair;
@@ -1632,4 +1632,4 @@ TEST(BLI_string, EndsWith)
   EXPECT_TRUE(BLI_str_endswith("", ""));
 }
 
-}  // namespace blender
+}  // namespace blinder

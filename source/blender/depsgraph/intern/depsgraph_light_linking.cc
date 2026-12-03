@@ -25,7 +25,7 @@
 
 #include "intern/depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Public C++ API
@@ -33,7 +33,7 @@ namespace blender {
 
 namespace deg::light_linking {
 
-void eval_runtime_data(const ::blender::Depsgraph *depsgraph, Object &object_eval)
+void eval_runtime_data(const ::blinder::Depsgraph *depsgraph, Object &object_eval)
 {
   const deg::Depsgraph *deg_graph = reinterpret_cast<const deg::Depsgraph *>(depsgraph);
   deg_graph->light_linking_cache.eval_runtime_data(object_eval);
@@ -491,4 +491,4 @@ void Cache::eval_runtime_data(Object &object_eval) const
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

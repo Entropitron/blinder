@@ -17,7 +17,7 @@
 
 #include "BLF_api.hh"
 
-namespace blender::nodes::node_fn_input_string_cc {
+namespace blinder::nodes::node_fn_input_string_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -126,4 +126,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_fn_input_string_cc
+}  // namespace blinder::nodes::node_fn_input_string_cc

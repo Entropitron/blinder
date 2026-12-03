@@ -17,7 +17,7 @@
 
 #include "openimageio_api.h"
 
-namespace blender {
+namespace blinder {
 
 static PyTypeObject BlenderAppOIIOType;
 
@@ -83,4 +83,4 @@ PyObject *BPY_app_oiio_struct()
   return ret;
 }
 
-}  // namespace blender
+}  // namespace blinder

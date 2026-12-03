@@ -13,7 +13,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Main;
@@ -91,4 +91,4 @@ Span<FCurve *> fcurves_for_assigned_action(AnimData *adt);
 Span<const FCurve *> fcurves_for_assigned_action(const AnimData *adt);
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

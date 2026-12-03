@@ -21,7 +21,7 @@
 CCL_NAMESPACE_BEGIN
 
 static void attr_create_motion_from_velocity(PointCloud *pointcloud,
-                                             const blender::Span<blender::float3> b_attribute,
+                                             const blinder::Span<blinder::float3> b_attribute,
                                              const float motion_scale)
 {
   const int num_points = pointcloud->num_points();
@@ -53,22 +53,22 @@ static void attr_create_motion_from_velocity(PointCloud *pointcloud,
 }
 
 static void copy_attributes(PointCloud *pointcloud,
-                            const blender::PointCloud &b_pointcloud,
+                            const blinder::PointCloud &b_pointcloud,
                             const bool need_motion,
                             const float motion_scale)
 {
-  const blender::bke::AttributeAccessor b_attributes = b_pointcloud.attributes();
-  if (b_attributes.domain_size(blender::bke::AttrDomain::Point) == 0) {
+  const blinder::bke::AttributeAccessor b_attributes = b_pointcloud.attributes();
+  if (b_attributes.domain_size(blinder::bke::AttrDomain::Point) == 0) {
     return;
   }
 
   AttributeSet &attributes = pointcloud->attributes;
   static const ustring u_velocity("velocity");
-  b_attributes.foreach_attribute([&](const blender::bke::AttributeIter &iter) {
+  b_attributes.foreach_attribute([&](const blinder::bke::AttributeIter &iter) {
     const ustring name{std::string_view(iter.name)};
 
     if (need_motion && name == u_velocity) {
-      const blender::VArraySpan b_attr = *iter.get<blender::float3>();
+      const blinder::VArraySpan b_attr = *iter.get<blinder::float3>();
       attr_create_motion_from_velocity(pointcloud, b_attr, motion_scale);
     }
 
@@ -76,15 +76,15 @@ static void copy_attributes(PointCloud *pointcloud,
       return;
     }
 
-    const blender::bke::GAttributeReader b_attr = iter.get();
-    blender::bke::attribute_math::to_static_type(b_attr.varray.type(), [&]<typename BlenderT>() {
+    const blinder::bke::GAttributeReader b_attr = iter.get();
+    blinder::bke::attribute_math::to_static_type(b_attr.varray.type(), [&]<typename BlenderT>() {
       using Converter = typename ccl::AttributeConverter<BlenderT>;
       using CyclesT = typename Converter::CyclesT;
       if constexpr (!std::is_void_v<CyclesT>) {
-        const blender::VArray<BlenderT> src_varray = b_attr.varray.typed<BlenderT>();
-        const blender::CommonVArrayInfo info = b_attr.varray.common_info();
+        const blinder::VArray<BlenderT> src_varray = b_attr.varray.typed<BlenderT>();
+        const blinder::CommonVArrayInfo info = b_attr.varray.common_info();
 
-        if (info.type == blender::CommonVArrayInfo::Type::Single) {
+        if (info.type == blinder::CommonVArrayInfo::Type::Single) {
           const auto &single_value = *static_cast<const BlenderT *>(info.data);
           Attribute *attr = attributes.add(name, Converter::type_desc, ATTR_ELEMENT_MESH);
           CyclesT *data = reinterpret_cast<CyclesT *>(attr->data_for_write());
@@ -93,7 +93,7 @@ static void copy_attributes(PointCloud *pointcloud,
         }
 
         if constexpr (Converter::layout_compatible) {
-          if (info.type == blender::CommonVArrayInfo::Type::Span && b_attr.sharing_info) {
+          if (info.type == blinder::CommonVArrayInfo::Type::Span && b_attr.sharing_info) {
             attributes.add_shared(name,
                                   Converter::type_desc,
                                   ATTR_ELEMENT_VERTEX,
@@ -107,7 +107,7 @@ static void copy_attributes(PointCloud *pointcloud,
         Attribute *attr = attributes.add(name, Converter::type_desc, ATTR_ELEMENT_VERTEX);
         CyclesT *data = reinterpret_cast<CyclesT *>(attr->data_for_write());
 
-        const blender::VArraySpan src = src_varray;
+        const blinder::VArraySpan src = src_varray;
         for (const int i : src.index_range()) {
           data[i] = Converter::convert(src[i]);
         }
@@ -117,7 +117,7 @@ static void copy_attributes(PointCloud *pointcloud,
 }
 
 static void export_pointcloud_gsplat_attributes(
-    PointCloud *pointcloud, const blender::bke::AttributeAccessor &b_attributes)
+    PointCloud *pointcloud, const blinder::bke::AttributeAccessor &b_attributes)
 {
   const size_t num_points = pointcloud->num_points();
 
@@ -125,36 +125,36 @@ static void export_pointcloud_gsplat_attributes(
   sync_attribute_from_blender(
       pointcloud->attributes,
       ATTR_STD_GSPLAT_RADIANCE_BASE,
-      b_attributes.lookup<blender::float4>("radiance:base", blender::bke::AttrDomain::Point),
+      b_attributes.lookup<blinder::float4>("radiance:base", blinder::bke::AttrDomain::Point),
       num_points);
 
   /* Scale. */
   sync_attribute_from_blender(
       pointcloud->attributes,
       ATTR_STD_GSPLAT_SCALE,
-      b_attributes.lookup<blender::float3>("scale", blender::bke::AttrDomain::Point),
+      b_attributes.lookup<blinder::float3>("scale", blinder::bke::AttrDomain::Point),
       num_points);
 
   /* Rotation. */
   sync_attribute_from_blender(
       pointcloud->attributes,
       ATTR_STD_GSPLAT_ROTATION,
-      b_attributes.lookup<blender::math::Quaternion>("rotation", blender::bke::AttrDomain::Point),
+      b_attributes.lookup<blinder::math::Quaternion>("rotation", blinder::bke::AttrDomain::Point),
       num_points);
 
   /* Spherical harmonics. */
-  vector<blender::bke::AttributeReader<blender::float3>> sh_attribute_readers;
-  vector<blender::VArraySpan<blender::float3>> sh_attribute_spans;
+  vector<blinder::bke::AttributeReader<blinder::float3>> sh_attribute_readers;
+  vector<blinder::VArraySpan<blinder::float3>> sh_attribute_spans;
   for (int i = 0; i < PackedSphericalHarmonicsRest::MAX_COEFFICIENTS; ++i) {
     const string sh_attr_name = "radiance:sh_" + std::to_string(i);
-    blender::bke::AttributeReader<blender::float3> reader = b_attributes.lookup<blender::float3>(
-        sh_attr_name, blender::bke::AttrDomain::Point);
+    blinder::bke::AttributeReader<blinder::float3> reader = b_attributes.lookup<blinder::float3>(
+        sh_attr_name, blinder::bke::AttrDomain::Point);
     if (!reader) {
       break;
     }
     sh_attribute_readers.push_back(std::move(reader));
     sh_attribute_spans.push_back(
-        blender::VArraySpan<blender::float3>(*sh_attribute_readers.back()));
+        blinder::VArraySpan<blinder::float3>(*sh_attribute_readers.back()));
   }
   if (!sh_attribute_readers.empty()) {
     Attribute *attr = pointcloud->attributes.add(
@@ -183,11 +183,11 @@ static void export_pointcloud_motion_gsplat_attributes(
     Attribute *attr_radiance_base,
     Attribute *attr_scale,
     Attribute *attr_rotation,
-    const blender::PointCloud &b_pointcloud,
-    const blender::bke::AttributeAccessor &b_attributes,
+    const blinder::PointCloud &b_pointcloud,
+    const blinder::bke::AttributeAccessor &b_attributes,
     const int attr_step)
 {
-  const blender::Span<blender::float3> b_positions = b_pointcloud.positions();
+  const blinder::Span<blinder::float3> b_positions = b_pointcloud.positions();
   const int num_points = pointcloud->num_points();
   const bool size_matches = (b_positions.size() == num_points);
 
@@ -195,8 +195,8 @@ static void export_pointcloud_motion_gsplat_attributes(
     if (!sync_attribute_motion_step_from_blender(
             *attr_radiance_base,
             attr_step,
-            b_attributes.lookup<blender::float4>("radiance:base",
-                                                 blender::bke::AttrDomain::Point)))
+            b_attributes.lookup<blinder::float4>("radiance:base",
+                                                 blinder::bke::AttrDomain::Point)))
     {
       float4 *motion_radiance_base = attr_radiance_base->data_for_write<float4>(attr_step);
       std::fill_n(motion_radiance_base, num_points, PointCloud::DEFAULT_GSPLAT_RADIANCE_BASE);
@@ -205,7 +205,7 @@ static void export_pointcloud_motion_gsplat_attributes(
     if (!sync_attribute_motion_step_from_blender(
             *attr_scale,
             attr_step,
-            b_attributes.lookup<blender::float3>("scale", blender::bke::AttrDomain::Point)))
+            b_attributes.lookup<blinder::float3>("scale", blinder::bke::AttrDomain::Point)))
     {
       packed_float3 *motion_scale = attr_scale->data_for_write<packed_float3>(attr_step);
       std::fill_n(motion_scale, num_points, PointCloud::DEFAULT_GSPLAT_SCALE);
@@ -213,8 +213,8 @@ static void export_pointcloud_motion_gsplat_attributes(
 
     if (!sync_attribute_motion_step_from_blender(*attr_rotation,
                                                  attr_step,
-                                                 b_attributes.lookup<blender::math::Quaternion>(
-                                                     "rotation", blender::bke::AttrDomain::Point)))
+                                                 b_attributes.lookup<blinder::math::Quaternion>(
+                                                     "rotation", blinder::bke::AttrDomain::Point)))
     {
       Quaternion *motion_rotation = attr_rotation->data_for_write<Quaternion>(attr_step);
       std::fill_n(motion_rotation, num_points, identity_quaternion());
@@ -223,12 +223,12 @@ static void export_pointcloud_motion_gsplat_attributes(
   }
 
   /* Slow path: point count differs, copy what overlaps. */
-  const blender::VArraySpan b_radiance_base = *b_attributes.lookup<blender::float4>(
-      "radiance:base", blender::bke::AttrDomain::Point);
-  const blender::VArraySpan b_scale = *b_attributes.lookup<blender::float3>(
-      "scale", blender::bke::AttrDomain::Point);
-  const blender::VArraySpan b_rotation = *b_attributes.lookup<blender::math::Quaternion>(
-      "rotation", blender::bke::AttrDomain::Point);
+  const blinder::VArraySpan b_radiance_base = *b_attributes.lookup<blinder::float4>(
+      "radiance:base", blinder::bke::AttrDomain::Point);
+  const blinder::VArraySpan b_scale = *b_attributes.lookup<blinder::float3>(
+      "scale", blinder::bke::AttrDomain::Point);
+  const blinder::VArraySpan b_rotation = *b_attributes.lookup<blinder::math::Quaternion>(
+      "rotation", blinder::bke::AttrDomain::Point);
   float4 *motion_radiance_base = attr_radiance_base->data_for_write<float4>(attr_step);
   packed_float3 *motion_scale = attr_scale->data_for_write<packed_float3>(attr_step);
   Quaternion *motion_rotation = attr_rotation->data_for_write<Quaternion>(attr_step);
@@ -256,12 +256,12 @@ static void export_pointcloud_motion_gsplat_attributes(
 
 static void export_pointcloud(Scene *scene,
                               PointCloud *pointcloud,
-                              const blender::PointCloud &b_pointcloud,
+                              const blinder::PointCloud &b_pointcloud,
                               const bool need_motion,
                               const float motion_scale)
 {
-  const blender::Span<blender::float3> b_positions = b_pointcloud.positions();
-  const blender::bke::AttributeAccessor b_attributes = b_pointcloud.attributes();
+  const blinder::Span<blinder::float3> b_positions = b_pointcloud.positions();
+  const blinder::bke::AttributeAccessor b_attributes = b_pointcloud.attributes();
 
   pointcloud->resize(b_positions.size());
 
@@ -269,7 +269,7 @@ static void export_pointcloud(Scene *scene,
   sync_attribute_from_blender(
       pointcloud->attributes,
       ATTR_STD_POSITION,
-      b_attributes.lookup<blender::float3>("position", blender::bke::AttrDomain::Point),
+      b_attributes.lookup<blinder::float3>("position", blinder::bke::AttrDomain::Point),
       b_positions.size());
   pointcloud->tag_position_modified();
 
@@ -277,7 +277,7 @@ static void export_pointcloud(Scene *scene,
   if (sync_attribute_from_blender(
           pointcloud->attributes,
           ATTR_STD_RADIUS,
-          b_attributes.lookup<float>("radius", blender::bke::AttrDomain::Point),
+          b_attributes.lookup<float>("radius", blinder::bke::AttrDomain::Point),
           b_positions.size()))
   {
     pointcloud->tag_radius_modified();
@@ -298,7 +298,7 @@ static void export_pointcloud(Scene *scene,
     }
   }
 
-  if (b_pointcloud.type == blender::PointCloudType::GSplat) {
+  if (b_pointcloud.type == blinder::PointCloudType::GSplat) {
     export_pointcloud_gsplat_attributes(pointcloud, b_attributes);
     pointcloud->set_render_as(PointCloud::RENDER_AS_GSPLATS);
   }
@@ -307,10 +307,10 @@ static void export_pointcloud(Scene *scene,
 }
 
 static void export_pointcloud_motion(PointCloud *pointcloud,
-                                     const blender::PointCloud &b_pointcloud,
+                                     const blinder::PointCloud &b_pointcloud,
                                      const int motion_step)
 {
-  const bool is_gsplat = (b_pointcloud.type == blender::PointCloudType::GSplat);
+  const bool is_gsplat = (b_pointcloud.type == blinder::PointCloudType::GSplat);
 
   /* Set motion steps on position and radius attributes. */
   Attribute *attr_P = pointcloud->attributes.find(ATTR_STD_POSITION);
@@ -337,8 +337,8 @@ static void export_pointcloud_motion(PointCloud *pointcloud,
 
   const int num_points = pointcloud->num_points();
   const int attr_step = motion_step + 1;
-  const blender::Span<blender::float3> b_positions = b_pointcloud.positions();
-  const blender::bke::AttributeAccessor b_attributes = b_pointcloud.attributes();
+  const blinder::Span<blinder::float3> b_positions = b_pointcloud.positions();
+  const blinder::bke::AttributeAccessor b_attributes = b_pointcloud.attributes();
   const bool size_matches = (b_positions.size() == num_points);
 
   bool have_motion = false;
@@ -349,11 +349,11 @@ static void export_pointcloud_motion(PointCloud *pointcloud,
     sync_attribute_motion_step_from_blender(
         *attr_P,
         attr_step,
-        b_attributes.lookup<blender::float3>("position", blender::bke::AttrDomain::Point));
+        b_attributes.lookup<blinder::float3>("position", blinder::bke::AttrDomain::Point));
     if (!sync_attribute_motion_step_from_blender(
             *attr_R,
             attr_step,
-            b_attributes.lookup<float>("radius", blender::bke::AttrDomain::Point)))
+            b_attributes.lookup<float>("radius", blinder::bke::AttrDomain::Point)))
     {
       float *mR = attr_R->data_for_write<float>(attr_step);
       std::fill(mR, mR + num_points, 0.01f);
@@ -371,8 +371,8 @@ static void export_pointcloud_motion(PointCloud *pointcloud,
      * keep the center data. */
     pointcloud->copy_center_to_motion_step(motion_step);
 
-    const blender::VArraySpan b_radius = *b_attributes.lookup<float>(
-        "radius", blender::bke::AttrDomain::Point);
+    const blinder::VArraySpan b_radius = *b_attributes.lookup<float>(
+        "radius", blinder::bke::AttrDomain::Point);
     packed_float3 *mP = attr_P->data_for_write<packed_float3>(attr_step);
     float *mR = attr_R->data_for_write<float>(attr_step);
     for (int i = 0; i < std::min<int>(num_points, b_positions.size()); i++) {
@@ -426,7 +426,7 @@ void BlenderSync::sync_pointcloud(PointCloud *pointcloud, BObjectInfo &b_ob_info
   new_pointcloud.set_used_shaders(used_shaders);
 
   /* TODO: add option to filter out points in the view layer. */
-  const blender::PointCloud *b_pointcloud = blender::id_cast<blender::PointCloud *>(
+  const blinder::PointCloud *b_pointcloud = blinder::id_cast<blinder::PointCloud *>(
       b_ob_info.object_data);
   /* Motion blur attribute is relative to seconds, we need it relative to frames. */
   const bool need_motion = object_need_motion_attribute(b_ob_info, scene);
@@ -482,7 +482,7 @@ void BlenderSync::sync_pointcloud_motion(PointCloud *pointcloud,
   /* Export deformed coordinates. */
   if (ccl::BKE_object_is_deform_modified(b_ob_info, *b_scene, preview)) {
     /* PointCloud object. */
-    const blender::PointCloud *b_pointcloud = blender::id_cast<blender::PointCloud *>(
+    const blinder::PointCloud *b_pointcloud = blinder::id_cast<blinder::PointCloud *>(
         b_ob_info.object_data);
     export_pointcloud_motion(pointcloud, *b_pointcloud, motion_step);
   }

@@ -22,7 +22,7 @@
 
 #include "ED_view3d.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define BL_ZERO_CLIP 0.001
 
@@ -778,4 +778,4 @@ bool ED_view3d_unproject_v3(
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

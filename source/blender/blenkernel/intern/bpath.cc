@@ -46,7 +46,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 #ifndef _MSC_VER
 #  include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
@@ -821,4 +821,4 @@ void BKE_bpath_list_free(void *path_list_handle)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

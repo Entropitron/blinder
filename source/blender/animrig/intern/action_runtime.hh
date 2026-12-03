@@ -12,7 +12,7 @@
 
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Main;
@@ -57,4 +57,4 @@ void rebuild_slot_user_cache(Main &bmain);
 }  // namespace internal
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

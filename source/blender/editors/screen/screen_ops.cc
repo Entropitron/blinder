@@ -99,7 +99,7 @@
 
 #include "screen_intern.hh" /* own module include */
 
-namespace blender {
+namespace blinder {
 
 #define KM_MODAL_CANCEL 1
 #define KM_MODAL_APPLY 2
@@ -5670,7 +5670,7 @@ static wmOperatorStatus screen_area_options_invoke(bContext *C,
     ptr = layout.op("SCREEN_OT_edge_merge",
                     IFACE_("Merge Edge"),
                     ICON_NONE,
-                    blender::wm::OpCallContext::ExecDefault,
+                    blinder::wm::OpCallContext::ExecDefault,
                     UI_ITEM_NONE);
     RNA_int_set_array(&ptr, "cursor", event->xy);
   }
@@ -8235,4 +8235,4 @@ void ED_keymap_screen(wmKeyConfig *keyconf)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

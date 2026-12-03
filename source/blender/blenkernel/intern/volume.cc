@@ -64,7 +64,7 @@
 #  include <openvdb/tools/GridTransformer.h>
 #endif
 
-namespace blender {
+namespace blinder {
 
 #define VOLUME_FRAME_NONE INT_MAX
 
@@ -1185,4 +1185,4 @@ openvdb::GridBase::Ptr BKE_volume_grid_create_with_changed_resolution(
 }
 #endif
 
-}  // namespace blender
+}  // namespace blinder

@@ -119,7 +119,7 @@
 #include "bmesh.hh"
 #include "versioning_common.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Scene Data-Block
@@ -3978,4 +3978,4 @@ void View3DCursor::set_matrix(const float4x4 &mat, const bool use_compat)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

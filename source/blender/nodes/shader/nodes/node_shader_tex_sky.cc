@@ -20,7 +20,7 @@
 
 #include "NOD_socket_search_link.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_shader_tex_sky_cc {
 
@@ -400,4 +400,4 @@ void register_node_type_sh_tex_sky()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

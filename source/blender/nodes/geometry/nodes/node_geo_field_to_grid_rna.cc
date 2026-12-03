@@ -15,7 +15,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 StructRNA **FieldToGridItemsAccessor::item_srna = &RNA_GeometryNodeFieldToGridItem;
 int FieldToGridItemsAccessor::node_type = 0;
@@ -30,4 +30,4 @@ void FieldToGridItemsAccessor::blend_read_data_item(BlendDataReader *reader, Ite
   BLO_read_string(reader, &item.name);
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

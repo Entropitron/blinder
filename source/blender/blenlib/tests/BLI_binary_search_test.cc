@@ -8,7 +8,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::binary_search::tests {
+namespace blinder::binary_search::tests {
 
 static bool value_pass(const bool value)
 {
@@ -49,4 +49,4 @@ TEST(binary_search, Multiple)
   EXPECT_EQ(last_if(Span{true, true, true, true, true, true}, value_pass), 5);
 }
 
-}  // namespace blender::binary_search::tests
+}  // namespace blinder::binary_search::tests

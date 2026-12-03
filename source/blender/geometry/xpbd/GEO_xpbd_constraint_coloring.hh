@@ -5,11 +5,11 @@
 #pragma once
 
 #include "BLI_index_mask.hh"
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 struct ConstraintColoring {
   /** Indices within the same #IndexMask are independent and can be evaluated in parallel. */
   Vector<IndexMask> colors;
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

@@ -10,7 +10,7 @@
 
 #include "gl_debug.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 void GLCompute::dispatch(int group_x_len, int group_y_len, int group_z_len)
 {
@@ -25,4 +25,4 @@ void GLCompute::dispatch(int group_x_len, int group_y_len, int group_z_len)
   glDispatchCompute(group_x_len, group_y_len, group_z_len);
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

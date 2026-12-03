@@ -33,7 +33,7 @@
 
 #include "intern/bmesh_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Return an angle in the range: `[0.0..M_PI * 2]`.
@@ -977,8 +977,8 @@ void BM_verts_calc_normal_from_cloud_ex(
       /* Refine by accumulating a normal over all vertices
        * in radial order around the initial normal - so all vertices contribute to the result. */
 
-      blender::Array<int> order(varr_len);
-      blender::Array<float> angles(varr_len);
+      blinder::Array<int> order(varr_len);
+      blinder::Array<float> angles(varr_len);
       for (int i = 0; i < varr_len; i++) {
         order[i] = i;
         float dir_test[3];
@@ -1527,4 +1527,4 @@ void BM_face_as_array_loop_quad(BMFace *f, BMLoop *r_loops[4])
   r_loops[3] = l;
 }
 
-}  // namespace blender
+}  // namespace blinder

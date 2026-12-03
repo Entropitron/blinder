@@ -36,7 +36,7 @@
 #include "GEO_extend_curves.hh"
 #include "GEO_trim_curves.hh"
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ModifierData *md)
 {
@@ -365,4 +365,4 @@ ModifierTypeInfo modifierType_GreasePencilLength = {
     /*blend_read*/ blend_read,
 };
 
-}  // namespace blender
+}  // namespace blinder

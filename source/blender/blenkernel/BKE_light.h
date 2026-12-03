@@ -13,7 +13,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Light;
@@ -27,4 +27,4 @@ float BKE_light_power(const Light &light);
 float3 BKE_light_color(const Light &light);
 float BKE_light_area(const Light &light, const float4x4 &object_to_world);
 
-}  // namespace blender
+}  // namespace blinder

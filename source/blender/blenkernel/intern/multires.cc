@@ -44,7 +44,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
 /* MULTIRES MODIFIER */
 static const int multires_grid_tot[] = {
@@ -802,4 +802,4 @@ void multiresModifier_ensure_external_read(Mesh *mesh, const MultiresModifierDat
   multires_ensure_external_read(mesh, mmd->totlvl);
 }
 
-}  // namespace blender
+}  // namespace blinder

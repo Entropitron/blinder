@@ -28,7 +28,7 @@
 #include "interface_intern.hh"
 #include "interface_templates_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static void colorband_flip(bContext *C, ColorBand *coba)
 {
@@ -437,4 +437,4 @@ void template_color_ramp(Layout *layout,
   block_lock_clear(block);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

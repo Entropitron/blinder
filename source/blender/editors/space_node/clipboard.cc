@@ -41,7 +41,7 @@
 
 #include "node_intern.hh"
 
-namespace blender::ed::space_node {
+namespace blinder::ed::space_node {
 
 /* -------------------------------------------------------------------- */
 /** \name Local Utilities
@@ -164,7 +164,7 @@ static int node_copy_local(bNodeTree &from_tree,
 
 static wmOperatorStatus node_clipboard_copy_exec(bContext *C, wmOperator *op)
 {
-  using namespace blender::bke::blendfile;
+  using namespace blinder::bke::blendfile;
 
   Main *bmain = CTX_data_main(C);
   SpaceNode *snode = CTX_wm_space_node(C);
@@ -412,4 +412,4 @@ void NODE_OT_clipboard_paste(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::space_node
+}  // namespace blinder::ed::space_node

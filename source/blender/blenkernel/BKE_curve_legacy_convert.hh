@@ -11,7 +11,7 @@
 #include "DNA_curves_types.h"
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct Curve;
 struct Nurb;
@@ -34,4 +34,4 @@ Curves *curve_legacy_to_curves(const Curve &curve_legacy, const ListBaseT<Nurb> 
 KnotsMode knots_mode_from_legacy(short flag);
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

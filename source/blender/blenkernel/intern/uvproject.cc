@@ -19,7 +19,7 @@
 
 #include "BKE_uvproject.h"
 
-namespace blender {
+namespace blinder {
 
 struct ProjCameraInfo {
   float camangle;
@@ -200,4 +200,4 @@ void BKE_uvproject_camera_info_scale(ProjCameraInfo *uci, float scale_x, float s
   uci->yasp *= scale_y;
 }
 
-}  // namespace blender
+}  // namespace blinder

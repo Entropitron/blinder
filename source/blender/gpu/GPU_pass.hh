@@ -13,7 +13,7 @@
 #include "GPU_material.hh"
 #include "GPU_shader.hh"
 
-namespace blender {
+namespace blinder {
 
 struct GPUNodeGraph;
 
@@ -49,4 +49,4 @@ void GPU_pass_cache_update();
 void GPU_pass_cache_wait_for_all();
 void GPU_pass_cache_free();
 
-}  // namespace blender
+}  // namespace blinder

@@ -14,7 +14,7 @@
 #include "BLI_bounds_types.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMEditMesh;
 struct BMesh;
@@ -55,4 +55,4 @@ Span<float3> BKE_editmesh_cache_ensure_face_centers(BMesh &bm, bke::EditMeshData
 std::optional<Bounds<float3>> BKE_editmesh_cache_calc_minmax(BMesh &bm,
                                                              const bke::EditMeshData &emd);
 
-}  // namespace blender
+}  // namespace blinder

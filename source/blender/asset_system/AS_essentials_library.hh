@@ -10,11 +10,11 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 class UUID;
 }
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 StringRefNull essentials_directory_path();
 StringRefNull online_essentials_cache_directory_path();
@@ -36,4 +36,4 @@ bool is_online_essentials_dirpath(StringRef dirpath);
 /** Returns false for catalogs that are based on disabled experimental features. */
 bool skip_experimental_asset_catalog(const UUID &catalog_id);
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

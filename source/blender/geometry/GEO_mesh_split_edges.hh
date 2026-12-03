@@ -12,7 +12,7 @@
 
 #include "BKE_attribute_filter.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -23,4 +23,4 @@ void split_edges(Mesh &mesh,
                  const bke::AttributeFilter &attribute_filter = {});
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

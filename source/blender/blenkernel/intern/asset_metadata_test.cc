@@ -11,7 +11,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 class AssetMetadataTest : public bke::BlenderGTestBase {};
 
@@ -55,4 +55,4 @@ TEST_F(AssetMetadataTest, set_catalog_id)
                meta.catalog_simple_name);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

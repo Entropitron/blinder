@@ -8,7 +8,7 @@
 
 #include "runtime_library.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 RuntimeAssetLibrary::RuntimeAssetLibrary()
     : AssetLibrary(ASSET_LIBRARY_LOCAL, /*is_read_only=*/false)
@@ -29,4 +29,4 @@ std::optional<eAssetImportMethod> RuntimeAssetLibrary::import_method() const
   return {};
 }
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

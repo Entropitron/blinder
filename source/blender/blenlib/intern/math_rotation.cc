@@ -15,7 +15,7 @@
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_c.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 template EulerXYZ to_euler(const AxisAngle &);
 template EulerXYZ to_euler(const AxisAngleCartesian &);
@@ -160,4 +160,4 @@ std::ostream &operator<<(std::ostream &stream, EulerOrder order)
   }
 }
 
-}  // namespace blender::math
+}  // namespace blinder::math

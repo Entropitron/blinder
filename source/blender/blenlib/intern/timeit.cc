@@ -14,7 +14,7 @@
 
 #include <fmt/format.h>
 
-namespace blender::timeit {
+namespace blinder::timeit {
 
 static void format_duration(Nanoseconds duration, fmt::memory_buffer &buf)
 {
@@ -120,4 +120,4 @@ ScopedTimerAveraged::~ScopedTimerAveraged()
   std::cout << StringRef(buf.data(), buf.size());
 }
 
-}  // namespace blender::timeit
+}  // namespace blinder::timeit

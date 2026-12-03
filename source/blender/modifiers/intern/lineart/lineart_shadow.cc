@@ -26,7 +26,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /* Shadow loading etc. ================== */
 
@@ -1492,4 +1492,4 @@ void lineart_main_make_enclosed_shapes(LineartData *ld, LineartData *shadow_ld)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

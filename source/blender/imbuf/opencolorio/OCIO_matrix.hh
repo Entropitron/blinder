@@ -6,7 +6,7 @@
 
 #include "BLI_math_matrix_types.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 /* Standard XYZ (D65) to linear Rec.709 transform, dumped from OpenColorIO so it matches
  * those transforms exactly. Use four-digit constants instead of higher precisions to
@@ -54,4 +54,4 @@ static const double4x4 OCIO_XYZ_TO_REC2020 = {
     {-0.25336628137365991, 0.015768545813911128, 0.94210312123547435, 0},
     {0, 0, 0, 1}};
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

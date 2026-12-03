@@ -31,7 +31,7 @@
 #  include "BLI_time_utildefines.hh"
 #endif
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* ---------------------------------------------------------------------- */
 /** \name Dependency Data
@@ -535,4 +535,4 @@ void mesh_buffer_cache_create_requested_subdiv(MeshBatchCache &cache,
 
 /** \} */
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

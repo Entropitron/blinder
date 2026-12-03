@@ -8,6 +8,6 @@
 
 #pragma once
 
-namespace blender::deg {
+namespace blinder::deg {
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

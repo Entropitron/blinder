@@ -24,7 +24,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Bone Collection Color Sets */
 const EnumPropertyItem rna_enum_color_palettes_items[] = {
@@ -56,7 +56,7 @@ const EnumPropertyItem rna_enum_color_palettes_items[] = {
 constexpr int COLOR_SETS_MAX_THEMED_INDEX = 20;
 #endif
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -86,7 +86,7 @@ constexpr int COLOR_SETS_MAX_THEMED_INDEX = 20;
 #    include "ANIM_armature_iter.hh"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 static void rna_Armature_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
@@ -1131,11 +1131,11 @@ static void rna_Armature_relation_line_position_set(PointerRNA *ptr, const int v
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_bonecolor(BlenderRNA *brna)
 {
@@ -2504,6 +2504,6 @@ void RNA_def_armature(BlenderRNA *brna)
   rna_def_edit_bone(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

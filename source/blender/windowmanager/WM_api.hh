@@ -35,7 +35,7 @@
 
 class GHOST_IContext;
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct GPUViewport;
@@ -2627,4 +2627,4 @@ bool WM_xr_actionmap_binding_remove(XrActionMapItem *ami, XrActionMapBinding *am
 XrActionMapBinding *WM_xr_actionmap_binding_find(XrActionMapItem *ami, const char *name);
 #endif /* WITH_XR_OPENXR */
 
-}  // namespace blender
+}  // namespace blinder

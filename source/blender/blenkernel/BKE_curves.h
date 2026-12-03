@@ -8,7 +8,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bke
@@ -47,4 +47,4 @@ void BKE_curves_batch_cache_free(struct Curves *curves);
 extern void (*BKE_curves_batch_cache_dirty_tag_cb)(struct Curves *curves, int mode);
 extern void (*BKE_curves_batch_cache_free_cb)(struct Curves *curves);
 
-}  // namespace blender
+}  // namespace blinder

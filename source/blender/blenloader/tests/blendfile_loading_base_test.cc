@@ -51,7 +51,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 void BlendfileLoadingBaseTest::SetUpTestCase()
 {
@@ -174,4 +174,4 @@ void BlendfileLoadingBaseTest::depsgraph_free()
   depsgraph = nullptr;
 }
 
-}  // namespace blender
+}  // namespace blinder

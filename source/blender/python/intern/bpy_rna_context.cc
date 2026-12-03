@@ -31,7 +31,7 @@
 
 #include "bpy_rna.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Private Utility Functions
@@ -871,4 +871,4 @@ void bpy_rna_context_types_init(PyObject *bpy_types)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

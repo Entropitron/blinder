@@ -18,7 +18,7 @@
 
 #include "UI_resources.hh"
 
-namespace blender {
+namespace blinder {
 
 static bool node_undefined_poll(const bke::bNodeType * /*ntype*/,
                                 const bNodeTree * /*nodetree*/,
@@ -181,4 +181,4 @@ void register_nodes()
   register_function_nodes();
 }
 
-}  // namespace blender
+}  // namespace blinder

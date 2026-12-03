@@ -6,7 +6,7 @@
 
 #include "BKE_volume_grid_fields.hh"
 
-namespace blender::nodes::node_geo_input_voxel_index_cc {
+namespace blinder::nodes::node_geo_input_voxel_index_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -98,4 +98,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_input_voxel_index_cc
+}  // namespace blinder::nodes::node_geo_input_voxel_index_cc

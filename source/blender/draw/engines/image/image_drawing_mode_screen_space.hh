@@ -19,7 +19,7 @@
 
 #include "DNA_windowmanager_types.h"
 
-namespace blender::image_engine {
+namespace blinder::image_engine {
 class Instance;
 
 constexpr float EPSILON_UV_BOUNDS = 0.00001f;
@@ -262,7 +262,7 @@ template<size_t Divisions> class ScreenTileTextures : public BaseTextureMethod {
   }
 };
 
-using namespace blender::bke::image;
+using namespace blinder::bke::image;
 
 class ScreenSpaceDrawingMode : public AbstractDrawingMode {
  private:
@@ -279,7 +279,7 @@ class ScreenSpaceDrawingMode : public AbstractDrawingMode {
    *
    * The depth is used to identify if the tile exist or transparent.
    */
-  void add_depth_shgroups(blender::Image *image, blender::ImageUser *image_user) const;
+  void add_depth_shgroups(blinder::Image *image, blinder::ImageUser *image_user) const;
 
   /**
    * \brief Update GPUTextures for drawing the image.
@@ -287,7 +287,7 @@ class ScreenSpaceDrawingMode : public AbstractDrawingMode {
    * GPUTextures that are marked dirty are rebuild. GPUTextures that aren't marked dirty are
    * updated with changed region of the image.
    */
-  void update_textures(blender::Image *image, blender::ImageUser *image_user) const;
+  void update_textures(blinder::Image *image, blinder::ImageUser *image_user) const;
 
   /**
    * Update the cached float buffer from \a src in the given changed \a region.
@@ -299,8 +299,8 @@ class ScreenSpaceDrawingMode : public AbstractDrawingMode {
   void apply_partial_change(ImBuf *src_buffer,
                             const ImageTileWrapper &image_tile,
                             const rcti &region) const;
-  void do_full_update_for_dirty_textures(const blender::ImageUser *image_user) const;
-  void do_full_update_gpu_texture(TextureInfo &info, const blender::ImageUser *image_user) const;
+  void do_full_update_for_dirty_textures(const blinder::ImageUser *image_user) const;
+  void do_full_update_gpu_texture(TextureInfo &info, const blinder::ImageUser *image_user) const;
   /**
    * texture_buffer is the image buffer belonging to the texture_info.
    * tile_buffer is the image buffer of the tile.
@@ -312,8 +312,8 @@ class ScreenSpaceDrawingMode : public AbstractDrawingMode {
 
  public:
   void begin_sync() const override;
-  void image_sync(blender::Image *image, blender::ImageUser *iuser) const override;
+  void image_sync(blinder::Image *image, blinder::ImageUser *iuser) const override;
   void draw_viewport() const override;
 };
 
-}  // namespace blender::image_engine
+}  // namespace blinder::image_engine

@@ -20,7 +20,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 /** Name of sub-directory inside #BLENDER_DATAFILES that contains font files. */
 #define BLF_DATAFILES_FONTS_DIR "fonts"
@@ -473,4 +473,4 @@ struct ResultBLF {
   int width;
 };
 
-}  // namespace blender
+}  // namespace blinder

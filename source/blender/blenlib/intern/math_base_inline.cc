@@ -18,7 +18,7 @@
 #include "BLI_math_inline.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* copied from BLI_utildefines.hh */
 #ifdef __GNUC__
@@ -610,4 +610,4 @@ MINLINE unsigned char unit_ushort_to_uchar(unsigned short val)
   } \
   ((void)0)
 
-}  // namespace blender
+}  // namespace blinder

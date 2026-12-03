@@ -17,7 +17,7 @@
 #include "GPU_texture.hh"
 #include "GPU_vertex_buffer.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class StorageBuf;
@@ -96,4 +96,4 @@ void GPU_storagebuf_copy_sub_from_vertbuf(
  */
 void GPU_storagebuf_sync_as_indirect_buffer(gpu::StorageBuf *ssbo);
 
-}  // namespace blender
+}  // namespace blinder

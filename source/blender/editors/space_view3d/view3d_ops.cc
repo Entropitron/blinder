@@ -39,7 +39,7 @@
 #  include "BLI_math_base_c.hh" /* M_PI */
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Local Utilities
@@ -58,7 +58,7 @@ static void view3d_copybuffer_filepath_get(char filepath[FILE_MAX], size_t filep
 
 static wmOperatorStatus view3d_copybuffer_exec(bContext *C, wmOperator *op)
 {
-  using namespace blender::bke::blendfile;
+  using namespace blinder::bke::blendfile;
 
   Main *bmain = CTX_data_main(C);
   PartialWriteContext copybuffer{*bmain};
@@ -307,4 +307,4 @@ void view3d_keymap(wmKeyConfig *keyconf)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

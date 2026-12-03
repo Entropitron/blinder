@@ -13,7 +13,7 @@
 
 struct rbDynamicsWorld;
 
-namespace blender {
+namespace blinder {
 
 struct RigidBodyOb;
 struct RigidBodyWorld;
@@ -243,4 +243,4 @@ void BKE_rigidbody_object_sync_transforms(struct Depsgraph *depsgraph,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

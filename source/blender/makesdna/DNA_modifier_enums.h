@@ -11,7 +11,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Grease Pencil Modifiers */
 
@@ -345,4 +345,4 @@ enum eCDTMixMode : int {
   /* Etc. */
 };
 
-}  // namespace blender
+}  // namespace blinder

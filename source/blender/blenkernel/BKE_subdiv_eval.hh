@@ -12,7 +12,7 @@
 #include "BLI_span.hh"
 struct OpenSubdiv_EvaluatorCache;
 struct OpenSubdiv_EvaluatorSettings;
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 namespace bke::subdiv {
@@ -94,4 +94,4 @@ void eval_displacement(Subdiv *subdiv,
 float3 eval_final_point(Subdiv *subdiv, int ptex_face_index, float u, float v);
 
 }  // namespace bke::subdiv
-}  // namespace blender
+}  // namespace blinder

@@ -20,7 +20,7 @@
 
 #include "DNA_pointcloud_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Main;
@@ -97,4 +97,4 @@ namespace bke {
 struct AttributeAccessorFunctions;
 const AttributeAccessorFunctions &pointcloud_attribute_accessor_functions();
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

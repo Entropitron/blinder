@@ -15,7 +15,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct ImBuf;
@@ -248,4 +248,4 @@ bool ED_image_tools_paint_poll(bContext *C);
 
 std::array<const char *, 4> ED_image_buttons_contexts(const bContext *C);
 
-}  // namespace blender
+}  // namespace blinder

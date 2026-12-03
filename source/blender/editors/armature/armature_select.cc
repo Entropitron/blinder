@@ -48,7 +48,7 @@
 
 #include "armature_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* utility macros for storing a temp int in the bone (selection flag) */
 #define EBONE_PREV_FLAG_GET(ebone) ((void)0, (ebone)->temp.i)
@@ -2409,4 +2409,4 @@ void ARMATURE_OT_shortest_path_pick(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

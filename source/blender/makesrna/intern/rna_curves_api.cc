@@ -31,7 +31,7 @@
 
 #  include "rna_curves_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Common `CurvesGeometry` API functions. */
 
@@ -269,11 +269,11 @@ static const char *rna_Curves_unit_test_compare(Curves *curves1, Curves *curves2
   return mismatch_to_string(mismatch.value());
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_curves(StructRNA *srna)
 {
@@ -391,6 +391,6 @@ void RNA_api_curves(StructRNA *srna)
   RNA_def_function_return(func, parm);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

@@ -14,7 +14,7 @@
 #include "DNA_modifier_types.h"
 #include "DNA_object_types.h"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 void USDGeomReader::add_cache_modifier()
 {
@@ -42,4 +42,4 @@ void USDGeomReader::add_subdiv_modifier()
   BKE_modifiers_persistent_uid_init(*object_, *md);
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

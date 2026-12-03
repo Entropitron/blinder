@@ -16,7 +16,7 @@
 #include "BLI_set.hh"
 #include "BLI_utility_mixins.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 
@@ -66,4 +66,4 @@ class SceneRuntime : NonCopyable, NonMovable {
 };
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

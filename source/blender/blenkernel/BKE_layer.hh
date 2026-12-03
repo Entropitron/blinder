@@ -17,7 +17,7 @@
 #include "DNA_listBase.h"
 #include "DNA_object_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct Base;
 struct BlendDataReader;
@@ -734,4 +734,4 @@ int BKE_lightgroup_membership_get(const LightgroupMembership *lgm, char *name);
 int BKE_lightgroup_membership_length(const LightgroupMembership *lgm);
 void BKE_lightgroup_membership_set(LightgroupMembership **lgm, const char *name);
 
-}  // namespace blender
+}  // namespace blinder

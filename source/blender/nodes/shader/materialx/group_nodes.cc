@@ -11,7 +11,7 @@
 #  include "BLI_vector.hh"
 #endif
 
-namespace blender::nodes::materialx {
+namespace blinder::nodes::materialx {
 
 GroupNodeParser::GroupNodeParser(NodeGraph &graph,
                                  const bNode *node,
@@ -159,4 +159,4 @@ std::string GroupInputNodeParser::in_name() const
   return MaterialX::createValidName(std::string("in_") + socket_out_->identifier);
 }
 
-}  // namespace blender::nodes::materialx
+}  // namespace blinder::nodes::materialx

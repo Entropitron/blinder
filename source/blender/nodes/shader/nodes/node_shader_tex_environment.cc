@@ -17,7 +17,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_shader_tex_environment_cc {
 
@@ -54,7 +54,7 @@ static int node_shader_gpu_tex_environment(GPUMaterial *mat,
   ImageUser *iuser = &tex_original->iuser;
   /* Setting the GPU_SAMPLER_FILTERING_ANISOTROPIC_ENABLE enables anisotropic filtering. The
    * exact number of samples are being determined at bind time by the engine.
-   * See #blender::draw::PassBase<T>::material_set */
+   * See #blinder::draw::PassBase<T>::material_set */
   GPUSamplerState sampler = {GPU_SAMPLER_FILTERING_LINEAR |
                                  GPU_SAMPLER_FILTERING_ANISOTROPIC_ENABLE,
                              GPU_SAMPLER_EXTEND_MODE_REPEAT,
@@ -222,4 +222,4 @@ void register_node_type_sh_tex_environment()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

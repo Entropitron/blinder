@@ -33,7 +33,7 @@
 
 #include "io_cache.hh"
 
-namespace blender {
+namespace blinder {
 
 static void reload_cachefile(bContext *C, CacheFile *cache_file)
 {
@@ -320,4 +320,4 @@ void CACHEFILE_OT_layer_move(wmOperatorType *ot)
                "Direction to move the active layer towards");
 }
 
-}  // namespace blender
+}  // namespace blinder

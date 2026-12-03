@@ -14,7 +14,7 @@
 
 #include "BLF_api.hh"
 
-namespace blender {
+namespace blinder {
 
 /* call BLF_default_set first! */
 #define ASSERT_DEFAULT_SET BLI_assert(global_font_default != -1)
@@ -60,4 +60,4 @@ void BLF_draw_default(
   BLF_draw(global_font_default, str, str_len);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct SpaceNode;
 struct bNode;
@@ -60,4 +60,4 @@ void sync_sockets_closure_to_list(SpaceNode &snode,
                                   const bNodeSocket *src_closure_socket = nullptr);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

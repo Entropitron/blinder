@@ -14,7 +14,7 @@
 
 #include <optional>
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -50,4 +50,4 @@ Mesh *curve_to_wire_mesh(const CurvesGeometry &curve,
                          const bke::AttributeFilter &attribute_filter = {});
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

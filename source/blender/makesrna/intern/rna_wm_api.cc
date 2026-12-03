@@ -30,7 +30,7 @@
 
 #include "rna_internal.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* confusing 2 enums mixed up here */
 const EnumPropertyItem rna_enum_window_cursor_items[] = {
@@ -65,7 +65,7 @@ const EnumPropertyItem rna_enum_window_cursor_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -90,7 +90,7 @@ const EnumPropertyItem rna_enum_window_cursor_items[] = {
 
 #  include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Needed since RNA doesn't use `const` in function signatures. */
 static bool rna_KeyMapItem_compare(wmKeyMapItem *k1, wmKeyMapItem *k2)
@@ -264,7 +264,7 @@ static int rna_Operator_confirm(bContext *C,
                                 ui::AlertIcon(icon));
 }
 
-static void rna_WM_try_activate_rna_button(blender::wmWindowManager * /*wm*/,
+static void rna_WM_try_activate_rna_button(blinder::wmWindowManager * /*wm*/,
                                            bContext *C,
                                            ARegion *region,
                                            PointerRNA *ptr,
@@ -923,7 +923,7 @@ static void rna_asset_library_status_failed_loading(const char *library_url, con
 {
   RemoteLibraryLoadingStatus::set_failure(
       library_url,
-      message && message[0] ? std::optional<blender::StringRefNull>{message} : std::nullopt);
+      message && message[0] ? std::optional<blinder::StringRefNull>{message} : std::nullopt);
 }
 
 static void rna_register_node_group_operators(bContext *C)
@@ -931,11 +931,11 @@ static void rna_register_node_group_operators(bContext *C)
   ed::geometry::register_node_group_operators(*C);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 #  define WM_GEN_INVOKE_EVENT (1 << 0)
 #  define WM_GEN_INVOKE_SIZE (1 << 1)
@@ -1729,7 +1729,7 @@ void RNA_api_keyconfigs(StructRNA *srna)
       "Operator properties are kept to allow the operators to be registered again in the future");
 }
 
-/* Exposes the #blender::asset_system::asset_library_status_xxx() functions in the WM API, for the
+/* Exposes the #blinder::asset_system::asset_library_status_xxx() functions in the WM API, for the
  * lack of a better place. */
 void RNA_api_asset_library_loading_status(StructRNA *srna)
 {
@@ -1959,6 +1959,6 @@ void RNA_api_asset_library_loading_status(StructRNA *srna)
   RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

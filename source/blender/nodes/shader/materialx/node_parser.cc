@@ -8,7 +8,7 @@
 
 #include "BKE_node_runtime.hh"
 
-namespace blender::nodes::materialx {
+namespace blinder::nodes::materialx {
 
 constexpr StringRef TEXCOORD_NODE_NAME = "node_texcoord";
 
@@ -257,4 +257,4 @@ NodeItem NodeParser::get_input_value(const bNodeSocket &socket, NodeItem::Type t
   return res;
 }
 
-}  // namespace blender::nodes::materialx
+}  // namespace blinder::nodes::materialx

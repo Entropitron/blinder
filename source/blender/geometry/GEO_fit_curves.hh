@@ -10,7 +10,7 @@
 
 #include "BKE_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 enum class FitMethod {
   /**
@@ -43,4 +43,4 @@ bke::CurvesGeometry fit_poly_to_bezier_curves(const bke::CurvesGeometry &src_cur
                                               FitMethod method,
                                               const bke::AttributeFilter &attribute_filter);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

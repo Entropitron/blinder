@@ -9,7 +9,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 // #define RIGID_DEFORM
 
@@ -59,4 +59,4 @@ void rigid_deform_end(int cancel);
 
 /* ED_mesh_deform_bind_callback(...) defined in ED_armature.hh */
 
-}  // namespace blender
+}  // namespace blinder

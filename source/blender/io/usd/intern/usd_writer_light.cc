@@ -18,7 +18,7 @@
 #include "DNA_light_types.h"
 #include "DNA_object_types.h"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 USDLightWriter::USDLightWriter(const USDExporterContext &ctx) : USDAbstractWriter(ctx) {}
 
@@ -184,4 +184,4 @@ void USDLightWriter::do_write(HierarchyContext &context)
   }
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

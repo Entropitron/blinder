@@ -19,7 +19,7 @@
 #  include "usd.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 static PyTypeObject BlenderAppUSDType;
 
@@ -96,4 +96,4 @@ PyObject *BPY_app_usd_struct()
   return ret;
 }
 
-}  // namespace blender
+}  // namespace blinder

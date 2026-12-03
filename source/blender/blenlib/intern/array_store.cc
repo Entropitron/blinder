@@ -105,7 +105,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 struct BArrayState;
 struct BChunkList;
@@ -2029,4 +2029,4 @@ user_finally:
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

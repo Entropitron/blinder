@@ -37,7 +37,7 @@
 #include "BKE_pointcloud.hh"
 #include "BKE_report.hh"
 
-namespace blender {
+namespace blinder {
 
 using bke::AttrDomain;
 
@@ -407,7 +407,7 @@ CustomDataLayer *BKE_attribute_new(Mesh &mesh,
                                    const AttrDomain domain,
                                    ReportList *reports)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   BLI_assert(mesh.runtime->edit_mesh->bm == &bm);
   const std::array<DomainInfo, ATTR_DOMAIN_NUM> info = get_domains(&bm);
 
@@ -463,7 +463,7 @@ static StringRef uv_name_from_index(AttributeOwner &owner, int index)
 
 bool BKE_attribute_remove(AttributeOwner &owner, const StringRef name, ReportList *reports)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   if (name.is_empty()) {
     BKE_report(reports, RPT_ERROR, "The attribute name must not be empty");
     return false;
@@ -688,7 +688,7 @@ bool BKE_attribute_required(const AttributeOwner &owner, const StringRef name)
 
 std::optional<StringRefNull> BKE_attributes_active_name_get(AttributeOwner &owner)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   int active_index = *BKE_attributes_active_index_p(owner);
   if (active_index == -1) {
     return std::nullopt;
@@ -1013,4 +1013,4 @@ StringRef BKE_uv_map_pin_name_get(const StringRef uv_map_name, char *buffer)
   return buffer;
 }
 
-}  // namespace blender
+}  // namespace blinder

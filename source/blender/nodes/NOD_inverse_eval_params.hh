@@ -13,7 +13,7 @@
 #include "BKE_node_runtime.hh"
 #include "BKE_node_socket_value.hh"
 
-namespace blender::nodes::inverse_eval {
+namespace blinder::nodes::inverse_eval {
 
 /**
  * Is passed to inverse node evaluation functions to figure out how the inputs have to change
@@ -63,4 +63,4 @@ class InverseEvalParams {
   }
 };
 
-}  // namespace blender::nodes::inverse_eval
+}  // namespace blinder::nodes::inverse_eval

@@ -28,7 +28,7 @@
 
 #include "gl_texture.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /* -------------------------------------------------------------------- */
 /** \name Creation & Deletion
@@ -929,4 +929,4 @@ size_t GLPixelBuffer::get_size()
 }
 
 /** \} */
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

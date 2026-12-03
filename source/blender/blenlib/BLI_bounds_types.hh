@@ -8,7 +8,7 @@
  * \ingroup bli
  */
 
-namespace blender {
+namespace blinder {
 
 template<typename T> struct Bounds {
   T min;
@@ -79,4 +79,4 @@ template<typename T> struct Bounds {
   bool intersects_segment(const T &start, const T &end) const;
 };
 
-}  // namespace blender
+}  // namespace blinder

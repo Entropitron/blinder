@@ -14,7 +14,7 @@
 
 #include "GPU_vertex_buffer.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class GLVertBuf : public VertBuf {
   friend class GLTexture;    /* For buffer texture. */
@@ -101,4 +101,4 @@ static inline GLenum to_gl(GPUVertCompType type)
   }
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

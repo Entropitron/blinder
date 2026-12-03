@@ -12,7 +12,7 @@
 #include "intern/builder/deg_builder_relations.h"
 #include "intern/depsgraph.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 namespace {
 
@@ -32,7 +32,7 @@ class RenderDepsgraphRelationBuilder : public DepsgraphRelationBuilder {
 
 }  // namespace
 
-RenderBuilderPipeline::RenderBuilderPipeline(blender::Depsgraph *graph)
+RenderBuilderPipeline::RenderBuilderPipeline(blinder::Depsgraph *graph)
     : AbstractBuilderPipeline(graph)
 {
   deg_graph_->is_render_pipeline_depsgraph = true;
@@ -58,4 +58,4 @@ void RenderBuilderPipeline::build_relations(DepsgraphRelationBuilder &relation_b
   relation_builder.build_scene_render(scene_, view_layer_);
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

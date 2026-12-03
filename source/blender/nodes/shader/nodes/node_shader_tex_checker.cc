@@ -13,7 +13,7 @@
 
 #include "NOD_multi_function.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_shader_tex_checker_cc {
 
@@ -169,4 +169,4 @@ void register_node_type_sh_tex_checker()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

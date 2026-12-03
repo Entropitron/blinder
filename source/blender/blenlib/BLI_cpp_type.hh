@@ -83,7 +83,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_utility_mixins.hh"
 
-namespace blender {
+namespace blinder {
 
 struct UniqueHashBytes;
 
@@ -805,4 +805,4 @@ template<typename... Types, typename Fn> inline bool CPPType::to_static_type_try
   return true;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #include "NOD_rna_define.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 const EnumPropertyItem *enum_items_filter(const EnumPropertyItem *original_item_array,
                                           FunctionRef<bool(const EnumPropertyItem &item)> fn)
@@ -78,4 +78,4 @@ PropertyRNA *RNA_def_node_boolean(StructRNA *srna,
   return prop;
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

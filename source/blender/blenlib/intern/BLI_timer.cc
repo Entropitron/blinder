@@ -12,7 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 #define GET_TIME() BLI_time_now_seconds()
 
@@ -146,4 +146,4 @@ void BLI_timer_on_file_load()
   remove_non_persistent_functions();
 }
 
-}  // namespace blender
+}  // namespace blinder

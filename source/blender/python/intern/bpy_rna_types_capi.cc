@@ -34,7 +34,7 @@
 
 #include "RNA_prototypes.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Blend Data
@@ -262,4 +262,4 @@ void BPY_rna_types_extend_capi(PyObject *bpy_types)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

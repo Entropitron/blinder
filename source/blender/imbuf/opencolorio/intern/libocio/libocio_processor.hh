@@ -8,7 +8,7 @@
 
 #include "../opencolorio.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class LibOCIOConfig;
 
@@ -38,4 +38,4 @@ OCIO_NAMESPACE::ConstProcessorRcPtr create_ocio_processor_between_configs(
     const OCIO_NAMESPACE::ConstConfigRcPtr &to_config,
     StringRefNull to_colorspace);
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /** Some storage types are only relevant for certain attribute types. */
 enum class AttrStorageType : int8_t {
@@ -67,4 +67,4 @@ enum class AttrDomainSelection : int8_t {
   Layer = int8_t(AttrDomain::Layer),
 };
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

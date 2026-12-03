@@ -8,11 +8,11 @@
 
 #include <pxr/usd/usdVol/particleField3DGaussianSplat.h>
 
-namespace blender {
+namespace blinder {
 struct Main;
 }
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 class USDParticleFieldReader : public USDGeomReader {
  private:
@@ -42,4 +42,4 @@ class USDParticleFieldReader : public USDGeomReader {
   bool is_animated() const;
 };
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

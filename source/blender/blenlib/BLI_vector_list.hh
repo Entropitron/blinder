@@ -15,7 +15,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A VectorList is a vector of vectors.
@@ -300,4 +300,4 @@ template<typename T, int64_t CapacityStart = 32, int64_t CapacityMax = 4096> cla
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

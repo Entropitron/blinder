@@ -16,7 +16,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ListBase;
 
@@ -55,7 +55,7 @@ void BLI_string_replace(std::string &haystack, StringRef needle, StringRef other
  * \param str: The numeric string to pad (unchanged if starts with '-')
  * \return The padded string with figure space prepended if positive
  */
-std::string BLI_string_pad_number_sign(blender::StringRef str);
+std::string BLI_string_pad_number_sign(blinder::StringRef str);
 
 /**
  * In-place replace every \a src to \a dst in \a str.
@@ -562,4 +562,4 @@ BLI_INLINE char *_BLI_string_join_by_sep_charN_11(_BLI_STRING_ARGS_10)
 
 #undef _BLI_STRING_ARGS_0
 
-}  // namespace blender
+}  // namespace blinder

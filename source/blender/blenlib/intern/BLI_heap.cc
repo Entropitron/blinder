@@ -18,7 +18,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /***/
 
@@ -384,4 +384,4 @@ bool BLI_heap_is_valid(const Heap *heap)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

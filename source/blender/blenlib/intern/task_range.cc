@@ -29,7 +29,7 @@
 #  include <tbb/parallel_reduce.h>
 #endif
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_TBB
 
@@ -338,4 +338,4 @@ void max_threads_task_impl(const int max_threads, const FunctionRef<void()> func
 }
 
 }  // namespace threading::detail
-}  // namespace blender
+}  // namespace blinder

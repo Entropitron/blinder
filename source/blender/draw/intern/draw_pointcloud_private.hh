@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct PointCloud;
 namespace gpu {
@@ -26,4 +26,4 @@ gpu::Batch **pointcloud_surface_shaded_get(PointCloud *pointcloud,
 gpu::Batch *pointcloud_surface_get(PointCloud *pointcloud);
 
 }  // namespace draw
-}  // namespace blender
+}  // namespace blinder

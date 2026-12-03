@@ -102,7 +102,7 @@ bool test_codec_audio_by_name(const char *codecname, AVSampleFormat fmt)
   return result;
 }
 
-class FFmpegTest : public blender::bke::BlenderGTestBase {};
+class FFmpegTest : public blinder::bke::BlenderGTestBase {};
 
 #define str(s) #s
 #define FFMPEG_TEST_VCODEC_ID(codec, fmt) \

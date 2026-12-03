@@ -18,7 +18,7 @@
 
 #include "DNA_viewer_path_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct SpaceNode;
@@ -109,4 +109,4 @@ UpdateActiveGeometryNodesViewerResult update_active_geometry_nodes_viewer(const 
 
 }  // namespace ed::viewer_path
 
-}  // namespace blender
+}  // namespace blinder

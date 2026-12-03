@@ -12,9 +12,9 @@
 
 #include "DNA_ID.h"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::bke::id;
+using namespace blinder::bke::id;
 
 namespace bke::id::tests {
 
@@ -105,4 +105,4 @@ TEST_F(LibIdRemapperTest, unassign_when_mapped_to_self)
 }
 
 }  // namespace bke::id::tests
-}  // namespace blender
+}  // namespace blinder

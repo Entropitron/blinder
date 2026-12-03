@@ -10,7 +10,7 @@
 
 #include "FX_shader_types.hh"  // IWYU pragma: export
 
-namespace blender {
+namespace blinder {
 
 struct PointerRNA;
 struct Panel;
@@ -52,4 +52,4 @@ PanelType *shaderfx_subpanel_register(ARegionType *region_type,
                                       PanelDrawFn draw,
                                       PanelType *parent);
 
-}  // namespace blender
+}  // namespace blinder

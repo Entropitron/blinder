@@ -37,7 +37,7 @@
 #include <jerror.h>
 #include <jpeglib.h>
 
-namespace blender {
+namespace blinder {
 
 const char *imb_file_extensions_jpeg[] = {".jpg", ".jpeg", nullptr};
 
@@ -873,4 +873,4 @@ bool imb_savejpeg(ImBuf *ibuf, const char *filepath, ImBufFlags flags)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

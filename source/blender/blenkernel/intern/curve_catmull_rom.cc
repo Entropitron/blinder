@@ -11,7 +11,7 @@
 #include "BKE_attribute_math.hh"
 #include "BKE_curves.hh"
 
-namespace blender::bke::curves::catmull_rom {
+namespace blinder::bke::curves::catmull_rom {
 
 int calculate_evaluated_num(const int points_num, const bool cyclic, const int resolution)
 {
@@ -168,4 +168,4 @@ void interpolate_to_evaluated(const GSpan src,
   });
 }
 
-}  // namespace blender::bke::curves::catmull_rom
+}  // namespace blinder::bke::curves::catmull_rom

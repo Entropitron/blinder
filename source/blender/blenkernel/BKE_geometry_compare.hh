@@ -13,7 +13,7 @@
  * \ingroup bke
  */
 
-namespace blender::bke::compare_geometry {
+namespace blinder::bke::compare_geometry {
 
 enum class GeoMismatch : int8_t;
 
@@ -67,4 +67,4 @@ std::optional<GeoMismatch> compare_grease_pencil(const GreasePencil &grease_penc
                                                  const GreasePencil &grease_pencil_2,
                                                  float threshold);
 
-}  // namespace blender::bke::compare_geometry
+}  // namespace blinder::bke::compare_geometry

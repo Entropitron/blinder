@@ -18,7 +18,7 @@
 
 struct CLG_LogRef;
 
-namespace blender {
+namespace blinder {
 
 struct wmTimer;
 
@@ -158,4 +158,4 @@ const char *BKE_report_type_str(eReportType type);
 bool BKE_report_write_file_fp(FILE *fp, ReportList *reports, const char *header);
 bool BKE_report_write_file(const char *filepath, ReportList *reports, const char *header);
 
-}  // namespace blender
+}  // namespace blinder

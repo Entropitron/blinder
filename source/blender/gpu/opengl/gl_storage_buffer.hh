@@ -14,7 +14,7 @@
 
 #include "gpu_storage_buffer_private.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /**
  * Implementation of Storage Buffers using OpenGL.
@@ -55,4 +55,4 @@ class GLStorageBuf : public StorageBuf {
   MEM_CXX_CLASS_ALLOC_FUNCS("GLStorageBuf");
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

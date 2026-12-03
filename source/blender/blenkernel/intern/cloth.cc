@@ -41,7 +41,7 @@
 
 // #include "BLI_time.hh"  /* timing for debug prints */
 
-namespace blender {
+namespace blinder {
 
 /* ********** cloth engine ******* */
 /* Prototypes for internal functions.
@@ -1462,7 +1462,7 @@ static bool find_internal_spring_target_vertex(const bke::bvh::Tree &treedata,
 
 static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   Cloth *cloth = clmd->clothObject;
   ClothSpring *spring = nullptr, *tspring = nullptr, *tspring2 = nullptr;
   uint struct_springs = 0, shear_springs = 0, bend_springs = 0, struct_springs_real = 0;
@@ -1916,4 +1916,4 @@ static bool cloth_build_springs(ClothModifierData *clmd, const Mesh *mesh)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -19,7 +19,7 @@
 
 #include "DNA_ID.h"
 
-namespace blender {
+namespace blinder {
 
 #define NL "\r\n"
 
@@ -151,4 +151,4 @@ void DEG_debug_stats_gnuplot(const Depsgraph *depsgraph,
   deg::deg_debug_stats_gnuplot(ctx);
 }
 
-}  // namespace blender
+}  // namespace blinder

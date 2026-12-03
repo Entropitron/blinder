@@ -57,7 +57,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"object.collection"};
 
@@ -2688,4 +2688,4 @@ Set<Object *> *BKE_scene_objects_as_set(Scene *scene, Set<Object *> *objects_set
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

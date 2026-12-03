@@ -49,7 +49,7 @@ extern "C" char datatoc_osd_eval_stencils_comp_glsl[];
 #define SHADER_PATCH_INDEX_BUFFER_BUF_SLOT 6
 #define SHADER_PATCH_PARAM_BUFFER_BUF_SLOT 7
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 template<class T> gpu::StorageBuf *create_buffer(std::vector<T> const &src, const char *name)
 {
@@ -158,7 +158,7 @@ int GPUComputeEvaluator::GetDispatchSize(int count) const
   return (count + _workGroupSize - 1) / _workGroupSize;
 }
 
-void GPUComputeEvaluator::DispatchCompute(blender::gpu::Shader *shader,
+void GPUComputeEvaluator::DispatchCompute(blinder::gpu::Shader *shader,
                                           int totalDispatchSize) const
 {
   const int dispatchSize = GetDispatchSize(totalDispatchSize);
@@ -330,13 +330,13 @@ GPUComputeEvaluator::_StencilKernel::~_StencilKernel()
     shader = nullptr;
   }
 }
-static blender::gpu::Shader *compile_eval_stencil_shader(BufferDescriptor const &srcDesc,
+static blinder::gpu::Shader *compile_eval_stencil_shader(BufferDescriptor const &srcDesc,
                                                          BufferDescriptor const &dstDesc,
                                                          BufferDescriptor const &duDesc,
                                                          BufferDescriptor const &dvDesc,
                                                          int workGroupSize)
 {
-  using namespace blender::gpu::shader;
+  using namespace blinder::gpu::shader;
   ShaderCreateInfo info("osd_eval_stencils_comp");
   info.local_group_size(workGroupSize, 1, 1);
   info.builtins(BuiltinBits::GLOBAL_INVOCATION_ID);
@@ -386,7 +386,7 @@ static blender::gpu::Shader *compile_eval_stencil_shader(BufferDescriptor const 
   info.push_constant(Type::int_t, "batchEnd");
 
   info.compute_source("osd_eval_stencils_comp.glsl");
-  blender::gpu::Shader *shader = GPU_shader_create_from_info(
+  blinder::gpu::Shader *shader = GPU_shader_create_from_info(
       reinterpret_cast<const GPUShaderCreateInfo *>(&info));
   return shader;
 }
@@ -429,13 +429,13 @@ GPUComputeEvaluator::_PatchKernel::~_PatchKernel()
   }
 }
 
-static blender::gpu::Shader *compile_eval_patches_shader(BufferDescriptor const &srcDesc,
+static blinder::gpu::Shader *compile_eval_patches_shader(BufferDescriptor const &srcDesc,
                                                          BufferDescriptor const &dstDesc,
                                                          BufferDescriptor const &duDesc,
                                                          BufferDescriptor const &dvDesc,
                                                          int workGroupSize)
 {
-  using namespace blender::gpu::shader;
+  using namespace blinder::gpu::shader;
   ShaderCreateInfo info("osd_eval_patches_comp");
   info.local_group_size(workGroupSize, 1, 1);
   info.builtins(BuiltinBits::GLOBAL_INVOCATION_ID);
@@ -482,7 +482,7 @@ static blender::gpu::Shader *compile_eval_patches_shader(BufferDescriptor const 
       SHADER_PATCH_PARAM_BUFFER_BUF_SLOT, Qualifier::read, "OsdPatchParam", "patchParamBuffer[]");
 
   info.compute_source("osd_eval_patches_comp.glsl");
-  blender::gpu::Shader *shader = GPU_shader_create_from_info(
+  blinder::gpu::Shader *shader = GPU_shader_create_from_info(
       reinterpret_cast<const GPUShaderCreateInfo *>(&info));
   return shader;
 }
@@ -512,4 +512,4 @@ bool GPUComputeEvaluator::_PatchKernel::Compile(BufferDescriptor const &srcDesc,
   return true;
 }
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv

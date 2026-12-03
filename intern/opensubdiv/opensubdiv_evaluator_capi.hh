@@ -10,7 +10,7 @@
 
 struct OpenSubdiv_EvaluatorCacheImpl;
 struct OpenSubdiv_PatchCoord;
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 class TopologyRefinerImpl;
 }
 

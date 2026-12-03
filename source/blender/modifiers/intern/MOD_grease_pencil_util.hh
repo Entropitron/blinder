@@ -13,7 +13,7 @@
 
 #include "BKE_modifier.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct GreasePencil;
@@ -88,4 +88,4 @@ Vector<FrameDrawingInfo> get_drawing_infos_by_frame(GreasePencil &grease_pencil,
 void ensure_no_bezier_curves(bke::greasepencil::Drawing &drawing);
 
 }  // namespace modifier::greasepencil
-}  // namespace blender
+}  // namespace blinder

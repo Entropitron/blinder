@@ -35,7 +35,7 @@
 #include "transform.hh"
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 namespace {
 
@@ -428,4 +428,4 @@ TransConvertTypeInfo TransConvertType_SequencerImage = {
     /*special_aftertrans_update*/ special_aftertrans_update__sequencer_image,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

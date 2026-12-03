@@ -55,7 +55,7 @@
 
 #  include "creator_intern.h" /* Own include. */
 
-namespace blender {
+namespace blinder {
 
 #  if defined(__linux__) || defined(_WIN32) || defined(OSX_SSE_FPE)
 /**
@@ -288,6 +288,6 @@ void main_signal_setup_fpe()
 #  endif
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* WITH_PYTHON_MODULE */

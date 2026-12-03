@@ -7,7 +7,7 @@
 
 #include "IO_orientation.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem io_transform_axis[] = {
     {IO_AXIS_X, "X", 0, "X", "Positive X axis"},
@@ -38,4 +38,4 @@ void io_ui_up_axis_update(Main * /*main*/, Scene * /*scene*/, PointerRNA *ptr)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

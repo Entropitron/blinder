@@ -10,11 +10,11 @@
 
 #include "DNA_modifier_types.h"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 ModifierDataBackup::ModifierDataBackup(ModifierData *modifier_data)
     : type(modifier_data->type), runtime(modifier_data->runtime)
 {
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

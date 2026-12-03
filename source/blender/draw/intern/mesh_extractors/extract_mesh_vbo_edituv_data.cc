@@ -14,7 +14,7 @@
 
 #include "draw_subdivision.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* ---------------------------------------------------------------------- */
 /** \name Extract Edit UV Data / Flags
@@ -226,4 +226,4 @@ gpu::VertBufPtr extract_edituv_data_subdiv(const MeshRenderData &mr,
 
 /** \} */
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

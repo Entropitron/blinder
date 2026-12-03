@@ -10,7 +10,7 @@
 
 #include "gpu_framebuffer_private.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class DummyFrameBuffer : public FrameBuffer {
  public:
@@ -53,4 +53,4 @@ class DummyFrameBuffer : public FrameBuffer {
   }
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

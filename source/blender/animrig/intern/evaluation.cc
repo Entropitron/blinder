@@ -19,7 +19,7 @@
 
 #include "evaluation_internal.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"anim.evaluation"};
 
@@ -341,4 +341,4 @@ EvaluationResult evaluate_layer(PointerRNA &animated_id_ptr,
 }  // namespace internal
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

@@ -12,9 +12,9 @@
 
 #include "testing/testing.h"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::bke;
+using namespace blinder::bke;
 
 namespace geometry::tests {
 
@@ -201,4 +201,4 @@ TEST_F(MergeCurvesTest, Branching)
 }
 
 }  // namespace geometry::tests
-}  // namespace blender
+}  // namespace blinder

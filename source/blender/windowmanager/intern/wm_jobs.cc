@@ -38,7 +38,7 @@
 #include "wm.hh"
 #include "wm_event_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /*
  * Add new job
@@ -836,4 +836,4 @@ bool WM_jobs_has_running(const wmWindowManager *window_manager,
   return false;
 }
 
-}  // namespace blender
+}  // namespace blinder

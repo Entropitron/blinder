@@ -82,7 +82,7 @@
 #include "view3d_intern.hh" /* own include */
 #include "view3d_navigate.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ******************** manage regions ********************* */
 
@@ -1675,7 +1675,7 @@ static void view3d_space_blend_write(BlendWriter *writer, SpaceLink *sl)
 
 void ED_spacetype_view3d()
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
   std::unique_ptr<SpaceType> st = std::make_unique<SpaceType>();
   ARegionType *art;
 
@@ -1802,4 +1802,4 @@ void ED_spacetype_view3d()
   BKE_spacetype_register(std::move(st));
 }
 
-}  // namespace blender
+}  // namespace blinder

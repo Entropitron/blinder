@@ -13,7 +13,7 @@
 #include "DNA_defs.h"
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct BodySpring;
 
@@ -412,4 +412,4 @@ struct SoftBody {
   int last_frame = 0;
 };
 
-}  // namespace blender
+}  // namespace blinder

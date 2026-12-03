@@ -12,7 +12,7 @@
 
 #include "GEO_foreach_geometry.hh"
 
-namespace blender::nodes::node_geo_set_material_index_cc {
+namespace blinder::nodes::node_geo_set_material_index_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -35,7 +35,7 @@ static void set_material_index_in_grease_pencil(GreasePencil &grease_pencil,
                                                 const Field<bool> &selection,
                                                 const Field<int> &material_index)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   for (const int layer_index : grease_pencil.layers().index_range()) {
     Drawing *drawing = grease_pencil.get_eval_drawing(grease_pencil.layer(layer_index));
     if (drawing == nullptr) {
@@ -97,4 +97,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_set_material_index_cc
+}  // namespace blinder::nodes::node_geo_set_material_index_cc

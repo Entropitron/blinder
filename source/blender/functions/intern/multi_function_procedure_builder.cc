@@ -8,7 +8,7 @@
 
 #include "FN_multi_function_procedure_builder.hh"
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 void ProcedureBuilder::add_destruct(Variable &variable)
 {
@@ -120,4 +120,4 @@ void ProcedureBuilder::add_loop_break(Loop &loop)
   cursors_.clear();
 }
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

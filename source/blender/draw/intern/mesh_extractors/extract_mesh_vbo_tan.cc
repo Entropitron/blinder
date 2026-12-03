@@ -22,7 +22,7 @@
 
 #include "draw_subdivision.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static Array<Array<float4>> extract_tan_init_common(const MeshRenderData &mr,
                                                     const MeshBatchCache &cache,
@@ -235,4 +235,4 @@ gpu::VertBufPtr extract_tangents_subdiv(const MeshRenderData &mr,
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

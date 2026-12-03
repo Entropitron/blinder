@@ -29,7 +29,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static StructRNA *rna_LightProbe_refine(PointerRNA *ptr)
 {
@@ -51,11 +51,11 @@ static void rna_LightProbe_recalc(Main * /*bmain*/, Scene * /*scene*/, PointerRN
   DEG_id_tag_update(ptr->owner_id, ID_RECALC_GEOMETRY);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static EnumPropertyItem parallax_type_items[] = {
     {LIGHTPROBE_SHAPE_ELLIPSOID, "ELIPSOID", ICON_NONE, "Sphere", ""},
@@ -459,6 +459,6 @@ void RNA_def_lightprobe(BlenderRNA *brna)
   rna_def_lightprobe_volume(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

@@ -12,7 +12,7 @@
 
 #ifdef WITH_INPUT_IME
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct ARegionIMECursor;
@@ -35,6 +35,6 @@ void region_overlay_draw(wmWindow *win,
 
 }  // namespace ed::ime
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* WITH_INPUT_IME */

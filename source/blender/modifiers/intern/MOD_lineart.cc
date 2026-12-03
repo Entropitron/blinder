@@ -41,7 +41,7 @@
 
 #include "ED_grease_pencil.hh"
 
-namespace blender {
+namespace blinder {
 
 static bool is_first_lineart(const GreasePencilLineartModifierData &md)
 {
@@ -958,4 +958,4 @@ ModifierTypeInfo modifierType_GreasePencilLineart = {
     /*blend_read*/ blend_read,
 };
 
-}  // namespace blender
+}  // namespace blinder

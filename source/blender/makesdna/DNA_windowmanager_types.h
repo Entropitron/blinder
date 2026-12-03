@@ -18,7 +18,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /** Workaround to forward-declare C++ type in C header. */
 namespace bke {
@@ -516,4 +516,4 @@ struct wmOperator {
   char _pad[6] = {};
 };
 
-}  // namespace blender
+}  // namespace blinder

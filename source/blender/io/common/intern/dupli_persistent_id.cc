@@ -8,7 +8,7 @@
 
 #include <fmt/format.h>
 
-namespace blender::io {
+namespace blinder::io {
 
 PersistentID::PersistentID()
 {
@@ -123,4 +123,4 @@ bool operator==(const PersistentID &persistent_id_a, const PersistentID &persist
   return true;
 }
 
-}  // namespace blender::io
+}  // namespace blinder::io

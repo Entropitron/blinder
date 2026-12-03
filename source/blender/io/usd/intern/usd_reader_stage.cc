@@ -70,7 +70,7 @@
 
 #include <fmt/core.h>
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -1003,4 +1003,4 @@ UsdPathSet USDStageReader::collect_point_instancer_proto_paths() const
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -37,7 +37,7 @@
 #include "BKE_subdiv_mesh.hh"
 #include "BKE_subdiv_modifier.hh"
 
-namespace blender {
+namespace blinder {
 
 Mesh *BKE_mesh_wrapper_from_editmesh(std::shared_ptr<BMEditMesh> em,
                                      const CustomData_MeshMasks *cd_mask_extra,
@@ -310,7 +310,7 @@ int BKE_mesh_wrapper_face_len(const Mesh *mesh)
 
 static Mesh *mesh_wrapper_ensure_subdivision(Mesh *mesh)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   SubsurfRuntimeData *runtime_data = mesh->runtime->subsurf_runtime_data;
   if (runtime_data->settings.level == 0) {
     mesh->runtime->wrapper_type = ME_WRAPPER_TYPE_SUBD;
@@ -409,4 +409,4 @@ const Mesh *BKE_mesh_wrapper_ensure_subdivision(const Mesh *mesh)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

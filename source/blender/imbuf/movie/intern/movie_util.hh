@@ -21,7 +21,7 @@ struct AVFrame;
 struct AVStream;
 struct AVFormatContext;
 
-namespace blender {
+namespace blinder {
 
 int ffmpeg_deinterlace(
     AVFrame *dst, const AVFrame *src, enum AVPixelFormat pix_fmt, int width, int height);
@@ -58,6 +58,6 @@ eImageFormatDepth MOV_codec_valid_bit_depths(AVCodecID codec_id);
  */
 int MOV_thread_count();
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* WITH_FFMPEG */

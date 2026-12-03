@@ -9,7 +9,7 @@
 #include "BLI_math_vector_types.hh"
 #include <cstdint>
 
-namespace blender {
+namespace blinder {
 
 struct BlendDataReader;
 struct BlendWriter;
@@ -77,7 +77,7 @@ CurveMapPoint *BKE_curvemap_insert(CurveMap *cuma, float x, float y);
 /**
  * Shift all selected points.
  */
-void BKE_curvemap_translate_selection(CurveMap *cuma, const blender::float2 &offset);
+void BKE_curvemap_translate_selection(CurveMap *cuma, const blinder::float2 &offset);
 /**
  * \param type: #eBezTriple_Handle
  */
@@ -244,4 +244,4 @@ void BKE_color_managed_colorspace_settings_copy(
 bool BKE_color_managed_colorspace_settings_equals(const ColorManagedColorspaceSettings *settings1,
                                                   const ColorManagedColorspaceSettings *settings2);
 
-}  // namespace blender
+}  // namespace blinder

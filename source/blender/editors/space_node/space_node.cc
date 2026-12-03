@@ -71,7 +71,7 @@
 
 #include "node_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* ******************** tree path ********************* */
 
@@ -1775,8 +1775,8 @@ static void node_asset_shelf_region_init(wmWindowManager *wm, ARegion *region)
 
 void ED_spacetype_node()
 {
-  using namespace blender::ed;
-  using namespace blender::ed::space_node;
+  using namespace blinder::ed;
+  using namespace blinder::ed::space_node;
 
   std::unique_ptr<SpaceType> st = std::make_unique<SpaceType>();
   ARegionType *art;
@@ -1886,4 +1886,4 @@ void ED_spacetype_node()
   BKE_spacetype_register(std::move(st));
 }
 
-}  // namespace blender
+}  // namespace blinder

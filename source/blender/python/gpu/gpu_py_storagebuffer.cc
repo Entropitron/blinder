@@ -29,7 +29,7 @@
 #include "gpu_py_buffer.hh"
 #include "gpu_py_storagebuffer.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name gpu::StorageBuf Common Utilities
@@ -342,4 +342,4 @@ PyObject *BPyGPUStorageBuf_CreatePyObject(gpu::StorageBuf *ssbo)
 
 #undef BPYGPU_STORAGEBUF_CHECK_OBJ
 
-}  // namespace blender
+}  // namespace blinder

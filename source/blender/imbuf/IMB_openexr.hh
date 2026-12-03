@@ -18,7 +18,7 @@
 
 struct ImBuf;
 
-namespace blender {
+namespace blinder {
 
 /* XXX layer+pass name max 64? */
 #define EXR_LAY_MAXNAME 64
@@ -153,4 +153,4 @@ void IMB_exr_read_passes(ExrReadHandle *handle,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

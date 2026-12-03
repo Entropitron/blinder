@@ -18,7 +18,7 @@
 #include "BLI_index_range.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender::dna::array {
+namespace blinder::dna::array {
 
 /**
  * Removes an element from the array and shifts the elements after it towards the front.
@@ -126,4 +126,4 @@ inline void move_index(T *items, const int items_num, const int from_index, cons
   }
 }
 
-}  // namespace blender::dna::array
+}  // namespace blinder::dna::array

@@ -6,7 +6,7 @@
 
 #include "processor.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 struct Result {
   /* Resulting Intermediate Language source. */
@@ -61,4 +61,4 @@ static inline Result process_test_local(std::string str,
   return {result, metadata, error};
 }
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

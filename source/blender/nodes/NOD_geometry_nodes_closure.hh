@@ -18,7 +18,7 @@
 
 #include "FN_lazy_function.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 /**
  * Describes the meaning of the various inputs and outputs of the lazy-function that's contained
@@ -144,4 +144,4 @@ class Closure : public ImplicitSharingMixin {
   }
 };
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

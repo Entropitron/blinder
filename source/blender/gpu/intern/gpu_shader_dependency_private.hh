@@ -16,7 +16,7 @@
 
 #include "gpu_shader_create_info.hh"
 
-namespace blender {
+namespace blinder {
 
 void gpu_shader_dependency_init();
 
@@ -65,4 +65,4 @@ StringRefNull gpu_shader_dependency_get_source(StringRefNull source_name);
 StringRefNull gpu_shader_dependency_get_filename_from_source_string(StringRef source_string);
 
 }  // namespace gpu::shader
-}  // namespace blender
+}  // namespace blinder

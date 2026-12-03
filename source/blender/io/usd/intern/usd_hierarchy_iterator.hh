@@ -13,7 +13,7 @@
 #include <pxr/usd/usd/common.h>
 #include <pxr/usd/usd/timeCode.h>
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Main;
@@ -93,4 +93,4 @@ class USDHierarchyIterator : public AbstractHierarchyIterator {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

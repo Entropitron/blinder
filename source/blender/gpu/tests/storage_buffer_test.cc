@@ -11,7 +11,7 @@
 
 #include "gpu_testing.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 constexpr size_t SIZE = 128;
 constexpr size_t SIZE_IN_BYTES = SIZE * sizeof(int);
@@ -200,4 +200,4 @@ static void test_storage_buffer_copy_from_vertex_buffer()
 
 GPU_TEST(storage_buffer_copy_from_vertex_buffer);
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

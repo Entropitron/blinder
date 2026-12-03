@@ -13,11 +13,11 @@
 #include <pxr/usd/usd/prim.h>
 #include <pxr/usd/usdShade/shader.h>
 
-namespace blender {
+namespace blinder {
 struct Image;
 }
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 /** Get the interop ID for tagging exported USD stages. */
 pxr::TfToken colorspace_scene_linear_interop_id();
@@ -42,4 +42,4 @@ void colorspace_to_image_texture(const pxr::UsdShadeShader &usd_shader,
                                  bool is_data,
                                  Image *image);
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

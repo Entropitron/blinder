@@ -12,7 +12,7 @@
 
 #include "NOD_value_elem.hh"
 
-namespace blender::nodes::inverse_eval {
+namespace blinder::nodes::inverse_eval {
 
 using namespace value_elem;
 
@@ -49,4 +49,4 @@ void foreach_element_on_inverse_eval_path(
                      const bNodeSocket &socket,
                      const ElemVariant &elem)> foreach_socket_fn);
 
-}  // namespace blender::nodes::inverse_eval
+}  // namespace blinder::nodes::inverse_eval

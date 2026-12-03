@@ -12,7 +12,7 @@
 
 #include "RNA_prototypes.hh"
 
-namespace blender {
+namespace blinder {
 
 /* We only need to define is_disabled; because it always returns 1,
  * no other functions will be called
@@ -59,4 +59,4 @@ ModifierTypeInfo modifierType_None = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

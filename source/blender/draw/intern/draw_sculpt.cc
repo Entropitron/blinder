@@ -29,7 +29,7 @@
 #include "DRW_pbvh.hh"
 #include "DRW_render.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 float3 SculptBatch::debug_color()
 {
@@ -188,4 +188,4 @@ Vector<SculptBatch> sculpt_batches_per_material_get(const Object *ob,
   return sculpt_batches_get_ex(ob, false, attrs);
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

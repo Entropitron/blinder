@@ -15,7 +15,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::animrig::versioning::tests {
+namespace blinder::animrig::versioning::tests {
 
 class AnimrigVersioninTest : public bke::BlenderGTestBase {};
 
@@ -83,4 +83,4 @@ TEST_F(AnimrigVersioninTest, action_is_layered)
   }
 }
 
-}  // namespace blender::animrig::versioning::tests
+}  // namespace blinder::animrig::versioning::tests

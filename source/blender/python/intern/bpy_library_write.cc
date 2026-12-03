@@ -34,9 +34,9 @@
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::bke::blendfile;
+using namespace blinder::bke::blendfile;
 
 PyDoc_STRVAR(
     /* Wrap. */
@@ -219,4 +219,4 @@ PyMethodDef BPY_library_write_method_def = {
 #  endif
 #endif
 
-}  // namespace blender
+}  // namespace blinder

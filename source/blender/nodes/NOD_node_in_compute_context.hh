@@ -13,7 +13,7 @@
 
 #include "BKE_node_runtime.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bNode;
 struct bNodeSocket;
@@ -199,4 +199,4 @@ inline TreeInContext::operator bool() const
 /** \} */
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

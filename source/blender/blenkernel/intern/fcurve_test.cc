@@ -14,8 +14,8 @@
 
 #include "BLI_math_vector_types.hh"
 
-namespace blender::bke::tests {
-using namespace blender::animrig;
+namespace blinder::bke::tests {
+using namespace blinder::animrig;
 
 /* Epsilon for floating point comparisons. */
 static const float EPSILON = 1e-7f;
@@ -761,4 +761,4 @@ TEST_F(BKE_FCurveTest, BKE_fcurve_deduplicate_keys_prefer_whole_frames)
   BKE_fcurve_free(fcu);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

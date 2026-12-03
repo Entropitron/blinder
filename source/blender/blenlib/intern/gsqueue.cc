@@ -18,7 +18,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* target chunk size: 64kb */
 #define CHUNK_SIZE_DEFAULT (1 << 16)
@@ -169,4 +169,4 @@ bool BLI_gsqueue_is_empty(const GSQueue *queue)
   return (queue->chunk_first == nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder

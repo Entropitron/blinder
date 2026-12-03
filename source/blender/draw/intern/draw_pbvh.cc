@@ -41,7 +41,7 @@
 #include "attribute_convert.hh"
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 template<> struct DefaultHash<draw::pbvh::AttributeRequest> {
   uint64_t operator()(const draw::pbvh::AttributeRequest &value) const
@@ -2751,4 +2751,4 @@ Span<int> DrawCacheImpl::ensure_material_indices(const Object &object)
 }
 
 }  // namespace draw::pbvh
-}  // namespace blender
+}  // namespace blinder

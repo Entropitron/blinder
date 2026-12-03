@@ -12,7 +12,7 @@
 
 #include "BLI_map.hh"
 
-namespace blender::nodes::value_elem {
+namespace blinder::nodes::value_elem {
 
 /**
  * Is passed to the node evaluation function to figure which outputs change when parts of the
@@ -78,4 +78,4 @@ class InverseElemEvalParams {
   }
 };
 
-}  // namespace blender::nodes::value_elem
+}  // namespace blinder::nodes::value_elem

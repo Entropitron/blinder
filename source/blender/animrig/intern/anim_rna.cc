@@ -21,7 +21,7 @@
 #include "RNA_path.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 Vector<float> get_rna_values(PointerRNA *ptr, PropertyRNA *prop)
 {
@@ -343,4 +343,4 @@ void rna_property_set_as_float(PointerRNA &ptr, PropertyRNA &prop, const Span<fl
   }
 }
 
-}  // namespace blender::animrig
+}  // namespace blinder::animrig

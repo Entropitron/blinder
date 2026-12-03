@@ -16,7 +16,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 /* -------------------------------------------------------------------- */
 /** \name Quaternion
@@ -333,4 +333,4 @@ using DualQuaternion = DualQuaternionBase<float>;
 
 /** \} */
 
-}  // namespace blender::math
+}  // namespace blinder::math

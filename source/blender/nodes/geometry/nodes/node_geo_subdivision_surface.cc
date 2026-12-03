@@ -19,7 +19,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_subdivision_surface_cc {
+namespace blinder::nodes::node_geo_subdivision_surface_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometrySubdivisionSurface)
 
@@ -270,4 +270,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_subdivision_surface_cc
+}  // namespace blinder::nodes::node_geo_subdivision_surface_cc

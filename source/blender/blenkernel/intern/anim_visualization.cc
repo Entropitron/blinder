@@ -22,7 +22,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /* ******************************************************************** */
 /* Animation Visualization */
@@ -267,4 +267,4 @@ void blend_read_data(BlendDataReader *reader, bMotionPath *mpath)
 }
 }  // namespace motionpath
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

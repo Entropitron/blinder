@@ -12,7 +12,7 @@
 
 #include "DNA_node_types.h"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 class NodeMultiFunctions;
 
@@ -165,4 +165,4 @@ inline const NodeMultiFunctions::Item &NodeMultiFunctions::try_get(const bNode &
 
 /** \} */
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

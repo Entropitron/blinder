@@ -59,7 +59,7 @@
 #include "readfile.hh"
 #include "versioning_common.hh"
 
-namespace blender {
+namespace blinder {
 
 short do_versions_new_to_old_idcode_get(const short id_code_new)
 {
@@ -287,7 +287,7 @@ bNode &version_node_add_unknown(bNodeTree &ntree,
                                 const float height,
                                 const bool no_muting)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
 
   ntype.idname = UString(idname);
   ntype.type_legacy = legacy_type;
@@ -967,4 +967,4 @@ void version_socket_identifier_suffixes_for_dynamic_types(const ListBaseT<bNodeS
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

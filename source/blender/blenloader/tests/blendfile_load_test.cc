@@ -5,7 +5,7 @@
 
 #include "BLI_path_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 class BlendfileLoadingTest : public BlendfileLoadingBaseTest {};
 
@@ -19,4 +19,4 @@ TEST_F(BlendfileLoadingTest, CanaryTest)
   EXPECT_NE(nullptr, this->depsgraph);
 }
 
-}  // namespace blender
+}  // namespace blinder

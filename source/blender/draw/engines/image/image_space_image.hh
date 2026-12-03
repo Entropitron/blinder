@@ -15,7 +15,7 @@
 #include "image_private.hh"
 #include "image_shader_shared.hh"
 
-namespace blender::image_engine {
+namespace blinder::image_engine {
 
 class SpaceImageAccessor : public AbstractSpaceAccessor {
   SpaceImage *sima;
@@ -23,7 +23,7 @@ class SpaceImageAccessor : public AbstractSpaceAccessor {
  public:
   SpaceImageAccessor(SpaceImage *sima) : sima(sima) {}
 
-  blender::Image *get_image(Main * /*bmain*/) override
+  blinder::Image *get_image(Main * /*bmain*/) override
   {
     return ED_space_image(sima);
   }
@@ -33,12 +33,12 @@ class SpaceImageAccessor : public AbstractSpaceAccessor {
     return &sima->iuser;
   }
 
-  ImBuf *acquire_image_buffer(blender::Image * /*image*/, void **lock) override
+  ImBuf *acquire_image_buffer(blinder::Image * /*image*/, void **lock) override
   {
     return ED_space_image_acquire_buffer(sima, lock, 0, false);
   }
 
-  void release_buffer(blender::Image * /*image*/, ImBuf *image_buffer, void *lock) override
+  void release_buffer(blinder::Image * /*image*/, ImBuf *image_buffer, void *lock) override
   {
     ED_space_image_release_buffer(sima, image_buffer, lock);
   }
@@ -116,4 +116,4 @@ class SpaceImageAccessor : public AbstractSpaceAccessor {
   }
 };
 
-}  // namespace blender::image_engine
+}  // namespace blinder::image_engine

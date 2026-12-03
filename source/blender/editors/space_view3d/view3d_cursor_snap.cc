@@ -42,7 +42,7 @@
 
 #include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 #define STATE_INTERN_GET(state) \
 \
@@ -1103,4 +1103,4 @@ ed::transform::SnapObjectContext *ED_view3d_cursor_snap_context_ensure(Scene *sc
   return data_intern->snap_context_v3d;
 }
 
-}  // namespace blender
+}  // namespace blinder

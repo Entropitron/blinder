@@ -33,7 +33,7 @@
 
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct DupliObject;
@@ -401,4 +401,4 @@ class AbstractHierarchyIterator {
 };
 
 }  // namespace io
-}  // namespace blender
+}  // namespace blinder

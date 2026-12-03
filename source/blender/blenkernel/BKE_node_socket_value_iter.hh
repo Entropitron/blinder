@@ -10,20 +10,20 @@
 
 #include "BLI_function_ref.hh"
 
-namespace blender::fn {
+namespace blinder::fn {
 class GField;
 }
 
-namespace blender::bke {
+namespace blinder::bke {
 
 struct GeometrySet;
 class SocketValueVariant;
 class AttributeAccessor;
 class MutableAttributeAccessor;
 
-}  // namespace blender::bke
+}  // namespace blinder::bke
 
-namespace blender::bke::socket_value_visitor {
+namespace blinder::bke::socket_value_visitor {
 
 /**
  * Besides general iteration settings, this contains two kinds of callbacks:
@@ -79,4 +79,4 @@ void edit_recursive(GeometrySet &value, const VisitParams &params);
 void check_recursive(const SocketValueVariant &value, const VisitParams &params);
 void check_recursive(const GeometrySet &value, const VisitParams &params);
 
-}  // namespace blender::bke::socket_value_visitor
+}  // namespace blinder::bke::socket_value_visitor

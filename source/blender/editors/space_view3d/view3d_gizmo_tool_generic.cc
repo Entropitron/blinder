@@ -32,7 +32,7 @@
 
 #include "view3d_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 static const char *handle_normal_id = "VIEW3D_GGT_tool_generic_handle_normal";
 static const char *handle_free_id = "VIEW3D_GGT_tool_generic_handle_free";
@@ -250,4 +250,4 @@ void VIEW3D_GGT_tool_generic_handle_free(wmGizmoGroupType *gzgt)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

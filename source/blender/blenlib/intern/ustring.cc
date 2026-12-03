@@ -10,9 +10,9 @@
 
 #include "BLI_concurrent_set.hh"
 
-namespace blender {
+namespace blinder {
 
-using StringTable = ConcurrentSet<blender::detail::UStringEntry>;
+using StringTable = ConcurrentSet<blinder::detail::UStringEntry>;
 static StringTable &global_string_table()
 {
   static StringTable table = []() {
@@ -26,7 +26,7 @@ static StringTable &global_string_table()
 
 namespace detail {
 
-const blender::detail::UStringEntry &ustring_ensure_entry(const StringRef str)
+const blinder::detail::UStringEntry &ustring_ensure_entry(const StringRef str)
 {
   /* Use the same EMPTY_ENTRY used by the default constructor so that all empty #UString instances
    * compare equal, and so that we skip the table lookup and associated overhead for the default
@@ -46,11 +46,11 @@ const blender::detail::UStringEntry &ustring_ensure_entry(const StringRef str)
   return table.lookup_key_or_add({std::string(str), hash_string(str)});
 }
 
-const blender::detail::UStringEntry &ustring_ensure_entry(const char *str)
+const blinder::detail::UStringEntry &ustring_ensure_entry(const char *str)
 {
   return ustring_ensure_entry(StringRef(str));
 }
 
 }  // namespace detail
 
-}  // namespace blender
+}  // namespace blinder

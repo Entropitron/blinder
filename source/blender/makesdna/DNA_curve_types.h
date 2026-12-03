@@ -18,7 +18,7 @@
 
 #include <optional>
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct Curves;
@@ -427,4 +427,4 @@ struct Curve {
 #define BEZT_IS_AUTOH(bezt) \
   (ELEM((bezt)->h1, HD_AUTO, HD_AUTO_ANIM) && ELEM((bezt)->h2, HD_AUTO, HD_AUTO_ANIM))
 
-}  // namespace blender
+}  // namespace blinder

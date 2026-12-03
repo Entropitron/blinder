@@ -49,7 +49,7 @@
 
 #include "nla_private.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"anim.nla"};
 
@@ -490,7 +490,7 @@ void BKE_nla_clip_length_ensure_nonzero(const float *actstart, float *r_actend)
  */
 static NlaStrip *nlastrip_new(bAction *act, ID &animated_id)
 {
-  using namespace blender::animrig;
+  using namespace blinder::animrig;
 
   NlaStrip *strip;
 
@@ -558,7 +558,7 @@ NlaStrip *BKE_nlastrip_new_for_slot(bAction *act,
                                     animrig::slot_handle_t slot_handle,
                                     ID &animated_id)
 {
-  using namespace blender::animrig;
+  using namespace blinder::animrig;
 
   NlaStrip *strip = BKE_nlastrip_new(act, animated_id);
   if (!strip) {
@@ -2834,4 +2834,4 @@ bool foreach_strip_adt(const AnimData &adt, FunctionRef<bool(NlaStrip *)> callba
 }
 
 }  // namespace bke::nla
-}  // namespace blender
+}  // namespace blinder

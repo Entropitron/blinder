@@ -21,7 +21,7 @@
 #include "gpu_py_compute.hh" /* own include */
 #include "gpu_py_shader.hh"
 
-namespace blender {
+namespace blinder {
 
 PyDoc_STRVAR(
     /* Wrap. */
@@ -159,4 +159,4 @@ PyObject *bpygpu_compute_init()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

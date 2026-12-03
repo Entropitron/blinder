@@ -12,7 +12,7 @@
 
 #include <unordered_set>
 
-namespace blender::gpu::shader {
+namespace blinder::gpu::shader {
 using namespace std;
 using namespace shader::parser;
 using namespace shader::parser::ast;
@@ -327,4 +327,4 @@ void SourceProcessor::lower_attribute_sequences_ast(Parser &parser)
   }
 }
 
-}  // namespace blender::gpu::shader
+}  // namespace blinder::gpu::shader

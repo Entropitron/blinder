@@ -15,7 +15,7 @@
 #include "BLI_assert.hh"
 #include "BLI_math_bits.hh"
 
-namespace blender {
+namespace blinder {
 
 MINLINE unsigned int bitscan_forward_uint(unsigned int a)
 {
@@ -182,4 +182,4 @@ MINLINE float xor_fl(float x, int y)
   return int_as_float(float_as_int(x) ^ y);
 }
 
-}  // namespace blender
+}  // namespace blinder

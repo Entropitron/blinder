@@ -18,7 +18,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::animrig::tests {
+namespace blinder::animrig::tests {
 class ActionIteratorsTest : public bke::BlenderGTestBase {
  public:
   Main *bmain;
@@ -175,4 +175,4 @@ TEST_F(ActionIteratorsTest, foreach_action_slot_use_with_rna)
       << action_and_slot->second->identifier;
 }
 
-}  // namespace blender::animrig::tests
+}  // namespace blinder::animrig::tests

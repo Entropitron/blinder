@@ -15,7 +15,7 @@
 #include "BKE_ccg.hh"
 #include "BKE_subdiv_ccg.hh"
 
-namespace blender {
+namespace blinder {
 
 bool multires_reshape_assign_final_coords_from_ccg(const MultiresReshapeContext *reshape_context,
                                                    SubdivCCG *subdiv_ccg)
@@ -86,4 +86,4 @@ bool multires_reshape_assign_final_coords_from_ccg(const MultiresReshapeContext 
   return true;
 }
 
-}  // namespace blender
+}  // namespace blinder

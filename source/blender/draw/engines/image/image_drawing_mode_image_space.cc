@@ -10,7 +10,7 @@
 #include "image_instance.hh"
 #include "image_shader.hh"
 
-namespace blender::image_engine {
+namespace blinder::image_engine {
 
 ImageSpaceDrawingMode::ImageSpaceDrawingMode(Instance &instance,
                                              gpu::Texture *texture,
@@ -36,7 +36,7 @@ ImageSpaceDrawingMode::~ImageSpaceDrawingMode()
 
 void ImageSpaceDrawingMode::begin_sync() const {}
 
-void ImageSpaceDrawingMode::image_sync(blender::Image * /*image*/, ImageUser * /*iuser*/) const {}
+void ImageSpaceDrawingMode::image_sync(blinder::Image * /*image*/, ImageUser * /*iuser*/) const {}
 
 void ImageSpaceDrawingMode::draw_viewport() const
 {
@@ -69,4 +69,4 @@ void ImageSpaceDrawingMode::draw_viewport() const
   instance_.manager->submit(instance_.state.image_ps, instance_.state.view);
 }
 
-};  // namespace blender::image_engine
+};  // namespace blinder::image_engine

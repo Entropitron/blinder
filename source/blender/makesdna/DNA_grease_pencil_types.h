@@ -22,7 +22,7 @@
 #include "BLI_memory_counter_fwd.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 class AttributeAccessor;
@@ -742,4 +742,4 @@ struct GreasePencil {
 #endif
 };
 
-}  // namespace blender
+}  // namespace blinder

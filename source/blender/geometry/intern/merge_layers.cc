@@ -16,7 +16,7 @@
 
 #include "GEO_join_geometries.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 static bke::CurvesGeometry join_curves(const GreasePencil &src_grease_pencil,
                                        const Span<const bke::CurvesGeometry *> all_src_curves,
@@ -158,4 +158,4 @@ GreasePencil *merge_layers_by_name(const GreasePencil &src_grease_pencil,
   return merge_layers(src_grease_pencil, src_groups, attribute_filter);
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

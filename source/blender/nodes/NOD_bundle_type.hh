@@ -17,7 +17,7 @@
 #include "NOD_geometry_nodes_bundle_signature.hh"
 #include "NOD_node_declaration.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 class FlatBundleType {
  public:
@@ -165,4 +165,4 @@ inline uint64_t BundleType::hash() const
   return std::visit([](auto &&type) { return get_default_hash(type); }, this->type);
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

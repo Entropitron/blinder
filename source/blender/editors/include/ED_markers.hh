@@ -10,7 +10,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Main;
@@ -143,4 +143,4 @@ void debug_markers_print_list(ListBaseT<TimeMarker> *markers);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

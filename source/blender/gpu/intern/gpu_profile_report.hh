@@ -19,7 +19,7 @@
 #include <sstream>
 #include <thread>
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class ProfileReport {
  private:
@@ -93,4 +93,4 @@ class ProfileReport {
   }
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

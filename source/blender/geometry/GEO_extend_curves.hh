@@ -12,7 +12,7 @@
 
 #include "BKE_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /*
  * Extend curves from their end-points, selectively allow curvature from the original curve to
@@ -31,4 +31,4 @@ bke::CurvesGeometry extend_curves(bke::CurvesGeometry &src_curves,
                                   GeometryNodeCurveSampleMode sample_mode,
                                   const bke::AttributeFilter &attribute_filter);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

@@ -25,7 +25,7 @@
 #include "AS_essentials_library.hh"
 #include "essentials_library.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 static CLG_LogRef LOG = {"asset.library.essentials"};
 
@@ -203,4 +203,4 @@ std::optional<AssetLibraryReference> OnlineEssentialsLibrary::library_reference(
 
 /** \} */
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

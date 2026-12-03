@@ -19,7 +19,7 @@
 #include "DNA_constraint_types.h"
 #include "DNA_modifier_types.h"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 /* Spacing between adjacent columns, in number of spaces. */
 constexpr int kColumnSpacing = 4;
@@ -92,4 +92,4 @@ void BuilderStack::print_backtrace(std::ostream &stream)
   stream.flags(old_flags);
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

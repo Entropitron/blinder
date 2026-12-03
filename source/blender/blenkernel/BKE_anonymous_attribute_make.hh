@@ -10,7 +10,7 @@
 #include <sstream>
 #include <xxhash.h>
 
-namespace blender::bke {
+namespace blinder::bke {
 
 template<typename... Args> inline std::string hash_to_anonymous_attribute_name(Args &&...args)
 {
@@ -21,4 +21,4 @@ template<typename... Args> inline std::string hash_to_anonymous_attribute_name(A
   return fmt::format(".a_{:x}{:x}", hash.low64, hash.high64);
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

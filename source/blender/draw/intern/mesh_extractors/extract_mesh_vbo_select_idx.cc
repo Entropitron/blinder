@@ -11,7 +11,7 @@
 #include "draw_subdivision.hh"
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static gpu::VertBufPtr create_vbo(const int size)
 {
@@ -321,4 +321,4 @@ gpu::VertBufPtr extract_face_dot_index(const MeshRenderData &mr)
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

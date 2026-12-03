@@ -16,7 +16,7 @@
 #include "DNA_scene_types.h"
 #include "DNA_texture_types.h" /* for MTex */
 
-namespace blender {
+namespace blinder {
 
 struct CurveMapping;
 struct Image;
@@ -504,4 +504,4 @@ struct PaintCurve {
   int add_index = 0;
 };
 
-}  // namespace blender
+}  // namespace blinder

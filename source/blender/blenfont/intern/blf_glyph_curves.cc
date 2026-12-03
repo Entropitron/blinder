@@ -33,7 +33,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Utilities
@@ -404,4 +404,4 @@ bool blf_character_to_curves(FontBLF *font,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

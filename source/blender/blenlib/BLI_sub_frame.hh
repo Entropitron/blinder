@@ -14,7 +14,7 @@
 #include "BLI_hash.hh"
 #include "BLI_math_base_c.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Contains an integer frame number and a subframe float in the range [0, 1).
@@ -91,4 +91,4 @@ struct SubFrame {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

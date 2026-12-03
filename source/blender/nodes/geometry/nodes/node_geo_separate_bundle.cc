@@ -30,7 +30,7 @@
 
 #include <fmt/format.h>
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_separate_bundle_cc {
 
@@ -201,7 +201,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 }
 
 #ifdef WITH_COMPOSITOR
-using namespace blender::compositor;
+using namespace blinder::compositor;
 
 class SeparateBundleOperation : public NodeOperation {
  public:
@@ -364,4 +364,4 @@ void SeparateBundleItemsAccessor::blend_read_data_item(BlendDataReader *reader, 
 }
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

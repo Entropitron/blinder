@@ -16,7 +16,7 @@
 #include "RNA_types.hh"
 #include <cstdio>
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct bContext;
@@ -298,4 +298,4 @@ void WM_msg_publish_ID(wmMsgBus *mbus, ID *id);
   } \
   ((void)0)
 
-}  // namespace blender
+}  // namespace blinder

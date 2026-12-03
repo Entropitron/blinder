@@ -23,7 +23,7 @@
 #include "draw_manager.hh"
 #include "draw_view_data.hh"
 
-namespace blender {
+namespace blinder {
 
 DRWViewData::DRWViewData()
 {
@@ -135,4 +135,4 @@ draw::Manager *DRW_manager_get()
   return drw_get().view_data_active->manager;
 }
 
-}  // namespace blender
+}  // namespace blinder

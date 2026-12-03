@@ -22,7 +22,7 @@
 
 #pragma comment(lib, "shlwapi.lib")
 
-using namespace blender;
+using namespace blinder;
 
 /**
  * This thumbnail provider implements #IInitializeWithStream to enable being hosted

@@ -17,7 +17,7 @@
 
 #include "WM_message.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 WindowManagerRuntime::WindowManagerRuntime()
 {
@@ -69,4 +69,4 @@ WindowRuntime::~WindowRuntime()
   BLI_assert(this->event_queue.is_empty());
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

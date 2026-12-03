@@ -15,7 +15,7 @@
 #include "BLI_set.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct bNode;
@@ -68,4 +68,4 @@ struct NodeGraph {
 };
 
 }  // namespace nodes::materialx
-}  // namespace blender
+}  // namespace blinder

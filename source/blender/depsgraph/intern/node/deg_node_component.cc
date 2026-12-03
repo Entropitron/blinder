@@ -18,7 +18,7 @@
 #include "intern/node/deg_node_id.hh"
 #include "intern/node/deg_node_operation.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 /* *********** */
 /* Outer Nodes */
@@ -351,4 +351,4 @@ void deg_register_component_depsnodes()
 
 /** \} */
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

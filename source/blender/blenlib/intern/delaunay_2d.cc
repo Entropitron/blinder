@@ -28,9 +28,9 @@
 
 #include "PRF_profile.hh"
 
-namespace blender::meshintersect {
+namespace blinder::meshintersect {
 
-using namespace blender::math;
+using namespace blinder::math;
 
 /**
  * Use a power of 10 for the face_edge_offset for easier debugging of encoded edge IDs.
@@ -1908,7 +1908,7 @@ void fill_crossdata_for_intersect(const FatCo<T> &curco,
       break;
     }
   }
-}  // namespace blender::meshintersect
+}  // namespace blinder::meshintersect
 
 /**
  * As part of finding the crossings of a ray to v2, find the next crossing after 'cd', assuming
@@ -3414,4 +3414,4 @@ template CDT_result<double> delaunay_2d_calc(const CDT_input<double> &, CDT_outp
 template CDT_result<mpq_class> delaunay_2d_calc(const CDT_input<mpq_class> &, CDT_output_type);
 #endif
 
-}  // namespace blender::meshintersect
+}  // namespace blinder::meshintersect

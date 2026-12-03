@@ -8,7 +8,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct CacheArchiveHandle;
 struct CacheObjectPath;
@@ -64,4 +64,4 @@ void USD_CacheReader_free(CacheReader *reader);
 
 };  // namespace io::usd
 
-}  // namespace blender
+}  // namespace blinder

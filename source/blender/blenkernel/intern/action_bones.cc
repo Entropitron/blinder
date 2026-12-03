@@ -16,7 +16,7 @@
 
 #include "ANIM_action_legacy.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 void BKE_action_find_fcurves_with_bones(bAction *action,
                                         const animrig::slot_handle_t slot_handle,
@@ -44,4 +44,4 @@ void BKE_action_find_fcurves_with_bones(const bAction *action,
   }
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

@@ -14,7 +14,7 @@
 #include "BKE_volume_enums.hh"
 #include "BKE_volume_grid.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Volume;
 
@@ -142,4 +142,4 @@ void points_rasterize(const MappedPointDataGrid &point_data_grid,
 
 #endif
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

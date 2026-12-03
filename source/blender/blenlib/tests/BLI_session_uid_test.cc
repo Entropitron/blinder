@@ -6,7 +6,7 @@
 
 #include "BLI_session_uid.hh"
 
-namespace blender {
+namespace blinder {
 
 TEST(SessionUID, GenerateBasic)
 {
@@ -23,4 +23,4 @@ TEST(SessionUID, GenerateBasic)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

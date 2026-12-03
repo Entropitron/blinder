@@ -21,10 +21,10 @@
 struct OpenSubdiv_EvaluatorCache;
 struct OpenSubdiv_EvaluatorSettings;
 struct OpenSubdiv_PatchCoord;
-namespace blender::gpu {
+namespace blinder::gpu {
 class VertBuf;
 }
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 class TopologyRefinerImpl;
 class PatchMap;
@@ -131,8 +131,8 @@ class EvalOutputAPI {
                             float *dPdv);
 
   // Fill the output buffers and variables with data from the PatchMap.
-  void getPatchMap(blender::gpu::VertBuf *patch_map_handles,
-                   blender::gpu::VertBuf *patch_map_quadtree,
+  void getPatchMap(blinder::gpu::VertBuf *patch_map_handles,
+                   blinder::gpu::VertBuf *patch_map_quadtree,
                    int *min_patch_face,
                    int *max_patch_face,
                    int *max_depth,
@@ -178,11 +178,11 @@ class EvalOutputAPI {
   EvalOutput *implementation_;
 };
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv
 
 struct OpenSubdiv_Evaluator {
-  blender::opensubdiv::EvalOutputAPI *eval_output;
-  const blender::opensubdiv::PatchMap *patch_map;
+  blinder::opensubdiv::EvalOutputAPI *eval_output;
+  const blinder::opensubdiv::PatchMap *patch_map;
   const OpenSubdiv::Far::PatchTable *patch_table;
 
   eOpenSubdivEvaluator type;
@@ -192,7 +192,7 @@ struct OpenSubdiv_Evaluator {
 };
 
 OpenSubdiv_Evaluator *openSubdiv_createEvaluatorFromTopologyRefiner(
-    blender::opensubdiv::TopologyRefinerImpl *topology_refiner,
+    blinder::opensubdiv::TopologyRefinerImpl *topology_refiner,
     eOpenSubdivEvaluator evaluator_type,
     OpenSubdiv_EvaluatorCache *evaluator_cache_descr);
 

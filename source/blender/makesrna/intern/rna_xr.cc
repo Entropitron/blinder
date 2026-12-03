@@ -30,7 +30,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 
@@ -1650,11 +1650,11 @@ static bool rna_XrEventData_bimanual_get(PointerRNA *ptr)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 #else /* RNA_RUNTIME */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 
@@ -3154,6 +3154,6 @@ void RNA_def_xr(BlenderRNA *brna)
   RNA_define_animate_sdna(true);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* RNA_RUNTIME */

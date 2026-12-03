@@ -21,7 +21,7 @@
 #include "BLI_threads.hh"
 #include "BLI_time.hh"
 
-namespace blender {
+namespace blinder {
 
 static const std::array<int64_t, 4> POINT_COUNTS = {1000, 10000, 100000, 1000000};
 
@@ -728,4 +728,4 @@ TEST(kdtree_performance, KDTreeNewLeafSize)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

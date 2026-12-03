@@ -18,7 +18,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /***/
 
@@ -179,4 +179,4 @@ void BLI_dynstr_free(DynStr *ds)
   MEM_delete(ds);
 }
 
-}  // namespace blender
+}  // namespace blinder

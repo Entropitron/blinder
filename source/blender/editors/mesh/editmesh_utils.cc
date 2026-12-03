@@ -43,7 +43,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Redo API
@@ -2091,7 +2091,7 @@ bool BMBVH_EdgeVisible(const BMBVHTree *tree,
 
 void EDBM_project_snap_verts(bContext *C, Depsgraph *depsgraph, ARegion *region, Object *obedit)
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
   BMIter iter;
   BMVert *eve;
 
@@ -2163,4 +2163,4 @@ bool EDBM_smooth_vert(BMesh *bm, wmOperator *op)
                        true);
 }
 
-}  // namespace blender
+}  // namespace blinder

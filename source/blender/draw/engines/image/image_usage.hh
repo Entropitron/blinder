@@ -13,7 +13,7 @@
 #include "DNA_color_types.h"
 #include "DNA_image_types.h"
 
-namespace blender::image_engine {
+namespace blinder::image_engine {
 
 /**
  * ImageUsage contains data of the image and image user to identify changes that require a rebuild
@@ -38,8 +38,8 @@ struct ImageUsage {
   const void *last_scene = nullptr;
 
   ImageUsage() = default;
-  ImageUsage(const blender::Image *image,
-             const blender::ImageUser *image_user,
+  ImageUsage(const blinder::Image *image,
+             const blinder::ImageUser *image_user,
              bool do_tile_drawing)
   {
     pass = image_user ? image_user->pass : 0;
@@ -63,4 +63,4 @@ struct ImageUsage {
   }
 };
 
-}  // namespace blender::image_engine
+}  // namespace blinder::image_engine

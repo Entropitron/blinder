@@ -30,7 +30,7 @@
 #include "intern/node/deg_node_id.hh"
 #include "intern/node/deg_node_operation.hh"
 
-namespace blender {
+namespace blinder {
 
 struct CacheFile;
 struct Camera;
@@ -371,6 +371,6 @@ struct DepsNodeHandle {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder
 
 #include "intern/builder/deg_builder_relations_impl.h"  // IWYU pragma: export

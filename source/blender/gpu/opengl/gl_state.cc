@@ -19,7 +19,7 @@
 
 #include "gl_state.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /* -------------------------------------------------------------------- */
 /** \name GLStateManager
@@ -669,4 +669,4 @@ void GLFence::wait()
 }
 /** \} */
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

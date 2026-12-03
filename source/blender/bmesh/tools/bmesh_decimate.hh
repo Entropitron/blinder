@@ -12,7 +12,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * \brief BM_mesh_decimate
@@ -56,4 +56,4 @@ void BM_mesh_decimate_dissolve(BMesh *bm,
                                bool do_dissolve_boundaries,
                                const BMO_Delimit delimit);
 
-}  // namespace blender
+}  // namespace blinder

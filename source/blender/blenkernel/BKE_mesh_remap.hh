@@ -14,7 +14,7 @@
 
 #include "BKE_mesh_mapping.hh"
 
-namespace blender {
+namespace blinder {
 
 struct MemArena;
 struct Mesh;
@@ -108,4 +108,4 @@ void BKE_mesh_remap_calc_faces_from_mesh(int mode,
                                          const Mesh *me_src,
                                          MeshPairRemap *r_map);
 
-}  // namespace blender
+}  // namespace blinder

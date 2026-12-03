@@ -10,8 +10,8 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 [[nodiscard]] PyObject *BPY_app_timers_module();
 
-}  // namespace blender
+}  // namespace blinder

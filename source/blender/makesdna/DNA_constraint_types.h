@@ -14,7 +14,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct Text;
 
@@ -1201,4 +1201,4 @@ struct bGeometryAttributeConstraint {
 
 /* -------------------------------------- */
 
-}  // namespace blender
+}  // namespace blinder

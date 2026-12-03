@@ -39,7 +39,7 @@
 #include "NOD_compositor_gizmos.hh" /* Own include. */
 #include "NOD_eval_log.hh"
 
-namespace blender::nodes::gizmos {
+namespace blinder::nodes::gizmos {
 
 /* -------------------------------------------------------------------- */
 /** \name Local Utilities
@@ -2102,4 +2102,4 @@ bool node_has_gizmo(const bNode &node)
 
 /** \} */
 
-}  // namespace blender::nodes::gizmos
+}  // namespace blinder::nodes::gizmos

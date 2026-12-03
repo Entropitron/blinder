@@ -14,7 +14,7 @@
 #include "DNA_ID.h"
 #include "DNA_defs.h"
 
-namespace blender {
+namespace blinder {
 
 #ifndef MAX_MTEX
 #  define MAX_MTEX 18
@@ -173,4 +173,4 @@ struct Light {
   float _pad2 = 0.0f;
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
  * \ingroup bli
  */
 
-namespace blender {
+namespace blinder {
 
 struct MemArena;
 
@@ -43,4 +43,4 @@ void BLI_polyfill_calc(const float (*coords)[2],
 /* default size of polyfill arena */
 #define BLI_POLYFILL_ARENA_SIZE MEM_SIZE_OPTIMAL(1 << 14)
 
-}  // namespace blender
+}  // namespace blinder

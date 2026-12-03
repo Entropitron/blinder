@@ -13,7 +13,7 @@
 
 #include "BLI_math_base_c.hh"
 
-namespace blender {
+namespace blinder {
 
 MINLINE float safe_divide(float a, float b);
 MINLINE float safe_modf(float a, float b);
@@ -24,7 +24,7 @@ MINLINE float safe_asinf(float a);
 MINLINE float safe_acosf(float a);
 MINLINE float safe_powf(float base, float exponent);
 
-}  // namespace blender
+}  // namespace blinder
 
 #if BLI_MATH_DO_INLINE
 #  include "intern/math_base_safe_inline.cc"  // IWYU pragma: export

@@ -13,7 +13,7 @@
 
 #include "DNA_defs.h"
 
-namespace blender {
+namespace blinder {
 
 /* SIMULATION FLAGS: goal flags, etc. */
 /* These are the bits used in SimSettings.flags. */
@@ -249,4 +249,4 @@ struct ClothCollSettings {
   float self_clamp = 0.0f;
 };
 
-}  // namespace blender
+}  // namespace blinder

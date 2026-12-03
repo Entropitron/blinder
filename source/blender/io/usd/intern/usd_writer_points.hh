@@ -7,7 +7,7 @@
 
 #include <pxr/usd/usdGeom/points.h>
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct PointCloud;
@@ -45,4 +45,4 @@ class USDPointsWriter final : public USDAbstractWriter {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -36,7 +36,7 @@
 
 #include "MOD_ui_common.hh" /* Self include */
 
-namespace blender {
+namespace blinder {
 
 /**
  * Poll function so these modifier panels don't show for other object types with modifiers (only
@@ -525,4 +525,4 @@ PanelType *modifier_subpanel_register(ARegionType *region_type,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -16,7 +16,7 @@
 #include "DNA_camera_types.h"
 #include "DNA_scene_types.h"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 USDCameraWriter::USDCameraWriter(const USDExporterContext &ctx) : USDAbstractWriter(ctx) {}
 
@@ -129,4 +129,4 @@ void USDCameraWriter::do_write(HierarchyContext &context)
   write_id_properties(prim, camera->id, time);
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

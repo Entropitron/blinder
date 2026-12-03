@@ -9,7 +9,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 #define MAX_FILE_HANDLERS_TEST_SIZE 8
 static FileHandlerType *test_file_handlers[MAX_FILE_HANDLERS_TEST_SIZE];
 
@@ -163,4 +163,4 @@ TEST_F(FileHandlerTest, label_with_extensions)
   expect_label_with_extensions(
       "Multiple Groups", {".foo", ".fooz", ".bar"}, "Multiple Groups (.foo*/.bar)");
 }
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

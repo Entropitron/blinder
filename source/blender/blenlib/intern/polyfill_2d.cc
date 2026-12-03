@@ -48,7 +48,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* avoid fan-fill topology */
 #define USE_CLIP_EVEN
@@ -1163,4 +1163,4 @@ void BLI_polyfill_calc(const float (*coords)[2],
 #endif
 }
 
-}  // namespace blender
+}  // namespace blinder

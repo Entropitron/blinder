@@ -56,7 +56,7 @@
 
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Defines & Structs
@@ -1639,7 +1639,7 @@ void panel_category_tabs_draw_all(const bContext *C,
     button->flag |= ui::BUT_DRAG_LOCK_X;
     if (compact) {
       button_func_quick_tooltip_set(
-          button, [category = std::string(category_id)](const blender::ui::Button * /*but*/) {
+          button, [category = std::string(category_id)](const blinder::ui::Button * /*but*/) {
             return TIP_(category);
           });
       /* Avoid default enum button tooltip for `RNA_Region::active_panel_category`. */
@@ -3033,4 +3033,4 @@ bool panel_region_visible_width_ensure(ARegion *region)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

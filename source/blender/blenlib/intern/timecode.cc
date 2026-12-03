@@ -19,7 +19,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 size_t BLI_timecode_string_from_time(char *str,
                                      const size_t maxncpy,
@@ -209,4 +209,4 @@ size_t BLI_timecode_string_from_time_seconds(char *str,
   return rlen;
 }
 
-}  // namespace blender
+}  // namespace blinder

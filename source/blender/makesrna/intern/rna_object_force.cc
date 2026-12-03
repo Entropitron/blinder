@@ -22,7 +22,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem effector_shape_items[] = {
     {PFIELD_SHAPE_POINT, "POINT", 0, "Point", "Field originates from the object center"},
@@ -60,7 +60,7 @@ static const EnumPropertyItem effector_shape_items[] = {
 
 #  include "RNA_access.hh"
 
-namespace blender {
+namespace blinder {
 
 /* type specific return values only used from functions */
 static const EnumPropertyItem curve_shape_items[] = {
@@ -107,7 +107,7 @@ static const EnumPropertyItem empty_vortex_shape_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #  include <fmt/format.h>
 
@@ -131,7 +131,7 @@ static const EnumPropertyItem empty_vortex_shape_items[] = {
 
 #  include "ED_object.hh"
 
-namespace blender {
+namespace blinder {
 
 static bool rna_Cache_get_valid_owner_ID(const PointerRNA *ptr, Object **ob, Scene **scene)
 {
@@ -984,11 +984,11 @@ static const EnumPropertyItem *rna_Effector_shape_itemf(bContext * /*C*/,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_pointcache_common(StructRNA *srna)
 {
@@ -2205,6 +2205,6 @@ void RNA_def_object_force(BlenderRNA *brna)
   rna_def_softbody(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

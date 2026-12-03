@@ -31,7 +31,7 @@
 #include "BLI_index_range.hh"
 #include "BLI_set.hh"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 namespace {
 class TestData {
@@ -682,4 +682,4 @@ TEST_F(LibQueryTest, libquery_unused_ids_recursive)
 
 /** \} */
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

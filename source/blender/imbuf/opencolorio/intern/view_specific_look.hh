@@ -6,7 +6,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 /**
  * Split the view-specific look name to a view name and look name for the interface.
@@ -20,4 +20,4 @@ namespace blender::ocio {
  */
 bool split_view_specific_look(StringRef look_name, StringRef &view, StringRef &ui_name);
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

@@ -17,7 +17,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /**
  * The category of character as returned by #cursor_delim_type_unicode.
@@ -427,4 +427,4 @@ void BLI_str_cursor_step_bounds_utf32(
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -26,13 +26,13 @@
 #include <algorithm> /* For `min/max`. */
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name IndexBufBuilder
  * \{ */
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 void GPU_indexbuf_init_ex(GPUIndexBufBuilder *builder,
                           GPUPrimType prim_type,
@@ -550,4 +550,4 @@ void GPU_indexbuf_copy_sub(
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-namespace blender {
+namespace blinder {
 
 /**
  * Used below, to represent a ~enum_value in a way that is enum type safe and
@@ -24,7 +24,7 @@ template<typename T> struct BitwiseNotEnumValue {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 /* Use for enum classes that represent bit flags.
  * Defines logical operators to combine and mask the flag values.
@@ -44,14 +44,14 @@ template<typename T> struct BitwiseNotEnumValue {
     return (_enum_type)(uint64_t(a) & uint64_t(b)); \
   } \
   [[maybe_unused]] [[nodiscard]] inline constexpr _enum_type operator&( \
-      _enum_type a, ::blender::BitwiseNotEnumValue<_enum_type> b) \
+      _enum_type a, ::blinder::BitwiseNotEnumValue<_enum_type> b) \
   { \
     return (_enum_type)(uint64_t(a) & uint64_t(b.value)); \
   } \
-  [[maybe_unused]] [[nodiscard]] inline constexpr ::blender::BitwiseNotEnumValue<_enum_type> \
+  [[maybe_unused]] [[nodiscard]] inline constexpr ::blinder::BitwiseNotEnumValue<_enum_type> \
   operator~(_enum_type a) \
   { \
-    ::blender::BitwiseNotEnumValue<_enum_type> result = {~uint64_t(a)}; \
+    ::blinder::BitwiseNotEnumValue<_enum_type> result = {~uint64_t(a)}; \
     return result; \
   } \
   [[maybe_unused]] inline _enum_type &operator|=(_enum_type &a, _enum_type b) \
@@ -63,7 +63,7 @@ template<typename T> struct BitwiseNotEnumValue {
     return a = (_enum_type)(uint64_t(a) & uint64_t(b)); \
   } \
   [[maybe_unused]] inline _enum_type &operator&=(_enum_type &a, \
-                                                 ::blender::BitwiseNotEnumValue<_enum_type> b) \
+                                                 ::blinder::BitwiseNotEnumValue<_enum_type> b) \
   { \
     return a = (_enum_type)(uint64_t(a) & uint64_t(b.value)); \
   } \

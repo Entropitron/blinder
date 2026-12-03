@@ -10,8 +10,8 @@
 
 namespace bsl {
 using namespace std;
-using namespace blender::gpu::shader::parser;
-using namespace blender::gpu::shader::parser::ast;
+using namespace blinder::gpu::shader::parser;
+using namespace blinder::gpu::shader::parser::ast;
 
 /* Generates every single legal BSL constructor dynamically. */
 vector<SymbolTable::BuiltinFunc> SymbolTable::generate_all_constructors(

@@ -13,7 +13,7 @@
 
 struct GHOST_CSD_Layout;
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct bScreen;
@@ -133,4 +133,4 @@ int WM_window_csd_layout_callback(const int window_size[2],
 
 const GHOST_CSD_Layout *WM_window_csd_layout_get();
 
-}  // namespace blender
+}  // namespace blinder

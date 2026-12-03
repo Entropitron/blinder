@@ -9,7 +9,7 @@
 #pragma once
 
 struct TransInfo;
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct bPoseChannel;
@@ -94,4 +94,4 @@ int getTransformOrientation_ex(const Main &bmain,
 int getTransformOrientation(const bContext *C, float r_normal[3], float r_plane[3]);
 
 }  // namespace ed::transform
-}  // namespace blender
+}  // namespace blinder

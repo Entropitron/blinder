@@ -11,7 +11,7 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct rctf;
 namespace gpu {
@@ -51,4 +51,4 @@ gpu::Batch *GPU_batch_unit_cube() ATTR_WARN_UNUSED_RESULT;
  */
 gpu::Batch *gpu_batch_sphere(int lat_res, int lon_res) ATTR_WARN_UNUSED_RESULT;
 
-}  // namespace blender
+}  // namespace blinder

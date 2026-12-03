@@ -16,7 +16,7 @@
 
 #include "draw_subdivision.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 BLI_INLINE float area_ratio_get(float area, float uvarea)
 {
@@ -155,4 +155,4 @@ gpu::VertBufPtr extract_edituv_stretch_area_subdiv(const MeshRenderData &mr,
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

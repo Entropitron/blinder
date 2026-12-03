@@ -11,7 +11,7 @@
 #include "GPU_shader_builtin.hh"
 #include "GPU_texture.hh"
 
-namespace blender {
+namespace blinder {
 
 struct rcti;
 
@@ -103,4 +103,4 @@ void ED_draw_imbuf_ctx(const bContext *C,
  */
 void immDrawBorderCorners(unsigned int pos, const rcti *border, float zoomx, float zoomy);
 
-}  // namespace blender
+}  // namespace blinder

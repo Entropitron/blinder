@@ -19,7 +19,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_view2d.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct NodeInsertOfsData;
@@ -828,4 +828,4 @@ void update_nested_node_refs_after_ungroup(bNodeTree &dst_tree,
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

@@ -24,7 +24,7 @@
 
 #include "RNA_access.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 static void reset_declaration(NodeDeclaration &declaration)
 {
@@ -1218,4 +1218,4 @@ void CustomSocketDrawParams::draw_standard(ui::Layout &layout,
                               label_override.has_value() ? *label_override : this->label);
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

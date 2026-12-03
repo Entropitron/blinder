@@ -25,7 +25,7 @@
 
 #  include "BKE_curveprofile.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Set both handle types for all selected points in the profile-- faster than changing types
@@ -119,11 +119,11 @@ static void rna_CurveProfile_update(CurveProfile *profile)
   BKE_curveprofile_update(profile, PROF_UPDATE_REMOVE_DOUBLES | PROF_UPDATE_CLIP);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem prop_handle_type_items[] = {
     {HD_AUTO, "AUTO", ICON_HANDLE_AUTO, "Auto Handle", ""},
@@ -310,6 +310,6 @@ void RNA_def_profile(BlenderRNA *brna)
   rna_def_curveprofile(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

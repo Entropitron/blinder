@@ -10,8 +10,8 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 [[nodiscard]] PyObject *BPyInit_audaspace();
 
-}  // namespace blender
+}  // namespace blinder

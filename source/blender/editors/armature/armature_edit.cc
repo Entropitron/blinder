@@ -51,7 +51,7 @@
 
 #include "armature_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Object Tools Public API
@@ -1624,4 +1624,4 @@ void ARMATURE_OT_reveal(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

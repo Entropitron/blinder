@@ -9,7 +9,7 @@
 
 using namespace OpenSubdiv::Osd;
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 GPUPatchTable *GPUPatchTable::Create(PatchTable const *far_patch_table, void * /*deviceContext*/)
 {
@@ -110,4 +110,4 @@ bool GPUPatchTable::allocate(PatchTable const *far_patch_table)
   return true;
 }
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv

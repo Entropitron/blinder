@@ -54,7 +54,7 @@
 #include "render_result.h"
 #include "render_types.h"
 
-namespace blender {
+namespace blinder {
 
 /* Render Engine Types */
 
@@ -1480,4 +1480,4 @@ bool RE_engine_view_pause_notify(RenderEngine *engine, const bContext *context)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

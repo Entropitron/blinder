@@ -18,7 +18,7 @@
 #include "BKE_mesh.hh"
 #include "BKE_pointcloud.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 using bke::AttrDomain;
 
@@ -550,4 +550,4 @@ Array<GreasePencil *> extract_greasepencil_layer_curves(
   return elements;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

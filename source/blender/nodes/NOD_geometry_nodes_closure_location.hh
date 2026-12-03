@@ -14,7 +14,7 @@
 #include "BLI_mutex.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bNodeTree;
 struct bNode;
@@ -45,4 +45,4 @@ struct ClosureEvalLog {
 };
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

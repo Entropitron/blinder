@@ -14,7 +14,7 @@
 
 #include "BKE_curve.hh"
 
-namespace blender {
+namespace blinder {
 
 extern "C" {
 #include "curve_fit_nd.h"
@@ -321,4 +321,4 @@ void BKE_curve_decimate_nurb(Nurb *nu,
   nu->pntsu = i_dst;
 }
 
-}  // namespace blender
+}  // namespace blinder

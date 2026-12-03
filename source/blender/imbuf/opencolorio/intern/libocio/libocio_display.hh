@@ -16,7 +16,7 @@
 
 #include "libocio_view.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class LibOCIOConfig;
 class LibOCIOCPUProcessor;
@@ -94,4 +94,4 @@ class LibOCIODisplay : public Display {
       const bool use_display_emulation, const bool inverse) const;
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

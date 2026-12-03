@@ -14,7 +14,7 @@
 
 #include "draw_subdivision.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static void mesh_render_data_edge_flag(const MeshRenderData &mr,
                                        const BMEdge *eed,
@@ -396,4 +396,4 @@ gpu::VertBufPtr extract_edit_data_subdiv(const MeshRenderData &mr,
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

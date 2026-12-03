@@ -56,7 +56,7 @@
 #  include "usd_api_modifier.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ModifierData *md)
 {
@@ -459,4 +459,4 @@ ModifierTypeInfo modifierType_MeshSequenceCache = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

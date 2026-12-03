@@ -37,7 +37,7 @@
 
 #include "bmesh_walkers_private.hh"
 
-namespace blender {
+namespace blinder {
 
 void *BMW_begin(BMWalker *walker, void *start)
 {
@@ -200,4 +200,4 @@ void BMW_reset(BMWalker *walker)
   walker->visit_set_alt->clear();
 }
 
-}  // namespace blender
+}  // namespace blinder

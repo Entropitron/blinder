@@ -27,7 +27,7 @@
 #include "interface_intern.hh"
 #include "interface_templates_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 namespace {
 struct CurveRuntimeProperties {
@@ -557,4 +557,4 @@ void template_curve_profile(Layout *layout, PointerRNA *ptr, const StringRefNull
   block_lock_clear(block);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

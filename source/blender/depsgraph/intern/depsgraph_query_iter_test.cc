@@ -20,7 +20,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::deg::tests {
+namespace blinder::deg::tests {
 
 class DepsgraphObjectIteratorTest : public bke::BlenderGTestBase {};
 
@@ -68,4 +68,4 @@ TEST_F(DepsgraphObjectIteratorTest, ObjectOnlyViewerPath)
   EXPECT_TRUE(found_object_b);
 }
 
-}  // namespace blender::deg::tests
+}  // namespace blinder::deg::tests

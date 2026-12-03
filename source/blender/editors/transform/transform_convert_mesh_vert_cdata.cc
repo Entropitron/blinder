@@ -19,7 +19,7 @@
 
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Edit Mesh Bevel Weight and Crease Transform Creation
@@ -231,4 +231,4 @@ TransConvertTypeInfo TransConvertType_MeshVertCData = {
     /*special_aftertrans_update*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

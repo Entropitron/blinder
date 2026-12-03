@@ -18,7 +18,7 @@
 
 #include "transform_snap_object.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 eSnapMode snapCamera(SnapObjectContext *sctx, const Object *object, const float4x4 &obmat)
 {
@@ -83,4 +83,4 @@ eSnapMode snapCamera(SnapObjectContext *sctx, const Object *object, const float4
   return retval;
 }
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

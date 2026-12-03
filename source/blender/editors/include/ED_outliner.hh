@@ -10,7 +10,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct Base;
 struct SpaceOutliner;
@@ -66,4 +66,4 @@ int ED_outliner_icon_from_id(const ID &id);
 
 bool ED_outliner_support_searching(const SpaceOutliner *space_outliner);
 
-}  // namespace blender
+}  // namespace blinder

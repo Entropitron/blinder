@@ -12,7 +12,7 @@
 
 #include "NOD_socket_items.hh"
 
-namespace blender::nodes::socket_items {
+namespace blinder::nodes::socket_items {
 
 template<typename Accessor> inline void blend_write(BlendWriter *writer, const bNode &node)
 {
@@ -35,4 +35,4 @@ template<typename Accessor> inline void blend_read_data(BlendDataReader *reader,
   }
 }
 
-}  // namespace blender::nodes::socket_items
+}  // namespace blinder::nodes::socket_items

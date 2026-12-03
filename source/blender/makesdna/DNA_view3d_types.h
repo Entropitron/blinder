@@ -20,7 +20,7 @@
 #include "DNA_view3d_enums.h"
 #include "DNA_viewer_path_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct BoundBox;
 struct Object;
@@ -840,4 +840,4 @@ struct View3D {
 #define RV3D_CAMZOOM_MIN_FACTOR 0.1657359312880714853f
 #define RV3D_CAMZOOM_MAX_FACTOR 44.9852813742385702928f
 
-}  // namespace blender
+}  // namespace blinder

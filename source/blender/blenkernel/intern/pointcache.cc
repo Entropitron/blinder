@@ -79,7 +79,7 @@
 
 #include <zstd.h>
 
-namespace blender {
+namespace blinder {
 
 #define PTCACHE_DATA_FROM(data, type, from) \
   if (data[type]) { \
@@ -3929,4 +3929,4 @@ void BKE_ptcache_blend_read_data(BlendDataReader *reader,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

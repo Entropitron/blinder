@@ -22,7 +22,7 @@
 
 #include "rna_internal.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define MESH_DM_INFO_STR_MAX 16384
 
@@ -42,7 +42,7 @@ static const EnumPropertyItem space_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -84,7 +84,7 @@ static const EnumPropertyItem space_items[] = {
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static Base *find_view_layer_base_with_synced_ensure(
     Object *ob, bContext *C, PointerRNA *view_layer_ptr, Scene **r_scene, ViewLayer **r_view_layer)
@@ -802,11 +802,11 @@ static bool rna_Object_update_from_editmode(Object *ob, Main *bmain)
   return result;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else /* RNA_RUNTIME */
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_object(StructRNA *srna)
 {
@@ -1347,6 +1347,6 @@ void RNA_api_object(StructRNA *srna)
                                   "Intended to be used by render engines only.");
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* RNA_RUNTIME */

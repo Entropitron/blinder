@@ -10,7 +10,7 @@
 
 #include "BKE_geometry_set.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * Modify every real geometry separately, including those from instances. The input to the
@@ -20,4 +20,4 @@ namespace blender::geometry {
 void foreach_real_geometry(bke::GeometrySet &geometry,
                            FunctionRef<void(bke::GeometrySet &geometry_set)> fn);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

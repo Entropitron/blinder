@@ -14,7 +14,7 @@
 #include "BKE_attribute_filter.hh"
 #include "BKE_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * Add more points along each segment, with the amount of points to add in each segment described
@@ -28,4 +28,4 @@ bke::CurvesGeometry subdivide_curves(const bke::CurvesGeometry &src_curves,
                                      const VArray<int> &cuts,
                                      const bke::AttributeFilter &attribute_filter = {});
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

@@ -26,7 +26,7 @@
 
 #include "BLI_delaunay_2d.hh"
 
-namespace blender::meshintersect {
+namespace blinder::meshintersect {
 
 template<typename T> struct InputStorage {
   Array<VecBase<T, 2>> vert;
@@ -5094,4 +5094,4 @@ TEST(delaunay_m, RandomTrisCircleB)
 
 #endif
 
-}  // namespace blender::meshintersect
+}  // namespace blinder::meshintersect

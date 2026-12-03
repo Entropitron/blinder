@@ -12,7 +12,7 @@
 
 #include "GEO_mesh_selection.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 IndexMask vert_selection_from_edge(const Span<int2> edges,
                                    const IndexMask &edge_mask,
@@ -104,4 +104,4 @@ IndexMask face_selection_from_edge(const OffsetIndices<int> faces,
   return face_selection_from_mapped_corner(faces, corner_edges, edge_mask, memory);
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

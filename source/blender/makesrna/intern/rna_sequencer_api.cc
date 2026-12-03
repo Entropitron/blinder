@@ -43,7 +43,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static StripElem *rna_Strip_elem_from_frame(ID *id, Strip *self, int timeline_frame)
 {
@@ -499,7 +499,7 @@ static Strip *rna_Strips_new_effect(ID *id,
                                     Strip *input1,
                                     Strip *input2)
 {
-  const int min_inputs = blender::seq::effect_type_get_min_num_inputs(StripType(type));
+  const int min_inputs = blinder::seq::effect_type_get_min_num_inputs(StripType(type));
   const bool compositor_with_inputs = type == STRIP_TYPE_COMPOSITOR && input1 != nullptr;
   switch (min_inputs) {
     case 0:
@@ -714,7 +714,7 @@ static SeqRetimingKey *rna_Strip_retiming_keys_add(ID *id,
 {
   Scene *scene = id_cast<Scene *>(id);
 
-  SeqRetimingKey *key = blender::seq::retiming_key_add_new_for_strip(
+  SeqRetimingKey *key = blinder::seq::retiming_key_add_new_for_strip(
       scene, reports, strip, timeline_frame);
 
   seq::relations_invalidate_cache_raw(scene, strip);
@@ -732,11 +732,11 @@ static void rna_Strip_retiming_keys_reset(ID *id, Strip *strip)
   WM_main_add_notifier(NC_SCENE | ND_SEQUENCER, nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_strip(StructRNA *srna)
 {
@@ -1219,6 +1219,6 @@ void RNA_api_strips(StructRNA *srna, const bool metastrip)
   RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

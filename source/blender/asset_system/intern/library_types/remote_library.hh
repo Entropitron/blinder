@@ -12,7 +12,7 @@
 
 #include "AS_asset_library.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 /**
  * Abstract class for remote libraries. #PreferencesRemoteAssetLibrary and #OnlineEssentialsLibrary
@@ -47,4 +47,4 @@ class PreferencesRemoteAssetLibrary : public RemoteAssetLibrary {
   bool is_enabled() const;
 };
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

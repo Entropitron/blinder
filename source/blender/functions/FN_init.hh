@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 void register_common_functions();
 

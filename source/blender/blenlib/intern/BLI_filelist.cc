@@ -42,7 +42,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 /*
  * Ordering function for sorting lists of files/directories. Returns -1 if
@@ -390,4 +390,4 @@ void BLI_filelist_free(direntry *filelist, const uint nrentries)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

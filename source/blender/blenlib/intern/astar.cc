@@ -35,7 +35,7 @@
 
 #include "BLI_astar.hh"
 
-namespace blender {
+namespace blinder {
 
 void BLI_astar_node_init(BLI_AStarGraph *as_graph, const int node_index, void *custom_data)
 {
@@ -226,4 +226,4 @@ bool BLI_astar_graph_solve(BLI_AStarGraph *as_graph,
   return false;
 }
 
-}  // namespace blender
+}  // namespace blinder

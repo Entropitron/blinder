@@ -21,7 +21,7 @@
 #define UI_MENU_ARROW_SEP BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
 #define UI_MENU_ARROW_SEP_UNICODE 0x25b8
 
-namespace blender::string_search {
+namespace blinder::string_search {
 
 static int64_t count_utf8_code_points(StringRef str)
 {
@@ -609,4 +609,4 @@ Vector<void *> StringSearchBase::query_impl(const StringRef query) const
   return sorted_data;
 }
 
-}  // namespace blender::string_search
+}  // namespace blinder::string_search

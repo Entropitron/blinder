@@ -40,7 +40,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* All possible data to transfer.
  * Note some are 'fake' ones, i.e. they are not hold by real CDLayers. */
@@ -966,4 +966,4 @@ void OBJECT_OT_datalayout_transfer(wmOperatorType *ot)
       prop, nullptr, nullptr, dt_layers_select_dst_itemf, nullptr, nullptr);
 }
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

@@ -13,7 +13,7 @@
 
 #include "BLI_implicit_sharing.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * #ImplicitSharingPtr is a smart pointer that manages implicit sharing. It's designed to work with
@@ -259,4 +259,4 @@ template<typename T> static constexpr bool is_ImplicitSharingPtr_strong_v = fals
 template<typename T>
 static constexpr bool is_ImplicitSharingPtr_strong_v<ImplicitSharingPtr<T, true>> = true;
 
-}  // namespace blender
+}  // namespace blinder

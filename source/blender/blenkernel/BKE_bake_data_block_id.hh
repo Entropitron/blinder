@@ -15,7 +15,7 @@
 
 #include "DNA_ID_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct NodesModifierDataBlock;
@@ -57,4 +57,4 @@ struct BakeDataBlockID {
 struct BakeMaterialsList : public Vector<std::optional<BakeDataBlockID>> {};
 
 }  // namespace bke::bake
-}  // namespace blender
+}  // namespace blinder

@@ -44,7 +44,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_Mask_update_data(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
@@ -603,11 +603,11 @@ static void rna_MaskSpline_point_remove(ID *id,
   point_ptr->invalidate();
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_maskParent(BlenderRNA *brna)
 {
@@ -1218,6 +1218,6 @@ void RNA_def_mask(BlenderRNA *brna)
   rna_def_mask(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

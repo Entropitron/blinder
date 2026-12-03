@@ -14,7 +14,7 @@
 
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct wmGizmoMap;
 struct wmGizmoGroupType;
@@ -161,4 +161,4 @@ void wm_gizmomap_select_array_shrink(wmGizmoMap *gzmap, int len_subtract);
 void wm_gizmomap_select_array_push_back(wmGizmoMap *gzmap, wmGizmo *gz);
 void wm_gizmomap_select_array_remove(wmGizmoMap *gzmap, wmGizmo *gz);
 
-}  // namespace blender
+}  // namespace blinder

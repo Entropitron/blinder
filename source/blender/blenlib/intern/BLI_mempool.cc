@@ -39,7 +39,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_ASAN
 #  define POISON_REDZONE_SIZE 32
@@ -859,4 +859,4 @@ void BLI_mempool_set_memory_debug()
 }
 #endif
 
-}  // namespace blender
+}  // namespace blinder

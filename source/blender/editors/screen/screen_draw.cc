@@ -34,7 +34,7 @@
 
 #include "screen_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 #define CORNER_RESOLUTION 3
 
@@ -751,4 +751,4 @@ void screen_animate_area_highlight(wmWindow *win,
   data->draw_callback = WM_draw_cb_activate(win, area_animate_highlight_cb, data);
 }
 
-}  // namespace blender
+}  // namespace blinder

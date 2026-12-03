@@ -10,7 +10,7 @@
 
 #include "BKE_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * Remove the points in the \a point_mask and split each curve at the points that are removed (if
@@ -25,4 +25,4 @@ bke::CurvesGeometry remove_points_and_split(const bke::CurvesGeometry &curves,
 bke::CurvesGeometry grease_pencil_remove_points_and_split(const bke::CurvesGeometry &curves,
                                                           const IndexMask &mask);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

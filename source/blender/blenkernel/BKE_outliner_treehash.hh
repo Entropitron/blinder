@@ -17,7 +17,7 @@
 
 #include "BLI_map.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BLI_mempool;
 struct ID;
@@ -78,4 +78,4 @@ class TreeHash {
 };
 
 }  // namespace bke::outliner::treehash
-}  // namespace blender
+}  // namespace blinder

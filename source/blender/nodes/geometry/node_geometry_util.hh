@@ -19,7 +19,7 @@
 
 #include "node_util.hh"  // IWYU pragma: export
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 struct BVHTreeFromMesh;
@@ -76,4 +76,4 @@ void node_geo_exec_with_too_old_openvdb(GeoNodeExecParams &params);
 void draw_data_blocks(const bContext *C, ui::Layout &layout, PointerRNA &bake_rna);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

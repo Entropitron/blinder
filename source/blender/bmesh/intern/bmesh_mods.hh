@@ -6,7 +6,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bmesh
@@ -282,4 +282,4 @@ BMVert *BM_face_loop_separate(BMesh *bm, BMLoop *l_sep);
 BMVert *BM_face_loop_separate_multi_isolated(BMesh *bm, BMLoop *l_sep);
 BMVert *BM_face_loop_separate_multi(BMesh *bm, BMLoop **larr, int larr_len);
 
-}  // namespace blender
+}  // namespace blinder

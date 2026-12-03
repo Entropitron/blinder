@@ -33,7 +33,7 @@
 #  include "BLI_math_base_c.hh" /* M_PI */
 #endif
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static CLG_LogRef LOG = {"ui.font"};
 
@@ -610,4 +610,4 @@ void fontstyle_set(const uiFontStyle *fs)
   fontstyle_set_ex(fs, UI_SCALE_FAC);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

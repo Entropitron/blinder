@@ -12,7 +12,7 @@
 #include "BKE_mesh_topology_state.hh"
 #include "BKE_mesh_types.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 template<typename T> ArrayState<T> attribute_reader_to_array_state(const AttributeReader<T> &attr)
 {
@@ -64,4 +64,4 @@ bool MeshTopologyState::same_topology_as(const Mesh &mesh) const
   return true;
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

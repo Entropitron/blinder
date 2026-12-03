@@ -10,7 +10,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /** Settings for off-screen rendering. */
 enum eV3DOffscreenDrawFlag : int {
@@ -53,4 +53,4 @@ enum eV3DShadingBackgroundType : char {
   V3D_SHADING_BACKGROUND_VIEWPORT = 2,
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -11,7 +11,7 @@
 #include "BLI_index_mask.hh"
 #include "BLI_resource_scope.hh"
 
-namespace blender::index_mask {
+namespace blinder::index_mask {
 
 struct AtomicExpr;
 struct UnionExpr;
@@ -95,4 +95,4 @@ inline const DifferenceExpr &Expr::as_difference() const
   return static_cast<const DifferenceExpr &>(*this);
 }
 
-}  // namespace blender::index_mask
+}  // namespace blinder::index_mask

@@ -12,7 +12,7 @@
 
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 
@@ -51,4 +51,4 @@ class AnimationBackup {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

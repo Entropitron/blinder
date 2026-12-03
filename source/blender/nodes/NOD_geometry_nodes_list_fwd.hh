@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 class GList;
 class GListPtr;
@@ -16,4 +16,4 @@ class GListPtr;
 template<typename T> class List;
 template<typename T> class ListPtr;
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

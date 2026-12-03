@@ -10,7 +10,7 @@
 
 #include "BLI_map.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Object;
@@ -90,4 +90,4 @@ EvalDependencies gather_eval_dependencies_recursive(const bNodeTree &ntree);
 EvalDependencies gather_eval_dependencies_with_cache(const bNodeTree &ntree);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

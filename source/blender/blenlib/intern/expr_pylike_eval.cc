@@ -42,7 +42,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef _MSC_VER
 #  pragma fenv_access(on)
@@ -1069,4 +1069,4 @@ ExprPyLike_Parsed *BLI_expr_pylike_parse(const char *expression,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

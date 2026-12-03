@@ -34,7 +34,7 @@
 #include "RNA_prototypes.hh"
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ModifierData *md)
 {
@@ -220,4 +220,4 @@ ModifierTypeInfo modifierType_MeshToVolume = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

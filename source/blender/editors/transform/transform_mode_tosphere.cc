@@ -29,7 +29,7 @@
 
 #include "transform_mode.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name To Sphere Utilities
@@ -233,4 +233,4 @@ TransModeInfo TransMode_tosphere = {
     /*status_fn*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

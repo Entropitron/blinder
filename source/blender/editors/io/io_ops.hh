@@ -8,8 +8,8 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 void ED_operatortypes_io();
 
-}  // namespace blender
+}  // namespace blinder

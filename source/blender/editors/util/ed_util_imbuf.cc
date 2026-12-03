@@ -45,7 +45,7 @@
 /* Own define. */
 #include "ED_util_imbuf.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Image Pixel Sample Struct (Operator Custom Data)
@@ -578,4 +578,4 @@ bool ED_imbuf_sample_poll(bContext *C)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

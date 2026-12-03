@@ -32,9 +32,9 @@
 #include "runtime_library.hh"
 #include "utils.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::asset_system;
+using namespace blinder::asset_system;
 
 bool AssetLibrary::save_catalogs_when_file_is_saved = true;
 
@@ -627,4 +627,4 @@ bool contains_assets_from_remote_url(const AssetLibrary &library, const StringRe
 
 }  // namespace asset_system
 
-}  // namespace blender
+}  // namespace blinder

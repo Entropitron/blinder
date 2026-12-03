@@ -30,7 +30,7 @@
 #include "MOD_solidify_util.hh" /* own include */
 #include "MOD_util.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name High Quality Normal Calculation Function
@@ -1152,4 +1152,4 @@ Mesh *MOD_solidify_extrude_modifyMesh(ModifierData *md, const ModifierEvalContex
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

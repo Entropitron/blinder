@@ -8,7 +8,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bmesh
@@ -43,4 +43,4 @@ bool BM_face_split_edgenet_connect_islands(BMesh *bm,
                                            uint *r_edge_net_new_len) ATTR_WARN_UNUSED_RESULT
     ATTR_NONNULL(1, 2, 3, 6, 7, 8);
 
-}  // namespace blender
+}  // namespace blinder

@@ -19,7 +19,7 @@
 #include <pxr/usd/usdLux/shapingAPI.h>
 #include <pxr/usd/usdLux/sphereLight.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 void USDLightReader::create_object(Main *bmain)
 {
@@ -210,4 +210,4 @@ void USDLightReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
   USDXformReader::read_object_data(bmain, time);
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

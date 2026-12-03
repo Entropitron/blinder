@@ -17,7 +17,7 @@
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 
-namespace blender {
+namespace blinder {
 
 static double handle_returned_value(PyObject *function, PyObject *ret)
 {
@@ -209,4 +209,4 @@ PyObject *BPY_app_timers_module()
   return mod;
 }
 
-}  // namespace blender
+}  // namespace blinder

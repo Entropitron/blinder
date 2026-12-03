@@ -16,7 +16,7 @@
 #include "BLI_generic_virtual_vector_array.hh"
 #include "BLI_linear_allocator.hh"
 
-namespace blender {
+namespace blinder {
 
 /* An array of vectors containing elements of a generic type. */
 class GVectorArray : NonCopyable, NonMovable {
@@ -146,4 +146,4 @@ class GVVectorArray_For_GVectorArray : public GVVectorArray {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

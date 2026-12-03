@@ -16,7 +16,7 @@
 
 #include "ANIM_action.hh"
 
-namespace blender::animrig::legacy {
+namespace blinder::animrig::legacy {
 
 constexpr const char *DEFAULT_LEGACY_SLOT_NAME = "Legacy Slot";
 constexpr const char *DEFAULT_LEGACY_LAYER_NAME = "Legacy Layer";
@@ -72,4 +72,4 @@ bool action_fcurves_remove(bAction &action,
                            slot_handle_t slot_handle,
                            StringRefNull rna_path_prefix);
 
-}  // namespace blender::animrig::legacy
+}  // namespace blinder::animrig::legacy

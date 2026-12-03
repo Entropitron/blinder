@@ -23,7 +23,7 @@
 #include "GPU_shader_builtin.hh"
 
 struct GPUShaderCreateInfo;
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class VertBuf;
@@ -584,4 +584,4 @@ template<typename T> class StaticShaderCache {
 };
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

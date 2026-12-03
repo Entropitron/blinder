@@ -53,7 +53,7 @@
 
 static CLG_LogRef LOG = {"rna.define"};
 
-namespace blender {
+namespace blinder {
 
 #ifndef NDEBUG
 #  define ASSERT_SOFT_HARD_LIMITS \
@@ -5229,4 +5229,4 @@ const char *RNA_property_typename(PropertyType type)
   return "PROP_UNKNOWN";
 }
 
-}  // namespace blender
+}  // namespace blinder

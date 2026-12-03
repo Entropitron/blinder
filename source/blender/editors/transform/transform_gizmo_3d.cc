@@ -67,7 +67,7 @@
 #include "transform_gizmo.hh"
 #include "transform_snap.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform Gizmo Group Defines
@@ -2525,4 +2525,4 @@ bool calc_pivot_pos(const bContext *C, const short pivot_type, float r_pivot_pos
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

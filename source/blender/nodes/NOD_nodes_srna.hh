@@ -12,7 +12,7 @@
 
 #include "RNA_define.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BlenderRNA;
 struct StructRNA;
@@ -38,4 +38,4 @@ struct GeneratedTreeSrnaData {
 };
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

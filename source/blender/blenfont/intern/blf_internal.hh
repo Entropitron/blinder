@@ -16,7 +16,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct FontBLF;
 struct GlyphBLF;
@@ -237,7 +237,7 @@ bool blf_character_to_curves(FontBLF *font,
                              float *r_advance,
                              rctf *r_bounds);
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef WIN32
 /* `blf_font_win32_compat.cc` */

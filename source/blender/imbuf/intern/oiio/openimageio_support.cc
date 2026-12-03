@@ -27,7 +27,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG_READ = {"image.read"};
 static CLG_LogRef LOG_WRITE = {"image.write"};
@@ -567,4 +567,4 @@ ImageSpec imb_create_write_spec(const WriteContext &ctx, int file_channels, Type
 }
 
 }  // namespace imbuf
-}  // namespace blender
+}  // namespace blinder

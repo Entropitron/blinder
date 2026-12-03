@@ -19,7 +19,7 @@
 
 #include "BLO_undofile.hh"
 
-namespace blender {
+namespace blinder {
 
 class WriteWrap;
 
@@ -150,4 +150,4 @@ struct WriteData {
   double timestamp_init;
 };
 
-}  // namespace blender
+}  // namespace blinder

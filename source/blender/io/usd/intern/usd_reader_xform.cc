@@ -24,7 +24,7 @@
 
 #include <string>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 void USDXformReader::create_object(Main *bmain)
 {
@@ -177,4 +177,4 @@ pxr::UsdGeomXformable USDXformReader::get_xformable() const
   pxr::UsdPrim prim = use_parent_xform_ ? prim_.GetParent() : prim_;
   return pxr::UsdGeomXformable(prim);
 }
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

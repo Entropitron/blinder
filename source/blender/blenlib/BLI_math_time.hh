@@ -8,7 +8,7 @@
  * \ingroup bli
  */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Time Constants Definitions
@@ -54,4 +54,4 @@ void BLI_math_time_seconds_decompose(double seconds,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

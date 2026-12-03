@@ -18,7 +18,7 @@
 
 #include "ED_id_management.hh"
 
-namespace blender {
+namespace blinder {
 
 /** We only need this locally. */
 static CLG_LogRef LOG = {"lib.id_management"};
@@ -72,4 +72,4 @@ bool ED_id_rename(Main &bmain, ID &id, StringRefNull name)
   return false;
 }
 
-}  // namespace blender
+}  // namespace blinder

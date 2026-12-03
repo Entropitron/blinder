@@ -12,7 +12,7 @@
 
 #include "common.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 UserAssetLibraryWrapper::UserAssetLibraryWrapper(const bUserAssetLibrary &user_asset_library)
     : user_asset_library_(&user_asset_library)
@@ -31,4 +31,4 @@ const bUserAssetLibrary *UserAssetLibraryWrapper::user_asset_library() const
   return user_asset_library_;
 }
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

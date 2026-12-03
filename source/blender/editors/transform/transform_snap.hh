@@ -12,7 +12,7 @@
 
 #include "transform.hh"
 
-namespace blender {
+namespace blinder {
 
 enum eSnapFlag : short;
 
@@ -54,7 +54,7 @@ void drawSnapping(TransInfo *t);
 bool usingSnappingNormal(const TransInfo *t);
 bool validSnappingNormal(const TransInfo *t);
 
-blender::eSnapFlag *transform_snap_flag_from_spacetype_ptr(TransInfo *t,
+blinder::eSnapFlag *transform_snap_flag_from_spacetype_ptr(TransInfo *t,
                                                            const struct PropertyRNA **r_prop);
 
 void getSnapPoint(const TransInfo *t, float vec[3]);
@@ -86,4 +86,4 @@ void transform_snap_anim_flush_data(TransInfo *t,
 bool transform_snap_nla_calc(TransInfo *t, float *vec);
 
 }  // namespace ed::transform
-}  // namespace blender
+}  // namespace blinder

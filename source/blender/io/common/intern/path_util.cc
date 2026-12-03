@@ -9,7 +9,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.common"};
 
@@ -88,4 +88,4 @@ void path_reference_copy(const Set<std::pair<std::string, std::string>> &copy_se
 }
 
 }  // namespace io
-}  // namespace blender
+}  // namespace blinder

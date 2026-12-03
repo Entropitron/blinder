@@ -11,7 +11,7 @@
 
 #include "readfile.hh"
 
-namespace blender {
+namespace blinder {
 
 void blo_do_versions_pre250(FileData * /*fd*/, Library * /*lib*/, Main * /*bmain*/) {}
 void blo_do_versions_250(FileData * /*fd*/, Library * /*lib*/, Main * /*bmain*/) {}
@@ -40,4 +40,4 @@ void do_versions_after_linking_403(FileData * /*fd*/, Main * /*bmain*/) {}
 void do_versions_after_linking_404(FileData * /*fd*/, Main * /*bmain*/) {}
 void do_versions_after_linking_405(FileData * /*fd*/, Main * /*bmain*/) {}
 
-}  // namespace blender
+}  // namespace blinder

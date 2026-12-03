@@ -9,7 +9,7 @@
 #include "GEO_xpbd_constraint_coloring_utils.hh"
 #include "GEO_xpbd_constraint_set_templated.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 struct RodStretchAndShearConstraintResult {
   float3 delta_lambda_pos;
@@ -172,4 +172,4 @@ class RodStretchAndShearConstraintSet
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

@@ -27,7 +27,7 @@
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 #ifdef WITH_SEQUENCER
 static void strip_modifier_panel_id(void *smd_link, char *r_name)
@@ -98,4 +98,4 @@ void template_strip_modifiers(Layout * /*layout*/, bContext *C)
 #endif
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

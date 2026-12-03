@@ -21,7 +21,7 @@
 
 #include <iosfwd>
 
-namespace blender {
+namespace blinder {
 
 namespace bits {
 
@@ -243,4 +243,4 @@ std::ostream &operator<<(std::ostream &stream, const MutableBitRef &bit);
 using bits::BitRef;
 using bits::MutableBitRef;
 
-}  // namespace blender
+}  // namespace blinder

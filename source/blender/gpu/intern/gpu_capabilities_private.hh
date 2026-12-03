@@ -10,7 +10,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /**
  * This includes both hardware capabilities & workarounds.
@@ -75,4 +75,4 @@ struct GPUCapabilities {
 
 extern GPUCapabilities GCaps;
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

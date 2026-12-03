@@ -18,7 +18,7 @@
 
 #include "RNA_enum_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* **************** SCALAR MATH ******************** */
 
@@ -477,4 +477,4 @@ void register_node_type_sh_math()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

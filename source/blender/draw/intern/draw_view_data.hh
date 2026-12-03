@@ -23,7 +23,7 @@
 #include "engines/external/external_engine.h"
 #include "engines/image/image_engine.h"
 
-namespace blender {
+namespace blinder {
 
 #define GPU_INFO_SIZE 512 /* IMA_MAX_RENDER_TEXT_SIZE */
 
@@ -131,4 +131,4 @@ void DRW_view_data_default_lists_from_viewport(DRWViewData *view_data, GPUViewpo
 void DRW_view_data_reset(DRWViewData *view_data);
 void DRW_view_data_free_unused(DRWViewData *view_data);
 
-}  // namespace blender
+}  // namespace blinder

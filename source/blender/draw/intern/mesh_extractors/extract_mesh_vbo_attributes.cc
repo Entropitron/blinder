@@ -20,7 +20,7 @@
 
 #include "GPU_vertex_buffer.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* ---------------------------------------------------------------------- */
 /** \name Extract Attributes
@@ -279,4 +279,4 @@ gpu::VertBufPtr extract_attr_viewer(const MeshRenderData &mr, MeshBufferCache &c
 
 /** \} */
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

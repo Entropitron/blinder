@@ -34,7 +34,7 @@
 #include "BLI_index_mask.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 /** Forward declarations for generic virtual arrays. */
 class GVArray;
@@ -1224,4 +1224,4 @@ inline void devirtualize_varray2(const VArray<T1> &varray1,
   func(VArrayRef<T1>(varray1), VArrayRef<T2>(varray2));
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -12,7 +12,7 @@
 
 #include "DNA_view3d_types.h"
 
-namespace blender {
+namespace blinder {
 
 enum eXrSessionFlag : int {
   XR_SESSION_USE_POSITION_TRACKING = (1 << 0),
@@ -255,4 +255,4 @@ struct XrActionMap {
 
 /* -------------------------------------------------------------------- */
 
-}  // namespace blender
+}  // namespace blinder

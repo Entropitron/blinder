@@ -14,10 +14,10 @@
 
 namespace bsl {
 
-using namespace blender::gpu::shader::parser;
-using namespace blender::gpu::shader::parser::ast;
+using namespace blinder::gpu::shader::parser;
+using namespace blinder::gpu::shader::parser::ast;
 using namespace std;
-using Token = blender::gpu::shader::parser::Token;
+using Token = blinder::gpu::shader::parser::Token;
 
 SymbolTable::SymbolTable(ParserBase &parser)
 {

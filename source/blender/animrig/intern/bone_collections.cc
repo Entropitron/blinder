@@ -35,11 +35,11 @@
 
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
 using std::strcmp;
 
-using namespace blender::animrig;
+using namespace blinder::animrig;
 
 namespace {
 
@@ -1179,7 +1179,7 @@ int armature_bonecoll_find_parent_index(const bArmature *armature, const int bco
 }
 
 int armature_bonecoll_child_number_find(const bArmature *armature,
-                                        const blender::BoneCollection *bcoll)
+                                        const blinder::BoneCollection *bcoll)
 {
   const int bcoll_index = armature_bonecoll_find_index(armature, bcoll);
   const int parent_index = armature_bonecoll_find_parent_index(armature, bcoll_index);
@@ -1187,7 +1187,7 @@ int armature_bonecoll_child_number_find(const bArmature *armature,
 }
 
 int armature_bonecoll_child_number_set(bArmature *armature,
-                                       blender::BoneCollection *bcoll,
+                                       blinder::BoneCollection *bcoll,
                                        int new_child_number)
 {
   const int bcoll_index = armature_bonecoll_find_index(armature, bcoll);
@@ -1624,4 +1624,4 @@ void bonecoll_unassign_and_free(bArmature *armature, BoneCollection *bcoll)
 }  // namespace internal
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

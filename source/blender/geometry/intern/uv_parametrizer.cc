@@ -35,7 +35,7 @@
 
 /* Utils */
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 #define param_warning(message) \
   {/* `printf("Warning %s:%d: %s\n", __FILE__, __LINE__, message);` */}(void)0
@@ -5481,4 +5481,4 @@ bool uv_parametrizer_is_slim(const ParamHandle *phandle)
 
 /** \} */
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

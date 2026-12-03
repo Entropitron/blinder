@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 /**
  * Status of the asset's file(s) on disk, compared to the remote asset listing.
@@ -27,4 +27,4 @@ enum class RemoteAssetFileStatus {
    * not. As such, this will only be added when Blender supports multi-file assets. */
 };
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

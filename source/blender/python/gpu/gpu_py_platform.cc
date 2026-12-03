@@ -17,7 +17,7 @@
 #include "gpu_py.hh"
 #include "gpu_py_platform.hh" /* Own include. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name GPU Device Type
@@ -416,4 +416,4 @@ PyObject *bpygpu_platform_init()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

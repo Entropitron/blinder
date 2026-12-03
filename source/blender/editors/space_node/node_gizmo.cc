@@ -37,7 +37,7 @@
 
 #include "node_intern.hh"
 
-namespace blender::ed::space_node {
+namespace blinder::ed::space_node {
 
 /* -------------------------------------------------------------------- */
 /** \name Backdrop Gizmo
@@ -238,4 +238,4 @@ void NODE_GGT_compositor_scale(wmGizmoGroupType *gzgt)
 
 /** \} */
 
-}  // namespace blender::ed::space_node
+}  // namespace blinder::ed::space_node

@@ -14,7 +14,7 @@
 
 #include "GPU_primitive.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 static inline GLenum to_gl(GPUPrimType prim_type)
 {
@@ -45,4 +45,4 @@ static inline GLenum to_gl(GPUPrimType prim_type)
   };
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

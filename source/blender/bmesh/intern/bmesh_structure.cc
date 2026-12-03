@@ -13,7 +13,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * MISC utility functions.
@@ -570,4 +570,4 @@ bool bmesh_loop_validate(BMFace *f)
   return true;
 }
 
-}  // namespace blender
+}  // namespace blinder

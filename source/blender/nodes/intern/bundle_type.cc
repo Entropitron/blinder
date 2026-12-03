@@ -9,7 +9,7 @@
 #include "NOD_bundle_type.hh"
 #include "NOD_geometry_nodes_bundle.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 FlatBundleType::FlatBundleType(std::string name, Vector<std::unique_ptr<SocketDeclaration>> decls)
     : name_(std::move(name))
@@ -99,4 +99,4 @@ void BundleTypeRegistry::register_type(BundleType bundle_type)
   registry.types_.lookup_or_add_default(bundle_type.name()).add(bundle_type);
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

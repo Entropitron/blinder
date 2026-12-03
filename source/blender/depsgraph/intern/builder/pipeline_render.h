@@ -10,11 +10,11 @@
 
 #include "pipeline.h"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 class RenderBuilderPipeline : public AbstractBuilderPipeline {
  public:
-  RenderBuilderPipeline(blender::Depsgraph *graph);
+  RenderBuilderPipeline(blinder::Depsgraph *graph);
 
  protected:
   std::unique_ptr<DepsgraphNodeBuilder> construct_node_builder() override;
@@ -24,4 +24,4 @@ class RenderBuilderPipeline : public AbstractBuilderPipeline {
   void build_relations(DepsgraphRelationBuilder &relation_builder) override;
 };
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

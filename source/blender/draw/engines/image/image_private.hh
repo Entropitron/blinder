@@ -15,7 +15,7 @@
 #include "image_state.hh"
 #include "image_texture_info.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Forward declarations */
 extern "C" {
@@ -36,10 +36,10 @@ class AbstractDrawingMode {
  public:
   virtual ~AbstractDrawingMode() = default;
   virtual void begin_sync() const = 0;
-  virtual void image_sync(blender::Image *image, blender::ImageUser *iuser) const = 0;
+  virtual void image_sync(blinder::Image *image, blinder::ImageUser *iuser) const = 0;
   virtual void draw_viewport() const = 0;
 };
 
 }  // namespace image_engine
 
-}  // namespace blender
+}  // namespace blinder

@@ -15,7 +15,7 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_rand.hh"
 
-namespace blender::bke::mesh_surface_sample {
+namespace blinder::bke::mesh_surface_sample {
 
 template<typename T>
 BLI_NOINLINE static void sample_point_attribute(const Span<int> corner_verts,
@@ -473,4 +473,4 @@ void BaryWeightSampleFn::prepare_for_execution() const
   });
 }
 
-}  // namespace blender::bke::mesh_surface_sample
+}  // namespace blinder::bke::mesh_surface_sample

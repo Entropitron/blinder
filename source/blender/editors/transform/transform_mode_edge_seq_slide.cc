@@ -36,7 +36,7 @@
 #include "transform_mode.hh"
 #include "transform_snap.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform (Sequencer Slide)
@@ -272,4 +272,4 @@ TransModeInfo TransMode_seqslide = {
     /*status_fn*/ seq_slide_status,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

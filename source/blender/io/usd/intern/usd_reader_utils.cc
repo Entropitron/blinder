@@ -13,7 +13,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -331,4 +331,4 @@ void set_id_props_from_prim(ID *id,
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

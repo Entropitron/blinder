@@ -13,7 +13,7 @@
 
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct ImageUser;
@@ -107,4 +107,4 @@ void BKE_ntree_update_after_single_tree_change(Main &bmain,
  */
 void BKE_ntree_update_without_main(bNodeTree &tree);
 
-}  // namespace blender
+}  // namespace blinder

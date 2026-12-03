@@ -12,7 +12,7 @@
 
 #include <iterator>
 
-namespace blender {
+namespace blinder {
 
 struct Link;
 
@@ -327,4 +327,4 @@ template<typename T> struct ListBaseMutableBackwardWrapper {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

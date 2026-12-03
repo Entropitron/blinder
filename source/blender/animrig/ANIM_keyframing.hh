@@ -22,7 +22,7 @@
 #include "RNA_path.hh"
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Main;
@@ -311,4 +311,4 @@ bool autokeyframe_property(bContext *C,
 /** \} */
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

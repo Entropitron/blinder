@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender::ui {
+namespace blinder::ui {
 struct Button;
 struct ButtonLabel;
 
@@ -20,4 +20,4 @@ bool button_label_is_multiline(const Button *button);
  */
 void label_multiline_wrap_lines(ButtonLabel *button, int icon_pad);
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

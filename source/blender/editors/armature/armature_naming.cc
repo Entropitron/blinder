@@ -54,7 +54,7 @@
 
 #include "armature_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Unique Bone Name Utility (Edit Mode)
@@ -625,4 +625,4 @@ void ARMATURE_OT_autoside_names(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -35,7 +35,7 @@ typedef void *HANDLE;
 #    include <semaphore.h>
 #  endif
 
-namespace blender {
+namespace blinder {
 
 /**
  * Creates a subprocess of the current Blender executable.
@@ -152,6 +152,6 @@ class SharedSemaphore : NonCopyable {
   bool try_decrement(int wait_ms = 0);
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

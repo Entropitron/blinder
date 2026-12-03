@@ -20,7 +20,7 @@
 
 static CLG_LogRef LOG = {"assets.disk_file_hash_service"};
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 std::unique_ptr<DiskFileHashService> disk_file_hash_service_get(const StringRef storage_path)
 {
@@ -180,4 +180,4 @@ _result = service.file_matches(Path(filepath), hash_algorithm, hexhash, size_in_
 #endif
 }
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

@@ -24,7 +24,7 @@
 #include "IMB_imbuf_types.hh"
 #include "IMB_partial_update.hh"
 
-namespace blender::bke::pbvh::pixels {
+namespace blinder::bke::pbvh::pixels {
 
 /**
  * Encode sequential pixels to reduce memory footprint.
@@ -253,4 +253,4 @@ void copy_pixels(bke::pbvh::Tree &pbvh,
                  Span<uint8_t> seam_tiles_modified,
                  FunctionRef<void(int x_start, int x_end, int y)> push_undo_tiles);
 
-}  // namespace blender::bke::pbvh::pixels
+}  // namespace blinder::bke::pbvh::pixels

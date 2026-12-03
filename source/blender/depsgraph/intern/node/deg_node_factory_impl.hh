@@ -10,7 +10,7 @@
 
 #include "intern/node/deg_node_factory.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 
@@ -44,4 +44,4 @@ Node *DepsNodeFactoryImpl<ModeObjectType>::create_node(const ID *id,
 }
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

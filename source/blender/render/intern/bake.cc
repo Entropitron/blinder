@@ -80,7 +80,7 @@
 /* local include */
 #include "zbuf.h"
 
-namespace blender {
+namespace blinder {
 
 struct BakeDataZSpan {
   BakePixel *pixel_array;
@@ -1166,4 +1166,4 @@ int RE_pass_depth(const eScenePassType pass_type)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -21,7 +21,7 @@
 #include "RNA_define.hh"
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BlenderRNA;
 struct CollectionPropertyIterator;
@@ -796,4 +796,4 @@ inline bool is_dnatype_boolean_bitshift_fullrange_compat(const StringRef dnatype
   return ELEM(dnatype, "char", "uchar", "ushort", "uint", "uint8_t", "uint16_t", "uint32_t");
 }
 
-}  // namespace blender
+}  // namespace blinder

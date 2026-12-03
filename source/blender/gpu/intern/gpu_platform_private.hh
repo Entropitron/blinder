@@ -15,7 +15,7 @@
 
 #include "GPU_platform.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class GPUPlatformGlobal {
  public:
@@ -56,4 +56,4 @@ class GPUPlatformGlobal {
 
 extern GPUPlatformGlobal GPG;
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

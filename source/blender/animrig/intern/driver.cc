@@ -11,7 +11,7 @@
 #include "DNA_anim_types.h"
 #include "RNA_access.hh"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 float evaluate_driver_from_rna_pointer(const AnimationEvalContext *anim_eval_context,
                                        PointerRNA *ptr,
@@ -25,4 +25,4 @@ float evaluate_driver_from_rna_pointer(const AnimationEvalContext *anim_eval_con
   return evaluate_driver(&anim_rna, fcu->driver, fcu->driver, anim_eval_context);
 }
 
-}  // namespace blender::animrig
+}  // namespace blinder::animrig

@@ -18,7 +18,7 @@
 #include <Eigen/Dense>
 #include <Eigen/Eigenvalues>
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Matrix multiplication
@@ -661,4 +661,4 @@ void transform_points(const float4x4 &transform,
 }
 
 }  // namespace math
-}  // namespace blender
+}  // namespace blinder

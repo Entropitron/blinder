@@ -18,7 +18,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 struct DynStr;
 
@@ -103,4 +103,4 @@ void BLI_dynstr_clear(DynStr *ds) ATTR_NONNULL();
  */
 void BLI_dynstr_free(DynStr *ds) ATTR_NONNULL();
 
-}  // namespace blender
+}  // namespace blinder

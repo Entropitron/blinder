@@ -14,7 +14,7 @@
 
 #include "DNA_armature_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct bPoseChannel;
 struct ThemeWireColor;
@@ -22,7 +22,7 @@ struct ThemeWireColor;
 namespace animrig {
 
 /** C++ wrapper for the DNA BoneColor struct. */
-class BoneColor : public blender::BoneColor {
+class BoneColor : public blinder::BoneColor {
  public:
   BoneColor();
   BoneColor(const BoneColor &other);
@@ -46,4 +46,4 @@ const BoneColor &ANIM_bonecolor_posebone_get(bke::PChanBoneConst pchanbone);
 
 };  // namespace animrig
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #include "intern/node/deg_node.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Main;
@@ -32,4 +32,4 @@ void graph_id_tag_update(
 void graph_tag_ids_for_visible_update(Depsgraph *graph);
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

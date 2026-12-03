@@ -21,7 +21,7 @@
 #include "BKE_autoexec.hh" /* own include */
 #include "BKE_global.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * \return `path` when there is nothing to do, otherwise `dirpath`.
@@ -116,4 +116,4 @@ bool BKE_autoexec_default_trust_source(const char *path, const AutoExec_Params &
   return !BKE_autoexec_match_unchecked(path, params.canonicalize, params.strip_filename);
 }
 
-}  // namespace blender
+}  // namespace blinder

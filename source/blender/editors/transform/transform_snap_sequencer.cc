@@ -42,7 +42,7 @@
 #include "transform_convert.hh"
 #include "transform_snap.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 struct TransSeqSnapData {
   Vector<float2> sources;
@@ -638,4 +638,4 @@ void snap_sequencer_draw_drag_drop(Scene *scene, ARegion *region, const float2 s
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

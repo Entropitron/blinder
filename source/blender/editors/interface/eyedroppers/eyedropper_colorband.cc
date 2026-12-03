@@ -36,7 +36,7 @@
 
 #include "eyedropper_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 struct EyedropperColorband {
   int event_xy_last[2] = {};
@@ -359,4 +359,4 @@ void UI_OT_eyedropper_colorramp_point(wmOperatorType *ot)
   /* properties */
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

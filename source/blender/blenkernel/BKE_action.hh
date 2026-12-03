@@ -14,7 +14,7 @@
 
 #include "BKE_pose.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BlendDataReader;
 struct BlendLibReader;
@@ -343,4 +343,4 @@ void BKE_action_find_fcurves_with_bones(const bAction *action,
 
 };  // namespace bke
 
-}  // namespace blender
+}  // namespace blinder

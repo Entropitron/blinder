@@ -18,7 +18,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 constexpr float CURVE_EPSILON = 1e-8f;
 
@@ -654,4 +654,4 @@ void bmo_curve_edge_loops_between_selected_exec(BMesh *bm, BMOperator *op)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

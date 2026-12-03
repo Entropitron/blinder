@@ -34,7 +34,7 @@
 #include "ANIM_action.hh"
 #include "ANIM_action_iterators.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_object_mode_items[] = {
     {OB_MODE_OBJECT, "OBJECT", ICON_OBJECT_DATAMODE, "Object Mode", ""},
@@ -286,7 +286,7 @@ const EnumPropertyItem rna_enum_object_axis_flip_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -346,7 +346,7 @@ const EnumPropertyItem rna_enum_object_axis_flip_items[] = {
 
 #  include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_Object_internal_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
@@ -2322,11 +2322,11 @@ static void rna_LightLinking_collection_update(Main *bmain, Scene * /*scene*/, P
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, ptr->owner_id);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_vertex_group(BlenderRNA *brna)
 {
@@ -3906,6 +3906,6 @@ void RNA_def_object(BlenderRNA *brna)
   RNA_define_animate_sdna(true);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

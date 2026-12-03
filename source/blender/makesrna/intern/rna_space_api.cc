@@ -28,7 +28,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 int rna_object_type_visibility_icon_get_common(int object_type_exclude_viewport,
                                                const int *object_type_exclude_select)
@@ -102,11 +102,11 @@ static void rna_FileBrowser_deselect_all(SpaceFile *sfile, ReportList *reports)
   ED_fileselect_deselect_all(sfile);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_region_view3d(StructRNA *srna)
 {
@@ -280,6 +280,6 @@ void RNA_api_space_filebrowser(StructRNA *srna)
   RNA_def_function_ui_description(func, "Deselect all files");
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

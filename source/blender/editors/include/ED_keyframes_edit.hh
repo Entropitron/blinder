@@ -17,7 +17,7 @@
 #include "DNA_curve_types.h"
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct BezTriple;
 struct ButterworthCoefficients;
@@ -562,4 +562,4 @@ eKeyPasteError paste_animedit_keys(bAnimContext *ac,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

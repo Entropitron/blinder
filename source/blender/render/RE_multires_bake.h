@@ -15,7 +15,7 @@
 
 #include "RE_pipeline.h"
 
-namespace blender {
+namespace blinder {
 
 struct Image;
 struct Mesh;
@@ -56,4 +56,4 @@ struct MultiresBakeRender {
 
 void RE_multires_bake_images(MultiresBakeRender &bake);
 
-}  // namespace blender
+}  // namespace blinder

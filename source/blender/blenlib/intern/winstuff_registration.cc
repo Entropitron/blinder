@@ -26,7 +26,7 @@
 #  include "utf_winfunc.hh"
 #  include "utfconv.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Pinning: Windows allows people to pin an application to their taskbar, when a user pins
@@ -107,6 +107,6 @@ bool BLI_windows_update_pinned_launcher(const char *launcher_path)
   return true;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

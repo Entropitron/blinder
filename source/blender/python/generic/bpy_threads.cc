@@ -16,7 +16,7 @@
 
 #include "../BPY_extern.hh"
 
-namespace blender {
+namespace blinder {
 
 BPy_ThreadStatePtr BPY_thread_save()
 {
@@ -65,4 +65,4 @@ void BPY_thread_backtrace_print()
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

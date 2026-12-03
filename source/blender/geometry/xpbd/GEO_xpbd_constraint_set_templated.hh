@@ -6,7 +6,7 @@
 
 #include "GEO_xpbd_constraint_set.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 /**
  * Utility to implement a constraint evaluator that automatically works with multiple updaters like
@@ -76,4 +76,4 @@ template<typename Child> class TemplatedVelocityConstraintSet : public VelocityC
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

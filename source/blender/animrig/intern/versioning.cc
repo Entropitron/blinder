@@ -33,7 +33,7 @@
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender::animrig::versioning {
+namespace blinder::animrig::versioning {
 
 bool action_is_layered(const bAction &dna_action)
 {
@@ -403,4 +403,4 @@ Vector<FCurve *> fcurves_for_legacy_action(bAction *action)
   return fcurves;
 }
 
-}  // namespace blender::animrig::versioning
+}  // namespace blinder::animrig::versioning

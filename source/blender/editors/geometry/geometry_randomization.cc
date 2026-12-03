@@ -21,7 +21,7 @@
 
 #include "geometry_intern.hh"
 
-namespace blender::ed::geometry {
+namespace blinder::ed::geometry {
 
 static wmOperatorStatus geometry_randomization_invoke(bContext *C,
                                                       wmOperator *op,
@@ -63,4 +63,4 @@ void GEOMETRY_OT_geometry_randomization(wmOperatorType *ot)
                   "accidentally depending on something that may change in the future");
 }
 
-}  // namespace blender::ed::geometry
+}  // namespace blinder::ed::geometry

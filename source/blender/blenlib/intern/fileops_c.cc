@@ -49,7 +49,7 @@
 #include "BLI_sys_types.hh" /* For `intptr_t` support. */
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /** Sizes above this must be allocated. */
 #define FILE_MAX_STATIC_BUF 256
@@ -1582,4 +1582,4 @@ int BLI_create_symlink(const char *path_src, const char *path_dst)
 
 #endif
 
-}  // namespace blender
+}  // namespace blinder

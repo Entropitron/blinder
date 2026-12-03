@@ -17,7 +17,7 @@
 #include "BKE_mesh.hh"
 #include "BKE_pointcloud.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 
@@ -649,7 +649,7 @@ static BitVector<> loose_edges_no_hidden_mask_get(const Mesh &mesh)
 
 bke::BVHTreeFromMesh Mesh::bvh_loose_verts() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const Span<float3> positions = this->vert_positions();
   this->runtime->bvh_cache_loose_verts.ensure([&](std::unique_ptr<BVHTree, BVHTreeDeleter> &data) {
     data = create_tree_from_verts(positions, this->loose_verts());
@@ -659,7 +659,7 @@ bke::BVHTreeFromMesh Mesh::bvh_loose_verts() const
 
 bke::BVHTreeFromMesh Mesh::bvh_loose_no_hidden_verts() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const Span<float3> positions = this->vert_positions();
   this->runtime->bvh_cache_loose_verts_no_hidden.ensure(
       [&](std::unique_ptr<BVHTree, BVHTreeDeleter> &data) {
@@ -673,7 +673,7 @@ bke::BVHTreeFromMesh Mesh::bvh_loose_no_hidden_verts() const
 
 const bke::bvh::Tree &Mesh::bvh_verts() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   this->runtime->bvh_embree_verts_cache.ensure([&](bvh::Tree &data) {
     const Span<float3> positions = this->vert_positions();
     data = bvh::Tree::from_points(positions, positions.index_range());
@@ -683,7 +683,7 @@ const bke::bvh::Tree &Mesh::bvh_verts() const
 
 bke::BVHTreeFromMesh Mesh::bvh_loose_edges() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const Span<float3> positions = this->vert_positions();
   const Span<int2> edges = this->edges();
   this->runtime->bvh_cache_loose_edges.ensure([&](std::unique_ptr<BVHTree, BVHTreeDeleter> &data) {
@@ -695,7 +695,7 @@ bke::BVHTreeFromMesh Mesh::bvh_loose_edges() const
 
 bke::BVHTreeFromMesh Mesh::bvh_loose_no_hidden_edges() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const Span<float3> positions = this->vert_positions();
   const Span<int2> edges = this->edges();
   this->runtime->bvh_cache_loose_edges_no_hidden.ensure(
@@ -710,7 +710,7 @@ bke::BVHTreeFromMesh Mesh::bvh_loose_no_hidden_edges() const
 
 const bke::bvh::Tree &Mesh::bvh_edges() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   this->runtime->bvh_embree_edges_cache.ensure([&](bvh::Tree &data) {
     const Span<int2> edges = this->edges();
     data = bvh::Tree::from_edges(this->vert_positions(), edges, edges.index_range());
@@ -720,7 +720,7 @@ const bke::bvh::Tree &Mesh::bvh_edges() const
 
 bke::BVHTreeFromMesh Mesh::bvh_edges_legacy() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const Span<float3> positions = this->vert_positions();
   const Span<int2> edges = this->edges();
   this->runtime->bvh_cache_edges.ensure([&](std::unique_ptr<BVHTree, BVHTreeDeleter> &data) {
@@ -731,7 +731,7 @@ bke::BVHTreeFromMesh Mesh::bvh_edges_legacy() const
 
 bke::BVHTreeFromMesh Mesh::bvh_legacy_faces() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   BLI_assert(!(this->totface_legacy == 0 && this->faces_num != 0));
   Span legacy_faces{
       static_cast<const MFace *>(CustomData_get_layer(&this->fdata_legacy, CD_MFACE)),
@@ -746,7 +746,7 @@ bke::BVHTreeFromMesh Mesh::bvh_legacy_faces() const
 
 bke::BVHTreeFromMesh Mesh::bvh_corner_tris_no_hidden() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const Span<float3> positions = this->vert_positions();
   const Span<int> corner_verts = this->corner_verts();
   const Span<int3> corner_tris = this->corner_tris();
@@ -772,7 +772,7 @@ bke::BVHTreeFromMesh Mesh::bvh_corner_tris_no_hidden() const
 
 bke::BVHTreeFromMesh Mesh::bvh_corner_tris() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const Span<float3> positions = this->vert_positions();
   const Span<int> corner_verts = this->corner_verts();
   const Span<int3> corner_tris = this->corner_tris();
@@ -785,7 +785,7 @@ bke::BVHTreeFromMesh Mesh::bvh_corner_tris() const
 
 const bke::bvh::Tree &Mesh::bvh_tris() const
 {
-  using namespace blender::bke::bvh;
+  using namespace blinder::bke::bvh;
   this->runtime->bvh_embree_tris_cache.ensure(
       [&](bke::bvh::Tree &data) { data = bke::bvh::Tree::from_single_mesh(*this); });
   return this->runtime->bvh_embree_tris_cache.data();
@@ -799,7 +799,7 @@ const bke::bvh::Tree &Mesh::bvh_tris() const
 
 const bke::bvh::Tree &PointCloud::bvh_tree() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   this->runtime->bvh_cache.ensure([&](bvh::Tree &data) {
     const Span<float3> positions = this->positions();
     data = bvh::Tree::from_points(positions, positions.index_range());
@@ -809,4 +809,4 @@ const bke::bvh::Tree &PointCloud::bvh_tree() const
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

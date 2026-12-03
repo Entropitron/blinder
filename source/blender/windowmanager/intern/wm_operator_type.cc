@@ -40,7 +40,7 @@
 #include "wm.hh"
 #include "wm_event_system.hh"
 
-namespace blender {
+namespace blinder {
 
 #define UNDOCUMENTED_OPERATOR_TIP N_("(undocumented operator)")
 
@@ -648,4 +648,4 @@ bool WM_operator_depends_on_cursor(bContext &C, wmOperatorType &ot, PointerRNA *
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

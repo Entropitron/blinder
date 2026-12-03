@@ -12,7 +12,7 @@
 #include "BLI_utildefines.hh"
 #include "BLI_utildefines_variadic.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Path Queries
@@ -825,4 +825,4 @@ const char *BLI_getenv(const char *env) ATTR_NONNULL(1) ATTR_WARN_UNUSED_RESULT;
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

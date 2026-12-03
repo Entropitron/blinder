@@ -12,7 +12,7 @@
 #include "BLI_math_base.hh"
 #include "BLI_math_matrix_types.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 template<eAlpha Alpha>
 inline ColorSceneLinear4f<Alpha> interpolate(const ColorSceneLinear4f<Alpha> &a,
@@ -46,4 +46,4 @@ bool whitepoint_to_temp_tint(const float3 &white, float &temperature, float &tin
  * The resulting matrix operates on XYZ values, the caller is responsible for RGB conversion. */
 float3x3 chromatic_adaption_matrix(const float3 &from_XYZ, const float3 &to_XYZ);
 
-}  // namespace blender::math
+}  // namespace blinder::math

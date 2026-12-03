@@ -20,7 +20,7 @@
 #include "gpu_shader_private.hh"
 #include "gpu_texture_private.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 
@@ -225,7 +225,7 @@ void Texture::update(eGPUDataFormat format, const void *data)
 /** \name C-API
  * \{ */
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 /* ------ Memory Management ------ */
 
@@ -1089,4 +1089,4 @@ size_t GPU_texture_dataformat_size(eGPUDataFormat data_format)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

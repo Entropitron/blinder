@@ -65,7 +65,7 @@
 
 #include "view3d_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name View Data Access Utilities
@@ -1972,4 +1972,4 @@ bool ED_view3d_depth_unproject_v3(const ARegion *region,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

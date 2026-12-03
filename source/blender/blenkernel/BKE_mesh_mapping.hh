@@ -11,7 +11,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_offset_indices.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMLoop;
 struct MemArena;
@@ -311,4 +311,4 @@ GroupedSpan<int> build_edge_to_face_map(OffsetIndices<int> faces,
                                         Array<int> &r_indices);
 
 }  // namespace bke::mesh
-}  // namespace blender
+}  // namespace blinder

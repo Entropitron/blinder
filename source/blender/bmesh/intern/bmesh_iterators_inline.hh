@@ -13,7 +13,7 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_compiler_compat.hh"
 
-namespace blender {
+namespace blinder {
 
 /* inline here optimizes out the switch statement when called with
  * constant values (which is very common), nicer for loop-in-loop situations */
@@ -164,4 +164,4 @@ ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1) BLI_INLINE
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -5,7 +5,7 @@
 
 #include "usd_writer_mesh.hh"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 class USDMetaballWriter : public USDGenericMeshWriter {
  public:
@@ -21,4 +21,4 @@ class USDMetaballWriter : public USDGenericMeshWriter {
   bool is_basis_ball(Scene *scene, Object *ob) const;
 };
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

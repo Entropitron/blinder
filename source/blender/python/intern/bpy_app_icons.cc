@@ -19,7 +19,7 @@
 
 #include "bpy_app_icons.hh"
 
-namespace blender {
+namespace blinder {
 
 /* We may want to load direct from file. */
 PyDoc_STRVAR(
@@ -216,4 +216,4 @@ PyObject *BPY_app_icons_module()
   return mod;
 }
 
-}  // namespace blender
+}  // namespace blinder

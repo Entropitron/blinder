@@ -29,7 +29,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Check if the type value is valid. */
 static bool gpencil_modifier_type_valid(const int type)
@@ -563,4 +563,4 @@ void BKE_grease_pencil_modifier_blend_read_data(BlendDataReader *reader,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

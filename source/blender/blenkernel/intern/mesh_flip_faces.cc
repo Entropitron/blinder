@@ -16,7 +16,7 @@
 #include "BKE_customdata.hh"
 #include "BKE_mesh.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 template<typename T>
 static void flip_corner_data(const OffsetIndices<int> faces,
@@ -103,4 +103,4 @@ void mesh_flip_faces(Mesh &mesh, const IndexMask &selection)
   mesh.tag_face_winding_changed();
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

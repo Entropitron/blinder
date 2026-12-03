@@ -21,7 +21,7 @@
 #include "gpu_py.hh"
 #include "gpu_py_element.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name IndexBuf Type
@@ -263,4 +263,4 @@ PyObject *BPyGPUIndexBuf_CreatePyObject(gpu::IndexBuf *elem)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

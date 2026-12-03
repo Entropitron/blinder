@@ -39,7 +39,7 @@
 #  include <iostream>
 #endif
 
-namespace blender::bke {
+namespace blinder::bke {
 
 const CPPType &attribute_type_to_cpp_type(const AttrType type)
 {
@@ -1011,4 +1011,4 @@ void transform_custom_normal_attribute(const float4x4 &transform,
   }
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

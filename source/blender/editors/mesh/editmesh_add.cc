@@ -42,7 +42,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define MESH_ADD_VERTS_MAXI 10000000
 
@@ -924,4 +924,4 @@ void MESH_OT_primitive_ico_sphere_add(wmOperatorType *ot)
   ed::object::add_generic_props(ot, true);
 }
 
-}  // namespace blender
+}  // namespace blinder

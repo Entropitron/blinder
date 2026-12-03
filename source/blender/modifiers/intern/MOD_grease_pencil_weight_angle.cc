@@ -34,7 +34,7 @@
 
 #include "RNA_prototypes.hh"
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ModifierData *md)
 {
@@ -296,4 +296,4 @@ ModifierTypeInfo modifierType_GreasePencilWeightAngle = {
     /*blend_read*/ blend_read,
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -12,7 +12,7 @@
 
 #include "CLG_log.h"
 
-namespace blender::nodes::materialx {
+namespace blinder::nodes::materialx {
 
 extern CLG_LogRef *LOG_IO_MATERIALX;
 
@@ -120,4 +120,4 @@ struct NodeParserData {
         MaterialXNodeParser(d->graph, node, out, d->to_type, d->group_parser).compute_full(); \
   }
 
-}  // namespace blender::nodes::materialx
+}  // namespace blinder::nodes::materialx

@@ -28,7 +28,7 @@
 #endif
 
 #if !defined(GPU_SHADER)
-namespace blender {
+namespace blinder {
 #endif
 
 /* Force enable `printf` support in release build. */
@@ -1880,5 +1880,5 @@ template<> struct DefaultHash<Vector<gpu::shader::SpecializationConstant::Value>
 #endif
 
 #if !defined(GPU_SHADER)
-}  // namespace blender
+}  // namespace blinder
 #endif

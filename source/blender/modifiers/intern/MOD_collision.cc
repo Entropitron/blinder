@@ -34,7 +34,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ModifierData *md)
 {
@@ -304,4 +304,4 @@ ModifierTypeInfo modifierType_Collision = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

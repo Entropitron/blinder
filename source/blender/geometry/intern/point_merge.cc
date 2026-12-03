@@ -20,7 +20,7 @@
 #include "GEO_point_merge.hh"
 #include "GEO_randomize.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 PointCloud *merge_points(const PointCloud &src_points,
                          const IndexMask &selection,
@@ -97,4 +97,4 @@ PointCloud *point_merge_by_distance(const PointCloud &src_points,
   return merge_points(src_points, selection, root_indices.as_span(), attribute_filter);
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

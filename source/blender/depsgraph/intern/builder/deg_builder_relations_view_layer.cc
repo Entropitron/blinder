@@ -33,7 +33,7 @@
 #include "intern/node/deg_node_id.hh"
 #include "intern/node/deg_node_operation.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 void DepsgraphRelationBuilder::build_layer_collections(LayerCollection *layer_collection,
                                                        const ComponentKey &parent_hierarchy_key)
@@ -163,4 +163,4 @@ void DepsgraphRelationBuilder::build_view_layer(Scene *scene,
   }
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

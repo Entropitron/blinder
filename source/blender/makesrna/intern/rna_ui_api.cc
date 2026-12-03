@@ -25,7 +25,7 @@
 #define DEF_ICON_COLOR(name) {ICON_##name, (#name), 0, (#name), ""},
 #define DEF_ICON_BLANK(name)
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_icon_items[] = {
 #include "UI_icons.hh"
@@ -61,7 +61,7 @@ static const EnumPropertyItem recent_files_filter_items[] = {
      "Recent files not in the active project"},
     {0, nullptr, 0, nullptr, nullptr},
 };
-}  // namespace blender
+}  // namespace blinder
 
 enum class TextAlignAnchor : int {
   Left = 0,
@@ -82,7 +82,7 @@ enum class TextAlignAnchor : int {
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 using ui::Layout;
 
@@ -1350,11 +1350,11 @@ static int rna_uiTemplateRecentFiles(ui::Layout *layout,
   return ui::template_recent_files(layout, rows, ui::RecentFilesFilter(filter), project_ratio);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void api_ui_item_common_heading(FunctionRNA *func)
 {
@@ -2834,6 +2834,6 @@ void RNA_api_ui_layout(StructRNA *srna)
   RNA_def_function_flag(func, FUNC_USE_CONTEXT);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

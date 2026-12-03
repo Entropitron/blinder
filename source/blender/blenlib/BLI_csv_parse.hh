@@ -13,7 +13,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-namespace blender::csv_parse {
+namespace blinder::csv_parse {
 
 /**
  * Contains the fields of a single record of a .csv file. Usually that corresponds to a single
@@ -244,4 +244,4 @@ std::optional<int64_t> parse_record_fields(const Span<char> buffer,
 
 /** \} */
 
-}  // namespace blender::csv_parse
+}  // namespace blinder::csv_parse

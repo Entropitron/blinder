@@ -44,9 +44,9 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::bke;
+using namespace blinder::bke;
 
 static CLG_LogRef LOG = {"lib.main"};
 
@@ -1302,4 +1302,4 @@ int64_t MainAllIDsIterator::size() const
   return size;
 }
 
-}  // namespace blender
+}  // namespace blinder

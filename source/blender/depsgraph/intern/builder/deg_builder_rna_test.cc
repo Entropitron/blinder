@@ -12,7 +12,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::deg::tests {
+namespace blinder::deg::tests {
 
 class TestableRNANodeQuery : public RNANodeQuery {
  public:
@@ -42,4 +42,4 @@ TEST_F(DegBuilderRNATest, contains)
   EXPECT_FALSE(TestableRNANodeQuery::contains("pose.bone[\"location\"].scale[0]", "location"));
 }
 
-}  // namespace blender::deg::tests
+}  // namespace blinder::deg::tests

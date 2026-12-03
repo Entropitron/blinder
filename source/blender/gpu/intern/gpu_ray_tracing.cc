@@ -13,8 +13,8 @@
 
 #include "BLI_assert.hh"
 
-using namespace blender;
-using namespace blender::gpu;
+using namespace blinder;
+using namespace blinder::gpu;
 
 TopLevelAS *GPU_ray_tracing_tlas_alloc(const char *name)
 {

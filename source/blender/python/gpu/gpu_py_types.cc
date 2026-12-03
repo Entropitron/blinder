@@ -15,7 +15,7 @@
 #include "gpu_py_offscreen.hh"
 #include "gpu_py_types.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name GPU Types Module
@@ -108,4 +108,4 @@ PyObject *bpygpu_types_init()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

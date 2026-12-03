@@ -11,7 +11,7 @@
 #include "BLI_math_base_safe.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 MINLINE float safe_divide(float a, float b)
 {
@@ -66,4 +66,4 @@ MINLINE float safe_powf(float base, float exponent)
   return powf(base, exponent);
 }
 
-}  // namespace blender
+}  // namespace blinder

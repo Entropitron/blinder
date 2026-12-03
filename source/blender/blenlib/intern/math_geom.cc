@@ -21,7 +21,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Polygons
@@ -5761,4 +5761,4 @@ float geodesic_distance_propagate_across_triangle(
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

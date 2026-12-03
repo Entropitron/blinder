@@ -21,7 +21,7 @@
 
 #  include "DEG_depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_Curve_transform(Curve *cu, const float mat[16], bool shape_keys)
 {
@@ -70,11 +70,11 @@ static void rna_Nurb_valid_message(Nurb *nu, int direction, const char **r_resul
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_curve(StructRNA *srna)
 {
@@ -142,6 +142,6 @@ void RNA_api_curve_nurb(StructRNA *srna)
   RNA_def_property_clear_flag(parm, PROP_NEVER_NULL);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

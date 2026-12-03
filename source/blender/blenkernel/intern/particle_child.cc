@@ -19,7 +19,7 @@
 
 #include "particle_private.h"
 
-namespace blender {
+namespace blinder {
 
 /* ------------------------------------------------------------------------- */
 
@@ -897,4 +897,4 @@ void do_child_modifiers(const ParticleChildModifierContext *modifier_ctx,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

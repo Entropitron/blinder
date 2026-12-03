@@ -16,7 +16,7 @@
 #include "dummy_framebuffer.hh"
 #include "dummy_vertex_buffer.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class DummyBackend : public GPUBackend {
  public:
@@ -111,4 +111,4 @@ class DummyBackend : public GPUBackend {
   void render_step(bool /*force_resource_release*/) override {}
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

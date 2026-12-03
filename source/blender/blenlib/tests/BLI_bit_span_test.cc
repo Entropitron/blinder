@@ -13,7 +13,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bits::tests {
+namespace blinder::bits::tests {
 
 TEST(bit_span, DefaultConstructor)
 {
@@ -445,4 +445,4 @@ TEST(bit_span, to_index_ranges_all_ones)
   EXPECT_EQ(builder[0], IndexRange(8765));
 }
 
-}  // namespace blender::bits::tests
+}  // namespace blinder::bits::tests

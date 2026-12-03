@@ -44,7 +44,7 @@
 #  include "BLI_timeit.hh"
 #endif
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 enum class FKind {
   Orig = 0,
@@ -7898,4 +7898,4 @@ std::optional<Mesh *> mesh_bevel(const Mesh &src_mesh,
   return ans;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

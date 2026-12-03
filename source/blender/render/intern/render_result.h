@@ -10,7 +10,7 @@
 
 #include "BKE_global.hh" /* IWYU pragma: keep. Used in macro. */
 
-namespace blender {
+namespace blinder {
 
 #define PASS_VECTOR_MAX 10000.0f
 
@@ -158,4 +158,4 @@ void render_result_free_gpu_texture_caches(struct RenderResult *rr);
   } \
   ((void)0)
 
-}  // namespace blender
+}  // namespace blinder

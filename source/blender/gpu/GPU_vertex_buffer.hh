@@ -20,7 +20,7 @@
 #include "GPU_common.hh"
 #include "GPU_vertex_format.hh"
 
-namespace blender {
+namespace blinder {
 
 enum GPUVertBufStatus {
   /** Initial state. */
@@ -379,4 +379,4 @@ uint GPU_vertbuf_get_memory_usage();
     } \
   } while (0)
 
-}  // namespace blender
+}  // namespace blinder

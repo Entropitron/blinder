@@ -12,10 +12,10 @@
 
 #include "BKE_paint_types.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 PaintRuntime::PaintRuntime() = default;
 PaintRuntime::~PaintRuntime()
 {
   MEM_delete(this->previous_active_brush_reference);
 }
-}  // namespace blender::bke
+}  // namespace blinder::bke

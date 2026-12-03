@@ -18,13 +18,13 @@
  * Pose-related types and functions.
  */
 
-namespace blender {
+namespace blinder {
 struct bArmature;
 struct Bone;
 struct bPoseChannel;
-}  // namespace blender
+}  // namespace blinder
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /** Non-serialized runtime data for #bPose, always valid for code handling a #bPose. */
 struct bPoseRuntime {
@@ -88,4 +88,4 @@ template<typename PoseChannelT, typename BoneT> struct PChanBoneT {
 using PChanBone = PChanBoneT<bPoseChannel, Bone>;
 using PChanBoneConst = PChanBoneT<const bPoseChannel, const Bone>;
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

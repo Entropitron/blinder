@@ -14,7 +14,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender::timeit {
+namespace blinder::timeit {
 
 using Clock = std::chrono::steady_clock;
 using TimePoint = Clock::time_point;
@@ -59,7 +59,7 @@ class ScopedTimerAveraged {
   ~ScopedTimerAveraged();
 };
 
-}  // namespace blender::timeit
+}  // namespace blinder::timeit
 
 #define SCOPED_TIMER(name) timeit::ScopedTimer scoped_timer(name)
 

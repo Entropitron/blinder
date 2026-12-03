@@ -58,7 +58,7 @@
 
 #include "eyedropper_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 struct Eyedropper {
   const ColorManagedDisplay *display = nullptr;
@@ -724,4 +724,4 @@ void UI_OT_eyedropper_color(wmOperatorType *ot)
   RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

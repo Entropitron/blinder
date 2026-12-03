@@ -17,7 +17,7 @@
 
 #include "BLI_vector_set.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 enum class AttrDomain : int8_t;
@@ -54,4 +54,4 @@ bool drw_attributes_overlap(const VectorSet<std::string> *a, const VectorSet<std
 void drw_attributes_add_request(VectorSet<std::string> *attrs, StringRef name);
 
 }  // namespace draw
-}  // namespace blender
+}  // namespace blinder

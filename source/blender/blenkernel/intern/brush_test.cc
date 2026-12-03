@@ -15,7 +15,7 @@
 #include "DNA_material_types.h"
 #include "DNA_node_types.h"
 
-namespace blender {
+namespace blinder {
 
 class BrushTest : public bke::BlenderGTestBase {
  public:
@@ -112,4 +112,4 @@ TEST_F(BrushTest, deep_copy_grease_pencil_brush)
   EXPECT_TRUE(bmain->nodetrees.is_empty());
 }
 
-}  // namespace blender
+}  // namespace blinder

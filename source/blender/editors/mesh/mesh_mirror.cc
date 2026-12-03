@@ -20,7 +20,7 @@
 
 #include "ED_mesh.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Mesh Spatial Mirror API
@@ -584,4 +584,4 @@ void EditMeshSymmetryHelper::set_hflag_on_mirror_faces(BMFace *f,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

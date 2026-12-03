@@ -16,7 +16,7 @@
 #include "draw_subdivision.hh"
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* Initialize the vertex format to be used for UVs. Return true if any UV layer is
  * found, false otherwise. */
@@ -172,4 +172,4 @@ gpu::VertBufPtr extract_uv_maps_subdiv(const DRWSubdivCache &subdiv_cache,
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

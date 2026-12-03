@@ -51,7 +51,7 @@
 
 #include "node_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 const bNodeSocket *NodeAndSocket::find_socket_in_node(const bNode &other_node) const
 {
@@ -1416,4 +1416,4 @@ void update_nested_node_refs_after_ungroup(bNodeTree &dst_tree,
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

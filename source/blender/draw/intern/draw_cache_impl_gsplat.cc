@@ -53,7 +53,7 @@
 #include "draw_gsplat_private.hh" /* own include */
 #include "draw_shader_shared.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* Draw module and real-time engines (EEVEE, Overlay, Workbench) use max
  * 3 spherical harmonics degrees for performance and memory reasons. */
@@ -679,4 +679,4 @@ void DRW_gsplat_batch_cache_free_old(PointCloud *pointcloud, int ctime)
 
 /** \} */
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

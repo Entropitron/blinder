@@ -12,7 +12,7 @@
 
 #include "OCIO_cpu_processor.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class CPUProcessorCache {
   /* TODO(sergey): Figure out how this can be made per-cache.
@@ -56,4 +56,4 @@ class CPUProcessorCache {
   }
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

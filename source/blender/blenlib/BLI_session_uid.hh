@@ -17,9 +17,9 @@
 
 #include "DNA_session_uid_types.h"
 
-namespace blender {
+namespace blinder {
 
 /** Generate new UID which is unique throughout the Blender session. */
 SessionUID BLI_session_uid_generate();
 
-}  // namespace blender
+}  // namespace blinder

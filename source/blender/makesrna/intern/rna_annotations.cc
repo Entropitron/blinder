@@ -40,7 +40,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static bGPdata *rna_annotations(const PointerRNA *ptr)
 {
@@ -381,11 +381,11 @@ static void rna_annotation_stroke_point_remove(bGPDstroke *stroke,
   WM_main_add_notifier(NC_GPENCIL | ND_DATA, nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_annotation_strokes_api(BlenderRNA *brna, PropertyRNA *cprop)
 {
@@ -804,6 +804,6 @@ void RNA_def_annotations(BlenderRNA *brna)
   rna_def_annotation_stroke_point(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

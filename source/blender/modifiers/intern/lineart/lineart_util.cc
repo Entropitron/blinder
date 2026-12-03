@@ -21,7 +21,7 @@
 
 #include "lineart_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Line art memory and list helper */
 
@@ -243,4 +243,4 @@ void lineart_count_and_print_render_buffer_memory(LineartData *ld)
   (void)total; /* Ignored. */
 }
 
-}  // namespace blender
+}  // namespace blinder

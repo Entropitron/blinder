@@ -10,7 +10,7 @@
 
 #include "BLI_any.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace detail {
 
@@ -179,4 +179,4 @@ template<typename Base, int64_t InlineBufferCapacity = 24> struct AnyDerived {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

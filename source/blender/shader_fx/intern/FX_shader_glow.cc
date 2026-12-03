@@ -27,7 +27,7 @@
 #include "FX_shader_types.hh"
 #include "FX_ui_common.hh"
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ShaderFxData *md)
 {
@@ -107,4 +107,4 @@ ShaderFxTypeInfo shaderfx_Type_Glow = {
     /*panel_register*/ panel_register,
 };
 
-}  // namespace blender
+}  // namespace blinder

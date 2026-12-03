@@ -13,7 +13,7 @@
 
 #include <cstdint>
 
-namespace blender {
+namespace blinder {
 
 template<typename CoordT> struct KDTreeCoordTraits {
   static constexpr int DimsNum = CoordT::type_length;
@@ -73,4 +73,4 @@ template<typename CoordT> struct KDTreeNearest {
   CoordT co;
 };
 
-}  // namespace blender
+}  // namespace blinder

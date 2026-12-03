@@ -37,7 +37,7 @@
 
 #include "BKE_preview_image.hh"
 
-namespace blender {
+namespace blinder {
 
 using CachedPreviewMap = Map<std::string, PreviewImage *>;
 
@@ -456,7 +456,7 @@ bool BKE_previewimg_is_online(const PreviewImage *prv)
   return prv->runtime->deferred_loading_data->is_online;
 }
 
-std::optional<blender::StringRefNull> BKE_previewimg_deferred_filepath_get(const PreviewImage *prv)
+std::optional<blinder::StringRefNull> BKE_previewimg_deferred_filepath_get(const PreviewImage *prv)
 {
   if (!prv->runtime->deferred_loading_data) {
     return std::nullopt;
@@ -633,4 +633,4 @@ void BKE_previewimg_blend_read(BlendDataReader *reader, PreviewImage *prv)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

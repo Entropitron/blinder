@@ -40,7 +40,7 @@
 
 #include "DEG_depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Global Undo
@@ -148,4 +148,4 @@ void BKE_memfile_undo_free(MemFileUndoData *mfu)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

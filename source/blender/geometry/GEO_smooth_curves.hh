@@ -14,7 +14,7 @@
 
 #include "BKE_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * 1D Gaussian-like smoothing function.
@@ -77,4 +77,4 @@ void smooth_curve_positions(bke::CurvesGeometry &curves,
                             bool smooth_ends,
                             bool keep_shape);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

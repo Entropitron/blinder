@@ -15,7 +15,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct Scene;
@@ -122,4 +122,4 @@ Main *BLO_memfile_main_get(MemFile *memfile, Main *bmain, Scene **r_scene);
 
 FileReader *BLO_memfile_new_filereader(MemFile *memfile, int undo_direction);
 
-}  // namespace blender
+}  // namespace blinder

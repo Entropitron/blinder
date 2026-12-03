@@ -26,7 +26,7 @@
 #  include "messages.hh"
 #endif /* WITH_INTERNATIONAL */
 
-namespace blender {
+namespace blinder {
 
 bool BLT_is_default_context(const StringRef msgctxt)
 {
@@ -248,4 +248,4 @@ StringRef BLT_translate_do_new_dataname(StringRef msgctxt, StringRef msgid)
   return translate_do_new_dataname(msgctxt, msgid);
 }
 
-}  // namespace blender
+}  // namespace blinder

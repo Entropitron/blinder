@@ -40,7 +40,7 @@
 #include "MOD_ui_common.hh"
 #include "MOD_util.hh"
 
-namespace blender {
+namespace blinder {
 
 struct SDefAdjacency {
   SDefAdjacency *next;
@@ -1754,4 +1754,4 @@ ModifierTypeInfo modifierType_SurfaceDeform = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

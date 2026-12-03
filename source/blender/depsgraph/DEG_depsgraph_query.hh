@@ -24,7 +24,7 @@
 #include "BKE_duplilist.hh"
 #include "BKE_object_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BLI_Iterator;
 struct CustomData_MeshMasks;
@@ -253,8 +253,8 @@ struct DEGObjectIterSettings {
  * Flags to get objects for draw manager and final render.
  */
 #define DEG_OBJECT_ITER_FOR_RENDER_ENGINE_FLAGS \
-  blender::DEG_ITER_OBJECT_FLAG_LINKED_DIRECTLY | blender::DEG_ITER_OBJECT_FLAG_LINKED_VIA_SET | \
-      blender::DEG_ITER_OBJECT_FLAG_VISIBLE | blender::DEG_ITER_OBJECT_FLAG_DUPLI
+  blinder::DEG_ITER_OBJECT_FLAG_LINKED_DIRECTLY | blinder::DEG_ITER_OBJECT_FLAG_LINKED_VIA_SET | \
+      blinder::DEG_ITER_OBJECT_FLAG_VISIBLE | blinder::DEG_ITER_OBJECT_FLAG_DUPLI
 
 struct DEGObjectIterData {
   DEGObjectIterSettings *settings;
@@ -476,4 +476,4 @@ std::optional<double> DEG_get_last_evaluation_time(const Depsgraph *depsgraph);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

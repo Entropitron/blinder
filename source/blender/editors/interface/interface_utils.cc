@@ -48,7 +48,7 @@
 
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name RNA Utilities
@@ -1046,4 +1046,4 @@ void butstore_update(Block *block)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

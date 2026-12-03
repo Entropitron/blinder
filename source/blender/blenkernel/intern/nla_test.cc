@@ -11,7 +11,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 class NlaStripTest : public BlenderGTestBase {};
 
@@ -193,4 +193,4 @@ TEST_F(NlaTrackTest, BKE_nlatrack_new_head)
   BKE_nlatrack_remove_and_free(&adt.nla_tracks, trackB, false);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

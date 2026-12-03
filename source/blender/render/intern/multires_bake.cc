@@ -104,7 +104,7 @@
 
 #include "RE_texture_margin.h"
 
-namespace blender {
+namespace blinder {
 
 namespace render {
 namespace {
@@ -1701,7 +1701,7 @@ static Mesh *create_bake_level_mesh(const Mesh &base_mesh,
 
 void RE_multires_bake_images(MultiresBakeRender &bake)
 {
-  using namespace blender::render;
+  using namespace blinder::render;
 
   std::unique_ptr<SubdivCCG> subdiv_ccg = create_subdiv_ccg(*bake.base_mesh,
                                                             *bake.multires_modifier);
@@ -1726,4 +1726,4 @@ void RE_multires_bake_images(MultiresBakeRender &bake)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

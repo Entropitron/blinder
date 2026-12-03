@@ -15,7 +15,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Main;
@@ -80,4 +80,4 @@ bool DEG_debug_consistency_check(Depsgraph *graph);
  */
 std::string DEG_stringify_recalc_flags(unsigned int flags);
 
-}  // namespace blender
+}  // namespace blinder

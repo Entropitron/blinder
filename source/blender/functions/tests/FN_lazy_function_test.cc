@@ -12,7 +12,7 @@
 
 #include "BKE_gtest_base.hh"
 
-namespace blender::fn::lazy_function::tests {
+namespace blinder::fn::lazy_function::tests {
 
 class LazyFunctionTest : public bke::BlenderGTestBase {};
 
@@ -182,4 +182,4 @@ TEST_F(LazyFunctionTest, GraphWithCycle)
   EXPECT_EQ(result, 10 * 2 * 5);
 }
 
-}  // namespace blender::fn::lazy_function::tests
+}  // namespace blinder::fn::lazy_function::tests

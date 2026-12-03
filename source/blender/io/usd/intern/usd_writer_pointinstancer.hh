@@ -14,7 +14,7 @@
 
 struct USDExporterContext;
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 class USDPointInstancerWriter final : public USDAbstractWriter {
  private:
@@ -60,4 +60,4 @@ class USDPointInstancerWriter final : public USDAbstractWriter {
       const Span<std::pair<int, int>> collection_instance_object_count_map) const;
 };
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

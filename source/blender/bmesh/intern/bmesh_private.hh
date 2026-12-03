@@ -14,7 +14,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /* returns positive nonzero on error */
 
@@ -89,7 +89,7 @@ enum {
  */
 void poly_rotate_plane(const float normal[3], float (*verts)[3], uint nverts);
 
-}  // namespace blender
+}  // namespace blinder
 
 /* include the rest of our private declarations */
 #include "bmesh_structure.hh" /* IWYU pragma: export */

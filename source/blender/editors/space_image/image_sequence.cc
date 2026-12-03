@@ -23,7 +23,7 @@
 
 #include "ED_image.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Get a list of frames from the list of image files matching the first file name sequence pattern.
@@ -217,4 +217,4 @@ ListBaseT<ImageFrameRange> ED_image_filesel_detect_sequences(StringRefNull blend
   return ranges;
 }
 
-}  // namespace blender
+}  // namespace blinder

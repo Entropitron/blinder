@@ -53,7 +53,7 @@
 #    include "BPY_extern.hh"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 static void rna_Scene_frame_set(Scene *scene, Main *bmain, int frame, float subframe)
 {
@@ -216,11 +216,11 @@ static void rna_Scene_sequencer_editing_free(Scene *scene)
 }
 #  endif
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_scene(StructRNA *srna)
 {
@@ -356,6 +356,6 @@ void RNA_api_scene_render(StructRNA *srna)
   RNA_def_function_output(func, parm);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

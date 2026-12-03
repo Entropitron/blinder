@@ -10,7 +10,7 @@
 #include <pxr/usd/usdLux/domeLight_1.h>
 #include <pxr/usd/usdLux/tokens.h>
 
-namespace blender {
+namespace blinder {
 
 namespace usdtokens {
 // Attribute names.
@@ -121,4 +121,4 @@ void USDDomeLightReader::create_object(Scene *scene, Main *bmain)
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

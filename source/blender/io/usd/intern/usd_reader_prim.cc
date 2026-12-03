@@ -18,7 +18,7 @@
 
 #include "WM_types.hh"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 ReportList *USDPrimReader::reports() const
 {
@@ -114,4 +114,4 @@ bool USDPrimReader::is_in_proto() const
   return prim_ && (prim_.IsInPrototype() || is_in_instancer_proto_);
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

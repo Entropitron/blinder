@@ -89,7 +89,7 @@
 
 #include "render_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace path_templates = bke::path_templates;
 
@@ -1499,4 +1499,4 @@ void RENDER_OT_opengl(wmOperatorType *ot)
   RNA_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
-}  // namespace blender
+}  // namespace blinder

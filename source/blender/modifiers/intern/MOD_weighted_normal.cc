@@ -36,7 +36,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 #define CLNORS_VALID_VEC_LEN (1e-6f)
 
@@ -631,4 +631,4 @@ ModifierTypeInfo modifierType_WeightedNormal = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

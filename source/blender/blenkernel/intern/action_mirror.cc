@@ -33,7 +33,7 @@
 
 #include "DEG_depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Flip the Action (Armature/Pose Objects)
@@ -486,4 +486,4 @@ void BKE_action_flip_with_pose(bAction *act, Span<Object *> objects)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

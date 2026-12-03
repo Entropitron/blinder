@@ -12,7 +12,7 @@
 #include "metadata.hh"
 #include "processor.hh"
 
-namespace blender::gpu::shader {
+namespace blinder::gpu::shader {
 using namespace std;
 using namespace shader::parser;
 using namespace shader::parser::ast;
@@ -515,4 +515,4 @@ void SourceProcessor::lower_union_accessor_templates_ast(Parser &parser)
   parser.apply_mutations();
 }
 
-}  // namespace blender::gpu::shader
+}  // namespace blinder::gpu::shader

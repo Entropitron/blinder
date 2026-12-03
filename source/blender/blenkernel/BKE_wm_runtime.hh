@@ -16,7 +16,7 @@
 
 #include "BLI_set.hh"
 
-namespace blender {
+namespace blinder {
 
 struct UndoStack;
 struct wmMsgBus;
@@ -246,4 +246,4 @@ struct WindowRuntime {
 };
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

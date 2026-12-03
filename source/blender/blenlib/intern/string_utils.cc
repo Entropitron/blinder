@@ -30,7 +30,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name String Replace
@@ -101,7 +101,7 @@ void BLI_string_replace(std::string &haystack, const StringRef needle, const Str
   }
 }
 
-std::string BLI_string_pad_number_sign(const blender::StringRef str)
+std::string BLI_string_pad_number_sign(const blinder::StringRef str)
 {
   if (str.startswith("-")) {
     return std::string(str);
@@ -661,4 +661,4 @@ char *BLI_string_join_array_by_sep_char_with_tableN(char sep,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

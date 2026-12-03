@@ -5,7 +5,7 @@
 
 #include <pxr/usd/usd/common.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 struct USDExportParams;
 
@@ -84,4 +84,4 @@ struct USDExportParams;
 void process_scene_graph_instances(const USDExportParams &export_params,
                                    pxr::UsdStageRefPtr stage);
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

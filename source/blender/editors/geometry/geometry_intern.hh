@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct wmOperatorType;
 
@@ -26,4 +26,4 @@ void GEOMETRY_OT_color_attribute_convert(wmOperatorType *ot);
 void GEOMETRY_OT_geometry_randomization(wmOperatorType *ot);
 
 }  // namespace ed::geometry
-}  // namespace blender
+}  // namespace blinder

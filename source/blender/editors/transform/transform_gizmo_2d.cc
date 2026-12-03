@@ -52,7 +52,7 @@
 #include "transform.hh"
 #include "transform_gizmo.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Shared Callback's
@@ -1104,4 +1104,4 @@ void ED_widgetgroup_gizmo2d_rotate_callbacks_set(wmGizmoGroupType *gzgt)
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

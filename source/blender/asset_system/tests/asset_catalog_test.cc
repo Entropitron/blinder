@@ -19,7 +19,7 @@
 
 #include "asset_library_test_common.hh"
 
-namespace blender::asset_system::tests {
+namespace blinder::asset_system::tests {
 
 /* UUIDs from tests/files/asset_library/blender_assets.cats.txt */
 const UUID UUID_ID_WITHOUT_PATH("e34dd2c5-5d2e-4668-9794-1db5de2a4f71");
@@ -1285,4 +1285,4 @@ TEST_F(AssetCatalogTest, undo_redo_more_complex)
   EXPECT_EQ(service.find_catalog(UUID_POSES_ELLIE)->path, "character/Ellie/poselib"); /* Undone. */
 }
 
-}  // namespace blender::asset_system::tests
+}  // namespace blinder::asset_system::tests

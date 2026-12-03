@@ -14,7 +14,7 @@
 #include "BLI_hash.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace detail {
 
@@ -37,8 +37,8 @@ struct UStringEntry {
   }
 };
 
-const blender::detail::UStringEntry &ustring_ensure_entry(StringRef str);
-const blender::detail::UStringEntry &ustring_ensure_entry(const char *str);
+const blinder::detail::UStringEntry &ustring_ensure_entry(StringRef str);
+const blinder::detail::UStringEntry &ustring_ensure_entry(const char *str);
 
 }  // namespace detail
 
@@ -54,19 +54,19 @@ class UString {
   /* MSVC's extended STL checks do something to std::string where you can't have a global constexpr
    * without it causing a build error this only happens in debug builds, for details see :
    * https://github.com/microsoft/STL/issues/4427 */
-  static const inline blender::detail::UStringEntry EMPTY_ENTRY = {"", hash_string("")};
+  static const inline blinder::detail::UStringEntry EMPTY_ENTRY = {"", hash_string("")};
 #else
-  static constexpr blender::detail::UStringEntry EMPTY_ENTRY = {"", hash_string("")};
+  static constexpr blinder::detail::UStringEntry EMPTY_ENTRY = {"", hash_string("")};
 #endif
 
  private:
-  const blender::detail::UStringEntry *ptr_ = &EMPTY_ENTRY;
+  const blinder::detail::UStringEntry *ptr_ = &EMPTY_ENTRY;
 
-  explicit UString(const blender::detail::UStringEntry *ptr) : ptr_(ptr) {}
+  explicit UString(const blinder::detail::UStringEntry *ptr) : ptr_(ptr) {}
 
  public:
   UString() = default;
-  explicit UString(const StringRef str) : ptr_(&blender::detail::ustring_ensure_entry(str)) {}
+  explicit UString(const StringRef str) : ptr_(&blinder::detail::ustring_ensure_entry(str)) {}
 
   template<FixedString FStr> friend UString operator""_ustr();
 
@@ -146,10 +146,10 @@ template<> struct DefaultHash<UString> {
 /**
  * Like #DefaultHash<UString> above, but for the table entries themselves: uses the cached hash
  * for an existing entry, and supports hashing a #StringRef directly so the global string table
- * can be queried without needing to allocate a #blender::detail::UStringEntry first.
+ * can be queried without needing to allocate a #blinder::detail::UStringEntry first.
  */
-template<> struct DefaultHash<blender::detail::UStringEntry> {
-  uint64_t operator()(const blender::detail::UStringEntry &value) const
+template<> struct DefaultHash<blinder::detail::UStringEntry> {
+  uint64_t operator()(const blinder::detail::UStringEntry &value) const
   {
     return value.hash;
   }
@@ -185,10 +185,10 @@ template<FixedString FStr> inline UString operator""_ustr()
    *    the same because the string does not change. So a double checked lock is not needed.
    */
   /* This is initialized to null by default. */
-  static std::atomic<const blender::detail::UStringEntry *> static_entry;
-  const blender::detail::UStringEntry *entry = static_entry.load(std::memory_order_acquire);
+  static std::atomic<const blinder::detail::UStringEntry *> static_entry;
+  const blinder::detail::UStringEntry *entry = static_entry.load(std::memory_order_acquire);
   if (entry == nullptr) [[unlikely]] {
-    entry = &blender::detail::ustring_ensure_entry(FStr.data);
+    entry = &blinder::detail::ustring_ensure_entry(FStr.data);
     static_entry.store(entry, std::memory_order_release);
   }
   return UString(entry);
@@ -202,4 +202,4 @@ inline std::string_view format_as(UString str)
   return std::string_view(str.ref());
 }
 
-}  // namespace blender
+}  // namespace blinder

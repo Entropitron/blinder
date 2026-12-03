@@ -14,7 +14,7 @@
 
 #include "FN_lazy_function.hh"
 
-namespace blender::fn::lazy_function {
+namespace blinder::fn::lazy_function {
 
 /**
  * Most basic implementation of #Params. It does not actually implement any logic for how to
@@ -155,4 +155,4 @@ inline void execute_lazy_function_eagerly(const LazyFunction &fn,
                                              std::make_index_sequence<sizeof...(Outputs)>());
 }
 
-}  // namespace blender::fn::lazy_function
+}  // namespace blinder::fn::lazy_function

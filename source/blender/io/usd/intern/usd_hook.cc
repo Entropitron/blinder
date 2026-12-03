@@ -41,7 +41,7 @@
 #include <pxr/external/boost/python/to_python_converter.hpp>
 #include <pxr/external/boost/python/tuple.hpp>
 
-namespace blender {
+namespace blinder {
 
 using namespace pxr::pxr_boost;
 
@@ -681,4 +681,4 @@ bool call_material_import_hooks(pxr::UsdStageRefPtr stage,
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

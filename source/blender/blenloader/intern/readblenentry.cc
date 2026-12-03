@@ -33,7 +33,7 @@
 
 #include "BLI_sys_types.hh" /* Needed for `intptr_t`. */
 
-namespace blender {
+namespace blinder {
 
 #ifdef WIN32
 #  include "BLI_winstuff.hh"
@@ -487,4 +487,4 @@ void BLO_read_do_version_after_setup(Main *new_bmain,
   do_versions_after_setup(new_bmain, lapp_context, reports);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -13,7 +13,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -35,4 +35,4 @@ void BKE_mesh_prefair_and_fair_verts(Mesh *mesh,
                                      const bool affected_verts[],
                                      eMeshFairingDepth depth);
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 typedef unsigned int BLI_bitmap;
 
@@ -147,4 +147,4 @@ void BLI_bitmap_or_all(BLI_bitmap *dst, const BLI_bitmap *src, size_t bits);
  */
 int BLI_bitmap_find_first_unset(const BLI_bitmap *bitmap, size_t bits);
 
-}  // namespace blender
+}  // namespace blinder

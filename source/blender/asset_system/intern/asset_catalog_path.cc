@@ -12,7 +12,7 @@
 
 #include <sstream>
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 const char AssetCatalogPath::SEPARATOR = '/';
 
@@ -225,4 +225,4 @@ AssetCatalogPath AssetCatalogPath::rebase(const AssetCatalogPath &from_path,
   return to_path / path_suffix;
 }
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

@@ -35,7 +35,7 @@
 #include "uvedit_clipboard_graph_iso.hh"
 #include "uvedit_intern.hh" /* Own include. */
 
-namespace blender {
+namespace blinder {
 
 void UV_clipboard_free();
 
@@ -249,7 +249,7 @@ bool UV_ClipboardBuffer::find_isomorphism(UvElementMap *dest_element_map,
                                           bool *r_search_abandoned)
 {
   for (const int64_t source_island_index : graph.index_range()) {
-    if (blender::find_isomorphism(dest_element_map,
+    if (blinder::find_isomorphism(dest_element_map,
                                   dest_island_index,
                                   graph[source_island_index],
                                   cd_loop_uv_offset,
@@ -401,4 +401,4 @@ void UV_clipboard_free()
   uv_clipboard = nullptr;
 }
 
-}  // namespace blender
+}  // namespace blinder

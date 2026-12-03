@@ -23,7 +23,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_texture_type_items[] = {
     {0, "NONE", 0, "None", ""},
@@ -105,7 +105,7 @@ static const EnumPropertyItem blend_type_items[] = {
 };
 #endif
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -136,7 +136,7 @@ static const EnumPropertyItem blend_type_items[] = {
 #  include "ED_node.hh"
 #  include "ED_render.hh"
 
-namespace blender {
+namespace blinder {
 
 static StructRNA *rna_Texture_refine(PointerRNA *ptr)
 {
@@ -444,11 +444,11 @@ static void rna_Texture_use_nodes_update(bContext *C, PointerRNA *ptr)
   rna_Texture_nodes_update(CTX_data_main(C), CTX_data_scene(C), ptr);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_texmapping(BlenderRNA *brna)
 {
@@ -1620,6 +1620,6 @@ void RNA_def_texture(BlenderRNA *brna)
   rna_def_colormapping(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

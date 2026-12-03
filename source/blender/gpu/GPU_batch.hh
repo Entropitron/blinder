@@ -26,7 +26,7 @@
 #include "GPU_storage_buffer.hh"
 #include "GPU_vertex_buffer.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Shader;
@@ -436,4 +436,4 @@ void gpu_batch_exit();
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

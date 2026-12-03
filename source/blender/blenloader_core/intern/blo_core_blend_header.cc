@@ -12,7 +12,7 @@
 #include "BLO_core_bhead.hh"
 #include "BLO_core_blend_header.hh"
 
-namespace blender {
+namespace blinder {
 
 BHeadType BlenderHeader::bhead_type() const
 {
@@ -126,4 +126,4 @@ BlenderHeaderVariant BLO_readfile_blender_header_decode(FileReader *file)
   return header;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -15,7 +15,7 @@
 #include <sstream>
 #include <string>
 
-namespace blender::bke::bake::tests {
+namespace blinder::bke::bake::tests {
 
 class BakeItemsSerializeTest : public BlenderGTestBase {};
 
@@ -106,4 +106,4 @@ TEST_F(BakeItemsSerializeTest, nested_bundle_with_geometry_and_bundle_lists)
   EXPECT_EQ((*restored_bundles)->size(), 2);
 }
 
-}  // namespace blender::bke::bake::tests
+}  // namespace blinder::bke::bake::tests

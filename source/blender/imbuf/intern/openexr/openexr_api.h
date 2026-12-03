@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct ImFileColorSpace;
 
@@ -38,4 +38,4 @@ ImBuf *imb_load_filepath_thumbnail_openexr(const char *filepath,
                                            size_t *r_width,
                                            size_t *r_height);
 
-}  // namespace blender
+}  // namespace blinder

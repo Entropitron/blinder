@@ -11,7 +11,7 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /** Opaque type hiding gpu::Fence. */
 struct GPUFence;
@@ -248,4 +248,4 @@ void GPU_fence_free(GPUFence *fence);
 void GPU_fence_signal(GPUFence *fence);
 void GPU_fence_wait(GPUFence *fence);
 
-}  // namespace blender
+}  // namespace blinder

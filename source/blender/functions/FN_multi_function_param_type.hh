@@ -22,7 +22,7 @@
 
 #include "FN_multi_function_data_type.hh"
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 enum class ParamCategory {
   SingleInput,
@@ -167,4 +167,4 @@ inline bool ParamType::is_output() const
 
 /** \} */
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

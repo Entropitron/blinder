@@ -56,7 +56,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal UIDWalk API
@@ -1458,4 +1458,4 @@ int BM_mesh_region_match(BMesh *bm,
   return int(faces_result_len);
 }
 
-}  // namespace blender
+}  // namespace blinder

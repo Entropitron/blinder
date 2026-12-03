@@ -28,7 +28,7 @@
 #  define STREAM_FILE(stream) static_cast<FILE *>(stream->descriptor.pointer)
 #  define FT_THROW(e) -1
 
-using namespace blender;
+using namespace blinder;
 
 static void ft_ansi_stream_close(FT_Stream stream)
 {

@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-namespace blender::dot_export {
+namespace blinder::dot_export {
 
 class Graph;
 class DirectedGraph;
@@ -17,4 +17,4 @@ class DirectedEdge;
 class UndirectedEdge;
 class Cluster;
 
-}  // namespace blender::dot_export
+}  // namespace blinder::dot_export

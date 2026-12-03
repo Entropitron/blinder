@@ -22,7 +22,7 @@
 
 #  include "FN_field.hh"
 
-namespace blender::bke::volume_grid {
+namespace blinder::bke::volume_grid {
 
 using LeafNodeMask = openvdb::util::NodeMask<3u>;
 
@@ -160,6 +160,6 @@ void evaluate_fields_to_grid(const openvdb::MaskTree &mask_tree,
                              Span<fn::GField> fields,
                              MutableSpan<bke::GVolumeGrid> r_output_grids);
 
-}  // namespace blender::bke::volume_grid
+}  // namespace blinder::bke::volume_grid
 
 #endif /* WITH_OPENVDB */

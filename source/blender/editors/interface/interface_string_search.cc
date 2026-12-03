@@ -16,9 +16,9 @@
 #include "BLI_map.hh"
 #include "BLI_path_utils.hh"
 
-namespace blender::ui::string_search {
+namespace blinder::ui::string_search {
 
-using blender::string_search::RecentCache;
+using blinder::string_search::RecentCache;
 
 struct RecentCacheStorage {
   /**
@@ -118,4 +118,4 @@ void read_recent_searches_file()
   }
 }
 
-}  // namespace blender::ui::string_search
+}  // namespace blinder::ui::string_search

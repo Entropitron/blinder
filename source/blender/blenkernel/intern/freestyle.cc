@@ -22,7 +22,7 @@
 #include "BKE_lib_id.hh"
 #include "BKE_linestyle.h"
 
-namespace blender {
+namespace blinder {
 
 /* Function declarations. */
 static FreestyleLineSet *alloc_lineset();
@@ -249,4 +249,4 @@ void BKE_freestyle_lineset_set_active_index(FreestyleConfig *config, short index
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

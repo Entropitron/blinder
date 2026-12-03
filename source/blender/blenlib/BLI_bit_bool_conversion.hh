@@ -11,7 +11,7 @@
 #include "BLI_bit_span.hh"
 #include "BLI_span.hh"
 
-namespace blender::bits {
+namespace blinder::bits {
 
 /**
  * Converts the bools to bits and `or`s them into the given bits. For pure conversion, the bits
@@ -26,4 +26,4 @@ namespace blender::bits {
  */
 bool or_bools_into_bits(Span<bool> bools, MutableBitSpan r_bits, int64_t allowed_overshoot = 0);
 
-}  // namespace blender::bits
+}  // namespace blinder::bits

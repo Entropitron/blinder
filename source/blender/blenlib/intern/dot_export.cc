@@ -12,7 +12,7 @@
 
 #include <sstream>
 
-namespace blender::dot_export {
+namespace blinder::dot_export {
 
 /* -------------------------------------------------------------------- */
 /** \name Graph Building
@@ -328,4 +328,4 @@ NodeWithSocketsRef::NodeWithSocketsRef(Node &node, const NodeWithSockets &data) 
 
 /** \} */
 
-}  // namespace blender::dot_export
+}  // namespace blinder::dot_export

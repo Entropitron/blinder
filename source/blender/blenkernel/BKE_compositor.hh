@@ -19,7 +19,7 @@
 
 #include "BKE_compute_context_cache_fwd.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Scene;
 struct View3D;
@@ -231,4 +231,4 @@ const ComputeContext *compute_viewer_compute_context(
     bke::ComputeContextCache &compute_context_cache);
 
 }  // namespace bke::compositor
-}  // namespace blender
+}  // namespace blinder

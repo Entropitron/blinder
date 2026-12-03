@@ -11,7 +11,7 @@
 #include "BKE_geometry_set.hh"
 #include "BKE_grease_pencil.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 GeometryComponentEditData::GeometryComponentEditData() : GeometryComponent(Type::Edit) {}
 
@@ -143,4 +143,4 @@ void GeometryComponentEditData::remember_deformed_positions_if_necessary(Geometr
   remember_deformed_grease_pencil_if_necessary(geometry.get_grease_pencil(), edit_component);
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

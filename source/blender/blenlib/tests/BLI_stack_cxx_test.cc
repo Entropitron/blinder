@@ -10,7 +10,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(stack, DefaultConstructor)
 {
@@ -254,4 +254,4 @@ TEST(stack, PushMultipleExceptions)
   EXPECT_TRUE(stack.is_invariant_maintained());
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

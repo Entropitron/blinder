@@ -12,7 +12,7 @@
 #include <pxr/base/tf/token.h>
 #include <pxr/usd/usdSkel/animation.h>
 
-namespace blender {
+namespace blinder {
 
 struct Bone;
 struct Depsgraph;
@@ -145,4 +145,4 @@ bool can_export_skinned_mesh(const Object &obj, const Depsgraph *depsgraph);
 void init_deform_bones_map(const Object *obj, Map<StringRef, const Bone *> *deform_map);
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

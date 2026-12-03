@@ -12,7 +12,7 @@
 
 #include "DNA_vec_types.h"
 
-namespace blender {
+namespace blinder {
 
 namespace ui {
 struct SmoothView2DStore;
@@ -196,4 +196,4 @@ struct View2D {
   struct wmTimer *smooth_timer = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

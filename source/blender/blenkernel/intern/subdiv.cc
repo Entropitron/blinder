@@ -26,7 +26,7 @@
 #  include "opensubdiv_topology_refiner.hh"
 #endif
 
-namespace blender::bke::subdiv {
+namespace blinder::bke::subdiv {
 
 /* --------------------------------------------------------------------
  * Module.
@@ -240,4 +240,4 @@ Span<int> face_ptex_offset_get(Subdiv *subdiv)
 #endif
 }
 
-}  // namespace blender::bke::subdiv
+}  // namespace blinder::bke::subdiv

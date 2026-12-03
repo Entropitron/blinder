@@ -37,7 +37,7 @@
 
 #include "UI_interface.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Numeric input which isn't allowing full numeric editing. */
 #define USE_FAKE_EDIT
@@ -676,4 +676,4 @@ bool handleNumInput(bContext *C, NumInput *n, const wmEvent *event)
   return true;
 }
 
-}  // namespace blender
+}  // namespace blinder

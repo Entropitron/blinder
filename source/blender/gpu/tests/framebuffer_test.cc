@@ -19,7 +19,7 @@
 
 #include "gpu_shader_create_info.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 static void test_framebuffer_clear_color_single_attachment()
 {
@@ -483,4 +483,4 @@ static void test_framebuffer_subpass_input_clearops()
 }
 GPU_TEST(framebuffer_subpass_input_clearops)
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

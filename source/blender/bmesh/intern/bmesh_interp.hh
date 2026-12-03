@@ -12,7 +12,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 struct LinkNode;
 struct MemArena;
@@ -157,4 +157,4 @@ void BM_vert_loop_groups_data_layer_merge_weights(BMesh *bm,
                                                   int layer_n,
                                                   const float *loop_weights);
 
-}  // namespace blender
+}  // namespace blinder

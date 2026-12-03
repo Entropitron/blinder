@@ -10,7 +10,7 @@
 
 #include "pipeline.h"
 
-namespace blender {
+namespace blinder {
 
 struct bNodeTree;
 
@@ -18,7 +18,7 @@ namespace deg {
 
 class CompositorBuilderPipeline : public AbstractBuilderPipeline {
  public:
-  CompositorBuilderPipeline(blender::Depsgraph *graph);
+  CompositorBuilderPipeline(blinder::Depsgraph *graph);
 
  protected:
   std::unique_ptr<DepsgraphNodeBuilder> construct_node_builder() override;
@@ -29,4 +29,4 @@ class CompositorBuilderPipeline : public AbstractBuilderPipeline {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

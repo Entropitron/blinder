@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /** Check if a double value is finite and exactly represents an integer. */
 bool ED_numinput_double_is_int(double value);
@@ -121,4 +121,4 @@ bool user_string_to_number(bContext *C,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

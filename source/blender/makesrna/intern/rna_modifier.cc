@@ -41,7 +41,7 @@
 
 #include "NOD_eval_log.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_object_modifier_type_items[] = {
     RNA_ENUM_ITEM_HEADING(N_("Modify"), nullptr),
@@ -837,7 +837,7 @@ static const EnumPropertyItem grease_pencil_build_time_mode_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -889,7 +889,7 @@ static const EnumPropertyItem grease_pencil_build_time_mode_items[] = {
 #    include "ABC_alembic.h"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 static void rna_UVProject_projectors_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
 {
@@ -2700,11 +2700,11 @@ static void rna_GreasePencilShrinkwrapModifier_face_cull_set(PointerRNA *ptr, in
   smd->shrink_opts = (smd->shrink_opts & ~MOD_SHRINKWRAP_CULL_TARGET_MASK) | value;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_modifier_panel_open_prop(StructRNA *srna, const char *identifier, const int id)
 {
@@ -11733,6 +11733,6 @@ void RNA_def_modifier(BlenderRNA *brna)
   rna_def_modifier_grease_pencil_texture(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

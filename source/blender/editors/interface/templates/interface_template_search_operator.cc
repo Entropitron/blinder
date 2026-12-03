@@ -26,7 +26,7 @@
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Operator Search Template Implementation
@@ -115,4 +115,4 @@ void uiTemplateOperatorSearch(Layout *layout)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

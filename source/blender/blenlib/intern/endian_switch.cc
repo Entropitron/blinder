@@ -9,7 +9,7 @@
 #include "BLI_endian_switch.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 void BLI_endian_switch_int16_array(short *val, const int size)
 {
@@ -91,4 +91,4 @@ void BLI_endian_switch_double_array(double *val, const int size)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

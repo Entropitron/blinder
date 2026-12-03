@@ -10,7 +10,7 @@
 
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 struct GSQueue;
 
@@ -41,4 +41,4 @@ void BLI_gsqueue_push(GSQueue *queue, const void *item);
  */
 void BLI_gsqueue_free(GSQueue *queue);
 
-}  // namespace blender
+}  // namespace blinder

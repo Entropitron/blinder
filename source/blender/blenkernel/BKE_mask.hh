@@ -13,7 +13,7 @@
 #include "DNA_listBase.h"
 #include "DNA_mask_types.h"
 
-namespace blender {
+namespace blinder {
 
 #ifndef SELECT
 #  define SELECT 1
@@ -414,4 +414,4 @@ void BKE_maskrasterize_buffer(MaskRasterHandle *mr_handle,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

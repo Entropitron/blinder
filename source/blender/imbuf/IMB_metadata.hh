@@ -10,7 +10,7 @@
 
 #include <cstddef>
 
-namespace blender {
+namespace blinder {
 
 struct IDProperty;
 struct ImBuf;
@@ -63,4 +63,4 @@ void IMB_metadata_copy(ImBuf *ibuf_dst, const ImBuf *ibuf_src);
 using IMBMetadataForeachCb = void (*)(const char *field, const char *value, void *userdata);
 void IMB_metadata_foreach(const ImBuf *ibuf, IMBMetadataForeachCb callback, void *userdata);
 
-}  // namespace blender
+}  // namespace blinder

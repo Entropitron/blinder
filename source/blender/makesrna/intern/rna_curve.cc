@@ -23,7 +23,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifndef RNA_RUNTIME
 static const EnumPropertyItem beztriple_handle_type_items[] = {
@@ -175,7 +175,7 @@ static const EnumPropertyItem curve2d_fill_mode_items[] = {
 };
 #endif
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -201,7 +201,7 @@ static const EnumPropertyItem curve2d_fill_mode_items[] = {
 #  include "MEM_guardedalloc.h"
 
 
-namespace blender {
+namespace blinder {
 
 /* highly irritating but from RNA we can't know this */
 static Nurb *curve_nurb_from_point(Curve *cu, const void *point, int *nu_index, int *pt_index)
@@ -914,11 +914,11 @@ static bool rna_TextCurve_has_selection_get(PointerRNA *ptr)
   return false;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static const float tilt_limit = DEG2RADF(21600.0f);
 
@@ -2186,6 +2186,6 @@ void RNA_def_curve(BlenderRNA *brna)
   rna_def_curve_nurb(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

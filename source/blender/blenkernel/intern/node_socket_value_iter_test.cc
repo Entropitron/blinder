@@ -11,7 +11,7 @@
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_list.hh"
 
-namespace blender::bke::socket_value_visitor::tests {
+namespace blinder::bke::socket_value_visitor::tests {
 
 class SocketValueVisitorTest : public BlenderGTestBase {};
 
@@ -73,4 +73,4 @@ TEST_F(SocketValueVisitorTest, empty_bundle_list_owns_direct_data)
   EXPECT_TRUE(value.owns_direct_data());
 }
 
-}  // namespace blender::bke::socket_value_visitor::tests
+}  // namespace blinder::bke::socket_value_visitor::tests

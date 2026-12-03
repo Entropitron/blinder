@@ -80,7 +80,7 @@
 #  include "BLI_time_utildefines.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 using namespace bke::id;
 
@@ -2947,4 +2947,4 @@ static_assert(!dna::is_ID_v<const ID>);
 static_assert(!dna::is_ID_v<ListBase>);
 static_assert(!dna::is_ID_v<SomeTypeWithIDMember>);
 
-}  // namespace blender
+}  // namespace blinder

@@ -9,7 +9,7 @@
 #include "BLI_array.hh"
 #include "BLI_generic_array.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 class GenericArrayTest : public testing::Test {
  public:
@@ -150,4 +150,4 @@ TEST_F(GenericArrayTest, DefaultConstructor)
   EXPECT_TRUE(array.as_span().is_empty());
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

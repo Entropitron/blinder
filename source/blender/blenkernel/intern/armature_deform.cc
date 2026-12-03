@@ -44,7 +44,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"geom.armature_deform"};
 
@@ -744,4 +744,4 @@ void BKE_armature_deform_coords_with_editmesh(
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

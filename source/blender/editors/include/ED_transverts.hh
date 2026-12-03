@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct Object;
 struct bContext;
@@ -66,4 +66,4 @@ enum {
   TX_VERT_USE_NORMAL = (1 << 2),
 };
 
-}  // namespace blender
+}  // namespace blinder

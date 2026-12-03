@@ -12,7 +12,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 extern PyTypeObject BPy_BMLoopUV_Type;
 extern PyTypeObject BPy_BMVertSkin_Type;
@@ -44,4 +44,4 @@ struct BMesh;
 /* call to init all types */
 void BPy_BM_init_types_meshdata();
 
-}  // namespace blender
+}  // namespace blinder

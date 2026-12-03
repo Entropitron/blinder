@@ -18,7 +18,7 @@
 #include "DNA_object_enums.h"
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct AssetLibraryReference;
@@ -524,4 +524,4 @@ bool CTX_member_logging_get(const bContext *C);
  */
 bool CTX_member_rna_write_check(const bContext *C);
 
-}  // namespace blender
+}  // namespace blinder

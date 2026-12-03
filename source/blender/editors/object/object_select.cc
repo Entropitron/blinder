@@ -67,7 +67,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* -------------------------------------------------------------------- */
 /** \name Public Object Selection API
@@ -1480,4 +1480,4 @@ void OBJECT_OT_select_random(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

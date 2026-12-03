@@ -10,7 +10,7 @@
 
 #include "BLI_sort.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef min /* For MSVC. */
 #  undef min
@@ -170,4 +170,4 @@ loop:
 #  pragma clang diagnostic pop
 #endif
 
-}  // namespace blender
+}  // namespace blinder

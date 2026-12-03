@@ -9,7 +9,7 @@
 #include "BKE_geometry_set.hh"
 #include "BKE_instances.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /* -------------------------------------------------------------------- */
 /** \name Geometry Component Implementation
@@ -121,4 +121,4 @@ std::optional<MutableAttributeAccessor> InstancesComponent::attributes_for_write
 
 /** \} */
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

@@ -26,7 +26,7 @@
 
 #include "BLI_math_bits.hh"
 
-namespace blender {
+namespace blinder {
 
 void DEG_debug_flags_set(Depsgraph *depsgraph, int flags)
 {
@@ -393,4 +393,4 @@ std::string DEG_stringify_recalc_flags(uint flags)
   return result;
 }
 
-}  // namespace blender
+}  // namespace blinder

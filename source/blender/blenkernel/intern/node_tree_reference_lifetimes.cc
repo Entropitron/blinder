@@ -25,7 +25,7 @@
 
 #include "BLI_resource_scope.hh"
 
-namespace blender::bke::node_tree_reference_lifetimes {
+namespace blinder::bke::node_tree_reference_lifetimes {
 
 using bits::BitInt;
 using nodes::NodeDeclaration;
@@ -1082,4 +1082,4 @@ bool analyse_reference_lifetimes(bNodeTree &tree)
   return interface_changed;
 }
 
-}  // namespace blender::bke::node_tree_reference_lifetimes
+}  // namespace blinder::bke::node_tree_reference_lifetimes

@@ -13,7 +13,7 @@
 
 #include "DNA_node_types.h"
 
-namespace blender {
+namespace blinder {
 
 namespace dot_export {
 class DirectedEdge;
@@ -40,4 +40,4 @@ std::string node_tree_to_dot(const bNodeTree &tree,
                              const bNodeTreeToDotOptions &options = bNodeTreeToDotOptions());
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

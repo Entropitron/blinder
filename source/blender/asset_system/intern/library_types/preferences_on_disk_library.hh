@@ -12,7 +12,7 @@
 
 #include "on_disk_library.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 class PreferencesOnDiskAssetLibrary : public OnDiskAssetLibrary {
   /** Helper to get the #bUserAssetLibrary from the preferences (if still valid). */
@@ -28,4 +28,4 @@ class PreferencesOnDiskAssetLibrary : public OnDiskAssetLibrary {
   bool is_enabled() const override;
 };
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

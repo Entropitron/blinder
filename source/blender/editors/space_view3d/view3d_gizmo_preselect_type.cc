@@ -43,7 +43,7 @@
 #include "ED_screen.hh"
 #include "ED_view3d.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Shared Internal API
@@ -606,4 +606,4 @@ void ED_view3d_gizmo_mesh_preselect_clear(wmGizmo *gz)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

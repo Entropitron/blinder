@@ -20,7 +20,7 @@
 
 #include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 void wmViewport(const rcti *winrct)
 {
@@ -147,4 +147,4 @@ void wmGetProjectionMatrix(float mat[4][4], const rcti *winrct)
                   GPU_MATRIX_ORTHO_CLIP_FAR_DEFAULT);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -13,7 +13,7 @@
 #include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 int BLI_delete_soft(const char *filepath, const char **r_error_message)
 {
@@ -34,4 +34,4 @@ int BLI_delete_soft(const char *filepath, const char **r_error_message)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -12,7 +12,7 @@
 
 #include "NOD_bundle_type_fwd.hh"
 
-namespace blender::nodes::physics_bundles {
+namespace blinder::nodes::physics_bundles {
 
 class MeshColliderBundle {
  public:
@@ -89,4 +89,4 @@ class CustomWorldEffector {
   static const FlatBundleTypePtr &get_bundle_type();
 };
 
-}  // namespace blender::nodes::physics_bundles
+}  // namespace blinder::nodes::physics_bundles

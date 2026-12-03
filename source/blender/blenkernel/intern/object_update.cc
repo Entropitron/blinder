@@ -44,7 +44,7 @@
 #include "DEG_depsgraph_light_linking.hh"
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 void BKE_object_eval_reset(Object *ob_eval)
 {
@@ -502,4 +502,4 @@ void BKE_object_eval_shading(Depsgraph *depsgraph, Object *object)
   object->runtime->last_update_shading = DEG_get_update_count(depsgraph);
 }
 
-}  // namespace blender
+}  // namespace blinder

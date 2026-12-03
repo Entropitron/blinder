@@ -38,7 +38,7 @@
 #  include <openvdb/tools/VolumeToMesh.h>
 #endif
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ModifierData *md)
 {
@@ -224,4 +224,4 @@ ModifierTypeInfo modifierType_VolumeToMesh = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

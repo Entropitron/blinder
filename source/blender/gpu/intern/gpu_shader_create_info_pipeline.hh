@@ -13,7 +13,7 @@
 #include "gpu_state_private.hh"
 #include "gpu_texture_private.hh"
 
-namespace blender::gpu::shader {
+namespace blinder::gpu::shader {
 
 /**
  * \brief Description of a graphical pipeline to pre-compile during shader creation.
@@ -91,4 +91,4 @@ struct PipelineState {
   }
 };
 
-}  // namespace blender::gpu::shader
+}  // namespace blinder::gpu::shader

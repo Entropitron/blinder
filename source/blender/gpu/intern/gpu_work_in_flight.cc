@@ -10,9 +10,9 @@
 
 #include "gpu_backend.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 WorkInFlightPtr WorkInFlight::create(uint max_in_flight)
 {
@@ -24,4 +24,4 @@ void WorkInFlightDeleter::operator()(WorkInFlight *work_in_flight)
   delete work_in_flight;
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

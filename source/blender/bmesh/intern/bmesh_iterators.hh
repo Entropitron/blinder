@@ -32,7 +32,7 @@
  * be sure to keep 'bm_iter_itype_htype_map' in sync with any changes
  */
 
-namespace blender {
+namespace blinder {
 
 enum BMIterType {
   BM_VERTS_OF_MESH = 1,
@@ -282,7 +282,7 @@ BMITER_CB_DEF(loop_of_face);
 
 #undef BMITER_CB_DEF
 
-}  // namespace blender
+}  // namespace blinder
 
 #include "intern/bmesh_iterators_inline.hh" /* IWYU pragma: export */
 

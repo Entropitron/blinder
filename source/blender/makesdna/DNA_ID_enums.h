@@ -11,7 +11,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 enum eIconSizes {
   ICON_SIZE_ICON = 0,
@@ -192,4 +192,4 @@ enum ID_Type : uint16_t {
 /* fluidsim Ipo */
 #define ID_FLUIDSIM MAKE_ID2('F', 'S')
 
-}  // namespace blender
+}  // namespace blinder

@@ -27,7 +27,7 @@
 
 #include "BLI_string_utf8_symbols.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 using bke::node_tree_reference_lifetimes::ReferenceSetInfo;
 using bke::node_tree_reference_lifetimes::ReferenceSetType;
@@ -908,4 +908,4 @@ EvaluateClosureFunction build_evaluate_closure_node_lazy_function(ResourceScope 
   return info;
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

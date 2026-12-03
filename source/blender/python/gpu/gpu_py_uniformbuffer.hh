@@ -12,7 +12,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class UniformBuf;
@@ -29,4 +29,4 @@ struct BPyGPUUniformBuf {
 
 [[nodiscard]] PyObject *BPyGPUUniformBuf_CreatePyObject(gpu::UniformBuf *ubo) ATTR_NONNULL(1);
 
-}  // namespace blender
+}  // namespace blinder

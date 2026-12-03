@@ -8,7 +8,7 @@
 
 #include "DNA_pointcloud_types.h"
 
-namespace blender::io::gsplat {
+namespace blinder::io::gsplat {
 
 GsplatMutableAttributeAccessor::GsplatMutableAttributeAccessor(PointCloud &point_cloud,
                                                                const int sh_degrees)
@@ -65,4 +65,4 @@ void GsplatMutableAttributeAccessor::finish()
   }
 }
 
-}  // namespace blender::io::gsplat
+}  // namespace blinder::io::gsplat

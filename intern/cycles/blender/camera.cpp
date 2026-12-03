@@ -27,13 +27,13 @@ CCL_NAMESPACE_BEGIN
 
 class BlenderCamera {
  public:
-  explicit BlenderCamera(const blender::RenderData &b_render)
+  explicit BlenderCamera(const blinder::RenderData &b_render)
   {
     full_width = render_width = render_resolution_x(b_render);
     full_height = render_height = render_resolution_y(b_render);
   };
 
-  blender::PointerRNA custom_props;
+  blinder::PointerRNA custom_props;
   string custom_bytecode;
   string custom_bytecode_hash;
   string custom_filepath;
@@ -121,12 +121,12 @@ class BlenderCamera {
   int motion_steps = 0;
 };
 
-static float blender_camera_focal_distance(blender::RenderEngine &b_engine,
-                                           blender::Object &b_ob,
-                                           blender::Camera &b_camera,
+static float blender_camera_focal_distance(blinder::RenderEngine &b_engine,
+                                           blinder::Object &b_ob,
+                                           blinder::Camera &b_camera,
                                            BlenderCamera *bcam)
 {
-  blender::Object *b_dof_object = b_camera.dof.focus_object;
+  blinder::Object *b_dof_object = b_camera.dof.focus_object;
 
   if (!b_dof_object) {
     return b_camera.dof.focus_distance;
@@ -136,15 +136,15 @@ static float blender_camera_focal_distance(blender::RenderEngine &b_engine,
 
   const string focus_subtarget = b_camera.dof.focus_subtarget;
   if (b_dof_object->pose && !focus_subtarget.empty()) {
-    if (blender::bPoseChannel *pchan = BKE_pose_channel_find_name(b_dof_object->pose,
+    if (blinder::bPoseChannel *pchan = BKE_pose_channel_find_name(b_dof_object->pose,
                                                                   focus_subtarget.c_str()))
     {
-      dofmat = dofmat * get_transform(blender::float4x4(pchan->pose_mat));
+      dofmat = dofmat * get_transform(blinder::float4x4(pchan->pose_mat));
     }
   }
 
   /* for dof object, return distance along camera Z direction */
-  blender::float4x4 b_ob_matrix;
+  blinder::float4x4 b_ob_matrix;
   RE_engine_get_camera_model_matrix(
       &b_engine, &b_ob, bcam->use_spherical_stereo, b_ob_matrix.base_ptr());
   const Transform obmat = transform_clear_scale(get_transform(b_ob_matrix));
@@ -156,19 +156,19 @@ static float blender_camera_focal_distance(blender::RenderEngine &b_engine,
 static PanoramaType blender_panorama_type_to_cycles(const int type)
 {
   switch (type) {
-    case blender::CAM_PANORAMA_EQUIRECTANGULAR:
+    case blinder::CAM_PANORAMA_EQUIRECTANGULAR:
       return PANORAMA_EQUIRECTANGULAR;
-    case blender::CAM_PANORAMA_EQUIANGULAR_CUBEMAP_FACE:
+    case blinder::CAM_PANORAMA_EQUIANGULAR_CUBEMAP_FACE:
       return PANORAMA_EQUIANGULAR_CUBEMAP_FACE;
-    case blender::CAM_PANORAMA_MIRRORBALL:
+    case blinder::CAM_PANORAMA_MIRRORBALL:
       return PANORAMA_MIRRORBALL;
-    case blender::CAM_PANORAMA_FISHEYE_EQUIDISTANT:
+    case blinder::CAM_PANORAMA_FISHEYE_EQUIDISTANT:
       return PANORAMA_FISHEYE_EQUIDISTANT;
-    case blender::CAM_PANORAMA_FISHEYE_EQUISOLID:
+    case blinder::CAM_PANORAMA_FISHEYE_EQUISOLID:
       return PANORAMA_FISHEYE_EQUISOLID;
-    case blender::CAM_PANORAMA_FISHEYE_LENS_POLYNOMIAL:
+    case blinder::CAM_PANORAMA_FISHEYE_LENS_POLYNOMIAL:
       return PANORAMA_FISHEYE_LENS_POLYNOMIAL;
-    case blender::CAM_PANORAMA_CENTRAL_CYLINDRICAL:
+    case blinder::CAM_PANORAMA_CENTRAL_CYLINDRICAL:
       return PANORAMA_CENTRAL_CYLINDRICAL;
   }
   /* Could happen if loading a newer file that has an unsupported type. */
@@ -176,11 +176,11 @@ static PanoramaType blender_panorama_type_to_cycles(const int type)
 }
 
 /* Cycles equivalent of view3d_stereo3d_active(). */
-static bool is_viewport_stereo3d_active(const blender::RenderData &b_render,
-                                        const blender::View3D *b_v3d,
-                                        const blender::RegionView3D *b_rv3d)
+static bool is_viewport_stereo3d_active(const blinder::RenderData &b_render,
+                                        const blinder::View3D *b_v3d,
+                                        const blinder::RegionView3D *b_rv3d)
 {
-  if ((b_render.scemode & blender::R_MULTIVIEW) == 0) {
+  if ((b_render.scemode & blinder::R_MULTIVIEW) == 0) {
     return false;
   }
 
@@ -188,28 +188,28 @@ static bool is_viewport_stereo3d_active(const blender::RenderData &b_render,
     return false;
   }
 
-  if ((b_v3d->camera == nullptr) || (b_v3d->camera->type != blender::OB_CAMERA) ||
-      b_rv3d->persp != blender::RV3D_CAMOB)
+  if ((b_v3d->camera == nullptr) || (b_v3d->camera->type != blinder::OB_CAMERA) ||
+      b_rv3d->persp != blinder::RV3D_CAMOB)
   {
     return false;
   }
 
   switch (b_v3d->stereo3d_camera) {
-    case blender::STEREO_MONO_ID:
+    case blinder::STEREO_MONO_ID:
       return false;
 
-    case blender::STEREO_3D_ID:
+    case blinder::STEREO_3D_ID:
       /* Cycles does not have access to window to check WM_stereo3d_enabled(), so assume it is
        * enabled. */
-      if (((b_render.views_format & blender::SCE_VIEWS_FORMAT_MULTIVIEW) != 0) &&
+      if (((b_render.views_format & blinder::SCE_VIEWS_FORMAT_MULTIVIEW) != 0) &&
           !BKE_scene_multiview_is_stereo3d(&b_render))
       {
         return false;
       }
       return true;
 
-    case blender::STEREO_LEFT_ID:
-    case blender::STEREO_RIGHT_ID:
+    case blinder::STEREO_LEFT_ID:
+    case blinder::STEREO_RIGHT_ID:
       return true;
   }
 
@@ -217,36 +217,36 @@ static bool is_viewport_stereo3d_active(const blender::RenderData &b_render,
 }
 
 static void blender_camera_from_object(BlenderCamera *bcam,
-                                       blender::RenderEngine &b_engine,
-                                       const blender::RenderData &b_render,
-                                       blender::View3D *b_v3d,
-                                       blender::RegionView3D *b_rv3d,
-                                       blender::Object &b_ob,
-                                       blender::Main &b_data,
+                                       blinder::RenderEngine &b_engine,
+                                       const blinder::RenderData &b_render,
+                                       blinder::View3D *b_v3d,
+                                       blinder::RegionView3D *b_rv3d,
+                                       blinder::Object &b_ob,
+                                       blinder::Main &b_data,
                                        bool skip_panorama = false)
 {
   bcam->motion_steps = object_motion_steps(b_ob, b_ob);
 
   /* A blender local camera can be an Empty even, which has no object data. */
-  blender::ID *b_ob_data = static_cast<blender::ID *>(b_ob.data);
+  blinder::ID *b_ob_data = static_cast<blinder::ID *>(b_ob.data);
 
-  if (b_ob_data && b_ob_data->id_type() == blender::ID_CA) {
-    blender::Camera &b_camera = blender::id_cast<blender::Camera &>(*b_ob_data);
+  if (b_ob_data && b_ob_data->id_type() == blinder::ID_CA) {
+    blinder::Camera &b_camera = blinder::id_cast<blinder::Camera &>(*b_ob_data);
 
     bcam->nearclip = b_camera.clip_start;
     bcam->farclip = b_camera.clip_end;
 
     switch (b_camera.type) {
-      case blender::CAM_ORTHO:
+      case blinder::CAM_ORTHO:
         bcam->type = CAMERA_ORTHOGRAPHIC;
         break;
-      case blender::CAM_CUSTOM:
+      case blinder::CAM_CUSTOM:
         bcam->type = skip_panorama ? CAMERA_PERSPECTIVE : CAMERA_CUSTOM;
         break;
-      case blender::CAM_PANO:
+      case blinder::CAM_PANO:
         bcam->type = skip_panorama ? CAMERA_PERSPECTIVE : CAMERA_PANORAMA;
         break;
-      case blender::CAM_PERSP:
+      case blinder::CAM_PERSP:
       default:
         bcam->type = CAMERA_PERSPECTIVE;
         break;
@@ -273,7 +273,7 @@ static void blender_camera_from_object(BlenderCamera *bcam,
     bcam->central_cylindrical_radius = b_camera.central_cylindrical_radius;
 
     bcam->interocular_distance = b_camera.stereo.interocular_distance;
-    if (b_camera.stereo.convergence_mode == blender::CAM_S3D_PARALLEL) {
+    if (b_camera.stereo.convergence_mode == blinder::CAM_S3D_PARALLEL) {
       bcam->convergence_distance = FLT_MAX;
     }
     else {
@@ -281,7 +281,7 @@ static void blender_camera_from_object(BlenderCamera *bcam,
     }
     bcam->use_spherical_stereo = RE_engine_get_spherical_stereo(&b_engine, &b_ob);
 
-    bcam->use_pole_merge = b_camera.stereo.flag & blender::CAM_S3D_POLE_MERGE;
+    bcam->use_pole_merge = b_camera.stereo.flag & blinder::CAM_S3D_POLE_MERGE;
     bcam->pole_merge_angle_from = b_camera.stereo.pole_merge_angle_from;
     bcam->pole_merge_angle_to = b_camera.stereo.pole_merge_angle_to;
 
@@ -289,7 +289,7 @@ static void blender_camera_from_object(BlenderCamera *bcam,
 
     bcam->lens = b_camera.lens;
 
-    if (b_camera.dof.flag & blender::CAM_DOF_ENABLED) {
+    if (b_camera.dof.flag & blinder::CAM_DOF_ENABLED) {
       /* allow f/stop number to change aperture_size but still
        * give manual control over aperture radius */
       float fstop = b_camera.dof.aperture_fstop;
@@ -318,12 +318,12 @@ static void blender_camera_from_object(BlenderCamera *bcam,
 
     if (is_viewport_stereo3d_active(b_render, b_v3d, b_rv3d)) {
       /* Cycles equivalent of view3d_stereo3d_setup(). */
-      using eStereoViews = blender::eStereoViews;
-      const eStereoViews multiview_eye = b_v3d->stereo3d_camera != blender::STEREO_3D_ID ?
+      using eStereoViews = blinder::eStereoViews;
+      const eStereoViews multiview_eye = b_v3d->stereo3d_camera != blinder::STEREO_3D_ID ?
                                              eStereoViews(b_v3d->stereo3d_camera) :
                                              eStereoViews(b_v3d->multiview_eye);
 
-      const bool is_left = multiview_eye == blender::STEREO_LEFT_ID;
+      const bool is_left = multiview_eye == blinder::STEREO_LEFT_ID;
       const char *viewname = is_left ? STEREO_LEFT_NAME : STEREO_RIGHT_NAME;
       bcam->shift.x = BKE_camera_multiview_shift_x(&b_render, &b_ob, viewname);
     }
@@ -335,10 +335,10 @@ static void blender_camera_from_object(BlenderCamera *bcam,
     bcam->sensor_width = b_camera.sensor_x;
     bcam->sensor_height = b_camera.sensor_y;
 
-    if (b_camera.sensor_fit == blender::CAMERA_SENSOR_FIT_AUTO) {
+    if (b_camera.sensor_fit == blinder::CAMERA_SENSOR_FIT_AUTO) {
       bcam->sensor_fit = BlenderCamera::AUTO;
     }
-    else if (b_camera.sensor_fit == blender::CAMERA_SENSOR_FIT_HOR) {
+    else if (b_camera.sensor_fit == blinder::CAMERA_SENSOR_FIT_HOR) {
       bcam->sensor_fit = BlenderCamera::HORIZONTAL;
     }
     else {
@@ -346,7 +346,7 @@ static void blender_camera_from_object(BlenderCamera *bcam,
     }
 
     if (bcam->type == CAMERA_CUSTOM) {
-      blender::PointerRNA camera_rna_ptr = RNA_id_pointer_create(&b_camera.id);
+      blinder::PointerRNA camera_rna_ptr = RNA_id_pointer_create(&b_camera.id);
       bcam->custom_props = RNA_pointer_get(&camera_rna_ptr, "cycles_custom");
       bcam->custom_bytecode_hash = b_camera.custom_bytecode_hash;
       if (!bcam->custom_bytecode_hash.empty()) {
@@ -358,9 +358,9 @@ static void blender_camera_from_object(BlenderCamera *bcam,
       }
     }
   }
-  else if (b_ob_data && b_ob_data->id_type() == blender::ID_LA) {
+  else if (b_ob_data && b_ob_data->id_type() == blinder::ID_LA) {
     /* Can also look through spot light. */
-    const blender::Light &b_light = reinterpret_cast<const blender::Light &>(*b_ob_data);
+    const blinder::Light &b_light = reinterpret_cast<const blinder::Light &>(*b_ob_data);
     const float lens = 16.0f / tanf(b_light.spotsize * 0.5f);
     if (lens > 0.0f) {
       bcam->lens = lens;
@@ -420,7 +420,7 @@ static float blender_camera_frame_fit(const BlenderCamera *bcam, const int width
 {
   const float frame_aspect = bcam->use_aspect_override ? bcam->aspect_override :
                                                          float(height) / float(width);
-  const blender::float2 frame_size = blender::BKE_camera_frame_size(width, height, frame_aspect);
+  const blinder::float2 frame_size = blinder::BKE_camera_frame_size(width, height, frame_aspect);
 
   return blender_camera_horizontal_fit(bcam, width, height) ? width / frame_size.x :
                                                               height / frame_size.y;
@@ -477,8 +477,8 @@ static void blender_camera_viewplane(BlenderCamera *bcam,
   else {
     /* Account for camera shift and 3d camera view offset. */
     const float2 shift = 2.0f * (aspectratio * bcam->shift + bcam->offset * aspect * 2.0f);
-    const blender::float2 dv = blender::BKE_camera_viewplane_offset_transform(
-        bcam->roll, bcam->is_flipped_x, blender::float2(shift.x, shift.y));
+    const blinder::float2 dv = blinder::BKE_camera_viewplane_offset_transform(
+        bcam->roll, bcam->is_flipped_x, blinder::float2(shift.x, shift.y));
 
     /* Set viewplane for perspective or orthographic camera. */
     viewplane = (BoundBox2D(aspect) * bcam->zoom).offset(make_float2(dv.x, dv.y));
@@ -487,12 +487,12 @@ static void blender_camera_viewplane(BlenderCamera *bcam,
 
 class BlenderCameraParamQuery : public OSLCameraParamQuery {
  public:
-  BlenderCameraParamQuery(blender::PointerRNA custom_props) : custom_props(custom_props) {}
+  BlenderCameraParamQuery(blinder::PointerRNA custom_props) : custom_props(custom_props) {}
   ~BlenderCameraParamQuery() override = default;
 
   bool get_float(ustring name, vector<float> &data) override
   {
-    blender::PropertyRNA *prop = get_prop(name);
+    blinder::PropertyRNA *prop = get_prop(name);
     if (!prop) {
       return false;
     }
@@ -509,7 +509,7 @@ class BlenderCameraParamQuery : public OSLCameraParamQuery {
 
   bool get_int(ustring name, vector<int> &data) override
   {
-    blender::PropertyRNA *prop = get_prop(name);
+    blinder::PropertyRNA *prop = get_prop(name);
     if (!prop) {
       return false;
     }
@@ -520,7 +520,7 @@ class BlenderCameraParamQuery : public OSLCameraParamQuery {
 
     /* OSL represents booleans as integers, but we represent them as boolean-type
      * properties in RNA, so convert here. */
-    if (RNA_property_type(prop) == blender::PROP_BOOLEAN) {
+    if (RNA_property_type(prop) == blinder::PROP_BOOLEAN) {
       if (array_len > 0) {
         /* Can't use std::vector<bool> here since it's a weird special case. */
         array<bool> bool_data(array_len);
@@ -531,7 +531,7 @@ class BlenderCameraParamQuery : public OSLCameraParamQuery {
         data.push_back(RNA_property_boolean_get(&custom_props, prop));
       }
     }
-    else if (RNA_property_type(prop) == blender::PROP_ENUM) {
+    else if (RNA_property_type(prop) == blinder::PROP_ENUM) {
       const char *identifier = "";
       const int value = RNA_property_enum_get(&custom_props, prop);
       if (RNA_property_enum_identifier(nullptr, &custom_props, prop, value, &identifier)) {
@@ -555,7 +555,7 @@ class BlenderCameraParamQuery : public OSLCameraParamQuery {
 
   bool get_string(ustring name, string &data) override
   {
-    blender::PropertyRNA *prop = get_prop(name);
+    blinder::PropertyRNA *prop = get_prop(name);
     if (!prop) {
       return false;
     }
@@ -564,9 +564,9 @@ class BlenderCameraParamQuery : public OSLCameraParamQuery {
   }
 
  private:
-  blender::PointerRNA custom_props;
+  blinder::PointerRNA custom_props;
 
-  blender::PropertyRNA *get_prop(ustring param)
+  blinder::PropertyRNA *get_prop(ustring param)
   {
     string name = string_printf("[\"%s\"]", param.c_str());
     return RNA_struct_find_property(&custom_props, name.c_str());
@@ -579,7 +579,7 @@ static void blender_camera_sync(Camera *cam,
                                 const int width,
                                 const int height,
                                 const char *viewname,
-                                blender::PointerRNA *cscene)
+                                blinder::PointerRNA *cscene)
 {
   float aspectratio;
   float sensor_size;
@@ -744,18 +744,18 @@ static void blender_camera_sync(Camera *cam,
 static MotionPosition blender_motion_blur_position_type_to_cycles(const int type)
 {
   switch (type) {
-    case blender::SCE_MB_START:
+    case blinder::SCE_MB_START:
       return MOTION_POSITION_START;
-    case blender::SCE_MB_CENTER:
+    case blinder::SCE_MB_CENTER:
       return MOTION_POSITION_CENTER;
-    case blender::SCE_MB_END:
+    case blinder::SCE_MB_END:
       return MOTION_POSITION_END;
   }
   /* Could happen if loading a newer file that has an unsupported type. */
   return MOTION_POSITION_CENTER;
 }
 
-void BlenderSync::sync_camera(const blender::RenderData &b_render,
+void BlenderSync::sync_camera(const blinder::RenderData &b_render,
                               const int width,
                               const int height,
                               const char *viewname)
@@ -769,11 +769,11 @@ void BlenderSync::sync_camera(const blender::RenderData &b_render,
   bcam.motion_position = blender_motion_blur_position_type_to_cycles(
       b_render.motion_blur_position);
 
-  const blender::CurveMapping &b_shutter_curve = b_render.mblur_shutter_curve;
+  const blinder::CurveMapping &b_shutter_curve = b_render.mblur_shutter_curve;
   curvemapping_to_array(b_shutter_curve, bcam.shutter_curve, RAMP_TABLE_SIZE);
 
-  blender::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
-  blender::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
+  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
   bcam.rolling_shutter_type = (Camera::RollingShutterType)get_enum(
       cscene,
       "rolling_shutter_type",
@@ -782,7 +782,7 @@ void BlenderSync::sync_camera(const blender::RenderData &b_render,
   bcam.rolling_shutter_duration = RNA_float_get(&cscene, "rolling_shutter_duration");
 
   /* border */
-  if (b_render.mode & blender::R_BORDER) {
+  if (b_render.mode & blinder::R_BORDER) {
     bcam.border.left = b_render.border.xmin;
     bcam.border.right = b_render.border.xmax;
     bcam.border.bottom = b_render.border.ymin;
@@ -790,16 +790,16 @@ void BlenderSync::sync_camera(const blender::RenderData &b_render,
   }
 
   /* camera object */
-  blender::Object *b_ob = get_camera_object(nullptr, nullptr);
+  blinder::Object *b_ob = get_camera_object(nullptr, nullptr);
 
   if (b_ob) {
-    blender::float4x4 b_ob_matrix;
+    blinder::float4x4 b_ob_matrix;
     blender_camera_from_object(&bcam, *b_engine, b_render, nullptr, nullptr, *b_ob, *b_data);
     RE_engine_get_camera_model_matrix(
         b_engine, b_ob, bcam.use_spherical_stereo, b_ob_matrix.base_ptr());
     bcam.matrix = get_transform(b_ob_matrix);
     scene->bake_manager->set_use_camera(b_render.bake.view_from ==
-                                        blender::R_BAKE_VIEW_FROM_ACTIVE_CAMERA);
+                                        blinder::R_BAKE_VIEW_FROM_ACTIVE_CAMERA);
   }
   else {
     scene->bake_manager->set_use_camera(false);
@@ -810,9 +810,9 @@ void BlenderSync::sync_camera(const blender::RenderData &b_render,
   blender_camera_sync(cam, scene, &bcam, width, height, viewname, &cscene);
 
   /* dicing camera */
-  b_ob = RNA_pointer_get(&cscene, "dicing_camera").data_as<blender::Object>();
+  b_ob = RNA_pointer_get(&cscene, "dicing_camera").data_as<blinder::Object>();
   if (b_ob) {
-    blender::float4x4 b_ob_matrix;
+    blinder::float4x4 b_ob_matrix;
     blender_camera_from_object(&bcam, *b_engine, b_render, nullptr, nullptr, *b_ob, *b_data);
     RE_engine_get_camera_model_matrix(
         b_engine, b_ob, bcam.use_spherical_stereo, b_ob_matrix.base_ptr());
@@ -826,39 +826,39 @@ void BlenderSync::sync_camera(const blender::RenderData &b_render,
 }
 
 /* See #rna_RenderEngine_camera_override_get. */
-static blender::Object *camera_override_get(blender::RenderEngine *engine)
+static blinder::Object *camera_override_get(blinder::RenderEngine *engine)
 {
   /* TODO(sergey): Shouldn't engine point to an evaluated datablocks already? */
   if (engine->re) {
-    blender::Object *cam = RE_GetCamera(engine->re);
-    blender::Object *cam_eval = DEG_get_evaluated(engine->depsgraph, cam);
+    blinder::Object *cam = RE_GetCamera(engine->re);
+    blinder::Object *cam_eval = DEG_get_evaluated(engine->depsgraph, cam);
     return cam_eval;
   }
   return engine->camera_override;
 }
 
-blender::Object *BlenderSync::get_camera_object(blender::View3D *b_v3d,
-                                                blender::RegionView3D *b_rv3d)
+blinder::Object *BlenderSync::get_camera_object(blinder::View3D *b_v3d,
+                                                blinder::RegionView3D *b_rv3d)
 {
   /* TODO(sergey): Shouldn't engine point to an evaluated datablocks already? */
-  blender::Object *b_camera_override = camera_override_get(b_engine);
+  blinder::Object *b_camera_override = camera_override_get(b_engine);
   if (b_camera_override) {
     return b_camera_override;
   }
 
-  if (b_v3d && b_rv3d && b_rv3d->persp == blender::RV3D_CAMOB && !b_v3d->scenelock) {
+  if (b_v3d && b_rv3d && b_rv3d->persp == blinder::RV3D_CAMOB && !b_v3d->scenelock) {
     return b_v3d->camera;
   }
 
   return b_scene->camera;
 }
 
-blender::Object *BlenderSync::get_dicing_camera_object(blender::View3D *b_v3d,
-                                                       blender::RegionView3D *b_rv3d)
+blinder::Object *BlenderSync::get_dicing_camera_object(blinder::View3D *b_v3d,
+                                                       blinder::RegionView3D *b_rv3d)
 {
-  blender::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
-  blender::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
-  blender::Object *b_ob = RNA_pointer_get(&cscene, "dicing_camera").data_as<blender::Object>();
+  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
+  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::Object *b_ob = RNA_pointer_get(&cscene, "dicing_camera").data_as<blinder::Object>();
   if (b_ob) {
     return b_ob;
   }
@@ -866,8 +866,8 @@ blender::Object *BlenderSync::get_dicing_camera_object(blender::View3D *b_v3d,
   return get_camera_object(b_v3d, b_rv3d);
 }
 
-void BlenderSync::sync_camera_motion(const blender::RenderData &b_render,
-                                     blender::Object *b_ob,
+void BlenderSync::sync_camera_motion(const blinder::RenderData &b_render,
+                                     blinder::Object *b_ob,
                                      const int width,
                                      const int height,
                                      const float motion_time)
@@ -877,7 +877,7 @@ void BlenderSync::sync_camera_motion(const blender::RenderData &b_render,
   }
 
   Camera *cam = scene->camera;
-  blender::float4x4 b_ob_matrix;
+  blinder::float4x4 b_ob_matrix;
   RE_engine_get_camera_model_matrix(
       b_engine, b_ob, cam->get_use_spherical_stereo(), b_ob_matrix.base_ptr());
   Transform tfm = get_transform(b_ob_matrix);
@@ -930,13 +930,13 @@ void BlenderSync::sync_camera_motion(const blender::RenderData &b_render,
 
 /* Sync 3D View Camera */
 
-static void blender_camera_view_subset(blender::RenderEngine &b_engine,
-                                       const blender::RenderData &b_render,
-                                       blender::Scene &b_scene,
-                                       blender::Main &b_data,
-                                       blender::Object &b_ob,
-                                       blender::View3D *&b_v3d,
-                                       blender::RegionView3D *b_rv3d,
+static void blender_camera_view_subset(blinder::RenderEngine &b_engine,
+                                       const blinder::RenderData &b_render,
+                                       blinder::Scene &b_scene,
+                                       blinder::Main &b_data,
+                                       blinder::Object &b_ob,
+                                       blinder::View3D *&b_v3d,
+                                       blinder::RegionView3D *b_rv3d,
                                        const int width,
                                        const int height,
                                        BoundBox2D &view_box,
@@ -944,12 +944,12 @@ static void blender_camera_view_subset(blender::RenderEngine &b_engine,
                                        float &view_aspect);
 
 static void blender_camera_from_view(BlenderCamera *bcam,
-                                     blender::RenderEngine &b_engine,
-                                     const blender::RenderData &b_render,
-                                     blender::Scene &b_scene,
-                                     blender::Main &b_data,
-                                     blender::View3D *&b_v3d,
-                                     blender::RegionView3D *b_rv3d,
+                                     blinder::RenderEngine &b_engine,
+                                     const blinder::RenderData &b_render,
+                                     blinder::Scene &b_scene,
+                                     blinder::Main &b_data,
+                                     blinder::View3D *&b_v3d,
+                                     blinder::RegionView3D *b_rv3d,
                                      const int width,
                                      const int height,
                                      bool skip_panorama = false)
@@ -960,12 +960,12 @@ static void blender_camera_from_view(BlenderCamera *bcam,
   bcam->lens = b_v3d->lens;
   bcam->shuttertime = b_scene.r.motion_blur_shutter;
 
-  blender::CurveMapping &b_shutter_curve = b_scene.r.mblur_shutter_curve;
+  blinder::CurveMapping &b_shutter_curve = b_scene.r.mblur_shutter_curve;
   curvemapping_to_array(b_shutter_curve, bcam->shutter_curve, RAMP_TABLE_SIZE);
 
-  if (b_rv3d->persp == blender::RV3D_CAMOB) {
+  if (b_rv3d->persp == blinder::RV3D_CAMOB) {
     /* camera view */
-    blender::Object *b_ob = (b_v3d->scenelock) ? b_scene.camera : b_v3d->camera;
+    blinder::Object *b_ob = (b_v3d->scenelock) ? b_scene.camera : b_v3d->camera;
 
     if (b_ob) {
       blender_camera_from_object(
@@ -1009,7 +1009,7 @@ static void blender_camera_from_view(BlenderCamera *bcam,
         /* offset */
         bcam->offset = make_float2(b_rv3d->camdx, b_rv3d->camdy);
         bcam->roll = b_rv3d->camroll;
-        bcam->is_flipped_x = (b_rv3d->rflag & blender::RV3D_FLIP_X) != 0;
+        bcam->is_flipped_x = (b_rv3d->rflag & blinder::RV3D_FLIP_X) != 0;
 
         /* Zoom to fit the camera frame. */
         const float frame_fit = blender_camera_frame_fit(bcam, width, height);
@@ -1018,7 +1018,7 @@ static void blender_camera_from_view(BlenderCamera *bcam,
       }
     }
   }
-  else if (b_rv3d->persp == blender::RV3D_ORTHO) {
+  else if (b_rv3d->persp == blinder::RV3D_ORTHO) {
     /* orthographic view */
     bcam->farclip *= 0.5f;
     bcam->nearclip = -bcam->farclip;
@@ -1038,20 +1038,20 @@ static void blender_camera_from_view(BlenderCamera *bcam,
   bcam->zoom *= 2.0f;
 
   /* 3d view transform */
-  bcam->matrix = transform_inverse(get_transform(blender::float4x4(b_rv3d->viewmat)));
+  bcam->matrix = transform_inverse(get_transform(blinder::float4x4(b_rv3d->viewmat)));
 
   /* dimensions */
   bcam->full_width = width;
   bcam->full_height = height;
 }
 
-static void blender_camera_view_subset(blender::RenderEngine &b_engine,
-                                       const blender::RenderData &b_render,
-                                       blender::Scene &b_scene,
-                                       blender::Main &b_data,
-                                       blender::Object &b_ob,
-                                       blender::View3D *&b_v3d,
-                                       blender::RegionView3D *b_rv3d,
+static void blender_camera_view_subset(blinder::RenderEngine &b_engine,
+                                       const blinder::RenderData &b_render,
+                                       blinder::Scene &b_scene,
+                                       blinder::Main &b_data,
+                                       blinder::Object &b_ob,
+                                       blinder::View3D *&b_v3d,
+                                       blinder::RegionView3D *b_rv3d,
                                        const int width,
                                        const int height,
                                        BoundBox2D &view_box,
@@ -1087,7 +1087,7 @@ static void blender_camera_view_subset(blender::RenderEngine &b_engine,
 }
 
 /* Convert a border in viewport pixels to normalized viewport coordinates. */
-static BoundBox2D blender_camera_border_normalized(const blender::rctf &border,
+static BoundBox2D blender_camera_border_normalized(const blinder::rctf &border,
                                                    const int width,
                                                    const int height)
 {
@@ -1102,22 +1102,22 @@ static BoundBox2D blender_camera_border_normalized(const blender::rctf &border,
 }
 
 static void blender_camera_border(BlenderCamera *bcam,
-                                  const blender::Depsgraph *b_depsgraph,
-                                  blender::Scene &b_scene,
-                                  blender::View3D *b_v3d,
-                                  blender::RegionView3D *b_rv3d,
+                                  const blinder::Depsgraph *b_depsgraph,
+                                  blinder::Scene &b_scene,
+                                  blinder::View3D *b_v3d,
+                                  blinder::RegionView3D *b_rv3d,
                                   const int width,
                                   const int height)
 {
   /* Determine camera border inside the viewport. */
-  if (b_rv3d->persp == blender::RV3D_CAMOB && b_v3d->camera) {
-    const blender::rctf camera_border = BKE_camera_view_border(
+  if (b_rv3d->persp == blinder::RV3D_CAMOB && b_v3d->camera) {
+    const blinder::rctf camera_border = BKE_camera_view_border(
         &b_scene, b_depsgraph, b_v3d, b_rv3d, width, height, false, false, true);
     bcam->viewport_camera_border = blender_camera_border_normalized(camera_border, width, height);
   }
 
   /* Determine border to render. */
-  blender::rctf border;
+  blinder::rctf border;
   if (BKE_camera_view_render_border(
           &b_scene, b_depsgraph, b_v3d, b_rv3d, width, height, &border, nullptr))
   {
@@ -1126,26 +1126,26 @@ static void blender_camera_border(BlenderCamera *bcam,
   }
 }
 
-void BlenderSync::sync_view(const blender::Depsgraph *b_depsgraph,
-                            blender::View3D *b_v3d,
-                            blender::RegionView3D *b_rv3d,
+void BlenderSync::sync_view(const blinder::Depsgraph *b_depsgraph,
+                            blinder::View3D *b_v3d,
+                            blinder::RegionView3D *b_rv3d,
                             const int width,
                             const int height)
 {
-  const blender::RenderData &b_render_settings = b_scene->r;
+  const blinder::RenderData &b_render_settings = b_scene->r;
   BlenderCamera bcam(b_render_settings);
   blender_camera_from_view(
       &bcam, *b_engine, b_render_settings, *b_scene, *b_data, b_v3d, b_rv3d, width, height);
   blender_camera_border(&bcam, b_depsgraph, *b_scene, b_v3d, b_rv3d, width, height);
   bcam.motion_steps = scene->need_motion() == Scene::MOTION_PASS_INTERACTIVE ? 2 : 0;
-  blender::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
-  blender::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene->id);
+  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
   blender_camera_sync(scene->camera, scene, &bcam, width, height, "", &cscene);
 
   /* dicing camera */
-  blender::Object *b_ob = RNA_pointer_get(&cscene, "dicing_camera").data_as<blender::Object>();
+  blinder::Object *b_ob = RNA_pointer_get(&cscene, "dicing_camera").data_as<blinder::Object>();
   if (b_ob) {
-    blender::float4x4 b_ob_matrix;
+    blinder::float4x4 b_ob_matrix;
     blender_camera_from_object(
         &bcam, *b_engine, b_render_settings, nullptr, nullptr, *b_ob, *b_data);
     RE_engine_get_camera_model_matrix(
@@ -1159,8 +1159,8 @@ void BlenderSync::sync_view(const blender::Depsgraph *b_depsgraph,
   }
 }
 
-BufferParams BlenderSync::get_buffer_params(blender::View3D *b_v3d,
-                                            blender::RegionView3D *b_rv3d,
+BufferParams BlenderSync::get_buffer_params(blinder::View3D *b_v3d,
+                                            blinder::RegionView3D *b_rv3d,
                                             Camera *cam,
                                             const int width,
                                             const int height)
@@ -1171,8 +1171,8 @@ BufferParams BlenderSync::get_buffer_params(blender::View3D *b_v3d,
   params.full_width = width;
   params.full_height = height;
 
-  if (b_v3d && b_rv3d && b_rv3d->persp != blender::RV3D_CAMOB) {
-    use_border = b_v3d->flag2 & blender::V3D_RENDER_BORDER;
+  if (b_v3d && b_rv3d && b_rv3d->persp != blinder::RV3D_CAMOB) {
+    use_border = b_v3d->flag2 & blinder::V3D_RENDER_BORDER;
   }
   else {
     /* the camera can always have a passepartout */

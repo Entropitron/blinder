@@ -23,7 +23,7 @@
 
 #include "GEO_realize_instances.hh"
 
-namespace blender::ed::curves {
+namespace blinder::ed::curves {
 
 wmOperatorStatus join_objects_exec(bContext *C, wmOperator *op)
 {
@@ -68,10 +68,10 @@ wmOperatorStatus join_objects_exec(bContext *C, wmOperator *op)
     });
   }
 
-  bke::GeometrySet realized_geometry = blender::geometry::realize_instances(
+  bke::GeometrySet realized_geometry = blinder::geometry::realize_instances(
                                            bke::GeometrySet::from_instances(
                                                &instances, bke::GeometryOwnershipType::ReadOnly),
-                                           blender::geometry::RealizeInstancesOptions())
+                                           blinder::geometry::RealizeInstancesOptions())
                                            .geometry;
 
   if (!realized_geometry.has_curves()) {
@@ -95,4 +95,4 @@ wmOperatorStatus join_objects_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-}  // namespace blender::ed::curves
+}  // namespace blinder::ed::curves

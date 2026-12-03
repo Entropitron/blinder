@@ -66,7 +66,7 @@ static const int NAN_INT = 0x7FC00000;
 #  pragma GCC diagnostic ignored "-Wredundant-decls"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /******************************* Float ******************************/
 
@@ -363,4 +363,4 @@ float ceil_power_of_10(float f);
 #  define BLI_ASSERT_UNIT_M3(m) (void)(m)
 #endif
 
-}  // namespace blender
+}  // namespace blinder

@@ -28,7 +28,7 @@
  * su: Local space of the surface object.
  */
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 using bke::CurvesGeometry;
 
@@ -529,4 +529,4 @@ AddCurvesOnMeshOutputs add_curves_on_mesh(CurvesGeometry &curves,
   return outputs;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

@@ -13,7 +13,7 @@
 #include "BLI_assert.hh"
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct Object;
@@ -374,4 +374,4 @@ struct LightProbeObjectCache {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

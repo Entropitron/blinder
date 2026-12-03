@@ -13,7 +13,7 @@
 
 #include <sstream>
 
-namespace blender {
+namespace blinder {
 
 /**
  * An InplacePriorityQueue adds priority queue functionality to an existing array. The underlying
@@ -295,4 +295,4 @@ class InplacePriorityQueue {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

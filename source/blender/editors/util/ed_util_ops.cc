@@ -39,7 +39,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Context Query Helpers
@@ -267,7 +267,7 @@ static bool lib_id_generate_preview_poll(bContext *C)
 
 static wmOperatorStatus lib_id_generate_preview_exec(bContext *C, wmOperator * /*op*/)
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
 
   ED_preview_kill_jobs(CTX_wm_manager(C), CTX_data_main(C));
 
@@ -331,7 +331,7 @@ static bool lib_id_generate_preview_from_object_poll(bContext *C)
 
 static wmOperatorStatus lib_id_generate_preview_from_object_exec(bContext *C, wmOperator * /*op*/)
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
 
   ED_preview_kill_jobs(CTX_wm_manager(C), CTX_data_main(C));
 
@@ -599,4 +599,4 @@ void ED_operatortypes_edutils()
   WM_operatortype_append(ED_OT_undo_history);
 }
 
-}  // namespace blender
+}  // namespace blinder

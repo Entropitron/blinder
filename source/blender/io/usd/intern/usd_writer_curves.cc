@@ -42,7 +42,7 @@
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 pxr::UsdGeomBasisCurves USDCurvesWriter::DefineUsdGeomBasisCurves(pxr::VtValue curve_basis,
                                                                   const bool is_cyclic,
@@ -739,4 +739,4 @@ void USDCurvesWriter::assign_materials(const HierarchyContext &context,
   }
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

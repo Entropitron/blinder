@@ -12,7 +12,7 @@
 
 #include "DNA_windowmanager_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct Main;
@@ -155,4 +155,4 @@ void wm_test_autorun_revert_action_set(wmOperatorType *ot, PointerRNA *ptr);
 void wm_test_autorun_warning(bContext *C);
 void wm_test_foreign_file_warning(bContext *C);
 
-}  // namespace blender
+}  // namespace blinder

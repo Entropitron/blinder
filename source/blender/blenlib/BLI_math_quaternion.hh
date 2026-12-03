@@ -14,7 +14,7 @@
 
 #include "BLI_math_matrix.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace math {
 
@@ -706,4 +706,4 @@ template<typename T> VecBase<T, 3> QuaternionBase<T>::expmap() const
 /** \} */
 
 }  // namespace math
-}  // namespace blender
+}  // namespace blinder

@@ -17,7 +17,7 @@
 
 #include "BLT_translation.hh"
 
-namespace blender::date_string {
+namespace blinder::date_string {
 
 struct LocalePatterns {
   StringRef locale;
@@ -167,4 +167,4 @@ std::string datetime(const std::tm &date_time,
   return fmt::format("{} {}", date_s, time_s);
 }
 
-}  // namespace blender::date_string
+}  // namespace blinder::date_string

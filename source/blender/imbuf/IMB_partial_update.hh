@@ -34,7 +34,7 @@
 
 #include "IMB_imbuf_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Update marking API
@@ -113,4 +113,4 @@ imbuf::partial_update::Changes IMB_partial_update_collect(ImBuf *ibuf,
 /** Free the partial update storage. */
 void IMB_partial_update_free(ImBuf *ibuf);
 
-}  // namespace blender
+}  // namespace blinder

@@ -58,7 +58,7 @@
 
 #include <fmt/format.h>
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static CLG_LogRef LOG = {"ui.icon"};
 
@@ -2390,4 +2390,4 @@ ImBuf *icon_alert_imbuf_get(AlertIcon icon, float size)
 #endif
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

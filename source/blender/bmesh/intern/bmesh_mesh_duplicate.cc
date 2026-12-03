@@ -14,7 +14,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 static BMVert *bm_vert_copy(BMesh *bm_dst,
                             const std::optional<BMCustomDataCopyMap> &cd_vert_map,
@@ -163,4 +163,4 @@ void BM_mesh_copy_arrays(BMesh *bm_src,
   MEM_delete(edges_dst);
 }
 
-}  // namespace blender
+}  // namespace blinder

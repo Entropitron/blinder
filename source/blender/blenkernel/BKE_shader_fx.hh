@@ -14,7 +14,7 @@
 
 #include "BKE_lib_query.hh" /* For LibraryForeachIDCallbackFlag enum. */
 
-namespace blender {
+namespace blinder {
 
 struct ARegionType;
 struct BlendDataReader;
@@ -185,4 +185,4 @@ void BKE_shaderfx_blend_read_data(BlendDataReader *reader,
                                   ListBaseT<ShaderFxData> *lb,
                                   Object *ob);
 
-}  // namespace blender
+}  // namespace blinder

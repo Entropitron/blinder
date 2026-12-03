@@ -6,7 +6,7 @@
 
 #include "GEO_xpbd_geometry_ref.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 /** Provides access to the input data that should be considered by a constraint. */
 class ConstraintSetParams {
@@ -163,4 +163,4 @@ inline Span<float3> ConstraintSetParams::inv_moments_of_inertia(const int geo_i)
 
 /** \} */
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

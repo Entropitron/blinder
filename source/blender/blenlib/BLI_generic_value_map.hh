@@ -12,7 +12,7 @@
 #include "BLI_linear_allocator.hh"
 #include "BLI_map.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * This is a map that stores key-value-pairs. What makes it special is that the type of values does
@@ -112,4 +112,4 @@ template<typename Key> class GValueMap {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -14,7 +14,7 @@
 #include "GPU_framebuffer.hh"
 #include "GPU_texture.hh"
 
-namespace blender {
+namespace blinder {
 
 #define GLA_PIXEL_OFS 0.375f
 
@@ -94,4 +94,4 @@ gpu::Texture *GPU_viewport_depth_texture(GPUViewport *viewport);
 gpu::FrameBuffer *GPU_viewport_framebuffer_render_get(GPUViewport *viewport);
 gpu::FrameBuffer *GPU_viewport_framebuffer_overlay_get(GPUViewport *viewport);
 
-}  // namespace blender
+}  // namespace blinder

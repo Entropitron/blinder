@@ -13,7 +13,7 @@
 #include <pxr/usd/usdGeom/basisCurves.h>
 #include <pxr/usd/usdGeom/curves.h>
 
-namespace blender {
+namespace blinder {
 
 struct Curves;
 struct Main;
@@ -72,4 +72,4 @@ class USDBasisCurvesReader : public USDCurvesReader {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

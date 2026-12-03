@@ -17,7 +17,7 @@
 
 #include "bmesh_edgesplit.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 void BM_mesh_edgesplit(BMesh *bm,
                        const bool use_verts,
@@ -117,4 +117,4 @@ void BM_mesh_edgesplit(BMesh *bm,
 #endif
 }
 
-}  // namespace blender
+}  // namespace blinder

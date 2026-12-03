@@ -16,7 +16,7 @@
 
 #include "GPU_vertex_buffer.hh"
 
-namespace blender {
+namespace blinder {
 
 struct GPUMaterial;
 namespace draw {
@@ -360,4 +360,4 @@ gpu::Batch *DRW_particles_batch_cache_get_edit_tip_points(Object *object,
 /** \} */
 
 }  // namespace draw
-}  // namespace blender
+}  // namespace blinder

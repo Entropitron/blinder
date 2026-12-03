@@ -48,7 +48,7 @@
 #include "draw_cache_impl.hh" /* own include */
 #include "draw_hair_private.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static void particle_batch_cache_clear(ParticleSystem *psys);
 
@@ -1653,4 +1653,4 @@ CurvesEvalCache &hair_particle_get_eval_cache(ParticleDrawSource &src)
   return eval_cache;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

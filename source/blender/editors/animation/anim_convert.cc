@@ -33,7 +33,7 @@
 #include "ED_anim_api.hh"
 #include "ED_anim_transformable.hh"
 
-namespace blender {
+namespace blinder {
 
 void SortedFCurveBuffer::insert_fcurve(FCurve &fcurve)
 {
@@ -529,4 +529,4 @@ void convert_to_rotation_mode(bContext &C,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

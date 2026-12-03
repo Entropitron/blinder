@@ -30,7 +30,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_rasterize_points {
+namespace blinder::nodes::node_geo_rasterize_points {
 
 NODE_STORAGE_FUNCS(NodeGeometryRasterizePoints)
 
@@ -340,7 +340,7 @@ static void node_blend_read(bNodeTree & /*tree*/, bNode &node, BlendDataReader &
 
 static void node_register()
 {
-  static blender::bke::bNodeType ntype;
+  static blinder::bke::bNodeType ntype;
 
   geo_node_type_base(&ntype, "GeometryNodeRasterizePoints"_ustr);
   ntype.ui_name = "Rasterize Points";
@@ -351,20 +351,20 @@ static void node_register()
   ntype.initfunc = node_init;
   ntype.blend_write_storage_content = node_blend_write;
   ntype.blend_data_read_storage_content = node_blend_read;
-  blender::bke::node_type_storage(
+  blinder::bke::node_type_storage(
       ntype, "NodeGeometryRasterizePoints", node_free_storage, node_copy_storage);
   ntype.insert_link = node_insert_link;
   // ntype.gather_link_search_ops = search_link_ops_for_volume_grid_node;
   ntype.draw_buttons_ex = node_layout_ex;
   ntype.register_operators = node_operators;
   ntype.geometry_node_execute = node_geo_exec;
-  blender::bke::node_register_type(ntype);
+  blinder::bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_rasterize_points
+}  // namespace blinder::nodes::node_geo_rasterize_points
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 StructRNA **RasterizePointsItemsAccessor::item_srna = &RNA_NodeGeometryRasterizePointsItem;
 
@@ -378,18 +378,18 @@ void RasterizePointsItemsAccessor::blend_read_data_item(BlendDataReader *reader,
   BLO_read_string(reader, &item.name);
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes
 
-namespace blender {
+namespace blinder {
 
-blender::Span<NodeGeometryRasterizePointsItem> NodeGeometryRasterizePoints::items_span() const
+blinder::Span<NodeGeometryRasterizePointsItem> NodeGeometryRasterizePoints::items_span() const
 {
-  return blender::Span<NodeGeometryRasterizePointsItem>(items, items_num);
+  return blinder::Span<NodeGeometryRasterizePointsItem>(items, items_num);
 }
 
-blender::MutableSpan<NodeGeometryRasterizePointsItem> NodeGeometryRasterizePoints::items_span()
+blinder::MutableSpan<NodeGeometryRasterizePointsItem> NodeGeometryRasterizePoints::items_span()
 {
-  return blender::MutableSpan<NodeGeometryRasterizePointsItem>(items, items_num);
+  return blinder::MutableSpan<NodeGeometryRasterizePointsItem>(items, items_num);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -43,7 +43,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"geom.vfont"};
 
@@ -546,4 +546,4 @@ void BKE_vfont_clipboard_get(char32_t **r_text_buf,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

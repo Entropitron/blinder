@@ -14,7 +14,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct BPoint;
@@ -90,4 +90,4 @@ struct Lattice {
   draw::LatticeBatchCache *batch_cache = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

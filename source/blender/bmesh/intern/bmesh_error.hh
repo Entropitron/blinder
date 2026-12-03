@@ -12,7 +12,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /*----------- BMOP error system ----------*/
 
@@ -94,4 +94,4 @@ void BMO_error_clear(BMesh *bm);
                     NULL)) : \
                   NULL)
 
-}  // namespace blender
+}  // namespace blinder

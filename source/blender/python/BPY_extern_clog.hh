@@ -12,10 +12,10 @@
 
 struct CLG_LogRef;
 
-namespace blender {
+namespace blinder {
 
 /* bpy_interface.cc */
 
 extern CLG_LogRef *BPY_LOG_RNA;
 
-}  // namespace blender
+}  // namespace blinder

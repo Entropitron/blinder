@@ -18,7 +18,7 @@
 #include "shader_tool/lexit/lexit.hh"
 #include "shader_tool/lexit/tables.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 using LexerBase = shader::parser::LexerBase;
 using NullParser = shader::parser::NullParser;
@@ -96,7 +96,7 @@ struct TokenPastingBuffer : lexit::TokenBuffer {
  */
 struct AtomicLexer : lexit::TokenBuffer {
   /* Line index to token range. */
-  blender::OffsetIndices<int> line_offsets;
+  blinder::OffsetIndices<int> line_offsets;
 
   /* Preprocessor directive to line index. */
   Vector<int> directive_lines;
@@ -263,7 +263,7 @@ class Line {
   /* Return the end element. Return the token before \n or \n if line is empty. */
   Token last() const
   {
-    blender::IndexRange range = lex_->line_offsets[index_];
+    blinder::IndexRange range = lex_->line_offsets[index_];
     return (*lex_)[range.size() > 1 ? range.last(1) : range.last()];
   }
   /* NOTE: Return the end of line character '\n'. */
@@ -1341,7 +1341,7 @@ struct Preprocessor {
     int candidates_count = 0;
     /* TODO(fclem): This is the major bottleneck after the actual expansion.
      * Can be sped up using SIMD. */
-    for (int i : blender::IndexRange::from_begin_end(start, end)) {
+    for (int i : blinder::IndexRange::from_begin_end(start, end)) {
       /* Branchless insertion. Faster than. */
       expand_candidates_[candidates_count] = i;
       candidates_count += enabled_macros[lex_.atoms_[i]];
@@ -1670,4 +1670,4 @@ std::string Shader::run_preprocessor(StringRef source, bool no_dead_code_elimina
 
 /** \} */
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

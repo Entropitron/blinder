@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /* types */
 
@@ -98,4 +98,4 @@ struct DualQuat {
   float scale_weight = 0;
 };
 
-}  // namespace blender
+}  // namespace blinder

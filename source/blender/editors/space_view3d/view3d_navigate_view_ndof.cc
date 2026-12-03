@@ -23,7 +23,7 @@
 #include "view3d_intern.hh"
 #include "view3d_navigate.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_INPUT_NDOF
 static bool ndof_orbit_center_is_valid(const RegionView3D *rv3d, const float3 &center);
@@ -1102,4 +1102,4 @@ const ViewOpsType ViewOpsType_ndof_all = {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

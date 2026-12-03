@@ -22,7 +22,7 @@
 #include "NOD_socket.hh"
 #include "NOD_socket_search_link.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 void GatherLinkSearchOpParams::add_item(std::string socket_name,
                                         SocketLinkOperation::LinkSocketFn fn,
@@ -207,4 +207,4 @@ void search_filtered_link_ops_for_basic_node(GatherLinkSearchOpParams &params,
   search_link_ops_for_declarations(params, socket_declarations);
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

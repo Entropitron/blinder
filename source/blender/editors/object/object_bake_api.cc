@@ -74,7 +74,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* prototypes */
 static void bake_set_props(wmOperator *op, Scene *scene);
@@ -2384,4 +2384,4 @@ void OBJECT_OT_bake(wmOperatorType *ot)
                  "UV layer to override active");
 }
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

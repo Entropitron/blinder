@@ -15,7 +15,7 @@
 
 #  include <openvdb/math/Transform.h>
 
-namespace blender::bke {
+namespace blinder::bke {
 
 VoxelFieldContext::VoxelFieldContext(const openvdb::math::Transform &transform,
                                      const Span<openvdb::Coord> voxels)
@@ -139,6 +139,6 @@ GVArray IsTileFieldInput::get_varray_for_context(const fn::FieldContext &context
   return {};
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke
 
 #endif

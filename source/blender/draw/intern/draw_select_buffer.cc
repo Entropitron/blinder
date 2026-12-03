@@ -36,7 +36,7 @@
 
 #include "../engines/select/select_engine.hh"
 
-namespace blender {
+namespace blinder {
 
 bool SELECTID_Context::is_dirty(Depsgraph *depsgraph, RegionView3D *rv3d)
 {
@@ -501,4 +501,4 @@ gpu::Texture *DRW_engine_select_texture_get()
 }
 #endif
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 class BlenderProjectTest : public bke::BlenderGTestBase {
  public:
@@ -433,4 +433,4 @@ TEST_F(BlenderProjectTest, blender_project_variable_remove_test)
   });
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

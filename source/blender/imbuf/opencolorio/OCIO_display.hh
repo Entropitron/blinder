@@ -6,7 +6,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class CPUProcessor;
 class View;
@@ -74,4 +74,4 @@ class Display {
   virtual bool is_hdr() const = 0;
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

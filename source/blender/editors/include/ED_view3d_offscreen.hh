@@ -13,7 +13,7 @@
 
 #include "IMB_imbuf_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ********* exports for space_view3d/ module for offscreen rendering ********** */
 struct ARegion;
@@ -131,4 +131,4 @@ ImBuf *ED_view3d_draw_offscreen_imbuf_simple(Depsgraph *depsgraph,
  */
 bool ED_view3d_draw_offscreen_check_nested();
 
-}  // namespace blender
+}  // namespace blinder

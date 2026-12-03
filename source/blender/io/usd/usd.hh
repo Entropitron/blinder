@@ -12,7 +12,7 @@
 
 #include "DNA_modifier_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct Mesh;
@@ -275,4 +275,4 @@ double get_meters_per_unit(const USDExportParams &params);
 
 };  // namespace io::usd
 
-}  // namespace blender
+}  // namespace blinder

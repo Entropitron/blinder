@@ -28,7 +28,7 @@
 
 #include "dna_utils.h"
 
-namespace blender {
+namespace blinder {
 
 int debugSDNA = 0;
 
@@ -738,26 +738,26 @@ struct CppVectorMatrixTypeMap {
 };
 
 static const CppVectorMatrixTypeMap cpp_array_type_mappings[] = {
-    {"int2", "int", {2, 0}, alignof(blender::int2)},
-    {"int3", "int", {3, 0}, alignof(blender::int3)},
-    {"int4", "int", {4, 0}, alignof(blender::int4)},
-    {"float2", "float", {2, 0}, alignof(blender::float2)},
-    {"float3", "float", {3, 0}, alignof(blender::float3)},
-    {"float4", "float", {4, 0}, alignof(blender::float4)},
-    {"float2x2", "float", {2, 2}, alignof(blender::float2x2)},
-    {"float3x3", "float", {3, 3}, alignof(blender::float3x3)},
-    {"float4x4", "float", {4, 4}, alignof(blender::float4x4)},
+    {"int2", "int", {2, 0}, alignof(blinder::int2)},
+    {"int3", "int", {3, 0}, alignof(blinder::int3)},
+    {"int4", "int", {4, 0}, alignof(blinder::int4)},
+    {"float2", "float", {2, 0}, alignof(blinder::float2)},
+    {"float3", "float", {3, 0}, alignof(blinder::float3)},
+    {"float4", "float", {4, 0}, alignof(blinder::float4)},
+    {"float2x2", "float", {2, 2}, alignof(blinder::float2x2)},
+    {"float3x3", "float", {3, 3}, alignof(blinder::float3x3)},
+    {"float4x4", "float", {4, 4}, alignof(blinder::float4x4)},
 };
 
-static_assert(sizeof(blender::int2) == sizeof(int[2]));
-static_assert(sizeof(blender::int3) == sizeof(int[3]));
-static_assert(sizeof(blender::int4) == sizeof(int[4]));
-static_assert(sizeof(blender::float2) == sizeof(float[2]));
-static_assert(sizeof(blender::float3) == sizeof(float[3]));
-static_assert(sizeof(blender::float4) == sizeof(float[4]));
-static_assert(sizeof(blender::float2x2) == sizeof(float[2][2]));
-static_assert(sizeof(blender::float3x3) == sizeof(float[3][3]));
-static_assert(sizeof(blender::float4x4) == sizeof(float[4][4]));
+static_assert(sizeof(blinder::int2) == sizeof(int[2]));
+static_assert(sizeof(blinder::int3) == sizeof(int[3]));
+static_assert(sizeof(blinder::int4) == sizeof(int[4]));
+static_assert(sizeof(blinder::float2) == sizeof(float[2]));
+static_assert(sizeof(blinder::float3) == sizeof(float[3]));
+static_assert(sizeof(blinder::float4) == sizeof(float[4]));
+static_assert(sizeof(blinder::float2x2) == sizeof(float[2][2]));
+static_assert(sizeof(blinder::float3x3) == sizeof(float[3][3]));
+static_assert(sizeof(blinder::float4x4) == sizeof(float[4][4]));
 
 static void substitute_vector_or_matrix(ParsedMember &member)
 {
@@ -856,4 +856,4 @@ bool substitute_cpp_types(Vector<ParsedStruct> &structs,
 /** \} */
 
 }  // namespace dna
-}  // namespace blender
+}  // namespace blinder

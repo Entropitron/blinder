@@ -36,7 +36,7 @@
 
 #include "writefile.hh"
 
-namespace blender {
+namespace blinder {
 
 /* **************** support for memory-write, for undo buffers *************** */
 
@@ -283,4 +283,4 @@ FileReader *BLO_memfile_new_filereader(MemFile *memfile, int undo_direction)
   return reinterpret_cast<FileReader *>(undo);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -30,7 +30,7 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Texture;
@@ -728,4 +728,4 @@ void GPU_offscreen_viewport_data_get(GPUOffScreen *offscreen,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

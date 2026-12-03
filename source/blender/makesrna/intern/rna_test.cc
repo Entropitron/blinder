@@ -13,7 +13,7 @@
 
 #include "rna_internal.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef RNA_RUNTIME
 
@@ -195,4 +195,4 @@ void RNA_def_test(BlenderRNA *brna)
 
 #endif /* RNA_RUNTIME */
 
-}  // namespace blender
+}  // namespace blinder

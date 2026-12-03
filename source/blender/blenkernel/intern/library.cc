@@ -45,14 +45,14 @@
 #include "BKE_packedFile.hh"
 #include "BKE_report.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BlendDataReader;
 
 static CLG_LogRef LOG = {"lib.library"};
 
-using namespace blender::bke;
-using namespace blender::bke::library;
+using namespace blinder::bke;
+using namespace blinder::bke::library;
 
 static void library_runtime_reset(Library *lib)
 {
@@ -857,4 +857,4 @@ void bke::library::main_cleanup_parent_archives(Main &bmain)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

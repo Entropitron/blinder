@@ -27,7 +27,7 @@
  *
  * The evaluator does not use recursion, so it can be used on node graphs of every size and depth.
  */
-namespace blender::nodes::partial_eval {
+namespace blinder::nodes::partial_eval {
 
 /**
  * Evaluating part of a node tree from left-to-right. The part that's evaluated starts at
@@ -96,4 +96,4 @@ UpstreamEvalTargets eval_upstream(
 
 bool is_supported_value_node(const bNode &node);
 
-}  // namespace blender::nodes::partial_eval
+}  // namespace blinder::nodes::partial_eval

@@ -40,7 +40,7 @@
 /* Own include. */
 #include "transform_constraints.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 static void drawObjectConstraint(TransInfo *t);
 
@@ -1268,4 +1268,4 @@ int getConstraintSpaceDimension(const TransInfo *t)
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

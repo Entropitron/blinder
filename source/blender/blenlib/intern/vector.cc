@@ -11,7 +11,7 @@
 
 #include <iostream>
 
-namespace blender {
+namespace blinder {
 
 void internal::vector_print_stats(const char *name,
                                   const void *address,
@@ -31,4 +31,4 @@ void internal::vector_print_stats(const char *name,
   std::cout << "  Size on Stack: " << memory_size_str << "\n";
 }
 
-}  // namespace blender
+}  // namespace blinder

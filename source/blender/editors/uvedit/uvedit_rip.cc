@@ -46,7 +46,7 @@
 
 #include "uvedit_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name UV Loop Rip Data Struct
@@ -1027,4 +1027,4 @@ void UV_OT_rip(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

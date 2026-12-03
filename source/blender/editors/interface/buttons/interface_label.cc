@@ -13,7 +13,7 @@
 #include "interface_intern.hh"
 #include "interface_label.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 bool button_label_is_multiline(const Button *button)
 {
@@ -69,4 +69,4 @@ void label_multiline_wrap_lines(ButtonLabel *button, int icon_pad)
       fstyle.uifont_id, cache.text, width, BLFWrapMode::HardLimit);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

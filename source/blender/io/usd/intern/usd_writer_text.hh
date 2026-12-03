@@ -5,7 +5,7 @@
 
 #include "usd_writer_mesh.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 struct Object;
@@ -22,4 +22,4 @@ class USDTextWriter : public USDGenericMeshWriter {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

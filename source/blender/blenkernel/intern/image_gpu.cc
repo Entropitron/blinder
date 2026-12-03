@@ -39,11 +39,11 @@
 
 #include "image_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"image.gpu"};
 
-using blender::imbuf::partial_update::Changes;
+using blinder::imbuf::partial_update::Changes;
 
 /* -------------------------------------------------------------------- */
 /** \name UDIM image buffers for atlas and tile mapping
@@ -885,4 +885,4 @@ int64_t BKE_image_partial_update_flush(Image *ima, const ImageUser *iuser)
   return IMB_partial_update_changeset_id_current();
 }
 
-}  // namespace blender
+}  // namespace blinder

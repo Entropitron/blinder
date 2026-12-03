@@ -12,7 +12,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Compute MD5 message digest for 'len' bytes beginning at 'buffer'.
@@ -30,4 +30,4 @@ int BLI_hash_md5_stream(FILE *stream, void *resblock);
 
 char *BLI_hash_md5_to_hexdigest(const void *resblock, char r_hex_digest[33]);
 
-}  // namespace blender
+}  // namespace blinder

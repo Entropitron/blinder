@@ -32,7 +32,7 @@
 #  define NODE_SHADER_MATERIALX_END
 #endif
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct bNodeExecContext;
@@ -99,4 +99,4 @@ void search_link_ops_for_shader_bsdf_node(nodes::GatherLinkSearchOpParams &param
  * operations. */
 void search_link_ops_for_shader_material_lighting_node(nodes::GatherLinkSearchOpParams &params);
 
-}  // namespace blender
+}  // namespace blinder

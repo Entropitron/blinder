@@ -49,7 +49,7 @@
 
 // #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 // static CLG_LogRef LOG = {"blend.doversion"};
 
@@ -349,27 +349,27 @@ static void version_string_to_curves_node_inputs(bNodeTree &tree, bNode &node)
     return;
   }
   auto &storage = *reinterpret_cast<NodeGeometryStringToCurves *>(node.storage);
-  if (!blender::bke::node_find_socket(node, SOCK_IN, "Font"_ustr)) {
+  if (!blinder::bke::node_find_socket(node, SOCK_IN, "Font"_ustr)) {
     bNodeSocket &socket = version_node_add_socket(tree, node, SOCK_IN, "NodeSocketFont", "Font");
     socket.default_value_typed<bNodeSocketValueFont>()->value = reinterpret_cast<VFont *>(node.id);
     node.id = nullptr;
   }
-  if (!blender::bke::node_find_socket(node, SOCK_IN, "Overflow"_ustr)) {
+  if (!blinder::bke::node_find_socket(node, SOCK_IN, "Overflow"_ustr)) {
     bNodeSocket &socket = version_node_add_socket(
         tree, node, SOCK_IN, "NodeSocketMenu", "Overflow");
     socket.default_value_typed<bNodeSocketValueMenu>()->value = storage.overflow;
   }
-  if (!blender::bke::node_find_socket(node, SOCK_IN, "Align X"_ustr)) {
+  if (!blinder::bke::node_find_socket(node, SOCK_IN, "Align X"_ustr)) {
     bNodeSocket &socket = version_node_add_socket(
         tree, node, SOCK_IN, "NodeSocketMenu", "Align X");
     socket.default_value_typed<bNodeSocketValueMenu>()->value = storage.align_x;
   }
-  if (!blender::bke::node_find_socket(node, SOCK_IN, "Align Y"_ustr)) {
+  if (!blinder::bke::node_find_socket(node, SOCK_IN, "Align Y"_ustr)) {
     bNodeSocket &socket = version_node_add_socket(
         tree, node, SOCK_IN, "NodeSocketMenu", "Align Y");
     socket.default_value_typed<bNodeSocketValueMenu>()->value = storage.align_y;
   }
-  if (!blender::bke::node_find_socket(node, SOCK_IN, "Pivot Point"_ustr)) {
+  if (!blinder::bke::node_find_socket(node, SOCK_IN, "Pivot Point"_ustr)) {
     bNodeSocket &socket = version_node_add_socket(
         tree, node, SOCK_IN, "NodeSocketMenu", "Pivot Point");
     socket.default_value_typed<bNodeSocketValueMenu>()->value = storage.pivot_mode;
@@ -943,4 +943,4 @@ void blo_do_versions_501(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
    */
 }
 
-}  // namespace blender
+}  // namespace blinder

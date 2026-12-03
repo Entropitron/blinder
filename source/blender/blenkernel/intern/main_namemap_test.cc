@@ -23,7 +23,7 @@
 #include "DNA_collection_types.h"
 #include "DNA_object_types.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 /* TODO: Move here most tests from python `bl_id_management.py`, as some lower-level advanced
  * features are not exposed to RNA/bpy. */
@@ -99,4 +99,4 @@ TEST_F(BMainNameMapTest, global_map_uniqueness)
   EXPECT_STREQ(BKE_id_name(ob_2_lib_1->id), "IDName.004");
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

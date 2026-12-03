@@ -48,7 +48,7 @@
 
 #include "mesh_extractors/extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* ---------------------------------------------------------------------- */
 /** \name Dependencies between buffer and batch
@@ -1795,4 +1795,4 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
 
 /** \} */
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

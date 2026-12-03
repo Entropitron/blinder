@@ -101,7 +101,7 @@
 #  include "usd_api_modifier.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* ---------------------------------------------------------------------------- */
 /* Useful macros for testing various common flag combinations */
@@ -6963,4 +6963,4 @@ static_assert(
 static_assert(std::is_same_v<decltype(ActionSlot::identifier),
                              decltype(bActionConstraint::last_slot_identifier)>);
 
-}  // namespace blender
+}  // namespace blinder

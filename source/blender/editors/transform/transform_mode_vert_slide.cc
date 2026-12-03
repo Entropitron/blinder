@@ -35,7 +35,7 @@
 #include "transform_mode.hh"
 #include "transform_snap.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform (Vert Slide)
@@ -769,4 +769,4 @@ TransModeInfo TransMode_vertslide = {
     /*status_fn*/ vert_slide_status,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

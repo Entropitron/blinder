@@ -15,7 +15,7 @@
 
 #include <cmath>
 
-namespace blender::bke::subdiv {
+namespace blinder::bke::subdiv {
 
 BLI_INLINE void ptex_face_uv_to_grid_uv(const float ptex_u,
                                         const float ptex_v,
@@ -128,4 +128,4 @@ BLI_INLINE float4 quad_weights_from_uv(float u, float v)
   return {(1.0f - u) * (1.0f - v), u * (1.0f - v), u * v, (1.0f - u) * v};
 }
 
-}  // namespace blender::bke::subdiv
+}  // namespace blinder::bke::subdiv

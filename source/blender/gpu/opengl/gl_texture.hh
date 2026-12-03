@@ -14,7 +14,7 @@
 
 #include "gpu_texture_private.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class GLTexturePool;
 
@@ -382,4 +382,4 @@ BLI_INLINE Texture *wrap(GLTexture *texture)
   return static_cast<Texture *>(texture);
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

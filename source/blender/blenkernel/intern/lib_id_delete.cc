@@ -44,7 +44,7 @@
 #  include "BPY_extern.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 using namespace bke::id;
 
@@ -452,4 +452,4 @@ void BKE_libblock_free_data_py(ID *id)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -28,7 +28,7 @@
 
 #include "GEO_mesh_triangulate.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 static void gather(const Span<int> src, const Span<int16_t> indices, MutableSpan<int> dst)
 {
@@ -727,4 +727,4 @@ std::optional<Mesh *> mesh_triangulate(const Mesh &src_mesh,
   return mesh;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

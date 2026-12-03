@@ -13,7 +13,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Generic Callback
@@ -58,4 +58,4 @@ void WM_generic_user_data_free(wmGenericUserData *wm_userdata)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

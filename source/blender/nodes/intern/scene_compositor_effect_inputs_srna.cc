@@ -24,7 +24,7 @@
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 static std::optional<std::string> rna_SceneCompositorEffectInputProperty_path(
     const PointerRNA *property_ptr)
@@ -127,4 +127,4 @@ std::shared_ptr<GeneratedTreeSrnaData> create_scene_compositor_effect_inputs_srn
   return generated;
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

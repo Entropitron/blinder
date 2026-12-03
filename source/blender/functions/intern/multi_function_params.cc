@@ -8,7 +8,7 @@
 
 #include "FN_multi_function_params.hh"
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 void ParamsBuilder::add_unused_output_for_unsupporting_function(const CPPType &type)
 {
@@ -22,4 +22,4 @@ void ParamsBuilder::add_unused_output_for_unsupporting_function(const CPPType &t
   }
 }
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

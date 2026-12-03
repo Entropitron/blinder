@@ -14,7 +14,7 @@
 
 #include "IO_mesh_utils.hh"
 
-namespace blender::io {
+namespace blinder::io {
 
 const Mesh *mesh_coerce_for_export_setup(MeshCoerceForExport &coerce,
                                          Depsgraph *depsgraph,
@@ -52,4 +52,4 @@ MeshCoerceForExport::~MeshCoerceForExport()
   }
 }
 
-}  // namespace blender::io
+}  // namespace blinder::io

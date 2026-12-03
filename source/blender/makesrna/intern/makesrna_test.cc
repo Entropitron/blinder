@@ -8,7 +8,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::rna::tests {
+namespace blinder::rna::tests {
 
 TEST(makesrna_test, forward_struct_declarations_empty_set)
 {
@@ -92,4 +92,4 @@ TEST(makesrna_test, forward_struct_declarations_scoped_struct_set)
 
   EXPECT_EQ(stream.str(), expected_stream);
 }
-}  // namespace blender::rna::tests
+}  // namespace blinder::rna::tests

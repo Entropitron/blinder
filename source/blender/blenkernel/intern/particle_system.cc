@@ -71,7 +71,7 @@
 #  include "manta_fluid_API.h"
 #endif  // WITH_FLUID
 
-namespace blender {
+namespace blinder {
 
 static ThreadRWMutex psys_bvhtree_rwlock = BLI_RWLOCK_INITIALIZER;
 
@@ -5099,4 +5099,4 @@ void BKE_particle_system_eval_init(Depsgraph *depsgraph, Object *object)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

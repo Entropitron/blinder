@@ -16,7 +16,7 @@
 
 #include "gpu_vertex_buffer_wrapper.hh"
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 class GpuEvalOutput : public VolatileEvalOutput<GPUVertexBuffer,
                                                 GPUVertexBuffer,
@@ -74,6 +74,6 @@ class GpuEvalOutput : public VolatileEvalOutput<GPUVertexBuffer,
   }
 };
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv
 
 #endif  // OPENSUBDIV_EVAL_OUTPUT_GPU_H_

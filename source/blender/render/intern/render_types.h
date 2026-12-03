@@ -26,7 +26,7 @@
 
 class GHOST_IContext;
 
-namespace blender {
+namespace blinder {
 
 namespace compositor {
 class RenderContext;
@@ -237,4 +237,4 @@ struct RenderDisplay {
  * a File Output nor a Group Output node exist in the scene. */
 #define R_SKIP_WRITE 1 << 1
 
-}  // namespace blender
+}  // namespace blinder

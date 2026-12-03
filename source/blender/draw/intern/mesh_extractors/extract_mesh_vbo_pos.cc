@@ -13,7 +13,7 @@
 
 #include "draw_subdivision.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static void extract_vert_positions_mesh(const MeshRenderData &mr,
                                         MutableSpan<float3> vert_data,
@@ -152,4 +152,4 @@ gpu::VertBufPtr extract_positions_subdiv(const DRWSubdivCache &subdiv_cache,
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

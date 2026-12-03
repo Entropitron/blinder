@@ -14,7 +14,7 @@
 
 #include "DNA_ID.h"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct bSound;
@@ -60,4 +60,4 @@ struct Speaker {
   char _pad1[6] = {};
 };
 
-}  // namespace blender
+}  // namespace blinder

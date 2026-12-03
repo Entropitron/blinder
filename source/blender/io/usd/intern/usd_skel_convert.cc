@@ -52,7 +52,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -92,7 +92,7 @@ void import_skeleton_curves(Main *bmain,
                             const Map<pxr::TfToken, std::string> &joint_to_bone_map,
                             ReportList *reports)
 {
-  using namespace blender::io::usd;
+  using namespace blinder::io::usd;
 
   if (!(bmain && arm_obj && skel_query)) {
     return;
@@ -1414,4 +1414,4 @@ void export_deform_verts(const Mesh *mesh,
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

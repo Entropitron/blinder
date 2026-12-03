@@ -7,7 +7,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(any, DefaultConstructor)
 {
@@ -118,4 +118,4 @@ TEST(any, ExtraInfo)
   EXPECT_EQ(a.extra_info().size, sizeof(std::string));
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

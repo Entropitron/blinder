@@ -16,7 +16,7 @@
 
 namespace bsl {
 
-using namespace blender::gpu::shader::parser::ast;
+using namespace blinder::gpu::shader::parser::ast;
 
 SymbolVariable::SymbolVariable(SymbolScope *parent,
                                SymbolClass *type,

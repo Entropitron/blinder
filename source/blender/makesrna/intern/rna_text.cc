@@ -29,7 +29,7 @@
 
 #  include "ED_text.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_Text_filepath_get(PointerRNA *ptr, char *value)
 {
@@ -167,11 +167,11 @@ static void rna_TextLine_body_set(PointerRNA *ptr, const char *value)
   MEM_SAFE_DELETE(line->format);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_text_line(BlenderRNA *brna)
 {
@@ -301,6 +301,6 @@ void RNA_def_text(BlenderRNA *brna)
   rna_def_text(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

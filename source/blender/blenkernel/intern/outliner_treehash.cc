@@ -19,7 +19,7 @@
 
 #include "BKE_outliner_treehash.hh"
 
-namespace blender::bke::outliner::treehash {
+namespace blinder::bke::outliner::treehash {
 
 /* -------------------------------------------------------------------- */
 /** \name #TseGroup
@@ -203,4 +203,4 @@ TreeStoreElem *TreeHash::lookup_any(const short type, const short nr, ID *id) co
 
 /** \} */
 
-}  // namespace blender::bke::outliner::treehash
+}  // namespace blinder::bke::outliner::treehash

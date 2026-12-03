@@ -15,7 +15,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 class bNodeTreeInterfaceRuntime;
@@ -518,4 +518,4 @@ struct bNodeTreeInterface {
 #endif
 };
 
-}  // namespace blender
+}  // namespace blinder

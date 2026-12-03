@@ -60,7 +60,7 @@
 
 #include "view3d_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 static bool snap_curs_to_sel_ex(bContext *C, const int pivot_point, float r_cursor[3]);
 static bool snap_calc_active_center(bContext *C, const bool select_only, float r_center[3]);
@@ -72,7 +72,7 @@ static bool snap_calc_active_center(bContext *C, const bool select_only, float r
 /** Snaps every individual object center to its nearest point on the grid. */
 static wmOperatorStatus snap_sel_to_grid_exec(bContext *C, wmOperator *op)
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   ViewLayer *view_layer_eval = DEG_get_evaluated_view_layer(depsgraph);
   Object *obact = CTX_data_active_object(C);
@@ -322,7 +322,7 @@ static bool snap_selected_to_location_rotation(bContext *C,
                                                const int pivot_point,
                                                const bool use_toolsettings)
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   Scene *scene = CTX_data_scene(C);
   Object *obedit = CTX_data_edit_object(C);
@@ -1156,7 +1156,7 @@ static std::optional<Bounds<float3>> bounds_min_max_with_transform(const float4x
 
 bool ED_view3d_minmax_verts(const Scene *scene, Object *obedit, float r_min[3], float r_max[3])
 {
-  using namespace blender::ed;
+  using namespace blinder::ed;
   TransVertStore tvs = {nullptr};
   TransVert *tv;
   float centroid[3], vec[3], bmat[3][3];
@@ -1277,4 +1277,4 @@ bool ED_view3d_minmax_verts(const Scene *scene, Object *obedit, float r_min[3], 
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -14,7 +14,7 @@
 
 #include "render_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /***************************** render ***********************************/
 
@@ -91,4 +91,4 @@ void ED_operatortypes_render()
   WM_operatortype_append(RENDER_OT_opengl);
 }
 
-}  // namespace blender
+}  // namespace blinder

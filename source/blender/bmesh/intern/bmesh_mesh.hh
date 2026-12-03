@@ -17,7 +17,7 @@
 
 #include "intern/bmesh_operator_api.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMAllocTemplate;
 
@@ -216,4 +216,4 @@ void BM_mesh_vert_coords_apply_with_mat4(BMesh *bm,
                                          Span<float3> vert_coords,
                                          const float4x4 &transform);
 
-}  // namespace blender
+}  // namespace blinder

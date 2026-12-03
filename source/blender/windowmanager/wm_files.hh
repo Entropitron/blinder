@@ -10,7 +10,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct Main;
@@ -140,4 +140,4 @@ void WM_OT_lib_reload(wmOperatorType *ot);
 
 void WM_OT_set_working_color_space(wmOperatorType *ot);
 
-}  // namespace blender
+}  // namespace blinder

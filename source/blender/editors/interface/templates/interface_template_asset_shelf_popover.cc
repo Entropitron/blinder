@@ -16,7 +16,7 @@
 
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 void template_asset_shelf_popover(Layout & /*layout*/,
                                   const bContext & /*C*/,
@@ -38,4 +38,4 @@ std::optional<StringRefNull> asset_shelf_idname_from_button_context(const Button
   return button_context_string_get(but, "asset_shelf_idname");
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

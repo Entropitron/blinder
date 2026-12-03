@@ -20,7 +20,7 @@
 
 #include "ED_node.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 static bool target_socket_evaluates_closure(const SocketInContext &socket)
 {
@@ -761,4 +761,4 @@ std::optional<NodeInContext> find_origin_index_menu_switch(
   return result;
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

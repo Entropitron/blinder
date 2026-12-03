@@ -18,7 +18,7 @@
 
 #include <algorithm>
 
-namespace blender::nodes::node_geo_collection_children_cc {
+namespace blinder::nodes::node_geo_collection_children_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -99,7 +99,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_register()
 {
-  static blender::bke::bNodeType ntype;
+  static blinder::bke::bNodeType ntype;
 
   geo_node_type_base(&ntype, "GeometryNodeCollectionChildren"_ustr);
   ntype.ui_name = "Collection Children";
@@ -108,8 +108,8 @@ static void node_register()
   ntype.nclass = NODE_CLASS_INPUT;
   ntype.declare = node_declare;
   ntype.geometry_node_execute = node_geo_exec;
-  blender::bke::node_register_type(ntype);
+  blinder::bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_collection_children_cc
+}  // namespace blinder::nodes::node_geo_collection_children_cc

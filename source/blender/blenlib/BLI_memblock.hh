@@ -11,7 +11,7 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 #define BLI_MEM_BLOCK_CHUNK_SIZE (1 << 15) /* 32KiB */
 
@@ -52,4 +52,4 @@ void *BLI_memblock_iterstep(BLI_memblock_iter *iter) ATTR_WARN_UNUSED_RESULT ATT
 void *BLI_memblock_elem_get(BLI_memblock *mblk, int chunk, int elem) ATTR_WARN_UNUSED_RESULT
     ATTR_NONNULL();
 
-}  // namespace blender
+}  // namespace blinder

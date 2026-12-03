@@ -17,7 +17,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 constexpr float ray_length = 1000.0f;
 constexpr float max_ray_distance = 0.01f;
@@ -385,4 +385,4 @@ void bmo_fit_edge_loops_to_annotation_exec(BMesh *bm, BMOperator *op)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

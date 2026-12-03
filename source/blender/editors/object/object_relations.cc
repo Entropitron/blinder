@@ -100,7 +100,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* ------------------------------------------------------------------- */
 /** \name Make Vertex Parent Operator
@@ -3308,4 +3308,4 @@ void OBJECT_OT_unlink_data(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

@@ -11,7 +11,7 @@
 #include "gl_texture.hh"
 #include "gpu_texture_pool_private.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class GLTexturePool : public TexturePoolBase {
   /* Defer deallocation enough cycles to avoid interleaved calls to different viewport render
@@ -82,4 +82,4 @@ class GLTexturePool : public TexturePoolBase {
   void offset_users_count(Texture *tex, int offset) override;
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

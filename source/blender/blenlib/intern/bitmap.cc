@@ -14,7 +14,7 @@
 #include "BLI_bitmap.hh"
 #include "BLI_math_bits.hh"
 
-namespace blender {
+namespace blinder {
 
 void BLI_bitmap_set_all(BLI_bitmap *bitmap, bool set, size_t bits)
 {
@@ -69,4 +69,4 @@ int BLI_bitmap_find_first_unset(const BLI_bitmap *bitmap, const size_t bits)
   return result;
 }
 
-}  // namespace blender
+}  // namespace blinder

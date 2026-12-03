@@ -8,7 +8,7 @@
 
 #include "BKE_attribute_filter.hh"
 
-namespace blender {
+namespace blinder {
 
 struct PointCloud;
 
@@ -32,4 +32,4 @@ PointCloud *merge_points(const PointCloud &src_points,
                          const bke::AttributeFilter &attribute_filter);
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

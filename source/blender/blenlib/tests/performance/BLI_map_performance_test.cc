@@ -18,7 +18,7 @@
 #include "BLI_timeit.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Using https://downloads.wortschatz-leipzig.de/corpora/eng_wikipedia_2010_1M.tar.gz
  * (1 million of words, about 122MB of text) from
@@ -757,4 +757,4 @@ TEST(ghash, MultiRandIntMurmur2a200000)
   multi_small_ghash_tests(ghash, "MultiSmall RandIntGHash - Murmur2a - 200000", 200000);
 }
 
-}  // namespace blender
+}  // namespace blinder

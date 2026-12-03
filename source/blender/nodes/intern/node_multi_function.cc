@@ -10,7 +10,7 @@
 
 #include "BKE_node_runtime.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 NodeMultiFunctions::NodeMultiFunctions(const bNodeTree &tree,
                                        const std::shared_ptr<const bNodeTree> &shared_tree)
@@ -28,4 +28,4 @@ NodeMultiFunctions::NodeMultiFunctions(const bNodeTree &tree,
   }
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

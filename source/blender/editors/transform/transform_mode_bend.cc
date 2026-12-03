@@ -34,7 +34,7 @@
 
 #include "transform_mode.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform (Bend) Custom Data
@@ -346,4 +346,4 @@ TransModeInfo TransMode_bend = {
     /*status_fn*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

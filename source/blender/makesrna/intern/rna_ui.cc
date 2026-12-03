@@ -28,7 +28,7 @@
 #include "WM_toolsystem.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* see WM_types.hh */
 using wmOpCallContext = wm::OpCallContext;
@@ -57,7 +57,7 @@ const EnumPropertyItem rna_enum_uilist_layout_type_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -80,7 +80,7 @@ const EnumPropertyItem rna_enum_uilist_layout_type_items[] = {
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 using ui::Layout;
 
@@ -1533,11 +1533,11 @@ static void rna_FileHandler_label_with_extensions(const char *idname, char *resu
               FH_MAX_FILE_EXTENSIONS_STR + OP_MAX_TYPENAME + 3);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else /* RNA_RUNTIME */
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_ui_layout(BlenderRNA *brna)
 {
@@ -2515,6 +2515,6 @@ void RNA_def_ui(BlenderRNA *brna)
   rna_def_ui_textbox_state(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* RNA_RUNTIME */

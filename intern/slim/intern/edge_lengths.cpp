@@ -36,7 +36,7 @@ inline void squared_edge_lengths(const Eigen::PlainObjectBase<DerivedV> &V,
   L.resize(m, 3);
 
   /* Loop over faces. */
-  using namespace blender;
+  using namespace blinder;
   threading::parallel_for(IndexRange(m), 1000, [&V, &F, &L](const IndexRange range) {
     for (const int i : range) {
       L(i, 0) = (V.row(F(i, 1)) - V.row(F(i, 2))).squaredNorm();

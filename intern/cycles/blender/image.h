@@ -18,8 +18,8 @@ CCL_NAMESPACE_BEGIN
 
 class BlenderImageLoader : public ImageLoader {
  public:
-  BlenderImageLoader(blender::Image *b_image,
-                     blender::ImageUser *b_iuser,
+  BlenderImageLoader(blinder::Image *b_image,
+                     blinder::ImageUser *b_iuser,
                      const int frame,
                      const int tile_number,
                      const bool is_preview_render);
@@ -33,8 +33,8 @@ class BlenderImageLoader : public ImageLoader {
 
   int get_tile_number() const override;
 
-  blender::Image *b_image;
-  blender::ImageUser b_iuser;
+  blinder::Image *b_image;
+  blinder::ImageUser b_iuser;
   bool free_cache;
   uint64_t cached_update_count;
 };

@@ -19,7 +19,7 @@
 #include "BKE_multires.hh"
 #include "BKE_subdiv_eval.hh"
 
-namespace blender {
+namespace blinder {
 
 void multires_reshape_apply_base_update_mesh_coords(MultiresReshapeContext *reshape_context)
 {
@@ -170,4 +170,4 @@ void multires_reshape_apply_base_refine_from_deform(MultiresReshapeContext *resh
       reshape_context->subdiv, reshape_context->base_mesh, deformed_verts);
 }
 
-}  // namespace blender
+}  // namespace blinder

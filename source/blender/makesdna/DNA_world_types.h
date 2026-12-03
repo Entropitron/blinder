@@ -14,7 +14,7 @@
 #include "DNA_ID.h"
 #include "DNA_defs.h"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct LightgroupMembership;
@@ -149,4 +149,4 @@ struct World {
   uint64_t last_update = 0;
 };
 
-}  // namespace blender
+}  // namespace blinder

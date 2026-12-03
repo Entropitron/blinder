@@ -19,7 +19,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* local flag define */
 #define DUPE_INPUT 1 /* input from operator */
@@ -744,4 +744,4 @@ void bmo_spin_exec(BMesh *bm, BMOperator *op)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

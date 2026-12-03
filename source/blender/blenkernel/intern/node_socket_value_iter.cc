@@ -18,7 +18,7 @@
 #include "NOD_geometry_nodes_closure.hh"
 #include "NOD_geometry_nodes_list.hh"
 
-namespace blender::bke::socket_value_visitor {
+namespace blinder::bke::socket_value_visitor {
 
 class RecursiveVisitor {
   const VisitParams &params_;
@@ -442,4 +442,4 @@ void check_recursive(const GeometrySet &value, const VisitParams &params)
   visitor.check_GeometrySet(value);
 }
 
-}  // namespace blender::bke::socket_value_visitor
+}  // namespace blinder::bke::socket_value_visitor

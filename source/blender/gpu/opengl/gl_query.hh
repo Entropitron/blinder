@@ -14,7 +14,7 @@
 
 #include <epoxy/gl.h>
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class GLQueryPool : public QueryPool {
  private:
@@ -53,4 +53,4 @@ static inline GLenum to_gl(GPUQueryType type)
   return GL_SAMPLES_PASSED;
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

@@ -36,7 +36,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* IDPropertyTemplate is a union in DNA_ID.h */
 
@@ -1237,7 +1237,7 @@ IDProperty *IDP_New(const char type,
   return prop;
 }
 
-IDProperty *IDP_NewInt(const int value, const blender::StringRef name, const eIDPropertyFlag flags)
+IDProperty *IDP_NewInt(const int value, const blinder::StringRef name, const eIDPropertyFlag flags)
 {
   IDPropertyTemplate prop_template{0};
   prop_template.i = value;
@@ -2328,4 +2328,4 @@ const IDProperty *_IDP_assert_type_mask(const IDProperty *prop, const int ty_mas
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

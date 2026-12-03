@@ -13,13 +13,13 @@
 
 /* Fwd.
  */
-namespace blender {
+namespace blinder {
 
 template<typename T> class Span;
 
-}  // namespace blender
+}  // namespace blinder
 
-namespace blender::tests {
+namespace blinder::tests {
 
 /* These strings are passed on the CLI with the --test-asset-dir and --test-release-dir arguments.
  * The arguments are added automatically when invoking tests via `ctest`. */
@@ -29,7 +29,7 @@ const std::string &flags_test_release_dir(); /* bin/{blender version} in the bui
 /* Returns true if the `BLENDER_TEST_IGNORE_BLOCKLIST` environment variable is set. */
 bool should_ignore_blocklist(bool is_all_gpu_vendors);
 
-}  // namespace blender::tests
+}  // namespace blinder::tests
 
 #define EXPECT_V2_NEAR(a, b, eps) \
   { \
@@ -147,7 +147,7 @@ inline void EXPECT_EQ_VECTOR(const std::vector<T> &expected, const std::vector<T
 }
 
 template<typename T>
-inline void EXPECT_EQ_SPAN(const blender::Span<T> expected, const blender::Span<T> actual)
+inline void EXPECT_EQ_SPAN(const blinder::Span<T> expected, const blinder::Span<T> actual)
 {
   EXPECT_EQ(expected.size(), actual.size());
   if (expected.size() == actual.size()) {
@@ -158,8 +158,8 @@ inline void EXPECT_EQ_SPAN(const blender::Span<T> expected, const blender::Span<
 }
 
 template<typename T, typename U>
-inline void EXPECT_NEAR_SPAN(const blender::Span<T> expected,
-                             const blender::Span<T> actual,
+inline void EXPECT_NEAR_SPAN(const blinder::Span<T> expected,
+                             const blinder::Span<T> actual,
                              const U tolerance)
 {
   EXPECT_EQ(expected.size(), actual.size());

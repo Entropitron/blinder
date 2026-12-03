@@ -37,7 +37,7 @@
 #include "node_geometry_util.hh"
 #include "shader/node_shader_util.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_evaluate_closure_cc {
 
@@ -286,7 +286,7 @@ static void node_blend_read(bNodeTree & /*tree*/, bNode &node, BlendDataReader &
 }
 
 #ifdef WITH_COMPOSITOR
-using namespace blender::compositor;
+using namespace blinder::compositor;
 
 class EvaluateClosureOperation : public NodeOperation {
  public:
@@ -627,4 +627,4 @@ const bNodeSocket *evaluate_closure_node_internally_linked_input(const bNodeSock
 }
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

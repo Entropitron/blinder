@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender::dna {
+namespace blinder::dna {
 
 /**
  * Each DNA struct has an integer identifier which is unique within a specific Blender build, but
@@ -22,4 +22,4 @@ template<typename T> int sdna_struct_id_get();
  */
 int sdna_struct_id_get_max();
 
-}  // namespace blender::dna
+}  // namespace blinder::dna

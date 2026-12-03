@@ -22,7 +22,7 @@
 #include "intern/node/deg_node_operation.hh"
 #include "intern/node/deg_node_time.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ************************ DEG TRAVERSAL ********************* */
 
@@ -444,4 +444,4 @@ bool DEG_scene_component_depends_on_time(const Depsgraph &depsgraph,
       reinterpret_cast<const deg::Depsgraph &>(depsgraph), scene, component_type);
 }
 
-}  // namespace blender
+}  // namespace blinder

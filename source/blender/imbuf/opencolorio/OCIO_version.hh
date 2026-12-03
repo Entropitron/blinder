@@ -4,7 +4,7 @@
 
 #pragma once
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 struct Version {
   int major = 0;
@@ -18,4 +18,4 @@ struct Version {
  */
 Version get_version();
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

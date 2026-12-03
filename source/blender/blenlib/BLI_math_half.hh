@@ -11,7 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace blender::math {
+namespace blinder::math {
 
 /**
  * Float (FP32) <-> Half (FP16) conversion functions.
@@ -54,4 +54,4 @@ void float_to_half_clamp_array(
 void float_to_half_make_finite_array(const float *src, uint16_t *dst, size_t length);
 void half_to_float_array(const uint16_t *src, float *dst, size_t length);
 
-}  // namespace blender::math
+}  // namespace blinder::math

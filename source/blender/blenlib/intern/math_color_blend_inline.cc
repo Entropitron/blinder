@@ -15,7 +15,7 @@
 #include "BLI_math_color_c.hh"
 #include "BLI_math_vector_c.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifndef __MATH_COLOR_BLEND_INLINE_C__
 #  define __MATH_COLOR_BLEND_INLINE_C__
@@ -1136,4 +1136,4 @@ MINLINE void blend_color_interpolate_float(float dst[4],
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -35,7 +35,7 @@
 #include "DNA_vec_types.h"
 #include "DNA_view3d_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct Brush;
@@ -3078,4 +3078,4 @@ extern const char *RE_engine_id_BLENDER_EEVEE_NEXT;
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

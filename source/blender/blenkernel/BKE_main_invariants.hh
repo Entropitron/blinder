@@ -11,7 +11,7 @@
 #include "BLI_span.hh"
 #include <optional>
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct ID;
@@ -49,4 +49,4 @@ void BKE_main_ensure_invariants(Main &bmain,
  */
 void BKE_main_ensure_invariants(Main &bmain, ID &modified_id);
 
-}  // namespace blender
+}  // namespace blinder

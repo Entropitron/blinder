@@ -22,7 +22,7 @@
 
 #include "gpu_platform_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name GPUPlatformGlobal
@@ -122,7 +122,7 @@ void GPUPlatformGlobal::clear()
 /** \name C-API
  * \{ */
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 GPUSupportLevel GPU_platform_support_level()
 {
@@ -254,4 +254,4 @@ GPUIntelGpuArch GPU_platform_get_intel_arch(uint32_t device_id)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

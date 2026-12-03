@@ -1036,7 +1036,7 @@ if(WITH_BLINDER)
         "extern const char datatoc_${svg}_svg[]\;\n"
       )
       list(APPEND SVG_CONTENTS_C
-        "case blender::ICON_${svg_name_upper}: return datatoc_${svg}_svg\;\n"
+        "case blinder::ICON_${svg_name_upper}: return datatoc_${svg}_svg\;\n"
       )
     endforeach()
     unset(svg_name_upper)

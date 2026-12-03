@@ -19,7 +19,7 @@
 
 #include "UI_interface_c.hh"  // IWYU pragma: export
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::eval_log {
 struct GeometryAttributeInfo;
@@ -293,4 +293,4 @@ AbstractTreeView *block_add_view(Block &block,
 void alert(bContext *C, StringRef title, StringRef message, AlertIcon icon, bool compact);
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

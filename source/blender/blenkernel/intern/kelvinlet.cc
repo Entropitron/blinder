@@ -10,7 +10,7 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_math_vector_c.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Regularized Kelvinlets: Sculpting Brushes based on Fundamental Solutions of Elasticity
  * Pixar Technical Memo #17-03 */
@@ -203,4 +203,4 @@ void BKE_kelvinlet_twist(float radius_elem_disp[3],
       kelvinlet_twist, radius_elem_disp, elem_orig_co, brush_location, surface_normal, params);
 }
 
-}  // namespace blender
+}  // namespace blinder

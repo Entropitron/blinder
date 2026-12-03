@@ -32,7 +32,7 @@
 
 #include "view3d_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Armature Spline Gizmo
@@ -230,4 +230,4 @@ void VIEW3D_GGT_armature_spline(wmGizmoGroupType *gzgt)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

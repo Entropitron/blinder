@@ -47,7 +47,7 @@
 
 #include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 using nodes::NodeDeclaration;
 
@@ -366,7 +366,7 @@ static Vector<NodeLinkItem> ui_node_link_items(NodeLinkArg *arg,
     }
   }
   else if (arg->node_type->declare != nullptr) {
-    using namespace blender::nodes;
+    using namespace blinder::nodes;
 
     r_node_decl.emplace(NodeDeclaration());
     nodes::build_node_declaration(*arg->node_type, *r_node_decl, nullptr, nullptr);
@@ -663,7 +663,7 @@ static void ui_template_node_link_menu(bContext *C, ui::Layout *layout, void *bu
 void uiTemplateNodeLink(
     ui::Layout *layout, bContext *C, bNodeTree *ntree, bNode *node, bNodeSocket *input)
 {
-  using namespace blender::ed::space_node;
+  using namespace blinder::ed::space_node;
 
   layout->active_set(!input->is_inactive());
 
@@ -1010,7 +1010,7 @@ static void ui_node_draw_input(ui::Layout &layout,
 void uiTemplateNodeView(
     ui::Layout *layout, bContext *C, bNodeTree *ntree, bNode *node, bNodeSocket *input)
 {
-  using namespace blender::ed::space_node;
+  using namespace blinder::ed::space_node;
 
   if (!ntree) {
     return;
@@ -1030,4 +1030,4 @@ void uiTemplateNodeView(
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

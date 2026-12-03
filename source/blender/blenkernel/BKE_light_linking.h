@@ -12,7 +12,7 @@
 
 #include "DNA_collection_types.h" /* eCollectionLightLinkingState */
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Main;
@@ -170,4 +170,4 @@ void BKE_light_linking_select_receivers_of_emitter(const Main &bmain,
                                                    struct Object *emitter,
                                                    LightLinkingType link_type);
 
-}  // namespace blender
+}  // namespace blinder

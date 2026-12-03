@@ -12,7 +12,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Retrieve the custom data offsets for the UV map.
@@ -91,4 +91,4 @@ bool BM_face_uv_point_inside_test(const BMFace *f,
                                   const float co[2],
                                   int cd_loop_uv_offset) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
 
-}  // namespace blender
+}  // namespace blinder

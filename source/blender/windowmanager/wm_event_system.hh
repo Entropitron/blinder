@@ -10,7 +10,7 @@
 
 #include "WM_api.hh"
 struct GHOST_TabletData;
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct bToolRef;
@@ -219,4 +219,4 @@ wm::OpCallContext wm_drop_operator_context_get(const wmDropBox *drop);
  */
 void wm_drags_draw(bContext *C, wmWindow *win);
 
-}  // namespace blender
+}  // namespace blinder

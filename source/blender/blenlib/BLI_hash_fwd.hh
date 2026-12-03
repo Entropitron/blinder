@@ -10,9 +10,9 @@
 
 #include <cstdint>
 
-namespace blender {
+namespace blinder {
 
 template<typename T, typename... Args>
 constexpr uint64_t get_default_hash(const T &v, const Args &...args);
 
-}  // namespace blender
+}  // namespace blinder

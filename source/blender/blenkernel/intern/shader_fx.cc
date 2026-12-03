@@ -29,7 +29,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 static ShaderFxTypeInfo *shader_fx_types[NUM_SHADER_FX_TYPES] = {nullptr};
 
@@ -295,4 +295,4 @@ void BKE_shaderfx_blend_read_data(BlendDataReader *reader, ListBaseT<ShaderFxDat
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

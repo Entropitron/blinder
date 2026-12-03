@@ -46,7 +46,7 @@
 
 #include "data_transfer_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 bDeformGroup *BKE_object_defgroup_new(Object *ob, const StringRef name)
 {
@@ -1848,4 +1848,4 @@ MDeformVert mix_deform_verts(const Span<MDeformVert> src,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

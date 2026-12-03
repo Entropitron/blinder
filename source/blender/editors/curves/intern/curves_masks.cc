@@ -13,7 +13,7 @@
 
 #include "ED_curves.hh"
 
-namespace blender::ed::curves {
+namespace blinder::ed::curves {
 
 IndexMask end_points(const bke::CurvesGeometry &curves,
                      const IndexMask &curves_mask,
@@ -45,4 +45,4 @@ IndexMask end_points(const bke::CurvesGeometry &curves,
   return end_points(curves, curves.curves_range(), amount_start, amount_end, inverted, memory);
 }
 
-}  // namespace blender::ed::curves
+}  // namespace blinder::ed::curves

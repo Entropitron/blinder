@@ -8,7 +8,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct DynamicPaintCanvasSettings;
@@ -143,4 +143,4 @@ void dynamicPaint_outputSurfaceImage(struct DynamicPaintSurface *surface,
 #define DPAINT_WAVE_OBSTACLE 1
 #define DPAINT_WAVE_REFLECT_ONLY 2
 
-}  // namespace blender
+}  // namespace blinder

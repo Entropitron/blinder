@@ -13,7 +13,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BVHTree;
 struct DistProjectedAABBPrecalc;
@@ -365,4 +365,4 @@ inline void BLI_bvhtree_range_query_cpp(const BVHTree &tree,
       &fn);
 }
 
-}  // namespace blender
+}  // namespace blinder

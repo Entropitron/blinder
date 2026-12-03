@@ -15,7 +15,7 @@
 
 #include "BLT_translation.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 static Vector<std::unique_ptr<FileHandlerType>> &file_handlers_vector()
 {
@@ -218,4 +218,4 @@ std::optional<std::string> FileHandlerType::filter_glob_from_extensions() const
   return filter_glob;
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

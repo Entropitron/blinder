@@ -9,7 +9,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 namespace {
 
 TEST(vector, DefaultConstructor)
@@ -1022,4 +1022,4 @@ TEST(vector, ReleaseAllocated)
 }
 
 }  // namespace
-}  // namespace blender::tests
+}  // namespace blinder::tests

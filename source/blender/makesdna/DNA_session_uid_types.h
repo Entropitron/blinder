@@ -10,7 +10,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Is a structure because of the following considerations:
@@ -49,9 +49,9 @@ constexpr SessionUID SESSION_UID_NONE = {0};
 
 inline bool SessionUID::is_generated() const
 {
-  return *this != blender::detail::SESSION_UID_NONE;
+  return *this != blinder::detail::SESSION_UID_NONE;
 }
 
 #endif
 
-}  // namespace blender
+}  // namespace blinder

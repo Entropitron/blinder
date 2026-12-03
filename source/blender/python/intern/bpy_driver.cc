@@ -35,7 +35,7 @@
 
 #include "BPY_extern.hh"
 
-namespace blender {
+namespace blinder {
 
 #define USE_RNA_AS_PYOBJECT
 
@@ -576,4 +576,4 @@ float BPY_driver_exec(PathResolvedRNA *anim_rna,
   return float(result);
 }
 
-}  // namespace blender
+}  // namespace blinder

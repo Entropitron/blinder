@@ -20,7 +20,7 @@
 
 #include "UI_interface_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct bContextStore;
@@ -724,9 +724,9 @@ struct Layout : public Item, NonCopyable, NonMovable {
    * Adds a RNA property item, and sets a custom menu to expose its value.
    */
   void prop_with_menu(PointerRNA *ptr,
-                      blender::StringRefNull propname,
+                      blinder::StringRefNull propname,
                       eUI_Item_Flag flag,
-                      std::optional<blender::StringRefNull> name,
+                      std::optional<blinder::StringRefNull> name,
                       int icon,
                       const char *menu_type);
   /**
@@ -1078,4 +1078,4 @@ Layout *uiItemsAlertBox(Block *block,
 Layout *uiItemsAlertBox(Block *block, const int size, const AlertIcon icon);
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

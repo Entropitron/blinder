@@ -19,7 +19,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMLoop;
 struct BMPartialUpdate;
@@ -139,4 +139,4 @@ Span<float3> BKE_editmesh_vert_coords_when_deformed(Depsgraph *depsgraph,
 
 void BKE_editmesh_lnorspace_update(BMesh *bm);
 
-}  // namespace blender
+}  // namespace blinder

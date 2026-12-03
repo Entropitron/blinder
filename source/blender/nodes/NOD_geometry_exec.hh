@@ -32,7 +32,7 @@
 #include "NOD_geometry_nodes_values.hh"
 #include "NOD_menu_value.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 using bke::AttrDomain;
 using bke::AttributeAccessor;
@@ -379,4 +379,4 @@ class GeoNodeExecParams {
   }
 };
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

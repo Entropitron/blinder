@@ -11,7 +11,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BArrayState;
 struct BArrayStore;
@@ -128,4 +128,4 @@ void BLI_array_store_rle_decode(const uint8_t *data_enc,
                                 void *data_dec_v,
                                 const size_t data_dec_len);
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /* Keep for 'Camera' versioning. */
 /** Properties for DOF effect. */
@@ -24,4 +24,4 @@ struct GPUDOFSettings {
   int high_quality = 0;
 };
 
-}  // namespace blender
+}  // namespace blinder

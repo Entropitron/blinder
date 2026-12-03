@@ -17,7 +17,7 @@
 
 #include <string>
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 struct LibIDMainSortTestContext {
   Main *bmain = nullptr;
@@ -803,4 +803,4 @@ TEST_F(LibIDMakeLocalTest, brush)
   EXPECT_EQ(br_a->newid->us, 1);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

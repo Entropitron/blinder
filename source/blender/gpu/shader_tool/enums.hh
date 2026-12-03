@@ -11,7 +11,7 @@
 
 #include "lexit/lexit.hh"
 
-namespace blender::gpu::shader {
+namespace blinder::gpu::shader {
 
 enum class Language {
   UNKNOWN = 0,
@@ -34,7 +34,7 @@ enum class Language {
 
 }
 
-namespace blender::gpu::shader::parser {
+namespace blinder::gpu::shader::parser {
 
 using namespace lexit;
 
@@ -76,4 +76,4 @@ enum class ScopeType : char {
   Square = Subscript,
 };
 
-}  // namespace blender::gpu::shader::parser
+}  // namespace blinder::gpu::shader::parser

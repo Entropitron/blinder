@@ -10,7 +10,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 extern const uchar BLI_noise_hash_uchar_512[512]; /* Quiet warning. */
 
@@ -135,4 +135,4 @@ float BLI_noise_cell(float x, float y, float z);
  */
 void BLI_noise_cell_v3(float x, float y, float z, float r_ca[3]);
 
-}  // namespace blender
+}  // namespace blinder

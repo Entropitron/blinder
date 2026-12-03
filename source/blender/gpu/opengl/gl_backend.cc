@@ -33,7 +33,7 @@
 
 #include "gl_backend.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"gpu.opengl"};
 
@@ -867,4 +867,4 @@ void GLBackend::log_workarounds()
 /** \} */
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

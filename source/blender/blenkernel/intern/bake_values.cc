@@ -39,7 +39,7 @@
 #include "NOD_geometry_nodes_list.hh"
 #include "NOD_geometry_nodes_values.hh"
 
-namespace blender::bke::bake {
+namespace blinder::bke::bake {
 
 /**
  * Anonymous attributes are renamed before they are written to the bake. This simplifies the names
@@ -721,4 +721,4 @@ Vector<SocketValueVariant> BakeValues::to_runtime_values(const Span<OutputKey> k
   return output_values;
 }
 
-}  // namespace blender::bke::bake
+}  // namespace blinder::bke::bake

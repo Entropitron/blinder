@@ -25,7 +25,7 @@
 
 #include "io_utils.hh"
 
-namespace blender::ed::io {
+namespace blinder::ed::io {
 
 wmOperatorStatus filesel_drop_import_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
 {
@@ -137,4 +137,4 @@ void paths_to_operator_properties(PointerRNA *ptr, const Span<std::string> paths
   }
 }
 
-}  // namespace blender::ed::io
+}  // namespace blinder::ed::io

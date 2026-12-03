@@ -25,7 +25,7 @@
 
 #endif
 
-namespace blender {
+namespace blinder {
 
 double BLI_time_now_seconds()
 {
@@ -105,4 +105,4 @@ void BLI_time_sleep_precise_us(int us)
 
 #endif
 
-}  // namespace blender
+}  // namespace blinder

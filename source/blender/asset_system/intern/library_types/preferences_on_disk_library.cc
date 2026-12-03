@@ -16,7 +16,7 @@
 #include "common.hh"
 #include "preferences_on_disk_library.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 PreferencesOnDiskAssetLibrary::PreferencesOnDiskAssetLibrary(
     const bUserAssetLibrary &user_asset_library)
@@ -82,4 +82,4 @@ bool PreferencesOnDiskAssetLibrary::is_enabled() const
   return BKE_preferences_asset_library_is_available(&U, library_definition);
 }
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

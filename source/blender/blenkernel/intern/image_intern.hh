@@ -10,7 +10,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct Image;
 struct ImBuf;
@@ -35,4 +35,4 @@ struct ImageCacheKey {
 /** Insert image buffer into image cache. */
 void imagecache_put(Image *image, ImageCacheKey key, ImBuf *ibuf);
 
-}  // namespace blender
+}  // namespace blinder

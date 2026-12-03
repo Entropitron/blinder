@@ -35,7 +35,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Only allow non-managed icons to be removed (by Python for eg).
@@ -671,4 +671,4 @@ int BKE_icon_ensure_studio_light(StudioLight *sl, int id_type)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

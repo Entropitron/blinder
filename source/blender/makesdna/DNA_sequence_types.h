@@ -25,7 +25,7 @@
 
 #include <optional>
 
-namespace blender {
+namespace blinder {
 
 struct MovieClip;
 struct Scene;
@@ -962,7 +962,7 @@ struct StripModifierData {
 
   struct IDProperty *system_properties = nullptr;
 
-  blender::seq::StripModifierDataRuntime *runtime = nullptr;
+  blinder::seq::StripModifierDataRuntime *runtime = nullptr;
 
 #ifdef __cplusplus
   bool is_type_sound() const;
@@ -1060,4 +1060,4 @@ struct EchoModifierData {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

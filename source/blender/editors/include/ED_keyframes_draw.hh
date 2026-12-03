@@ -15,7 +15,7 @@
 #include "ED_anim_api.hh"
 #include "ED_keyframes_keylist.hh"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct ChannelDrawList;
@@ -160,4 +160,4 @@ void ED_channel_list_flush(ChannelDrawList *channel_list, View2D *v2d);
 
 void ED_channel_list_free(ChannelDrawList *channel_list);
 
-}  // namespace blender
+}  // namespace blinder

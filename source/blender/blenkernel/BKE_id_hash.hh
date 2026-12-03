@@ -16,7 +16,7 @@
 
 #include "DNA_ID.h"
 
-namespace blender::bke::id_hash {
+namespace blinder::bke::id_hash {
 
 /**
  * The hash of all the root IDs and their dependencies.
@@ -56,4 +56,4 @@ IDHashResult compute_linked_id_deep_hashes(const Main &bmain, Span<const ID *> r
 /** Utility to convert the hash into a readable string. */
 std::string id_hash_to_hex(const IDHash &hash);
 
-}  // namespace blender::bke::id_hash
+}  // namespace blinder::bke::id_hash

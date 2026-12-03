@@ -25,7 +25,7 @@
 
 #include "DEG_depsgraph.hh"
 
-namespace blender::bke::bake {
+namespace blinder::bke::bake {
 
 static Vector<NodesModifierBakeFile> pack_files_from_directory(const StringRefNull directory,
                                                                ReportList *reports)
@@ -270,4 +270,4 @@ UnpackGeometryNodesBakeResult unpack_geometry_nodes_bake(Main &bmain,
   return UnpackGeometryNodesBakeResult::Error;
 }
 
-}  // namespace blender::bke::bake
+}  // namespace blinder::bke::bake

@@ -10,7 +10,7 @@
 
 #include "BKE_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * Join each selected curve's end point with another curve's start point to form a single curve.
@@ -24,4 +24,4 @@ bke::CurvesGeometry curves_merge_endpoints(const bke::CurvesGeometry &src_curves
                                            Span<bool> flip_direction,
                                            const bke::AttributeFilter &attribute_filter);
 
-};  // namespace blender::geometry
+};  // namespace blinder::geometry

@@ -18,7 +18,7 @@
 #include "gl_index_buffer.hh"
 #include "gl_vertex_buffer.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class GLContext;
 class GLShaderInterface;
@@ -111,4 +111,4 @@ class GLBatch : public Batch {
   MEM_CXX_CLASS_ALLOC_FUNCS("GLBatch");
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

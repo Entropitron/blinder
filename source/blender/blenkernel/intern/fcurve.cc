@@ -52,7 +52,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 #define SMALL -1.0e-10
 #define SELECT 1
@@ -2746,4 +2746,4 @@ void BKE_fcurve_blend_read_data_listbase(BlendDataReader *reader, ListBaseT<FCur
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

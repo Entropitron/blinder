@@ -21,7 +21,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::animrig::nla::tests {
+namespace blinder::animrig::nla::tests {
 
 class NLASlottedActionTest : public bke::BlenderGTestBase {
  public:
@@ -157,4 +157,4 @@ TEST_F(NLASlottedActionTest, assign_slot_to_multiple_strips)
   EXPECT_FALSE(slot.runtime_users().contains(&cube->id));
 }
 
-}  // namespace blender::animrig::nla::tests
+}  // namespace blinder::animrig::nla::tests

@@ -14,7 +14,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 struct ARegion;
 struct TextboxState;
 
@@ -63,4 +63,4 @@ TextboxState *textbox_ensure_state(ARegion *region,
                                    const int initial_visible_lines = 3);
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

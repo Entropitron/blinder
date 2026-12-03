@@ -22,7 +22,7 @@
 
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector.hh"
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 #define SUPPORTS_RAY_QUERY() \
   if (!GPU_ray_query_support()) { \
@@ -520,4 +520,4 @@ static void test_ray_tracing_instance_custom_index()
 }
 GPU_TEST(ray_tracing_instance_custom_index)
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

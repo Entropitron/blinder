@@ -21,7 +21,7 @@
 
 #include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct BrushColorJitterSettings;
@@ -1144,4 +1144,4 @@ void apply_eval_grease_pencil_data(const GreasePencil &eval_grease_pencil,
 bool remove_fill_guides(bke::CurvesGeometry &curves);
 
 }  // namespace ed::greasepencil
-}  // namespace blender
+}  // namespace blinder

@@ -23,9 +23,9 @@
 
 #include "gpu_state_private.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 #define SET_STATE(_prefix, _state, _value) \
   do { \
@@ -362,4 +362,4 @@ StateManager::StateManager()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

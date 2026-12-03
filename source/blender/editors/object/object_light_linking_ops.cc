@@ -26,7 +26,7 @@
 #include "RNA_define.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* -------------------------------------------------------------------- */
 /** \name Create New Light Linking Receiver/Blocker Collection Operators
@@ -297,4 +297,4 @@ void OBJECT_OT_light_linking_unlink_from_collection(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

@@ -47,7 +47,7 @@
 #    include "BLI_fileops.hh"
 #  endif
 
-namespace blender::meshintersect {
+namespace blinder::meshintersect {
 
 #  ifdef PERFDEBUG
 static void perfdata_init();
@@ -3130,6 +3130,6 @@ static void dump_perfdata()
 }
 #  endif
 
-}  // namespace blender::meshintersect
+}  // namespace blinder::meshintersect
 
 #endif  // WITH_GMP

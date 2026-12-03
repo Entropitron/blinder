@@ -12,7 +12,7 @@
 
 #include "draw_subdivision.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static Span<float3> get_vert_normals(const MeshRenderData &mr)
 {
@@ -290,4 +290,4 @@ gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
   return lnor;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

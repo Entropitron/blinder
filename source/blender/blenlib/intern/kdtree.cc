@@ -29,7 +29,7 @@
 #include "BLI_task.hh"
 #include "BLI_threads.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Build Tuning
@@ -904,4 +904,4 @@ template int calc_duplicates(const KDTreeNew<float3> &,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

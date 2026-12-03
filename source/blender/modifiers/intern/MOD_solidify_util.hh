@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 struct ModifierData;
@@ -26,4 +26,4 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
                                           const ModifierEvalContext *ctx,
                                           Mesh *mesh);
 
-}  // namespace blender
+}  // namespace blinder

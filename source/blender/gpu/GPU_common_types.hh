@@ -12,7 +12,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Describes the load operation of a frame-buffer attachment at the start of a render pass.
@@ -289,4 +289,4 @@ struct CompilationConstant {
 };
 
 }  // namespace gpu::shader
-}  // namespace blender
+}  // namespace blinder

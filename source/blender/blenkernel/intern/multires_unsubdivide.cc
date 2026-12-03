@@ -32,7 +32,7 @@
 #include "multires_reshape.hh"
 #include "multires_unsubdivide.hh"
 
-namespace blender {
+namespace blinder {
 
 /* This is done in the following steps:
  *
@@ -1354,4 +1354,4 @@ void multiresModifier_unsubdivide_report_if_needed(const MultiresUnsubdivideInfo
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

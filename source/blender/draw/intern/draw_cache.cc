@@ -69,7 +69,7 @@
 /** \name Common
  * \{ */
 
-namespace blender::draw {
+namespace blinder::draw {
 
 void DRW_vertbuf_create_wiredata(gpu::VertBuf *vbo, const int vert_len)
 {
@@ -652,4 +652,4 @@ void DRW_cdlayer_attr_aliases_add(GPUVertFormat *format,
   }
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

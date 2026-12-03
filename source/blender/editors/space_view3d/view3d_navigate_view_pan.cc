@@ -15,7 +15,7 @@
 
 #include "view3d_navigate.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name View Pan Operator
@@ -98,4 +98,4 @@ const ViewOpsType ViewOpsType_pan = {
     /*apply_fn*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -6,7 +6,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bli
@@ -43,4 +43,4 @@ void BLI_timer_free();
  * is properly configured for the new file. */
 void BLI_timer_on_file_load();
 
-}  // namespace blender
+}  // namespace blinder

@@ -26,7 +26,7 @@
 #include "intern/depsgraph_relation.hh"
 #include "intern/node/deg_node.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 DriverDescriptor::DriverDescriptor(PointerRNA *id_ptr, FCurve *fcu)
     : id_ptr_(id_ptr),
@@ -270,4 +270,4 @@ bool data_path_maybe_shared(const ID &id, const StringRef data_path)
   return true;
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

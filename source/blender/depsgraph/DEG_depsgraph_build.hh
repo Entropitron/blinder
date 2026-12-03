@@ -16,7 +16,7 @@
 
 /* Dependency Graph */
 
-namespace blender {
+namespace blinder {
 
 /* ------------------------------------------------ */
 
@@ -191,4 +191,4 @@ bool DEG_object_has_geometry_component(Object *object);
 
 /* ************************************************ */
 
-}  // namespace blender
+}  // namespace blinder

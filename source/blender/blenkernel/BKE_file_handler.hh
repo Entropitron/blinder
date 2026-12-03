@@ -14,7 +14,7 @@
 
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 
@@ -98,4 +98,4 @@ Vector<FileHandlerType *> file_handlers_poll_file_drop(const bContext *C,
                                                        const Span<std::string> paths);
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

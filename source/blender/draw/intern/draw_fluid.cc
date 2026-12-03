@@ -32,7 +32,7 @@
 #  include "manta_fluid_API.h"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Private API
@@ -585,7 +585,7 @@ void DRW_smoke_begin_sync(DRWData *drw_data)
   if (drw_data->smoke_textures.is_empty()) {
     return;
   }
-  /* See workaround at blender::eevee::Instance::render_sample
+  /* See workaround at blinder::eevee::Instance::render_sample
    * Calling exit here as sync can happen multiple times when shaders are still being compiled
    * during image rendering. */
   DRW_smoke_exit(drw_data);
@@ -607,4 +607,4 @@ void DRW_smoke_exit(DRWData *drw_data)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -55,7 +55,7 @@
 
 #include "uvedit_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ********************** smart stitch operator *********************** */
 
@@ -138,7 +138,7 @@ struct UvEdge {
  */
 struct StitchStateOrigBounds {
   /** Track which islands have selected faces, indexed by this object's island index. */
-  blender::Vector<bool> island_has_selected;
+  blinder::Vector<bool> island_has_selected;
 };
 
 /* stitch state object */
@@ -2953,4 +2953,4 @@ void UV_OT_stitch(wmOperatorType *ot)
   RNA_def_property_flag(prop, PROP_HIDDEN);
 }
 
-}  // namespace blender
+}  // namespace blinder

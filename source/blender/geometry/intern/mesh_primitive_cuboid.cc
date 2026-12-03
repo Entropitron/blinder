@@ -11,7 +11,7 @@
 
 #include "GEO_mesh_primitive_cuboid.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 struct CuboidConfig {
   float3 size;
@@ -407,4 +407,4 @@ Mesh *create_cuboid_mesh(const float3 &size,
   return create_cuboid_mesh(size, verts_x, verts_y, verts_z, {});
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

@@ -13,7 +13,7 @@
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
 
-namespace blender::nodes::node_fn_axes_to_rotation_cc {
+namespace blinder::nodes::node_fn_axes_to_rotation_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -239,4 +239,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_fn_axes_to_rotation_cc
+}  // namespace blinder::nodes::node_fn_axes_to_rotation_cc

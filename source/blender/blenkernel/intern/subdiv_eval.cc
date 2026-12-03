@@ -30,7 +30,7 @@
  * Helper functions.
  */
 
-namespace blender::bke::subdiv {
+namespace blinder::bke::subdiv {
 
 #ifdef WITH_OPENSUBDIV
 
@@ -397,4 +397,4 @@ float3 eval_final_point(Subdiv *subdiv, const int ptex_face_index, const float u
   return r_P;
 }
 
-}  // namespace blender::bke::subdiv
+}  // namespace blinder::bke::subdiv

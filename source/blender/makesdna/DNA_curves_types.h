@@ -15,7 +15,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 class CurvesGeometry;
@@ -251,4 +251,4 @@ struct Curves {
 /* Only one material supported currently. */
 #define CURVES_MATERIAL_NR 1
 
-}  // namespace blender
+}  // namespace blinder

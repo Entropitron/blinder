@@ -22,7 +22,7 @@
 
 #include "ANIM_keyframing.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Own includes. */
 
@@ -339,4 +339,4 @@ void WM_gizmo_target_property_anim_autokey(bContext *C,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

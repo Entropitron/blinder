@@ -14,7 +14,7 @@
 #include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
 
-namespace blender::nodes::partial_eval {
+namespace blinder::nodes::partial_eval {
 
 bool is_supported_value_node(const bNode &node)
 {
@@ -429,4 +429,4 @@ UpstreamEvalTargets eval_upstream(
   return eval_targets;
 }
 
-}  // namespace blender::nodes::partial_eval
+}  // namespace blinder::nodes::partial_eval

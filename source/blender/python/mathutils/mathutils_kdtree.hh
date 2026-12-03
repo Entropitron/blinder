@@ -10,10 +10,10 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 PyMODINIT_FUNC PyInit_mathutils_kdtree();
 
 extern PyTypeObject PyKDTree_Type;
 
-}  // namespace blender
+}  // namespace blinder

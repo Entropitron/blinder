@@ -12,7 +12,7 @@
 
 #include "BLI_math_vector_c.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Dial {
   /* center of the dial */
@@ -96,4 +96,4 @@ float BLI_dial_angle(Dial *dial, const float current_position[2])
   return dial->last_angle;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -6,7 +6,7 @@
 
 #include "libocio/libocio_config.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 std::unique_ptr<Config> Config::create_from_environment()
 {
@@ -18,4 +18,4 @@ std::unique_ptr<Config> Config::create_fallback()
   return LibOCIOConfig::create_fallback();
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

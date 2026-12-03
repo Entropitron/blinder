@@ -8,11 +8,11 @@
 
 #pragma once
 
-namespace blender::deg {
+namespace blinder::deg {
 
 struct Depsgraph;
 
 /* Aggregate operation timings to overall component and ID nodes timing. */
 void deg_eval_stats_aggregate(Depsgraph *graph);
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

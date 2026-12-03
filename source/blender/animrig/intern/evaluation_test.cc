@@ -27,9 +27,9 @@
 
 #include "testing/testing.h"
 
-namespace blender::animrig::tests {
+namespace blinder::animrig::tests {
 
-using namespace blender::animrig::internal;
+using namespace blinder::animrig::internal;
 
 class AnimationEvaluationTest : public bke::BlenderGTestBase {
  protected:
@@ -367,4 +367,4 @@ TEST_F(AnimationEvaluationResultTest, prop_identifier_hashing)
   }
 }
 
-}  // namespace blender::animrig::tests
+}  // namespace blinder::animrig::tests

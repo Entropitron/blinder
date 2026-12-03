@@ -10,7 +10,7 @@
 
 #pragma once
 
-namespace blender::deg {
+namespace blinder::deg {
 
 struct Depsgraph;
 
@@ -24,4 +24,4 @@ void deg_graph_flush_updates(struct Depsgraph *graph);
  */
 void deg_graph_clear_tags(struct Depsgraph *graph);
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

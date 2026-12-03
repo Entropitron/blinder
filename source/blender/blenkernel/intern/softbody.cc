@@ -67,7 +67,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"physics.softbody"};
 
@@ -3655,4 +3655,4 @@ void sbObjectStep(Depsgraph *depsgraph,
   sbStoreLastFrame(depsgraph, ob, framenr);
 }
 
-}  // namespace blender
+}  // namespace blinder

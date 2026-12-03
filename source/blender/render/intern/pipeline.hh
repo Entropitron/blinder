@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct Render;
 struct RenderData;
@@ -18,4 +18,4 @@ struct RenderResult;
 RenderLayer *render_get_single_layer(Render *re, RenderResult *rr);
 void render_copy_renderdata(RenderData *to, const RenderData *from);
 
-}  // namespace blender
+}  // namespace blinder

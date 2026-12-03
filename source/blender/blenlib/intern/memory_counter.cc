@@ -8,7 +8,7 @@
 
 #include "BLI_memory_counter.hh"
 
-namespace blender::memory_counter {
+namespace blinder::memory_counter {
 
 MemoryCounter::MemoryCounter(MemoryCount &count) : count_(count) {}
 
@@ -46,4 +46,4 @@ void MemoryCount::reset()
   new (this) MemoryCount();
 }
 
-}  // namespace blender::memory_counter
+}  // namespace blinder::memory_counter

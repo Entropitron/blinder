@@ -49,7 +49,7 @@
 /* Own include. */
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 struct BoneInitData {
   EditBone *bone;
@@ -1800,4 +1800,4 @@ TransConvertTypeInfo TransConvertType_Pose = {
     /*special_aftertrans_update*/ special_aftertrans_update__pose,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

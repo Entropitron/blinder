@@ -47,7 +47,7 @@
 
 #include "MOD_ui_common.hh"
 
-namespace blender {
+namespace blinder {
 
 static Array<int, 0> *facepa_array(ExplodeModifierData *emd)
 {
@@ -1253,4 +1253,4 @@ ModifierTypeInfo modifierType_Explode = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

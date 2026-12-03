@@ -18,7 +18,7 @@
 #include "BKE_attribute_math.hh"
 #include "BKE_geometry_fields.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -181,4 +181,4 @@ class BaryWeightSampleFn : public mf::MultiFunction {
 
 }  // namespace bke::mesh_surface_sample
 
-}  // namespace blender
+}  // namespace blinder

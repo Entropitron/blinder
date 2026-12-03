@@ -10,7 +10,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Check of this #BMesh is valid,
@@ -20,4 +20,4 @@ namespace blender {
  */
 bool BM_mesh_is_valid(BMesh *bm);
 
-}  // namespace blender
+}  // namespace blinder

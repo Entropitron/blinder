@@ -19,7 +19,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define ELE_NEW 1
 #define ELE_CUT 2
@@ -96,4 +96,4 @@ void bmo_bisect_plane_exec(BMesh *bm, BMOperator *op)
       bm, op, op->slots_out, "geom_cut.out", BM_VERT | BM_EDGE, ELE_CUT);
 }
 
-}  // namespace blender
+}  // namespace blinder

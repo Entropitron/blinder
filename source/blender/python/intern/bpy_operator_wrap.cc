@@ -24,7 +24,7 @@
 #include "bpy_operator_wrap.hh" /* own include */
 #include "bpy_rna.hh"
 
-namespace blender {
+namespace blinder {
 
 static void operator_properties_init(wmOperatorType *ot)
 {
@@ -166,4 +166,4 @@ PyObject *PYOP_wrap_macro_define(PyObject * /*self*/, PyObject *args)
   return pyrna_struct_CreatePyObject(&ptr_otmacro);
 }
 
-}  // namespace blender
+}  // namespace blinder

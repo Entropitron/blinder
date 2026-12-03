@@ -24,11 +24,11 @@
 #include "BLI_math_euler_types.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 class ClosureSignature;
 }
 
-namespace blender::nodes::decl {
+namespace blinder::nodes::decl {
 
 class FloatBuilder;
 
@@ -825,4 +825,4 @@ inline CustomTypeBuilder &CustomTypeBuilder::idname(const char *idname)
 
 /** \} */
 
-}  // namespace blender::nodes::decl
+}  // namespace blinder::nodes::decl

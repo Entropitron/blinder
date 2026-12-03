@@ -25,7 +25,7 @@
 #  include "BLI_string_utf8.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 enum eMatrixAccess_t {
   MAT_ACCESS_ROW,
@@ -4344,4 +4344,4 @@ static PyObject *MatrixAccess_CreatePyObject(MatrixObject *matrix, const eMatrix
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

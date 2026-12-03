@@ -42,7 +42,7 @@
 
 #include "GEO_mesh_merge_verts.hh"
 
-namespace blender {
+namespace blinder {
 
 static Span<MDeformVert> get_vertex_group(const Mesh &mesh, const int defgrp_index)
 {
@@ -198,4 +198,4 @@ ModifierTypeInfo modifierType_Weld = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

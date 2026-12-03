@@ -35,7 +35,7 @@
 
 #include "MOD_ui_common.hh"
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ModifierData *md)
 {
@@ -291,4 +291,4 @@ ModifierTypeInfo modifierType_ParticleSystem = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

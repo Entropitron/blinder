@@ -15,7 +15,7 @@
 #include "BLI_map.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 namespace bke {
 
 class bNodeTreeZones;
@@ -119,4 +119,4 @@ inline const bke::bNodeTreeZones *bNodeTree::zones() const
   return bke::get_tree_zones(*this);
 }
 
-}  // namespace blender
+}  // namespace blinder

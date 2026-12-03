@@ -33,7 +33,7 @@
 #include "DNA_sdna_pointers.hh"
 #include "DNA_sdna_types.h" /* for SDNA ;-) */
 
-namespace blender {
+namespace blinder {
 
 /**
  * \section dna_genfile Overview
@@ -2312,4 +2312,4 @@ void print_struct_by_id(const int struct_id, const void *data)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

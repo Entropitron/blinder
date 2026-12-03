@@ -13,7 +13,7 @@
 #include "draw_subdivision.hh"
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 struct MEdgeDataPrev {
   int corner_a;
@@ -209,4 +209,4 @@ gpu::VertBufPtr extract_edge_factor_subdiv(const DRWSubdivCache &subdiv_cache,
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

@@ -65,7 +65,7 @@
 
 #include "uvedit_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name State Testing
@@ -2997,4 +2997,4 @@ void ED_keymap_uvedit(wmKeyConfig *keyconf)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

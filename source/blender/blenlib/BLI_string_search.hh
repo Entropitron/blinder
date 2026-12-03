@@ -14,7 +14,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-namespace blender::string_search {
+namespace blinder::string_search {
 
 struct SearchItem {
   void *user_data;
@@ -141,4 +141,4 @@ void extract_normalized_words(StringRef str,
                               Vector<StringRef, 64> &r_words,
                               Vector<int, 64> &r_word_group_ids);
 
-}  // namespace blender::string_search
+}  // namespace blinder::string_search

@@ -33,10 +33,10 @@
 
 #include <fmt/format.h>
 
-namespace blender::ui {
+namespace blinder::ui {
 namespace greasepencil {
 
-using namespace blender::bke::greasepencil;
+using namespace blinder::bke::greasepencil;
 
 class LayerTreeView : public AbstractTreeView {
  public:
@@ -530,7 +530,7 @@ class LayerGroupViewItem : public AbstractTreeViewItem {
 
 void LayerTreeView::build_tree_node_recursive(TreeViewOrItem &parent, TreeNode &node)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   if (node.is_layer()) {
     parent.add_tree_item<LayerViewItem>(this->grease_pencil_, node.as_layer());
   }
@@ -545,7 +545,7 @@ void LayerTreeView::build_tree_node_recursive(TreeViewOrItem &parent, TreeNode &
 
 void LayerTreeView::build_tree()
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   for (GreasePencilLayerTreeNode &node :
        this->grease_pencil_.root_group_ptr->children.items_reversed())
   {
@@ -579,4 +579,4 @@ void template_grease_pencil_layer_tree(Layout *layout, bContext *C)
   TreeViewBuilder::build_tree_view(*C, *tree_view, *layout);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

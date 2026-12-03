@@ -16,7 +16,7 @@
 
 #include "draw_subdivision.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static gpu::IndexBufPtr extract_tris_mesh(const MeshRenderData &mr,
                                           const SortedFaceData &face_sorted)
@@ -136,4 +136,4 @@ gpu::IndexBufPtr extract_tris_subdiv(const DRWSubdivCache &subdiv_cache, MeshBat
   return ibo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

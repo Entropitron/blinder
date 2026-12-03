@@ -17,7 +17,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_shader_tex_image_cc {
 
@@ -93,7 +93,7 @@ static int node_shader_gpu_tex_image(GPUMaterial *mat,
     /* TODO(fclem): For now assume mipmap is always enabled. */
     /* Setting the GPU_SAMPLER_FILTERING_ANISOTROPIC_ENABLE enables anisotropic filtering. The
      * exact number of samples are being determined at bind time by the engine.
-     * See #blender::draw::PassBase<T>::material_set */
+     * See #blinder::draw::PassBase<T>::material_set */
     sampler_state.filtering = GPU_SAMPLER_FILTERING_ANISOTROPIC_ENABLE |
                               GPU_SAMPLER_FILTERING_LINEAR | GPU_SAMPLER_FILTERING_MIPMAP;
   }
@@ -320,4 +320,4 @@ void register_node_type_sh_tex_image()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

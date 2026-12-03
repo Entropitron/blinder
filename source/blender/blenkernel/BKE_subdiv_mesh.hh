@@ -11,7 +11,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_offset_indices.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -55,4 +55,4 @@ float3 mesh_interpolate_position_on_edge(Span<float3> coarse_positions,
 void calculate_limit_positions(Mesh *mesh, MutableSpan<float3> limit_positions);
 
 }  // namespace bke::subdiv
-}  // namespace blender
+}  // namespace blinder

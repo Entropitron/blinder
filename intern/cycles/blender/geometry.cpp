@@ -24,16 +24,16 @@ CCL_NAMESPACE_BEGIN
 
 static Geometry::Type determine_geom_type(BObjectInfo &b_ob_info, bool use_particle_hair)
 {
-  if (b_ob_info.object_data->id_type() == blender::ID_LA) {
-    blender::Light &b_light = *blender::id_cast<blender::Light *>(b_ob_info.object_data);
+  if (b_ob_info.object_data->id_type() == blinder::ID_LA) {
+    blinder::Light &b_light = *blinder::id_cast<blinder::Light *>(b_ob_info.object_data);
     switch (b_light.type) {
-      case blender::LA_LOCAL:
+      case blinder::LA_LOCAL:
         return Geometry::POINT_LIGHT;
-      case blender::LA_SPOT:
+      case blinder::LA_SPOT:
         return Geometry::SPOT_LIGHT;
-      case blender::LA_SUN:
+      case blinder::LA_SUN:
         return Geometry::SUN_LIGHT;
-      case blender::LA_AREA:
+      case blinder::LA_AREA:
         return Geometry::AREA_LIGHT;
       default:
         /* Should be handled in `sync_background_light()`. */
@@ -42,15 +42,15 @@ static Geometry::Type determine_geom_type(BObjectInfo &b_ob_info, bool use_parti
     }
   }
 
-  if (b_ob_info.object_data->id_type() == blender::ID_CV || use_particle_hair) {
+  if (b_ob_info.object_data->id_type() == blinder::ID_CV || use_particle_hair) {
     return Geometry::HAIR;
   }
 
-  if (b_ob_info.object_data->id_type() == blender::ID_PT) {
+  if (b_ob_info.object_data->id_type() == blinder::ID_PT) {
     return Geometry::POINTCLOUD;
   }
 
-  if (b_ob_info.object_data->id_type() == blender::ID_VO ||
+  if (b_ob_info.object_data->id_type() == blinder::ID_VO ||
       (b_ob_info.object_data ==
            object_get_data(*b_ob_info.real_object, b_ob_info.use_adaptive_subdivision) &&
        object_fluid_gas_domain_find(*b_ob_info.real_object)))
@@ -61,15 +61,15 @@ static Geometry::Type determine_geom_type(BObjectInfo &b_ob_info, bool use_parti
   return Geometry::MESH;
 }
 
-static Shader *get_default_shader(const Scene *scene, const blender::Object &b_ob)
+static Shader *get_default_shader(const Scene *scene, const blinder::Object &b_ob)
 {
-  if (b_ob.type == blender::OB_VOLUME) {
+  if (b_ob.type == blinder::OB_VOLUME) {
     return scene->default_volume;
   }
 
-  if (b_ob.type == blender::OB_POINTCLOUD &&
-      blender::id_cast<const blender::PointCloud *>(b_ob.data)->type ==
-          blender::PointCloudType::GSplat)
+  if (b_ob.type == blinder::OB_POINTCLOUD &&
+      blinder::id_cast<const blinder::PointCloud *>(b_ob.data)->type ==
+          blinder::PointCloudType::GSplat)
   {
     return scene->default_gsplat;
   }
@@ -77,25 +77,25 @@ static Shader *get_default_shader(const Scene *scene, const blender::Object &b_o
   return scene->default_surface;
 }
 
-array<Node *> BlenderSync::find_used_shaders(blender::Object &b_ob)
+array<Node *> BlenderSync::find_used_shaders(blinder::Object &b_ob)
 {
   array<Node *> used_shaders;
 
-  if (b_ob.type == blender::OB_LAMP) {
-    find_shader(static_cast<blender::ID *>(b_ob.data), used_shaders, scene->default_light);
+  if (b_ob.type == blinder::OB_LAMP) {
+    find_shader(static_cast<blinder::ID *>(b_ob.data), used_shaders, scene->default_light);
     return used_shaders;
   }
 
-  blender::Material *material_override = view_layer.material_override;
+  blinder::Material *material_override = view_layer.material_override;
   Shader *default_shader = get_default_shader(scene, b_ob);
 
-  for (const int i : blender::IndexRange(BKE_object_material_count_eval(&b_ob))) {
+  for (const int i : blinder::IndexRange(BKE_object_material_count_eval(&b_ob))) {
     if (material_override) {
       find_shader(&material_override->id, used_shaders, default_shader);
     }
     else {
-      blender::Material *b_material = BKE_object_material_get(&b_ob, i + 1);
-      find_shader(reinterpret_cast<blender::ID *>(b_material), used_shaders, default_shader);
+      blinder::Material *b_material = BKE_object_material_get(&b_ob, i + 1);
+      find_shader(reinterpret_cast<blinder::ID *>(b_material), used_shaders, default_shader);
     }
   }
 
@@ -118,7 +118,7 @@ Geometry *BlenderSync::sync_geometry(BObjectInfo &b_ob_info,
 {
   /* Test if we can instance or if the object is modified. */
   const Geometry::Type geom_type = determine_geom_type(b_ob_info, use_particle_hair);
-  blender::ID *const b_key_id = (b_ob_info.is_real_object_data() &&
+  blinder::ID *const b_key_id = (b_ob_info.is_real_object_data() &&
                                  BKE_object_is_modified(*b_ob_info.real_object)) ?
                                     &b_ob_info.real_object->id :
                                     b_ob_info.object_data;
@@ -297,16 +297,16 @@ void BlenderSync::sync_geometry_motion(BObjectInfo &b_ob_info,
       return;
     }
 
-    if (b_ob_info.object_data->id_type() == blender::ID_CV || use_particle_hair) {
+    if (b_ob_info.object_data->id_type() == blinder::ID_CV || use_particle_hair) {
       Hair *hair = static_cast<Hair *>(geom);
       sync_hair_motion(b_ob_info, hair, motion_step);
     }
-    else if (b_ob_info.object_data->id_type() == blender::ID_VO ||
+    else if (b_ob_info.object_data->id_type() == blinder::ID_VO ||
              object_fluid_gas_domain_find(*b_ob_info.real_object))
     {
       /* No volume motion blur support yet. */
     }
-    else if (b_ob_info.object_data->id_type() == blender::ID_PT) {
+    else if (b_ob_info.object_data->id_type() == blinder::ID_PT) {
       PointCloud *pointcloud = static_cast<PointCloud *>(geom);
       sync_pointcloud_motion(pointcloud, b_ob_info, motion_step);
     }

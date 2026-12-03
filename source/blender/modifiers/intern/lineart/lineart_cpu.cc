@@ -60,7 +60,7 @@
 
 #include "lineart_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 using namespace bke;
 using bke::mesh::corner_tri_get_real_edges;
@@ -5590,4 +5590,4 @@ void MOD_lineart_gpencil_generate_v3(const LineartCache *cache,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

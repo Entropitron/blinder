@@ -22,7 +22,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define USE_EDGE_REGION_FLAGS
 
@@ -866,4 +866,4 @@ void bmo_solidify_face_region_exec(BMesh *bm, BMOperator *op)
   BMO_op_finish(bm, &extrudeop);
 }
 
-}  // namespace blender
+}  // namespace blinder

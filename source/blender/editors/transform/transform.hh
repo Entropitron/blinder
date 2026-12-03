@@ -22,7 +22,7 @@
 
 #include "DEG_depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 
@@ -1175,4 +1175,4 @@ std::optional<float3> mouse_delta_to_world_dir(const TransInfo *t, const float2 
 /** \} */
 
 }  // namespace ed::transform
-}  // namespace blender
+}  // namespace blinder

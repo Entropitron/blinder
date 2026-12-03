@@ -9,7 +9,7 @@
 #include "BLI_random_access_iterator_mixin.hh"
 #include "BLI_vector.hh"
 
-namespace blender::iterator::tests {
+namespace blinder::iterator::tests {
 
 template<typename T>
 struct DoublingIterator : public RandomAccessIteratorMixin<DoublingIterator<T>> {
@@ -49,4 +49,4 @@ TEST(random_access_iterator_mixin, DoublingIterator)
   EXPECT_EQ(values[3], 4);
 }
 
-}  // namespace blender::iterator::tests
+}  // namespace blinder::iterator::tests

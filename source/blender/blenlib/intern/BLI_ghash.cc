@@ -26,7 +26,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Structs & Constants
@@ -1220,4 +1220,4 @@ double BLI_gset_calc_quality(const GSet *gs)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include "BKE_particle.h"
 
-namespace blender {
+namespace blinder {
 
 struct CurveMapping;
 
@@ -55,4 +55,4 @@ void do_child_modifiers(const ParticleChildModifierContext *modifier_ctx,
                         ParticleKey *state,
                         float t);
 
-}  // namespace blender
+}  // namespace blinder

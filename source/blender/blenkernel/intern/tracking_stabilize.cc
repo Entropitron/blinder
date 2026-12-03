@@ -32,7 +32,7 @@
 #include "IMB_interp.hh"
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /* == Parameterization constants == */
 
@@ -1477,4 +1477,4 @@ void BKE_tracking_stabilization_data_to_mat4(int buffer_width,
   stabilization_data_to_mat4(pixel_aspect, pivot, translation, scale, angle, r_mat);
 }
 
-}  // namespace blender
+}  // namespace blinder

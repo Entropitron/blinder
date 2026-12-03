@@ -49,7 +49,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Camera Data-Block
@@ -1480,4 +1480,4 @@ void BKE_camera_background_image_clear(Camera *cam)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

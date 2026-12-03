@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 struct ImBuf;
 
@@ -21,4 +21,4 @@ extern PyTypeObject Py_ImBuf_Type;
 /** Return the #ImBuf or null with an error set. */
 [[nodiscard]] ImBuf *BPy_ImBuf_FromPyObject(PyObject *py_imbuf);
 
-}  // namespace blender
+}  // namespace blinder

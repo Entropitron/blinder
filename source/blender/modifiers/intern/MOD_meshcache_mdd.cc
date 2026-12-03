@@ -24,7 +24,7 @@
 
 #include "MOD_meshcache_util.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 struct MDDHead {
   int frame_tot;
@@ -313,4 +313,4 @@ bool MOD_meshcache_read_mdd_times(const char *filepath,
   return ok;
 }
 
-}  // namespace blender
+}  // namespace blinder

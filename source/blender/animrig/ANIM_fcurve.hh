@@ -16,7 +16,7 @@
 
 #include "DNA_anim_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct FCurve;
@@ -177,4 +177,4 @@ void bake_fcurve_segments(FCurve *fcu);
 bool fcurve_frame_has_keyframe(const FCurve *fcu, float frame);
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

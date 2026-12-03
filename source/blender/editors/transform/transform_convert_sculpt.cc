@@ -26,7 +26,7 @@
 #include "transform.hh"
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Sculpt Transform Creation
@@ -159,4 +159,4 @@ TransConvertTypeInfo TransConvertType_Sculpt = {
     /*special_aftertrans_update*/ special_aftertrans_update__sculpt,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

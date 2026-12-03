@@ -16,7 +16,7 @@
 
 #include "BKE_sound.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Enumeration for Audio Channels, compatible with eSoundChannels */
 static const EnumPropertyItem rna_enum_audio_channels_items[] = {
@@ -32,7 +32,7 @@ static const EnumPropertyItem rna_enum_audio_channels_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -46,7 +46,7 @@ static const EnumPropertyItem rna_enum_audio_channels_items[] = {
 #    include "SEQ_utils.hh"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 static void rna_Sound_update(Main * /*bmain*/, Scene *scene, PointerRNA *ptr)
 {
@@ -65,11 +65,11 @@ static void rna_Sound_caching_update(Main *bmain, Scene *scene, PointerRNA *ptr)
   DEG_id_tag_update(&scene->id, ID_RECALC_SEQUENCER_STRIPS);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_sound(BlenderRNA *brna)
 {
@@ -127,6 +127,6 @@ void RNA_def_sound(BlenderRNA *brna)
   rna_def_sound(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

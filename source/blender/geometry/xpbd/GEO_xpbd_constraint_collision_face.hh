@@ -7,7 +7,7 @@
 #include "GEO_xpbd_constraint_coloring_utils.hh"
 #include "GEO_xpbd_constraint_set_templated.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 /* Constraint implementation for static and dynamic friction is based on
  * "Detailed Rigid Body Simulation with Extended Position Based Dynamics",
@@ -127,4 +127,4 @@ class CollisionFaceConstraintSet : public TemplatedConstraintSet<CollisionFaceCo
   }
 };
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

@@ -42,7 +42,7 @@
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_cloth_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
@@ -491,11 +491,11 @@ static int rna_ClothSettings_internal_editable(const PointerRNA *ptr, const char
   return sim ? PROP_EDITABLE : PropertyFlag(0);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_cloth_solver_result(BlenderRNA *brna)
 {
@@ -1235,6 +1235,6 @@ void RNA_def_cloth(BlenderRNA *brna)
   rna_def_cloth_collision_settings(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

@@ -49,7 +49,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -1764,4 +1764,4 @@ pxr::UsdShadeMaterial create_usd_material(const USDExporterContext &usd_export_c
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

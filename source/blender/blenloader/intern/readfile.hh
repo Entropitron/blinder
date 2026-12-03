@@ -28,7 +28,7 @@
 #include "BLO_core_blend_header.hh"
 #include "BLO_readfile.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BlendFileData;
 struct BlendfileLinkAppendContext;
@@ -381,4 +381,4 @@ void *blo_read_get_new_globaldata_address(FileData *fd, const void *adr) ATTR_NO
  */
 void blo_readfile_invalidate(FileData *fd, Main *bmain, const char *message) ATTR_NONNULL(1, 2, 3);
 
-}  // namespace blender
+}  // namespace blinder

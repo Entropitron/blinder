@@ -27,7 +27,7 @@
 
 #include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_project_variable_type_items[] = {
     {int(bke::ProjectVariableType::STRING), "STRING", 0, "String", "A string variable"},
@@ -83,11 +83,11 @@ static const EnumPropertyItem rna_enum_project_ocio_config_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
-namespace blender {
+namespace blinder {
 
 using namespace bke;
 
@@ -766,11 +766,11 @@ static void rna_BlenderProject_asset_library_remove(bContext *C,
   WM_main_add_notifier(NC_WINDOW, nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_project_variable_string(BlenderRNA *brna)
 {
@@ -1093,6 +1093,6 @@ void RNA_def_blender_project(BlenderRNA *brna)
   rna_def_blender_project(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

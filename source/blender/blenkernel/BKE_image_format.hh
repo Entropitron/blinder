@@ -12,7 +12,7 @@
 
 #include "BKE_path_templates.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BlendDataReader;
 struct BlendWriter;
@@ -147,4 +147,4 @@ void BKE_image_format_init_for_write(ImageFormatData *imf,
                                      const ImageFormatData *imf_src,
                                      const bool allow_video = false);
 
-}  // namespace blender
+}  // namespace blinder

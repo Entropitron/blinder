@@ -10,7 +10,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 /* Box Packer */
 
@@ -71,4 +71,4 @@ void BLI_box_pack_2d_fixedarea(ListBaseT<FixedSizeBoxPack> *boxes,
                                int height,
                                ListBaseT<FixedSizeBoxPack> *packed);
 
-}  // namespace blender
+}  // namespace blinder

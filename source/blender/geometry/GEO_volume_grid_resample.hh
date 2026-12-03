@@ -14,13 +14,13 @@
 
 #  include "BKE_volume_grid_fwd.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 openvdb::FloatGrid &resample_sdf_grid_if_necessary(bke::VolumeGrid<float> &volume_grid,
                                                    bke::VolumeTreeAccessToken &tree_token,
                                                    const openvdb::math::Transform &transform,
                                                    std::shared_ptr<openvdb::FloatGrid> &storage);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry
 
 #endif

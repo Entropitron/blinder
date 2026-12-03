@@ -19,7 +19,7 @@
 
 #include "NOD_socket_usage_inference.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_shader_bsdf_principled_cc {
 
@@ -862,4 +862,4 @@ void register_node_type_sh_bsdf_principled()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

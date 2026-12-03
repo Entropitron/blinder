@@ -20,7 +20,7 @@
 #include "gpu_py_vertex_buffer.hh" /* own include */
 #include "gpu_py_vertex_format.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Utility Functions
@@ -431,4 +431,4 @@ PyObject *BPyGPUVertBuf_CreatePyObject(gpu::VertBuf *buf)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,11 +8,11 @@
 
 #include "FN_user_data.hh"
 
-namespace blender::fn {
+namespace blinder::fn {
 
 destruct_ptr<LocalUserData> UserData::get_local(LinearAllocator<> & /*allocator*/)
 {
   return {};
 }
 
-}  // namespace blender::fn
+}  // namespace blinder::fn

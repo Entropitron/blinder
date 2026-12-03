@@ -16,7 +16,7 @@
 
 #include "NOD_texture.h"
 
-namespace blender {
+namespace blinder {
 
 bke::bNodeTreeType *ntreeType_Texture = nullptr;
 
@@ -42,4 +42,4 @@ int ntreeTexExecTree(bNodeTree * /*ntree*/,
   return 0;
 }
 
-}  // namespace blender
+}  // namespace blinder

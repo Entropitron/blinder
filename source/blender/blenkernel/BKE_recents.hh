@@ -50,7 +50,7 @@
 
 #include <string>
 
-namespace blender::recents {
+namespace blinder::recents {
 
 class Section {
   std::string section_;
@@ -70,4 +70,4 @@ void init_async();
 void ensure_init();
 bool save();
 
-}  // namespace blender::recents
+}  // namespace blinder::recents

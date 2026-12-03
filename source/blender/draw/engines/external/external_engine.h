@@ -10,7 +10,7 @@
 
 #include "DRW_render.hh"
 
-namespace blender {
+namespace blinder {
 
 struct RenderEngineType;
 
@@ -30,4 +30,4 @@ struct Engine : public DrawEngine::Pointer {
 };
 
 }  // namespace draw::external
-}  // namespace blender
+}  // namespace blinder

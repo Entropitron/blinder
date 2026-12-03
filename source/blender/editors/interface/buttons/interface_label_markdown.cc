@@ -35,7 +35,7 @@
 
 #include <fmt/format.h>
 
-namespace blender::ui {
+namespace blinder::ui {
 
 struct MdBlockSpacing {
   float margin_top = 0.0f;
@@ -2057,4 +2057,4 @@ void label_markdown_dev_config(Layout &layout)
   button_func_set(copy_but, label_markdown_copy_style_to_clipboard);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

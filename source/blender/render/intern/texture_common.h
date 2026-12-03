@@ -10,7 +10,7 @@
 
 #include "BLI_math_color_c.hh" /* IWYU pragma: keep. Used in macros. */
 
-namespace blender {
+namespace blinder {
 
 #define BRICONT \
   texres->tin = (texres->tin - 0.5f) * tex->contrast + tex->bright - 0.5f; \
@@ -84,4 +84,4 @@ void image_sample(struct Image *ima,
                   float result[4],
                   struct ImagePool *pool);
 
-}  // namespace blender
+}  // namespace blinder

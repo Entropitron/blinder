@@ -8,14 +8,14 @@
 
 #include "metadata.hh"
 
-namespace blender::gpu::shader::metadata {
+namespace blinder::gpu::shader::metadata {
 
 std::string ParsedResource::serialize() const
 {
   std::string res_condition_lambda;
 
   if (!res_condition.empty()) {
-    res_condition_lambda = ", [](blender::Span<CompilationConstant> constants) { ";
+    res_condition_lambda = ", [](blinder::Span<CompilationConstant> constants) { ";
     res_condition_lambda += res_condition;
     res_condition_lambda += "}";
   }
@@ -45,7 +45,7 @@ std::string ParsedResource::serialize() const
   }
   else if (res_type == "image") {
     ss << ".image(" << res_slot;
-    ss << ", blender::gpu::TextureFormat::" << res_format;
+    ss << ", blinder::gpu::TextureFormat::" << res_format;
     ss << ", Qualifier::" << res_qualifier;
     ss << ", ImageReadWriteType::" << var_type;
     ss << ", \"" << var_name << "\"";
@@ -183,7 +183,7 @@ std::string ParsedVertInput::serialize() const
   std::string res_condition_lambda;
 
   if (!res_condition.empty()) {
-    res_condition_lambda = ", [](blender::Span<CompilationConstant> constants) { ";
+    res_condition_lambda = ", [](blinder::Span<CompilationConstant> constants) { ";
     res_condition_lambda += res_condition;
     res_condition_lambda += "}";
   }
@@ -356,4 +356,4 @@ std::string Source::serialize_infos() const
   }
   return ss.str();
 }
-}  // namespace blender::gpu::shader::metadata
+}  // namespace blinder::gpu::shader::metadata

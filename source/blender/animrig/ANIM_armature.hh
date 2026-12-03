@@ -15,7 +15,7 @@
 #include "BKE_pose.hh"
 #include "DNA_armature_types.h"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 constexpr char bone_default_name[] = "Bone";
 
@@ -104,4 +104,4 @@ void pose_bone_descendent_iterator(Object &pose_ob,
 bool pose_bone_descendent_depth_iterator(Object &pose_ob,
                                          bPoseChannel &pchan,
                                          FunctionRef<bool(bPoseChannel &child_bone)> callback);
-}  // namespace blender::animrig
+}  // namespace blinder::animrig

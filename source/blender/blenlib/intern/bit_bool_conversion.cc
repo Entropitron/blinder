@@ -9,7 +9,7 @@
 #include "BLI_bit_bool_conversion.hh"
 #include "BLI_simd.hh"
 
-namespace blender::bits {
+namespace blinder::bits {
 
 template<typename ByteToBit>
 bool or_bytes_into_bits(const Span<char> bytes,
@@ -92,4 +92,4 @@ bool or_bools_into_bits(const Span<bool> bools,
   return or_bytes_into_bits(bools.cast<char>(), r_bits, allowed_overshoot, BoolToBit());
 }
 
-}  // namespace blender::bits
+}  // namespace blinder::bits

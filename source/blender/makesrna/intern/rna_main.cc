@@ -21,7 +21,7 @@
 
 #include "IMB_colormanagement.hh"
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem rna_enum_ocio_config_source_items[] = {
     {int(ColorManagedConfigSource::EnvBlenderOCIO),
@@ -52,7 +52,7 @@ static const EnumPropertyItem rna_enum_ocio_config_source_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -63,7 +63,7 @@ static const EnumPropertyItem rna_enum_ocio_config_source_items[] = {
 #  include "BKE_main.hh"
 #  include "BKE_mesh.hh"
 
-namespace blender {
+namespace blinder {
 
 /* all the list begin functions are added manually here, Main is not in SDNA */
 
@@ -316,11 +316,11 @@ static PointerRNA rna_Test_test_get(PointerRNA *ptr)
 
 #  endif
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 /* local convenience types */
 using CollectionDefFunc = void(BlenderRNA *brna, PropertyRNA *cprop);
@@ -762,6 +762,6 @@ void RNA_def_main(BlenderRNA *brna)
 #  endif
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

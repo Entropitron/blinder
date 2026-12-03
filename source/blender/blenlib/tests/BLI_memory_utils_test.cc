@@ -9,7 +9,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 
 class TestBaseClass {
   virtual void mymethod() {};
@@ -88,4 +88,4 @@ TEST(memory_utils, ScopedDefer2)
   EXPECT_EQ(s, "DCBA");
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

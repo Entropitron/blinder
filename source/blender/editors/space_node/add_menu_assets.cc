@@ -20,7 +20,7 @@
 
 #include "node_intern.hh"
 
-namespace blender::ed::space_node {
+namespace blinder::ed::space_node {
 
 static MenuType empty_asset_menu(const char *idname)
 {
@@ -56,4 +56,4 @@ void ui_template_node_asset_menu_items(ui::Layout & /*layout*/,
 {
 }
 
-}  // namespace blender::ed::space_node
+}  // namespace blinder::ed::space_node

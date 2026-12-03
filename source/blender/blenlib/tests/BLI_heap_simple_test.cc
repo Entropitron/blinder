@@ -13,7 +13,7 @@
 #include "BLI_sys_types.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 #define SIZE 1024
 
@@ -124,4 +124,4 @@ TEST(heap, SimpleRand100)
   random_heapsimple_helper(100, 4321);
 }
 
-}  // namespace blender
+}  // namespace blinder

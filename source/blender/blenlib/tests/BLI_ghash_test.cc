@@ -10,7 +10,7 @@
 #include "BLI_rand_c.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 #define TESTCASE_SIZE 10000
 
@@ -212,4 +212,4 @@ TEST(ghash, Pop)
   BLI_ghash_free(ghash, nullptr, nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder

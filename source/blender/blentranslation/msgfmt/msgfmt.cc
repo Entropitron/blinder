@@ -32,7 +32,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /* Stupid stub necessary because some BLI files includes winstuff.h, which uses G a bit... */
 #ifdef WIN32
@@ -385,7 +385,7 @@ static int make(const char *input_file_name, const char *output_file_name)
   return EXIT_SUCCESS;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 int main(int argc, char **argv)
 {
@@ -396,5 +396,5 @@ int main(int argc, char **argv)
   const char *input_file = argv[1];
   const char *output_file = argv[2];
 
-  return blender::make(input_file, output_file);
+  return blinder::make(input_file, output_file);
 }

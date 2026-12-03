@@ -43,7 +43,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 static void lattice_init_data(ID *id)
 {
@@ -728,4 +728,4 @@ void BKE_lattice_batch_cache_free(Lattice *lt)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

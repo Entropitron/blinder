@@ -29,7 +29,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /**
  * Generic randomize vertices function
@@ -176,4 +176,4 @@ void TRANSFORM_OT_vertex_random(wmOperatorType *ot)
   WM_operator_type_modal_from_exec_for_object_edit_coords(ot);
 }
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

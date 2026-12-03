@@ -18,7 +18,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_node_tree_interface_item_type_items[] = {
     {int(NodeTreeInterfaceItemType::Socket), "SOCKET", 0, "Socket", ""},
@@ -97,7 +97,7 @@ static const EnumPropertyItem node_default_input_items[] = {
      "The object that contains the geometry nodes modifier currently being executed"},
     {0, nullptr, 0, nullptr, nullptr}};
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -127,7 +127,7 @@ static const EnumPropertyItem node_default_input_items[] = {
 
 #  include "ED_node.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Internal RNA function declarations, used to invoke registered callbacks. */
 extern FunctionRNA *rna_NodeTreeInterfaceSocket_draw_func;
@@ -497,7 +497,7 @@ static const EnumPropertyItem *rna_NodeTreeInterfaceSocket_socket_type_itemf(
 
 static void rna_NodeTreeInterfaceSocket_is_panel_toggle_set(PointerRNA *ptr, bool value)
 {
-  bNodeTree &ntree = *blender::id_cast<bNodeTree *>(ptr->owner_id);
+  bNodeTree &ntree = *blinder::id_cast<bNodeTree *>(ptr->owner_id);
   bNodeTreeInterfaceSocket &io_socket = *static_cast<bNodeTreeInterfaceSocket *>(ptr->data);
   const bke::bNodeSocketType *base_typeinfo = bke::node_socket_type_find(io_socket.socket_type);
   BLI_assert(base_typeinfo);
@@ -813,11 +813,11 @@ static bNodeTreeInterfaceItem *rna_NodeTreeInterfaceItems_copy_to_parent(
     }
   }
 
-  const bNodeTree &interface_node_tree = *blender::id_cast<bNodeTree *>(id);
+  const bNodeTree &interface_node_tree = *blinder::id_cast<bNodeTree *>(id);
   if (bNodeTreeInterfaceSocket *socket = node_interface::get_item_as<bNodeTreeInterfaceSocket>(
           item))
   {
-    blender::bke::bNodeTreeType *ntreetype = interface_node_tree.typeinfo;
+    blinder::bke::bNodeTreeType *ntreetype = interface_node_tree.typeinfo;
     /* Check if the node tree supports the socket type. */
     if (ntreetype->valid_socket_type &&
         !ntreetype->valid_socket_type(ntreetype, socket->socket_typeinfo()))
@@ -1228,11 +1228,11 @@ int RNA_node_tree_interface_socket_menu_default(PointerRNA *ptr, PropertyRNA * /
   return data->enum_items->items.first().identifier;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_node_interface_item(BlenderRNA *brna)
 {
@@ -1702,6 +1702,6 @@ void RNA_def_node_tree_interface(BlenderRNA *brna)
   rna_def_node_socket_interface_subtypes(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

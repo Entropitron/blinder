@@ -13,7 +13,7 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_set.hh"
 
-namespace blender {
+namespace blinder {
 
 /* CacheFile::type */
 enum eCacheFileType : char {
@@ -119,4 +119,4 @@ struct CacheFile {
   CacheFileHandleReaderSet *handle_readers = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

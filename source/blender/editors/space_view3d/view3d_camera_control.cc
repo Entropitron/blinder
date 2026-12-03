@@ -41,7 +41,7 @@
 
 #include "view3d_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 struct View3DCameraControl {
 
@@ -353,4 +353,4 @@ void ED_view3d_cameracontrol_release(View3DCameraControl *vctrl, const bool rest
   MEM_delete(vctrl);
 }
 
-}  // namespace blender
+}  // namespace blinder

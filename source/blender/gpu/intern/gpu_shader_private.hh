@@ -20,7 +20,7 @@
 #include <deque>
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 
@@ -294,4 +294,4 @@ void printf_end(Context *ctx);
 /* XXX do not use it. Special hack to use OCIO with batch API. */
 gpu::Shader *immGetShader();
 
-}  // namespace blender
+}  // namespace blinder

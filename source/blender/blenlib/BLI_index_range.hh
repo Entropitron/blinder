@@ -47,7 +47,7 @@
 #include "BLI_assert.hh"
 #include "BLI_random_access_iterator_mixin.hh"
 
-namespace blender {
+namespace blinder {
 
 template<typename T> class Span;
 
@@ -370,4 +370,4 @@ struct AlignedIndexRanges {
  */
 AlignedIndexRanges split_index_range_by_alignment(const IndexRange range, const int64_t alignment);
 
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include "DNA_scene_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct FFMpegCodecData;
 struct ImageFormatData;
@@ -53,4 +53,4 @@ eImageFormatDepth MOV_codec_valid_bit_depths(IMB_Ffmpeg_Codec_ID codec_id);
  */
 void MOV_validate_output_settings(RenderData *rd, const ImageFormatData *imf);
 
-}  // namespace blender
+}  // namespace blinder

@@ -24,7 +24,7 @@
 #include "gpu_shader_create_info.hh"
 #include "gpu_texture_private.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 struct ShaderInput {
   uint32_t name_offset;
@@ -381,4 +381,4 @@ inline uint ShaderInterface::valid_bindings_get(const ShaderInput *const inputs,
   return valid_bindings;
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

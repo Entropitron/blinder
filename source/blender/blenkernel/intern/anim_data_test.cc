@@ -20,7 +20,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 class AnimDataTest : public bke::BlenderGTestBase {};
 
@@ -75,4 +75,4 @@ TEST_F(AnimDataTest, BKE_fcurves_id_cb_test)
   BKE_main_free(bmain);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

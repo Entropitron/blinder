@@ -20,7 +20,7 @@
 
 #include "rna_internal.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_keyblock_type_items[] = {
     {KEY_LINEAR, "KEY_LINEAR", 0, "Linear", ""},
@@ -59,7 +59,7 @@ const EnumPropertyItem rna_enum_keyblock_type_items[] = {
 #  include "WM_api.hh"
 #  include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static Key *rna_ShapeKey_find_key(ID *id)
 {
@@ -849,11 +849,11 @@ static bool rna_KeyBlock_lookup_string(PointerRNA *ptr, const char *name, Pointe
   return false;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static const float tilt_limit = DEG2RADF(21600.0f);
 
@@ -1168,6 +1168,6 @@ void RNA_def_key(BlenderRNA *brna)
   rna_def_keydata(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

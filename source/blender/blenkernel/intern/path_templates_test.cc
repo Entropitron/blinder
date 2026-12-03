@@ -9,9 +9,9 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
-using namespace blender::bke::path_templates;
+using namespace blinder::bke::path_templates;
 
 static std::string error_to_string(const Error &error)
 {
@@ -569,4 +569,4 @@ TEST_F(PathTemplatesTest, apply_template_alloc)
   }
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

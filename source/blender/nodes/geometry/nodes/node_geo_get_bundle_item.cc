@@ -23,7 +23,7 @@
 
 #include <fmt/format.h>
 
-namespace blender::nodes::node_geo_get_bundle_item_cc {
+namespace blinder::nodes::node_geo_get_bundle_item_cc {
 
 NODE_STORAGE_FUNCS(NodeGetBundleItem)
 
@@ -143,7 +143,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 }
 
 #ifdef WITH_COMPOSITOR
-using namespace blender::compositor;
+using namespace blinder::compositor;
 
 class GetBundleItemOperation : public NodeOperation {
  public:
@@ -287,4 +287,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_get_bundle_item_cc
+}  // namespace blinder::nodes::node_geo_get_bundle_item_cc

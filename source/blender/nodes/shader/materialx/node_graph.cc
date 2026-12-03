@@ -13,7 +13,7 @@
 
 #include "node_graph.h"
 
-namespace blender::nodes::materialx {
+namespace blinder::nodes::materialx {
 
 /* Prefix for nodes that don't map directly to a Blender shader node. */
 static const char *ANONYMOUS_NODE_NAME_PREFIX = "node";
@@ -175,4 +175,4 @@ std::string NodeGraph::unique_anonymous_node_name(MaterialX::GraphElement *graph
       ANONYMOUS_NODE_NAME_PREFIX);
 }
 
-}  // namespace blender::nodes::materialx
+}  // namespace blinder::nodes::materialx

@@ -13,7 +13,7 @@
 struct AVFrame;
 struct SwsContext;
 
-namespace blender {
+namespace blinder {
 
 /**
  * Gets a `libswscale` context for given size and format parameters.
@@ -48,6 +48,6 @@ void ffmpeg_sws_scale_frame(SwsContext *ctx, AVFrame *dst, const AVFrame *src);
 
 void ffmpeg_sws_exit();
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* WITH_FFMPEG */

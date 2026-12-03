@@ -11,7 +11,7 @@
 
 #include "NOD_socket_search_link.hh"
 
-namespace blender {
+namespace blinder {
 
 static bool fn_node_poll_default(const bke::bNodeType * /*ntype*/,
                                  const bNodeTree *ntree,
@@ -56,4 +56,4 @@ void fn_cmp_node_type_base(bke::bNodeType *ntype,
   ntype->gather_link_search_ops = nodes::search_link_ops_for_basic_node;
 }
 
-}  // namespace blender
+}  // namespace blinder

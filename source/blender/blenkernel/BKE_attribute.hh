@@ -22,7 +22,7 @@
 #include "BKE_attribute_enums.hh"
 #include "BKE_attribute_filters.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Mesh;
@@ -1110,4 +1110,4 @@ void transform_custom_normal_attribute(const float4x4 &transform,
                                        MutableAttributeAccessor &attributes);
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

@@ -32,7 +32,7 @@
 #include "intern/debug/deg_debug.h"
 #include "intern/depsgraph_light_linking.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct Scene;
@@ -203,4 +203,4 @@ struct Depsgraph {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

@@ -7,7 +7,7 @@
 
 #include "BLI_map.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Bone;
 
@@ -27,4 +27,4 @@ class USDArmatureWriter : public USDAbstractWriter {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -21,7 +21,7 @@
 /* own includes */
 #include "zbuf.h"
 
-namespace blender {
+namespace blinder {
 
 /* could enable at some point but for now there are far too many conversions */
 #ifdef __GNUC__
@@ -343,4 +343,4 @@ void zspan_rasterize_conservative_wireframe(ZSpan *zspan,
   zspan_rasterize_conservative_line(zspan, handle, v3, v1, uv3, uv1, func);
 }
 
-}  // namespace blender
+}  // namespace blinder

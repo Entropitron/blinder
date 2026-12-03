@@ -7,7 +7,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct CurveCache;
 struct Object;
@@ -41,4 +41,4 @@ bool BKE_where_on_path(const struct Object *ob,
                        float *r_radius,
                        float *r_weight);
 
-}  // namespace blender
+}  // namespace blinder

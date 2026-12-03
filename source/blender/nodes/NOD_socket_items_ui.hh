@@ -26,12 +26,12 @@
 #include "NOD_node_declaration.hh"
 #include "NOD_socket_items.hh"
 
-namespace blender::nodes::socket_items::ui {
+namespace blinder::nodes::socket_items::ui {
 
 template<typename Accessor>
 static void draw_item_in_list(uiList * /*ui_list*/,
                               const bContext *C,
-                              blender::ui::Layout &layout,
+                              blinder::ui::Layout &layout,
                               PointerRNA * /*idataptr*/,
                               PointerRNA *itemptr,
                               int /*icon*/,
@@ -40,14 +40,14 @@ static void draw_item_in_list(uiList * /*ui_list*/,
                               int /*index*/,
                               int /*flt_flag*/)
 {
-  blender::ui::Layout &row = layout.row(true);
+  blinder::ui::Layout &row = layout.row(true);
   if constexpr (Accessor::has_type) {
     float4 color;
     RNA_float_get_array(itemptr, "color", color);
     template_node_socket(&row, const_cast<bContext *>(C), color);
   }
-  row.emboss_set(blender::ui::EmbossType::None);
-  row.prop(itemptr, "name", blender::UI_ITEM_NONE, "", ICON_NONE);
+  row.emboss_set(blinder::ui::EmbossType::None);
+  row.prop(itemptr, "name", blinder::UI_ITEM_NONE, "", ICON_NONE);
 }
 
 /**
@@ -56,7 +56,7 @@ static void draw_item_in_list(uiList * /*ui_list*/,
  */
 template<typename Accessor>
 static void draw_items_list_with_operators(const bContext *C,
-                                           blender::ui::Layout *layout,
+                                           blinder::ui::Layout *layout,
                                            const bNodeTree &tree,
                                            const bNode &node)
 {
@@ -72,7 +72,7 @@ static void draw_items_list_with_operators(const bContext *C,
     return list;
   }();
 
-  blender::ui::Layout *row = &layout->row(false);
+  blinder::ui::Layout *row = &layout->row(false);
   template_uilist(row,
                   C,
                   items_list->idname,
@@ -85,16 +85,16 @@ static void draw_items_list_with_operators(const bContext *C,
                   3,
                   5,
                   UILST_LAYOUT_DEFAULT,
-                  blender::ui::TEMPLATE_LIST_FLAG_NONE);
+                  blinder::ui::TEMPLATE_LIST_FLAG_NONE);
 
-  blender::ui::Layout *ops_col = &row->column(false);
+  blinder::ui::Layout *ops_col = &row->column(false);
   {
-    blender::ui::Layout *add_remove_col = &ops_col->column(true);
+    blinder::ui::Layout *add_remove_col = &ops_col->column(true);
     add_remove_col->op(Accessor::operator_idnames::add_item, "", ICON_ADD);
     add_remove_col->op(Accessor::operator_idnames::remove_item, "", ICON_REMOVE);
   }
   {
-    blender::ui::Layout *up_down_col = &ops_col->column(true);
+    blinder::ui::Layout *up_down_col = &ops_col->column(true);
     PointerRNA op_ptr = up_down_col->op(Accessor::operator_idnames::move_item, "", ICON_TRIA_UP);
     RNA_enum_set(&op_ptr, "direction", 0);
     op_ptr = up_down_col->op(Accessor::operator_idnames::move_item, "", ICON_TRIA_DOWN);
@@ -128,8 +128,8 @@ static void draw_active_item_props(const bNodeTree &tree,
 template<typename Accessor> static auto draw_extend_socket_fn()
 {
   return [](CustomSocketDrawParams &params) {
-    ::blender::ui::Layout &layout = params.layout;
-    layout.emboss_set(::blender::ui::EmbossType::None);
+    ::blinder::ui::Layout &layout = params.layout;
+    layout.emboss_set(::blinder::ui::EmbossType::None);
     PointerRNA op_ptr = layout.op(Accessor::operator_idnames::add_item, "", ICON_ADD);
     RNA_int_set(&op_ptr, "node_identifier", params.node.identifier);
     RNA_boolean_set(&op_ptr, "show_dialog", true);
@@ -137,4 +137,4 @@ template<typename Accessor> static auto draw_extend_socket_fn()
   };
 }
 
-}  // namespace blender::nodes::socket_items::ui
+}  // namespace blinder::nodes::socket_items::ui

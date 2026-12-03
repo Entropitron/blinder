@@ -10,7 +10,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 struct CurveProfile;
 struct MDeformVert;
@@ -52,4 +52,4 @@ void BM_mesh_bevel(BMesh *bm,
                    int bweight_offset_vert,
                    int bweight_offset_edge);
 
-}  // namespace blender
+}  // namespace blinder

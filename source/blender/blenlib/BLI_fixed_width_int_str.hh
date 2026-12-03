@@ -16,7 +16,7 @@
 #  include "BLI_array.hh"
 #  include "BLI_fixed_width_int.hh"
 
-namespace blender::fixed_width_int {
+namespace blinder::fixed_width_int {
 
 template<typename T, int S>
 inline void UIntF<T, S>::set_from_str(const StringRefNull str, const int base)
@@ -74,6 +74,6 @@ template<typename T, int S> inline std::string IntF<T, S>::to_string(const int b
   return UIntF<T, S>(*this).to_string();
 }
 
-}  // namespace blender::fixed_width_int
+}  // namespace blinder::fixed_width_int
 
 #endif /* WITH_GMP */

@@ -26,7 +26,7 @@
 #define BLENDER_PROJECT_CONFIG_DIR ".blender_project"
 #define BLENDER_PROJECT_CONFIG_FILE "project.toml"
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 
@@ -428,7 +428,7 @@ inline auto BKE_blender_project_write_callback(const Main *bmain, Fn lambda)
  *
  * This handles thread synchronization internally.
  */
-bool BKE_blender_project_init(blender::StringRef name, blender::StringRef root_path);
+bool BKE_blender_project_init(blinder::StringRef name, blinder::StringRef root_path);
 
 /** Refresh the current project if needed.
  *
@@ -484,4 +484,4 @@ void BKE_blender_project_recent_update(const Main *bmain);
 /** Clear the recent projects, or only the ones not found on disk. */
 void BKE_blender_project_recent_clear(bool only_missing);
 
-}  // namespace blender
+}  // namespace blinder

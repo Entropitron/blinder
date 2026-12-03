@@ -16,7 +16,7 @@
 #include "draw_subdivision.hh"
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 gpu::IndexBufPtr extract_lines_paint_mask(const MeshRenderData &mr)
 {
@@ -136,4 +136,4 @@ gpu::IndexBufPtr extract_lines_paint_mask_subdiv(const MeshRenderData &mr,
   return gpu::IndexBufPtr(GPU_indexbuf_build_ex(&builder, 0, max_index, true));
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

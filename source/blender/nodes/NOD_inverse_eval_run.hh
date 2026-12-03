@@ -14,7 +14,7 @@
 
 #include "NOD_eval_log.hh"
 
-namespace blender {
+namespace blinder {
 
 struct NodesModifierData;
 
@@ -60,4 +60,4 @@ std::optional<bke::SocketValueVariant> convert_single_socket_value(
 
 }  // namespace nodes::inverse_eval
 
-}  // namespace blender
+}  // namespace blinder

@@ -23,7 +23,7 @@
 
 #include "MOD_nodes.hh"
 
-namespace blender::bke::bake {
+namespace blinder::bke::bake {
 
 void SimulationNodeCache::reset()
 {
@@ -280,4 +280,4 @@ std::string get_default_node_bake_directory(const Main &bmain,
   return dir;
 }
 
-}  // namespace blender::bke::bake
+}  // namespace blinder::bke::bake

@@ -62,7 +62,7 @@
 
 #include "NOD_dependencies.hh"
 
-namespace blender::bke::compositor {
+namespace blinder::bke::compositor {
 
 /* --------------------------------------------------------------------
  * Cache.
@@ -857,4 +857,4 @@ const ComputeContext *compute_viewer_compute_context(
                                                   compute_context_cache);
 }
 
-}  // namespace blender::bke::compositor
+}  // namespace blinder::bke::compositor

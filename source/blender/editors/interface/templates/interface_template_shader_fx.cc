@@ -21,7 +21,7 @@
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /**
  * Function with void * argument for #uiListPanelIDFromDataFunc.
@@ -78,4 +78,4 @@ void template_shader_fx(Layout * /*layout*/, bContext *C)
   }
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

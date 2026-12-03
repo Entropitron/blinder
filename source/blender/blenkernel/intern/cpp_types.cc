@@ -23,7 +23,7 @@
 
 #include "DNA_meshdata_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct Tex;
 struct Image;
@@ -112,4 +112,4 @@ void BKE_cpp_types_init()
 #endif
 }
 
-}  // namespace blender
+}  // namespace blinder

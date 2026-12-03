@@ -46,11 +46,11 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender::ed::outliner {
+namespace blinder::ed::outliner {
 struct SpaceOutliner_Runtime {};
 }
 
-namespace blender {
+namespace blinder {
 
 static void outliner_region_draw(const bContext * /*C*/, ARegion * /*region*/) {}
 
@@ -341,4 +341,4 @@ int ED_outliner_icon_from_id(const ID &id)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

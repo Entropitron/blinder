@@ -8,9 +8,9 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 template<typename T> class VArray;
 template<typename T> class VMutableArray;
 
-}  // namespace blender
+}  // namespace blinder

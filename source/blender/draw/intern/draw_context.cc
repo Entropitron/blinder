@@ -115,7 +115,7 @@
 
 #include "DRW_select_buffer.hh"
 
-namespace blender {
+namespace blinder {
 
 thread_local DRWContext *DRWContext::g_context = nullptr;
 
@@ -397,7 +397,7 @@ DRWData *DRW_viewport_data_create()
 
 void DRWData::modules_init()
 {
-  using namespace blender::draw;
+  using namespace blinder::draw;
   DRW_pointcloud_init(this);
   DRW_gsplat_init(this);
   DRW_curves_init(this);
@@ -406,7 +406,7 @@ void DRWData::modules_init()
 
 void DRWData::modules_begin_sync()
 {
-  using namespace blender::draw;
+  using namespace blinder::draw;
   DRW_curves_begin_sync(this);
   DRW_smoke_begin_sync(this);
   DRW_gsplat_begin_sync();
@@ -1140,7 +1140,7 @@ static void foreach_obref_in_scene(
 
 void DRW_cache_free_old_batches(Main *bmain)
 {
-  using namespace blender::draw;
+  using namespace blinder::draw;
   Scene *scene;
   static int lasttime = 0;
   int ctime = int(BLI_time_now_seconds());
@@ -1863,7 +1863,7 @@ DRWTextStore *DRW_text_cache_ensure()
  */
 static void drw_draw_render_loop_3d(DRWContext &draw_ctx, RenderEngineType *engine_type)
 {
-  using namespace blender::draw;
+  using namespace blinder::draw;
   Depsgraph *depsgraph = draw_ctx.depsgraph;
   View3D *v3d = draw_ctx.v3d;
 
@@ -2054,7 +2054,7 @@ void DRW_draw_render_loop_offscreen(Depsgraph *depsgraph,
 static bool depsgraph_contains_visible_grease_pencil_geometry(
     Depsgraph *depsgraph, const bool skip_grease_pencil_objects)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   bool found = false;
   DEG_foreach_ID(depsgraph, [&](const ID *id) {
     const ID *id_eval = DEG_get_evaluated_id(depsgraph, id);
@@ -2100,7 +2100,7 @@ void DRW_render_to_image(
     std::function<void(RenderEngine *, RenderLayer *, const rcti)> render_view_cb,
     std::function<void(RenderResult *)> store_metadata_cb)
 {
-  using namespace blender::draw;
+  using namespace blinder::draw;
   Scene *scene = DEG_get_evaluated_scene(depsgraph);
   ViewLayer *view_layer = DEG_get_evaluated_view_layer(depsgraph);
   Render *render = engine->re;
@@ -2166,7 +2166,7 @@ void DRW_render_object_iter(
     Depsgraph *depsgraph,
     std::function<void(draw::ObjectRef &, RenderEngine *, Depsgraph *)> callback)
 {
-  using namespace blender::draw;
+  using namespace blinder::draw;
 
   DRWContext &draw_ctx = drw_get();
 
@@ -2225,7 +2225,7 @@ void DRW_custom_pipeline_end(DRWContext &draw_ctx)
 
 void DRW_cache_restart()
 {
-  using namespace blender::draw;
+  using namespace blinder::draw;
   DRWContext &draw_ctx = drw_get();
   draw_ctx.data->modules_exit();
   draw_ctx.acquire_data();
@@ -2283,7 +2283,7 @@ void DRW_draw_select_loop(Depsgraph *depsgraph,
                           DRW_ObjectFilterFn object_filter_fn,
                           void *object_filter_user_data)
 {
-  using namespace blender::draw;
+  using namespace blinder::draw;
   const int viewport_size[2] = {BLI_rcti_size_x(rect), BLI_rcti_size_y(rect)};
 
   const bool use_gpencil = !draw_surface && DRW_render_check_grease_pencil(depsgraph, v3d);
@@ -2345,7 +2345,7 @@ void DRW_draw_depth_loop(Depsgraph *depsgraph,
                          const bool use_only_selected,
                          const bool use_only_active_object)
 {
-  using namespace blender::draw;
+  using namespace blinder::draw;
 
   DRWContext draw_ctx(use_only_active_object ? DRWContext::DEPTH_ACTIVE_OBJECT : DRWContext::DEPTH,
                       depsgraph,
@@ -2415,7 +2415,7 @@ void DRW_draw_select_id(Depsgraph *depsgraph, ARegion *region, View3D *v3d)
     return;
   }
 
-  using namespace blender::draw;
+  using namespace blinder::draw;
 
   /* Make sure select engine gets the correct vertex size. */
   ui::theme::theme_set(SPACE_VIEW3D, RGN_TYPE_WINDOW);
@@ -2548,7 +2548,7 @@ void DRW_engines_free()
 
 void DRW_module_init()
 {
-  using namespace blender::draw;
+  using namespace blinder::draw;
   /* setup callbacks */
   BKE_curve_batch_cache_dirty_tag_cb = DRW_curve_batch_cache_dirty_tag;
   BKE_curve_batch_cache_free_cb = DRW_curve_batch_cache_free;
@@ -2590,4 +2590,4 @@ void DRW_module_exit()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

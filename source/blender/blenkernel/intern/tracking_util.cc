@@ -35,7 +35,7 @@
 
 #include "libmv-capi.h"
 
-namespace blender {
+namespace blinder {
 
 /* Uncomment this to have caching-specific debug prints. */
 // #define DEBUG_CACHE
@@ -925,4 +925,4 @@ void tracking_image_accessor_destroy(TrackingImageAccessor *accessor)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -38,7 +38,7 @@
 #include "COM_utilities.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_menu_switch_cc {
 
@@ -521,7 +521,7 @@ class LazyFunctionForMenuSwitchSocketUsage : public lf::LazyFunction {
 };
 
 #ifdef WITH_COMPOSITOR
-using namespace blender::compositor;
+using namespace blinder::compositor;
 
 class MenuSwitchOperation : public NodeOperation {
  public:
@@ -719,4 +719,4 @@ void MenuSwitchItemsAccessor::blend_read_data_item(BlendDataReader *reader, Item
 }
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

@@ -49,7 +49,7 @@
 #include "intern/depsgraph_tag.hh"
 #include "intern/depsgraph_type.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ****************** */
 /* External Build API */
@@ -355,4 +355,4 @@ void DEG_relations_tag_update(Main *bmain)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

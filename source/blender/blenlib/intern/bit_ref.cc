@@ -10,7 +10,7 @@
 
 #include <ostream>
 
-namespace blender::bits {
+namespace blinder::bits {
 
 std::ostream &operator<<(std::ostream &stream, const BitRef &bit)
 {
@@ -22,4 +22,4 @@ std::ostream &operator<<(std::ostream &stream, const MutableBitRef &bit)
   return stream << BitRef(bit);
 }
 
-}  // namespace blender::bits
+}  // namespace blinder::bits

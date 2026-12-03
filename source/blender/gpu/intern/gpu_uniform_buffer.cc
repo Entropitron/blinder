@@ -29,7 +29,7 @@
 #include "gpu_context_private.hh"
 #include "gpu_uniform_buffer_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Creation & Deletion
@@ -297,7 +297,7 @@ static inline void buffer_fill_from_list(void *data, ListBaseT<LinkData> *inputs
 /** \name C-API
  * \{ */
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 gpu::UniformBuf *GPU_uniformbuf_create_ex(size_t size, const void *data, const char *name)
 {
@@ -373,4 +373,4 @@ void GPU_uniformbuf_clear_to_zero(gpu::UniformBuf *ubo)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -103,7 +103,7 @@
 #  include "BLI_task_c.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /** We only need this locally. */
 static CLG_LogRef LOG = {"undo.mesh"};
@@ -1343,4 +1343,4 @@ void ED_mesh_undosys_type(UndoType *ut)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

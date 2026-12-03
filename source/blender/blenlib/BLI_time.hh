@@ -11,7 +11,7 @@
 
 #include <cstdint>
 
-namespace blender {
+namespace blinder {
 
 /**
  * Return an indication of time, expressed as seconds since some fixed point.
@@ -36,4 +36,4 @@ void BLI_time_sleep_ms(int ms);
  */
 void BLI_time_sleep_precise_us(int us);
 
-}  // namespace blender
+}  // namespace blinder

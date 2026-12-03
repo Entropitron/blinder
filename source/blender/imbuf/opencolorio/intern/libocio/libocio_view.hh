@@ -13,7 +13,7 @@
 
 #include "libocio_colorspace.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 struct ScopeInfo;
 
@@ -103,4 +103,4 @@ class LibOCIOView : public View {
   MEM_CXX_CLASS_ALLOC_FUNCS("LibOCIOView");
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

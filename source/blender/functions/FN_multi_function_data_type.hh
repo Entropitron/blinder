@@ -14,7 +14,7 @@
 
 #include "BLI_cpp_type.hh"
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 class DataType {
  public:
@@ -128,4 +128,4 @@ inline uint64_t DataType::hash() const
 
 /** \} */
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

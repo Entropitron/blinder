@@ -15,7 +15,7 @@
 #include "BLI_math_bits.hh"
 #include "BLI_simd.hh"
 
-namespace blender::bits {
+namespace blinder::bits {
 
 /**
  * Extracts index ranges from the given bits.
@@ -137,4 +137,4 @@ inline void bits_to_index_ranges(const BitSpan bits, IndexRangesBuilder<IntT> &b
   }
 }
 
-}  // namespace blender::bits
+}  // namespace blinder::bits

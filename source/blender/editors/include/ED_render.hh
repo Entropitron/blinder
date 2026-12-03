@@ -12,7 +12,7 @@
 #include "DNA_material_types.h"
 #include "DNA_vec_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct DEGEditorUpdateContext;
 struct Depsgraph;
@@ -164,4 +164,4 @@ void ED_render_clear_mtex_copybuf();
 
 void ED_render_internal_init();
 
-}  // namespace blender
+}  // namespace blinder

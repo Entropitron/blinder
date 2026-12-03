@@ -21,7 +21,7 @@ class GHOST_IContext;
 class GHOST_ISystem;
 class GHOST_IWindow;
 
-namespace blender {
+namespace blinder {
 
 struct GPUContext;
 
@@ -211,4 +211,4 @@ struct DebugScopePipelineCreation {
 };
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

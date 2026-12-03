@@ -8,7 +8,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_vector.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(math_vector, ClampVecWithFloats)
 {
@@ -219,4 +219,4 @@ TEST(math_vector, square)
 static_assert(get_default_hash(float3(0.0f, 0.0f, 0.0f)) ==
               get_default_hash(float3(-0.0f, -0.0f, -0.0f)));
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

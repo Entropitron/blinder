@@ -12,7 +12,7 @@
 
 #include <stdbool.h>
 
-namespace blender {
+namespace blinder {
 
 struct ScanFillVert;
 struct ScanFillEdge;
@@ -121,4 +121,4 @@ bool BLI_scanfill_calc_self_isect(ScanFillContext *sf_ctx,
                                   ListBaseT<ScanFillVert> *remvertbase,
                                   ListBaseT<ScanFillEdge> *remedgebase);
 
-}  // namespace blender
+}  // namespace blinder

@@ -27,7 +27,7 @@
 #include "NOD_shader_nodes_inline.hh"
 #include "NOD_shader_nodes_multi_function.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 namespace {
 
 struct SocketValue;
@@ -2557,4 +2557,4 @@ bool inline_shader_node_tree(const bNodeTree &src_tree,
   return false;
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

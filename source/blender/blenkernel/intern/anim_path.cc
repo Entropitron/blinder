@@ -24,7 +24,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"anim"};
 
@@ -396,4 +396,4 @@ bool BKE_where_on_path(const Object *ob,
   return true;
 }
 
-}  // namespace blender
+}  // namespace blinder

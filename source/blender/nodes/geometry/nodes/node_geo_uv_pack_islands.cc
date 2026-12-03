@@ -9,7 +9,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_uv_pack_islands_cc {
+namespace blinder::nodes::node_geo_uv_pack_islands_cc {
 
 /** Local node enum that maps to eUVPackIsland_ShapeMethod in GEO_uv_pack.hh. */
 enum class ShapeMethod : int16_t {
@@ -247,4 +247,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_uv_pack_islands_cc
+}  // namespace blinder::nodes::node_geo_uv_pack_islands_cc

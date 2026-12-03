@@ -16,7 +16,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifndef MAX_MTEX
 #  define MAX_MTEX 18
@@ -696,4 +696,4 @@ struct FreestyleLineStyle {
   ListBaseT<LineStyleModifier> geometry_modifiers = {nullptr, nullptr};
 };
 
-}  // namespace blender
+}  // namespace blinder

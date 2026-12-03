@@ -47,7 +47,7 @@
 
 #include "wm_files.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Set Working Color Space Operator
@@ -216,4 +216,4 @@ void WM_OT_set_working_color_space(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

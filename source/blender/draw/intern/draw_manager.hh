@@ -31,7 +31,7 @@
 #include <atomic>
 #include <memory>
 
-namespace blender {
+namespace blinder {
 
 struct Image;
 struct ImageUser;
@@ -79,8 +79,8 @@ class Manager {
 
   struct DeferredTexture {
     /* Input to load textures from. */
-    blender::Image *image = nullptr;
-    blender::ImageUser *image_user = nullptr;
+    blinder::Image *image = nullptr;
+    blinder::ImageUser *image_user = nullptr;
     bool use_tile_mapping = false;
 
     /* Loaded textures. */
@@ -319,8 +319,8 @@ class Manager {
   /**
    * Add deferred loading texture.
    */
-  DeferredTexture &add_texture_deferred(blender::Image *image,
-                                        blender::ImageUser *image_user,
+  DeferredTexture &add_texture_deferred(blinder::Image *image,
+                                        blinder::ImageUser *image_user,
                                         const bool use_tile_mapping)
   {
     deferred_textures_.append(std::make_unique<DeferredTexture>());
@@ -594,4 +594,4 @@ inline void Manager::register_layer_attributes(GPUMaterial *material)
  * callbacks. */
 draw::Manager *DRW_manager_get();
 
-}  // namespace blender
+}  // namespace blinder

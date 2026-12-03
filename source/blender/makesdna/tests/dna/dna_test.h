@@ -12,7 +12,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Library;
 struct TestStruct;
@@ -76,4 +76,4 @@ struct StructWithEnumMembers {
   TestEnum32 my_enum32;
 };
 
-}  // namespace blender
+}  // namespace blinder

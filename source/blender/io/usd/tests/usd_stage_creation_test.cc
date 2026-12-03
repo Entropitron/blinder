@@ -8,7 +8,7 @@
 
 #include <string>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 class USDStageCreationTest : public testing::Test {};
 
@@ -31,4 +31,4 @@ TEST_F(USDStageCreationTest, JSONFileLoadingTest)
   }
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

@@ -14,7 +14,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_separate_geometry_cc {
+namespace blinder::nodes::node_geo_separate_geometry_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometrySeparateGeometry)
 
@@ -130,4 +130,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_separate_geometry_cc
+}  // namespace blinder::nodes::node_geo_separate_geometry_cc

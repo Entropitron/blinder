@@ -10,7 +10,7 @@
 
 #include "DNA_object_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct CurveMapping;
@@ -110,4 +110,4 @@ void weightvg_ui_common(const bContext *C,
                         PointerRNA *ptr,
                         ui::Layout &layout);
 
-}  // namespace blender
+}  // namespace blinder

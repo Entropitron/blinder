@@ -21,7 +21,7 @@
 #    undef far
 #    undef near
 
-namespace blender {
+namespace blinder {
 #  endif
 
 struct ViewCullingData;
@@ -656,5 +656,5 @@ struct [[host_shared]] LayerAttribute {
 /** \} */
 
 #if !defined(GPU_SHADER)
-}  // namespace blender
+}  // namespace blinder
 #endif

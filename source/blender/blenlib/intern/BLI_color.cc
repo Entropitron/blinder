@@ -10,7 +10,7 @@
 
 #include <ostream>
 
-namespace blender {
+namespace blinder {
 
 std::ostream &operator<<(std::ostream &stream, const eAlpha &space)
 {
@@ -69,4 +69,4 @@ template std::ostream &operator<<(
 template std::ostream &operator<<(std::ostream &stream,
                                   const ColorRGBA<uint8_t, eSpace::Theme, eAlpha::Straight> &c);
 
-}  // namespace blender
+}  // namespace blinder

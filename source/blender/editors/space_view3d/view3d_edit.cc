@@ -49,7 +49,7 @@
 #include "view3d_intern.hh" /* own include */
 #include "view3d_navigate.hh"
 
-namespace blender {
+namespace blinder {
 
 /* test for unlocked camera view in quad view */
 static bool view3d_camera_user_poll(bContext *C)
@@ -1421,4 +1421,4 @@ void VIEW3D_OT_toggle_xray(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

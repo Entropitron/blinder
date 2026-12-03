@@ -42,7 +42,7 @@
 
 #include "node_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Material;
 
@@ -363,4 +363,4 @@ Vector<ui::ContextPathItem> context_path_for_space_node(const bContext &C)
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

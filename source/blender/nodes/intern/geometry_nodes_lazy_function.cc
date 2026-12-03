@@ -70,7 +70,7 @@
 #include <iostream>
 #include <sstream>
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 using bke::bNodeTreeZone;
 using bke::bNodeTreeZones;
@@ -4285,4 +4285,4 @@ const Object *GeoNodesCallData::self_object() const
   return nullptr;
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

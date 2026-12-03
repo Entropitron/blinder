@@ -17,7 +17,7 @@
 
 #include "intern/bmesh_operator_api.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMOperator;
 
@@ -224,4 +224,4 @@ ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1) BLI_INLINE
   return nullptr;
 }
 
-}  // namespace blender
+}  // namespace blinder

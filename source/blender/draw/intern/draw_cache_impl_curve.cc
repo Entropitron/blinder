@@ -40,7 +40,7 @@
 
 #include "draw_cache_impl.hh" /* own include */
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* See: edit_curve_point_vert.glsl for duplicate includes. */
 #define SELECT 1
@@ -924,4 +924,4 @@ void DRW_curve_batch_cache_create_requested(Object *ob, const Scene *scene)
 
 /** \} */
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

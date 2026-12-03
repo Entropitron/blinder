@@ -20,7 +20,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct bContext;
@@ -476,4 +476,4 @@ void WM_gizmo_group_tag_remove(wmGizmoGroup *gzgroup);
 bool WM_gizmo_group_type_poll(const bContext *C, const wmGizmoGroupType *gzgt);
 void WM_gizmo_group_refresh(const bContext *C, wmGizmoGroup *gzgroup);
 
-}  // namespace blender
+}  // namespace blinder

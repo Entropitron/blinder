@@ -25,7 +25,7 @@
 #include "BLI_fileops_types.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifndef PATH_MAX
 #  define PATH_MAX 4096
@@ -476,4 +476,4 @@ class fstream : public std::fstream {
   void open(StringRefNull filepath, ios_base::openmode mode = ios_base::in | ios_base::out);
 };
 
-}  // namespace blender
+}  // namespace blinder

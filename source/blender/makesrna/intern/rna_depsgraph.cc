@@ -46,7 +46,7 @@
 
 #  include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /* **************** Object Instance **************** */
 
@@ -545,11 +545,11 @@ static PointerRNA rna_Depsgraph_view_layer_eval_get(PointerRNA *ptr)
   return newptr;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_depsgraph_instance(BlenderRNA *brna)
 {
@@ -868,6 +868,6 @@ void RNA_def_depsgraph(BlenderRNA *brna)
   rna_def_depsgraph(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

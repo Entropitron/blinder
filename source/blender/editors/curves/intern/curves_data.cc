@@ -14,7 +14,7 @@
 #include "ED_curves.hh"
 #include "ED_transverts.hh"
 
-namespace blender::ed::curves {
+namespace blinder::ed::curves {
 
 Vector<MutableSpan<float3>> get_curves_positions_for_write(bke::CurvesGeometry &curves)
 {
@@ -137,4 +137,4 @@ float (*point_normals_array_create(const Curves *curves_id))[3]
   return reinterpret_cast<float (*)[3]>(data);
 }
 
-}  // namespace blender::ed::curves
+}  // namespace blinder::ed::curves

@@ -11,7 +11,7 @@
 #include <optional>
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 namespace ocio {
 class ColorSpace;
@@ -44,4 +44,4 @@ void colormanage_imbuf_make_linear(ImBuf *ibuf,
                                    const char *from_colorspace,
                                    ColorManagedFileOutput output);
 
-}  // namespace blender
+}  // namespace blinder

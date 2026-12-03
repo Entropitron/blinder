@@ -10,7 +10,7 @@
 
 #include "node_shader_register.hh"
 
-namespace blender {
+namespace blinder {
 
 void register_shader_nodes()
 {
@@ -50,4 +50,4 @@ void register_shader_nodes()
   register_node_type_sh_wireframe();
 }
 
-}  // namespace blender
+}  // namespace blinder

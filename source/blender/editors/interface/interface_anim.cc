@@ -40,7 +40,7 @@
 
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static FCurve *but_get_fcurve(
     Button *but, AnimData **adt, bAction **action, bool *r_driven, bool *r_special)
@@ -380,4 +380,4 @@ void button_anim_decorate_cb(bContext *C, void *arg_but, void * /*arg_dummy*/)
   wm->op_undo_depth--;
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

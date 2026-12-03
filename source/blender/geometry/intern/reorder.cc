@@ -33,7 +33,7 @@
 
 #include "GEO_reorder.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 const MultiValueMap<bke::GeometryComponent::Type, bke::AttrDomain> &
 components_supported_reordering()
@@ -547,4 +547,4 @@ std::optional<Array<int>> sort_indices_by_weights(const int domain_size,
   return indices;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

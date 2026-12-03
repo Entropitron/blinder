@@ -15,8 +15,8 @@
 #include "BLI_listbase.hh"
 #include "BLI_serialize.hh"
 
-namespace blender::bke::idprop {
-using namespace blender::io::serialize;
+namespace blinder::bke::idprop {
+using namespace blinder::io::serialize;
 
 /* Forward declarations */
 class IDPropertySerializer;
@@ -893,4 +893,4 @@ IDProperty *convert_from_serialize_value(const Value &value)
 
 /** \} */
 
-}  // namespace blender::bke::idprop
+}  // namespace blinder::bke::idprop

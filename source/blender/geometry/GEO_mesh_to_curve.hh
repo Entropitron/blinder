@@ -8,7 +8,7 @@
 
 #include "BKE_curves.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -39,4 +39,4 @@ bke::CurvesGeometry mesh_faces_to_curves_convert(const Mesh &mesh,
                                                  const bke::AttributeFilter &attribute_filter);
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

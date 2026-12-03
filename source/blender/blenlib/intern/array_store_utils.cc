@@ -14,7 +14,7 @@
 
 #include "BLI_math_base_c.hh"
 
-namespace blender {
+namespace blinder {
 
 BArrayStore *BLI_array_store_at_size_ensure(BArrayStore_AtSize *bs_stride,
                                             const int stride,
@@ -79,4 +79,4 @@ void BLI_array_store_at_size_calc_memory_usage(const BArrayStore_AtSize *bs_stri
   *r_size_compacted = size_compacted;
 }
 
-}  // namespace blender
+}  // namespace blinder

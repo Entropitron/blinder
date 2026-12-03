@@ -21,7 +21,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /**
  * Defines which vertices stay still to define the shape
@@ -387,4 +387,4 @@ void bmo_relax_edge_loops_exec(BMesh *bm, BMOperator *op)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

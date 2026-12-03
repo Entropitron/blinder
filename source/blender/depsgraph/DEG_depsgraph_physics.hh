@@ -14,7 +14,7 @@
 
 #include "DEG_depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Collection;
 struct CollisionRelation;
@@ -57,4 +57,4 @@ void DEG_add_forcefield_relations(DepsNodeHandle *handle,
                                   int skip_forcefield,
                                   const char *name);
 
-}  // namespace blender
+}  // namespace blinder

@@ -19,7 +19,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct GPUInput;
 
@@ -69,4 +69,4 @@ constexpr static int GPU_NODE_TREE_UBO_SLOT = 0;
     } \
   } while (0)
 
-}  // namespace blender
+}  // namespace blinder

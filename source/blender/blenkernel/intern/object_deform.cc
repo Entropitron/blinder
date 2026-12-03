@@ -41,7 +41,7 @@
 #include "BKE_object.hh"
 #include "BKE_object_deform.h" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Misc helpers
@@ -142,7 +142,7 @@ MDeformVert *BKE_object_defgroup_data_create(ID *id)
 
 bool BKE_object_defgroup_clear(Object *ob, bDeformGroup *dg, const bool use_selection)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   MDeformVert *dv;
   const ListBaseT<bDeformGroup> *defbase = BKE_object_defgroup_list(ob);
   const int def_nr = BLI_findindex(defbase, dg);
@@ -838,4 +838,4 @@ void BKE_object_defgroup_subset_to_index_array(const bool *defgroup_validmap,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

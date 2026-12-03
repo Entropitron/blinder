@@ -12,7 +12,7 @@
 #include "BLI_map.hh"
 #include "BLI_math_matrix_types.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /**
  * A gizmo is identified by a gizmo node (like `Linear Gizmo`) in a specific compute context (e.g.
@@ -43,4 +43,4 @@ struct GizmoEditHints {
   Map<NodeGizmoID, float4x4> gizmo_transforms;
 };
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

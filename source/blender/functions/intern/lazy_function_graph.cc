@@ -12,7 +12,7 @@
 
 #include <sstream>
 
-namespace blender::fn::lazy_function {
+namespace blinder::fn::lazy_function {
 
 Graph::Graph(const StringRef name)
 {
@@ -256,4 +256,4 @@ std::string Graph::to_dot(const ToDotOptions &options) const
   return digraph.to_dot_string();
 }
 
-}  // namespace blender::fn::lazy_function
+}  // namespace blinder::fn::lazy_function

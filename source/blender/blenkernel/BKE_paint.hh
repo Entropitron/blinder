@@ -32,7 +32,7 @@
 #include "DNA_object_enums.h"
 #include "DNA_scene_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct AssetWeakReference;
 struct BMFace;
@@ -634,4 +634,4 @@ CurveMapping *BKE_sculpt_default_cavity_curve();
 CurveMapping *BKE_paint_default_curve();
 CurveMapping *BKE_paint_default_curve_inverted();
 
-}  // namespace blender
+}  // namespace blinder

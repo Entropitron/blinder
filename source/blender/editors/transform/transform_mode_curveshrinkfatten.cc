@@ -26,7 +26,7 @@
 
 #include "transform_mode.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform (Curve Shrink/Fatten)
@@ -152,4 +152,4 @@ TransModeInfo TransMode_curveshrinkfatten = {
     /*status_fn*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

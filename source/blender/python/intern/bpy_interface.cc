@@ -74,7 +74,7 @@
 #include "../gpu/gpu_py_api.hh"
 #include "../mathutils/mathutils.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Logging types to use anywhere in the Python modules. */
 
@@ -1268,4 +1268,4 @@ int text_check_identifier_nodigit_unicode(const uint ch)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

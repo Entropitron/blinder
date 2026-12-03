@@ -11,7 +11,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -33,4 +33,4 @@ void deform_coarse_vertices(Subdiv *subdiv,
                             MutableSpan<float3> vert_positions);
 
 }  // namespace bke::subdiv
-}  // namespace blender
+}  // namespace blinder

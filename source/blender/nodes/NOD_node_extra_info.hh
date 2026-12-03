@@ -12,7 +12,7 @@
 
 #include "UI_interface_c.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 struct NodeExtraInfoRow {
   std::string text;
@@ -34,4 +34,4 @@ struct NodeExtraInfoParams {
   const bContext &C;
 };
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

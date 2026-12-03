@@ -20,7 +20,7 @@
 
 #include "tools/bmesh_intersect_edges.hh"
 
-namespace blender {
+namespace blinder {
 
 // #define DEBUG_TIME
 #ifdef DEBUG_TIME
@@ -156,4 +156,4 @@ bool EDBM_automerge_and_split(Object *obedit,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

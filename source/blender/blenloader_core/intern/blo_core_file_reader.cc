@@ -16,7 +16,7 @@
 
 #include "BLO_core_file_reader.hh"
 
-namespace blender {
+namespace blinder {
 
 FileReader *BLO_file_reader_uncompressed_from_descriptor(int filedes)
 {
@@ -62,4 +62,4 @@ FileReader *BLO_file_reader_uncompressed(FileReader *rawfile)
   return nullptr;
 }
 
-}  // namespace blender
+}  // namespace blinder

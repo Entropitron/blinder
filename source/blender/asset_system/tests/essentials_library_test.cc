@@ -6,7 +6,7 @@
 
 #include "AS_essentials_library.hh"
 
-namespace blender::asset_system::tests {
+namespace blinder::asset_system::tests {
 
 TEST(EssentialsLibraryTest, is_online_essentials_url)
 {
@@ -28,4 +28,4 @@ TEST(EssentialsLibraryTest, is_online_essentials_url)
       is_online_essentials_url("http://cdn.extensions.blender.org/asset-libraries/essentials/"));
 }
 
-}  // namespace blender::asset_system::tests
+}  // namespace blinder::asset_system::tests

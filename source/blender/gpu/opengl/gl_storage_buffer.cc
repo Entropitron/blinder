@@ -17,7 +17,7 @@
 #include "gl_storage_buffer.hh"
 #include "gl_vertex_buffer.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /* -------------------------------------------------------------------- */
 /** \name Creation & Deletion
@@ -259,4 +259,4 @@ void GLStorageBuf::sync_as_indirect_buffer()
 
 /** \} */
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

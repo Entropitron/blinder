@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct EnumPropertyItem;
@@ -20,4 +20,4 @@ const EnumPropertyItem *rna_region_active_panel_category_itemf(const ARegion *re
                                                                bool *r_free);
 #endif
 
-}  // namespace blender
+}  // namespace blinder

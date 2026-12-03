@@ -9,7 +9,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct ReportList;
@@ -57,4 +57,4 @@ Main *BKE_copybuffer_read(Main &reference_bmain,
 int BKE_copybuffer_paste(
     bContext *C, const char *libname, int flag, ReportList *reports, uint64_t id_types_mask);
 
-}  // namespace blender
+}  // namespace blinder

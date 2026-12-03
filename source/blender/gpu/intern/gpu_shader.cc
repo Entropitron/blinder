@@ -32,7 +32,7 @@
 #include <filesystem>
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 extern "C" char datatoc_gpu_shader_colorspace_lib_glsl[];
 
@@ -103,7 +103,7 @@ std::string Shader::defines_declare(const shader::ShaderCreateInfo &info)
 
 }  // namespace gpu
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 /* -------------------------------------------------------------------- */
 /** \name Creation / Destruction
@@ -200,7 +200,7 @@ const GPUShaderCreateInfo *GPU_shader_create_info_get(const char *info_name)
 
 bool GPU_shader_create_info_check_error(const GPUShaderCreateInfo *_info, char r_error[128])
 {
-  using namespace blender::gpu::shader;
+  using namespace blinder::gpu::shader;
   const ShaderCreateInfo &info = *reinterpret_cast<const ShaderCreateInfo *>(_info);
   std::string error = info.check_error();
   if (error.empty()) {
@@ -213,7 +213,7 @@ bool GPU_shader_create_info_check_error(const GPUShaderCreateInfo *_info, char r
 
 gpu::Shader *GPU_shader_create_from_info_name(const char *info_name)
 {
-  using namespace blender::gpu::shader;
+  using namespace blinder::gpu::shader;
   const GPUShaderCreateInfo *_info = gpu_shader_create_info_get(info_name);
   const ShaderCreateInfo &info = *reinterpret_cast<const ShaderCreateInfo *>(_info);
   if (!info.do_static_compilation_) {
@@ -225,7 +225,7 @@ gpu::Shader *GPU_shader_create_from_info_name(const char *info_name)
 
 gpu::Shader *GPU_shader_create_from_info(const GPUShaderCreateInfo *_info)
 {
-  using namespace blender::gpu::shader;
+  using namespace blinder::gpu::shader;
   const ShaderCreateInfo &info = *reinterpret_cast<const ShaderCreateInfo *>(_info);
   return GPUBackend::get()->get_compiler()->compile(info, false);
 }
@@ -257,7 +257,7 @@ std::string GPU_shader_preprocess_source(StringRefNull original,
 
 gpu::Shader *GPU_shader_create_from_info_python(const GPUShaderCreateInfo *_info)
 {
-  using namespace blender::gpu::shader;
+  using namespace blinder::gpu::shader;
   ShaderCreateInfo info = *const_cast<ShaderCreateInfo *>(
       reinterpret_cast<const ShaderCreateInfo *>(_info));
 
@@ -320,7 +320,7 @@ gpu::Shader *GPU_shader_create_from_info_python(const GPUShaderCreateInfo *_info
 AsyncCompilationHandle GPU_shader_async_compilation(const GPUShaderCreateInfo *info,
                                                     CompilationPriority priority)
 {
-  using namespace blender::gpu::shader;
+  using namespace blinder::gpu::shader;
   const ShaderCreateInfo *info_ = reinterpret_cast<const ShaderCreateInfo *>(info);
   return GPUBackend::get()->get_compiler()->async_compilation(info_, priority);
 }
@@ -797,7 +797,7 @@ Shader *ShaderCompiler::compile(const shader::ShaderCreateInfo &orig_info, bool 
   using Clock = std::chrono::steady_clock;
   using TimePoint = Clock::time_point;
 
-  using namespace blender::gpu::shader;
+  using namespace blinder::gpu::shader;
   const_cast<ShaderCreateInfo &>(orig_info).finalize();
   BLI_assert(orig_info.do_static_compilation_ || orig_info.is_generated_);
 
@@ -1273,4 +1273,4 @@ void ShaderCompiler::continue_all()
 /** \} */
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

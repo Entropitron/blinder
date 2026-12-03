@@ -24,7 +24,7 @@
 #include "NOD_socket_declarations.hh"  // IWYU pragma: export
 #include "NOD_socket_search_link.hh"
 
-namespace blender {
+namespace blinder {
 
 #define CMP_SCALE_MAX 12000
 
@@ -35,4 +35,4 @@ void cmp_node_type_base(bke::bNodeType *ntype,
                         UString idname,
                         std::optional<int16_t> legacy_type = std::nullopt);
 
-}  // namespace blender
+}  // namespace blinder

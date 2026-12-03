@@ -24,7 +24,7 @@
 
 #include "DNA_vec_types.h"
 
-namespace blender {
+namespace blinder {
 
 bool BLI_rcti_is_empty(const rcti *rect)
 {
@@ -1218,4 +1218,4 @@ bool BLI_rctf_clamp_segment(const rctf *rect, float s1[2], float s2[2])
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

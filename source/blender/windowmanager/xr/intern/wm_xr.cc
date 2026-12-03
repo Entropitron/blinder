@@ -33,7 +33,7 @@
 
 #include "wm_xr_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 struct wmXrErrorHandlerData {
   wmWindowManager *wm;
@@ -225,4 +225,4 @@ void wm_xr_runtime_data_free(wmXrRuntimeData **runtime)
 
 /** \} */ /* XR Runtime Data. */
 
-}  // namespace blender
+}  // namespace blinder

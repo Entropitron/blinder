@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct wmGizmoGroupType;
 struct wmGizmoType;
@@ -17,4 +17,4 @@ struct wmGizmoType;
 void BPY_RNA_gizmo_wrapper(wmGizmoType *gzt, void *userdata);
 void BPY_RNA_gizmogroup_wrapper(wmGizmoGroupType *gzgt, void *userdata);
 
-}  // namespace blender
+}  // namespace blinder

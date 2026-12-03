@@ -15,7 +15,7 @@
 #include "DNA_listBase.h"
 #include "DNA_mesh_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct BMesh;
 struct BMeshCreateParams;
@@ -458,4 +458,4 @@ char *BKE_mesh_debug_info(const Mesh *mesh) ATTR_NONNULL(1) ATTR_MALLOC ATTR_WAR
 void BKE_mesh_debug_print(const Mesh *mesh) ATTR_NONNULL(1);
 #endif
 
-}  // namespace blender
+}  // namespace blinder

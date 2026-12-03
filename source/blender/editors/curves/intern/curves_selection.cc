@@ -23,7 +23,7 @@
 #include "ED_view3d.hh"
 #include <optional>
 
-namespace blender::ed::curves {
+namespace blinder::ed::curves {
 
 IndexMask retrieve_selected_curves(const bke::CurvesGeometry &curves, LinearAllocator<> &memory)
 {
@@ -1468,4 +1468,4 @@ IndexMask select_circle_mask(const ViewContext &vc,
       curves, mask, selection_domain, memory, point_predicate, line_predicate);
 }
 
-}  // namespace blender::ed::curves
+}  // namespace blinder::ed::curves

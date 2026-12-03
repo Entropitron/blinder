@@ -52,7 +52,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_PYTHON
 static Mutex python_driver_lock;
@@ -1438,4 +1438,4 @@ float evaluate_driver(PathResolvedRNA *anim_rna,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

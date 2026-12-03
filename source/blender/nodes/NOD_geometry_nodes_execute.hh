@@ -19,7 +19,7 @@
 
 #include "NOD_socket_value_inference.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bNodeTree;
 struct bNodeTreeInterfaceSocket;
@@ -74,4 +74,4 @@ Vector<InferenceValue> get_geometry_nodes_input_inference_values(const bNodeTree
                                                                  ResourceScope &scope);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

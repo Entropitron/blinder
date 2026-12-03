@@ -10,7 +10,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class StorageBuf;
 class VertBuf;
@@ -55,4 +55,4 @@ class StorageBuf {
 
 #undef DEBUG_NAME_LEN
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

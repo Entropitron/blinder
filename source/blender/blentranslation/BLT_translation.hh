@@ -12,7 +12,7 @@
 
 #define TEXT_DOMAIN_NAME "blender"
 
-namespace blender {
+namespace blinder {
 
 bool BLT_is_default_context(StringRef msgctxt);
 const char *BLT_pgettext(const char *msgctxt, const char *msgid);
@@ -245,4 +245,4 @@ struct BLT_i18n_contexts_descriptor {
     } \
   }
 
-}  // namespace blender
+}  // namespace blinder

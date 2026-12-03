@@ -27,7 +27,7 @@
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"lib.query"};
 
@@ -1186,4 +1186,4 @@ void BKE_library_indirectly_used_data_tag_clear(Main *bmain)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -25,7 +25,7 @@
 
 #include "BKE_unit.hh"
 
-namespace blender {
+namespace blinder {
 
 /***** C-defined systems and types *****/
 
@@ -401,4 +401,4 @@ PyObject *BPY_utils_units()
   return submodule;
 }
 
-}  // namespace blender
+}  // namespace blinder

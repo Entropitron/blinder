@@ -60,7 +60,7 @@
 #  include "WM_types.hh"
 #endif
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Local Enums/Defines
@@ -2444,7 +2444,7 @@ static void widget_draw_textbox(const uiFontStyle *fstyle,
   uchar col[4];
   copy_v4_v4_uchar(col, wcol->text);
   uiFontStyle style = *fstyle;
-  Vector<blender::StringRef> draw_lines = lines;
+  Vector<blinder::StringRef> draw_lines = lines;
   if (textbox->wrap_cache->text.empty() && textbox->placeholder) {
     draw_lines = textbox_wrap_placeholder(textbox);
     style.shadow = 0;
@@ -6729,4 +6729,4 @@ void draw_preview_item(const uiFontStyle *fstyle,
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

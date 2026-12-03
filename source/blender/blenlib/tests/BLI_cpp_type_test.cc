@@ -7,7 +7,7 @@
 #include "BLI_cpp_type.hh"
 #include "BLI_cpp_type_make.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace tests {
 
@@ -429,4 +429,4 @@ TEST_F(CPPTypeTest, CopyAssignCompressed)
 }
 
 }  // namespace tests
-}  // namespace blender
+}  // namespace blinder

@@ -25,7 +25,7 @@
 #include "transform_convert.hh"
 #include "transform_orientations.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Curve/Surfaces Transform Creation
@@ -456,4 +456,4 @@ TransConvertTypeInfo TransConvertType_Curve = {
     /*special_aftertrans_update*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

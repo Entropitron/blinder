@@ -22,7 +22,7 @@
  * instead of just one pointer).
  */
 
-namespace blender::io {
+namespace blinder::io {
 
 /**
  * Fetches next line from an input string buffer.
@@ -115,4 +115,4 @@ const char *parse_floats(const char *p,
                          int count,
                          bool require_trailing_space = false);
 
-}  // namespace blender::io
+}  // namespace blinder::io

@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Shader;
@@ -228,4 +228,4 @@ int GPU_matrix_stack_level_get_projection();
 constexpr static int GPU_MATRIX_ORTHO_CLIP_NEAR_DEFAULT = -100;
 constexpr static int GPU_MATRIX_ORTHO_CLIP_FAR_DEFAULT = 100;
 
-}  // namespace blender
+}  // namespace blinder

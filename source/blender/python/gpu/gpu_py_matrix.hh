@@ -10,10 +10,10 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 extern PyTypeObject PyGPUMatrixStackContext_Type;
 
 [[nodiscard]] PyObject *bpygpu_matrix_init();
 
-}  // namespace blender
+}  // namespace blinder

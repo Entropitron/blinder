@@ -31,7 +31,7 @@
 /* For '_FLAG_OVERLAP'. */
 #include "bmesh_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Recounting total selection.
@@ -1635,4 +1635,4 @@ void _bm_elem_hide_set(BMesh *bm, BMHeader *head, const bool hide)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

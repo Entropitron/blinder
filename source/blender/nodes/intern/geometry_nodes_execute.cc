@@ -51,7 +51,7 @@
 
 #include "UI_resources.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace lf = fn::lazy_function;
 
@@ -712,4 +712,4 @@ Vector<InferenceValue> get_geometry_nodes_input_inference_values(const bNodeTree
 }
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

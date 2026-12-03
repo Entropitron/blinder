@@ -64,7 +64,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"object.layer"};
 
@@ -2865,4 +2865,4 @@ void BKE_lightgroup_membership_set(LightgroupMembership **lgm, const char *name)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -45,7 +45,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 static Image *bake_object_image_get(Object &object, const int mat_nr)
 {
@@ -566,4 +566,4 @@ void OBJECT_OT_bake_image(wmOperatorType *ot)
   ot->poll = ED_operator_object_active;
 }
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

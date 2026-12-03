@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Object;
@@ -34,4 +34,4 @@ struct IKPlugin {
 
 using IKPlugin = struct IKPlugin;
 
-}  // namespace blender
+}  // namespace blinder

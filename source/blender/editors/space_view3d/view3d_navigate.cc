@@ -37,7 +37,7 @@
 
 #include "view3d_navigate.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* Prototypes. */
 static const ViewOpsType *view3d_navigation_type_from_idname(const char *idname);
@@ -1323,4 +1323,4 @@ void ED_view3d_navigation_free(bContext *C, ViewOpsData *vod)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

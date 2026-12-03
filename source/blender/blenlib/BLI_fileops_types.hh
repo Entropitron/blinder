@@ -11,7 +11,7 @@
 
 #include <sys/stat.h>
 
-namespace blender {
+namespace blinder {
 
 #if defined(WIN32)
 typedef unsigned int mode_t;
@@ -43,4 +43,4 @@ struct dirlink {
   char *name;
 };
 
-}  // namespace blender
+}  // namespace blinder

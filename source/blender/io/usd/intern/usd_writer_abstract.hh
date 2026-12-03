@@ -14,7 +14,7 @@
 
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct IDProperty;
@@ -123,4 +123,4 @@ class USDAbstractWriter : public AbstractHierarchyWriter {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -10,7 +10,7 @@
 
 #include "BLI_math_inline.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef BLI_MATH_GCC_WARN_PRAGMA
 #  pragma GCC diagnostic push
@@ -110,4 +110,4 @@ bool BLI_newton3d_solve(Newton3D_DeltaFunc func_delta,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

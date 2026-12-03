@@ -12,7 +12,7 @@
 
 #include "BKE_node.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bNode;
 struct bNodeTree;
@@ -72,4 +72,4 @@ void node_socket_set_rotation(bNodeTree *ntree,
                               bNodeSocket *sock,
                               const float *value);
 
-}  // namespace blender
+}  // namespace blinder

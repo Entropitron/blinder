@@ -19,7 +19,7 @@
 
 #include "bpy_rna_operator.hh" /* Own include, #BPY_rna_operator_poll_message_set_method_def. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Operator `poll_message_set` Method
@@ -147,4 +147,4 @@ PyMethodDef BPY_rna_operator_poll_message_set_method_def = {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

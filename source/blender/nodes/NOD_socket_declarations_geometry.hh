@@ -14,13 +14,13 @@
 
 #include "NOD_node_declaration.hh"
 
-namespace blender::nodes::decl {
+namespace blinder::nodes::decl {
 
 class GeometryBuilder;
 
 class Geometry : public SocketDeclaration {
  private:
-  blender::Vector<bke::GeometryComponent::Type> supported_types_;
+  blinder::Vector<bke::GeometryComponent::Type> supported_types_;
   bool only_realized_data_ = false;
   bool only_instances_ = false;
 
@@ -43,9 +43,9 @@ class Geometry : public SocketDeclaration {
 class GeometryBuilder : public SocketDeclarationBuilder<Geometry> {
  public:
   GeometryBuilder &supported_type(bke::GeometryComponent::Type supported_type);
-  GeometryBuilder &supported_type(blender::Vector<bke::GeometryComponent::Type> supported_types);
+  GeometryBuilder &supported_type(blinder::Vector<bke::GeometryComponent::Type> supported_types);
   GeometryBuilder &only_realized_data(bool value = true);
   GeometryBuilder &only_instances(bool value = true);
 };
 
-}  // namespace blender::nodes::decl
+}  // namespace blinder::nodes::decl

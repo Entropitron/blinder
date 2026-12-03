@@ -12,7 +12,7 @@
 
 #include "NOD_socket_search_link.hh"
 
-namespace blender::nodes::node_fn_match_string_cc {
+namespace blinder::nodes::node_fn_match_string_cc {
 
 enum class MatchStringOperation : int8_t { StartsWith, EndsWith, Contains };
 
@@ -130,4 +130,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_fn_match_string_cc
+}  // namespace blinder::nodes::node_fn_match_string_cc

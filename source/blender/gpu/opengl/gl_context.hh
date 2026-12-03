@@ -20,7 +20,7 @@
 
 #include <mutex>
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class GLVaoCache;
 
@@ -181,4 +181,4 @@ class GLContext : public Context {
   MEM_CXX_CLASS_ALLOC_FUNCS("GLContext")
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

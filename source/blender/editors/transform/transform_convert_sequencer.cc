@@ -37,7 +37,7 @@
 #include "transform_convert.hh"
 #include "transform_mode.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 #define STRIP_EDGE_PAN_INSIDE_PAD 3.5f
 #define STRIP_EDGE_PAN_OUTSIDE_PAD 0.0f /* Disable clamping for panning, use whole screen. */
@@ -956,4 +956,4 @@ TransConvertTypeInfo TransConvertType_Sequencer = {
     /*special_aftertrans_update*/ special_aftertrans_update__sequencer,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

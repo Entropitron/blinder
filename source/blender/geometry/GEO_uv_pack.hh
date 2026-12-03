@@ -11,7 +11,7 @@
 
 #include "DNA_space_types.h"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup geo
@@ -177,4 +177,4 @@ float pack_islands(Span<PackIsland *> islands, const UVPackIsland_Params &params
 void mul_v2_m2_add_v2v2(float r[2], const float mat[2][2], const float a[2], const float b[2]);
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

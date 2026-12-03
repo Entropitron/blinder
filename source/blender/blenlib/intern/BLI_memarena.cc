@@ -34,7 +34,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 struct MemBuf {
   MemBuf *next;
@@ -248,4 +248,4 @@ void BLI_memarena_clear(MemArena *ma)
   VALGRIND_CREATE_MEMPOOL(ma, 0, false);
 }
 
-}  // namespace blender
+}  // namespace blinder

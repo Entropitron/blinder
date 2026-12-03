@@ -20,7 +20,7 @@
 
 #  include "BLI_rand.hh"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 struct LatticeDeformTestContext {
   Lattice lattice;
@@ -130,5 +130,5 @@ TEST_F(LatticeDeformPerformanceTest, performance_no_dvert_10000000)
   test_lattice_deform_free(&ctx);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests
 #endif

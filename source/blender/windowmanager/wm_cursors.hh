@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct wmEvent;
 struct wmWindow;
@@ -75,4 +75,4 @@ enum wmCursorType {
 void wm_init_cursor_data();
 bool wm_cursor_arrow_move(wmWindow *win, const wmEvent *event);
 
-}  // namespace blender
+}  // namespace blinder

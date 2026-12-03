@@ -37,7 +37,7 @@
 #include "wm_gizmo_intern.hh"
 #include "wm_gizmo_wmapi.hh"
 
-namespace blender {
+namespace blinder {
 
 static void wm_gizmo_register(wmGizmoGroup *gzgroup, wmGizmo *gz);
 
@@ -741,4 +741,4 @@ bool WM_gizmo_context_check_drawstep(const bContext *C, eWM_GizmoFlagMapDrawStep
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -33,7 +33,7 @@
 #  define ATTR_NO_SIGNED_INT_OVERFLOW
 #endif
 
-namespace blender::noise {
+namespace blinder::noise {
 
 /* -------------------------------------------------------------------- */
 /** \name Jenkins Lookup3 Hash Functions
@@ -2582,4 +2582,4 @@ void gabor(const float3 coordinates,
 
 /** \} */
 
-}  // namespace blender::noise
+}  // namespace blinder::noise

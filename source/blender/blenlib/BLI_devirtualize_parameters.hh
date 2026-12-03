@@ -36,7 +36,7 @@
 #include <cstdlib>
 #include <tuple>
 
-namespace blender {
+namespace blinder {
 
 /**
  * Calls the given function with devirtualized parameters if possible. Note that using many
@@ -166,4 +166,4 @@ template<typename T> struct BasicDevirtualizer {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

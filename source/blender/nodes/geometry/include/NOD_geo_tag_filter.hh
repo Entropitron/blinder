@@ -7,8 +7,8 @@
 #include "BLI_set.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 bool tag_filter_matches(const StringRef tag_filter, const Set<std::string> &tags);
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

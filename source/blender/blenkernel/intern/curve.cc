@@ -55,7 +55,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 /* globals */
 
@@ -5546,4 +5546,4 @@ void BKE_curve_batch_cache_free(Curve *cu)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

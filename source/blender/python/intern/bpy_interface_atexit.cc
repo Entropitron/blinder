@@ -27,7 +27,7 @@
 #  include <cstdlib>
 #endif
 
-namespace blender {
+namespace blinder {
 
 static PyObject *bpy_atexit(PyObject * /*self*/, PyObject * /*args*/, PyObject * /*kw*/)
 {
@@ -146,4 +146,4 @@ void BPY_atexit_unregister()
   Py_CLEAR(func_bpy_atregister);
 }
 
-}  // namespace blender
+}  // namespace blinder

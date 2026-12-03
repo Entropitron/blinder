@@ -23,7 +23,7 @@
 /* Own include. */
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Texture Space Transform Creation
@@ -120,4 +120,4 @@ TransConvertTypeInfo TransConvertType_ObjectTexSpace = {
     /*special_aftertrans_update*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

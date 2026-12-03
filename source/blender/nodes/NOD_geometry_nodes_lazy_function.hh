@@ -40,7 +40,7 @@
 #include "BKE_bake_values.hh"
 #include "BKE_node_tree_zones.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Object;
@@ -688,4 +688,4 @@ void report_from_multi_function(const mf::Context &context,
                                 std::string message);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

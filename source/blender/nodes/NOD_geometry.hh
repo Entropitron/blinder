@@ -10,7 +10,7 @@
 
 #include "BKE_node.hh"
 
-namespace blender {
+namespace blinder {
 
 extern bke::bNodeTreeType *ntreeType_Geometry;
 
@@ -22,4 +22,4 @@ void register_node_type_geo_custom_group(bke::bNodeType *ntype);
  */
 bool is_layer_selection_field(const bNodeTreeInterfaceSocket &socket);
 
-}  // namespace blender
+}  // namespace blinder

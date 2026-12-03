@@ -10,7 +10,7 @@
 
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 float4 calculate_out_variables(bool calculate_r_gon_parameter_field,
                                bool calculate_max_unit_parameter,
@@ -21,4 +21,4 @@ float4 calculate_out_variables(bool calculate_r_gon_parameter_field,
 
 float calculate_out_segment_id(float r_gon_sides, float2 coord);
 
-}  // namespace blender
+}  // namespace blinder

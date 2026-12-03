@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct SpaceSpreadsheet;
@@ -22,4 +22,4 @@ SpreadsheetTable *get_active_table(SpaceSpreadsheet &sspreadsheet);
 const SpreadsheetTable *get_active_table(const SpaceSpreadsheet &sspreadsheet);
 
 }  // namespace ed::spreadsheet
-}  // namespace blender
+}  // namespace blinder

@@ -19,7 +19,7 @@
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
-namespace blender {
+namespace blinder {
 
 struct PathStore;
 
@@ -157,4 +157,4 @@ TEST_F(BPathTest, list_backup_restore)
 }
 
 }  // namespace bke::tests
-}  // namespace blender
+}  // namespace blinder

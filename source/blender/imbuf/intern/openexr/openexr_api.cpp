@@ -102,7 +102,7 @@
 #include "IMB_metadata.hh"
 #include "IMB_openexr.hh"
 
-namespace blender {
+namespace blinder {
 
 const char *imb_file_extensions_openexr[] = {".exr", nullptr};
 
@@ -2720,4 +2720,4 @@ void imb_exitopenexr()
   Imf::setGlobalThreadCount(0);
 }
 
-}  // namespace blender
+}  // namespace blinder

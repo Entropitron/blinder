@@ -27,7 +27,7 @@
 
 #include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Keying Set Type Info declarations. */
 static ListBaseT<KeyingSetInfo> keyingset_type_infos = {nullptr, nullptr};
@@ -467,4 +467,4 @@ int apply_keyingset(bContext *C,
 }
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

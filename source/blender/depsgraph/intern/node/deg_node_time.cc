@@ -11,7 +11,7 @@
 #include "intern/depsgraph.hh"
 #include "intern/depsgraph_relation.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 void TimeSourceNode::tag_update(Depsgraph * /*graph*/, eUpdateSource /*source*/)
 {
@@ -29,4 +29,4 @@ void TimeSourceNode::flush_update_tag(Depsgraph *graph)
   }
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

@@ -19,7 +19,7 @@
 
 #include "NOD_node_declaration.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 void EvalDependencies::add_generic_id(ID *id)
 {
@@ -327,4 +327,4 @@ EvalDependencies gather_eval_dependencies_recursive(const bNodeTree &ntree)
   return deps_by_tree.lookup(&ntree);
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

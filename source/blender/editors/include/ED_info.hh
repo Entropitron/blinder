@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct Scene;
@@ -42,4 +42,4 @@ void ED_info_draw_stats(Main *bmain,
                         int *y,
                         int height);
 
-}  // namespace blender
+}  // namespace blinder

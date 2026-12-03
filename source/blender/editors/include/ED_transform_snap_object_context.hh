@@ -11,7 +11,7 @@
 #include "DNA_listBase.h"
 #include "DNA_scene_types.h"
 
-namespace blender {
+namespace blinder {
 
 // #define DEBUG_SNAP_TIME
 
@@ -229,4 +229,4 @@ void ED_transform_snap_object_time_average_print();
 #endif
 
 }  // namespace ed::transform
-}  // namespace blender
+}  // namespace blinder

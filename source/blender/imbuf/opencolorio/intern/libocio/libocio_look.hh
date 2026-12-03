@@ -12,7 +12,7 @@
 
 #include "../opencolorio.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class LibOCIOLook : public Look {
   OCIO_NAMESPACE::ConstLookRcPtr ocio_look_;
@@ -65,4 +65,4 @@ class LibOCIOLook : public Look {
   MEM_CXX_CLASS_ALLOC_FUNCS("LibOCIOLook");
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

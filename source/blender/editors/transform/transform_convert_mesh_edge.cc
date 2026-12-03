@@ -18,7 +18,7 @@
 #include "transform.hh"
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Edge (for crease) Transform Creation
@@ -128,4 +128,4 @@ TransConvertTypeInfo TransConvertType_MeshEdge = {
     /*special_aftertrans_update*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

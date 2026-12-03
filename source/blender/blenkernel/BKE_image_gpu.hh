@@ -13,7 +13,7 @@
 
 #include <cstdint>
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Texture;
@@ -110,4 +110,4 @@ void BKE_image_free_anim_gpu_texture_caches(Main *bmain);
  */
 int64_t BKE_image_partial_update_flush(Image *ima, const ImageUser *iuser);
 
-}  // namespace blender
+}  // namespace blinder

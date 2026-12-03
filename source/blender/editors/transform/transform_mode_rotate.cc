@@ -31,7 +31,7 @@
 #include "transform_mode.hh"
 #include "transform_mode_rotate_quadrants.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform (Rotation) Matrix Cache
@@ -439,4 +439,4 @@ TransModeInfo TransMode_rotate = {
     /*status_fn*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

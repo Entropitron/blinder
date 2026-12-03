@@ -29,7 +29,7 @@
 #include "py_capi_rna.hh"
 #include "py_capi_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name UI Data Update
@@ -1190,4 +1190,4 @@ void IDPropertyUIData_Init_Types()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

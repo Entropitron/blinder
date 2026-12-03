@@ -7,7 +7,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"cycles"};
 
@@ -68,4 +68,4 @@ void CCL_log_init()
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

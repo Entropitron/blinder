@@ -16,7 +16,7 @@
 
 #include "IMB_partial_update.hh"
 
-namespace blender::image_engine {
+namespace blinder::image_engine {
 
 void ScreenSpaceDrawingMode::add_shgroups() const
 {
@@ -42,7 +42,7 @@ void ScreenSpaceDrawingMode::add_shgroups() const
   }
 }
 
-void ScreenSpaceDrawingMode::add_depth_shgroups(blender::Image *image, ImageUser *image_user) const
+void ScreenSpaceDrawingMode::add_depth_shgroups(blinder::Image *image, ImageUser *image_user) const
 {
   PassSimple &pass = instance_.state.depth_ps;
   gpu::Shader *shader = ShaderModule::module_get().depth.get();
@@ -79,9 +79,9 @@ void ScreenSpaceDrawingMode::add_depth_shgroups(blender::Image *image, ImageUser
   }
 }
 
-void ScreenSpaceDrawingMode::update_textures(blender::Image *image, ImageUser *image_user) const
+void ScreenSpaceDrawingMode::update_textures(blinder::Image *image, ImageUser *image_user) const
 {
-  using namespace blender::imbuf::partial_update;
+  using namespace blinder::imbuf::partial_update;
   State &state = instance_.state;
 
   ImageUser tile_user = {};
@@ -277,7 +277,7 @@ void ScreenSpaceDrawingMode::do_full_update_gpu_texture(TextureInfo &info,
 
   void *lock;
 
-  blender::Image *image = instance_.state.image;
+  blinder::Image *image = instance_.state.image;
   for (ImageTile &image_tile_ptr : image->tiles) {
     const ImageTileWrapper image_tile(&image_tile_ptr);
     tile_user.tile = image_tile.get_tile_number();
@@ -358,7 +358,7 @@ void ScreenSpaceDrawingMode::begin_sync() const
   }
 }
 
-void ScreenSpaceDrawingMode::image_sync(blender::Image *image, ImageUser *iuser) const
+void ScreenSpaceDrawingMode::image_sync(blinder::Image *image, ImageUser *iuser) const
 {
   State &state = instance_.state;
 
@@ -398,4 +398,4 @@ void ScreenSpaceDrawingMode::draw_viewport() const
   instance_.manager->submit(instance_.state.image_ps, instance_.state.view);
 }
 
-}  // namespace blender::image_engine
+}  // namespace blinder::image_engine

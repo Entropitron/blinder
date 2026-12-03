@@ -25,11 +25,11 @@
 #include "draw_manager.hh"
 #include "draw_pass.hh"
 
-namespace blender::image_engine {
-using namespace blender::draw;
+namespace blinder::image_engine {
+using namespace blinder::draw;
 
 struct State {
-  blender::Image *image = nullptr;
+  blinder::Image *image = nullptr;
   /** Usage data of the previous time, to identify changes that require a full update. */
   ImageUsage last_usage;
 
@@ -103,4 +103,4 @@ struct State {
   }
 };
 
-}  // namespace blender::image_engine
+}  // namespace blinder::image_engine

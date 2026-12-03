@@ -14,7 +14,7 @@
 
 #include "GEO_fit_curves.hh"
 
-namespace blender {
+namespace blinder {
 
 extern "C" {
 #include "curve_fit_nd.h"
@@ -293,4 +293,4 @@ bke::CurvesGeometry fit_poly_to_bezier_curves(const bke::CurvesGeometry &src_cur
 }
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

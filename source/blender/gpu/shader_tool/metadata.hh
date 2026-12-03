@@ -18,7 +18,7 @@
  * These are then converted to their GPU module equivalent. */
 /* TODO(fclem): Make GPU enums standalone and directly use them instead of using separate enums
  * and types. */
-namespace blender::gpu::shader::metadata {
+namespace blinder::gpu::shader::metadata {
 
 /* Compile-time hashing function which converts string to a 64bit hash. */
 constexpr static uint64_t hash(const char *name)
@@ -294,4 +294,4 @@ struct Source {
   std::string serialize_infos() const;
 };
 
-}  // namespace blender::gpu::shader::metadata
+}  // namespace blinder::gpu::shader::metadata

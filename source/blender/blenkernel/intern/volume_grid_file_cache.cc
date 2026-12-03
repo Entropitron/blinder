@@ -17,7 +17,7 @@
 
 #  include <openvdb/openvdb.h>
 
-namespace blender::bke::volume_grid::file_cache {
+namespace blinder::bke::volume_grid::file_cache {
 
 /**
  * Cache for a single grid stored in a file.
@@ -316,6 +316,6 @@ void unload_unused()
   }
 }
 
-}  // namespace blender::bke::volume_grid::file_cache
+}  // namespace blinder::bke::volume_grid::file_cache
 
 #endif /* WITH_OPENVDB */

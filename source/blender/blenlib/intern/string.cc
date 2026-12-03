@@ -23,7 +23,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name String Duplicate/Copy
@@ -1353,4 +1353,4 @@ void BLI_string_debug_size_after_nil(char *str, size_t str_maxncpy)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

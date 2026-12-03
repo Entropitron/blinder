@@ -15,7 +15,7 @@
 #  include "BKE_volume_enums.hh"
 #  include "openvdb_fwd.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /**
  * We uses the native math types from OpenVDB when working with grids. For example, vector grids
@@ -113,6 +113,6 @@ template<> struct VolumeGridTraits<float3> {
 template<typename T> using OpenvdbTreeType = typename VolumeGridTraits<T>::TreeType;
 template<typename T> using OpenvdbGridType = openvdb::Grid<OpenvdbTreeType<T>>;
 
-}  // namespace blender::bke
+}  // namespace blinder::bke
 
 #endif /* WITH_OPENVDB */

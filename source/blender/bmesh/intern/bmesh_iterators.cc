@@ -16,7 +16,7 @@
 #include "bmesh_iterators_parallel.hh"
 #include "intern/bmesh_structure.hh"
 
-namespace blender {
+namespace blinder {
 
 const char bm_iter_itype_htype_map[BM_ITYPE_MAX] = {
     '\0',
@@ -682,4 +682,4 @@ void BM_iter_parallel(BMesh *bm,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

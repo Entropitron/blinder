@@ -8,7 +8,7 @@
 
 #include "GPU_worker.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 GPUWorker::GPUWorker(uint32_t threads_count, ContextType context_type, WorkCallback callback)
     : callback_(callback)
@@ -65,4 +65,4 @@ void GPUWorker::run(std::shared_ptr<GPUSecondaryContext> context)
   }
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

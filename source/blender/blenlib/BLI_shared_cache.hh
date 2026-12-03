@@ -12,7 +12,7 @@
 
 #include <memory>
 
-namespace blender {
+namespace blinder {
 
 /**
  * A `SharedCache` is meant to share lazily computed data between equivalent objects. It allows
@@ -109,4 +109,4 @@ template<typename T> class SharedCache {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

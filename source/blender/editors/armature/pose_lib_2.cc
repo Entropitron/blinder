@@ -15,7 +15,7 @@
 
 #include "armature_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 static wmOperatorStatus poselib_asset_cancelled(bContext * /*C*/, wmOperator * /*op*/)
 {
@@ -47,4 +47,4 @@ void POSELIB_OT_blend_pose_asset(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }
 
-}  // namespace blender
+}  // namespace blinder

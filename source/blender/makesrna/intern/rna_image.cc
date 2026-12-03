@@ -21,7 +21,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_image_generated_type_items[] = {
     {IMA_GENTYPE_BLANK, "BLANK", 0, "Blank", "Generate a blank image"},
@@ -44,7 +44,7 @@ static const EnumPropertyItem image_source_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -81,7 +81,7 @@ static const EnumPropertyItem image_source_items[] = {
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
 
-namespace blender {
+namespace blinder {
 
 bool rna_Image_no_renderresult_or_viewer_poll(PointerRNA * /*ptr*/, PointerRNA value)
 {
@@ -802,11 +802,11 @@ static void rna_UDIMTile_remove(Image *image, PointerRNA *ptr)
   WM_main_add_notifier(NC_IMAGE | ND_DRAW, nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_imageuser(BlenderRNA *brna)
 {
@@ -1432,6 +1432,6 @@ void RNA_def_image(BlenderRNA *brna)
   rna_def_image_packed_files(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

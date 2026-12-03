@@ -124,7 +124,7 @@ void GHOST_XrSession::initSystem()
  * \{ */
 
 static void create_main_reference_space(OpenXRSessionData &oxr,
-                                        const blender::Span<XrReferenceSpaceType> supported_spaces)
+                                        const blinder::Span<XrReferenceSpaceType> supported_spaces)
 {
   XrReferenceSpaceCreateInfo create_info = {XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
   create_info.poseInReferenceSpace.orientation.w = 1.0f;
@@ -197,7 +197,7 @@ static void create_reference_spaces(OpenXRSessionData &oxr)
                oxr.session, space_count, &space_count, supported_spaces_vec.data()),
            "Failed to enumerate available reference spaces.");
 
-  const blender::Span supported_spaces(supported_spaces_vec);
+  const blinder::Span supported_spaces(supported_spaces_vec);
 
   create_main_reference_space(oxr, supported_spaces);
 

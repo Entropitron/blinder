@@ -17,7 +17,7 @@
 #include "FN_lazy_function_graph.hh"
 #include "FN_lazy_function_graph_executor_generic.hh"
 
-namespace blender::fn::lazy_function {
+namespace blinder::fn::lazy_function {
 
 /**
  * Can be implemented to log values produced during graph evaluation.
@@ -152,4 +152,4 @@ class GraphExecutor : public LazyFunction {
   void execute_impl(Params &params, const Context &context) const override;
 };
 
-}  // namespace blender::fn::lazy_function
+}  // namespace blinder::fn::lazy_function

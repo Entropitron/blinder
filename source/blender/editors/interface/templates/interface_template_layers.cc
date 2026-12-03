@@ -16,7 +16,7 @@
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static void handle_layer_buttons(bContext *C, void *arg1, void *arg2)
 {
@@ -113,4 +113,4 @@ void template_layers(Layout *layout,
   }
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

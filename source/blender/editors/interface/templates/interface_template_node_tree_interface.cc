@@ -30,7 +30,7 @@
 
 #include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace node_interface = bke::node_interface;
 
@@ -623,4 +623,4 @@ void template_tree_interface(Layout *layout, const bContext *C, PointerRNA *ptr)
 }
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

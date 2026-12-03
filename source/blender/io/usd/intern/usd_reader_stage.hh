@@ -13,7 +13,7 @@
 
 #include <pxr/usd/usdGeom/imageable.h>
 struct ImportSettings;
-namespace blender {
+namespace blinder {
 
 struct Collection;
 struct Main;
@@ -212,4 +212,4 @@ class USDStageReader {
 
 };  // namespace io::usd
 
-}  // namespace blender
+}  // namespace blinder

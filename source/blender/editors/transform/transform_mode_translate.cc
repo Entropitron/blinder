@@ -35,7 +35,7 @@
 #include "transform_mode.hh"
 #include "transform_snap.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform (Translate) Custom Data
@@ -645,4 +645,4 @@ TransModeInfo TransMode_translate = {
     /*status_fn*/ nullptr,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

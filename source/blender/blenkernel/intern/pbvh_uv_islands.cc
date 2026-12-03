@@ -32,7 +32,7 @@
 #include <queue>
 #include <sstream>
 
-namespace blender::bke::pbvh::uv_islands {
+namespace blinder::bke::pbvh::uv_islands {
 
 static void uv_edge_append_to_uv_verts(UVIsland &island, const int uv_edge_i)
 {
@@ -1233,7 +1233,7 @@ UVBorderCorner::UVBorderCorner(UVBorderEdge *first, UVBorderEdge *second, float 
 
 float2 UVBorderCorner::uv(const UVIsland &island, float factor, float min_uv_distance)
 {
-  using namespace blender::math;
+  using namespace blinder::math;
   float2 origin = island.uv_verts[first->get_uv_vert(island, 1)].uv;
   float angle_between = angle * factor;
   float desired_len = max_ff(
@@ -1678,4 +1678,4 @@ bool UVIslandsMask::is_masked(const uint16_t island_index, const float2 uv) cons
 
 /** \} */
 
-}  // namespace blender::bke::pbvh::uv_islands
+}  // namespace blinder::bke::pbvh::uv_islands

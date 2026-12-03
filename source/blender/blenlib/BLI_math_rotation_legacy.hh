@@ -10,7 +10,7 @@
 
 #include "BLI_math_vector_types.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 /**
  * Rotate the unit-length \a direction around the unit-length \a axis by the \a angle.
@@ -26,4 +26,4 @@ float3 rotate_around_axis(const float3 &vector,
                           const float3 &axis,
                           float angle);
 
-}  // namespace blender::math
+}  // namespace blinder::math

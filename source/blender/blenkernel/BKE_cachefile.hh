@@ -8,7 +8,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct CacheFile;
 struct CacheFileLayer;
@@ -50,4 +50,4 @@ CacheFileLayer *BKE_cachefile_get_active_layer(CacheFile *cache_file);
 
 void BKE_cachefile_remove_layer(CacheFile *cache_file, CacheFileLayer *layer);
 
-}  // namespace blender
+}  // namespace blinder

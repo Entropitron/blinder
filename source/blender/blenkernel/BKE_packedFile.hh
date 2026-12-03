@@ -10,7 +10,7 @@
 #include "BLI_implicit_sharing.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 #define RET_OK 0
 #define RET_ERROR 1
@@ -159,4 +159,4 @@ void BKE_packedfile_id_unpack(Main *bmain, ID *id, ReportList *reports, enum ePF
 void BKE_packedfile_blend_write(BlendWriter *writer, const PackedFile *pf);
 void BKE_packedfile_blend_read(BlendDataReader *reader, PackedFile **pf_p, StringRefNull filepath);
 
-}  // namespace blender
+}  // namespace blinder

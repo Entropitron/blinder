@@ -10,7 +10,7 @@
 
 #include "BLO_readfile.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * File indexing for the file/asset browser.
@@ -137,4 +137,4 @@ void ED_file_indexer_entries_extend_from_datablock_infos(
     LinkNode * /*BLODataBlockInfo*/ datablock_infos,
     int idcode);
 
-}  // namespace blender
+}  // namespace blinder

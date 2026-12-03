@@ -15,7 +15,7 @@
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static const wmKeyMapItem *keymap_item_from_enum_item(const wmKeyMap *keymap,
                                                       const EnumPropertyItem *item)
@@ -217,4 +217,4 @@ bool template_event_from_keymap_item(Layout *layout,
   return ok;
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

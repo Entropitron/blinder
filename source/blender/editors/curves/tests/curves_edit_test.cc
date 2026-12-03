@@ -12,7 +12,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::ed::curves::tests {
+namespace blinder::ed::curves::tests {
 
 static bke::CurvesGeometry create_curves(const Span<Vector<float3>> all_positions,
                                          const int order,
@@ -352,4 +352,4 @@ TEST_F(CurvesEditorsTest, SplitTwoOnSeamAndExtraCyclic)
   EXPECT_FALSE(new_curves.cyclic()[3]);
 }
 
-}  // namespace blender::ed::curves::tests
+}  // namespace blinder::ed::curves::tests

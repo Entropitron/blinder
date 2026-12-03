@@ -26,7 +26,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_ramp_blend_items[] = {
     {MA_RAMP_BLEND, "MIX", 0, "Mix", ""},
@@ -99,7 +99,7 @@ const EnumPropertyItem rna_enum_ramp_blend_items[] = {
 /* Stroke and Fill - Alpha Visibility Threshold */
 #  define GPENCIL_ALPHA_OPACITY_THRESH 0.001f
 
-namespace blender {
+namespace blinder {
 
 static void rna_Material_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
@@ -484,11 +484,11 @@ static void rna_GpencilColorData_fill_image_set(PointerRNA *ptr,
   pcolor->ima = id_cast<Image *>(id);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_material_display(StructRNA *srna)
 {
@@ -1515,6 +1515,6 @@ void rna_def_texpaint_slots(BlenderRNA *brna, StructRNA *srna)
   RNA_def_property_update(prop, NC_MATERIAL | ND_SHADING_LINKS, nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

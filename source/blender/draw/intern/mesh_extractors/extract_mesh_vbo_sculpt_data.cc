@@ -16,7 +16,7 @@
 #include "draw_subdivision.hh"
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static const GPUVertFormat &get_sculpt_data_format()
 {
@@ -184,4 +184,4 @@ gpu::VertBufPtr extract_sculpt_data_subdiv(const MeshRenderData &mr,
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

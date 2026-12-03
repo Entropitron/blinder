@@ -7,7 +7,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct Object;
 struct ProjCameraInfo;
@@ -57,4 +57,4 @@ void BKE_uvproject_camera_info_scale(ProjCameraInfo *uci, float scale_x, float s
  * Free info. */
 void BKE_uvproject_camera_info_free(ProjCameraInfo *uci);
 
-}  // namespace blender
+}  // namespace blinder

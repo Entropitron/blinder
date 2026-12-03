@@ -13,7 +13,7 @@
 #  include "fftw3.h"
 #endif
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_OCEANSIM
 #  define GRAVITY 9.81f
@@ -119,4 +119,4 @@ struct Ocean {
 };
 #endif
 
-}  // namespace blender
+}  // namespace blinder

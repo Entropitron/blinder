@@ -22,7 +22,7 @@
 
 #include "DNA_grease_pencil_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct Brush;
 struct Depsgraph;
@@ -133,7 +133,7 @@ class DrawingRuntime {
   mutable bool fake_user = false;
 };
 
-class Drawing : public blender::GreasePencilDrawing {
+class Drawing : public blinder::GreasePencilDrawing {
  public:
   Drawing();
   Drawing(const Drawing &other);
@@ -252,15 +252,15 @@ class Drawing : public blender::GreasePencilDrawing {
    */
   int user_count() const;
 };
-static_assert(sizeof(Drawing) == sizeof(blender::GreasePencilDrawing));
+static_assert(sizeof(Drawing) == sizeof(blinder::GreasePencilDrawing));
 
-class DrawingReference : public blender::GreasePencilDrawingReference {
+class DrawingReference : public blinder::GreasePencilDrawingReference {
  public:
   DrawingReference();
   DrawingReference(const DrawingReference &other);
   ~DrawingReference();
 };
-static_assert(sizeof(DrawingReference) == sizeof(blender::GreasePencilDrawingReference));
+static_assert(sizeof(DrawingReference) == sizeof(blinder::GreasePencilDrawingReference));
 
 /**
  * Copies the drawings from one array to another. Assumes that \a dst_drawings is allocated but not
@@ -353,7 +353,7 @@ class Layer;
  * It can either be a layer or a group. The node has zero children if it is a layer or zero or
  * more children if it is a group.
  */
-class TreeNode : public blender::GreasePencilLayerTreeNode {
+class TreeNode : public blinder::GreasePencilLayerTreeNode {
  public:
   TreeNode();
   explicit TreeNode(GreasePencilLayerTreeNodeType type);
@@ -399,19 +399,19 @@ class TreeNode : public blender::GreasePencilLayerTreeNode {
    */
   int64_t depth() const;
 };
-static_assert(sizeof(TreeNode) == sizeof(blender::GreasePencilLayerTreeNode));
+static_assert(sizeof(TreeNode) == sizeof(blinder::GreasePencilLayerTreeNode));
 
 /**
  * A layer mask stores a reference to a layer that will mask other layers.
  */
-class LayerMask : public blender::GreasePencilLayerMask {
+class LayerMask : public blinder::GreasePencilLayerMask {
  public:
   LayerMask();
   explicit LayerMask(StringRef name);
   LayerMask(const LayerMask &other);
   ~LayerMask();
 };
-static_assert(sizeof(LayerMask) == sizeof(blender::GreasePencilLayerMask));
+static_assert(sizeof(LayerMask) == sizeof(blinder::GreasePencilLayerMask));
 
 /**
  * Structure used to transform frames in a grease pencil layer.
@@ -518,7 +518,7 @@ class LayerRuntime {
  * A layer maps drawings to scene frames. It can be thought of as one independent channel in the
  * timeline.
  */
-class Layer : public blender::GreasePencilLayer {
+class Layer : public blinder::GreasePencilLayer {
  public:
   using SortedKeysIterator = const int *;
 
@@ -703,7 +703,7 @@ class Layer : public blender::GreasePencilLayer {
    */
   float4x4 parent_to_world(const Object &parent) const;
 };
-static_assert(sizeof(Layer) == sizeof(blender::GreasePencilLayer));
+static_assert(sizeof(Layer) == sizeof(blinder::GreasePencilLayer));
 
 class LayerGroupRuntime {
  public:
@@ -734,8 +734,8 @@ class LayerGroupRuntime {
 /**
  * A LayerGroup is a grouping of zero or more Layers.
  */
-class LayerGroup : public blender::GreasePencilLayerTreeGroup {
-  friend struct blender::GreasePencil;
+class LayerGroup : public blinder::GreasePencilLayerTreeGroup {
+  friend struct blinder::GreasePencil;
 
  public:
   LayerGroup();
@@ -853,7 +853,7 @@ class LayerGroup : public blender::GreasePencilLayerTreeGroup {
   void ensure_nodes_cache() const;
   void tag_nodes_cache_dirty() const;
 };
-static_assert(sizeof(LayerGroup) == sizeof(blender::GreasePencilLayerTreeGroup));
+static_assert(sizeof(LayerGroup) == sizeof(blinder::GreasePencilLayerTreeGroup));
 
 inline void Drawing::add_user() const
 {
@@ -1250,4 +1250,4 @@ void BKE_grease_pencil_palette_ensure(Main *bmain, Scene *scene);
 bool BKE_grease_pencil_references_cyclic_check(const GreasePencil *id_reference,
                                                const GreasePencil *grease_pencil);
 
-}  // namespace blender
+}  // namespace blinder

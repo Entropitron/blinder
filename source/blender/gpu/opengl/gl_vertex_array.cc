@@ -17,7 +17,7 @@
 
 #include "gl_vertex_array.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /* -------------------------------------------------------------------- */
 /** \name Vertex Array Bindings
@@ -129,4 +129,4 @@ void GLVertArray::update_bindings(const GLuint vao,
 
 /** \} */
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

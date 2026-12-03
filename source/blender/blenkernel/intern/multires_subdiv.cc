@@ -11,7 +11,7 @@
 #include "BKE_subdiv.hh"
 #include "BKE_subdiv_mesh.hh"
 
-namespace blender {
+namespace blinder {
 
 void BKE_multires_subdiv_settings_init(bke::subdiv::Settings *settings,
                                        const MultiresModifierData *mmd)
@@ -40,4 +40,4 @@ void BKE_multires_subdiv_mesh_settings_init(bke::subdiv::ToMeshSettings *mesh_se
                                        !ignore_control_edges;
 }
 
-}  // namespace blender
+}  // namespace blinder

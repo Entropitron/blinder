@@ -10,7 +10,7 @@
 
 #include "BLI_linear_allocator.hh"
 
-namespace blender::fn {
+namespace blinder::fn {
 
 /**
  * Extension of #UserData that is thread-local. This avoids accessing e.g.
@@ -39,4 +39,4 @@ class UserData {
   virtual destruct_ptr<LocalUserData> get_local(LinearAllocator<> &allocator);
 };
 
-}  // namespace blender::fn
+}  // namespace blinder::fn

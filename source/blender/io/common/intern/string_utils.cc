@@ -13,7 +13,7 @@
 #include "fast_float.h"
 #include <charconv>
 
-namespace blender::io {
+namespace blinder::io {
 
 StringRef read_next_line(StringRef &buffer)
 {
@@ -166,4 +166,4 @@ const char *parse_int(const char *p, const char *end, int fallback, int &dst, bo
   return res.ptr;
 }
 
-}  // namespace blender::io
+}  // namespace blinder::io

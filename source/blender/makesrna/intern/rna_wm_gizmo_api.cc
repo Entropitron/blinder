@@ -27,7 +27,7 @@
 
 #  include "ED_gizmo_library.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_gizmo_draw_preset_box(wmGizmo *gz, const float matrix[16], int select_id)
 {
@@ -189,11 +189,11 @@ static bool rna_gizmo_target_is_valid(wmGizmo *gz,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_gizmo(StructRNA *srna)
 {
@@ -312,6 +312,6 @@ void RNA_api_gizmogroup(StructRNA * /*srna*/)
   /* nothing yet */
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

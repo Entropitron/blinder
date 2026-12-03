@@ -12,7 +12,7 @@
 
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
 /* A few small defines. Keep them local! */
 #define SMALL_NUMBER 1.e-8f
@@ -171,4 +171,4 @@ MINLINE float shell_v2v2_mid_normalized_to_dist(const float a[2], const float b[
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -79,7 +79,7 @@
 
 #include "lib_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 // #define DEBUG_OVERRIDE_TIMEIT
 
@@ -87,7 +87,7 @@ namespace blender {
 #  include "BLI_time_utildefines.hh"
 #endif
 
-using namespace blender::bke;
+using namespace blinder::bke;
 
 static CLG_LogRef LOG = {"lib.override"};
 static CLG_LogRef LOG_RESYNC = {"lib.override.resync"};
@@ -5716,4 +5716,4 @@ void BKE_lib_override_debug_print(IDOverrideLibrary *liboverride, const char *in
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

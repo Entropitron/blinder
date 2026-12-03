@@ -21,7 +21,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_scale_elements_cc {
+namespace blinder::nodes::node_geo_scale_elements_cc {
 
 static const EnumPropertyItem scale_mode_items[] = {
     {GEO_NODE_SCALE_ELEMENTS_UNIFORM,
@@ -506,4 +506,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_scale_elements_cc
+}  // namespace blinder::nodes::node_geo_scale_elements_cc

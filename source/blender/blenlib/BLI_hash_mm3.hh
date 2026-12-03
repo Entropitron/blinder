@@ -10,8 +10,8 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 uint32_t BLI_hash_mm3(const unsigned char *data, size_t len, uint32_t seed);
 
-}  // namespace blender
+}  // namespace blinder

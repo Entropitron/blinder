@@ -17,9 +17,9 @@
 
 namespace bsl {
 using namespace std;
-using namespace blender::gpu::shader;
-using namespace blender::gpu::shader::parser;
-using namespace blender::gpu::shader::parser::ast;
+using namespace blinder::gpu::shader;
+using namespace blinder::gpu::shader::parser;
+using namespace blinder::gpu::shader::parser::ast;
 
 static string to_uppercase(string str)
 {
@@ -3271,7 +3271,7 @@ struct CodegenContext : NodeErrorHandler {
       }
     }
     if (!cond.empty()) {
-      cond = ", [](blender::Span<CompilationConstant> constants) { " + cond + "}";
+      cond = ", [](blinder::Span<CompilationConstant> constants) { " + cond + "}";
     }
     return cond;
   }
@@ -3281,7 +3281,7 @@ struct CodegenContext : NodeErrorHandler {
 
 }  // namespace bsl
 
-namespace blender::gpu::shader {
+namespace blinder::gpu::shader {
 
 /* Lower namespaces by adding namespace prefix to all the contained structs and functions. */
 void SourceProcessor::lower_bsl_to_il(Parser &parser, bsl::SymbolTable &symbols)
@@ -3296,4 +3296,4 @@ void SourceProcessor::lower_bsl_to_il(Parser &parser, bsl::SymbolTable &symbols)
 
   parser.set_str(str);
 }
-}  // namespace blender::gpu::shader
+}  // namespace blinder::gpu::shader

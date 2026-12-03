@@ -10,7 +10,7 @@
 #include "BLI_offset_indices.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bli
@@ -242,4 +242,4 @@ template<typename T>
 CDT_result<T> delaunay_2d_calc(const CDT_input<T> &input, CDT_output_type output_type);
 
 }  // namespace meshintersect
-}  // namespace blender
+}  // namespace blinder

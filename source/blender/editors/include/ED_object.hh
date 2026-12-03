@@ -21,7 +21,7 @@
 #include "DNA_object_enums.h"
 #include "DNA_userdef_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct Base;
 struct Depsgraph;
@@ -617,4 +617,4 @@ void ui_template_modifier_asset_menu_items(const bContext &C,
                                            bool skip_essentials);
 
 }  // namespace ed::object
-}  // namespace blender
+}  // namespace blinder

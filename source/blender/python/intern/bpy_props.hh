@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 struct StructRNA;
 
@@ -40,4 +40,4 @@ extern PyTypeObject bpy_prop_deferred_Type;
 
 #define PYRNA_STACK_ARRAY RNA_STACK_ARRAY
 
-}  // namespace blender
+}  // namespace blinder

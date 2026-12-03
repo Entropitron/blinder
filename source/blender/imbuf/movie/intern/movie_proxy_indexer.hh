@@ -10,10 +10,10 @@
 
 #include "IMB_imbuf_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct MovieReader;
 
 MovieReader *movie_open_proxy(MovieReader *anim, IMB_Proxy_Size preview_size);
 
-}  // namespace blender
+}  // namespace blinder

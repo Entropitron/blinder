@@ -14,7 +14,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifndef MAX_MTEX
 #  define MAX_MTEX 18
@@ -463,4 +463,4 @@ struct Material {
   struct MaterialLineArt lineart;
 };
 
-}  // namespace blender
+}  // namespace blinder

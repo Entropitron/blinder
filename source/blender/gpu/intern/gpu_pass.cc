@@ -24,9 +24,9 @@
 #include <mutex>
 #include <string>
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::gpu::shader;
+using namespace blinder::gpu::shader;
 
 static bool gpu_pass_validate(GPUCodegenCreateInfo *create_info);
 
@@ -410,4 +410,4 @@ GPUPass *GPU_generate_pass(GPUMaterial *material,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

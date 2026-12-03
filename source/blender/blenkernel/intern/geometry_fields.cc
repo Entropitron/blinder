@@ -25,7 +25,7 @@
 
 #include <fmt/format.h>
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 
@@ -1327,4 +1327,4 @@ std::optional<AttrDomain> try_detect_field_domain(const GeometryComponent &compo
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

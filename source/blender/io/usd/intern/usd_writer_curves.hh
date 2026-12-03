@@ -9,7 +9,7 @@
 #include <pxr/usd/usdGeom/curves.h>
 #include <pxr/usd/usdGeom/nurbsCurves.h>
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 class AttributeIter;
@@ -59,4 +59,4 @@ class USDCurvesWriter final : public USDAbstractWriter {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

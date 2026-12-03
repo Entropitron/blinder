@@ -10,7 +10,7 @@
 #include "metadata.hh"
 #include "processor.hh"
 
-namespace blender::gpu::shader {
+namespace blinder::gpu::shader {
 using namespace std;
 using namespace shader::parser;
 using namespace metadata;
@@ -94,7 +94,7 @@ void SourceProcessor::lower_entry_points(Parser &parser)
       });
 
       if (!cond.empty()) {
-        cond = ", [](blender::Span<CompilationConstant> constants) { " + cond + "}";
+        cond = ", [](blinder::Span<CompilationConstant> constants) { " + cond + "}";
       }
       return cond;
     };
@@ -540,4 +540,4 @@ void SourceProcessor::lower_entry_points_signature(Parser &parser)
   parser.apply_mutations();
 }
 
-}  // namespace blender::gpu::shader
+}  // namespace blinder::gpu::shader

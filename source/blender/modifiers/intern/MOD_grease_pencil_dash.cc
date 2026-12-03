@@ -40,7 +40,7 @@
 
 #include "GEO_join_geometries.hh"
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ModifierData *md)
 {
@@ -562,4 +562,4 @@ MutableSpan<GreasePencilDashModifierSegment> GreasePencilDashModifierData::segme
   return {this->segments_array, this->segments_num};
 }
 
-}  // namespace blender
+}  // namespace blinder

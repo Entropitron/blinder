@@ -8,7 +8,7 @@
 
 #include "gl_query.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 #define QUERY_CHUNCK_LEN 256
 
@@ -61,4 +61,4 @@ void GLQueryPool::get_occlusion_result(MutableSpan<uint32_t> r_values)
   }
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

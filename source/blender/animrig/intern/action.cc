@@ -52,7 +52,7 @@
 #include <cstdio>
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"anim.action"};
 
@@ -252,7 +252,7 @@ Layer &Action::layer_add(const std::optional<StringRefNull> name)
     STRNCPY_UTF8(new_layer.name, DATA_(layer_default_name));
   }
 
-  grow_array_and_append<blender::ActionLayer *>(
+  grow_array_and_append<blinder::ActionLayer *>(
       &this->layer_array, &this->layer_array_num, &new_layer);
   this->layer_active_index = this->layer_array_num - 1;
 
@@ -497,7 +497,7 @@ Slot &Action::slot_add()
   BLI_strncpy_utf8(slot.identifier + 2, DATA_(slot_default_name), ARRAY_SIZE(slot.identifier) - 2);
 
   /* Append the Slot to the Action. */
-  grow_array_and_append<blender::ActionSlot *>(&this->slot_array, &this->slot_array_num, &slot);
+  grow_array_and_append<blinder::ActionSlot *>(&this->slot_array, &this->slot_array_num, &slot);
 
   slot_identifier_ensure_unique(*this, slot);
 
@@ -928,7 +928,7 @@ Strip &Layer::strip_add(Action &owning_action, const Strip::Type strip_type)
   Strip &strip = Strip::create(owning_action, strip_type);
 
   /* Add the new strip to the strip array. */
-  grow_array_and_append<blender::ActionStrip *>(
+  grow_array_and_append<blinder::ActionStrip *>(
       &this->strip_array, &this->strip_array_num, &strip);
 
   return strip;
@@ -2949,7 +2949,7 @@ ID *action_slot_get_id_best_guess(Main &bmain, Slot &slot, ID *primary_id)
   return users[0];
 }
 
-slot_handle_t first_slot_handle(const blender::bAction &dna_action)
+slot_handle_t first_slot_handle(const blinder::bAction &dna_action)
 {
   const Action &action = dna_action.wrap();
   if (action.slot_array_num == 0) {
@@ -3097,4 +3097,4 @@ Slot &duplicate_slot(Action &action, const Slot &slot)
 }
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

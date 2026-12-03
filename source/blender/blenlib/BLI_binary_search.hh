@@ -10,7 +10,7 @@
 
 #include <algorithm>
 
-namespace blender::binary_search {
+namespace blinder::binary_search {
 
 /**
  * Find the index of the first element where the predicate is true. The predicate must also be
@@ -53,4 +53,4 @@ int64_t last_if(const Range &range, Predicate &&predicate)
   return last_if(range.begin(), range.end(), predicate);
 }
 
-}  // namespace blender::binary_search
+}  // namespace blinder::binary_search

@@ -8,7 +8,7 @@
 
 #include "BLI_resource_scope.hh"
 
-namespace blender {
+namespace blinder {
 
 ResourceScope::ResourceScope(const int64_t initial_size)
     : allocator_(ResourceScope::create_own_allocator(resources_, initial_size))
@@ -89,4 +89,4 @@ ResourceScope::~ResourceScope()
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

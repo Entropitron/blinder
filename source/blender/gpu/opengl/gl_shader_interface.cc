@@ -17,9 +17,9 @@
 
 #include "GPU_capabilities.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::gpu::shader;
+using namespace blinder::gpu::shader;
 namespace gpu {
 
 /* -------------------------------------------------------------------- */
@@ -389,7 +389,7 @@ GLShaderInterface::GLShaderInterface(GLuint program)
 
 GLShaderInterface::GLShaderInterface(GLuint program, const shader::ShaderCreateInfo &info)
 {
-  using namespace blender::gpu::shader;
+  using namespace blinder::gpu::shader;
 
   attr_len_ = info.vertex_inputs_.size();
   uniform_len_ = info.push_constants_.size();
@@ -573,4 +573,4 @@ void GLShaderInterface::ref_remove(GLVaoCache *ref)
 /** \} */
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

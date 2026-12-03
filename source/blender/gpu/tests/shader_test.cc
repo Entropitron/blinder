@@ -40,11 +40,11 @@ static std::ostream &operator<<(std::ostream &os, const TestOutput &test_output)
   return os;
 }
 
-namespace blender {
+namespace blinder {
 
 namespace gpu::tests {
 
-using namespace blender::gpu::shader;
+using namespace blinder::gpu::shader;
 
 /* This test should contain pure GLSL source as this is what we are expecting from the Python API.
  * Make sure to keep it in sync with the Python API. */
@@ -553,7 +553,7 @@ static void gpu_shader_lib_test(StringRefNull create_info_name)
 
   GPU_finish();
 
-  blender::Vector<TestOutput> tests;
+  blinder::Vector<TestOutput> tests;
   tests.resize(test_count);
   GPU_storagebuf_read(output_buf, tests.data());
 
@@ -617,7 +617,7 @@ MACRO()
 
 A
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -629,7 +629,7 @@ MACRO(a, 1)
 
 
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -651,7 +651,7 @@ MACRO(a, b, 1, 2)
 
 a to_a(b m) { return a(1, 2); }
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -669,7 +669,7 @@ uint drw_view_id = 0;
 
 
     )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -683,7 +683,7 @@ mad(-(255.0f / 127.0f), SMAASearchLength(SMAATexturePass2D(searchTex), e, 0.0f),
 
 (-(255.0f / 127.0f) * SMAASearchLength(searchTex, e, 0.0f) + 3.25f);
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -693,7 +693,7 @@ A)";
     std::string expect = R"(
 
 A)";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -707,7 +707,7 @@ B(foo, bar);
 
 (C(foo[bar])[(bar)] != 0u);
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -741,7 +741,7 @@ D(C,2)
 C2
 32
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -771,7 +771,7 @@ ATOMIC_OP(Max, fetch_max)
 
 template<typename T> T atomicMax(threadgroup T &mem, T data) { return atomic_fetch_max_explicit((threadgroup _atomic<T> *)&mem, data, memory_order_relaxed); } template<typename T> T atomicMax(device T &mem, T data) { return atomic_fetch_max_explicit((device _atomic<T> *)&mem, data, memory_order_relaxed); }
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -787,7 +787,7 @@ High there!
 High there!
 
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -802,7 +802,7 @@ A
 A
 
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -815,7 +815,7 @@ X
 
 (X + 1)
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -833,7 +833,7 @@ STR(ESCAPE(NAME))
 
 shader_func
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -846,7 +846,7 @@ GLSL_FUNC(vec3(0.0, 1.0, 0.0), color)
 
 vec3(0.0, 1.0, 0.0) = color;
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -861,7 +861,7 @@ CONCAT(, _suffix)
 prefix_
 _suffix
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -890,7 +890,7 @@ Success
 
 
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -902,7 +902,7 @@ float s = saturate(pow5f(1.0f - saturate(HV)));
 
 float s = clamp(pow5f(1.0f - clamp(HV, 0.0f, 1.0f)), 0.0f, 1.0f);
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
   {
@@ -934,11 +934,11 @@ I
 
 Q
 )";
-    std::string result = blender::gpu::Shader::run_preprocessor(input, true);
+    std::string result = blinder::gpu::Shader::run_preprocessor(input, true);
     EXPECT_EQ(expect, result);
   }
 }
 GPU_TEST(shader_preprocessor)
 
 }  // namespace gpu::tests
-}  // namespace blender
+}  // namespace blinder

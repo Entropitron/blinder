@@ -18,7 +18,7 @@
 
 #include "BLI_function_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct ID;
@@ -635,4 +635,4 @@ bool foreach_strip(ID *id, FunctionRef<bool(NlaStrip *)> callback);
 bool foreach_strip_adt(const AnimData &adt, FunctionRef<bool(NlaStrip *)> callback);
 
 }  // namespace bke::nla
-}  // namespace blender
+}  // namespace blinder

@@ -14,7 +14,7 @@
 
 #include "intern/depsgraph.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 /* Global registry for dependency graphs associated with a main database.
  *
@@ -72,4 +72,4 @@ Span<Depsgraph *> get_all_registered_graphs(Main *bmain)
   return {};
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

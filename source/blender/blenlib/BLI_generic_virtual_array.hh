@@ -15,7 +15,7 @@
 #include "BLI_generic_span.hh"
 #include "BLI_virtual_array.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name #GVArrayImpl and #GVMutableArrayImpl.
@@ -1007,4 +1007,4 @@ template<typename T> inline VMutableArray<T> GVMutableArray::typed() const
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

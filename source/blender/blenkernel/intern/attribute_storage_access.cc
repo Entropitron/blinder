@@ -16,7 +16,7 @@
 
 #include "attribute_storage_access.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 GAttributeReader attribute_to_reader(const Attribute &attribute,
                                      const AttrDomain domain,
@@ -383,4 +383,4 @@ Set<StringRef> rename_attributes(AttributeStorage &storage,
   return failed;
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

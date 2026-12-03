@@ -9,7 +9,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_uv_unwrap_cc {
+namespace blinder::nodes::node_geo_uv_unwrap_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometryUVUnwrap)
 
@@ -257,4 +257,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_uv_unwrap_cc
+}  // namespace blinder::nodes::node_geo_uv_unwrap_cc

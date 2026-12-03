@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct Image;
 
@@ -27,4 +27,4 @@ bool CCL_generate_texture_cache(const Image *image,
                                 const char *filepath,
                                 const char *texture_cache_directory = "");
 
-}  // namespace blender
+}  // namespace blinder

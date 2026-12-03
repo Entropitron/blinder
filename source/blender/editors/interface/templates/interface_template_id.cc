@@ -45,7 +45,7 @@
 #include "interface_intern.hh"
 #include "interface_templates_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 enum {
   UI_ID_RENAME = 1 << 0,
@@ -196,8 +196,8 @@ static void id_search_cb_tagged(const bContext *C,
   ListBaseT<ID> *lb = template_ui->idlb;
   const int flag = RNA_property_flag(template_ui->prop);
 
-  blender::string_search::StringSearch<ID> search{nullptr,
-                                                  blender::string_search::MainWordsHeuristic::All};
+  blinder::string_search::StringSearch<ID> search{nullptr,
+                                                  blinder::string_search::MainWordsHeuristic::All};
 
   /* ID listbase */
   for (ID &id : *lb) {
@@ -1893,4 +1893,4 @@ void template_any_id(Layout *layout,
   sub->prop(ptr, propID, 0, 0, UI_ITEM_NONE, "", ICON_NONE);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

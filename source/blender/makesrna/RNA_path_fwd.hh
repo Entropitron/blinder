@@ -6,7 +6,7 @@
  * \ingroup RNA
  *
  * Forward declarations for RNA_path.hh, for use in headers that only need to name
- * #blender::ParsedRNAPathRef (e.g. in a function signature) without needing the full RNA path
+ * #blinder::ParsedRNAPathRef (e.g. in a function signature) without needing the full RNA path
  * parsing API.
  */
 
@@ -14,7 +14,7 @@
 
 #include <variant>
 
-namespace blender {
+namespace blinder {
 
 template<typename T> class Span;
 
@@ -30,4 +30,4 @@ using Item = std::variant<Member, LookupIndex, LookupKey>;
 
 using ParsedRNAPathRef = Span<rna_path::Item>;
 
-}  // namespace blender
+}  // namespace blinder

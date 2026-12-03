@@ -10,8 +10,8 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 PyMODINIT_FUNC PyInit_mathutils_geometry();
 
-}  // namespace blender
+}  // namespace blinder

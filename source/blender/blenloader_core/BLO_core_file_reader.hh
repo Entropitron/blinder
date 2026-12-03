@@ -4,7 +4,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct FileReader;
 
@@ -31,4 +31,4 @@ FileReader *BLO_file_reader_uncompressed_from_descriptor(int filedes);
  */
 FileReader *BLO_file_reader_uncompressed_from_memory(const void *mem, const int memsize);
 
-}  // namespace blender
+}  // namespace blinder

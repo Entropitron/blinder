@@ -16,7 +16,7 @@
 #include "intern/node/deg_node_id.hh"
 #include "intern/node/deg_node_time.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 const char *nodeClassAsString(NodeClass node_class)
 {
@@ -327,4 +327,4 @@ void deg_register_base_depsnodes()
   register_node_typeinfo(&DNTI_ID_REF);
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

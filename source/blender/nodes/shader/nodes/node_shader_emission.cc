@@ -8,7 +8,7 @@
 
 #include "node_shader_util.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_shader_emission_cc {
 
@@ -75,4 +75,4 @@ void register_node_type_sh_emission()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

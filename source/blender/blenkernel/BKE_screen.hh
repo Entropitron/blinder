@@ -28,7 +28,7 @@
 
 #include "BKE_context.hh"
 
-namespace blender {
+namespace blinder {
 namespace bke::id {
 class IDRemapper;
 }
@@ -1112,4 +1112,4 @@ void BKE_screen_area_blend_read_after_liblink(BlendLibReader *reader,
  */
 bool BKE_screen_blend_read_data(BlendDataReader *reader, bScreen *screen);
 
-}  // namespace blender
+}  // namespace blinder

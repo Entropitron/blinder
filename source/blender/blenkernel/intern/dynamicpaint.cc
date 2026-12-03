@@ -76,7 +76,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 /* could enable at some point but for now there are far too many conversions */
 #ifdef __GNUC__
@@ -337,7 +337,7 @@ DynamicPaintSurface *get_activeSurface(DynamicPaintCanvasSettings *canvas)
 
 bool dynamicPaint_outputLayerExists(DynamicPaintSurface *surface, Object *ob, int output)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const char *name;
 
   if (output == 0) {
@@ -1927,7 +1927,7 @@ static void dynamic_paint_apply_surface_wave_cb(void *__restrict userdata,
  */
 static Mesh *dynamicPaint_Modifier_apply(DynamicPaintModifierData *pmd, Object *ob, Mesh *mesh)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   Mesh *result = BKE_mesh_copy_for_eval(*mesh);
 
   if (pmd->canvas && !(pmd->canvas->flags & MOD_DPAINT_BAKING) &&
@@ -6351,4 +6351,4 @@ int dynamicPaint_calculateFrame(
   return dynamicPaint_doStep(depsgraph, scene, cObject, surface, timescale, 0.0f);
 }
 
-}  // namespace blender
+}  // namespace blinder

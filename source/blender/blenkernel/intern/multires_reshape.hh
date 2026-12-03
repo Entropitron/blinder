@@ -17,7 +17,7 @@
 
 #include "BKE_multires.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct GridPaintMask;
@@ -418,4 +418,4 @@ void multires_reshape_apply_base_refine_from_deform(MultiresReshapeContext *resh
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

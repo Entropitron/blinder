@@ -53,7 +53,7 @@
 #include "ED_object.hh"
 #include "ED_scene.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Operator Utilities
@@ -619,4 +619,4 @@ void ED_menutypes_scene_compositor()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

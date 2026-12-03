@@ -29,7 +29,7 @@
 #  include "opensubdiv_topology_refiner.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 using namespace bke::subdiv;
 using namespace bke::ccg;
@@ -1603,4 +1603,4 @@ void BKE_subdiv_ccg_eval_limit_positions(const SubdivCCG &subdiv_ccg,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

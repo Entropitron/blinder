@@ -11,7 +11,7 @@
 
 #include "json.hpp"
 
-namespace blender::io::serialize {
+namespace blinder::io::serialize {
 
 const StringValue *Value::as_string_value() const
 {
@@ -405,4 +405,4 @@ std::shared_ptr<Value> read_json_file(const StringRef path)
   return formatter.deserialize(stream);
 }
 
-}  // namespace blender::io::serialize
+}  // namespace blinder::io::serialize

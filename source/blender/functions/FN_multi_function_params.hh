@@ -22,7 +22,7 @@
 
 #include "FN_multi_function_signature.hh"
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 class ParamsBuilder {
  private:
@@ -453,4 +453,4 @@ inline void Params::assert_correct_param(int param_index, StringRef name, ParamC
 
 /** \} */
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

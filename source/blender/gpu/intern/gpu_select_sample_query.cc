@@ -26,9 +26,9 @@
 
 #include "gpu_select_private.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 struct GPUSelectQueryState {
   /** Tracks whether a query has been issued so that gpu_load_id can end the previous one. */
@@ -180,4 +180,4 @@ uint gpu_select_query_end()
   return hits;
 }
 
-}  // namespace blender
+}  // namespace blinder

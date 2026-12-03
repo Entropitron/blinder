@@ -10,7 +10,7 @@
 
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct AnimationEvalContext;
 struct FCurve;
@@ -27,4 +27,4 @@ float evaluate_driver_from_rna_pointer(const AnimationEvalContext *anim_eval_con
                                        const FCurve *fcu);
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

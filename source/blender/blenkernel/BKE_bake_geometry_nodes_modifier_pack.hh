@@ -13,7 +13,7 @@
 #include "BKE_bake_items_paths.hh"
 #include "BKE_packedFile.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ReportList;
 struct Main;
@@ -53,4 +53,4 @@ UnpackGeometryNodesBakeResult unpack_geometry_nodes_bake(Main &bmain,
                                                          ePF_FileStatus how);
 
 }  // namespace bke::bake
-}  // namespace blender
+}  // namespace blinder

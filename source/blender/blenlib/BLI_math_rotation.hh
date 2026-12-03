@@ -16,7 +16,7 @@
 #include "BLI_math_quaternion.hh"
 #include "BLI_math_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace math {
 
@@ -503,4 +503,4 @@ extern template AxisAngle to_axis_angle(const Quaternion &);
 /** \} */
 
 }  // namespace math
-}  // namespace blender
+}  // namespace blinder

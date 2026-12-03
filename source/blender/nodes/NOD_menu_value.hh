@@ -11,7 +11,7 @@
 #include "BLI_hash.hh"
 #include "BLI_unique_hash.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 /**
  * Don't use integer for menus directly, so that there is a each static single value type maps to
@@ -43,4 +43,4 @@ struct MenuValue {
   friend bool operator==(const MenuValue &a, const MenuValue &b) = default;
 };
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

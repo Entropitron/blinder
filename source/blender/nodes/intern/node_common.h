@@ -10,7 +10,7 @@
 
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct bNodeTree;
 
@@ -31,4 +31,4 @@ void ntree_update_reroute_nodes(struct bNodeTree *ntree);
 
 std::string node_group_ui_description(const bNode &node);
 
-}  // namespace blender
+}  // namespace blinder

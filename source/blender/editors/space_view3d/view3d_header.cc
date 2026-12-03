@@ -33,7 +33,7 @@
 
 #include "view3d_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Toggle Matcap Flip Operator
@@ -159,4 +159,4 @@ void template_header3D_mode(ui::Layout *layout, bContext *C)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

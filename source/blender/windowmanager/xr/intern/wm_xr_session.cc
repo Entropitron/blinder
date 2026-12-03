@@ -54,7 +54,7 @@
 #include "wm_window.hh"
 #include "wm_xr_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 static wmSurface *g_xr_surface = nullptr;
 static CLG_LogRef LOG = {"wm.xr"};
@@ -1925,4 +1925,4 @@ ARegionType *WM_xr_surface_controller_region_type_get()
 
 /** \} */ /* XR-Session Surface. */
 
-}  // namespace blender
+}  // namespace blinder

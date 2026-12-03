@@ -33,7 +33,7 @@
 
 #include "DNA_space_types.h"
 
-namespace blender::nodes::socket_items::ops {
+namespace blinder::nodes::socket_items::ops {
 
 inline PointerRNA get_active_node_to_operate_on(bContext *C,
                                                 wmOperator *op,
@@ -453,4 +453,4 @@ template<typename Accessor> inline void make_common_operators()
   make_move_item_operator<Accessor>();
 }
 
-}  // namespace blender::nodes::socket_items::ops
+}  // namespace blinder::nodes::socket_items::ops

@@ -21,7 +21,7 @@
 #include "DNA_packedFile_types.h"
 #include "DNA_vec_defaults.h"
 
-namespace blender {
+namespace blinder {
 
 struct NodesModifierRuntime;
 namespace bke::bvh {
@@ -1199,7 +1199,7 @@ ENUM_OPERATORS(ExplodeModifierFlag);
 struct ExplodeModifierData {
   ModifierData modifier;
 
-  /** Runtime pointer to `blender::Array<int, 0>`, or null. */
+  /** Runtime pointer to `blinder::Array<int, 0>`, or null. */
   void *facepa = nullptr;
   ExplodeModifierFlag flag = eExplodeFlag_Unborn | eExplodeFlag_Alive | eExplodeFlag_Dead;
   short vgroup = 0;
@@ -3516,4 +3516,4 @@ struct GreasePencilTextureModifierData {
   char _pad[4] = {};
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -28,7 +28,7 @@
 
 #include <optional>
 
-namespace blender {
+namespace blinder {
 
 struct BlendFileReadReport;
 struct Collection;
@@ -640,4 +640,4 @@ StringRefNull BKE_lib_override_operation_as_string(const eID_OverrideLib_Op oper
  */
 void BKE_lib_override_debug_print(IDOverrideLibrary *liboverride, const char *intro_txt);
 
-}  // namespace blender
+}  // namespace blinder

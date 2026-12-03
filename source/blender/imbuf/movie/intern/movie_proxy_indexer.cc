@@ -41,7 +41,7 @@ extern "C" {
 }
 #endif
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"video.proxy"};
 
@@ -962,4 +962,4 @@ int MOV_get_existing_proxies(const MovieReader *anim)
   return existing;
 }
 
-}  // namespace blender
+}  // namespace blinder

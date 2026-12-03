@@ -10,7 +10,7 @@
 
 #include "BKE_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * Assign source point indices and interpolation factors to target points.
@@ -69,4 +69,4 @@ void interpolate_curves_with_samples(const bke::CurvesGeometry &from_curves,
                                      bke::CurvesGeometry &dst_curves,
                                      IndexMaskMemory &memory);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

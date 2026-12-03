@@ -32,7 +32,7 @@
 #  include <unistd.h>
 #endif
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"system"};
 
@@ -249,4 +249,4 @@ void BLI_system_max_open_files_ensure()
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

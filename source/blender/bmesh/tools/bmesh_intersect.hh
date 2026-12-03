@@ -12,7 +12,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Intersect tessellated faces
@@ -43,4 +43,4 @@ enum {
   BMESH_ISECT_BOOLEAN_DIFFERENCE = 2,
 };
 
-}  // namespace blender
+}  // namespace blinder

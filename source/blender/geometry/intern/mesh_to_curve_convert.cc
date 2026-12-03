@@ -19,7 +19,7 @@
 #include "GEO_mesh_to_curve.hh"
 #include "GEO_randomize.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /* Don't copy attributes that are built-in on meshes but not on curves. */
 static auto filter_builtin_attributes(const bke::AttributeAccessor &mesh_attributes,
@@ -357,4 +357,4 @@ bke::CurvesGeometry mesh_faces_to_curves_convert(const Mesh &mesh,
   return curves;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

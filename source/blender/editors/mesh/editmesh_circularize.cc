@@ -28,7 +28,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem prop_fit_method_items[] = {
     {0,
@@ -196,4 +196,4 @@ void MESH_OT_circularize(wmOperatorType *ot)
   RNA_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
 }
 
-}  // namespace blender
+}  // namespace blinder

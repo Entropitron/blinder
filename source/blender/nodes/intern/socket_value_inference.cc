@@ -30,7 +30,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_stack.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 class SocketValueInferencerImpl {
  private:
@@ -1043,4 +1043,4 @@ bool is_socket_selected__shader_mix_node(const SocketInContext &socket,
 
 }  // namespace switch_node_inference_utils
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

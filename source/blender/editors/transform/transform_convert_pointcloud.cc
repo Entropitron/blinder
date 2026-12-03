@@ -30,7 +30,7 @@
 /** \name Curve/Surfaces Transform Creation
  * \{ */
 
-namespace blender::ed::transform::pointcloud {
+namespace blinder::ed::transform::pointcloud {
 
 struct PointCloudTransformData {
   IndexMaskMemory memory;
@@ -161,4 +161,4 @@ TransConvertTypeInfo TransConvertType_PointCloud = {
     /*special_aftertrans_update*/ nullptr,
 };
 
-}  // namespace blender::ed::transform::pointcloud
+}  // namespace blinder::ed::transform::pointcloud

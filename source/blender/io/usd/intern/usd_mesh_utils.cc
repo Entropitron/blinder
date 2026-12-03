@@ -12,7 +12,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -146,4 +146,4 @@ void read_generic_mesh_primvar(Mesh *mesh,
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -12,7 +12,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_utility_mixins.hh"
 
-namespace blender {
+namespace blinder {
 
 /** Utility class that to easy create a #GenericKey from a string. */
 class GenericStringKey : public GenericKey, NonMovable {
@@ -51,4 +51,4 @@ class GenericStringKey : public GenericKey, NonMovable {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

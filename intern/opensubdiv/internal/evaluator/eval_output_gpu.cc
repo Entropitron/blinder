@@ -13,7 +13,7 @@
 using OpenSubdiv::Osd::PatchArray;
 using OpenSubdiv::Osd::PatchArrayVector;
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 static gpu::StorageBuf *create_patch_array_buffer(const PatchArrayVector &patch_arrays)
 {
@@ -55,4 +55,4 @@ gpu::StorageBuf *GpuEvalOutput::create_face_varying_patch_array_buf(const int fa
   return create_patch_array_buffer(patch_table->GetFVarPatchArrays(face_varying_channel));
 }
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv

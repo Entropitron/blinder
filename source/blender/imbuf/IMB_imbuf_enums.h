@@ -10,7 +10,7 @@
  * \ingroup imbuf
  */
 
-namespace blender {
+namespace blinder {
 
 #define IM_MAX_SPACE 64
 
@@ -114,4 +114,4 @@ enum IMB_Proxy_Size {
 };
 ENUM_OPERATORS(IMB_Proxy_Size);
 
-}  // namespace blender
+}  // namespace blinder

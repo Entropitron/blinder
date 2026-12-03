@@ -20,7 +20,7 @@
 #define DO_PERF_TESTS 0
 
 #ifdef WITH_GMP
-namespace blender::meshintersect::tests {
+namespace blinder::meshintersect::tests {
 namespace {
 
 constexpr bool DO_OBJ = false;
@@ -1275,5 +1275,5 @@ TEST(mesh_intersect_perf, GridGridTilt)
 #  endif
 
 }  // namespace
-}  // namespace blender::meshintersect::tests
+}  // namespace blinder::meshintersect::tests
 #endif

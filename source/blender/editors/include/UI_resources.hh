@@ -10,7 +10,7 @@
 
 #include "BLI_assert.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bTheme;
 
@@ -528,4 +528,4 @@ const unsigned char *get_color_ptr(const bTheme *btheme, int spacetype, int colo
 void make_axis_color(const unsigned char col[3], char axis, unsigned char r_col[3]);
 
 }  // namespace ui::theme
-}  // namespace blender
+}  // namespace blinder

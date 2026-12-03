@@ -14,7 +14,7 @@
 
 #include "gpu_immediate_private.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /* size of internal buffer */
 #define DEFAULT_INTERNAL_BUFFER_SIZE (4 * 1024 * 1024)
@@ -61,4 +61,4 @@ class GLImmediate : public Immediate {
   };
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

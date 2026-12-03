@@ -35,7 +35,7 @@
 
 #include "GPU_material.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_index_switch_cc {
 
@@ -411,7 +411,7 @@ class LazyFunctionForIndexSwitchNode : public LazyFunction {
 };
 
 #ifdef WITH_COMPOSITOR
-using namespace blender::compositor;
+using namespace blinder::compositor;
 
 class IndexSwitchOperation : public NodeOperation {
  public:
@@ -575,4 +575,4 @@ MutableSpan<IndexSwitchItem> NodeIndexSwitch::items_span()
   return MutableSpan<IndexSwitchItem>(items, items_num);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -21,7 +21,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 static void add_final_mesh_as_geometry_component(const Object &object,
                                                  GeometrySet &geometry_set,
@@ -169,4 +169,4 @@ void Instances::ensure_geometry_instances()
   references_ = std::move(new_references);
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

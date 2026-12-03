@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct PointerRNA;
@@ -26,4 +26,4 @@ void draw_compositor_nodes_modifier_ui(const bContext &C,
 void draw_compositor_nodes_effect_ui(const bContext &C, PointerRNA *strip_ptr, ui::Layout &layout);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

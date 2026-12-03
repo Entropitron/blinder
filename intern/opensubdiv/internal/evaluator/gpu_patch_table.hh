@@ -15,7 +15,7 @@ using OpenSubdiv::Far::PatchTable;
 using OpenSubdiv::Osd::NonCopyable;
 using OpenSubdiv::Osd::PatchArrayVector;
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
 // TODO: use Blenlib NonCopyable.
 class GPUPatchTable : private OpenSubdiv::Osd::NonCopyable<GPUPatchTable> {
@@ -97,4 +97,4 @@ class GPUPatchTable : private OpenSubdiv::Osd::NonCopyable<GPUPatchTable> {
   std::vector<gpu::StorageBuf *> _fvarParamBuffers;
 };
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv

@@ -17,7 +17,7 @@
 #  include "BLI_string_utf8.hh"
 #  include <iostream>
 
-namespace blender {
+namespace blinder {
 
 static bool check_arguments_are_valid(Span<StringRefNull> args)
 {
@@ -32,14 +32,14 @@ static bool check_arguments_are_valid(Span<StringRefNull> args)
   return true;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #  ifdef _WIN32
 
 #    include <comdef.h>
 #    include <windows.h>
 
-namespace blender {
+namespace blinder {
 
 static void print_last_error(const char *function, const char *msg)
 {
@@ -231,7 +231,7 @@ bool SharedSemaphore::try_decrement(int wait_ms)
   return result == WAIT_OBJECT_0;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #  elif defined(__linux__)
 
@@ -245,7 +245,7 @@ bool SharedSemaphore::try_decrement(int wait_ms)
 #    include <unistd.h>
 #    include <wait.h>
 
-namespace blender {
+namespace blinder {
 
 static void print_last_error(const char *function, const char *msg)
 {
@@ -456,7 +456,7 @@ bool SharedSemaphore::try_decrement(int wait_ms)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #  endif
 

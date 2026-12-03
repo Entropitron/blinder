@@ -23,7 +23,7 @@
 
 #include "opensubdiv_converter_capi.hh"
 
-namespace blender::bke::subdiv {
+namespace blinder::bke::subdiv {
 
 /* Enable work-around for non-working CPU evaluator when using bilinear scheme.
  * This forces Catmark scheme with all edges marked as infinitely sharp. */
@@ -422,4 +422,4 @@ void converter_init_for_mesh(OpenSubdiv_Converter *converter,
       converter_fvar_linear_from_settings(settings));
 }
 
-}  // namespace blender::bke::subdiv
+}  // namespace blinder::bke::subdiv

@@ -8,11 +8,11 @@
 
 #pragma once
 
-namespace blender::deg {
+namespace blinder::deg {
 
 struct Depsgraph;
 
 /* Performs a transitive reduction to remove redundant relations. */
 void deg_graph_transitive_reduction(Depsgraph *graph);
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

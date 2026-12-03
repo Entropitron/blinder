@@ -24,7 +24,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 void foreach_fcurve_in_action(Action &action, FunctionRef<void(FCurve &fcurve)> callback)
 {
@@ -286,4 +286,4 @@ bool foreach_action_slot_use_with_rna(ID &animated_id,
   return true;
 }
 
-}  // namespace blender::animrig
+}  // namespace blinder::animrig

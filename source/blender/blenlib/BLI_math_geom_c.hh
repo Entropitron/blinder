@@ -11,7 +11,7 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_math_inline.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef BLI_MATH_GCC_WARN_PRAGMA
 #  pragma GCC diagnostic push
@@ -1401,7 +1401,7 @@ float geodesic_distance_propagate_across_triangle(
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 /* -------------------------------------------------------------------- */
 /** \name Inline Definitions

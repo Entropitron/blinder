@@ -84,7 +84,7 @@
 #include "WM_types.hh"
 #include "wm_event_system.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static CLG_LogRef LOG = {"ui.handler"};
 
@@ -13897,4 +13897,4 @@ std::optional<int2> try_activate_rna_button(bContext *C,
   return int2{int(BLI_rctf_cent_x(&button_view_rect)), int(BLI_rctf_cent_y(&button_view_rect))};
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

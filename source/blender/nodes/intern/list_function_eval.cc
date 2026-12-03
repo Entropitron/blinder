@@ -14,7 +14,7 @@
 
 #include "list_function_eval.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 GVArray ListFieldContext::get_varray_for_input(const FieldInput &field_input,
                                                const IndexMask &mask,
@@ -329,4 +329,4 @@ static void add_list_to_params(mf::ParamsBuilder &params,
   return true;
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

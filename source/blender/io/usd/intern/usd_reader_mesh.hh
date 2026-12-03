@@ -15,7 +15,7 @@
 
 #include <pxr/usd/usdGeom/mesh.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 struct USDMeshReadData {
  private:
@@ -151,4 +151,4 @@ class USDMeshReader : public USDGeomReader {
   bool is_root_xform_prim() const override;
 };
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

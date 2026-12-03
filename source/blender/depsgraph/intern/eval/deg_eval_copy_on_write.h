@@ -12,7 +12,7 @@
 
 #include "DNA_ID.h"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct ID;
@@ -49,7 +49,7 @@ void deg_free_eval_copy_datablock(struct ID *id_cow);
  * Callback function for depsgraph operation node which ensures evaluated
  * data-block is ready for use by further evaluation routines.
  */
-void deg_create_eval_copy(blender::Depsgraph *depsgraph, const struct IDNode *id_node);
+void deg_create_eval_copy(blinder::Depsgraph *depsgraph, const struct IDNode *id_node);
 
 /**
  * Check that given ID is properly expanded and does not have any shallow
@@ -79,4 +79,4 @@ bool deg_eval_copy_is_needed(const ID *id_orig);
 bool deg_eval_copy_is_needed(const ID_Type id_type);
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

@@ -22,7 +22,7 @@
  * `wo`: World space.
  */
 
-namespace blender::geometry::curve_constraints {
+namespace blinder::geometry::curve_constraints {
 
 void compute_segment_lengths(const OffsetIndices<int> points_by_curve,
                              const Span<float3> positions,
@@ -184,4 +184,4 @@ void solve_length_and_collision_constraints(const OffsetIndices<int> points_by_c
       exec_mode::grain_size(64));
 }
 
-}  // namespace blender::geometry::curve_constraints
+}  // namespace blinder::geometry::curve_constraints

@@ -15,7 +15,7 @@
 
 /* BLI_endian_switch_inline.hh */
 
-namespace blender {
+namespace blinder {
 
 BLI_INLINE void BLI_endian_switch_int16(short *val) ATTR_NONNULL(1);
 BLI_INLINE void BLI_endian_switch_uint16(unsigned short *val) ATTR_NONNULL(1);
@@ -37,7 +37,7 @@ void BLI_endian_switch_int64_array(int64_t *val, int size) ATTR_NONNULL(1);
 void BLI_endian_switch_uint64_array(uint64_t *val, int size) ATTR_NONNULL(1);
 void BLI_endian_switch_double_array(double *val, int size) ATTR_NONNULL(1);
 
-}  // namespace blender
+}  // namespace blinder
 
 #include "BLI_endian_switch_inline.hh"
 

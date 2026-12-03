@@ -8,7 +8,7 @@
 
 #include "intern/node/deg_node_factory.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 /* Global type registry */
 static DepsNodeFactory *node_typeinfo_registry[int(NodeType::NUM_TYPES)] = {nullptr};
@@ -27,4 +27,4 @@ DepsNodeFactory *type_get_factory(const NodeType type)
   return node_typeinfo_registry[type_as_int];
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

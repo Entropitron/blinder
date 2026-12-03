@@ -38,7 +38,7 @@
 
 #include "atomic_ops.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Basic Thread Control API
@@ -878,4 +878,4 @@ void BLI_thread_queue_wait_finish(ThreadQueue *queue)
   pthread_mutex_unlock(&queue->mutex);
 }
 
-}  // namespace blender
+}  // namespace blinder

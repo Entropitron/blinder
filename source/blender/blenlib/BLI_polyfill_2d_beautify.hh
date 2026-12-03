@@ -10,7 +10,7 @@
 
 #include <stdbool.h>
 
-namespace blender {
+namespace blinder {
 
 struct Heap;
 struct MemArena;
@@ -62,4 +62,4 @@ float BLI_polyfill_edge_calc_rotate_beauty__area(const float v1[3],
 /* avoid realloc's when creating new structures for polyfill ngons */
 #define BLI_POLYFILL_ALLOC_NGON_RESERVE 64
 
-}  // namespace blender
+}  // namespace blinder

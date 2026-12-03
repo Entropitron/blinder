@@ -10,7 +10,7 @@
 
 #include "UI_abstract_view.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 void AbstractView::register_item(AbstractViewItem &item)
 {
@@ -265,4 +265,4 @@ bool AbstractView::is_multiselect_supported() const
 }
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

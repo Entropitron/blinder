@@ -12,7 +12,7 @@
 
 #include "readfile.hh"
 
-namespace blender {
+namespace blinder {
 
 void blo_do_versions_dna(SDNA *sdna, const int versionfile, const int subversionfile)
 {
@@ -64,4 +64,4 @@ void blo_do_versions_dna(SDNA *sdna, const int versionfile, const int subversion
 #undef DNA_VERSION_ATLEAST
 }
 
-}  // namespace blender
+}  // namespace blinder

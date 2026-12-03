@@ -17,10 +17,10 @@
 #include "util/map.h"
 #include "util/set.h"
 
-namespace blender {
+namespace blinder {
 struct DEGObjectIterData;
 struct MeshSequenceCacheModifier;
-}  // namespace blender
+}  // namespace blinder
 
 CCL_NAMESPACE_BEGIN
 
@@ -41,47 +41,47 @@ class TaskPool;
 
 class BlenderSync {
  public:
-  BlenderSync(blender::RenderEngine &b_engine,
-              blender::Main &b_data,
-              blender::Scene &b_scene,
+  BlenderSync(blinder::RenderEngine &b_engine,
+              blinder::Main &b_data,
+              blinder::Scene &b_scene,
               Scene *scene,
               bool preview,
               bool use_developer_ui,
               Progress &progress);
   ~BlenderSync();
 
-  void reset(blender::Main &b_data, blender::Scene &b_scene);
+  void reset(blinder::Main &b_data, blinder::Scene &b_scene);
 
   void tag_update();
 
-  void set_bake_target(blender::Object &b_object);
+  void set_bake_target(blinder::Object &b_object);
 
   /* sync */
-  void sync_recalc(blender::Depsgraph &b_depsgraph,
-                   blender::bScreen *b_screen,
-                   blender::View3D *b_v3d,
-                   blender::RegionView3D *b_rv3d);
-  void sync_data(blender::RenderData &b_render,
-                 blender::Depsgraph &b_depsgraph,
-                 blender::bScreen *b_screen,
-                 blender::View3D *b_v3d,
-                 blender::RegionView3D *b_rv3d,
+  void sync_recalc(blinder::Depsgraph &b_depsgraph,
+                   blinder::bScreen *b_screen,
+                   blinder::View3D *b_v3d,
+                   blinder::RegionView3D *b_rv3d);
+  void sync_data(blinder::RenderData &b_render,
+                 blinder::Depsgraph &b_depsgraph,
+                 blinder::bScreen *b_screen,
+                 blinder::View3D *b_v3d,
+                 blinder::RegionView3D *b_rv3d,
                  const int width,
                  const int height,
                  const DeviceInfo &denoise_device_info);
-  void sync_view_layer(blender::ViewLayer &b_view_layer);
-  void sync_render_passes(blender::RenderLayer &b_rlay, blender::ViewLayer &b_view_layer);
-  void sync_integrator(blender::ViewLayer &b_view_layer,
+  void sync_view_layer(blinder::ViewLayer &b_view_layer);
+  void sync_render_passes(blinder::RenderLayer &b_rlay, blinder::ViewLayer &b_view_layer);
+  void sync_integrator(blinder::ViewLayer &b_view_layer,
                        bool background,
                        const DeviceInfo &denoise_device_info);
   void sync_scene_attributes();
-  void sync_camera(const blender::RenderData &b_render,
+  void sync_camera(const blinder::RenderData &b_render,
                    const int width,
                    const int height,
                    const char *viewname);
-  void sync_view(const blender::Depsgraph *b_depsgraph,
-                 blender::View3D *b_v3d,
-                 blender::RegionView3D *b_rv3d,
+  void sync_view(const blinder::Depsgraph *b_depsgraph,
+                 blinder::View3D *b_v3d,
+                 blinder::RegionView3D *b_rv3d,
                  const int width,
                  const int height);
   int get_layer_samples()
@@ -94,86 +94,86 @@ class BlenderSync {
   }
 
   /* Early data free. */
-  void free_data_after_sync(blender::Depsgraph &b_depsgraph);
+  void free_data_after_sync(blinder::Depsgraph &b_depsgraph);
 
   /* get parameters */
-  static SceneParams get_scene_params(blender::UserDef &b_preferences,
-                                      blender::Main &b_data,
-                                      blender::Scene &b_scene,
+  static SceneParams get_scene_params(blinder::UserDef &b_preferences,
+                                      blinder::Main &b_data,
+                                      blinder::Scene &b_scene,
                                       const bool background,
                                       const bool use_developer_ui);
-  static SessionParams get_session_params(blender::RenderEngine &b_engine,
-                                          blender::UserDef &b_preferences,
-                                          blender::Scene &b_scene,
+  static SessionParams get_session_params(blinder::RenderEngine &b_engine,
+                                          blinder::UserDef &b_preferences,
+                                          blinder::Scene &b_scene,
                                           bool background,
                                           float pixelsize);
-  static BufferParams get_buffer_params(blender::View3D *b_v3d,
-                                        blender::RegionView3D *b_rv3d,
+  static BufferParams get_buffer_params(blinder::View3D *b_v3d,
+                                        blinder::RegionView3D *b_rv3d,
                                         Camera *cam,
                                         const int width,
                                         const int height);
 
-  static DenoiseParams get_denoise_params(blender::Scene &b_scene,
-                                          blender::ViewLayer *b_view_layer,
+  static DenoiseParams get_denoise_params(blinder::Scene &b_scene,
+                                          blinder::ViewLayer *b_view_layer,
                                           bool background,
                                           const DeviceInfo &denoise_device);
 
  private:
   /* sync */
-  void sync_lights(blender::Depsgraph &b_depsgraph, bool update_all, bool update_time);
-  void sync_materials(blender::Depsgraph &b_depsgraph, bool update_all, bool update_time);
-  void sync_objects(blender::Depsgraph &b_depsgraph,
-                    blender::bScreen *b_screen,
-                    blender::View3D *b_v3d,
+  void sync_lights(blinder::Depsgraph &b_depsgraph, bool update_all, bool update_time);
+  void sync_materials(blinder::Depsgraph &b_depsgraph, bool update_all, bool update_time);
+  void sync_objects(blinder::Depsgraph &b_depsgraph,
+                    blinder::bScreen *b_screen,
+                    blinder::View3D *b_v3d,
                     const float motion_time = 0.0f);
-  void sync_objects_and_motion(blender::RenderData &b_render,
-                               blender::Depsgraph &b_depsgraph,
-                               blender::bScreen *b_screen,
-                               blender::View3D *b_v3d,
-                               blender::RegionView3D *b_rv3d,
+  void sync_objects_and_motion(blinder::RenderData &b_render,
+                               blinder::Depsgraph &b_depsgraph,
+                               blinder::bScreen *b_screen,
+                               blinder::View3D *b_v3d,
+                               blinder::RegionView3D *b_rv3d,
                                const int width,
                                const int height);
-  void sync_film(blender::ViewLayer &b_view_layer,
-                 blender::bScreen *b_screen,
-                 blender::View3D *b_v3d);
+  void sync_film(blinder::ViewLayer &b_view_layer,
+                 blinder::bScreen *b_screen,
+                 blinder::View3D *b_v3d);
   void sync_view();
 
   /* Shader */
-  array<Node *> find_used_shaders(blender::Object &b_ob);
-  void sync_world(blender::Depsgraph &b_depsgraph,
-                  blender::bScreen *b_screen,
-                  blender::View3D *b_v3d,
+  array<Node *> find_used_shaders(blinder::Object &b_ob);
+  void sync_world(blinder::Depsgraph &b_depsgraph,
+                  blinder::bScreen *b_screen,
+                  blinder::View3D *b_v3d,
                   bool update_all,
                   bool update_time);
-  void sync_shaders(blender::Depsgraph &b_depsgraph,
-                    blender::bScreen *b_screen,
-                    blender::View3D *b_v3d,
+  void sync_shaders(blinder::Depsgraph &b_depsgraph,
+                    blinder::bScreen *b_screen,
+                    blinder::View3D *b_v3d,
                     bool update_all,
                     bool update_time);
-  void sync_nodes(Shader *shader, blender::bNodeTree &b_ntree);
+  void sync_nodes(Shader *shader, blinder::bNodeTree &b_ntree);
 
-  bool scene_attr_needs_recalc(Shader *shader, blender::Depsgraph &b_depsgraph);
+  bool scene_attr_needs_recalc(Shader *shader, blinder::Depsgraph &b_depsgraph);
   void resolve_view_layer_attributes(Shader *shader,
                                      ShaderGraph *graph,
-                                     blender::Depsgraph &b_depsgraph);
+                                     blinder::Depsgraph &b_depsgraph);
 
   /* Object */
-  Object *sync_object(blender::ViewLayer &b_view_layer,
-                      blender::Object &b_ob,
-                      blender::DEGObjectIterData &b_deg_iter_data,
+  Object *sync_object(blinder::ViewLayer &b_view_layer,
+                      blinder::Object &b_ob,
+                      blinder::DEGObjectIterData &b_deg_iter_data,
                       const float motion_time,
                       bool use_particle_hair,
                       bool show_lights,
                       BlenderObjectCulling &culling,
                       TaskPool *geom_task_pool);
-  void sync_object_motion_init(blender::Object &b_parent, blender::Object &b_ob, Object *object);
+  void sync_object_motion_init(blinder::Object &b_parent, blinder::Object &b_ob, Object *object);
 
-  void sync_procedural(blender::Object &b_ob,
-                       blender::MeshSequenceCacheModifier &b_mesh_cache,
+  void sync_procedural(blinder::Object &b_ob,
+                       blinder::MeshSequenceCacheModifier &b_mesh_cache,
                        bool has_subdivision);
 
-  bool sync_object_attributes(blender::Object &b_ob,
-                              blender::DEGObjectIterData &b_deg_iter_data,
+  bool sync_object_attributes(blinder::Object &b_ob,
+                              blinder::DEGObjectIterData &b_deg_iter_data,
                               Object *object);
 
   /* Volume */
@@ -188,11 +188,11 @@ class BlenderSync {
   void sync_hair_motion(BObjectInfo &b_ob_info, Hair *hair, int motion_step);
   void sync_hair(Hair *hair, BObjectInfo &b_ob_info, bool motion, const int motion_step = 0);
   void sync_particle_hair(Hair *hair,
-                          const blender::Mesh &b_mesh,
+                          const blinder::Mesh &b_mesh,
                           BObjectInfo &b_ob_info,
                           bool motion,
                           const int motion_step = 0);
-  bool object_has_particle_hair(blender::Object *b_ob);
+  bool object_has_particle_hair(blinder::Object *b_ob);
 
   /* Point Cloud */
   void sync_pointcloud(PointCloud *pointcloud, BObjectInfo &b_ob_info);
@@ -201,8 +201,8 @@ class BlenderSync {
                               const int motion_step = 0);
 
   /* Camera */
-  void sync_camera_motion(const blender::RenderData &b_render,
-                          blender::Object *b_ob,
+  void sync_camera_motion(const blinder::RenderData &b_render,
+                          blinder::Object *b_ob,
                           const int width,
                           const int height,
                           const float motion_time);
@@ -222,40 +222,40 @@ class BlenderSync {
   /* Light */
   Geometry *create_light(BObjectInfo &b_ob_info);
   void sync_light(BObjectInfo &b_ob_info, Light *light);
-  void sync_background_light(blender::bScreen *b_screen, blender::View3D *b_v3d);
+  void sync_background_light(blinder::bScreen *b_screen, blinder::View3D *b_v3d);
 
   /* Particles */
-  bool sync_dupli_particle(blender::Object &b_parent,
-                           blender::DEGObjectIterData &b_deg_iter_data,
-                           blender::Object &b_ob,
+  bool sync_dupli_particle(blinder::Object &b_parent,
+                           blinder::DEGObjectIterData &b_deg_iter_data,
+                           blinder::Object &b_ob,
                            Object *object);
 
   /* Images. */
   void sync_images();
 
   /* util */
-  void find_shader(const blender::ID *id, array<Node *> &used_shaders, Shader *default_shader);
-  bool BKE_object_is_modified(blender::Object &b_ob);
+  void find_shader(const blinder::ID *id, array<Node *> &used_shaders, Shader *default_shader);
+  bool BKE_object_is_modified(blinder::Object &b_ob);
   bool object_is_geometry(BObjectInfo &b_ob_info);
-  bool object_can_have_geometry(blender::Object &b_ob);
-  bool object_is_light(blender::Object &b_ob);
-  bool object_is_camera(blender::Object &b_ob);
+  bool object_can_have_geometry(blinder::Object &b_ob);
+  bool object_is_light(blinder::Object &b_ob);
+  bool object_is_camera(blinder::Object &b_ob);
 
-  blender::Object *get_camera_object(blender::View3D *b_v3d, blender::RegionView3D *b_rv3d);
-  blender::Object *get_dicing_camera_object(blender::View3D *b_v3d, blender::RegionView3D *b_rv3d);
+  blinder::Object *get_camera_object(blinder::View3D *b_v3d, blinder::RegionView3D *b_rv3d);
+  blinder::Object *get_dicing_camera_object(blinder::View3D *b_v3d, blinder::RegionView3D *b_rv3d);
 
   /* variables */
-  blender::RenderEngine *b_engine;
-  blender::Main *b_data;
-  blender::Scene *b_scene;
-  blender::Object *b_bake_target;
+  blinder::RenderEngine *b_engine;
+  blinder::Main *b_data;
+  blinder::Scene *b_scene;
+  blinder::Object *b_bake_target;
 
   enum ShaderFlags { SHADER_WITH_LAYER_ATTRS };
 
   id_map<const void *, Shader, ShaderFlags> shader_map;
   /* To keep track of the AOVs in consecutive view layers that are rendered, this is the old data
    * for comparing. */
-  blender::Vector<std::pair<std::string, int>> shader_view_layer_aovs;
+  blinder::Vector<std::pair<std::string, int>> shader_view_layer_aovs;
   id_map<ObjectKey, Object> object_map;
   id_map<void *, Procedural> procedural_map;
   id_map<GeometryKey, Geometry> geometry_map;
@@ -264,7 +264,7 @@ class BlenderSync {
   set<Geometry *> geometry_motion_synced;
   set<Geometry *> geometry_motion_attribute_synced;
   /** Remember which geometries come from which objects to be able to sync them after changes. */
-  map<void *, set<blender::ID *>> instance_geometries_by_object;
+  map<void *, set<blinder::ID *>> instance_geometries_by_object;
   set<float> motion_times;
   void *world_map;
   bool world_recalc;
@@ -282,8 +282,8 @@ class BlenderSync {
 
   struct RenderLayerInfo {
     string name;
-    blender::Material *material_override = nullptr;
-    blender::World *world_override = nullptr;
+    blinder::Material *material_override = nullptr;
+    blinder::World *world_override = nullptr;
     bool use_background_shader = true;
     bool use_surfaces = true;
     bool use_hair = true;

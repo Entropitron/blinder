@@ -56,7 +56,7 @@
 #include "ED_object.hh" /* own include */
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* -------------------------------------------------------------------- */
 /** \name High Level Mode Operations
@@ -640,4 +640,4 @@ void OBJECT_OT_transfer_mode(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

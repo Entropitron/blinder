@@ -24,8 +24,8 @@ CCL_NAMESPACE_BEGIN
  * BlenderDisplayShader.
  */
 
-unique_ptr<BlenderDisplayShader> BlenderDisplayShader::create(blender::RenderEngine &b_engine,
-                                                              blender::Scene &b_scene)
+unique_ptr<BlenderDisplayShader> BlenderDisplayShader::create(blinder::RenderEngine &b_engine,
+                                                              blinder::Scene &b_scene)
 {
   /* See #engine_support_display_space_shader in rna_render.cc. */
   return make_unique<BlenderDisplaySpaceShader>(b_engine, b_scene);
@@ -34,8 +34,8 @@ unique_ptr<BlenderDisplayShader> BlenderDisplayShader::create(blender::RenderEng
 int BlenderDisplayShader::get_position_attrib_location()
 {
   if (position_attribute_location_ == -1) {
-    blender::gpu::Shader *shader_program = get_shader_program();
-    position_attribute_location_ = blender::GPU_shader_get_attribute(shader_program,
+    blinder::gpu::Shader *shader_program = get_shader_program();
+    position_attribute_location_ = blinder::GPU_shader_get_attribute(shader_program,
                                                                      position_attribute_name);
   }
   return position_attribute_location_;
@@ -44,8 +44,8 @@ int BlenderDisplayShader::get_position_attrib_location()
 int BlenderDisplayShader::get_tex_coord_attrib_location()
 {
   if (tex_coord_attribute_location_ == -1) {
-    blender::gpu::Shader *shader_program = get_shader_program();
-    tex_coord_attribute_location_ = blender::GPU_shader_get_attribute(shader_program,
+    blinder::gpu::Shader *shader_program = get_shader_program();
+    tex_coord_attribute_location_ = blinder::GPU_shader_get_attribute(shader_program,
                                                                       tex_coord_attribute_name);
   }
   return tex_coord_attribute_location_;
@@ -55,30 +55,30 @@ int BlenderDisplayShader::get_tex_coord_attrib_location()
  * BlenderDisplaySpaceShader.
  */
 
-BlenderDisplaySpaceShader::BlenderDisplaySpaceShader(blender::RenderEngine &b_engine,
-                                                     blender::Scene &b_scene)
+BlenderDisplaySpaceShader::BlenderDisplaySpaceShader(blinder::RenderEngine &b_engine,
+                                                     blinder::Scene &b_scene)
     : b_engine_(b_engine), b_scene_(b_scene)
 {
 }
 
-blender::gpu::Shader *BlenderDisplaySpaceShader::bind(int /*width*/, int /*height*/)
+blinder::gpu::Shader *BlenderDisplaySpaceShader::bind(int /*width*/, int /*height*/)
 {
-  blender::gpu::Shader *shader = blender::GPU_shader_get_builtin_shader(
-      blender::GPU_SHADER_3D_IMAGE);
-  blender::GPU_shader_bind(shader);
+  blinder::gpu::Shader *shader = blinder::GPU_shader_get_builtin_shader(
+      blinder::GPU_SHADER_3D_IMAGE);
+  blinder::GPU_shader_bind(shader);
   /** \note "image" binding slot is 0. */
-  return blender::GPU_shader_get_bound();
+  return blinder::GPU_shader_get_bound();
 }
 
 void BlenderDisplaySpaceShader::unbind()
 {
-  blender::GPU_shader_unbind();
+  blinder::GPU_shader_unbind();
 }
 
-blender::gpu::Shader *BlenderDisplaySpaceShader::get_shader_program()
+blinder::gpu::Shader *BlenderDisplaySpaceShader::get_shader_program()
 {
   if (!shader_program_) {
-    shader_program_ = blender::GPU_shader_get_bound();
+    shader_program_ = blinder::GPU_shader_get_bound();
   }
   if (!shader_program_) {
     LOG_ERROR << "Error retrieving shader program for display space shader.";
@@ -142,12 +142,12 @@ class DisplayGPUTexture {
     height = texture_height;
 
     /* Texture must have a minimum size of 1x1. */
-    gpu_texture = blender::GPU_texture_create_2d("CyclesBlitTexture",
+    gpu_texture = blinder::GPU_texture_create_2d("CyclesBlitTexture",
                                                  max(width, 1),
                                                  max(height, 1),
                                                  1,
-                                                 blender::gpu::TextureFormat::SFLOAT_16_16_16_16,
-                                                 blender::GPU_TEXTURE_USAGE_GENERAL,
+                                                 blinder::gpu::TextureFormat::SFLOAT_16_16_16_16,
+                                                 blinder::GPU_TEXTURE_USAGE_GENERAL,
                                                  nullptr);
 
     if (!gpu_texture) {
@@ -155,8 +155,8 @@ class DisplayGPUTexture {
       return false;
     }
 
-    blender::GPU_texture_filter_mode(gpu_texture, false);
-    blender::GPU_texture_extend_mode(gpu_texture, blender::GPU_SAMPLER_EXTEND_MODE_EXTEND);
+    blinder::GPU_texture_filter_mode(gpu_texture, false);
+    blinder::GPU_texture_extend_mode(gpu_texture, blinder::GPU_SAMPLER_EXTEND_MODE_EXTEND);
 
     ++num_used;
 
@@ -179,7 +179,7 @@ class DisplayGPUTexture {
   /* Texture resource allocated by the GPU module.
    *
    * NOTE: Allocated on the render engine's context. */
-  blender::gpu::Texture *gpu_texture = nullptr;
+  blinder::gpu::Texture *gpu_texture = nullptr;
 
   /* Dimensions of the texture in pixels. */
   int width = 0;
@@ -240,7 +240,7 @@ class DisplayGPUPixelBuffer {
     /* Try to re-use the existing PBO if it has usable size. */
     if (gpu_pixel_buffer) {
       if (new_width != width || new_height != height ||
-          blender::GPU_pixel_buffer_size(gpu_pixel_buffer) < required_size)
+          blinder::GPU_pixel_buffer_size(gpu_pixel_buffer) < required_size)
       {
         buffer_recreated = true;
         gpu_resources_destroy();
@@ -253,7 +253,7 @@ class DisplayGPUPixelBuffer {
 
     /* Create pixel buffer if not already created. */
     if (!gpu_pixel_buffer) {
-      gpu_pixel_buffer = blender::GPU_pixel_buffer_create(required_size);
+      gpu_pixel_buffer = blinder::GPU_pixel_buffer_create(required_size);
       buffer_recreated = true;
     }
 
@@ -273,7 +273,7 @@ class DisplayGPUPixelBuffer {
       return;
     }
 
-    blender::GPU_pixel_buffer_free(gpu_pixel_buffer);
+    blinder::GPU_pixel_buffer_free(gpu_pixel_buffer);
     gpu_pixel_buffer = nullptr;
 
     reset();
@@ -284,7 +284,7 @@ class DisplayGPUPixelBuffer {
   /* Pixel Buffer Object allocated by the GPU module.
    *
    * NOTE: Allocated on the render engine's context. */
-  blender::GPUPixelBuffer *gpu_pixel_buffer = nullptr;
+  blinder::GPUPixelBuffer *gpu_pixel_buffer = nullptr;
 
   /* Dimensions of the PBO. */
   int width = 0;
@@ -364,9 +364,9 @@ struct BlenderDisplayDriver::Tiles {
   } finished_tiles;
 };
 
-BlenderDisplayDriver::BlenderDisplayDriver(blender::RenderEngine &b_engine,
-                                           blender::Scene &b_scene,
-                                           blender::RegionView3D *b_rv3d,
+BlenderDisplayDriver::BlenderDisplayDriver(blinder::RenderEngine &b_engine,
+                                           blinder::Scene &b_scene,
+                                           blinder::RegionView3D *b_rv3d,
                                            const bool background)
     : b_engine_(b_engine),
       b_rv3d_(b_rv3d),
@@ -428,8 +428,8 @@ bool BlenderDisplayDriver::update_begin(const Params &params,
 
   /* Note: The render window might not draw between tiles. Wait for the previous
    * PBO-to-texture copy before reusing the PBO for the next tile. */
-  blender::GPU_fence_wait(gpu_upload_sync_);
-  blender::GPU_fence_wait(gpu_render_sync_);
+  blinder::GPU_fence_wait(gpu_upload_sync_);
+  blinder::GPU_fence_wait(gpu_render_sync_);
 
   DrawTile &current_tile = tiles_->current_tile.tile;
   DisplayGPUPixelBuffer &current_tile_buffer_object = tiles_->current_tile.buffer_object;
@@ -485,8 +485,8 @@ static void update_tile_texture_pixels(const DrawTileAndPBO &tile)
     LOG_ERROR << "Display driver tile pixel buffer unavailable.";
     return;
   }
-  blender::GPU_texture_update_sub_from_pixel_buffer(texture.gpu_texture,
-                                                    blender::GPU_DATA_HALF_FLOAT,
+  blinder::GPU_texture_update_sub_from_pixel_buffer(texture.gpu_texture,
+                                                    blinder::GPU_DATA_HALF_FLOAT,
                                                     tile.buffer_object.gpu_pixel_buffer,
                                                     0,
                                                     0,
@@ -512,10 +512,10 @@ void BlenderDisplayDriver::update_end()
    * On some older GPUs on macOS, there is a driver crash when updating the texture for viewport
    * renders while Blender is drawing. As a workaround update texture during draw, under assumption
    * that there is no graphics interop on macOS and viewport render has a single tile. */
-  if (!background_ && blender::GPU_type_matches_ex(blender::GPU_DEVICE_NVIDIA,
-                                                   blender::GPU_OS_MAC,
-                                                   blender::GPU_DRIVER_ANY,
-                                                   blender::GPU_BACKEND_ANY))
+  if (!background_ && blinder::GPU_type_matches_ex(blinder::GPU_DEVICE_NVIDIA,
+                                                   blinder::GPU_OS_MAC,
+                                                   blinder::GPU_DRIVER_ANY,
+                                                   blinder::GPU_BACKEND_ANY))
   {
     tiles_->current_tile.need_update_texture_pixels = true;
   }
@@ -524,9 +524,9 @@ void BlenderDisplayDriver::update_end()
   }
 
   /* Ensure GPU fence exists to synchronize upload. */
-  blender::GPU_fence_signal(gpu_upload_sync_);
+  blinder::GPU_fence_signal(gpu_upload_sync_);
 
-  blender::GPU_flush();
+  blinder::GPU_flush();
 
   gpu_context_disable();
 
@@ -551,12 +551,12 @@ half4 *BlenderDisplayDriver::map_texture_buffer()
    * may recreate the buffer or handle. */
   graphics_interop_buffer_.clear();
 
-  blender::GPUPixelBuffer *pix_buf = tiles_->current_tile.buffer_object.gpu_pixel_buffer;
+  blinder::GPUPixelBuffer *pix_buf = tiles_->current_tile.buffer_object.gpu_pixel_buffer;
   if (!DCHECK_NOTNULL(pix_buf)) {
     LOG_ERROR << "Display driver tile pixel buffer unavailable.";
     return nullptr;
   }
-  half4 *mapped_rgba_pixels = reinterpret_cast<half4 *>(blender::GPU_pixel_buffer_map(pix_buf));
+  half4 *mapped_rgba_pixels = reinterpret_cast<half4 *>(blinder::GPU_pixel_buffer_map(pix_buf));
   if (!mapped_rgba_pixels) {
     LOG_ERROR << "Error mapping BlenderDisplayDriver pixel buffer object.";
   }
@@ -565,12 +565,12 @@ half4 *BlenderDisplayDriver::map_texture_buffer()
 
 void BlenderDisplayDriver::unmap_texture_buffer()
 {
-  blender::GPUPixelBuffer *pix_buf = tiles_->current_tile.buffer_object.gpu_pixel_buffer;
+  blinder::GPUPixelBuffer *pix_buf = tiles_->current_tile.buffer_object.gpu_pixel_buffer;
   if (!DCHECK_NOTNULL(pix_buf)) {
     LOG_ERROR << "Display driver tile pixel buffer unavailable.";
     return;
   }
-  blender::GPU_pixel_buffer_unmap(pix_buf);
+  blinder::GPU_pixel_buffer_unmap(pix_buf);
 }
 
 /* --------------------------------------------------------------------
@@ -581,23 +581,23 @@ GraphicsInteropDevice BlenderDisplayDriver::graphics_interop_get_device()
 {
   GraphicsInteropDevice interop_device;
 
-  switch (blender::GPU_backend_get_type()) {
-    case blender::GPU_BACKEND_OPENGL:
+  switch (blinder::GPU_backend_get_type()) {
+    case blinder::GPU_BACKEND_OPENGL:
       interop_device.type = GraphicsInteropDevice::OPENGL;
       break;
-    case blender::GPU_BACKEND_VULKAN:
+    case blinder::GPU_BACKEND_VULKAN:
       interop_device.type = GraphicsInteropDevice::VULKAN;
       break;
-    case blender::GPU_BACKEND_METAL:
+    case blinder::GPU_BACKEND_METAL:
       interop_device.type = GraphicsInteropDevice::METAL;
       break;
-    case blender::GPU_BACKEND_NONE:
-    case blender::GPU_BACKEND_ANY:
+    case blinder::GPU_BACKEND_NONE:
+    case blinder::GPU_BACKEND_ANY:
       interop_device.type = GraphicsInteropDevice::NONE;
       break;
   }
 
-  blender::Span<uint8_t> uuid = blender::GPU_platform_uuid();
+  blinder::Span<uint8_t> uuid = blinder::GPU_platform_uuid();
   interop_device.uuid.resize(uuid.size());
   std::copy_n(uuid.data(), uuid.size(), interop_device.uuid.data());
 
@@ -608,22 +608,22 @@ void BlenderDisplayDriver::graphics_interop_update_buffer()
 {
   if (graphics_interop_buffer_.is_empty()) {
     GraphicsInteropDevice::Type type = GraphicsInteropDevice::NONE;
-    switch (blender::GPU_backend_get_type()) {
-      case blender::GPU_BACKEND_OPENGL:
+    switch (blinder::GPU_backend_get_type()) {
+      case blinder::GPU_BACKEND_OPENGL:
         type = GraphicsInteropDevice::OPENGL;
         break;
-      case blender::GPU_BACKEND_VULKAN:
+      case blinder::GPU_BACKEND_VULKAN:
         type = GraphicsInteropDevice::VULKAN;
         break;
-      case blender::GPU_BACKEND_METAL:
+      case blinder::GPU_BACKEND_METAL:
         type = GraphicsInteropDevice::METAL;
         break;
-      case blender::GPU_BACKEND_NONE:
-      case blender::GPU_BACKEND_ANY:
+      case blinder::GPU_BACKEND_NONE:
+      case blinder::GPU_BACKEND_ANY:
         break;
     }
 
-    blender::GPUPixelBufferNativeHandle handle = blender::GPU_pixel_buffer_get_native_handle(
+    blinder::GPUPixelBufferNativeHandle handle = blinder::GPU_pixel_buffer_get_native_handle(
         tiles_->current_tile.buffer_object.gpu_pixel_buffer);
     graphics_interop_buffer_.assign(type, handle.handle, handle.size);
   }
@@ -667,21 +667,21 @@ static void vertex_draw(const DisplayDriver::Params &params,
   const int width = params.size.x;
   const int height = params.size.y;
 
-  blender::immBegin(blender::GPU_PRIM_TRI_STRIP, 4);
+  blinder::immBegin(blinder::GPU_PRIM_TRI_STRIP, 4);
 
-  blender::immAttr2f(texcoord_attribute, 1.0f, 0.0f);
-  blender::immVertex2f(position_attribute, x + width, y);
+  blinder::immAttr2f(texcoord_attribute, 1.0f, 0.0f);
+  blinder::immVertex2f(position_attribute, x + width, y);
 
-  blender::immAttr2f(texcoord_attribute, 1.0f, 1.0f);
-  blender::immVertex2f(position_attribute, x + width, y + height);
+  blinder::immAttr2f(texcoord_attribute, 1.0f, 1.0f);
+  blinder::immVertex2f(position_attribute, x + width, y + height);
 
-  blender::immAttr2f(texcoord_attribute, 0.0f, 0.0f);
-  blender::immVertex2f(position_attribute, x, y);
+  blinder::immAttr2f(texcoord_attribute, 0.0f, 0.0f);
+  blinder::immVertex2f(position_attribute, x, y);
 
-  blender::immAttr2f(texcoord_attribute, 0.0f, 1.0f);
-  blender::immVertex2f(position_attribute, x, y + height);
+  blinder::immAttr2f(texcoord_attribute, 0.0f, 1.0f);
+  blinder::immVertex2f(position_attribute, x, y + height);
 
-  blender::immEnd();
+  blinder::immEnd();
 }
 
 static void draw_tile(const float2 &zoom,
@@ -711,17 +711,17 @@ static void draw_tile(const float2 &zoom,
   const float zoomed_height = draw_tile.params.size.y * zoom.y;
   if (texture.width != draw_tile.params.size.x || texture.height != draw_tile.params.size.y) {
     /* Resolution divider is different from 1, force nearest interpolation. */
-    blender::GPU_texture_bind_ex(
-        texture.gpu_texture, blender::GPUSamplerState::default_sampler(), 0);
+    blinder::GPU_texture_bind_ex(
+        texture.gpu_texture, blinder::GPUSamplerState::default_sampler(), 0);
   }
   else if (zoomed_width - draw_tile.params.size.x > -0.5f ||
            zoomed_height - draw_tile.params.size.y > -0.5f)
   {
-    blender::GPU_texture_bind_ex(
-        texture.gpu_texture, blender::GPUSamplerState::default_sampler(), 0);
+    blinder::GPU_texture_bind_ex(
+        texture.gpu_texture, blinder::GPUSamplerState::default_sampler(), 0);
   }
   else {
-    blender::GPU_texture_bind_ex(texture.gpu_texture, {blender::GPU_SAMPLER_FILTERING_LINEAR}, 0);
+    blinder::GPU_texture_bind_ex(texture.gpu_texture, {blinder::GPU_SAMPLER_FILTERING_LINEAR}, 0);
   }
 
   /* Draw at the parameters for which the texture has been updated for. This allows to always draw
@@ -749,15 +749,15 @@ void BlenderDisplayDriver::flush()
     return;
   }
 
-  blender::GPU_fence_wait(gpu_upload_sync_);
-  blender::GPU_fence_wait(gpu_render_sync_);
+  blinder::GPU_fence_wait(gpu_upload_sync_);
+  blinder::GPU_fence_wait(gpu_render_sync_);
 
   gpu_context_disable();
 }
 
 void BlenderDisplayDriver::draw(const Params &params)
 {
-  if (b_rv3d_ && (b_rv3d_->rflag & (blender::RV3D_NAVIGATING | blender::RV3D_PAINTING))) {
+  if (b_rv3d_ && (b_rv3d_->rflag & (blinder::RV3D_NAVIGATING | blinder::RV3D_PAINTING))) {
     /* Before drawing, wait that an update to the texture has actually occurred, to synchronize
      * rendering of Cycles with Blender. Only do this after a reset, e.g. due to the camera
      * changing while navigating. Redraws that did not trigger a reset can reuse the current
@@ -780,27 +780,27 @@ void BlenderDisplayDriver::draw(const Params &params)
     return;
   }
 
-  blender::GPU_fence_wait(gpu_upload_sync_);
-  blender::GPU_blend(blender::GPU_BLEND_ALPHA_PREMULT);
+  blinder::GPU_fence_wait(gpu_upload_sync_);
+  blinder::GPU_blend(blinder::GPU_BLEND_ALPHA_PREMULT);
 
-  blender::gpu::Shader *active_shader = display_shader_->bind(params.full_size.x,
+  blinder::gpu::Shader *active_shader = display_shader_->bind(params.full_size.x,
                                                               params.full_size.y);
 
-  blender::GPUVertFormat *format = blender::immVertexFormat();
-  const int texcoord_attribute = blender::GPU_vertformat_attr_add(
+  blinder::GPUVertFormat *format = blinder::immVertexFormat();
+  const int texcoord_attribute = blinder::GPU_vertformat_attr_add(
       format,
       ccl::BlenderDisplayShader::tex_coord_attribute_name,
-      blender::gpu::VertAttrType::SFLOAT_32_32);
-  const int position_attribute = blender::GPU_vertformat_attr_add(
+      blinder::gpu::VertAttrType::SFLOAT_32_32);
+  const int position_attribute = blinder::GPU_vertformat_attr_add(
       format,
       ccl::BlenderDisplayShader::position_attribute_name,
-      blender::gpu::VertAttrType::SFLOAT_32_32);
+      blinder::gpu::VertAttrType::SFLOAT_32_32);
 
   /* NOTE: Shader is bound again through IMM to register this shader with the IMM module
    * and perform required setup for IMM rendering. This is required as the IMM module
    * needs to be aware of which shader is bound, and the main display shader
    * is bound externally. */
-  blender::immBindShader(active_shader);
+  blinder::immBindShader(active_shader);
 
   if (tiles_->current_tile.need_update_texture_pixels) {
     update_tile_texture_pixels(tiles_->current_tile);
@@ -814,14 +814,14 @@ void BlenderDisplayDriver::draw(const Params &params)
   }
 
   /* Reset IMM shader bind state. */
-  blender::immUnbindProgram();
+  blinder::immUnbindProgram();
 
   display_shader_->unbind();
 
-  blender::GPU_blend(blender::GPU_BLEND_NONE);
+  blinder::GPU_blend(blinder::GPU_BLEND_NONE);
 
-  blender::GPU_fence_signal(gpu_render_sync_);
-  blender::GPU_flush();
+  blinder::GPU_fence_signal(gpu_render_sync_);
+  blinder::GPU_flush();
 
   gpu_context_unlock();
 
@@ -876,8 +876,8 @@ bool BlenderDisplayDriver::gpu_resources_create()
     return false;
   }
 
-  gpu_upload_sync_ = blender::GPU_fence_create();
-  gpu_render_sync_ = blender::GPU_fence_create();
+  gpu_upload_sync_ = blinder::GPU_fence_create();
+  gpu_render_sync_ = blinder::GPU_fence_create();
 
   if (!DCHECK_NOTNULL(gpu_upload_sync_) || !DCHECK_NOTNULL(gpu_render_sync_)) {
     LOG_ERROR << "Error creating GPU synchronization primitives.";
@@ -902,11 +902,11 @@ void BlenderDisplayDriver::gpu_resources_destroy()
 
   /* Fences. */
   if (gpu_render_sync_) {
-    blender::GPU_fence_free(gpu_render_sync_);
+    blinder::GPU_fence_free(gpu_render_sync_);
     gpu_render_sync_ = nullptr;
   }
   if (gpu_upload_sync_) {
-    blender::GPU_fence_free(gpu_upload_sync_);
+    blinder::GPU_fence_free(gpu_upload_sync_);
     gpu_upload_sync_ = nullptr;
   }
 

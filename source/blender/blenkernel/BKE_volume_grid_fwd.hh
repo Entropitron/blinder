@@ -15,7 +15,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_memory_counter_fwd.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * This header gives contains declarations for dealing with volume grids without requiring
@@ -117,4 +117,4 @@ using volume_grid::VolumeGrid;
 using volume_grid::VolumeGridData;
 using volume_grid::VolumeTreeAccessToken;
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

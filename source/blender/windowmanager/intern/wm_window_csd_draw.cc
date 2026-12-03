@@ -34,7 +34,7 @@
 
 #include "BLF_api.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Window Title Bar Drawing
@@ -374,4 +374,4 @@ void WM_window_csd_draw_corner_mask(const wmWindow *win)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -20,7 +20,7 @@
 #include "ANIM_keyframing.hh"
 #include "ANIM_nla.hh"
 
-namespace blender::animrig::nla {
+namespace blinder::animrig::nla {
 
 bool assign_action(NlaStrip &strip, Action &action, ID &animated_id)
 {
@@ -248,4 +248,4 @@ bool insert_keyframe_direct(ReportList *reports,
   return result == SingleKeyingResult::SUCCESS;
 }
 
-}  // namespace blender::animrig::nla
+}  // namespace blinder::animrig::nla

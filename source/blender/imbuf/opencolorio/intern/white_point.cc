@@ -9,7 +9,7 @@
 
 #include "OCIO_config.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 float3x3 calculate_white_point_matrix(const Config &config,
                                       const float temperature,
@@ -31,4 +31,4 @@ float3x3 calculate_white_point_matrix(const Config &config,
   return matrix;
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

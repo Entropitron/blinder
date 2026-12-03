@@ -24,7 +24,7 @@
 #include "BLI_map.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 /* not very important, but the stack solver likes to know a maximum */
 #define MAX_SOCKET 512
@@ -136,7 +136,7 @@ using NodeGatherSocketLinkOperationsFunction = void (*)(nodes::GatherLinkSearchO
 using NodeGatherAddOperationsFunction = void (*)(nodes::GatherAddNodeSearchParams &params);
 
 using NodeGetCompositorOperationFunction =
-    blender::compositor::NodeOperation *(*)(blender::compositor::Context & context,
+    blinder::compositor::NodeOperation *(*)(blinder::compositor::Context & context,
                                             const bNode &node);
 using NodeExtraInfoFunction = void (*)(nodes::NodeExtraInfoParams &params);
 using NodeInverseElemEvalFunction = void (*)(nodes::value_elem::InverseElemEvalParams &params);
@@ -1360,4 +1360,4 @@ inline bool bNodeType::is_type(const UString query_idname) const
     return *static_cast<const StorageT *>(node.storage); \
   }
 
-}  // namespace blender
+}  // namespace blinder

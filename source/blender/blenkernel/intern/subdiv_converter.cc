@@ -10,7 +10,7 @@
 
 #include "opensubdiv_converter_capi.hh"
 
-namespace blender::bke::subdiv {
+namespace blinder::bke::subdiv {
 
 void converter_free(OpenSubdiv_Converter *converter)
 {
@@ -54,4 +54,4 @@ int converter_vtx_boundary_interpolation_from_settings(const Settings *settings)
   return OSD_FVAR_LINEAR_INTERPOLATION_NONE;
 }
 
-}  // namespace blender::bke::subdiv
+}  // namespace blinder::bke::subdiv

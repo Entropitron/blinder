@@ -18,7 +18,7 @@
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
 
-namespace blender {
+namespace blinder {
 
 static_assert(-1 == ~0, "Two's complement must be used for bitwise operations.");
 
@@ -260,4 +260,4 @@ NOD_REGISTER_NODE(node_register)
 
 }  // namespace nodes::node_fn_bit_math_cc
 
-}  // namespace blender
+}  // namespace blinder

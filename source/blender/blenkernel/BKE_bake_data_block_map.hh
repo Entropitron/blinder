@@ -10,7 +10,7 @@
 
 #include "BKE_bake_data_block_id.hh"
 
-namespace blender::bke::bake {
+namespace blinder::bke::bake {
 
 /**
  * Maps #BakeDataBlockID to the corresponding data-blocks. This is used during depsgraph evaluation
@@ -33,4 +33,4 @@ struct BakeDataBlockMap {
   virtual void try_add(ID &id) = 0;
 };
 
-}  // namespace blender::bke::bake
+}  // namespace blinder::bke::bake

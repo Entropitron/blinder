@@ -10,7 +10,7 @@
 
 #include <optional>
 
-namespace blender {
+namespace blinder {
 
 struct EnumPropertyItem;
 struct ID;
@@ -106,4 +106,4 @@ const EnumPropertyItem *vgroup_selection_itemf_helper(const bContext *C,
                                                       unsigned int selection_mask);
 
 }  // namespace ed::object
-}  // namespace blender
+}  // namespace blinder

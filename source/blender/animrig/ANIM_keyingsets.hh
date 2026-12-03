@@ -12,7 +12,7 @@
 
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct KeyingSet;
 struct ExtensionRNA;
@@ -191,4 +191,4 @@ void relative_keyingset_add_source(Vector<PointerRNA> &sources, ID *id);
 /** \} */
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

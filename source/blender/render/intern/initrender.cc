@@ -24,7 +24,7 @@
 #include "RE_pipeline.h"
 #include "render_types.h"
 
-namespace blender {
+namespace blinder {
 
 /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
 
@@ -112,4 +112,4 @@ void RE_GetViewPlane(Render *re, rctf *r_viewplane, rcti *r_disprect)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

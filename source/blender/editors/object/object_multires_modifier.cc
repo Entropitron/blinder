@@ -39,7 +39,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* ------------------------------------------------------------------- */
 /** \name Multires Delete Higher Levels Operator
@@ -570,4 +570,4 @@ void OBJECT_OT_multires_rebuild_subdiv(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

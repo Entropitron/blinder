@@ -17,7 +17,7 @@
 #include "BLI_math_vector.hh"
 #include "IMB_colormanagement.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 using mf::DataType;
 
@@ -1007,4 +1007,4 @@ std::optional<fn::GField> DataTypeConversions::try_convert(fn::GField field,
   return fn::GField{fn::FieldOperation::from(fn, {std::move(field)})};
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

@@ -31,7 +31,7 @@
 #include "BLI_span.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 template<
     /**
@@ -484,4 +484,4 @@ class Array {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

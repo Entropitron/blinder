@@ -16,7 +16,7 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace animrig {
 class BoneColor;
@@ -602,4 +602,4 @@ inline const animrig::BoneColor &BoneColor::wrap() const
 }
 #endif
 
-}  // namespace blender
+}  // namespace blinder

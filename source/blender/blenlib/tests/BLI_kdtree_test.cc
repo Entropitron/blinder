@@ -17,7 +17,7 @@
 #include "BLI_threads.hh"
 #include "BLI_vector.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 using Nearest = KDTreeNew<float3>::Nearest;
 
@@ -219,7 +219,7 @@ TEST(kdtree, Radius)
 
 TEST(kdtree, RadiusIsInclusive)
 {
-  /* A point exactly the radius away is inside it, matching #blender::kdtree_range_search_cb. */
+  /* A point exactly the radius away is inside it, matching #blinder::kdtree_range_search_cb. */
   const Array<float3> positions = grid_points(3);
   const KDTreeNew<float3> tree(positions);
   const float3 center(1.0f, 1.0f, 1.0f);
@@ -653,4 +653,4 @@ TEST(kdtree, Float2)
   EXPECT_EQ(tree.count_in_radius(float2(0.0f, 0.0f), 1.5f), 2);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

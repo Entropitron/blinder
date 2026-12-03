@@ -40,7 +40,7 @@
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
-namespace blender {
+namespace blinder {
 
 #define U BLI_STATIC_ASSERT(false, "Global 'U' not allowed, only use arguments passed in!")
 
@@ -916,4 +916,4 @@ void BKE_asset_library_reference_from_enum_value(int value, AssetLibraryReferenc
   r_library->type = ASSET_LIBRARY_CUSTOM;
 }
 
-}  // namespace blender
+}  // namespace blinder

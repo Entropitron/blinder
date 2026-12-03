@@ -13,7 +13,7 @@
 #include <climits>
 #include <cstdint>
 
-namespace blender::io::validate {
+namespace blinder::io::validate {
 
 /** Check if size fits in an `int` as used by Blender geometry types. */
 inline bool size_fits_in_int(const int64_t size)
@@ -27,4 +27,4 @@ inline bool index_in_range(const int64_t index, const int64_t size)
   return (index >= 0 && index < size);
 }
 
-}  // namespace blender::io::validate
+}  // namespace blinder::io::validate

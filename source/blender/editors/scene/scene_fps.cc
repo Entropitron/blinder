@@ -19,7 +19,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Ring buffer of recent frame timestamps; FPS is `(samples - 1) / (newest - oldest)`.
@@ -125,4 +125,4 @@ bool ED_scene_fps_average_calc(const Scene *scene, SceneFPS_State *r_state)
   return true;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -15,7 +15,7 @@
 
 #include "intern/depsgraph_type.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 
@@ -25,7 +25,7 @@ struct ComponentNode;
 
 /* Evaluation Operation for atomic operation */
 /* XXX: move this to another header that can be exposed? */
-using DepsEvalOperationCb = std::function<void(blender::Depsgraph *)>;
+using DepsEvalOperationCb = std::function<void(blinder::Depsgraph *)>;
 
 /* Identifiers for common operations (as an enum). */
 enum class OperationCode {
@@ -307,4 +307,4 @@ struct OperationNode : public Node {
 void deg_register_operation_depsnodes();
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

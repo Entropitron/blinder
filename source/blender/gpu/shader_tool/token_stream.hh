@@ -15,7 +15,7 @@
 
 #include <array>
 
-namespace blender::gpu::shader::parser {
+namespace blinder::gpu::shader::parser {
 
 struct Token;
 struct Scope;
@@ -162,4 +162,4 @@ template<typename LexerFn, typename ParserFn> struct Parser : ParserBase {
   }
 };
 
-}  // namespace blender::gpu::shader::parser
+}  // namespace blinder::gpu::shader::parser

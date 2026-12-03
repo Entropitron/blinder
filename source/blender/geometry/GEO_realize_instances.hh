@@ -10,7 +10,7 @@
 
 #include "BKE_geometry_set.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * General options for realize_instances.
@@ -83,4 +83,4 @@ RealizeInstancesResult realize_instances(bke::GeometrySet geometry_set,
                                          const RealizeInstancesOptions &options,
                                          const VariedDepthOptions &varied_depth_option);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

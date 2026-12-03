@@ -14,7 +14,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 int GPU_max_texture_size();
 int GPU_max_texture_3d_size();
@@ -83,4 +83,4 @@ int GPU_minimum_per_vertex_stride();
 /** WARNING: Should only be called at startup from creator_args. Never call it at runtime. */
 void GPU_compilation_subprocess_override_set(int count);
 
-}  // namespace blender
+}  // namespace blinder

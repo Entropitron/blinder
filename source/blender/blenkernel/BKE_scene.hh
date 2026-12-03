@@ -14,7 +14,7 @@
 
 #include "DNA_userdef_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct Base;
 struct Collection;
@@ -362,4 +362,4 @@ TransformOrientation *BKE_scene_transform_orientation_find(const Scene *scene, i
 int BKE_scene_transform_orientation_get_index(const Scene *scene,
                                               const TransformOrientation *orientation);
 
-}  // namespace blender
+}  // namespace blinder

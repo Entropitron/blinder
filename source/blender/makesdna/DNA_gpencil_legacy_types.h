@@ -14,7 +14,7 @@
 #include "DNA_curve_types.h"
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct MDeformVert;
@@ -808,4 +808,4 @@ struct bGPdata {
   bGPdata_Runtime runtime;
 };
 
-}  // namespace blender
+}  // namespace blinder

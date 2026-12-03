@@ -10,8 +10,8 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 extern PyMethodDef BPY_rna_uilayout_introspect_method_def;
 
-}  // namespace blender
+}  // namespace blinder

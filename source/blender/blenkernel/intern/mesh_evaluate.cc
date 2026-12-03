@@ -23,7 +23,7 @@
 #include "BKE_attribute.hh"
 #include "BKE_mesh.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Polygon Calculations
@@ -774,4 +774,4 @@ void BKE_mesh_calc_relative_deform(const int *face_offsets,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

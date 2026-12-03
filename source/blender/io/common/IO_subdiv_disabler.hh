@@ -12,7 +12,7 @@
 
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct ModifierData;
@@ -69,4 +69,4 @@ class SubdivModifierDisabler final {
 };
 
 }  // namespace io
-}  // namespace blender
+}  // namespace blinder

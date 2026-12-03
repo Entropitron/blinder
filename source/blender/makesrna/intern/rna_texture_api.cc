@@ -24,7 +24,7 @@
 #  include "RE_pipeline.h"
 #  include "RE_texture.h"
 
-namespace blender {
+namespace blinder {
 
 static void texture_evaluate(Tex *tex, const float value[3], float r_color[4])
 {
@@ -37,11 +37,11 @@ static void texture_evaluate(Tex *tex, const float value[3], float r_color[4])
   r_color[3] = texres.tin;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_texture(StructRNA *srna)
 {
@@ -83,6 +83,6 @@ void RNA_api_texture(StructRNA *srna)
   RNA_def_function_output(func, parm);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

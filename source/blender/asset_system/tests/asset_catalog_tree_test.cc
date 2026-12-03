@@ -11,7 +11,7 @@
 
 #include "asset_library_test_common.hh"
 
-namespace blender::asset_system::tests {
+namespace blinder::asset_system::tests {
 
 class AssetCatalogTreeTest : public AssetLibraryTestBase, public AssetCatalogTreeTestFunctions {};
 
@@ -158,4 +158,4 @@ TEST_F(AssetCatalogTreeTest, foreach_in_tree)
   });
 }
 
-}  // namespace blender::asset_system::tests
+}  // namespace blinder::asset_system::tests

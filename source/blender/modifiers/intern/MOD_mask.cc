@@ -42,7 +42,7 @@
 #include "BLI_listbase_wrapper.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ModifierData *md)
 {
@@ -813,4 +813,4 @@ ModifierTypeInfo modifierType_Mask = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

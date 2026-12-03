@@ -25,7 +25,7 @@
 #define RUN_NON_STANDARD_UNIMPLEMENTED false
 #define RUN_COMPONENT_UNIMPLEMENTED false
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 static void test_texture_read()
 {
@@ -1158,7 +1158,7 @@ static void test_texture_pool()
   eGPUTextureUsage usage = GPU_TEXTURE_USAGE_SHADER_READ | GPU_TEXTURE_USAGE_ATTACHMENT;
 
   auto test_acquire =
-      [&](int2 size, TextureFormat format, eGPUTextureUsage usage) -> blender::gpu::Texture * {
+      [&](int2 size, TextureFormat format, eGPUTextureUsage usage) -> blinder::gpu::Texture * {
     gpu::Texture *tex = pool.acquire_texture_2d(size, 1, format, usage);
     EXPECT_EQ(GPU_texture_format(tex), format);
     EXPECT_EQ(GPU_texture_width(tex), size.x);
@@ -1194,4 +1194,4 @@ GPU_TEST(texture_pool);
 
 /** \} */
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

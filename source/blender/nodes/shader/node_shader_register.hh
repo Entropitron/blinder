@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 void register_node_tree_type_sh();
 
@@ -45,4 +45,4 @@ void register_node_type_sh_valtorgb();
 void register_node_type_sh_vect_math();
 void register_node_type_sh_wireframe();
 
-}  // namespace blender
+}  // namespace blinder

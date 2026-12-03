@@ -14,7 +14,7 @@
  * it tricky to compile without OpenSubdiv. */
 /* #include "opensubdiv_converter_capi.hh" */
 struct OpenSubdiv_Converter;
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 namespace bke::subdiv {
@@ -40,4 +40,4 @@ int converter_vtx_boundary_interpolation_from_settings(const Settings *settings)
 int converter_fvar_linear_from_settings(const Settings *settings);
 
 }  // namespace bke::subdiv
-}  // namespace blender
+}  // namespace blinder

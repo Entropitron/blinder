@@ -77,7 +77,7 @@
 #  include "BPY_extern.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 using namespace bke;
 
@@ -2364,4 +2364,4 @@ bool PartialWriteContext::write_as_copypaste_buffer(const char *write_filepath,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

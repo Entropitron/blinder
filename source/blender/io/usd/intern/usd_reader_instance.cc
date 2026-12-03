@@ -10,7 +10,7 @@
 #include "DNA_collection_types.h"
 #include "DNA_object_types.h"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 void USDInstanceReader::create_object(Main *bmain)
 {
@@ -41,4 +41,4 @@ pxr::SdfPath USDInstanceReader::proto_path() const
   return pxr::SdfPath();
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

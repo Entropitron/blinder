@@ -21,7 +21,7 @@
 
 #include "OCIO_colorspace.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Generic Buffer Conversion
@@ -445,4 +445,4 @@ void IMB_saturation(ImBuf *ibuf, float sat)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

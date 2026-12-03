@@ -11,7 +11,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_merge_by_distance_cc {
+namespace blinder::nodes::node_geo_merge_by_distance_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometryMergeByDistance)
 
@@ -164,4 +164,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_merge_by_distance_cc
+}  // namespace blinder::nodes::node_geo_merge_by_distance_cc

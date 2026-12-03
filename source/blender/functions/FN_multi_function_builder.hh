@@ -12,7 +12,7 @@
 
 #include "FN_multi_function.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace fn::multi_function::build {
 
@@ -919,4 +919,4 @@ class CustomMF_GenericCopy : public MultiFunction {
 
 }  // namespace fn::multi_function
 
-}  // namespace blender
+}  // namespace blinder

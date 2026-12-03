@@ -13,7 +13,7 @@
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 BLI_INLINE void BKE_multires_construct_tangent_matrix(float3x3 &tangent_matrix,
                                                       const float3 &dPdu,
@@ -46,4 +46,4 @@ BLI_INLINE void BKE_multires_construct_tangent_matrix(float3x3 &tangent_matrix,
   tangent_matrix.z_axis() = math::normalize(tangent_matrix.z_axis());
 }
 
-}  // namespace blender
+}  // namespace blinder

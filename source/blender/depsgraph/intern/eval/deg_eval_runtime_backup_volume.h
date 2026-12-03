@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct Volume;
 struct VolumeGridVector;
@@ -30,4 +30,4 @@ class VolumeBackup {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

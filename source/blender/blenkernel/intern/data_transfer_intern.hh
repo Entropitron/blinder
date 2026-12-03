@@ -10,7 +10,7 @@
 
 #include "BKE_customdata.hh" /* For cd_datatransfer_interp */
 
-namespace blender {
+namespace blinder {
 
 struct CustomData;
 struct CustomDataTransferLayerMap;
@@ -91,4 +91,4 @@ void customdata_data_transfer_interp_normal_normals(const CustomDataTransferLaye
                                                     int count,
                                                     float mix_factor);
 
-}  // namespace blender
+}  // namespace blinder

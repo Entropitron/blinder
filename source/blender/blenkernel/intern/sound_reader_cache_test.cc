@@ -16,7 +16,7 @@
 #  include <util/Buffer.h>
 #  include <util/StreamBuffer.h>
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 struct ReaderControl {
   int readers_created = 0;
@@ -142,6 +142,6 @@ TEST(sound_reader_cache, LeaseOutlivesCache)
   EXPECT_EQ(sound->control->live_readers, 0);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests
 
 #endif

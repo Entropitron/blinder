@@ -31,7 +31,7 @@
 
 #include "eigen_capi.h"
 
-namespace blender {
+namespace blinder {
 
 namespace {
 
@@ -582,4 +582,4 @@ ModifierTypeInfo modifierType_LaplacianSmooth = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

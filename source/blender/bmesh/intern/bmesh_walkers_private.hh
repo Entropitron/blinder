@@ -12,7 +12,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMWalker;
 
@@ -96,4 +96,4 @@ struct BMwConnectedVertexWalker {
   BMVert *curvert;
 };
 
-}  // namespace blender
+}  // namespace blinder

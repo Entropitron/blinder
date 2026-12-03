@@ -18,7 +18,7 @@
 
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Text Field Undo Stack
@@ -115,4 +115,4 @@ void textedit_undo_stack_destroy(UndoStack_Text *stack)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

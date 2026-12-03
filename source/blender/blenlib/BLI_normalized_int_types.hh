@@ -10,7 +10,7 @@
 
 #include "BLI_math_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace detail {
 template<typename T, int CompLen, int... CompBitCounts> struct NormalizedIntVec;
@@ -138,4 +138,4 @@ using ushort4_norm = NormalizedIntVecBase<uint32_t, 4, 16, 16, 16, 16>;
 using int1010102_norm = NormalizedIntVecBase<int32_t, 4, 10, 10, 10, 2>;
 using uint1010102_norm = NormalizedIntVecBase<uint32_t, 4, 10, 10, 10, 2>;
 
-}  // namespace blender
+}  // namespace blinder

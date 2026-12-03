@@ -40,7 +40,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_viewer_cc {
 
@@ -571,4 +571,4 @@ void geo_viewer_node_log(const bNode &node,
 }
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

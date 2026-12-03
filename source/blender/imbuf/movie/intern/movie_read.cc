@@ -55,7 +55,7 @@ extern "C" {
 
 #endif /* WITH_FFMPEG */
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_FFMPEG
 static CLG_LogRef LOG = {"video.read"};
@@ -1641,4 +1641,4 @@ int MOV_get_image_height(const MovieReader *anim)
   return ELEM(anim->video_rotation, 90, 270) ? anim->x : anim->y;
 }
 
-}  // namespace blender
+}  // namespace blinder

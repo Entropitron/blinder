@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Object;
@@ -19,4 +19,4 @@ void eval_runtime_data(const Depsgraph *depsgraph, Object &object_eval);
 
 }  // namespace deg::light_linking
 
-}  // namespace blender
+}  // namespace blinder

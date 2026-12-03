@@ -22,7 +22,7 @@
 
 #include "draw_attributes.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Batch;
@@ -363,4 +363,4 @@ void mesh_buffer_cache_create_requested_subdiv(MeshBatchCache &cache,
                                                MeshRenderData &mr);
 
 }  // namespace draw
-}  // namespace blender
+}  // namespace blinder

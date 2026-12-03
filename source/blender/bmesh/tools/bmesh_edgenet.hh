@@ -10,7 +10,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Fill in faces from an edgenet made up of boundary and wire edges.
@@ -23,4 +23,4 @@ namespace blender {
  */
 void BM_mesh_edgenet(BMesh *bm, bool use_edge_tag, bool use_new_face_tag);
 
-}  // namespace blender
+}  // namespace blinder

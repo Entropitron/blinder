@@ -108,7 +108,7 @@
 #  include "BLI_threads.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 static void wm_window_csd_title_redraw_tag(wmWindowManager *wm, wmWindow *win);
 
@@ -3743,4 +3743,4 @@ void WM_ghost_show_message_box(const char *title,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

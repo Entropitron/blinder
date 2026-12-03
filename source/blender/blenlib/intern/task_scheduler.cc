@@ -26,7 +26,7 @@
 #  endif
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* Task Scheduler */
 
@@ -122,4 +122,4 @@ void BLI_task_isolate(void (*func)(void *userdata), void *userdata)
 #endif
 }
 
-}  // namespace blender
+}  // namespace blinder

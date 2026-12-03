@@ -14,7 +14,7 @@
 
 #include "DNA_ID_enums.h"
 
-namespace blender {
+namespace blinder {
 
 struct BlendDataReader;
 struct BlendWriter;
@@ -217,4 +217,4 @@ void BKE_previewimg_cached_release(const char *name);
 void BKE_previewimg_blend_write(BlendWriter *writer, const PreviewImage *prv);
 void BKE_previewimg_blend_read(BlendDataReader *reader, PreviewImage *prv);
 
-}  // namespace blender
+}  // namespace blinder

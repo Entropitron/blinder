@@ -11,7 +11,7 @@
 #include "BKE_attribute_math.hh"
 #include "BKE_curves.hh"
 
-namespace blender::bke::curves::nurbs {
+namespace blinder::bke::curves::nurbs {
 
 bool check_valid_eval_params(const int points_num,
                              const int8_t order,
@@ -380,4 +380,4 @@ void interpolate_to_evaluated(const BasisCache &basis_cache,
   });
 }
 
-}  // namespace blender::bke::curves::nurbs
+}  // namespace blinder::bke::curves::nurbs

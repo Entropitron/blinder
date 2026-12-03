@@ -59,7 +59,7 @@
 
 #include "IMB_colormanagement.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Annotations Data Block
@@ -1147,4 +1147,4 @@ void BKE_annotations_layer_delete(bGPdata *gpd, bGPDlayer *gpl)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -36,7 +36,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define VERT_SHARED (1 << 0)
 
@@ -1237,4 +1237,4 @@ cleanup:
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

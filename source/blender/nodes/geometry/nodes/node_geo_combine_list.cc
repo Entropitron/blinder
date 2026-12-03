@@ -25,7 +25,7 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_combine_list_cc {
+namespace blinder::nodes::node_geo_combine_list_cc {
 
 NODE_STORAGE_FUNCS(NodeCombineList)
 
@@ -260,9 +260,9 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_combine_list_cc
+}  // namespace blinder::nodes::node_geo_combine_list_cc
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 StructRNA **CombineListItemsAccessor::item_srna = &RNA_CombineListItem;
 
@@ -274,9 +274,9 @@ void CombineListItemsAccessor::blend_read_data_item(BlendDataReader * /*reader*/
 {
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes
 
-namespace blender {
+namespace blinder {
 
 Span<CombineListItem> NodeCombineList::items_span() const
 {
@@ -288,4 +288,4 @@ MutableSpan<CombineListItem> NodeCombineList::items_span()
   return MutableSpan<CombineListItem>(items, items_num);
 }
 
-}  // namespace blender
+}  // namespace blinder

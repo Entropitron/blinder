@@ -12,7 +12,7 @@
 #include "BLI_linear_allocator_chunked_list.hh"
 #include "BLI_utility_mixins.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A `ResourceScope` takes ownership of arbitrary data/resources. Those resources will be
@@ -240,4 +240,4 @@ inline LinearAllocator<> &ResourceScope::allocator()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

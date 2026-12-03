@@ -17,7 +17,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_private.hh"
 
-namespace blender {
+namespace blinder {
 
 bool BM_vert_dissolve(BMesh *bm, BMVert *v)
 {
@@ -900,4 +900,4 @@ BMVert *BM_face_loop_separate_multi(BMesh *bm, BMLoop **larr, int larr_len)
   return bmesh_kernel_unglue_region_make_vert_multi(bm, larr, larr_len);
 }
 
-}  // namespace blender
+}  // namespace blinder

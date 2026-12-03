@@ -26,7 +26,7 @@
 #  include "BLI_bit_span.hh"
 #  include "BLI_string.hh"
 
-namespace blender {
+namespace blinder {
 
 void rna_BlendImportContextLibrary_filepath_get(PointerRNA *ptr, char *value)
 {
@@ -236,11 +236,11 @@ int rna_BlendImportContext_process_stage_get(PointerRNA *ptr)
   return int(ctx->process_stage);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else /* RNA_RUNTIME */
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_blendfile_import_library(BlenderRNA *brna)
 {
@@ -561,6 +561,6 @@ void RNA_def_blendfile_import(BlenderRNA *brna)
   rna_def_blendfile_import_context(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* RNA_RUNTIME */

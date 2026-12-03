@@ -17,14 +17,14 @@
 #include "opensubdiv_converter_capi.hh"
 #include "subdiv_converter.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_OPENSUBDIV
 
 static bke::subdiv::Subdiv *subdiv_for_simple_to_catmull_clark(Object *object,
                                                                MultiresModifierData *mmd)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   subdiv::Settings subdiv_settings;
   BKE_multires_subdiv_settings_init(&subdiv_settings, mmd);
 
@@ -94,4 +94,4 @@ void multires_do_versions_simple_to_catmull_clark(Object *object, MultiresModifi
 #endif
 }
 
-}  // namespace blender
+}  // namespace blinder

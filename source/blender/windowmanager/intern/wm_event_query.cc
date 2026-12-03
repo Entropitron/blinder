@@ -31,7 +31,7 @@
 
 #include "RNA_enum_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Event Printing
@@ -695,4 +695,4 @@ bool WM_event_is_ime_switch(const wmEvent *event)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

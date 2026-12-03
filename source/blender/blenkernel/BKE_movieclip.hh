@@ -11,7 +11,7 @@
 #include "BLI_enum_flags.hh"
 #include "DNA_movieclip_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct ImBuf;
@@ -133,4 +133,4 @@ void BKE_movieclip_free_gputexture(MovieClip *clip);
 
 void BKE_movieclip_eval_update(Depsgraph *depsgraph, Main *bmain, MovieClip *clip);
 
-}  // namespace blender
+}  // namespace blinder

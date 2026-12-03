@@ -10,7 +10,7 @@
 
 #include "FN_multi_function_registry.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 static const mf::MultiFunction *get_base_multi_function(const bNode &node)
 {
@@ -282,4 +282,4 @@ const FloatMathOperationInfo *get_float3_math_operation_info(const int operation
   return nullptr;
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

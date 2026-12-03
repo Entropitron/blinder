@@ -35,7 +35,7 @@
 #  include "BLI_string_utf8.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* ------------------------------------------------------------------- */
 /** \name Local Struct to Store Translation
@@ -1046,4 +1046,4 @@ void BPY_app_translations_end()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

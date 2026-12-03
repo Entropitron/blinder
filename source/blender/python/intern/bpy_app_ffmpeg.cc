@@ -15,7 +15,7 @@
 
 #include "../generic/py_capi_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_FFMPEG
 extern "C" {
@@ -139,4 +139,4 @@ PyObject *BPY_app_ffmpeg_struct()
   return ret;
 }
 
-}  // namespace blender
+}  // namespace blinder

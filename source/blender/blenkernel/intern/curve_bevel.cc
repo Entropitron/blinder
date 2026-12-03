@@ -24,7 +24,7 @@
 #include "BKE_displist.h"
 #include "BKE_object_types.hh"
 
-namespace blender {
+namespace blinder {
 
 enum CurveBevelFillType {
   BACK = 0,
@@ -311,4 +311,4 @@ ListBaseT<DispList> BKE_curve_bevel_make(const Curve *curve)
   return bevel_shape;
 }
 
-}  // namespace blender
+}  // namespace blinder

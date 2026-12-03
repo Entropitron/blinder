@@ -6,10 +6,10 @@
 
 #include "BLI_math_matrix_types.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class Config;
 
 float3x3 calculate_white_point_matrix(const Config &config, float temperature, float tint);
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

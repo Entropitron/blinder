@@ -22,7 +22,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 struct PolyInfo {
   ScanFillEdge *edge_first, *edge_last;
@@ -460,4 +460,4 @@ bool BLI_scanfill_calc_self_isect(ScanFillContext *sf_ctx,
   return changed;
 }
 
-}  // namespace blender
+}  // namespace blinder

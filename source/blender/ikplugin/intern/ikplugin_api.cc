@@ -22,7 +22,7 @@
 #  include "itasc_plugin.h"
 #endif
 
-namespace blender {
+namespace blinder {
 
 static IKPlugin ikplugin_tab[] = {
 #ifdef WITH_IK_SOLVER
@@ -129,4 +129,4 @@ void BIK_test_constraint(Object *ob, bConstraint *cons)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -16,7 +16,7 @@
 #include "BLI_unique_hash.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace cpp_type_util {
 
@@ -503,6 +503,6 @@ template<typename T, CPPTypeFlags FLAGS> inline void register_cpp_type(const Str
 
 /** Register a #CPPType created with #CPPType::get<T>(). */
 #define BLI_CPP_TYPE_REGISTER(TYPE_NAME, FLAGS) \
-  blender::detail::register_cpp_type<TYPE_NAME, FLAGS>(STRINGIFY(TYPE_NAME))
+  blinder::detail::register_cpp_type<TYPE_NAME, FLAGS>(STRINGIFY(TYPE_NAME))
 
-}  // namespace blender
+}  // namespace blinder

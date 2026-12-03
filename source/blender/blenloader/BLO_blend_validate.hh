@@ -4,7 +4,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup blenloader
@@ -44,4 +44,4 @@ void BLO_main_validate_embedded_liboverrides(Main *bmain, ReportList *reports);
  */
 void BLO_main_validate_embedded_flag(Main *bmain, ReportList *reports);
 
-}  // namespace blender
+}  // namespace blinder

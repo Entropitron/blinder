@@ -23,7 +23,7 @@
 
 #  include "BLI_math_base.hh"
 
-namespace blender::math {
+namespace blinder::math {
 template<> inline constexpr bool is_math_float_type<mpq_class> = true;
 }
 

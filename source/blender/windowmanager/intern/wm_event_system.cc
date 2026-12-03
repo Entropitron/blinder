@@ -92,7 +92,7 @@
 
 #include "RE_pipeline.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * When a gizmo is highlighted and uses click/drag events,
@@ -7094,4 +7094,4 @@ bool WM_window_modal_keymap_status_draw(bContext *C, wmWindow *win, ui::Layout &
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

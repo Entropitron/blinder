@@ -65,7 +65,7 @@
 #include "BLI_memory_utils.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * References an array of type T that is owned by someone else. The data in the array cannot be
@@ -760,4 +760,4 @@ template<typename T> class MutableSpan {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

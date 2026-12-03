@@ -10,7 +10,7 @@
 
 #include <functional>
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Main;
@@ -45,4 +45,4 @@ struct USDExporterContext {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

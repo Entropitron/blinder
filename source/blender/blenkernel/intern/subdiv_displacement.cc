@@ -10,7 +10,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender::bke::subdiv {
+namespace blinder::bke::subdiv {
 
 void displacement_detach(Subdiv *subdiv)
 {
@@ -24,4 +24,4 @@ void displacement_detach(Subdiv *subdiv)
   subdiv->displacement_evaluator = nullptr;
 }
 
-}  // namespace blender::bke::subdiv
+}  // namespace blinder::bke::subdiv

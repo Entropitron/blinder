@@ -11,9 +11,9 @@
 #include "intern/builder/deg_builder_nodes.h"
 #include "intern/builder/deg_builder_relations.h"
 
-namespace blender::deg {
+namespace blinder::deg {
 
-ViewLayerBuilderPipeline::ViewLayerBuilderPipeline(blender::Depsgraph *graph)
+ViewLayerBuilderPipeline::ViewLayerBuilderPipeline(blinder::Depsgraph *graph)
     : AbstractBuilderPipeline(graph)
 {
 }
@@ -28,4 +28,4 @@ void ViewLayerBuilderPipeline::build_relations(DepsgraphRelationBuilder &relatio
   relation_builder.build_view_layer(scene_, view_layer_, DEG_ID_LINKED_DIRECTLY);
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

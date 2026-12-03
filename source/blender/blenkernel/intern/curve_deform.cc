@@ -28,7 +28,7 @@
 
 #include "BKE_deform.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Curve Deform Internal Utilities
@@ -444,4 +444,4 @@ void BKE_curve_deform_co(const Object *ob_curve,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

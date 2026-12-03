@@ -19,7 +19,7 @@
 
 #include "GEO_extend_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 static void extend_curve_straight(const float used_percent_length,
                                   const float new_size,
@@ -367,4 +367,4 @@ bke::CurvesGeometry extend_curves(bke::CurvesGeometry &src_curves,
   return dst_curves;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

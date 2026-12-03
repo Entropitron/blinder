@@ -14,7 +14,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bArgs;
 
@@ -69,4 +69,4 @@ bool BLI_args_has_other_doc(const struct bArgs *ba);
 
 void BLI_args_print(const struct bArgs *ba);
 
-}  // namespace blender
+}  // namespace blinder

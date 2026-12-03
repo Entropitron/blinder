@@ -33,7 +33,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Extrude Gizmo
@@ -518,4 +518,4 @@ void VIEW3D_GGT_xform_extrude(wmGizmoGroupType *gzgt)
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

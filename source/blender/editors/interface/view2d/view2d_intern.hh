@@ -12,7 +12,7 @@
 
 #include "DNA_vec_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct View2D;
@@ -45,4 +45,4 @@ void view2d_totRect_set_resize(View2D *v2d, int width, int height, bool resize);
 float view2d_page_size_y(const View2D &v2d);
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

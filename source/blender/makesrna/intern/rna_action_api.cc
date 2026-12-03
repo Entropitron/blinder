@@ -23,7 +23,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_Action_flip_with_pose(bAction *act, ReportList *reports, Object *ob)
 {
@@ -37,11 +37,11 @@ static void rna_Action_flip_with_pose(bAction *act, ReportList *reports, Object 
   WM_main_add_notifier(NC_ANIMATION | ND_KEYFRAME | NA_EDITED, nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_action(StructRNA *srna)
 {
@@ -57,6 +57,6 @@ void RNA_api_action(StructRNA *srna)
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

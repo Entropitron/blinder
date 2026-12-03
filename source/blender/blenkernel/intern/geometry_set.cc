@@ -30,7 +30,7 @@
 #include "DNA_object_types.h"
 #include "DNA_pointcloud_types.h"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /* -------------------------------------------------------------------- */
 /** \name Geometry Component
@@ -843,4 +843,4 @@ bool object_has_geometry_set_instances(const Object &object)
 
 /** \} */
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

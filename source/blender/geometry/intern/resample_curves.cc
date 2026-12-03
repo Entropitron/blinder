@@ -26,7 +26,7 @@
 
 #include "GEO_resample_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 static fn::Field<int> get_count_input_max_one(const fn::Field<int> &count_field)
 {
@@ -665,4 +665,4 @@ CurvesGeometry resample_to_evaluated(const CurvesGeometry &src_curves,
       src_curves, evaluator.get_evaluated_selection_as_mask(), output_ids);
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

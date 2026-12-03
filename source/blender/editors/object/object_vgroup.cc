@@ -68,7 +68,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 static bool vertex_group_supported_poll_ex(bContext *C, const Object *ob);
 
@@ -4463,4 +4463,4 @@ void OBJECT_OT_vertex_weight_copy(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

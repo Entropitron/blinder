@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct PointerRNA;
@@ -35,4 +35,4 @@ void draw_geometry_nodes_operator_redo_ui(const bContext &C,
                                           eval_log::NodeTreeLog *tree_log);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

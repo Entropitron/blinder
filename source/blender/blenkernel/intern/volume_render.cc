@@ -26,7 +26,7 @@
 #  include <openvdb/tools/Dense.h>
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* Dense Voxels */
 
@@ -475,4 +475,4 @@ float BKE_volume_density_scale(const Volume *volume, const float matrix[4][4])
   return 1.0f;
 }
 
-}  // namespace blender
+}  // namespace blinder

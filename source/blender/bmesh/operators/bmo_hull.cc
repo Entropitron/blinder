@@ -25,7 +25,7 @@
 
 #  include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* Internal operator flags */
 enum {
@@ -601,6 +601,6 @@ void bmo_convex_hull_exec(BMesh *bm, BMOperator *op)
       bm, op, op->slots_out, "geom.out", BM_ALL_NOLOOP, HULL_FLAG_OUTPUT_GEOM);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* WITH_BULLET */

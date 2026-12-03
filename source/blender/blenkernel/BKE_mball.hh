@@ -11,7 +11,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct Base;
 struct Depsgraph;
@@ -109,4 +109,4 @@ bool BKE_mball_select_swap_multi_ex(Span<Base *> bases);
 
 void BKE_mball_data_update(Depsgraph *depsgraph, Scene *scene, Object *ob);
 
-}  // namespace blender
+}  // namespace blinder

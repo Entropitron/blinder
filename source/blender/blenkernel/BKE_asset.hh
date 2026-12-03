@@ -13,7 +13,7 @@
 
 #include "DNA_asset_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct AssetLibraryReference;
 struct AssetMetaData;
@@ -105,4 +105,4 @@ void BKE_asset_catalog_path_list_add_path(ListBaseT<AssetCatalogPathLink> &catal
 bool BKE_asset_catalog_path_list_remove_path(ListBaseT<AssetCatalogPathLink> &catalog_path_list,
                                              const char *catalog_path);
 
-}  // namespace blender
+}  // namespace blinder

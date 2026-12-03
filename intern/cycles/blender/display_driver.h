@@ -11,7 +11,7 @@
 #include "util/thread.h"
 #include "util/unique_ptr.h"
 
-namespace blender {
+namespace blinder {
 struct GPUContext;
 struct GPUFence;
 struct RenderEngine;
@@ -19,7 +19,7 @@ struct Scene;
 namespace gpu {
 class Shader;
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder
 
 CCL_NAMESPACE_BEGIN
 
@@ -30,13 +30,13 @@ class BlenderDisplayShader {
   static constexpr const char *tex_coord_attribute_name = "texCoord";
 
   /* Create shader implementation suitable for the given render engine and scene configuration. */
-  static unique_ptr<BlenderDisplayShader> create(blender::RenderEngine &b_engine,
-                                                 blender::Scene &b_scene);
+  static unique_ptr<BlenderDisplayShader> create(blinder::RenderEngine &b_engine,
+                                                 blinder::Scene &b_scene);
 
   BlenderDisplayShader() = default;
   virtual ~BlenderDisplayShader() = default;
 
-  virtual blender::gpu::Shader *bind(const int width, const int height) = 0;
+  virtual blinder::gpu::Shader *bind(const int width, const int height) = 0;
   virtual void unbind() = 0;
 
   /* Get attribute location for position and texture coordinate respectively.
@@ -47,7 +47,7 @@ class BlenderDisplayShader {
  protected:
   /* Get program of this display shader.
    * NOTE: The shader needs to be bound to have access to this. */
-  virtual blender::gpu::Shader *get_shader_program() = 0;
+  virtual blinder::gpu::Shader *get_shader_program() = 0;
 
   /* Cached values of various OpenGL resources. */
   int position_attribute_location_ = -1;
@@ -56,27 +56,27 @@ class BlenderDisplayShader {
 
 class BlenderDisplaySpaceShader : public BlenderDisplayShader {
  public:
-  BlenderDisplaySpaceShader(blender::RenderEngine &b_engine, blender::Scene &b_scene);
+  BlenderDisplaySpaceShader(blinder::RenderEngine &b_engine, blinder::Scene &b_scene);
 
-  blender::gpu::Shader *bind(const int width, const int height) override;
+  blinder::gpu::Shader *bind(const int width, const int height) override;
   void unbind() override;
 
  protected:
-  blender::gpu::Shader *get_shader_program() override;
+  blinder::gpu::Shader *get_shader_program() override;
 
-  blender::RenderEngine &b_engine_;
-  blender::Scene &b_scene_;
+  blinder::RenderEngine &b_engine_;
+  blinder::Scene &b_scene_;
 
   /* Cached values of various OpenGL resources. */
-  blender::gpu::Shader *shader_program_ = nullptr;
+  blinder::gpu::Shader *shader_program_ = nullptr;
 };
 
 /* Display driver implementation which is specific for Blender viewport integration. */
 class BlenderDisplayDriver : public DisplayDriver {
  public:
-  BlenderDisplayDriver(blender::RenderEngine &b_engine,
-                       blender::Scene &b_scene,
-                       blender::RegionView3D *b_rv3d,
+  BlenderDisplayDriver(blinder::RenderEngine &b_engine,
+                       blinder::Scene &b_scene,
+                       blinder::RegionView3D *b_rv3d,
                        const bool background);
   ~BlenderDisplayDriver() override;
 
@@ -120,8 +120,8 @@ class BlenderDisplayDriver : public DisplayDriver {
   /* Destroy all GPU resources which are being used by this object. */
   void gpu_resources_destroy();
 
-  blender::RenderEngine &b_engine_;
-  blender::RegionView3D *b_rv3d_;
+  blinder::RenderEngine &b_engine_;
+  blinder::RegionView3D *b_rv3d_;
   bool background_;
 
   /* Content of the display is to be filled with zeroes. */
@@ -133,8 +133,8 @@ class BlenderDisplayDriver : public DisplayDriver {
   struct Tiles;
   unique_ptr<Tiles> tiles_;
 
-  blender::GPUFence *gpu_render_sync_ = nullptr;
-  blender::GPUFence *gpu_upload_sync_ = nullptr;
+  blinder::GPUFence *gpu_render_sync_ = nullptr;
+  blinder::GPUFence *gpu_upload_sync_ = nullptr;
 
   float2 zoom_ = make_float2(1.0f, 1.0f);
 

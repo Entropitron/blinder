@@ -14,7 +14,7 @@
 #include "DNA_key_types.h"
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bke
@@ -214,4 +214,4 @@ void BKE_keyblock_data_set(Key *key, int shape_index, const void *data);
 void BKE_keyblock_rename(Main &bmain, Key *key, KeyBlock *kb, const char *newname);
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

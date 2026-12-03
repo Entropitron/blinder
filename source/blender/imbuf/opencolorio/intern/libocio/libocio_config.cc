@@ -24,7 +24,7 @@
 #include "libocio_display_processor.hh"
 #include "libocio_processor.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 /* -------------------------------------------------------------------- */
 /** \name Construction
@@ -750,4 +750,4 @@ const GPUShaderBinder &LibOCIOConfig::get_gpu_shader_binder() const
 
 /** \} */
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

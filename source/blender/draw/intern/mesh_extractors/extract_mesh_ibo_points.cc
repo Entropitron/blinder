@@ -14,7 +14,7 @@
 #include "BLI_array_utils.hh"
 #include "BLI_timeit.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 static IndexMask calc_vert_visibility_mesh(const MeshRenderData &mr,
                                            const IndexMask &mask,
@@ -327,4 +327,4 @@ gpu::IndexBufPtr extract_points_subdiv(const MeshRenderData &mr,
   return extract_points_subdiv_bm(mr, subdiv_cache);
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

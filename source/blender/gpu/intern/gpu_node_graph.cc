@@ -34,7 +34,7 @@
 #include "gpu_material_library.hh"
 #include "gpu_node_graph.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Node Link Functions */
 
@@ -1348,4 +1348,4 @@ GPUNodeLink *GPU_node_get_input_link(const bNode &node,
   return GPU_uniform(input);
 }
 
-}  // namespace blender
+}  // namespace blinder

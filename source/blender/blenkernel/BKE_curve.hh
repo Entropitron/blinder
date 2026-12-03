@@ -20,7 +20,7 @@
 #include "DNA_curve_types.h"
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct BezTriple;
 struct BevList;
@@ -462,4 +462,4 @@ void BKE_curve_deform_co(const Object *ob_curve,
  */
 Curve *BKE_curve_new_from_object(Object *object, Depsgraph *depsgraph, bool apply_modifiers);
 
-}  // namespace blender
+}  // namespace blinder

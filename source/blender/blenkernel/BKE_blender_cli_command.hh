@@ -17,7 +17,7 @@
 #include <memory>
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 /**
  * Each instance of this class can run the command with an argument list.
@@ -68,4 +68,4 @@ void BKE_blender_cli_command_print_help();
  */
 void BKE_blender_cli_command_free_all();
 
-}  // namespace blender
+}  // namespace blinder

@@ -11,7 +11,7 @@
 #include "BLI_assert.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /* -------------------------------------------------------------------- */
 /** \name Standard Formats
@@ -262,4 +262,4 @@ inline int format_component_len(const DataFormat format)
 
 /** \} */
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

@@ -14,7 +14,7 @@
 
 #include "DNA_layer_types.h"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 namespace {
 
@@ -46,7 +46,7 @@ class AllObjectsRelationBuilder : public DepsgraphRelationBuilder {
 
 }  // namespace
 
-AllObjectsBuilderPipeline::AllObjectsBuilderPipeline(blender::Depsgraph *graph)
+AllObjectsBuilderPipeline::AllObjectsBuilderPipeline(blinder::Depsgraph *graph)
     : ViewLayerBuilderPipeline(graph)
 {
 }
@@ -61,4 +61,4 @@ std::unique_ptr<DepsgraphRelationBuilder> AllObjectsBuilderPipeline::construct_r
   return std::make_unique<AllObjectsRelationBuilder>(bmain_, deg_graph_, &builder_cache_);
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

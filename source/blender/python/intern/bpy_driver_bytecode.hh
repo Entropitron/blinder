@@ -17,11 +17,11 @@
  */
 #define USE_BYTECODE_SECURE
 
-namespace blender {
+namespace blinder {
 
 extern bool BPY_driver_secure_bytecode_test_ex(PyObject *expr_code,
                                                PyObject *py_namespace_array[],
                                                const bool verbose,
                                                const char *error_prefix);
 
-}  // namespace blender
+}  // namespace blinder

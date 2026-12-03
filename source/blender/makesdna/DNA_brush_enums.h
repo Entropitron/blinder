@@ -10,7 +10,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /* BrushGpencilSettings->flag */
 enum eGPDbrush_Flag : int {
@@ -628,4 +628,4 @@ ENUM_OPERATORS(eBrushColorJitterSettings_Flag)
 #define MAX_BRUSH_PIXEL_RADIUS 500
 #define MAX_BRUSH_PIXEL_DIAMETER 1000
 
-}  // namespace blender
+}  // namespace blinder

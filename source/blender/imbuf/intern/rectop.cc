@@ -25,7 +25,7 @@
 
 #include <cstring>
 
-namespace blender {
+namespace blinder {
 
 void IMB_blend_color_byte(uchar dst[4],
                           const uchar src1[4],
@@ -1326,4 +1326,4 @@ void IMB_rectfill_alpha(ImBuf *ibuf, const float value)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

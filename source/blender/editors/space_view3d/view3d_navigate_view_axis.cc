@@ -28,7 +28,7 @@
 
 #include "view3d_navigate.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name View Axis Operator
@@ -199,4 +199,4 @@ void VIEW3D_OT_view_axis(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -37,7 +37,7 @@
 #include "NOD_composite.hh"
 #include "node_composite_util.hh"
 
-namespace blender {
+namespace blinder {
 
 static void composite_get_from_context(const bContext *C,
                                        bke::bNodeTreeType * /*treetype*/,
@@ -220,4 +220,4 @@ void ntreeCompositTagRender(Scene *scene)
   BKE_ntree_update(*G_MAIN);
 }
 
-}  // namespace blender
+}  // namespace blinder

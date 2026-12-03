@@ -21,7 +21,7 @@
 #include "DNA_listBase.h"
 #include "DNA_vec_defaults.h"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 struct ObjectRuntime;
@@ -787,4 +787,4 @@ struct ObHook {
   case ID_VO: \
   case ID_GP
 
-}  // namespace blender
+}  // namespace blinder

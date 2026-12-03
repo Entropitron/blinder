@@ -26,7 +26,7 @@
 #include "MOD_modifiertypes.hh"
 #include "MOD_ui_common.hh"
 
-namespace blender {
+namespace blinder {
 
 static void deform_verts(ModifierData * /*md*/,
                          const ModifierEvalContext *ctx,
@@ -118,4 +118,4 @@ ModifierTypeInfo modifierType_Softbody = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

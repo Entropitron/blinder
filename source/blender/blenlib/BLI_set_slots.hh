@@ -23,7 +23,7 @@
 #include "BLI_memory_utils.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * The simplest possible set slot. It stores the slot state and the optional key instance in
@@ -375,4 +375,4 @@ template<typename Key> struct DefaultSetSlot<Key *> {
   using type = IntrusiveSetSlot<Key *, PointerKeyInfo<Key *>>;
 };
 
-}  // namespace blender
+}  // namespace blinder

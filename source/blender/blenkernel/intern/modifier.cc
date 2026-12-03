@@ -81,7 +81,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"object.modifier"};
 static ModifierTypeInfo *modifier_types[NUM_MODIFIER_TYPES] = {nullptr};
@@ -980,7 +980,7 @@ bool BKE_modifier_deform_verts(ModifierData *md,
                                Mesh *mesh,
                                MutableSpan<float3> positions)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
 
   if (mti->deform_verts) {
@@ -1594,4 +1594,4 @@ ScopedModifierTimer::~ScopedModifierTimer()
 }
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

@@ -17,7 +17,7 @@
 #  include "BLI_string_ref.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 struct ARegionType;
 struct AnimationEvalContext;
@@ -160,4 +160,4 @@ void BPY_callback_wm_free(wmWindowManager *wm);
                                                                             StringRef msgid);
 #endif
 
-}  // namespace blender
+}  // namespace blinder

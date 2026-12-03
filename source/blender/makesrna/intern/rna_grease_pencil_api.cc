@@ -18,7 +18,7 @@
 
 #include "rna_internal.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_tree_node_move_type_items[] = {
     {-1, "DOWN", 0, "Down", ""},
@@ -46,7 +46,7 @@ const EnumPropertyItem rna_enum_tree_node_move_type_items[] = {
 
 #  include "rna_curves_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_GreasePencilDrawing_add_curves(ID *grease_pencil_id,
                                                GreasePencilDrawing *drawing_ptr,
@@ -738,11 +738,11 @@ static const char *rna_GreasePencil_unit_test_compare(GreasePencil *grease_penci
   return mismatch_to_string(mismatch.value());
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_grease_pencil(StructRNA *srna)
 {
@@ -1235,6 +1235,6 @@ void RNA_api_grease_pencil_layer_groups(StructRNA *srna)
   RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

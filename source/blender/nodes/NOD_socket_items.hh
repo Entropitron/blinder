@@ -34,7 +34,7 @@
 
 #include "NOD_socket.hh"
 
-namespace blender::nodes::socket_items {
+namespace blinder::nodes::socket_items {
 
 struct SocketItemsAccessorDefaults {
   static constexpr bool has_single_identifier_str = true;
@@ -336,8 +336,8 @@ template<typename Accessor>
     /* Ensure the source node declaration is up-to-date before capturing the socket label.
      * This is necessary to correctly capture dynamic labels at creation time. */
     ntree.ensure_topology_cache();
-    blender::bke::node_declaration_ensure(src_socket->owner_tree(), src_socket->owner_node());
-    std::string name = blender::bke::node_socket_label(*src_socket);
+    blinder::bke::node_declaration_ensure(src_socket->owner_tree(), src_socket->owner_node());
+    std::string name = blinder::bke::node_socket_label(*src_socket);
 
     std::optional<int> dimensions = std::nullopt;
     if (src_socket_type == SOCK_VECTOR && added_socket_type == SOCK_VECTOR) {
@@ -416,4 +416,4 @@ template<typename Accessor>
       ntree, extend_node, *possible_extend_socket, storage_node, link, r_new_item);
 }
 
-}  // namespace blender::nodes::socket_items
+}  // namespace blinder::nodes::socket_items

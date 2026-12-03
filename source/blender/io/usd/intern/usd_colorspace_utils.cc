@@ -13,7 +13,7 @@
 
 #include "IMB_colormanagement.hh"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 namespace usdtokens {
 static const pxr::TfToken sourceColorSpace("sourceColorSpace", pxr::TfToken::Immortal);
@@ -186,4 +186,4 @@ void colorspace_from_image_texture(const Image *image, pxr::UsdShadeShader &shad
   }
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

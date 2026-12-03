@@ -46,7 +46,7 @@
 
 #include "attribute_storage_access.hh"
 
-namespace blender {
+namespace blinder {
 
 constexpr StringRef ATTR_POSITION = "position";
 
@@ -113,7 +113,7 @@ static void pointcloud_foreach_working_space_color(ID *id,
 
 static void pointcloud_blend_write(BlendWriter *writer, ID *id, const void *id_address)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   PointCloud *pointcloud = id_cast<PointCloud *>(id);
 
   ResourceScope scope;
@@ -260,7 +260,7 @@ void BKE_pointcloud_nomain_to_pointcloud(PointCloud *pointcloud_src, PointCloud 
 
 std::optional<Bounds<float3>> PointCloud::bounds_min_max(const bool use_radius) const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   if (this->totpoint == 0) {
     return std::nullopt;
   }
@@ -496,4 +496,4 @@ PointCloud *pointcloud_new_no_attributes(const PointCloudType type, const int to
 }
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

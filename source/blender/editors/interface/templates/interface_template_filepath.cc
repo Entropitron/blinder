@@ -19,7 +19,7 @@
 #include "interface_intern.hh"
 #include "interface_templates_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 struct TemplatePathData {
   PointerRNA ptr;
@@ -344,4 +344,4 @@ void template_filepath(Layout *layout,
       C, *layout, template_path_data, pathselect_op, text, placeholder, split_name);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

@@ -16,7 +16,7 @@
 
 #include "rna_internal.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_velocity_unit_items[] = {
     {CACHEFILE_VELOCITY_UNIT_SECOND, "SECOND", 0, "Second", ""},
@@ -45,7 +45,7 @@ const EnumPropertyItem rna_enum_velocity_unit_items[] = {
 #    include "ABC_alembic.h"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 static void rna_CacheFile_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
@@ -152,11 +152,11 @@ static void rna_CacheFile_layer_remove(CacheFile *cache_file, bContext *C, Point
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 /* cachefile.object_paths */
 static void rna_def_alembic_object_path(BlenderRNA *brna)
@@ -382,6 +382,6 @@ void RNA_def_cachefile(BlenderRNA *brna)
   rna_def_cachefile_layer(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

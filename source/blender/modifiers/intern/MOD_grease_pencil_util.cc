@@ -34,7 +34,7 @@
 
 #include "GEO_resample_curves.hh"
 
-namespace blender::modifier::greasepencil {
+namespace blinder::modifier::greasepencil {
 
 using bke::greasepencil::Drawing;
 using bke::greasepencil::FramesMapKeyT;
@@ -369,7 +369,7 @@ Vector<bke::greasepencil::Drawing *> get_drawings_for_write(GreasePencil &grease
                                                             const IndexMask &layer_mask,
                                                             const int frame)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   VectorSet<Drawing *> drawings;
   layer_mask.foreach_index([&](const int64_t layer_i) {
     const Layer &layer = grease_pencil.layer(layer_i);
@@ -385,7 +385,7 @@ Vector<LayerDrawingInfo> get_drawing_infos_by_layer(GreasePencil &grease_pencil,
                                                     const IndexMask &layer_mask,
                                                     const int frame)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   Set<Drawing *> drawings;
   Vector<LayerDrawingInfo> drawing_infos;
   layer_mask.foreach_index([&](const int64_t layer_i) {
@@ -407,7 +407,7 @@ Vector<FrameDrawingInfo> get_drawing_infos_by_frame(GreasePencil &grease_pencil,
                                                     const IndexMask &layer_mask,
                                                     const int frame)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   Set<Drawing *> drawings;
   Vector<FrameDrawingInfo> drawing_infos;
   layer_mask.foreach_index([&](const int64_t layer_i) {
@@ -441,4 +441,4 @@ void ensure_no_bezier_curves(Drawing &drawing)
   drawing.tag_topology_changed();
 }
 
-}  // namespace blender::modifier::greasepencil
+}  // namespace blinder::modifier::greasepencil

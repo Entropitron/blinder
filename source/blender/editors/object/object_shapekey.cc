@@ -50,7 +50,7 @@
 
 #include "object_intern.hh"
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 /* -------------------------------------------------------------------- */
 /** \name Shape Key Lock Checks
@@ -405,7 +405,7 @@ static wmOperatorStatus shape_key_copy_exec(bContext *C, wmOperator * /*op*/)
   Key *key = BKE_key_from_object(ob);
 
   /* List selected shape keys. */
-  blender::Vector<KeyBlock *> to_duplicate;
+  blinder::Vector<KeyBlock *> to_duplicate;
   for (auto [index, keyblock] : key->block.enumerate()) {
     const bool is_selected = shape_key_is_selected(*ob, keyblock, index);
 
@@ -1132,4 +1132,4 @@ void OBJECT_OT_shape_key_apply_to_basis(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

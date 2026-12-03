@@ -37,7 +37,7 @@
 
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /**
  * The validated data that was passed to #template_uilist (typically through Python).
@@ -1044,4 +1044,4 @@ void uilisttypes_ui()
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

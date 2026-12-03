@@ -27,7 +27,7 @@
 #  include <immintrin.h>
 #endif
 
-namespace blender {
+namespace blinder {
 
 uint16_t math::float_to_half(float v)
 {
@@ -492,4 +492,4 @@ void math::half_to_float_array(const uint16_t *src, float *dst, size_t length)
 #  undef USE_SSE2_FP16
 #endif
 
-}  // namespace blender
+}  // namespace blinder

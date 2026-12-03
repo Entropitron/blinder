@@ -10,7 +10,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(string_ref_null, DefaultConstructor)
 {
@@ -596,4 +596,4 @@ TEST(string_ref, Constexpr)
   std::array<int, std::size_t(sref.find_first_of('o'))> compiles = {1};
   EXPECT_EQ(compiles[0], 1);
 }
-}  // namespace blender::tests
+}  // namespace blinder::tests

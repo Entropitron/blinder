@@ -13,7 +13,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * \return Whether attributes with the given name are stored in special flags or fields in BMesh
@@ -100,4 +100,4 @@ void BM_mesh_bm_to_me_for_eval(BMesh &bm, Mesh &mesh, const CustomData_MeshMasks
  */
 void BM_mesh_bm_to_me_only_select_and_hide(BMesh &bm, Mesh &mesh);
 
-}  // namespace blender
+}  // namespace blinder

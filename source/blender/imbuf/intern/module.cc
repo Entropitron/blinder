@@ -18,7 +18,7 @@
 #include "IMB_filetype.hh"
 #include "IMB_imbuf.hh"
 
-namespace blender {
+namespace blinder {
 
 static gpu::GPUSecondaryContextData g_gpu_context;
 static Mutex g_gpu_context_mutex;
@@ -66,4 +66,4 @@ void IMB_deactivate_gpu_context()
   g_gpu_context_mutex.unlock();
 }
 
-}  // namespace blender
+}  // namespace blinder

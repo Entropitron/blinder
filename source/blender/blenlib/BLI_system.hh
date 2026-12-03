@@ -6,7 +6,7 @@
 
 #include <stdio.h>
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bli
@@ -69,4 +69,4 @@ void BLI_windows_exception_show_dialog(const char *filepath_crashlog,
 #  define BLI_SYSTEM_PID_H <unistd.h>
 #endif
 
-}  // namespace blender
+}  // namespace blinder

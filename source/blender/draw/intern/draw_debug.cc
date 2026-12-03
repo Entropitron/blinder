@@ -22,7 +22,7 @@
 #include "draw_shader.hh"
 #include "draw_shader_shared.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* -------------------------------------------------------------------- */
 /** \name Init and state
@@ -306,4 +306,4 @@ void DebugDraw::display_to_view(View &view)
 
 /** \} */
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

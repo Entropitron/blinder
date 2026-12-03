@@ -11,7 +11,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_types.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace colorspace {
 
@@ -35,4 +35,4 @@ extern bool scene_linear_is_rec709;
 
 };  // namespace colorspace
 
-}  // namespace blender
+}  // namespace blinder

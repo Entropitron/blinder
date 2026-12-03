@@ -26,7 +26,7 @@
 
 #include "RE_engine.h"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_bake_pass_type_items[] = {
     {SCE_PASS_COMBINED, "COMBINED", 0, "Combined", ""},
@@ -67,7 +67,7 @@ const EnumPropertyItem rna_enum_bake_pass_type_items[] = {
 
 #  include "ED_render.hh"
 
-namespace blender {
+namespace blinder {
 
 /* RenderEngine Callbacks */
 
@@ -550,11 +550,11 @@ static RenderPass *rna_RenderPass_find_by_name(RenderLayer *rl, const char *name
   return RE_pass_find_by_name(rl, name, view);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else /* RNA_RUNTIME */
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_render_engine(BlenderRNA *brna)
 {
@@ -1286,6 +1286,6 @@ void RNA_def_render(BlenderRNA *brna)
   rna_def_render_pass(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* RNA_RUNTIME */

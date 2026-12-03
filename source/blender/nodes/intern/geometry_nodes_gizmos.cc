@@ -33,7 +33,7 @@
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender::nodes::gizmos {
+namespace blinder::nodes::gizmos {
 
 bool is_builtin_gizmo_node(const bNode &node)
 {
@@ -579,4 +579,4 @@ bool value_node_has_gizmo(const bNodeTree &tree, const bNode &node)
   return tree.runtime->gizmo_propagation->gizmo_endpoint_sockets.contains(&node.output_socket(0));
 }
 
-}  // namespace blender::nodes::gizmos
+}  // namespace blinder::nodes::gizmos

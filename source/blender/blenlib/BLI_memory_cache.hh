@@ -12,7 +12,7 @@
 #include "BLI_generic_key.hh"
 #include "BLI_memory_counter_fwd.hh"
 
-namespace blender::memory_cache {
+namespace blinder::memory_cache {
 
 /**
  * A value that is stored in the cache. It may be freed automatically when the cache is full. This
@@ -77,4 +77,4 @@ inline std::shared_ptr<const T> get(const GenericKey &key,
 
 /** \} */
 
-}  // namespace blender::memory_cache
+}  // namespace blinder::memory_cache

@@ -22,7 +22,7 @@
 #include "gpu_py_shader.hh" /* own include */
 #include "gpu_py_texture.hh"
 
-namespace blender {
+namespace blinder {
 
 #define USE_PYGPU_SHADER_INFO_IMAGE_METHOD
 
@@ -1626,4 +1626,4 @@ PyObject *BPyGPUShaderCreateInfo_CreatePyObject(GPUShaderCreateInfo *info)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

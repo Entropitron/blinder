@@ -9,7 +9,7 @@
  * \ingroup imbuf
  */
 
-namespace blender {
+namespace blinder {
 
 struct ImageFormatData;
 struct ImBuf;
@@ -54,4 +54,4 @@ void MOV_filepath_from_settings(char filepath[/*FILE_MAX*/ 1024],
                                 const char *suffix,
                                 ReportList *reports);
 
-}  // namespace blender
+}  // namespace blinder

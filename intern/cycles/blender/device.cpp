@@ -22,18 +22,18 @@ enum ComputeDevice {
   COMPUTE_DEVICE_NUM
 };
 
-int blender_device_threads(blender::Scene &b_scene)
+int blender_device_threads(blinder::Scene &b_scene)
 {
-  blender::RenderData &b_r = b_scene.r;
-  int threads_override = blender::BLI_system_num_threads_override_get();
-  if (threads_override > 0 || (b_r.mode & blender::R_FIXED_THREADS) != 0) {
+  blinder::RenderData &b_r = b_scene.r;
+  int threads_override = blinder::BLI_system_num_threads_override_get();
+  if (threads_override > 0 || (b_r.mode & blinder::R_FIXED_THREADS) != 0) {
     return BKE_render_num_threads(&b_r);
   }
 
   return 0;
 }
 
-static void adjust_device_info_from_preferences(DeviceInfo &info, blender::PointerRNA cpreferences)
+static void adjust_device_info_from_preferences(DeviceInfo &info, blinder::PointerRNA cpreferences)
 {
   if (!get_boolean(cpreferences, "peer_memory")) {
     info.has_peer_memory = false;
@@ -61,7 +61,7 @@ static void adjust_device_info_from_preferences(DeviceInfo &info, blender::Point
   }
 }
 
-static void adjust_device_info(DeviceInfo &device, blender::PointerRNA cpreferences, bool preview)
+static void adjust_device_info(DeviceInfo &device, blinder::PointerRNA cpreferences, bool preview)
 {
   adjust_device_info_from_preferences(device, cpreferences);
   for (DeviceInfo &info : device.multi_devices) {
@@ -81,21 +81,21 @@ static void adjust_device_info(DeviceInfo &device, blender::PointerRNA cpreferen
   }
 }
 
-DeviceInfo blender_device_info(blender::UserDef &b_preferences,
-                               blender::Scene &b_scene,
+DeviceInfo blender_device_info(blinder::UserDef &b_preferences,
+                               blinder::Scene &b_scene,
                                bool background,
                                bool preview,
                                DeviceInfo &preferences_device)
 {
-  blender::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene.id);
-  blender::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene.id);
+  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
 
   /* Find cycles preferences. */
-  blender::PointerRNA cpreferences;
-  for (blender::bAddon &b_addon : b_preferences.addons) {
+  blinder::PointerRNA cpreferences;
+  for (blinder::bAddon &b_addon : b_preferences.addons) {
     if (STREQ(b_addon.module, "cycles")) {
-      blender::PointerRNA addon_rna_ptr = RNA_pointer_create_discrete(
-          nullptr, blender::RNA_Addon, &b_addon);
+      blinder::PointerRNA addon_rna_ptr = RNA_pointer_create_discrete(
+          nullptr, blinder::RNA_Addon, &b_addon);
       cpreferences = RNA_pointer_get(&addon_rna_ptr, "preferences");
       break;
     }
@@ -133,11 +133,11 @@ DeviceInfo blender_device_info(blender::UserDef &b_preferences,
 
     /* Match device preferences and available devices. */
     vector<DeviceInfo> used_devices;
-    blender::CollectionPropertyIterator rna_iter;
+    blinder::CollectionPropertyIterator rna_iter;
     for (RNA_collection_begin(&cpreferences, "devices", &rna_iter); rna_iter.valid;
          RNA_property_collection_next(&rna_iter))
     {
-      blender::PointerRNA device = rna_iter.ptr;
+      blinder::PointerRNA device = rna_iter.ptr;
       if (get_boolean(device, "use")) {
         const string id = get_string(device, "id");
         for (const DeviceInfo &info : devices) {
@@ -152,7 +152,7 @@ DeviceInfo blender_device_info(blender::UserDef &b_preferences,
         }
       }
     }
-    blender::RNA_property_collection_end(&rna_iter);
+    blinder::RNA_property_collection_end(&rna_iter);
 
     if (!used_devices.empty()) {
       const int threads = blender_device_threads(b_scene);

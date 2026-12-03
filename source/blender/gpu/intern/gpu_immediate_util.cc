@@ -21,7 +21,7 @@
 
 #include "UI_resources.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 
@@ -954,4 +954,4 @@ void imm_drawcircball(const float cent[3], float radius, const float tmat[4][4],
   immEnd();
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -17,7 +17,7 @@
 #include "BLI_hash.hh"
 #include "BLI_hash_tables.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A #ConcurrentMap allows adding, removing and looking up values from multiple threads
@@ -195,4 +195,4 @@ class ConcurrentMap {
 #endif
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -13,7 +13,7 @@
 #include <memory>
 #include <optional>
 
-namespace blender::gpu {
+namespace blinder::gpu {
 class IndexBuf;
 class VertBuf;
 class BottomLevelAS;
@@ -78,14 +78,14 @@ class BottomLevelAS {
   virtual void add_geometry(IndexBuf &index_buffer, VertBuf &vertex_buffer) = 0;
   virtual void build() = 0;
 };
-}  // namespace blender::gpu
+}  // namespace blinder::gpu
 
-blender::gpu::TopLevelAS *GPU_ray_tracing_tlas_alloc(const char *name);
-blender::gpu::BottomLevelAS *GPU_ray_tracing_blas_alloc(const char *name);
-void GPU_ray_tracing_tlas_discard(blender::gpu::TopLevelAS *tlas);
-void GPU_ray_tracing_blas_discard(blender::gpu::BottomLevelAS *blas);
+blinder::gpu::TopLevelAS *GPU_ray_tracing_tlas_alloc(const char *name);
+blinder::gpu::BottomLevelAS *GPU_ray_tracing_blas_alloc(const char *name);
+void GPU_ray_tracing_tlas_discard(blinder::gpu::TopLevelAS *tlas);
+void GPU_ray_tracing_blas_discard(blinder::gpu::BottomLevelAS *blas);
 
-namespace blender::gpu {
+namespace blinder::gpu {
 class TopLevelASDeleter {
  public:
   void operator()(TopLevelAS *tlas)
@@ -103,4 +103,4 @@ class BottomLevelASDeleter {
 
 using TopLevelASPtr = std::unique_ptr<TopLevelAS, TopLevelASDeleter>;
 using BottomLevelASPtr = std::unique_ptr<BottomLevelAS, BottomLevelASDeleter>;
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

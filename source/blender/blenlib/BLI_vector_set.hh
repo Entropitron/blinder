@@ -53,7 +53,7 @@
 #include "BLI_vector.hh"
 #include "BLI_vector_set_slots.hh"
 
-namespace blender {
+namespace blinder {
 
 template<
     /**
@@ -1165,4 +1165,4 @@ using CustomIDVectorSet = VectorSet<T,
                                     CustomIDHash<T, GetIDFn>,
                                     CustomIDEqual<T, GetIDFn>>;
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct GPUOffScreen;
@@ -36,4 +36,4 @@ void wm_draw_region_test(bContext *C, ScrArea *area, ARegion *region);
 
 gpu::Texture *wm_draw_region_texture(ARegion *region, int view);
 
-}  // namespace blender
+}  // namespace blinder

@@ -19,7 +19,7 @@
 #include "BLI_cpp_type.hh"
 #include "BLI_generic_span.hh"
 
-namespace blender {
+namespace blinder {
 
 template<
     /**
@@ -259,4 +259,4 @@ class GArray {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

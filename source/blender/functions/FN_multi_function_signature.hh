@@ -16,7 +16,7 @@
 #include "BLI_enum_flags.hh"
 #include "BLI_vector.hh"
 
-namespace blender::fn::multi_function {
+namespace blinder::fn::multi_function {
 
 enum class ParamFlag {
   None = 0,
@@ -223,4 +223,4 @@ inline void SignatureBuilder::add(ParamTag<Category, T> /*tag*/, const char *nam
 
 /** \} */
 
-}  // namespace blender::fn::multi_function
+}  // namespace blinder::fn::multi_function

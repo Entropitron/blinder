@@ -31,7 +31,7 @@
 
 #include "node_intern.hh"
 
-namespace blender::ed::space_node {
+namespace blinder::ed::space_node {
 
 static Vector<bNode *> get_nodes_to_sync(bContext &C, PointerRNA *ptr)
 {
@@ -118,4 +118,4 @@ Map<int, bool> &node_can_sync_cache_get(SpaceNode &snode)
   return snode.runtime->node_can_sync_states;
 }
 
-}  // namespace blender::ed::space_node
+}  // namespace blinder::ed::space_node

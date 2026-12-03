@@ -16,7 +16,7 @@
 #include "IMB_imbuf_types.hh"
 #include "nanosvgrast.h"
 
-namespace blender {
+namespace blinder {
 
 ImBuf *imb_load_filepath_thumbnail_svg(const char *filepath,
                                        const ImBufFlags /*flags*/,
@@ -66,4 +66,4 @@ ImBuf *imb_load_filepath_thumbnail_svg(const char *filepath,
   return ibuf;
 }
 
-}  // namespace blender
+}  // namespace blinder

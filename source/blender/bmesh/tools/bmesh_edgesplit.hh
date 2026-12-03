@@ -10,7 +10,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * \param use_verts: Use flagged verts instead of edges.
@@ -19,4 +19,4 @@ namespace blender {
  */
 void BM_mesh_edgesplit(BMesh *bm, bool use_verts, bool tag_only, bool copy_select);
 
-}  // namespace blender
+}  // namespace blinder

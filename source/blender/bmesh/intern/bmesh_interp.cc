@@ -32,7 +32,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* edge and vertex share, currently there's no need to have different logic */
 static void bm_data_interp_from_elem(CustomData *data_layer,
@@ -1329,4 +1329,4 @@ void BM_vert_loop_groups_data_layer_merge_weights(BMesh *bm,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

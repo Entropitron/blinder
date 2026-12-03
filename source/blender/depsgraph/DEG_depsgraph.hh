@@ -32,7 +32,7 @@
 
 #include "DNA_ID.h"
 
-namespace blender {
+namespace blinder {
 
 /* Dependency Graph */
 struct Depsgraph;
@@ -294,4 +294,4 @@ void DEG_debug_print_eval_time(Depsgraph *depsgraph,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

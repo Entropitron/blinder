@@ -4,7 +4,7 @@
 
 #include "FN_multi_function.hh"
 
-namespace blender::fn::multi_function::tests {
+namespace blinder::fn::multi_function::tests {
 
 class AddPrefixFunction : public MultiFunction {
  public:
@@ -184,4 +184,4 @@ class OptionalOutputsFunction : public MultiFunction {
   }
 };
 
-}  // namespace blender::fn::multi_function::tests
+}  // namespace blinder::fn::multi_function::tests

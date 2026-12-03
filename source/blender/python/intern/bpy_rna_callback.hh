@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 struct BPy_StructRNA;
 
@@ -22,4 +22,4 @@ struct BPy_StructRNA;
 [[nodiscard]] PyObject *pyrna_callback_classmethod_add(PyObject *self, PyObject *args);
 [[nodiscard]] PyObject *pyrna_callback_classmethod_remove(PyObject *self, PyObject *args);
 
-}  // namespace blender
+}  // namespace blinder

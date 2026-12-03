@@ -56,7 +56,7 @@
 
 #include "armature_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ***************** Pose Select Utilities ********************* */
 
@@ -1176,7 +1176,7 @@ static bool pose_select_siblings(bContext *C, const bool extend)
 
 static bool pose_select_same_keyingset(bContext *C, ReportList *reports, bool extend)
 {
-  using namespace blender::animrig;
+  using namespace blinder::animrig;
   const Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -1493,4 +1493,4 @@ void POSE_OT_select_mirror(wmOperatorType *ot)
   RNA_def_boolean(ot->srna, "extend", false, "Extend", "Extend the selection");
 }
 
-}  // namespace blender
+}  // namespace blinder

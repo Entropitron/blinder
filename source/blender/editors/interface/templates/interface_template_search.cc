@@ -19,7 +19,7 @@
 #include "interface_intern.hh"
 #include "interface_templates_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 struct TemplateSearch {
   RNACollectionSearch search_data;
@@ -328,4 +328,4 @@ void template_search_preview(Layout *layout,
   }
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

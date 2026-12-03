@@ -8,7 +8,7 @@
 #include "usd_api_modifier.hh"
 #include "usd_reader_geom.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -74,4 +74,4 @@ class USDShapeReader : public USDGeomReader {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -49,7 +49,7 @@
 #  include "BKE_volume_grid.hh"
 #endif
 
-namespace blender::bke::bake {
+namespace blinder::bke::bake {
 
 using namespace io::serialize;
 using DictionaryValuePtr = std::shared_ptr<DictionaryValue>;
@@ -2102,4 +2102,4 @@ std::optional<BakeValues> deserialize_bake(std::istream &stream,
   return BakeValues(std::move(bake_values));
 }
 
-}  // namespace blender::bke::bake
+}  // namespace blinder::bke::bake

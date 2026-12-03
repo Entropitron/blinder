@@ -12,7 +12,7 @@
 
 #include "NOD_geometry_exec.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 /**
  * Execute the multi-function with the given parameters. It is assumed that at least one of the
@@ -31,4 +31,4 @@ namespace blender::nodes {
     const Span<SocketValueVariant *> output_values,
     std::string &r_error_message);
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

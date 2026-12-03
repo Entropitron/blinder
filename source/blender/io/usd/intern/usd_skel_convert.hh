@@ -10,7 +10,7 @@
 #include <pxr/usd/usdGeom/xformCache.h>
 #include <pxr/usd/usdSkel/bindingAPI.h>
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Main;
@@ -139,4 +139,4 @@ void export_deform_verts(const Mesh *mesh,
                          Span<StringRef> bone_names);
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

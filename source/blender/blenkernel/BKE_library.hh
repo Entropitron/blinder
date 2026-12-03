@@ -18,7 +18,7 @@
 
 #include "BKE_main.hh"
 
-namespace blender {
+namespace blinder {
 
 struct FileData;
 struct Main;
@@ -151,4 +151,4 @@ void BKE_library_filepath_set(Main *bmain, Library *lib, const char *filepath);
  */
 void BKE_library_main_rebuild_hierarchy(Main *bmain);
 
-}  // namespace blender
+}  // namespace blinder

@@ -13,7 +13,7 @@
 #include "BLI_function_ref.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct PointerRNA;
@@ -52,4 +52,4 @@ void draw_interface_panel_content(
     bool skip_first = false,
     std::optional<StringRef> parent_name = std::nullopt);
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

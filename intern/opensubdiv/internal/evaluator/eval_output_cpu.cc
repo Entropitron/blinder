@@ -4,6 +4,6 @@
  *
  * Author: Sergey Sharybin. */
 
-namespace blender::opensubdiv {
+namespace blinder::opensubdiv {
 
-}  // namespace blender::opensubdiv
+}  // namespace blinder::opensubdiv

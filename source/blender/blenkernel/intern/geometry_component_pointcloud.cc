@@ -12,7 +12,7 @@
 #include "BKE_lib_id.hh"
 #include "BKE_pointcloud.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 
@@ -141,4 +141,4 @@ std::optional<MutableAttributeAccessor> PointCloudComponent::attributes_for_writ
 /** \} */
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

@@ -37,7 +37,7 @@
 #  include "WM_api.hh"
 #  include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 static int rna_Meta_texspace_editable(const PointerRNA *ptr, const char ** /*r_info*/)
 {
@@ -177,11 +177,11 @@ static std::optional<std::string> rna_MetaElement_path(const PointerRNA *ptr)
   return fmt::format("elements[{}]", index);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_metaelement(BlenderRNA *brna)
 {
@@ -433,6 +433,6 @@ void RNA_def_meta(BlenderRNA *brna)
   rna_def_metaball(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

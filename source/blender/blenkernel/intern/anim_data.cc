@@ -57,7 +57,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"anim.data"};
 
@@ -372,7 +372,7 @@ static void animdata_copy_id_action(Main *bmain,
                                     const bool set_newid,
                                     const bool do_linked_id)
 {
-  using namespace blender::animrig;
+  using namespace blinder::animrig;
 
   AnimData *adt = BKE_animdata_from_id(id);
   if (adt) {
@@ -1377,4 +1377,4 @@ bool prop_is_animated(const AnimData *adt, const StringRefNull rna_path, const i
 }
 
 }  // namespace bke::animdata
-}  // namespace blender
+}  // namespace blinder

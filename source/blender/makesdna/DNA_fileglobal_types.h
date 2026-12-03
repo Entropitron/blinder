@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-namespace blender {
+namespace blinder {
 
 /**
  * FileGlobal stores a part of the current user-interface settings at
@@ -49,4 +49,4 @@ struct FileGlobal {
 /* or: in 2.42, subversion 1, same as above, minversion then is 2.42, min subversion 1 */
 /* (defines for version are in the BKE_blender_version.h file, for historic reasons) */
 
-}  // namespace blender
+}  // namespace blinder

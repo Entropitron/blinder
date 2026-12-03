@@ -16,7 +16,7 @@
 
 #include "BKE_editmesh_bvh.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 struct BMBVHTree {
   BVHTree *tree = nullptr;
@@ -583,4 +583,4 @@ BVHTreeOverlap *BKE_bmbvh_overlap_self(const BMBVHTree *bmtree, uint *r_overlap_
       bmtree->tree, bmtree->tree, r_overlap_tot, bmbvh_overlap_self_cb, &data);
 }
 
-}  // namespace blender
+}  // namespace blinder

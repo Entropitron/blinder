@@ -12,7 +12,7 @@
 
 #include "GPU_shader.hh"
 
-namespace blender::image_engine {
+namespace blinder::image_engine {
 
 /**
  * Shader module. Shared between instances.
@@ -49,4 +49,4 @@ class ShaderModule {
   }
 };
 
-}  // namespace blender::image_engine
+}  // namespace blinder::image_engine

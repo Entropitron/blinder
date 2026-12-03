@@ -12,7 +12,7 @@
 
 #include "MOD_meshcache_util.hh"
 
-namespace blender {
+namespace blinder {
 
 void MOD_meshcache_calc_range(const float frame,
                               const char interp,
@@ -51,4 +51,4 @@ void MOD_meshcache_calc_range(const float frame,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

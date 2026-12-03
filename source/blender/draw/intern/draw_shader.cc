@@ -16,7 +16,7 @@
 
 #include "DRW_render.hh"
 
-namespace blender {
+namespace blinder {
 
 #define SHADER_CUSTOM_DATA_INTERP_MAX_DIMENSIONS 4
 
@@ -170,7 +170,7 @@ class ShaderCache {
 
 }  // namespace draw::Shader
 
-using namespace blender::draw::Shader;
+using namespace blinder::draw::Shader;
 
 gpu::Shader *DRW_shader_curves_topology_get()
 {
@@ -276,4 +276,4 @@ void DRW_shaders_free()
   ShaderCache::release();
 }
 
-}  // namespace blender
+}  // namespace blinder

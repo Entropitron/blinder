@@ -39,7 +39,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 
@@ -724,4 +724,4 @@ void BKE_workspace_status_clear(WorkSpace *workspace)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

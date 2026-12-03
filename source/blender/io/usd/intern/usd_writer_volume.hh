@@ -7,7 +7,7 @@
 
 #include "usd_writer_abstract.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Volume;
 
@@ -37,4 +37,4 @@ class USDVolumeWriter : public USDAbstractWriter {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

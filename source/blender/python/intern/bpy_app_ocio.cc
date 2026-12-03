@@ -17,7 +17,7 @@
 
 #include "OCIO_version.hh"
 
-namespace blender {
+namespace blinder {
 
 static PyTypeObject BlenderAppOCIOType;
 
@@ -80,4 +80,4 @@ PyObject *BPY_app_ocio_struct()
   return ret;
 }
 
-}  // namespace blender
+}  // namespace blinder

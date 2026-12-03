@@ -45,7 +45,7 @@
 #include "wm_cursors.hh"
 #include "wm_window.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Currently using the WIN32 limit of 255 for RGBA cursors,
@@ -1025,4 +1025,4 @@ void wm_init_cursor_data()
 #endif /* !WITH_HEADLESS */
 }
 
-}  // namespace blender
+}  // namespace blinder

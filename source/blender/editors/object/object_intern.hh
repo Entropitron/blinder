@@ -12,7 +12,7 @@
 
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct ModifierData;
@@ -392,4 +392,4 @@ void modifier_register_use_selected_objects_prop(wmOperatorType *ot);
 void OBJECT_OT_visual_geometry_to_objects(wmOperatorType *ot);
 
 }  // namespace ed::object
-}  // namespace blender
+}  // namespace blinder

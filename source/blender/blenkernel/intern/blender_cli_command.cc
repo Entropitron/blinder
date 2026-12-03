@@ -29,7 +29,7 @@
 
 #include "BKE_blender_cli_command.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal API
@@ -183,4 +183,4 @@ void BKE_blender_cli_command_free_all()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

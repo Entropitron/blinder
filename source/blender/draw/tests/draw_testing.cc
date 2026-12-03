@@ -7,7 +7,7 @@
 #include "DRW_engine.hh"
 #include "GPU_shader.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* Base class for draw test cases. It will setup and tear down the GPU part around each test. */
 #ifdef WITH_OPENGL_BACKEND
@@ -52,4 +52,4 @@ void DrawVulkanTest::TearDown()
 }
 #endif
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

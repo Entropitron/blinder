@@ -12,7 +12,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 class BlenderGTestBase : public testing::Test {
  public:
@@ -27,4 +27,4 @@ class BlenderGTestBase : public testing::Test {
   }
 };
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

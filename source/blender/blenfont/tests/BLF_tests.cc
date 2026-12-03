@@ -10,7 +10,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 static std::string font_path(std::string font_name)
 {
@@ -465,4 +465,4 @@ TEST_F(BlfWrappingMinimalTest, wrap_hardlimit_too_narrow_width)
   close_font(id);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

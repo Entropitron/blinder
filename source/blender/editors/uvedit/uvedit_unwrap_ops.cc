@@ -77,7 +77,7 @@
 
 #include "uvedit_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 using geometry::ParamHandle;
 using geometry::ParamKey;
@@ -2988,7 +2988,7 @@ static void unwrap_draw(bContext * /*C*/, wmOperator *op)
 
   col->separator();
 
-  blender::ui::Layout &sub = col->column(false);
+  blinder::ui::Layout &sub = col->column(false);
   sub.active_set(!use_original_bounds);
 
   sub.prop(&ptr, "correct_aspect", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -4426,4 +4426,4 @@ void ED_uvedit_add_simple_uvs(Main *bmain, const Scene *scene, Object *ob)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -13,7 +13,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct BoundBox;
@@ -138,4 +138,4 @@ struct MetaBall {
   MetaElem *lastelem = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

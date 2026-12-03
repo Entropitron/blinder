@@ -15,7 +15,7 @@
 #include "BLI_sys_types.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /* print memory savings */
 // #define DEBUG_PRINT
@@ -1155,4 +1155,4 @@ TEST(array_store, PlainTextFiles)
 
 #endif
 
-}  // namespace blender
+}  // namespace blinder

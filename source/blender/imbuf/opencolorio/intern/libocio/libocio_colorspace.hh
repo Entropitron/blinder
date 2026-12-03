@@ -15,7 +15,7 @@
 #include "../cpu_processor_cache.hh"
 #include "../opencolorio.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class LibOCIOColorSpace : public ColorSpace {
   OCIO_NAMESPACE::ConstConfigRcPtr ocio_config_;
@@ -97,4 +97,4 @@ class LibOCIOColorSpace : public ColorSpace {
   MEM_CXX_CLASS_ALLOC_FUNCS("LibOCIOColorSpace");
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

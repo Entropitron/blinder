@@ -18,7 +18,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 template<typename LB, typename T> class ListBaseWrapperTemplate {
  private:
@@ -125,4 +125,4 @@ template<typename T> Vector<T *> listbase_to_vector(const ListBase &list)
   return vector;
 }
 
-}  // namespace blender
+}  // namespace blinder

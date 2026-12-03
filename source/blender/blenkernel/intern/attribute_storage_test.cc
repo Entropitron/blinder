@@ -8,7 +8,7 @@
 #include "BKE_attribute_storage.hh"
 #include "BKE_gtest_base.hh"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 class AttributeStorageTest : public BlenderGTestBase {};
 
@@ -212,4 +212,4 @@ TEST_F(AttributeStorageTest, UniqueNames)
   EXPECT_EQ(count, 6);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

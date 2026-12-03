@@ -76,7 +76,7 @@
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 #include "../generic/python_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 #define USE_PEDANTIC_WRITE
 #define USE_MATHUTILS
@@ -562,12 +562,12 @@ static int pyrna_py_to_prop(PointerRNA *ptr,
                             PyObject **r_value_coerce);
 static int deferred_register_prop(StructRNA *srna, PyObject *key, PyObject *item);
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef USE_MATHUTILS
 #  include "../mathutils/mathutils.hh" /* So we can have mathutils callbacks. */
 
-namespace blender {
+namespace blinder {
 
 static PyObject *pyrna_prop_array_subscript_slice(BPy_PropertyArrayRNA *self,
                                                   PointerRNA *ptr,
@@ -11050,4 +11050,4 @@ PyMethodDef meth_bpy_owner_id_set = {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -24,7 +24,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_linestyle_color_modifier_type_items[] = {
     {LS_MODIFIER_ALONG_STROKE, "ALONG_STROKE", ICON_MODIFIER, "Along Stroke", ""},
@@ -113,7 +113,7 @@ const EnumPropertyItem rna_enum_linestyle_geometry_modifier_type_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -133,7 +133,7 @@ const EnumPropertyItem rna_enum_linestyle_geometry_modifier_type_items[] = {
 
 #  include "RNA_access.hh"
 
-namespace blender {
+namespace blinder {
 
 static StructRNA *rna_LineStyle_color_modifier_refine(PointerRNA *ptr)
 {
@@ -530,11 +530,11 @@ static void rna_LineStyle_geometry_modifier_remove(FreestyleLineStyle *linestyle
   WM_main_add_notifier(NC_LINESTYLE, linestyle);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_linestyle_mtex(BlenderRNA *brna)
 {
@@ -2237,6 +2237,6 @@ void RNA_def_linestyle(BlenderRNA *brna)
   rna_def_linestyle_mtex(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

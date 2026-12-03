@@ -11,7 +11,7 @@
 
 #include "GEO_mesh_primitive_grid.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 static void calculate_uvs(Mesh *mesh,
                           const Span<float3> positions,
@@ -164,4 +164,4 @@ Mesh *create_grid_mesh(const int verts_x,
   return mesh;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

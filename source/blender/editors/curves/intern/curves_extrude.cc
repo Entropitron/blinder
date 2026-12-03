@@ -16,7 +16,7 @@
 
 #include "DEG_depsgraph.hh"
 
-namespace blender::ed::curves {
+namespace blinder::ed::curves {
 
 /**
  * Merges copy intervals at curve endings to minimize number of copy operations.
@@ -373,4 +373,4 @@ void CURVES_OT_extrude(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }
 
-}  // namespace blender::ed::curves
+}  // namespace blinder::ed::curves

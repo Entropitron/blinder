@@ -16,7 +16,7 @@
 
 #include "RNA_enum_types.hh"
 
-namespace blender::nodes::node_geo_mesh_primitive_cone_cc {
+namespace blinder::nodes::node_geo_mesh_primitive_cone_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometryMeshCone)
 
@@ -173,4 +173,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_mesh_primitive_cone_cc
+}  // namespace blinder::nodes::node_geo_mesh_primitive_cone_cc

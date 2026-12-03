@@ -9,7 +9,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /** Based on #BKE_addon_pref_type_init and friends */
 
@@ -72,4 +72,4 @@ void BKE_keyconfig_pref_filter_items(struct UserDef *userdef,
                                      bool (*filter_fn)(struct wmKeyMapItem *kmi, void *user_data),
                                      void *user_data);
 
-}  // namespace blender
+}  // namespace blinder

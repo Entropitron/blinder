@@ -9,7 +9,7 @@
 #include "BLI_endian_switch.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct FileReader;
 
@@ -131,4 +131,4 @@ inline uint32_t uint32_from_uint64_ptr(uint64_t ptr)
   return uint32_t(ptr);
 }
 
-}  // namespace blender
+}  // namespace blinder

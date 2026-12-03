@@ -37,7 +37,7 @@
 
 #include "data_transfer_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 void BKE_object_data_transfer_dttypes_to_cdmask(const int dtdata_types,
                                                 CustomData_MeshMasks *r_data_masks)
@@ -1896,4 +1896,4 @@ bool BKE_object_data_transfer_mesh(Depsgraph *depsgraph,
                                      reports);
 }
 
-}  // namespace blender
+}  // namespace blinder

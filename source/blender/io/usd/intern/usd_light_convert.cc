@@ -46,7 +46,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -486,4 +486,4 @@ void world_material_to_dome_light(const Scene *scene, WorldToDomeLight &res)
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

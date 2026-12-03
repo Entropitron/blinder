@@ -10,7 +10,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Operator type return flags: exec(), invoke() modal(), return values.
@@ -73,4 +73,4 @@ enum eOperator_Flag : short {
 };
 ENUM_OPERATORS(eOperator_Flag)
 
-}  // namespace blender
+}  // namespace blinder

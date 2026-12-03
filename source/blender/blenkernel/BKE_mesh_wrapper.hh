@@ -12,7 +12,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMEditMesh;
 struct CustomData_MeshMasks;
@@ -51,4 +51,4 @@ void BKE_mesh_wrapper_vert_coords_copy_with_mat4(const Mesh *mesh,
 Mesh *BKE_mesh_wrapper_ensure_subdivision(Mesh *mesh);
 const Mesh *BKE_mesh_wrapper_ensure_subdivision(const Mesh *mesh);
 
-}  // namespace blender
+}  // namespace blinder

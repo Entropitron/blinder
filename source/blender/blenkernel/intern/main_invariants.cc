@@ -17,7 +17,7 @@
 #include "WM_types.hh"
 #include <optional>
 
-namespace blender {
+namespace blinder {
 
 static void send_notifiers_after_node_tree_change(ID *id, bNodeTree *ntree)
 {
@@ -90,4 +90,4 @@ void BKE_main_ensure_invariants(Main &bmain, ID &modified_id)
   BKE_main_ensure_invariants(bmain, {{&modified_id}});
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -19,7 +19,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const char *imb_file_extensions_avif[] = {".avif", nullptr};
 
@@ -167,4 +167,4 @@ Vector<uint8_t> imb_save_buffer_avif(ImBuf *ibuf, ImBufFlags flags)
   return result;
 }
 
-};  // namespace blender
+};  // namespace blinder

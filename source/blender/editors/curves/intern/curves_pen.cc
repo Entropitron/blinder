@@ -37,7 +37,7 @@
 
 #include "UI_resources.hh"
 
-namespace blender::ed::curves {
+namespace blinder::ed::curves {
 
 namespace pen_tool {
 
@@ -1485,7 +1485,7 @@ void pen_tool_common_props(wmOperatorType *ot)
 
 wmKeyMap *ensure_keymap(wmKeyConfig *keyconf)
 {
-  using namespace blender::ed::curves::pen_tool;
+  using namespace blinder::ed::curves::pen_tool;
   static const EnumPropertyItem modal_items[] = {
       {int(PenModal::MoveHandle),
        "MOVE_HANDLE",
@@ -1549,4 +1549,4 @@ void ED_curves_pentool_modal_keymap(wmKeyConfig *keyconf)
   WM_modalkeymap_assign(keymap, "CURVES_OT_pen");
 }
 
-}  // namespace blender::ed::curves
+}  // namespace blinder::ed::curves

@@ -16,9 +16,9 @@
 
 #include "GPU_debug.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 void GPU_debug_group_begin(const char *name)
 {
@@ -223,4 +223,4 @@ void debug_validate_binding_image_format()
 }
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

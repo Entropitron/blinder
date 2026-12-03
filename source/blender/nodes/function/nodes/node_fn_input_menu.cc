@@ -10,7 +10,7 @@
 
 #include "BKE_node_runtime.hh"
 
-namespace blender::nodes::node_fn_input_menu_cc {
+namespace blinder::nodes::node_fn_input_menu_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -72,4 +72,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_fn_input_menu_cc
+}  // namespace blinder::nodes::node_fn_input_menu_cc

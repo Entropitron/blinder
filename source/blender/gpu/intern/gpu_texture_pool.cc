@@ -18,7 +18,7 @@
 
 #include "fmt/format.h"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 TexturePool &TexturePool::get()
 {
@@ -122,7 +122,7 @@ Texture *TexturePoolImpl::acquire_texture_impl(int3 extent,
 
   acquired_.add(handle);
   return handle.texture;
-}  // namespace blender::gpu
+}  // namespace blinder::gpu
 
 void TexturePoolImpl::release_texture(Texture *tex)
 {
@@ -164,4 +164,4 @@ void TexturePoolImpl::reset(bool force_free)
     }
   }
 }
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

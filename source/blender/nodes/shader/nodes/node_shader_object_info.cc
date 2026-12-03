@@ -10,7 +10,7 @@
 
 #include "DNA_material_types.h"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_shader_object_info_cc {
 
@@ -84,4 +84,4 @@ void register_node_type_sh_object_info()
   bke::node_register_type(ntype);
 }
 
-}  // namespace blender
+}  // namespace blinder

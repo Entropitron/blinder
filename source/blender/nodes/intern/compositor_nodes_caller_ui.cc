@@ -44,7 +44,7 @@
 #include "UI_interface_c.hh"
 #include "UI_interface_layout.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 namespace {
 
@@ -405,4 +405,4 @@ void draw_compositor_nodes_effect_ui(const bContext &C, PointerRNA *strip_ptr, u
 #endif
 }
 
-};  // namespace blender::nodes
+};  // namespace blinder::nodes

@@ -14,7 +14,7 @@
 
 #include "intern/builder/deg_builder_relations.h"
 
-namespace blender {
+namespace blinder {
 
 struct FCurve;
 
@@ -73,4 +73,4 @@ class DriverDescriptor {
 bool data_path_maybe_shared(const ID &id, StringRef data_path);
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

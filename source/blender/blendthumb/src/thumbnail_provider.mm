@@ -72,14 +72,14 @@
  * https://developer.apple.com/library/archive/documentation/UserExperience/Conceptual/Quicklook_Programming_Guide/Introduction/Introduction.html#//apple_ref/doc/uid/TP40005020-CH1-SW1
  */
 
-class FileDescriptorRAII : blender::NonCopyable, blender::NonMovable {
+class FileDescriptorRAII : blinder::NonCopyable, blinder::NonMovable {
  private:
   int src_fd = -1;
 
  public:
   explicit FileDescriptorRAII(const char *file_path)
   {
-    src_fd = blender::BLI_open(file_path, O_BINARY | O_RDONLY, 0);
+    src_fd = blinder::BLI_open(file_path, O_BINARY | O_RDONLY, 0);
   }
 
   ~FileDescriptorRAII()
@@ -120,21 +120,21 @@ static NSImage *generate_nsimage_for_file(const char *src_blend_path, NSError *e
     return nil;
   }
 
-  blender::FileReader *file_content = blender::BLI_filereader_new_file(src_file_fd.get());
+  blinder::FileReader *file_content = blinder::BLI_filereader_new_file(src_file_fd.get());
   if (file_content == nullptr) {
     error = create_nserror_from_string(@"Failed to read from blend");
     return nil;
   }
 
   /* Extract thumbnail from file. */
-  blender::Thumbnail thumb;
-  blender::eThumbStatus err = blendthumb_create_thumb_from_file(file_content, &thumb);
-  if (err != blender::BT_OK) {
+  blinder::Thumbnail thumb;
+  blinder::eThumbStatus err = blendthumb_create_thumb_from_file(file_content, &thumb);
+  if (err != blinder::BT_OK) {
     error = create_nserror_from_string(@"Failed to create thumbnail from file");
     return nil;
   }
 
-  std::optional<blender::Vector<uint8_t>> png_buf_opt = blendthumb_create_png_data_from_thumb(
+  std::optional<blinder::Vector<uint8_t>> png_buf_opt = blendthumb_create_png_data_from_thumb(
       &thumb);
   if (!png_buf_opt) {
     error = create_nserror_from_string(@"Failed to create png data from thumbnail");

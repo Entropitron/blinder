@@ -51,7 +51,7 @@
 #  include <unistd.h>
 #endif /* !WIN32 */
 
-namespace blender {
+namespace blinder {
 
 static const char _str_null[] = "(null)";
 #define STR_OR_FALLBACK(a) ((a) ? (a) : _str_null)
@@ -1314,4 +1314,4 @@ void BKE_tempdir_session_purge()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

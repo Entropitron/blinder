@@ -40,7 +40,7 @@
 #  endif
 #endif
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /* Indicates when the element was not computed. */
 #define OUT_OF_CONTEXT int(-1)
@@ -1434,4 +1434,4 @@ std::optional<Mesh *> mesh_merge_verts(const Mesh &mesh,
   return create_merged_mesh(mesh, vert_src_to_target, removed_verts_num, true, attribute_filter);
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

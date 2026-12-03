@@ -35,7 +35,7 @@
 #include "BKE_attribute_storage.hh"
 #include "BKE_geometry_set.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Object;
 struct Collection;
@@ -317,4 +317,4 @@ inline const AttributeStorage &Instances::attribute_storage() const
 /** \} */
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

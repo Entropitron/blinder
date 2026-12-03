@@ -12,7 +12,7 @@
 
 #include "BKE_curves.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 bke::CurvesGeometry fillet_curves_poly(const bke::CurvesGeometry &src_curves,
                                        const IndexMask &curve_selection,
@@ -27,4 +27,4 @@ bke::CurvesGeometry fillet_curves_bezier(const bke::CurvesGeometry &src_curves,
                                          bool limit_radius,
                                          const bke::AttributeFilter &attribute_filter);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

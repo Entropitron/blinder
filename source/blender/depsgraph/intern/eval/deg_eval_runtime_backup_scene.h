@@ -12,7 +12,7 @@
 
 #include "intern/eval/deg_eval_runtime_backup_sequencer.h"
 
-namespace blender {
+namespace blinder {
 
 struct Scene;
 
@@ -36,4 +36,4 @@ class SceneBackup {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

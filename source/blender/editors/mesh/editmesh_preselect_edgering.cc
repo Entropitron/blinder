@@ -23,7 +23,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Mesh Edge Ring Pre-Select
@@ -368,4 +368,4 @@ void EDBM_preselect_edgering_update_from_edge(EditMesh_PreSelEdgeRing *psel,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

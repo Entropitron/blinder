@@ -11,7 +11,7 @@
 #include "BLI_math_vector.hh"
 #include "BLI_radial_tiling.hh" /* Own include (forward declare). */
 
-namespace blender {
+namespace blinder {
 
 /* Define macro flags for code adaption. */
 #define ADAPT_TO_GEOMETRY_NODES
@@ -22,4 +22,4 @@ namespace blender {
 /* Undefine macro flags used for code adaption. */
 #undef ADAPT_TO_GEOMETRY_NODES
 
-}  // namespace blender
+}  // namespace blinder

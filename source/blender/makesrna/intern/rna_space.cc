@@ -47,7 +47,7 @@
 
 #include "RNA_enum_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_geometry_component_type_items[] = {
     {int(bke::GeometryComponent::Type::Mesh),
@@ -703,7 +703,7 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -784,7 +784,7 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 
 #  include "rna_screen_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Private Utilities
@@ -4170,7 +4170,7 @@ static ARegion *rna_SpaceProject_main_region_get(PointerRNA *ptr)
     return nullptr;
   }
 
-  const bScreen *screen = blender::id_cast<bScreen *>(ptr->owner_id);
+  const bScreen *screen = blinder::id_cast<bScreen *>(ptr->owner_id);
   const SpaceProject *space_project = static_cast<SpaceProject *>(ptr->data);
 
   return BKE_screen_find_region_in_space(
@@ -4196,11 +4196,11 @@ const EnumPropertyItem *rna_SpaceProject_active_section_itemf(bContext * /*C*/,
   return rna_region_active_panel_category_itemf(main_region, r_free);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem dt_uv_items[] = {
     {SI_UVDT_OUTLINE, "OUTLINE", 0, "Outline", "Display white edges with black outline"},
@@ -9896,6 +9896,6 @@ void RNA_def_space(BlenderRNA *brna)
   rna_def_space_project(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

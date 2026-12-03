@@ -16,7 +16,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_OCEANSIM
 
@@ -204,4 +204,4 @@ float BLI_ocean_spectrum_jonswap(const Ocean *oc, const float kx, const float kz
 
 #endif /* WITH_OCEANSIM */
 
-}  // namespace blender
+}  // namespace blinder

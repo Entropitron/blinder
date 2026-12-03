@@ -42,7 +42,7 @@
 
 #include "NOD_shader.h"
 
-namespace blender {
+namespace blinder {
 
 /** Free (or release) any data used by this world (does not free the world itself). */
 static void world_free_data(ID *id)
@@ -234,4 +234,4 @@ void BKE_world_eval(Depsgraph *depsgraph, World *world)
   world->last_update = DEG_get_update_count(depsgraph);
 }
 
-}  // namespace blender
+}  // namespace blinder

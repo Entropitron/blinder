@@ -12,7 +12,7 @@
 
 struct GSet;
 
-namespace blender {
+namespace blinder {
 
 struct wmMsgBus {
   GSet *messages_gset[WM_MSG_TYPE_NUM];
@@ -42,4 +42,4 @@ BLI_INLINE wmMsg *wm_msg_subscribe_value_msg_cast_mut(wmMsgSubscribeKey *key)
   return &(reinterpret_cast<wmMsgSubscribeKey_Generic *>(key))->msg;
 }
 
-}  // namespace blender
+}  // namespace blinder

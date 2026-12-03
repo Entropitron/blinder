@@ -41,7 +41,7 @@
 #include "MOD_grease_pencil_util.hh"
 #include "MOD_ui_common.hh"
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ModifierData *md)
 {
@@ -700,4 +700,4 @@ MutableSpan<GreasePencilTimeModifierSegment> GreasePencilTimeModifierData::segme
   return {this->segments_array, this->segments_num};
 }
 
-}  // namespace blender
+}  // namespace blinder

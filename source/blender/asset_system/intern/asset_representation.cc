@@ -25,7 +25,7 @@
 #include "AS_asset_representation.hh"
 #include "AS_remote_library.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 AssetRepresentation::AssetRepresentation(StringRef relative_asset_path,
                                          StringRef name,
@@ -347,4 +347,4 @@ AssetLibrary &AssetRepresentation::owner_asset_library() const
   return owner_asset_library_;
 }
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

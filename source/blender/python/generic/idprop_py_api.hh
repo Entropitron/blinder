@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 struct BPy_IDGroup_Iter;
 struct ID;
@@ -122,4 +122,4 @@ void IDProp_Init_Types();
 IDProperty *BPy_IDProperty_FromPyObject(
     IDProperty *prop_exist, const char *name, PyObject *ob, bool do_conversion, bool can_create);
 
-}  // namespace blender
+}  // namespace blinder

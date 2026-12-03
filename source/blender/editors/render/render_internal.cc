@@ -68,7 +68,7 @@
 
 #include "render_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Render Callbacks */
 static bool render_break(void *rjv);
@@ -1191,4 +1191,4 @@ void RENDER_OT_shutter_curve_preset(wmOperatorType *ot)
                                        BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
 }
 
-}  // namespace blender
+}  // namespace blinder

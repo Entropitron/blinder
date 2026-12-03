@@ -45,7 +45,7 @@
 #include "intern/node/deg_node_id.hh"
 #include "intern/node/deg_node_operation.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 namespace {
 
@@ -87,7 +87,7 @@ struct DepsgraphEvalState {
 
 void evaluate_node(const DepsgraphEvalState *state, OperationNode *operation_node)
 {
-  blender::Depsgraph *depsgraph = reinterpret_cast<blender::Depsgraph *>(state->graph);
+  blinder::Depsgraph *depsgraph = reinterpret_cast<blinder::Depsgraph *>(state->graph);
 
   /* Sanity checks. */
   BLI_assert_msg(!operation_node->is_noop(), "NOOP nodes should not actually be scheduled");
@@ -515,4 +515,4 @@ void deg_evaluate_on_refresh(Depsgraph *graph)
   graph->debug.end_graph_evaluation();
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

@@ -14,7 +14,7 @@
 #include "DNA_boid_types.h"
 #include "DNA_defs.h"
 
-namespace blender {
+namespace blinder {
 
 template<typename CoordT> struct KDTree;
 template<typename T, int Size> struct VecBase;
@@ -790,4 +790,4 @@ struct ParticleSystem {
   struct ParticleSystem *orig_psys = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

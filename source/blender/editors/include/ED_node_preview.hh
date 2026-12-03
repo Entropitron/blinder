@@ -16,7 +16,7 @@
 
 #include "DNA_material_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct ImBuf;
 struct SpaceNode;
@@ -67,4 +67,4 @@ NestedTreePreviews *get_nested_previews(const bContext &C, SpaceNode &snode);
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

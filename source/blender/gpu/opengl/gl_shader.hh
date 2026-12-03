@@ -23,7 +23,7 @@
 #include <functional>
 #include <mutex>
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /**
  * Shaders that uses specialization constants must keep track of the sources in order to rebuild
@@ -288,4 +288,4 @@ class GLLogParser : public GPULogParser {
   MEM_CXX_CLASS_ALLOC_FUNCS("GLLogParser");
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

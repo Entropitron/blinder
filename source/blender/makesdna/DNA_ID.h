@@ -19,7 +19,7 @@
 #include <cstring>
 #include <type_traits>
 
-namespace blender {
+namespace blinder {
 
 namespace bke::id {
 struct ID_Runtime;
@@ -1433,4 +1433,4 @@ template<typename Dst, typename Src> inline Dst id_cast(Src &&id)
 
 #endif
 
-}  // namespace blender
+}  // namespace blinder

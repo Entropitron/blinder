@@ -10,7 +10,7 @@
 
 #include "GPU_platform.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 const char *GLLogParser::parse_line(const char *source_combined,
                                     const char *log_line,
@@ -92,4 +92,4 @@ const char *GLLogParser::skip_severity_keyword(const char *log_line, GPULogItem 
   return skip_severity(log_line, log_item, "error", "warning", "note");
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

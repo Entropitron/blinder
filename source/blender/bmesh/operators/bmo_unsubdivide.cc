@@ -16,7 +16,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 void bmo_unsubdivide_exec(BMesh *bm, BMOperator *op)
 {
@@ -44,4 +44,4 @@ void bmo_unsubdivide_exec(BMesh *bm, BMOperator *op)
   BM_mesh_decimate_unsubdivide_ex(bm, iterations, true);
 }
 
-}  // namespace blender
+}  // namespace blinder

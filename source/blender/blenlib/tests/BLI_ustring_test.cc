@@ -14,7 +14,7 @@
 #include "BLI_ustring.hh"
 #include "BLI_vector.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(ustring, MapUString)
 {
@@ -247,4 +247,4 @@ TEST(ustring, ConcurrentSameNewString)
   }
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

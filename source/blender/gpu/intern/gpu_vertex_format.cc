@@ -24,7 +24,7 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 #define PACK_DEBUG 0
 
@@ -656,4 +656,4 @@ void GPU_vertformat_from_shader(GPUVertFormat *format, const gpu::Shader *shader
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

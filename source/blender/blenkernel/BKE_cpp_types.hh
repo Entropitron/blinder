@@ -8,11 +8,11 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /**
  * Register cpp types and their relations for later use.
  */
 void BKE_cpp_types_init();
 
-}  // namespace blender
+}  // namespace blinder

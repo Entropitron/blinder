@@ -11,7 +11,7 @@
 #include "gpu_backend.hh"
 #include "gpu_debug_private.hh"
 
-namespace blender {
+namespace blinder {
 
 void GPU_compute_dispatch(gpu::Shader *shader,
                           uint groups_x_len,
@@ -41,4 +41,4 @@ void GPU_compute_dispatch_indirect(gpu::Shader *shader,
   gpu_backend.compute_dispatch_indirect(indirect_buf);
 }
 
-}  // namespace blender
+}  // namespace blinder

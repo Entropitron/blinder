@@ -12,7 +12,7 @@
 #include <optional>
 #include <utility>
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct ID;
@@ -278,4 +278,4 @@ void BKE_material_eval(Depsgraph *depsgraph, Material *material);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

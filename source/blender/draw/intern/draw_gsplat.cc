@@ -26,7 +26,7 @@
 /* For drw_curves_get_attribute_sampler_name. */
 #include "draw_curves_private.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 void DRW_gsplat_init(DRWData *drw_data)
 {
@@ -252,4 +252,4 @@ gpu::Batch *gsplat_sub_pass_setup(PassSimple::Sub &sub_ps,
   return detail::draw_subpass_setup(sub_ps, ob_ref, res_handle, gpu_material);
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

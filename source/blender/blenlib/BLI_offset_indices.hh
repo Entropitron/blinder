@@ -16,7 +16,7 @@
 #include "BLI_index_range.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace offset_indices {
 
@@ -281,4 +281,4 @@ GroupedSpan<int> build_groups_from_indices(Span<int> indices,
 using offset_indices::GroupedSpan;
 using offset_indices::OffsetIndices;
 
-}  // namespace blender
+}  // namespace blinder

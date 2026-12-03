@@ -18,7 +18,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_structure.hh"
 
-namespace blender {
+namespace blinder {
 
 void BM_mesh_separate_faces(BMesh *bm, BMFaceFilterFunc filter_fn, void *user_data)
 {
@@ -107,4 +107,4 @@ void BM_mesh_separate_faces(BMesh *bm, BMFaceFilterFunc filter_fn, void *user_da
   MEM_delete(faces_array_all);
 }
 
-}  // namespace blender
+}  // namespace blinder

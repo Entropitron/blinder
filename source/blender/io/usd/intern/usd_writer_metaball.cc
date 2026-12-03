@@ -13,7 +13,7 @@
 
 #include "DNA_mesh_types.h"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 USDMetaballWriter::USDMetaballWriter(const USDExporterContext &ctx) : USDGenericMeshWriter(ctx) {}
 
@@ -53,4 +53,4 @@ bool USDMetaballWriter::is_basis_ball(Scene *scene, Object *ob) const
   return ob == basis_ob;
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

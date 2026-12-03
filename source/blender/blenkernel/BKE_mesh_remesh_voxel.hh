@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 struct ModifierData;
@@ -37,4 +37,4 @@ namespace bke {
 void mesh_remesh_reproject_attributes(const Mesh &src, Mesh &dst);
 }
 
-}  // namespace blender
+}  // namespace blinder

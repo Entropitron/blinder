@@ -21,7 +21,7 @@
 #include "ED_select_utils.hh"
 #include "ED_view3d.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct Curves;
@@ -591,4 +591,4 @@ extern const EnumPropertyItem rna_enum_set_handle_type_items[];
 /** \} */
 
 }  // namespace ed::curves
-}  // namespace blender
+}  // namespace blinder

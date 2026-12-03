@@ -43,7 +43,7 @@
 
 #include "BLO_core_bhead.hh"
 
-namespace blender {
+namespace blinder {
 
 class ImplicitSharingInfo;
 struct BlendFileReadReport;
@@ -746,4 +746,4 @@ void BLO_reportf_wrap(BlendFileReadReport *reports, eReportType type, const char
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

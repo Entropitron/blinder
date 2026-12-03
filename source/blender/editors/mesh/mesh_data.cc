@@ -46,7 +46,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name UV Layer API
@@ -234,7 +234,7 @@ static VArray<bool> get_corner_boolean_attribute(const Mesh &mesh, const StringR
 
 VArray<bool> ED_mesh_uv_map_pin_layer_get(const Mesh *mesh, const int uv_index)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   char buffer[MAX_CUSTOMDATA_LAYER_NAME];
   const char *uv_name = mesh->uv_map_names()[uv_index].c_str();
   return get_corner_boolean_attribute(*mesh, BKE_uv_map_pin_name_get(uv_name, buffer));
@@ -249,7 +249,7 @@ static bke::AttributeWriter<bool> ensure_corner_boolean_attribute(Mesh &mesh, co
 
 bke::AttributeWriter<bool> ED_mesh_uv_map_pin_layer_ensure(Mesh *mesh, const int uv_index)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   char buffer[MAX_CUSTOMDATA_LAYER_NAME];
   const char *uv_name = mesh->uv_map_names()[uv_index].c_str();
   return ensure_corner_boolean_attribute(*mesh, BKE_uv_map_pin_name_get(uv_name, buffer));
@@ -1123,4 +1123,4 @@ void ED_mesh_split_faces(Mesh *mesh)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

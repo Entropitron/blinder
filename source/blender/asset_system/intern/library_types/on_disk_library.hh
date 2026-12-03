@@ -10,7 +10,7 @@
 
 #include "AS_asset_library.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 class OnDiskAssetLibrary : public AssetLibrary {
  public:
@@ -26,4 +26,4 @@ class OnDiskAssetLibrary : public AssetLibrary {
   virtual bool is_enabled() const;
 };
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

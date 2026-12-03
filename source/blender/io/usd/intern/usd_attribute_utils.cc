@@ -15,7 +15,7 @@
 
 #include <optional>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 std::optional<pxr::SdfValueTypeName> convert_blender_type_to_usd(const bke::AttrType blender_type,
                                                                  bool use_color3f_type)
@@ -222,4 +222,4 @@ void copy_blender_attribute_to_primvar(const GVArray &attribute,
   }
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

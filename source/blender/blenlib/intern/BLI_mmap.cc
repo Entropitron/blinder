@@ -27,7 +27,7 @@
 #  include <io.h> /* For `_get_osfhandle`. */
 #endif
 
-namespace blender {
+namespace blinder {
 
 struct BLI_mmap_file {
   /* The address to which the file was mapped. */
@@ -504,4 +504,4 @@ void BLI_mmap_free(BLI_mmap_file *file)
   MEM_delete(file);
 }
 
-}  // namespace blender
+}  // namespace blinder

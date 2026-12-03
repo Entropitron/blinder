@@ -10,7 +10,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BLI_mempool;
 struct MemArena;
@@ -91,4 +91,4 @@ LinkNode *BLI_linklist_sort_r(LinkNode *list,
 #define BLI_linklist_append_alloca(list_pair, ptr) \
   BLI_linklist_append_nlink(list_pair, ptr, (LinkNode *)alloca(sizeof(LinkNode)))
 
-}  // namespace blender
+}  // namespace blinder

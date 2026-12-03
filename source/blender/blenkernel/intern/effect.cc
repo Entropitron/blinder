@@ -58,7 +58,7 @@
 
 #include "RE_texture.h"
 
-namespace blender {
+namespace blinder {
 
 EffectorWeights *BKE_effector_add_weights(Collection *collection)
 {
@@ -1420,4 +1420,4 @@ void BKE_sim_debug_data_clear_category(const char *category)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

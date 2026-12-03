@@ -19,7 +19,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 static Curve *curve_from_font_object(Object *object, Depsgraph *depsgraph)
 {
@@ -70,4 +70,4 @@ Curve *BKE_curve_new_from_object(Object *object, Depsgraph *depsgraph, bool appl
   return curve_from_curve_object(object, depsgraph, apply_modifiers);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -24,7 +24,7 @@
 
 /* ************************** registration **********************************/
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 void operatortypes_object()
 {
@@ -350,4 +350,4 @@ void keymap_object(wmKeyConfig *keyconf)
   object_transform_axis_target_modal_keymap(keyconf);
 }
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

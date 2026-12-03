@@ -25,7 +25,7 @@
 #include "bpy_rna.hh"
 #include "bpy_rna_text.hh" /* Declare #BPY_rna_region_as_string_method_def. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Data structures.
@@ -224,4 +224,4 @@ PyMethodDef BPY_rna_region_from_string_method_def = {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

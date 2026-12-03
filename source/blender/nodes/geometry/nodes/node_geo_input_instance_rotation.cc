@@ -8,7 +8,7 @@
 
 #include "BKE_instances.hh"
 
-namespace blender::nodes::node_geo_input_instance_rotation_cc {
+namespace blinder::nodes::node_geo_input_instance_rotation_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -59,4 +59,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_input_instance_rotation_cc
+}  // namespace blinder::nodes::node_geo_input_instance_rotation_cc

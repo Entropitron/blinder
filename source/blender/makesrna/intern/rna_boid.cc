@@ -19,7 +19,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_boidrule_type_items[] = {
     {eBoidRuleType_Goal,
@@ -94,7 +94,7 @@ static const EnumPropertyItem boidruleset_type_items[] = {
 };
 #endif
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -110,7 +110,7 @@ static const EnumPropertyItem boidruleset_type_items[] = {
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_Boids_reset(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
@@ -296,11 +296,11 @@ static void rna_BoidSettings_active_boid_state_index_set(PointerRNA *ptr, int va
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_boidrule_goal(BlenderRNA *brna)
 {
@@ -720,6 +720,6 @@ void RNA_def_boid(BlenderRNA *brna)
   rna_def_boid_settings(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

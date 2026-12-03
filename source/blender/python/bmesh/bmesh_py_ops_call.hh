@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 struct BPy_BMeshOpFunc {
   PyObject_HEAD /* Required Python macro. */
@@ -22,4 +22,4 @@ struct BPy_BMeshOpFunc {
  */
 [[nodiscard]] PyObject *BPy_BMO_call(BPy_BMeshOpFunc *self, PyObject *args, PyObject *kw);
 
-}  // namespace blender
+}  // namespace blinder

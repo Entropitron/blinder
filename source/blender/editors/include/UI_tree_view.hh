@@ -20,7 +20,7 @@
 
 #include "UI_abstract_view.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 
@@ -488,4 +488,4 @@ template<class ViewType> ViewType &TreeViewItemDropTarget::get_view() const
 }
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

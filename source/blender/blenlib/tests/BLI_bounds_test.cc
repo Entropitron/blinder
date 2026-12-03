@@ -9,7 +9,7 @@
 #include "BLI_array.hh"
 #include "BLI_bounds.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
 TEST(bounds, Empty)
 {
@@ -270,4 +270,4 @@ TEST(bounds, IntersectSegment3D)
   EXPECT_FALSE(int_bounds.intersects_segment(int3(4, 4, 4), int3(4, 4, 4)));
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

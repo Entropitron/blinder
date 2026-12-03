@@ -7,8 +7,8 @@
  */
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 bool WM_platform_support_perform_checks();
 
-}  // namespace blender
+}  // namespace blinder

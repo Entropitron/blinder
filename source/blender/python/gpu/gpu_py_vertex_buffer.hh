@@ -12,7 +12,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class VertBuf;
@@ -30,4 +30,4 @@ struct BPyGPUVertBuf {
 
 [[nodiscard]] PyObject *BPyGPUVertBuf_CreatePyObject(gpu::VertBuf *buf) ATTR_NONNULL(1);
 
-}  // namespace blender
+}  // namespace blinder

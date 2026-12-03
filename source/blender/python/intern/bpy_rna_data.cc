@@ -31,7 +31,7 @@
 #include "bpy_rna.hh"
 #include "bpy_rna_data.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BPy_DataContext {
   PyObject_HEAD /* Required Python macro. */
@@ -248,4 +248,4 @@ int BPY_rna_data_context_type_ready()
   return 0;
 }
 
-}  // namespace blender
+}  // namespace blinder

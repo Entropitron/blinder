@@ -16,7 +16,7 @@
 
 #include <cstring>
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 BoneColor::BoneColor()
 {
@@ -95,4 +95,4 @@ const BoneColor &ANIM_bonecolor_posebone_get(const bke::PChanBoneConst pchanbone
   return pchanbone.pchan->color.wrap();
 }
 
-};  // namespace blender::animrig
+};  // namespace blinder::animrig

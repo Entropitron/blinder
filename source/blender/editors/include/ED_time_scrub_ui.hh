@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct Scene;
@@ -59,4 +59,4 @@ void ED_time_scrub_frame_str_get(const Scene *scene,
                                  char *r_str,
                                  unsigned int str_maxncpy);
 
-}  // namespace blender
+}  // namespace blinder

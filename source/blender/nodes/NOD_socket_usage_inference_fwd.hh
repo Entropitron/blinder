@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender::nodes::socket_usage_inference {
+namespace blinder::nodes::socket_usage_inference {
 
 class SocketUsageParams;
 
@@ -17,4 +17,4 @@ struct SocketUsage {
   bool is_visible = true;
 };
 
-}  // namespace blender::nodes::socket_usage_inference
+}  // namespace blinder::nodes::socket_usage_inference

@@ -12,7 +12,7 @@
 
 #include "bmesh_class.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMPartialUpdate;
 
@@ -42,4 +42,4 @@ void BM_mesh_calc_tessellation_with_partial(BMesh *bm,
                                             MutableSpan<std::array<BMLoop *, 3>> looptris,
                                             const BMPartialUpdate *bmpinfo);
 
-}  // namespace blender
+}  // namespace blinder

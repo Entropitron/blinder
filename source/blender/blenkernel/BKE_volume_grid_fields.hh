@@ -16,7 +16,7 @@
 
 #  include "openvdb_fwd.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /**
  * A field context that allows computing a value per voxel. Each voxel is defined by a 3D integer
@@ -96,6 +96,6 @@ class IsTileFieldInput : public fn::FieldInput {
                                  ResourceScope &scope) const override;
 };
 
-}  // namespace blender::bke
+}  // namespace blinder::bke
 
 #endif

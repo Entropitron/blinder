@@ -11,7 +11,7 @@
 #include "BLI_memory_cache.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender::memory_cache {
+namespace blinder::memory_cache {
 
 /**
  * Call the given loader function if its result has not been cached yet. The cache key is a
@@ -35,4 +35,4 @@ inline std::shared_ptr<const T> get_loaded(const GenericKey &loader_key,
   return std::dynamic_pointer_cast<const T>(get_loaded_base(loader_key, file_paths, load_fn));
 }
 
-}  // namespace blender::memory_cache
+}  // namespace blinder::memory_cache

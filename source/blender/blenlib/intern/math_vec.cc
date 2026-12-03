@@ -10,7 +10,7 @@
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_mpq_types.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 template<>
 isect_result<float2> isect_seg_seg(const float2 &v1,
@@ -114,4 +114,4 @@ uint64_t hash_mpq_class(const mpq_class &value)
 
 #endif
 
-}  // namespace blender::math
+}  // namespace blinder::math

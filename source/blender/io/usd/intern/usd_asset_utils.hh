@@ -9,7 +9,7 @@
 
 #include <pxr/usd/usd/common.h>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 /**
  * Invoke the USD asset resolver to copy an asset.
@@ -157,4 +157,4 @@ std::string get_usd_source_path(ID *id);
  */
 std::string get_relative_path(const std::string &path, const std::string &anchor);
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

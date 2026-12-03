@@ -17,7 +17,7 @@
 #include "DNA_action_types.h"
 #include "DNA_armature_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct bArmature;
 struct Bone;
@@ -473,4 +473,4 @@ void ANIM_bonecoll_array_free(BoneCollection ***bcoll_array,
                               bool do_id_user);
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

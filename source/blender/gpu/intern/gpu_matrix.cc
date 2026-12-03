@@ -20,9 +20,9 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 constexpr static int MATRIX_STACK_DEPTH = 32;
 
@@ -750,4 +750,4 @@ void GPU_polygon_offset(float viewdist, float dist)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

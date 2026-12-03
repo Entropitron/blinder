@@ -26,7 +26,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 #define QUADRIC_FLT_TOT (sizeof(Quadric) / sizeof(double))
 
@@ -160,4 +160,4 @@ bool BLI_quadric_optimize(const Quadric *q, double v[3], const double epsilon)
   return false;
 }
 
-}  // namespace blender
+}  // namespace blinder

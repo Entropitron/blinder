@@ -39,7 +39,7 @@
 
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Container TransCustomData Creation
@@ -2771,4 +2771,4 @@ TransConvertTypeInfo TransConvertType_Mesh = {
     /*special_aftertrans_update*/ special_aftertrans_update__mesh,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

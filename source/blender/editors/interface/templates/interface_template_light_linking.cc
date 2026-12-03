@@ -36,7 +36,7 @@
 
 #include "ED_undo.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 namespace light_linking {
 
 namespace {
@@ -469,4 +469,4 @@ void template_light_linking_collection(Layout *layout,
   TreeViewBuilder::build_tree_view(*C, *tree_view, *layout);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

@@ -44,7 +44,7 @@
 
 #include "atomic_ops.h"
 
-namespace blender {
+namespace blinder {
 
 static void gpu_material_ramp_texture_build(GPUMaterial *mat);
 static void gpu_material_sky_texture_build(GPUMaterial *mat);
@@ -211,7 +211,7 @@ GPUMaterialFromNodeTreeResult GPU_material_from_nodetree(
 #if 0
   /* Dump localtree to a .dot file */
   std::cout << ">>>>>>>>>>>>>>>>>" << name << std::endl
-            << blender::bke::node_tree_to_dot(*localtree) << std::endl;
+            << blinder::bke::node_tree_to_dot(*localtree) << std::endl;
 #endif
 
   /* Only free after GPU_pass_shader_get where gpu::UniformBuf read data from the local
@@ -617,4 +617,4 @@ char *GPU_material_split_sub_function(GPUMaterial *material,
   return func_link->name;
 }
 
-}  // namespace blender
+}  // namespace blinder

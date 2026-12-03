@@ -30,7 +30,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Face Split Edge-Net
@@ -1756,4 +1756,4 @@ finally:
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

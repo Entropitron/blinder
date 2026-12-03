@@ -11,7 +11,7 @@
 #include "DNA_listBase.h"
 struct Depsgraph;
 struct SnapObjectContext;
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct PointerRNA;
@@ -239,4 +239,4 @@ tGPspoint *ED_gpencil_sbuffer_ensure(tGPspoint *buffer_array,
                                      int *buffer_used,
                                      bool clear);
 
-}  // namespace blender
+}  // namespace blinder

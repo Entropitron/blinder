@@ -45,7 +45,7 @@
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender {
+namespace blinder {
 
 extern "C" {
 #include "curve_fit_nd.h"
@@ -1373,4 +1373,4 @@ void CURVES_OT_draw(wmOperatorType *ot)
 }
 
 }  // namespace ed::curves
-}  // namespace blender
+}  // namespace blinder

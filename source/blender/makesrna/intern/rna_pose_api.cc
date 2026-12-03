@@ -37,7 +37,7 @@
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static float rna_PoseBone_do_envelope(ID *self, bPoseChannel *chan, const float vec[3])
 {
@@ -202,11 +202,11 @@ static void rna_Pose_backup_clear(ID *pose_owner)
   BKE_pose_backup_clear(pose_owner_ob);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_pose(StructRNA *srna)
 {
@@ -381,6 +381,6 @@ void RNA_api_pose_channel(StructRNA *srna)
       func, "offsets", false, "", "Apply roll and curve offsets from bone properties");
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

@@ -11,7 +11,7 @@
 
 #include <ostream>
 
-namespace blender::bits {
+namespace blinder::bits {
 
 void MutableBitSpan::set_all()
 {
@@ -102,4 +102,4 @@ std::ostream &operator<<(std::ostream &stream, const MutableBitSpan &span)
   return stream << BitSpan(span);
 }
 
-}  // namespace blender::bits
+}  // namespace blinder::bits

@@ -21,7 +21,7 @@
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 static bool interface_panel_has_socket(
     const bNodeTreeInterfacePanel &interface_panel,
@@ -184,4 +184,4 @@ void draw_interface_panel_content(
   }
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

@@ -14,7 +14,7 @@
 
 #include "BKE_node_socket_value.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 struct ClosureEagerEvalParams {
   struct InputItem {
@@ -41,4 +41,4 @@ struct ClosureEagerEvalParams {
 
 void evaluate_closure_eagerly(const Closure &closure, ClosureEagerEvalParams &params);
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

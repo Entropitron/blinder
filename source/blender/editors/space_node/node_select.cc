@@ -67,7 +67,7 @@
 
 #include "node_intern.hh" /* own include */
 
-namespace blender::ed::space_node {
+namespace blinder::ed::space_node {
 
 static bool is_event_over_node_or_socket(const bContext &C, const wmEvent &event);
 
@@ -1675,4 +1675,4 @@ void NODE_OT_find_node(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::space_node
+}  // namespace blinder::ed::space_node

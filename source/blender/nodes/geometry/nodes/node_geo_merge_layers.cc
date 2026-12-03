@@ -16,7 +16,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-namespace blender::nodes::node_geo_merge_layers_cc {
+namespace blinder::nodes::node_geo_merge_layers_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometryMergeLayers);
 
@@ -170,4 +170,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_merge_layers_cc
+}  // namespace blinder::nodes::node_geo_merge_layers_cc

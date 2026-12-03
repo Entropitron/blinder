@@ -41,7 +41,7 @@
 #  include "BPY_extern.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Prototypes
@@ -2400,4 +2400,4 @@ int text_find_identifier_start(const char *str, int i)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

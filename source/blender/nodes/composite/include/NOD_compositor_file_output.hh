@@ -17,7 +17,7 @@
 
 #include "NOD_socket_items.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 struct FileOutputItemsAccessor : public socket_items::SocketItemsAccessorDefaults {
   using ItemT = NodeCompositorFileOutputItem;
@@ -121,4 +121,4 @@ struct FileOutputItemsAccessor : public socket_items::SocketItemsAccessorDefault
   }
 };
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

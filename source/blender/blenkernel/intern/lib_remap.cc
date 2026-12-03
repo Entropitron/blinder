@@ -37,9 +37,9 @@
 
 #include "lib_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::bke::id;
+using namespace blinder::bke::id;
 
 static CLG_LogRef LOG = {"lib.remap"};
 
@@ -947,4 +947,4 @@ void BKE_libblock_relink_to_newid(Main *bmain, ID *id, const int remap_flag)
       bmain, relink_data.ids, ID_REMAP_TYPE_REMAP, relink_data.id_remapper, remap_flag_final);
 }
 
-}  // namespace blender
+}  // namespace blinder

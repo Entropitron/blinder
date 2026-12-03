@@ -10,7 +10,7 @@
 #include "BLI_stack.hh"
 #include "BLI_vector.hh"
 
-namespace blender::lazy_threading {
+namespace blinder::lazy_threading {
 
 /**
  * This uses a "raw" stack and vector so that it can be destructed after Blender checks for memory
@@ -53,4 +53,4 @@ ReceiverIsolation::~ReceiverIsolation()
   hint_receivers.pop();
 }
 
-}  // namespace blender::lazy_threading
+}  // namespace blinder::lazy_threading

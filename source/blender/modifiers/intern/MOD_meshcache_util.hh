@@ -10,7 +10,7 @@
 
 #include <cstdio>
 
-namespace blender {
+namespace blinder {
 
 /* `MOD_meshcache_mdd.cc` */
 
@@ -65,4 +65,4 @@ void MOD_meshcache_calc_range(
 
 #define FRAME_SNAP_EPS 0.0001f
 
-}  // namespace blender
+}  // namespace blinder

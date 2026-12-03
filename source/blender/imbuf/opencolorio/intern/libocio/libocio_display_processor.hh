@@ -8,7 +8,7 @@
 
 #include "../opencolorio.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class LibOCIOConfig;
 struct DisplayParameters;
@@ -23,4 +23,4 @@ OCIO_NAMESPACE::TransformRcPtr create_ocio_display_transform(
     StringRefNull look,
     StringRefNull from_colorspace);
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

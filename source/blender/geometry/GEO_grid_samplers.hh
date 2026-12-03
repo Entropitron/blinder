@@ -15,7 +15,7 @@
 #  include <openvdb/tools/Interpolation.h>
 #endif
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 #ifdef WITH_OPENVDB
 
@@ -448,4 +448,4 @@ using CubicBSplineSampler = grid_sampling::SamplerWithKernel<grid_sampling::Cubi
 
 #endif
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

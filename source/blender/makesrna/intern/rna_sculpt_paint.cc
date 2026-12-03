@@ -27,7 +27,7 @@
 
 #include "bmesh.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_particle_edit_hair_brush_items[] = {
     {PE_BRUSH_COMB, "COMB", 0, "Comb", "Comb hairs"},
@@ -100,7 +100,7 @@ const EnumPropertyItem rna_enum_symmetrize_direction_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 #  include "MEM_guardedalloc.h"
@@ -125,7 +125,7 @@ const EnumPropertyItem rna_enum_symmetrize_direction_items[] = {
 #    include "ED_paint.hh"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_particle_edit_disconnected_hair_brush_items[] = {
     {PE_BRUSH_COMB, "COMB", 0, "Comb", "Comb hairs"},
@@ -649,11 +649,11 @@ static std::optional<std::string> rna_UnifiedPaintSettings_path(const PointerRNA
   return std::nullopt;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_paint_curve(BlenderRNA *brna)
 {
@@ -2031,6 +2031,6 @@ void RNA_def_sculpt_paint(BlenderRNA *brna)
   RNA_define_animate_sdna(true);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

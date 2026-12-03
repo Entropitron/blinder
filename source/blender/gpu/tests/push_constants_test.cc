@@ -16,7 +16,7 @@
 
 #include "gpu_testing.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 struct CallData {
   StorageBuf *ssbo = nullptr;
   Vector<float> data;
@@ -218,4 +218,4 @@ static void test_push_constants_multiple_8192bytes()
 }
 GPU_TEST(push_constants_multiple_8192bytes)
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

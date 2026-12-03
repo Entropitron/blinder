@@ -65,7 +65,7 @@
 
 #include "uvedit_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 enum class UVDelimitMode : int {
   Seam = 1 << 0,
@@ -7535,4 +7535,4 @@ void UV_OT_custom_region_set(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -42,7 +42,7 @@
 #include "render_result.h"
 #include "render_types.h"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Free
@@ -1294,4 +1294,4 @@ bool RE_RenderPassIsColor(const RenderPass *render_pass)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

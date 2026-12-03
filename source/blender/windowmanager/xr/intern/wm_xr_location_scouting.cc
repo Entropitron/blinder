@@ -48,7 +48,7 @@
 
 #include "wm_xr_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Location Scouting Captures
@@ -503,7 +503,7 @@ static ui::Layout &wm_xr_viewfinder_ui_layout(ui::Block *block)
   const uiStyle *style = ui::style_get_dpi();
   const int viewfinder_width = style->widget.points * 50 * UI_SCALE_FAC;
 
-  using namespace blender;
+  using namespace blinder;
   return ui::block_layout(block,
                           ui::LayoutDirection::Vertical,
                           ui::LayoutType::Panel,
@@ -1126,4 +1126,4 @@ void wm_xr_viewfinder_draw(const bContext *C,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

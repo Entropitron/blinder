@@ -29,7 +29,7 @@
 
 #include "BKE_fcurve.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"anim.fmodifier"};
 
@@ -1613,4 +1613,4 @@ void fcurve_bake_modifiers(FCurve *fcu, int start, int end)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

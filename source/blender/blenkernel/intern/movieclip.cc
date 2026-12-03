@@ -68,7 +68,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"gpu.texture"};
 
@@ -1986,4 +1986,4 @@ void BKE_movieclip_free_gputexture(MovieClip *clip)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

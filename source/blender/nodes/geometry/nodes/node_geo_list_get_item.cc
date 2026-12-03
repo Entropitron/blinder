@@ -16,7 +16,7 @@
 #include "list_function_eval.hh"
 #include "node_geometry_util.hh"
 
-namespace blender::nodes::node_geo_list_get_item_cc {
+namespace blinder::nodes::node_geo_list_get_item_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometryListGetItem);
 
@@ -239,4 +239,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_list_get_item_cc
+}  // namespace blinder::nodes::node_geo_list_get_item_cc

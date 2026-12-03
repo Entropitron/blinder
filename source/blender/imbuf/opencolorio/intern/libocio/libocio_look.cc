@@ -6,7 +6,7 @@
 
 #include "../view_specific_look.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 LibOCIOLook::LibOCIOLook(const int index, const OCIO_NAMESPACE::ConstLookRcPtr &ocio_look)
     : ocio_look_(ocio_look)
@@ -25,4 +25,4 @@ LibOCIOLook::LibOCIOLook(const int index, const OCIO_NAMESPACE::ConstLookRcPtr &
   }
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

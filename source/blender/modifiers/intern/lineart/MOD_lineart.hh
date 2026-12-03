@@ -20,7 +20,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct LineartBoundingArea;
@@ -976,4 +976,4 @@ float MOD_lineart_chain_compute_length(LineartEdgeChain *ec);
 LineartCache *MOD_lineart_init_cache();
 void MOD_lineart_clear_cache(LineartCache **lc);
 
-}  // namespace blender
+}  // namespace blinder

@@ -14,7 +14,7 @@
 #include "DEG_depsgraph_build.hh"
 #include "DNA_object_types.h"
 
-namespace blender::io {
+namespace blinder::io {
 
 namespace {
 
@@ -345,4 +345,4 @@ TEST_F(AbstractHierarchyIteratorInvisibleTest, ExportInvisibleTest)
   EXPECT_EQ(0, iterator->particle_writers.size());
 }
 
-}  // namespace blender::io
+}  // namespace blinder::io

@@ -20,7 +20,7 @@
 #include "view3d_intern.hh"
 #include "view3d_navigate.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name View Dolly Operator
@@ -361,4 +361,4 @@ ViewOpsType ViewOpsType_dolly = {
     /*apply_fn*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

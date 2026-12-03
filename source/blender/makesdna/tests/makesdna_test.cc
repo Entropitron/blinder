@@ -11,7 +11,7 @@
 
 #include "dna/dna_test.h"
 
-namespace blender::dna {
+namespace blinder::dna {
 namespace {
 
 class SDNATest : public ::testing::Test {
@@ -178,4 +178,4 @@ TEST_F(SDNATest, struct_member_offset_by_name_without_alias)
             offsetof(StructWithEnumMembers, my_enum32));
 }
 
-}  // namespace blender::dna
+}  // namespace blinder::dna

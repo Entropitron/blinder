@@ -13,7 +13,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /* general defines for kernel functions */
 #define CM_RESOL 32
@@ -253,4 +253,4 @@ struct ColorManagedColorspaceSettings {
   char interop_id[/*MAX_COLORSPACE_NAME*/ 64] = "";
 };
 
-}  // namespace blender
+}  // namespace blinder

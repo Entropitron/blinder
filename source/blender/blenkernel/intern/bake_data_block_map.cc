@@ -15,7 +15,7 @@
 #include "DNA_ID.h"
 #include "DNA_modifier_types.h"
 
-namespace blender::bke::bake {
+namespace blinder::bke::bake {
 
 BakeDataBlockID::BakeDataBlockID(ID_Type type, std::string id_name, std::string lib_name)
     : type(type), id_name(std::move(id_name)), lib_name(std::move(lib_name))
@@ -48,4 +48,4 @@ uint64_t BakeDataBlockID::hash() const
   return get_default_hash(this->type, this->id_name, this->lib_name);
 }
 
-}  // namespace blender::bke::bake
+}  // namespace blinder::bke::bake

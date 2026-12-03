@@ -18,7 +18,7 @@
 
 #include "attribute_storage_access.hh"
 
-namespace blender::bke::curves {
+namespace blinder::bke::curves {
 
 static void tag_topology_changed(void *owner)
 {
@@ -469,4 +469,4 @@ const AttributeAccessorFunctions &get_attribute_accessor_functions()
   return fn;
 }
 
-}  // namespace blender::bke::curves
+}  // namespace blinder::bke::curves

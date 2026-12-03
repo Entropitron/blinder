@@ -10,7 +10,7 @@
 
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct bConstraint;
@@ -130,4 +130,4 @@ class BuilderStack {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

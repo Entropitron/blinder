@@ -18,7 +18,7 @@
 
 #include "DNA_customdata_types.h"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Batch;
@@ -83,4 +83,4 @@ class DrawCache : public bke::pbvh::DrawCache {
 DrawCache &ensure_draw_data(std::unique_ptr<bke::pbvh::DrawCache> &ptr);
 
 }  // namespace draw::pbvh
-}  // namespace blender
+}  // namespace blinder

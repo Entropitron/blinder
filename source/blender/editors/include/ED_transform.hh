@@ -11,7 +11,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ******************* Registration Function ********************** */
 
@@ -232,4 +232,4 @@ bool snap_sequencer_calc_drag_drop(Scene *scene,
 void snap_sequencer_draw_drag_drop(Scene *scene, ARegion *region, const float2 snap_point);
 
 }  // namespace ed::transform
-}  // namespace blender
+}  // namespace blinder

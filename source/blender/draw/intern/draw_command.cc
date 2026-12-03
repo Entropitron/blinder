@@ -19,7 +19,7 @@
 #include <bitset>
 #include <sstream>
 
-namespace blender::draw::command {
+namespace blinder::draw::command {
 
 static gpu::Batch *procedural_batch_get(GPUPrimType primitive)
 {
@@ -884,4 +884,4 @@ void DrawMultiBuf::bind(RecordingState & /*state*/)
 
 /** \} */
 
-};  // namespace blender::draw::command
+};  // namespace blinder::draw::command

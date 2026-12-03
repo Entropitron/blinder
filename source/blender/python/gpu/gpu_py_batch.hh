@@ -12,7 +12,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class Batch;
@@ -36,4 +36,4 @@ struct BPyGPUBatch {
 
 [[nodiscard]] PyObject *BPyGPUBatch_CreatePyObject(gpu::Batch *batch) ATTR_NONNULL(1);
 
-}  // namespace blender
+}  // namespace blinder

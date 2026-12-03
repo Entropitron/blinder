@@ -45,7 +45,7 @@
 
 #include "screen_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ScreenshotData {
   /* Ownership transferred to ImBuf in exec function. */
@@ -280,4 +280,4 @@ void SCREEN_OT_screenshot_area(wmOperatorType *ot)
   ot->flag = OPTYPE_DEPENDS_ON_CURSOR;
 }
 
-}  // namespace blender
+}  // namespace blinder

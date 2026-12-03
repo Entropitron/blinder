@@ -46,7 +46,7 @@
 #include "wm_gizmo_intern.hh"
 #include "wm_gizmo_wmapi.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Store all gizmo-maps here. Anyone who wants to register a gizmo for a certain
@@ -1488,4 +1488,4 @@ void WM_reinit_gizmomap_all(Main *bmain)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

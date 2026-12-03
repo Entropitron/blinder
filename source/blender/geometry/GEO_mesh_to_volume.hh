@@ -19,7 +19,7 @@
 
 #include "BKE_volume_grid_fwd.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Volume;
@@ -73,4 +73,4 @@ bke::VolumeGrid<float> mesh_to_sdf_grid(Span<float3> positions,
 
 #endif
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

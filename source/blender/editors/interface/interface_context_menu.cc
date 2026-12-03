@@ -53,7 +53,7 @@
  * re-reference keymap items once added: #42944 */
 #define USE_KEYMAP_ADD_HACK
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Button Context Menu
@@ -1033,7 +1033,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
   else if (button_opens_link(but)) {
     std::string link = button_get_link(but, C);
     layout.button(
-        IFACE_("Copy Link"), ICON_COPYDOWN, [link = std::move(link)](blender::bContext & /*C*/) {
+        IFACE_("Copy Link"), ICON_COPYDOWN, [link = std::move(link)](blinder::bContext & /*C*/) {
           WM_clipboard_text_set(link.c_str(), false);
         });
     layout.separator();
@@ -1446,4 +1446,4 @@ int popup_context_menu_for_panel(bContext *C, ARegion *region, Panel *panel)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

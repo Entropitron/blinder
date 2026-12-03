@@ -49,7 +49,7 @@
 #    include "BPY_extern.hh"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Gizmo API
@@ -967,11 +967,11 @@ static void rna_GizmoGroup_gizmos_begin(CollectionPropertyIterator *iter, Pointe
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 #else /* RNA_RUNTIME */
 
-namespace blender {
+namespace blinder {
 
 /* GizmoGroup.gizmos */
 static void rna_def_gizmos(BlenderRNA *brna, PropertyRNA *cprop)
@@ -1549,6 +1549,6 @@ void RNA_def_wm_gizmo(BlenderRNA *brna)
   rna_def_gizmogroup(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* RNA_RUNTIME */

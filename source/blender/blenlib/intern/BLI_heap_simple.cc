@@ -22,7 +22,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 #define HEAP_PARENT(i) (((i) - 1) >> 1)
 
@@ -219,4 +219,4 @@ void *BLI_heapsimple_pop_min(HeapSimple *heap)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

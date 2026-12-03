@@ -10,7 +10,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /** Used in `readfile.cc` and `editfont.cc`. */
 #define MAXTEXTBOX 256
@@ -268,4 +268,4 @@ ENUM_OPERATORS(eCharInfoFlag)
 /* indicates point has been seen during surface duplication */
 #define SURF_SEEN (1 << 2)
 
-}  // namespace blender
+}  // namespace blinder

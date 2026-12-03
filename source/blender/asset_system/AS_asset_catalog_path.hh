@@ -13,7 +13,7 @@
 
 #include <string>
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 /**
  * Location of an Asset Catalog in the catalog tree, denoted by slash-separated path components.
@@ -128,4 +128,4 @@ class AssetCatalogPath {
 /** Output the path as string. */
 std::ostream &operator<<(std::ostream &stream, const AssetCatalogPath &path_to_append);
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

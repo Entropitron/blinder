@@ -31,28 +31,28 @@
 
 #include "RE_engine.h"
 
-using blender::Object;
+using blinder::Object;
 
 CCL_NAMESPACE_BEGIN
 
 /* Utilities */
 
-bool BlenderSync::BKE_object_is_modified(blender::Object &b_ob)
+bool BlenderSync::BKE_object_is_modified(blinder::Object &b_ob)
 {
   /* test if we can instance or if the object is modified */
-  if (b_ob.type == blender::OB_MBALL) {
+  if (b_ob.type == blinder::OB_MBALL) {
     /* Multi-user and dupli meta-balls are fused, can't instance. */
     return true;
   }
-  const int settings = preview ? blender::eModifierMode_Realtime : blender::eModifierMode_Render;
-  if ((blender::BKE_object_is_modified(b_scene, &b_ob) & settings) != 0) {
+  const int settings = preview ? blinder::eModifierMode_Realtime : blinder::eModifierMode_Render;
+  if ((blinder::BKE_object_is_modified(b_scene, &b_ob) & settings) != 0) {
     /* modifiers */
     return true;
   }
 
   /* Object level material links. Note the geometry material slot array may not match
    * the object matbits array, so we need to guard against out of bounds. */
-  for (const int i : blender::IndexRange(BKE_object_material_count_eval(&b_ob))) {
+  for (const int i : blinder::IndexRange(BKE_object_material_count_eval(&b_ob))) {
     if (i < b_ob.totcol && b_ob.matbits && b_ob.matbits[i] != 0) {
       return true;
     }
@@ -63,48 +63,48 @@ bool BlenderSync::BKE_object_is_modified(blender::Object &b_ob)
 
 bool BlenderSync::object_is_geometry(BObjectInfo &b_ob_info)
 {
-  blender::ID *b_ob_data = b_ob_info.object_data;
+  blinder::ID *b_ob_data = b_ob_info.object_data;
 
   if (!b_ob_data) {
     return false;
   }
 
-  const blender::ObjectType type = b_ob_info.iter_object->type;
+  const blinder::ObjectType type = b_ob_info.iter_object->type;
 
-  if (type == blender::OB_VOLUME || type == blender::OB_CURVES || type == blender::OB_POINTCLOUD ||
-      type == blender::OB_LAMP)
+  if (type == blinder::OB_VOLUME || type == blinder::OB_CURVES || type == blinder::OB_POINTCLOUD ||
+      type == blinder::OB_LAMP)
   {
     /* Will be exported as geometry. */
     return true;
   }
 
-  return b_ob_data->id_type() == blender::ID_ME;
+  return b_ob_data->id_type() == blinder::ID_ME;
 }
 
-bool BlenderSync::object_can_have_geometry(blender::Object &b_ob)
+bool BlenderSync::object_can_have_geometry(blinder::Object &b_ob)
 {
-  using namespace blender;
+  using namespace blinder;
 
   /* Empties can generate geometry with geometry nodes modifiers. */
   return OB_TYPE_IS_GEOMETRY(b_ob.type) || b_ob.type == OB_EMPTY;
 }
 
-bool BlenderSync::object_is_light(blender::Object &b_ob)
+bool BlenderSync::object_is_light(blinder::Object &b_ob)
 {
-  blender::ID *b_ob_data = object_get_data(b_ob, true);
+  blinder::ID *b_ob_data = object_get_data(b_ob, true);
 
-  return (b_ob_data && b_ob_data->id_type() == blender::ID_LA);
+  return (b_ob_data && b_ob_data->id_type() == blinder::ID_LA);
 }
 
-bool BlenderSync::object_is_camera(blender::Object &b_ob)
+bool BlenderSync::object_is_camera(blinder::Object &b_ob)
 {
-  blender::ID *b_ob_data = object_get_data(b_ob, true);
+  blinder::ID *b_ob_data = object_get_data(b_ob, true);
 
-  return (b_ob_data && b_ob_data->id_type() == blender::ID_CA);
+  return (b_ob_data && b_ob_data->id_type() == blinder::ID_CA);
 }
 
-void BlenderSync::sync_object_motion_init(blender::Object &b_parent,
-                                          blender::Object &b_ob,
+void BlenderSync::sync_object_motion_init(blinder::Object &b_parent,
+                                          blinder::Object &b_ob,
                                           Object *object)
 {
   /* Initialize motion blur for object, detecting if it's enabled and creating motion
@@ -149,9 +149,9 @@ void BlenderSync::sync_object_motion_init(blender::Object &b_parent,
   }
 }
 
-Object *BlenderSync::sync_object(blender::ViewLayer &b_view_layer,
-                                 blender::Object &b_ob,
-                                 blender::DEGObjectIterData &b_deg_iter_data,
+Object *BlenderSync::sync_object(blinder::ViewLayer &b_view_layer,
+                                 blinder::Object &b_ob,
+                                 blinder::DEGObjectIterData &b_deg_iter_data,
                                  const float motion_time,
                                  bool use_particle_hair,
                                  bool show_lights,
@@ -159,8 +159,8 @@ Object *BlenderSync::sync_object(blender::ViewLayer &b_view_layer,
                                  TaskPool *geom_task_pool)
 {
   const bool is_instance = b_deg_iter_data.dupli_object_current;
-  blender::Object *b_parent = is_instance ? b_deg_iter_data.dupli_parent : &b_ob;
-  blender::Object *b_real_object = is_instance ? b_deg_iter_data.dupli_object_current->ob : &b_ob;
+  blinder::Object *b_parent = is_instance ? b_deg_iter_data.dupli_parent : &b_ob;
+  blinder::Object *b_real_object = is_instance ? b_deg_iter_data.dupli_object_current->ob : &b_ob;
   const bool use_adaptive_subdiv = object_subdivision_type(
                                        *b_real_object, preview, use_adaptive_subdivision) !=
                                    Mesh::SUBDIVISION_NONE;
@@ -194,12 +194,12 @@ Object *BlenderSync::sync_object(blender::ViewLayer &b_view_layer,
   }
 
   /* Visibility flags for both parent and child. */
-  blender::PointerRNA b_ob_rna_ptr = RNA_id_pointer_create(&b_ob.id);
-  blender::PointerRNA cobject = RNA_pointer_get(&b_ob_rna_ptr, "cycles");
+  blinder::PointerRNA b_ob_rna_ptr = RNA_id_pointer_create(&b_ob.id);
+  blinder::PointerRNA cobject = RNA_pointer_get(&b_ob_rna_ptr, "cycles");
   /* Note base_parent is null for objects from the background scene. */
-  const blender::Base *base_parent = BKE_view_layer_base_find(&b_view_layer, b_parent);
-  const bool use_holdout = (base_parent && (base_parent->flag & blender::BASE_HOLDOUT) != 0) ||
-                           ((b_parent->visibility_flag & blender::OB_HOLDOUT) != 0);
+  const blinder::Base *base_parent = BKE_view_layer_base_find(&b_view_layer, b_parent);
+  const bool use_holdout = (base_parent && (base_parent->flag & blinder::BASE_HOLDOUT) != 0) ||
+                           ((b_parent->visibility_flag & blinder::OB_HOLDOUT) != 0);
   PathRayVisibility visibility = object_ray_visibility(b_ob);
 
   if (b_parent != &b_ob) {
@@ -215,7 +215,7 @@ Object *BlenderSync::sync_object(blender::ViewLayer &b_view_layer,
 
   /* Clear camera visibility for indirect only objects. */
   const bool use_indirect_only = !use_holdout && base_parent &&
-                                 ((base_parent->flag & blender::BASE_INDIRECT_ONLY) != 0);
+                                 ((base_parent->flag & blinder::BASE_INDIRECT_ONLY) != 0);
   if (use_indirect_only) {
     visibility &= ~PATH_RAY_VISIBILITY_CAMERA;
   }
@@ -274,8 +274,8 @@ Object *BlenderSync::sync_object(blender::ViewLayer &b_view_layer,
 
   object->set_visibility(visibility);
 
-  object->set_is_shadow_catcher((b_ob.visibility_flag & blender::OB_SHADOW_CATCHER) != 0 ||
-                                (b_parent->visibility_flag & blender::OB_SHADOW_CATCHER) != 0);
+  object->set_is_shadow_catcher((b_ob.visibility_flag & blinder::OB_SHADOW_CATCHER) != 0 ||
+                                (b_parent->visibility_flag & blinder::OB_SHADOW_CATCHER) != 0);
 
   object->set_shadow_terminator_shading_offset(b_ob.shadow_terminator_shading_offset);
 
@@ -283,8 +283,8 @@ Object *BlenderSync::sync_object(blender::ViewLayer &b_view_layer,
 
   float ao_distance = get_float(cobject, "ao_distance");
   if (ao_distance == 0.0f && b_parent != &b_ob) {
-    blender::PointerRNA b_parent_rna_ptr = RNA_id_pointer_create(&b_parent->id);
-    blender::PointerRNA cparent = RNA_pointer_get(&b_parent_rna_ptr, "cycles");
+    blinder::PointerRNA b_parent_rna_ptr = RNA_id_pointer_create(&b_parent->id);
+    blinder::PointerRNA cparent = RNA_pointer_get(&b_parent_rna_ptr, "cycles");
     ao_distance = get_float(cparent, "ao_distance");
   }
   object->set_ao_distance(ao_distance);
@@ -298,7 +298,7 @@ Object *BlenderSync::sync_object(blender::ViewLayer &b_view_layer,
   object->set_is_bake_target(b_ob_info.real_object == b_bake_target);
 
   /* sync the asset name for Cryptomatte */
-  blender::Object *parent = b_ob.parent;
+  blinder::Object *parent = b_ob.parent;
   ustring parent_name;
   if (parent) {
     while (parent->parent) {
@@ -366,13 +366,13 @@ Object *BlenderSync::sync_object(blender::ViewLayer &b_view_layer,
   return object;
 }
 
-static float4 lookup_instance_property(blender::Object &ob,
-                                       blender::DEGObjectIterData &b_deg_iter_data,
+static float4 lookup_instance_property(blinder::Object &ob,
+                                       blinder::DEGObjectIterData &b_deg_iter_data,
                                        const string &name,
                                        bool use_instancer)
 {
-  blender::DupliObject *dupli = nullptr;
-  blender::Object *dupli_parent = nullptr;
+  blinder::DupliObject *dupli = nullptr;
+  blinder::Object *dupli_parent = nullptr;
 
   /* If requesting instance data, check the parent particle system and object. */
   if (use_instancer && b_deg_iter_data.dupli_object_current) {
@@ -386,8 +386,8 @@ static float4 lookup_instance_property(blender::Object &ob,
   return value;
 }
 
-bool BlenderSync::sync_object_attributes(blender::Object &b_ob,
-                                         blender::DEGObjectIterData &b_deg_iter_data,
+bool BlenderSync::sync_object_attributes(blinder::Object &b_ob,
+                                         blinder::DEGObjectIterData &b_deg_iter_data,
                                          Object *object)
 {
   /* Find which attributes are needed. */
@@ -411,8 +411,8 @@ bool BlenderSync::sync_object_attributes(blender::Object &b_ob,
     std::string real_name;
     const int type = blender_attribute_name_split_type(name, &real_name);
 
-    if (type == blender::SHD_ATTRIBUTE_OBJECT || type == blender::SHD_ATTRIBUTE_INSTANCER) {
-      const bool use_instancer = (type == blender::SHD_ATTRIBUTE_INSTANCER);
+    if (type == blinder::SHD_ATTRIBUTE_OBJECT || type == blinder::SHD_ATTRIBUTE_INSTANCER) {
+      const bool use_instancer = (type == blinder::SHD_ATTRIBUTE_INSTANCER);
       float4 value = lookup_instance_property(b_ob, b_deg_iter_data, real_name, use_instancer);
 
       /* Try finding the existing attribute value. */
@@ -449,9 +449,9 @@ bool BlenderSync::sync_object_attributes(blender::Object &b_ob,
 
 /* Object Loop */
 
-void BlenderSync::sync_objects(blender::Depsgraph &b_depsgraph,
-                               blender::bScreen *b_screen,
-                               blender::View3D *b_v3d,
+void BlenderSync::sync_objects(blinder::Depsgraph &b_depsgraph,
+                               blinder::bScreen *b_screen,
+                               blinder::View3D *b_v3d,
                                const float motion_time)
 {
   /* Task pool for multithreaded geometry sync. */
@@ -486,23 +486,23 @@ void BlenderSync::sync_objects(blender::Depsgraph &b_depsgraph,
   const bool show_lights =
       BlenderViewportParameters(b_screen, b_v3d, use_developer_ui).use_scene_lights;
 
-  blender::ViewLayer &b_view_layer = *DEG_get_evaluated_view_layer(&b_depsgraph);
+  blinder::ViewLayer &b_view_layer = *DEG_get_evaluated_view_layer(&b_depsgraph);
 
   BKE_view_layer_synced_ensure(*b_data, b_scene, &b_view_layer);
 
-  blender::DEGObjectIterSettings deg_iter_settings{};
+  blinder::DEGObjectIterSettings deg_iter_settings{};
   deg_iter_settings.depsgraph = &b_depsgraph;
   deg_iter_settings.flags = DEG_OBJECT_ITER_FOR_RENDER_ENGINE_FLAGS;
-  blender::DEGObjectIterData deg_iter_data{};
+  blinder::DEGObjectIterData deg_iter_data{};
   deg_iter_data.settings = &deg_iter_settings;
   deg_iter_data.graph = deg_iter_settings.depsgraph;
   deg_iter_data.flag = deg_iter_settings.flags;
 
-  ITER_BEGIN (blender::DEG_iterator_objects_begin,
-              blender::DEG_iterator_objects_next,
-              blender::DEG_iterator_objects_end,
+  ITER_BEGIN (blinder::DEG_iterator_objects_begin,
+              blinder::DEG_iterator_objects_next,
+              blinder::DEG_iterator_objects_end,
               &deg_iter_data,
-              blender::Object *,
+              blinder::Object *,
               b_ob)
   {
     /* Viewport visibility. */
@@ -519,11 +519,11 @@ void BlenderSync::sync_objects(blender::Depsgraph &b_depsgraph,
     /* Ensure the object geom supporting the hair is processed before adding
      * the hair processing task to the task pool, calling .to_mesh() on the
      * same object in parallel does not work. */
-    const bool sync_hair = (ob_visibility & blender::OB_VISIBLE_PARTICLES) != 0 &&
+    const bool sync_hair = (ob_visibility & blinder::OB_VISIBLE_PARTICLES) != 0 &&
                            object_has_particle_hair(b_ob);
 
     /* Object itself. */
-    if ((ob_visibility & blender::OB_VISIBLE_SELF) != 0) {
+    if ((ob_visibility & blinder::OB_VISIBLE_SELF) != 0) {
       sync_object(b_view_layer,
                   *b_ob,
                   deg_iter_data,
@@ -575,16 +575,16 @@ void BlenderSync::sync_objects(blender::Depsgraph &b_depsgraph,
   }
 }
 
-void BlenderSync::sync_objects_and_motion(blender::RenderData &b_render,
-                                          blender::Depsgraph &b_depsgraph,
-                                          blender::bScreen *b_screen,
-                                          blender::View3D *b_v3d,
-                                          blender::RegionView3D *b_rv3d,
+void BlenderSync::sync_objects_and_motion(blinder::RenderData &b_render,
+                                          blinder::Depsgraph &b_depsgraph,
+                                          blinder::bScreen *b_screen,
+                                          blinder::View3D *b_v3d,
+                                          blinder::RegionView3D *b_rv3d,
                                           const int width,
                                           const int height)
 {
   /* get camera object here to deal with camera switch */
-  blender::Object *b_cam = get_camera_object(b_v3d, b_rv3d);
+  blinder::Object *b_cam = get_camera_object(b_v3d, b_rv3d);
 
   const int frame_center = b_scene->r.cfra;
   const float subframe_center = b_scene->r.subframe;

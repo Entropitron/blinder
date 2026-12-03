@@ -9,7 +9,7 @@
 
 #include "GEO_xpbd_constraint_coloring.hh"
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 ConstraintColoring color_constraints__unary(const Span<int> affected_points,
                                             LinearAllocator<> &memory);
@@ -22,4 +22,4 @@ ConstraintColoring color_constraints__n_ary(const GroupedSpan<int> affected_poin
 
 ConstraintColoring color_constraints__all_independent(const int constraints_num);
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

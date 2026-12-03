@@ -47,7 +47,7 @@
 
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 
-namespace blender {
+namespace blinder {
 void ANIM_anim_channels_select_set(bAnimContext *ac, eAnimChannels_SetFlag sel) {
 }
 
@@ -417,4 +417,4 @@ const EnumPropertyItem prop_driver_create_mapping_types[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder

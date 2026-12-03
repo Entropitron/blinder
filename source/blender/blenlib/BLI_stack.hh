@@ -31,7 +31,7 @@
 #include "BLI_memory_utils.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace detail {
 /**
@@ -79,7 +79,7 @@ class Stack {
   using size_type = int64_t;
 
  private:
-  using Chunk = ::blender::detail::StackChunk<T>;
+  using Chunk = ::blinder::detail::StackChunk<T>;
 
   /**
    * Points to one element after top-most value in the stack.
@@ -414,4 +414,4 @@ class Stack {
 template<typename T, int64_t InlineBufferCapacity = default_inline_buffer_capacity(sizeof(T))>
 using RawStack = Stack<T, InlineBufferCapacity, RawAllocator>;
 
-}  // namespace blender
+}  // namespace blinder

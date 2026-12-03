@@ -20,7 +20,7 @@
 
 #include "DNA_particle_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct ParticleKey;
 struct ParticleSettings;
@@ -730,4 +730,4 @@ void BKE_particle_system_blend_read_after_liblink(struct BlendLibReader *reader,
                                                   struct ID *id,
                                                   ListBaseT<ParticleSystem> *particles);
 
-}  // namespace blender
+}  // namespace blinder

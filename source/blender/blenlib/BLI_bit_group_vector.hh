@@ -11,7 +11,7 @@
 #include "BLI_bit_span_ops.hh"
 #include "BLI_bit_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace bits {
 
@@ -163,4 +163,4 @@ class BitGroupVector {
 
 using bits::BitGroupVector;
 
-}  // namespace blender
+}  // namespace blinder

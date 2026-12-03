@@ -31,7 +31,7 @@
 
 #include "python_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 extern bool pyrna_id_FromPyObject(PyObject *obj, ID **id);
 extern PyObject *pyrna_id_CreatePyObject(ID *id);
@@ -2828,4 +2828,4 @@ PyObject *BPyInit_idprop()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

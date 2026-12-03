@@ -18,7 +18,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 namespace math {
 
@@ -746,4 +746,4 @@ void BLI_ewa_filter(const int width,
   result[3] = use_alpha ? result[3] * d : 1.0f;
 }
 
-}  // namespace blender
+}  // namespace blinder

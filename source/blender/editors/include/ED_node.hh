@@ -25,7 +25,7 @@
 
 #include "UI_interface_layout.hh"
 
-namespace blender {
+namespace blinder {
 
 struct SpaceNode;
 struct ARegion;
@@ -180,4 +180,4 @@ bNode *find_common_parent_node(Span<bNode *> nodes);
 
 }  // namespace ed::space_node
 
-}  // namespace blender
+}  // namespace blinder

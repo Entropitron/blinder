@@ -19,7 +19,7 @@
 #include "DNA_listBase.h"
 #include "DNA_userdef_enums.h"
 
-namespace blender {
+namespace blinder {
 
 /* Structs */
 
@@ -579,4 +579,4 @@ Set<Object *> *BKE_scene_objects_as_set(Scene *scene, Set<Object *> *objects_set
 
 #define FOREACH_SCENE_OBJECT_END ITER_END
 
-}  // namespace blender
+}  // namespace blinder

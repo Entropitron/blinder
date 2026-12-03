@@ -26,7 +26,7 @@
 
 #include "transform_mode.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Transform (Shear) Element
@@ -380,4 +380,4 @@ TransModeInfo TransMode_shear = {
     /*status_fn*/ shear_status,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

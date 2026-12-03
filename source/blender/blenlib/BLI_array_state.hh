@@ -14,7 +14,7 @@
 #include "BLI_implicit_sharing_ptr.hh"
 #include "BLI_virtual_array.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Remembers the values in an array and allows checking if another array in the future has exactly
@@ -86,4 +86,4 @@ template<typename T> class ArrayState {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

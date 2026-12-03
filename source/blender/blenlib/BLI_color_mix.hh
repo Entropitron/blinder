@@ -18,7 +18,7 @@
 
 #include <type_traits>
 
-namespace blender::color {
+namespace blinder::color {
 
 struct ByteTraits {
   using ValueType = uchar;
@@ -1061,4 +1061,4 @@ BLI_INLINE Color BLI_mix_colors(const IMB_BlendMode tool,
 }
 /** \} */
 
-}  // namespace blender::color
+}  // namespace blinder::color

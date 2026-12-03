@@ -9,11 +9,11 @@
  * \brief General operations for speakers.
  */
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct Speaker;
 
 struct Speaker *BKE_speaker_add(struct Main *bmain, const char *name);
 
-}  // namespace blender
+}  // namespace blinder

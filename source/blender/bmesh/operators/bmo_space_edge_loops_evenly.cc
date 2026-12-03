@@ -26,7 +26,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /** Used as a threshold to decide if all vertices are at the same position. */
 constexpr float DUPLICATE_POSITION_THRESHOLD = 1e-6f;
@@ -325,4 +325,4 @@ void bmo_space_edge_loops_evenly_exec(BMesh *bm, BMOperator *op)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

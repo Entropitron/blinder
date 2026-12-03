@@ -24,7 +24,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Python Module
@@ -97,4 +97,4 @@ PyObject *BPY_operator_module()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -11,7 +11,7 @@
 
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct BVHTree;
 struct Collection;
@@ -176,4 +176,4 @@ void BKE_collider_cache_free(ListBaseT<ColliderCache> **colliders);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -25,7 +25,7 @@
 #include <array>
 #include <optional>
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 namespace {
 
@@ -346,4 +346,4 @@ void USDCameraReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
   USDXformReader::read_object_data(bmain, time);
 }
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

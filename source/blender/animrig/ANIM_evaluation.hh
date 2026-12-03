@@ -16,7 +16,7 @@
 
 #include "ANIM_action.hh"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 
 /**
  * Identifies the property that an evaluated animation value is for.
@@ -143,4 +143,4 @@ void evaluate_and_apply_action(PointerRNA &animated_id_ptr,
                                const AnimationEvalContext &anim_eval_context,
                                bool flush_to_original);
 
-}  // namespace blender::animrig
+}  // namespace blinder::animrig

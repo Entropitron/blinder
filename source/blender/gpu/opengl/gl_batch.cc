@@ -24,9 +24,9 @@
 
 #include "gl_batch.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 /* -------------------------------------------------------------------- */
 /** \name VAO Cache
@@ -318,4 +318,4 @@ void GLBatch::multi_draw_indirect(gpu::StorageBuf *indirect_buf,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

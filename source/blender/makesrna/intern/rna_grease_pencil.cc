@@ -22,7 +22,7 @@
 
 #include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_stroke_depth_order_items[] = {
     {0,
@@ -61,7 +61,7 @@ const EnumPropertyItem rna_enum_stroke_depth_order_items[] = {
 #    include "ED_grease_pencil.hh"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 static GreasePencil *rna_grease_pencil(const PointerRNA *ptr)
 {
@@ -671,7 +671,7 @@ static void rna_GreasePencilLayerGroup_is_expanded_set(PointerRNA *ptr, const bo
 static void rna_GreasePencilLayerGroup_children_begin(CollectionPropertyIterator *iter,
                                                       PointerRNA *ptr)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   LayerGroup *layer_group = static_cast<LayerGroup *>(ptr->data);
   ListBaseT<GreasePencilLayerTreeNode> *children = &layer_group->children;
 
@@ -691,7 +691,7 @@ static PointerRNA rna_GreasePencilLayerGroup_children_get(CollectionPropertyIter
 
 static int rna_GreasePencilLayerGroup_children_length(PointerRNA *ptr)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   TreeNode *node = static_cast<TreeNode *>(ptr->data);
 
   BLI_assert(node->is_group());
@@ -703,7 +703,7 @@ static bool rna_GreasePencilLayerGroup_children_lookup_int(PointerRNA *ptr,
                                                            int index,
                                                            PointerRNA *r_ptr)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   LayerGroup *layer_group = static_cast<LayerGroup *>(ptr->data);
   ListBaseT<GreasePencilLayerTreeNode> *lb = &layer_group->children;
 
@@ -752,7 +752,7 @@ static int rna_iterator_grease_pencil_layer_groups_length(PointerRNA *ptr)
 static void rna_iterator_grease_pencil_root_nodes_begin(CollectionPropertyIterator *iter,
                                                         PointerRNA *ptr)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   GreasePencil *grease_pencil = rna_grease_pencil(ptr);
 
   LayerGroup &root_group = grease_pencil->root_group();
@@ -774,7 +774,7 @@ static PointerRNA rna_iterator_grease_pencil_root_nodes_get(CollectionPropertyIt
 
 static int rna_iterator_grease_pencil_root_nodes_length(PointerRNA *ptr)
 {
-  using namespace blender::bke::greasepencil;
+  using namespace blinder::bke::greasepencil;
   GreasePencil *grease_pencil = rna_grease_pencil(ptr);
   return grease_pencil->root_group().num_direct_nodes();
 }
@@ -793,11 +793,11 @@ static void rna_group_color_tag_set(PointerRNA *ptr, int value)
   WM_main_add_notifier(NC_GPENCIL | ND_DATA | NA_SELECTED, nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_grease_pencil_drawing(BlenderRNA *brna)
 {
@@ -1641,6 +1641,6 @@ void RNA_def_grease_pencil(BlenderRNA *brna)
   rna_def_grease_pencil_drawing(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

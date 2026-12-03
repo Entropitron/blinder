@@ -50,7 +50,7 @@
 #include "MOD_util.hh"
 #include "MOD_weightvg_util.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Modifiers Functions
@@ -424,4 +424,4 @@ ModifierTypeInfo modifierType_WeightVGEdit = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

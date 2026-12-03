@@ -11,11 +11,11 @@
 
 #include "GPU_platform.hh"
 
-namespace blender {
+namespace blinder {
 struct GPUContext;
 }
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /**
  * Test class that setups a GPUContext for test cases.
@@ -168,11 +168,11 @@ class GPUVulkanWorkaroundsTest : public GPUTest {
   GPU_VULKAN_TEST(test_name)
 
 #define BLOCK_GPU_TEST_ON(device_type, os_type, driver_type, backend_type) \
-  if (!blender::tests::should_ignore_blocklist(device_type == GPU_DEVICE_ANY) && \
+  if (!blinder::tests::should_ignore_blocklist(device_type == GPU_DEVICE_ANY) && \
       GPU_type_matches_ex(device_type, os_type, driver_type, backend_type)) \
   { \
     GTEST_SKIP(); \
     return; \
   }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

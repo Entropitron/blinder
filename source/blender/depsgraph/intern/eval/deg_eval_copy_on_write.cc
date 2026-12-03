@@ -79,7 +79,7 @@
 #include "intern/node/deg_node.hh"
 #include "intern/node/deg_node_id.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 #define DEBUG_PRINT \
   if (G.debug & G_DEBUG_DEPSGRAPH_EVAL) \
@@ -619,7 +619,7 @@ void reset_particle_system_edit_eval(const Depsgraph *depsgraph, Object *object_
 {
   /* Inactive (and render) dependency graphs are living in their own little bubble, should not care
    * about edit mode at all. */
-  if (!DEG_is_active(reinterpret_cast<const ::blender::Depsgraph *>(depsgraph))) {
+  if (!DEG_is_active(reinterpret_cast<const ::blinder::Depsgraph *>(depsgraph))) {
     return;
   }
   for (ParticleSystem &psys : object_cow->particlesystem) {
@@ -1006,7 +1006,7 @@ void deg_free_eval_copy_datablock(ID *id_cow)
   id_cow->name[0] = '\0';
 }
 
-void deg_create_eval_copy(blender::Depsgraph *graph, const IDNode *id_node)
+void deg_create_eval_copy(blinder::Depsgraph *graph, const IDNode *id_node)
 {
   const Depsgraph *depsgraph = reinterpret_cast<const Depsgraph *>(graph);
   DEG_debug_print_eval(graph, __func__, id_node->id_orig->name, id_node->id_cow);
@@ -1038,7 +1038,7 @@ void deg_tag_eval_copy_id(deg::Depsgraph &depsgraph, ID *id_cow, const ID *id_or
   /* This ID is no longer localized, is a self-sustaining copy now. */
   id_cow->tag &= ~ID_TAG_LOCALIZED;
   id_cow->orig_id = const_cast<ID *>(id_orig);
-  id_cow->runtime->depsgraph = &reinterpret_cast<::blender::Depsgraph &>(depsgraph);
+  id_cow->runtime->depsgraph = &reinterpret_cast<::blinder::Depsgraph &>(depsgraph);
 }
 
 bool deg_eval_copy_is_expanded(const ID *id_cow)
@@ -1057,4 +1057,4 @@ bool deg_eval_copy_is_needed(const ID_Type id_type)
   return ID_TYPE_USE_COPY_ON_EVAL(id_type);
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

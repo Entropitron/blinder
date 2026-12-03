@@ -44,7 +44,7 @@
 
 #include "RE_texture.h"
 
-namespace blender {
+namespace blinder {
 
 /* Displace */
 
@@ -433,4 +433,4 @@ ModifierTypeInfo modifierType_Displace = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

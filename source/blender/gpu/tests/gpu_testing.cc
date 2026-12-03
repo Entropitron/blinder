@@ -20,7 +20,7 @@
 #include "GHOST_ISystemPaths.hh"
 #include "GHOST_Types.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 GHOST_ISystem *GPUTest::ghost_system_;
 GHOST_IContext *GPUTest::ghost_context_;
@@ -89,4 +89,4 @@ void GPUTest::TearDown()
   GPU_debug_group_end();
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

@@ -19,7 +19,7 @@
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 DataBlockComputeContext::DataBlockComputeContext(const ComputeContext *parent, const ID &id)
     : ComputeContext(parent), id_(&id)
@@ -441,4 +441,4 @@ const EvaluateClosureComputeContext &ComputeContextCache::for_evaluate_closure(
   });
 }
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

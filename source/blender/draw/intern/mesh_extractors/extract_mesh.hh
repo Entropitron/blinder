@@ -28,7 +28,7 @@
 
 struct DRWSubdivCache;
 
-namespace blender {
+namespace blinder {
 
 struct BMVert;
 struct BMEdge;
@@ -446,4 +446,4 @@ gpu::VertBufPtr extract_paint_overlay_flags_subdiv(const MeshRenderData &mr,
                                                    const DRWSubdivCache &subdiv_cache);
 
 }  // namespace draw
-}  // namespace blender
+}  // namespace blinder

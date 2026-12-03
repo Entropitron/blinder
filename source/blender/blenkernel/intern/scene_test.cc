@@ -18,7 +18,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 class SceneTest : public ::testing::Test {
  public:
@@ -148,4 +148,4 @@ TEST_F(SceneTest, linked_copy_id_remapping)
             &action_copy->id);
 }
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

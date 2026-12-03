@@ -18,7 +18,7 @@
 #include "BLI_map.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ID;
 struct bPoseChannel;
@@ -261,4 +261,4 @@ struct AudioComponentNode : public ComponentNode {
 void deg_register_component_depsnodes();
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

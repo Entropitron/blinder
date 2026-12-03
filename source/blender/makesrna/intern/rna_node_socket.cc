@@ -22,7 +22,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 const EnumPropertyItem rna_enum_node_socket_type_items[] = {
     {SOCK_CUSTOM, "CUSTOM", 0, "Custom", ""},
@@ -79,7 +79,7 @@ const EnumPropertyItem rna_enum_node_socket_type_items[] = {
 
 #  include "ED_node.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"rna.node"};
 
@@ -778,11 +778,11 @@ std::optional<std::string> rna_NodeSocketString_filepath_filter(const bContext *
   return std::nullopt;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_node_socket(BlenderRNA *brna)
 {
@@ -2701,6 +2701,6 @@ void RNA_def_node_socket_subtypes(BlenderRNA *brna)
   rna_def_node_socket_subtypes(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

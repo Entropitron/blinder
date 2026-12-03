@@ -11,7 +11,7 @@
 #include "GPU_batch.hh"
 #include "GPU_ray_tracing.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Common */
 // #define DRW_DEBUG_MESH_CACHE_REQUEST
@@ -93,4 +93,4 @@ inline void DRW_blas_request(gpu::BottomLevelAS **blas)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

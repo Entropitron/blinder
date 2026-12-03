@@ -25,7 +25,7 @@
 
 #include "BLT_translation.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace path_templates = bke::path_templates;
 
@@ -1172,4 +1172,4 @@ void BKE_image_format_init_for_write(ImageFormatData *imf,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

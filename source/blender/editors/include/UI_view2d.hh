@@ -13,7 +13,7 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_rect.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Forward Declarations
@@ -618,4 +618,4 @@ void view2d_edge_pan_operator_init(bContext *C, View2DEdgePanData *vpd, wmOperat
 /** \} */
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

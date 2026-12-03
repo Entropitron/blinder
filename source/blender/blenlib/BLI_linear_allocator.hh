@@ -13,7 +13,7 @@
 #include "BLI_utility_mixins.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * If enabled, #LinearAllocator keeps track of how much memory it owns and how much it has
@@ -313,4 +313,4 @@ template<typename Allocator = GuardedAllocator> class LinearAllocator : NonCopya
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -12,7 +12,7 @@
 
 #include <cstdint>
 
-namespace blender::imbuf::partial_update::tests {
+namespace blinder::imbuf::partial_update::tests {
 
 /* Collect the changes to #buffer since #changeset_id, then advance #changeset_id to the
  * returned point, mirroring how a consumer persists its #changeset_id between collects. */
@@ -295,4 +295,4 @@ TEST_F(IMBPartialUpdateTest, mark_multiple_chunks)
   EXPECT_TRUE(BLI_rcti_inside_rcti(&regions.first(), &region));
 }
 
-}  // namespace blender::imbuf::partial_update::tests
+}  // namespace blinder::imbuf::partial_update::tests

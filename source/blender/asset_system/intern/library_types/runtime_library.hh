@@ -13,7 +13,7 @@
 
 #include "AS_asset_library.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 class RuntimeAssetLibrary : public AssetLibrary {
  public:
@@ -23,4 +23,4 @@ class RuntimeAssetLibrary : public AssetLibrary {
   std::optional<eAssetImportMethod> import_method() const override;
 };
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

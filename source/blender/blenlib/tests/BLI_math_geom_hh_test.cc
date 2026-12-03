@@ -17,7 +17,7 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_vector.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 /* -------------------------------------------------------------------- */
 /** \name Normal / Area
@@ -352,7 +352,7 @@ TEST(math_geom_hh, PolyToTriCount)
   /* 2 triangles (6 corners): 2 * (3-2) = 2 triangles. */
   EXPECT_EQ(2, poly_to_tri_count(2, 6));
   /* Cross-check with the C-style macro. */
-  EXPECT_EQ(poly_to_tri_count(5, 20), ::blender::poly_to_tri_count(5, 20));
+  EXPECT_EQ(poly_to_tri_count(5, 20), ::blinder::poly_to_tri_count(5, 20));
 }
 
 TEST(math_geom_hh, AreaPoly)
@@ -439,7 +439,7 @@ TEST(math_geom_hh, MapToSphere)
   /* +Z should give v = 0 (north pole) - check C vs. new API agree. */
   const float3 up(0, 0, 1);
   float c_u, c_v;
-  blender::map_to_sphere(&c_u, &c_v, up.x, up.y, up.z);
+  blinder::map_to_sphere(&c_u, &c_v, up.x, up.y, up.z);
 
   const float2 uv = map_to_sphere(up);
   EXPECT_NEAR(c_u, uv.x, 1e-6f);
@@ -448,4 +448,4 @@ TEST(math_geom_hh, MapToSphere)
 
 /** \} */
 
-}  // namespace blender::math
+}  // namespace blinder::math

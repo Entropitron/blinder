@@ -13,7 +13,7 @@
 #include "BKE_attribute.hh"
 #include "BKE_grease_pencil.hh"
 
-namespace blender::bke::greasepencil {
+namespace blinder::bke::greasepencil {
 
 std::optional<FillCache> fill_cache_from_fill_ids(const VArray<int> &fill_ids);
 
@@ -64,4 +64,4 @@ IndexMask curves_mask_to_shapes(const IndexMask &curve_mask,
                                 IndexMaskMemory &memory);
 void separate_fill_ids(CurvesGeometry &curves, const IndexMask &strokes_to_keep);
 
-}  // namespace blender::bke::greasepencil
+}  // namespace blinder::bke::greasepencil

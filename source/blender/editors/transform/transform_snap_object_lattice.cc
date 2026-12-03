@@ -18,7 +18,7 @@
 
 #include "transform_snap_object.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 eSnapMode snapLattice(SnapObjectContext *sctx, const Object *ob_eval, const float4x4 &obmat)
 {
@@ -72,4 +72,4 @@ eSnapMode snapLattice(SnapObjectContext *sctx, const Object *ob_eval, const floa
   return SCE_SNAP_TO_NONE;
 }
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

@@ -11,7 +11,7 @@
 #include <optional>
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -40,4 +40,4 @@ Mesh *create_cylinder_or_cone_mesh(float radius_top,
                                    ConeAttributeOutputs &attribute_outputs);
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

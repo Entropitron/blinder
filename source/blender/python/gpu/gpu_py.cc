@@ -19,7 +19,7 @@
 
 #include "gpu_py.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name GPU Enums
@@ -69,4 +69,4 @@ bool bpygpu_is_init_or_error()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

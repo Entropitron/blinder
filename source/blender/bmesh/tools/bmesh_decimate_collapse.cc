@@ -36,7 +36,7 @@
 #  include "BLI_kdtree.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* defines for testing */
 #define USE_CUSTOMDATA
@@ -1546,4 +1546,4 @@ void BM_mesh_decimate_collapse(BMesh *bm,
   (void)tot_edge_orig;
 }
 
-}  // namespace blender
+}  // namespace blinder

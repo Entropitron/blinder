@@ -26,7 +26,7 @@
 
 #  include "openvdb_fwd.hh"
 
-namespace blender::bke::volume_grid {
+namespace blinder::bke::volume_grid {
 
 /**
  * A grid or tree may be loaded lazily when it's accessed. This is especially useful for grids that
@@ -535,6 +535,6 @@ inline void VolumeTreeAccessToken::reset()
 
 /** \} */
 
-}  // namespace blender::bke::volume_grid
+}  // namespace blinder::bke::volume_grid
 
 #endif /* WITH_OPENVDB */

@@ -12,7 +12,7 @@
 #  include "utfconv.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 fstream::fstream(const char *filepath, std::ios_base::openmode mode)
 {
@@ -37,4 +37,4 @@ void fstream::open(StringRefNull filepath, ios_base::openmode mode)
 #endif
 }
 
-}  // namespace blender
+}  // namespace blinder

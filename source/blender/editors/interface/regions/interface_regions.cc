@@ -21,7 +21,7 @@
 
 #include "interface_regions_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 ARegion *region_temp_add(bScreen *screen)
 {
@@ -56,4 +56,4 @@ void region_temp_remove(bContext *C, bScreen *screen, ARegion *region)
   }
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

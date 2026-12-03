@@ -14,7 +14,7 @@
 
 #ifdef RNA_RUNTIME
 
-namespace blender {
+namespace blinder {
 
 /**
  * Get the Action slot, given this slot handle.
@@ -76,6 +76,6 @@ void rna_generic_action_slot_handle_override_diff(Main *bmain,
                                                   const bAction *action_a,
                                                   const bAction *action_b);
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* RNA_RUNTIME */

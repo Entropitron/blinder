@@ -28,7 +28,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Mesh Connectivity Mapping
@@ -959,4 +959,4 @@ bool BKE_mesh_calc_islands_loop_face_edgeseam(const Span<float3> vert_positions,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

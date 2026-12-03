@@ -5,7 +5,7 @@
 
 #include "usd_writer_abstract.hh"
 
-namespace blender::io::usd {
+namespace blinder::io::usd {
 
 /* Writer for writing camera data to UsdGeomCamera. */
 class USDCameraWriter : public USDAbstractWriter {
@@ -17,4 +17,4 @@ class USDCameraWriter : public USDAbstractWriter {
   void do_write(HierarchyContext &context) override;
 };
 
-}  // namespace blender::io::usd
+}  // namespace blinder::io::usd

@@ -12,7 +12,7 @@
 #include "BLI_span.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -181,4 +181,4 @@ bool foreach_subdiv_geometry(Subdiv *subdiv,
                              const Mesh *coarse_mesh);
 
 }  // namespace bke::subdiv
-}  // namespace blender
+}  // namespace blinder

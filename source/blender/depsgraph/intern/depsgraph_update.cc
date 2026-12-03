@@ -10,7 +10,7 @@
 
 #include "DEG_depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace deg {
 
@@ -39,4 +39,4 @@ void DEG_editors_set_update_cb(DEG_EditorUpdateIDCb id_func, DEG_EditorUpdateSce
   deg::deg_editor_update_scene_cb = scene_func;
 }
 
-}  // namespace blender
+}  // namespace blinder

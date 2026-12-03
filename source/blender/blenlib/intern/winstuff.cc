@@ -30,7 +30,7 @@
 #  include "utf_winfunc.hh"
 #  include "utfconv.hh"
 
-namespace blender {
+namespace blinder {
 
 /* FILE_MAXDIR + FILE_MAXFILE */
 
@@ -630,7 +630,7 @@ void BLI_windows_process_set_qos(QoSMode qos_mode, QoSPrecedence qos_precedence)
   qos_precedence_last = qos_precedence;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 

@@ -20,7 +20,7 @@ extern const unsigned char DNAstr[];
 /** Length of DNAstr. */
 extern const int DNAlen;
 
-namespace blender {
+namespace blinder {
 
 struct SDNA;
 
@@ -237,4 +237,4 @@ void DNA_sdna_alias_data_ensure_structs_map(struct SDNA *sdna);
     DNA_struct_member_exists_with_alias(sdna.get(), stype, vartype, name)
 #endif
 
-}  // namespace blender
+}  // namespace blinder

@@ -11,9 +11,9 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_rotation_types.hh"
 
-namespace blender::tests {
+namespace blinder::tests {
 
-using namespace blender::math;
+using namespace blinder::math;
 
 TEST(math_rotation_types, AxisSignedCross)
 {
@@ -447,4 +447,4 @@ TEST(math_rotation_types, AngleSinCosOperators)
   EXPECT_NEAR((AngleCartesian(-M_PI_4) / 2).radian(), AngleRadian(-M_PI_4 / 2).radian(), 1e-4);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

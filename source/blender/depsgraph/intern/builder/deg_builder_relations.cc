@@ -110,7 +110,7 @@
 #include "intern/depsgraph_relation.hh"
 #include "intern/depsgraph_type.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 /* ***************** */
 /* Relations Builder */
@@ -378,7 +378,7 @@ Relation *DepsgraphRelationBuilder::add_time_relation(TimeSourceNode *timesrc,
     return graph_->add_new_relation(timesrc, node_to, description, flags);
   }
 
-  DEG_DEBUG_PRINTF((blender::Depsgraph *)graph_,
+  DEG_DEBUG_PRINTF((blinder::Depsgraph *)graph_,
                    BUILD,
                    "add_time_relation(%p = %s, %p = %s, %s) Failed\n",
                    timesrc,
@@ -406,7 +406,7 @@ Relation *DepsgraphRelationBuilder::add_operation_relation(OperationNode *node_f
     return graph_->add_new_relation(node_from, node_to, description, flags);
   }
 
-  DEG_DEBUG_PRINTF((blender::Depsgraph *)graph_,
+  DEG_DEBUG_PRINTF((blinder::Depsgraph *)graph_,
                    BUILD,
                    "add_operation_relation(%p = %s, %p = %s, %s) Failed\n",
                    node_from,
@@ -968,7 +968,7 @@ void DepsgraphRelationBuilder::build_object_modifiers(Object *object)
       const BuilderStack::ScopedEntry stack_entry = stack_.trace(modifier);
 
       DepsNodeHandle handle = create_node_handle(modifier_key);
-      ctx.node = reinterpret_cast<blender::DepsNodeHandle *>(&handle);
+      ctx.node = reinterpret_cast<blinder::DepsNodeHandle *>(&handle);
       mti->update_depsgraph(&modifier, &ctx);
     }
 
@@ -2641,7 +2641,7 @@ void DepsgraphRelationBuilder::build_object_data_geometry(Object *object)
       const ShaderFxTypeInfo *fxi = BKE_shaderfx_get_info(ShaderFxType(fx.type));
       if (fxi->update_depsgraph) {
         DepsNodeHandle handle = create_node_handle(obdata_ubereval_key);
-        ctx.node = reinterpret_cast<blender::DepsNodeHandle *>(&handle);
+        ctx.node = reinterpret_cast<blinder::DepsNodeHandle *>(&handle);
         fxi->update_depsgraph(&fx, &ctx);
       }
       if (BKE_shaderfx_depends_ontime(&fx)) {
@@ -3845,4 +3845,4 @@ Set<const ID *> DepsgraphRelationBuilder::get_built_ids() const
   return built_map_.get_ids();
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

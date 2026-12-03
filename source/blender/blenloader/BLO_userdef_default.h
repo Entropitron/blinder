@@ -10,11 +10,11 @@
 
 #include "DNA_userdef_types.h"
 
-namespace blender {
+namespace blinder {
 
 extern "C" {
 /** Default theme, see: `release/datafiles/userdef/userdef_default_theme.c`. */
 extern const bTheme U_theme_default;
 }
 
-}  // namespace blender
+}  // namespace blinder

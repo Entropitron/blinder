@@ -12,7 +12,7 @@
 #include "GEO_foreach_geometry.hh"
 #include "GEO_join_geometries.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 static void extract_real_geometries_recursive(
     bke::GeometrySet &geometry,
@@ -106,4 +106,4 @@ void foreach_real_geometry(bke::GeometrySet &geometry,
   }
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

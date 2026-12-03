@@ -22,7 +22,7 @@
 
 #include "DNA_attribute_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct Attribute;
 struct BlendDataReader;
@@ -137,7 +137,7 @@ class AttributeStorageRuntime {
   CustomIDVectorSet<std::unique_ptr<Attribute>, AttributeNameGetter> attributes;
 };
 
-class AttributeStorage : public blender::AttributeStorage {
+class AttributeStorage : public blinder::AttributeStorage {
  public:
   AttributeStorage();
   AttributeStorage(const AttributeStorage &other);
@@ -206,7 +206,7 @@ class AttributeStorage : public blender::AttributeStorage {
   struct BlendWriteData {
     BlendWriter *writer;
     ResourceScope &scope;
-    Vector<blender::Attribute, 16> &attributes;
+    Vector<blinder::Attribute, 16> &attributes;
     explicit BlendWriteData(BlendWriter *writer, ResourceScope &scope);
   };
   /**
@@ -349,4 +349,4 @@ inline const bke::AttributeStorage &AttributeStorage::wrap() const
   return *reinterpret_cast<const bke::AttributeStorage *>(this);
 }
 
-}  // namespace blender
+}  // namespace blinder

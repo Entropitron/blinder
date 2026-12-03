@@ -36,7 +36,7 @@
 #include "RNA_path.hh"
 #include "RNA_prototypes.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Utilities
@@ -353,4 +353,4 @@ void ED_screen_user_menu_register()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

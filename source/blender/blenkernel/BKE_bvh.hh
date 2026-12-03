@@ -19,7 +19,7 @@
 struct RTCDeviceTy;
 struct RTCSceneTy;
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -176,4 +176,4 @@ class Tree {
 };
 
 }  // namespace bke::bvh
-}  // namespace blender
+}  // namespace blinder

@@ -14,7 +14,7 @@
 
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Under some circumstances #std::is_trivial_v<T> is false even though we know that the type is
@@ -369,4 +369,4 @@ template<typename Func> struct ScopedDeferHelper {
   blenlib_detail::ScopedDeferHelper<decltype(BLI_SCOPED_DEFER_NAME(func))> BLI_SCOPED_DEFER_NAME( \
       helper){std::move(BLI_SCOPED_DEFER_NAME(func))};
 
-}  // namespace blender
+}  // namespace blinder

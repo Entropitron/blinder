@@ -18,7 +18,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace nodes {
 
@@ -61,4 +61,4 @@ MutableSpan<NodeSimulationItem> NodeGeometrySimulationOutput::items_span()
   return MutableSpan<NodeSimulationItem>(items, items_num);
 }
 
-}  // namespace blender
+}  // namespace blinder

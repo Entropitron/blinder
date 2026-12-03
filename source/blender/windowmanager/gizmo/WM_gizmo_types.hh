@@ -20,7 +20,7 @@
 
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 struct IDProperty;
 struct wmGizmo;
@@ -213,11 +213,11 @@ enum eWM_GizmoFlagTweak {
   WM_GIZMO_TWEAK_SNAP = (1 << 1),
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #include "wm_gizmo_fn.hh"
 
-namespace blender {
+namespace blinder {
 
 struct wmGizmoOpElem {
   wmOperatorType *type = nullptr;
@@ -555,4 +555,4 @@ enum eWM_GizmoFlagMapDrawStep {
 };
 #define WM_GIZMOMAP_DRAWSTEP_MAX 2
 
-}  // namespace blender
+}  // namespace blinder

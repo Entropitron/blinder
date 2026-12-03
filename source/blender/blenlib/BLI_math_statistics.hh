@@ -11,7 +11,7 @@
 #include "BLI_math_inline.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef BLI_MATH_GCC_WARN_PRAGMA
 #  pragma GCC diagnostic push
@@ -60,4 +60,4 @@ void BLI_covariance_m3_v3n(const float (*cos_v3)[3],
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

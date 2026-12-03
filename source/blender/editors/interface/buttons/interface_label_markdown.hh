@@ -16,7 +16,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 struct Block;
 struct Button;
@@ -147,4 +147,4 @@ void label_markdown_draw(const ButtonLabel *button, const uchar color[4], const 
 
 void label_markdown_dev_config(Layout &layout);
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

@@ -48,7 +48,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 #define MVAL_PIXEL_MARGIN 5.0f
 
@@ -1276,4 +1276,4 @@ void MESH_OT_bevel(wmOperatorType *ot)
   RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
-}  // namespace blender
+}  // namespace blinder

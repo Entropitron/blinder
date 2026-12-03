@@ -8,7 +8,7 @@
 
 #include "FN_lazy_function_execute.hh"
 
-namespace blender::fn::lazy_function {
+namespace blinder::fn::lazy_function {
 
 /* -------------------------------------------------------------------- */
 /** \name BasicParams.
@@ -141,4 +141,4 @@ bool RemappedParams::try_enable_multi_threading_impl()
 
 /** \} */
 
-}  // namespace blender::fn::lazy_function
+}  // namespace blinder::fn::lazy_function

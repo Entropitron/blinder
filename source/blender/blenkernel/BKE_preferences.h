@@ -14,7 +14,7 @@
 #include "BLI_sys_types.hh"
 #include "BLI_uuid.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BlendWriter;
 struct UserDef;
@@ -293,4 +293,4 @@ bool BKE_preferences_asset_shelf_settings_disable_catalog_path(UserDef *userdef,
 const EnumPropertyItem *BKE_preferences_active_section_itemf(const UserDef *userdef, bool *r_free);
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -13,7 +13,7 @@
 
 #include "dna_type_offsets.h"
 
-namespace blender {
+namespace blinder {
 
 extern const void *const *const DNA_member_default_table[];
 

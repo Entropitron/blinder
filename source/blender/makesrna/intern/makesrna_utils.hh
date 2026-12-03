@@ -13,8 +13,8 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 void rna_write_struct_forward_declarations(std::ostringstream &buffer, Vector<StringRef> structs);
 
-}  // namespace blender
+}  // namespace blinder

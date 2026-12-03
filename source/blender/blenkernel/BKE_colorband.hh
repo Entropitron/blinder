@@ -7,7 +7,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct CBData;
 struct ColorBand;
@@ -30,4 +30,4 @@ void BKE_colorband_update_sort(ColorBand *coba);
 void BKE_colorband_foreach_working_space_color(ColorBand *coba,
                                                const IDTypeForeachColorFunctionCallback &fn);
 
-}  // namespace blender
+}  // namespace blinder

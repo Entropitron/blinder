@@ -54,7 +54,7 @@
 /* own include */
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static int roundboxtype = CNR_ALL;
 
@@ -2634,4 +2634,4 @@ void draw_dropshadow(
   GPU_blend(GPU_BLEND_NONE);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

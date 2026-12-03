@@ -8,7 +8,7 @@
 
 #include <optional>
 
-namespace blender::xpbd {
+namespace blinder::xpbd {
 
 struct PlaneIntersection {
   /* Intersection point. */
@@ -101,4 +101,4 @@ inline SegmentClosestToRay closest_on_segment_to_ray(const float3 &pos0,
   return SegmentClosestToRay{segment_lambda, ray_lambda};
 }
 
-}  // namespace blender::xpbd
+}  // namespace blinder::xpbd

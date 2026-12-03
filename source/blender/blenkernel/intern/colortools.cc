@@ -38,7 +38,7 @@
 
 #include "BLO_read_write.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ********************************* color curve ********************* */
 
@@ -1035,7 +1035,7 @@ CurveMapPoint *BKE_curvemap_active_get(CurveMap *cuma)
   return active_pt;
 }
 
-void BKE_curvemap_translate_selection(CurveMap *cuma, const blender::float2 &offset)
+void BKE_curvemap_translate_selection(CurveMap *cuma, const blinder::float2 &offset)
 {
   for (int i = 0; i < cuma->totpoint; i++) {
     CurveMapPoint *pt = &cuma->curve[i];
@@ -2169,4 +2169,4 @@ bool BKE_color_managed_colorspace_settings_equals(const ColorManagedColorspaceSe
   return STREQ(settings1->name, settings2->name);
 }
 
-}  // namespace blender
+}  // namespace blinder

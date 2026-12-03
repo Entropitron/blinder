@@ -11,7 +11,7 @@
 #include "BLI_enum_flags.hh"
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 enum eBoidRuleType : int {
   eBoidRuleType_None = 0,
@@ -170,4 +170,4 @@ struct BoidSettings {
   ListBaseT<BoidState> states = {nullptr, nullptr};
 };
 
-}  // namespace blender
+}  // namespace blinder

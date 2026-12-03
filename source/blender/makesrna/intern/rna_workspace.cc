@@ -43,7 +43,7 @@
 
 #  include "WM_toolsystem.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_window_update_all(Main * /*bmain*/, Scene * /*scene*/, PointerRNA * /*ptr*/)
 {
@@ -266,11 +266,11 @@ static void rna_workspace_sync_scene_time_update(bContext *C, PointerRNA * /*ptr
 #  endif
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else /* RNA_RUNTIME */
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_workspace_owner(BlenderRNA *brna)
 {
@@ -537,6 +537,6 @@ void RNA_def_workspace(BlenderRNA *brna)
   rna_def_workspace(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif /* RNA_RUNTIME */

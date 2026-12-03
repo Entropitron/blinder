@@ -12,7 +12,7 @@
 #include "BLI_math_constants.hh"
 #include "BLI_math_filter.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 static float filt_quadratic(float x)
 {
@@ -126,4 +126,4 @@ float filter_kernel_value(FilterKernel kernel, float x)
   return 0.0f;
 }
 
-}  // namespace blender::math
+}  // namespace blinder::math

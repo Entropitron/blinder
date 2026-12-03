@@ -85,7 +85,7 @@
 #include "interface_intern.hh"
 #include "interface_regions_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* Portions of line height. */
 #define TIP_SPACER 0.3f
@@ -1191,11 +1191,11 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
     RNA_property_string_get(&but->rnapoin, rnaprop, filepath);
 
     if (BKE_path_contains_template_syntax(filepath)) {
-      const std::optional<blender::bke::path_templates::VariableMap> variables =
+      const std::optional<blinder::bke::path_templates::VariableMap> variables =
           BKE_build_template_variables_for_prop(C, &but->rnapoin, rnaprop);
       BLI_assert(variables.has_value());
 
-      const blender::Vector<blender::bke::path_templates::Error> errors = BKE_path_apply_template(
+      const blinder::Vector<blinder::bke::path_templates::Error> errors = BKE_path_apply_template(
           filepath, sizeof(filepath), *variables);
 
       if (errors.is_empty()) {
@@ -2065,4 +2065,4 @@ void tooltip_free(bContext *C, bScreen *screen, ARegion *region)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

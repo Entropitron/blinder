@@ -6,7 +6,7 @@
 #include "BLI_sys_types.hh"
 #include "testing/testing.h"
 
-namespace blender {
+namespace blinder {
 
 TEST(math_bits, BitscanReverseClearUint)
 {
@@ -83,4 +83,4 @@ TEST(math_bits, PopCount)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

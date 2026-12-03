@@ -10,7 +10,7 @@
 
 #include "BKE_node.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 inline bool socket_type_supported_in_closure(const eNodeSocketDatatype socket_type,
                                              const int ntree_type)
@@ -322,4 +322,4 @@ struct EvaluateClosureOutputItemsAccessor : public socket_items::SocketItemsAcce
  */
 const bNodeSocket *evaluate_closure_node_internally_linked_input(const bNodeSocket &output_socket);
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

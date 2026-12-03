@@ -31,7 +31,7 @@
 #include "bmesh.hh"
 #include "tools/bmesh_wireframe.hh"
 
-namespace blender {
+namespace blinder {
 
 static void init_data(ModifierData *md)
 {
@@ -189,4 +189,4 @@ ModifierTypeInfo modifierType_Wireframe = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -33,7 +33,7 @@
 
 #include "CLG_log.h"
 
-namespace blender::locale {
+namespace blinder::locale {
 
 static CLG_LogRef LOG = {"translation"};
 
@@ -640,4 +640,4 @@ const char *full_name()
   return global_full_name.c_str();
 }
 
-}  // namespace blender::locale
+}  // namespace blinder::locale

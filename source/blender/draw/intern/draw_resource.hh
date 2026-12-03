@@ -30,7 +30,7 @@
 #include "draw_handle.hh"
 #include "draw_shader_shared.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name ObjectMatrices
@@ -68,7 +68,7 @@ inline float shadow_terminator_normal_offset_get(const Object &object,
   if (object.shadow_terminator_normal_offset == 0.0f) {
     return 0.0f;
   }
-  using namespace blender::math;
+  using namespace blinder::math;
   return object.shadow_terminator_normal_offset * reduce_max(to_scale(object_to_world));
 }
 
@@ -277,4 +277,4 @@ inline std::ostream &operator<<(std::ostream &stream, const ObjectBounds &bounds
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

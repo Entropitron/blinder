@@ -60,11 +60,11 @@ PyObject *pyunicode_from_string(const char *str)
 /* Synchronize debug flags from a given Blender scene.
  * Return truth when device list needs invalidation.
  */
-void debug_flags_sync_from_scene(blender::Scene &b_scene)
+void debug_flags_sync_from_scene(blinder::Scene &b_scene)
 {
   DebugFlagsRef flags = DebugFlags();
-  blender::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene.id);
-  blender::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
+  blinder::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene.id);
+  blinder::PointerRNA cscene = RNA_pointer_get(&scene_rna_ptr, "cycles");
   /* Synchronize CPU flags. */
   flags.cpu.avx2 = get_boolean(cscene, "debug_use_cpu_avx2");
   flags.cpu.sse42 = get_boolean(cscene, "debug_use_cpu_sse42");
@@ -191,19 +191,19 @@ static PyObject *create_func(PyObject * /*self*/, PyObject *args)
   }
 
   /* RNA */
-  blender::ID *bScreen = (blender::ID *)PyLong_AsVoidPtr(pyscreen);
+  blinder::ID *bScreen = (blinder::ID *)PyLong_AsVoidPtr(pyscreen);
 
-  blender::RenderEngine *engine = static_cast<blender::RenderEngine *>(PyLong_AsVoidPtr(pyengine));
-  blender::UserDef *preferences = static_cast<blender::UserDef *>(PyLong_AsVoidPtr(pypreferences));
-  blender::Main *data = static_cast<blender::Main *>(PyLong_AsVoidPtr(pydata));
-  blender::View3D *v3d = static_cast<blender::View3D *>(pylong_as_voidptr_typesafe(pyv3d));
-  blender::ARegion *region = static_cast<blender::ARegion *>(pylong_as_voidptr_typesafe(pyregion));
+  blinder::RenderEngine *engine = static_cast<blinder::RenderEngine *>(PyLong_AsVoidPtr(pyengine));
+  blinder::UserDef *preferences = static_cast<blinder::UserDef *>(PyLong_AsVoidPtr(pypreferences));
+  blinder::Main *data = static_cast<blinder::Main *>(PyLong_AsVoidPtr(pydata));
+  blinder::View3D *v3d = static_cast<blinder::View3D *>(pylong_as_voidptr_typesafe(pyv3d));
+  blinder::ARegion *region = static_cast<blinder::ARegion *>(pylong_as_voidptr_typesafe(pyregion));
 
   /* create session */
   BlenderSession *session;
 
   if (region) {
-    blender::RegionView3D *rv3d = static_cast<blender::RegionView3D *>(region->regiondata);
+    blinder::RegionView3D *rv3d = static_cast<blinder::RegionView3D *>(region->regiondata);
     /* interactive viewport session */
     const int width = region->winx;
     const int height = region->winy;
@@ -211,7 +211,7 @@ static PyObject *create_func(PyObject * /*self*/, PyObject *args)
     session = new BlenderSession(*engine,
                                  *preferences,
                                  *data,
-                                 blender::id_cast<blender::bScreen *>(bScreen),
+                                 blinder::id_cast<blinder::bScreen *>(bScreen),
                                  v3d,
                                  rv3d,
                                  width,
@@ -247,7 +247,7 @@ static PyObject *render_func(PyObject * /*self*/, PyObject *args)
   }
 
   BlenderSession *session = (BlenderSession *)PyLong_AsVoidPtr(pysession);
-  blender::Depsgraph *b_depsgraph = static_cast<blender::Depsgraph *>(
+  blinder::Depsgraph *b_depsgraph = static_cast<blinder::Depsgraph *>(
       PyLong_AsVoidPtr(pydepsgraph));
 
   /* Allow Blender to execute other Python scripts. */
@@ -298,15 +298,15 @@ static PyObject *draw_func(PyObject * /*self*/, PyObject *args)
 
   BlenderSession *session = (BlenderSession *)PyLong_AsVoidPtr(py_session);
 
-  blender::ID *b_screen = (blender::ID *)PyLong_AsVoidPtr(py_screen);
+  blinder::ID *b_screen = (blinder::ID *)PyLong_AsVoidPtr(py_screen);
 
-  blender::SpaceImage *b_space_image = static_cast<blender::SpaceImage *>(
+  blinder::SpaceImage *b_space_image = static_cast<blinder::SpaceImage *>(
       pylong_as_voidptr_typesafe(py_space_image));
 
   /* Release GIL, this is required because draw() can indirectly cause
    * a Python render_stats handler to be run, which can deadlock otherwise. */
   Py_BEGIN_ALLOW_THREADS;
-  session->draw(blender::id_cast<blender::bScreen &>(*b_screen), *b_space_image);
+  session->draw(blinder::id_cast<blinder::bScreen &>(*b_screen), *b_space_image);
   Py_END_ALLOW_THREADS;
 
   Py_RETURN_NONE;
@@ -344,9 +344,9 @@ static PyObject *bake_func(PyObject * /*self*/, PyObject *args)
 
   BlenderSession *session = (BlenderSession *)PyLong_AsVoidPtr(pysession);
 
-  blender::Depsgraph *b_depsgraph = static_cast<blender::Depsgraph *>(
+  blinder::Depsgraph *b_depsgraph = static_cast<blinder::Depsgraph *>(
       PyLong_AsVoidPtr(pydepsgraph));
-  blender::Object *b_object = static_cast<blender::Object *>(PyLong_AsVoidPtr(pyobject));
+  blinder::Object *b_object = static_cast<blinder::Object *>(PyLong_AsVoidPtr(pyobject));
 
   Py_BEGIN_ALLOW_THREADS;
   session->bake(*b_depsgraph, *b_object, pass_type, pass_filter, width, height);
@@ -380,7 +380,7 @@ static PyObject *view_draw_func(PyObject * /*self*/, PyObject *args)
   if (PyLong_AsVoidPtr(pyrv3d)) {
     /* 3d view drawing */
     int viewport[4];
-    blender::GPU_viewport_size_get_i(viewport);
+    blinder::GPU_viewport_size_get_i(viewport);
 
     Py_BEGIN_ALLOW_THREADS;
     session->view_draw(viewport[2], viewport[3]);
@@ -426,8 +426,8 @@ static PyObject *reset_func(PyObject * /*self*/, PyObject *args)
 
   BlenderSession *session = (BlenderSession *)PyLong_AsVoidPtr(pysession);
 
-  blender::Main *b_data = static_cast<blender::Main *>(PyLong_AsVoidPtr(pydata));
-  blender::Depsgraph *b_depsgraph = static_cast<blender::Depsgraph *>(
+  blinder::Main *b_data = static_cast<blinder::Main *>(PyLong_AsVoidPtr(pydata));
+  blinder::Depsgraph *b_depsgraph = static_cast<blinder::Depsgraph *>(
       PyLong_AsVoidPtr(pydepsgraph));
 
   Py_BEGIN_ALLOW_THREADS;
@@ -453,7 +453,7 @@ static PyObject *sync_func(PyObject * /*self*/, PyObject *args)
 
   BlenderSession *session = (BlenderSession *)PyLong_AsVoidPtr(pysession);
 
-  blender::Depsgraph *b_depsgraph = static_cast<blender::Depsgraph *>(
+  blinder::Depsgraph *b_depsgraph = static_cast<blinder::Depsgraph *>(
       PyLong_AsVoidPtr(pydepsgraph));
 
   Py_BEGIN_ALLOW_THREADS;
@@ -593,16 +593,16 @@ static PyObject *denoise_func(PyObject * /*self*/, PyObject *args, PyObject *key
   }
 
   /* Get device specification from preferences and scene. */
-  blender::UserDef *b_preferences = static_cast<blender::UserDef *>(
+  blinder::UserDef *b_preferences = static_cast<blinder::UserDef *>(
       PyLong_AsVoidPtr(pypreferences));
-  blender::Scene *b_scene = static_cast<blender::Scene *>(PyLong_AsVoidPtr(pyscene));
+  blinder::Scene *b_scene = static_cast<blinder::Scene *>(PyLong_AsVoidPtr(pyscene));
 
   DeviceInfo preferences_device;
   const DeviceInfo pathtrace_device = blender_device_info(
       *b_preferences, *b_scene, true, true, preferences_device);
 
   /* Get denoising parameters from view layer. */
-  blender::ViewLayer *b_view_layer = static_cast<blender::ViewLayer *>(
+  blinder::ViewLayer *b_view_layer = static_cast<blinder::ViewLayer *>(
       PyLong_AsVoidPtr(pyviewlayer));
 
   DenoiseParams params = BlenderSync::get_denoise_params(
@@ -702,7 +702,7 @@ static PyObject *debug_flags_update_func(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  blender::Scene *b_scene = static_cast<blender::Scene *>(PyLong_AsVoidPtr(pyscene));
+  blinder::Scene *b_scene = static_cast<blinder::Scene *>(PyLong_AsVoidPtr(pyscene));
 
   debug_flags_sync_from_scene(*b_scene);
 
@@ -955,7 +955,7 @@ static struct PyModuleDef module = {
 
 CCL_NAMESPACE_END
 
-void *blender::CCL_python_module_init()
+void *blinder::CCL_python_module_init()
 {
   PyObject *mod = PyModule_Create(&ccl::module);
 

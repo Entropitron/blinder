@@ -35,7 +35,7 @@
 #include "../shader_tool/metadata.hh"
 #include "../shader_tool/processor.hh"
 
-namespace blender {
+namespace blinder {
 
 extern "C" {
 #define SHADER_SOURCE(filename_underscore, filename, filepath) \
@@ -70,8 +70,8 @@ static bool g_shader_use_printf = false;
 
 shader::BuiltinBits convert_builtin_bit(shader::metadata::Builtin builtin)
 {
-  using namespace blender::gpu::shader;
-  using namespace blender::gpu::shader::metadata;
+  using namespace blinder::gpu::shader;
+  using namespace blinder::gpu::shader::metadata;
   switch (builtin) {
     case Builtin::FragCoord:
       return BuiltinBits::FRAG_COORD;
@@ -154,7 +154,7 @@ struct GPUSource {
 
   GPUFunctionQual convert_qualifier(shader::metadata::Qualifier qualifier)
   {
-    using namespace blender::gpu::shader;
+    using namespace blinder::gpu::shader;
     switch (qualifier) {
       case metadata::Qualifier::in:
         return FUNCTION_QUAL_IN;
@@ -169,7 +169,7 @@ struct GPUSource {
 
   GPUType convert_type(shader::metadata::Type type)
   {
-    using namespace blender::gpu::shader;
+    using namespace blinder::gpu::shader;
     switch (type) {
       case metadata::Type::float1:
         return GPU_FLOAT;
@@ -547,7 +547,7 @@ namespace shader {
 
 }  // namespace gpu
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 static GPUPrintFormatMap *g_formats = nullptr;
 static GPUSourceDictionary *g_sources = nullptr;
@@ -759,4 +759,4 @@ StringRefNull gpu_shader_dependency_get_filename_from_source_string(const String
 }
 
 }  // namespace gpu::shader
-}  // namespace blender
+}  // namespace blinder

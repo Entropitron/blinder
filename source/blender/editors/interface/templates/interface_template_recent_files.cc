@@ -43,7 +43,7 @@
 
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 static void template_recent_files_tooltip_func(bContext & /*C*/,
                                                TooltipData &tip,
@@ -312,4 +312,4 @@ int template_recent_projects(Layout *layout, int rows)
   return i;
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

@@ -20,7 +20,7 @@
 
 #  include "bmesh_mesh_validate.hh"
 
-namespace blender {
+namespace blinder {
 
 /* macro which inserts the function name */
 #  if defined __GNUC__
@@ -249,6 +249,6 @@ bool BM_mesh_is_valid(BMesh *bm)
   return is_valid;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

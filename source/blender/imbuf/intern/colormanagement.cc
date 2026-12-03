@@ -75,7 +75,7 @@
 
 #include "OCIO_api.hh"
 
-namespace blender {
+namespace blinder {
 
 static const char *getenv_blinder_or_blender(const char *envvar)
 {
@@ -4521,4 +4521,4 @@ void IMB_colormanagement_wavelength_to_rgb_table(float *r_table, const int width
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

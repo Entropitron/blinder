@@ -16,7 +16,7 @@
 
 #include "volume_grid_function_eval.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 namespace grid = bke::volume_grid;
 
@@ -90,4 +90,4 @@ bool execute_multi_function_on_value_variant__volume_grid(
 
 #endif
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

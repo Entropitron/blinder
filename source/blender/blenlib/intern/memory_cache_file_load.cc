@@ -17,7 +17,7 @@
 #include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
-namespace blender::memory_cache {
+namespace blinder::memory_cache {
 
 /**
  * A key used to identify data loaded from one or more files.
@@ -144,4 +144,4 @@ std::shared_ptr<CachedValue> get_loaded_base(const GenericKey &loader_key,
   return memory_cache::get_base(key, load_fn);
 }
 
-}  // namespace blender::memory_cache
+}  // namespace blinder::memory_cache

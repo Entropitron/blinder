@@ -23,7 +23,7 @@
 #include "BLI_lazy_threading.hh"
 #include "BLI_task_size_hints.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace threading {
 
@@ -264,4 +264,4 @@ inline void memory_bandwidth_bound_task(const int64_t approximate_bytes_touched,
 }
 
 }  // namespace threading
-}  // namespace blender
+}  // namespace blinder

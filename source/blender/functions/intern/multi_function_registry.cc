@@ -14,7 +14,7 @@
 
 static CLG_LogRef LOG = {"functions.mf_registry"};
 
-namespace blender::fn::multi_function::registry {
+namespace blinder::fn::multi_function::registry {
 
 using RegistryMap = ConcurrentMap<UString, const MultiFunction *>;
 
@@ -56,4 +56,4 @@ const MultiFunction &lookup(UString id)
   return *accessor->second;
 }
 
-}  // namespace blender::fn::multi_function::registry
+}  // namespace blinder::fn::multi_function::registry

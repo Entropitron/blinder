@@ -16,7 +16,7 @@
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /**
  * TODO(@ideasman42): Many connected edge loops can cause an error attempting
@@ -659,4 +659,4 @@ cleanup:
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

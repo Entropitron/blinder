@@ -15,7 +15,7 @@
 
 #include "BLT_translation.hh"
 
-namespace blender::animrig::legacy {
+namespace blinder::animrig::legacy {
 
 /* Lots of template args to support transparent non-const and const versions. */
 template<typename ActionType,
@@ -160,4 +160,4 @@ bool action_fcurves_remove(bAction &action,
   return any_removed;
 }
 
-}  // namespace blender::animrig::legacy
+}  // namespace blinder::animrig::legacy

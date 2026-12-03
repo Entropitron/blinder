@@ -26,12 +26,12 @@
 /* Keep last */
 #include "BKE_undo_system.hh"
 
-namespace blender {
+namespace blinder {
 
 void ED_undosys_type_init()
 {
   /* Edit Modes */
-  using namespace blender::ed;
+  using namespace blinder::ed;
   BKE_undosys_type_append(ED_armature_undosys_type);
   BKE_undosys_type_append(ED_mesh_undosys_type);
   BKE_undosys_type_append(curves::undosys_type_register);
@@ -65,4 +65,4 @@ void ED_undosys_type_free()
   BKE_undosys_type_free_all();
 }
 
-}  // namespace blender
+}  // namespace blinder

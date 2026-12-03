@@ -13,7 +13,7 @@
 #include "BKE_geometry_set.hh"
 #include "BKE_instances.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct ID;
@@ -117,4 +117,4 @@ bool BKE_view_layer_find_rgba_attribute(const Scene *scene,
                                         const char *name,
                                         float r_value[4]);
 
-}  // namespace blender
+}  // namespace blinder

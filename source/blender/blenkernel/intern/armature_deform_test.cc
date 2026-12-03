@@ -37,7 +37,7 @@
  */
 // #define USE_PARAMETERIZED_TESTS
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 /* Type of data that is being deformed.
  * This distinction is needed to handle some inconsistent behaviors. */
@@ -870,4 +870,4 @@ TEST_F(ArmatureDeformTest, GreasePencilDeform)
 
 #endif
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

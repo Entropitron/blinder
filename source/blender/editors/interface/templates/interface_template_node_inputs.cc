@@ -25,7 +25,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Node Input Buttons Template
@@ -163,7 +163,7 @@ void template_node_inputs(Layout *layout, bContext *C, PointerRNA *ptr)
         bNodeSocket &socket = node.socket_by_decl(*socket_decl);
         if (socket_decl->custom_draw_fn) {
           Layout &row = layout->row(false);
-          blender::nodes::CustomSocketDrawParams params{
+          blinder::nodes::CustomSocketDrawParams params{
               *C,
               row,
               tree,
@@ -201,10 +201,10 @@ void template_node_inputs(Layout *layout, bContext *C, PointerRNA *ptr)
 
 void template_compositor_strip_inputs(Layout *layout, bContext *C, PointerRNA *strip_ptr)
 {
-  blender::nodes::draw_compositor_nodes_effect_ui(*C, strip_ptr, *layout);
+  blinder::nodes::draw_compositor_nodes_effect_ui(*C, strip_ptr, *layout);
 }
 
 /** \} */
 
 }  // namespace ui
-}  // namespace blender
+}  // namespace blinder

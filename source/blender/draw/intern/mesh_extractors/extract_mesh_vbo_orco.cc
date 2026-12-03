@@ -8,7 +8,7 @@
 
 #include "extract_mesh.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 gpu::VertBufPtr extract_orco(const MeshRenderData &mr, MeshBufferCache &cache)
 {
@@ -40,4 +40,4 @@ gpu::VertBufPtr extract_orco(const MeshRenderData &mr, MeshBufferCache &cache)
   return vbo;
 }
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

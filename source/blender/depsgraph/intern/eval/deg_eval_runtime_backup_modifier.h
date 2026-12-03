@@ -10,7 +10,7 @@
 
 #include "DNA_modifier_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct ModifierData;
 
@@ -25,4 +25,4 @@ class ModifierDataBackup {
 };
 
 }  // namespace deg
-}  // namespace blender
+}  // namespace blinder

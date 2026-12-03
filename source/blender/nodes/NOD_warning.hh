@@ -13,7 +13,7 @@
 #include "BLI_hash.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Report;
 enum NodeWarningPropagation : int8_t;
@@ -50,4 +50,4 @@ StringRefNull node_warning_type_name(NodeWarningType type);
 bool warning_is_propagated(NodeWarningPropagation propagation, NodeWarningType type);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

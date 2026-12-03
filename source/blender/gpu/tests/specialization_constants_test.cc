@@ -20,7 +20,7 @@
 #include "gpu_shader_create_info_private.hh"
 #include "gpu_testing.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 struct ShaderSpecializationConst {
   gpu::Shader *shader = nullptr;
@@ -77,7 +77,7 @@ struct ShaderSpecializationConst {
 
   void init_shader(const char *info_name)
   {
-    using namespace blender::gpu::shader;
+    using namespace blinder::gpu::shader;
 
     uint data_len = 4;
     ssbo = GPU_storagebuf_create_ex(data_len * sizeof(int), nullptr, GPU_USAGE_STREAM, __func__);
@@ -132,4 +132,4 @@ static void test_specialization_constants_graphic()
 }
 GPU_TEST(specialization_constants_graphic)
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

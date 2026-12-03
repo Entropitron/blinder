@@ -15,7 +15,7 @@
 
 #include "BLI_implicit_sharing.hh"
 
-namespace blender {
+namespace blinder {
 
 /** #CustomDataLayer.type */
 enum eCustomDataType : int {
@@ -276,4 +276,4 @@ struct CustomData_MeshMasks {
   uint64_t lmask = 0;
 };
 
-}  // namespace blender
+}  // namespace blinder

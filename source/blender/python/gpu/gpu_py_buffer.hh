@@ -12,7 +12,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 extern PyTypeObject BPyGPU_BufferType;
 
@@ -54,4 +54,4 @@ struct BPyGPUBuffer {
                                                          int shape_len,
                                                          void *buffer);
 
-}  // namespace blender
+}  // namespace blinder

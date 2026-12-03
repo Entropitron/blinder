@@ -14,7 +14,7 @@
 #include "BLI_math_vector.hh"
 #include "BLI_unroll.hh"
 
-namespace blender::math {
+namespace blinder::math {
 
 /* -------------------------------------------------------------------- */
 /** \name Matrix Operations
@@ -1870,4 +1870,4 @@ void transform_points(Span<float3> src,
                       MutableSpan<float3> dst,
                       bool use_threading = true);
 
-}  // namespace blender::math
+}  // namespace blinder::math

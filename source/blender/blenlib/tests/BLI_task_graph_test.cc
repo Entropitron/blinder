@@ -6,7 +6,7 @@
 
 #include "BLI_task_c.hh"
 
-namespace blender {
+namespace blinder {
 
 struct TaskData {
   int value;
@@ -191,4 +191,4 @@ TEST(task, GraphTaskData)
   EXPECT_EQ(0, data.store);
 }
 
-}  // namespace blender
+}  // namespace blinder

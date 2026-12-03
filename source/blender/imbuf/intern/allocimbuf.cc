@@ -34,7 +34,7 @@
 
 #include "atomic_ops.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"image.buffer"};
 
@@ -500,4 +500,4 @@ bool IMB_chan_id_is_color(const StringRef chan_id)
          chan_id == "GA" || chan_id == "R" || chan_id == "G" || chan_id == "B" || chan_id == "A";
 }
 
-}  // namespace blender
+}  // namespace blinder

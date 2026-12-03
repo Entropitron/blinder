@@ -60,7 +60,7 @@
  * and being able to set it to zero is handy. */
 // #define USE_NUM_NO_ZERO.
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name General Utils
@@ -2471,4 +2471,4 @@ void view_vector_calc(const TransInfo *t, const float focus[3], float r_vec[3])
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

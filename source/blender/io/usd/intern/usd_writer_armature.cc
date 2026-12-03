@@ -26,7 +26,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -59,7 +59,7 @@ static void initialize(const Object *obj,
                        const Map<StringRef, const Bone *> *deform_bones,
                        bool allow_unicode)
 {
-  using namespace blender::io::usd;
+  using namespace blinder::io::usd;
 
   pxr::VtTokenArray joints;
   pxr::VtArray<float> bone_lengths;
@@ -230,4 +230,4 @@ bool USDArmatureWriter::check_is_animated(const HierarchyContext &context) const
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

@@ -19,7 +19,7 @@
 #include "GPU_immediate.hh"
 #include "GPU_texture.hh"
 
-namespace blender {
+namespace blinder {
 
 void PixelBitmapDrawer::init_vertex_attributes()
 {
@@ -127,7 +127,7 @@ void ED_draw_imbuf(const ImBuf *ibuf,
                    float zoom_x,
                    float zoom_y)
 {
-  using namespace blender::gpu;
+  using namespace blinder::gpu;
 
   /* Early out */
   if (ibuf->byte_data() == nullptr && ibuf->float_data() == nullptr) {
@@ -225,4 +225,4 @@ void immDrawBorderCorners(uint pos, const rcti *border, float zoomx, float zoomy
   immEnd();
 }
 
-}  // namespace blender
+}  // namespace blinder

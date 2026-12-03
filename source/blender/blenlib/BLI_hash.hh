@@ -69,7 +69,7 @@
 #include "BLI_hash_fwd.hh"
 #include "BLI_string_ref.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * If there is no other specialization of #DefaultHash for a given type, look for a hash function
@@ -292,4 +292,4 @@ template<typename Ret, typename... Args> struct DefaultHash<Ret (*)(Args...)> {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -18,7 +18,7 @@
 #include "bmesh.hh"
 #include "bmesh_decimate.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /**
  * Vertices with more than this number of connected edges/faces are ignored,
@@ -570,4 +570,4 @@ void BM_mesh_decimate_unsubdivide(BMesh *bm, const int iterations)
   BM_mesh_decimate_unsubdivide_ex(bm, iterations, false);
 }
 
-}  // namespace blender
+}  // namespace blinder

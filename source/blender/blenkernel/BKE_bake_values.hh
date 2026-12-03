@@ -17,7 +17,7 @@
 
 #include "DNA_node_types.h"
 
-namespace blender::bke::bake {
+namespace blinder::bke::bake {
 
 /**
  * Intermediate storage for values that are read from a bake or are about to written to a bake.
@@ -90,4 +90,4 @@ class BakeValues {
   }
 };
 
-}  // namespace blender::bke::bake
+}  // namespace blinder::bke::bake

@@ -15,7 +15,7 @@
 #include "BLI_array.hh"
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct DynStr;
 
@@ -73,7 +73,7 @@ struct BaseMathObject {
   BASE_MATH_MEMBERS(data);
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 /* types */
 #include "mathutils_Color.hh"       // IWYU pragma: export
@@ -82,7 +82,7 @@ struct BaseMathObject {
 #include "mathutils_Quaternion.hh"  // IWYU pragma: export
 #include "mathutils_Vector.hh"      // IWYU pragma: export
 
-namespace blender {
+namespace blinder {
 
 /* avoid checking all types */
 #define BaseMathObject_CheckExact(v) (Py_TYPE(v)->tp_dealloc == (destructor)BaseMathObject_dealloc)
@@ -290,4 +290,4 @@ void _BaseMathObject_RaiseNotFrozenExc(const BaseMathObject *self);
 [[nodiscard]] PyObject *mathutils_dynstr_to_py(struct DynStr *ds);
 #endif
 
-}  // namespace blender
+}  // namespace blinder

@@ -4,7 +4,7 @@
 
 #include <pxr/usd/usdGeom/primvar.h>
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 
@@ -16,4 +16,4 @@ void read_generic_mesh_primvar(Mesh *mesh,
                                bool is_left_handed);
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

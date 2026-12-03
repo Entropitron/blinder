@@ -10,7 +10,7 @@
 
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Jenkins Lookup3 Hash Functions.
@@ -107,4 +107,4 @@ BLI_INLINE void BLI_hash_pointer_to_color(const void *ptr, int *r, int *g, int *
   *b = hash & 0x0000ff;
 }
 
-}  // namespace blender
+}  // namespace blinder

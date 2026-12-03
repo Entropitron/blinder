@@ -39,7 +39,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem prop_method_items[] = {
     {TO_ANNOTATION_SPREAD,
@@ -208,4 +208,4 @@ void MESH_OT_fit_edge_loops_to_annotation(wmOperatorType *ot)
   RNA_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
 }
 
-}  // namespace blender
+}  // namespace blinder

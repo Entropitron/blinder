@@ -13,7 +13,7 @@
 
 /* called by meshtools */
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct ImagePool;
@@ -104,4 +104,4 @@ int multitex_nodes(struct Tex *tex,
                    const struct MTex *mtex,
                    struct ImagePool *pool);
 
-}  // namespace blender
+}  // namespace blinder

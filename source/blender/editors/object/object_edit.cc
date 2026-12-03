@@ -109,7 +109,7 @@
 
 #include "object_intern.hh" /* own include */
 
-namespace blender::ed::object {
+namespace blinder::ed::object {
 
 static CLG_LogRef LOG = {"object.edit"};
 
@@ -2447,4 +2447,4 @@ void OBJECT_OT_link_to_collection(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender::ed::object
+}  // namespace blinder::ed::object

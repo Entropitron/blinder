@@ -18,7 +18,7 @@
 
 /* #include "IMB_imbuf_types.hh" */
 
-namespace blender {
+namespace blinder {
 
 extern const char *imb_ext_image[];
 extern const char *imb_ext_movie[];
@@ -138,4 +138,4 @@ PyObject *BPyInit__bpy_path()
   return submodule;
 }
 
-}  // namespace blender
+}  // namespace blinder

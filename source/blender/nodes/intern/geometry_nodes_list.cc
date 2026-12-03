@@ -12,7 +12,7 @@
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_list.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 /** Create array data that owns the array's buffer. */
 static GList::ArrayData array_data_from_garray(GArray<> array)
@@ -278,4 +278,4 @@ GListPtr GList::from_single(const GPointer value, const int64_t size)
   return GListPtr{MEM_new<GList>(__func__, type, SingleData::ForValue(value), size)};
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

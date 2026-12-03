@@ -20,7 +20,7 @@
 #include <limits>
 #include <optional>
 
-namespace blender {
+namespace blinder {
 namespace gpu {
 class Texture;
 }  // namespace gpu
@@ -565,7 +565,7 @@ int BKE_image_find_nearest_tile(const Image *image, const float co[2])
 void BKE_image_texture_cache_filepaths_foreach(
     const char *source_filepath_abs,
     const char *cache_dir,
-    blender::FunctionRef<void(blender::StringRef cache_filepath)> callback);
+    blinder::FunctionRef<void(blinder::StringRef cache_filepath)> callback);
 
 void BKE_image_get_size(Image *image, ImageUser *iuser, int *r_width, int *r_height);
 void BKE_image_get_size_fl(Image *image, ImageUser *iuser, float r_size[2]);
@@ -635,4 +635,4 @@ bool BKE_image_remove_renderslot(Image *ima, ImageUser *iuser, int slot);
 RenderSlot *BKE_image_get_renderslot(Image *ima, int index);
 bool BKE_image_clear_renderslot(Image *ima, ImageUser *iuser, int slot);
 
-}  // namespace blender
+}  // namespace blinder

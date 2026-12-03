@@ -52,7 +52,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 /* -------------------------------------------------------------------- */
 /** \name Public API
  * \{ */
@@ -201,7 +201,7 @@ FCurve *alloc_driver_fcurve(const char rna_path[],
                             const int array_index,
                             eDriverFCurveCreationMode creation_mode)
 {
-  using namespace blender::animrig;
+  using namespace blinder::animrig;
   FCurve *fcu = BKE_fcurve_create();
 
   fcu->flag = (FCURVE_VISIBLE | FCURVE_SELECTED);
@@ -648,4 +648,4 @@ bool ANIM_remove_driver(ID *id, const char rna_path[], int array_index)
   }
   return any_driver_removed;
 }
-}  // namespace blender
+}  // namespace blinder

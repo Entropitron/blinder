@@ -45,7 +45,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Scene Utilities
@@ -625,4 +625,4 @@ void ED_operatortypes_scene()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

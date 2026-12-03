@@ -13,7 +13,7 @@
 
 #include "DNA_mesh_types.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Hard-coded for until GPU shaders are automatically generated,
@@ -104,4 +104,4 @@ bke::subdiv::Subdiv *BKE_subsurf_modifier_subdiv_descriptor_ensure(
  */
 int BKE_subsurf_modifier_eval_required_mode(bool is_final_render, bool is_edit_mode);
 
-}  // namespace blender
+}  // namespace blinder

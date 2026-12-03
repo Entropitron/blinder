@@ -38,7 +38,7 @@
 
 #include "draw_defines.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* -------------------------------------------------------------------- */
 /** \name gpu::Batch cache management
@@ -472,4 +472,4 @@ gpu::Batch *DRW_pointcloud_batch_cache_get_edit_dots(Object *ob)
 
 /** \} */
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

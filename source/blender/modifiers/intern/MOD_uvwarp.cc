@@ -38,7 +38,7 @@
 #include "MOD_ui_common.hh"
 #include "MOD_util.hh"
 
-namespace blender {
+namespace blinder {
 
 static void uv_warp_from_mat4_pair(float uv_dst[2],
                                    const float uv_src[2],
@@ -339,4 +339,4 @@ ModifierTypeInfo modifierType_UVWarp = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

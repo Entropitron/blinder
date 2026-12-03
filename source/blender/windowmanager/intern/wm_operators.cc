@@ -119,7 +119,7 @@
 #  include "wm_xr.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 #define UNDOCUMENTED_OPERATOR_TIP N_("(undocumented operator)")
 
@@ -4842,4 +4842,4 @@ const EnumPropertyItem *RNA_mask_local_itemf(bContext *C,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

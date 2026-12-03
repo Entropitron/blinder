@@ -10,7 +10,7 @@
 
 struct TransformBounds;
 struct TransInfo;
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Types/
@@ -71,4 +71,4 @@ void transform_gizmo_3d_model_from_constraint_and_mode_restore(TransInfo *t);
 /** \} */
 
 }  // namespace ed::transform
-}  // namespace blender
+}  // namespace blinder

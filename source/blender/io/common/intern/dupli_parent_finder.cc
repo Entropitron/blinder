@@ -8,7 +8,7 @@
 
 #include "DNA_object_types.h"
 
-namespace blender::io {
+namespace blinder::io {
 
 void DupliParentFinder::insert(const DupliObject *dupli_ob)
 {
@@ -78,4 +78,4 @@ const DupliObject *DupliParentFinder::find_instancer(const DupliObject *dupli_ob
   return instancer_dupli;
 }
 
-}  // namespace blender::io
+}  // namespace blinder::io

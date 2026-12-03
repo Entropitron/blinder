@@ -54,13 +54,13 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"geom.mesh.convert"};
 
 static Mesh *mesh_nurbs_displist_to_mesh(const Curve *cu, const ListBaseT<DispList> *dispbase)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   int a, b, ofs;
   const bool conv_polys = (
       /* 2D polys are filled with #DispList.type == #DL_INDEX3. */
@@ -538,7 +538,7 @@ void BKE_mesh_to_curve(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/, Obj
 
 void BKE_mesh_to_pointcloud(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/, Object *ob)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   BLI_assert(ob->type == OB_MESH);
   const Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
   if (!ob_eval) {
@@ -584,7 +584,7 @@ void BKE_mesh_to_pointcloud(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/
 
 void BKE_pointcloud_to_mesh(Main *bmain, Depsgraph *depsgraph, Scene * /*scene*/, Object *ob)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   BLI_assert(ob->type == OB_POINTCLOUD);
 
   const Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
@@ -1088,7 +1088,7 @@ static void move_shapekey_layers_to_keyblocks(const Mesh &mesh,
                                               Key &key_dst,
                                               const int actshape_uid)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   for (const int i : IndexRange(CustomData_number_of_layers(&custom_data, CD_SHAPEKEY))) {
     const int layer_index = CustomData_get_layer_index_n(&custom_data, CD_SHAPEKEY, i);
     const CustomDataLayer &layer = custom_data.layers[layer_index];
@@ -1119,7 +1119,7 @@ static void move_shapekey_layers_to_keyblocks(const Mesh &mesh,
 
 void BKE_mesh_nomain_to_mesh(Mesh *mesh_src, Mesh *mesh_dst, Object *ob, bool process_shape_keys)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   BLI_assert(mesh_src->id.tag & ID_TAG_NO_MAIN);
   if (ob) {
     BLI_assert(id_cast<ID *>(mesh_dst) == ob->data);
@@ -1205,4 +1205,4 @@ void BKE_mesh_nomain_to_meshkey(Mesh *mesh_src, Mesh *mesh_dst, KeyBlock *kb)
   MutableSpan(static_cast<float3 *>(kb->data), kb->totelem).copy_from(mesh_src->vert_positions());
 }
 
-}  // namespace blender
+}  // namespace blinder

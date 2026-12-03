@@ -17,7 +17,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
-namespace blender {
+namespace blinder {
 
 struct BMesh;
 struct BPoint;
@@ -115,4 +115,4 @@ void BKE_lattice_deform_coords_with_editmesh(const Object *ob_lattice,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

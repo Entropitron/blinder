@@ -22,9 +22,9 @@
 #include "gpu_shader_private.hh"
 #include "gpu_vertex_format_private.hh"
 
-namespace blender {
+namespace blinder {
 
-using namespace blender::gpu;
+using namespace blinder::gpu;
 
 static thread_local Immediate *imm = nullptr;
 
@@ -769,4 +769,4 @@ void immThemeColorShadeAlpha(int colorid, int coloffset, int alphaoffset)
 
 #endif /* !GPU_STANDALONE */
 
-}  // namespace blender
+}  // namespace blinder

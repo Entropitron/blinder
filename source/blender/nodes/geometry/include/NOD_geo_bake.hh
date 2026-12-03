@@ -16,7 +16,7 @@
 
 #include "BLI_index_range.hh"
 
-namespace blender {
+namespace blinder {
 
 struct NodesModifierData;
 struct NodesModifierBake;
@@ -129,4 +129,4 @@ void draw_bake_button_row(const BakeDrawContext &ctx,
                           bool is_in_sidebar = false);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

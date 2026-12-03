@@ -34,7 +34,7 @@
 
 #include "texture_common.h"
 
-namespace blender {
+namespace blinder {
 
 static void boxsample(ImBuf *ibuf,
                       float minx,
@@ -663,4 +663,4 @@ void image_sample(
   BKE_image_pool_release_ibuf(ima, ibuf, pool);
 }
 
-}  // namespace blender
+}  // namespace blinder

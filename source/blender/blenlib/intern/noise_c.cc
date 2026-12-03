@@ -14,7 +14,7 @@
 
 #include "BLI_noise_c.hh" /* Own include. */
 
-namespace blender {
+namespace blinder {
 
 /* local */
 static float noise3_perlin(const float vec[3]);
@@ -1692,4 +1692,4 @@ float BLI_noise_mg_variable_lacunarity(
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

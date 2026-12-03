@@ -12,7 +12,7 @@
 
 #include "BKE_global.hh"  // IWYU pragma: keep
 
-namespace blender::deg {
+namespace blinder::deg {
 
 class DepsgraphDebug {
  public:
@@ -69,4 +69,4 @@ bool terminal_do_color();
 std::string color_for_pointer(const void *pointer);
 std::string color_end();
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

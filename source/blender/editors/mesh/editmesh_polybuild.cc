@@ -43,7 +43,7 @@
 
 #include "DEG_depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Local Utilities
@@ -632,4 +632,4 @@ void MESH_OT_polybuild_dissolve_at_cursor(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

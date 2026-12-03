@@ -53,7 +53,7 @@
 #  include "BPY_extern.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* Logging. */
 CLG_LOGREF_DECLARE_GLOBAL(BKE_LOG_CONTEXT, "context");
@@ -1808,4 +1808,4 @@ bool CTX_member_rna_write_check(const bContext *C)
   return C->data.rna_disallow_writes ? !(*C->data.rna_disallow_writes) : true;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -21,7 +21,7 @@
 
 #include <algorithm>
 
-namespace blender::nodes::node_geo_collection_info_cc {
+namespace blinder::nodes::node_geo_collection_info_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometryCollectionInfo)
 
@@ -211,4 +211,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_collection_info_cc
+}  // namespace blinder::nodes::node_geo_collection_info_cc

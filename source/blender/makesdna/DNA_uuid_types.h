@@ -10,7 +10,7 @@
 
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * \brief Universally Unique Identifier according to RFC4122.
@@ -32,4 +32,4 @@ struct bUUID {
  */
 #define UUID_STRING_SIZE 37
 
-}  // namespace blender
+}  // namespace blinder

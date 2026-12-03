@@ -175,7 +175,7 @@ void gmp_blender_init_allocator()
 
 /** \} */
 
-namespace blender {
+namespace blinder {
 
 static const char *getenv_blinder_or_blender(const char *envvar)
 {
@@ -328,12 +328,12 @@ void main_python_exit()
 }
 
 /* Rename the `main(..)` function, allowing Python initialization to call it. */
-#  define main blender::main_python_enter
+#  define main blinder::main_python_enter
 #endif /* WITH_PYTHON_MODULE */
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 /* -------------------------------------------------------------------- */
 /** \name Main Function
@@ -358,7 +358,7 @@ int main(int argc,
 #endif
 )
 {
-  using namespace blender;
+  using namespace blinder;
 
   bContext *C;
 #ifndef WITH_PYTHON_MODULE

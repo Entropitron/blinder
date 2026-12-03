@@ -10,7 +10,7 @@
 
 #include "BKE_gtest_base.hh"
 
-namespace blender::fn::multi_function::tests {
+namespace blinder::fn::multi_function::tests {
 
 namespace {
 class MultiFunctionTest : public bke::BlenderGTestBase {};
@@ -281,4 +281,4 @@ TEST_F(MultiFunctionTest, build_move_only)
 }
 
 }  // namespace
-}  // namespace blender::fn::multi_function::tests
+}  // namespace blinder::fn::multi_function::tests

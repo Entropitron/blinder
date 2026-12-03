@@ -19,7 +19,7 @@
 
 #include "ED_uvedit.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ------------------------- */
 
@@ -94,4 +94,4 @@ void ED_image_draw_cursor(ARegion *region, const float cursor[2])
   GPU_matrix_translate_2f(-cursor[0], -cursor[1]);
 }
 
-}  // namespace blender
+}  // namespace blinder

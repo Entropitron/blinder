@@ -16,7 +16,7 @@
 
 #include <cstring>
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 /* Encapsulate all pipeline state that we need to track.
  * Try to keep small to reduce validation time. */
@@ -187,4 +187,4 @@ static inline const Fence *unwrap(const GPUFence *fence)
   return reinterpret_cast<const Fence *>(fence);
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

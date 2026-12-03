@@ -22,7 +22,7 @@
 
 #include "DNA_volume_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Main;
@@ -154,4 +154,4 @@ struct VolumeRuntime {
 };
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

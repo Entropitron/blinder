@@ -28,7 +28,7 @@
 
 #include "NOD_socket_usage_inference_fwd.hh"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct bNode;
@@ -823,4 +823,4 @@ inline bool BaseSocketDeclarationBuilder::is_output() const
 /** \} */
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

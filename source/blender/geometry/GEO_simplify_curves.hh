@@ -13,7 +13,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * Compute an index masks of points to remove to simplify the curve attribute using the
@@ -36,4 +36,4 @@ void curve_simplify(const Span<float3> positions,
                     const GSpan attribute_data,
                     MutableSpan<bool> points_to_delete);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

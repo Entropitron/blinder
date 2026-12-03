@@ -40,7 +40,7 @@
 
 #include "gpu_py_offscreen.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* Define the free method to avoid breakage. */
 #define BPYGPU_USE_GPUOBJ_FREE_METHOD
@@ -691,4 +691,4 @@ PyObject *BPyGPUOffScreen_CreatePyObject(GPUOffScreen *ofs)
 
 #undef BPY_GPU_OFFSCREEN_CHECK_OBJ
 
-}  // namespace blender
+}  // namespace blinder

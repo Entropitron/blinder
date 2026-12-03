@@ -76,7 +76,7 @@
 #include "ANIM_action.hh"
 #include "ANIM_action_iterators.hh"
 
-namespace blender {
+namespace blinder {
 
 using bke::SocketValueVariant;
 using nodes::SocketDeclarationPtr;
@@ -2325,4 +2325,4 @@ void register_standard_node_socket_types()
   bke::node_register_socket_type(*make_socket_type_virtual());
 }
 
-}  // namespace blender
+}  // namespace blinder

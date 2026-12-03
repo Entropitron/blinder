@@ -8,7 +8,7 @@
 
 #include "NOD_socket_items.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 inline bool socket_type_supported_in_bundle(const eNodeSocketDatatype socket_type,
                                             const int ntree_type)
@@ -173,4 +173,4 @@ struct SeparateBundleItemsAccessor : public socket_items::SocketItemsAccessorDef
 
 std::optional<StringRefNull> combine_bundle_node_type(const bNodeTree &tree, const bNode &node);
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

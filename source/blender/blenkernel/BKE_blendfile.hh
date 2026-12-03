@@ -16,7 +16,7 @@
 
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct BlendFileData;
@@ -447,4 +447,4 @@ class PartialWriteContext : NonCopyable, NonMovable {
 ENUM_OPERATORS(PartialWriteContext::IDAddOperations);
 
 }  // namespace bke::blendfile
-}  // namespace blender
+}  // namespace blinder

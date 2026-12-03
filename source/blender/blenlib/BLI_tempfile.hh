@@ -11,7 +11,7 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_sys_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * Sets `tempdir` from `dirpath` when it's a valid directory.
@@ -32,4 +32,4 @@ bool BLI_temp_directory_path_copy_if_valid(char *tempdir,
  */
 void BLI_temp_directory_path_get(char *tempdir, const size_t tempdir_maxncpy) ATTR_NONNULL(1);
 
-}  // namespace blender
+}  // namespace blinder

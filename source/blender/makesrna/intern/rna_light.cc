@@ -41,7 +41,7 @@
 
 #  include "ED_node.hh"
 
-namespace blender {
+namespace blinder {
 
 static StructRNA *rna_Light_refine(PointerRNA *ptr)
 {
@@ -114,11 +114,11 @@ static float rna_Light_area(Light *light, const float matrix_world[16])
   return BKE_light_area(*light, mat);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 /* NOTE(@dingto): Don't define icons here,
  * so they don't show up in the Light UI (properties editor). */
@@ -605,6 +605,6 @@ void RNA_def_light(BlenderRNA *brna)
   rna_def_sun_light(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

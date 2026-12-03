@@ -30,7 +30,7 @@
 #include "BLI_vector.hh"
 #include "BLI_vector_list.hh"
 
-namespace blender::bke::pbvh::uv_islands {
+namespace blinder::bke::pbvh::uv_islands {
 
 struct UVBorder;
 struct UVEdge;
@@ -308,4 +308,4 @@ struct UVIslandsMask {
   void dilate(int max_iterations);
 };
 
-}  // namespace blender::bke::pbvh::uv_islands
+}  // namespace blinder::bke::pbvh::uv_islands

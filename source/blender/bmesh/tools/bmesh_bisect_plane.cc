@@ -33,7 +33,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Math Functions
@@ -555,4 +555,4 @@ void BM_mesh_bisect_plane(BMesh *bm,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

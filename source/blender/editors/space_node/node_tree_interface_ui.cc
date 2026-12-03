@@ -29,7 +29,7 @@
 
 #include "node_intern.hh"
 
-namespace blender::ed::space_node {
+namespace blinder::ed::space_node {
 
 static bool node_tree_interface_panel_poll(const bContext *C, PanelType * /*pt*/)
 {
@@ -138,4 +138,4 @@ void node_tree_interface_panel_register(ARegionType *art)
   BLI_addtail(&art->paneltypes, pt);
 }
 
-}  // namespace blender::ed::space_node
+}  // namespace blinder::ed::space_node

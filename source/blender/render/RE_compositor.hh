@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 namespace compositor {
 class RenderContext;
@@ -56,4 +56,4 @@ void RE_compositor_execute(render::CompositorInputData input_data);
 /* Free compositor caches. */
 void RE_compositor_free(Render &render);
 
-}  // namespace blender
+}  // namespace blinder

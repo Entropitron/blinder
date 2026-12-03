@@ -9,7 +9,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 #pragma once
 
@@ -1224,4 +1224,4 @@ enum eSpace_Type : char {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct ID;
@@ -140,4 +140,4 @@ void BKE_callback_global_init();
  */
 void BKE_callback_global_finalize();
 
-}  // namespace blender
+}  // namespace blinder

@@ -18,7 +18,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::bke::tests {
+namespace blinder::bke::tests {
 
 using nodes::Bundle;
 using nodes::BundleKey;
@@ -244,4 +244,4 @@ TEST_F(SocketValueVariantTest, IntVolumeGridToFloatVolumeGrid)
 
 #endif
 
-}  // namespace blender::bke::tests
+}  // namespace blinder::bke::tests

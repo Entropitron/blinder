@@ -27,7 +27,7 @@
 
 #  include "DEG_depsgraph_build.hh"
 
-namespace blender {
+namespace blinder {
 
 static IDProperty **rna_TimelineMarker_idprops(PointerRNA *ptr)
 {
@@ -55,11 +55,11 @@ static void rna_TimelineMarker_camera_update(Main *bmain, Scene * /*scene*/, Poi
   WM_main_add_notifier(NC_SCENE | NA_EDITED, scene); /* so we get view3d redraws */
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_timeline_marker(BlenderRNA *brna)
 {
@@ -99,6 +99,6 @@ void RNA_def_timeline_marker(BlenderRNA *brna)
   rna_def_timeline_marker(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

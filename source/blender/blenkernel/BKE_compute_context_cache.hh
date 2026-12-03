@@ -15,7 +15,7 @@
 #include "BLI_map.hh"
 #include "BLI_vector.hh"
 
-namespace blender::bke {
+namespace blinder::bke {
 
 /**
  * When traversing the computation of a node tree (like in `socket_usage_inference.cc` or
@@ -111,4 +111,4 @@ class ComputeContextCache {
   }
 };
 
-}  // namespace blender::bke
+}  // namespace blinder::bke

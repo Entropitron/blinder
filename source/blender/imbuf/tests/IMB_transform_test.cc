@@ -12,7 +12,7 @@
 
 #include "BKE_gtest_base.hh"
 
-namespace blender::imbuf::tests {
+namespace blinder::imbuf::tests {
 
 class ImBufTransformTest : public bke::BlenderGTestBase {};
 
@@ -158,4 +158,4 @@ TEST_F(ImBufTransformTest, nearest_very_large_scale)
   IMB_freeImBuf(res);
 }
 
-}  // namespace blender::imbuf::tests
+}  // namespace blinder::imbuf::tests

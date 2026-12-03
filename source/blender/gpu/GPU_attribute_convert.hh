@@ -14,7 +14,7 @@
 #include "BLI_normalized_int_types.hh"
 #include "BLI_span.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 template<typename GPUType> inline GPUType convert_normal(const float3 &src);
 
@@ -30,4 +30,4 @@ template<> inline short4 convert_normal(const float3 &src)
 
 template<typename GPUType> void convert_normals(Span<float3> src, MutableSpan<GPUType> dst);
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

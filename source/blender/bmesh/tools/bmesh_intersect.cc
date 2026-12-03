@@ -44,7 +44,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /*
  * Some of these depend on each other:
@@ -1667,4 +1667,4 @@ bool BM_mesh_intersect(BMesh *bm,
   return (has_edit_isect || has_edit_boolean);
 }
 
-}  // namespace blender
+}  // namespace blinder

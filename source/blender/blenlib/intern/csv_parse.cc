@@ -12,7 +12,7 @@
 
 #include <atomic>
 
-namespace blender::csv_parse {
+namespace blinder::csv_parse {
 
 /**
  * Returns a guess for the start of the next record. Note that this could split up quoted fields.
@@ -319,4 +319,4 @@ std::optional<int64_t> find_end_of_quoted_field(const Span<char> buffer,
 }
 
 }  // namespace detail
-}  // namespace blender::csv_parse
+}  // namespace blinder::csv_parse

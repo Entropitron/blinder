@@ -17,7 +17,7 @@
 #include "bmesh.hh"
 #include "intern/bmesh_walkers_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Pop into stack memory (common operation). */
 #define BMW_state_remove_r(walker, owalk) \
@@ -2082,4 +2082,4 @@ const int bm_totwalkers = ARRAY_SIZE(bm_walker_types);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

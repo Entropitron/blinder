@@ -16,7 +16,7 @@
 #include "BLI_compiler_compat.hh"
 #include "BLI_sys_types.hh" /* for bool */
 
-namespace blender {
+namespace blinder {
 
 #define _GHASH_INTERNAL_ATTR
 #ifndef GHASH_INTERNAL_API
@@ -642,4 +642,4 @@ GSet *BLI_gset_int_new(const char *info) ATTR_MALLOC ATTR_WARN_UNUSED_RESULT;
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

@@ -21,7 +21,7 @@
 #include "interface_intern.hh"
 #include "interface_templates_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Search Menu Helpers
@@ -313,4 +313,4 @@ void template_file_select_path(Layout *layout, bContext *C, FileSelectParams *pa
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

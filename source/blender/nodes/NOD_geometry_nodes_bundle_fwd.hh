@@ -10,10 +10,10 @@
 
 #include "BLI_implicit_sharing_ptr.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 class Bundle;
 using BundlePtr = ImplicitSharingPtr<Bundle>;
 struct BundleItemValue;
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

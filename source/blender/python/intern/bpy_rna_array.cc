@@ -34,7 +34,7 @@
 
 #define MAX_ARRAY_DIMENSION 10
 
-namespace blender {
+namespace blinder {
 
 struct ItemConvertArgData;
 
@@ -1109,4 +1109,4 @@ int pyrna_array_contains_py(PointerRNA *ptr, PropertyRNA *prop, PyObject *value)
   return -1;
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -33,7 +33,7 @@
 #  include "BLI_math_base_c.hh" /* isfinite() */
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Fast Python to C Array Conversion for Primitive Types
@@ -2234,4 +2234,4 @@ PyObject *PyC_MemoryView_FromBufferOwned(const Py_buffer *info)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

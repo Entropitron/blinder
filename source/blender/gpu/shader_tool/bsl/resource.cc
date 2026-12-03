@@ -12,7 +12,7 @@
 
 namespace bsl {
 
-using namespace blender::gpu::shader::parser::ast;
+using namespace blinder::gpu::shader::parser::ast;
 
 Result<ParsedAttribute> resource_type_from_attributes(AttrList list)
 {

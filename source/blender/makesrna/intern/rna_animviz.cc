@@ -18,7 +18,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* Which part of bone(s) get baked */
 /* TODO: icons? */
@@ -61,13 +61,13 @@ const EnumPropertyItem rna_enum_motionpath_range_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
 #  include "DNA_userdef_types.h"
 
-namespace blender {
+namespace blinder {
 
 static PointerRNA rna_AnimViz_motion_paths_get(PointerRNA *ptr)
 {
@@ -97,11 +97,11 @@ static void rna_AnimViz_path_end_frame_set(PointerRNA *ptr, int value)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void rna_def_motionpath_common(StructRNA *srna)
 {
@@ -384,6 +384,6 @@ void RNA_def_animviz(BlenderRNA *brna)
   rna_def_animviz_motionpath_vert(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

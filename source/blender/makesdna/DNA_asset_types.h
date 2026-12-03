@@ -16,7 +16,7 @@
 
 #include <memory>
 
-namespace blender {
+namespace blinder {
 
 class StringRef;
 namespace asset_system {
@@ -237,4 +237,4 @@ struct AssetCatalogPathLink {
   char *path = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

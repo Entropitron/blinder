@@ -14,7 +14,7 @@
 
 struct Image;
 
-namespace blender {
+namespace blinder {
 
 /**
  * \brief Per-source partial update tracking.
@@ -35,4 +35,4 @@ struct ScreenSpacePartialUpdate {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

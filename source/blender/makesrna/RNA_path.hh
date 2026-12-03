@@ -28,7 +28,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_ustring.hh"
 
-namespace blender {
+namespace blinder {
 
 struct IDProperty;
 
@@ -442,4 +442,4 @@ std::pair<std::string, std::string> RNA_generate_keys_for_path_rename(
     int new_subscript,
     bool infix_is_name);
 
-}  // namespace blender
+}  // namespace blinder

@@ -44,7 +44,7 @@
 
 #include "external_engine.h" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* Shaders */
 
@@ -540,4 +540,4 @@ void DRW_engine_external_free(RegionView3D *rv3d)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

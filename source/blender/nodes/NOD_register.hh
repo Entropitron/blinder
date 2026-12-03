@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 void register_nodes();
 
@@ -45,4 +45,4 @@ void register_shader_nodes();
     REGISTER_FUNC(); \
   }
 
-}  // namespace blender
+}  // namespace blinder

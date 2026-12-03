@@ -8,7 +8,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct FluidDomainSettings;
@@ -103,4 +103,4 @@ void BKE_fluid_flow_behavior_set(struct Object *object,
                                  struct FluidFlowSettings *settings,
                                  eFluidFlow_Behavior behavior);
 
-}  // namespace blender
+}  // namespace blinder

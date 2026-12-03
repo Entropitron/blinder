@@ -17,7 +17,7 @@
 #include "GPU_texture.hh"
 #include "GPU_vertex_format.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace gpu {
 class UniformBuf;
@@ -146,4 +146,4 @@ void immUniformThemeColorBlendShade(int color_id1, int color_id2, float fac, int
 void immUniformThemeColorBlend(int color_id1, int color_id2, float fac);
 void immThemeColorShadeAlpha(int colorid, int coloffset, int alphaoffset);
 
-}  // namespace blender
+}  // namespace blinder

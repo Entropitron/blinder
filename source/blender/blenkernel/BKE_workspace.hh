@@ -16,7 +16,7 @@
 
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Main;
 struct bScreen;
@@ -194,4 +194,4 @@ void BKE_workspace_status_clear(WorkSpace *workspace);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

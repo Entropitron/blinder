@@ -14,7 +14,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::offset_indices::tests {
+namespace blinder::offset_indices::tests {
 
 TEST(offset_indices, SumSizes)
 {
@@ -237,4 +237,4 @@ TEST(offset_indices, reverse_indices_in_uniform_value_groups)
   test_reverse_indices_in_uniform_value_groups(1000, 500);
 }
 
-}  // namespace blender::offset_indices::tests
+}  // namespace blinder::offset_indices::tests

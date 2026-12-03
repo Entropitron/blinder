@@ -35,7 +35,7 @@
 #include "blf_internal.hh"
 #include "blf_internal_types.hh"
 
-namespace blender {
+namespace blinder {
 
 #define BLF_RESULT_CHECK_INIT(r_info) \
   if (r_info) { \
@@ -1224,4 +1224,4 @@ void BLF_state_print(int fontid)
 }
 #endif
 
-}  // namespace blender
+}  // namespace blinder

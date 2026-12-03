@@ -11,7 +11,7 @@
 #include "NOD_socket_declarations.hh"
 #include "NOD_socket_declarations_geometry.hh"
 
-namespace blender::nodes::physics_bundles {
+namespace blinder::nodes::physics_bundles {
 
 static void add_filter(FlatBundleTypeBuilder &b)
 {
@@ -214,4 +214,4 @@ const FlatBundleTypePtr &CustomWorldEffector::get_bundle_type()
   return bundle_type;
 }
 
-}  // namespace blender::nodes::physics_bundles
+}  // namespace blinder::nodes::physics_bundles

@@ -17,7 +17,7 @@
 #include "DNA_collection_types.h" /* eCollectionLightLinkingState */
 #include "DNA_object_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct Collection;
 struct CollectionLightLinking;
@@ -281,4 +281,4 @@ class Cache {
 
 }  // namespace deg::light_linking
 
-}  // namespace blender
+}  // namespace blinder

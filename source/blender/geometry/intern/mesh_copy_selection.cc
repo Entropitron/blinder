@@ -20,7 +20,7 @@
 #include "GEO_mesh_copy_selection.hh"
 #include "GEO_mesh_selection.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 static void remap_verts(const OffsetIndices<int> src_faces,
                         const OffsetIndices<int> dst_faces,
@@ -483,4 +483,4 @@ std::optional<Mesh *> mesh_copy_selection_keep_edges(const Mesh &src_mesh,
   return dst_mesh;
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

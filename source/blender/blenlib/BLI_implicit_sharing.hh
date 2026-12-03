@@ -15,7 +15,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 class ImplicitSharingInfo;
 using ImplicitSharingInfoHandle = ImplicitSharingInfo;
@@ -334,4 +334,4 @@ void resize_trivial_array(T **data,
 
 }  // namespace implicit_sharing
 
-}  // namespace blender
+}  // namespace blinder

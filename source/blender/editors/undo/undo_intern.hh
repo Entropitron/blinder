@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /* internal exports only */
 
@@ -19,4 +19,4 @@ struct UndoType;
 /** Export for ED_undo_sys. */
 void ED_memfile_undosys_type(UndoType *ut);
 
-}  // namespace blender
+}  // namespace blinder

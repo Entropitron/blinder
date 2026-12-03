@@ -12,7 +12,7 @@
 
 #include "DNA_sdna_types.h"
 
-namespace blender::dna::pointers {
+namespace blinder::dna::pointers {
 
 /** Information about a single pointer in a DNA struct. */
 struct PointerInfo {
@@ -57,4 +57,4 @@ class PointersInDNA {
                                         StructInfo &r_struct_info) const;
 };
 
-}  // namespace blender::dna::pointers
+}  // namespace blinder::dna::pointers

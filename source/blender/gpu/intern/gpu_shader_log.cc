@@ -22,7 +22,7 @@
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"gpu.shader"};
 
@@ -463,4 +463,4 @@ void printf_end(Context *ctx)
 /** \} */
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

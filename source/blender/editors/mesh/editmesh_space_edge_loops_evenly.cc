@@ -28,7 +28,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem prop_interpolation_items[] = {
     {SPACE_EDGE_LOOPS_EVENLY_INTERP_CUBIC,
@@ -174,4 +174,4 @@ void MESH_OT_space_edge_loops_evenly(wmOperatorType *ot)
   RNA_def_boolean_array(ot->srna, "lock", 3, nullptr, "Lock", "Lock editing of the axis");
 }
 
-}  // namespace blender
+}  // namespace blinder

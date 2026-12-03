@@ -49,7 +49,7 @@
 
 #include "intern/MOD_ui_common.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 namespace {
 struct SearchInfo {
@@ -1007,4 +1007,4 @@ void draw_geometry_nodes_operator_redo_ui(const bContext &C,
       });
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

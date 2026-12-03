@@ -25,7 +25,7 @@
 #include "GEO_mesh_split_edges.hh"
 #include "GEO_randomize.hh"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 static void propagate_vert_attributes(Mesh &mesh, const Span<int> new_to_old_verts_map)
 {
@@ -636,4 +636,4 @@ void split_edges(Mesh &mesh,
   debug_randomize_edge_order(&mesh);
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

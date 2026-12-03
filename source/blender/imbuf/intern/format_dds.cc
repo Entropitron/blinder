@@ -30,12 +30,12 @@
 #include "BLI_string.hh"
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 const char *imb_file_extensions_dds[] = {".dds", nullptr};
 
 OIIO_NAMESPACE_USING
-using namespace blender::imbuf;
+using namespace blinder::imbuf;
 
 void imb_init_dds()
 {
@@ -371,4 +371,4 @@ uint8_t *imb_load_dds_compressed_data(const char *filepath, int width, int heigh
   return result;
 }
 
-}  // namespace blender
+}  // namespace blinder

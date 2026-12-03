@@ -48,7 +48,7 @@
 #include "draw_manager_text.hh"
 #include "intern/bmesh_polygon.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ViewCachedString {
   float vec[3];
@@ -652,4 +652,4 @@ void DRW_text_edit_mesh_measure_stats(const ARegion *region,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

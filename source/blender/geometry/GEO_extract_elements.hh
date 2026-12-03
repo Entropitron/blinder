@@ -13,7 +13,7 @@
 #include "BLI_array.hh"
 #include "BLI_index_mask_fwd.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Mesh;
 struct PointCloud;
@@ -71,4 +71,4 @@ Array<GreasePencil *> extract_greasepencil_layer_curves(
     const bke::AttributeFilter &attribute_filter);
 
 }  // namespace geometry
-}  // namespace blender
+}  // namespace blinder

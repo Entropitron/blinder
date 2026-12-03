@@ -25,7 +25,7 @@
 
 #  include "openvdb_fwd.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Volume;
 
@@ -150,6 +150,6 @@ inline bool BKE_volume_grid_type_to_blender_value_type(const VolumeGridType grid
 openvdb::GridBase::Ptr BKE_volume_grid_create_with_changed_resolution(
     const VolumeGridType grid_type, const openvdb::GridBase &old_grid, float resolution_factor);
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

@@ -16,7 +16,7 @@
 
 #include "intern/draw_cache.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 template<GPUBlend blend_type>
 void blend_test(float4 source_a, float4 source_b, float4 expected_result)
@@ -151,4 +151,4 @@ static void test_blend_max()
 }
 GPU_TEST(blend_max)
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

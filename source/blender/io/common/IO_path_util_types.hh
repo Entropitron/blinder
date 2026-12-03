@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 /** Method used to reference paths. Equivalent of bpy_extras.io_utils.path_reference_mode. */
 enum ePathReferenceMode {
@@ -26,4 +26,4 @@ enum ePathReferenceMode {
   PATH_REFERENCE_COPY = 5,
 };
 
-}  // namespace blender
+}  // namespace blinder

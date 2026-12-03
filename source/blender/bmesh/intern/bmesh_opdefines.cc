@@ -42,7 +42,7 @@
 
 #include "DNA_modifier_types.h"
 
-namespace blender {
+namespace blinder {
 
 /**
  * The formatting of these bmesh operators is parsed by
@@ -3176,4 +3176,4 @@ const BMOpDefine *bmo_opdefines[] = {
 
 const int bmo_opdefines_total = ARRAY_SIZE(bmo_opdefines);
 
-}  // namespace blender
+}  // namespace blinder

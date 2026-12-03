@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender::deg {
+namespace blinder::deg {
 
 struct Node;
 
@@ -48,4 +48,4 @@ struct Relation {
   int flag = 0;     /* Bitmask of RelationFlag. */
 };
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

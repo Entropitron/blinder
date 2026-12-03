@@ -25,7 +25,7 @@
 #  include "BLI_span.hh"
 #  include "BLI_utility_mixins.hh"
 
-namespace blender::meshintersect {
+namespace blinder::meshintersect {
 
 constexpr int NO_INDEX = -1;
 
@@ -406,6 +406,6 @@ IMesh triangulate_polymesh(IMesh &imesh, IMeshArena *arena);
  */
 void write_obj_mesh(IMesh &m, const std::string &objname);
 
-}  // namespace blender::meshintersect
+}  // namespace blinder::meshintersect
 
 #endif /* WITH_GMP */

@@ -15,7 +15,7 @@
 
 #include "GPU_shader.hh"
 
-namespace blender {
+namespace blinder {
 
 void gpu_shader_create_info_init();
 void gpu_shader_create_info_exit();
@@ -28,4 +28,4 @@ bool gpu_shader_create_info_compile_all(const char *name_starts_with_filter);
  */
 const GPUShaderCreateInfo *gpu_shader_create_info_get(const char *info_name);
 
-}  // namespace blender
+}  // namespace blinder

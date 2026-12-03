@@ -14,7 +14,7 @@
 
 #include "DNA_uuid_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct FileAssetSelectParams;
@@ -276,4 +276,4 @@ void ED_fsmenu_entry_set_name(FSMenuEntry *fsentry, const char *name);
 int ED_fsmenu_entry_get_icon(FSMenuEntry *fsentry);
 void ED_fsmenu_entry_set_icon(FSMenuEntry *fsentry, int icon);
 
-}  // namespace blender
+}  // namespace blinder

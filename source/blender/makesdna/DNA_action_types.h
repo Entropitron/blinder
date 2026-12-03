@@ -25,7 +25,7 @@
 
 #include <type_traits>
 
-namespace blender {
+namespace blinder {
 
 struct bItasc;
 struct AnimData;
@@ -1402,4 +1402,4 @@ static_assert(
     std::is_same_v<decltype(ActionSlot::handle), decltype(ActionChannelbag::slot_handle)>);
 #endif
 
-}  // namespace blender
+}  // namespace blinder

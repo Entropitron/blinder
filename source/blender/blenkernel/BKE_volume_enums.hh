@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-namespace blender {
+namespace blinder {
 
 enum VolumeGridType : int8_t {
   VOLUME_GRID_UNKNOWN = 0,
@@ -26,4 +26,4 @@ enum VolumeGridType : int8_t {
   VOLUME_GRID_POINTS,
 };
 
-}  // namespace blender
+}  // namespace blinder

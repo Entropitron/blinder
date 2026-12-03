@@ -33,7 +33,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 static void alloc_child_particles(ParticleSystem *psys, int tot)
 {
@@ -1410,4 +1410,4 @@ void distribute_particles(ParticleSimulationData *sim, int from)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

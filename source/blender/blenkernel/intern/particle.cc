@@ -84,7 +84,7 @@
 
 #include "particle_private.h"
 
-namespace blender {
+namespace blinder {
 
 static void fluid_free_settings(SPHFluidSettings *fluid);
 
@@ -5754,4 +5754,4 @@ void BKE_particle_system_blend_read_after_liblink(BlendLibReader * /*reader*/,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

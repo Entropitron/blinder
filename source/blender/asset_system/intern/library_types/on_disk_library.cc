@@ -8,7 +8,7 @@
 
 #include "on_disk_library.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 OnDiskAssetLibrary::OnDiskAssetLibrary(eAssetLibraryType library_type,
                                        StringRef name,
@@ -49,4 +49,4 @@ bool OnDiskAssetLibrary::is_enabled() const
   return true;
 }
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

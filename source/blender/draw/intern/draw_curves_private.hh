@@ -18,7 +18,7 @@
 
 #include "draw_pass.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Curves;
 struct Object;
@@ -276,4 +276,4 @@ void curves_bind_resources(draw::PassSimple::Sub &sub_ps,
                            std::optional<StringRef> active_uv_name);
 
 }  // namespace draw
-}  // namespace blender
+}  // namespace blinder

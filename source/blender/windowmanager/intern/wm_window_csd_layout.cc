@@ -16,7 +16,7 @@
 #include "wm_window.hh"
 #include "wm_window_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Window Title Bar Layout
@@ -145,4 +145,4 @@ void WM_window_csd_rect_calc(const wmWindow *win, rcti *r_rect)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

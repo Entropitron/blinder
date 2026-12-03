@@ -21,7 +21,7 @@
 
 #include "intern/bmesh_operators_private.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ***_ISGC: mark for garbage-collection */
 
@@ -966,4 +966,4 @@ void bmo_dissolve_degenerate_exec(BMesh *bm, BMOperator *op)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

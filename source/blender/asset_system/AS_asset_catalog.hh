@@ -21,7 +21,7 @@
 
 #include "AS_asset_catalog_path.hh"
 
-namespace blender::asset_system {
+namespace blinder::asset_system {
 
 class AssetCatalog;
 class AssetCatalogCollection;
@@ -407,4 +407,4 @@ class AssetCatalogFilter {
                               Set<CatalogID> &&known_catalog_ids);
 };
 
-}  // namespace blender::asset_system
+}  // namespace blinder::asset_system

@@ -15,7 +15,7 @@
 #include "BLI_span.hh"
 #include "BLI_utility_mixins.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A data structure that is designed to allow building many index ranges efficiently.
@@ -122,4 +122,4 @@ template<typename T, int64_t MaxRangesNum> struct IndexRangesBuilderBuffer {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

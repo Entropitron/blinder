@@ -13,7 +13,7 @@
 #include "../overlay/overlay_instance.hh"
 #include "select_instance.hh"
 
-namespace blender::draw::select {
+namespace blinder::draw::select {
 
 class Instance : public overlay::Instance {
  public:
@@ -25,4 +25,4 @@ DrawEngine *Engine::create_instance()
   return new Instance();
 }
 
-}  // namespace blender::draw::select
+}  // namespace blinder::draw::select

@@ -18,7 +18,7 @@
 
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct CacheFile;
 struct Main;
@@ -179,4 +179,4 @@ class USDPrimReader {
 };
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

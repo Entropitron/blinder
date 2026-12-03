@@ -20,7 +20,7 @@
 #include "BKE_shrinkwrap.hh"
 #include "BKE_subdiv_ccg.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Mesh Runtime Struct Utils
@@ -162,7 +162,7 @@ GroupedSpan<int> Mesh::edge_to_corner_map() const
 
 const IndexMask &Mesh::loose_verts() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   this->runtime->loose_verts_cache.ensure([&](LooseGeomCache &r_data) {
     Array<bool, 256> bools(this->verts_num, false);
     set_bools(bools, this->edges().cast<int>());
@@ -175,7 +175,7 @@ const IndexMask &Mesh::loose_verts() const
 
 const IndexMask &Mesh::verts_no_face() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   this->runtime->verts_no_face_cache.ensure([&](LooseGeomCache &r_data) {
     Array<bool, 256> bools(this->verts_num, false);
     set_bools(bools, this->corner_verts());
@@ -193,7 +193,7 @@ bool Mesh::no_overlapping_topology() const
 
 const IndexMask &Mesh::loose_edges() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   this->runtime->loose_edges_cache.ensure([&](LooseGeomCache &r_data) {
     Array<bool, 256> bools(this->edges_num, false);
     set_bools(bools, this->corner_edges());
@@ -206,7 +206,7 @@ const IndexMask &Mesh::loose_edges() const
 
 void Mesh::tag_loose_verts_none() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   this->runtime->loose_verts_cache.ensure([&](LooseGeomCache &r_data) {
     r_data.allocator.~LinearAllocator<>();
     new (&r_data.allocator) LinearAllocator<>();
@@ -217,7 +217,7 @@ void Mesh::tag_loose_verts_none() const
 
 void Mesh::tag_loose_edges_none() const
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   this->runtime->loose_edges_cache.ensure([&](LooseGeomCache &r_data) {
     r_data.allocator.~LinearAllocator<>();
     new (&r_data.allocator) LinearAllocator<>();
@@ -228,7 +228,7 @@ void Mesh::tag_loose_edges_none() const
 
 void Mesh::tag_overlapping_none()
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   this->flag |= ME_NO_OVERLAPPING_TOPOLOGY;
 }
 
@@ -307,7 +307,7 @@ void BKE_mesh_runtime_ensure_edit_data(Mesh *mesh)
 
 void BKE_mesh_runtime_clear_cache(Mesh *mesh)
 {
-  using namespace blender::bke;
+  using namespace blinder::bke;
   free_mesh_eval(*mesh->runtime);
   free_batch_cache(*mesh->runtime);
   mesh->runtime->edit_data.reset();
@@ -478,4 +478,4 @@ void BKE_mesh_batch_cache_free(draw::MeshBatchCache *batch_cache)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

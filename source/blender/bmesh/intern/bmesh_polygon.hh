@@ -8,7 +8,7 @@
  * \ingroup bmesh
  */
 
-namespace blender {
+namespace blinder {
 
 struct Heap;
 
@@ -303,4 +303,4 @@ void BM_vert_tri_calc_tangent_pair_from_edge(BMVert *verts[3],
  */
 void BM_vert_tri_calc_tangent_edge_pair(BMVert *verts[3], float r_tangent[3]);
 
-}  // namespace blender
+}  // namespace blinder

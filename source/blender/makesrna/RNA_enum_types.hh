@@ -10,7 +10,7 @@
 
 #include "RNA_types.hh"
 
-namespace blender {
+namespace blinder {
 
 class AttributeOwner;
 
@@ -130,4 +130,4 @@ const EnumPropertyItem *RNA_enum_node_tree_types_itemf_impl(bContext *C, bool *r
 const EnumPropertyItem *RNA_node_enum_definition_itemf(const bke::RuntimeNodeEnumItems &enum_items,
                                                        bool *r_free);
 
-}  // namespace blender
+}  // namespace blinder

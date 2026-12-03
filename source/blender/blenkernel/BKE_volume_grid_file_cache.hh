@@ -20,7 +20,7 @@
  * levels which are used when the "volume resolution" simplify scene setting is reduced. Working
  * with reduced resolution can improve performance and uses less memory.
  */
-namespace blender::bke::volume_grid::file_cache {
+namespace blinder::bke::volume_grid::file_cache {
 
 /**
  * Get the volume grid identified by the parameters from a cache. This does not load the tree data
@@ -54,6 +54,6 @@ GridsFromFile get_all_grids_from_file(StringRef file_path, int simplify_level = 
  */
 void unload_unused();
 
-}  // namespace blender::bke::volume_grid::file_cache
+}  // namespace blinder::bke::volume_grid::file_cache
 
 #endif

@@ -36,7 +36,7 @@
 
 #include "select_engine.hh"
 
-namespace blender {
+namespace blinder {
 
 namespace draw::edit_select {
 
@@ -243,7 +243,7 @@ struct Instance : public DrawEngine {
                                  bool draw_facedot,
                                  const uint initial_index)
   {
-    using namespace blender::draw;
+    using namespace blinder::draw;
     Mesh &mesh = DRW_object_get_data_for_drawing<Mesh>(*ob);
 
     ElemIndexRanges ranges{};
@@ -300,7 +300,7 @@ struct Instance : public DrawEngine {
                             short select_mode,
                             const uint initial_index)
   {
-    using namespace blender::draw;
+    using namespace blinder::draw;
     Mesh &mesh = DRW_object_get_data_for_drawing<Mesh>(*ob);
 
     ElemIndexRanges ranges{};
@@ -542,7 +542,7 @@ void Engine::free_static()
 /** \name Exposed `select_private.h` functions
  * \{ */
 
-using namespace blender::draw::edit_select;
+using namespace blinder::draw::edit_select;
 
 SELECTID_Context *DRW_select_engine_context_get()
 {
@@ -564,4 +564,4 @@ gpu::Texture *DRW_engine_select_texture_get()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

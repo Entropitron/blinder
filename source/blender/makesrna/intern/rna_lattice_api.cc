@@ -19,7 +19,7 @@
 
 #  include "DEG_depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 static const char *rna_Lattice_unit_test_compare(Lattice *lt, Lattice *lt2, float threshold)
 {
@@ -45,11 +45,11 @@ static void rna_Lattice_update_gpu_tag(Lattice *lt)
   BKE_lattice_batch_cache_dirty_tag(lt, BKE_LATTICE_BATCH_DIRTY_ALL);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_lattice(StructRNA *srna)
 {
@@ -81,6 +81,6 @@ void RNA_api_lattice(StructRNA *srna)
   RNA_def_function_return(func, parm);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

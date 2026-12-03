@@ -6,7 +6,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 TEST(ocio_source_processor, source_comment_out_uniforms)
 {
@@ -23,4 +23,4 @@ TEST(ocio_source_processor, source_comment_out_uniforms)
   }
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

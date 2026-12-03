@@ -38,7 +38,7 @@
 
 #include "BKE_deform.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Lattice Deform API
@@ -495,4 +495,4 @@ void BKE_lattice_deform_coords_with_editmesh(const Object *ob_lattice,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

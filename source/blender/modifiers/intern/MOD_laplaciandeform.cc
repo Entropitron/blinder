@@ -37,7 +37,7 @@
 
 #include "eigen_capi.h"
 
-namespace blender {
+namespace blinder {
 
 enum {
   LAPDEFORM_SYSTEM_NOT_CHANGE = 0,
@@ -891,4 +891,4 @@ ModifierTypeInfo modifierType_LaplacianDeform = {
     /*foreach_working_space_color*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

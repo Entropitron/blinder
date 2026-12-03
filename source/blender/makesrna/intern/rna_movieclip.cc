@@ -37,7 +37,7 @@
 #    include "SEQ_relations.hh"
 #  endif
 
-namespace blender {
+namespace blinder {
 
 static void rna_MovieClip_reload_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
@@ -144,11 +144,11 @@ static std::optional<std::string> rna_MovieClipUser_path(const PointerRNA *ptr)
   return "";
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_movieclip_proxy(BlenderRNA *brna)
 {
@@ -426,6 +426,6 @@ void RNA_def_movieclip(BlenderRNA *brna)
   rna_def_movieClipScopes(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

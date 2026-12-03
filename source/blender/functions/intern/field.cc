@@ -14,7 +14,7 @@
 
 #include <xxhash.h>
 
-namespace blender::fn {
+namespace blinder::fn {
 
 FieldInput::FieldInput(const CPPType &type, std::string debug_name)
     : type_(&type), debug_name_(std::move(debug_name))
@@ -568,4 +568,4 @@ Field<bool> invert_boolean_field(const Field<bool> &field)
   return GField(not_op, 0).typed<bool>();
 }
 
-}  // namespace blender::fn
+}  // namespace blinder::fn

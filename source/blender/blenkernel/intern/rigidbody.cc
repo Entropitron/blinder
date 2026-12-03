@@ -61,7 +61,7 @@ struct rbDynamicsWorld;
 struct rbRigidBody;
 #endif /* !WITH_BULLET */
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_BULLET
 static CLG_LogRef LOG = {"physics.rigidbody"};
@@ -2517,4 +2517,4 @@ void BKE_rigidbody_object_copy(Main *bmain, Object *ob_dst, const Object *ob_src
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

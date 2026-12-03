@@ -32,7 +32,7 @@
 #include "DEG_depsgraph_physics.hh"
 #include "DEG_depsgraph_query.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef WITH_ELTOPO
 #  include "eltopo-capi.h"
@@ -1749,4 +1749,4 @@ void collision_get_collider_velocity(float vel_old[3],
   copy_v3_v3(vel_old, vel_new);
 }
 
-}  // namespace blender
+}  // namespace blinder

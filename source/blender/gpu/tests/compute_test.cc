@@ -14,7 +14,7 @@
 #include "GPU_storage_buffer.hh"
 #include "GPU_texture.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 static void test_compute_direct()
 {
   static constexpr uint SIZE = 4;
@@ -108,4 +108,4 @@ static void test_compute_indirect()
 }
 GPU_TEST(compute_indirect);
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

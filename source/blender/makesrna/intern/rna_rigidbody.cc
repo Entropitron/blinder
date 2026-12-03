@@ -21,7 +21,7 @@
 
 #include "WM_types.hh"
 
-namespace blender {
+namespace blinder {
 
 /* roles of objects in RigidBody Sims */
 const EnumPropertyItem rna_enum_rigidbody_object_type_items[] = {
@@ -127,7 +127,7 @@ static const EnumPropertyItem rigidbody_mesh_source_items[] = {
 };
 #endif
 
-}  // namespace blender
+}  // namespace blinder
 
 #ifdef RNA_RUNTIME
 
@@ -144,7 +144,7 @@ static const EnumPropertyItem rigidbody_mesh_source_items[] = {
 
 #  include "WM_api.hh"
 
-namespace blender {
+namespace blinder {
 
 /* ******************************** */
 
@@ -870,11 +870,11 @@ static PointerRNA rna_RigidBodyWorld_PointCache_get(PointerRNA *ptr)
   return RNA_pointer_create_with_parent(*ptr, RNA_PointCache, rbw->shared->pointcache);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_rigidbody_world(BlenderRNA *brna)
 {
@@ -1625,6 +1625,6 @@ void RNA_def_rigidbody(BlenderRNA *brna)
   rna_def_rigidbody_constraint(brna);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

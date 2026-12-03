@@ -30,7 +30,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Button (#Button) State
@@ -917,4 +917,4 @@ bool button_opens_link(const Button *button)
          STR_ELEM(button->optype->idname, "WM_OT_url_open", "WM_OT_url_open_preset");
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

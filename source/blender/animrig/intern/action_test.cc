@@ -27,7 +27,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::animrig::tests {
+namespace blinder::animrig::tests {
 
 class ActionTest : public bke::BlenderGTestBase {};
 
@@ -2160,4 +2160,4 @@ TEST_F(ActionFCurveMoveTest, test_fcurve_move_layered)
   ASSERT_EQ(group_dst, fcurve_to_move.grp) << "Expected group membership to move as well";
 }
 
-}  // namespace blender::animrig::tests
+}  // namespace blinder::animrig::tests

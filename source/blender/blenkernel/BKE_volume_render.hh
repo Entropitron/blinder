@@ -14,7 +14,7 @@
 #include "BKE_volume_enums.hh"
 #include "BKE_volume_grid_fwd.hh"
 
-namespace blender {
+namespace blinder {
 
 struct Volume;
 
@@ -57,4 +57,4 @@ void BKE_volume_grid_selection_surface(const Volume *volume,
 
 float BKE_volume_density_scale(const Volume *volume, const float matrix[4][4]);
 
-}  // namespace blender
+}  // namespace blinder

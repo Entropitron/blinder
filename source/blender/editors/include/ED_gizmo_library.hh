@@ -14,7 +14,7 @@
 
 #include "DNA_scene_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct bContext;
 struct wmGizmo;
@@ -302,4 +302,4 @@ inline void ED_gizmotypes_snap_3d_data_get(const bContext * /*C*/,
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

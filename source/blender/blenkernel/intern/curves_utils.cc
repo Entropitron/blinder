@@ -13,7 +13,7 @@
 #include "BLI_bit_span_ops.hh"
 #include "BLI_bit_vector.hh"
 
-namespace blender::bke::curves {
+namespace blinder::bke::curves {
 
 IndexMask point_to_curve_selection(OffsetIndices<int> points_by_curve,
                                    const IndexMask &point_mask,
@@ -315,4 +315,4 @@ void copy_custom_knots(const bke::CurvesGeometry &src_curves,
 }
 
 }  // namespace nurbs
-}  // namespace blender::bke::curves
+}  // namespace blinder::bke::curves

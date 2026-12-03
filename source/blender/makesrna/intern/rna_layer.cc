@@ -51,7 +51,7 @@
 
 /***********************************/
 
-namespace blender {
+namespace blinder {
 
 static PointerRNA rna_ViewLayer_active_layer_collection_get(PointerRNA *ptr)
 {
@@ -445,11 +445,11 @@ static bool rna_LayerCollection_children_lookupstring(PointerRNA *ptr,
   return false;
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 static void rna_def_layer_collection(BlenderRNA *brna)
 {
@@ -745,6 +745,6 @@ void RNA_def_view_layer(BlenderRNA *brna)
   /* *** Animated *** */
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

@@ -12,7 +12,7 @@
 #include "DNA_curve_enums.h"
 #include "DNA_listBase.h"
 
-namespace blender {
+namespace blinder {
 
 struct Depsgraph;
 struct Nurb;
@@ -107,4 +107,4 @@ float BKE_displist_calc_taper(struct Depsgraph *depsgraph,
 
 void BKE_displist_minmax(const ListBaseT<DispList> *dispbase, float min[3], float max[3]);
 
-}  // namespace blender
+}  // namespace blinder

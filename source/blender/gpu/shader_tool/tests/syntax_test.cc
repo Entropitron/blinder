@@ -4,7 +4,7 @@
 
 #include "shader_tool_testing.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 using namespace shader;
 using namespace std;
@@ -586,4 +586,4 @@ TEST(shader_tool, AttributeCapacity)
   }
 }
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

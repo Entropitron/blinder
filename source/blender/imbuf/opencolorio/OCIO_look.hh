@@ -6,7 +6,7 @@
 
 #include "BLI_string_ref.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 class Look {
  public:
@@ -55,4 +55,4 @@ class Look {
   virtual StringRefNull process_space() const = 0;
 };
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

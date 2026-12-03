@@ -27,7 +27,7 @@
 #  include <openvdb/tree/LeafManager.h>
 #endif
 
-namespace blender::bke::volume_grid {
+namespace blinder::bke::volume_grid {
 
 #ifdef WITH_OPENVDB
 
@@ -1161,4 +1161,4 @@ void evaluate_fields_to_grid(const openvdb::MaskTree &mask_tree,
 
 #endif /* WITH_OPENVDB */
 
-}  // namespace blender::bke::volume_grid
+}  // namespace blinder::bke::volume_grid

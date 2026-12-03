@@ -14,7 +14,7 @@
 
 #include "GPU_primitive.hh"
 
-namespace blender {
+namespace blinder {
 
 #define GPU_TRACK_INDEX_RANGE 1
 
@@ -321,4 +321,4 @@ class IndexBufDeleter {
 using IndexBufPtr = std::unique_ptr<IndexBuf, IndexBufDeleter>;
 
 }  // namespace gpu
-}  // namespace blender
+}  // namespace blinder

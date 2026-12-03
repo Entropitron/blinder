@@ -18,7 +18,7 @@
 #include "DNA_modifier_enums.h"
 #include "DNA_vec_defaults.h"
 
-namespace blender {
+namespace blinder {
 
 struct LatticeDeformData;
 struct ShrinkwrapTreeData;
@@ -1257,4 +1257,4 @@ struct EnvelopeGpencilModifierData {
   char _pad[4] = {};
 };
 
-}  // namespace blender
+}  // namespace blinder

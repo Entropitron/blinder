@@ -6,7 +6,7 @@
 
 #include "testing/testing.h"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 TEST(ocio_description, cleanup_description)
 {
@@ -15,4 +15,4 @@ TEST(ocio_description, cleanup_description)
   EXPECT_EQ(cleanup_description("\n\rfoo\r\nbar\r\n"), "foo  bar");
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

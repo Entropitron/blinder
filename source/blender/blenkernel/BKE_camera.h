@@ -8,7 +8,7 @@
 
 #include "DNA_vec_types.h"
 
-namespace blender {
+namespace blinder {
 
 /** \file
  * \ingroup bke
@@ -231,4 +231,4 @@ struct CameraBGImage *BKE_camera_background_image_copy(const struct CameraBGImag
 void BKE_camera_background_image_remove(struct Camera *cam, struct CameraBGImage *bgpic);
 void BKE_camera_background_image_clear(struct Camera *cam);
 
-}  // namespace blender
+}  // namespace blinder

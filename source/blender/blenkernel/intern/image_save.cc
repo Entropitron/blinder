@@ -44,7 +44,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG_RENDER = {"render"};
 
@@ -1267,4 +1267,4 @@ bool BKE_image_render_write(ReportList *reports,
   return ok;
 }
 
-}  // namespace blender
+}  // namespace blinder

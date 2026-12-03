@@ -10,7 +10,7 @@
 
 #include "BKE_node.hh"
 
-namespace blender {
+namespace blinder {
 
 extern struct bke::bNodeTreeType *ntreeType_Shader;
 
@@ -34,4 +34,4 @@ struct bNode *ntreeShaderOutputNode(struct bNodeTree *ntree, int target);
  */
 void ntreeGPUMaterialNodes(struct bNodeTree *localtree, struct GPUMaterial *mat);
 
-}  // namespace blender
+}  // namespace blinder

@@ -25,7 +25,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"image.read"};
 
@@ -187,4 +187,4 @@ bool IMB_test_image(const char *filepath)
   return (IMB_test_image_type(filepath) != IMB_FTYPE_NONE);
 }
 
-}  // namespace blender
+}  // namespace blinder

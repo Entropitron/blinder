@@ -18,7 +18,7 @@
 #include "intern/depsgraph.hh"
 #include "intern/depsgraph_relation.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 /* -------------------------------------------------- */
 
@@ -91,7 +91,7 @@ void deg_graph_transitive_reduction(Depsgraph *graph)
     relations_to_remove.clear();
   }
   DEG_DEBUG_PRINTF(
-      (blender::Depsgraph *)graph, BUILD, "Removed %d relations\n", num_removed_relations);
+      (blinder::Depsgraph *)graph, BUILD, "Removed %d relations\n", num_removed_relations);
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

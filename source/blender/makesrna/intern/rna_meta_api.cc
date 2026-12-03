@@ -20,7 +20,7 @@
 
 #  include "DEG_depsgraph.hh"
 
-namespace blender {
+namespace blinder {
 
 static void rna_Meta_transform(MetaBall *mb, const float mat[16])
 {
@@ -34,11 +34,11 @@ static void rna_Mball_update_gpu_tag(MetaBall *mb)
   DEG_id_tag_update(&mb->id, ID_RECALC_SHADING);
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #else
 
-namespace blender {
+namespace blinder {
 
 void RNA_api_meta(StructRNA *srna)
 {
@@ -53,6 +53,6 @@ void RNA_api_meta(StructRNA *srna)
   RNA_def_function(srna, "update_gpu_tag", "rna_Mball_update_gpu_tag");
 }
 
-}  // namespace blender
+}  // namespace blinder
 
 #endif

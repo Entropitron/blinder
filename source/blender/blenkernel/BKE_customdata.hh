@@ -23,7 +23,7 @@
 
 #include "DNA_customdata_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct BlendDataReader;
 struct BlendWriter;
@@ -714,4 +714,4 @@ namespace bke {
 std::optional<VolumeGridType> custom_data_type_to_volume_grid_type(eCustomDataType type);
 std::optional<eCustomDataType> volume_grid_type_to_custom_data_type(VolumeGridType type);
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

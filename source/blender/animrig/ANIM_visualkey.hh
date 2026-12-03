@@ -10,7 +10,7 @@
 
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 struct PointerRNA;
 struct PropertyRNA;
@@ -34,4 +34,4 @@ bool visualkey_can_use(PointerRNA *ptr, PropertyRNA *prop);
 Vector<float> visualkey_get_values(PointerRNA *ptr, PropertyRNA *prop);
 
 }  // namespace animrig
-}  // namespace blender
+}  // namespace blinder

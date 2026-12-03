@@ -38,7 +38,7 @@
 #include "eyedropper_intern.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 enum class SampleResult {
   UNKNOWN_FAILURE,
@@ -574,4 +574,4 @@ void UI_OT_eyedropper_bone(wmOperatorType *ot)
   ot->flag = OPTYPE_UNDO | OPTYPE_BLOCKING | OPTYPE_INTERNAL;
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

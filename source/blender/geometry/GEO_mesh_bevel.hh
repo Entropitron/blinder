@@ -18,7 +18,7 @@
 struct MDeformVert;
 struct Mesh;
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /**
  * \warning Each of following enum values  are saved in files.
@@ -87,4 +87,4 @@ std::optional<Mesh *> mesh_bevel(const Mesh &src_mesh,
                                  const BevelParameters &params,
                                  const bke::AttributeFilter &attribute_filter);
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

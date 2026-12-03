@@ -6,7 +6,7 @@
 
 #include "error_handling.hh"
 
-namespace blender::ocio {
+namespace blinder::ocio {
 
 OCIO_NAMESPACE::ConstProcessorRcPtr create_ocio_processor(
     const OCIO_NAMESPACE::ConstConfigRcPtr &ocio_config,
@@ -56,4 +56,4 @@ OCIO_NAMESPACE::ConstProcessorRcPtr create_ocio_processor_between_configs(
   return nullptr;
 }
 
-}  // namespace blender::ocio
+}  // namespace blinder::ocio

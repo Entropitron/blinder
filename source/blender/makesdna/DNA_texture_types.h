@@ -17,7 +17,7 @@
 #include "DNA_image_types.h" /* ImageUser */
 #include "DNA_material_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct AnimData;
 struct ColorBand;
@@ -453,4 +453,4 @@ struct ColorMapping {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

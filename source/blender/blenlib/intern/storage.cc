@@ -58,7 +58,7 @@
 #include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
 
-namespace blender {
+namespace blinder {
 
 /* NOTE: The implementation for Apple lives in storage_apple.mm. */
 #if !defined(__APPLE__)
@@ -651,4 +651,4 @@ bool BLI_file_older(const char *file1, const char *file2)
   return (st1.st_mtime < st2.st_mtime);
 }
 
-}  // namespace blender
+}  // namespace blinder

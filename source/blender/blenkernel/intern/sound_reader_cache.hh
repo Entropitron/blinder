@@ -19,7 +19,7 @@ class IReader;
 class ISound;
 }  // namespace aud
 
-namespace blender::bke {
+namespace blinder::bke {
 
 struct SoundReaderCacheState;
 
@@ -75,6 +75,6 @@ class SoundReaderCache : NonCopyable {
   SoundReaderLease acquire();
 };
 
-}  // namespace blender::bke
+}  // namespace blinder::bke
 
 #endif

@@ -25,7 +25,7 @@
 #include "BKE_annotations.h"
 #include "BKE_annotations_geom.h"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Stroke 2D Flat & UV Calculation
@@ -243,4 +243,4 @@ void BKE_annotation_stroke_geometry_update(bGPdata * /*gpd*/, bGPDstroke *gps)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

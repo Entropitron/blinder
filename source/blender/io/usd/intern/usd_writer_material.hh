@@ -9,7 +9,7 @@
 
 #include <string>
 
-namespace blender {
+namespace blinder {
 
 struct bNode;
 struct Image;
@@ -83,4 +83,4 @@ std::string get_tex_image_asset_filepath(const std::string &asset_path,
                                          const USDExportParams &export_params);
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

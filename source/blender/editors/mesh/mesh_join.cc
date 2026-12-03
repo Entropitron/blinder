@@ -53,7 +53,7 @@
 
 #include "mesh_intern.hh"
 
-namespace blender::ed::mesh {
+namespace blinder::ed::mesh {
 
 static VectorSet<std::string> join_vertex_groups(const Span<const Object *> objects_to_join,
                                                  const OffsetIndices<int> vert_ranges,
@@ -800,4 +800,4 @@ wmOperatorStatus join_objects_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-}  // namespace blender::ed::mesh
+}  // namespace blinder::ed::mesh

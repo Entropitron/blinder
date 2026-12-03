@@ -68,7 +68,7 @@
 
 #include <fmt/format.h>
 
-namespace blender {
+namespace blinder {
 
 /* ****************************************************** */
 
@@ -1419,4 +1419,4 @@ void wm_drags_draw(bContext *C, wmWindow *win)
   CTX_store_set(C, nullptr);
 }
 
-}  // namespace blender
+}  // namespace blinder

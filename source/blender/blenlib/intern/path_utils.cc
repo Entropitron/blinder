@@ -39,7 +39,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender {
+namespace blinder {
 
 /* Declarations. */
 
@@ -2142,4 +2142,4 @@ bool BLI_path_has_hidden_component(const char *path)
   return false;
 }
 
-}  // namespace blender
+}  // namespace blinder

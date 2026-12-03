@@ -29,7 +29,7 @@
 
 #include "mesh_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 static const EnumPropertyItem prop_interpolation_items[] = {
     {CURVE_INTERP_CUBIC, "CUBIC", 0, "Cubic", "Natural cubic spline, smooth results"},
@@ -164,4 +164,4 @@ void MESH_OT_curve_edge_loops_between_selected(wmOperatorType *ot)
                "Algorithm used for interpolation");
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -13,7 +13,7 @@
 
 #include "BLI_assert.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A #GenericKey allows different kinds of keys to be used in the same data-structure like a #Set
@@ -57,4 +57,4 @@ class GenericKey {
   }
 };
 
-}  // namespace blender
+}  // namespace blinder

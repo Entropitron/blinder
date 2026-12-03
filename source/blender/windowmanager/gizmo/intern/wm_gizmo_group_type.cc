@@ -22,7 +22,7 @@
 #include "wm_gizmo_intern.hh"
 #include "wm_gizmo_wmapi.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name GizmoGroup Type Append
@@ -175,4 +175,4 @@ void wm_gizmogrouptype_init()
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

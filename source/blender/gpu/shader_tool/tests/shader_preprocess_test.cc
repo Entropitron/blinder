@@ -7,7 +7,7 @@
 #include "expression.hh"
 #include "shader_tool_testing.hh"
 
-namespace blender::gpu::tests {
+namespace blinder::gpu::tests {
 
 TEST(shader_tool, Array)
 {
@@ -3184,4 +3184,4 @@ TEST(shader_tool, ExpressionParser)
   EXPECT_EQ(test_expression("(10 - 2 * 3 == 4) ? 50 : 100 + !0"), 50);
 }
 
-}  // namespace blender::gpu::tests
+}  // namespace blinder::gpu::tests

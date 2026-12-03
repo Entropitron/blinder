@@ -74,7 +74,7 @@
 #include "GPU_texture_pool.hh"
 #include "GPU_uniform_buffer.hh"
 
-namespace blender::draw {
+namespace blinder::draw {
 
 /* -------------------------------------------------------------------- */
 /** \name Implementation Details
@@ -1198,7 +1198,7 @@ class TextureFromPool : public Texture, NonMovable {
   }
 
   /** Remove methods that are forbidden with this type of textures. */
-  bool ensure_1d(int, int, blender::gpu::TextureFormat, eGPUTextureUsage, const float *) = delete;
+  bool ensure_1d(int, int, blinder::gpu::TextureFormat, eGPUTextureUsage, const float *) = delete;
   bool ensure_1d_array(int, int, int, gpu::TextureFormat, eGPUTextureUsage, const float *) =
       delete;
   bool ensure_2d(int, int, int, gpu::TextureFormat, eGPUTextureUsage, float *) = delete;
@@ -1487,4 +1487,4 @@ template<typename T, int64_t len> class SwapChain {
 
 /** \} */
 
-}  // namespace blender::draw
+}  // namespace blinder::draw

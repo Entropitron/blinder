@@ -10,7 +10,7 @@
 
 #include "BKE_node.hh"
 
-namespace blender {
+namespace blinder {
 
 extern struct bke::bNodeTreeType *ntreeType_Texture;
 
@@ -27,4 +27,4 @@ int ntreeTexExecTree(struct bNodeTree *ntree,
                      int preview,
                      struct MTex *mtex);
 
-}  // namespace blender
+}  // namespace blinder

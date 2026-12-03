@@ -36,7 +36,7 @@
 
 #include <algorithm>
 
-namespace blender {
+namespace blinder {
 
 namespace bke::pbvh::pixels {
 
@@ -625,4 +625,4 @@ void pixels_free(Tree *pbvh)
 }
 
 }  // namespace bke::pbvh
-}  // namespace blender
+}  // namespace blinder

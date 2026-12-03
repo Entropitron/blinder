@@ -9,7 +9,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender::tests {
+namespace blinder::tests {
 
 static bool is_aligned(void *ptr, uint alignment)
 {
@@ -172,4 +172,4 @@ TEST(linear_allocator, TransferOwnership)
   EXPECT_EQ(values[index], value);
 }
 
-}  // namespace blender::tests
+}  // namespace blinder::tests

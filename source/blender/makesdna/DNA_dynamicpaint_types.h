@@ -12,7 +12,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 /* surface type */
 enum eDynamicPaint_SurfaceType : short {
@@ -255,4 +255,4 @@ struct DynamicPaintBrushSettings {
   float max_velocity = 0, smudge_strength = 0;
 };
 
-}  // namespace blender
+}  // namespace blinder

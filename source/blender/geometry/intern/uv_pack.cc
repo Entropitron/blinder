@@ -25,7 +25,7 @@
 
 #include "MEM_guardedalloc.h"
 
-namespace blender::geometry {
+namespace blinder::geometry {
 
 /** Store information about an island's placement such as translation, rotation and reflection. */
 class UVPhi {
@@ -2489,4 +2489,4 @@ bool PackIsland::can_translate_(const UVPackIsland_Params &params) const
   }
 }
 
-}  // namespace blender::geometry
+}  // namespace blinder::geometry

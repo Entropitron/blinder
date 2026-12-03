@@ -18,7 +18,7 @@
 #include "COM_node_operation.hh"
 #endif
 
-namespace blender {
+namespace blinder {
 
 namespace nodes::node_geo_warning_cc {
 
@@ -76,7 +76,7 @@ class LazyFunctionForWarningNode : public LazyFunction {
 };
 
 #ifdef WITH_COMPOSITOR
-using namespace blender::compositor;
+using namespace blinder::compositor;
 
 class WarningOperation : public NodeOperation {
  public:
@@ -165,4 +165,4 @@ std::unique_ptr<LazyFunction> get_warning_node_lazy_function(const bNode &node)
 }
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

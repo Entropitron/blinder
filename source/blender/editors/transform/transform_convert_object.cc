@@ -39,7 +39,7 @@
 /* Own include. */
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* -------------------------------------------------------------------- */
 /** \name Object Mode Custom Data
@@ -1003,4 +1003,4 @@ TransConvertTypeInfo TransConvertType_Object = {
     /*special_aftertrans_update*/ special_aftertrans_update__object,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

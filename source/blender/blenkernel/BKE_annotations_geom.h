@@ -8,7 +8,7 @@
  * \ingroup bke
  */
 
-namespace blender {
+namespace blinder {
 
 struct bGPDstroke;
 struct bGPdata;
@@ -22,4 +22,4 @@ struct bGPdata;
  */
 void BKE_annotation_stroke_geometry_update(struct bGPdata *gpd, struct bGPDstroke *gps);
 
-}  // namespace blender
+}  // namespace blinder

@@ -8,7 +8,7 @@
 
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Button Groups
@@ -51,4 +51,4 @@ void button_group_replace_but_ptr(Block *block, const Button *old_but_ptr, Butto
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

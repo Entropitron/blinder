@@ -39,7 +39,7 @@
 
 #include "wm_xr_intern.hh"
 
-namespace blender {
+namespace blinder {
 
 void wm_xr_pose_to_mat(const GHOST_XrPose *pose, float r_mat[4][4])
 {
@@ -450,4 +450,4 @@ void wm_xr_draw_controllers(const bContext *C, ARegion * /*region*/, void *custo
   wm_xr_viewfinder_draw(C, settings, state);
 }
 
-}  // namespace blender
+}  // namespace blinder

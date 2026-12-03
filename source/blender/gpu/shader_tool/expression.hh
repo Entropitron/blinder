@@ -16,7 +16,7 @@
 
 #include <stdexcept>
 
-namespace blender::gpu::shader::parser {
+namespace blinder::gpu::shader::parser {
 
 /**
  * Same as FullLexer but considers angle brackets as multitokens, allowing identification of
@@ -238,4 +238,4 @@ class ExpressionParser : public Parser<ExpressionLexer, NullParser> {
   };
 };
 
-}  // namespace blender::gpu::shader::parser
+}  // namespace blinder::gpu::shader::parser

@@ -18,7 +18,7 @@
 
 #include "WM_types.hh" /* For notifier defines */
 
-namespace blender {
+namespace blinder {
 
 void rna_Node_update(Main *bmain, Scene *scene, PointerRNA *ptr);
 void rna_Node_socket_update(Main *bmain, Scene *scene, PointerRNA *ptr);
@@ -132,4 +132,4 @@ PropertyRNA *RNA_def_node_boolean(StructRNA *srna,
                                   bool allow_animation = false);
 
 }  // namespace nodes
-}  // namespace blender
+}  // namespace blinder

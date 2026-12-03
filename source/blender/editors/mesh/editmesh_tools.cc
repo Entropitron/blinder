@@ -79,7 +79,7 @@
 
 #include "bmesh_tools.hh"
 
-namespace blender {
+namespace blinder {
 
 #define USE_FACE_CREATE_SEL_EXTEND
 
@@ -4938,7 +4938,7 @@ static bool bm_faces_select_to_tag_with_manifold_bounds_check(BMesh *bm)
   }
 
   BM_mesh_elem_index_ensure(bm, BM_VERT);
-  blender::Array<uint8_t> vert_boundary_edge_counts(bm->totvert, 0);
+  blinder::Array<uint8_t> vert_boundary_edge_counts(bm->totvert, 0);
   int boundary_edges_count = 0;
   BMEdge *e;
   BM_ITER_MESH (e, &iter, bm, BM_EDGES_OF_MESH) {
@@ -10061,4 +10061,4 @@ void MESH_OT_flip_quad_tessellation(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

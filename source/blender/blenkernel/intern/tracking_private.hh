@@ -18,7 +18,7 @@
 struct libmv_CameraIntrinsicsOptions;
 struct libmv_TrackRegionOptions;
 struct libmv_FrameAccessor;
-namespace blender {
+namespace blinder {
 
 struct MovieTracking;
 struct MovieTrackingMarker;
@@ -177,4 +177,4 @@ TrackingImageAccessor *tracking_image_accessor_new(MovieClip *clips[MAX_ACCESSOR
                                                    int num_tracks);
 void tracking_image_accessor_destroy(TrackingImageAccessor *accessor);
 
-}  // namespace blender
+}  // namespace blinder

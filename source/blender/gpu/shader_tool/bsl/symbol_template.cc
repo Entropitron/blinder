@@ -11,7 +11,7 @@
 
 namespace bsl {
 
-using namespace blender::gpu::shader::parser::ast;
+using namespace blinder::gpu::shader::parser::ast;
 
 template<typename T>
 ResultPair<T *, string> SymbolTemplate<T>::lookup_inst(TemplateParamList list,

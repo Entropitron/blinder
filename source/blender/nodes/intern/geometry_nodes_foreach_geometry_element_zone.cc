@@ -26,7 +26,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-namespace blender::nodes {
+namespace blinder::nodes {
 
 using bke::AttrDomain;
 using bke::AttributeAccessor;
@@ -1271,4 +1271,4 @@ LazyFunction &build_foreach_geometry_element_zone_lazy_function(ResourceScope &s
       btree, zone, zone_info, body_fn);
 }
 
-}  // namespace blender::nodes
+}  // namespace blinder::nodes

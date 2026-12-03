@@ -26,7 +26,7 @@
 #include "interface_intern.hh"
 #include "interface_textbox.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 void invalidate_text_wrap_cache(const ARegion &region)
 {
@@ -401,4 +401,4 @@ Button *uiDefButTextBoxR(Block *block,
   return but;
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

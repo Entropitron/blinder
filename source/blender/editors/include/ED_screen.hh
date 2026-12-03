@@ -21,7 +21,7 @@
 
 #include "BLI_compiler_attrs.hh"
 
-namespace blender {
+namespace blinder {
 
 struct ARegion;
 struct AZone;
@@ -868,4 +868,4 @@ enum eScreenCycle {
   SPACE_CONTEXT_CYCLE_NEXT,
 };
 
-}  // namespace blender
+}  // namespace blinder

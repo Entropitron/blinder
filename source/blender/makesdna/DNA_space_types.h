@@ -24,7 +24,7 @@
 #include "DNA_view2d_types.h"
 #include "DNA_viewer_path_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct BLI_mempool;
 struct FileLayout;
@@ -1324,4 +1324,4 @@ struct SpaceProject {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

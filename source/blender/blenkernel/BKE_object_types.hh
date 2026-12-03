@@ -17,7 +17,7 @@
 
 #include "DNA_customdata_types.h" /* #CustomData_MeshMasks. */
 
-namespace blender {
+namespace blinder {
 
 struct Curve;
 struct CurveCache;
@@ -148,4 +148,4 @@ struct ObjectRuntime {
 };
 
 }  // namespace bke
-}  // namespace blender
+}  // namespace blinder

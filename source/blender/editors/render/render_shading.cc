@@ -108,7 +108,7 @@
 
 #include "render_intern.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 static bool object_materials_supported_poll_ex(bContext *C, const Object *ob);
 
@@ -2741,7 +2741,7 @@ void TEXTURE_OT_slot_move(wmOperatorType *ot)
 
 static wmOperatorStatus copy_material_exec(bContext *C, wmOperator *op)
 {
-  using namespace blender::bke::blendfile;
+  using namespace blinder::bke::blendfile;
 
   Material *ma = static_cast<Material *>(
       CTX_data_pointer_get_type(C, "material", RNA_Material).data);
@@ -3212,4 +3212,4 @@ void TEXTURE_OT_slot_paste(wmOperatorType *ot)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

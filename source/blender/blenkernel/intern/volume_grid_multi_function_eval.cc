@@ -21,7 +21,7 @@
 
 #  include "FN_field_evaluation.hh"
 
-namespace blender::bke::volume_grid::multi_function_eval {
+namespace blinder::bke::volume_grid::multi_function_eval {
 
 /**
  * Call the multi-function in a batch on all active voxels in a leaf node.
@@ -549,6 +549,6 @@ EvalResult evaluate_multi_function_on_grid(const mf::MultiFunction &fn,
   return {EvalResult::Success{std::move(output_grids)}};
 }
 
-}  // namespace blender::bke::volume_grid::multi_function_eval
+}  // namespace blinder::bke::volume_grid::multi_function_eval
 
 #endif

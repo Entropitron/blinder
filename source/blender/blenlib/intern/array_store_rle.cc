@@ -49,7 +49,7 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Utilities
@@ -508,4 +508,4 @@ void BLI_array_store_rle_decode(const uint8_t *data_enc,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

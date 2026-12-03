@@ -37,7 +37,7 @@
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* Maximum width for a Status Bar report */
 #define REPORT_BANNER_MAX_WIDTH (800.0f * UI_SCALE_FAC)
@@ -639,4 +639,4 @@ void uiTemplateStatusInfo(Layout *layout, bContext *C)
   block_emboss_set(block, previous_emboss);
 }
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

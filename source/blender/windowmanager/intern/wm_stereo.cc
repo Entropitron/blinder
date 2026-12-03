@@ -39,7 +39,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-namespace blender {
+namespace blinder {
 
 void wm_stereo3d_draw_sidebyside(wmWindow *win, int view)
 {
@@ -405,4 +405,4 @@ void wm_stereo3d_set_cancel(bContext * /*C*/, wmOperator *op)
   op->customdata = nullptr;
 }
 
-}  // namespace blender
+}  // namespace blinder

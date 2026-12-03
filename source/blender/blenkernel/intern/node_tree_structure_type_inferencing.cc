@@ -23,7 +23,7 @@
 #include "NOD_node_declaration.hh"
 #include "NOD_socket.hh"
 
-namespace blender::bke::node_structure_type_inferencing {
+namespace blinder::bke::node_structure_type_inferencing {
 
 using nodes::StructureType;
 namespace rl = nodes::reference_lifetimes;
@@ -997,4 +997,4 @@ bool update_structure_type_interface(bNodeTree &tree)
   return true;
 }
 
-}  // namespace blender::bke::node_structure_type_inferencing
+}  // namespace blinder::bke::node_structure_type_inferencing

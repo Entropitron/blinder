@@ -16,7 +16,7 @@
 
 #include <epoxy/gl.h>
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class GLFrameBuffer;
 class GLTexture;
@@ -153,4 +153,4 @@ static inline GLbitfield to_gl(GPUBarrier barrier_bits)
   return barrier;
 }
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu

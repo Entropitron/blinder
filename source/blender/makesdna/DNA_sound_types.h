@@ -11,7 +11,7 @@
 
 #include "DNA_ID.h"
 
-namespace blender {
+namespace blinder {
 
 namespace bke {
 struct SoundRuntime;
@@ -72,4 +72,4 @@ struct bSound {
   void *_pad2 = nullptr;
 };
 
-}  // namespace blender
+}  // namespace blinder

@@ -18,7 +18,7 @@
 
 #define BCM_CONFIG_FILE "config.ocio"
 
-namespace blender {
+namespace blinder {
 struct CurveMapping;
 
 struct ColorManagedColorspaceSettings;
@@ -679,6 +679,6 @@ void IMB_colormanagement_wavelength_to_rgb_table(float *r_table, int width);
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder
 
 #include "intern/colormanagement_inline.h"  // IWYU pragma: export

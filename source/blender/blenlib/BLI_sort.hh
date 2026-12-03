@@ -16,7 +16,7 @@
 #  include <algorithm>
 #endif
 
-namespace blender {
+namespace blinder {
 
 /** Quick sort (re-entrant). */
 typedef int (*BLI_sort_cmp_t)(const void *a, const void *b, void *ctx);
@@ -53,4 +53,4 @@ template<typename Range, typename Compare> void parallel_sort(Range &range, cons
 }
 #endif /* !WITH_TBB */
 
-}  // namespace blender
+}  // namespace blinder

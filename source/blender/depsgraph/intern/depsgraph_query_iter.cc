@@ -37,7 +37,7 @@
 #  include "intern/eval/deg_eval_copy_on_write.h"
 #endif
 
-namespace blender {
+namespace blinder {
 
 /* If defined, all working data will be set to an invalid state, helping
  * to catch issues when areas accessing data which is considered to be no
@@ -555,4 +555,4 @@ void evil::DEG_iterator_temp_object_free_properties(const DupliObject *dupli, Ob
   ensure_id_properties_freed(dupli->ob->id.system_properties, &temp_object->id.system_properties);
 }
 
-}  // namespace blender
+}  // namespace blinder

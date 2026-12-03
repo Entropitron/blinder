@@ -12,11 +12,11 @@
 
 #include "pbvh_uv_islands.hh"
 
-namespace blender::bke::pbvh::pixels {
+namespace blinder::bke::pbvh::pixels {
 
 void copy_update(Tree &pbvh,
                  Image &image,
                  const ImageUser &image_user,
                  const uv_islands::MeshData &mesh_data);
 
-}  // namespace blender::bke::pbvh::pixels
+}  // namespace blinder::bke::pbvh::pixels

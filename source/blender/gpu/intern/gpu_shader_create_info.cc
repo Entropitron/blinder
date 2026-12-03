@@ -30,7 +30,7 @@
 #undef GPU_SHADER_INTERFACE_END
 #undef GPU_SHADER_CREATE_END
 
-namespace blender {
+namespace blinder {
 
 namespace gpu::shader {
 
@@ -644,7 +644,7 @@ void ShaderCreateInfo::validate_vertex_attributes(const ShaderCreateInfo *other_
 
 }  // namespace gpu::shader
 
-using namespace blender::gpu::shader;
+using namespace blinder::gpu::shader;
 
 #define GPU_SHADER_NAMED_INTERFACE_INFO(_interface, _inst_name) \
   StageInterfaceInfo *ptr_##_interface = new StageInterfaceInfo(#_interface, #_inst_name); \
@@ -863,7 +863,7 @@ void gpu_shader_create_info_exit()
 
 bool gpu_shader_create_info_compile_all(const char *name_starts_with_filter)
 {
-  using namespace blender::gpu;
+  using namespace blinder::gpu;
   int success = 0;
   int skipped_filter = 0;
   int skipped = 0;
@@ -973,4 +973,4 @@ const GPUShaderCreateInfo *gpu_shader_create_info_get(const char *info_name)
   return reinterpret_cast<const GPUShaderCreateInfo *>(info);
 }
 
-}  // namespace blender
+}  // namespace blinder

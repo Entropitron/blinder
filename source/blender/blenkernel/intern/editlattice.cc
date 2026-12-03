@@ -22,7 +22,7 @@
 
 #include "BKE_editlattice.h" /* own include */
 
-namespace blender {
+namespace blinder {
 
 void BKE_editlattice_free(Object *ob)
 {
@@ -139,4 +139,4 @@ void BKE_editlattice_load(Object *obedit)
   }
 }
 
-}  // namespace blender
+}  // namespace blinder

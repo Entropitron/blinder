@@ -27,7 +27,7 @@
 #include "MOD_solidify_util.hh" /* Own include. */
 #include "MOD_util.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name Local Utilities
@@ -2691,4 +2691,4 @@ Mesh *MOD_solidify_nonmanifold_modifyMesh(ModifierData *md,
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

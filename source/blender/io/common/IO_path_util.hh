@@ -13,7 +13,7 @@
 
 #include "IO_path_util_types.hh"
 
-namespace blender::io {
+namespace blinder::io {
 
 /**
  * Return a filepath relative to a destination directory, for use with
@@ -33,4 +33,4 @@ std::string path_reference(StringRefNull filepath,
 /** Execute copying files of path_reference. */
 void path_reference_copy(const Set<std::pair<std::string, std::string>> &copy_set);
 
-}  // namespace blender::io
+}  // namespace blinder::io

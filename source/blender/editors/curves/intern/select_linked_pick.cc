@@ -21,7 +21,7 @@
 #include "ED_curves.hh"
 #include "ED_view3d.hh"
 
-namespace blender::ed::curves {
+namespace blinder::ed::curves {
 
 struct ClosestCurveDataBlock {
   Curves *curves_id = nullptr;
@@ -146,4 +146,4 @@ void CURVES_OT_select_linked_pick(wmOperatorType *ot)
                   "Deselect linked control points rather than selecting them");
 }
 
-}  // namespace blender::ed::curves
+}  // namespace blinder::ed::curves

@@ -23,7 +23,7 @@
 #include "view3d_intern.hh"
 #include "view3d_navigate.hh" /* own include */
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------- */
 /** \name View Roll Operator
@@ -348,4 +348,4 @@ const ViewOpsType ViewOpsType_roll = {
     /*apply_fn*/ nullptr,
 };
 
-}  // namespace blender
+}  // namespace blinder

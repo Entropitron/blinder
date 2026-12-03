@@ -10,7 +10,7 @@
 
 #include <Python.h>
 
-namespace blender {
+namespace blinder {
 
 struct wmOperatorType;
 
@@ -34,4 +34,4 @@ void BPY_RNA_operator_wrapper(wmOperatorType *ot, void *userdata);
  */
 void BPY_RNA_operator_macro_wrapper(wmOperatorType *ot, void *userdata);
 
-}  // namespace blender
+}  // namespace blinder

@@ -18,7 +18,7 @@
 #include "libocio_cpu_processor.hh"
 #include "libocio_display_processor.hh"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"color_management"};
 
@@ -311,4 +311,4 @@ void LibOCIODisplay::clear_caches()
 }
 
 }  // namespace ocio
-}  // namespace blender
+}  // namespace blinder

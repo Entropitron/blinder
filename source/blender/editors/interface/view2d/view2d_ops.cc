@@ -33,7 +33,7 @@
 
 #include "view2d_intern.hh"
 
-namespace blender::ui {
+namespace blinder::ui {
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Utilities
@@ -2374,4 +2374,4 @@ void ED_keymap_view2d(wmKeyConfig *keyconf)
 
 /** \} */
 
-}  // namespace blender::ui
+}  // namespace blinder::ui

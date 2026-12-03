@@ -22,7 +22,7 @@
 #include "message_bus/intern/wm_message_bus_intern.hh"
 #include "message_bus/wm_message_bus.hh"
 
-namespace blender {
+namespace blinder {
 
 /* -------------------------------------------------------------------------- */
 /** \name Public API
@@ -232,4 +232,4 @@ void wm_msg_subscribe_value_free(wmMsgSubscribeKey *msg_key, wmMsgSubscribeValue
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

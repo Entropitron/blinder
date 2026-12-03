@@ -13,7 +13,7 @@
 #include "RNA_access.hh"
 #include "RNA_path.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 /* -------------------------------------------------------------------- */
 /** \name Time source
@@ -107,4 +107,4 @@ std::string RNAPathKey::identifier() const
 
 /** \} */
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

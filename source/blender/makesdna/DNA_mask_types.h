@@ -17,7 +17,7 @@
 
 #include "BLI_enum_flags.hh"
 
-namespace blender {
+namespace blinder {
 
 #ifdef __cplusplus
 namespace bke {
@@ -288,4 +288,4 @@ struct MaskLayer {
   MaskLayerVisibility visibility_flag = {};
 };
 
-}  // namespace blender
+}  // namespace blinder

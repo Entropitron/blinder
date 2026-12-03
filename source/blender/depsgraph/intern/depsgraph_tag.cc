@@ -50,7 +50,7 @@
 #include "intern/node/deg_node_id.hh"
 #include "intern/node/deg_node_operation.hh"
 
-namespace blender {
+namespace blinder {
 
 /* *********************** */
 /* Update Tagging/Flushing */
@@ -251,7 +251,7 @@ void depsgraph_update_editors_tag(Main *bmain, Depsgraph *graph, ID *id)
   /* TODO(sergey): Make sure this works for evaluated data-blocks as well. */
   DEGEditorUpdateContext update_ctx = {nullptr};
   update_ctx.bmain = bmain;
-  update_ctx.depsgraph = reinterpret_cast<::blender::Depsgraph *>(graph);
+  update_ctx.depsgraph = reinterpret_cast<::blinder::Depsgraph *>(graph);
   update_ctx.scene = graph->scene;
   update_ctx.view_layer = graph->view_layer;
   deg_editors_id_update(&update_ctx, id);
@@ -704,7 +704,7 @@ void graph_id_tag_update(
 {
   const int debug_flags = (graph != nullptr) ?
                               DEG_debug_flags_get(
-                                  reinterpret_cast<::blender::Depsgraph *>(graph)) :
+                                  reinterpret_cast<::blinder::Depsgraph *>(graph)) :
                               G.debug;
   if (graph != nullptr && graph->is_evaluating) {
     if (debug_flags & G_DEBUG_DEPSGRAPH_TAG) {
@@ -724,7 +724,7 @@ void graph_id_tag_update(
 
   IDNode *id_node = (graph != nullptr) ? graph->find_id_node(id) : nullptr;
   if (graph != nullptr) {
-    DEG_graph_id_type_tag(reinterpret_cast<::blender::Depsgraph *>(graph), GS(id->name));
+    DEG_graph_id_type_tag(reinterpret_cast<::blinder::Depsgraph *>(graph), GS(id->name));
   }
   if (flags == 0) {
     deg_graph_node_tag_zero(bmain, graph, id_node, update_source);
@@ -873,7 +873,7 @@ void DEG_graph_id_tag_update(Main *bmain, Depsgraph *depsgraph, ID *id, uint fla
 void DEG_time_tag_update(Main *bmain)
 {
   for (deg::Depsgraph *depsgraph : deg::get_all_registered_graphs(bmain)) {
-    DEG_graph_time_tag_update(reinterpret_cast<::blender::Depsgraph *>(depsgraph));
+    DEG_graph_time_tag_update(reinterpret_cast<::blinder::Depsgraph *>(depsgraph));
   }
 }
 
@@ -1010,4 +1010,4 @@ void DEG_ids_restore_recalc(Depsgraph *depsgraph)
   memset(deg_graph->id_type_updated_backup, 0, sizeof(deg_graph->id_type_updated_backup));
 }
 
-}  // namespace blender
+}  // namespace blinder

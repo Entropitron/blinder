@@ -28,7 +28,7 @@
 #include "transform.hh"
 #include "transform_convert.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 struct TransDataMasking {
   bool is_handle;
@@ -149,4 +149,4 @@ TransConvertTypeInfo TransConvertType_Mask = {
     /*special_aftertrans_update*/ special_aftertrans_update__mask,
 };
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

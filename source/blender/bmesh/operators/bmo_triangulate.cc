@@ -21,7 +21,7 @@
 #include "bmesh_tools.hh"
 #include "intern/bmesh_operators_private.hh"
 
-namespace blender {
+namespace blinder {
 
 #define ELE_NEW 1
 #define EDGE_MARK 4
@@ -290,4 +290,4 @@ void bmo_triangle_fill_exec(BMesh *bm, BMOperator *op)
   BMO_slot_buffer_from_enabled_flag(bm, op, op->slots_out, "geom.out", BM_EDGE | BM_FACE, ELE_NEW);
 }
 
-}  // namespace blender
+}  // namespace blinder

@@ -14,8 +14,8 @@
 #include "gpu_shader_create_info.hh"
 #include "shader_tool/metadata.hh"
 
-namespace blender::gpu::shader {
+namespace blinder::gpu::shader {
 
 BuiltinBits convert_builtin_bit(metadata::Builtin builtin);
 
-}  // namespace blender::gpu::shader
+}  // namespace blinder::gpu::shader

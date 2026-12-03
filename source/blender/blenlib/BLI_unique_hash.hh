@@ -10,7 +10,7 @@
 
 #include "BLI_vector.hh"
 
-namespace blender {
+namespace blinder {
 
 /**
  * A hash that uniquely identifies data. The hash has to have enough bits to make collisions
@@ -72,4 +72,4 @@ inline void hash_unique_default(const T &value, UniqueHashBytes &hash)
   value.hash_unique(hash);
 }
 
-}  // namespace blender
+}  // namespace blinder

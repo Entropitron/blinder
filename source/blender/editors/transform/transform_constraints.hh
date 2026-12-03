@@ -15,7 +15,7 @@
 
 struct TransInfo;
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 void constraintNumInput(TransInfo *t, float vec[3]);
 /**
@@ -73,4 +73,4 @@ bool isLockConstraint(const TransInfo *t);
  */
 int getConstraintSpaceDimension(const TransInfo *t);
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

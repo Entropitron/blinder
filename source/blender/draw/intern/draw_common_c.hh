@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace blender {
+namespace blinder {
 
 struct FluidModifierData;
 struct GPUMaterial;
@@ -83,4 +83,4 @@ void DRW_smoke_free(FluidModifierData *fmd);
 void DRW_smoke_begin_sync(DRWData *drw_data);
 void DRW_smoke_exit(DRWData *drw_data);
 
-}  // namespace blender
+}  // namespace blinder

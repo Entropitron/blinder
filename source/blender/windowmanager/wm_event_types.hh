@@ -15,7 +15,7 @@
 
 #include <cstdint>
 
-namespace blender {
+namespace blinder {
 
 /** #wmEvent.customdata type. */
 enum {
@@ -554,4 +554,4 @@ enum {
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

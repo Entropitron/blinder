@@ -14,7 +14,7 @@
 
 #include "BLI_listbase_wrapper.hh"
 
-namespace blender::animrig {
+namespace blinder::animrig {
 /**
  * Call `callback(bone)` for each bone in the list of bones.
  *
@@ -48,4 +48,4 @@ static void ANIM_armature_foreach_bone(const ListBaseT<Bone> *bones, CB callback
   }
 }
 
-};  // namespace blender::animrig
+};  // namespace blinder::animrig

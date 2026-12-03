@@ -26,7 +26,7 @@
 /** \name Grease Pencil Transform Creation
  * \{ */
 
-namespace blender::ed::transform::greasepencil {
+namespace blinder::ed::transform::greasepencil {
 
 static void createTransGreasePencilVerts(bContext *C, TransInfo *t)
 {
@@ -332,4 +332,4 @@ TransConvertTypeInfo TransConvertType_GreasePencil = {
     /*special_aftertrans_update*/ special_aftertrans_update__grease_pencil,
 };
 
-}  // namespace blender::ed::transform::greasepencil
+}  // namespace blinder::ed::transform::greasepencil

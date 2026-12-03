@@ -20,7 +20,7 @@
 
 #include "CLG_log.h"
 
-namespace blender {
+namespace blinder {
 
 static CLG_LogRef LOG = {"io.usd"};
 
@@ -188,4 +188,4 @@ void process_scene_graph_instances(const USDExportParams &export_params, pxr::Us
 }
 
 }  // namespace io::usd
-}  // namespace blender
+}  // namespace blinder

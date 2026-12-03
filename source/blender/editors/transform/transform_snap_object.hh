@@ -21,7 +21,7 @@
 
 #include "ED_transform_snap_object_context.hh"
 
-namespace blender {
+namespace blinder {
 
 #define MAX_CLIPPLANE_LEN 6
 
@@ -309,4 +309,4 @@ eSnapMode snap_edge_points_mesh(SnapObjectContext *sctx,
                                 int edge_index);
 
 }  // namespace ed::transform
-}  // namespace blender
+}  // namespace blinder

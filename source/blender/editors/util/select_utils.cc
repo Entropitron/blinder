@@ -22,7 +22,7 @@
 
 #include "ED_select_utils.hh"
 
-namespace blender {
+namespace blinder {
 
 int ED_select_op_action(const eSelectOp sel_op, const bool is_select, const bool is_inside)
 {
@@ -220,4 +220,4 @@ std::string ED_select_circle_get_name(wmOperatorType * /*ot*/, PointerRNA *ptr)
 
 /** \} */
 
-}  // namespace blender
+}  // namespace blinder

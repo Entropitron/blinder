@@ -12,7 +12,7 @@
 
 #include "DNA_space_types.h"
 
-namespace blender {
+namespace blinder {
 
 struct ScrArea;
 struct SpaceProperties;
@@ -46,4 +46,4 @@ void ED_buttons_set_context(const bContext *C,
                             PointerRNA *ptr,
                             eSpaceButtons_Context context);
 
-}  // namespace blender
+}  // namespace blinder

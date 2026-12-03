@@ -25,9 +25,9 @@
 #include "intern/node/deg_node_id.hh"
 #include "intern/node/deg_node_operation.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
-void deg_evaluate_object_node_visibility(blender::Depsgraph *depsgraph, IDNode *id_node)
+void deg_evaluate_object_node_visibility(blinder::Depsgraph *depsgraph, IDNode *id_node)
 {
   BLI_assert(GS(id_node->id_cow->name) == ID_OB);
 
@@ -51,7 +51,7 @@ void deg_evaluate_object_node_visibility(blender::Depsgraph *depsgraph, IDNode *
   }
 }
 
-void deg_evaluate_object_modifiers_mode_node_visibility(blender::Depsgraph *depsgraph,
+void deg_evaluate_object_modifiers_mode_node_visibility(blinder::Depsgraph *depsgraph,
                                                         IDNode *id_node)
 {
   BLI_assert(GS(id_node->id_cow->name) == ID_OB);
@@ -232,4 +232,4 @@ void deg_graph_flush_visibility_flags_if_needed(Depsgraph *graph)
   deg_graph_flush_visibility_flags(graph);
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

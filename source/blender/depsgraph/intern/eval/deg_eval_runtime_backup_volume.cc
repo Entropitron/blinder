@@ -15,7 +15,7 @@
 
 #include "BKE_volume.hh"
 
-namespace blender::deg {
+namespace blinder::deg {
 
 VolumeBackup::VolumeBackup(const Depsgraph * /*depsgraph*/) : grids(nullptr) {}
 
@@ -37,4 +37,4 @@ void VolumeBackup::restore_to_volume(Volume *volume)
   }
 }
 
-}  // namespace blender::deg
+}  // namespace blinder::deg

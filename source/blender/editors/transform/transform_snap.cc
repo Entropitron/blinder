@@ -46,7 +46,7 @@
 #include "transform_mode.hh"
 #include "transform_snap.hh"
 
-namespace blender::ed::transform {
+namespace blinder::ed::transform {
 
 /* Use half of flt-max so we can scale up without an exception. */
 
@@ -1824,4 +1824,4 @@ float transform_snap_distance_len_squared_fn(TransInfo * /*t*/,
 
 /** \} */
 
-}  // namespace blender::ed::transform
+}  // namespace blinder::ed::transform

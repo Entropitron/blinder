@@ -16,7 +16,7 @@
 #include "BLI_vector.hh"
 #include "GPU_texture.hh"
 
-namespace blender::gpu {
+namespace blinder::gpu {
 
 class TexturePool {
  public:
@@ -78,4 +78,4 @@ class TexturePool {
   virtual void offset_users_count(Texture *tex, int offset) = 0;
 };
 
-}  // namespace blender::gpu
+}  // namespace blinder::gpu
