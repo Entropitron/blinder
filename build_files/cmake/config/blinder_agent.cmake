@@ -90,6 +90,9 @@ set(WITH_IO_GREASE_PENCIL     OFF CACHE BOOL "")
 set(WITH_IO_SPZ               OFF CACHE BOOL "")
 set(WITH_MOD_FLUID            OFF CACHE BOOL "")
 set(WITH_MOD_OCEANSIM         OFF CACHE BOOL "")
+# Ocean simulation, the compositor, and Rubber Band are already off.
+# Those are the FFTW callers, so the library itself stays off too.
+set(WITH_FFTW3                OFF CACHE BOOL "")
 set(WITH_HYDRA                OFF CACHE BOOL "")
 set(WITH_QUADRIFLOW           OFF CACHE BOOL "")
 set(WITH_JOLT                 OFF CACHE BOOL "")
