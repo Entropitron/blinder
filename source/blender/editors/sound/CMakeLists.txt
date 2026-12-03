@@ -13,32 +13,13 @@ set(INC_SYS
 )
 
 set(SRC
-  sound_ops.cc
-
-  sound_intern.hh
+  sound_removed.cc
 )
 
 set(LIB
   PRIVATE bf::blenkernel
-  PRIVATE bf::blenlib
-  PRIVATE bf::depsgraph
   PRIVATE bf::dna
-  PRIVATE bf::intern::guardedalloc
-  PRIVATE bf::windowmanager
-  PRIVATE bf::dependencies::optional::audaspace
 )
-
-if(WITH_CODEC_FFMPEG)
-  add_definitions(-DWITH_FFMPEG)
-endif()
-
-if(WITH_CODEC_SNDFILE)
-  add_definitions(-DWITH_SNDFILE)
-endif()
-
-if(WITH_SEQUENCER)
-  list(APPEND LIB PRIVATE bf::sequencer)
-endif()
 
 blender_add_lib(bf_editor_sound "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 
