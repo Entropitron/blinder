@@ -479,12 +479,12 @@ static void but_user_menu_add(bContext *C, Button *but, bUserMenu *um)
                         "'%s').label",
                         idname);
           char *expr_result = nullptr;
-          if (BPY_run_string_as_string(C, expr_imports, expr, nullptr, &expr_result)) {
+          BPy_RunErrInfo err_info{};
+          if (BPY_run_string_as_string(C, expr_imports, expr, &err_info, &expr_result)) {
             drawstr = expr_result;
             MEM_delete(expr_result);
           }
           else {
-            BLI_assert(0);
             drawstr = idname;
           }
         }

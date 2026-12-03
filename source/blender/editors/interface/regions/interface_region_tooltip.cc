@@ -526,22 +526,19 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
                   "'%s').label",
                   tool_id);
     char *expr_result = nullptr;
-    bool is_error = false;
 
     if (has_valid_context == false) {
       expr_result = BLI_strdup(has_valid_context_error);
     }
-    else if (BPY_run_string_as_string(C, expr_imports, expr, nullptr, &expr_result)) {
-      if (STREQ(expr_result, "")) {
-        MEM_delete(expr_result);
-        expr_result = nullptr;
-      }
-    }
     else {
-      /* NOTE: this is an exceptional case, we could even remove it
-       * however there have been reports of tooltips failing, so keep it for now. */
-      expr_result = BLI_strdup(TIP_("Internal error!"));
-      is_error = true;
+      /* Missing `space_toolsystem_common` clears the error and skips the field. */
+      BPy_RunErrInfo err_info{};
+      if (BPY_run_string_as_string(C, expr_imports, expr, &err_info, &expr_result)) {
+        if (STREQ(expr_result, "")) {
+          MEM_delete(expr_result);
+          expr_result = nullptr;
+        }
+      }
     }
 
     if (expr_result != nullptr) {
@@ -561,7 +558,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
                              expr_result,
                              {},
                              TIP_STYLE_NORMAL,
-                             (is_error) ? TIP_LC_ALERT : TIP_LC_MAIN,
+                             TIP_LC_MAIN,
                              false);
       MEM_delete(expr_result);
     }
@@ -579,28 +576,24 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
                   tool_id);
 
     char *expr_result = nullptr;
-    bool is_error = false;
 
     if (has_valid_context == false) {
       expr_result = BLI_strdup(has_valid_context_error);
     }
-    else if (BPY_run_string_as_string(C, expr_imports, expr, nullptr, &expr_result)) {
-      if (STREQ(expr_result, "")) {
-        MEM_delete(expr_result);
-        expr_result = nullptr;
-      }
-    }
     else {
-      /* NOTE: this is an exceptional case, we could even remove it
-       * however there have been reports of tooltips failing, so keep it for now. */
-      expr_result = BLI_strdup(TIP_("Internal error!"));
-      is_error = true;
+      BPy_RunErrInfo err_info{};
+      if (BPY_run_string_as_string(C, expr_imports, expr, &err_info, &expr_result)) {
+        if (STREQ(expr_result, "")) {
+          MEM_delete(expr_result);
+          expr_result = nullptr;
+        }
+      }
     }
 
     if (expr_result != nullptr) {
       const std::string but_tip = tooltip_with_period(expr_result);
       tooltip_text_field_add(
-          *data, but_tip, {}, TIP_STYLE_NORMAL, (is_error) ? TIP_LC_ALERT : TIP_LC_MAIN, false);
+          *data, but_tip, {}, TIP_STYLE_NORMAL, TIP_LC_MAIN, false);
       MEM_delete(expr_result);
     }
   }
@@ -641,8 +634,11 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
         if (has_valid_context == false) {
           shortcut = has_valid_context_error;
         }
-        else if (BPY_run_string_as_intptr(C, expr_imports, expr, nullptr, &expr_result)) {
-          if (expr_result != 0) {
+        else {
+          BPy_RunErrInfo err_info{};
+          if (BPY_run_string_as_intptr(C, expr_imports, expr, &err_info, &expr_result) &&
+              expr_result != 0)
+          {
             wmKeyMap *keymap = reinterpret_cast<wmKeyMap *>(expr_result);
             for (wmKeyMapItem &kmi : keymap->items) {
               if (STREQ(kmi.idname, but->optype->idname)) {
@@ -656,9 +652,6 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
               }
             }
           }
-        }
-        else {
-          BLI_assert(0);
         }
       }
     }
@@ -702,10 +695,10 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
       if (has_valid_context == false) {
         /* pass */
       }
-      else if (BPY_run_string_as_string_and_len(
-                   C, expr_imports, expr, nullptr, &expr_result, &expr_result_len))
-      {
-        /* pass. */
+      else {
+        BPy_RunErrInfo err_info{};
+        BPY_run_string_as_string_and_len(
+            C, expr_imports, expr, &err_info, &expr_result, &expr_result_len);
       }
     }
 
@@ -805,16 +798,16 @@ static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
     if (has_valid_context == false) {
       /* pass */
     }
-    else if (BPY_run_string_as_intptr(C, expr_imports, expr, nullptr, &expr_result)) {
-      if (expr_result != 0) {
+    else {
+      BPy_RunErrInfo err_info{};
+      if (BPY_run_string_as_intptr(C, expr_imports, expr, &err_info, &expr_result) &&
+          expr_result != 0)
+      {
         tooltip_text_field_add(
             *data, TIP_("Tool Keymap:"), {}, TIP_STYLE_NORMAL, TIP_LC_VALUE, true);
         wmKeyMap *keymap = reinterpret_cast<wmKeyMap *>(expr_result);
         tooltip_data_append_from_keymap(C, *data, keymap);
       }
-    }
-    else {
-      BLI_assert(0);
     }
   }
 #else

@@ -8,20 +8,191 @@ import bpy
 from bpy.app.translations import contexts as i18n_contexts
 from bl_ui.utils import PresetPanel
 
-from bpy.types import Panel, Menu
+from bpy.types import Panel, Menu, UIList
 
-from bl_ui.properties_grease_pencil_common import GreasePencilSimplifyPanel
-from bl_ui.properties_render import draw_curves_settings, CompositorPerformanceButtonsPanel, CompositorDenoisePerformanceButtonsPanel
-from bl_ui.properties_view_layer import (
-    ViewLayerCryptomattePanelHelper,
-    ViewLayerAOVPanelHelper,
-    ViewLayerLightgroupsPanelHelper,
-)
-
-from bl_ui.properties_object import has_geometry_visibility
 from bpy.app.translations import (
     pgettext_rpt as rpt_,
 )
+
+
+def has_geometry_visibility(ob):
+    return ob and (
+        (ob.type in {
+            'MESH',
+            'CURVE',
+            'SURFACE',
+            'FONT',
+            'META',
+            'LIGHT',
+            'VOLUME',
+            'POINTCLOUD',
+            'CURVES',
+        }) or (ob.instance_type == 'COLLECTION' and ob.instance_collection)
+    )
+
+
+def draw_curves_settings(self, context):
+    layout = self.layout
+    scene = context.scene
+    rd = scene.render
+
+    layout.use_property_split = True
+    layout.use_property_decorate = False
+
+    layout.prop(rd, "hair_type", text="Shape", expand=True)
+    layout.prop(rd, "hair_subdiv")
+
+
+class CompositorPerformanceButtonsPanel:
+    bl_label = "Compositor"
+
+    def draw(self, context):
+        layout = self.layout
+        scene = context.scene
+        rd = scene.render
+
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+
+        col = layout.column()
+        row = col.row()
+        row.prop(rd, "compositor_device", text="Device", expand=True)
+        if rd.compositor_device == 'GPU':
+            col.prop(rd, "compositor_precision", text="Precision")
+
+
+class CompositorDenoisePerformanceButtonsPanel:
+    bl_label = "Denoise Nodes"
+
+    def draw(self, context):
+        layout = self.layout
+        scene = context.scene
+        rd = scene.render
+
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+
+        col = layout.column()
+        row = col.row()
+        row.prop(rd, "compositor_denoise_device", text="Denoising Device", expand=True)
+        col.prop(rd, "compositor_denoise_preview_quality", text="Preview Quality")
+        col.prop(rd, "compositor_denoise_final_quality", text="Final Quality")
+
+
+class GreasePencilSimplifyPanel:
+
+    def draw_header(self, context):
+        rd = context.scene.render
+        self.layout.prop(rd, "simplify_gpencil", text="")
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+
+        rd = context.scene.render
+
+        layout.active = rd.use_simplify and rd.simplify_gpencil
+
+        col = layout.column()
+        col.prop(rd, "simplify_gpencil_onplay")
+        col.prop(rd, "simplify_gpencil_view_fill")
+        col.prop(rd, "simplify_gpencil_modifier")
+        col.prop(rd, "simplify_gpencil_shader_fx")
+        col.prop(rd, "simplify_gpencil_tint")
+        col.prop(rd, "simplify_gpencil_antialiasing")
+
+
+class VIEWLAYER_UL_aov(UIList):
+    @staticmethod
+    def aov_icon(item):
+        if not item.is_valid:
+            return 'ERROR'
+        aov_type = item.type
+        if aov_type == 'VALUE':
+            return 'NODE_SOCKET_FLOAT'
+        if aov_type == 'COLOR':
+            return 'NODE_SOCKET_RGBA'
+        raise ValueError("Unrecognized AOV type: " + aov_type)
+
+    def draw_item(self, _context, layout, _data, item, icon, _active_data, _active_propname):
+        del icon
+        row = layout.row()
+        split = row.split(factor=0.65)
+        split.row().prop(item, "name", text="", icon=self.aov_icon(item), emboss=False)
+        split.row().prop(item, "type", text="", emboss=False)
+
+
+class VIEWLAYER_MT_lightgroup_sync(Menu):
+    bl_label = "Lightgroup Sync"
+
+    def draw(self, _context):
+        layout = self.layout
+        layout.operator("scene.view_layer_add_used_lightgroups", icon='ADD')
+        layout.operator("scene.view_layer_remove_unused_lightgroups", icon='REMOVE')
+
+
+class ViewLayerAOVPanelHelper:
+    bl_label = "Shader AOV"
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+        view_layer = context.view_layer
+        row = layout.row()
+        col = row.column()
+        col.template_list("VIEWLAYER_UL_aov", "aovs", view_layer, "aovs", view_layer, "active_aov_index", rows=3)
+        col = row.column()
+        sub = col.column(align=True)
+        sub.operator("scene.view_layer_add_aov", icon='ADD', text="")
+        sub.operator("scene.view_layer_remove_aov", icon='REMOVE', text="")
+        aov = view_layer.active_aov
+        if aov and not aov.is_valid:
+            layout.label_multiline(text="Conflicts with another render pass with the same name", icon='STATUS_ERROR')
+
+
+class ViewLayerCryptomattePanelHelper:
+    bl_label = "Cryptomatte"
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+        view_layer = context.view_layer
+        col = layout.column()
+        col.prop(view_layer, "use_pass_cryptomatte_object", text="Object")
+        col.prop(view_layer, "use_pass_cryptomatte_material", text="Material")
+        col.prop(view_layer, "use_pass_cryptomatte_asset", text="Asset")
+        col = layout.column()
+        col.active = any((
+            view_layer.use_pass_cryptomatte_object,
+            view_layer.use_pass_cryptomatte_material,
+            view_layer.use_pass_cryptomatte_asset,
+        ))
+        col.prop(view_layer, "pass_cryptomatte_depth", text="Levels")
+
+
+class ViewLayerLightgroupsPanelHelper:
+    bl_label = "Light Groups"
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+        view_layer = context.view_layer
+        row = layout.row()
+        col = row.column()
+        col.template_list(
+            "UI_UL_list", "lightgroups", view_layer,
+            "lightgroups", view_layer, "active_lightgroup_index", rows=3,
+        )
+        col = row.column()
+        sub = col.column(align=True)
+        sub.operator("scene.view_layer_add_lightgroup", icon='ADD', text="")
+        sub.operator("scene.view_layer_remove_lightgroup", icon='REMOVE', text="")
+        sub.separator()
+        sub.menu("VIEWLAYER_MT_lightgroup_sync", icon='DOWNARROW_HLT', text="")
 
 
 class CyclesPresetPanel(PresetPanel, Panel):
@@ -2586,6 +2757,8 @@ def get_panels():
 
 
 classes = (
+    VIEWLAYER_UL_aov,
+    VIEWLAYER_MT_lightgroup_sync,
     CYCLES_PT_sampling_presets,
     CYCLES_PT_viewport_sampling_presets,
     CYCLES_PT_integrator_presets,
@@ -2693,7 +2866,9 @@ classes = (
 def register():
     from bpy.utils import register_class
 
-    bpy.types.RENDER_PT_context.append(draw_device)
+    render_context = getattr(bpy.types, "RENDER_PT_context", None)
+    if render_context is not None:
+        render_context.append(draw_device)
 
     for panel in get_panels():
         panel.COMPAT_ENGINES.add('CYCLES')
@@ -2705,7 +2880,9 @@ def register():
 def unregister():
     from bpy.utils import unregister_class
 
-    bpy.types.RENDER_PT_context.remove(draw_device)
+    render_context = getattr(bpy.types, "RENDER_PT_context", None)
+    if render_context is not None:
+        render_context.remove(draw_device)
 
     for panel in get_panels():
         if 'CYCLES' in panel.COMPAT_ENGINES:
