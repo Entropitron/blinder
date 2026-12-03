@@ -479,3 +479,14 @@ void ED_fsmenu_entry_set_icon(FSMenuEntry *fsentry, int icon)
 }
 
 }  // namespace blender
+
+extern "C" const char *file_context_dir[] = {
+    "active_file",
+    "selected_files",
+    "asset_library_reference",
+    "asset",
+    "selected_assets",
+    "id",
+    "selected_ids",
+    nullptr,
+};
