@@ -305,6 +305,9 @@ add_bundled_libraries(embree/lib)
 if(WITH_OPENIMAGEDENOISE)
   find_package(OpenImageDenoise REQUIRED)
   add_bundled_libraries(openimagedenoise/lib)
+  # CUDA and HIP denoiser devices are runtime plugins. CPU denoise uses the
+  # core library and does not load them.
+  list(FILTER PLATFORM_BUNDLED_LIBRARIES EXCLUDE REGEX "OpenImageDenoise_device_(cuda|hip)")
 endif()
 
 if(WITH_TBB)
